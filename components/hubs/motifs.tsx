@@ -115,7 +115,7 @@ function Rebar() {
       {spheres}
       <path d={`M8 ${base + 1}H232`} stroke={INK} strokeWidth="1" />
       <path d="M8 104h10M8 100v8M18 100v8" stroke={ACCENT} strokeWidth="1.5" fill="none" />
-      <text x="24" y="108" fontSize="11" fill="var(--chip-muted)" fontFamily="'DM Mono', monospace">
+      <text x="24" y="109" fontSize="15" fill="var(--chip-muted)" fontFamily="'DM Mono', monospace">
         10 mm
       </text>
     </svg>
@@ -150,8 +150,21 @@ function Med() {
   );
 }
 
+/** A treated picture at 480 and 720px: 2x in the 200px desktop ad and in a phone's full-width ad. */
 function Picture({ src }: { src: string }) {
-  return <img src={src} alt="" width={480} height={340} loading="lazy" decoding="async" className="hs-photo" />;
+  return (
+    <img
+      src={`${src}-480.webp`}
+      srcSet={`${src}-480.webp 480w, ${src}-720.webp 720w`}
+      sizes="(max-width: 600px) calc(100vw - 64px), 176px"
+      alt=""
+      width={480}
+      height={340}
+      loading="lazy"
+      decoding="async"
+      className="hs-photo"
+    />
+  );
 }
 
 export function Motif({ id }: { id: ServiceId }) {
@@ -167,8 +180,8 @@ export function Motif({ id }: { id: ServiceId }) {
     case 'medschools':
       return <Med />;
     case 'cars':
-      return <Picture src="/hubs/bentley.webp" />;
+      return <Picture src="/hubs/bentley" />;
     case 'fashion':
-      return <Picture src="/hubs/velvet.webp" />;
+      return <Picture src="/hubs/velvet" />;
   }
 }

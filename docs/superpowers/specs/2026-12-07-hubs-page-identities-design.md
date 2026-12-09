@@ -13,21 +13,29 @@ Chunk 1 below gave each hub a world of its own (Ventures a warm drawer with a ma
 Work Sans capitals). The art director rejected it: the hubs are RMH Studios' own directory pages, so they take the site
 tier's scheme and look native to the Meniscus site in its one centred 640px column. What ships:
 
-- **Frame and type.** `PageLayout`'s title block (`.site-display-3` title, lede), DM Sans and DM Mono only, the site
-  tokens for every ground and ink, so Day, Night and the bought themes follow. Ventures adds `<NoMargin />`. Work Sans,
-  its vendored files and its CSS are deleted, as are the drawer label, the masthead and every DM Mono capitals label.
-- **Colour.** The hub has none of its own. The only other colour is each destination's chip: its page ground, ink,
-  accent and wordmark face, read from that site's own scheme (the registry in `components/hubs/hubs.css`, held by
+- **Frame and type.** `PageLayout`'s title block (`.site-display-3` title, lede) and the shell's right margin on both
+  pages, the site tokens for every ground and ink, so Day, Night and the bought themes follow. The only families set
+  as type are the site's DM Sans and DM Mono (design.md section 3, held by `type-ratchet.test.ts`: the hubs are the
+  unit `hubs` in `lib/__tests__/design-units.ts`). Work Sans, its vendored files and its CSS are deleted, as are the
+  drawer label, the masthead and every DM Mono capitals label.
+- **Wordmarks.** Each destination's name is drawn in its own site's face as an SVG outline
+  (`components/hubs/wordmarks/outlines.gen.ts`, made by `scripts/outline-wordmarks.mjs` from the vendored faces, credited
+  with the OFL text beside it): one `<symbol>` per page, the plain name kept as text beside each drawing. No wordmark
+  font is loaded; about 40 KB of markup on /ventures and 22 KB on /services before gzip.
+- **Colour.** The hub has none of its own. The only other colour is each destination's chip: its page ground, ink and
+  accent, read from that site's own scheme (the registry in `app/styles/hub-chips.css`, held by
   `components/hubs/__tests__/hubs.test.tsx`: 4.5:1 text, each ground equal to that site's stylesheet). Deeplink is lapis
-  and gilt in IM Fell English.
+  and gilt, its name in IM Fell English with "RMH" in EB Garamond small capitals.
 - **Material.** Flat. Each chip sits on the site ground with one 1px `--hub-edge` keyline (4.05:1 Day, 4.11:1 Night) and
   `--site-radius`. The card grain and paper tooth textures are deleted with their CREDITS rows.
 - **Ornament.** One, shared: the swatch strip (ground, ink and accent squares, then the wordmark's family in DM Mono).
 - **Pictures.** Only inside a chip, baked with that destination's recipe: the Bentley to the Cars albumen ramp
   (greyscale, levels 2 to 98%, `#1a0f0a` / `#7a5a3c` / `#ebdfc4`), the velvet in full colour as published.
 - **Motion.** Each chip mounts on `view()` (swatches fill, then strokes draw), Ventures folders stack and lift 6px,
-  Services entries invert. 0 KB of script, no frame loop; under Globe motion Still everything is drawn whole, nothing is
-  sticky and nothing transitions.
+  Services entries invert, over 160ms on an ease-out quad with the arrow at 120ms (measured on Linear's changelog,
+  REFERENCES.md). The folder stack keeps under a quarter of the window: one to four tabs by window height, each tab row
+  opaque so a stuck folder shows only its tab. 0 KB of script, no frame loop; the measured paint cost is in `hubs.css`.
+  Under Globe motion Still everything is drawn whole, nothing is sticky and nothing transitions.
 - **Focus.** The shell's ring, 2px `--site-text` at 3px offset, on the stretched link's box; on a stacked folder a second
   ring in the chip's ink sits 8px inside.
 
@@ -390,11 +398,9 @@ they win. What changed, and what was built:
   the twelve-month ring.
 - **Rideshare's wordmark is DM Mono 500** (Cutive Mono belongs to Cars' fares), as `faces.md` says. The Med Schools wordmark
   is DM Sans 700 from the site's own face. Rebar's ampersand is UnifrakturMaguntia in its own subset.
-- **Faces and records.** Work Sans (OFL-1.1, Latin only) is vendored under `app/fonts/vendor/@fontsource-variable/work-sans/`
-  with `app/fonts/hubs-services.css` (generated), linked and preloaded from `/services` only; the row is in
-  `app/fonts/CREDITS.md`. The fourteen wordmark subsets (`scripts/subset-wordmarks.mjs`, 29 KB in all) live in
-  `public/hubs/wordmarks/` with `CREDITS.md` and `OFL.txt`; their stylesheet is `components/hubs/hubs.css`, linked from both
-  hub routes. Subsets are static instances renamed `Hub Wordmark <id>`.
+- **Faces and records.** (Superseded 2026-12-09: Work Sans is deleted and no wordmark font ships. The fourteen
+  wordmarks are outlines in `components/hubs/wordmarks/outlines.gen.ts`, made by `scripts/outline-wordmarks.mjs`, with
+  `CREDITS.md` and `OFL.txt` beside them; see "Read first".)
 - **Data in the scenes is true.** Campus coordinates come from `lib/datacenter/network.ts`, field codes from
   `lib/rmh-research/fields.ts`, sphere diameters from the Rebar menu (a test compares each to its source). The hundred seats
   split fifty and fifty by shape (disc, square), the lit rung is also the thicker, longer one, the target entry has a bar.

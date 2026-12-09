@@ -1,10 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { VENTURES, type VentureTab } from './identities';
 import { Scene } from './scenes';
-import { Swatches, Wordmark } from './Swatches';
+import { Swatches, Wordmark, WordmarkSprite } from './Swatches';
 
 /**
  * /ventures: the studio's sample book of its brands, a drawer of seven folders on the site's own paper. Each folder is
@@ -31,18 +30,19 @@ export function VenturesPage() {
       fact: t('ventures-fact-datacenter', { defaultValue: '6 campuses, 148 MW contracted' }),
     },
     'rmh-pmc': {
-      desc: t('ventures-pmc-desc', {
+      desc: t('ventures-pmc-desc-v2', {
         defaultValue:
-          'The private security arm: operators, an intelligence cell, and a logistics tail held under a single chain of command.',
+          'The private security arm. Operators, an intelligence cell and a logistics tail, held under a single chain of command.',
       }),
       fact: t('ventures-fact-pmc', { defaultValue: 'Operators, intelligence cell, logistics' }),
     },
     'rmh-research': {
-      desc: t('ventures-research-desc', {
+      // Non-breaking hyphens (U+2011): "r-index" never breaks across a line.
+      desc: t('ventures-research-desc-v2', {
         defaultValue:
-          'The research institute: work across twelve scientific fields, a searchable archive of its papers, and the r-index, a measure of how far a result travelled.',
+          'The research institute. Work across twelve scientific fields, a searchable archive of its papers, and the r‑index, a measure of how far a result travelled.',
       }),
-      fact: t('ventures-fact-research', { defaultValue: '12 fields, an archive, the r-index' }),
+      fact: t('ventures-fact-research-v2', { defaultValue: '12 fields, an archive, the r‑index' }),
     },
     'adaptive-intelligence': {
       desc: t('ventures-ai-desc-v2', {
@@ -59,9 +59,9 @@ export function VenturesPage() {
       fact: t('ventures-fact-deeplink', { defaultValue: 'Neurotechnology' }),
     },
     elections: {
-      desc: t('ventures-elections-desc', {
+      desc: t('ventures-elections-desc-v2', {
         defaultValue:
-          'The election desk: live results and a map for each race, forecasts you can make yourself, and leagues to compare them with friends.',
+          'The election desk. Live results and a map for each race, forecasts you can make yourself, and leagues to compare them with friends.',
       }),
       fact: t('ventures-fact-elections', { defaultValue: 'Live results, forecasts, leagues' }),
     },
@@ -72,8 +72,8 @@ export function VenturesPage() {
       title={t('nav-ventures', { ns: 'feed', defaultValue: 'RMH Ventures' })}
       description={t('ventures-subtitle', { defaultValue: 'The brands and programmes built around RMH Studios.' })}
     >
-      <NoMargin />
       <div className="hv" data-hub="ventures">
+        <WordmarkSprite chips={VENTURES.map((v) => v.chip)} />
         <ol className="hv-drawer">
           {VENTURES.map((v, i) => (
             <li

@@ -255,10 +255,11 @@ function redirectTarget(file: string): string | null {
   if (/getSession|getRequestSession|isAdmin/.test(source)) return null;
   const match = source.match(/throw redirect\(\s*\{\s*to:\s*['"]([^'"]+)['"]/);
   if (!match) return null;
-  // A redirect behind a search-param test (`if (search.tab) throw redirect(...)`) keeps an old link working; the
-  // page itself renders, so it is not a redirect route (/ventures, /services).
+  // A redirect behind a search-param test (`if (search.tab) throw redirect(...)`, or `if (tab ...)` once the param is
+  // read into `tab`) keeps an old link working; the page itself renders, so it is not a redirect route (/ventures,
+  // /services).
   const lineStart = source.lastIndexOf('\n', match.index!) + 1;
-  if (/\bif\s*\(\s*search\./.test(source.slice(lineStart, match.index!))) return null;
+  if (/\bif\s*\(\s*(search\.|tab\b)/.test(source.slice(lineStart, match.index!))) return null;
 
   const to = match[1];
   const search = searchObjectAfter(source, match.index! + match[0].length);

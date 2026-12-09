@@ -21,7 +21,7 @@ export const Route = createFileRoute('/_site/services/')({
     meta: buildMeta({
       title: 'Services | RMH Studios',
       description:
-        'RMHHomes, RMHLadder, Rideshare, RMH Cars and RMH Fashion.',
+        'RMHHomes, RMHLadder, RMH Rideshare, Rebar & Rutabaga, RMH Med Schools, RMH Cars and RMH Fashion, the services of RMH Studios.',
       path: '/services',
     }),
     links: [
@@ -35,10 +35,14 @@ export const Route = createFileRoute('/_site/services/')({
     const tab = search.tab;
     return SERVICE_TABS.includes(tab as ServiceTab) ? { tab: tab as ServiceTab } : {};
   },
+  // `search` here is not always the validated value (an unknown `?tab=` reached the redirect once), so the tab is
+  // checked again: only a known tab redirects, anything else is the page itself.
   beforeLoad: ({ search }) => {
-    if (search.tab === 'cars') throw redirect({ to: '/rmh-cars/models', replace: true });
-    if (search.tab === 'fashion') throw redirect({ to: '/rmh-fashion', replace: true });
-    if (search.tab) throw redirect({ to: '/services', hash: search.tab, replace: true });
+    const tab = (search as { tab?: unknown }).tab;
+    if (!SERVICE_TABS.includes(tab as ServiceTab)) return;
+    if (tab === 'cars') throw redirect({ to: '/rmh-cars/models', replace: true });
+    if (tab === 'fashion') throw redirect({ to: '/rmh-fashion', replace: true });
+    throw redirect({ to: '/services', hash: tab as ServiceTab, replace: true });
   },
   component: ServicesPage,
 });

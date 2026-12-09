@@ -1,24 +1,44 @@
 /* /ventures: a drawer of seven folders on the site's own paper, in the page column. Linked from the route's head()
    beside hubs.css (the chip registry, the swatch strip, the focus ring and the scroll mount).
-   Motion of this page: the folders stack as you scroll (sticky, layout); a folder under the pointer lifts 6px out of
-   the drawer over the site's 160ms ease-out, its name rule thickens from 3px to 6px and its arrow leans 8px. Taken
-   from Klim's family index (REFERENCES.md): a whole row is the target, nothing moves at rest.
-   Cost: about 4 KB of CSS, 0 KB of script, the solidus (lazy WebP), the wordmark subsets of seven names. No frame loop:
-   sticky stacking and the lift run on the compositor. Still: nothing sticky, nothing lifts, every scene drawn whole. */
+   Motion of this page: the folders stack as you scroll (sticky); a folder under the pointer lifts 6px out of the
+   drawer and its name rule thickens from 3px to 6px over 160ms on an ease-out quad, its arrow leans 8px over 120ms.
+   Timings measured on Linear's changelog index (REFERENCES.md); a whole row is the target and nothing moves at rest.
+   Cost: about 5 KB of CSS, 0 KB of script, the solidus (lazy WebP), seven wordmark outlines (about 40 KB of markup,
+   15 KB gzipped). No frame loop. The stack and the lift are scroll and transform (composited); the scene draw-in is
+   stroke-dashoffset, a paint (hubs.css states its measured cost). Still: nothing sticky, nothing lifts, every scene
+   drawn whole. */
 
 .hv {
   /* The phone bar scrolls away and the desktop has none, so a folder sticks 12px under the window's top. */
   --hv-top: 12px;
   --hv-tab: 44px;
   --hv-lift: 6px;
-  /* How many tabs stack above a stuck folder. On a short window three, so the tallest folder (a phone's Research,
-     about 590px) still ends inside the window while it is stuck and its foot is read before the next one covers it. */
-  --hv-cap: 4;
+  /* How many tabs stack above a stuck folder, chosen by the window's height so the stuck band (12px, the tabs, then
+     the stuck folder's own 44px tab) stays under a quarter of the window: 56 + 44 x cap px. Four tabs (232px) from a
+     928px window, three (188px) from 752px, two (144px) from 576px, one from 420px, and none below that. The folders past the cap stick on the
+     last row, each one covering the one before entirely (the tab row is opaque), so no two tabs ever show at once. */
+  --hv-cap: 1;
   margin-block-start: 8px;
 }
-@media (max-height: 800px) {
+/* A window under 420px tall (a phone on its side) has no room for a stack: the folders scroll as plain cards. */
+@media (max-height: 419px) {
+  .hv .hv-folder {
+    position: static;
+  }
+}
+@media (min-height: 576px) {
+  .hv {
+    --hv-cap: 2;
+  }
+}
+@media (min-height: 752px) {
   .hv {
     --hv-cap: 3;
+  }
+}
+@media (min-height: 928px) {
+  .hv {
+    --hv-cap: 4;
   }
 }
 
@@ -36,30 +56,29 @@
   display: flex;
   flex-direction: column;
   color: var(--chip-ink);
-  transition: translate var(--site-transition-speed, 160ms) var(--ease-out, ease-out);
+  /* The tab row is the page's own paper across the whole width, so a stuck folder hides the face of the one under it
+     and the stack reads as tabs on paper; below the tab row the folder is its face. */
+  background: linear-gradient(var(--site-bg) var(--hv-tab), transparent 0);
+  transition: translate var(--hub-dur) var(--hub-ease);
 }
 .hv-folder + .hv-folder {
   margin-block-start: 28px;
 }
 
-/* The tab repeats the name; a third-cut stagger over four positions. It is a pointer-only duplicate of the name's link
+/* The tab repeats the name; a stagger over four positions. It is a pointer-only duplicate of the name's link
    (aria-hidden, out of the tab order). */
 .hv-tab {
   align-self: flex-start;
   margin-inline-start: calc(var(--s, 0) * 22%);
   max-inline-size: calc(100% - var(--s, 0) * 22%);
+  display: flex;
+  align-items: center;
   block-size: var(--hv-tab);
   padding-inline: 16px;
   background: var(--chip-bg);
   color: var(--chip-ink);
-  font-family: var(--chip-face);
-  text-transform: var(--chip-caps);
   font-size: 19px;
-  line-height: calc(var(--hv-tab) - 1px);
-  font-synthesis: none;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   text-decoration: none;
   border: 1px solid var(--hub-edge);
   border-block-end: 0;
@@ -95,19 +114,13 @@
 .hv-name {
   align-self: flex-start;
   margin: 0;
+  max-inline-size: 100%;
   padding-block-end: 6px;
-  font-family: var(--chip-face);
-  text-transform: var(--chip-caps);
   font-weight: 400;
-  font-synthesis: none;
-  font-size: clamp(32px, 7.5cqi, 46px);
-  line-height: 1;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  hyphens: none;
-  overflow-wrap: normal;
+  font-size: clamp(30px, 7.5cqi, 46px);
+  line-height: 1.15;
   border-block-end: 3px solid var(--chip-mark);
-  transition: border-block-end-width var(--site-transition-speed, 160ms) var(--ease-out, ease-out);
+  transition: border-block-end-width var(--hub-dur) var(--hub-ease);
 }
 /* Elections' accent is a highlighter: a 6px band under the name, never text. */
 .hv-folder[data-chip='elections'] .hv-name {
@@ -162,7 +175,7 @@
 .hv-arrow {
   display: inline-block;
   margin-inline-start: 8px;
-  transition: translate var(--site-transition-speed, 160ms) var(--ease-out, ease-out);
+  transition: translate var(--hub-dur-arrow) var(--hub-ease);
 }
 .hv-face:dir(rtl) .hv-arrow {
   scale: -1 1;
@@ -197,10 +210,12 @@
   min-inline-size: 0;
   color: var(--chip-ink);
 }
+/* A scene is drawn at a known width (--hv-scene-w, in px), so its labels can be set at a true 11.5px whatever the
+   scene's own coordinates (--vb, the width of its viewBox): 280px in one column, the 240px art column beside the words. */
 .hv-scene {
-  inline-size: 100%;
-  max-inline-size: 300px;
-  max-block-size: 190px;
+  --hv-scene-w: 280;
+  inline-size: calc(var(--hv-scene-w) * 1px);
+  max-inline-size: 100%;
   block-size: auto;
   overflow: hidden;
 }
@@ -213,6 +228,7 @@
 .hv-label {
   fill: var(--chip-muted);
   font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: calc(11.5px * var(--vb, 360) / var(--hv-scene-w));
 }
 .hv-coin {
   inline-size: auto;
@@ -224,11 +240,11 @@
 /* Two columns once the folder is wide enough for the scene beside the words (the 640px column, a tablet). */
 @container (min-width: 520px) {
   .hv-face {
-    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 240px;
     gap: 24px;
   }
   .hv-scene {
-    max-block-size: none;
+    --hv-scene-w: 240;
   }
   .hv-coin {
     block-size: auto;
@@ -239,7 +255,7 @@
   .hv-tab {
     margin-inline-start: calc(var(--s, 0) * 13%);
     max-inline-size: calc(100% - var(--s, 0) * 13%);
-    font-size: 17px;
+    font-size: 16px;
     padding-inline: 12px;
   }
   .hv-face {

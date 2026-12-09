@@ -114,7 +114,13 @@ function Datacenter() {
   const lon = [-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150];
   const lat = [-60, -30, 0, 30, 60];
   return (
-    <svg viewBox="90 40 800 320" role="presentation" aria-hidden="true" className="hv-scene">
+    <svg
+      viewBox="90 40 800 320"
+      role="presentation"
+      aria-hidden="true"
+      className="hv-scene"
+      style={{ '--vb': 800 } as React.CSSProperties}
+    >
       <g className="hv-hair" strokeWidth="1.5">
         {lon.map((l) => (
           <line key={l} x1={((l + 180) / 360) * 1000} x2={((l + 180) / 360) * 1000} y1="0" y2="500" />

@@ -1,47 +1,62 @@
 /* The hubs (/ventures, /services): RMH Studios' own directory pages, inside the site shell and set in the site's tokens,
    DM Sans and DM Mono. The only colour of their own is each destination's, shown as evidence on its chip: ground, ink,
-   accent and wordmark face, copied from that site's own scheme (registry below). Linked from each hub route's head();
+   accent and wordmark (an outline in that site's own face), copied from that site's own scheme (registry in
+   app/styles/hub-chips.css). Linked from each hub route's head();
    nothing here enters the site-wide entry.
 
    Motion, shared by both hubs (the pages' own rules are in ventures.css and services.css):
    - arrival: the shell's (AnimatedMain), nothing added;
-   - pointer: a state change over the site's 160ms ease-out, the arrow leaning 8px toward its door;
+   - pointer: a state change over 160ms on an ease-out quad, the arrow leaning 8px toward its door over 120ms
+     (measured on Linear's changelog index, REFERENCES.md);
    - scroll: each chip mounts as it enters (`view()`): its three swatches fill one after the other, then its drawing
      strokes in. Ranges from the Chrome scroll-driven animation guide (REFERENCES.md).
-   Cost: about 6 KB of CSS for both pages, 0 KB of script, no frame loop. The scroll timelines run on the compositor and
-   stop with the scroll. The still path (Globe motion Still, `html[data-jelly-motion='still']`) draws every chip whole and
-   switches every transition off; without `view()` support the chips are simply drawn. */
+   Cost: about 6 KB of CSS for both pages, 0 KB of script, no frame loop: the timelines move only while the page
+   scrolls. The swatch fill (scale) is composited; the stroke draw (stroke-dashoffset) is a paint. Measured 2026-12-09 at
+   390x844 in Chromium, a full scroll in 12px steps: /ventures 351 frames at 16.7ms p95, 621 paints totalling 50ms
+   (0.14ms a frame) and 11.5ms of style; /services 311 frames at 16.7ms p95, no paint recorded; under Still neither
+   page paints while it scrolls. The still path (Globe motion Still, `html[data-jelly-motion='still']`) draws every
+   chip whole and switches every transition off; without `view()` support the chips are simply drawn. */
 
-/* Wordmark faces: glyph subsets of each brand's name in its own face (public/hubs/wordmarks, CREDITS.md there).
-   font-display: swap, because the wordmark is the evidence; each file is 1 to 7 KB, so the swap is brief. */
-@font-face { font-family: 'Hub Wordmark capital'; src: url('/hubs/wordmarks/capital.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark adaptive'; src: url('/hubs/wordmarks/adaptive.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark datacenter'; src: url('/hubs/wordmarks/datacenter.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark deeplink'; src: url('/hubs/wordmarks/deeplink.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark deeplink-rmh'; src: url('/hubs/wordmarks/deeplink-rmh.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark pmc'; src: url('/hubs/wordmarks/pmc.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark elections'; src: url('/hubs/wordmarks/elections.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark research'; src: url('/hubs/wordmarks/research.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark research-rmh'; src: url('/hubs/wordmarks/research-rmh.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark homes'; src: url('/hubs/wordmarks/homes.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark ladder'; src: url('/hubs/wordmarks/ladder.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark rebar'; src: url('/hubs/wordmarks/rebar.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark rebar-amp'; src: url('/hubs/wordmarks/rebar-amp.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark cars'; src: url('/hubs/wordmarks/cars.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark fashion'; src: url('/hubs/wordmarks/fashion.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark fashion-rmh'; src: url('/hubs/wordmarks/fashion-rmh.woff2') format('woff2'); font-display: swap; }
-
-/* The keyline value (`--hub-edge`) and the chip registry (`[data-chip]`) are a scoped variable group of their own,
-   app/styles/hub-chips.css, linked beside this file. */
-
-/* A wordmark in two faces: "RMH" in the second, the name in the first. */
-.hub-rmh {
-  font-family: var(--chip-face-rmh);
-  font-variant-caps: var(--chip-rmh-caps);
-  font-synthesis: none;
+/* THE WORDMARKS: each name drawn in its destination's own face, as an outline (components/hubs/wordmarks, made by
+   scripts/outline-wordmarks.mjs, credited there), so the hubs load no font of their own and the unit keeps to the
+   site's DM Sans and DM Mono (design.md section 3). A wordmark is sized in em like the text it stands for and sits on
+   its baseline (the box is 1.077em tall, 0.282em of it under the baseline). The plain name stays beside it, clipped,
+   for a screen reader, the find bar and a copy. */
+.hub-wm-sprite {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
 }
-.hub-amp {
-  font-family: 'Hub Wordmark rebar-amp', Georgia, serif;
+.hub-wm {
+  display: inline-block;
+  position: relative;
+  max-inline-size: 100%;
+  vertical-align: -0.282em;
+  line-height: 0;
+}
+.hub-wm__art {
+  display: block;
+  inline-size: calc(var(--wm-w) * 1em);
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.hub-wm__text {
+  position: absolute;
+  inset: 0;
+  /* clip-path alone hides it, overflow and all: no overflow box, so nothing reads as text cut off. */
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Text for a screen reader only, inside a box that sets `position`. */
+.hub-vh {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* THE SWATCH STRIP: the one ornament of both hubs. Three 12px squares (the ground with a keyline in its ink, the ink,

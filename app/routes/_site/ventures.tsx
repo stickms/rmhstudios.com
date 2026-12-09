@@ -22,7 +22,7 @@ export const Route = createFileRoute('/_site/ventures')({
     meta: buildMeta({
       title: 'RMH Ventures | RMH Studios',
       description:
-        'RMH Capital, Datacenter, PMC, Research, Adaptive Intelligence, Deeplink and Elections: the brands around RMH Studios.',
+        'RMH Capital, RMH Datacenter, RMH PMC, RMH Research, Adaptive Intelligence, RMH Deeplink and RMH Elections, the brands around RMH Studios.',
       path: '/ventures',
     }),
     links: [
@@ -36,8 +36,11 @@ export const Route = createFileRoute('/_site/ventures')({
     const tab = search.tab;
     return VENTURE_TABS.includes(tab as VentureTab) ? { tab: tab as VentureTab } : {};
   },
+  // `search` here is not always the validated value (an unknown `?tab=` reached the redirect once), so the tab is
+  // checked again: only a known tab redirects, anything else is the page itself.
   beforeLoad: ({ search }) => {
-    if (search.tab) throw redirect({ to: '/ventures', hash: search.tab, replace: true });
+    const tab = (search as { tab?: unknown }).tab as VentureTab | undefined;
+    if (tab && VENTURE_TABS.includes(tab)) throw redirect({ to: '/ventures', hash: tab, replace: true });
   },
   component: VenturesPage,
 });

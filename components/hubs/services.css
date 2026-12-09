@@ -1,10 +1,11 @@
 /* /services: a directory page in site inks on the site's paper, in the page column. Linked from the route's head()
    beside hubs.css (the chip registry, the swatch strip, the focus ring and the scroll mount).
-   Motion of this page: an entry under the pointer inverts (site ink ground, paper type) over the site's 160ms
-   ease-out, its ad's keyline turns paper and its arrow leans 8px; a thumb notch slides 4px out of the edge. The ad
+   Motion of this page: an entry under the pointer inverts (site ink ground, paper type) over 160ms on an ease-out quad,
+   its ad's keyline turns paper and its arrow leans 8px over 120ms; a thumb notch slides 4px out of the edge. The ad
    motifs stroke in as they enter (hubs.css).
-   Cost: about 4 KB of CSS, 0 KB of script, two pictures (Cars, Fashion; lazy WebP), the wordmark subsets of seven
-   names. No frame loop. Still: no transitions, no slide, every motif drawn whole. */
+   Cost: about 5 KB of CSS, 0 KB of script, two pictures (Cars, Fashion; lazy WebP), seven wordmark outlines (about
+   22 KB of markup, 9 KB gzipped). No frame loop. Still: no transitions, no slide, nothing sticky, every motif drawn
+   whole. */
 
 .hs {
   display: grid;
@@ -16,6 +17,7 @@
 }
 .hs-page {
   grid-column: 1;
+  grid-row: 1;
   min-inline-size: 0;
 }
 
@@ -61,8 +63,8 @@
   background-clip: padding-box;
   scroll-margin-block-start: 12px;
   transition:
-    background-color var(--site-transition-speed, 160ms) var(--ease-out, ease-out),
-    color var(--site-transition-speed, 160ms) var(--ease-out, ease-out);
+    background-color var(--hub-dur) var(--hub-ease),
+    color var(--hub-dur) var(--hub-ease);
 }
 .hs-entry:last-child {
   border-block-end: 3px solid var(--site-text);
@@ -92,12 +94,8 @@
   margin: 2px 0 8px;
 }
 .hs-listing__name {
-  font-family: var(--chip-face);
-  text-transform: var(--chip-caps);
   font-size: 19px;
   line-height: 1.15;
-  font-synthesis: none;
-  white-space: nowrap;
   color: var(--e-ink);
 }
 .hs-entry .hs-leader {
@@ -128,7 +126,7 @@
   border: 1px solid var(--hub-edge);
   border-radius: var(--site-radius);
   overflow: hidden;
-  transition: border-color var(--site-transition-speed, 160ms) var(--ease-out, ease-out);
+  transition: border-color var(--hub-dur) var(--hub-ease);
 }
 .hs-ad__art {
   aspect-ratio: 24 / 17;
@@ -177,6 +175,12 @@
   padding: 8px 12px 10px;
   border-block-start: 2px solid var(--chip-mark);
 }
+/* In the ad the family name takes its own line under the squares, the same in all seven, so a long name (IBM Plex
+   Sans Condensed) does not wrap one ad out of step with the rest. */
+.hs-ad .hub-swatch-name {
+  flex-basis: 100%;
+  margin-inline-start: 0;
+}
 .hs-ad[data-chip='elections'] .hs-ad__foot {
   border-block-start-width: 6px;
 }
@@ -186,44 +190,49 @@
   align-items: baseline;
   gap: 8px;
   margin: 0;
-  font-family: var(--chip-face);
-  text-transform: var(--chip-caps);
-  font-synthesis: none;
   font-size: 19px;
   line-height: 1.15;
   color: var(--chip-ink);
 }
 .hs-ad__name > span:first-child {
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .hs-arrow {
   font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
   font-size: 15px;
   color: var(--chip-link);
-  transition: translate var(--site-transition-speed, 160ms) var(--ease-out, ease-out);
+  transition: translate var(--hub-dur-arrow) var(--hub-ease);
 }
 .hs-entry:dir(rtl) .hs-arrow {
   scale: -1 1;
 }
 
-/* Hover and keyboard focus: the entry inverts to ink with paper type (18.64:1 Day, 17.16:1 Night); the ad's keyline
-   turns paper; the arrow leans. The ring is the shell's, drawn around the entry (hubs.css). */
-.hs-entry:hover,
+/* Hover (a fine pointer only, so a tap on a phone leaves no dark row behind) and keyboard focus: the entry inverts to
+   ink with paper type (18.64:1 Day, 17.16:1 Night); the ad's keyline turns paper; the arrow leans. The ring is the
+   shell's, drawn around the entry (hubs.css). */
 .hs-entry:has(.hs-link:focus-visible) {
   --e-ink: var(--site-bg);
   --e-ink2: var(--site-bg);
   --e-ground: var(--site-text);
 }
-.hs-entry:is(:hover, :has(.hs-link:focus-visible)) .hs-ad {
+.hs-entry:has(.hs-link:focus-visible) .hs-ad {
   border-color: var(--site-bg);
 }
-.hs-entry:is(:hover, :has(.hs-link:focus-visible)) .hs-leader {
+.hs-entry:has(.hs-link:focus-visible) .hs-leader {
   border-block-end-color: var(--site-bg);
 }
 @media (hover: hover) {
+  .hs-entry:hover {
+    --e-ink: var(--site-bg);
+    --e-ink2: var(--site-bg);
+    --e-ground: var(--site-text);
+  }
+  .hs-entry:hover .hs-ad {
+    border-color: var(--site-bg);
+  }
+  .hs-entry:hover .hs-leader {
+    border-block-end-color: var(--site-bg);
+  }
   .hs-entry:hover .hs-arrow {
     translate: 8px 0;
   }
@@ -238,6 +247,7 @@
 /* The thumb index: seven half-round notches on the inline-end edge, numbered in entry order. */
 .hs-thumbs {
   grid-column: 2;
+  grid-row: 1;
   position: relative;
 }
 .hs-thumbs ol {
@@ -249,6 +259,7 @@
   padding-block-start: 28px;
 }
 .hs-thumbs a {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -264,7 +275,7 @@
   text-decoration: none;
   border-start-start-radius: var(--site-radius-pill);
   border-end-start-radius: var(--site-radius-pill);
-  transition: translate var(--site-transition-speed, 160ms) var(--ease-out, ease-out);
+  transition: translate var(--hub-dur) var(--hub-ease);
 }
 @media (hover: hover) {
   .hs-thumbs a:hover {
@@ -316,29 +327,33 @@
   .hs-thumbs {
     grid-column: 1;
     grid-row: 1;
-    background: var(--site-bg-subtle);
-    border-radius: var(--site-radius);
     margin-block-end: 16px;
   }
+  /* Seven 44px squares share the row and wrap rather than scroll: 7 x 44 + 6 x 1 = 314px, inside a 360px phone's
+     318px column. A narrower column wraps to a second row of squares the same size. */
   .hs-thumbs ol {
     position: static;
-    display: flex;
-    gap: 4px;
-    padding: 8px;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    gap: 1px;
+    padding: 0;
   }
   .hs-thumbs a,
   .hs-thumbs a:dir(rtl) {
-    flex: none;
+    inline-size: 100%;
     margin: 0;
     border-radius: var(--site-radius-sm);
   }
   .hs-page {
+    grid-column: 1;
     grid-row: 2;
   }
 }
 
-/* The still path: states switch at once, nothing slides. */
+/* The still path: states switch at once, nothing slides, nothing sticks. */
+html[data-jelly-motion='still'] .hs-thumbs ol {
+  position: static;
+}
 html[data-jelly-motion='still'] :is(.hs-entry, .hs-ad, .hs-arrow, .hs-thumbs a) {
   transition: none;
 }

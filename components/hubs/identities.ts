@@ -1,9 +1,10 @@
 /**
  * The identity registry of the two hubs: one entry per destination, in the order each hub lists them.
  *
- * Nothing colour-related lives here: a destination's ground, ink, accent and wordmark face are the scoped group
- * `[data-chip='<chip>']` in `hubs.css` (copied from that site's own palette; `lib/__tests__/hub-identities.test.ts`
- * reads that file and fails a chip under 4.5:1). `chip` is the only key between the two.
+ * Nothing colour-related lives here: a destination's ground, ink and accent are the scoped group
+ * `[data-chip='<chip>']` in `app/styles/hub-chips.css` (copied from that site's own palette;
+ * `components/hubs/__tests__/hubs.test.tsx` reads that file and fails a chip under 4.5:1), and its wordmark is an
+ * outline in `wordmarks/outlines.gen.ts`. `chip` is the only key between them.
  *
  * Brand names are not translated: they are the names on the wordmarks. Everything else on the pages is `t()`.
  * Keep in step with `lib/verticals.ts`, which lists the same destinations for the sitemap and the menus (a test compares).
@@ -83,7 +84,7 @@ export const SERVICES: readonly ServiceEntry[] = [
 ];
 
 /**
- * The family each wordmark is set in, named in the chip's swatch strip. A brand fact, not translated. Where a wordmark
+ * The family each wordmark is drawn in, named in the chip's swatch strip. A brand fact, not translated. Where a wordmark
  * mixes two faces, the name's face is the one named.
  */
 export const CHIP_FACE: Record<ChipId, string> = {
@@ -102,6 +103,3 @@ export const CHIP_FACE: Record<ChipId, string> = {
   cars: 'Marcellus SC',
   fashion: 'Instrument Serif',
 };
-
-/** Chips whose wordmark sets "RMH" in a second face (hubs.css `--chip-face-rmh`). */
-export const SPLIT_WORDMARK: ReadonlySet<ChipId> = new Set(['deeplink', 'research', 'fashion']);

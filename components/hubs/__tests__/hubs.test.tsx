@@ -6,7 +6,8 @@ import { CAMPUS_COORDS as SOURCE_COORDS } from '@/lib/datacenter/network';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import { FIELDS } from '@/lib/rmh-research/fields';
 import { VERTICALS } from '@/lib/verticals';
-import { SERVICES, SERVICE_TABS, VENTURES, VENTURE_TABS } from '../identities';
+import { SERVICES, SERVICE_TABS, VENTURES, VENTURE_TABS, type ChipId } from '../identities';
+import { WORDMARK_OUTLINES } from '../wordmarks/outlines.gen';
 import { REBAR_DIAMETERS_MM } from '../motifs';
 import { CAMPUS_COORDS, FIELD_CODES } from '../data';
 import { actionPotential, hemicycle, raster } from '../scenes';
@@ -99,10 +100,14 @@ describe('hub identity registry', () => {
     }
   });
 
-  it('names a wordmark face file that exists for every chip that sets one', () => {
-    for (const m of css.matchAll(/url\('\/hubs\/wordmarks\/([a-z-]+\.woff2)'\)/g)) {
-      expect(() => readFileSync(join(root, '../../public/hubs/wordmarks', m[1]!)), m[1]).not.toThrow();
+  it('draws every chip a wordmark outline and loads no font of its own', () => {
+    for (const id of Object.keys(all)) {
+      const m = WORDMARK_OUTLINES[id as ChipId];
+      expect(m?.w, id).toBeGreaterThan(0);
+      expect(m?.d, id).toMatch(/^M-?\d/);
     }
+    const hubCss = readFileSync(join(root, 'hubs.css'), 'utf8') + css;
+    expect(hubCss).not.toMatch(/@font-face|woff2/);
   });
 
   it('keeps the hubs in step with the vertical registry and the tab lists', () => {

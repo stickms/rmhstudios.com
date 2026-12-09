@@ -49,6 +49,9 @@ describe('/ventures', () => {
     expect(thrown(v)).toBeUndefined();
     for (const tab of VENTURE_TABS) expect(thrown(v, tab)).toEqual({ to: '/ventures', hash: tab, replace: true });
   });
+  it('renders the page for an unknown tab rather than redirecting to its fragment', () => {
+    for (const tab of ['bogus', '<b>', 'homes']) expect(thrown(v, tab)).toBeUndefined();
+  });
   it('is a static document with its own stylesheets and canonical URL', () => {
     expect(v.staticData.staticDocument).toBe(true);
     const hrefs = v.head().links.map((l) => l.href);
@@ -69,6 +72,9 @@ describe('/services', () => {
     for (const tab of SERVICE_TABS.filter((t) => t !== 'cars' && t !== 'fashion')) {
       expect(thrown(s, tab)).toEqual({ to: '/services', hash: tab, replace: true });
     }
+  });
+  it('renders the page for an unknown tab rather than redirecting to its fragment', () => {
+    for (const tab of ['bogus', '<b>', 'rmh-capital']) expect(thrown(s, tab)).toBeUndefined();
   });
   it('is a static document that loads no font of its own', () => {
     expect(s.staticData.staticDocument).toBe(true);

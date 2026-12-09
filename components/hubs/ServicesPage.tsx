@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { SERVICES, type ServiceId } from './identities';
 import { Motif } from './motifs';
-import { Swatches, Wordmark } from './Swatches';
+import { Swatches, Wordmark, WordmarkSprite } from './Swatches';
 
 /**
  * /services: a directory page on the site's own paper. Every service is a listing under the verb a person would look
@@ -23,7 +23,8 @@ export function ServicesPage() {
       }),
     },
     rmhladder: {
-      verb: t('services-verb-ladder', { defaultValue: 'Find an early-career job' }),
+      // A non-breaking hyphen (U+2011): the line never breaks inside "early-career".
+      verb: t('services-verb-ladder-v2', { defaultValue: 'Find an early‑career job' }),
       desc: t('services-ladder-desc', {
         defaultValue:
           'Discover verified internships, new-grad programs, and early-career roles pulled straight from official company job boards.',
@@ -68,11 +69,25 @@ export function ServicesPage() {
   return (
     <PageLayout
       title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}
-      description={t('services-subtitle-directory', {
-        defaultValue: 'Listed by what you would look them up for. Every listing is its own place.',
+      description={t('services-subtitle-v2', {
+        defaultValue: 'Housing, jobs, rides, a restaurant, med school cycles, cars and clothes, each run by RMH Studios.',
       })}
     >
       <div className="hs" data-hub="services">
+        <WordmarkSprite chips={SERVICES.map((s) => s.chip)} />
+        {/* First in the document, so Tab reaches the index before the entries on a phone, where it sits on top. */}
+        <nav className="hs-thumbs" aria-label={t('services-thumbs', { defaultValue: 'Jump to a listing' })}>
+          <ol>
+            {SERVICES.map((s, i) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`}>
+                  {i + 1}
+                  <span className="hub-vh"> {copy[s.id].verb}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
         <div className="hs-page">
           <p className="hs-run">
             <bdi>{t('services-directory', { defaultValue: 'Directory' })}</bdi>
@@ -124,17 +139,6 @@ export function ServicesPage() {
             ))}
           </ol>
         </div>
-        <nav className="hs-thumbs" aria-label={t('services-thumbs', { defaultValue: 'Jump to a listing' })}>
-          <ol>
-            {SERVICES.map((s, i) => (
-              <li key={s.id}>
-                <a href={`#${s.id}`} aria-label={copy[s.id].verb}>
-                  {i + 1}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
       </div>
     </PageLayout>
   );

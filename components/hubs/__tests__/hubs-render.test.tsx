@@ -43,4 +43,18 @@ describe('the pages render as static documents', () => {
     expect(html.match(/class="hub-swatches"/g)).toHaveLength(VENTURES.length + SERVICES.length);
     expect(html).not.toMatch(/grain|paper-tooth/);
   });
+  it('draws each wordmark once per page and keeps its name as text', async () => {
+    const { ServicesPage } = await import('../ServicesPage');
+    const { VenturesPage } = await import('../VenturesPage');
+    for (const [Page, list] of [
+      [VenturesPage, VENTURES],
+      [ServicesPage, SERVICES],
+    ] as const) {
+      const html = renderToStaticMarkup(createElement(Page));
+      for (const e of list) {
+        expect(html.match(new RegExp(`<symbol id="hub-wm-${e.chip}"`, 'g')), e.chip).toHaveLength(1);
+        expect(html).toContain(`<span class="hub-wm__text">${e.name.replace('&', '&amp;')}</span>`);
+      }
+    }
+  });
 });
