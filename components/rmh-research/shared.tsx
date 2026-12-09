@@ -465,9 +465,8 @@ export function Footer() {
         </div>
 
         <p className="notice">
-          {t('footer-fiction-notice', {
-            defaultValue:
-              'RMH Research is part of the RMH Studios universe. The papers, authors, labs, journals and figures in this archive are illustrative fiction; no real person is named, and nothing here is scientific, medical or financial advice. The Psychology section is the exception: it credits real, published research and the people who did it.',
+          {t('footer-advice-notice', {
+            defaultValue: 'Nothing in this archive is scientific, medical or financial advice.',
           })}
         </p>
 

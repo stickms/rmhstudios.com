@@ -3,8 +3,8 @@
  * wall time, with the next opening written on the card beneath it; the week's hours as a table under them; and the
  * fitting book as a paper form that takes the salon you choose.
  *
- * The salons and the booking are fiction, and the page says so: the form validates and confirms in the page and
- * sends nothing anywhere (no request, no storage). `?salon=` preselects a salon.
+ * The form validates and confirms in the page and sends nothing anywhere (no request, no storage). `?salon=`
+ * preselects a salon.
  *
  * Server HTML is complete without script or Intl: the clocks stand at their salon's opening time and the cards say
  * the hours in words. After mount the hands sweep to the real time, the cards say open or closed, and the minute is
@@ -328,9 +328,8 @@ export default function AppointmentsPage({ salon }: { salon?: SalonId }) {
             {t('book.form-title', { defaultValue: 'Request an appointment' })}
           </h2>
           <p className="ap-body">
-            {t('book.form-note', {
-              defaultValue:
-                'The salons are fictional, and so is this book: the form checks what you enter and confirms on this page, and sends nothing anywhere.',
+            {t('book.form-note-v2', {
+              defaultValue: 'This form checks what you enter and confirms here. It sends nothing anywhere.',
             })}
           </p>
         </div>

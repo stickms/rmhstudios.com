@@ -341,9 +341,9 @@ export function Footer() {
           <div>
             <h2 className="fx-caps">{t('footer.fibre', { defaultValue: 'Content' })}</h2>
             <p className="fx-foot-note">
-              {t('footer.note', {
+              {t('footer.note-v2', {
                 defaultValue:
-                  'Every look on this site is dressed in your browser from the same wardrobe as the studio. Nothing here is for sale, and the salons and appointments are fictional.',
+                  'Every look on this site is dressed in your browser from the same wardrobe as the studio. Nothing here is for sale.',
               })}
             </p>
           </div>

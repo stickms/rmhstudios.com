@@ -105,9 +105,9 @@ export function CharterPage() {
           <div className="ch-text">
             <h2 className="ch-label dl-sc">{t('charter.what-title', { defaultValue: 'What this is' })}</h2>
             <p className="ch-prose">
-              {t('charter.what', {
+              {t('charter.what-v2', {
                 defaultValue:
-                  'RMH Deeplink is a fictional venture of RMH Studios: a description of an AI co-scientist for neural interfaces, written as if it were a research programme. The co-scientist does not exist. The literature it cites does, and so do the formulas; every figure on the site is computed from them in your browser.',
+                  'RMH Deeplink is an AI co-scientist for neural interfaces, set out as a research programme. Its formulas come from the literature it cites, and every figure on the site is computed from them in your browser.',
               })}
             </p>
             <p className="ch-prose">

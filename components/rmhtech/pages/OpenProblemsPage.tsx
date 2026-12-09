@@ -256,9 +256,9 @@ export default function OpenProblemsPage() {
           {t('open.bib.title', { defaultValue: 'Annotated bibliography' })}
         </h2>
         <p className="op-bib-lede">
-          {t('open.bib.lede', {
+          {t('open.bib.lede-v2', {
             defaultValue:
-              'Every paper the site cites, with what it is cited for. Adaptive Intelligence is fictional; the literature is real, and the authors are not affiliated with us.',
+              'Every paper the site cites, with what it is cited for. The authors are not affiliated with us.',
           })}
         </p>
         <p className="op-status" role="status">
