@@ -146,7 +146,7 @@ describe('the business page', () => {
       const out = text(html(createElement(BusinessPage, { id })));
       return out.slice(out.indexOf('RMH PMC'), out.indexOf('RMH PMC') + 400);
     };
-    expect(slip('private-equity')).toContain('RMHstone Lead investor, with Arasaka Corporation');
+    expect(slip('private-equity')).toContain('RMHstone Lead investor, with the Arasaka Corporation');
     expect(slip('investment-banking')).toContain('RMHan Stanley Lead financial advisor');
     expect(slip('management-consulting')).toContain('RMHcKinsey Commercial due diligence');
     for (const id of ['venture-capital', 'corporate-banking', 'markets'] as (typeof BUSINESS_IDS)[number][])
@@ -228,7 +228,7 @@ describe('the deal page', () => {
 
   it('RMH PMC terms keep an investor and its amount on one line, and the pinned roles carry the heading with the first row', async () => {
     const pmc = html(createElement(DealPage, { id: 'rmh-pmc' }));
-    expect(pmc).toContain('Arasaka\u00a0Corporation $120\u00a0million');
+    expect(pmc).toContain('the\u00a0Arasaka\u00a0Corporation $120\u00a0million');
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const src = readFileSync(join(__dirname, '..', 'DealPage.tsx'), 'utf8');
