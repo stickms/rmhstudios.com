@@ -36,8 +36,9 @@ env:
 jobs:
   decide:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30 # promotion.mjs may wait up to PROMOTION_WAIT_SECONDS for the candidate run
     permissions:
+      actions: read # whether the head commit's candidate-image run is still going (only ever a reason to wait)
       contents: read
       packages: read # read the promoted digests' manifests
       pull-requests: read # which pull request merged as this commit
@@ -69,6 +70,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
+          PROMOTION_WAIT_SECONDS: ${{ vars.DEPLOY_PROMOTION_WAIT_SECONDS }}
           BETTER_AUTH_URL: ${{ vars.PROD_BETTER_AUTH_URL }}
           VITE_BETTER_AUTH_URL: ${{ vars.PROD_VITE_BETTER_AUTH_URL }}
           VITE_SOCKET_URL: ${{ vars.PROD_VITE_SOCKET_URL }}
