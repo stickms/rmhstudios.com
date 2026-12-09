@@ -32,7 +32,9 @@ import { join, posix } from 'node:path';
  *
  * The shared MOTION-TIER files below are the freeze-relevant ones; each is
  * verified idle-at-rest / one-shot:
- *   - components/ui/tabs.tsx   — one-shot rAF to move focus after a tab key.
+ *   - components/ui/tabs.tsx   — one-shot rAF to move focus after a tab key, and one per selection change to measure
+ *                                the new tab and start the glide (the glide itself is WAAPI, on the compositor).
+ *   - components/ui/use-tab-glide.tsx — the same one-shot rAF per selection change, for strips that are not `Tabs`.
  *   - (`useLiquidBackground.ts`, `useGlassLight.ts`, `useCardSheen.ts` and
  *     `useParallax.ts` were here; all are deleted (§5.1.1). So was
  *                                       `lib/glass-lens.ts`, whose rAF belonged to
@@ -363,6 +365,8 @@ const ALLOW = new Set<string>([
   'components/ui/TwemojiProvider.tsx',
   'components/ui/anchored-menu.tsx',
   'components/ui/tabs.tsx',
+  // ONE-SHOT: one frame per selection change, to read the new tab's box after layout and start the WAAPI glide.
+  'components/ui/use-tab-glide.tsx',
   'components/ui/use-popper.ts',
   // Explore's web (components/explore/web): IDLE-AT-REST. First sight, a resize, a change of DPR, the pointer moving
   // over the panel and a pointer or focus change in the hero schedule the loop, and so does a scroll event while the

@@ -138,8 +138,17 @@ Motion is a design's to choose. What it owes:
   (`static-backdrop.test.ts`: one perpetual full-viewport layer cost a whole CPU core at rest when it was measured).
 - **Tokens.** `lib/motion.ts` carries the shared durations, curves and springs; a component names one
   (`local/no-inline-motion`), and a design that needs another adds it there. The shipped controls use 90 ms for hover
-  and press fills, 140 ms for the tab underline and the toggle, 160 ms opacity for overlays, 280 ms for chrome
-  activation and 360 ms for the globe. These are the kit's values, not a cap.
+  and press fills, 140 ms for the toggle, 240 ms on the M4 ease-out for a tab strip's gliding marker, 160 ms opacity for
+  overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap.
+- **Tab strips glide.** A tab strip's marker travels from the old tab to the new one (M8, `DURATION.glide`,
+  `EASE.glide`: 240 ms, `cubic-bezier(.2, 0, 0, 1)`), and the labels' ink cross-fades on the same timing. `Tabs` has one
+  indicator per strip (`components/ui/tab-glide.ts`): the droplet in `.site-shell`, the 2px ink rule elsewhere, in
+  tablist and link mode, LTR and RTL, riding the strip's own scroll. It moves by transform alone, in three slices so a
+  droplet's round ends never squash. A route strip that remounts with its page starts from where its predecessor's
+  marker was. At rest, under Still and with no script the active tab draws its own marker, so the server markup needs no
+  measurement; the indicator is shown only while it moves and hands back without a visible change. A strip that is not
+  `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and `GlideIndicator` from `components/ui/use-tab-glide.tsx`
+  with its own line or droplet. The app tier's capsule keeps its framer-motion `layoutId` morph.
 - **Arrival.** Content that arrives after the view has painted fades in over 160 ms, opacity only (owner, 2026-11-14):
   `useArrival`, `ArrivalSuspense`, `useArrivingKeys` in `components/ui/arrive.tsx`, held by `arrival-coverage.test.ts`.
   The loading state holds the content's shape so nothing shifts.

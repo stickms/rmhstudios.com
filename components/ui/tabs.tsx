@@ -6,7 +6,12 @@
  *
  * On the site there is ONE appearance: the labels sit on a 1px `--site-border` rule, 22px apart, 10px of vertical
  * padding. Inactive: muted, 500. Active: ink with a 2px ink underline sitting on the rule (A2: state is never colour
- * alone). No pills, no segment backgrounds, no icons, no sheet. The underline changes in 140 ms (M2).
+ * alone). No pills, no segment backgrounds, no icons, no sheet. Inside `.site-shell` the same strip is drawn as a capsule
+ * with the active tab as a droplet (components/ui/liquid.css).
+ *
+ * The marker glides (M8, ./tab-glide.ts): one indicator per strip travels from the old tab to the new one in 240 ms,
+ * in tablist and link mode, LTR and RTL, riding the strip's own scroll. At rest, under Still and with no script the
+ * active tab draws its own marker, so the server markup needs no measurement and hydration matches.
  *
  * The full-screen games and apps keep their own look (L8): under `AppTierContext` the strip is the raised thumb on a
  * track, one framer-motion `layoutId` capsule that morphs between tabs. That branch is the app tier's and is not
@@ -25,11 +30,28 @@
  *  - No i18n here: labels/aria-label come from callers (already translated).
  */
 
-import { useCallback, useEffect, useId, useRef, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { NotificationBadge } from '@/components/ui/notification-badge';
 import { useIsAppTier } from '@/components/ui/app-tier-context';
+import { motionStill } from '@/lib/appearance/prefs';
+import {
+  canGlide,
+  currentGeometry,
+  glide,
+  holdAt,
+  measureTab,
+  noteStripLeft,
+  noteStripScroll,
+  originOffset,
+  recallStrip,
+  rememberStrip,
+  stopGlide,
+  stripKey,
+  type TabGeometry,
+} from '@/components/ui/tab-glide';
+import { GlideIndicator } from '@/components/ui/use-tab-glide';
 // The app tier's morphing capsule, loaded only where it is drawn (./tab-capsule). Not a
 // lazy()/Suspense pair: what shows before it loads is the same thumb without the slide,
 // not content arriving, so nothing may fade (M9 is for content that arrives).
@@ -226,16 +248,18 @@ export function Tabs({
 
   const equal = appTier && tabs.length <= EQUAL_SEGMENT_MAX;
 
-  // K5: words on a rule. The 2px ink underline is the item's own ::after, sitting on the strip's rule (-1px), shown
-  // only on the active item (M2: 140 ms). Link mode draws it on the wrapper (`ruleClass`), tablist mode on the button.
+  // K5: words on a rule. At rest the 2px ink underline is the item's own ::after, sitting on the strip's rule (-1px),
+  // shown only on the active item; it switches at once, because the strip's indicator glides over the change (M8).
+  // Link mode draws it on the wrapper (`ruleClass`), tablist mode on the button.
   const ruleClass = (active: boolean) =>
     cn(
-      "relative flex shrink-0 whitespace-nowrap after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:transition-opacity after:duration-(--m2) after:ease-[ease] after:content-['']",
+      "relative flex shrink-0 whitespace-nowrap after:pointer-events-none after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-site-text after:content-['']",
       active ? 'after:opacity-100' : 'after:opacity-0',
     );
   const steelItem = (active: boolean) =>
     cn(
-      'flex min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-(--m1) ease-[ease] pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-40 in-[.site-shell]:min-w-11 in-[.site-shell]:justify-center in-[.site-shell]:px-4',
+      // The label's ink cross-fades in step with the glide: the same 240 ms on the same curve (M8).
+      'flex min-h-9 items-center gap-1.5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-(--m8) ease-(--m4-curve) pointer-coarse:min-h-11 disabled:cursor-not-allowed disabled:opacity-40 in-[.site-shell]:min-w-11 in-[.site-shell]:justify-center in-[.site-shell]:px-4',
       active ? 'text-site-text' : 'text-site-text-muted hover:text-site-text',
     );
 
@@ -370,10 +394,66 @@ export function Tabs({
   revealRef.current = revealActive;
   const measuredRef = useRef(false);
 
+  // ── The glide (M8, ./tab-glide.ts): the site tier's one marker per strip ──
+  //
+  // `geoRef` is the active tab's box in the indicator's coordinates, refreshed only where layout is already clean (the
+  // observer below, the frame after a selection change). `key` names the strip across a route remount (link mode).
+  const indicatorRef = useRef<HTMLSpanElement | null>(null);
+  const geoRef = useRef<TabGeometry | null>(null);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const glideKey = !appTier && link ? stripKey(ariaLabel, tabs.map((t) => t.id)) : null;
+  const keyRef = useRef(glideKey);
+  keyRef.current = glideKey;
+
+  /** Read the active tab's box (after layout only) and remember it for this strip's successor. */
+  const readActive = useCallback((): TabGeometry | null => {
+    const strip = listRef.current;
+    const ind = indicatorRef.current;
+    const active = strip?.querySelector<HTMLElement>(':scope > [data-tab-active="true"]');
+    if (!strip || !ind || !active) return null;
+    const geo = measureTab(ind, active);
+    geoRef.current = geo;
+    const key = keyRef.current;
+    if (key) {
+      const { dx, dy } = originOffset(ind, strip);
+      rememberStrip(
+        key,
+        valueRef.current,
+        {
+          ...geo,
+          x: geo.x + dx,
+          y: geo.y + dy,
+        },
+        strip.scrollLeft,
+      );
+    }
+    return geo;
+  }, []);
+
+  /**
+   * The strip's first measurement. A route strip that has just replaced its predecessor starts its marker where the
+   * old one was and glides to its own tab; anything else simply records where the marker is.
+   */
+  const firstRead = useCallback(() => {
+    const strip = listRef.current;
+    const ind = indicatorRef.current;
+    const key = keyRef.current;
+    const from = key ? recallStrip(key, valueRef.current) : undefined;
+    const to = readActive();
+    if (!strip || !ind || !to || !from || !canGlide(ind)) return;
+    const { dx, dy } = originOffset(ind, strip);
+    glide(strip, ind, { ...from, x: from.x - dx, y: from.y - dy }, to);
+  }, [readActive]);
+
   useEffect(() => {
     const el = listEl;
     if (!el) return;
-    el.addEventListener('scroll', syncEdges, { passive: true });
+    const onScroll = () => {
+      syncEdges();
+      if (keyRef.current) noteStripScroll(keyRef.current, el.scrollLeft);
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
     // A tab reached by the keyboard comes into view too, not only the selected one (a strip wider than the column
     // otherwise hides the focused tab under its edge).
     const onFocusIn = (event: FocusEvent) => {
@@ -387,7 +467,7 @@ export function Tabs({
       measuredRef.current = true;
       window.addEventListener('resize', syncEdges);
       return () => {
-        el.removeEventListener('scroll', syncEdges);
+        el.removeEventListener('scroll', onScroll);
         el.removeEventListener('focusin', onFocusIn);
         window.removeEventListener('resize', syncEdges);
       };
@@ -399,30 +479,52 @@ export function Tabs({
       if (!measuredRef.current) {
         measuredRef.current = true;
         revealRef.current(false);
+        // After the reveal's instant scroll, so the recalled marker is placed against the strip as it will paint.
+        firstRead();
+      } else if (!el.hasAttribute('data-tab-gliding')) {
+        readActive();
       }
       syncEdges();
     });
     ro.observe(el);
-    for (const child of Array.from(el.children)) ro.observe(child);
+    for (const child of Array.from(el.children)) if (child !== indicatorRef.current) ro.observe(child);
     return () => {
       ro.disconnect();
-      el.removeEventListener('scroll', syncEdges);
+      el.removeEventListener('scroll', onScroll);
       el.removeEventListener('focusin', onFocusIn);
+      if (keyRef.current) noteStripLeft(keyRef.current);
     };
-  }, [listEl, syncEdges, revealTab]);
+  }, [listEl, syncEdges, revealTab, firstRead, readActive]);
 
   // A selection change. In link mode it arrives with a page switch, so the read
   // waits for the next frame — by then every effect of the commit has written
   // its DOM and the layout this forces is the one the frame paints. Before the
   // first measurement the observer above owns the reveal.
-  useEffect(() => {
+  //
+  // A layout effect, so that in the commit itself (writes only, no read) the indicator is pinned where the marker was
+  // and the new tab's own marker steps aside: no frame shows the new tab marked before the glide starts from the old.
+  const shownRef = useRef(value);
+  useLayoutEffect(() => {
+    if (shownRef.current === value) return;
+    shownRef.current = value;
     if (!measuredRef.current) return;
+    const strip = listRef.current;
+    const ind = indicatorRef.current;
+    const from = ind ? (currentGeometry(ind) ?? geoRef.current) : null;
+    const moving = Boolean(strip && ind && from && !motionStill());
+    if (moving) holdAt(strip!, ind!, from!);
+    else if (strip && ind) stopGlide(strip, ind);
     const raf = requestAnimationFrame(() => {
+      const to = readActive();
+      if (moving && to && canGlide(ind)) {
+        if (!glide(strip!, ind!, from!, to)) stopGlide(strip!, ind!);
+      } else if (strip && ind) stopGlide(strip, ind);
+      // In the same frame as the glide, so the strip's smooth scroll and the marker set off together.
       revealActive(true);
       syncEdges();
     });
     return () => cancelAnimationFrame(raf);
-  }, [value, revealActive, syncEdges]);
+  }, [value, revealActive, syncEdges, readActive]);
 
   // The strip is its own scroller, so its padding (not the sheet's) is what keeps
   // the thumb's shadow from being clipped at the scroll box edge.
@@ -510,8 +612,13 @@ export function Tabs({
 
   // Link mode → a <nav> (aria-current semantics); tablist mode → role="tablist"
   // with roving nav.
+  // The site tier's gliding marker (./tab-glide.ts): hidden except while the selection changes. Three slices so the
+  // droplet's round ends never squash. Which marker it draws (droplet or rule) is the stylesheet's to say.
+  const indicator = appTier ? null : <GlideIndicator ref={indicatorRef} />;
+
   const list = link ? (
     <nav ref={bindList} {...listProps}>
+      {indicator}
       {items}
     </nav>
   ) : (
@@ -521,6 +628,7 @@ export function Tabs({
       onKeyDown={onKeyDown}
       {...listProps}
     >
+      {indicator}
       {items}
     </div>
   );

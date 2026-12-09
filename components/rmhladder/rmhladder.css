@@ -1503,10 +1503,19 @@
 }
 
 .lx-tabs {
+  /* The containing block of the gliding underscore (components/ui/use-tab-glide.tsx): it travels in the sanguine of the
+     tread's own 2px line, inside the tread's box, then hands back. */
+  position: relative;
+  --tab-glide-ink: var(--lx-sanguine);
+  --tab-glide-thickness: 2px;
+  --tab-glide-overhang: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.1rem;
   min-inline-size: 0;
+}
+.lx-tabs[data-tab-gliding] > .lx-tabs__tab.is-active {
+  border-block-end-color: transparent;
 }
 .lx-tabs__tab {
   position: relative;
@@ -1989,6 +1998,13 @@
 .lx-deskstrip .lx-tabs__tab.is-active {
   color: var(--lxc-ink);
   border-block-end-color: var(--lxc-lit);
+}
+.lx-deskstrip .lx-tabs {
+  --tab-glide-ink: var(--lxc-lit);
+  --tab-glide-thickness: 3px;
+}
+.lx-deskstrip .lx-tabs[data-tab-gliding] > .lx-tabs__tab.is-active {
+  border-block-end-color: transparent;
 }
 .lx-deskstrip .lx-tabs__tab:focus-visible,
 .lx-deskstrip .lx-app__signin:focus-visible {

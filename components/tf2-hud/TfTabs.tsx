@@ -16,6 +16,7 @@ import { Check, ChevronDown, type LucideIcon } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/utils';
 import { Popover } from './ui';
+import { GlideIndicator, useTabGlide } from '@/components/ui/use-tab-glide';
 
 export interface TfTab {
   id: string;
@@ -48,6 +49,9 @@ export function TfTabs({
   const [collapsed, setCollapsed] = useState(false);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
+  // The orange underline glides from tab to tab (M8, components/ui/use-tab-glide.tsx); at rest each tab draws its own.
+  const indicatorRef = useRef<HTMLSpanElement | null>(null);
+  useTabGlide(strip, indicatorRef, value, ":scope > [role='tab'][aria-selected='true']");
 
   // Collapse when the strip's natural width exceeds the room its parent offers.
   useLayoutEffect(() => {
@@ -173,10 +177,11 @@ export function TfTabs({
         inert={collapsed}
         aria-hidden={collapsed || undefined}
         className={cn(
-          'tf2hud-tabs flex min-w-0 overflow-x-auto border-b border-app-border bg-app-bg-subtle',
+          'tf2hud-tabs relative flex min-w-0 overflow-x-auto border-b border-app-border bg-app-bg-subtle',
           collapsed && 'pointer-events-none invisible absolute start-0 top-0 w-max max-w-none',
         )}
       >
+        <GlideIndicator ref={indicatorRef} />
         {tabs.map((tab) => {
           const active = tab.id === value;
           const Icon = tab.icon;

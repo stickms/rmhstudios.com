@@ -133,6 +133,11 @@
   min-inline-size: 112px;
   background: none;
 }
+/* Home's droplet is the list's own ::before and already slides; the shared glide (components/ui/tab-glide.ts) stands
+   down here. */
+.home-head [data-slot='liquid-tabs'] > [data-tab-indicator] {
+  display: none;
+}
 html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
   transition: none;
 }

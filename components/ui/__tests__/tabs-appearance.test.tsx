@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactNode } from 'react';
 import { Tabs } from '../tabs';
 import { AppTierContext } from '../app-tier-context';
 
@@ -47,6 +48,42 @@ describe('Tabs (Steel K5)', () => {
     expect(html.match(/after:opacity-0/g)).toHaveLength(1);
     expect(html).toContain('after:h-0.5');
     expect(html).toContain('after:bg-site-text');
+    // The underline no longer fades between tabs: the strip's indicator glides over the change (M8).
+    expect(html).not.toContain('after:transition-opacity');
+  });
+
+  it('renders one hidden glide indicator per strip, and the active tab keeps its own marker without measurement', () => {
+    for (const renderTab of [
+      undefined,
+      (tab: { id: string }, props: { id: string; className: string; children: ReactNode }) => (
+        <a href={`/${tab.id}`} id={props.id} className={props.className}>
+          {props.children}
+        </a>
+      ),
+    ]) {
+      const html = renderToStaticMarkup(<Tabs tabs={tabs} value="b" aria-label="t" renderTab={renderTab} />);
+      // One indicator, first in the strip, decorative, with its three slices and no inline geometry: the server never
+      // measures, so the marker the reader sees before any script (and under Still) is the active tab's own.
+      expect(html.match(/data-tab-indicator=""/g)).toHaveLength(1);
+      expect(html).toMatch(
+        /^<(nav|div)[^>]*data-slot="liquid-tabs"[^>]*><span aria-hidden="true" data-tab-indicator="">/,
+      );
+      expect(html.match(/data-tab-indicator-slice=/g)).toHaveLength(3);
+      expect(html).not.toMatch(/data-tab-indicator[^>]*style=/);
+      expect(html).not.toContain('data-tab-gliding');
+      expect(
+        html.match(/data-tab-active="true"[^>]*after:opacity-100|after:opacity-100[^>]*data-tab-active="true"/g),
+      ).toHaveLength(1);
+    }
+  });
+
+  it('draws no glide indicator on the app tier, where the capsule morphs (L8)', () => {
+    const html = renderToStaticMarkup(
+      <AppTierContext.Provider value={true}>
+        <Tabs tabs={tabs} value="a" aria-label="t" />
+      </AppTierContext.Provider>,
+    );
+    expect(html).not.toContain('data-tab-indicator');
   });
 
   it('keeps the raised thumb on a game/app route (L8)', () => {
