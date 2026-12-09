@@ -102,6 +102,31 @@ describe('Figure', () => {
     const out = renderToString(createElement(Figure, { value: '$35', unit: 'million' }));
     expect(out).toMatch(/<bdi>\$35(<!-- -->)? <span class="rc-figure-unit">million<\/span><\/bdi>/);
   });
+  it('rolls: one span per character, named once, text unchanged', () => {
+    const out = renderToString(createElement(Figure, { value: '$955', unit: 'billion', amount: 955e9, roll: true }));
+    expect(out).toContain('aria-label="$955 billion"');
+    expect(out.match(/class="rc-fig-c"/g)).toHaveLength(4);
+    expect(out).toContain('style="--c:0"');
+    expect(out).toContain('style="--c:3"');
+    expect(out.match(/class="rc-figure-unit"/g)).toHaveLength(1);
+    expect(out.replace(/<[^>]+>/g, '').replace(/<!-- -->/g, '')).toBe('$955 billion');
+    expect(out).toMatch(/<bdi /);
+    expect(out).toContain('dir="ltr"');
+  });
+  it('rolls nothing by default', () => {
+    expect(renderToString(createElement(Figure, { value: '$955', unit: 'billion' }))).not.toContain('rc-fig-c');
+  });
+  it('hides rolled characters from assistive tech and keeps the unit one span', () => {
+    const out = renderToString(createElement(Figure, { value: '$35', unit: 'million', roll: true }));
+    expect(out.match(/aria-hidden="true"/g)!.length).toBeGreaterThanOrEqual(4);
+    expect(out).toContain('million</span>');
+  });
+  it('styles the roll under the entrance wrappers only, and with the dollar sign room', () => {
+    const css = readFileSync(new URL('../styles/ui.css', import.meta.url), 'utf8');
+    expect(css).toContain('[data-rc-watch]:not([data-rc-seen]) .rc-fig-c');
+    expect(css).toContain('var(--c, 0) * 28ms');
+    expect(css).not.toMatch(/\.rc-figure-n[^{]*\{[^}]*overflow:\s*hidden/);
+  });
 });
 
 describe('Ticket', () => {

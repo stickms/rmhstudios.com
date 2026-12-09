@@ -374,3 +374,36 @@
   border-radius: 6px;
   user-select: none;
 }
+
+/* ── Figure: roll ──────────────────────────────────────────────────────────────────────────────────────────── */
+/* A `roll` figure (Figure.tsx) is finished at rest: the server's HTML, a page with no script and the Still setting show
+   the number whole. On a live tape, once an ancestor `[data-rc-watch]` is seen (useTape stamps `data-rc-seen`), each
+   character rises into place, one after another; the unit fades in after the last. Never a counter: the real value is
+   all that is ever drawn. The transitions sit on the seen state only: a figure already on screen when the tape wakes
+   (a reload or a deep link) is never eased to hidden, and rolls from the first sight. A page sets `--rc-roll-delay` on an ancestor to sequence several figures. */
+.rmhc-root .rc-fig-c {
+  display: inline-block;
+  /* The font's kerning to the next character, which a box of its own loses; Figure.tsx measures it. */
+  margin-inline-end: calc(var(--k, 0) * 1em);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch] .rc-figure-n:has(> .rc-fig-roll) {
+    /* Clips what rises from below the box; room on the other three sides and below for the dollar sign's descender. */
+    clip-path: inset(-1em -1em -0.14em -1em);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch][data-rc-seen] .rc-fig-c {
+    transition:
+      translate 620ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--c, 0) * 28ms),
+      opacity 400ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--c, 0) * 28ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch][data-rc-seen] .rc-fig-roll .rc-figure-unit {
+    transition: opacity 400ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--rc-roll-n, 1) * 28ms + 200ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch]:not([data-rc-seen]) .rc-fig-c {
+    translate: 0 110%;
+    opacity: 0;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch]:not([data-rc-seen]) .rc-fig-roll .rc-figure-unit {
+    opacity: 0;
+  }
+}

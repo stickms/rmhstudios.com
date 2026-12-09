@@ -77,6 +77,13 @@ What that does:
     after it and back to nothing 2.5s after the last move (`ink/pointer.ts`; a deep ground also lifts toward white,
     so contrast holds). Where the field is not running, `ink/still.ts` writes `--rc-px`, `--rc-py`, `--rc-pr` and
     `--rc-pa` on `.rmhc-root` and a radial layer on `.rc-shift` follows them. Coarse pointers do no pointer work.
+  - `data-rc-watch`: on any element in the track, the tape stamps `data-rc-seen` once 30% of it is in view (the
+    `rc-draw` observer, once). A page writes its own timed entrance under `:not([data-rc-seen])`.
+  - `<Figure roll>`: each character is its own span (`--c`, its place) and rises into place when an ancestor
+    `[data-rc-watch]` is seen, 28ms apart, the unit fading in after. `--rc-roll-delay` on an ancestor sequences several.
+    The number is named once with `aria-label`; never a counter.
+  - `useLean(ref)` (journey/deals): writes `--rc-lean` (-1 to 1) on `ref` from the tape's speed, on a spring, while the
+    tape moves, for fine pointers and while on screen; the property is removed at rest. Positive is forward.
   - `rc-draw`: draws itself forward over 0.9s once 30% of
     it is on screen. Timed, so it works under RTL too.
   - Stack items rise in (time-based) the first time they show in a pinned stack's window.
@@ -399,6 +406,12 @@ const loadHex = () => import('./hex/HexScene'); // module level: it keys a cache
   the Businesses chapter no longer uses it, the status page does), `HexMark` (the firm's mark: `tone`, decorative
   unless given `label`), `Globe` (`office` or `lon`, or `stackId` and `stops`) and `Tombstone`
   (a deal page's acrylic deal toy; fine pointers 820px and wider only).
+- `Globe` is the site's liquid globe in line drawing (scene/globe/liquid.ts, the laws of `lib/globe/engine.ts` and
+  the wave of `lib/fluid.ts`). A mouse or pen takes hold and turns it freely; let go, it keeps the release speed and
+  rides one spring home to the meridian the page asks for. A press sends the Ricker wave over every part of the
+  surface from the spot under the pointer (body, grid, dots, route, pins and the outline move together), rocks the
+  ball a few degrees and, held, sinks a soft dimple. Each new city drops a small wave. A finger's tap ripples but
+  never takes the scroll. No frames are asked for at rest.
 
 ## The bottom bar
 

@@ -180,3 +180,63 @@ describe('the transactions chapter', () => {
     expect(text(deals)).not.toMatch(/work of fiction|work of satire|matter of record/i);
   });
 });
+
+describe('the transactions chapter, in motion', () => {
+  const bare = (s: string) => s.replace(/<[^>]+>/g, '');
+
+  it('stages every entrance from the server HTML: what it watches, its order, and its rolling figures', () => {
+    // The lead: each of the five amounts is watched, in its rank (largest first), and rolls.
+    const lead = deals.slice(0, deals.indexOf('rc-deals-decade'));
+    expect(count(lead, /class="rc-deals-jump-link" data-rc-watch=""/g)).toBe(5);
+    expect(count(lead, /--rank:[0-4]/g)).toBe(5);
+    expect(count(lead, /class="rc-fig-roll"/g)).toBe(5);
+    // The axis: one ruler per stretch, one watched pin per transaction, staggered 0 to 3 for the four that share a
+    // stop and 0 for the largest, which has a stop of its own.
+    expect(count(deals, /class="rc-deals-ruler" data-rc-watch="edge"/g)).toBe(1 + 6); // the end stretch has no ticks
+    expect(count(deals, /<div id="[a-z-]+" class="rc-deals-pin"[^>]*data-rc-watch="edge"/g)).toBe(5);
+    const n = (id: string) => deals.match(new RegExp(`id="${id}" class="rc-deals-pin"[^>]*--n:(\\d)`))?.[1];
+    expect(['rmh-studios', 'tibetan-buddhism', 'university-of-minnesota', 'rmh-pmc'].map(n)).toEqual(['0', '1', '2', '3']);
+    expect(n('nvidiamd')).toBe('0');
+    // The break is watched through the class the tape already observes.
+    expect(deals).toMatch(/rc-deals-break rc-draw/);
+    // The book: the table is watched, each row has its index, and its rule carries the amount's place on the scale.
+    expect(deals).toMatch(/<table class="rc-deals-table"[^>]*data-rc-watch=""/);
+    expect(count(deals, /<tr style="--i:[0-4]"/g)).toBe(5);
+    const at = [...deals.matchAll(/class="rc-deals-at" style="--at:([0-9.]+)"/g)].map((m) => Number(m[1]));
+    // The book's order, newest first: $300 million, $50, $955 billion, $35 million, $225 million.
+    const usd = [300e6, 50, 955e9, 35e6, 225e6];
+    expect(at).toHaveLength(5);
+    at.forEach((got, i) => expect(got).toBeCloseTo((Math.log10(usd[i]!) - 1) / 12, 3));
+    expect(count(deals, /class="rc-deals-run"/g)).toBe(5);
+    expect(count(deals, /class="rc-deals-dot"/g)).toBe(5);
+  });
+
+  it('keeps every amount readable once, as text, whatever rolls', () => {
+    const plain = bare(deals);
+    for (const v of ['$955', '$300', '$225', '$35', '$50', '$6.4']) expect(plain).toContain(v);
+    // A rolled figure names its whole number once and hides its characters from assistive tech.
+    expect(deals).toMatch(/class="rc-fig-roll"[^>]*aria-label="\$955 billion"/);
+    expect(deals).not.toMatch(/<span class="rc-fig-c"(?![^>]*aria-hidden)/);
+  });
+
+  it('writes its motion as timed entrances on the tape\'s own switches, and leans the flags on the hook', async () => {
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync(new URL('../styles/deals.css', import.meta.url), 'utf8');
+    const src = readFileSync(new URL('../journey/DealsChapter.tsx', import.meta.url), 'utf8');
+    const motion = css.slice(css.indexOf('motion: the axis is an instrument'));
+    // Entrances play under the entrance switch and are keyed to the watched element's seen mark.
+    expect(motion).toContain('.rc-tape[data-live][data-rc-entrance]');
+    expect(motion).toContain('.rc-deals-pin:not([data-rc-seen])');
+    expect(motion).toContain('.rc-deals-pin[data-rc-seen]');
+    expect(motion).toContain('@keyframes rc-deals-unfurl');
+    expect(motion).toContain('@keyframes rc-deals-ring');
+    // Nothing is left promoted at rest, nothing is scrubbed to the scroll position, and no layout property moves.
+    expect(motion).not.toMatch(/will-change|animation-timeline|scroll-timeline/);
+    expect(motion).not.toMatch(/transition:[^;]*\b(width|height|inline-size|block-size|margin|padding|top|left|inset)\b/);
+    // The lean is a transform on the slip only while the hook has set its property, and flips with the direction.
+    expect(motion).toContain("[style*='--rc-lean'] .rc-deals-slip");
+    expect(motion).toContain('rotateY(calc(var(--rc-lean, 0) * -14deg * var(--rc-dir, 1)))');
+    expect(src).toContain('useLean(chapterRef)');
+    expect(src).toContain("from './deals/useLean'");
+  });
+});

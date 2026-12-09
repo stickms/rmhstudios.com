@@ -60,7 +60,7 @@
     padding-inline: 0;
     padding-block-start: clamp(12px, calc(var(--rc-h) * 0.025), 28px);
     border-inline-start: 0;
-    border-block-start: 1px solid var(--rc-line);
+    border-block-start: 1px solid transparent;
   }
   .rmhc-root .rc-deals-jump > .rc-col:first-child {
     grid-column: 1 / -1;
@@ -85,11 +85,33 @@
     font-size: clamp(1rem, calc(var(--rc-h) * 0.024), 1.25rem);
   }
 }
+/* The hairline over each amount is a line of its own, so it can draw in (below); the column's own border is transparent. */
+.rmhc-root .rc-deals-jump > .rc-col {
+  position: relative;
+}
+.rmhc-root .rc-deals-jump > .rc-col::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--rc-line);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+  pointer-events: none;
+}
 .rmhc-root .rc-deals-jump-link {
   display: flex;
   flex-direction: column;
   gap: 10px;
   min-block-size: 44px;
+}
+@media (min-width: 820px) {
+  /* The link is as wide as what it says, not its row: a pointer resting on the empty part of the largest amount's row
+     is not on a link (the others would dim for nothing). */
+  .rmhc-root .rc-deals-jump-link {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
 }
 .rmhc-root .rc-deals-jump-who {
   color: var(--rc-ink-2);
@@ -114,7 +136,7 @@
     padding-inline: 0;
     padding-block: 12px;
     border-inline-start: 0;
-    border-block-start: 1px solid var(--rc-line);
+    border-block-start: 1px solid transparent;
   }
   .rmhc-root .rc-deals-jump-link {
     flex-direction: row;
@@ -409,8 +431,17 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
-  padding-inline-start: 12px;
-  border-inline-start: 1px solid var(--rc-line-strong);
+  padding-inline-start: 13px;
+}
+.rmhc-root .rc-deals-note::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--rc-line-strong);
+  transform-origin: 50% 100%;
+  pointer-events: none;
 }
 .rmhc-root .rc-deals-note-who {
   color: var(--rc-ink-2);
@@ -436,13 +467,12 @@
   /* On a phone a published figure stands above the ticket it hangs from, 32px clear of it, so it is read with that
      ticket. */
   .rmhc-root .rc-deals-pin > .rc-deals-note {
-    position: static;
+    position: relative;
     inset: auto;
     grid-row: 2;
     grid-column: 1;
     margin-block-end: 32px;
-    padding-inline-start: 14px;
-    border-inline-start: 1px solid var(--rc-line-strong);
+    padding-inline-start: 15px;
   }
   /* Its words are as wide as the ticket beneath them. */
   .rmhc-root .rc-deals .rc-deals-note .rc-figure-k {
@@ -478,6 +508,14 @@
 }
 .rmhc-root .rc-deals-table :is(th, td):last-child {
   padding-inline-end: 0;
+}
+/* A row's rule is a line of its own (`.rc-deals-rule`, inside the amount cell and set against the row), so it can draw in;
+   the cells' borders hold its place. */
+.rmhc-root .rc-deals-table tbody tr {
+  position: relative;
+}
+.rmhc-root .rc-deals-table tbody :is(th, td) {
+  border-block-end-color: transparent;
 }
 .rmhc-root .rc-deals-table thead th {
   padding-block-start: 0;
@@ -546,7 +584,7 @@ html[dir='rtl'] .rmhc-root .rc-deals-table :is(th, td) {
     align-items: end;
     column-gap: 16px;
     padding-block: 4px 6px;
-    border-block-end: 1px solid var(--rc-line);
+    border-block-end: 1px solid transparent;
   }
   .rmhc-root .rc-deals-table :is(th, td) {
     padding: 1px 0;
@@ -571,5 +609,346 @@ html[dir='rtl'] .rmhc-root .rc-deals-table :is(th, td) {
   }
   .rmhc-root .rc-deals-table .rc-deals-role {
     grid-area: role;
+  }
+}
+
+/* ── motion: the axis is an instrument ───────────────────────────────────────────────────────────────────────── */
+/* Things are planted on the axis, rise from it, and catch the wind when the tape moves. Every entrance is timed and
+   plays once, the first time its thing is seen (useTape stamps `data-rc-seen` on each `[data-rc-watch]`); nothing is
+   scrubbed, so a reader who stops never sees anything half-done. The base rules above are the finished screen: the
+   server's HTML, a page with no script and Still show it. The start states are keyed to `data-rc-entrance`, which
+   the tape sets after its first pass. The overshoot ease is cubic-bezier(0.34, 1.56, 0.64, 1). An entrance's transition is declared only on the seen state,
+   so a thing already on screen when the tape wakes snaps to its start and then plays, instead of easing there. */
+
+/* The values the entrances share. A pin's `--n` staggers the tickets one desktop stop shows together; on a phone a stop
+   shows one ticket. A slip's hinge is its staff's edge (the slip's box runs the page's padding further out on the
+   staff's side on a desktop). */
+.rmhc-root .rc-deals-pin {
+  --rc-d: calc(var(--n, 0) * 140ms);
+  --rc-roll-delay: calc(var(--rc-d) + 800ms);
+}
+.rmhc-root .rc-deals-slip {
+  --rc-hinge: 0px;
+}
+.rmhc-root .rc-deals-ticket {
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+}
+.rmhc-root .rc-deals-ticket .rc-ticket-date {
+  --ln: 0;
+}
+.rmhc-root .rc-deals-ticket .rc-ticket-parties {
+  --ln: 1;
+}
+.rmhc-root .rc-deals-ticket .rc-ticket-what {
+  --ln: 3;
+}
+.rmhc-root .rc-deals-ticket .rc-ticket-role {
+  --ln: 4;
+}
+.rmhc-root .rc-deals-ticket .rc-ticket-go {
+  --ln: 5;
+}
+.rmhc-root .rc-deals-jump > .rc-col {
+  --rc-roll-delay: calc(var(--rank, 0) * 90ms + 700ms);
+}
+.rmhc-root .rc-deals-table tbody tr {
+  --rc-row: calc(var(--i, 0) * 80ms + 250ms);
+  --rc-roll-delay: calc(var(--rc-row) + 160ms);
+}
+.rmhc-root .rc-deals-note {
+  --rc-roll-delay: calc(var(--rc-d) + 1500ms);
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-deals-pin {
+    --rc-d: 0ms;
+  }
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-deals-slip {
+    --rc-hinge: var(--rc-pad);
+  }
+}
+
+/* A wipe starts clipped to nothing at the inline start edge, whichever way the page reads. */
+.rmhc-root .rc-deals {
+  --rc-wipe-from: inset(0 100% 0 0);
+}
+html[dir='rtl'] .rmhc-root .rc-deals {
+  --rc-wipe-from: inset(0 0 0 100%);
+}
+@keyframes rc-deals-unfurl {
+  from {
+    clip-path: var(--rc-wipe-from);
+    transform: perspective(900px) rotateY(calc(-55deg * var(--rc-dir)));
+  }
+  to {
+    clip-path: inset(-60px);
+    transform: perspective(900px) rotateY(0deg);
+  }
+}
+@keyframes rc-deals-wipe {
+  from {
+    clip-path: var(--rc-wipe-from);
+  }
+  to {
+    clip-path: inset(-0.5em);
+  }
+}
+
+/* The minor ticks stand on the axis as one ruler over their stretch. */
+.rmhc-root .rc-deals-ruler {
+  position: absolute;
+  inset: 0;
+  /* A stretch's last ticks stand the page's padding past its own end (every place on the axis is the padding in), so
+     the watched box reaches as far as they do: a tick in view is always a ruler in view. */
+  inset-inline-end: calc(var(--rc-pad) * -1);
+  pointer-events: none;
+}
+.rmhc-root .rc-deals-minor {
+  transform-origin: 50% 100%;
+}
+.rmhc-root .rc-deals-pin::after {
+  transform-origin: 50% 100%;
+}
+
+/* A row's rule is a line inside its amount cell (a table row takes no pseudo-element of its own), against the row; its
+   amount on the chapter's own scale is an emerald run along the row's rule to where the amount stands, ending
+   in a dot ($10 at the inline start, $10 trillion at the end). It is decoration; the amount is in the row. */
+.rmhc-root .rc-deals-rules {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 1px;
+  pointer-events: none;
+}
+.rmhc-root .rc-deals-rule,
+.rmhc-root .rc-deals-at {
+  position: absolute;
+  inset: 0;
+}
+.rmhc-root .rc-deals-rule {
+  background: var(--rc-line);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+}
+.rmhc-root .rc-deals-at {
+  opacity: 0.55;
+}
+.rmhc-root .rc-deals-run {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--at) * 100%);
+  background: var(--rc-emerald);
+  transform-origin: calc(50% - 50% * var(--rc-dir)) 50%;
+}
+.rmhc-root .rc-deals-dot {
+  position: absolute;
+  inset-block-start: calc(50% - 3.5px);
+  inset-inline-start: calc(var(--at) * 100%);
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-emerald);
+  translate: calc(-50% * var(--rc-dir)) 0;
+}
+
+@media (pointer: fine) {
+  /* Pointing at an amount: the others step back and its hairline lights. */
+  .rmhc-root .rc-deals-jump:has(.rc-deals-jump-link:is(:hover, :focus-visible)) > .rc-col:not(:has(.rc-deals-jump-link:is(:hover, :focus-visible))) {
+    opacity: 0.45;
+  }
+  .rmhc-root .rc-deals-jump > .rc-col:has(.rc-deals-jump-link:is(:hover, :focus-visible))::before {
+    background: var(--rc-emerald);
+  }
+  /* A row under the pointer (or the keyboard) shows its run in full; the other rows step back. */
+  .rmhc-root .rc-deals-table tbody tr:is(:hover, :focus-within) .rc-deals-at {
+    opacity: 1;
+  }
+  .rmhc-root .rc-deals-table tbody:has(tr:is(:hover, :focus-within)) tr:not(:is(:hover, :focus-within)) {
+    opacity: 0.6;
+  }
+}
+
+/* The flags in the wind: while the tape moves, journey/deals/useLean.ts writes `--rc-lean` (-1 to 1, forward
+   positive, springing, then gone) on the chapter, and each slip swings about its staff. It trails the tape: moving
+   forward its free edge falls back. No transition (the hook already springs); with no property set the slip has no
+   transform at all, so its text is as sharp as ever. The unfurl is on the ticket inside, so the two compose. */
+.rmhc-root .rc-deals[style*='--rc-lean'] .rc-deals-slip {
+  transform: perspective(900px) rotateY(calc(var(--rc-lean, 0) * -14deg * var(--rc-dir, 1))) skewY(calc(var(--rc-lean, 0) * 1deg * var(--rc-dir, 1)));
+  transform-origin: calc(50% - 50% * var(--rc-dir) + var(--rc-hinge) * var(--rc-dir)) 50%;
+}
+
+/* Touching a ticket sends one ring out from its dot on the axis. */
+@keyframes rc-deals-ring {
+  from {
+    box-shadow:
+      0 0 0 3px var(--rc-deep),
+      0 0 0 3px color-mix(in srgb, var(--rc-emerald) 85%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 3px var(--rc-deep),
+      0 0 0 13px color-mix(in srgb, var(--rc-emerald) 0%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ── 1. the lead */
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-jump > .rc-col {
+    transition: opacity 240ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-jump > .rc-col::before {
+    transition: background-color 240ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump > .rc-col:has(> .rc-deals-jump-link[data-rc-seen])::before {
+    transition:
+      scale 700ms var(--rc-ease) calc(var(--rank, 0) * 90ms),
+      background-color 240ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump-link[data-rc-seen] .rc-deals-jump-who {
+    transition:
+      opacity 480ms var(--rc-ease) calc(var(--rank, 0) * 90ms + 850ms),
+      translate 480ms var(--rc-ease) calc(var(--rank, 0) * 90ms + 850ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump > .rc-col:has(> .rc-deals-jump-link:not([data-rc-seen]))::before {
+    scale: 0 1;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump-link:not([data-rc-seen]) .rc-deals-jump-who {
+    opacity: 0;
+    translate: 0 12px;
+  }
+
+  /* ── 2. the axis */
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-ruler[data-rc-seen] .rc-deals-minor {
+    transition: scale 420ms var(--rc-ease) calc(var(--f, 0) * 520ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-ruler:not([data-rc-seen]) .rc-deals-minor {
+    scale: 1 0;
+  }
+  /* The axis break: its slashes start upright and a little further apart, then tip into their slant and close up
+     (the path morphs, so the start and the finish share their commands). */
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals .rc-break[data-rc-seen] .rc-break-slashes path {
+    transition: d 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals .rc-break.rc-draw:not([data-rc-seen]) .rc-break-slashes path {
+    d: path('M7 26L7 6M25 26L25 6');
+  }
+
+  /* A ticket is planted (its dot pops), its staff grows up from the axis, and the slip unfurls from the staff like a
+     flag: the clip opens from the staff's edge while it swings about the staff. The amount rolls, the other lines
+     rise one by one, and the published figure's rule draws after the ticket has opened. */
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen]::before {
+    transition: scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--rc-d);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen]::after {
+    transition: scale 600ms var(--rc-ease) calc(var(--rc-d) + 120ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-pin .rc-deals-ticket {
+    transition:
+      translate 240ms var(--rc-ease),
+      box-shadow 240ms var(--rc-ease);
+  }
+  /* The unfurl is an animation, not a transition: a clip-path cannot ease to `none`, and the slip must end with no clip and
+     no transform at all. It holds the start state through its delay (`backwards`) and lets go at the end, where the
+     two look the same. */
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-ticket {
+    animation: rc-deals-unfurl 720ms var(--rc-ease) calc(var(--rc-d) + 480ms) backwards;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-ticket :is(.rc-ticket-date, .rc-ticket-parties, .rc-ticket-what, .rc-ticket-role, .rc-ticket-go) {
+    transition:
+      opacity 480ms var(--rc-ease) calc(var(--rc-d) + 700ms + var(--ln, 0) * 60ms),
+      translate 480ms var(--rc-ease) calc(var(--rc-d) + 700ms + var(--ln, 0) * 60ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-note::before {
+    transition: scale 600ms var(--rc-ease) calc(var(--rc-d) + 1100ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-note :is(.rc-deals-note-who, .rc-figure-k) {
+    transition:
+      opacity 400ms var(--rc-ease) calc(var(--rc-d) + 1400ms),
+      translate 400ms var(--rc-ease) calc(var(--rc-d) + 1400ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen])::before {
+    scale: 0;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen])::after {
+    scale: 1 0;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-ticket {
+    clip-path: var(--rc-wipe-from);
+    transform: perspective(900px) rotateY(calc(-55deg * var(--rc-dir)));
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-ticket :is(.rc-ticket-date, .rc-ticket-parties, .rc-ticket-what, .rc-ticket-role, .rc-ticket-go) {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-note::before {
+    scale: 1 0;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-note :is(.rc-deals-note-who, .rc-figure-k) {
+    opacity: 0;
+    translate: 0 8px;
+  }
+
+  /* ── 3. all transactions */
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] thead th {
+    transition: opacity 300ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-table tbody tr {
+    transition: opacity 240ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-rule {
+    transition: scale 800ms var(--rc-ease) var(--rc-row);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] tbody :is(th, .rc-deals-when, .rc-deals-role) {
+    transition:
+      opacity 480ms var(--rc-ease) calc(var(--rc-row) + 100ms),
+      translate 480ms var(--rc-ease) calc(var(--rc-row) + 100ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-at {
+    transition: opacity 240ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-run {
+    transition: scale 1100ms var(--rc-ease) calc(var(--rc-row) + 600ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-dot {
+    transition: scale 360ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--rc-row) + 1700ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) thead th {
+    opacity: 0;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-rule {
+    scale: 0 1;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) tbody :is(th, .rc-deals-when, .rc-deals-role) {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-run {
+    scale: 0 1;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-dot {
+    scale: 0;
+  }
+  /* The headings are wiped in from the start of their own direction. They are not watched themselves (the observer
+     sees nothing of an element clipped to nothing), so each wipes when what is beside it is seen. */
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-lead:has(.rc-deals-jump-link[data-rc-seen]) .rc-deals-h1,
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-book:has(.rc-deals-table[data-rc-seen]) .rc-deals-book-h {
+    animation: rc-deals-wipe 900ms var(--rc-ease) 80ms backwards;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-lead:has(.rc-deals-jump-link:not([data-rc-seen])) .rc-deals-h1,
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-book:has(.rc-deals-table:not([data-rc-seen])) .rc-deals-book-h {
+    clip-path: var(--rc-wipe-from);
+  }
+}
+/* The axis break carries `rc-draw` only to be watched (the tape stamps `data-rc-seen` on it; Break takes no data
+   attribute). The wipe that class brings is switched off, and its own start state is the slashes' above. */
+.rmhc-root .rc-deals .rc-break.rc-draw {
+  clip-path: none !important;
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-pin:has(.rc-ticket:is(:hover, :focus-visible))::before {
+    animation: rc-deals-ring 600ms ease-out;
   }
 }
