@@ -363,7 +363,9 @@ material they measured.
 `pnpm test:integration`. Black-box tests of real user flows against a **running, built** app and a **real** Postgres —
 the layer the main suite deliberately never touches. Blocking on every PR that can change an image, against the
 production web image (`candidate-image.yml`, `scripts/ci/integration-against-image.sh`), and on main and nightly
-against an x64 build (the `integration` job in `ci-checks.yml`).
+against an x64 build (the `integration` job in `ci-checks.yml`). `casino-restart.test.ts` is the exception: it never
+talks to the app, so `vitest.integration.config.ts` leaves it out and it runs from `vitest.casino-restart.config.ts`
+in the `casino-restart` job of `ci-checks.yml` (below).
 
 | File                     | Covers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -375,7 +377,7 @@ against an x64 build (the `integration` job in `ci-checks.yml`).
 | `account-merge.test.ts`  | joining an empty account (lib/auth/consolidation.server.ts): an account with history is never offered it; a browser that did not start the merge, and a session older than the merge, cannot finish it; the real flow moves the sign-in and closes the empty account; no replay; placeholder addresses cannot be signed up or switched to; an old session cannot change sign-in methods                                                                                                                                                                                                                                                                                                                                                                          |
 | `public.test.ts`         | `/api/ready`, the OpenAPI 3.1 spec, `/` SSR and the sitemap — the deploy smoke probes, run before merge                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `medschools-ask.test.ts` | RMH Med Schools AI Q&A (phase 6): 401 and no public cache signed out; the daily cap, the shared budget and the in-flight lease (`MEDSCHOOLS_QA_BUSY`, reservation rows `medschools-qa-ask`) stop a question before any model call; citations name retrieved rows only; a suppressed RMH figure never reaches the prompt; an ungrounded number is dropped; planted text in a stored interview question is data and is never obeyed; the member's own estimate comes back beside the answer and is never shown to the model; the question is in no table. The model cases run against `lib/fake-deepseek.ts`, hosted by the test on `INTEGRATION_AI_FAKE_PORT` (the app gets `DEEPSEEK_API_KEY=integration-fake` and `DEEPSEEK_BASE_URL=http://127.0.0.1:<port>/v1`); CI sets both, and without the port those cases are skipped. The fake lives only while this file runs (files run one at a time); in CI the app is started pointing at it, so every other integration file sees an AI-configured app whose provider is a closed port. None of them calls an AI route (a test that does must host a fake of its own, or expect `AI_UNAVAILABLE`) |
-| `casino-restart.test.ts` | a deploy during an open blackjack round and during a baccarat deal (third-pass audit OP3): each settles to the same players with the cards, results, balances and ledger rows of the same round with no restart; an absent player is still paid. Baccarat takes about 45 s (real clocks). Not through the web app: see below                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `casino-restart.test.ts` | a deploy during an open blackjack round and during a baccarat deal (third-pass audit OP3): each settles to the same players with the cards, results, balances and ledger rows of the same round with no restart; an absent player is still paid. About 20 s on a quarter-speed table clock. Not through the web app: see below                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 How it works: `global-setup.ts` waits for `/api/ready`, then signs up the shared cast (`alice`, `bob`, `carol`) once and
 hands their cookies to the files via `inject()`. `lib/client.ts` is a cookie-jar `fetch` client (it sends the `Origin`
@@ -417,11 +419,21 @@ the hub's shutdown sequence (`CASINO_SHUTDOWN_REFUNDS`, `io.close()`, close the 
 `vi.resetModules()` and a second server that restores before it listens. It is not a second OS process, the hub's
 session middleware is replaced by one that reads the user id from the handshake, and the shoe is stacked so the two
 rounds can be compared card for card. The table store is Redis when `INTEGRATION_REDIS_STATE_URL` is set (the CI job
-starts a `redis:7.4-alpine` container and sets it; each simulated process opens its own connection) and one in-memory
+runs a `redis:7.4-alpine` service and sets it; each simulated process opens its own connection) and one in-memory
 store carried across otherwise; the describe title names the one that ran. If the variable is set and Redis is
 unreachable the test fails. Use a throwaway Redis: the test writes `casino:table:blackjack:*` and
-`casino:table:baccarat:*`. It seeds its own users directly, so it can be run without the web app by giving vitest a
-config with the same aliases and no `globalSetup`.
+`casino:table:baccarat:*`.
+
+It seeds its own users directly and needs no app, so it has its own config with the same aliases and no `globalSetup`:
+`DATABASE_URL=… INTEGRATION_REDIS_STATE_URL=… pnpm exec vitest run --config vitest.casino-restart.config.ts` against a
+migrated database. CI runs it in `ci-checks.yml`'s `casino-restart` job (a Postgres and a Redis service, a migration,
+then the file), wherever the checks run: every pull request that is not docs-only, main, the nightly run and the full
+run after a promoted merge. The candidate image's run does not include it: it proves nothing about the image, and it
+was 65 s of that 90 s suite. The tables run on their own clocks at a quarter of their length:
+`features/casino/server/clock.ts` scales every blackjack, baccarat and roulette phase timer by
+`CASINO_TEST_CLOCK_SCALE` (the test sets 0.25), so each round keeps the order of its events. Production ignores the
+variable (the hub runs with `NODE_ENV=production`) and keeps its 20 s betting window and 10 s restore delay; set
+`CASINO_TEST_CLOCK_SCALE=1` to run the test on the real clocks (about 65 s).
 
 Out of scope (each needs external services): live Stripe checkout, OAuth providers, the Socket.IO hubs other than the
 casino restart above, email delivery.
@@ -512,7 +524,7 @@ so no x64 Vite build runs there. `candidate-image.yml`'s `build` job builds web,
 configuration `deploy.yml`'s build job uses (`vars.PROD_*`, `STATIC_ASSET_VERSIONS`, the translation catalogs, the layer
 compression); its `test` job pulls them by digest, smoke-tests them (`scripts/ci/candidate-smoke.sh`), and runs the
 integration suite against the web image (`scripts/ci/integration-against-image.sh`: the integration job's Postgres,
-Redis, migration, environment and fake DeepSeek, with the app as the image's own process). Both test paths share
+migration, environment and fake DeepSeek, with the app as the image's own process). Both test paths share
 `.github/actions/candidate-test`; a fork's images, which cannot be pushed, are tested inside `build`. `build` can push
 packages, so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login
 lives in a private `DOCKER_CONFIG` that only the bake reads; the install and the suite run in `test`, whose token can

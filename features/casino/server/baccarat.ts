@@ -7,6 +7,7 @@
  * 8-deck shoe, 5% banker commission.
  */
 
+import { casinoMs } from './clock';
 import { generateRoomId, getNextSeatIndex } from './room-seats';
 import { randomUUID } from 'crypto';
 import type { Server, Socket } from 'socket.io';
@@ -68,19 +69,19 @@ import type { BaccaratResult } from '../engine/baccarat/logic';
 
 const DEFAULT_MAX_PLAYERS = 10;
 const MAX_PLAYERS_CAP = 10;
-const BETTING_DURATION_MS = 20_000;
-const RESULTS_DISPLAY_MS = 5_000;
-const CARD_REVEAL_DELAY_MS = 800;
+const BETTING_DURATION_MS = casinoMs(20_000);
+const RESULTS_DISPLAY_MS = casinoMs(5_000);
+const CARD_REVEAL_DELAY_MS = casinoMs(800);
 const RESHUFFLE_THRESHOLD = 75;
 const MIN_BET = 1;
 // Restored tables (durable tables only). The betting window reopens at its
 // full length. A deal that was in progress is completed at once from the
 // stored shoe and pays after this delay instead of the card-by-card reveal,
 // so a reconnecting player sees the hands before the result.
-const RESTORE_SETTLE_DELAY_MS = 10_000;
+const RESTORE_SETTLE_DELAY_MS = casinoMs(10_000);
 // How long a restored seat is held for its player before the seat is treated
 // as a disconnect.
-const RESTORE_RECONNECT_MS = 30_000;
+const RESTORE_RECONNECT_MS = casinoMs(30_000);
 
 // ── Types ──────────────────────────────────────────────────────────
 
