@@ -1003,7 +1003,10 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const steps = test.steps!;
     const deps = steps.findIndex((s) => s.uses === './.github/actions/setup-deps');
     const wait = testStep('wait');
-    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --job-timeout 3000 --fresh');
+    // At --poll's pace outside the window where build's upload usually lands, so the shared API budget holds.
+    expect(wait.run).toBe(
+      'node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --fast-after 90 --fast-until 330 --fast-poll 10 --job-timeout 3000 --fresh',
+    );
     // Everything that does not need the digests happens first: the database, main's images, the install; unless seed
     // said no image can change, when the candidate-test action does them itself if build pushed images after all.
     const ready = testStep("Get the smoke test's database and main's images ready");

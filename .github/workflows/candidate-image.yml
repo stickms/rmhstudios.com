@@ -465,13 +465,18 @@ jobs:
       - uses: ./.github/actions/setup-deps
         if: needs.seed.outputs.candidate != 'false'
       # Every 30 s (60 after ten minutes), reading the jobs every third round: the run's API requests come out of the
-      # repository's shared 1,000 an hour, and a refusal for that limit waits for its reset. --job-timeout is build's
-      # timeout-minutes: a build still running is waited for until its own limit has passed.
+      # repository's shared 1,000 an hour, and a refusal for that limit waits for its reset. Every 10 s from 90 to 330 s
+      # into the wait, where build's upload lands when it builds (97-204 s in eight runs on 2026-12-09, seen 10-27 s
+      # late at 30 s): about 10 more requests in a usual run, about 20 when the build outlasts the window. Everything
+      # after this step is on the required check's path. --job-timeout is build's timeout-minutes: a build
+      # still running is waited for until its own limit has passed.
       - name: Wait for the build's digests
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --job-timeout 3000 --fresh
+        run: >-
+          node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30
+          --fast-after 90 --fast-until 330 --fast-poll 10 --job-timeout 3000 --fresh
       - name: Fetch the build's digests
         if: steps.wait.outputs.found == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
