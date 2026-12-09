@@ -17,7 +17,8 @@
  *  - The base commit's images exist as `<image>:<base sha>`, the tags deploy.yml gives every image main builds or
  *    promotes. A tag is a pointer, so what it names is checked, by digest, like promotion checks a candidate:
  *  - every layer uses the compression main builds with (IMAGE_COMPRESSION);
- *  - web and full carry the catalogs commit this run pulled (locales/.catalogs-commit, the i18n/catalogs head);
+ *  - web and full carry the catalogs commit this run pulled (locales/.catalogs-commit, the i18n/catalogs head), as
+ *    the `io.rmh.catalogs-commit` manifest annotation both candidate-image.yml's and deploy.yml's builds write;
  *  - web's io.rmh.static-asset-versions label is this tree's STATIC_ASSET_VERSIONS, and its io.rmh.public-config-hash
  *    is the hash docker-bake.hcl computes from them and this job's production variables;
  *  - web was built with this month's CHROMIUM_REFRESH (docker-bake.hcl's default, the build time's year and month).

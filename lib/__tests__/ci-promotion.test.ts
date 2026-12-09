@@ -817,6 +817,14 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(bake.run).toContain('STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)');
     expect(bake.run).toContain('io.rmh.catalogs-commit');
     expect(bake.env?.CANDIDATE_TAG).toBe('candidate-${{ steps.classify.outputs.tree }}');
+    // main's own build records the catalogs commit the same way, so the images it builds can be reused by a pull
+    // request on top of it (scripts/ci/reuse-base-images.mjs needs the annotation on the base commit's images).
+    for (const target of ['web', 'full']) {
+      const set = `--set "${target}.annotations=manifest:io.rmh.catalogs-commit=\${catalogs}"`;
+      expect(bake.run, target).toContain(set);
+      expect(deployBuild.run, target).toContain(set);
+    }
+    expect(deployBuild.run).toContain('catalogs=$(cat locales/.catalogs-commit)');
   });
 
   it('pushes only for a same-repository pull request, and hands over checked digests', () => {

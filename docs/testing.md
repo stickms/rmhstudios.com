@@ -557,8 +557,9 @@ compression, static asset versions, production variables (the config hash) and t
 copies their manifests to `candidate-<tree>` instead of baking, and `test` and the statuses proceed exactly as for
 built images: the smoke and the integration suite still run against those digests. This covers pull requests that
 change only workflows, `deploy/` or `testing/`. Anything unknown or unreadable builds (`scripts/ci/reuse-base-images.mjs`,
-`lib/__tests__/ci-reuse-base-images.test.ts`). A base commit whose images main built itself (not promoted) carries no
-catalogs annotation, so it is never reused. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
+`lib/__tests__/ci-reuse-base-images.test.ts`). deploy.yml's own build records the catalogs commit on web and full as
+the candidate build does, so a base commit main built itself qualifies as well as a promoted one; images main built
+before that annotation are never reused. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
 build for `site-rest` and `payload-diagnostics`.
 
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`

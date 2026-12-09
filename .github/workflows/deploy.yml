@@ -291,7 +291,14 @@ jobs:
           # --progress=plain + tee: the log feeds the per-step timing summary below (pipefail keeps bake's exit code).
           # variants-export writes the image-variants stage's files to .cache/variants-export (a local export, which
           # --push leaves alone) for the seed saved below.
-          docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" --push web full exchange variants-export 2>&1 | tee "$RUNNER_TEMP/bake.log"
+          # web and full record the catalogs commit they were built with, as candidate-image.yml's build does, so a
+          # pull request that changes no build input can reuse this commit's images (scripts/ci/reuse-base-images.mjs).
+          # Manifest metadata only: the images' contents are the same.
+          catalogs=$(cat locales/.catalogs-commit)
+          docker buildx bake -f docker-bake.hcl --progress=plain --metadata-file "$RUNNER_TEMP/images.json" --push \
+            --set "web.annotations=manifest:io.rmh.catalogs-commit=${catalogs}" \
+            --set "full.annotations=manifest:io.rmh.catalogs-commit=${catalogs}" \
+            web full exchange variants-export 2>&1 | tee "$RUNNER_TEMP/bake.log"
           jq '{web: .web["containerimage.digest"], full: .full["containerimage.digest"], exchange: .exchange["containerimage.digest"]}' "$RUNNER_TEMP/images.json" > "$RUNNER_TEMP/release-images.json"
           jq -er '"web=" + .web, "full=" + .full, "exchange=" + .exchange' "$RUNNER_TEMP/release-images.json" >> "$GITHUB_OUTPUT"
 
