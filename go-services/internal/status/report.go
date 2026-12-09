@@ -37,12 +37,12 @@ func renderReport(v *View, month time.Time, notice string, incidents []Incident)
 	daysInMonth := int((end - start) / dayMs)
 
 	var sb strings.Builder
-	fmt.Fprintf(&sb, `<header class="rp__head"><p class="kicker">%s</p><h1 class="pg__h1 pg__h1--rp">%s</h1><p class="pg__lede">%s</p>`,
+	fmt.Fprintf(&sb, `<header class="rp__head"><p class="kicker">%s</p><h1 class="pg__h1">%s</h1><p class="pg__lede">%s</p>`,
 		esc(T("rep.kicker")), month.Format("January 2006"), esc(T("rep.lede", target)))
 	if notice != "" {
 		sb.WriteString(`<p class="pg__notice" role="status">` + esc(notice) + `</p>`)
 	}
-	fmt.Fprintf(&sb, `<p class="print-only">%s · %s</p></header>`, esc(T("rep.form")), timeTag(v.GeneratedAt.UnixMilli(), layoutIssue))
+	fmt.Fprintf(&sb, `<p class="print-only">%s · %s</p></header>`, esc(T("rep.form")), timeTag(v.GeneratedAt.UnixMilli(), layoutIssue))
 
 	prev := month.AddDate(0, -1, 0)
 	next := month.AddDate(0, 1, 0)

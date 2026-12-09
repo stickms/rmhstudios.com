@@ -65,6 +65,11 @@ func renderLatencyPlot(hourly []Bucket, step time.Duration, now time.Time, slots
 		y := func(v float64) float64 { return padT + plotH - v/maxV*plotH }
 		var sb strings.Builder
 		fmt.Fprintf(&sb, `<svg class="plot %s" viewBox="0 0 %.0f %.0f" role="img" aria-label="Hourly mean and p95 latency over the last %d hours, with the latency budget and failed hours marked. The same figures are in the tables.">`, cls, w, h, slots)
+		// The plot frame: the grid is drawn inside it and nowhere else.
+		fmt.Fprintf(&sb, `<rect class="pl-area" x="%.1f" y="%.1f" width="%.1f" height="%.1f"/>`, padL, padT, plotW, plotH)
+		for i := 0; i < slots; i++ {
+			fmt.Fprintf(&sb, `<line class="pl-minor" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/>`, x(i), x(i), padT, padT+plotH)
+		}
 		for _, f := range []float64{0, 0.25, 0.5, 0.75, 1} {
 			v := maxV * f
 			fmt.Fprintf(&sb, `<line class="pl-grid" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/>`, padL, w-6, y(v), y(v))
@@ -81,8 +86,15 @@ func renderLatencyPlot(hourly []Bucket, step time.Duration, now time.Time, slots
 			if t.Hour()%xEvery != 0 {
 				continue
 			}
-			fmt.Fprintf(&sb, `<line class="pl-grid" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/><text x="%.1f" y="%.1f" text-anchor="middle">%02d:00</text>`,
-				x(i), x(i), padT, padT+plotH+4, x(i), h-4, t.Hour())
+			// A label at either end of the axis is anchored inside the frame.
+			anchor := "middle"
+			if x(i) > w-26 {
+				anchor = "end"
+			} else if x(i) < padL+16 {
+				anchor = "start"
+			}
+			fmt.Fprintf(&sb, `<line class="pl-grid" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/><text x="%.1f" y="%.1f" text-anchor="%s">%02d:00</text>`,
+				x(i), x(i), padT, padT+plotH+4, x(i), h-4, anchor, t.Hour())
 		}
 		if budgetMs > 0 && float64(budgetMs) <= maxV {
 			fmt.Fprintf(&sb, `<line class="pl-budget" x1="%.1f" x2="%.1f" y1="%.1f" y2="%.1f"/><text class="pl-blabel" x="%.1f" y="%.1f" text-anchor="end">budget %d ms</text>`,

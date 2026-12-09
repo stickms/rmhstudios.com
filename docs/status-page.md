@@ -5,6 +5,33 @@ The standalone Go service in `go-services/internal/status` (binary `go-services/
 incident and maintenance record, and a set of machine-readable APIs. It is its own process on purpose: it has to be up
 when everything else isn't.
 
+## The design: one bulletin
+
+Every HTML surface (`/`, `/services/{slug}`, `/history`, `/incidents/{id}`, `/report`, the not-found page), the embed
+and the badge share one scheme, because the owner asked on 2026-12-07 that each site have "a consistent design scheme
+overall but distinct from the others". The per-page grounds it replaced (chart paper, green, archive stock, white) made
+the pages read as different products.
+
+- **Colour.** One declaration in `style.go` `styleCore`: Day is the blue bulletin paper `#E3ECF6` with white panels,
+  Night `#0C171E` with `#13222B` panels, slate ink, one blue `--accent` for links and focus. State colours appear only
+  beside a state symbol and its word. `body[data-surface]` selects layout and never sets a colour
+  (`TestSurfaceGrounds`); `TestContrastTokens` holds every text pair at 4.5:1 and control edges at 3:1.
+- **Type.** Radio Canada Big, one embedded variable file, for everything; figures use `tabular-nums`. One H1 recipe
+  (`--h1`, `clamp(2.75rem, 1.2rem + 6vw, 5.25rem)`) on every page, with `.pg__h1--long` only for incident titles over 38
+  characters.
+- **What a page may vary.** Its layout grammar and its one figure (the sky row, the 30-day uptime, the record rail, the
+  duration ruler, the report strips). Not the ground, surface, accent, face, topbar, head recipe or not-found page.
+- **Motion.** The re-issue, a clip-path wipe in reading order: the head prints in on arrival, a symbol re-prints under
+  the pointer, strips and plots print in on scroll, and the next page wipes over this one (a cross-document view
+  transition). The reader's Still setting (Display, "Still motion", key `m`, `rmh-status:motion`, defaulted from
+  `prefers-reduced-motion`, settable with `?motion=still`) stops all of it. Timings, sources and the measured cost are
+  in [`go-services/internal/status/REFERENCES.md`](../go-services/internal/status/REFERENCES.md).
+- **Right to left.** `?dir=rtl` mirrors the layout; text and figures take their direction from their own content
+  (`unicode-bidi: plaintext`), so an English time or "237 ms" stays readable in a mirrored page.
+- **Known gap: languages.** The service is English only. Page text goes through `T()` in `copy.go`, the stand-in for a
+  catalogue, but there is no Arabic or other catalogue, and the script's toasts ("Copied", "Copy failed", "Showing UTC")
+  and the page titles' "— RMH Studios status" suffix are still literal English in `script.go` and `home.go`.
+
 ## How the numbers are computed
 
 - **A check** is one probe of one service: `up`, `degraded` (answered, but wrong content, a 4xx/5xx, or over its latency
@@ -47,11 +74,11 @@ visibility rules. The status probe's timeout and incident thresholds are unchang
 
 ## The verdict headline
 
-The H1, the title and the embed say one of: "All systems operational", "Some systems degraded", "Partial outage",
-"Major outage", "Maintenance in progress" or "Status unknown". The words follow the services' states alone; an
-announcement, an open incident or a maintenance window never rewrites them. "Partial outage" (new: it used to read
-"Major outage") is some but not all services down; "Major outage" is every service down, or every service in the Core
-tier down. The band colour rules are unchanged (any down service gets the red band). The JSON `indicator` is unchanged.
+The H1, the title and the embed say one of: "All systems operational", "Some systems degraded", "Partial outage", "Major
+outage", "Maintenance in progress" or "Status unknown". The words follow the services' states alone; an announcement, an
+open incident or a maintenance window never rewrites them. "Partial outage" (new: it used to read "Major outage") is
+some but not all services down; "Major outage" is every service down, or every service in the Core tier down. The band
+colour rules are unchanged (any down service gets the red band). The JSON `indicator` is unchanged.
 
 ## Persistence
 
@@ -195,19 +222,19 @@ endpoint · 66. Opt-in browser notifications on state change · 67. In-page toas
 summary, components (with groups), incidents and scheduled maintenances · 81. Prometheus `/metrics` · 82. Status badges
 · 83. Uptime badges · 84. RSS · 85. Atom · 86. CORS on public reads · 87. Gzip · 88. Token-guarded admin API.
 
-**Dashboard** — 89. Live refresh in place (scroll and open panels survive) · 90. Live / paused / offline
-indicator with backoff · 91. Pause, resume and refresh now · 92. Next-update countdown and "updated … ago" · 93. Refresh
-paused in background tabs · 94. KPI tiles · 95. Ongoing-incident banners · 96. Tier chips · 97. 90-hour ↔ 90-day history
-toggle · 98. Bar tooltips with checks, uptime and latency · 99. Per-card latency sparkline with failure ticks · 100.
-Card chips (incident, flapping, TLS expiry, failing streak, maintenance) · 101. Per-card stat row · 102. Expandable
-details · 103. Uptime-by-window table · 104. Latency chart (mean, p95, budget line) · 105. Latency distribution · 106.
-Request-timing bar · 107. Status-class bar · 108. Failures by cause · 109. Recent checks log · 110. Incident list with
-filters · 111. Maintenance section · 112. 90-day platform calendar · 113. 24h latency heatmap · 114. Response-time
-leaderboard · 115. Error-budget meters · 116. Monitoring-health panel · 117. Subscribe & integrate section with copyable
-snippets · 118. Search · 119. Issues-only filter · 120. Sort · 121. Collapsible tiers · 122. Expand/collapse all · 123.
-Theme switch (auto / light / dark, no flash) · 124. UTC ↔ local time · 125. Compact density · 126. Keyboard shortcuts
-and help · 127. Status-coloured favicon and issue count in the title · 128. Deep links with highlight and copy-link
-· 129. Copy status summary · 130. Print / save-as-PDF stylesheet.
+**Dashboard** — 89. Live refresh in place (scroll and open panels survive) · 90. Live / paused / offline indicator with
+backoff · 91. Pause, resume and refresh now · 92. Next-update countdown and "updated … ago" · 93. Refresh paused in
+background tabs · 94. KPI tiles · 95. Ongoing-incident banners · 96. Tier chips · 97. 90-hour ↔ 90-day history toggle
+· 98. Bar tooltips with checks, uptime and latency · 99. Per-card latency sparkline with failure ticks · 100. Card chips
+(incident, flapping, TLS expiry, failing streak, maintenance) · 101. Per-card stat row · 102. Expandable details · 103.
+Uptime-by-window table · 104. Latency chart (mean, p95, budget line) · 105. Latency distribution · 106. Request-timing
+bar · 107. Status-class bar · 108. Failures by cause · 109. Recent checks log · 110. Incident list with filters · 111.
+Maintenance section · 112. 90-day platform calendar · 113. 24h latency heatmap · 114. Response-time leaderboard · 115.
+Error-budget meters · 116. Monitoring-health panel · 117. Subscribe & integrate section with copyable snippets · 118.
+Search · 119. Issues-only filter · 120. Sort · 121. Collapsible tiers · 122. Expand/collapse all · 123. Theme switch
+(auto / light / dark, no flash) · 124. UTC ↔ local time · 125. Compact density · 126. Keyboard shortcuts and help · 127.
+Status-coloured favicon and issue count in the title · 128. Deep links with highlight and copy-link · 129. Copy status
+summary · 130. Print / save-as-PDF stylesheet.
 
 **Pages** — 131. Monthly uptime report with met/missed and daily strips · 132. Iframe widget · 133. `embed.js` · 134.
 Web-app manifest · 135. `robots.txt` · 136. Skip link and labelled controls throughout.
