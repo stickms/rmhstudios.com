@@ -119,7 +119,7 @@ describe('chunk 2 pages', () => {
   it('the simulations plate places all five studies and the Potjans-Diesmann count', () => {
     const html = clean(renderToString(createElement(SimulationsPage)));
     for (const id of SIMULATION_IDS) expect(html).toContain(`/adaptive-intelligence/simulations/${id}`);
-    expect(html).toContain('Plate');
+    expect(html).toContain('Fig. 1.');
   });
   it('the Ledger prints eight chained lines with SHA-256 hashes and the guarantees', () => {
     const html = clean(renderToString(createElement(LedgerPage)));

@@ -3,7 +3,7 @@ export function Pow({ n }: { n: number }) {
   return (
     <>
       10
-      <tspan dy="-0.45em" fontSize="0.72em">
+      <tspan dy="-0.45em" fontSize="0.8em">
         {n}
       </tspan>
     </>

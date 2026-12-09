@@ -1,10 +1,8 @@
 /**
- * The fourteen page templates of Adaptive Intelligence, as data: where each lives, the ground and accent of its own
- * palette (the Index menu shows them as swatches and the bar's rule takes the accent), and the display face it is set
- * in. Plain data with no imports, so the layout can read it without pulling any page into the entry.
- *
- * A page's palette itself lives in that page's stylesheet as a variable group on `.ai-p-<id>`; the values here are the
- * same ones, written once more for the chrome. `shipped` marks the templates already redesigned.
+ * The fourteen page templates of Adaptive Intelligence, as data: where each lives, which of the three grounds it is
+ * written on (chart paper, a sheet, the scope screen) and what kind of figure it is. The Index lists them. A page has
+ * no palette or face of its own: the site has one scheme (`shell.css`). Plain data with no imports, so the layout can
+ * read it without pulling any page into the entry.
  */
 export type AiPageId =
   | 'index'
@@ -22,51 +20,56 @@ export type AiPageId =
   | 'careers'
   | 'contact';
 
+export type AiGround = 'paper' | 'sheet' | 'screen';
+
+export type AiFigure =
+  | 'plate'
+  | 'rack'
+  | 'datasheet'
+  | 'listing'
+  | 'recorder'
+  | 'verdict'
+  | 'register'
+  | 'nomogram'
+  | 'floorplan'
+  | 'statements'
+  | 'problems'
+  | 'arbor'
+  | 'slip';
+
 export interface AiPageInfo {
   id: AiPageId;
   /** A concrete address (a sample one for the two templates with a parameter). */
   to: string;
-  ground: string;
-  accent: string;
-  face: string;
-  shipped: boolean;
+  /** The ground the page is written on: chart paper, a plain sheet laid on it, or the scope screen. */
+  ground: AiGround;
+  /** What the page is, in the instrument's vocabulary: the Index names it beside the page. */
+  figure: AiFigure;
 }
 
 const BASE = '/adaptive-intelligence';
 
 export const AI_PAGES: readonly AiPageInfo[] = [
-  { id: 'index', to: BASE, ground: '#efe6d2', accent: '#8c2f1b', face: 'Piazzolla', shipped: true },
-  { id: 'models', to: `${BASE}/models`, ground: '#060907', accent: '#7dff9a', face: 'Teko', shipped: true },
-  { id: 'model', to: `${BASE}/models/lif`, ground: '#f2f2f0', accent: '#9a4a00', face: 'Funnel Display', shipped: true },
-  { id: 'simulations', to: `${BASE}/simulations`, ground: '#bfe0dc', accent: '#a3290f', face: 'Sorts Mill Goudy', shipped: true },
-  { id: 'simulation', to: `${BASE}/simulations/brunel-2000`, ground: '#2a2d29', accent: '#a3281f', face: 'PT Mono', shipped: true },
-  { id: 'emulator', to: `${BASE}/emulator`, ground: '#d6d6d2', accent: '#1740e0', face: 'Overpass Mono', shipped: true },
-  { id: 'method', to: `${BASE}/method`, ground: '#ffffff', accent: '#d4231a', face: 'Hanken Grotesk', shipped: true },
-  { id: 'ledger', to: `${BASE}/ledger`, ground: '#dde8dc', accent: '#a02a24', face: 'Radley', shipped: true },
-  { id: 'compute', to: `${BASE}/compute`, ground: '#ff6a13', accent: '#111111', face: 'Syncopate', shipped: true },
-  { id: 'neuromorphic', to: `${BASE}/neuromorphic`, ground: '#1b1034', accent: '#e09a63', face: 'Krona One', shipped: true },
-  { id: 'ethics', to: `${BASE}/ethics`, ground: '#24211f', accent: '#e6b655', face: 'Faustina', shipped: true },
-  { id: 'open-problems', to: `${BASE}/open-problems`, ground: '#15408f', accent: '#ffe38a', face: 'Chonburi', shipped: true },
-  { id: 'careers', to: `${BASE}/careers`, ground: '#f2c4bb', accent: '#2b0d12', face: 'Red Hat Display', shipped: true },
-  { id: 'contact', to: `${BASE}/contact`, ground: '#e6cf9f', accent: '#1d3f8f', face: 'Xanh Mono', shipped: true },
+  { id: 'index', to: BASE, ground: 'paper', figure: 'plate' },
+  { id: 'models', to: `${BASE}/models`, ground: 'screen', figure: 'rack' },
+  { id: 'model', to: `${BASE}/models/lif`, ground: 'paper', figure: 'datasheet' },
+  { id: 'simulations', to: `${BASE}/simulations`, ground: 'paper', figure: 'plate' },
+  { id: 'simulation', to: `${BASE}/simulations/brunel-2000`, ground: 'paper', figure: 'listing' },
+  { id: 'emulator', to: `${BASE}/emulator`, ground: 'paper', figure: 'recorder' },
+  { id: 'method', to: `${BASE}/method`, ground: 'paper', figure: 'verdict' },
+  { id: 'ledger', to: `${BASE}/ledger`, ground: 'paper', figure: 'register' },
+  { id: 'compute', to: `${BASE}/compute`, ground: 'paper', figure: 'nomogram' },
+  { id: 'neuromorphic', to: `${BASE}/neuromorphic`, ground: 'screen', figure: 'floorplan' },
+  { id: 'ethics', to: `${BASE}/ethics`, ground: 'screen', figure: 'statements' },
+  { id: 'open-problems', to: `${BASE}/open-problems`, ground: 'paper', figure: 'problems' },
+  { id: 'careers', to: `${BASE}/careers`, ground: 'paper', figure: 'arbor' },
+  { id: 'contact', to: `${BASE}/contact`, ground: 'paper', figure: 'slip' },
 ];
 
-/** Accent of each neuron model: the datasheet's part-number colour (contrast on `#f2f2f0` 5.6 to 6.7). */
-export const MODEL_ACCENT: Record<string, string> = {
-  lif: '#9a4a00',
-  izhikevich: '#00695f',
-  'hodgkin-huxley': '#b3261e',
-  multicompartment: '#5b3fb0',
-  rate: '#2d6a1f',
-};
-
-/** The chrome ink: bar, footer and the 404. */
-export const CHROME = { ink: '#0b0b0c', text: '#f2efe6', mute: '#a9a79f' } as const;
-
 /** Which template an address belongs to, or `null` for an address with none (the 404). */
-export function pageFor(pathname: string): { page: AiPageInfo; accent: string } | null {
+export function pageFor(pathname: string): { page: AiPageInfo } | null {
   const clean = pathname.replace(/\/+$/, '') || '/';
-  if (clean === BASE) return { page: AI_PAGES[0]!, accent: AI_PAGES[0]!.accent };
+  if (clean === BASE) return { page: AI_PAGES[0]! };
   const seg = clean.slice(BASE.length + 1).split('/');
   const head = seg[0];
   const sub = seg[1];
@@ -86,6 +89,5 @@ export function pageFor(pathname: string): { page: AiPageInfo; accent: string } 
   };
   const id = head ? table[head] : undefined;
   if (!id) return null;
-  const page = byId(id);
-  return { page, accent: id === 'model' && sub ? (MODEL_ACCENT[sub] ?? page.accent) : page.accent };
+  return { page: byId(id) };
 }
