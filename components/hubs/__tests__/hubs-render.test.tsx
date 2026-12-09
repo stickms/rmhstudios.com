@@ -1,0 +1,35 @@
+// @vitest-environment node
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import { SERVICES, VENTURES } from '../identities';
+
+// The shell (router state) and the router's Link are not under test: a Link is a plain anchor in a static document.
+vi.mock('@/components/feed/PageLayout', () => ({ PageFrame: ({ children }: { children: React.ReactNode }) => children }));
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => createElement('a', { href: to, ...rest }, children),
+}));
+
+describe('the pages render as static documents', () => {
+  it('ventures lists seven folders with their links', async () => {
+    const { VenturesPage } = await import('../VenturesPage');
+    const html = renderToStaticMarkup(createElement(VenturesPage));
+    for (const v of VENTURES) {
+      expect(html).toContain(`id="${v.id}"`);
+      expect(html).toContain(`href="${v.href}"`);
+    }
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).not.toContain('<script');
+  });
+  it('services lists seven entries, their links and the thumb index', async () => {
+    const { ServicesPage } = await import('../ServicesPage');
+    const html = renderToStaticMarkup(createElement(ServicesPage));
+    for (const s of SERVICES) {
+      expect(html).toContain(`id="${s.id}"`);
+      expect(html).toContain(`href="${s.href}"`);
+      expect(html).toContain(`href="#${s.id}"`);
+    }
+    expect(html).toContain('Directory of services');
+    expect(html).not.toContain('<script');
+  });
+});

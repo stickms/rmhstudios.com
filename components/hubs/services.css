@@ -1,0 +1,204 @@
+/* /services: a printed trade directory, two-colour print on yellow stock. Linked from the route's head() beside hubs.css
+   and app/fonts/hubs-services.css (Work Sans, Latin file preloaded). Cost: about 4 KB of CSS, 0 KB of script, the
+   paper-tooth texture (20 KB), two treated pictures (Cars 32 KB, Fashion 55 KB, lazy), the wordmark subsets the seven
+   ads name. Nothing moves: states only. */
+
+.hs {
+  --hs-stock: #f5c800;
+  --hs-ink: #121008;
+  --hs-ink2: #3d3500;
+  --hs-tint: #fff2a8;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  background: var(--hs-stock);
+  color: var(--hs-ink);
+  margin-block-start: 8px;
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+/* Paper001 (ambientCG, CC0) multiplied over the stock at 12%: the tooth of the sheet. */
+.hs::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/hubs/paper-tooth.webp') 0 0 / 240px;
+  mix-blend-mode: multiply;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.hs-page { grid-column: 1; min-inline-size: 0; }
+
+.hs-head { padding: 22px 20px 0; }
+.hs-running {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 18px;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.hs-running__leader,
+.hs-leader { flex: 1; min-inline-size: 16px; border-block-end: 2px dotted currentColor; translate: 0 -3px; }
+.hs-title {
+  margin: 0;
+  padding-block-end: 12px;
+  font-family: 'Work Sans', 'DM Sans', system-ui, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: clamp(48px, 9vw, 96px);
+  line-height: 0.88;
+  letter-spacing: -0.01em;
+  border-block-end: 6px solid var(--hs-ink);
+}
+.hs-lede { margin: 14px 0 22px; max-inline-size: 44ch; font-size: 16px; line-height: 1.45; text-wrap: pretty; color: var(--hs-ink2); }
+
+.hs-entries { list-style: none; margin: 0; padding: 0; }
+
+.hs-entry {
+  --e-ink: var(--hs-ink);
+  --e-ink2: var(--hs-ink2);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
+  gap: 24px;
+  align-items: start;
+  padding: 22px 20px 26px 14px;
+  border-block-start: 3px solid var(--hs-ink);
+  border-inline-start: 6px solid transparent;
+  color: var(--e-ink);
+  scroll-margin-block-start: calc(var(--ed-bar, 50px) + 12px);
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+/* The entry a `?tab=` or a thumb lands on: a bar on its start edge (a shape, not a colour). */
+.hs-entry:target { border-inline-start-color: var(--hs-ink); }
+
+.hs-verb {
+  margin: 0;
+  font-family: 'Work Sans', 'DM Sans', system-ui, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 40px;
+  line-height: 0.95;
+  letter-spacing: 0.005em;
+  text-wrap: balance;
+}
+.hs-link { color: inherit; text-decoration: none; }
+.hs-link::after { content: ''; position: absolute; inset: 0; }
+.hs-link:focus-visible { outline-color: transparent; }
+.hs-link:focus-visible::after { outline: 3px solid currentColor; outline-offset: -8px; }
+
+.hs-listing {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 14px 0 8px;
+}
+.hs-listing__name { font-family: var(--chip-face); font-size: 20px; line-height: 1.1; font-synthesis: none; white-space: nowrap; }
+.hs-path { white-space: nowrap; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hs-desc { margin: 0; max-inline-size: 44ch; font-size: 16px; line-height: 1.45; text-wrap: pretty; color: var(--e-ink2); }
+.hs-amp { font-family: 'Hub Wordmark rebar-amp', Georgia, serif; }
+
+/* The display ad: the destination's own chip inside a 2px ink border. */
+.hs-ad {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  aspect-ratio: 24 / 17;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  border: 2px solid var(--e-ink);
+  overflow: hidden;
+  transition: border-color 120ms ease-out;
+}
+.hs-ad__art { min-block-size: 0; display: grid; place-items: stretch; padding: 8px 10px 0; }
+.hs-ad__art:has(.hs-photo) { padding: 0; position: relative; overflow: hidden; }
+.hs-motif { inline-size: 100%; block-size: 100%; }
+.hs-photo { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; display: block; }
+.hs-ad__name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0;
+  padding: 7px 12px 9px;
+  font-family: var(--chip-face);
+  text-transform: var(--chip-caps);
+  font-synthesis: none;
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--chip-ink);
+  border-block-start: 2px solid var(--chip-accent);
+}
+.hs-arrow { font-family: 'DM Mono', ui-monospace, monospace; font-size: 15px; color: var(--chip-accent); transition: translate 120ms ease-out; }
+
+/* Hover and focus: the whole entry inverts to ink with stock type; the ad's border turns stock; the arrow leans. */
+.hs-entry:hover,
+.hs-entry:has(.hs-link:focus-visible) {
+  --e-ink: var(--hs-stock);
+  --e-ink2: #f0e08a;
+  background: var(--hs-ink);
+}
+.hs-entry:hover .hs-arrow { translate: 6px 0; }
+.hs-entry:dir(rtl) .hs-arrow { scale: -1 1; }
+.hs-entry:dir(rtl):hover .hs-arrow { translate: -6px 0; }
+.hs-entry:active { opacity: 0.92; }
+
+/* The thumb index: seven half-round notches cut into the inline-end edge, numbered in entry order. */
+.hs-thumbs { grid-column: 2; position: relative; }
+.hs-thumbs ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: sticky;
+  inset-block-start: calc(var(--ed-bar, 50px) + 24px);
+  padding-block-start: 130px;
+}
+.hs-thumbs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-block-end: 4px;
+  background: var(--hs-ink);
+  color: var(--hs-stock);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 13px;
+  text-decoration: none;
+  border-start-start-radius: 22px;
+  border-end-start-radius: 22px;
+}
+.hs-thumbs a:hover { background: var(--hs-ink2); }
+.hs-thumbs a:focus-visible { outline: 3px solid var(--hs-ink); outline-offset: 2px; }
+
+/* The directory is printed: nothing animates at rest, and under reduced motion the colours still switch. */
+@media (prefers-reduced-motion: reduce) {
+  .hs-arrow { transition: none; }
+  .hs-entry:hover .hs-arrow { translate: none; }
+}
+html[data-jelly-motion='still'] .hs-arrow { transition: none; }
+
+/* Arabic has no Work Sans: no caps, the site's own face. */
+.hs:lang(ar) .hs-title,
+.hs:lang(ar) .hs-verb,
+.hs:lang(ar) .hs-running { text-transform: none; letter-spacing: 0; }
+
+@media (max-width: 720px) {
+  .hs { grid-template-columns: minmax(0, 1fr); }
+  .hs-thumbs { grid-column: 1; grid-row: 1; background: var(--hs-tint); border-block-end: 3px solid var(--hs-ink); }
+  .hs-thumbs ol { position: static; display: flex; gap: 4px; padding: 8px 12px; overflow-x: auto; }
+  .hs-thumbs a { flex: none; margin: 0; border-radius: 0; }
+  .hs-page { grid-row: 2; }
+  .hs-head { padding: 18px 14px 0; }
+  .hs-entry { grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px 14px 24px 10px; }
+  .hs-text { display: contents; }
+  .hs-verb { font-size: 30px; line-height: 1; order: 1; }
+  .hs-ad { order: 2; aspect-ratio: 2 / 1; }
+  .hs-listing { order: 3; margin: 0; }
+  .hs-desc { order: 4; }
+}

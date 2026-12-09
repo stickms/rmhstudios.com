@@ -24,3 +24,9 @@ redesign of RMH Elections on 2026-12-07. Faces vendored earlier have no row here
 Chrome and body faces of the same site (Space Grotesk, Space Mono) were vendored before this record and are OFL-1.1.
 Rozha One was removed in Elections chunk 3, when the last page that set type in it was redesigned; the 404 and error
 pages use the chrome face (Space Grotesk) and Space Mono.
+
+## Hubs (`/services`)
+
+| Family | Package | Version | Licence | Used by (loaded only there) | Subset shipped | Taken on | Note |
+| ------ | ------- | ------- | ------- | --------------------------- | -------------- | -------- | ---- |
+| Work Sans | `@fontsource-variable/work-sans` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | `/services`: the directory head and the verbs, wght 800 to 900 in capitals | Latin only; Latin file preloaded | 2026-12-07 | Licence read in the package `LICENSE`, vendored beside the files. The hubs' wordmark subsets are recorded in `public/hubs/wordmarks/CREDITS.md`. |

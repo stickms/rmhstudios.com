@@ -522,6 +522,12 @@ const GROUPS: Group[] = [
     sources: [{ pkg: '@fontsource-variable/lexend-giga', css: ['wght.css'], family: 'Lexend Giga' }],
   },
   {
+    out: 'app/fonts/hubs-services.css',
+    usedBy:
+      'app/routes/_site/services/index.tsx (Work Sans 800 to 900 in capitals: the directory head and the verbs; its Latin file is preloaded)',
+    sources: [{ pkg: '@fontsource-variable/work-sans', css: ['wght.css'], family: 'Work Sans', latinOnly: true }],
+  },
+  {
     out: 'app/fonts/dc-contact.css',
     usedBy:
       'app/routes/rmh-datacenter/contact.tsx (Recursive Mono, weight and MONO axes: the headline, the switchboard labels and the operator’s log-book line; its Latin file is preloaded)',

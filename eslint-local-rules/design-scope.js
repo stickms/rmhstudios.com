@@ -122,6 +122,10 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // Rebar & Rutabaga: its own banquet site since 2026-12 (owner: each venture is its own site with its own
   // hyperbaroque scheme), drawn from a scoped `--rr-*` group in components/rebar-rutabaga/rebar-rutabaga.css.
   'rebar-rutabaga',
+  // The hubs (/ventures, /services): each is the evidence of the fourteen destinations in their own colours and wordmark
+  // faces, in scoped `[data-chip]` groups (components/hubs/hubs.css, a test holds every chip to 4.5:1) and two page
+  // identities of their own (a drawer of folders, a printed directory). The site tokens have nothing to say about them.
+  'hubs',
   // RMHHomes: its own top-level layout route (`app/routes/homes.tsx`) since 2026-12-07, with a ground per page (`--p-*` groups
   // in components/homes/pages/*.css that re-point `--site-*` for the shared controls). It left `_site` and the site contract.
   'homes',

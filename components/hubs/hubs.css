@@ -1,0 +1,37 @@
+/* The identity registry of the hubs (/ventures, /services): one scoped group per destination, copied from that site's
+   own palette, and the wordmark faces (public/hubs/wordmarks, glyph subsets of each brand's name; see its CREDITS.md).
+   lib/__tests__/hub-identities.test.ts reads this file and fails a chip whose ink, accent or muted text is under 4.5:1
+   on its ground. Linked from each hub route's head(); nothing here enters the site-wide entry. */
+
+/* font-display: swap, because the wordmark is the preview and `optional` would hide it on a first visit. Each file is
+   1 to 4 KB, so the swap is brief. */
+@font-face { font-family: 'Hub Wordmark capital'; src: url('/hubs/wordmarks/capital.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark adaptive'; src: url('/hubs/wordmarks/adaptive.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark datacenter'; src: url('/hubs/wordmarks/datacenter.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark deeplink'; src: url('/hubs/wordmarks/deeplink.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark pmc'; src: url('/hubs/wordmarks/pmc.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark elections'; src: url('/hubs/wordmarks/elections.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark research'; src: url('/hubs/wordmarks/research.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark homes'; src: url('/hubs/wordmarks/homes.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark ladder'; src: url('/hubs/wordmarks/ladder.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark rideshare'; src: url('/hubs/wordmarks/rideshare.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark rebar'; src: url('/hubs/wordmarks/rebar.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark rebar-amp'; src: url('/hubs/wordmarks/rebar-amp.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark cars'; src: url('/hubs/wordmarks/cars.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark fashion'; src: url('/hubs/wordmarks/fashion.woff2') format('woff2'); font-display: swap; }
+
+/* Each chip: ground, ink, accent, muted, and the wordmark's face. `--chip-caps` is the case the brand sets itself in. */
+[data-chip='capital'] { --chip-bg: #2b111b; --chip-ink: #f6e3a1; --chip-accent: #d9b25a; --chip-muted: #cdb98a; --chip-face: 'Hub Wordmark capital', 'Bodoni Moda', Georgia, serif; --chip-caps: none; }
+[data-chip='adaptive'] { --chip-bg: #efe6d2; --chip-ink: #1b1712; --chip-accent: #8c2f1b; --chip-muted: #5b5143; --chip-face: 'Hub Wordmark adaptive', Fraunces, Georgia, serif; --chip-caps: none; }
+[data-chip='datacenter'] { --chip-bg: #05070b; --chip-ink: #eaf0f7; --chip-accent: #ffb347; --chip-muted: #9aa7b8; --chip-face: 'Hub Wordmark datacenter', ui-monospace, monospace; --chip-caps: none; }
+[data-chip='deeplink'] { --chip-bg: #efeae0; --chip-ink: #14110d; --chip-accent: #b92d14; --chip-muted: #5a544a; --chip-face: 'Hub Wordmark deeplink', 'EB Garamond', Georgia, serif; --chip-caps: none; }
+[data-chip='pmc'] { --chip-bg: #000000; --chip-ink: #ffffff; --chip-accent: #ffffff; --chip-muted: #b8b8b8; --chip-face: 'Hub Wordmark pmc', Archivo, system-ui, sans-serif; --chip-caps: none; }
+[data-chip='elections'] { --chip-bg: #dfe7e4; --chip-ink: #17231f; --chip-accent: #0b5c4d; --chip-muted: #44524c; --chip-face: 'Hub Wordmark elections', 'Space Grotesk', system-ui, sans-serif; --chip-caps: none; }
+[data-chip='research'] { --chip-bg: #120d1c; --chip-ink: #efe8f5; --chip-accent: #f0c75e; --chip-muted: #a99fbd; --chip-face: 'Hub Wordmark research', 'Playfair Display', Georgia, serif; --chip-caps: none; }
+[data-chip='homes'] { --chip-bg: #ebe4d2; --chip-ink: #1c2733; --chip-accent: #0b5f73; --chip-muted: #4a5560; --chip-face: 'Hub Wordmark homes', system-ui, sans-serif; --chip-caps: none; }
+[data-chip='ladder'] { --chip-bg: #0e0f0c; --chip-ink: #f3efe3; --chip-accent: #f2b134; --chip-muted: #b3ad9d; --chip-face: 'Hub Wordmark ladder', system-ui, sans-serif; --chip-caps: uppercase; }
+[data-chip='rideshare'] { --chip-bg: #f6f4ee; --chip-ink: #1a1a18; --chip-accent: #b3261e; --chip-muted: #55544e; --chip-face: 'Hub Wordmark rideshare', ui-monospace, monospace; --chip-caps: none; }
+[data-chip='rebar'] { --chip-bg: #0b0907; --chip-ink: #ece4d4; --chip-accent: #ffb45a; --chip-muted: #b3a994; --chip-face: 'Hub Wordmark rebar', Georgia, serif; --chip-caps: none; }
+[data-chip='med'] { --chip-bg: #f6f1e7; --chip-ink: #0b0d10; --chip-accent: #2563eb; --chip-muted: #4b5058; --chip-face: 'DM Sans', system-ui, sans-serif; --chip-caps: none; }
+[data-chip='cars'] { --chip-bg: #0f0c14; --chip-ink: #f1e8d6; --chip-accent: #f6c667; --chip-muted: #b5ab98; --chip-face: 'Hub Wordmark cars', Georgia, serif; --chip-caps: none; }
+[data-chip='fashion'] { --chip-bg: #170b14; --chip-ink: #f5ebdd; --chip-accent: #e2bc6e; --chip-muted: #bfae98; --chip-face: 'Hub Wordmark fashion', Georgia, serif; --chip-caps: none; }
