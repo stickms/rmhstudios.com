@@ -122,7 +122,9 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       // Continue reading row has books (components/reading/ChallengeSkeleton.tsx, components/library/ContinueReading.tsx).
       'rmh-reading-goal-shape',
       'rmh-continue-reading',
-      // The rows the margin's lists reserve from the first frame (lib/prepaint/margin-lists.ts).
+      // The rows /daily's Connections tab reserves while its lists load (components/party/connections-shape.ts), and
+      // the rows the margin's lists reserve from the first frame (lib/prepaint/margin-lists.ts).
+      'rmh-connections-shape',
       'rmh-margin-lists',
       'rmh-resume-hidden',
       'rmh:feed:seen-through:',

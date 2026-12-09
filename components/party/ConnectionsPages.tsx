@@ -1,5 +1,5 @@
 import { useRefusalText } from '@/components/errors/useRefusalText';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCopyFallback } from '@/components/ui/copy-fallback';
 import { toast } from '@/lib/toast';
@@ -32,6 +32,12 @@ import {
   type GridSummary,
 } from '@/lib/party/connections';
 import { useArrival } from '@/components/ui/arrive';
+import {
+  formatListsShape,
+  parseListsShape,
+  readListsShape,
+  rememberListsShape,
+} from '@/components/party/connections-shape';
 import { ConnectionsAuthorBar } from '@/components/party/ConnectionsAuthorBar';
 import { ConnectionsEditor } from '@/components/party/ConnectionsEditor';
 import { YourGridsLink } from '@/components/party/ConnectionsMine';
@@ -93,6 +99,8 @@ function GridRow({ g, tag }: { g: GridSummary; tag?: string }) {
   );
 }
 
+const subscribeNever = () => () => undefined;
+
 /**
  * The Connections section of `/daily`: today's pick, the top-rated and the
  * newest member-made grids. It was the `/connections` index page until the
@@ -106,9 +114,13 @@ export function ConnectionsSection() {
     recent: GridSummary[];
   } | null>(null);
   const listArrival = useArrival(data !== null);
+  const shape = parseListsShape(useSyncExternalStore(subscribeNever, readListsShape, () => null));
   useEffect(() => {
     api(listConnectionGridsApi, { retries: 0 })
-      .then(setData)
+      .then((next) => {
+        rememberListsShape(formatListsShape(next));
+        setData(next);
+      })
       .catch(() => toast.error(t('load-failed-grids', { defaultValue: 'Could not load grids.' })));
   }, [t]);
 
@@ -145,25 +157,33 @@ export function ConnectionsSection() {
         {!data ? (
           // Today's grid, then the two lists, each under its heading with ruled rows in the row's shape. (A spinner
           // used to stand in for the headings too.)
+          // Only the shape this device last saw (connections-shape.ts): nothing on a first visit or where the lists were
+          // empty, so a placeholder never gives way to nothing and pulls the page up.
           <div aria-busy="true" className="space-y-[var(--site-section-gap)]">
             <p role="status" className="sr-only">
               {t('grids-loading', { defaultValue: 'Loading grids…' })}
             </p>
-            <section className="space-y-3">
-              <h2 className="site-section-label flex items-center gap-2">
-                <CalendarCheck className="size-4 text-site-accent" aria-hidden />
-                {t('todays-grid', { defaultValue: 'Today’s grid' })}
-              </h2>
-              <GridRowsSkeleton count={1} />
-            </section>
-            <section className="space-y-3">
-              <h2 className="site-section-label">{t('top-rated', { defaultValue: 'Top rated' })}</h2>
-              <GridRowsSkeleton count={3} />
-            </section>
-            <section className="space-y-3">
-              <h2 className="site-section-label">{t('newest', { defaultValue: 'Newest' })}</h2>
-              <GridRowsSkeleton count={3} />
-            </section>
+            {shape?.daily ? (
+              <section className="space-y-3">
+                <h2 className="site-section-label flex items-center gap-2">
+                  <CalendarCheck className="size-4 text-site-accent" aria-hidden />
+                  {t('todays-grid', { defaultValue: 'Today’s grid' })}
+                </h2>
+                <GridRowsSkeleton count={1} />
+              </section>
+            ) : null}
+            {shape?.top ? (
+              <section className="space-y-3">
+                <h2 className="site-section-label">{t('top-rated', { defaultValue: 'Top rated' })}</h2>
+                <GridRowsSkeleton count={shape.top} />
+              </section>
+            ) : null}
+            {shape?.recent ? (
+              <section className="space-y-3">
+                <h2 className="site-section-label">{t('newest', { defaultValue: 'Newest' })}</h2>
+                <GridRowsSkeleton count={shape.recent} />
+              </section>
+            ) : null}
           </div>
         ) : (
           <>

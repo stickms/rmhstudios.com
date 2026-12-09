@@ -171,7 +171,8 @@ Motion is a design's to choose. What it owes:
   to follow) the server draws the reserve at its largest and a pre-paint step shows the rows this device last saw
   (`lib/prepaint/margin-lists.ts`), so nothing under it moves when it lands. A block that may turn out empty reserves only what
   this device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen
-  with books, and otherwise arrives with its own fade), so a placeholder never gives way to nothing and pulls the page
+  with books, and otherwise arrives with its own fade; /daily's Connections lists draw the rows they last had,
+  `components/party/connections-shape.ts`), so a placeholder never gives way to nothing and pulls the page
   up. What was on screen through the load (a column's title, its tab strip) stays put: only what replaced the skeleton
   fades. A section whose pages each draw their own title and route strip gives each route a pending view with that
   title and the real strip and rows only under them (the study section, `components/feed/StudyPending.tsx`), and a
