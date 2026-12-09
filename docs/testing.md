@@ -534,8 +534,17 @@ setup-buildx, the login and the image step read; the install and the suite run i
 the background while it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
 Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the `candidate-digests`
 artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and artifacts with
-`actions: read`; a build that ends without one ends `test` with nothing tested). The required check then requires
-that `test` tested exactly the tree and digests `build` reported. The bundle budget and the entry-composition guard
+`actions: read`). The run's API requests share the repository's 1,000 an hour with every other run, so the wait polls
+every 30 s (60 s after ten minutes), reads the jobs only every third round while `build` runs, and waits for the
+limit's reset when the API refuses for it: about 35 requests for a 15-minute build. It waits 45 minutes, or longer while
+`build` still runs, until 2 minutes past build's own 50-minute limit. A build that succeeds without images (no image
+can change) ends `test` with nothing tested; a build that fails or is cancelled fails `test` too. `test` does not depend
+on `build`, so only then does "Re-run failed jobs" re-run both; a passing `test` would keep its first attempt's "nothing
+tested" and the check could never pass again. The digests artifact is kept 14 days, so `test` alone can be re-run
+after a flaky suite; past that it fails and says to re-run all jobs. `test` runs even when `seed` says no image can
+change, only without getting ready first: `build` classifies again for itself, and if its base fetch fails where
+`seed`'s did not, it builds and pushes images only `test` can test. The required check then requires that `test`
+tested exactly the tree and digests `build` reported. The bundle budget and the entry-composition guard
 run inside the image's Vite stage.
 
 **A change no image can see reuses the base commit's images.** When every file a same-repository pull request changes

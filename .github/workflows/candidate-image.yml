@@ -29,8 +29,11 @@
 #                    .github/actions/candidate-test, the production smoke, the exchange check and the integration
 #                    suite against those digests, side by side (scripts/ci/candidate-tests.sh). setup-deps' install
 #                    and the suite run here, with a token that can read packages and actions and write nothing. When
-#                    `build` ends without images (it failed, or no image can change), `test` ends too and tests
-#                    nothing; it reports what it tested as outputs.
+#                    `build` succeeds without images (no image can change), `test` ends too and tests nothing; it
+#                    reports what it tested as outputs. When `build` fails or is cancelled, `test` fails as well:
+#                    it does not depend on `build`, so "Re-run failed jobs" re-runs it only if it failed too.
+#                    It runs even when `seed` says no image can change (then without getting ready first): `build`
+#                    classifies again for itself, and the two can disagree when one of their base fetches fails.
 #   candidate-image  the check to require. It passes only when build passed and test passed (or was rightly skipped)
 #                    and test tested the very digests build reported, on the same tree. For a same-repository pull
 #                    request it then posts ci/candidate-web, ci/candidate-full and ci/candidate-exchange on the head
@@ -69,7 +72,7 @@ jobs:
       contents: read
     outputs:
       found: ${{ steps.upload.outcome == 'success' }}
-      # Whether an image can change, for `test` to skip early. `build` decides again for itself.
+      # Whether an image can change, for `test` to skip getting ready early. `build` decides again for itself.
       candidate: ${{ steps.classify.outputs.candidate }}
     steps:
       # The classifier's script and what the cache key hashes. Blobless: the classifier diffs trees only.
@@ -203,13 +206,13 @@ jobs:
           cache-binary: false
       # `seed` runs beside this job. Its seed only saves encoding time, so the wait is short: a seed that is not
       # there after a minute (or a `seed` that ended without one) means a cold encode, never a failure. The wait reads
-      # this run's jobs and artifacts (node builtins only).
+      # this run's jobs and artifacts (node builtins only), every 10 s: about a dozen of the API's shared requests.
       - name: Wait for the image-variant seed
         id: seed-wait
         if: steps.classify.outputs.candidate == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 5
+        run: node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 10
       # The seed `seed` restored. Before the registry login: nothing written here runs with the credentials.
       - name: Fetch the image-variant seed
         id: variants-seed
@@ -345,7 +348,9 @@ jobs:
         with:
           name: candidate-digests
           path: ${{ runner.temp }}/candidate-digests/digests.json
-          retention-days: 1
+          # A re-run of only `test` (a flaky suite) reads it again, days later if need be. Past this, test fails and
+          # says to re-run all jobs.
+          retention-days: 14
           overwrite: true # a re-run of this job replaces the earlier attempt's digests
       - name: Summarize image build timing
         if: always() && steps.classify.outputs.candidate == 'true' && steps.reuse.outputs.reuse != 'true'
@@ -364,13 +369,16 @@ jobs:
 
   test:
     needs: seed
-    # Same-repository pull requests only (a fork's run tests inside `build`), and not when `seed` knows no image can
-    # change. `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests.
-    if: ${{ !cancelled() && needs.seed.outputs.candidate != 'false' && github.event.pull_request.head.repo.full_name == github.repository }}
+    # Same-repository pull requests only (a fork's run tests inside `build`). Also when `seed` says no image can
+    # change: `build` decides again for itself, and if its base fetch failed where seed's did not, it builds and pushes
+    # images that only this job can test; then it gets ready after the wait instead of before (`eager` below).
+    # `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
     # ARM64 images: the same runner family as the build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
-    # The wait for `build` (at most 45 minutes, inside build's own 50) and then about ten minutes of tests.
-    timeout-minutes: 70
+    # The wait for `build` (45 minutes, or while build runs, up to 2 minutes past its own 50 counted from its start),
+    # its setup before and about fifteen minutes of tests after.
+    timeout-minutes: 80
     permissions:
       actions: read # this run's jobs and artifacts: the wait for build's digests
       contents: read
@@ -411,7 +419,10 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       # While build builds: the smoke test's Postgres, and main's images, whose layers the candidate mostly shares, so
       # the pulls by digest later fetch only what changed. Best effort: a failed pull only means a colder one later.
+      # Not when seed said no image can change: build then almost always hands over nothing, and the candidate-test
+      # action does both itself in the rare run where it does.
       - name: Get the smoke test's database and main's images ready
+        if: needs.seed.outputs.candidate != 'false'
         env:
           GIT_SHA: candidate-${{ steps.tree.outputs.tree }}
         run: |
@@ -421,33 +432,49 @@ jobs:
           done
       # node_modules for the integration suite, which runs from the runner (the action skips its own: deps-ready).
       - uses: ./.github/actions/setup-deps
+        if: needs.seed.outputs.candidate != 'false'
+      # Every 30 s (60 after ten minutes), reading the jobs every third round: the run's API requests come out of the
+      # repository's shared 1,000 an hour, and a refusal for that limit waits for its reset. --job-timeout is build's
+      # timeout-minutes: a build still running is waited for until its own limit has passed.
       - name: Wait for the build's digests
         id: wait
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 15 --fresh
+        run: node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --job-timeout 3000 --fresh
       - name: Fetch the build's digests
         if: steps.wait.outputs.found == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: candidate-digests
           path: ${{ runner.temp }}/candidate-digests
-      # The build ended without images (it failed, or no image can change): nothing to test, and the required check
-      # judges the build. No answer within the wait fails.
+      # The build succeeded without images (no image can change): nothing to test, and the required check judges the
+      # build. A build that failed or was cancelled fails this job too, so "Re-run failed jobs" re-runs both (this job
+      # does not depend on build, and a successful one would keep its tested=false). An expired artifact (a re-run of
+      # this job alone, past its retention) and no answer within the wait fail.
       - name: Read the build's digests
         id: digests
         env:
           FOUND: ${{ steps.wait.outputs.found }}
           FINISHED: ${{ steps.wait.outputs.finished }}
+          CONCLUSION: ${{ steps.wait.outputs.conclusion }}
+          EXPIRED: ${{ steps.wait.outputs.expired }}
           REASON: ${{ steps.wait.outputs.reason }}
           TREE: ${{ steps.tree.outputs.tree }}
         run: |
           set -euo pipefail
           if [ "$FOUND" != true ]; then
-            if [ "$FINISHED" = true ]; then
+            if [ "$FINISHED" = true ] && [ "$EXPIRED" = true ]; then
+              echo "::error::build's candidate digests have expired (${REASON}); re-run all jobs"
+              exit 1
+            fi
+            if [ "$FINISHED" = true ] && [ "$CONCLUSION" = success ]; then
               echo "Nothing to test: ${REASON}"
               echo "tested=false" >> "$GITHUB_OUTPUT"
               exit 0
+            fi
+            if [ "$FINISHED" = true ]; then
+              echo "::error::build did not succeed (${REASON}); this job fails with it, so re-running the failed jobs runs both"
+              exit 1
             fi
             echo "::error::No candidate digests from build: ${REASON}"
             exit 1
@@ -471,7 +498,8 @@ jobs:
           web-digest: ${{ steps.digests.outputs.web }}
           full-digest: ${{ steps.digests.outputs.full }}
           exchange-digest: ${{ steps.digests.outputs.exchange }}
-          deps-ready: 'true'
+          # Installed above unless seed said no image can change; then the action installs.
+          deps-ready: ${{ needs.seed.outputs.candidate != 'false' }}
 
   # The check to require. Only this job can post the promotion evidence, and it runs no repository code: no checkout,
   # every value through env and checked against its format before use.
@@ -516,7 +544,7 @@ jobs:
               echo "A fork's images were tested inside build." ;;
             true:true)
               [ "$TEST_RESULT" = success ] || fail "test: ${TEST_RESULT}"
-              [ "$TESTED" = true ] || fail "test tested nothing"
+              [ "$TESTED" = true ] || fail "test tested nothing (an attempt older than build's? re-run all jobs)"
               # The digests the statuses will name are build's: test must have tested exactly those, on this tree.
               [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || fail "unexpected tree '${TREE}'"
               [ "$TESTED_TREE" = "$TREE" ] || fail "test tested tree '${TESTED_TREE}', build built ${TREE}"

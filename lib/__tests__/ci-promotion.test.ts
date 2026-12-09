@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
+import { JOB_TIMEOUT_GRACE_SECONDS } from '../../scripts/ci/await-run-artifact.mjs';
 import {
   CANDIDATE_CONTEXTS,
   candidateDigests,
@@ -699,7 +700,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     // build starts with seed and waits for the artifact at most a minute (then encodes cold).
     expect(build.needs).toBeUndefined();
     const wait = buildStep('seed-wait');
-    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 5');
+    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 10');
     expect(wait.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
     const restore = seed.steps!.find((s) => s.uses?.startsWith('actions/cache/restore@'))!;
     const deployRestore = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'variants-seed')!;
@@ -888,19 +889,26 @@ describe('candidate-image.yml: build, test, then the required check', () => {
 
   it('starts the tests beside the build, in a job that can only read, and waits for the build’s digests', () => {
     expect(test.needs).toBe('seed');
-    expect(test.if).toBe(
-      "${{ !cancelled() && needs.seed.outputs.candidate != 'false' && github.event.pull_request.head.repo.full_name == github.repository }}",
-    );
+    // Not gated on seed's classification: build classifies again, and when the two disagree (one base fetch failed)
+    // build can push images that only this job can test.
+    expect(test.if).toBe('${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}');
     expect(candidate.jobs.seed!.outputs?.candidate).toBe('${{ steps.classify.outputs.candidate }}');
     expect(hasWrite(test.permissions, 'packages')).toBe(false);
     expect(test.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!.with?.['persist-credentials']).toBe(false);
     const steps = test.steps!;
     const deps = steps.findIndex((s) => s.uses === './.github/actions/setup-deps');
     const wait = testStep('wait');
-    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 15 --fresh');
-    // Everything that does not need the digests happens first: the database, main's images, the install.
-    expect(steps.indexOf(testStep("Get the smoke test's database and main's images ready"))).toBeLessThan(deps);
+    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 30 --job-timeout 3000 --fresh');
+    // Everything that does not need the digests happens first: the database, main's images, the install; unless seed
+    // said no image can change, when the candidate-test action does them itself if build pushed images after all.
+    const ready = testStep("Get the smoke test's database and main's images ready");
+    expect(steps.indexOf(ready)).toBeLessThan(deps);
     expect(deps).toBeLessThan(steps.indexOf(wait));
+    const eager = "needs.seed.outputs.candidate != 'false'";
+    expect(ready.if).toBe(eager);
+    expect(steps[deps]!.if).toBe(eager);
+    // The pulls by digest need the login whichever way.
+    expect(testStep('Log in to GHCR to pull').if).toBeUndefined();
     expect(testStep("Fetch the build's digests").with).toEqual({ name: 'candidate-digests', path: '${{ runner.temp }}/candidate-digests' });
     const run = steps.find((s) => s.uses === './.github/actions/candidate-test')!;
     expect(run.if).toBe("steps.digests.outputs.tested == 'true'");
@@ -909,7 +917,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
       'web-digest': '${{ steps.digests.outputs.web }}',
       'full-digest': '${{ steps.digests.outputs.full }}',
       'exchange-digest': '${{ steps.digests.outputs.exchange }}',
-      'deps-ready': 'true',
+      'deps-ready': "${{ needs.seed.outputs.candidate != 'false' }}",
     });
     expect(test.outputs).toEqual({
       tested: '${{ steps.digests.outputs.tested }}',
@@ -930,6 +938,19 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(buildStep('Hand the candidate digests to the test job').with).toMatchObject({ name: 'candidate-digests', overwrite: true });
   });
 
+  it('waits for build as long as build may run, and keeps the digests long enough for a re-run of test alone', () => {
+    const args = testStep('wait').run!.split(' ');
+    const flag = (name: string) => Number(args[args.indexOf(name) + 1]);
+    // While build runs, the wait lasts until build's own limit (counted from build's start) has passed.
+    expect(flag('--job-timeout')).toBe(build['timeout-minutes']! * 60);
+    expect(flag('--timeout')).toBeLessThanOrEqual(flag('--job-timeout'));
+    // The job outlasts that wait plus its setup and the tests (about fifteen minutes).
+    expect(test['timeout-minutes']! * 60).toBeGreaterThanOrEqual(flag('--job-timeout') + JOB_TIMEOUT_GRACE_SECONDS + 15 * 60);
+    // Polled gently: the repository's tokens share 1,000 API requests an hour.
+    expect(flag('--poll')).toBeGreaterThanOrEqual(30);
+    expect(Number(buildStep('Hand the candidate digests to the test job').with?.['retention-days'])).toBeGreaterThanOrEqual(7);
+  });
+
   /** The test job's reading of the artifact, run with the wait's outputs and a digests file. */
   function readDigests(env: Record<string, string>, file?: object) {
     const dir = mkdtempSync(resolve(tmpdir(), 'candidate-digests-'));
@@ -940,7 +961,18 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const output = resolve(dir, 'output');
     writeFileSync(output, '');
     const result = spawnSync('/bin/bash', ['-c', testStep('digests').run!], {
-      env: { PATH: '/usr/bin:/bin', RUNNER_TEMP: dir, GITHUB_OUTPUT: output, FOUND: 'true', FINISHED: 'false', REASON: 'r', TREE: tree, ...env },
+      env: {
+        PATH: '/usr/bin:/bin',
+        RUNNER_TEMP: dir,
+        GITHUB_OUTPUT: output,
+        FOUND: 'true',
+        FINISHED: 'false',
+        CONCLUSION: '',
+        EXPIRED: 'false',
+        REASON: 'r',
+        TREE: tree,
+        ...env,
+      },
       encoding: 'utf8',
     });
     return { status: result.status, output: readFileSync(output, 'utf8') };
@@ -954,9 +986,25 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     });
     expect(readDigests({}, { ...digestsFile, tree: 'e'.repeat(40) }).status).toBe(1);
     expect(readDigests({}, { ...digestsFile, full: 'latest' }).status).toBe(1);
-    expect(readDigests({ FOUND: 'false', FINISHED: 'true' })).toEqual({ status: 0, output: 'tested=false\n' });
+    expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: 'success' })).toEqual({ status: 0, output: 'tested=false\n' });
     // The wait ran out: a failure, never a pass.
     expect(readDigests({ FOUND: 'false', FINISHED: 'false' }).status).toBe(1);
+  });
+
+  /**
+   * test does not depend on build, so "Re-run failed jobs" after a failed build re-runs test only if test failed too.
+   * A test that passed with tested=false would be reused by the next attempt's required check, which could then
+   * never pass. And a re-run of test alone past the artifact's retention must not pass as "nothing to test".
+   */
+  it('fails when build failed or its digests expired, so a re-run of the failed jobs re-runs test', () => {
+    for (const conclusion of ['failure', 'cancelled', 'timed_out', 'unknown', ''])
+      expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: conclusion }), conclusion).toEqual({ status: 1, output: '' });
+    expect(readDigests({ FOUND: 'false', FINISHED: 'true', CONCLUSION: 'success', EXPIRED: 'true' })).toEqual({ status: 1, output: '' });
+    const wait = testStep('wait');
+    expect(testStep('digests').env).toMatchObject({
+      CONCLUSION: `\${{ steps.${wait.id}.outputs.conclusion }}`,
+      EXPIRED: `\${{ steps.${wait.id}.outputs.expired }}`,
+    });
   });
 
   it('shares one test definition: the smoke, the exchange check and the integration suite against the digests', () => {
