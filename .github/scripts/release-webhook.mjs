@@ -28,22 +28,40 @@ export async function webhookRequest(payload, env = process.env, { anyStatus = f
  * the host's verdict (it was 10 s: ~5 s late on average).
  */
 export const RELEASE_POLL_MS = 3_000;
+/**
+ * The phases a host release ends in (deploy/release-state.mjs TERMINAL_PHASES, plus `rolledback`, which deploy.sh
+ * always follows with its exit). `bake-rolledback` and `bake-rollback-failed` come after `success` when the web bake,
+ * which runs on after the release is validated, rolls back: a poll can see them without ever seeing the `success`.
+ */
+export const RELEASE_END_PHASES = new Set([
+  'success',
+  'fail',
+  'rolledback',
+  'superseded',
+  'bake-rolledback',
+  'bake-rollback-failed',
+]);
+/** A rollback in the bake that outlived the release's `success` (release-state.mjs POST_VALIDATED_PHASES). */
+export const BAKE_ROLLBACK_PHASES = new Set(['bake-rolledback', 'bake-rollback-failed']);
+async function readRelease(id, request) {
+  const result = await request({ action: 'status', release_id: id });
+  if (result.status !== 200) return null;
+  try {
+    return JSON.parse(result.text);
+  } catch {
+    throw new Error('Listener must be upgraded before enabling release completion tracking');
+  }
+}
 export async function awaitRelease(
   id,
   { timeoutMs = 15 * 60_000, pollMs = RELEASE_POLL_MS, request = webhookRequest } = {},
 ) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const result = await request({ action: 'status', release_id: id });
-    if (result.status === 200) {
-      let state;
-      try {
-        state = JSON.parse(result.text);
-      } catch {
-        throw new Error('Listener must be upgraded before enabling release completion tracking');
-      }
+    const state = await readRelease(id, request);
+    if (state) {
       console.log(`Release ${id}: ${state.phase}`);
-      if (['success', 'fail', 'rolledback', 'superseded'].includes(state.phase)) {
+      if (RELEASE_END_PHASES.has(state.phase)) {
         if (process.env.GITHUB_STEP_SUMMARY) {
           const rows = state.events
             .map((event) => `| ${event.phase} | ${new Date(event.at).toISOString()} |`)
@@ -59,6 +77,34 @@ export async function awaitRelease(
     await new Promise((done) => setTimeout(done, pollMs));
   }
   throw new Error('Host release did not complete within 15 minutes');
+}
+/**
+ * After a `success`, waits for the end of the web bake that may still be running (the journal's `bake: running`,
+ * deploy.sh DEPLOY_ASYNC_BAKE): until `bake` names its end (`passed`, `cut-short`) or the release moves on to a
+ * post-validated rollback phase. A journal without a running bake (the bake ended before `validated`, or a host from
+ * before the field) returns at once. Returns the last state read.
+ */
+export async function awaitBake(
+  id,
+  { timeoutMs = 10 * 60_000, pollMs = 5_000, request = webhookRequest } = {},
+) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const state = await readRelease(id, request);
+    if (state) {
+      if (BAKE_ROLLBACK_PHASES.has(state.phase)) {
+        console.log(`Release ${id}: ${state.phase} (the web rolled back during its bake, after the release was validated)`);
+        return state;
+      }
+      if (state.bake !== 'running') {
+        console.log(`Release ${id}: ${state.phase}, bake ${state.bake ?? 'ended before validation'}`);
+        return state;
+      }
+      console.log(`Release ${id}: ${state.phase}, bake still running`);
+    }
+    if (Date.now() >= deadline) throw new Error(`The web bake of ${id} did not end within ${Math.round(timeoutMs / 60_000)} minutes`);
+    await new Promise((done) => setTimeout(done, pollMs));
+  }
 }
 /** Exposes the phase the host ended in as a step output, so the workflow can tell a success from a superseded release. */
 export function publishPhase(state, outputFile = process.env.GITHUB_OUTPUT) {
@@ -217,15 +263,23 @@ async function main(action) {
         // A listener that predates the status action answers in plain text.
       }
       console.log(
-        `\n${rid}: HTTP ${result.status}, phase ${state ? state.phase : result.text.slice(0, 120)}`,
+        `\n${rid}: HTTP ${result.status}, phase ${state ? state.phase : result.text.slice(0, 120)}${state && state.bake ? `, bake ${state.bake}` : ''}`,
       );
       for (const event of (state && state.events) || [])
         console.log(`  ${new Date(event.at).toISOString()}  ${event.phase}`);
     }
     return;
   }
+  if (action === 'bake') {
+    // After `wait` returned success (and the workflow set Deployed): the bake that went on after validation. A rollback
+    // in it fails this step, and the workflow corrects the deploy status from its phase output.
+    const state = await awaitBake(id);
+    publishPhase(state);
+    if (BAKE_ROLLBACK_PHASES.has(state.phase)) throw new Error(`Host release ended after validation: ${state.phase}`);
+    return;
+  }
   if (action !== 'wait' && action !== 'rollback')
-    throw new Error('Expected trigger, wait, rollback, status, prefetch or drop-prefetch');
+    throw new Error('Expected trigger, wait, bake, rollback, status, prefetch or drop-prefetch');
   const state = await awaitRelease(id);
   publishPhase(state);
   if (action === 'wait') {

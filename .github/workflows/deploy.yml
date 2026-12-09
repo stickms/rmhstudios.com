@@ -911,7 +911,9 @@ jobs:
   # Reports the deploy on the commit as the `deploy/production` status, from Actions with the built-in token, so the VPS
   # holds no GitHub token (deploy.sh used to set it with a personal access token; when that expired every deploy lost 31 s
   # twice to the failing call). The job also waits for the host's validated outcome, so a release that fails or rolls
-  # back fails this run. Set the repository variable DEPLOY_WAIT_FOR_RELEASE to 'false' to turn it off.
+  # back fails this run. The host validates a release while its web bake still runs (deploy.sh DEPLOY_ASYNC_BAKE), so
+  # after `Deployed` the job waits for that bake too, and a rollback in it turns the status to failure. Set the
+  # repository variable DEPLOY_WAIT_FOR_RELEASE to 'false' to turn it off.
   # Either path triggers the host, deploy-gate (built images) or release-promoted (the pull request's); the release id
   # is per run, so the wait reads the same journal entry either way.
   release-completion:
@@ -920,7 +922,8 @@ jobs:
       !cancelled() && vars.DEPLOY_WAIT_FOR_RELEASE != 'false' && github.ref == 'refs/heads/main' &&
       (needs.deploy-gate.outputs.shipped == 'true' || needs.release-promoted.outputs.shipped == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 17
+    # 15 minutes for the release, 10 for the bake after it.
+    timeout-minutes: 28
     permissions:
       contents: read
       statuses: write
@@ -955,6 +958,8 @@ jobs:
             success:*)          state=success; description='Deployed' ;;
             failure:rolledback) state=failure; description='Rolled back to the previous release' ;;
             failure:fail)       state=failure; description='Deploy failed on the host' ;;
+            failure:bake-rolledback)      state=failure; description='Rolled back during the bake, after validation' ;;
+            failure:bake-rollback-failed) state=failure; description='Bake failed after validation; rollback failed' ;;
             cancelled:*|skipped:*) state=error; description='Superseded by a newer push; not deployed' ;;
             *)                  state=error; description='Deploy did not complete' ;;
           esac
@@ -962,6 +967,27 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
             -f state="$state" -f context=deploy/production -f description="$description" -f target_url="$STATUS_URL" \
             > /dev/null || echo "::warning::Could not set the final deploy status"
+      # The bake that runs on after the host validated the release: `Deployed` stands only if it ends without a rollback.
+      - name: Wait for the web bake to end
+        id: bake
+        if: steps.wait.outputs.phase == 'success'
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+        run: node .github/scripts/release-webhook.mjs bake
+      - name: Correct the deploy status after a rollback during the bake
+        if: always() && (steps.bake.outputs.phase == 'bake-rolledback' || steps.bake.outputs.phase == 'bake-rollback-failed')
+        env:
+          PHASE: ${{ steps.bake.outputs.phase }}
+        run: |
+          case "$PHASE" in
+            bake-rolledback) description='Rolled back during the bake, after validation' ;;
+            *)               description='Bake failed after validation; rollback failed' ;;
+          esac
+          echo "deploy/production -> failure ($description)"
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${GITHUB_SHA}" \
+            -f state=failure -f context=deploy/production -f description="$description" -f target_url="$STATUS_URL" \
+            > /dev/null || echo "::warning::Could not correct the deploy status"
       # The release has run: the merged pull request's pre-merge prefetch (candidate-image.yml) is done with. A
       # promoted release consumed it already (deploy.sh); one main rebuilt never matches its digests, so without
       # this it held one of the host's few slots until it expired. Only removes that pull request's prefetch tags,

@@ -87,6 +87,17 @@ exit 0
   writeFileSync(
     join(dir, 'deploy/hotswap-web.sh'),
     `#!/bin/bash
+# The two halves deploy.sh runs: \`prepare\` in the background from the migration step, then \`flip\` (the rest of this
+# mock). MOCK_PREPARE_EXIT: prepare's exit code; MOCK_PREPARE_HOLD=1: prepare waits until it is killed.
+case "\${1:-}" in
+  prepare)
+    echo "prepare $(date +%s%3N) \${DATABASE_POOL_SIZE:-unset}" >> "$MOCK_ROOT/prepares"
+    echo '[hotswap] Prepared rmhstudios-prod-web-green on 7015 (mock).'
+    if [ "\${MOCK_PREPARE_HOLD:-0}" = 1 ]; then exec sleep 30; fi
+    exit "\${MOCK_PREPARE_EXIT:-0}" ;;
+  discard) echo discard >> "$MOCK_ROOT/discards"; exit 0 ;;
+  flip|'') echo "\${1:-all}" >> "$MOCK_ROOT/flips" ;;
+esac
 if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
   while [ ! -s "$HEALTH_RESULT_FILE" ]; do sleep 0.02; done
   echo "\${MOCK_LATE_RESTARTS:-2}" > "$MOCK_ROOT/late-failure"
@@ -107,6 +118,32 @@ printf '%s|%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" "\${DEPLOY_HOL
 # MOCK_NEWER_QUEUED: a newer request finds the lock held while this deploy swaps, and writes the queue file.
 if [ -n "\${MOCK_NEWER_QUEUED:-}" ]; then printf '%s' "$MOCK_NEWER_QUEUED" > "$DEPLOY_QUEUE_FILE"; fi
 echo ::deploy-event::traffic-moved
+# MOCK_GATE=1: the smoke gate passes here, and the bake goes on (deploy.sh validates meanwhile) until MOCK_BAKE_UNTIL
+# names a file that exists (at most 10 s), then ends with MOCK_SWAP_EXIT (3 after a \`rolledback\` event, as rollback()).
+# MOCK_ROLLBACK_STARTED=1: a rollback starts right after the gate (rollback()'s first event).
+# MOCK_BAKE_UNTIL_HEALTH=1: the bake ends once the health job's first wave has answered, while deploy.sh is still in
+# its health stage. MOCK_BIG_LOG=1: more output than a pipe holds (rollback()'s container logs), written while
+# deploy.sh reads nothing; the journal at the end of that write is kept. MOCK_TERM_DEPLOY=1: deploy.sh is stopped (TERM)
+# once the bake has lasted until MOCK_BAKE_UNTIL, and the bake ends after that.
+if [ "\${MOCK_GATE:-0}" = 1 ]; then
+  echo '::deploy-stage::bake'
+  echo '::deploy-event::smoke-gate-passed'
+  [ "\${MOCK_ROLLBACK_STARTED:-0}" != 1 ] || echo '::deploy-event::rollback-started'
+  if [ "\${MOCK_BIG_LOG:-0}" = 1 ]; then
+    big=$(printf '%01100d' 0)
+    for _ in $(seq 1 100); do echo "[hotswap]   new> $big"; done
+    cp "$DEPLOY_STATE_DIR/release-candidate.json" "$MOCK_ROOT/journal-at-big-log"
+  fi
+  if [ "\${MOCK_BAKE_UNTIL_HEALTH:-0}" = 1 ]; then
+    for _ in $(seq 1 500); do [ -s "$HEALTH_RESULT_FILE" ] && break; sleep 0.02; done
+  fi
+  if [ -n "\${MOCK_BAKE_UNTIL:-}" ]; then
+    for _ in $(seq 1 500); do [ -e "$MOCK_ROOT/\${MOCK_BAKE_UNTIL}" ] && break; sleep 0.02; done
+  fi
+  if [ "\${MOCK_TERM_DEPLOY:-0}" = 1 ]; then kill -TERM "$DEPLOY_PID"; sleep 0.5; fi
+  [ -e "$MOCK_ROOT/journal-at-bake-end" ] || cp "$DEPLOY_STATE_DIR/release-candidate.json" "$MOCK_ROOT/journal-at-bake-end" 2>/dev/null || true
+  [ "\${MOCK_SWAP_EXIT:-0}" != 3 ] || echo '::deploy-event::rolledback'
+fi
 if [ "\${MOCK_BAKE_CUT:-0}" = 1 ]; then
   echo '::deploy-stage::bake'
   echo '::deploy-note::bake cut short at 2m 10s: a newer release is waiting (7/7 probes ok)'
@@ -163,7 +200,11 @@ esac
 printf '%s\\n' "$*" >> "$MOCK_ROOT/docker.log"
 [ -z "\${STATUS_EXCHANGE_URL:-}" ] || echo "$STATUS_EXCHANGE_URL" >> "$MOCK_ROOT/status-exchange-url"
 # The web pool size the fleet bring-up interpolates (what the pool sizing exported).
-case "$*" in *'up -d --no-build --remove-orphans --scale web=0'*) echo "\${DATABASE_POOL_SIZE:-unset}" > "$MOCK_ROOT/up-pool" ;; esac
+# MOCK_UP_FAIL=1: that bring-up fails (the deploy ends before its web flip).
+case "$*" in *'up -d --no-build --remove-orphans --scale web=0'*)
+  echo "\${DATABASE_POOL_SIZE:-unset}" > "$MOCK_ROOT/up-pool"
+  if [ "\${MOCK_UP_FAIL:-0}" = 1 ]; then echo 'Error response from daemon: fixture' >&2; exit 1; fi ;;
+esac
 if [ "$1" = images ]; then
   f="$MOCK_ROOT/images-\${2##*/}"; [ ! -f "$f" ] || cat "$f"; exit 0
 fi
@@ -1545,6 +1586,206 @@ echo "$1 $2 $3 $lock $when" >> "$MOCK_ROOT/oncall.log"
     );
     expect(discord.at(-1)).toContain('deploy succeeded');
   }, 25_000);
+
+  // HOST-2: the hotswap runs in two halves (prepare in the background after the pool sizing, flip at step 4b), and the
+  // release is validated at the smoke gate while the bake runs on under the lock.
+  describe('the web swap: prepared early, validated at the smoke gate', () => {
+    const oncallLog = (d: string) => {
+      writeFileSync(join(d, 'deploy/oncall-send.sh'), '#!/bin/bash\necho "$1 $2 $3" >> "$MOCK_ROOT/oncall.log"\n');
+    };
+    const lines = (dir: string, name: string) =>
+      existsSync(join(dir, name)) ? readFileSync(join(dir, name), 'utf8').trim().split('\n').filter(Boolean) : [];
+    // The success notifications write .deploy/notify.log: the bake below lasts until then.
+    const untilValidated = { MOCK_GATE: '1', MOCK_BAKE_UNTIL: '.deploy/notify.log' };
+
+    it('prepares the new web in the background after the pool sizing, then flips the prepared container', () => {
+      const { dir, result } = fixture();
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(lines(dir, 'prepares')).toHaveLength(1);
+      expect(lines(dir, 'flips')).toEqual(['flip']);
+      expect(lines(dir, 'discards')).toEqual([]);
+      expect(result.stdout).toContain('Prepared rmhstudios-prod-web-green on 7015 (mock).');
+      // After the pool sizing (the fitted pools) and before the other services start.
+      const prepared = result.stdout.indexOf('Preparing the new web container in the background');
+      expect(prepared).toBeGreaterThan(result.stdout.indexOf('Fitting DB pools'));
+      expect(prepared).toBeLessThan(result.stdout.indexOf('Starting containers (all services except web)'));
+    }, 25_000);
+
+    it('DEPLOY_WEB_PREPARE_EARLY=0 prepares and flips in one go at the swap, as before', () => {
+      const { dir, result } = fixture({ DEPLOY_WEB_PREPARE_EARLY: '0' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(lines(dir, 'prepares')).toEqual([]);
+      expect(lines(dir, 'flips')).toEqual(['all']);
+    }, 25_000);
+
+    it('fails the release as a failed hotswap, with no traffic moved, when the prepare fails', () => {
+      const { dir, result, stateDir } = fixture({ MOCK_PREPARE_EXIT: '1' });
+      expect(result.status).toBe(1);
+      expect(result.stdout).toContain('the new web container did not get ready');
+      expect(existsSync(join(dir, 'swaps')), 'no flip after a failed prepare').toBe(false);
+      expect(lines(dir, 'flips')).toEqual([]);
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
+      expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+    }, 25_000);
+
+    it('removes the prepared container when the deploy ends before its flip', () => {
+      const { dir, result, stateDir } = fixture({ MOCK_PREPARE_HOLD: '1', MOCK_UP_FAIL: '1' });
+      expect(result.status).not.toBe(0);
+      expect(lines(dir, 'flips')).toEqual([]);
+      expect(lines(dir, 'discards')).toEqual(['discard']);
+      expect(result.stdout).toContain('Discarding the prepared web container');
+      expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+    }, 25_000);
+
+    it('records the release validated and successful at the smoke gate, before the bake ends', () => {
+      const { dir, result, stateDir } = fixture(untilValidated);
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      const atBakeEnd = JSON.parse(readFileSync(join(dir, 'journal-at-bake-end'), 'utf8'));
+      expect(atBakeEnd.phase).toBe('success');
+      expect(atBakeEnd.events.map((e: { phase: string }) => e.phase)).toContain('validated');
+      expect(result.stdout).toContain('Smoke gate passed; the bake goes on while the health checks finish');
+      // The work after validation (the prunes) waits for the bake: the stopped old container is its rollback target.
+      expect(result.stdout.indexOf('Bake passed after validation.')).toBeGreaterThan(-1);
+      expect(result.stdout.indexOf('Bake passed after validation.')).toBeLessThan(
+        result.stdout.indexOf('=== Deployment complete'),
+      );
+      expect(readState(stateDir, 'last-successful')?.sha).toBe(shaB);
+      // CI waits for the bake that outlived the success: running then, passed now.
+      expect(atBakeEnd.bake).toBe('running');
+      expect(readState(stateDir, 'release-candidate')?.bake).toBe('passed');
+    }, 25_000);
+
+    it('DEPLOY_ASYNC_BAKE=0 ends the bake before the release is validated, as before', () => {
+      const { dir, result, stateDir } = fixture({ MOCK_GATE: '1', DEPLOY_ASYNC_BAKE: '0' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      const atBakeEnd = JSON.parse(readFileSync(join(dir, 'journal-at-bake-end'), 'utf8'));
+      expect(atBakeEnd.phase).not.toBe('success');
+      expect(atBakeEnd.events.map((e: { phase: string }) => e.phase)).not.toContain('validated');
+      expect(result.stdout).not.toContain('Bake passed after validation.');
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('success');
+    }, 25_000);
+
+    it('reports a bake rollback after validated as bake-rolledback, pages D02 and fails the deploy', async () => {
+      const { dir, result, stateDir } = fixture(
+        {
+          ...untilValidated,
+          MOCK_SWAP_EXIT: '3',
+          DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
+          DEPLOY_DISCORD_MSG_ID: '123456789',
+        },
+        { beforeRun: oncallLog },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(result.stdout).toContain('failed its bake after the release was validated — AUTO-ROLLED BACK');
+      const candidate = readState(stateDir, 'release-candidate');
+      expect(candidate?.phase).toBe('bake-rolledback');
+      const phases: string[] = candidate?.events.map((e: { phase: string }) => e.phase) ?? [];
+      expect(phases.indexOf('success')).toBeLessThan(phases.indexOf('bake-rolledback'));
+      expect(phases.filter((p) => p === 'bake-rolledback')).toHaveLength(1);
+      // Traffic and the last good release are the previous ones again.
+      expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+      expect(readState(stateDir, 'last-successful')?.sha).not.toBe(shaB);
+      const oncall = lines(dir, 'oncall.log');
+      expect(oncall).toContain('alert firing D02');
+      expect(oncall.indexOf('alert resolved D02')).toBeLessThan(oncall.indexOf('alert firing D02'));
+      // Nothing after validation ran.
+      expect(result.stdout).not.toContain('=== Deployment complete');
+      // The rolled-back card goes out after the success card, so it is the one left standing.
+      const discord = await settled(join(dir, 'discord.log'), (text) => /rolled back/i.test(text));
+      expect(discord.trim().split('\n').at(-1)).toMatch(/rolled back/i);
+    }, 25_000);
+
+    it('reports a web rollback that ended during the health stage before validation, never as a success', () => {
+      // The bake rolls back (and the hotswap ends) while deploy.sh is still joining its health checks, which pass.
+      const { dir, result, stateDir } = fixture(
+        { MOCK_GATE: '1', MOCK_BAKE_UNTIL_HEALTH: '1', MOCK_SWAP_EXIT: '3' },
+        { beforeRun: oncallLog },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(result.stdout).toContain('The web bake ended before the release could be validated (exit 3).');
+      expect(result.stdout).toContain('AUTO-ROLLED BACK to the previous container');
+      const candidate = readState(stateDir, 'release-candidate');
+      expect(candidate?.phase).toBe('rolledback');
+      const phases: string[] = candidate?.events.map((e: { phase: string }) => e.phase) ?? [];
+      expect(phases).not.toContain('validated');
+      expect(phases).not.toContain('success');
+      expect(readState(stateDir, 'last-successful')?.sha).toBe(shaA);
+      expect(readState(stateDir, 'live')?.sha).toBe(shaA);
+      // Paged as a rollback, with no success resolves before it.
+      expect(lines(dir, 'oncall.log')).toEqual(['alert firing D02']);
+      expect(existsSync(join(dir, '.deploy/notify.log')), 'no success card').toBe(false);
+    }, 25_000);
+
+    it('waits for a rollback under way before validating, and reports it as a rollback', () => {
+      // rollback-started is in the spool; the rollback ends only once the health stage is over.
+      const { dir, result, stateDir } = fixture(
+        { MOCK_GATE: '1', MOCK_ROLLBACK_STARTED: '1', MOCK_BAKE_UNTIL_HEALTH: '1', MOCK_SWAP_EXIT: '3' },
+        { beforeRun: oncallLog },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      const phases: string[] = readState(stateDir, 'release-candidate')?.events.map((e: { phase: string }) => e.phase) ?? [];
+      expect(phases).not.toContain('success');
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
+      expect(lines(dir, 'oncall.log')).toEqual(['alert firing D02']);
+    }, 25_000);
+
+    it('never blocks the hotswap on its unread output while the health checks run', () => {
+      // 110 KB, more than a pipe holds, written while deploy.sh reads nothing; the bake then rolls back after success.
+      const { dir, result, stateDir } = fixture({ ...untilValidated, MOCK_BIG_LOG: '1', MOCK_SWAP_EXIT: '3' });
+      expect(result.status, result.stderr).toBe(1);
+      // The write finished before the release was validated: nothing waited for deploy.sh to read it.
+      const atWrite = JSON.parse(readFileSync(join(dir, 'journal-at-big-log'), 'utf8'));
+      expect(atWrite.phase).not.toBe('success');
+      expect(atWrite.events.map((e: { phase: string }) => e.phase)).not.toContain('validated');
+      // Every line still reaches the deploy log, and the late rollback is reported.
+      expect(result.stdout.split('\n').filter((l) => l === `[hotswap]   new> ${'0'.repeat(1100)}`)).toHaveLength(100);
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('bake-rolledback');
+    }, 25_000);
+
+    it('reports a bake that fails after the success even when deploy.sh is stopped during it', () => {
+      // TERM once the success has gone out; the bake then ends with a failed rollback (exit 4), seen only by cleanup.
+      const { dir, result, stateDir } = fixture(
+        { ...untilValidated, MOCK_TERM_DEPLOY: '1', MOCK_SWAP_EXIT: '4' },
+        { beforeRun: oncallLog },
+      );
+      expect(result.status, result.stdout + result.stderr).not.toBe(0);
+      expect(result.stdout).toContain('Waiting for the web hotswap to end before exiting');
+      const candidate = readState(stateDir, 'release-candidate');
+      expect(candidate?.phase).toBe('bake-rollback-failed');
+      expect(candidate?.bake).toBe('rollback-failed');
+      const oncall = lines(dir, 'oncall.log');
+      expect(oncall).toContain('alert firing D01');
+      expect(oncall.lastIndexOf('alert resolved D01')).toBeLessThan(oncall.indexOf('alert firing D01'));
+      expect(oncall).not.toContain('alert firing D04');
+    }, 25_000);
+
+    it('reports a failed rollback after validated as bake-rollback-failed and pages D01', () => {
+      const { dir, result, stateDir } = fixture({ ...untilValidated, MOCK_SWAP_EXIT: '4' }, { beforeRun: oncallLog });
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('bake-rollback-failed');
+      expect(lines(dir, 'oncall.log')).toContain('alert firing D01');
+    }, 25_000);
+
+    it('waits for the bake before deciding on a health failure, and reports its web rollback as before', () => {
+      const { dir, result, stateDir } = fixture(
+        {
+          MOCK_GATE: '1',
+          MOCK_SWAP_EXIT: '3',
+          MOCK_LATE_FAILURE: '1',
+          MOCK_LATE_RESTARTS: '2',
+          MOCK_LATE_GROWS: '1',
+          HEALTH_RECHECK_SECONDS: '0',
+        },
+        { beforeRun: oncallLog },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(result.stdout).toContain('Waiting for the web bake to end before deciding');
+      expect(result.stdout).toContain('AUTO-ROLLED BACK to the previous container');
+      expect(result.stdout).not.toContain('Rolling back non-web services');
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
+      expect(lines(dir, 'oncall.log')).toEqual(['alert firing D02']);
+    }, 25_000);
+  });
 
   // bash leaves fd 200 open across exec, and the flock belongs to its open file description: what the self-restart
   // relies on to keep the lock.
