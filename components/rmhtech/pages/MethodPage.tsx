@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { SpikeRule } from '../SpikeRule';
 import { AiPage } from '../Shell';
 import { BRUNEL_MINI, brunelRaster } from '@/lib/adaptive-intelligence/neuro';
 import type { Raster } from '@/lib/adaptive-intelligence/neuro';
@@ -202,7 +203,7 @@ export default function MethodPage() {
   const num = () => String(++n).padStart(2, '0');
 
   return (
-    <AiPage id="method" className="mt">
+    <AiPage id="method" ground="paper" className="mt">
       <header className="mt-hero">
         <p className="mt-kicker">{t('method.hero.title', { defaultValue: 'Method and validation' })}</p>
         <h1 className="mt-word">
@@ -215,6 +216,7 @@ export default function MethodPage() {
               'What it means for a simulation to “match”, which statistics we use, and the ways a simulation can look right and be wrong.',
           })}
         </p>
+        <SpikeRule className="mt-spike" />
       </header>
 
       <div className="mt-split">
@@ -318,7 +320,7 @@ export default function MethodPage() {
           </ul>
           <p className="mt-key">
             <span className="mt-key-sw" aria-hidden="true" />
-            {t('method.bench.key', { defaultValue: 'Red ticks are spikes with no partner in the reference.' })}
+            {t('method.bench.key-2', { defaultValue: 'Dashed ticks are spikes with no partner in the reference.' })}
           </p>
         </section>
 

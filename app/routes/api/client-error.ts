@@ -9,7 +9,8 @@ import { recordClientError } from '@/lib/ops/error-inbox.server';
  * Receives compact payloads from `lib/client-errors.ts` (uncaught errors,
  * unhandled rejections, and React error-boundary reports), rate-limits per IP,
  * and logs them server-side. `console.error` is preserved in production bundles
- * (see `vite.config.ts` esbuild.pure), so these surface in the server logs and
+ * (only console.log/debug are stripped, and only from the client build: `vite.config.ts`
+ * `manualPureFunctions`), so these surface in the server logs and
  * are ready to forward to a hosted error tracker later.
  */
 

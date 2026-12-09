@@ -1,15 +1,41 @@
-/* RMH Capital: the careers page (CareersPage.tsx). Four screens: the lead, the programmes (a stack, with the career
-   spans drawn in its aside), the recruiting process (a stack whose line draws on step by step) and what we offer with
-   the apply action (one screen). */
+/* RMH Capital: the careers page (CareersPage.tsx). Five screens on the tape: the lead with two doors, six places to
+   start, three programs side by side, four numbered steps (one row each), and what we offer beside the apply card.
+   Type roles come from core.css: rc-t-display for the page title, rc-t-section for every section opener (all Ink),
+   rc-t-title for every item name. A rule here only makes a heading fit its column or the phone. Weights: 400, 500,
+   560, 600 only. */
 
 .rmhc-root .rc-careers {
-  /* The numerals of the process share the display size, so a screen keeps to three type sizes. */
-  --rc-careers-n: clamp(2.5rem, calc(var(--rc-h) * 0.13), 6rem);
-  /* The room between two steps of the process; their line crosses it. */
-  --rc-careers-gap: clamp(28px, calc(var(--rc-h) * 0.05), 56px);
+  /* One hairline and one inner gap for every screen's columns. */
+  --rc-careers-rule: 1px solid var(--rc-line-strong);
+  --rc-careers-gap: clamp(20px, 2.4vw, 40px);
+}
+.rmhc-root .rc-careers .rc-panel > h2.rc-ink {
+  margin-block-end: calc(1.5 * var(--rc-step));
+}
+/* Body text takes the journey's paragraph step (the same clamp as the opening's and the firm's paragraphs), so a tall
+   screen gets larger text; the rules below that name a role of their own come later and win. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-careers {
+    --rc-careers-para: clamp(1.0625rem, calc(var(--rc-h) * 0.028), 1.75rem);
+  }
+  .rmhc-root .rc-careers :where(.rc-t-body) {
+    font-size: var(--rc-careers-para);
+  }
+}
+/* Text in a column or a row uses the whole column. */
+.rmhc-root .rc-careers .rc-t-body {
+  max-inline-size: none;
+}
+/* A link's name is underlined at rest; hover and focus thicken it and take the emerald. */
+.rmhc-root .rc-careers-door-name,
+.rmhc-root .rc-careers-start-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+  transition: text-decoration-thickness 0.15s;
 }
 
-/* ── 1. the lead: heading and why work here on five columns, the picture on the last six ─────────────────────── */
+/* ── 1. the lead: the claim and the doors on six columns, the picture on the last five ────────────────────── */
 .rmhc-root .rc-careers-lead {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -18,11 +44,11 @@
   column-gap: var(--rc-gap);
 }
 .rmhc-root .rc-careers-lead-text {
-  grid-column: 1 / span 5;
+  grid-column: 1 / span 6;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: calc(2 * var(--rc-step));
+  justify-content: space-between;
   min-block-size: 0;
 }
 .rmhc-root .rc-careers-h1 {
@@ -32,25 +58,168 @@
   color: var(--rc-ink-2);
   font-size: clamp(1.125rem, calc(var(--rc-h) * 0.03), 1.625rem);
   line-height: 1.45;
+  max-inline-size: 32rem;
 }
-.rmhc-root .rc-careers-plate {
+.rmhc-root .rc-careers-claim .rc-careers-lede {
+  margin-block-start: var(--rc-step);
+  max-inline-size: 22em;
+  color: var(--rc-ink);
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.05), 2.875rem);
+  font-stretch: var(--rc-wdth-figure);
+  line-height: 1.2;
+}
+/* The picture shows the two people at the doors: a frame crops the plate to them, so no cut limb is in view. */
+.rmhc-root .rc-careers-pic {
   grid-column: 7 / -1;
-  inline-size: 100%;
-  block-size: 100%;
+  position: relative;
+  overflow: hidden;
   min-block-size: 0;
 }
-
-/* ── facts: a label and its text on one line, a hairline above each pair ───────────────────────────────────── */
-.rmhc-root .rc-careers-facts {
-  display: grid;
+.rmhc-root .rc-careers-plate {
+  position: absolute;
+  inset: 0;
   inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 100% 50%;
+}
+/* Zoomed to the doors: the view box keeps the picture's own box the size of the frame. */
+@supports (object-view-box: inset(0)) {
+  .rmhc-root .rc-careers-plate {
+    object-view-box: inset(24% 0 14% 54%);
+  }
+}
+/* Where a browser has no view box, scale the picture inside the clipped frame. */
+@supports not (object-view-box: inset(0)) {
+  .rmhc-root .rc-careers-plate {
+    transform: scale(1.9);
+    transform-origin: 90% 60%;
+  }
+}
+
+/* Two doors, set as outline cards in the paper style: the name underlined like every link, the line under it. */
+.rmhc-root .rc-careers-doors {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--rc-careers-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhc-root .rc-careers-door {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: calc(0.5 * var(--rc-step));
+  block-size: 100%;
+  padding: calc(1.4 * var(--rc-step));
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 8px;
+  background: var(--rc-card);
+  color: var(--rc-ink);
+  text-decoration: none;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+/* Held to its column on a desktop; on a phone the shared item-name size applies. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-careers-door-name {
+    font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem), 2.4vw);
+  }
+}
+.rmhc-root .rc-careers-door-line {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-careers-door:hover,
+.rmhc-root .rc-careers-door:focus-visible {
+  border-color: var(--rc-ink);
+  background: var(--rc-paper-2);
+}
+.rmhc-root .rc-careers-door:hover .rc-careers-door-name,
+.rmhc-root .rc-careers-door:focus-visible .rc-careers-door-name,
+.rmhc-root .rc-careers-start-name:hover,
+.rmhc-root .rc-careers-start-name:focus-visible {
+  text-decoration-thickness: 3px;
+}
+
+/* ── 2. six places to start: one row each, the name on the left and its line on the right ───────────────── */
+.rmhc-root .rc-careers-start-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhc-root .rc-careers-start {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: baseline;
+  column-gap: var(--rc-careers-gap);
+  padding-block: calc(1.1 * var(--rc-step));
+  border-block-start: var(--rc-careers-rule);
+}
+.rmhc-root .rc-careers-start-name {
+  justify-self: start;
+  color: var(--rc-ink);
+}
+.rmhc-root .rc-careers-start p {
+  margin: 0;
+  color: var(--rc-ink-2);
+}
+
+/* ── 3. programs: three columns, a term and its value in pairs ───────────────────────────────────────────── */
+.rmhc-root .rc-careers-prog-row {
+  display: grid;
+  align-content: start;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--rc-careers-gap);
+  inline-size: 100%;
+  min-block-size: 0;
+}
+.rmhc-root .rc-careers-prog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  padding-block-start: calc(1.2 * var(--rc-step));
+  border-block-start: 2px solid var(--rc-ink);
+}
+.rmhc-root .rc-careers-facts {
+  flex: 0 0 auto;
+  display: grid;
+  grid-auto-rows: auto;
+  margin: 0;
 }
 .rmhc-root .rc-careers-facts > div {
   display: grid;
-  grid-template-columns: 9.5rem minmax(0, 1fr);
-  gap: 4px var(--rc-gap);
-  padding-block: calc(0.6 * var(--rc-step));
+  align-content: start;
+  gap: 6px;
+  padding-block: calc(1.2 * var(--rc-step)) calc(1.4 * var(--rc-step));
   border-block-start: 1px solid var(--rc-line);
+}
+@media (min-width: 820px) {
+  .rmhc-root .rc-careers-facts dd {
+    font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.030), 2rem);
+    line-height: 1.3;
+  }
+  /* One table: the three columns share their rows, so For, Work and When line up across the screen. */
+  .rmhc-root .rc-careers-prog-row {
+    grid-template-rows: repeat(4, auto);
+  }
+  .rmhc-root .rc-careers-prog {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .rmhc-root .rc-careers-prog > .rc-t-title {
+    padding-block-end: var(--rc-step);
+  }
+  .rmhc-root .rc-careers-facts {
+    display: contents;
+  }
 }
 .rmhc-root .rc-careers-facts dt {
   color: var(--rc-ink-3);
@@ -58,327 +227,298 @@
 }
 .rmhc-root .rc-careers-facts dd {
   margin: 0;
-  color: var(--rc-ink-2);
+  color: var(--rc-ink);
 }
 
-/* ── 2. programmes ──────────────────────────────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-careers-prog {
-  max-inline-size: 46rem;
-  gap: var(--rc-step);
-}
-
-/* The career spans: three stages along the foot, one span per programme above them. Shown only in the pinned aside,
-   where it takes the room between the lede and the index; the stack's own items say the same in words. */
-.rmhc-root .rc-careers-spans {
-  display: none;
-}
-.rmhc-root .rc-careers-spans-svg {
-  display: block;
-  inline-size: 100%;
-  block-size: clamp(96px, calc(var(--rc-h) * 0.2), 200px);
-  overflow: visible;
-  transform: scaleX(var(--rc-dir));
-  fill: none;
-}
-.rmhc-root .rc-careers-spans-svg path {
-  vector-effect: non-scaling-stroke;
-}
-.rmhc-root .rc-careers-spans-guide {
-  stroke: var(--rc-line);
-  stroke-width: 1;
-  stroke-dasharray: 3 5;
-}
-.rmhc-root .rc-careers-span-base {
-  stroke: var(--rc-line-strong);
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-.rmhc-root .rc-careers-span-ink {
-  stroke: var(--rc-emerald);
-  stroke-width: 8;
-  stroke-linecap: round;
-  transform-box: fill-box;
-  transform-origin: 0 50%;
-}
-.rmhc-root .rc-careers-span-1 .rc-careers-span-ink {
-  stroke: var(--rc-teal);
-}
-.rmhc-root .rc-careers-span-2 .rc-careers-span-ink {
-  stroke: var(--rc-cobalt);
-}
-.rmhc-root .rc-careers-stages {
+/* ── 4. what to expect: four steps, one row each: the number, the name, the line, how long ───────────────── */
+.rmhc-root .rc-careers-steps {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--rc-line-strong);
-}
-.rmhc-root .rc-careers-stages li {
-  padding-block-start: 12px;
-  color: var(--rc-ink-3);
-}
-@media (pointer: fine) and (min-width: 820px) {
-  .rmhc-root .rc-tape[data-live] .rc-careers-progs .rc-stack-head {
-    flex: 1 1 auto;
-    max-inline-size: none;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-careers-progs .rc-stack-head > p {
-    max-inline-size: 34rem;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-careers-spans {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-    inline-size: 100%;
-    margin-block: auto;
-  }
-}
-/* Pinned, with motion: the span of the programme on the reading line draws itself on; the others rest as hairlines. */
-@media (pointer: fine) and (min-width: 820px) and (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-progs[data-rc-current] {
-    & .rc-careers-span-ink {
-      opacity: 0;
-      scale: 0 1;
-      transition:
-        opacity 300ms var(--rc-ease),
-        scale 420ms var(--rc-ease);
-    }
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-progs[data-rc-current='0'] .rc-careers-span-0 .rc-careers-span-ink,
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-progs[data-rc-current='1'] .rc-careers-span-1 .rc-careers-span-ink,
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-progs[data-rc-current='2'] .rc-careers-span-2 .rc-careers-span-ink {
-    opacity: 1;
-    scale: 1 1;
-    transition:
-      opacity 200ms var(--rc-ease) 120ms,
-      scale 900ms var(--rc-ease) 120ms;
-  }
-}
-
-/* ── 3. the recruiting process: a numeral per step, one line joining them ───────────────────────────────────── */
-.rmhc-root .rc-careers-process .rc-stack-col {
-  gap: var(--rc-careers-gap);
 }
 .rmhc-root .rc-careers-step {
-  position: relative;
   display: grid;
-  grid-template-columns: calc(0.9 * var(--rc-careers-n)) minmax(0, 1fr);
-  align-items: start;
-  column-gap: var(--rc-gap);
-  max-inline-size: 46rem;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 3fr) minmax(0, 4fr) minmax(0, 2.2fr);
+  align-items: center;
+  column-gap: var(--rc-careers-gap);
+  padding-block: calc(0.9 * var(--rc-step));
+  border-block-start: var(--rc-careers-rule);
 }
+/* The number is a quiet sequence mark, not the headline: about 96px on a tall laptop, 72px at 1366x650. */
 .rmhc-root .rc-careers-n {
-  color: var(--rc-emerald);
-  font-size: var(--rc-careers-n);
-  font-stretch: 112%;
+  color: var(--rc-line-strong);
+  font-size: clamp(3rem, calc(var(--rc-h) * 0.125), 6rem);
+  font-stretch: var(--rc-wdth-figure);
   font-weight: 560;
-  line-height: 0.82;
+  line-height: 1;
   letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums lining-nums;
-  text-align: center;
+  font-variant-numeric: lining-nums proportional-nums;
 }
-/* The line from one numeral down to the next. */
-.rmhc-root .rc-careers-step::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: calc(0.45 * var(--rc-careers-n));
-  inset-block: calc(0.82 * var(--rc-careers-n) + 12px) calc(-1 * var(--rc-careers-gap) + 8px);
-  inline-size: 1px;
-  background: var(--rc-line-strong);
+.rmhc-root .rc-careers-step h3,
+.rmhc-root .rc-careers-step p {
+  margin: 0;
 }
-.rmhc-root .rc-careers-step:last-child::before {
-  content: none;
-}
-.rmhc-root .rc-careers-step-text {
-  display: flex;
-  flex-direction: column;
-  gap: calc(0.7 * var(--rc-step));
-  min-inline-size: 0;
-}
-.rmhc-root .rc-careers-step-body {
+.rmhc-root .rc-careers-step p.rc-careers-long {
   color: var(--rc-ink-2);
+  font-weight: 500;
 }
 
-/* Pinned, with motion: the process advances with the reading line. The line under a step draws down once the reader
-   has moved past it, and the numerals of the steps still ahead rest in grey. */
-@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-process[data-rc-current] {
-    & .rc-careers-step::before {
-      background: var(--rc-emerald);
-      transform-origin: 50% 0;
-      scale: 1 0;
-      transition: scale 700ms var(--rc-ease);
-    }
-    & .rc-careers-n {
-      transition: color 360ms var(--rc-ease);
-    }
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-process[data-rc-current='1'] .rc-careers-step:nth-child(-n + 1)::before,
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-process[data-rc-current='2'] .rc-careers-step:nth-child(-n + 2)::before,
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-process[data-rc-current='3'] .rc-careers-step:nth-child(-n + 3)::before {
-    scale: 1 1;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-process[data-rc-current='0'] .rc-careers-step:nth-child(n + 2) .rc-careers-n,
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-process[data-rc-current='1'] .rc-careers-step:nth-child(n + 3) .rc-careers-n,
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-careers-process[data-rc-current='2'] .rc-careers-step:nth-child(n + 4) .rc-careers-n {
-    color: var(--rc-ink-3);
-  }
-}
-
-/* ── 4. what we offer, and apply: seven columns and five of one screen, on the same three lines ─────────────── */
-/* One grid: the two headings on the first row, then two equal rows. The offer's four items fill the two rows on
-   seven columns; the apply text sits on the first row's line and the action on the second's. */
+/* ── 5. what we offer on seven columns, the apply card on four ───────────────────────────────────────────── */
 .rmhc-root .rc-careers-close {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto;
+  align-content: start;
   align-items: stretch;
   column-gap: var(--rc-gap);
 }
-.rmhc-root .rc-careers-offer,
-.rmhc-root .rc-careers-apply {
-  grid-row: 1 / -1;
-  display: grid;
-  grid-template-rows: subgrid;
-  min-inline-size: 0;
-}
 .rmhc-root .rc-careers-offer {
   grid-column: 1 / span 7;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--rc-gap);
-}
-.rmhc-root .rc-careers-apply {
-  grid-column: 9 / -1;
-}
-.rmhc-root .rc-careers-close h2 {
-  grid-column: 1 / -1;
-  white-space: nowrap;
-}
-/* The ink's own padding and negative margin (styles/motion.css) would swallow the gap, so this out-ranks them. */
-html .rmhc-root .rc-careers-close h2.rc-ink {
-  margin-block-end: calc(2 * var(--rc-step));
-}
-.rmhc-root .rc-careers-offer-list {
-  grid-column: 1 / -1;
-  grid-row: 2 / 4;
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-template-rows: subgrid;
-}
-.rmhc-root .rc-careers-offer-item,
-.rmhc-root .rc-careers-apply-body,
-.rmhc-root .rc-careers-apply-cta {
-  min-block-size: 0;
-  padding-block-start: var(--rc-step);
-  border-block-start: 1px solid var(--rc-line);
-}
-.rmhc-root .rc-careers-offer-item {
   display: flex;
   flex-direction: column;
-  gap: calc(0.6 * var(--rc-step));
+  min-block-size: 0;
 }
+.rmhc-root .rc-careers-offer > h2.rc-ink {
+  margin-block-end: calc(1.5 * var(--rc-step));
+}
+.rmhc-root .rc-careers-offer-list {
+  flex: none;
+  display: grid;
+  grid-auto-rows: auto;
+  margin: 0;
+}
+.rmhc-root .rc-careers-offer-item {
+  display: grid;
+  grid-template-columns: minmax(min-content, 2fr) minmax(0, 3fr);
+  align-content: center;
+  align-items: baseline;
+  column-gap: var(--rc-gap);
+  padding-block: calc(1.9 * var(--rc-step));
+  border-block-start: var(--rc-careers-rule);
+}
+@media (min-width: 820px) {
+  /* The list ends on a rule, so the card beside it can end on the same line. */
+  .rmhc-root .rc-careers-offer-item:last-child {
+    border-block-end: var(--rc-careers-rule);
+  }
+}
+.rmhc-root .rc-careers-offer-item dt,
 .rmhc-root .rc-careers-offer-item dd {
   margin: 0;
+}
+.rmhc-root .rc-careers-offer-item dd {
   color: var(--rc-ink-2);
 }
-/* The closing screen's text is set at the lede's size: four short blocks and one paragraph carry the screen. */
-.rmhc-root :is(.rc-careers-offer-item dd, .rc-careers-apply-body) {
-  max-inline-size: 30rem;
-  font-size: clamp(1rem, calc(var(--rc-h) * 0.03), 1.75rem);
-  line-height: 1.45;
+/* The apply card: the section opener, one sentence and the button, in the same outline as the lead's doors. */
+.rmhc-root .rc-careers-apply {
+  grid-column: 9 / -1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  min-block-size: 0;
+  padding: calc(1.6 * var(--rc-step));
+  border: 1px solid var(--rc-line-strong);
+  border-radius: 8px;
+  background: var(--rc-card);
 }
-.rmhc-root .rc-careers-apply .rc-careers-apply-body {
-  max-inline-size: none;
-  color: var(--rc-ink-2);
+.rmhc-root .rc-careers-apply h2.rc-ink {
+  margin-block-end: 0;
+}
+.rmhc-root .rc-careers-apply-body {
+  margin: 0;
+  max-inline-size: 18em;
+  margin-block: 0;
+  color: var(--rc-ink);
 }
 .rmhc-root .rc-careers-apply-cta {
-  align-items: flex-start;
-  align-content: flex-start;
+  margin-block-start: auto;
 }
 
-/* ── phones: one screen per panel, used top to bottom ───────────────────────────────────────────────────────── */
+/* A laptop's short screen: tighter rows, so the last line clears the bar. */
+@media (min-width: 820px) and (max-height: 700px) {
+  .rmhc-root .rc-careers-facts > div {
+    padding-block: calc(0.4 * var(--rc-step));
+  }
+  .rmhc-root .rc-careers-start {
+    padding-block: calc(0.8 * var(--rc-step));
+  }
+  .rmhc-root .rc-careers-step {
+    padding-block: calc(0.7 * var(--rc-step));
+  }
+  .rmhc-root .rc-careers-n {
+    font-size: 4.5rem;
+  }
+  .rmhc-root .rc-careers-offer-item {
+    padding-block: calc(1.6 * var(--rc-step));
+  }
+}
+
+/* ── a phone: the columns stack, and every block is as tall as its content ──────────────────────────────── */
 @media (max-width: 819px) {
-  .rmhc-root .rc-careers {
-    --rc-careers-n: min(clamp(2.5rem, calc(var(--rc-h) * 0.13), 6rem), 11.5vw);
+  .rmhc-root .rc-careers h2.rc-ink {
+    font-size: min(clamp(1.875rem, calc(var(--rc-h) * 0.085), 4rem), 9.5vw);
+  }
+  .rmhc-root .rc-careers .rc-panel > h2.rc-ink,
+  .rmhc-root .rc-careers-offer > h2.rc-ink {
+    margin-block-end: var(--rc-step);
   }
   .rmhc-root .rc-careers-lead {
     display: flex;
     flex-direction: column;
     gap: calc(1.5 * var(--rc-step));
   }
+  .rmhc-root .rc-careers-claim .rc-careers-lede {
+    max-inline-size: none;
+    font-size: 1.375rem;
+  }
   .rmhc-root .rc-careers-lead-text {
-    justify-content: flex-start;
-    gap: var(--rc-step);
+    flex: none;
+    gap: calc(1.5 * var(--rc-step));
   }
   .rmhc-root .rc-careers-lede {
     font-size: 1.125rem;
   }
-  .rmhc-root .rc-careers-plate {
-    flex: 1 1 auto;
-    block-size: auto;
-    min-block-size: 140px;
-    margin-block-start: auto;
-  }
-  .rmhc-root .rc-careers-facts > div {
+  .rmhc-root .rc-careers-doors {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--rc-step);
   }
-  /* Two screens side by side: what we offer, then apply. Touch rests on either. */
+  .rmhc-root .rc-careers-door {
+    padding: var(--rc-step);
+    gap: 2px;
+  }
+  .rmhc-root .rc-careers-pic {
+    flex: 1 1 auto;
+    min-block-size: 140px;
+  }
+  /* Six places: the name over its line, tight enough for six on a short phone. */
+  .rmhc-root .rc-careers-start-list {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(min-content, 1fr);
+  }
+  .rmhc-root .rc-careers-start {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    row-gap: 2px;
+    padding-block: 6px;
+  }
+  .rmhc-root .rc-careers-start p {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  /* Programs: the name, then For, Work and When as three lines. */
+  .rmhc-root .rc-careers-prog-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .rmhc-root .rc-careers-prog {
+    gap: 0;
+    padding-block: 6px 0;
+  }
+  .rmhc-root .rc-careers-prog .rc-careers-facts > div {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    align-items: baseline;
+    padding-block: 1px;
+    gap: 0 4px;
+    border-block-start: 0;
+  }
+  .rmhc-root .rc-careers-facts dt,
+  .rmhc-root .rc-careers-facts dd {
+    font-size: 1.0625rem;
+    line-height: 1.35;
+  }
+  /* Steps: a small number beside the name, how long at the end of the name's line, the line under both. */
+  .rmhc-root .rc-careers-steps {
+    flex: 1 1 auto;
+    grid-auto-rows: minmax(min-content, 1fr);
+  }
+  .rmhc-root .rc-careers-step {
+    grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+    grid-template-areas:
+      'n name long'
+      'n body body';
+    align-content: center;
+    align-items: baseline;
+    column-gap: 10px;
+    row-gap: 2px;
+    padding-block: 8px;
+  }
+  .rmhc-root .rc-careers-n {
+    grid-area: n;
+    font-size: 2rem;
+  }
+  .rmhc-root .rc-careers-step h3 {
+    grid-area: name;
+  }
+  .rmhc-root .rc-careers-step p:not(.rc-careers-long) {
+    grid-area: body;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .rmhc-root .rc-careers-step p.rc-careers-long {
+    grid-area: long;
+    font-size: 0.9375rem;
+  }
+  /* What we offer, then the apply sentence and button, on one screen. */
   .rmhc-root .rc-careers-close {
-    inline-size: 200vw;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: calc(2 * var(--rc-pad));
+    display: flex;
+    flex-direction: column;
+    gap: calc(1.5 * var(--rc-step));
   }
   .rmhc-root .rc-careers-offer {
-    grid-column: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .rmhc-root .rc-careers-apply {
-    grid-column: 2;
-    display: flex;
-    flex-direction: column;
-    scroll-snap-align: start;
-    scroll-margin-inline-start: var(--rc-pad);
-  }
-  html .rmhc-root .rc-careers-close h2.rc-ink {
-    margin-block-end: var(--rc-step);
+    flex: none;
   }
   .rmhc-root .rc-careers-offer-list {
-    display: block;
+    grid-auto-rows: auto;
   }
   .rmhc-root .rc-careers-offer-item {
-    gap: 4px;
-    padding-block: calc(0.7 * var(--rc-step));
-  }
-  /* Four items and the heading fit above the rail without scrolling. */
-  .rmhc-root .rc-careers-offer-item dt {
-    font-size: 1.625rem;
-    line-height: 1.1;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+    align-content: start;
+    padding-block: var(--rc-step);
   }
   .rmhc-root .rc-careers-offer-item dd {
-    font-size: 1.0625rem;
-    line-height: 1.4;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .rmhc-root .rc-careers-apply {
+    flex: none;
+    gap: 8px;
+    padding: var(--rc-step) 0 0;
+    border: 0;
+    border-block-start: var(--rc-careers-rule);
+    border-radius: 0;
+    background: none;
   }
   .rmhc-root .rc-careers-apply-body {
-    padding-block-end: var(--rc-step);
-    font-size: 1.25rem;
-    line-height: 1.45;
+    line-height: 1.35;
   }
   .rmhc-root .rc-careers-apply-cta {
-    margin-block-start: auto;
-    inline-size: 100%;
-    /* air between the action and the rail's flag below it */
-    padding-block-end: var(--rc-step);
+    margin-block-start: 4px;
   }
-}
 
-/* A short screen (a phone on its side, 200% zoom): the lede and the picture keep to the room they have. */
-@media (max-height: 31.25em) {
-  .rmhc-root .rc-careers-lede {
-    font-size: 1rem;
-  }
-  .rmhc-root .rc-careers-offer-item {
-    padding-block-start: 8px;
+  /* A short phone (375x667): the same three programs a size down, so the last line clears the bar. */
+  @media (max-height: 720px) {
+    .rmhc-root .rc-careers-facts dt,
+    .rmhc-root .rc-careers-facts dd {
+      font-size: 0.9375rem;
+      line-height: 1.3;
+    }
+    .rmhc-root .rc-careers-prog-row {
+      row-gap: 4px;
+    }
+    .rmhc-root .rc-careers-offer-item {
+      padding-block: calc(0.55 * var(--rc-step));
+    }
+    .rmhc-root .rc-careers-close {
+      gap: var(--rc-step);
+    }
+    .rmhc-root .rc-careers-apply {
+      gap: 6px;
+    }
   }
 }

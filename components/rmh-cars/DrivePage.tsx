@@ -1,6 +1,6 @@
 /**
  * RMH Cars: the driver's application and cockpit (/rmh-cars/drive), design doc 5.10. Every call, poll and panel of the
- * rideshare's own page is intact; what changed is how it reads: B612 Mono readouts, an annunciator row of lamps (each a
+ * rideshare's own page is intact; what changed is how it reads: DM Mono readouts, an annunciator row of lamps (each a
  * shape and a word), an odometer for earnings, the open requests as a ledger and the earnings detail in a logbook drawer.
  */
 import { useRefusalText } from '@/components/errors/useRefusalText';
@@ -34,7 +34,7 @@ import { Odometer } from '@/components/rideshare/Odometer';
 import { RideMap } from '@/components/rideshare/RideMap';
 import { RIDE_CLASSES, rideClassName, type RideClassId } from '@/lib/rideshare/classes';
 import { formatDistance, formatDuration, payoutBreakdown } from '@/lib/rideshare/geo';
-import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { CarsSignIn } from './StatusPage';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import {
@@ -117,10 +117,9 @@ export function DrivePage() {
 
   if (!session) {
     return (
-      <div className="rmhc-pg rmhc-site-tokens dv-bare" data-pg="drive">
-        <SignedOutPrompt
+      <div className="rmhc-pg rmhc-site-tokens" data-pg="drive">
+        <CarsSignIn
           className={arrival}
-          icon={Car}
           callbackURL="/rmh-cars/drive"
           title={t('sign-in-to-drive', { defaultValue: 'Sign in to drive' })}
           description={t('sign-in-required', {
@@ -164,9 +163,9 @@ function PendingState() {
       <EmptyState
         icon={Clock}
         title={t('application-under-review', { defaultValue: 'Application under review' })}
-        description={t('application-review-desc', {
+        description={t('application-review-note', {
           defaultValue:
-            "Thanks for applying! Our team is reviewing your details and license number. You'll be able to accept rides as soon as you're approved.",
+            'A reviewer is checking your details and licence number. You can accept rides once you are approved.',
         })}
       />
     </motion.div>
@@ -209,7 +208,7 @@ function ApplicationForm({
     setSubmitting(true);
     try {
       await api(applyToDriveApi, { body: { ...form, vehicleClass } });
-      toast.success(t('application-submitted', { defaultValue: "Application submitted! We'll review it shortly." }));
+      toast.success(t('application-sent', { defaultValue: 'Application sent for review.' }));
       onApplied();
     } catch (e) {
       if (e instanceof HttpError) {
@@ -316,7 +315,7 @@ function ApplicationForm({
   );
 }
 
-type LampShape = 'ring' | 'disc' | 'square';
+type LampShape = 'ring' | 'disc' | 'square' | 'diamond';
 type LampTone = 'idle' | 'ok' | 'amber' | 'alert';
 
 /** One annunciator lamp: a shape and a word, so state never rests on the colour. A live region, read when it changes. */
@@ -414,7 +413,7 @@ function DriverDashboard({
     setBusy(rideId);
     try {
       await api(rideActionApi, { params: { id: rideId }, body: { action: 'accept' } });
-      toast.success(t('ride-accepted', { defaultValue: 'Ride accepted — head to the pickup!' }));
+      toast.success(t('ride-claimed', { defaultValue: 'Ride accepted. Head to the pickup.' }));
       load();
     } catch (e) {
       if (e instanceof HttpError) {
@@ -443,7 +442,7 @@ function DriverDashboard({
           <h1 className="dv-title">{title}</h1>
         </header>
 
-        {/* Annunciators: ring is quiet, disc is good, square wants you. Each says it in a word. */}
+        {/* Annunciators: ring is quiet, disc is good, square wants you, diamond is a fault. Each says it in a word. */}
         <div className="dv-lamps" role="group" aria-label={t('lamps-label', { defaultValue: 'Status lamps' })}>
           <Lamp
             shape={online ? 'disc' : 'ring'}
@@ -461,7 +460,7 @@ function DriverDashboard({
             word={focusRideId ? t('lamp-on-trip', { defaultValue: 'On trip' }) : t('lamp-no-trip', { defaultValue: 'No trip' })}
           />
           <Lamp
-            shape={linkOk ? 'disc' : 'square'}
+            shape={linkOk ? 'disc' : 'diamond'}
             tone={linkOk ? 'ok' : 'alert'}
             word={linkOk ? t('lamp-link-ok', { defaultValue: 'Link ok' }) : t('lamp-link-lost', { defaultValue: 'Link lost' })}
           />
@@ -519,7 +518,7 @@ function DriverDashboard({
             <EmptyState
               className={arrival}
               icon={Car}
-              title={t('no-open-requests', { defaultValue: 'No open requests right now. Check back soon!' })}
+              title={t('no-open-requests-now', { defaultValue: 'No open requests right now.' })}
             />
           ) : (
             <ol className="dv-ledger">

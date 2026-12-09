@@ -1,42 +1,60 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Cars, the Royal Mews. Scoped under .rmhc-root; dark coach lacquer only,
-   no Day/Night branches. Baroque state coaches meet modern motoring:
-   lacquer and claret grounds, gilt for every line and accent (never a body
-   fill), ivory for text. Marcellus SC for display and labels, Marcellus for
-   headings, Lora for reading.
+   RMH Cars, the Royal Mews. Scoped under .rmhc-root; one scheme on every page and
+   both apps: coach lacquer, claret boards, gilt as a line (never type or a fill),
+   ivory ink, buff paper documents. Marcellus (SC) display, Lora text, DM Mono figures.
 
    Chrome (nav, footer, door wipe), the shared gilt call to action and the page
    palettes (.rmhc-pg[data-pg]) live here; each page's own sheet is in pages/.
    Every animated element is fully visible without script and under reduced motion.
    ════════════════════════════════════════════════════════════════════════ */
 .rmhc-root {
-  --c-lacquer: #14070a;
-  --c-lacquer-2: #1d0a0f;
+  /* The one site scheme (docs/superpowers/specs/2026-12-07-cars-site-scheme.md): coach lacquer, claret, gilt lines, buff paper. */
+  --c-lacquer: #180a0e;
+  --c-panel: #2a1b21;
   --c-claret: #3a0d16;
-  --c-claret-2: #2a0a11;
-  --c-scarlet: #b0172f;
+  --c-claret-fill: #6e1424;
+  --c-claret-ink: #7a1626;
+  --c-buff: #ebdfc4;
+  --c-paper-ink: #2a1a14;
+  --c-paper-muted: #65543f;
+  --c-paper-line: #8a6a28;
   --c-gilt: #d4af5a;
-  --c-gilt-hi: #f2d98f;
-  --c-gilt-lo: #8f6f2c;
   --c-gilt-line: rgb(212 175 90 / 0.32);
-  --c-ivory: #f4ead6;
-  --c-vellum: #cdbf9f;
-  --c-green: #0e2a23;
-  --c-green-2: #12352c;
+  --c-ivory: #f2ead6;
+  --c-muted: #c2b39a;
+  --c-edge: #7a6a58;
+  --c-ok: #7fe0a6;
+  --c-alert: #ff8d8d;
+  /* The seven livery paints: painted panels, never a page ground. */
+  --livery-x: #5c1714;
+  --livery-comfort: #3d1020;
+  --livery-black: #161310;
+  --livery-green: #123a28;
+  --livery-xl: #17305a;
+  --livery-bike: #705412;
+  --livery-heli: #26384a;
   --c-pad: clamp(20px, 4.5vw, 64px);
   --c-nav-h: 56px;
   /* The brand thread: constant on every page, in every page palette. */
   --chrome-bg: #0b0809;
-  --chrome-ink: #f2e9d8;
-  --chrome-muted: #bdb09a;
+  --chrome-ink: #f2ead6;
+  --chrome-muted: #c2b39a;
   --chrome-gilt: #d4af5a;
   --c-radius: 2px;
-  --c-display: 'Marcellus SC', 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
-  --c-heading: 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
-  --c-text: 'Lora', 'Noto Naskh Arabic', Georgia, serif;
-  --c-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --c-font-display: 'Marcellus SC', 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
+  --c-font-heading: 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
+  --c-font-text: 'Lora', 'Noto Naskh Arabic', Georgia, serif;
+  --c-font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* Motion (REFERENCES.md): reveals settle on --c-ease, door leaves and wipes cut on --c-door. Three durations: a hover
+     answers in --c-t-hover, a coach door opens in --c-t-door, a reveal or a swung leaf takes --c-t-reveal. The same two
+     curves for script are in lib/rmh-cars/motion.ts. */
+  --c-ease: cubic-bezier(0.25, 0.74, 0.22, 0.99);
+  --c-door: cubic-bezier(0.7, 0, 0.4, 1);
+  --c-t-hover: 180ms;
+  --c-t-door: 240ms;
+  --c-t-reveal: 520ms;
 
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-size: 18px;
   line-height: 1.65;
   color: var(--c-ivory);
@@ -45,13 +63,52 @@
   /* Spelled without spaces: lib/__tests__/responsive-layout-contract.test.ts
      looks for these two declarations literally. Clip, not hidden, so the page
      never becomes a scroll root. */
-  overflow-x:clip;
+  overflow-x: clip;
   min-height: 100vh;
   min-height: 100svh;
   color-scheme: dark;
 }
 
-.rmhc-root *, .rmhc-root *::before, .rmhc-root *::after {
+/* The document under a Cars route. Overscroll, the scrollbar and the browser bar show the coach-house chrome, never the
+   main site's Day or Night ground. !important: the theme effect writes the site's colour and scheme inline on <html>. */
+html:has(.rmhc-root),
+html:has(.rmhc-root) body {
+  background-color: #0b0809 !important;
+  color-scheme: dark !important;
+}
+
+/* Portalled kit pieces (the report dialog, toasts, menus) mount on <body>, outside .rmhc-root, and read --site-*.
+   On a Cars route they take the lacquer, the ivory ink, the gilt line and Lora, the same as the site group below. */
+html:has(.rmhc-root) body {
+  --site-bg: #180a0e;
+  --site-bg-subtle: #2a1b21;
+  --site-surface: #2a1b21;
+  --site-surface-hover: #33222a;
+  --site-surface-active: #3a2830;
+  --site-border: #7a6a58;
+  --site-text: #f2ead6;
+  --site-text-muted: #c2b39a;
+  --site-accent: #d4af5a;
+  --site-accent-hover: #d4af5a;
+  --site-accent-fg: #180a0e;
+  --site-radius: 2px;
+  --site-radius-sm: 2px;
+  --site-control-radius: 2px;
+  --site-font-body: 'Lora', 'Noto Naskh Arabic', Georgia, serif;
+  --site-font-display: 'Marcellus', 'Noto Naskh Arabic', Georgia, serif;
+}
+
+/* Gilt is a line, never a fill: a kit primary on a Cars route is the claret action with a gilt keyline (9.79:1). */
+html:has(.rmhc-root) [data-slot='button'][data-variant='primary'] {
+  background-color: #6e1424;
+  background-image: none;
+  color: #f2ead6;
+  box-shadow: inset 0 0 0 1px #d4af5a;
+}
+
+.rmhc-root *,
+.rmhc-root *::before,
+.rmhc-root *::after {
   box-sizing: border-box;
 }
 
@@ -60,7 +117,13 @@
   text-decoration: none;
 }
 
-.rmhc-root p, .rmhc-root h1, .rmhc-root h2, .rmhc-root h3, .rmhc-root dl, .rmhc-root dd, .rmhc-root figure {
+.rmhc-root p,
+.rmhc-root h1,
+.rmhc-root h2,
+.rmhc-root h3,
+.rmhc-root dl,
+.rmhc-root dd,
+.rmhc-root figure {
   margin: 0;
 }
 
@@ -69,13 +132,18 @@
 }
 
 .rmhc-root :focus-visible {
-  outline: 2px solid var(--c-gilt-hi);
+  outline: 2px solid var(--c-gilt);
   outline-offset: 3px;
 }
 
 .rmhc-root ::selection {
   background: var(--c-gilt);
   color: var(--c-lacquer);
+}
+
+/* One focus rule: gilt on dark, claret on paper. */
+.rmhc-root .rmhc-paper :focus-visible {
+  outline-color: var(--c-claret-ink);
 }
 
 .rmhc-defs {
@@ -94,44 +162,71 @@
   padding: 10px 16px;
   background: var(--c-gilt);
   color: var(--c-lacquer);
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   border-radius: var(--c-radius);
 }
 
 .rmhc-root .rmhc-skip:focus {
-  inset-block-start: calc(8px + env(safe-area-inset-top,0px));
+  inset-block-start: calc(8px + env(safe-area-inset-top, 0px));
 }
 
 .rmhc-root .rmhc-title {
-  font-family: var(--c-heading);
+  font-family: var(--c-font-display);
   font-weight: 400;
   font-size: clamp(30px, 4.6vw, 64px);
   line-height: 1.08;
+  letter-spacing: 0.02em;
   text-wrap: balance;
 }
 
 .rmhc-root .rmhc-lede {
   font-size: clamp(18px, 1.6vw, 22px);
   line-height: 1.6;
-  color: var(--c-vellum);
+  color: var(--c-muted);
   max-inline-size: 58ch;
   text-wrap: pretty;
 }
 
+/* The page head, the same on every editorial page: a gilt hairline, a Marcellus SC kicker in muted ivory, the H1, the lede. */
+.rmhc-root .rmhc-head {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+.rmhc-root .rmhc-head-kicker {
+  display: block;
+  inline-size: 100%;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--c-gilt);
+  font-family: var(--c-font-display);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.rmhc-root .rmhc-head-title {
+  font-family: var(--c-font-display);
+  font-weight: 400;
+  font-size: clamp(44px, 8vw, 128px);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
 /* ── links and calls to action ── */
 .rmhc-root .rmhc-link {
-  background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
-  transition: background-size 240ms var(--c-ease), color 160ms;
+  background: linear-gradient(var(--c-gilt), var(--c-gilt)) 0 100% / 0 1px no-repeat;
+  transition: background-size var(--c-t-hover) var(--c-ease);
   padding-block-end: 2px;
 }
 
-.rmhc-root .rmhc-link:hover, .rmhc-root .rmhc-link:focus-visible {
+.rmhc-root .rmhc-link:hover,
+.rmhc-root .rmhc-link:focus-visible {
   background-size: 100% 1px;
-  color: var(--c-gilt-hi);
 }
 
 .rmhc-root .rmhc-link[aria-current='page'] {
-  color: var(--c-gilt);
   background-size: 100% 1px;
 }
 
@@ -142,39 +237,39 @@
   gap: 10px;
   min-block-size: 48px;
   padding-inline: 26px;
-  font-family: var(--c-display);
-  font-size: 15px;
+  font-family: var(--c-font-display);
+  font-size: 14px;
   letter-spacing: 0.12em;
   border-radius: var(--c-radius);
   border: 1px solid var(--c-gilt);
+  color: var(--c-ivory);
   cursor: pointer;
   transition:
-    background-position 420ms var(--c-ease),
-    color 160ms,
-    border-color 160ms;
+    background-color var(--c-t-hover) var(--c-ease),
+    border-color var(--c-t-hover) var(--c-ease);
 }
 
+/* The one filled action per view: claret, a gilt keyline, ivory type (9.79:1). */
 .rmhc-root .rmhc-cta-gilt {
-  color: var(--c-lacquer);
-  background: linear-gradient(100deg, var(--c-gilt-lo) 0%, var(--c-gilt) 30%, var(--c-gilt-hi) 50%, var(--c-gilt) 70%, var(--c-gilt-lo) 100%);
-  background-size: 220% 100%;
-  background-position: 100% 0;
-  border-color: var(--c-gilt-hi);
+  background: var(--c-claret-fill);
 }
 
 .rmhc-root .rmhc-cta-gilt:hover {
-  background-position: 0 0;
+  background: #84192d;
 }
 
+/* The secondary: a gilt outline with ivory type. */
 .rmhc-root .rmhc-cta-line {
-  color: var(--c-ivory);
   background: transparent;
 }
 
 .rmhc-root .rmhc-cta-line:hover {
-  color: var(--c-gilt-hi);
-  border-color: var(--c-gilt-hi);
-  background: rgb(212 175 90 / 0.08);
+  background: rgb(212 175 90 / 0.12);
+}
+
+.rmhc-root .rmhc-paper .rmhc-cta-line {
+  color: var(--c-paper-ink);
+  border-color: var(--c-paper-line);
 }
 
 .rmhc-root .rmhc-hero-actions {
@@ -195,15 +290,20 @@
   display: block;
 }
 
-/* ── ornament: the gilt frame ── */
+/* ── ornament: a board with the double gilt pinstripe (1px, a 3px gap, 1px) on claret ── */
 .rmhc-root .rmhc-frame {
   position: relative;
   padding: clamp(28px, 4vw, 52px);
-  border: 1px solid var(--c-gilt-line);
-  outline: 1px solid rgb(212 175 90 / 0.14);
-  outline-offset: -8px;
-  background: linear-gradient(160deg, rgb(58 13 22 / 0.55), rgb(20 7 10 / 0.35));
-  border-radius: var(--c-radius);
+  background: var(--c-claret);
+  border: 1px solid var(--c-gilt);
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+.rmhc-root .rmhc-frame::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--c-gilt);
+  pointer-events: none;
 }
 
 /* ── nav: the coach-black bar, the brand thread. Same on every page, in every page palette. ── */
@@ -228,8 +328,10 @@
   gap: 28px;
 }
 
-.rmhc-root .rmhc-nav :focus-visible, .rmhc-root .rmhc-menu :focus-visible, .rmhc-root .rmhc-footer :focus-visible {
-  outline-color: var(--chrome-ink);
+.rmhc-root .rmhc-nav :focus-visible,
+.rmhc-root .rmhc-menu :focus-visible,
+.rmhc-root .rmhc-footer :focus-visible {
+  outline-color: var(--chrome-gilt);
 }
 
 .rmhc-root .rmhc-brand {
@@ -237,7 +339,7 @@
   align-items: center;
   gap: 10px;
   margin-inline-end: auto;
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 19px;
   letter-spacing: 0.14em;
   color: var(--chrome-ink);
@@ -252,7 +354,7 @@
 .rmhc-root .rmhc-nav-links {
   display: flex;
   gap: 22px;
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 14px;
   letter-spacing: 0.14em;
 }
@@ -268,7 +370,7 @@
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
   text-underline-offset: 8px;
-  transition: text-decoration-color 160ms;
+  transition: text-decoration-color var(--c-t-hover) var(--c-ease);
 }
 
 .rmhc-root .rmhc-nav .rmhc-link:hover {
@@ -304,7 +406,7 @@
   color: var(--chrome-ink);
   border: 1px solid var(--chrome-gilt);
   border-radius: var(--c-radius);
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 14px;
   letter-spacing: 0.14em;
   cursor: pointer;
@@ -314,23 +416,20 @@
   background: rgb(212 175 90 / 0.14);
 }
 
-@media (min-width: 1180px)  {
-
-.rmhc-root .rmhc-nav-toggle {
+@media (min-width: 1180px) {
+  .rmhc-root .rmhc-nav-toggle {
     display: none;
   }
 }
 
-@media (max-width: 1179px)  {
-
-.rmhc-root .rmhc-nav-links {
+@media (max-width: 1179px) {
+  .rmhc-root .rmhc-nav-links {
     display: none;
   }
 }
 
-@media (max-width: 639px)  {
-
-.rmhc-root .rmhc-nav-cta {
+@media (max-width: 639px) {
+  .rmhc-root .rmhc-nav-cta {
     display: none;
   }
 }
@@ -344,14 +443,14 @@
   overscroll-behavior: contain;
   background: var(--chrome-bg);
   color: var(--chrome-ink);
-  animation: rmhc-door-open 240ms cubic-bezier(0.7, 0, 0.2, 1) both;
+  animation: rmhc-door-open var(--c-t-door) var(--c-door) both;
 }
 
 .rmhc-root .rmhc-menu[hidden] {
   display: none;
 }
 
-@keyframes rmhc-door-open  {
+@keyframes rmhc-door-open {
   from {
     clip-path: inset(0 50% 0 50%);
   }
@@ -372,7 +471,7 @@
 .rmhc-root .rmhc-menu-link {
   display: inline-flex;
   align-items: center;
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: clamp(28px, 7vw, 44px);
   letter-spacing: 0.06em;
   line-height: 1.2;
@@ -381,6 +480,18 @@
   text-decoration-color: transparent;
   text-decoration-thickness: 2px;
   text-underline-offset: 8px;
+}
+
+.rmhc-root .rmhc-menu-glyph {
+  flex: none;
+  inline-size: 0.8em;
+  block-size: 0.8em;
+  margin-inline-end: 0.45em;
+  fill: none;
+  stroke: var(--chrome-gilt);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .rmhc-root .rmhc-menu-link[aria-current='page'] {
@@ -414,7 +525,9 @@
 }
 
 .rmhc-root .rmhc-menu-model:hover {
-  color: var(--chrome-gilt);
+  text-decoration: underline;
+  text-decoration-color: var(--chrome-gilt);
+  text-underline-offset: 5px;
 }
 
 .rmhc-root .rmhc-menu-epithet {
@@ -430,12 +543,15 @@
   margin-block-start: 28px;
 }
 
-/* ── page wipe: two door leaves in the chrome colour; none under reduced motion or Still ──
-   Each leaf is half the window wide and slides in from its own edge and back (transform only, so the wipe never
+/* ── the coach door: the arrival and the page wipe, two leaves in the chrome colour; none under Still ──
+   Each leaf is half the window wide and slides in from its own edge and back (transform only, so the door never
    relays out the page under it). `--door-out` is the leaf's off-screen offset: toward its own edge, mirrored in RTL.
-   Two halves, driven by PageWipe (shared.tsx): `data-phase="close"` shuts the doors in 110ms and holds them shut;
-   PageWipe switches to `open` only after the new page has committed and painted, and the doors part in 130ms. One
-   240ms keyframe ran on the compositor ahead of a busy route commit and opened on the old page. */
+   The resting state is open, so a visit without script or without animations is never covered.
+   The arrival (a direct load, or entering the site from elsewhere): the leaves stand shut at first paint, hold 80ms,
+   then part on --c-door in --c-t-door.
+   The page wipe runs in two halves, driven by PageWipe (shared.tsx): `data-phase="close"` shuts the doors in 110ms and
+   holds them shut; PageWipe switches to `open` only after the new page has committed and painted, and the doors part
+   in 130ms. One 240ms keyframe ran on the compositor ahead of a busy route commit and opened on the old page. */
 .rmhc-root .rmhc-wipe {
   position: fixed;
   inset: 0;
@@ -449,15 +565,6 @@
   inline-size: 50.5%;
   background: var(--chrome-bg);
   transform: translateX(var(--door-out));
-}
-
-.rmhc-root .rmhc-wipe[data-phase='close'] .rmhc-wipe-door {
-  animation: rmhc-wipe-close 110ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
-}
-
-.rmhc-root .rmhc-wipe[data-phase='open'] .rmhc-wipe-door {
-  transform: none;
-  animation: rmhc-wipe-open 130ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .rmhc-root .rmhc-wipe-door-s {
@@ -482,7 +589,20 @@
   --door-out: -100%;
 }
 
-@keyframes rmhc-wipe-close  {
+.rmhc-root .rmhc-wipe[data-phase='close'] .rmhc-wipe-door {
+  animation: rmhc-wipe-close 110ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+.rmhc-root .rmhc-wipe[data-phase='open'] .rmhc-wipe-door {
+  transform: none;
+  animation: rmhc-wipe-open 130ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.rmhc-root .rmhc-arrive .rmhc-wipe-door {
+  animation: rmhc-wipe-open var(--c-t-door) var(--c-door) 80ms both;
+}
+
+@keyframes rmhc-wipe-close {
   from {
     transform: translateX(var(--door-out));
   }
@@ -491,113 +611,13 @@
   }
 }
 
-@keyframes rmhc-wipe-open  {
+@keyframes rmhc-wipe-open {
   from {
     transform: none;
   }
   to {
     transform: translateX(var(--door-out));
   }
-}
-
-/* ── hero ── */
-.rmhc-root .rmhc-hero {
-  position: relative;
-  overflow: clip;
-  min-block-size: 88vh;
-  min-block-size: 88svh;
-  display: grid;
-  align-items: end;
-  padding-block-start: calc(var(--c-nav-h) + env(safe-area-inset-top,0px) + clamp(48px, 8vw, 96px));
-  padding-block-end: clamp(56px, 8vw, 112px);
-  background:
-    radial-gradient(70% 60% at 80% 20%, rgb(176 23 47 / 0.32), transparent 70%),
-    radial-gradient(60% 60% at 10% 90%, rgb(14 42 35 / 0.6), transparent 70%),
-    var(--c-lacquer);
-}
-
-/* ── pinned chapters (tariff, heritage) ── */
-.rmhc-root .rmhc-chapters {
-  position: relative;
-  padding-block: clamp(64px, 8vw, 120px);
-  background:
-    radial-gradient(60% 60% at 90% 50%, rgb(176 23 47 / 0.18), transparent 70%),
-    var(--c-lacquer);
-}
-
-.rmhc-root .rmhc-chapters-inner {
-  display: grid;
-  gap: clamp(24px, 4vw, 56px);
-}
-
-@media (min-width: 900px)  {
-
-.rmhc-root .rmhc-chapters-inner {
-    grid-template-columns: 180px minmax(0, 1fr);
-  }
-}
-
-.rmhc-root .rmhc-chapter-rail {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: none;
-}
-
-@media (min-width: 900px)  {
-
-.rmhc-root .rmhc-chapter-rail {
-    display: grid;
-    align-content: start;
-    gap: 14px;
-    position: sticky;
-    inset-block-start: calc(var(--c-nav-h) + 32px);
-    border-inline-start: 1px solid var(--c-gilt-line);
-    padding-inline-start: 18px;
-  }
-}
-
-.rmhc-root .rmhc-chapter-mark {
-  font-family: var(--c-display);
-  font-size: 15px;
-  letter-spacing: 0.14em;
-  color: var(--c-gilt);
-}
-
-.rmhc-root .rmhc-chapter-stack {
-  display: grid;
-  gap: clamp(48px, 6vw, 80px);
-}
-
-.rmhc-root .rmhc-chapter {
-  display: grid;
-  gap: 18px;
-  align-content: start;
-  padding-block-start: clamp(44px, 5vw, 64px);
-}
-
-.rmhc-root .rmhc-chapters.is-pinned {
-  block-size: 100vh;
-  block-size: 100svh;
-  overflow: hidden;
-  padding-block: calc(var(--c-nav-h) + 24px) 24px;
-  display: flex;
-  align-items: center;
-}
-
-.rmhc-root .rmhc-chapters.is-pinned .rmhc-chapter-rail {
-  position: static;
-}
-
-.rmhc-root .rmhc-chapters.is-pinned .rmhc-chapter-stack {
-  grid-template-areas: 'stack';
-  gap: 0;
-}
-
-.rmhc-root .rmhc-chapters.is-pinned .rmhc-chapter {
-  grid-area: stack;
-  max-block-size: calc(100svh - var(--c-nav-h) - 72px);
-  overflow: hidden;
 }
 
 /* ── turntable (the showroom's model room and each model page) ── */
@@ -609,9 +629,8 @@
   place-items: center;
 }
 
-@media (min-width: 640px)  {
-
-.rmhc-root .rmhc-turntable-fallback {
+@media (min-width: 640px) {
+  .rmhc-root .rmhc-turntable-fallback {
     aspect-ratio: 2 / 1;
   }
 }
@@ -638,11 +657,11 @@
 }
 
 .rmhc-root .rmhc-livery-h {
-  font-family: var(--c-display);
+  font-family: var(--c-font-display);
   font-size: 12px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--chrome-gilt);
+  color: var(--chrome-muted);
 }
 
 .rmhc-root .rmhc-livery-models {
@@ -654,18 +673,23 @@
   gap: 0 26px;
 }
 
-.rmhc-root .rmhc-livery-models .rmhc-link, .rmhc-root .rmhc-livery-links .rmhc-link, .rmhc-root .rmhc-livery-tariff .rmhc-link {
+.rmhc-root .rmhc-livery-models .rmhc-link,
+.rmhc-root .rmhc-livery-links .rmhc-link,
+.rmhc-root .rmhc-livery-tariff .rmhc-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-block-size: 44px;
+  min-inline-size: 44px;
   color: var(--chrome-ink);
   text-decoration: underline;
   text-decoration-color: rgb(212 175 90 / 0.45);
   text-underline-offset: 4px;
 }
 
-.rmhc-root .rmhc-livery-models .rmhc-link:hover, .rmhc-root .rmhc-livery-links .rmhc-link:hover, .rmhc-root .rmhc-livery-tariff .rmhc-link:hover {
+.rmhc-root .rmhc-livery-models .rmhc-link:hover,
+.rmhc-root .rmhc-livery-links .rmhc-link:hover,
+.rmhc-root .rmhc-livery-tariff .rmhc-link:hover {
   text-decoration-color: var(--chrome-gilt);
 }
 
@@ -698,7 +722,7 @@
   display: grid;
   align-items: center;
   padding-block: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 48px) 64px;
-  background: var(--chrome-bg);
+  background: var(--c-lacquer);
 }
 
 .rmhc-root .rmhc-status-panel {
@@ -718,162 +742,153 @@
 }
 
 /* ── motion preferences ── */
-@media (prefers-reduced-motion: reduce)  {
-
-.rmhc-root .rmhc-wipe {
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .rmhc-wipe {
     display: none;
   }
 
-.rmhc-root .rmhc-menu {
+  .rmhc-root .rmhc-menu {
     animation: none;
   }
 
-.rmhc-root .rmhc-nav .rmhc-link, .rmhc-root .rmhc-cta, .rmhc-root .rmhc-link {
+  .rmhc-root .rmhc-nav .rmhc-link,
+  .rmhc-root .rmhc-cta,
+  .rmhc-root .rmhc-link {
     transition: none;
   }
 }
 
-@media (max-width: 639px)  {
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .rmhc-wipe {
+  display: none;
+}
+html[data-jelly-motion='still'] .rmhc-root .rmhc-menu {
+  animation: none;
+}
+html[data-jelly-motion='still'] .rmhc-root .rmhc-nav .rmhc-link,
+html[data-jelly-motion='still'] .rmhc-root .rmhc-cta,
+html[data-jelly-motion='still'] .rmhc-root .rmhc-link {
+  transition: none;
+}
 
-.rmhc-root {
+@media (max-width: 639px) {
+  .rmhc-root {
     --c-nav-h: 64px;
   }
 }
 
 /* ═════════════════════════════════════════════════════════════════════════
-   PAGE PALETTES: the scoped variable group (design.md §1 "Every theme").
-   A redesigned page root is <div class="rmhc-pg" data-pg="..."> and reads only --pg-*; the chrome reads --chrome-*
-   and never changes. lib/rmh-cars/__tests__/palettes.test.ts parses this block and pins every text pair at 4.5:1
-   and every control boundary at 3:1, so changing a value here without checking it fails there.
-   --pg-ink on --pg-bg is the body text; --pg-muted on --pg-bg the secondary text; --pg-accent on --pg-bg the
-   accent text and the control boundary; --pg-accent-ink on --pg-accent the text of a filled control.
+   THE SITE GROUP: one set of --pg-* values on every page and in both apps (design.md §1 "Every theme").
+   A page root is <div class="rmhc-pg" data-pg="..."> and may not vary the ground, inks, accent, faces, CTA or focus ring;
+   [data-model] sets only --livery. lib/rmh-cars/__tests__/palettes.test.ts pins every pair below: text at 4.5:1 and
+   control boundaries at 3:1. --pg-accent is the gilt LINE (keylines, underlines, route, ring), never type or a fill;
+   --pg-fill is the claret action fill with --pg-fill-ink on it.
    ═════════════════════════════════════════════════════════════════════════ */
 .rmhc-root .rmhc-pg {
+  --pg-bg: #180a0e;
+  --pg-ink: #f2ead6;
+  --pg-muted: #c2b39a;
+  --pg-accent: #d4af5a;
+  --pg-fill: #6e1424;
+  --pg-fill-ink: #f2ead6;
+  --pg-accent-ink: #f2ead6;
+  --pg-line: #7a6a58;
+  --pg-panel: #2a1b21;
+  --pg-board: #3a0d16;
+  --pg-ok: #7fe0a6;
+  --pg-danger: #ff8d8d;
+  --pg-paper: #ebdfc4;
+  --pg-paper-ink: #2a1a14;
+  --pg-paper-muted: #65543f;
+  --pg-paper-line: #8a6a28;
+  --pg-paper-claret: #7a1626;
+  --pg-stamp: #7a1626;
+  --livery: #5c1714;
   padding-block-start: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px));
   background: var(--pg-bg);
   color: var(--pg-ink);
-  font-family: var(--c-text);
+  font-family: var(--c-font-text);
   font-size: 17px;
   line-height: 1.6;
   min-block-size: 70svh;
 }
 
-/* The focus ring is the page's own ink (3:1 against its ground), not the site's. */
-.rmhc-root .rmhc-pg :focus-visible {
-  outline: 2px solid var(--pg-ink);
-  outline-offset: 3px;
+.rmhc-root [data-model='x'] {
+  --livery: var(--livery-x);
+}
+.rmhc-root [data-model='comfort'] {
+  --livery: var(--livery-comfort);
+}
+.rmhc-root [data-model='black'] {
+  --livery: var(--livery-black);
+}
+.rmhc-root [data-model='green'] {
+  --livery: var(--livery-green);
+}
+.rmhc-root [data-model='xl'] {
+  --livery: var(--livery-xl);
+}
+.rmhc-root [data-model='bike'] {
+  --livery: var(--livery-bike);
+}
+.rmhc-root [data-model='heli'] {
+  --livery: var(--livery-heli);
 }
 
 .rmhc-root .rmhc-pg ::selection {
-  background: var(--pg-accent);
-  color: var(--pg-accent-ink);
+  background: var(--pg-fill);
+  color: var(--pg-fill-ink);
 }
 
-.rmhc-pg[data-pg='index'] {
-  --pg-bg: #0f0c14;
-  --pg-wall: #2a1d22;
-  --pg-ink: #f1e8d6;
-  --pg-muted: #b8aebf;
-  --pg-accent: #f6c667;
-  --pg-accent-ink: #0f0c14;
+/* A buff document: always an object with a gilt keyline 6px inside its edge, never edge to edge. */
+.rmhc-root .rmhc-paper {
+  position: relative;
+  background: var(--pg-paper);
+  color: var(--pg-paper-ink);
+}
+.rmhc-root .rmhc-paper::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--pg-paper-line);
+  pointer-events: none;
 }
 
-.rmhc-pg[data-pg='models'] {
-  --pg-bg: #e6edf3;
-  --pg-grid: #bccbdb;
-  --pg-ink: #12284d;
-  --pg-muted: #4a5f7a;
-  --pg-accent: #1c4fd1;
-  --pg-accent-ink: #e6edf3;
+/* A livery panel: the paint, a double gilt pinstripe inset 8px, a 1px top sheen. Ivory type. */
+.rmhc-root .rmhc-livery-panel {
+  position: relative;
+  background: var(--livery);
+  color: var(--pg-ink);
+  box-shadow: inset 0 1px 0 #ffffff14;
+}
+.rmhc-root .rmhc-livery-panel::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px solid var(--pg-accent);
+  outline: 1px solid var(--pg-accent);
+  outline-offset: -5px;
+  pointer-events: none;
 }
 
-.rmhc-pg[data-pg='fares'] {
-  --pg-bg: #202124;
-  --pg-ink: #e8e6df;
-  --pg-muted: #b4b2ab;
-  --pg-accent: #e8e6df;
-  --pg-accent-ink: #202124;
-  --pg-paper: #f6f4ee;
-  --pg-paper-ink: #1a1a18;
-  --pg-paper-muted: #5d5a52;
-  --pg-stamp: #b3261e;
-}
-
-/* The model poster: each body's own livery as the field (palettes.test.ts reads these). */
-.rmhc-pg[data-pg='model'][data-model='x'] {
-  --pg-bg: #b3201d;
-  --pg-ink: #fff4ea;
-  --pg-muted: #ffd9cc;
-  --pg-accent: #ffd9cc;
-  --pg-accent-ink: #b3201d;
-}
-
-.rmhc-pg[data-pg='model'][data-model='comfort'] {
-  --pg-bg: #6b1426;
-  --pg-ink: #f8e9ec;
-  --pg-muted: #e9c3cb;
-  --pg-accent: #e9c3cb;
-  --pg-accent-ink: #6b1426;
-}
-
-.rmhc-pg[data-pg='model'][data-model='black'] {
-  --pg-bg: #121110;
-  --pg-ink: #f0e6cc;
-  --pg-muted: #d4af5a;
-  --pg-accent: #d4af5a;
-  --pg-accent-ink: #121110;
-}
-
-.rmhc-pg[data-pg='model'][data-model='green'] {
-  --pg-bg: #1d5a3b;
-  --pg-ink: #eef5ea;
-  --pg-muted: #cfe4d1;
-  --pg-accent: #cfe4d1;
-  --pg-accent-ink: #1d5a3b;
-}
-
-.rmhc-pg[data-pg='model'][data-model='xl'] {
-  --pg-bg: #efe7d2;
-  --pg-ink: #2a0f0f;
-  --pg-muted: #24477a;
-  --pg-accent: #24477a;
-  --pg-accent-ink: #efe7d2;
-}
-
-.rmhc-pg[data-pg='model'][data-model='bike'] {
-  --pg-bg: #d9a93a;
-  --pg-ink: #2b1a05;
-  --pg-muted: #6e1510;
-  --pg-accent: #6e1510;
-  --pg-accent-ink: #d9a93a;
-}
-
-.rmhc-pg[data-pg='model'][data-model='heli'] {
-  --pg-bg: #14171c;
-  --pg-ink: #efe6d0;
-  --pg-muted: #d4af5a;
-  --pg-accent: #d4af5a;
-  --pg-accent-ink: #14171c;
-}
-
-/* The kit's controls (Tabs, Switch, Slider) and the 3D stage read --site-* tokens; inside a redesigned page they read
-   the page's own palette instead. --pg-muted is the resting control boundary. */
+/* The kit's controls (Tabs, Switch, Slider) and the 3D stage read --site-* tokens; inside a page they read the site group. */
 .rmhc-root .rmhc-site-tokens {
   --site-bg: var(--pg-bg);
-  --site-bg-subtle: var(--pg-bg);
-  --site-surface: var(--pg-bg);
-  --site-surface-hover: var(--pg-bg);
-  --site-surface-active: var(--pg-bg);
-  --site-border: var(--pg-muted);
+  --site-bg-subtle: var(--pg-panel);
+  --site-surface: var(--pg-panel);
+  --site-surface-hover: var(--pg-panel);
+  --site-surface-active: var(--pg-panel);
+  --site-border: var(--pg-line);
   --site-text: var(--pg-ink);
   --site-text-muted: var(--pg-muted);
   --site-accent: var(--pg-accent);
   --site-accent-hover: var(--pg-accent);
-  --site-accent-fg: var(--pg-accent-ink);
-  --site-radius: 0;
-  --site-radius-sm: 0;
-  --site-control-radius: 0;
+  --site-accent-fg: var(--pg-bg);
+  --site-radius: 2px;
+  --site-radius-sm: 2px;
+  --site-control-radius: 2px;
   --site-media-ink: var(--pg-ink);
+  --site-font-ui: var(--c-font-text);
   color: var(--pg-ink);
 }
 
@@ -892,111 +907,168 @@
 .rmhc-root svg[data-livery] * {
   vector-effect: non-scaling-stroke;
 }
-.rmhc-root svg[data-livery] .cw-body { fill: var(--cw-body); }
-.rmhc-root svg[data-livery] .cw-roof { fill: var(--cw-roof, var(--cw-body)); }
-.rmhc-root svg[data-livery] .cw-sill { fill: var(--cw-sill, var(--cw-body)); }
-.rmhc-root svg[data-livery] .cw-glass { fill: var(--cw-glass); stroke: var(--cw-ink); stroke-width: 0.8; }
-.rmhc-root svg[data-livery] .cw-arch { fill: var(--cw-arch); }
-.rmhc-root svg[data-livery] .cw-ink { fill: none; stroke: var(--cw-ink); stroke-width: 0.9; stroke-linejoin: round; stroke-linecap: round; }
-.rmhc-root svg[data-livery] .cw-outline { stroke-width: 1.2; }
-.rmhc-root svg[data-livery] .cw-cut { stroke-width: 0.6; opacity: 0.8; }
-.rmhc-root svg[data-livery] .cw-belt { stroke-width: 0.6; opacity: 0.6; }
-.rmhc-root svg[data-livery] .cw-line { fill: none; stroke: var(--cw-line); stroke-width: 1.1; }
-.rmhc-root svg[data-livery] .cw-lamp { fill: #f7e3a1; stroke: var(--cw-ink); stroke-width: 0.7; }
-.rmhc-root svg[data-livery] .cw-shadow { fill: #000; opacity: 0.38; }
-.rmhc-root svg[data-livery] .cw-tyre { fill: var(--cw-tyre); stroke: var(--cw-ink); stroke-width: 0.8; }
-.rmhc-root svg[data-livery] .cw-rim { fill: none; stroke: var(--cw-rim); stroke-width: 0.9; }
-.rmhc-root svg[data-livery] .cw-spoke { stroke: var(--cw-rim); stroke-width: 0.45; }
-.rmhc-root svg[data-livery] .cw-hub { fill: var(--cw-rim); stroke: var(--cw-ink); stroke-width: 0.5; }
-.rmhc-root svg[data-livery] .cw-guard { fill: none; stroke: var(--cw-guard, var(--cw-line)); stroke-width: 2; }
-.rmhc-root svg[data-livery] .cw-blade { stroke-width: 1.4; }
-.rmhc-root svg[data-livery='x'] { --cw-body: #b3201d; --cw-sill: #1a1412; --cw-line: #e8c57a; }
-.rmhc-root svg[data-livery='comfort'] { --cw-body: #6b1426; --cw-sill: #6b1426; --cw-line: #d4af5a; }
-.rmhc-root svg[data-livery='black'] { --cw-body: #1a1713; --cw-line: #d4af5a; --cw-glass: #8f9aa0; }
-.rmhc-root svg[data-livery='green'] { --cw-body: #1d5a3b; --cw-line: #d4af5a; --cw-glass: #d7e5da; }
-.rmhc-root svg[data-livery='xl'] { --cw-body: #24477a; --cw-roof: #efe7d2; --cw-line: #efe7d2; }
-.rmhc-root svg[data-livery='bike'] { --cw-body: #d9a93a; --cw-guard: #8a1f1a; --cw-line: #8a1f1a; }
-.rmhc-root svg[data-livery='heli'] { --cw-body: #4a5a6a; --cw-line: #d4af5a; --cw-glass: #aeb9c4; }
+.rmhc-root svg[data-livery] .cw-body {
+  fill: var(--cw-body);
+}
+.rmhc-root svg[data-livery] .cw-roof {
+  fill: var(--cw-roof, var(--cw-body));
+}
+.rmhc-root svg[data-livery] .cw-sill {
+  fill: var(--cw-sill, var(--cw-body));
+}
+.rmhc-root svg[data-livery] .cw-glass {
+  fill: var(--cw-glass);
+  stroke: var(--cw-ink);
+  stroke-width: 0.8;
+}
+.rmhc-root svg[data-livery] .cw-arch {
+  fill: var(--cw-arch);
+}
+.rmhc-root svg[data-livery] .cw-ink {
+  fill: none;
+  stroke: var(--cw-ink);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.rmhc-root svg[data-livery] .cw-outline {
+  stroke-width: 1.2;
+}
+.rmhc-root svg[data-livery] .cw-cut {
+  stroke-width: 0.6;
+  opacity: 0.8;
+}
+.rmhc-root svg[data-livery] .cw-belt {
+  stroke-width: 0.6;
+  opacity: 0.6;
+}
+.rmhc-root svg[data-livery] .cw-line {
+  fill: none;
+  stroke: var(--cw-line);
+  stroke-width: 1.1;
+}
+.rmhc-root svg[data-livery] .cw-lamp {
+  fill: #f7e3a1;
+  stroke: var(--cw-ink);
+  stroke-width: 0.7;
+}
+.rmhc-root svg[data-livery] .cw-shadow {
+  fill: #000;
+  opacity: 0.38;
+}
+.rmhc-root svg[data-livery] .cw-tyre {
+  fill: var(--cw-tyre);
+  stroke: var(--cw-ink);
+  stroke-width: 0.8;
+}
+.rmhc-root svg[data-livery] .cw-rim {
+  fill: none;
+  stroke: var(--cw-rim);
+  stroke-width: 0.9;
+}
+.rmhc-root svg[data-livery] .cw-spoke {
+  stroke: var(--cw-rim);
+  stroke-width: 0.45;
+}
+.rmhc-root svg[data-livery] .cw-hub {
+  fill: var(--cw-rim);
+  stroke: var(--cw-ink);
+  stroke-width: 0.5;
+}
+.rmhc-root svg[data-livery] .cw-guard {
+  fill: none;
+  stroke: var(--cw-guard, var(--cw-line));
+  stroke-width: 2;
+}
+.rmhc-root svg[data-livery] .cw-blade {
+  stroke-width: 1.4;
+}
+.rmhc-root svg[data-livery='x'] {
+  --cw-body: var(--livery-x);
+  --cw-sill: #1a1412;
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='comfort'] {
+  --cw-body: var(--livery-comfort);
+  --cw-sill: var(--livery-comfort);
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='black'] {
+  --cw-body: var(--livery-black);
+  --cw-line: #d4af5a;
+  --cw-glass: #8f9aa0;
+}
+.rmhc-root svg[data-livery='green'] {
+  --cw-body: var(--livery-green);
+  --cw-line: #d4af5a;
+  --cw-glass: #d7e5da;
+}
+.rmhc-root svg[data-livery='xl'] {
+  --cw-body: var(--livery-xl);
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='bike'] {
+  --cw-body: var(--livery-bike);
+  --cw-guard: #d4af5a;
+  --cw-line: #d4af5a;
+}
+.rmhc-root svg[data-livery='heli'] {
+  --cw-body: var(--livery-heli);
+  --cw-line: #d4af5a;
+  --cw-glass: #aeb9c4;
+}
 
 /* Plan view (components/rmh-cars/Plan.tsx): the same liveries, seen from above. */
 .rmhc-root svg.cw-plan {
   inline-size: calc(var(--cw-m, 40px) * var(--pw, 2));
   aspect-ratio: calc(var(--pw, 2) / var(--ph, 5));
 }
-.rmhc-root svg.cw-plan .pl-body { fill: var(--cw-body); }
-.rmhc-root svg.cw-plan .pl-roof { fill: var(--cw-roof, var(--cw-body)); stroke: var(--cw-ink); stroke-width: 0.7; }
-.rmhc-root svg.cw-plan .pl-glass { fill: var(--cw-glass); stroke: var(--cw-ink); stroke-width: 0.7; }
-.rmhc-root svg.cw-plan .pl-ink { fill: none; stroke: var(--cw-ink); stroke-width: 1.1; stroke-linejoin: round; }
-.rmhc-root svg.cw-plan .pl-tyre { fill: var(--cw-tyre); stroke: #000; stroke-width: 0.6; }
-.rmhc-root svg.cw-plan .pl-lamp { fill: #f7e3a1; stroke: var(--cw-ink); stroke-width: 0.6; }
-.rmhc-root svg.cw-plan .pl-tail { fill: #c9302c; }
-.rmhc-root svg.cw-plan .pl-bars { stroke: var(--cw-guard, var(--cw-line)); stroke-width: 2.4; stroke-linecap: round; }
-.rmhc-root svg.cw-plan .pl-rotor { fill: rgb(230 235 240 / 0.14); stroke: var(--cw-glass); stroke-width: 1; }
-.rmhc-root svg.cw-plan .pl-rotor line { stroke-width: 1.4; }
-.rmhc-root svg.cw-plan .pl-hub { fill: var(--cw-ink); stroke: var(--cw-glass); }
-
-/* Chunk 2 page palettes (palettes.test.ts reads these). Each page carries its own ground. */
-.rmhc-pg[data-pg='heritage'] {
-  --pg-bg: #e8dcc0;
-  --pg-ink: #2a2016;
-  --pg-muted: #6b5a42;
-  --pg-accent: #8a2f14;
-  --pg-accent-ink: #f6ecd2;
-  --pg-bed: #c3b18a;
-  --pg-tint: #dcc7a1;
+.rmhc-root svg.cw-plan .pl-body {
+  fill: var(--cw-body);
 }
-.rmhc-pg[data-pg='ownership'] {
-  --pg-bg: #123326;
-  --pg-ink: #f3ead3;
-  --pg-muted: #b9cdbf;
-  --pg-accent: #ff8a3d;
-  --pg-accent-ink: #123326;
-  --pg-paper: #f3ead3;
-  --pg-paper-ink: #17241d;
-  --pg-paper-muted: #4d5f54;
-  --pg-stamp: #a3330d;
+.rmhc-root svg.cw-plan .pl-roof {
+  fill: var(--cw-roof, var(--cw-body));
+  stroke: var(--cw-ink);
+  stroke-width: 0.7;
 }
-.rmhc-pg[data-pg='safety'] {
-  --pg-bg: #0b3d91;
-  --pg-ink: #ffffff;
-  --pg-muted: #cfe0ff;
-  --pg-accent: #ffd200;
-  --pg-accent-ink: #07101f;
-  --pg-tarmac: #07101f;
-  --pg-red: #e0262d;
+.rmhc-root svg.cw-plan .pl-glass {
+  fill: var(--cw-glass);
+  stroke: var(--cw-ink);
+  stroke-width: 0.7;
 }
-.rmhc-pg[data-pg='rideshare'] {
-  --pg-bg: #0c1117;
-  --pg-ink: #eef0ea;
-  --pg-muted: #a9b2ba;
-  --pg-accent: #f2c230;
-  --pg-accent-ink: #0c1117;
-  --pg-paint: #f4f4ee;
-  --pg-kerb: #1b232c;
-  --pg-line: #5d6872;
+.rmhc-root svg.cw-plan .pl-ink {
+  fill: none;
+  stroke: var(--cw-ink);
+  stroke-width: 1.1;
+  stroke-linejoin: round;
 }
-
-/* ── the rider and driver apps (design doc 5.9, 5.10): a night map under a single sheet; a cockpit ── */
-.rmhc-pg[data-pg='ride'] {
-  --pg-bg: #16212b;
-  --pg-ink: #f3f6f8;
-  --pg-muted: #9fb0bf;
-  --pg-accent: #ffc533;
-  --pg-accent-ink: #16212b;
-  --pg-line: #6f8497;
-  --pg-panel: #1e2d3a;
-  --pg-danger: #ff8d8d;
-  --pg-ok: #7fe0a6;
+.rmhc-root svg.cw-plan .pl-tyre {
+  fill: var(--cw-tyre);
+  stroke: #000;
+  stroke-width: 0.6;
 }
-
-.rmhc-pg[data-pg='drive'] {
-  --pg-bg: #060908;
-  --pg-ink: #e9fff3;
-  --pg-muted: #8fb7a2;
-  --pg-accent: #6dffb0;
-  --pg-accent-ink: #060908;
-  --pg-alert: #ff6b6b;
-  --pg-amber: #ffc533;
-  --pg-line: #4d7a64;
-  --pg-panel: #0d1411;
+.rmhc-root svg.cw-plan .pl-lamp {
+  fill: #f7e3a1;
+  stroke: var(--cw-ink);
+  stroke-width: 0.6;
+}
+.rmhc-root svg.cw-plan .pl-tail {
+  fill: #c9302c;
+}
+.rmhc-root svg.cw-plan .pl-bars {
+  stroke: var(--cw-guard, var(--cw-line));
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.rmhc-root svg.cw-plan .pl-rotor {
+  fill: rgb(230 235 240 / 0.14);
+  stroke: var(--cw-glass);
+  stroke-width: 1;
+}
+.rmhc-root svg.cw-plan .pl-rotor line {
+  stroke-width: 1.4;
+}
+.rmhc-root svg.cw-plan .pl-hub {
+  fill: var(--cw-ink);
+  stroke: var(--cw-glass);
 }

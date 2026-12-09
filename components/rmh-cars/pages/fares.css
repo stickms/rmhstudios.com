@@ -1,14 +1,13 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Cars tariff: a taxi meter that prints its receipt. Palette data-pg="fares" (rmh-cars.css): graphite desk,
-   cream paper. Loaded by the fares record of app/routes/rmh-cars/$page.tsx only. Cutive Mono (rmh-cars-fares.css).
+   RMH Cars tariff: a taxi meter that prints its receipt. The meter is a claret board with a gilt bezel on the lacquer
+   page; the receipt is buff paper with a gilt keyline down both long edges (the site scheme, rmh-cars.css).
+   Loaded by the fares record of app/routes/rmh-cars/$page.tsx only. Marcellus SC heads it, DM Mono sets the figures.
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .fr-page {
-  --fr-mono: 'Cutive Mono', var(--site-font-mono, 'DM Mono'), ui-monospace, 'Courier New', monospace;
+  --fr-mono: var(--c-font-mono);
+  --fr-display: var(--c-font-display);
   font-family: var(--fr-mono);
-  background:
-    radial-gradient(ellipse 80% 50% at 50% 0, color-mix(in srgb, var(--pg-ink) 9%, transparent), transparent 70%),
-    var(--pg-bg);
 }
 .rmhc-root .fr-desk {
   max-inline-size: 560px;
@@ -32,23 +31,27 @@
   display: grid;
   gap: 8px;
   text-align: center;
+  justify-items: center;
 }
 .rmhc-root .fr-kicker {
+  font-family: var(--fr-display);
   font-size: 13px;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--pg-muted);
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--c-gilt);
 }
 .rmhc-root .fr-h1 {
-  font-family: var(--fr-mono);
+  font-family: var(--fr-display);
   font-weight: 400;
-  font-size: clamp(20px, 3vw, 24px);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding-block-end: 10px;
-  border-block-end: 1px solid var(--pg-muted);
+  font-size: clamp(34px, 7vw, 56px);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-wrap: balance;
 }
 .rmhc-root .fr-sum {
+  font-family: var(--c-font-text);
   font-size: 16px;
   line-height: 1.5;
   color: var(--pg-ink);
@@ -66,17 +69,18 @@
   justify-content: center;
   gap: 10px;
   padding: clamp(18px, 4vw, 28px) clamp(14px, 3vw, 24px);
-  background: #101112;
-  border: 1px solid #3a3c40;
-  border-radius: 6px;
+  background: var(--pg-board);
+  border: 1px solid var(--c-gilt);
+  border-radius: 0;
   box-shadow:
-    inset 0 0 0 5px #17181a,
-    inset 0 0 0 6px #34363a,
+    inset 0 1px 0 #ffffff14,
+    inset 0 0 0 4px var(--pg-board),
+    inset 0 0 0 5px var(--c-gilt),
     0 12px 28px -10px #000;
 }
 .rmhc-root .fr-dollar {
   font-size: clamp(28px, 6vw, 40px);
-  color: var(--pg-paper);
+  color: var(--pg-ink);
   align-self: flex-start;
   margin-block-start: 4px;
 }
@@ -97,7 +101,7 @@
   transform: skewX(-6deg);
 }
 .rmhc-root .fr-seg {
-  fill: var(--pg-paper);
+  fill: var(--pg-ink);
   opacity: 0.08;
   transition: opacity 50ms linear;
 }
@@ -110,7 +114,7 @@
   inset-block-end: 0;
   inline-size: 7px;
   block-size: 7px;
-  background: var(--pg-paper);
+  background: var(--pg-ink);
   border-radius: 50%;
   corner-shape: round;
 }
@@ -119,7 +123,7 @@
 }
 .rmhc-root .fr-meter-status {
   text-align: center;
-  font-size: 15px;
+  font-size: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--pg-muted);
@@ -127,7 +131,8 @@
 }
 .rmhc-root .fr-minflag {
   color: var(--pg-ink);
-  border: 1px solid var(--pg-ink);
+  background: var(--pg-fill);
+  border: 1px solid var(--c-gilt);
   padding: 2px 10px;
 }
 
@@ -164,7 +169,7 @@
   text-transform: uppercase;
   justify-self: start;
   color: var(--pg-ink);
-  border-color: var(--pg-muted);
+  border-color: var(--pg-line);
 }
 
 /* ── the strip ── */
@@ -177,12 +182,14 @@
   color: var(--pg-paper-ink);
   font-size: 16px;
   line-height: 1.45;
+  /* The gilt keyline runs down both long edges; the foot is torn, so the keyline stops at the teeth. */
+  border-inline: 1px solid var(--pg-paper-line);
   box-shadow: 0 22px 40px -18px #000;
   /* Torn at the foot: a row of teeth cut by mask, no file. */
   mask:
     conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 8px repeat-x,
     linear-gradient(#000, #000) top / 100% calc(100% - 7px) no-repeat;
-  animation: fr-unroll 360ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  animation: fr-unroll var(--c-t-reveal) var(--c-ease) both;
 }
 @keyframes fr-unroll {
   from {
@@ -199,9 +206,17 @@
   margin-block-end: 14px;
 }
 .rmhc-root .fr-strip-title {
+  font-family: var(--fr-display);
   font-size: 20px;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
+}
+.rmhc-root .fr-crown {
+  inline-size: 34px;
+  block-size: auto;
+  display: block;
+  margin-inline: auto;
+  margin-block-end: 6px;
 }
 .rmhc-root .fr-strip-head p:last-child {
   color: var(--pg-paper-muted);
@@ -254,6 +269,7 @@
   padding: 4px 12px;
   border: 2px solid var(--pg-stamp);
   color: var(--pg-stamp);
+  font-family: var(--fr-display);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   transform: rotate(-3deg);
@@ -266,16 +282,17 @@
   gap: 10px;
 }
 .rmhc-root .fr-h2 {
-  font-family: var(--fr-mono);
+  font-family: var(--fr-display);
   font-weight: 400;
-  font-size: 17px;
-  letter-spacing: 0.14em;
+  font-size: 18px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 .rmhc-root .fr-note,
 .rmhc-root .fr-term-body {
+  font-family: var(--c-font-text);
   color: var(--pg-paper-muted);
-  font-size: 15px;
+  font-size: 16px;
   text-wrap: pretty;
 }
 .rmhc-root .fr-terms {
@@ -330,36 +347,14 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
+.rmhc-root .fr-strip-foot .rmhc-cta-gilt {
+  color: var(--pg-ink);
+}
 .rmhc-root .fr-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
-}
-.rmhc-root .fr-page .rmhc-cta {
-  border-radius: 0;
-  border: 2px solid var(--pg-paper-ink);
-  font-family: var(--fr-mono);
-  font-size: 14px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.rmhc-root .fr-page .rmhc-cta-gilt {
-  background: var(--pg-paper-ink);
-  color: var(--pg-paper);
-}
-.rmhc-root .fr-page .rmhc-cta-line {
-  background: transparent;
-  color: var(--pg-paper-ink);
-}
-.rmhc-root .fr-page .rmhc-cta:hover {
-  background: var(--pg-stamp);
-  border-color: var(--pg-stamp);
-  color: var(--pg-paper);
-}
-/* The paper is a light surface: its own focus ring is its own ink. */
-.rmhc-root .fr-strip :focus-visible {
-  outline-color: var(--pg-paper-ink);
 }
 
 @media (max-width: 460px) {
@@ -377,4 +372,17 @@
   .rmhc-root .fr-seg {
     transition: none;
   }
+}
+
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .fr-strip {
+  animation: none;
+}
+html[data-jelly-motion='still'] .rmhc-root .fr-seg {
+  transition: none;
+}
+
+/* The receipt is paper with its keyline down the long edges only (the torn foot has no room for a full inset line). */
+.rmhc-root .fr-strip::before {
+  display: none;
 }

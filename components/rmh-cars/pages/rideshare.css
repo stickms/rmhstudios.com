@@ -1,12 +1,16 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Cars rideshare: the cab rank from above at night. Palette data-pg="rideshare" (rmh-cars.css): asphalt, paint
-   white, taxi amber. Loaded by app/routes/rmh-cars/$page.tsx for rideshare only. Saira Extra Condensed
-   (rmh-cars-rideshare.css) for the painted markings.
+   RMH Cars rideshare: the cab rank from above at night. The tarmac is the site's lacquer, the kerbs are its panel
+   colour, the bay markings are ivory paint at 85%, each car carries its livery on the roof and the chosen bay is
+   framed in a double gilt line (the site scheme, rmh-cars.css). Loaded by app/routes/rmh-cars/$page.tsx for
+   rideshare only. The head is the shared recipe; Marcellus SC letters the bays (only the bay names are stretched along
+   the direction of travel), DM Mono sets the fares.
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .rk-page {
-  /* Saira Extra Condensed paints the markings; if it is not ready in time the fallbacks are condensed too. */
-  --rk-paint-font: 'Saira Extra Condensed', 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue Condensed', sans-serif-condensed, 'Impact', sans-serif;
+  --rk-paint-font: var(--c-font-display);
+  --rk-mono: var(--c-font-mono);
+  --pg-paint: rgb(242 234 214 / 0.85);
+  --pg-kerb: var(--pg-panel);
   --cw-m: 24px;
   background: var(--pg-bg);
   color: var(--pg-ink);
@@ -17,28 +21,13 @@
 }
 .rmhc-root .rk-kicker {
   font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: 18px;
-  letter-spacing: 0.18em;
+  font-size: 13px;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--pg-accent);
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--c-gilt);
+  color: var(--pg-muted);
   margin: 0;
-}
-/* the title is painted on the carriageway: road lettering is stretched along the direction of travel */
-.rmhc-root .rk-title {
-  font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: clamp(54px, 9.6vw, 140px);
-  line-height: 1;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  margin: 0;
-  color: var(--pg-paint);
-  text-wrap: balance;
-  scale: 1 1.7;
-  transform-origin: 0 0;
-  margin-block-end: 0.72em;
-  opacity: 0.94;
 }
 .rmhc-root .rk-line,
 .rmhc-root .rk-lede {
@@ -53,27 +42,11 @@
   flex-wrap: wrap;
   gap: 12px;
 }
-.rmhc-root .rk-page .rmhc-cta {
-  background: var(--pg-accent);
-  color: var(--pg-accent-ink);
-  border-color: var(--pg-accent);
-  border-radius: 0;
-  font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: 18px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.rmhc-root .rk-page .rmhc-cta.rmhc-cta-line {
-  background: transparent;
-  color: var(--pg-paint);
-  border-color: var(--pg-paint);
-}
 .rmhc-root .rk-h2 {
   font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: clamp(34px, 5vw, 64px);
-  line-height: 0.95;
+  font-size: clamp(30px, 4vw, 52px);
+  line-height: 1;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   margin: 0;
   color: var(--pg-paint);
@@ -81,9 +54,9 @@
 }
 .rmhc-root .rk-h3 {
   font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   margin: 0;
   color: var(--pg-paint);
@@ -97,34 +70,27 @@
   white-space: nowrap;
 }
 
-/* ── the rank: the first screen. Intro and meter on the kerb, the seven bays, a double yellow line, the title painted on
-   the carriageway in front, then the chosen bay's detail ── */
+/* ── the rank: the first screen. The page head (the shared recipe), the meter, the seven bays, the kerb (a panel strip
+   between two gilt lines), then the chosen bay's detail. The ground is the site's lacquer like every other page ── */
 .rmhc-root .rk-rank {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(280px, 460px);
   column-gap: clamp(20px, 4vw, 64px);
   row-gap: 20px;
   padding: clamp(24px, 3vw, 40px) var(--c-pad) clamp(28px, 4vw, 56px);
-  background: var(--pg-kerb);
-}
-.rmhc-root .rk-rank > .rk-title {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: start;
 }
 .rmhc-root .rk-intro {
   grid-row: 1;
-  grid-column: 2;
-  display: grid;
-  gap: 12px;
-  align-content: end;
+  grid-column: 1 / -1;
+  max-inline-size: 72ch;
 }
 .rmhc-root .rk-kerb {
   grid-row: 3;
   grid-column: 1 / -1;
   block-size: 14px;
   margin-block: 4px 12px;
-  border-block: 4px solid var(--pg-accent);
+  border-block: 4px double var(--pg-accent);
+  background: var(--pg-kerb);
 }
 .rmhc-root .rk-detail {
   grid-row: 5;
@@ -146,16 +112,15 @@
 }
 .rmhc-root .rk-meter-label {
   font-family: var(--rk-paint-font);
-  font-weight: 800;
   font-size: 18px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 .rmhc-root .rk-meter-km {
-  font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: 32px;
-  color: var(--pg-accent);
+  font-family: var(--rk-mono);
+  font-weight: 500;
+  font-size: 28px;
+  color: var(--pg-ink);
   justify-self: end;
 }
 .rmhc-root .rk-note {
@@ -173,7 +138,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0;
-  background: #10161d;
+  background: var(--pg-bg);
   border-block: 4px solid var(--pg-paint);
   border-radius: 0;
   overflow: clip;
@@ -225,15 +190,18 @@
 .rmhc-root .rk-car {
   display: block;
   transform: translateY(0);
-  transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition: transform var(--c-t-reveal) var(--c-ease);
   padding-block-end: 24px;
 }
 .rmhc-root .rk-bay[data-on='yes'] .rk-car {
   transform: translateY(-36px);
 }
 .rmhc-root .rk-bay[data-on='yes'] {
-  background: rgb(242 194 48 / 0.12);
-  box-shadow: inset 0 0 0 3px var(--pg-accent);
+  background: rgb(212 175 90 / 0.12);
+  box-shadow:
+    inset 0 0 0 1px var(--pg-accent),
+    inset 0 0 0 4px var(--pg-bg),
+    inset 0 0 0 5px var(--pg-accent);
 }
 .rmhc-root .rk-bay[data-on='yes'] .rk-bay-box::before {
   content: '';
@@ -254,28 +222,33 @@
   color: var(--pg-paint);
 }
 .rmhc-root .rk-bay-name {
-  font-weight: 800;
-  font-size: clamp(13px, 1.25vw, 20px);
+  font-size: clamp(11px, 1.05vw, 15px);
   letter-spacing: 0.04em;
   white-space: nowrap;
+  /* road lettering: stretched along the direction of travel */
+  display: inline-block;
+  transform: scaleY(1.6);
+  transform-origin: 50% 100%;
+  margin-block-start: 6px;
 }
 .rmhc-root .rk-bay-pick {
   min-block-size: 14px;
   font-size: 12px;
   line-height: 1;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
 }
 .rmhc-root .rk-bay-fare {
-  font-weight: 800;
-  font-size: 44px;
+  font-family: var(--rk-mono);
+  font-weight: 500;
+  font-size: 28px;
   line-height: 1;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   font-variant-numeric: tabular-nums;
 }
 .rmhc-root .rk-bay-seats {
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.08em;
+  font-family: var(--rk-mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
   color: var(--pg-muted);
 }
 .rmhc-root .rk-detail {
@@ -290,9 +263,8 @@
 }
 .rmhc-root .rk-detail-tag {
   margin: 0;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   font-family: var(--rk-paint-font);
-  font-weight: 800;
   font-size: 20px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -307,9 +279,10 @@
   color: var(--pg-muted);
 }
 .rmhc-root .rk-more {
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--c-gilt);
+  text-underline-offset: 4px;
   min-block-size: 44px;
   display: inline-flex;
   align-items: center;
@@ -330,16 +303,15 @@
 }
 .rmhc-root .rk-trip-label {
   font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: 22px;
+  font-size: 18px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .rmhc-root .rk-trip-fare {
-  font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: 36px;
-  color: var(--pg-accent);
+  font-family: var(--rk-mono);
+  font-weight: 500;
+  font-size: 28px;
+  color: var(--pg-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -370,7 +342,7 @@
     repeating-linear-gradient(90deg, var(--pg-paint) 0 36px, transparent 36px 84px) 0 50% / 100% 4px no-repeat,
     linear-gradient(var(--pg-paint), var(--pg-paint)) 0 0 / 100% 3px no-repeat,
     linear-gradient(var(--pg-paint), var(--pg-paint)) 0 100% / 100% 3px no-repeat,
-    #0a0e13;
+    var(--pg-bg);
 }
 .rmhc-root .rk-cab {
   position: relative;
@@ -407,10 +379,10 @@
   block-size: calc(var(--road) - 28px);
   margin-block: 14px 22px;
   border: 4px solid var(--pg-paint);
-  background: #0a0e13;
-  font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: 56px;
+  background: var(--pg-bg);
+  font-family: var(--rk-mono);
+  font-weight: 500;
+  font-size: 48px;
   line-height: 1;
   color: var(--pg-paint);
   font-variant-numeric: tabular-nums;
@@ -437,9 +409,9 @@
 }
 .rmhc-root .rk-close-line {
   font-family: var(--rk-paint-font);
-  font-weight: 800;
-  font-size: clamp(36px, 6vw, 80px);
-  line-height: 0.95;
+  font-size: clamp(32px, 5vw, 64px);
+  line-height: 1;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
   margin: 0;
 }
@@ -453,25 +425,22 @@
   .rmhc-root .rk-rank {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rmhc-root .rk-rank > .rk-title {
-    grid-row: 1;
-  }
   .rmhc-root .rk-intro {
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 1;
   }
   .rmhc-root .rk-bays {
-    grid-row: 3;
+    grid-row: 2;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .rmhc-root .rk-kerb {
-    grid-row: 4;
+    grid-row: 3;
   }
   .rmhc-root .rk-meter {
-    grid-row: 5;
+    grid-row: 4;
   }
   .rmhc-root .rk-detail {
-    grid-row: 6;
+    grid-row: 5;
     grid-template-columns: minmax(0, 1fr);
   }
   .rmhc-root .rk-bay {
@@ -494,7 +463,7 @@
       repeating-linear-gradient(180deg, var(--pg-paint) 0 36px, transparent 36px 84px) 50% 0 / 4px 100% no-repeat,
       linear-gradient(var(--pg-paint), var(--pg-paint)) 0 0 / 3px 100% no-repeat,
       linear-gradient(var(--pg-paint), var(--pg-paint)) 100% 0 / 3px 100% no-repeat,
-      #0a0e13;
+      var(--pg-bg);
   }
   .rmhc-root .rk-cab {
     position: absolute;
@@ -545,3 +514,12 @@
   }
 }
 
+/* The same still path under the Globe motion setting Still. */
+html[data-jelly-motion='still'] .rmhc-root .rk-car {
+  transition: none;
+}
+
+/* A livery roof on lacquer tarmac: a thin gilt keyline lifts the black paint off the road. */
+.rmhc-root .rk-page svg.cw-plan .pl-ink {
+  stroke: rgb(212 175 90 / 0.85);
+}

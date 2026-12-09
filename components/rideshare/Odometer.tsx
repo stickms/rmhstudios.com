@@ -8,12 +8,14 @@
  */
 import { useEffect, useState } from 'react';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { motionStill } from '@/lib/appearance/prefs';
 
 export function Odometer({ cents, size = 'xl' }: { cents: number; size?: 'xl' | 'l' }) {
   const fmt = useLocaleFormat();
   const [shown, setShown] = useState(0);
   useEffect(() => {
-    const still = typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Still: the Globe motion setting, or the OS preference.
+    const still = typeof window === 'undefined' || motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still) {
       setShown(cents);
       return;

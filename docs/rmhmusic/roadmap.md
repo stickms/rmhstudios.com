@@ -749,7 +749,7 @@ Demucs (htdemucs): `lib/rmhmusic/audio/demucs/` (`dsp.ts` FFT/STFT/ISTFT, `separ
 inputs and cross-fading around an injected `SegmentRunner`, `model.ts` the onnxruntime-web loader, `audio.ts`
 stereo decode and downsampling). Facts worth knowing before changing it:
 
-- The 180 MB ONNX file is not in git. `deploy.sh` (Step 5c, `deploy/ensure-demucs-model.sh`) downloads the pinned,
+- The 180 MB ONNX file is not in git. `deploy.sh` (the best-effort tail, `deploy/ensure-demucs-model.sh`) downloads the pinned,
   checksummed file to `/home/rmhstudios/models/demucs/` on the VPS, and Apache serves it at `/vendor/demucs/`
   (`deploy/apache/README.md`: vhost sync and `chmod o+x /home/rmhstudios`). The browser keeps it in Cache Storage and
   re-checks its sha256. When the file is not served, the choice is hidden and only the whole recording is offered.

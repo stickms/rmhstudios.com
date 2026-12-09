@@ -123,7 +123,7 @@ export function Menu({ onClose, toggleRef }: { onClose: () => void; toggleRef: R
         </ul>
       </nav>
       <div className="rc-menu-foot rc-t-small">
-        <a href="/rmh-capital-board-book.html">{t('operating-atlas', { defaultValue: 'Operating Atlas' })}</a>
+        <a href="/rmh-capital-board-book.html">{t('ax-chrome-board-book-r4', { defaultValue: 'Board book' })}</a>
         <a href="/">{t('ax-chrome-back-studios', { defaultValue: 'Back to RMH Studios' })}</a>
       </div>
     </div>

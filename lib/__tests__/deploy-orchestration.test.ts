@@ -7,6 +7,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -80,6 +81,8 @@ exit 0
     join(dir, '.env.production'),
     'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\n' + (options.env ?? ''),
   );
+  // The live web container is compared with it (its time) before it may answer for the pool plan.
+  writeFileSync(join(dir, 'docker-compose.yml'), 'services: {}\n');
   writeFileSync(join(dir, 'head'), shaA);
   writeFileSync(
     join(dir, 'deploy/hotswap-web.sh'),
@@ -87,6 +90,17 @@ exit 0
 if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
   while [ ! -s "$HEALTH_RESULT_FILE" ]; do sleep 0.02; done
   echo "\${MOCK_LATE_RESTARTS:-2}" > "$MOCK_ROOT/late-failure"
+fi
+# MOCK_BAKE_UNTIL_SECOND_LOOK=1: the bake lasts until the health job's second look has answered (at most 15 s).
+if [ "\${MOCK_BAKE_UNTIL_SECOND_LOOK:-0}" = 1 ]; then
+  for _ in $(seq 1 750); do [ -f "$HEALTH_RESULT_FILE.second" ] && break; sleep 0.02; done
+  [ ! -f "$HEALTH_RESULT_FILE.second" ] || touch "$MOCK_ROOT/second-look-in-bake"
+fi
+# MOCK_BAKE_UNTIL_TAIL=1: the bake starts, and lasts until the best-effort tail has started the wiki (at most 10 s).
+if [ "\${MOCK_BAKE_UNTIL_TAIL:-0}" = 1 ]; then
+  echo '::deploy-stage::bake'
+  for _ in $(seq 1 500); do grep -q 'up -d --no-build mediawiki' "$MOCK_ROOT/docker.log" 2>/dev/null && break; sleep 0.02; done
+  ! grep -q 'up -d --no-build mediawiki' "$MOCK_ROOT/docker.log" 2>/dev/null || touch "$MOCK_ROOT/tail-in-bake"
 fi
 echo swap >> "$MOCK_ROOT/swaps"
 printf '%s|%s|%s\\n' "\${DEPLOY_QUEUE_FILE:-}" "\${DEPLOY_PID:-}" "\${DEPLOY_HOLDER_SHA:-}" > "$MOCK_ROOT/hotswap-env"
@@ -148,13 +162,28 @@ esac
     `#!/bin/bash
 printf '%s\\n' "$*" >> "$MOCK_ROOT/docker.log"
 [ -z "\${STATUS_EXCHANGE_URL:-}" ] || echo "$STATUS_EXCHANGE_URL" >> "$MOCK_ROOT/status-exchange-url"
+# The web pool size the fleet bring-up interpolates (what the pool sizing exported).
+case "$*" in *'up -d --no-build --remove-orphans --scale web=0'*) echo "\${DATABASE_POOL_SIZE:-unset}" > "$MOCK_ROOT/up-pool" ;; esac
 if [ "$1" = images ]; then
   f="$MOCK_ROOT/images-\${2##*/}"; [ ! -f "$f" ] || cat "$f"; exit 0
 fi
 case "$*" in
   # The pool-sizing step: MOCK_DB_BUDGET is what scripts/db-connection-budget.mjs printed (empty = nothing).
   *db-connection-budget*) [ -z "\${MOCK_DB_BUDGET:-}" ] || echo "$MOCK_DB_BUDGET"; exit 0 ;;
+  # The live web container: MOCK_LIVE_WEB is its "<running> <Created>" (empty = there is none).
+  *'{{.State.Running}} {{.Created}}'*) [ -z "\${MOCK_LIVE_WEB:-}" ] || echo "$MOCK_LIVE_WEB"; exit 0 ;;
+  # Its environment: MOCK_LIVE_ENV, by default the fixture's DATABASE_URL.
+  *'{{range .Config.Env}}'*) printf '%s\\n' "\${MOCK_LIVE_ENV-DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh}"; exit 0 ;;
+  # The same script piped into it: MOCK_LIVE_BUDGET is its answer, MOCK_LIVE_EXIT its exit code.
+  'exec -i '*'--input-type=module -')
+    cat > "$MOCK_ROOT/live-budget-script"
+    [ -z "\${MOCK_LIVE_BUDGET:-}" ] || echo "$MOCK_LIVE_BUDGET"; exit "\${MOCK_LIVE_EXIT:-0}" ;;
 esac
+# An image by digest is on disk once pulled, or when MOCK_ON_DISK names it ('all': every one).
+if [ "$1 $2" = 'image inspect' ] && [ $# = 3 ] && [[ "$3" == *@sha256:* ]]; then
+  [ "\${MOCK_ON_DISK:-}" = all ] || [[ " \${MOCK_ON_DISK:-} " == *" $3 "* ]] || grep -qxF "$3" "$MOCK_ROOT/on-disk" 2>/dev/null
+  exit $?
+fi
 if [ "$1" = pull ]; then
   # no-space: fails until the deploy has reclaimed (builder prune -af), or always
   if [ "\${MOCK_PULL_NOSPACE:-}" = always ] || { [ "\${MOCK_PULL_NOSPACE:-}" = 1 ] && [ ! -f "$MOCK_ROOT/reclaimed" ]; }; then
@@ -164,15 +193,36 @@ if [ "$1" = pull ]; then
   case "$2" in *rmhstudios-exchange*)
     if [ "\${MOCK_PULL_FAIL_EXCHANGE:-0}" = 1 ]; then echo 'manifest unknown' >&2; exit 1; fi ;;
   esac
+  echo "$2" >> "$MOCK_ROOT/on-disk"
 fi
 case "$*" in
   *'image inspect'*-exchange:latest*)
     [ "\${MOCK_NO_EXCHANGE_IMAGE:-0}" != 1 ] || exit 1 ;;
   *'builder prune -af'*) touch "$MOCK_ROOT/reclaimed" ;;
-  *'migrate status'*)
-    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'Pending migration'; exit 1; fi ;;
+  *'image prune -f'*)
+    # MOCK_PRUNE_WAITS_FOR_CARD=1: the prune (work after \`validated\`) waits up to 8 s for the success card.
+    if [ "\${MOCK_PRUNE_WAITS_FOR_CARD:-0}" = 1 ]; then
+      for _ in $(seq 1 400); do grep -q 'deploy succeeded' "$MOCK_ROOT/discord.log" 2>/dev/null && { touch "$MOCK_ROOT/card-before-prune"; break; }; sleep 0.02; done
+    fi ;;
   *'migrate deploy'*)
-    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'The \x60unsafe_migration\x60 migration started at 2026-10-23 failed'; echo P3009; exit 1; fi ;;
+    # MOCK_MIGRATE_NOSTART=n: the first n containers never start (a daemon error, nothing from Prisma; n = always).
+    if [ -n "\${MOCK_MIGRATE_NOSTART:-}" ]; then
+      n=$(( $(cat "$MOCK_ROOT/migrate-nostart" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-nostart"
+      if [ "$MOCK_MIGRATE_NOSTART" = always ] || [ "$n" -le "$MOCK_MIGRATE_NOSTART" ]; then
+        # MOCK_MIGRATE_SILENT=1: killed before it printed anything (an OOM kill while the pull extracts).
+        [ "\${MOCK_MIGRATE_SILENT:-0}" != 1 ] || exit 137
+        echo 'Error response from daemon: failed to create task for container: context deadline exceeded' >&2; exit 1
+      fi
+    fi
+    # MOCK_MIGRATE_UNREACHABLE=n: the first n attempts cannot reach the database (always, with n = always).
+    if [ -n "\${MOCK_MIGRATE_UNREACHABLE:-}" ]; then
+      n=$(( $(cat "$MOCK_ROOT/migrate-attempts" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-attempts"
+      if [ "$MOCK_MIGRATE_UNREACHABLE" = always ] || [ "$n" -le "$MOCK_MIGRATE_UNREACHABLE" ]; then
+        echo "Error: P1001: Can't reach database server at db:5432"; exit 1
+      fi
+    fi
+    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'The \x60unsafe_migration\x60 migration started at 2026-10-23 failed'; echo P3009; exit 1; fi
+    echo 'No pending migrations to apply.' ;;
   *'{{.DockerRootDir}}'*) echo "$MOCK_ROOT" ;;
   *' ps -q exchange'*) echo fixture-exchange ;;
   *'{{.State.Health.Status}} fixture-exchange'*) echo "\${MOCK_EXCHANGE_HEALTH:-healthy}" ;;
@@ -180,17 +230,29 @@ case "$*" in
   *'--profile exchange up'*)
     if [ "\${MOCK_EXCHANGE_UP_FAIL:-0}" = 1 ]; then echo 'no such image: rmhstudios-prod-exchange:latest' >&2; exit 1; fi ;;
   *'{{.State.Running}} {{.RestartCount}}'*)
-    if [ -f "$MOCK_ROOT/late-failure" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
+    # MOCK_FLAP_UNTIL=k: the workers restart from the first look on, one restart per look, until k restarts (then
+    # they are stable). With k >= 6 the first wave (3 baseline looks, 3 more after) fails every worker.
+    if [ -n "\${MOCK_FLAP_UNTIL:-}" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
+      n=$(( $(cat "$MOCK_ROOT/flaps" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/flaps"
+      echo "true $(( n < MOCK_FLAP_UNTIL ? n : MOCK_FLAP_UNTIL ))"
+    elif [ -f "$MOCK_ROOT/late-failure" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
       n=$(cat "$MOCK_ROOT/late-failure"); echo "true $n"
       # A crash loop keeps restarting: every look at the container sees one more restart.
       [ "\${MOCK_LATE_GROWS:-0}" != 1 ] || echo $((n + 1)) > "$MOCK_ROOT/late-failure"
     else echo 'true 0'; fi ;;
-  *' up -d '*) [ ! -f "$MOCK_ROOT/late-failure" ] || touch "$MOCK_ROOT/restored" ;;
+  *'--profile wiki up -d --no-build'*)
+    if [ "\${MOCK_WIKI_START_FAIL:-0}" = 1 ]; then echo 'no such image: rmhstudios-prod-mediawiki:latest' >&2; exit 1; fi ;;
+  *' up -d '*)
+    [ ! -f "$MOCK_ROOT/late-failure" ] || touch "$MOCK_ROOT/restored"
+    # The non-web rollback's bring-up (the fleet's, after the flapping started) restores stable workers.
+    case "$*" in *'--scale web=0'*) [ ! -f "$MOCK_ROOT/flaps" ] || touch "$MOCK_ROOT/restored" ;; esac ;;
   *' ps -q '*) echo fixture-worker ;;
   *'{{.State.Status}} {{.RestartCount}}'*) echo "\${MOCK_WIKI_STATE:-running 0}" ;;
   *'{{.RestartCount}}'*) echo 0 ;;
   *'{{.State.Health.Status}}'*) echo "\${MOCK_WIKI_HEALTH:-healthy}" ;;
   *'--profile wiki build'*)
+    # MOCK_WIKI_BUILD_WAITER: a deploy queues (this queue file) while the build runs, and the build would take a minute.
+    if [ -n "\${MOCK_WIKI_BUILD_WAITER:-}" ]; then printf '%b' "$MOCK_WIKI_BUILD_WAITER" > "$DEPLOY_QUEUE_FILE"; exec sleep 60; fi
     if [ "\${MOCK_WIKI_FAIL:-0}" = 1 ]; then echo 'failed to solve: mediawiki:1.43: not found' >&2; exit 1; fi ;;
 esac
 `,
@@ -203,6 +265,13 @@ esac
     join(dir, 'bin/curl'),
     `#!/bin/bash
 case "$*" in *discord.test*) printf '%s\\n' "$*" >> "$MOCK_ROOT/discord.log"; printf '{"id":"1"}\\n200' ;; esac
+# MOCK_NOTIFY_PROBE=1: the success card records what the log it attaches holds.
+if [ "\${MOCK_NOTIFY_PROBE:-0}" = 1 ]; then
+  case "$*" in *'deploy succeeded'*)
+    for a in "$@"; do case "$a" in file=@*) f="\${a#file=@}"; f="\${f%%;*}" ;; esac; done
+    if [ -s "\${f:-}" ] && grep -q 'recorded as a success' "$f"; then echo log-attached; else echo log-missing; fi >> "$MOCK_ROOT/notify-probe" ;;
+  esac
+fi
 exit 0
 `,
     {
@@ -224,6 +293,8 @@ command -p mv "$@"
     '#!/bin/bash\necho "$(date +%s%3N)|$PREFETCH_RUN_ID|$PREFETCH_LOCK_WAIT_SECONDS|$*" >> "$MOCK_ROOT/prefetch.log"\n',
   );
   copyFileSync(resolve('deploy/migrate-policy.sh'), join(dir, 'deploy/migrate-policy.sh'));
+  mkdirSync(join(dir, 'scripts'));
+  copyFileSync(resolve('scripts/db-connection-budget.mjs'), join(dir, 'scripts/db-connection-budget.mjs'));
   for (const [repo, lines] of Object.entries(options.images ?? {})) writeFileSync(join(dir, `images-${repo}`), lines);
   // These cases enter with the deployment lock acquired. The stale observer
   // must still check serving identity inside that critical section.
@@ -276,6 +347,7 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
     APACHE_SITES_DIR: posix(join(dir, 'sites')),
     SYSTEMCTL_BIN: posix(join(dir, 'bin/systemctl')),
     DEPLOY_APACHE_SYNC_WAIT_SECONDS: '3',
+    ACTIVE_CONF: posix(join(dir, 'active.conf')),
     ...extra,
   };
   options.beforeRun?.(dir, stateDir);
@@ -297,6 +369,16 @@ function fixture(extra: Record<string, string> = {}, options: FixtureOptions & {
     stateDir,
     docker: existsSync(join(dir, 'docker.log')) ? readFileSync(join(dir, 'docker.log'), 'utf8') : '',
   };
+}
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+// Polls (up to 8 s) until the file exists and passes the check: for what a background job writes after deploy.sh exits.
+async function settled(path: string, ready: (text: string) => boolean = () => true) {
+  for (let i = 0; i < 400; i++) {
+    if (existsSync(path) && ready(readFileSync(path, 'utf8'))) break;
+    await pause(20);
+  }
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
 }
 
 describe('production deploy orchestration', () => {
@@ -593,6 +675,184 @@ describe('production deploy orchestration', () => {
     expect(result.stdout).toContain("WARNING: the wiki container is 'crash-looping (restarting, 3 restarts)' after 0s");
     expect(readState(stateDir, 'last-successful')?.sha).toBe(shaB);
   }, 25_000);
+  // The wiki image is rebuilt only when deploy/mediawiki changed since its last healthy build (the tree deploy.sh
+  // records beside the journal), once a week, or when asked; otherwise the tail starts the image already on disk.
+  describe('the wiki image', () => {
+    const marker = (stateDir: string) => join(stateDir, '..', 'wiki-built-tree');
+    // The git mock answers the HEAD commit for any revision, so the "tree" of this release is shaB.
+    const built = (when?: Date) => ({
+      beforeRun: (_dir: string, stateDir: string) => {
+        writeFileSync(marker(stateDir), `${shaB}\n`);
+        if (when) utimesSync(marker(stateDir), when, when);
+      },
+    });
+    it('records the tree of a healthy build, then only starts the image on disk while the tree is unchanged', () => {
+      const first = fixture();
+      expect(first.result.status, first.result.stdout + first.result.stderr).toBe(0);
+      expect(readFileSync(marker(first.stateDir), 'utf8').trim()).toBe(shaB);
+      const { result, docker } = fixture({}, built());
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      const wiki = wikiLines(docker);
+      expect(wiki.some((l) => l.includes(' build '))).toBe(false);
+      expect(wiki.some((l) => l.includes('up -d --no-build mediawiki'))).toBe(true);
+      expect(result.stdout).toContain('Starting the wiki from its image');
+    }, 25_000);
+    it('does not record a build that did not come up healthy', () => {
+      const { result, stateDir } = fixture({ MOCK_WIKI_HEALTH: 'unhealthy', DEPLOY_WIKI_WAIT_SECONDS: '5' });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(existsSync(marker(stateDir))).toBe(false);
+    }, 25_000);
+    it.each([
+      [
+        'deploy/mediawiki changed',
+        {},
+        { beforeRun: (_d: string, s: string) => writeFileSync(marker(s), 'f'.repeat(40)) },
+        'deploy/mediawiki changed since the last healthy build',
+      ],
+      [
+        'the last build is a week old',
+        {},
+        built(new Date(Date.now() - 8 * 86_400_000)),
+        'the last build is 8 days old',
+      ],
+      ['DEPLOY_WIKI_REBUILD=1', { DEPLOY_WIKI_REBUILD: '1' }, built(), 'DEPLOY_WIKI_REBUILD=1'],
+    ])(
+      'rebuilds it after the release is validated when %s',
+      (_name, extra, options, reason) => {
+        const { result, docker } = fixture(extra, options);
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        const wiki = wikiLines(docker);
+        expect(wiki.findIndex((l) => l.includes('build --pull mediawiki'))).toBe(0);
+        expect(wiki.some((l) => l.includes('--no-build'))).toBe(false);
+        expect(result.stdout).toContain(`Building and starting the wiki (best-effort; ${reason}`);
+        expect(result.stdout.indexOf('recorded as a success')).toBeLessThan(
+          result.stdout.indexOf('Building and starting the wiki'),
+        );
+      },
+      25_000,
+    );
+    it('falls back to the build when the image on disk will not start', () => {
+      const { result, docker } = fixture({ MOCK_WIKI_START_FAIL: '1' }, built());
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain(
+        'The wiki did not start from the image on disk; it is rebuilt after the release is validated.',
+      );
+      const wiki = wikiLines(docker);
+      expect(wiki.findIndex((l) => l.includes('build --pull mediawiki'))).toBeGreaterThan(
+        wiki.findIndex((l) => l.includes('--no-build')),
+      );
+      expect(result.stdout).toContain(
+        'Building and starting the wiki (best-effort; the wiki did not start from the image on disk)',
+      );
+    }, 25_000);
+  });
+  // The wiki start, the Demucs model and the exchange's health wait run beside the bake, not after it; the prunes
+  // and a wiki rebuild run after the release is recorded as a success.
+  it('runs the best-effort tail beside the bake and the cleanup after validation', () => {
+    const { dir, result, docker, stateDir } = fixture(
+      { MOCK_BAKE_UNTIL_TAIL: '1' },
+      { beforeRun: (_d, s) => writeFileSync(join(s, '..', 'wiki-built-tree'), `${shaB}\n`) },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(existsSync(join(dir, 'tail-in-bake')), 'the wiki must have started during the bake').toBe(true);
+    expect(result.stdout).toContain('running in the background, niced, beside the bake');
+    expect(result.stdout).toContain('Best-effort steps that ran beside the bake:');
+    expect(docker.indexOf('up -d --no-build mediawiki')).toBeLessThan(docker.indexOf('image prune -f'));
+    const success = result.stdout.indexOf('recorded as a success');
+    expect(success).toBeGreaterThan(0);
+    expect(success).toBeLessThan(result.stdout.indexOf('Pruning stopped containers'));
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('success');
+  }, 25_000);
+  // The work after `validated` holds the deploy lock, and the post-deploy guard's rollback (or a newer push) waits for
+  // it: so it gives way as soon as one waits, leaving the wiki rebuild and the prunes to the next deploy.
+  describe('the work after validation gives way to a deploy waiting for the lock', () => {
+    const waiters: ReturnType<typeof spawn>[] = [];
+    afterEach(() => {
+      for (const w of waiters.splice(0)) w.kill();
+    });
+    const waiter = () => {
+      const w = spawn('sleep', ['30']);
+      waiters.push(w);
+      return w.pid!;
+    };
+
+    it('skips the wiki rebuild and the prunes when a rollback already waits', () => {
+      const pid = waiter();
+      const { result, docker, stateDir } = fixture({
+        MOCK_NEWER_QUEUED: `${pid}\n${shaA}\nrollback\n9999999999\n`,
+      });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(readState(stateDir, 'release-candidate')?.phase).toBe('success');
+      expect(result.stdout).toContain('Not rebuilding the wiki now (no healthy wiki build is recorded)');
+      expect(result.stdout).toContain(
+        'Leaving the image prunes and the disk reclaim to the next deploy: a rollback or a newer deploy is waiting',
+      );
+      expect(docker).not.toContain('build --pull');
+      expect(docker).not.toContain('image prune');
+      expect(docker).not.toContain('container prune');
+    }, 25_000);
+
+    it('stops a wiki build under way when a deploy queues during it', () => {
+      const pid = waiter();
+      const started = Date.now();
+      const { result, docker } = fixture({ MOCK_WIKI_BUILD_WAITER: `${pid}\\n${shaC}\\npush\\n9999999999\\n` });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      // The build would have taken a minute.
+      expect(Date.now() - started).toBeLessThan(18_000);
+      expect(docker).toContain('build --pull mediawiki');
+      expect(result.stdout).toContain('The wiki build was stopped (a rollback or a newer deploy is waiting');
+      expect(docker).not.toContain('--profile wiki up -d mediawiki');
+      expect(docker).not.toContain('image prune');
+    }, 25_000);
+
+    it('still prunes when the queue names a request that is no longer running', () => {
+      const { result, docker } = fixture({ MOCK_NEWER_QUEUED: `999999999\n${shaC}\npush\n9999999999\n` });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(docker).toContain('image prune -f');
+      expect(docker).toContain('build --pull mediawiki');
+    }, 25_000);
+  });
+  // The success notifications go out the moment the release is recorded as a success, not after the work that
+  // follows it (a wiki rebuild, the prunes): a deploy killed during that work has still reported. The card goes from a
+  // background job, with a copy of the log up to that moment; the on-call resolves go inline, under the lock, so they
+  // can never land after a queued next deploy's own failure alert and clear it.
+  it.skipIf(process.platform === 'win32' || spawnSync('flock', ['-V']).error !== undefined)(
+    'sends the success notifications before the work after validation, the on-call resolves under the lock',
+    async () => {
+      const { dir, result } = fixture(
+        {
+          MOCK_NOTIFY_PROBE: '1',
+          MOCK_PRUNE_WAITS_FOR_CARD: '1',
+          DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
+          DEPLOY_DISCORD_MSG_ID: '123456789',
+        },
+        {
+          realFlock: true,
+          beforeRun: (d) =>
+            writeFileSync(
+              join(d, 'deploy/oncall-send.sh'),
+              `#!/bin/bash
+if flock -n "$DEPLOY_LOCKFILE" true; then lock=lock-free; else lock=lock-held; fi
+if grep -q 'image prune' "$MOCK_ROOT/docker.log"; then when=after-prune; else when=before-prune; fi
+echo "$1 $2 $3 $lock $when" >> "$MOCK_ROOT/oncall.log"
+`,
+            ),
+        },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('Sending the success card in the background');
+      // The prune waited for the card: it went out while the work after validation was still running.
+      expect(existsSync(join(dir, 'card-before-prune')), 'the card must go out before the prunes end').toBe(true);
+      const probe = await settled(join(dir, 'notify-probe'), (text) => text.includes('log-'));
+      expect(probe.trim()).toBe('log-attached');
+      const notifyLog = await settled(join(dir, '.deploy/notify.log'));
+      expect(notifyLog).toContain('success card for');
+      expect(readFileSync(join(dir, 'oncall.log'), 'utf8').trim().split('\n')).toEqual(
+        ['D01', 'D02', 'D03', 'D04'].map((id) => `alert resolved ${id} lock-held before-prune`),
+      );
+    },
+    25_000,
+  );
   // Every journal write goes through node. Without it the release used to die
   // part-way through with only "node: command not found" in the listener log.
   it.skipIf(process.platform === 'win32')('refuses to start when node is not on PATH', () => {
@@ -642,6 +902,51 @@ describe('production deploy orchestration', () => {
     },
     25_000,
   );
+  // The journal times each step, so a slow migrate or health stage can be attributed without webhook.log.
+  it('journals the time of each step before the result', () => {
+    const { result, stateDir } = fixture();
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const steps: { name: string; seconds: number }[] = readState(stateDir, 'release-candidate')?.steps ?? [];
+    const names = steps.map((s) => s.name);
+    for (const name of ['fetch-code', 'pull-images', 'migration-check', 'pool-sizing', 'services-up', 'health-join'])
+      expect(names).toContain(name);
+    for (const step of steps) expect(Number.isInteger(step.seconds)).toBe(true);
+  }, 25_000);
+  // One node start for all of them, just before the result, instead of one read-modify-write (two fsyncs) per step on
+  // the path to `validated`.
+  it.skipIf(process.platform === 'win32')('journals every step in one write before the result', () => {
+    const { dir, result, stateDir } = fixture(
+      {},
+      {
+        beforeRun: (d) =>
+          writeFileSync(
+            join(d, 'bin/node'),
+            `#!/bin/bash\nprintf '%s\\n' "$*" >> "$MOCK_ROOT/node.log"\nexec ${quote(process.execPath)} "$@"\n`,
+            { mode: 0o755 },
+          ),
+      },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const calls = readFileSync(join(dir, 'node.log'), 'utf8').split('\n');
+    expect(calls.filter((c) => /release-state\.mjs step /.test(c))).toEqual([]);
+    expect(calls.filter((c) => /release-state\.mjs steps /.test(c))).toHaveLength(1);
+    const state = readState(stateDir, 'release-candidate');
+    const names = (state?.steps ?? []).map((s: { name: string }) => s.name);
+    expect(names).toContain('fetch-code');
+    expect(names).toContain('health-join');
+    // Each step keeps the time it ended, not the time of the write.
+    const at = (state?.steps ?? []).map((s: { at: number }) => s.at);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    const validated = state?.events.find((e: { phase: string }) => e.phase === 'validated')?.at;
+    for (const t of at) expect(t).toBeLessThanOrEqual(validated);
+  }, 25_000);
+  it('journals the steps of a release that fails', () => {
+    const { result, stateDir } = fixture({ MOCK_MIGRATION_FAIL: '1' });
+    expect(result.status).not.toBe(0);
+    const state = readState(stateDir, 'release-candidate');
+    expect(state?.phase).toBe('fail');
+    expect((state?.steps ?? []).map((s: { name: string }) => s.name)).toContain('fetch-code');
+  }, 25_000);
   it('assigns a valid release identity to a manual deployment', () => {
     const { result, stateDir } = fixture({
       DEPLOY_RELEASE_ID: '',
@@ -664,6 +969,74 @@ describe('production deploy orchestration', () => {
     expect(readState(stateDir, 'last-successful')?.sha).toBe(shaA);
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
   }, 25_000);
+  // The best-effort tail must never hold up a rollback: here it waits (up to 10 minutes) for a wiki stuck at
+  // 'starting', and the non-web rollback asks it to stop instead of waiting that out.
+  it('does not wait out the best-effort tail before rolling the non-web services back', () => {
+    const started = Date.now();
+    const { result, stateDir } = fixture(
+      {
+        MOCK_LATE_FAILURE: '1',
+        MOCK_LATE_RESTARTS: '2',
+        MOCK_LATE_GROWS: '1',
+        HEALTH_RECHECK_SECONDS: '1',
+        MOCK_WIKI_HEALTH: 'starting',
+        DEPLOY_WIKI_WAIT_SECONDS: '600',
+      },
+      { beforeRun: (_d, s) => writeFileSync(join(s, '..', 'wiki-built-tree'), `${shaB}\n`) },
+    );
+    expect(result.status, result.error?.message || result.stdout + result.stderr).toBe(1);
+    expect(Date.now() - started).toBeLessThan(18_000);
+    expect(result.stdout).toContain('Stopping the best-effort steps (rolling the non-web services back)');
+    expect(result.stdout).toContain('not waited for: rolling the non-web services back');
+    expect(result.stdout.indexOf('Stopping the best-effort steps')).toBeLessThan(
+      result.stdout.indexOf('Rolling back non-web services'),
+    );
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
+  }, 25_000);
+  // Nor an early exit, which holds the deploy lock until cleanup ends: a bake that rolled back kills a stalled Demucs
+  // model download (it used to be waited for, up to about an hour) and skips the steps after it.
+  it.skipIf(process.platform === 'win32')(
+    'kills a stalled Demucs download when the deploy exits early, and skips the rest of the tail',
+    () => {
+      const started = Date.now();
+      const { dir, result } = fixture(
+        {
+          MOCK_BAKE_UNTIL_TAIL: '1',
+          MOCK_SWAP_EXIT: '3',
+          CURL_BIN: 'stalled-curl',
+          DEMUCS_MODEL_DIR: 'models',
+          DEMUCS_MODEL_BYTES: '10',
+        },
+        {
+          env: 'RMX_INTERNAL_SECRET=fixture\n',
+          beforeRun: (d, s) => {
+            writeFileSync(join(s, '..', 'wiki-built-tree'), `${shaB}\n`);
+            copyFileSync(resolve('deploy/ensure-demucs-model.sh'), join(d, 'deploy/ensure-demucs-model.sh'));
+            // A download that never ends. Its start is recorded, so the hotswap can end the bake only once it runs.
+            writeFileSync(join(d, 'bin/stalled-curl'), `#!/bin/bash\ntouch "$MOCK_ROOT/download-started"\nexec sleep 60\n`, {
+              mode: 0o755,
+            });
+            writeFileSync(
+              join(d, 'deploy/hotswap-web.sh'),
+              readFileSync(join(d, 'deploy/hotswap-web.sh'), 'utf8').replace(
+                'echo swap >>',
+                'for _ in $(seq 1 500); do [ -f "$MOCK_ROOT/download-started" ] && break; sleep 0.02; done\necho swap >>',
+              ),
+            );
+          },
+        },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(1);
+      expect(Date.now() - started).toBeLessThan(18_000);
+      expect(existsSync(join(dir, 'download-started')), 'the download must have started').toBe(true);
+      expect(result.stdout).toContain('Stopping the best-effort steps (the deploy is exiting (exit 1))');
+      expect(result.stdout).toContain('Stopping the Demucs model check: the deploy is exiting');
+      expect(result.stdout).toContain('the Demucs model download failed');
+      expect(result.stdout).toContain('Skipped the exchange check: the deploy is exiting');
+      expect(readdirSync(join(dir, 'models')).filter((f) => f.endsWith('.part'))).toEqual([]);
+    },
+    25_000,
+  );
   // A worker that restarted twice and then settled is a busy host, not a bad release: the first wave fails it,
   // the second look (a fresh baseline, then a quiet window) forgives it, and nothing is rolled back.
   it('forgives a worker that flapped and then settled: no rollback after the second look', () => {
@@ -677,6 +1050,38 @@ describe('production deploy orchestration', () => {
     expect(result.stdout).toContain('Recovered:');
     expect(result.stdout).not.toContain('Rolling back non-web services');
     expect(readState(stateDir, 'live')?.sha).toBe(shaB);
+  }, 25_000);
+  // The second look used to start after the bake and add its 90 s to the release. It now starts as soon as the first
+  // wave fails, in the background job, and is over before the bake ends; after the bake only the re-probe runs.
+  it('gives a first wave that failed its second look during the bake, and forgives what settled', () => {
+    const { dir, result, stateDir } = fixture({
+      MOCK_FLAP_UNTIL: '6',
+      MOCK_BAKE_UNTIL_SECOND_LOOK: '1',
+      HEALTH_RECHECK_SECONDS: '1',
+    });
+    expect(result.status, result.error?.message || result.stdout + result.stderr).toBe(0);
+    expect(existsSync(join(dir, 'second-look-in-bake'))).toBe(true);
+    expect(result.stdout).toContain('watching 1s more, during the web bake, before deciding on a rollback');
+    // Why each worker failed the first wave: its baseline and what it is now.
+    expect(result.stdout + result.stderr).toContain("health: jobs failed: baseline 'true 1', now 'true 4'");
+    expect(result.stdout).toContain('Recovered: jobs ladder-worker medschools-worker answered the second look');
+    // No second look of its own after the bake.
+    expect(result.stdout).not.toContain('watching 1s more before deciding');
+    expect(result.stdout).not.toContain('Rolling back non-web services');
+    const steps = (readState(stateDir, 'release-candidate')?.steps ?? []).map((s: { name: string }) => s.name);
+    expect(steps).toEqual(expect.arrayContaining(['health-first-wave', 'health-second-look', 'health-join']));
+  }, 25_000);
+  it('rolls back after the bake, without looking again, when the second look during the bake still fails', () => {
+    const { result, stateDir } = fixture({
+      MOCK_FLAP_UNTIL: '1000',
+      MOCK_BAKE_UNTIL_SECOND_LOOK: '1',
+      HEALTH_RECHECK_SECONDS: '1',
+    });
+    expect(result.status, result.error?.message || result.stdout + result.stderr).toBe(1);
+    expect(result.stdout).toContain('Still failing after the second look: jobs ladder-worker medschools-worker');
+    expect(result.stdout).not.toContain('watching 1s more before deciding');
+    expect(result.stdout).toContain('Rolling back non-web services');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('rolledback');
   }, 25_000);
   it('HEALTH_RECHECK_SECONDS=0 rolls back on the first failed wave, as before', () => {
     const { result, stateDir } = fixture({
@@ -728,6 +1133,81 @@ describe('production deploy orchestration', () => {
     expect(readState(stateDir, 'live')?.sha).toBe(shaA);
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
     expect(existsSync(join(dir, 'swaps'))).toBe(false);
+    // One attempt: a migration failure is never retried.
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(1);
+    expect(result.stdout).toContain('ERROR: Database migration failed.');
+  }, 25_000);
+  // One `migrate deploy` container per attempt, never a `migrate status` first.
+  it('migrates with a single migrate deploy container', () => {
+    const { result, docker } = fixture();
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker).not.toContain('migrate status');
+    const deploys = docker.split('\n').filter((l) => l.includes('migrate deploy'));
+    expect(deploys).toHaveLength(1);
+    expect(deploys[0]).toContain('PGOPTIONS=-c lock_timeout=5s -c statement_timeout=0');
+    expect(result.stdout).toContain('No pending migrations to apply.');
+  }, 25_000);
+  it('retries migrate deploy while the database cannot be reached, then migrates', () => {
+    const { result, docker } = fixture({ MOCK_MIGRATE_UNREACHABLE: '2', MIGRATION_RETRY_DELAY_SECONDS: '0' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('Database not reachable yet, retrying in 0s... (2/10)');
+  }, 25_000);
+  it('fails the release as "database not reachable" when it never answers', () => {
+    const { dir, result, stateDir, docker } = fixture({
+      MOCK_MIGRATE_UNREACHABLE: 'always',
+      MIGRATION_RETRIES: '3',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status).not.toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('ERROR: Database not reachable after 3 attempts.');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
+    expect(existsSync(join(dir, 'swaps'))).toBe(false);
+  }, 25_000);
+  // A container that never started ran nothing: retried, as the old `migrate status` loop retried it, and reported
+  // as what it was, never as a migration failure that sends the operator to the recovery runbook.
+  it('retries a migrate deploy container that did not start, then migrates', () => {
+    const { result, docker } = fixture({ MOCK_MIGRATE_NOSTART: '2', MIGRATION_RETRY_DELAY_SECONDS: '0' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('The migration container did not start (no output from Prisma), retrying in 0s... (1/10)');
+    expect(result.stdout).toContain('context deadline exceeded');
+    expect(result.stdout).not.toContain('Database migration failed');
+  }, 25_000);
+  // Empty output is `no-prisma` too; the retry and the final report must survive it under `set -euo pipefail`.
+  it('retries a migrate container killed before it printed anything, then migrates', () => {
+    const { result, docker } = fixture({
+      MOCK_MIGRATE_NOSTART: '2',
+      MOCK_MIGRATE_SILENT: '1',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('The migration container did not start (no output from Prisma), retrying in 0s... (2/10)');
+  }, 25_000);
+  it('reports a migrate container that never printed anything as "did not start"', () => {
+    const { result, stateDir } = fixture({
+      MOCK_MIGRATE_NOSTART: 'always',
+      MOCK_MIGRATE_SILENT: '1',
+      MIGRATION_RETRIES: '2',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('ERROR: The migration container did not start after 2 attempts');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
+  }, 25_000);
+  it('fails the release as "migration container did not start" when it never starts', () => {
+    const { dir, result, stateDir } = fixture({
+      MOCK_MIGRATE_NOSTART: 'always',
+      MIGRATION_RETRIES: '3',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('ERROR: The migration container did not start after 3 attempts');
+    expect(result.stdout).not.toContain('Database migration failed');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
+    expect(existsSync(join(dir, 'swaps'))).toBe(false);
   }, 25_000);
   it('fails closed when the approved commit cannot be fetched', () => {
     const { result, stateDir, docker } = fixture({
@@ -740,13 +1220,13 @@ describe('production deploy orchestration', () => {
   }, 25_000);
   describe('skipping the migration check when no migration changed', () => {
     const reached = 'db-budget: max_connections=200 (usable 197), fleet peak at configured pools=150';
-    const ran = (docker: string) => docker.includes('migrate status');
+    const ran = (docker: string) => docker.includes('migrate deploy');
 
-    it('skips migrate status and deploy when prisma/migrations is unchanged and the pool sizing reached the DB', () => {
+    it('skips migrate deploy when prisma/migrations is unchanged and the pool sizing reached the DB', () => {
       const { result, docker, stateDir } = fixture({ MOCK_MIGRATIONS_DIFF: '0', MOCK_DB_BUDGET: reached });
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain(
-        'Skipping prisma migrate status/deploy: nothing under prisma/migrations changed since the last successful release',
+        'Skipping prisma migrate deploy: nothing under prisma/migrations changed since the last successful release',
       );
       expect(ran(docker)).toBe(false);
       expect(docker).not.toContain('migrate deploy');
@@ -757,8 +1237,8 @@ describe('production deploy orchestration', () => {
       const { result, docker } = fixture({ MOCK_MIGRATIONS_DIFF: '0' });
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain('did not reach the database; running the full migration check after all');
-      expect(docker.indexOf('db-connection-budget')).toBeLessThan(docker.indexOf('migrate status'));
-      expect(docker.indexOf('migrate status')).toBeLessThan(docker.indexOf(' up -d '));
+      expect(docker.indexOf('db-connection-budget')).toBeLessThan(docker.indexOf('migrate deploy'));
+      expect(docker.indexOf('migrate deploy')).toBeLessThan(docker.indexOf(' up -d '));
     }, 25_000);
 
     it('fails the release, unchanged, when that late check finds the migration state broken', () => {
@@ -790,6 +1270,154 @@ describe('production deploy orchestration', () => {
     }, 25_000);
   });
 
+  // Step 3b used to start a throwaway container from the new image just to read max_connections: 33-36 s mid-deploy.
+  describe('sizing the DB pools in the live web container', () => {
+    const reached = 'db-budget: max_connections=100 (usable 97), fleet peak at configured pools=171';
+    const shrink = `${reached}\ndb-budget: DATABASE_POOL_SIZE 20 -> 9\nPOOL:DATABASE_POOL_SIZE=9`;
+    const live = 'true 2099-01-01T00:00:00.123456789Z';
+    const throwaway = (docker: string) =>
+      docker.includes('run --rm --no-deps -T web node scripts/db-connection-budget.mjs');
+    const exec = (docker: string) => docker.split('\n').find((l) => l.startsWith('exec -i ')) ?? '';
+
+    it('asks the live container during the pull, with this release’s script and compose’s pool variables', () => {
+      const { dir, result, docker } = fixture(
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: shrink, MOCK_MIGRATIONS_DIFF: '0' },
+        { env: 'DATABASE_POOL_SIZE=20\nWEB_WORKERS=3\nAUTH_DB_POOL_SIZE=2\n' },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(throwaway(docker)).toBe(false);
+      const line = exec(docker);
+      expect(line).toContain('-w /app');
+      expect(line).toContain(
+        '-e DATABASE_POOL_SIZE=20 -e NITRO_CLUSTER_WORKERS=3 -e SERVER_DB_POOL_SIZE= -e AUTH_DB_POOL_SIZE=2',
+      );
+      expect(line).toMatch(/ rmhstudios-prod-web-blue node --input-type=module -$/);
+      // Started with the pull, answered before the services start; its shrunk pool reaches the bring-up.
+      expect(result.stdout.indexOf('Asking the live web container rmhstudios-prod-web-blue')).toBeLessThan(
+        result.stdout.indexOf('Pulling images from GHCR'),
+      );
+      expect(docker.indexOf('exec -i ')).toBeLessThan(docker.indexOf(' up -d '));
+      expect(readFileSync(join(dir, 'live-budget-script'), 'utf8')).toBe(
+        readFileSync(resolve('scripts/db-connection-budget.mjs'), 'utf8'),
+      );
+      expect(readFileSync(join(dir, 'up-pool'), 'utf8').trim()).toBe('9');
+      // It also proves the database reachable, so the skipped migration check stays skipped.
+      expect(docker).not.toContain('migrate deploy');
+      expect(result.stdout).toContain('The live web container rmhstudios-prod-web-blue answered in');
+    }, 25_000);
+
+    it('asks the green container when Apache routes to the green port', () => {
+      const { result, docker } = fixture(
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: reached },
+        { beforeRun: (dir) => writeFileSync(join(dir, 'active.conf'), 'Define WEB_UPSTREAM_PORT 7015\n') },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(exec(docker)).toContain(' rmhstudios-prod-web-green node');
+    }, 25_000);
+
+    it.each([
+      ['there is no live container', {}, 'no running live web container (rmhstudios-prod-web-blue)'],
+      [
+        'the env file changed after it was created',
+        { MOCK_LIVE_WEB: 'true 2000-01-01T00:00:00Z' },
+        '.env.production changed after rmhstudios-prod-web-blue was created',
+      ],
+      [
+        'its DATABASE_URL is not the env file\u2019s (an env edit, then a restart that kept the old environment)',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: reached, MOCK_LIVE_ENV: 'DATABASE_URL=postgresql://old:secret@olddb:5432/rmh' },
+        'rmhstudios-prod-web-blue holds database settings that differ from .env.production',
+      ],
+      [
+        'it still has a DATABASE_DIRECT_URL the env file dropped',
+        {
+          MOCK_LIVE_WEB: live,
+          MOCK_LIVE_BUDGET: reached,
+          MOCK_LIVE_ENV:
+            'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\nDATABASE_DIRECT_URL=postgresql://old:secret@olddb:5432/rmh',
+        },
+        'holds database settings that differ',
+      ],
+      [
+        'the exec fails',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_EXIT: '1', MOCK_LIVE_BUDGET: reached },
+        'did not answer usably (exit 1',
+      ],
+      [
+        'it could not read the server',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: 'db-budget: WARNING could not read max_connections (x)' },
+        'did not answer usably (exit 0',
+      ],
+      [
+        'it is turned off',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: reached, DEPLOY_POOL_PLAN_LIVE: '0' },
+        'DEPLOY_POOL_PLAN_LIVE=0',
+      ],
+    ])(
+      'falls back to a throwaway container when %s',
+      (_why, extra: Record<string, string>, reason) => {
+        const { result, docker } = fixture({ ...extra, MOCK_DB_BUDGET: reached, MOCK_MIGRATIONS_DIFF: '0' });
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        const line = result.stdout
+          .split('\n')
+          .find((l) => l.includes('Asking a throwaway container from the new image: '));
+        expect(line).toContain(reason);
+        expect(throwaway(docker)).toBe(true);
+        // The throwaway container's answer is the reachability proof, as before.
+        expect(docker).not.toContain('migrate deploy');
+        // The database settings it compared are never printed.
+        expect(result.stdout).not.toContain('secret');
+      },
+      25_000,
+    );
+
+    // A container's environment, networks and extra hosts are fixed when it is created by the web service of
+    // docker-compose.yml (hotswap-web.sh's `compose run`): a release that changes either file gets the throwaway
+    // container from the new image and the new compose file, which is then the reachability proof.
+    it.each(['docker-compose.yml', 'deploy/hotswap-web.sh'])(
+      'falls back to a throwaway container when %s changed after the live container was created',
+      (file) => {
+        const created = new Date('2020-01-01T00:00:00Z');
+        const older = new Date('2019-01-01T00:00:00Z');
+        const { result, docker } = fixture(
+          {
+            MOCK_LIVE_WEB: `true ${created.toISOString()}`,
+            MOCK_LIVE_BUDGET: reached,
+            MOCK_DB_BUDGET: reached,
+            MOCK_MIGRATIONS_DIFF: '0',
+          },
+          {
+            beforeRun: (dir) => {
+              for (const f of ['.env.production', 'docker-compose.yml', 'deploy/hotswap-web.sh'])
+                if (f !== file) utimesSync(join(dir, f), older, older);
+            },
+          },
+        );
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        expect(result.stdout).toContain(`${file} changed after rmhstudios-prod-web-blue was created`);
+        expect(throwaway(docker)).toBe(true);
+        expect(exec(docker)).toBe('');
+      },
+      25_000,
+    );
+
+    it('asks a live container created after every file it depends on, whenever it last started', () => {
+      const created = new Date('2020-01-01T00:00:00Z');
+      const older = new Date('2019-01-01T00:00:00Z');
+      const { result, docker } = fixture(
+        { MOCK_LIVE_WEB: `true ${created.toISOString()}`, MOCK_LIVE_BUDGET: reached, MOCK_MIGRATIONS_DIFF: '0' },
+        {
+          beforeRun: (dir) => {
+            for (const f of ['.env.production', 'docker-compose.yml', 'deploy/hotswap-web.sh'])
+              utimesSync(join(dir, f), older, older);
+          },
+        },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(throwaway(docker)).toBe(false);
+      expect(exec(docker)).toContain('rmhstudios-prod-web-blue');
+    }, 25_000);
+  });
+
   describe('prefetched images', () => {
     const own = 'a1b2c3d4e5f6';
     const digest = (hex12: string) => `sha256:${hex12}${'0'.repeat(52)}`;
@@ -806,6 +1434,11 @@ describe('production deploy orchestration', () => {
         `prefetch-400-${now}-cccccccccccc sha256:older`,
         `prefetch-600-${now}-dddddddddddd sha256:newer`,
         `prefetch-0-${now - 3 * 3600}-eeeeeeeeeeee sha256:expired`,
+        // Pull requests' prefetches (candidate-image.yml): the merged one this release ships, another open one, and
+        // one whose pull request never merged.
+        `prefetch-pr7-${now}-0f0f0f0f0f0f sha256:merged`,
+        `prefetch-pr8-${now}-bbbbbbbbbbbb sha256:open`,
+        `prefetch-pr9-${now - 3 * 3600}-999999999999 sha256:abandoned`,
         `prefetch-0-${now}-ffffffffffff sha256:fresh`,
       ].join('\n'),
       // A prefetch tag on a local repository is never a rollback image (prune_rollback_images).
@@ -814,32 +1447,80 @@ describe('production deploy orchestration', () => {
         'prefetch-1-2-aaaaaaaaaaaa 2026-12-08',
         'abc 2026-12-07',
         'def 2026-12-06',
+        'ghi 2026-12-05',
       ].join('\n'),
     };
     const rmis = (docker: string) => docker.split('\n').filter((line) => line.startsWith('rmi '));
 
     it("drops consumed, superseded and expired prefetch tags, keeps a newer release's, and needs no pull reserve", () => {
-      const { result, docker } = fixture({ ...env, DEPLOY_PULL_RESERVE_GB: '6' }, { images, fakeDisk: false });
+      const { result, docker } = fixture(
+        { ...env, DEPLOY_PULL_RESERVE_GB: '6', MOCK_ON_DISK: 'all' },
+        { images, fakeDisk: false },
+      );
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain("This release's images are already on disk (prefetched by digest)");
+      // Nothing to pull: both are on disk by their approved digests.
+      expect(pulls(docker)).toEqual([]);
+      expect(result.stdout).toContain(`ghcr.io/stickms/rmhstudios-app@${digest(own)} is already on disk`);
+      expect(docker).toContain(
+        `tag ghcr.io/stickms/rmhstudios-app@${digest(own)} ghcr.io/stickms/rmhstudios-app:${shaB}`,
+      );
       const removed = rmis(docker).join('\n');
       expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-500-${now}-${own}`);
       expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-400-${now}-cccccccccccc`);
       expect(removed).toContain('-eeeeeeeeeeee');
       expect(removed).not.toContain('-dddddddddddd');
       expect(removed).not.toContain('-ffffffffffff');
+      // A pull request's prefetch goes once a release shipped its images, or when it expires; never for a run id.
+      expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-pr7-${now}-0f0f0f0f0f0f`);
+      expect(removed).toContain('-999999999999');
+      expect(removed).not.toContain('prefetch-pr8-');
       // This release's own prefetch tag goes only after its :latest tag points at the image.
       expect(docker.indexOf(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-500-`)).toBeGreaterThan(
         docker.indexOf('rmhstudios-prod-app:latest'),
       );
-      // The rollback trim counts SHA tags only: `def` is the one beyond the newest, the prefetch tag is not counted.
-      expect(removed).toContain('rmi rmhstudios-prod-app:def');
+      // The rollback trim after the release keeps two and counts SHA tags only: `ghi` is the one beyond them, and the
+      // prefetch tag is not counted.
+      expect(removed).toContain('rmi rmhstudios-prod-app:ghi');
       expect(removed).not.toContain('rmhstudios-prod-app:abc');
+      expect(removed).not.toContain('rmhstudios-prod-app:def');
       expect(removed).not.toContain('rmhstudios-prod-app:prefetch');
+    }, 25_000);
+
+    it('pulls only the image that is not on disk by its digest', () => {
+      const { result, docker } = fixture({ ...env, MOCK_ON_DISK: `ghcr.io/stickms/rmhstudios-app@${digest(own)}` });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(pulls(docker)).toEqual([`pull ghcr.io/stickms/rmhstudios-app-full@${digest('0f0f0f0f0f0f')}`]);
     }, 25_000);
   });
 
-  it('gives the hotswap the queue file, its PID and the commit it shipped, and records a bake cut short', () => {
+  // The routine cleanup's `rmi` of an old rollback image used to run before every pull, on the disk it extracts onto.
+  describe('the routine disk cleanup', () => {
+    const before = (docker: string, what: string) => docker.indexOf(what) < docker.indexOf('pull ');
+    it('waits until after the release when there is room to pull', () => {
+      const { result, docker } = fixture(
+        {},
+        { images: { 'rmhstudios-prod-app': 'abc 2026-12-07\ndef 2026-12-06\nghi 2026-12-05' } },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(docker).toContain('container prune -f');
+      expect(before(docker, 'container prune -f')).toBe(false);
+      expect(before(docker, 'rmi ')).toBe(false);
+      expect(before(docker, 'builder prune')).toBe(false);
+      expect(docker).toContain('rmi rmhstudios-prod-app:ghi');
+      expect(docker).not.toContain('rmi rmhstudios-prod-app:def');
+      expect(result.stdout).toContain('Disk healthy (the routine cleanup runs after the release, step 6).');
+    }, 25_000);
+    it('runs before the pull, ahead of the hard ladder, when the disk is short', () => {
+      const { result, docker } = fixture({ DEPLOY_PULL_RESERVE_GB: '6', DEPLOY_HEADROOM_GB: '2' }, { fakeDisk: true });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('under the 8G the pull needs — running the routine cleanup first.');
+      expect(before(docker, 'builder prune -f --filter')).toBe(true);
+      expect(docker.indexOf('builder prune -f --filter')).toBeLessThan(docker.indexOf('builder prune -af'));
+    }, 25_000);
+  });
+
+  it('gives the hotswap the queue file, its PID and the commit it shipped, and records a bake cut short', async () => {
     const { dir, result, stateDir } = fixture({
       MOCK_BAKE_CUT: '1',
       DISCORD_WEBHOOK_URL: 'https://discord.test/hook',
@@ -854,7 +1535,10 @@ describe('production deploy orchestration', () => {
     expect(readState(stateDir, 'release-candidate')?.events.map((e: { phase: string }) => e.phase)).toContain(
       'bake-cut-short',
     );
-    const discord = readFileSync(join(dir, 'discord.log'), 'utf8').trim().split('\n');
+    // The success card goes out from a background job after deploy.sh exits.
+    const discord = (await settled(join(dir, 'discord.log'), (text) => text.includes('deploy succeeded')))
+      .trim()
+      .split('\n');
     // The final card keeps the note on the bake line after the stage moved on.
     expect(discord.at(-1)).toContain(
       'Smoke test + bake (bake cut short at 2m 10s: a newer release is waiting (7/7 probes ok))',

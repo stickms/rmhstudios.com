@@ -45,6 +45,9 @@ export const ROUTE_UNITS: RouteUnit[] = [
   { name: 'black-lives-matter', components: ['blm'] },
   // RMH Med Schools lives in features/medschools; its routes are served under /med.
   { name: 'medschools', routes: ['med'], components: [] },
+  // The two hubs (/ventures, /services) are _site pages over one folder, components/hubs; their route files sit under
+  // app/routes/_site/ (the services directory is walked; ventures.tsx is a single file and holds no type).
+  { name: 'hubs', routes: ['_site/services'], components: ['hubs'] },
   // Deliberately absent: strategies, discord and sohumbum2 build on site primitives or other units and have no folder
   // of their own; controller.$code and the rest of party's routes share components/party, which is no product.
 ];

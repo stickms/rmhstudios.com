@@ -1,15 +1,20 @@
 /**
- * The journey's businesses chapter (Journey.tsx), at /rmh-capital/businesses. x is the company arc: the six
- * businesses in the order a company usually meets them, from the first cheque to the last sale.
+ * The journey's businesses chapter (Journey.tsx), at /rmh-capital/businesses: the company arc, the six businesses in
+ * the order a company usually meets them, from the first check to the final sale.
  *
- * 1. The lead: the chapter's one statement and the paragraph that explains the order. It is as wide as the screen
- *    less the stack's aside, so at rest the lead and the aside share the screen.
- * 2. "Our businesses": one `scenes` stack. Its pinned aside holds the 3D company arc, which rides the stack's run and
- *    raises the business on the reading line, and the stack's index. Its six items are the businesses, each one
- *    window tall: a picture of the business at work beside its name, house brand, one line, what it offers and the
- *    link to its page. Each item keeps the id the old links use (`/rmh-capital/businesses#markets`), and the name
- *    carries the business's view-transition name (once in the journey).
+ * Six panels side by side, each a third of a screen wide (a desktop screen shows three, so the chapter is two
+ * screens; a phone shows one). One curve rises through all six, drawn one stretch per panel (ui/ArcSegment: emerald to
+ * cobalt, a station in the middle of each panel, a hairline from the station to the panel's picture). Every panel is
+ * built the same: the picture (the business's own plate, one size), its name, one line (b.short, which carries the
+ * brand) and the link to its page. Each keeps the id the old links use (#markets and the rest) and reads
+ * out its business by x; the name carries the business's view-transition name (once in the journey). The chapter's
+ * title, "Our businesses", sits in the first panel's band, above the low end of the curve.
+ *
+ * One ball rides the line (journey/businesses/ArcBall): its place follows the tape's position, so it sits on the
+ * first station at the chapter's first rest and on the last at its second. On a desktop only those two are stops
+ * (panels 1, 2, 4 and 5 are read at them); on a phone every panel is one.
  */
+import { useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from '../chrome/axes';
@@ -17,16 +22,15 @@ import { getBusiness } from '../content/businesses';
 import type { BusinessId } from '../content/businesses';
 import type { CapT } from '../content/t';
 import { Ink } from '../ink/Ink';
-import { ArcRibbon } from '../scene/arc/ArcRibbon';
 import { Chapter } from '../tape/Chapter';
 import { Panel } from '../tape/Panel';
-import { Stack, StackItem } from '../tape/Stack';
-import { useTapeState } from '../tape/store';
+import { ArcSegment } from '../ui/ArcSegment';
 import { Cta } from '../ui/Cta';
 import { Plate } from '../ui/Plate';
 import type { PlateName } from '../ui/plates';
+import { ArcBall } from './businesses/ArcBall';
 
-/** The order a company usually meets the businesses: first cheque to last sale. */
+/** The order a company usually meets the businesses: first check to last sale. */
 const STAGES: readonly BusinessId[] = [
   'venture-capital',
   'corporate-banking',
@@ -35,9 +39,6 @@ const STAGES: readonly BusinessId[] = [
   'management-consulting',
   'private-equity',
 ];
-
-/** The stack's id: the arc rides its run. */
-export const BUSINESSES_STACK_ID = 'our-businesses';
 
 /** What each business's picture shows (public/rmh-capital/plates/CREDITS.md). */
 function plateAlt(t: CapT, id: BusinessId): string {
@@ -80,14 +81,26 @@ function plateAlt(t: CapT, id: BusinessId): string {
   }
 }
 
+
+/** A desktop screen (1000px and up) shows three businesses; a phone shows one. The server renders the desktop's. */
+const DESKTOP = '(min-width: 1000px)';
+const subscribe = (cb: () => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const q = window.matchMedia(DESKTOP);
+  q.addEventListener('change', cb);
+  return () => q.removeEventListener('change', cb);
+};
+const isDesktop = () =>
+  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia(DESKTOP).matches;
+const always = () => true;
+
 export function BusinessesChapter() {
   const { t } = useTranslation('c-rmh-capital');
   const axes = useAxes();
+  const desktop = useSyncExternalStore(subscribe, isDesktop, always);
   const businesses = STAGES.map((id) => getBusiness(t, id));
-  const last = businesses.length - 1;
-  const stageName = (x: number) => businesses[Math.min(last, Math.max(0, Math.floor(x + 1e-6)))]!.name;
-  const current = useTapeState((s) => s.stacks[BUSINESSES_STACK_ID]?.current ?? 0);
-  const stackName = t('ax-businesses-stack', { defaultValue: 'Our businesses' });
+  const segments = businesses.length - 1;
+  const stageName = (x: number) => businesses[Math.min(segments, Math.max(0, Math.floor(x + 1e-6)))]!.name;
 
   return (
     <Chapter
@@ -95,83 +108,52 @@ export function BusinessesChapter() {
       path="/rmh-capital/businesses"
       label={t('nav-businesses', { defaultValue: 'Businesses' })}
       axis={{ label: axes.businesses, readout: stageName }}
+      className="rc-bizs"
     >
-      {/* 1. The lead */}
-      <Panel
-        className="rc-bizs-lead"
-        labelledBy="rc-bizs-title"
-        tick={t('nav-businesses', { defaultValue: 'Businesses' })}
-      >
-        <Ink as="h2" id="rc-bizs-title" className="rc-t-display rc-bizs-h">
-          {t('ax-businesses-h-arc', { defaultValue: 'Six businesses, from the first cheque to the last sale.' })}
-        </Ink>
-        <p className="rc-t-body rc-bizs-lede">
-          {t('ax-businesses-lede-win', {
-            defaultValue:
-              'A company usually meets our businesses in this order, and nothing obliges it to. Each step is a mandate we have to win. A founder we back through venture can become a banking client, an advisory client and a co-investment partner over a decade.',
-          })}
-        </p>
-      </Panel>
-
-      {/* 2. Our businesses */}
-      <Stack
-        id={BUSINESSES_STACK_ID}
-        variant="scenes"
-        className="rc-bizs-stack"
-        labelledBy="rc-bizs-stack-title"
-        tick={stackName}
-        x={0}
-        aside={
-          <>
-            <Ink as="h2" id="rc-bizs-stack-title" className="rc-t-title rc-bizs-stack-h">
-              {stackName}
-            </Ink>
-            <div className="rc-bizs-arc">
-              <ArcRibbon stackId={BUSINESSES_STACK_ID} current={current} span={3.2} />
+      {businesses.map((b, i) => (
+        <Panel
+          key={b.id}
+          id={b.id}
+          tick={b.name}
+          x={i}
+          // A desktop screen holds three businesses: the screens rest on the first and the fourth. A phone rests on each.
+          stop={desktop ? i % 3 === 0 : true}
+          rest="edge"
+          labelledBy={`rc-bizs-name-${b.id}`}
+          className="rc-bizs-item"
+        >
+          <ArcSegment index={i} count={segments}>
+            {i === 0 ? <ArcBall count={segments} /> : null}
+          </ArcSegment>
+          {i === 0 ? (
+            <div className="rc-bizs-title">
+              <Ink as="h2" id="rc-bizs-title" className="rc-t-section">
+                {t('ax-businesses-title-r4', { defaultValue: 'Our businesses' })}
+              </Ink>
             </div>
-          </>
-        }
-      >
-        {businesses.map((b, i) => (
-          <StackItem
-            key={b.id}
-            id={b.id}
-            tick={b.name}
-            x={i}
-            labelledBy={`rc-bizs-name-${b.id}`}
-            className="rc-bizs-item"
-          >
+          ) : null}
+          <div className="rc-bizs-body">
             <Plate
               name={`gen-${b.id}` as PlateName}
               alt={plateAlt(t, b.id)}
-              sizes="(min-width: 820px) 30vw, 92vw"
+              sizes="(min-width: 1000px) 30vw, 92vw"
+              loading="eager"
               className="rc-bizs-plate"
             />
-            <div className="rc-bizs-text">
-              <h3
-                id={`rc-bizs-name-${b.id}`}
-                className="rc-t-title rc-bizs-name"
-                style={{ viewTransitionName: `rc-biz-${b.id}` } as CSSProperties}
-              >
-                {b.name}
-              </h3>
-              {b.alias ? <p className="rc-t-small rc-bizs-alias">{b.alias}</p> : null}
-              <p className="rc-t-body rc-bizs-short">{b.short}</p>
-              <ul
-                className="rc-t-small rc-bizs-caps"
-                aria-label={t('ax-businesses-caps', { defaultValue: 'What {{name}} offers', name: b.name })}
-              >
-                {b.capabilities.map((c) => (
-                  <li key={c.name}>{c.name}</li>
-                ))}
-              </ul>
-              <Cta to={`/rmh-capital/businesses/${b.id}`} variant="line" className="rc-bizs-open">
-                {t('ax-businesses-open', { defaultValue: 'Open {{name}}', name: b.name })}
-              </Cta>
-            </div>
-          </StackItem>
-        ))}
-      </Stack>
+            <h3
+              id={`rc-bizs-name-${b.id}`}
+              className="rc-t-title rc-bizs-name"
+              style={{ viewTransitionName: `rc-biz-${b.id}` } as CSSProperties}
+            >
+              {b.name}
+            </h3>
+            <p className="rc-t-body rc-bizs-short">{b.short}</p>
+            <Cta to={`/rmh-capital/businesses/${b.id}`} variant="line" className="rc-bizs-open">
+              {t('ax-businesses-open', { defaultValue: 'Open {{name}}', name: b.name })}
+            </Cta>
+          </div>
+        </Panel>
+      ))}
     </Chapter>
   );
 }

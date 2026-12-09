@@ -11,7 +11,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { MODEL_CLASS, MODEL_SLUGS, type ModelSlug, type PageSlug } from '@/lib/rmh-cars/site';
 import { Crown } from './ornament';
-import { motionStill } from '@/lib/appearance/prefs';
+import { isStill } from './motion/still';
 import { modelCopy } from './models';
 import { getRideClass } from '@/lib/rideshare/classes';
 import { FARE_RATES, formatUsd } from '@/lib/rideshare/geo';
@@ -39,16 +39,45 @@ function isCurrent(pathname: string, to: string): 'page' | undefined {
   return pathname === to || pathname.startsWith(`${to}/`) ? 'page' : undefined;
 }
 
-function useNavItems(): { to: CarsTo; label: string }[] {
+type Glyph = 'mews' | 'showroom' | 'rideshare' | 'tariff' | 'safety' | 'ownership' | 'heritage';
+
+function useNavItems(): { to: CarsTo; label: string; glyph: Glyph }[] {
   const { t } = useTranslation('c-rmh-cars');
   return [
-    { to: '/rmh-cars/models', label: t('nav-showroom', { defaultValue: 'Showroom' }) },
-    { to: '/rmh-cars/rideshare', label: t('nav-rideshare', { defaultValue: 'Rideshare' }) },
-    { to: '/rmh-cars/fares', label: t('nav-fares', { defaultValue: 'Tariff' }) },
-    { to: '/rmh-cars/safety', label: t('nav-safety', { defaultValue: 'Safety' }) },
-    { to: '/rmh-cars/ownership', label: t('nav-ownership', { defaultValue: 'Ownership' }) },
-    { to: '/rmh-cars/heritage', label: t('nav-heritage', { defaultValue: 'Heritage' }) },
+    { to: '/rmh-cars/models', label: t('nav-showroom', { defaultValue: 'Showroom' }), glyph: 'showroom' },
+    { to: '/rmh-cars/rideshare', label: t('nav-rideshare', { defaultValue: 'Rideshare' }), glyph: 'rideshare' },
+    { to: '/rmh-cars/fares', label: t('nav-fares', { defaultValue: 'Tariff' }), glyph: 'tariff' },
+    { to: '/rmh-cars/safety', label: t('nav-safety', { defaultValue: 'Safety' }), glyph: 'safety' },
+    { to: '/rmh-cars/ownership', label: t('nav-ownership', { defaultValue: 'Ownership' }), glyph: 'ownership' },
+    { to: '/rmh-cars/heritage', label: t('nav-heritage', { defaultValue: 'Heritage' }), glyph: 'heritage' },
   ];
+}
+
+/** Each page's figure in the menu, drawn in gilt line on a 32-unit grid: the figure its page is built round. */
+const GLYPH_PATHS: Record<Glyph, string> = {
+  // the arched coach-house door
+  mews: 'M8 28V14a8 8 0 0 1 16 0v14M16 6v22M8 28h16',
+  // the drawing office's set square and rule
+  showroom: 'M6 26V6l20 20H6ZM11 21v-5l5 5h-5M6 29h20',
+  // the hire coach's spoked wheel
+  rideshare:
+    'M16 5a11 11 0 1 0 0 22a11 11 0 1 0 0-22ZM16 13a3 3 0 1 0 0 6a3 3 0 1 0 0-6ZM16 5v8M16 19v8M5 16h8M19 16h8',
+  // the fare meter's flag
+  tariff: 'M7 27V5M7 6h16l-4 5 4 5H7M4 27h10',
+  // the road sign on its post
+  safety: 'M16 4l10 10-10 10L6 14 16 4ZM16 24v5M12 29h8',
+  // the coach-house key
+  ownership: 'M10 5a5 5 0 1 0 0 10a5 5 0 1 0 0-10ZM13.5 13.5L27 27M22 22l3-3M25 25l3-3',
+  // the milestone
+  heritage: 'M9 28V12a7 7 0 0 1 14 0v16M6 28h20M13 16h6M13 20h6',
+};
+
+function MenuGlyph({ glyph }: { glyph: Glyph }) {
+  return (
+    <svg className="rmhc-menu-glyph" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d={GLYPH_PATHS[glyph]} />
+    </svg>
+  );
 }
 
 /* ── controls ────────────────────────────────────────────────────────────── */
@@ -65,37 +94,47 @@ export function Cta({ to, children, variant = 'gilt' }: { to: CarsTo; children: 
 /* ── page wipe ───────────────────────────────────────────────────────────── */
 
 /**
- * Two coach-door leaves in the chrome colour close over the page and open on the
- * next (transform only). Under Still or reduced motion it never renders: the page just changes.
+ * The coach door, how a Cars page arrives and how one page becomes the next. The leaves move on the compositor
+ * (transform only), and their resting state is open, so a visit without script or without animations is never covered.
+ * Under Still (the Globe setting, or the OS preference) neither renders: the page is simply there.
  *
- * The wipe runs in two halves so it always hides the swap. The doors close (110ms) the moment the
- * URL moves, then stay shut until the new page has committed (the router's resolved location
- * reaches the new path) and painted (two animation frames later), and only then open (130ms). A
- * single 240ms keyframe ran on the compositor ahead of the route commit, so on a busy main thread
- * the doors opened on the old page and the new one arrived as a cut after them. If the page takes
- * longer than `WIPE_HOLD_MAX_MS` the doors open anyway, so a slow load never leaves them shut. The open
- * removes the wipe when it ends (with a 600ms backstop counted from the open, not from the close).
+ * On arrival (a direct load, or entering the site from elsewhere) the two leaves stand shut in the chrome colour, hold
+ * 80ms and part on the door curve (`rmhc-arrive`, --c-t-door). It removes itself when the leaves have parted, and again
+ * on a timer.
  *
- * Nothing renders on first load, so server HTML and a no-script visit are never covered; it
- * removes itself when the open ends and again on a timer.
+ * A navigation inside the site runs in two halves so the doors always hide the swap. They close (110ms) the moment the
+ * URL moves, then stay shut until the new page has committed (the router's resolved location reaches the new path) and
+ * painted (two animation frames later), and only then open (130ms). A single 240ms keyframe ran on the compositor ahead
+ * of the route commit, so on a busy main thread the doors opened on the old page and the new one arrived as a cut after
+ * them. If the page takes longer than `WIPE_HOLD_MAX_MS` the doors open anyway, so a slow load never leaves them shut.
+ * The open removes the wipe when it ends (with a 600ms backstop counted from the open, not from the close).
  */
-export const WIPE_HOLD_MAX_MS = 2500;
-
 export function PageWipe() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const rendered = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
   const first = useRef(true);
+  const [arrive, setArrive] = useState(true);
   const [key, setKey] = useState(0);
   const [shut, setShut] = useState(false);
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isStill()) {
+      setArrive(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setArrive(false), 900);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    if (motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    setArrive(false);
+    if (isStill()) return;
     setKey((k) => k + 1);
     setShut(false);
     setOpen(false);
@@ -120,6 +159,18 @@ export function PageWipe() {
     return () => cancelAnimationFrame(raf);
   }, [key, shut, open, rendered, target]);
 
+  if (arrive) {
+    return (
+      <div
+        className="rmhc-wipe rmhc-arrive"
+        aria-hidden="true"
+        onAnimationEnd={(e) => e.animationName === 'rmhc-wipe-open' && setArrive(false)}
+      >
+        <span className="rmhc-wipe-door rmhc-wipe-door-s" />
+        <span className="rmhc-wipe-door rmhc-wipe-door-e" />
+      </div>
+    );
+  }
   if (key === 0) return null;
   return (
     <div
@@ -171,11 +222,13 @@ function MenuOverlay({ open, onClose, toggleRef }: { open: boolean; onClose: () 
     <div id="rmhc-menu" ref={menu} className="rmhc-menu" hidden={!open}>
       <nav className="rmhc-wrap rmhc-menu-inner" aria-label={t('nav-menu-label', { defaultValue: 'Menu' })}>
         <CarsLink to="/rmh-cars" className="rmhc-menu-link" aria-current={isCurrent(pathname, '/rmh-cars')} onClick={onClose}>
+          <MenuGlyph glyph="mews" />
           {t('nav-home', { defaultValue: 'The Mews' })}
         </CarsLink>
         {items.map((item) => (
           <div key={item.to} className="rmhc-menu-group">
             <CarsLink to={item.to} className="rmhc-menu-link" aria-current={isCurrent(pathname, item.to)} onClick={onClose}>
+              <MenuGlyph glyph={item.glyph} />
               {item.label}
             </CarsLink>
             {item.to === '/rmh-cars/models' ? (
@@ -273,7 +326,7 @@ export function Footer() {
             </li>
           ))}
         </ul>
-        <p className="rmhc-livery-tariff">
+        <p className="rmhc-livery-tariff" dir="auto">
           <CarsLink to="/rmh-cars/fares" className="rmhc-link">
             {t('footer-tariff-line', {
               defaultValue: 'The tariff: {{base}} + {{perKm}} a km + {{perMin}} a minute, times the class, never less than {{min}}.',
@@ -296,8 +349,8 @@ export function Footer() {
         <div className="rmhc-footer-bottom">
           <span>{t('copyright', { defaultValue: '© 2026 RMH Cars, a house of RMH Studios' })}</span>
           <span>
-            {t('footer-note', {
-              defaultValue: 'The coachbuilt fleet is a design study: riders travel in their drivers’ own cars, matched by class.',
+            {t('footer-note-v2', {
+              defaultValue: 'Riders travel in their drivers’ own cars, matched by class.',
             })}
           </span>
         </div>

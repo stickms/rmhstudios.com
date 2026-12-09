@@ -125,16 +125,20 @@
   background: var(--site-text);
   forced-color-adjust: none;
 }
-/* The studio's flower in the ground's colour on the ink disc, so it follows every theme with no filter: Day draws a
-   light flower on ink, Night a dark flower on light. The mask is the small cut (public/brand/rmh-studios-glyph-small.svg,
-   CREDITS.md beside it): six filled petals with one slot each, drawn on this 22px box's own grid, because the full
-   glyph's parallel strokes merge into grey at this size. Disc and box are whole pixels (30px, inset 4px). */
+/* The studio's line rosette (the favicon's drawing) in the ground's colour on the ink disc, redrawn for this 22px box
+   so its thin lines land on whole pixels: one outline per petal at 1x, two nested outlines from 2x
+   (public/brand/rmh-studios-glyph-small*.svg, CREDITS.md beside them). A mask, so it follows every theme with no filter:
+   Day draws a light flower on ink, Night a dark flower on light. */
 .lq-mark::before {
   content: '';
   position: absolute;
   inset: 4px;
   background: var(--site-bg);
   mask: url('/brand/rmh-studios-glyph-small.svg') center / contain no-repeat;
+  mask-image: image-set(
+    url('/brand/rmh-studios-glyph-small.svg') 1x,
+    url('/brand/rmh-studios-glyph-small-2x.svg') 2x
+  );
 }
 
 /* ── The phone bar ──────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -361,12 +365,6 @@
 }
 .site-sidebar__link:hover {
   background-color: var(--lq-pool-2);
-  color: var(--site-text);
-}
-/* Pressed: the row answers while the pointer is still down, before the next page has loaded (a navigation can take a
-   few hundred ms on a slow device). */
-.site-sidebar__link:active {
-  background-color: var(--lq-pool-3);
   color: var(--site-text);
 }
 .site-sidebar__link[aria-current='page'] {
@@ -730,35 +728,30 @@
 .site-margin__actions > .site-margin__write:hover {
   background: var(--lq-pool-2);
 }
-/* "Back to top" comes out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
-   comfort-suite.css `.fab-lane__top`). Its 44px slot is always reserved (it is the row's last item, so the empty slot
-   moves nothing), and the arrow arrives on the compositor alone: it slides out from under the compose pill by 12px and
-   fades in, over M3's 280 ms on the M4 ease-out, the fade in M5's 160 ms. No layout property animates. Under Still
-   it simply appears. */
+/* "Back to top" grows out of the compose icon once the page is scrolled (MarginActions; the phone's pill does the same in
+   comfort-suite.css `.fab-lane__top`): the slot widens from nothing on the compose icon's trailing side in M3's 280 ms,
+   its 4px gap with it, while the icon fades in M5's 160 ms. `overflow: hidden` clips the arrow while the slot is narrow. */
 .site-margin__to-top {
   flex: none;
+  overflow: hidden;
   inline-size: 44px;
   margin-inline-start: 4px;
   transition:
-    translate var(--m3) var(--m4-curve),
+    inline-size var(--m3) ease,
+    margin-inline-start var(--m3) ease,
     opacity var(--m5) ease;
 }
 .site-margin__to-top:first-child {
   margin-inline-start: 0;
 }
 .site-margin__to-top:not([data-shown]) {
-  translate: -12px 0;
+  inline-size: 0;
+  margin-inline-start: 0;
   opacity: 0;
 }
-[dir='rtl'] .site-margin__to-top:not([data-shown]) {
-  translate: 12px 0;
-}
-/* Alone in the row (signed out: no compose icon) it keeps its place and only fades, so its arrow never slides. */
+/* Alone in the row (signed out: no compose icon) it keeps its 44px place and only fades, so its arrow never slides. */
 .site-margin__to-top[data-solo]:not([data-shown]) {
-  translate: none;
-}
-html[data-jelly-motion='still'] .site-margin__to-top {
-  transition: none;
+  inline-size: 44px;
 }
 /* The foot: the pages a site has to carry, small and muted, wrapping on one line. */
 .site-margin__foot {

@@ -18,7 +18,7 @@ Terraform DNS config.
 | -------------------------------- | ------------------------------------------------------------------- |
 | `apache/`                        | vhosts (`rmhstudios.conf` — the front door + security headers/CSP) + the active-web-port include the hotswap flips |
 | `hotswap-web.sh`                 | blue/green web swap: start new container on the spare port (7005 ⇄ 7015), health-gate, flip Apache, smoke-test + bake, auto-rollback on sustained failure, then remove the old one |
-| `prefetch-images.sh`             | pulls a release's images by digest before its deploy (CI's `prefetch` request, or a deploy waiting for the lock) and tags them `prefetch-*`; never cleans up or touches containers |
+| `prefetch-images.sh`             | pulls a release's images by digest before its deploy (CI's `prefetch` request for a merge or an approved pull request, or a deploy waiting for the lock) and tags them `prefetch-*`; never touches containers, and removes only pull requests' own prefetch tags (*Pre-merge prefetch*) |
 | `migrate-policy.sh`              | when `deploy.sh` may skip the Prisma migration check (no migration changed since the last successful release) |
 | `bake-policy.sh`                 | the bake's rollback policy, and when a waiting newer release may cut the bake short |
 | `smoke-test.sh`                  | post-deploy smoke test of the real user path through Apache (`/`, `/api/ready`, RSS, sitemap — content-asserted); run by the hotswap, or by hand |
@@ -55,38 +55,169 @@ Terraform DNS config.
    images →
    `prisma migrate deploy` in a throwaway container → `docker compose up -d
    --scale web=0` (everything except web) → **blue/green web hotswap**
-   (`hotswap-web.sh`) → health checks → prune stale/rollback images.
+   (`hotswap-web.sh`) → health checks → Apache vhost sync → **validated** → success notifications (the card in the
+   background, the on-call resolves inline) → the best-effort tail's join, a wiki rebuild when one is due, prune
+   stale/rollback images (each giving way to a rollback or deploy waiting for the lock).
 
 ### Faster releases: prefetch, the migration skip and a shorter bake
 
 Three things keep merge-to-live short without weakening a gate:
 
-- **Prefetch.** As soon as the build job has pushed the images, CI sends a signed `prefetch` request
+- **Prefetch.** As soon as main's images exist in GHCR, CI sends a signed `prefetch` request
   (`node .github/scripts/release-webhook.mjs prefetch`, with `WEB_DIGEST`, `FULL_DIGEST` and optionally
-  `EXCHANGE_DIGEST`). The listener checks the digests (`sha256:` + 64 hex), takes the repository names from its own
+  `EXCHANGE_DIGEST`): from the `changes` job the moment promotion decides to ship the pull request's tested images, or
+  from the build job once it has pushed. A pull request's tested images can be prefetched before it merges, too (see
+  *Pre-merge prefetch* below). The listener checks the digests (`sha256:` + 64 hex), takes the repository names from its own
   environment (`GHCR_IMAGE`, `GHCR_IMAGE_FULL`, `GHCR_IMAGE_EXCHANGE`, the same names `deploy.sh` pulls; never from the
-  request), answers 202 and starts `deploy/prefetch-images.sh` detached under `nice`/`ionice`. The script pulls one
-  image at a time by digest, tags each `<repo>:prefetch-<run id>-<epoch>-<digest 12 hex>` so the deploy's
+  request), answers 202 and starts `deploy/prefetch-images.sh` detached under `nice`/`ionice`. The script pulls the
+  missing images side by side by digest, tags each `<repo>:prefetch-<run id>-<epoch>-<digest 12 hex>` so the deploy's
   `image prune -f` cannot take it as dangling, and skips (it never cleans up) when free disk is under
   `DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB`. It never touches a container or the `:latest`, `:rollback` or SHA tags.
   A deploy that has to wait for the lock behind a running release, and is queued (below), starts the same script for its
-  own digests, so its pull stage is a manifest check (about 1 s against GHCR) instead of a cold pull. `deploy.sh` drops a prefetch tag once a
+  own digests, so its pull stage finds them on disk instead of pulling cold: an image whose approved digest is already
+  local (`docker image inspect <repo>@<digest>`, the test `release_images_on_disk` makes) is not pulled at all, not
+  even for a manifest check; one named by a tag (a manual run) always is. `deploy.sh` drops a prefetch tag once a
   release has used it, when it belongs to an older CI run, or after `PREFETCH_TAG_TTL_SECONDS` (2 h); prefetch tags never
   count as rollback images. The request is best effort: it never fails the build, and it records nothing in the release
   journal. `DEPLOY_PREFETCH_WHILE_QUEUED=0` turns off the deploy-side prefetch.
 
   **Restart the listener once from this checkout to enable it.** A listener started before this change answers the
   `prefetch` request `200 Ignored`, and CI's step then prints a warning saying so; deploys are unaffected either way.
-  Copy `webhook-server.cjs` over and restart its unit **between deploys**, as described in step 2 above.
+  Copy `webhook-server.cjs` over and restart its unit **between deploys**, as described in step 2 above. The same
+  applies to the pull-request prefetch and the drop below. A listener from before them takes a pull request's
+  prefetch for a merge's with run id 0 (tagged `prefetch-0-…`, outside the per-pull-request cap, dropped only by a
+  release that uses it or after the 2 h expiry; the free-disk skip still applies) and answers a drop 400, which CI
+  only logs. Restart it soon after this change lands.
 - **The migration check is skipped when no migration changed.** `deploy/migrate-policy.sh` lets `deploy.sh` skip
-  `prisma migrate status`/`deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
+  `prisma migrate deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
   release to reach the migrate stage is the last successful one and `git diff <its sha> <target> -- prisma/migrations`
   is empty. Every doubt runs the check as before: no successful release on record, a later release that migrated and
   did not succeed, a commit missing from the clone, a diff error, or `DEPLOY_FORCE_MIGRATE_CHECK=1`. The check also
   proved the database reachable before any service restarted; when it is skipped, the pool-sizing step that follows
   must reach the database (`db-budget: max_connections=` in its output), or the full check runs after all. The
   hotswap's `/api/ready` gate and the smoke test's DB-backed routes still prove it for the new web.
+  The pool sizing (`scripts/db-connection-budget.mjs`) no longer starts a container either: from the start of the pull
+  stage it runs, in the background, inside the **live** web container (`docker exec`, the one `ACTIVE_CONF` routes to,
+  as `hotswap-web.sh` finds it), with this release's script piped in and the pool variables set as compose would set
+  them for the new container; the migrate stage joins it. It falls back to the old throwaway container from the new
+  image when there is no running live container; when `.env.production`, `docker-compose.yml` or
+  `deploy/hotswap-web.sh` is newer than that container's **creation** (`.Created`: a container keeps the environment,
+  networks and extra hosts it was created with across a restart, a reboot or the hotswap's `docker start` of the old
+  container, so its start time proves nothing; git rewrites a checked-out file only when its content changes, so a
+  release that changes the compose file refuses it); when its own `DATABASE_URL` or `DATABASE_DIRECT_URL` differs from
+  `.env.production`'s (compared in the script, never logged); when the exec fails or times out
+  (`DEPLOY_POOL_PLAN_TIMEOUT_SECONDS`, 60); or when the answer has no `db-budget:` line or could not read
+  `max_connections`. The throwaway container uses the new image and the new compose file, so its answer is the
+  reachability proof whenever the live one is refused. `DEPLOY_POOL_PLAN_LIVE=0` turns it off.
+  When the check runs it is one `migrate deploy` container (it used to be `migrate status`, then a second container for
+  `deploy` when something was pending). Deploy applies what is pending and is a no-op when nothing is. A failure is
+  read from its output (`migrate_failure_kind` in `deploy/migrate-policy.sh`). Two kinds are retried up to
+  `MIGRATION_RETRIES` (10) times, 5 s apart, as the old `migrate status` loop retried every failure that had not
+  reached the migrations: a container that never started (no output from Prisma at all, e.g. a daemon error while the
+  pull is still extracting), which then fails the release as "migration container did not start", and a database that
+  refused the connection before any migration started (P1000-P1003, P1010, P1011, P1017, Postgres starting up (57P03)
+  or out of slots (53300), a refused or reset connection; no `Applying migration`), which then fails it as "database
+  not reachable". Any sign a migration started, a migration-state error (P3xxx), a lock timeout and Prisma output
+  nobody has classified fail it at once as "database migration failed", never retried, because a failed migration can
+  be partly applied.
+- **Every step is timed in the release journal.** Each step adds `{ name, seconds, at }` to the release's `steps`
+  list, next to the phase events, so a slow stage can be attributed without webhook.log: `migration-check` and
+  `pool-sizing` make up the migrate stage, `health-join` and friends the health stage. The timings (this script's and
+  its background jobs') collect in a file and are journaled in one write (`deploy/release-state.mjs steps`, one node
+  start) just before the result: before `validated`, or before the failure. Nothing is written after the result.
+- **The best-effort tail runs beside the bake, and the cleanup after `validated`.** The wiki start, the Demucs model
+  check and the exchange's health wait cannot fail a release, so they no longer stand before `validated`: one
+  background job, under `nice`/`ionice` (dockerd's own work is not niced), starts when the bake starts (or after the
+  swap when no bake stage came). Step 5 joins it early if it has finished; otherwise it is joined after the release is
+  recorded as a success, and its log is printed there. It never holds up a rollback: before step 5 rolls the non-web
+  fleet back, when the deploy exits early (a failed or rolled-back hotswap) and after `validated` once something waits
+  for the lock, it is asked to stop. It then finishes only a `compose up` already under way (bounded by that step's
+  300 s timeout, so no two `compose up`s overlap), ends its health waits, kills a Demucs download (the partial file is
+  discarded; the next deploy downloads again) and skips its other steps; after `DEPLOY_TAIL_STOP_WAIT_SECONDS` (330) it
+  is killed. The wiki's
+  image is rebuilt (`build --pull`, after `validated`) only when `deploy/mediawiki` changed since the last healthy build
+  (the tree hash in `.deploy/wiki-built-tree`), when that build is `DEPLOY_WIKI_REBUILD_DAYS` (7) old, which still
+  re-checks the pinned base image weekly, or with `DEPLOY_WIKI_REBUILD=1`; otherwise the tail only runs
+  `up -d --no-build` on the image on disk, and a failed start falls back to the rebuild. The prunes (step 6) and the
+  CSP and host-tuning nags also run after `validated`. The Apache vhost sync stays before it, after the bake.
+  This work still holds the deploy lock (so a newer deploy never pulls beside the prunes, and the prunes never remove
+  the stopped container a newer bake keeps for its rollback), but the post-deploy guard has already started, and its
+  rollback is a `deploy.sh` run that waits for that lock. So the work **gives way** as soon as any request waits for
+  the lock (the queue file names a running `deploy.sh` other than this one): the tail is asked to stop, a wiki
+  `build --pull` under way is stopped (it starts nothing; the running wiki stays, and the next deploy rebuilds), and
+  the rebuild, the prunes and the hard reclaim that have not started are left to the next deploy, which reclaims before
+  its pull when the disk is short. A waiting rollback then waits at most for a `compose up` or a prune under way.
+- **The success notifications go out at the success, not after the cleanup.** The moment the release is recorded as
+  a success, a detached job sends the graph marker and the Discord card (with a copy of the deploy log up to that
+  moment, since the log is deleted at exit; the rest is in webhook.log), so nothing waits on Discord's retries and a
+  deploy killed during the work after `validated` has still reported. The job writes to `DEPLOY_NOTIFY_LOG`
+  (`.deploy/notify.log`), not webhook.log. The on-call resolves (D01-D04) are sent inline, while the lock is still
+  held: from a background job they could land after a queued next deploy had fired its own D03 and clear it.
+  Failures and rollbacks still notify inline.
 - **A newer release may cut the bake short.** See *Rollback* below.
+
+### Pre-merge prefetch
+
+A promoted merge ships the images its pull request already tested, so the VPS can pull them before the merge. The
+final job of `.github/workflows/candidate-image.yml` (`candidate-image`, the required check) sends a signed `prefetch`
+request, `release-prefetch-pr<n>-<run>-<attempt>`, with the three tested digests, but only when all of these hold:
+the pull request is from this repository, its candidate images were built, pushed and passed their tests, the step
+right before has posted their `ci/candidate-*` statuses, and the pull request, read again from the API, is still
+open at the tested head and either has auto-merge enabled or an approval as its reviewers' latest verdict. Otherwise
+it sends nothing (the merge's own prefetch from `changes` still comes). The step can never fail the check
+(`continue-on-error`, a one-minute limit, every error caught), and a missing secret is a silent no-op.
+
+**The trade-off (owner's decision, 2026-12-09).** The request is signed with the same `WEBHOOK_SECRET` the release
+trigger uses; the listener keeps its single key. That puts the release key in a `pull_request` job for the first
+time. It is contained as follows, and it is still a wider exposure than before:
+
+- only that job's one step gets `DEPLOY_WEBHOOK_URL` and `WEBHOOK_SECRET` (`lib/__tests__/release-webhook.test.ts`
+  pins it). The job checks out nothing and runs no repository or dependency code: its script is inline, node
+  builtins only. No job that runs dependency code sees either secret;
+- forks get no secrets, so a fork's pull request sends nothing; the job also checks the pull request is from this
+  repository;
+- the step only ever builds an `action: 'prefetch-pr'` body. The listener lets a prefetch name digests only (the
+  repositories are its own), pulls and tags, never deploys, never touches a container or a release tag. The action is
+  separate from a merge's `prefetch` so that a listener not yet restarted after this change ignores it (an unknown
+  push, `200 Ignored`) instead of running it as a merge prefetch with no cap and no giving way to a deploy;
+- what remains: anyone who can change `candidate-image.yml` in a same-repository pull request (people with write
+  access) could make that job sign any request, including a release trigger, before review. That was already true:
+  `WEBHOOK_SECRET` is a repository secret, not an environment secret, so any workflow a same-repository branch adds
+  could read it. What is new is a routine, reviewed path that holds it on every such pull request. Moving to a second,
+  prefetch-only key, or the release key into a protected environment, would close both; that needs a listener change
+  and a second secret.
+
+`.github/workflows/candidate-prefetch-drop.yml` sends `release-prefetch-pr<n>-drop-<run>-<attempt>` with `drop: true`
+when a same-repository pull request closes unmerged, on the same terms (no permissions, no checkout, inline script).
+The listener runs `prefetch-images.sh --drop-pr <n>`, which removes that pull request's prefetch tags and nothing
+else. A merged pull request's prefetch is left for its release, and dropped once that release has run: `deploy.yml`'s
+`release-completion` sends the same drop for the pull request merged as the commit (`promotion.mjs`'s `pull_request`
+output, known whether or not the push was promoted) after its wait, so a set main rebuilt over (promotion said no, and
+`consumed` never matches its digests) does not hold a slot until it expires. With `DEPLOY_WAIT_FOR_RELEASE=false` that
+job does not run, and the expiry removes it.
+
+**A speculative prefetch gives way.** A pull request's prefetch never pulls beside a release's pull: it does not start
+while a deploy holds its lock (`/tmp/autodeploy-*.lock`) or a merge's prefetch is waiting, asks again once it holds the
+prefetch lock, and keeps asking every 2 s (`PREFETCH_YIELD_POLL_SECONDS`) while it pulls; on either answer it stops its
+pulls (each `docker pull` is the script's direct child, so dockerd cancels it) and exits. So its pull and a deploy's
+never overlap, and neither free-disk check has to count the other's layers (the 2026-10-25 disk-full failure), and a
+merge's prefetch never waits behind it. A deploy-side prefetch (`deploy.sh`'s, which will not wait) that finds one
+holding the lock queues as a merge and waits up to `PREFETCH_PR_YIELD_WAIT_SECONDS` (30) for it to step aside instead of
+skipping. A TERM to the script (`deploy.sh`'s `stop_queued_prefetch`) stops every pull it started.
+
+**Disk hygiene.** A pull request's prefetch has its own tag namespace, `<repo>:prefetch-pr<n>-<epoch>-<digest 12 hex>`,
+which `deploy.sh`'s superseded-run rule never reads. After each one, `prefetch-images.sh` removes that pull request's
+older set (the newer candidate replaces it), sets older than `PREFETCH_TAG_TTL_SECONDS` (2 h), and every set beyond the
+newest `PREFETCH_PR_KEEP` pull requests (3), newest first. `deploy.sh` drops a set once a release used its digests
+(`consumed`) or it expired. A removal is an unforced `docker rmi` of the prefetch tag: it only untags an image that has
+other tags (`:latest`, `:rollback`, a SHA), and Docker refuses it while a container uses the image. An image a removal
+left with no tag at all is removed too, unforced. Each removal holds the deploy lock (`/tmp/autodeploy-*.lock`,
+taken without waiting and released right after its `docker rmi`), and none runs while a deploy holds it: a release
+between its on-disk check and its tags must not lose an image, and a deploy that arrives during a removal waits a moment
+on its `flock`. The next prefetch, the deploy or the expiry removes what was left. The expiry and cap removals run before
+the free-disk check, so a short disk still frees stale sets; the free-disk skip then applies as for any prefetch. A
+merge's prefetch never removes anything. Pull requests' prefetches queue apart from merges' (`<lockfile>.queue.pr`), so a speculative one never
+supersedes a merge's.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys
 the branch tip). It can also be run directly on the VPS.
@@ -99,7 +230,24 @@ them to GHCR tagged with the commit SHA, then POSTs an HMAC-signed request to th
 VPS webhook listener (`webhook-server.cjs`). The listener runs
 `./deploy.sh production <sha>`, which **pulls** those images (no on-host build),
 migrates, and blue/green-swaps. The listener self-serializes via `deploy.sh`'s
-flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off).
+flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off). It runs when the trigger was accepted, or when its answer was lost after the request may have reached the listener (a timeout, a dropped connection, an edge proxy's 5xx: `release-webhook.mjs trigger` writes `delivery=unknown`), since the host may then be deploying; it does not run when the listener refused the release (a 4xx, its own 503s) or the connection was never made, since nothing was sent to wait for.
+
+A **promoted** push (the merged pull request's candidate images were tested for the same tree; `docs/testing.md`,
+"Promotion") builds nothing. Its `release-promoted` job runs after `changes` and `go-test` and, in order, checks the
+deploy variables, posts the Discord embed, checks the static assets, sends the same signed release request with the
+promoted digests, and only then retags them as the commit SHA and `latest` (three tries each). A retag that still
+fails does not fail the run, whose conclusion the delivery metrics and asset syncs read as the deploy's, but it is
+reported as an error annotation, in the run summary and on Discord with the command that fixes it: until the commit
+has its `:<sha>` tag, a digest-less `./deploy.sh production <sha>` of it cannot pull. The assets are checked through
+per-namespace completion markers: a full sync (`scripts/sync-static-assets-to-r2.mjs`) writes
+`static/<hash>/<dir>.complete.json` after every file of that namespace is in the bucket, and `changes` reads each
+marker the release needs from the public CDN (`.github/scripts/asset-markers.mjs`, no secret). Only when every one is
+there does the `assets` job skip; any doubt runs the full sync as on an unpromoted push, and `release-promoted`
+checks the markers once more before the trigger (`asset-markers.mjs recheck`). That recheck fails the release only on a
+definite miss (a 404 or 410, or a marker naming another namespace): the keys never change, and with `assets` skipped
+there is no sync left to fall back to, so a timeout, a 403 challenge or a 5xx only warns, as the full path's CDN check
+treats them. A marker the CDN serves also proves the bucket the sync wrote is the
+one the CDN serves, which the full sync verifies with a sample file.
 
 Why the listener is triggered by CI (not by GitHub's raw push webhook): the image
 must exist in GHCR *before* the deploy runs, so the deploy is sequenced after the
@@ -147,6 +295,12 @@ pull/unpack, but the VPS must run Docker Engine ≥ 23.0 to pull it.
 If a pull ever fails on zstd, `deploy.sh` stops at the pull step, before containers on the host change, and logs a
 hint. Set `DEPLOY_IMAGE_COMPRESSION=gzip` (Settings → Variables) and re-run the deploy. The first zstd build also
 re-exports the cached layers, so it can be slower than later ones.
+
+The web image also carries its own layer cache (`cache-to = type=inline`), and the next build reads it back from
+`latest`. Unchanged runner layers then stay registry references, so the push and the VPS pull skip them. Its ~310 MB
+static layer is built from `public/` alone, in its own cached stage (`cache-static`, refreshed by `build-cache.yml`). A
+build checks that it equals the layer the Vite/Nitro output would give, or no image is made. After a switch of
+`DEPLOY_IMAGE_COMPRESSION`, the first build is slower: it converts the cached blobs to the new compression.
 
 Manual runs: Actions → deploy → "Run workflow" (rebuilds + re-triggers), or on the
 VPS directly `./deploy.sh production <sha>` (or with no SHA to deploy the branch
@@ -239,6 +393,11 @@ have been its bake.
 and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more
 with a fresh worker baseline and only then restores the non-web services to the previous release, so a hub that was slow
 or a worker that flapped and settled is not rolled back. `HEALTH_RECHECK_SECONDS=0` restores the old first-failure rule.
+The first wave runs in the background from the start of the swap, and when it fails its second look starts at once, in
+the same job, so it ends inside the web bake; after the bake only a 0 s re-probe runs (against the second look's
+baseline) and the decision is made. A failure first seen in that re-probe still gets its own second look before any
+rollback, as before. Each failing worker's baseline and current `<running> <restarts>` are logged
+(`health: jobs failed: baseline 'true 0', now 'true 3'`), so the cause of a failed wave is in the deploy log.
 
 **Manual:** `deploy.sh` keeps the previous SHA-tagged images (one per env). To roll back,
 re-run `./deploy.sh <env> <previous-sha>` on the VPS — it pulls (or reuses) that
@@ -249,10 +408,13 @@ restoring their compose command blocks (see
 ## Disk usage on the VPS
 
 The heavy build runs in CI, so the VPS no longer keeps a BuildKit build cache
-— it only holds the **pulled** images. `deploy.sh` prunes dangling images and
-keeps at most **2** SHA-tagged rollback images per environment (dropping to 1 if
-free space falls under the headroom). Tune via `DEPLOY_HEADROOM_GB` (2) and
-`DEPLOY_PULL_RESERVE_GB` (6 — transient space the incoming image layers need).
+— it only holds the **pulled** images. After each release `deploy.sh` prunes stopped containers, dangling images and
+old BuildKit cache, and keeps at most **2** SHA-tagged rollback images per environment (dropping to 1 if free space
+falls under the headroom). Before the pull it only checks free space: the routine cleanup (`reclaim_disk gentle`, which
+trims rollback images to 1) runs there only when free space is under what the pull needs, because its `rmi` competes
+with the pull's extraction for the same disk. So during a pull the disk can hold one more image set than between
+releases, which the free-space check accounts for. Tune via `DEPLOY_HEADROOM_GB` (2) and `DEPLOY_PULL_RESERVE_GB` (6 —
+transient space the incoming image layers need).
 
 If the disk fills, find out what's actually using it before blaming Docker:
 
@@ -341,7 +503,8 @@ The exchange has one switch: a non-empty `RMX_INTERNAL_SECRET=<a long random str
 rmx-server share it. While it is empty, every `/api/v1/exchange/*` route answers 503, the page shows "Exchange
 offline", and deploy.sh leaves the `exchange` compose service alone (a failed exchange image pull only warns).
 
-Once it is set, every production deploy (deploy.sh step 5d, after the site is healthy):
+Once it is set, every production deploy (deploy.sh: the services stage starts it, and the best-effort tail, beside the
+bake, starts it again if that failed and waits for health):
 
 1. pulls the exchange image by its release digest with web and full. A failed pull now fails the deploy, as theirs do;
 2. runs `docker compose --profile exchange up -d --no-build exchange`. That starts the service the first time and

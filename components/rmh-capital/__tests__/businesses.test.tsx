@@ -42,6 +42,7 @@ const { getBusiness } = await import('../content/businesses');
 const { BUSINESS_IDS } = await import('@/lib/rmh-capital/ids');
 const { cameraOnRibbon, OVERHANG, rideStation, spanDistance, STEP } = await import('../scene/arc/ribbon-math');
 const { ArcStill } = await import('../scene/arc/ArcStill');
+const { arcSegment } = await import('../ui/arc-math');
 
 const t = (_k: string, o: { defaultValue: string; [k: string]: unknown }) => o.defaultValue;
 const STAGES = [
@@ -69,53 +70,88 @@ function render() {
 }
 
 describe('the businesses chapter', () => {
-  it('says its statement once, in ink, with the arc paragraph as plain text under it', () => {
+  it('is titled "Our businesses", once, in ink, in the first panel, with no lede and no stranded lead screen', () => {
     const { out, chapter } = render();
-    expect(text(out).split('Six businesses, from the first cheque to the last sale.').length - 1).toBe(1);
-    expect(chapter).toMatch(/<h2 id="rc-bizs-title" class="rc-shift rc-ink rc-t-display[^"]*"/);
-    // The arc line is the heading's own; the paragraph under it is plain text with no bold lead-in.
-    expect(chapter).toMatch(/<p class="rc-t-body rc-bizs-lede">A company usually meets our businesses in this order/);
+    expect(text(out).split('Our businesses').length - 1).toBe(1);
+    expect(chapter).toMatch(/<h2 id="rc-bizs-title" class="rc-shift rc-ink rc-t-section"/);
+    // The title is inside the first business's panel, so no screen is only a heading.
+    const first = chapter.slice(chapter.indexOf('<section id="venture-capital"'), chapter.indexOf('<section id="corporate-banking"'));
+    expect(first).toContain('id="rc-bizs-title"');
+    expect(chapter).not.toContain('rc-bizs-lead');
+    // The old statement, lede and platform close are gone.
+    expect(text(out)).not.toContain('From the first check to the final sale.');
+    expect(text(out)).not.toContain('How the six businesses work as one firm.');
+    expect(chapter).not.toContain('rc-bizs-end');
     expect(chapter).not.toContain('<strong>');
-    // The old closing panel and its contact button are gone.
-    expect(text(out)).not.toContain('The advantage is in the connections.');
     expect(chapter).not.toContain('href="/rmh-capital/contact"');
+    expect(chapter).not.toContain('href="/rmh-capital/platform"');
   });
 
-  it('is a lead and one scenes stack, "Our businesses", whose six items are the businesses in arc order', () => {
-    const { chapter } = render();
-    expect(chapter.match(/data-rc-panel=""/g)?.length).toBe(2);
-    expect(chapter.match(/data-rc-stack="/g)?.length).toBe(1);
-    expect(chapter).toMatch(/<section id="our-businesses" class="rc-panel rc-stack rc-stack--scenes[^"]*"/);
-    expect(chapter).toContain('data-tick="Our businesses"');
-    expect(chapter).toMatch(/<h2 id="rc-bizs-stack-title"[^>]*>Our businesses</);
-    const ids = [...chapter.matchAll(/<article id="([^"]+)" class="rc-stack-item[^"]*" data-rc-item=""/g)].map((m) => m[1]);
+  it('is six side-by-side panels, one per business in arc order, and nothing else: no stack, no 3D ribbon, no end dot', () => {
+    const { out, chapter } = render();
+    expect(chapter.match(/data-rc-panel=""/g)?.length).toBe(6);
+    expect(chapter).not.toContain('data-rc-stack');
+    expect(chapter).not.toContain('rc-stack');
+    expect(chapter).not.toContain('data-rc-scene');
+    expect(chapter).not.toContain('rc-arc-still');
+    expect(chapter).not.toContain('data-arc-end');
+    expect(out).toMatch(/<div class="rc-chapter rc-tone-paper rc-bizs" data-rc-chapter="businesses"/);
+    const ids = [...chapter.matchAll(/<section id="([^"]+)" class="rc-panel rc-panel--auto rc-tone-paper rc-bizs-item"/g)].map((m) => m[1]);
     expect(ids).toEqual([...STAGES]);
     expect([...STAGES].sort()).toEqual([...BUSINESS_IDS].sort());
-    // The index names the businesses, linking to the items the old #hash links name.
-    const index = chapter.slice(chapter.indexOf('rc-stack-index'));
-    for (const id of STAGES) {
+    for (const [i, id] of STAGES.entries()) {
       const b = getBusiness(t, id);
-      expect(index).toContain(`<a href="#${id}" class="rc-stack-link">${b.name}</a>`);
-      expect(chapter).toMatch(new RegExp(`<article id="${id}"[^>]*data-tick="${b.name}"`));
+      // Read out by its place on the axis, resting with its start at the screen's edge. A desktop screen holds three
+      // businesses, so only the first and the fourth are stops (a phone makes every panel one, after hydration).
+      const stop = i % 3 === 0 ? ' data-stop="1"' : '';
+      expect(chapter).toMatch(new RegExp(`<section id="${id}"[^>]*data-tick="${b.name}" data-x="${i}"${stop} data-rc-rest="edge"`));
+      if (i % 3 !== 0) expect(chapter).not.toMatch(new RegExp(`<section id="${id}"[^>]*data-stop`));
     }
-    // The company arc rides the stack in its aside, with its still in the server HTML.
-    const aside = chapter.slice(chapter.indexOf('rc-stack-aside'), chapter.indexOf('rc-stack-window'));
-    expect(aside).toContain('data-rc-scene="arc"');
-    expect(aside).toContain('rc-arc-still');
   });
 
-  it('gives each business its name, alias, one line, offer, picture and one link to its page', () => {
+  it('draws one line across the six panels: a segment and a station in each, a drop to the picture, and one ball', () => {
+    const { chapter } = render();
+    expect(chapter.match(/class="rc-arc"/g)).toHaveLength(6);
+    expect(chapter.match(/data-arc-dot="\d"/g)).toHaveLength(6);
+    expect(chapter.match(/class="rc-arc-drop"/g)).toHaveLength(6);
+    expect(chapter.match(/class="rc-arc-ball"/g)).toHaveLength(1);
+    // Five segments join six stations. Every panel but the first redraws the end of the one before it (its tail), and
+    // the last panel draws no segment of its own: the line ends on its station.
+    expect(chapter.match(/rc-arc-line--tail/g)).toHaveLength(5);
+    expect(chapter.match(/data-arc-ink="\d"/g)).toHaveLength(10);
+    expect(chapter.match(/class="rc-arc-line"/g)).toHaveLength(5);
+    // The server's line is the arc's own path and the ball starts at the first station.
+    expect(chapter).toContain(`d="${arcSegment(0, 5)}"`);
+    expect(chapter).toContain('stroke="url(#rc-arc-');
+    const first = chapter.slice(chapter.indexOf('<section id="venture-capital"'), chapter.indexOf('<section id="corporate-banking"'));
+    expect(first).toContain('class="rc-arc-ball"');
+    expect(first).toMatch(/data-arc-dot="0" data-on=""/);
+    expect(chapter).not.toMatch(/data-arc-dot="1" data-on/);
+    const lastPanel = chapter.slice(chapter.indexOf('<section id="private-equity"'));
+    expect(lastPanel).toContain('rc-arc-line--tail');
+    expect(lastPanel).not.toMatch(/class="rc-arc-line"/);
+    // The line is decoration: hidden from assistive tech.
+    expect(chapter.match(/<span class="rc-arc" style="[^"]*" aria-hidden="true">/g)).toHaveLength(6);
+  });
+
+  it('gives each business the same four things: picture, name, one line (carrying the brand) and one link to its page', () => {
     const { out, chapter } = render();
     for (const id of STAGES) {
       const b = getBusiness(t, id);
-      const from = chapter.indexOf(`<article id="${id}"`);
-      const item = chapter.slice(from, chapter.indexOf('</article>', from));
+      const from = chapter.indexOf(`<section id="${id}"`);
+      const item = chapter.slice(from, chapter.indexOf('</section>', from));
       expect(item).toMatch(new RegExp(`<h3 id="rc-bizs-name-${id}"[^>]*>${b.name}</h3>`));
-      if (b.alias) expect(item).toContain(b.alias);
+      // One line only: the brand is in it, and there is no separate brand line.
       expect(text(item)).toContain(text(b.short).trim());
-      for (const c of b.capabilities) expect(text(item)).toContain(text(c.name).trim());
+      expect(item).not.toContain('rc-bizs-alias');
+      if (b.alias) expect(text(item).split(b.alias).length - 1).toBe(1);
+      for (const c of b.capabilities) expect(text(item)).not.toContain(text(c.name).trim());
+      expect(item).not.toContain('<ul');
+      expect(text(b.short).trim().split(' ').length).toBeLessThanOrEqual(14);
+      // The business's own plate, painted at once (never lazy): the pictures are always there while the tape moves.
       expect(item).toContain(`src="/rmh-capital/plates/gen-${id}-1024.webp"`);
       expect(item).toMatch(/<img [^>]*alt="[^"]{20,}"/);
+      expect(item).toMatch(/<img [^>]*loading="eager"/);
       expect(item.match(/<a [^>]*href="[^"]*"/g)).toEqual([expect.stringContaining(`href="/rmh-capital/businesses/${id}"`)]);
       expect(text(item)).toContain(`Open ${b.name}`);
       // The view-transition name is on the name, once in the whole journey.
@@ -128,7 +164,7 @@ describe('the businesses chapter', () => {
   });
 });
 
-describe('the arc riding a pinned aside', () => {
+describe('the 3D arc ribbon (used by the status page, no longer in this chapter)', () => {
   it('frames the same stretch of ribbon whatever the host shape', () => {
     // Visible width at the target is proportional to distance times aspect: constant across shapes.
     const wide = spanDistance(3.2, 2.2);

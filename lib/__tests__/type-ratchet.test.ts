@@ -22,6 +22,8 @@ import { designUnits } from './design-units';
  * weight and `<size>[/<line-height>]` tokens), and custom properties whose name contains `font` and whose value looks
  * like a font stack (a quoted name, a comma, or a trailing generic family; bare keywords are not stacks). Size, weight,
  * stretch and style properties are not families. Later names in a stack are fallbacks and are not counted.
+ * A small-caps cut published as its own family (`Marcellus SC`, `Cormorant SC`) is one design with its roman, so a
+ * trailing ` SC` is dropped and the cut counts as its family.
  * A primary of `var(--font-<name>[, ...])` counts as the family `var:--font-<name>`, so each site-wide next/font
  * variable counts once. Families reached through any other variable are left to review.
  *
@@ -115,7 +117,7 @@ function primaryFamily(decl: string, local?: ReadonlySet<string>): string | unde
     if (GENERIC.test(name) || / Fallback$/i.test(name)) continue;
     if (!/^[A-Za-z][\w .'-]*$/.test(name)) continue;
     if (/^(bold|bolder|lighter|italic|oblique|normal|small-caps)$/i.test(name)) continue;
-    return name;
+    return name.replace(/ SC$/, '');
   }
   return undefined;
 }

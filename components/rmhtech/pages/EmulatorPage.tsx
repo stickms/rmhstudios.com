@@ -12,6 +12,7 @@ import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { useReveal } from '../motion/useReveal';
 import { Pow } from '../Pow';
 import { BRUNEL_MINI, brunelRaster } from '@/lib/adaptive-intelligence/neuro';
@@ -219,7 +220,7 @@ function RunPen({
       </g>
       <line className="em-guide" x1={XI(r.nE)} x2={XI(r.nE)} y1={34} y2={364} />
       {dots.map(([t, i], k) => (
-        <rect key={k} className="em-dot" x={Math.round(XI(i) * 10) / 10} y={Math.round(Y(t - from) * 10) / 10} width={1.2} height={1.2} />
+        <rect key={k} className={i >= r.nE ? 'em-dot em-dot--i' : 'em-dot'} x={Math.round(XI(i) * 10) / 10} y={Math.round(Y(t - from) * 10) / 10} width={1.2} height={1.2} />
       ))}
       <path
         className="em-penline em-penline--0"
@@ -344,12 +345,13 @@ export default function EmulatorPage() {
   );
 
   return (
-    <AiPage id="emulator">
+    <AiPage id="emulator" ground="paper">
       <div ref={root} className="em">
         <header className="em-plate">
           <div className="em-plate-main">
             <p className="em-kicker">{t('emu.kicker', { defaultValue: 'Strip-chart recorder · one run, end to end' })}</p>
             <h1 className="em-title">{t('emu.hero.title', { defaultValue: 'The Emulator' })}</h1>
+            <SpikeRule />
             <p className="em-lede">
               {t('emu.hero.line', {
                 defaultValue:

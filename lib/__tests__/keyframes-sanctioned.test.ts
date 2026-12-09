@@ -25,6 +25,11 @@ const ROOT = process.cwd();
 
 /** keyframe name -> why it exists (owner). */
 export const SANCTIONED: Record<string, string> = {
+  // --- components/hubs/hubs.css: the Services and Ventures hubs ----------------------------------
+  'hub-draw':
+    "a hub chip's drawing strokes in as it scrolls into view; scroll-driven (animation-timeline: view()), which a transition cannot be; off under Still",
+  'hub-swatch':
+    "a hub chip's three swatches fill in turn as it scrolls into view; scroll-driven like hub-draw; off under Still",
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'route-arrive':

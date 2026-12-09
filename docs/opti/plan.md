@@ -17,7 +17,7 @@ Everything except the CDN migration has been executed. Several items turned out 
 | 0.4 Remove `threejs-brain-animation` | ✅ Removed |
 | 1.1 Lazy-load heavy routes | ✅ `autoCodeSplitting` is the framework **default (on)** — components already split; no change needed |
 | 1.2/1.3 Large-module + vendor chunk splitting | ✅ Verified: `mockData.ts`/research papers isolated to their route chunks; vendor chunks already configured |
-| 1.4 Strip client `console.log` | ✅ Added `esbuild.pure` (drops `console.log`/`debug` at minify; keeps warn/error) |
+| 1.4 Strip client `console.log` | ✅ Client build's `rolldownOptions.treeshake.manualPureFunctions` (drops unused `console.log`/`debug` calls; keeps info/warn/error; server bundles keep their logs). The first `esbuild.pure` was ignored by Vite 8 until 2026-12-09 |
 | 2.1 Server infra dedup | ✅ Already factored into `server/shared/`; `auth.ts`/`config.ts` left **intentionally divergent** (rmhbox has a Discord-auth path; security-sensitive) |
 | 2.1b recap/kowloon wiring | ✅ `recap` added to `build`/`start`; orphaned `kowloon-knockout/relay.ts` deleted |
 | 3.1 Consolidate formatters | ✅ `formatCount`/`timeAgoShort`/`formatRelativeTime` in `lib/utils.ts`; 7 call-sites updated |

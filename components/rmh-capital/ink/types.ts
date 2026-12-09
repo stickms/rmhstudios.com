@@ -15,6 +15,14 @@ export interface HeroInput {
   glowY: number;
 }
 
+/** The eased pointer as the field sees it: viewport px, the pull's radius in px and its strength 0..1 (0 = at rest). */
+export interface PointerInput {
+  x: number;
+  y: number;
+  radius: number;
+  pull: number;
+}
+
 export interface FrameInput {
   /** The noise phase: the drift plus the tape's position. */
   phase: number;
@@ -22,6 +30,7 @@ export interface FrameInput {
   paper: boolean;
   deep: boolean;
   hero: HeroInput | null;
+  pointer: PointerInput;
 }
 
 /** The contrast of the frame just rendered, sampled after the blend onto each ground (development only). */

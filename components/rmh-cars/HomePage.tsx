@@ -2,7 +2,8 @@
  * The Mews' front page: the wall of the coach-houses at night. The first screen is the wall itself: a sign-writer's
  * fascia board with the name painted on it, a gas lantern, and seven boarded doors in a row, each as wide as the body
  * stood behind it (true relative scale: the bicycle's door is a third of the helicopter's). The pointer is a second
- * lantern: the door it lights swings open on a photograph of its body, toned to its livery. One quiet action sits in the plinth.
+ * lantern: the door it lights swings open on an albumen photograph of its body, framed in its livery panel. One quiet
+ * action sits in the plinth.
  *
  * Wide, with motion allowed, the wall is pinned and scroll walks it sideways (`useWall`). Narrower, or under reduced
  * motion, it is a strip you swipe or tab along, every door open and every body lit. Below the wall the rest of the
@@ -66,8 +67,9 @@ function Lantern() {
 export function HomePage() {
   const { t } = useTranslation('c-rmh-cars');
   const models = useModels();
+  const run = useRef<HTMLDivElement>(null);
   const wall = useRef<HTMLDivElement>(null);
-  useWall(wall);
+  useWall(wall, run);
   const shortest = models.reduce((a, b) => (a.dims.length < b.dims.length ? a : b));
   const longest = models.reduce((a, b) => (a.dims.length > b.dims.length ? a : b));
   const cheapest = models.reduce((a, b) => (a.info.fareMultiplier < b.info.fareMultiplier ? a : b));
@@ -75,75 +77,89 @@ export function HomePage() {
 
   return (
     <div className="rmhc-pg mh-index" data-pg="index">
-      <div ref={wall} className="mh-wall">
-        <div className="mh-brick mh-brick-dim" aria-hidden="true" />
-        <div className="mh-brick mh-brick-lit" aria-hidden="true" />
+      <div ref={run} className="mh-run">
+        <div ref={wall} className="mh-wall">
+          <div className="mh-brick mh-brick-dim" aria-hidden="true" />
+          <div className="mh-brick mh-brick-lit" aria-hidden="true" />
 
-        <header className="mh-fascia">
-          <p className="mh-fascia-kicker">{t('home-kicker', { defaultValue: 'The Royal Mews of RMH Studios' })}</p>
-          <h1 className="mh-fascia-name">{t('brand-name', { defaultValue: 'RMH Cars' })}</h1>
-          <p className="mh-fascia-tag">
-            {t('home-tagline', { defaultValue: 'Seven coachbuilt bodies, and the rideshare that sends them to your door.' })}
-          </p>
-          <Lantern />
-        </header>
+          <header className="mh-fascia">
+            <p className="mh-fascia-kicker">{t('home-kicker', { defaultValue: 'The Royal Mews of RMH Studios' })}</p>
+            <h1 className="mh-fascia-name">{t('brand-name', { defaultValue: 'RMH Cars' })}</h1>
+            <p className="mh-fascia-tag">
+              {t('home-tagline', {
+                defaultValue: 'Seven coachbuilt bodies, and the rideshare that sends them to your door.',
+              })}
+            </p>
+            <Lantern />
+          </header>
 
-        <section className="mh-stage" aria-labelledby="mh-doors-h">
-          <h2 className="mh-sr" id="mh-doors-h">
-            {t('home-doors-title', { defaultValue: 'The seven doors of the yard' })}
-          </h2>
-          <ol className="mh-doors">
-            {models.map((m, i) => {
-              const box = coachworkBox(m.body);
-              const width = box.width + DOOR_MARGIN;
-              return (
-                <li key={m.slug} className="mh-door" data-model={m.slug} style={{ ['--dm' as string]: width, ['--dh' as string]: DOOR_HEIGHT }}>
-                  <CarsLink to={`/rmh-cars/models/${m.slug}`} className="mh-door-link">
-                    <span className="mh-opening" aria-hidden="true">
-                      <span className="mh-room">
-                        <img
-                          className="mh-door-plate"
-                          src={`/images/rmh-cars/door-${m.slug}.webp`}
-                          width={DOOR_PLATE_PX[m.slug]?.[0]}
-                          height={486}
-                          alt=""
-                          decoding="async"
-                          loading={i < 3 ? 'eager' : 'lazy'}
-                          // the site's media-reveal script stamps `data-loaded` on an <img> as it loads
-                          suppressHydrationWarning
-                        />
+          <section className="mh-stage" aria-labelledby="mh-doors-h">
+            <h2 className="mh-sr" id="mh-doors-h">
+              {t('home-doors-title', { defaultValue: 'The seven doors of the yard' })}
+            </h2>
+            <ol className="mh-doors">
+              {models.map((m, i) => {
+                const box = coachworkBox(m.body);
+                const width = box.width + DOOR_MARGIN;
+                return (
+                  <li
+                    key={m.slug}
+                    className="mh-door"
+                    data-model={m.slug}
+                    style={{ ['--dm' as string]: width, ['--dh' as string]: DOOR_HEIGHT }}
+                  >
+                    <CarsLink to={`/rmh-cars/models/${m.slug}`} className="mh-door-link">
+                      <span className="mh-opening" aria-hidden="true">
+                        <span className="mh-room">
+                          <img
+                            className="mh-door-plate"
+                            src={`/images/rmh-cars/door-${m.slug}.webp`}
+                            width={DOOR_PLATE_PX[m.slug]?.[0]}
+                            height={486}
+                            alt=""
+                            decoding="async"
+                            loading={i < 3 ? 'eager' : 'lazy'}
+                            // the site's media-reveal script stamps `data-loaded` on an <img> as it loads
+                            suppressHydrationWarning
+                          />
+                        </span>
+                        <Leaf side="a" number={i + 1} />
+                        <Leaf side="b" />
                       </span>
-                      <Leaf side="a" number={i + 1} />
-                      <Leaf side="b" />
-                    </span>
-                    <span className="mh-plaque">
-                      <span className="mh-door-no" aria-hidden="true">
-                        {i + 1}
+                      <span className="mh-plaque">
+                        <span className="mh-door-no" aria-hidden="true">
+                          {i + 1}
+                        </span>
+                        <span className="mh-door-name">{m.info.name}</span>
+                        <span className="mh-door-epithet">{m.copy.epithet}</span>
+                        <span className="mh-door-meta">
+                          <span dir="ltr">{formatMetres(m.dims.length)}</span>
+                          <span>
+                            {t('home-door-from', {
+                              defaultValue: 'after {{ancestor}}',
+                              ancestor: m.copy.ancestor.toLowerCase(),
+                            })}
+                          </span>
+                        </span>
                       </span>
-                      <span className="mh-door-name">{m.info.name}</span>
-                      <span className="mh-door-epithet">{m.copy.epithet}</span>
-                      <span className="mh-door-meta">
-                        <span dir="ltr">{formatMetres(m.dims.length)}</span>
-                        <span>{t('home-door-from', { defaultValue: 'after {{ancestor}}', ancestor: m.copy.ancestor.toLowerCase() })}</span>
-                      </span>
-                    </span>
-                  </CarsLink>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
+                    </CarsLink>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
 
-        <div className="mh-plinth">
-          <p className="mh-plinth-line">
-            {t('home-plinth-line', {
-              defaultValue: 'Seven bodies stand in the yard. Hold the lantern to a door and it opens; choose one and be collected.',
-            })}
-          </p>
-          <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
+          <div className="mh-plinth">
+            <p className="mh-plinth-line">
+              {t('home-plinth-yard', {
+                defaultValue: 'Seven bodies stand in the yard. Choose one and be collected.',
+              })}
+            </p>
+            <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
+          </div>
+          <div className="mh-pool" aria-hidden="true" />
+          <div className="mh-lamp" aria-hidden="true" />
         </div>
-        <div className="mh-pool" aria-hidden="true" />
-        <div className="mh-lamp" aria-hidden="true" />
       </div>
 
       <div className="mh-after">
@@ -207,7 +223,7 @@ export function HomePage() {
             </h2>
           </div>
           <div className="mh-row-body">
-            <p className="mh-equation">
+            <p className="mh-equation" dir="auto">
               {t('home-tariff-equation', {
                 defaultValue: '({{base}} + {{perKm}} a km + {{perMin}} a minute) × the class',
                 base: formatUsd(FARE_RATES.baseCents),
@@ -217,10 +233,12 @@ export function HomePage() {
             </p>
             <p className="mh-lede">
               {t('home-tariff-lede', {
-                defaultValue: 'The same sum prices every trip in every class. The class multiplies it; nothing else does: no surge, no booking fee.',
+                defaultValue:
+                  'The same sum prices every trip in every class. The class multiplies it; nothing else does: no surge, no booking fee.',
               })}{' '}
               {t('home-tariff-minimum', {
-                defaultValue: 'Never less than {{min}}. The class runs from ×{{low}} for {{lowName}} to ×{{high}} for {{highName}}.',
+                defaultValue:
+                  'Never less than {{min}}. The class runs from ×{{low}} for {{lowName}} to ×{{high}} for {{highName}}.',
                 min: formatUsd(FARE_RATES.minimumCents),
                 low: cheapest.info.fareMultiplier,
                 lowName: cheapest.info.name,
@@ -247,17 +265,22 @@ export function HomePage() {
                 <h3 className="mh-h3">{t('home-promise-chat-title', { defaultValue: 'The chat closes itself' })}</h3>
                 <p>
                   {t('home-promise-chat-body', {
-                    defaultValue: 'Rider and driver can message only while a trip is under way. The moment it ends, or either of you blocks the other, the chat is off.',
+                    defaultValue:
+                      'Rider and driver can message only while a trip is under way. The moment it ends, or either of you blocks the other, the chat is off.',
                   })}
                 </p>
               </li>
               <li>
                 <h3 className="mh-h3">
-                  {t('home-promise-report-title', { defaultValue: 'Report within {{days}} days', days: RIDE_REPORT_WINDOW_DAYS })}
+                  {t('home-promise-report-title', {
+                    defaultValue: 'Report within {{days}} days',
+                    days: RIDE_REPORT_WINDOW_DAYS,
+                  })}
                 </h3>
                 <p>
                   {t('home-promise-report-body', {
-                    defaultValue: 'Any accepted trip can be reported for {{days}} days after it ends. Moderators see its times, its pickup and drop-off names and its chat; never your coordinates.',
+                    defaultValue:
+                      'Any accepted trip can be reported for {{days}} days after it ends. Moderators see its times, its pickup and drop-off names and its chat; never your coordinates.',
                     days: RIDE_REPORT_WINDOW_DAYS,
                   })}
                 </p>
@@ -266,7 +289,8 @@ export function HomePage() {
                 <h3 className="mh-h3">{t('home-promise-block-title', { defaultValue: 'A block works both ways' })}</h3>
                 <p>
                   {t('home-promise-block-body', {
-                    defaultValue: 'Block someone and your requests never reach them, theirs never reach you, and any chat between you closes.',
+                    defaultValue:
+                      'Block someone and your requests never reach them, theirs never reach you, and any chat between you closes.',
                   })}
                 </p>
               </li>
@@ -310,7 +334,10 @@ export function HomePage() {
           </div>
           <div className="mh-row-body">
             <p className="mh-lede">
-              {t('home-closing-body', { defaultValue: 'Request a ride in any of the seven classes, or bring your own car and drive for the Mews.' })}
+              {t('home-closing-body', {
+                defaultValue:
+                  'Request a ride in any of the seven classes, or bring your own car and drive for the Mews.',
+              })}
             </p>
             <div className="mh-actions">
               <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>

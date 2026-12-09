@@ -13,8 +13,20 @@
   @media (prefers-reduced-motion: no-preference) {
     /* Optically variable ink: emerald through teal to cobalt as the figure crosses the screen. Large type only. */
     html:not([data-jelly-motion='still']) .rmhc-root .rc-shift {
-      background-image: linear-gradient(100deg, var(--rc-emerald) 0%, var(--rc-teal) 50%, var(--rc-cobalt) 100%);
-      background-size: 300% 100%;
+      /* The top layer follows the pointer (ink/still.ts sets --rc-px, --rc-py, --rc-pr and --rc-pa on the root): the
+         palette's emerald gathers around it and falls to nothing a third of the screen out. It is fixed to the viewport
+         and stays inside the palette, so the glyphs keep their contrast on every ground. */
+      background-image:
+        radial-gradient(
+          circle var(--rc-pr, 33vw) at var(--rc-px, -999px) var(--rc-py, -999px),
+          color-mix(in srgb, var(--rc-emerald) calc(var(--rc-pa, 0) * 100%), transparent) 0%,
+          transparent 100%
+        ),
+        linear-gradient(100deg, var(--rc-emerald) 0%, var(--rc-teal) 50%, var(--rc-cobalt) 100%);
+      background-size:
+        100% 100%,
+        300% 100%;
+      background-attachment: fixed, scroll;
       background-repeat: no-repeat;
       /* The ink is clipped from the element's box, and display type overhangs it: tight leading puts descenders
          below it, an italic or a wide final letter (the y of "Private Equity") past its inline end. Pad the box on
@@ -67,10 +79,14 @@
 
 @keyframes rc-shift {
   from {
-    background-position: 0% 50%;
+    background-position:
+      0 0,
+      0% 50%;
   }
   to {
-    background-position: 100% 50%;
+    background-position:
+      0 0,
+      100% 50%;
   }
 }
 @keyframes rc-drift {

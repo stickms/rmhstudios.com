@@ -1,59 +1,77 @@
 /**
- * The journey's deals chapter (Journey.tsx), at /rmh-capital/deals, in its own design: the deep log axis. x is US
- * dollars on a log scale: every transaction sits at its announced amount, to scale.
+ * The journey's Transactions chapter (Journey.tsx), at /rmh-capital/deals, in its own design: the deep log axis. x is
+ * US dollars on a log scale: every transaction sits at its announced amount, to scale.
  *
- * 1. The lead: the heading, one sentence on the scale and the four amounts as a row of links, each travelling to its
- *    ticket on the axis.
- * 2. The axis: one stretch per decade, every decade the same width (`--rc-dec`). Each carries its decade as a large
- *    figure, the minor log ticks along its foot, and whatever the site has published in that range: a transaction as
- *    a ticket on a staff planted at log10(amount), or a published figure as a quiet note. The five empty decades from
- *    $100 to $10 million are one axis break. Under the first stretch stand the coin columns (3D, one column per
- *    ticket, one coin per power of ten), and any two tickets can be compared: a bracket on the axis between them and
- *    one sentence saying how many times larger one is.
- * 3. The deal book, newest first. 4. The close: the journey's one call to contact us.
+ * 1. The lead: the chapter's word at page-title size and the four amounts, largest first, as a row of links, each
+ *    travelling to its ticket on the axis. No axis shows on it.
+ * 2. The axis: one stretch per decade, every decade the same width (`--rc-dec`). Each carries its decade as a small
+ *    axis label just above the line at its tick, the minor log ticks along it, and whatever the site has published in
+ *    that range: a transaction as a ticket on a short staff planted at log10(amount), or a published figure of that
+ *    transaction (its market capitalization, the combined equity value) as a quiet note that hangs off its staff. The
+ *    five empty decades from $100 to $10 million are one short axis break (--rc-brk), short enough that the three
+ *    smaller tickets stand whole on one desktop screen; the first stretch starts at the smallest transaction's own
+ *    place. The chart carries its amounts and nothing else: no scale note, no reading instruction.
+ *    On a desktop the stops are the overview, the three smaller tickets together (read as "$50 to $225 million"), the
+ *    largest ticket (its amount) and the book; on a phone each ticket is a stop and its client is the readout.
+ *    The $5 billion note of RMH Studios hangs 1.35 decades past the $225 million ticket, so no desktop rest shows it:
+ *    a desktop does not render it, and a phone reads it above that ticket.
+ * 3. All transactions, newest first.
  *
- * The decade stretches carry no background of their own (the chapter is the deep ground), so a ticket or a bracket that
- * runs past its decade into the next one is never painted over.
+ * The decade stretches carry no background of their own (the chapter is the deep ground), so a ticket that runs past
+ * its decade into the next one is never painted over.
  */
-import { useState } from 'react';
-import type { CSSProperties, FocusEvent, ReactNode } from 'react';
+import { useSyncExternalStore } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from '../chrome/axes';
-import { getBusiness } from '../content/businesses';
 import { DEAL_AMOUNT_USD, usdInWords } from '../content/amounts';
 import { DEAL_IDS, getDeal } from '../content/deals';
 import type { Deal } from '../content/deals';
-import { Glass } from '../glass/Glass';
 import { Ink } from '../ink/Ink';
-import { CoinColumns } from '../scene/coins/CoinColumns';
 import { Chapter } from '../tape/Chapter';
 import { Break } from '../tape/Break';
 import { Panel } from '../tape/Panel';
 import { CapLink } from '../ui/CapLink';
 import { Column, Columns } from '../ui/Columns';
-import { Cta } from '../ui/Cta';
 import { Figure } from '../ui/Figure';
 import { DECADES } from '../ui/magnitude';
 import { Ticket } from '../ui/Ticket';
-import { AXIS_DECADES, BREAK_FROM, BREAK_TO, axisFraction } from './deals/axis';
-import { useCompare } from './deals/compare';
-import { ratioOf, ratioWords } from './deals/ratio';
+import { BREAK_FROM, BREAK_TO, SEEN_AHEAD, SEEN_BEHIND, seenAt } from './deals/axis';
 
 /** The minor ticks inside a decade, at log10(2) ... log10(9). */
 const MINOR = [2, 3, 4, 5, 6, 7, 8, 9].map((m) => Math.log10(m));
 
-/** How close (in decades) the marker must be to a deal's staff for the rail to print that deal's own amount. */
-const SNAP = 0.006;
+/** The axis runs from the decade of the smallest transaction ($10 to $100), and its first stretch starts at that
+ *  transaction's own place: the empty part of the decade before it would only push the first ticket a screen away from
+ *  the lead (a stop never goes more than 80% of a screen past what it skipped). */
+const FIRST_DECADE = 1;
+
+/** Under this width a stop shows one ticket, so its readout names one client. */
+const PHONE = 820;
+
+/** A desktop screen (820px and up) shows the three smaller tickets at once; a phone shows one. The server renders the
+ *  desktop's. */
+const DESKTOP = `(min-width: ${PHONE}px)`;
+const subscribe = (cb: () => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const q = window.matchMedia(DESKTOP);
+  q.addEventListener('change', cb);
+  return () => q.removeEventListener('change', cb);
+};
+const isDesktop = () =>
+  typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia(DESKTOP).matches;
+const always = () => true;
+
+/** How many transactions (the smallest first) one desktop stop shows together. */
+const TOGETHER = 3;
 
 /** A position along a decade stretch: `--f` decades from the stretch's tick. */
 const at = (f: number) => ({ '--f': Math.round(f * 10000) / 10000 }) as CSSProperties;
 
-/** A fraction of the whole track, for the coin columns and the bracket. */
-const frac = (x: number) => Math.round(axisFraction(x) * 100000) / 100000;
-
 export function DealsChapter() {
   const { t, i18n } = useTranslation('c-rmh-capital');
   const axes = useAxes();
+  const desktop = useSyncExternalStore(subscribe, isDesktop, always);
   const money = (v: number) => usdInWords(t, v, i18n.language);
   /** The same text split for a figure: the number with its dollar sign, then the unit word if there is one. */
   const moneyParts = (v: number) => {
@@ -61,164 +79,159 @@ export function DealsChapter() {
     return { value, unit: rest.join(' ') || undefined };
   };
 
-  // The deal book's order (newest first) and the axis's order (smallest first).
+  // The book's order (newest first) and the axis's order (smallest first). The lead reads the other way, largest first.
   const book = DEAL_IDS.map((id) => getDeal(t, id));
   const bySize = [...book].sort((a, b) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[b.id]);
   const logOf = (d: Deal) => Math.log10(DEAL_AMOUNT_USD[d.id]);
-  const amountText = (d: Deal) => (d.tomb.amount.unit ? `${d.tomb.amount.value} ${d.tomb.amount.unit}` : d.tomb.amount.value);
 
+  /** The client a stop is about, as the rail names it. */
+  const who = (d: Deal) =>
+    d.id === 'tibetan-buddhism' ? t('ax-deals-who-bain-r4', { defaultValue: 'Bain Capital' }) : d.tomb.parties;
+
+  /**
+   * What the rail prints at place `x` on the axis. A phone's stop shows one ticket and names its client. A desktop
+   * shows the three smaller tickets at one stop, which reads as the range of their amounts, and the largest on its
+   * own, which reads as its amount. Between them, while the tape is moving across the break, it is the amount at that
+   * place.
+   */
   const readout = (x: number) => {
-    for (const d of bySize) if (Math.abs(x - logOf(d)) < SNAP) return amountText(d);
-    return money(10 ** x);
+    const wide = typeof window === 'undefined' || window.innerWidth >= PHONE;
+    const logs = Object.fromEntries(bySize.map((d) => [d.id, logOf(d)])) as Record<Deal['id'], number>;
+    if (wide) {
+      const group = bySize.slice(0, TOGETHER);
+      const rest = bySize.slice(TOGETHER);
+      const first = logOf(group[0]!);
+      const last = logOf(group[group.length - 1]!);
+      if (x >= first - SEEN_AHEAD && x <= last + SEEN_BEHIND && group.length > 1)
+        return t('ax-deals-range-r5', {
+          defaultValue: '{{a}} to {{b}}',
+          a: money(DEAL_AMOUNT_USD[group[0]!.id]),
+          b: money(DEAL_AMOUNT_USD[group[group.length - 1]!.id]),
+        });
+      const near = rest.find((d) => logOf(d) - SEEN_AHEAD <= x && x <= logOf(d) + SEEN_BEHIND);
+      if (near) return money(DEAL_AMOUNT_USD[near.id]);
+      return money(10 ** x);
+    }
+    const names = seenAt(x, logs, false).map((id) => who(bySize.find((d) => d.id === id)!));
+    return names.length === 0 ? money(10 ** x) : names[0]!;
   };
-
-  // The deal under the reader's pointer or focus, and the two chosen for comparison.
-  const [active, setActive] = useState<string | null>(null);
-  const { picked, pair, toggle } = useCompare();
-  // The compare line names each deal as its ticket and the deal book do.
-  const names: Record<string, string> = Object.fromEntries(book.map((d) => [d.id, d.tomb.parties]));
 
   // Published figures that fall on the axis, each taken from the record it belongs to.
   const rmhs = book.find((d) => d.id === 'rmh-studios')!;
   const nv = book.find((d) => d.id === 'nvidiamd')!;
-  const markets = getBusiness(t, 'markets');
-  const capAtPricing = rmhs.figures[1]!; // $5 billion, RMH Studios' market capitalization at pricing
-  const combined = nv.figures[1]!; // $6.4 trillion, the combined company's equity value
-  const clients = markets.figures[1]!; // $1–20 billion, the managers Markets was built for
-
-  const columns = [
-    ...bySize.map((d) => ({ id: d.id, amount: DEAL_AMOUNT_USD[d.id], at: frac(Math.log10(DEAL_AMOUNT_USD[d.id])) })),
-    { id: 'combined', amount: 6.4e12, at: frac(Math.log10(6.4e12)), ghost: true },
-  ];
-
-  /** The compare line: what to do, then what the two chosen come to. */
-  const status = (() => {
-    if (pair) {
-      const [a, b] = pair;
-      const r = ratioOf(DEAL_AMOUNT_USD[a as keyof typeof DEAL_AMOUNT_USD], DEAL_AMOUNT_USD[b as keyof typeof DEAL_AMOUNT_USD]);
-      const big = r.larger === -1 ? b : a;
-      const small = r.larger === -1 ? a : b;
-      if (r.larger === 0)
-        return t('ax-deals-ratio-same', {
-          defaultValue: '{{a}} and {{b}} are about the same size.',
-          a: names[a],
-          b: names[b],
-        });
-      return t('ax-deals-ratio-came', {
-        defaultValue: '{{big}} came to {{ratio}} times the size of {{small}}.',
-        big: names[big!],
-        small: names[small!],
-        ratio: ratioWords(t, r.ratio, i18n.language),
-      });
-    }
-    if (picked.length === 1)
-      return t('ax-deals-compare-one', {
-        defaultValue: 'Choose one more transaction to compare with {{name}}.',
-        name: names[picked[0]!],
-      });
-    return '';
-  })();
+  const capAtPricing = rmhs.figures.find((f) => f.value === '$5'); // RMH Studios' market capitalization at pricing
+  const combined = nv.figures.find((f) => f.value === '$6.4'); // the combined company's equity value
 
   /** What lives in each decade (by its floor): tickets and notes. */
   const inDecade = (d: number) => bySize.filter((deal) => Math.floor(logOf(deal)) === d);
 
-  /** One decade stretch: its figure and its minor ticks. */
-  const decadeMarks = (from: number) => [
+  /** One decade stretch: its label at its tick and its minor ticks. */
+  const decadeMarks = (from: number, lead: number) => [
     // The labels repeat every decade, so no place on the axis keeps them all whole: they are not reading blocks (the
     // tape keeps the tickets and notes whole), and a label the screen's edge would cut is hidden (styles/deals.css).
-    <span key={`n${from}`} className="rc-deals-decade-n" aria-hidden="true">
-      <Figure {...moneyParts(10 ** from)} magnitude={from / DECADES} size="small" />
-    </span>,
-    ...MINOR.map((m) => (
-      <span key={`m${from}-${m}`} className="rc-deals-minor" data-mid={m === MINOR[3] ? '' : undefined} style={at(m)} aria-hidden="true" />
+    // The first stretch starts `lead` decades into its decade, so it has neither the decade's label nor its tick.
+    ...(lead === 0
+      ? [
+          <span key={`n${from}`} className="rc-deals-decade-n" aria-hidden="true">
+            <Figure {...moneyParts(10 ** from)} size="small" />
+          </span>,
+          <span key={`t${from}`} className="rc-deals-minor" data-major="" style={at(0)} aria-hidden="true" />,
+        ]
+      : []),
+    ...MINOR.filter((m) => m >= lead - 1e-6).map((m) => (
+      <span
+        key={`m${from}-${m}`}
+        className="rc-deals-minor"
+        data-mid={m === MINOR[3] ? '' : undefined}
+        style={at(m - lead)}
+        aria-hidden="true"
+      />
     )),
   ];
 
-  const leave = (e: FocusEvent<HTMLElement>) => {
-    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setActive(null);
+  /** A published figure rides on the staff of the transaction nearest to it on the axis (its place on the axis is
+   *  kept: it hangs off that staff by its distance in decades). On a phone it stands above that transaction's ticket,
+   *  so it is read with the ticket and is never alone on a screen. */
+  const nearest = (v: number) =>
+    bySize.reduce((best, d) => (Math.abs(logOf(d) - Math.log10(v)) < Math.abs(logOf(best) - Math.log10(v)) ? d : best), bySize[0]!);
+  const apart = (v: number, deal: Deal) => ({ '--dx': Math.round((Math.log10(v) - logOf(deal)) * 10000) / 10000 }) as CSSProperties;
+  const notes: { to: Deal['id']; node: ReactNode }[] = [];
+  // The RMH Studios $5 billion note hangs 1.35 decades past the $225 million ticket, where no desktop rest shows it, so
+  // a desktop does not render it (a phone reads it above that ticket; the transaction's own page carries it too).
+  if (capAtPricing && !desktop) {
+    const to = nearest(5e9);
+    notes.push({
+      to: to.id,
+      node: (
+        <div key="cap" className="rc-deals-note" style={apart(5e9, to)}>
+          <span className="rc-t-axis rc-deals-note-who">{rmhs.tomb.parties}</span>
+          <Figure value={capAtPricing.value} unit={capAtPricing.unit} label={capAtPricing.label} amount={5e9} size="small" />
+        </div>
+      ),
+    });
+  }
+  if (combined) {
+    const to = nearest(6.4e12);
+    notes.push({
+      to: to.id,
+      node: (
+        <div key="combined" className="rc-deals-note" style={apart(6.4e12, to)}>
+          <span className="rc-t-axis rc-deals-note-who">{nv.tomb.parties}</span>
+          <Figure value={combined.value} unit={combined.unit} label={combined.label} amount={6.4e12} size="small" />
+        </div>
+      ),
+    });
+  }
+
+  /** A transaction: a staff planted at its amount, the ticket flying from its top like a flag. The staff carries the
+   *  transaction's id (not the focusable ticket), so `#<id>` lands the staff on the marker. */
+  const pin = (deal: Deal, decade: number) => (
+    <div key={deal.id} id={deal.id} className="rc-deals-pin" style={at(logOf(deal) - decade)}>
+      <div className="rc-deals-slip">
+        <Ticket deal={deal} heading="h3" className="rc-deals-ticket" />
+      </div>
+      {notes.filter((n) => n.to === deal.id).map((n) => n.node)}
+    </div>
+  );
+
+  /** The decade stretch at `from`, one decade wide. A stretch is a stop only where a transaction stands: a note is read
+   *  at the stop of the ticket beside it, and a stop of its own would rest a few px from that one (or, on the last,
+   *  with the book half shown). */
+  /** Whether a decade stretch is a stop. On a phone: wherever a transaction stands. On a desktop the three smaller
+   *  transactions share one stop (the first one's stretch, which starts at that transaction, so the others stand wholly
+   *  on the screen it rests at), and every other transaction has its own. */
+  const together = new Set(bySize.slice(0, TOGETHER).map((d) => d.id));
+  const isStop = (from: number) => {
+    const here = inDecade(from);
+    if (here.length === 0) return false;
+    if (!desktop) return true;
+    return here.some((d) => !together.has(d.id) || d.id === bySize[0]!.id);
   };
 
-  /** A transaction: a staff planted at its amount, the ticket flying from its top like a flag, and the compare chip.
-   *  The staff carries the deal's id (not the focusable ticket), so `#<deal>` lands the staff on the marker. */
-  const pin = (deal: Deal, decade: number) => {
-    const on = picked.includes(deal.id);
+  /** The decade stretch at `from`, one decade wide (the first one only from the smallest transaction on). */
+  const decadePanel = (from: number) => {
+    const lead = from === FIRST_DECADE ? Math.max(0, logOf(bySize[0]!) - from) : 0;
+    const start = from + lead;
     return (
-      <div key={deal.id} id={deal.id} className="rc-deals-pin" style={at(logOf(deal) - decade)}>
-        <div
-          className="rc-deals-slip"
-          onPointerEnter={() => setActive(deal.id)}
-          onPointerLeave={() => setActive(null)}
-          onFocus={() => setActive(deal.id)}
-          onBlur={leave}
-        >
-          <Ticket deal={deal} heading="h3" className="rc-deals-ticket" />
-          <Glass
-            as="button"
-            variant="chip"
-            className="rc-deals-compare"
-            aria-pressed={on}
-            aria-label={t('ax-deals-compare-label', { defaultValue: 'Compare {{name}}', name: names[deal.id] })}
-            onClick={() => toggle(deal.id)}
-          >
-            {t('ax-deals-compare', { defaultValue: 'Compare' })}
-          </Glass>
-        </div>
-      </div>
+      <Panel
+        key={from}
+        as="div"
+        tone="deep"
+        className="rc-deals-decade"
+        x={start}
+        tick={money(10 ** start)}
+        stop={isStop(from)}
+        rest={isStop(from) ? 'edge' : undefined}
+        style={lead > 0 ? ({ '--rc-w': Math.round((1 - lead) * 10000) / 10000 } as CSSProperties) : undefined}
+      >
+        {decadeMarks(from, lead)}
+        {inDecade(from).map((deal) => pin(deal, start))}
+      </Panel>
     );
   };
 
-  /** The decade stretch at `from`, one decade wide. The first one also holds the coin columns and the compare rig. A
-   *  stretch is a stop only where a transaction stands: a note or the coins are read at the stop of the ticket beside
-   *  them, and a stop of its own would rest a few px from that one (or, on the last, with the deal book half shown). */
-  const decadePanel = (from: number, children?: ReactNode, extra?: ReactNode) => (
-    <Panel
-      key={from}
-      as="div"
-      tone="deep"
-      className="rc-deals-decade"
-      x={from}
-      tick={money(10 ** from)}
-      stop={inDecade(from).length > 0}
-    >
-      {extra}
-      {decadeMarks(from)}
-      {inDecade(from).map((deal) => pin(deal, from))}
-      {children}
-    </Panel>
-  );
-
-  const rig = (
-    <>
-      <CoinColumns
-        className="rc-deals-coins"
-        style={{ insetInlineStart: 'var(--rc-pad)', inlineSize: `calc(${AXIS_DECADES} * var(--rc-dec))` }}
-        columns={columns}
-        active={active}
-        compared={pair}
-      />
-      <div className="rc-deals-rig" style={{ inlineSize: `calc(${AXIS_DECADES} * var(--rc-dec))` }}>
-        {pair ? (
-          <span
-            key={pair.join()}
-            className="rc-deals-bracket-cmp"
-            aria-hidden="true"
-            style={
-              {
-                '--a': Math.min(...pair.map((id) => frac(Math.log10(DEAL_AMOUNT_USD[id as keyof typeof DEAL_AMOUNT_USD])))),
-                '--b': Math.max(...pair.map((id) => frac(Math.log10(DEAL_AMOUNT_USD[id as keyof typeof DEAL_AMOUNT_USD])))),
-              } as CSSProperties
-            }
-          />
-        ) : null}
-        <p className={`${pair ? 'rc-t-body' : 'rc-t-small'} rc-deals-status`} role="status" aria-live="polite" aria-atomic="true" data-pair={pair ? '' : undefined}>
-          {status}
-        </p>
-      </div>
-    </>
-  );
-
   const decades: ReactNode[] = [];
-  for (let d = 0; d < DECADES; d += 1) {
+  for (let d = FIRST_DECADE; d < DECADES; d += 1) {
     if (d >= BREAK_FROM && d < BREAK_TO) {
       if (d === BREAK_FROM)
         decades.push(
@@ -228,56 +241,24 @@ export function DealsChapter() {
             className="rc-deals-break"
             from={BREAK_FROM}
             to={BREAK_TO}
-            label={t('ax-deals-break', {
-              defaultValue: 'No transactions from {{from}} to {{to}}',
-              from: money(10 ** BREAK_FROM),
-              to: money(10 ** BREAK_TO),
-            })}
+            label=""
           />,
         );
       continue;
     }
-    if (d === 0) decades.push(decadePanel(0, undefined, rig));
-    else if (d === 9)
-      decades.push(
-        decadePanel(
-          9,
-          <>
-            <div className="rc-deals-note" style={at(Math.log10(5e9) - 9)}>
-              <span className="rc-t-axis rc-deals-note-who">{rmhs.tomb.parties}</span>
-              <Figure value={capAtPricing.value} unit={capAtPricing.unit} label={capAtPricing.label} amount={5e9} size="small" />
-            </div>
-            <div className="rc-deals-range" style={{ ...at(0), '--w': Math.log10(20e9) - 9 } as CSSProperties}>
-              <span className="rc-t-axis rc-deals-note-who">{markets.alias ?? markets.name}</span>
-              <Figure value={clients.value} unit={clients.unit} label={clients.label} amount={1e10} size="small" />
-              <span className="rc-deals-range-line" aria-hidden="true" />
-            </div>
-          </>,
-        ),
-      );
-    else if (d === 12)
-      decades.push(
-        decadePanel(
-          12,
-          <div className="rc-deals-note" style={at(Math.log10(6.4e12) - 12)}>
-            <span className="rc-t-axis rc-deals-note-who">{nv.tomb.parties}</span>
-            <Figure value={combined.value} unit={combined.unit} label={combined.label} amount={6.4e12} size="small" />
-          </div>,
-        ),
-      );
-    else decades.push(decadePanel(d));
+    decades.push(decadePanel(d));
   }
 
   return (
     <Chapter
       id="deals"
       path="/rmh-capital/deals"
-      label={t('nav-deals', { defaultValue: 'Deals' })}
+      label={t('nav-deals-r3', { defaultValue: 'Transactions' })}
       axis={{ label: axes.deals, readout }}
       tone="deep"
       className="rc-deals"
     >
-      {/* 1. The lead */}
+      {/* 1. The lead: the chapter's word and the four amounts */}
       <Panel
         size="lead"
         tone="deep"
@@ -285,19 +266,11 @@ export function DealsChapter() {
         labelledBy="rc-deals-title"
         tick={t('ax-deals-tick-lead', { defaultValue: 'Overview' })}
       >
-        <div className="rc-deals-lead-text">
-          <Ink as="h2" id="rc-deals-title" tone="deep" className="rc-t-display rc-deals-h1">
-            {t('deals-title', { defaultValue: 'Transactions' })}
-          </Ink>
-          <p className="rc-t-title rc-deals-lede">
-            {t('ax-deals-scale', {
-              defaultValue:
-                'Every transaction sits at its announced amount, on a logarithmic scale: each step to the right is ten times the one before.',
-            })}
-          </p>
-        </div>
-        <Columns as="ol" className="rc-deals-jump" label={t('ax-deals-jump-label', { defaultValue: 'Go to a transaction on the axis' })}>
-          {bySize.map((d) => (
+        <Ink as="h2" id="rc-deals-title" tone="deep" className="rc-t-display rc-deals-h1">
+          {t('deals-title', { defaultValue: 'Transactions' })}
+        </Ink>
+        <Columns as="ol" className="rc-deals-jump" label={t('ax-deals-jump-label-r3', { defaultValue: 'Transactions by size' })}>
+          {[...bySize].reverse().map((d) => (
             <Column as="li" size="narrow" key={d.id}>
               <a href={`#${d.id}`} className="rc-deals-jump-link">
                 <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="large" />
@@ -308,18 +281,18 @@ export function DealsChapter() {
         </Columns>
       </Panel>
 
-      {/* 2. The axis, $1 to $10 trillion */}
+      {/* 2. The axis, $10 to $10 trillion */}
       {decades}
       <Panel as="div" tone="deep" className="rc-deals-decade rc-deals-end" x={DECADES} tick={money(10 ** DECADES)} stop={false}>
         <span className="rc-deals-decade-n rc-deals-decade-n--end" aria-hidden="true">
-          <Figure {...moneyParts(10 ** DECADES)} magnitude={1} size="small" />
+          <Figure {...moneyParts(10 ** DECADES)} size="small" />
         </span>
       </Panel>
 
-      {/* 3. The deal book */}
-      <Panel tone="deep" size="screen" rest="edge" className="rc-deals-book" labelledBy="rc-deals-book-title" tick={t('ax-deals-tick-book', { defaultValue: 'The deal book' })}>
-        <Ink as="h2" id="rc-deals-book-title" tone="deep" className="rc-t-display rc-deals-book-h">
-          {t('ax-deals-book-title', { defaultValue: 'The deal book' })}
+      {/* 3. All transactions */}
+      <Panel tone="deep" size="screen" rest="edge" className="rc-deals-book" labelledBy="rc-deals-book-title" tick={t('ax-deals-tick-book-r3', { defaultValue: 'All transactions' })}>
+        <Ink as="h2" id="rc-deals-book-title" tone="deep" className="rc-t-section rc-deals-book-h">
+          {t('ax-deals-book-title-r3', { defaultValue: 'All transactions' })}
         </Ink>
         <table className="rc-deals-table" aria-labelledby="rc-deals-book-title">
           <thead>
@@ -344,7 +317,7 @@ export function DealsChapter() {
                   </CapLink>
                 </th>
                 <td className="rc-deals-num">
-                  <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="small" />
+                  <Figure value={d.tomb.amount.value} unit={d.tomb.amount.unit} amount={DEAL_AMOUNT_USD[d.id]} size="medium" />
                 </td>
                 <td className="rc-t-small rc-deals-role">
                   {d.tomb.firm}, {d.tomb.role}
@@ -353,26 +326,6 @@ export function DealsChapter() {
             ))}
           </tbody>
         </table>
-      </Panel>
-
-      {/* 4. The close: the journey's one call to contact us */}
-      <Panel
-        tone="deep"
-        size="screen"
-        className="rc-deals-close"
-        label={t('ax-deals-close-label', { defaultValue: 'Discuss a transaction' })}
-        tick={t('ax-deals-tick-close', { defaultValue: 'Contact us' })}
-      >
-        <p className="rc-t-display rc-deals-close-line">
-          {t('ax-deals-close-line', {
-            defaultValue: 'Tell us what you are working on and we will put the right business on the call.',
-          })}
-        </p>
-        <div className="rc-deals-close-foot rc-end">
-          <Cta to="/rmh-capital/contact" search={{ type: 'Investment Banking' }} hero>
-            {t('deals-cta', { defaultValue: 'Discuss a transaction' })}
-          </Cta>
-        </div>
       </Panel>
     </Chapter>
   );

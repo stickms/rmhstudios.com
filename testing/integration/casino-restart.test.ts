@@ -24,8 +24,17 @@
  * are stacked so the restarted round can be compared, card for card and coin
  * for coin, with the same round played without a restart.
  *
- * The baccarat case runs on the hub's real clocks (a 20 s betting window, a
- * 10 s wait before a restored deal pays), so it takes about 45 s.
+ * The tables run on their own clocks at a quarter of their production length
+ * (CASINO_TEST_CLOCK_SCALE, features/casino/server/clock.ts): every phase
+ * timer is scaled by the same factor, so each round keeps the order of its
+ * events. On the real clocks (a 20 s baccarat betting window, a 10 s wait
+ * before a restored deal pays) this file took 65 s; set
+ * CASINO_TEST_CLOCK_SCALE=1 to run it on them.
+ *
+ * It needs Postgres (DATABASE_URL, migrated) and, for the Redis store, Redis,
+ * but not the web app, so it has a config of its own
+ * (vitest.casino-restart.config.ts, the `casino-restart` job in
+ * .github/workflows/ci-checks.yml) and is not part of `pnpm test:integration`.
  */
 import { createServer, type Server as HttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -35,6 +44,12 @@ import { Server } from 'socket.io';
 import { io as connectClient, type Socket as ClientSocket } from 'socket.io-client';
 import { closeDb, db } from './lib/client';
 import type { CasinoTableStore } from '../../features/casino/server/table-store';
+import { casinoMs } from '../../features/casino/server/clock';
+
+// The table clocks' scale, set before any casino module loads (each reads it when it loads).
+vi.hoisted(() => {
+  process.env.CASINO_TEST_CLOCK_SCALE ??= '0.25';
+});
 
 const REDIS_URL = process.env.INTEGRATION_REDIS_STATE_URL;
 const BACKING = REDIS_URL ? 'Redis' : 'in-memory store';
@@ -341,7 +356,7 @@ describe(`a deploy during an open blackjack round (table store: ${BACKING})`, ()
     const a2 = await player(second, aId); // B does not reconnect
     const results = next<RoundResults>(a2, 'bj:round_results');
     a2.emit('bj:join_room', { roomId: open.roomId });
-    const settled = await results; // the restored payout runs 10 s after the restore
+    const settled = await results; // the restored payout runs 10 s (on the table clock) after the restore
 
     expect(settled.results.map((r) => [r.userId, r.result, r.payout])).toEqual([
       [aId, 'win', 20],
@@ -412,11 +427,12 @@ describe(`a deploy during a baccarat deal (table store: ${BACKING})`, () => {
     // ── Process 1 ──
     const first = await startHub(memory);
 
-    // The round with no restart (users C and D). Its betting window closes 6 s before the other table's.
+    // The round with no restart (users C and D). Its betting window closes 6 s (on the table clock) before the other
+    // table's: longer than its deal of up to six 800 ms reveals, so it has paid before the deploy lands.
     const control = await seatAndBetBaccarat(first, cId, dId);
     const controlResult = next<BaccRoundResult>(control.a, 'bacc:round_result', () => true, 40_000);
     const controlSettled = next<BaccTableState>(control.a, 'bacc:table_state', (s) => s.phase === 'results', 40_000);
-    await new Promise((resolve) => setTimeout(resolve, 6_000));
+    await new Promise((resolve) => setTimeout(resolve, casinoMs(6_000)));
 
     // The round the deploy lands on (users A and B).
     const open = await seatAndBetBaccarat(first, aId, bId);
@@ -457,7 +473,7 @@ describe(`a deploy during a baccarat deal (table store: ${BACKING})`, () => {
       [bId, 15],
     ]);
 
-    expect(await result).toEqual(expected); // the restored deal pays 10 s after the restore
+    expect(await result).toEqual(expected); // the restored deal pays 10 s (on the table clock) after the restore
     await next<BaccTableState>(a2, 'bacc:table_state', (s) => s.phase === 'results');
     expect(await coins(aId)).toBe(await coins(cId));
     expect(await coins(bId)).toBe(await coins(dId));

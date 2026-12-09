@@ -17,12 +17,15 @@
 #
 #   media-deps ──→ image-variants (sharp, cached on public/images; seeded by variants-seed)
 #   deps ──┬──→ prod-deps        (pnpm install --prod: lockfile only)
+#          ├──→ public-static    (public/ + variants + Nitro's gzip: cached on public/)
 #          └──→ prisma-generate ──┬──→ prisma-client  (what generate wrote: client + engine layers)
 #                                 ├──→ server-builder (esbuild, env-agnostic)
 #                                 └──→ vite-builder   (vite build, env-specific)
+#                                        └──→ build-gates (bundle budget, entry composition,
+#                                                          static layer == build's static set)
 #
-#   runtime-chromium(runtime-base + apk chromium) + prod-deps, prisma-client, server/vite,
-#     runner-context → runner (slim)
+#   runtime-chromium(runtime-base + apk chromium) + prod-deps, prisma-client, public-static,
+#     server/vite, runner-context, build-gates (an edge only) → runner (slim)
 #   runtime-base + go-builder                                  → runner-full
 #
 # Cache strategy:
@@ -305,6 +308,45 @@ RUN pnpm exec tsx scripts/gen-image-variants.ts --prune
 FROM scratch AS variants-export
 COPY --from=image-variants /app/public/images/_variants/ /
 
+# ── Stage 3a: The static layer, from public/ alone (cached) ──────────────────
+# The verbatim public/ files the image serves, plus Nitro's .gz of each: ~310 MB of art,
+# fonts and media that change only when public/ (or an image variant) does. They used
+# to be split out of `.output` after every Vite build, so BuildKit tarred and compressed
+# the same bytes on every build just to find the digest unchanged. Built here from
+# public/ and the variants only, the stage is a registry cache hit (docker-bake.hcl
+# `cache-static`, published by build-cache.yml) whenever neither changed, and the
+# runner's copy of it is cached in the image itself (the web target's inline cache).
+#
+# scripts/docker/static-layer.mjs `stage` drops the directories the image prunes and
+# compresses with Nitro's OWN compressPublicAssets, from the node_modules `deps`
+# installed (the same Node and zlib as vite-builder, so the same bytes). The
+# `build-gates` stage below then checks that this layer equals the static set split
+# out of the real build, byte for byte, and fails the image if not: a Nitro upgrade
+# that compresses differently, or a build step that rewrites a public/ file, cannot
+# ship a stale layer. The sums file rides in its own tiny stage, so that check does not
+# have to pull this one.
+#
+# ONE RUN, with public/, the variants and the script bind-mounted rather than COPYd. A
+# COPY layer followed by a RUN that chowns and touches every file would store each file
+# twice: an image layer cannot record a metadata-only change, so the RUN's layer carries
+# every file it touched in full. That doubled what cache-static (mode=max) stores and what
+# a build that misses the runner's cached copy pulls to rebuild this stage (~620 MB, not
+# ~310). The bind mounts are read-only and keyed on their content like a COPY, and the
+# copy, the compression, the owner and the mtimes land in a single layer.
+FROM deps AS public-static
+RUN --mount=type=bind,source=public,target=/src/public \
+    --mount=type=bind,from=image-variants,source=/app/public/images/_variants,target=/src/variants \
+    --mount=type=bind,source=scripts/docker/static-layer.mjs,target=/opt/static-layer.mjs \
+    mkdir -p /layers/static/app/.output/public/images/_variants \
+    && cp -a /src/public/. /layers/static/app/.output/public/ \
+    && cp -a /src/variants/. /layers/static/app/.output/public/images/_variants/ \
+    && node /opt/static-layer.mjs stage /layers/static/app/.output/public /static.sha256 \
+    && chown -R 1001:1001 /layers/static/app \
+    && find /layers/static -exec touch -h -d @0 {} +
+
+FROM scratch AS public-static-sums
+COPY --from=public-static /static.sha256 /static.sha256
+
 # ── Stage 3: Vite/Nitro build (env-specific) ─────────────────────────────
 # BuildKit executes this IN PARALLEL with server-builder (stage 2).
 # Build args are needed because Nitro/TanStack static generation may
@@ -312,9 +354,19 @@ COPY --from=image-variants /app/public/images/_variants/ /
 #
 # Two COPY layers: large, rarely-changing public/ first, then everything
 # else. Source-only changes don't recreate the ~350 MB public/ layer.
+#
+# Every COPY here is `--link`, like the runner's. A plain COPY is applied on top of its
+# parent, so BuildKit first had to finish materialising prisma-generate's ~1 GB of
+# node_modules, and only then copied public/ (13.8 s in CI run 48209012919) and the
+# context (2.9 s). A `--link` layer is built on its own, so these copies run while
+# node_modules is still downloading and extracting, and the build RUN starts as soon as
+# both are there. The context COPY excludes public/ (the first COPY has it): a linked
+# layer is not diffed against the one below, so it would carry all of public/ again.
+# The variant copies stay AFTER the context copy, so the regenerated manifest wins over
+# the committed lib/images/variants.gen.ts.
 FROM prisma-generate AS vite-builder
 
-COPY public ./public/
+COPY --link public ./public/
 # Exclude go-services from this stage's context copy. .dockerignore no longer
 # excludes it globally (the go-builder stage needs it), but the Vite build does
 # NOT use it — pulling it in here would bust the expensive vite/public layer
@@ -327,7 +379,7 @@ COPY public ./public/
 # server-service-only change from busting this stage's ~40s vite build.
 # server/nitro (referenced by vite.config.ts) and server/rmhbox (reachable via
 # lib/rmhbox) are intentionally kept.
-COPY --exclude=go-services \
+COPY --link --exclude=public --exclude=go-services \
      --exclude=server/socket-server --exclude=server/rmhtube \
      --exclude=server/recap \
      --exclude=server/bot-worker --exclude=server/doctrine-worker \
@@ -340,8 +392,8 @@ COPY --exclude=go-services \
 # (.output/server/worker.mjs lists each /images/_variants/* URL), and a file the
 # manifest doesn't know is never served — so they cannot be dropped in later.
 # After the context COPY so the regenerated manifest wins over the committed one.
-COPY --from=image-variants /app/public/images/_variants ./public/images/_variants
-COPY --from=image-variants /app/lib/images/variants.gen.ts ./lib/images/variants.gen.ts
+COPY --link --from=image-variants /app/public/images/_variants ./public/images/_variants
+COPY --link --from=image-variants /app/lib/images/variants.gen.ts ./lib/images/variants.gen.ts
 
 # NOTE: the hosted vibe-package bundles are deliberately NOT copied in here.
 #
@@ -430,91 +482,71 @@ ENV DATABASE_URL=${DATABASE_URL} \
 # NODE_OPTIONS prevents OOM on large bundles (three.js, codemirror, r3f, etc.)
 # (build-vibe-packages is in the cached vibe-builder stage above and the runner
 # copies its output directly, so it is not bundled on the vite critical path.)
+# `--max-semi-space-size=64` gives V8's young generation room: the build is main-thread
+# bound and spent ~15% of its samples in the garbage collector (CPU profile, 2026-12-09).
+# Measured on 4 cores, one run each: 132.5 -> 121.5 s before Tailwind left the server
+# builds, 113.2 -> 112.6 s after (that change removed much of the garbage), so the gain
+# is between noise and ~8%. It costs a few hundred MB of peak RSS. Drop it if CI's build
+# times show nothing.
 #
-# The two bundle gates run here, against this exact candidate output, so no CI job
-# has to build the frontend a second time (on x64) to check it:
-#   - check:bundle-budget: bytes on the critical path; over budget fails the image.
-#   - check-entry-composition --strict: which packages sit in the entry chunk's
-#     static closure (scripts/check-entry-composition.ts). It attributes bytes through
-#     `<chunk>.js.map`, so the main build emits sourcemaps, `hidden`: the files are
-#     written but no `//# sourceMappingURL` comment is, so a browser never asks for
-#     one. Measured on this RUN (4 cores, 16 GB, amd64, 2026-12-08): 175 s without
-#     maps or the gate (one run), 176-204 s with both (six runs, mean 187 s), so
-#     about +7%, inside run-to-run noise; the gate itself takes ~1 s. A separate x64
-#     job that rebuilt the frontend only to run it cost a full build.
-# Every map is then deleted, with Nitro's precompressed copies of them, and the
-# `find` after it fails the build if one is left: none ships in the image. (Nitro's
-# public-asset manifest still lists them; its readAsset answers a listed file that is
-# not on disk with a 404, the same as for the pruned music/sprites below.)
-RUN rm -rf .output \
-    # i18n: nothing is translated or generated here. The non-English catalogs
-    # live on the i18n/catalogs branch (.github/workflows/i18n-translate.yml
-    # commits there) and the workflow that builds this image copies them into
-    # locales/ first (scripts/i18n-pull.sh, strict in CI). lib/i18n/resources.*
-    # glob whatever is there, so a missing catalog falls back to English.
-    && echo "[i18n] catalogs: $(cat locales/.catalogs-commit 2>/dev/null || echo 'none: English only')" \
-    # Responsive image variants (OPT-24) are NOT generated here any more — they
-    # come from the cached image-variants stage, COPYd in above. They are still
-    # NOT optional decoration: the files under public/images/_variants/ are
-    # gitignored, and every consumer emits a `srcSet` for the paths the manifest
-    # lists. A `srcset` carrying `w` descriptors REPLACES `src` in the candidate
-    # set, so if the files were absent the art would not fall back to the master,
-    # it would fail outright. That is why `pnpm build` chains images:variants
-    # before `vite build`, and why the COPY above is not removable.
-    # The two generated modules that are not in git (.gitignore): the pre-paint script
-    # bundle (lib/prepaint/generated.ts, whose sha256 the CSP carries) and the route tree.
-    # The checkout comes without them, and `pnpm install --ignore-scripts` did not make them.
-    && pnpm run gen:code \
-    # The islands first (redesign audit B1, vite.islands.config.ts): the site build
-    # inlines their manifest into the server bundle and Nitro copies their output
-    # into .output/public/islands, so it must exist before `vite build` starts.
-    && pnpm exec vite build -c vite.islands.config.ts \
-    && NODE_OPTIONS='--max-old-space-size=8192' pnpm exec vite build --sourcemap hidden \
-    && node scripts/fix-ssr-css-hash.mjs \
-    && pnpm run check:bundle-budget \
-    && pnpm exec tsx scripts/check-entry-composition.ts --strict \
-    && find .output -type f \( -name '*.map' -o -name '*.map.gz' -o -name '*.map.br' -o -name '*.map.zst' \) -delete \
-    && left=$(find .output -name '*.map' -o -name '*.map.gz' -o -name '*.map.br' -o -name '*.map.zst') \
-    && { [ -z "$left" ] || { echo "sourcemaps left in .output: $left" >&2; exit 1; }; }
-
-# Validate, prune, then split. This stage has no cache mounts at all, so `.output`
-# is a plain layer dir: the split below MOVES it into the staged trees the runner
-# copies, rather than `cp -a` the tree to a second path, which would only cost disk
-# and wall-clock every build.
-# (The vibe-packages assertion is NOT here — those files no longer pass through
-# this stage. It lives in vibe-builder, which produces them.)
-RUN test -d /app/.output && \
-    test -f /app/.output/server/index.mjs && \
-    test -f /app/.output/public/robots.txt
-
-# ── Slim runtime image: drop assets that Apache serves off the host disk ──────
-# In production, Apache serves /music, /models and /sprites directly from the
-# host's public/ checkout (see deploy/apache/rmhstudios.com.conf), so these
-# requests never reach the Node app — the container's own copy is dead weight.
-# Prune them from the Nitro output AFTER the validation above (which needs
-# models/). (There is no public/library any more: the library lives in object
-# storage.) Everything still served
-# by Node — public/images (default avatar, read server-side), favicon, brand,
-# etc. — is intentionally kept. (`public/vibe-packages` is not in this stage's
-# .output at all any more: the runner copies it straight from vibe-builder, so
-# there is nothing here to prune or preserve.) (music/ and sprites/ are already
-# excluded from the build context via .dockerignore; the rm is a harmless no-op
-# for them.)
-RUN rm -rf /app/.output/public/models \
-           /app/.output/public/music \
-           /app/.output/public/sprites
-
-# ── Split .output into layers by how often their bytes change ─────────────────
-# .output used to be ONE ~700 MB layer (uncompressed), new on every build, so every deploy
-# re-pushed and re-pulled all of it. Most of it does not change from commit to
-# commit (measured: two builds around a comment-only change in a component, with
-# every checkout mtime moved, gave byte-identical .output trees except two files:
-# nitro.json and server/worker.mjs), so it is staged as four trees at
-# their final paths, each with a fixed owner and mtime (see "Stable layers" above the
-# runner), and copied as four layers:
-#   static  — every .output/public file byte-identical to its public/ twin, plus
-#             Nitro's .gz of it (scripts/docker/split-static-output.mjs): ~310 MB of
-#             art, fonts and media that change only when public/ does.
+# ONE RUN from the build to the staged layers, on purpose. Every later RUN that moved,
+# chowned or touched the ~850 MB `.output` made overlayfs copy each file up out of the
+# layer below first (a `mv` of a directory from a lower layer is a full copy; `chown -R`
+# copies every file); in the same RUN they are metadata-only. The CI log showed the
+# separate split RUN alone at 8.7 s.
+#
+# What it does, in order:
+#   1. The pre-paint bundle (lib/prepaint/generated.ts, whose sha256 the CSP carries):
+#      not in git and not made by `pnpm install --ignore-scripts`. The route tree is NOT
+#      generated here: TanStack Start's plugin writes app/routeTree.gen.ts itself at the
+#      start of `vite build` (scripts/gen-route-tree.ts says it writes the same bytes),
+#      and the island build never imports the router (vite.islands.config.ts aliases it
+#      to a shim; it would fail loudly, the file being absent, if one ever did).
+#   2. The islands (redesign audit B1, vite.islands.config.ts): the site build inlines
+#      their manifest into the server bundle and Nitro copies their output into
+#      .output/public/islands, so it must exist before `vite build` starts.
+#      1 and 2 run SIDE BY SIDE (scripts/docker/parallel.mjs, which fails the RUN if
+#      either fails): the island build never reads generated.ts (only
+#      lib/csp/policy.server.ts imports it, and that is server code), and `vite build`
+#      starts only once both are done.
+#   3. `vite build`, with CLIENT_SOURCEMAP=hidden: maps for the client only
+#      (vite.config.ts), which is all the entry-composition gate reads. `hidden`: the
+#      files are written but no `//# sourceMappingURL` comment is, so a browser never
+#      asks for one.
+#   4. check-ssr-css-hash: every stylesheet the server render links is a file the
+#      client build wrote, the entry sheets by their exact name (Tailwind runs in the
+#      client build only; vite.config.ts).
+#   5. The bundle gates' input, set aside as HARD LINKS (no bytes copied) in /gates: the
+#      raw .output with its maps, and dist-islands. The gates themselves run in the
+#      `build-gates` stage below, beside the runner's copies instead of before them.
+#   6. Every map is deleted, with Nitro's precompressed copies of them, and the `find`
+#      after it fails the build if one is left: none ships in the image. (Nitro's
+#      public-asset manifest still lists them; its readAsset answers a listed file that
+#      is not on disk with a 404, the same as for the pruned music/sprites below.)
+#   7. Validate, prune, split (the notes below).
+#
+# Slim runtime image: drop assets that Apache serves off the host disk. In production,
+# Apache serves /music, /models and /sprites directly from the host's public/ checkout
+# (see deploy/apache/rmhstudios.com.conf), so these requests never reach the Node app —
+# the container's own copy is dead weight. Pruned AFTER the validation (which needs
+# robots.txt). Everything still served by Node — public/images (default avatar, read
+# server-side), favicon, brand, etc. — is intentionally kept. (`public/vibe-packages` is
+# not in this stage's .output at all: the runner copies it straight from vibe-builder.)
+# (music/ and sprites/ are already excluded from the build context via .dockerignore;
+# the rm is a harmless no-op for them.) The public-static stage prunes the same list
+# (scripts/docker/static-layer.mjs PRUNED).
+#
+# Split .output into layers by how often their bytes change. .output used to be ONE
+# ~700 MB layer (uncompressed), new on every build, so every deploy re-pushed and
+# re-pulled all of it. Most of it does not change from commit to commit (measured: two
+# builds around a comment-only change in a component, with every checkout mtime moved,
+# gave byte-identical .output trees except two files: nitro.json and server/worker.mjs),
+# so it is staged as trees at their final paths, each with a fixed owner and mtime (see
+# "Stable layers" above the runner):
+#   static  — every .output/public file byte-identical to its public/ twin, plus Nitro's
+#             .gz of it (scripts/docker/split-static-output.mjs). Moved to /static-built,
+#             which does NOT ship: the runner takes the same files from the cached
+#             public-static stage, and build-gates checks the two are equal.
 #   traced  — .output/server/node_modules, the packages Nitro traced (vite.config.ts
 #             traceDeps: sharp, esbuild, resvg, satori, ...; ~40 MB): change with the
 #             lockfile. Its .prisma (the traced generated client, ~16 MB, changes
@@ -537,7 +569,35 @@ RUN rm -rf /app/.output/public/models \
 # The trees never overlap, so together they are exactly the .output that was built.
 # Nitro serves public files from its build-time asset manifest (path, size, etag,
 # mtime) and reads each by path, so which layer a file came from does not matter.
-RUN node scripts/docker/split-static-output.mjs /app/public /app/.output/public /layers/static/app/.output/public \
+RUN rm -rf .output /gates /static-built \
+    # i18n: nothing is translated or generated here. The non-English catalogs
+    # live on the i18n/catalogs branch (.github/workflows/i18n-translate.yml
+    # commits there) and the workflow that builds this image copies them into
+    # locales/ first (scripts/i18n-pull.sh, strict in CI). lib/i18n/resources.*
+    # glob whatever is there, so a missing catalog falls back to English.
+    && echo "[i18n] catalogs: $(cat locales/.catalogs-commit 2>/dev/null || echo 'none: English only')" \
+    # Responsive image variants (OPT-24) are NOT generated here — they come from
+    # the cached image-variants stage, COPYd in above. They are still NOT optional
+    # decoration: the files under public/images/_variants/ are gitignored, and
+    # every consumer emits a `srcSet` for the paths the manifest lists. A `srcset`
+    # carrying `w` descriptors REPLACES `src` in the candidate set, so if the files
+    # were absent the art would not fall back to the master, it would fail
+    # outright. That is why `pnpm build` chains images:variants before `vite
+    # build`, and why the COPY above is not removable.
+    && node scripts/docker/parallel.mjs \
+         'pnpm exec tsx scripts/build-prepaint.ts' \
+         'pnpm exec vite build -c vite.islands.config.ts' \
+    && CLIENT_SOURCEMAP=hidden NODE_OPTIONS='--max-old-space-size=8192 --max-semi-space-size=64' pnpm exec vite build \
+    && node scripts/check-ssr-css-hash.mjs \
+    && test -f /app/.output/server/index.mjs \
+    && test -f /app/.output/public/robots.txt \
+    && mkdir -p /gates/app \
+    && cp -al /app/.output /app/dist-islands /gates/app/ \
+    && find .output -type f \( -name '*.map' -o -name '*.map.gz' -o -name '*.map.br' -o -name '*.map.zst' \) -delete \
+    && left=$(find .output -name '*.map' -o -name '*.map.gz' -o -name '*.map.br' -o -name '*.map.zst') \
+    && { [ -z "$left" ] || { echo "sourcemaps left in .output: $left" >&2; exit 1; }; } \
+    && rm -rf /app/.output/public/models /app/.output/public/music /app/.output/public/sprites \
+    && node scripts/docker/split-static-output.mjs /app/public /app/.output/public /static-built \
     && mkdir -p /layers/traced/app/.output/server /layers/output/app /layers/nitro/app/.output/server \
     && mv /app/.output/server/node_modules /layers/traced/app/.output/server/node_modules \
     && mkdir -p /app/.output/server/node_modules \
@@ -546,8 +606,47 @@ RUN node scripts/docker/split-static-output.mjs /app/public /app/.output/public 
     && if [ -f /app/.output/server/worker.mjs ]; then mv /app/.output/server/worker.mjs /layers/nitro/app/.output/server/worker.mjs; \
        elif [ "$NITRO_PRESET" = node-cluster ]; then echo 'worker.mjs missing from a node-cluster build (renamed by a Nitro upgrade?)' >&2; exit 1; fi \
     && mv /app/.output /layers/output/app/.output \
-    && chown -R 1001:1001 /layers/static/app /layers/traced/app /layers/output/app /layers/nitro/app \
-    && find /layers/static /layers/traced /layers/output /layers/nitro -exec touch -h -d @0 {} +
+    && chown -R 1001:1001 /layers/traced/app /layers/output/app /layers/nitro/app \
+    && find /layers/traced /layers/output /layers/nitro -exec touch -h -d @0 {} +
+
+# ── Stage 3c: The checks that read the build but do not shape the image ──────
+# The two bundle gates run against this exact candidate output, so no CI job has to
+# build the frontend a second time (on x64) to check it:
+#   - check:bundle-budget: bytes on the critical path; over budget fails the image.
+#   - check-entry-composition --strict: which packages sit in the entry chunk's
+#     static closure (scripts/check-entry-composition.ts). It attributes bytes through
+#     `<chunk>.js.map`, which is why vite-builder keeps the raw output, maps included,
+#     in /gates.
+# And the static layer's equality check (public-static above): the files the build
+# split out as verbatim public/ copies must be exactly the layer the runner ships.
+#
+# The image cannot be produced without them: the runner's last COPY takes this stage's
+# empty /layers/gates/, a build-graph edge, so a failure here fails the `web` target and
+# nothing is pushed, exactly as when they ran inline.
+#
+# What the separate stage does and does not save. That edge keeps this stage on the
+# image's critical path: the exporter starts only once the whole runner graph is solved.
+# After vite-builder's RUN the image waits for the LONGER of this RUN and the runner's
+# three copies from vite-builder (traced, output, nitro); the runner's other copies do not
+# depend on vite-builder and are done by then. So the stage saves the overlap with those
+# copies, not the gates' whole time. Most of the drop from the ~13 s the gates took inline
+# is the budget script compressing each file once, in parallel (11.5 s to ~4 s), not
+# this stage. The three checks run side by side (scripts/docker/parallel.mjs), so the
+# RUN takes about as long as the slowest one, the budget script, and not their sum; that
+# keeps the static-layer check (a sha256 of ~310 MB, which the inline layout did not
+# have) off the path. Moving that check into vite-builder's RUN instead would put it in
+# series with everything after the build. Measured locally (4 cores): see docs/testing.md
+# "Image build gates". On CI, compare `[web build-gates` with the runner's
+# `--from=vite-builder` copies in the bake log.
+FROM vite-builder AS build-gates
+RUN --mount=type=bind,from=public-static-sums,source=/static.sha256,target=/tmp/static.sha256 \
+    node scripts/docker/parallel.mjs \
+         'BUNDLE_BUDGET_ROOT=/gates/app pnpm run check:bundle-budget' \
+         'BUNDLE_BUDGET_ROOT=/gates/app pnpm exec tsx scripts/check-entry-composition.ts --strict' \
+         'node scripts/docker/static-layer.mjs verify /tmp/static.sha256 /static-built' \
+    && mkdir -p /layers/gates \
+    && chown -R 1001:1001 /layers/gates \
+    && find /layers/gates -exec touch -h -d @0 {} +
 
 # ── Stage 3b: Go binaries ────────────────────────────────────────────────
 # Builds status and assets (every cmd/ package; there are no others)
@@ -706,11 +805,12 @@ COPY --link --from=prisma-client /layers/prisma-engines/ /
 COPY --link --from=prisma-client /layers/prisma-client/ /
 
 # ─── Nitro output, as four layers ───────────────────────────────────────────
-# Split in vite-builder by how often the bytes change (see the note there): the
-# verbatim public/ files, the traced server packages, the build's own output, and
-# the two files stamped with build-time dates. Every deploy re-ships the last (~4 MB);
-# `output` only when the frontend's output changed.
-COPY --link --from=vite-builder /layers/static/ /
+# Split by how often the bytes change (see the note in vite-builder): the verbatim
+# public/ files (built from public/ alone in public-static, which build-gates proves
+# equal to what this build split out), the traced server packages, the build's own
+# output, and the two files stamped with build-time dates. Every deploy re-ships the
+# last (~4 MB); `output` only when the frontend's output changed.
+COPY --link --from=public-static /layers/static/ /
 COPY --link --from=vite-builder /layers/traced/ /
 COPY --link --from=vite-builder /layers/output/ /
 COPY --link --from=vite-builder /layers/nitro/ /
@@ -750,6 +850,12 @@ COPY --link --from=runner-context /layers/scripts/ /
 COPY --link --from=runner-context /layers/data/ /
 COPY --link --from=runner-context /layers/prisma/ /
 COPY --link --from=runner-context /layers/files/ /
+
+# ─── The build's checks (an edge, not content) ──────────────────────────
+# build-gates stages nothing here: /layers/gates/ is empty. The COPY makes the image
+# depend on that stage, so a failed bundle gate or static-layer check fails the image
+# build, while the checks run beside the copies above instead of before them.
+COPY --link --from=build-gates /layers/gates/ /
 
 USER app
 

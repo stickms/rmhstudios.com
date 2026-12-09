@@ -25,8 +25,46 @@ import { journeyChapterOf, journeyChapterOfRoute } from './journey/paths';
 
 const InLayout = createContext(false);
 
+/** The two grounds the section paints (styles/core.css: --rc-paper, --rc-deep), for the browser's own chrome. */
+const GROUND_COLOR = { paper: '#eef0eb', deep: '#0a1f1a' } as const;
+
+/**
+ * The page behind the section follows the section's ground (Day and Night alike: the section keeps one scheme). The
+ * ground under the middle of the screen is written on `<html>` as `data-rc-ground`, which styles/core.css reads for the
+ * page's background, and as the browser's `theme-color`, so an overscroll, a safe area, an Android address bar or
+ * Safari's bars carry paper over paper and deep over the deep screens and never the Night colour. The tag the site's
+ * pre-paint script wrote is restored when the section unmounts.
+ */
+function useDocumentGround(skip: boolean) {
+  useEffect(() => {
+    if (skip) return;
+    const html = document.documentElement;
+    const found = document.head.querySelector<HTMLMetaElement>('meta[name="theme-color"][data-rmh-theme]');
+    const before = found?.content;
+    const meta = found ?? document.createElement('meta');
+    if (!found) {
+      meta.name = 'theme-color';
+      meta.setAttribute('data-rmh-theme', '');
+      document.head.appendChild(meta);
+    }
+    const apply = (ground: 'paper' | 'deep') => {
+      html.setAttribute('data-rc-ground', ground);
+      meta.content = GROUND_COLOR[ground];
+    };
+    apply(tapeStore.get().ground ?? 'paper');
+    const off = tapeStore.subscribe((s) => apply(s.ground ?? 'paper'));
+    return () => {
+      off();
+      html.removeAttribute('data-rc-ground');
+      if (!found) meta.remove();
+      else if (before !== undefined) meta.content = before;
+    };
+  }, [skip]);
+}
+
 export default function RmhCapitalLayout({ children }: { children?: ReactNode }) {
   const nested = useContext(InLayout);
+  useDocumentGround(nested);
   const { t } = useTranslation('c-rmh-capital');
   // The matched leaf route decides (it changes when the new page is ready, not when the address does, so a link
   // from the journey to a deal keeps the journey on screen until the deal page can replace it).

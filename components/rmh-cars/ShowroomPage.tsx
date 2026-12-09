@@ -77,10 +77,10 @@ export function ShowroomPage() {
   return (
     <div className="rmhc-pg ms-page" data-pg="models">
       <div className="ms-wrap">
-        <header className="ms-head">
-          <p className="ms-kicker">{t('showroom-sheet-kicker', { defaultValue: 'Drawing office, sheet 1 of 1' })}</p>
-          <h1 className="ms-title">{t('showroom-sheet-title', { defaultValue: 'The showroom' })}</h1>
-          <p className="ms-lede">
+        <header className="ms-head rmhc-head">
+          <p className="rmhc-head-kicker">{t('showroom-sheet-kicker', { defaultValue: 'Drawing office, sheet 1 of 1' })}</p>
+          <h1 className="rmhc-head-title">{t('showroom-sheet-title', { defaultValue: 'The showroom' })}</h1>
+          <p className="ms-lede rmhc-lede">
             {t('showroom-line', {
               defaultValue:
                 'Every vehicle the rideshare dispatches is drawn from the same few cross-sections down its centreline. Turn one on the turntable, then open its door for the full draught.',
@@ -141,7 +141,7 @@ export function ShowroomPage() {
                 const rank = order.indexOf(m.slug);
                 const v = axisValue(m, axis);
                 return (
-                  <li key={m.slug} className="ms-row" style={{ '--ms-i': rank, '--ms-bar': v / max } as React.CSSProperties}>
+                  <li key={m.slug} className="ms-row" data-model={m.slug} style={{ '--ms-i': rank, '--ms-bar': v / max } as React.CSSProperties}>
                     <span className="ms-zone" aria-hidden="true">
                       {ZONES[rank]}
                     </span>

@@ -497,7 +497,6 @@ export function Footer() {
         </div>
         <div className="footer-bottom">
           <span className="t-small">{t('copyright-v2', { defaultValue: '© 2026 RMH PMC LLC. An RMH Studios company.' })}</span>
-          <span className="t-small">{t('footer-fiction', { defaultValue: 'RMH PMC is a work of fiction.' })}</span>
           <a href="/" className="t-small link-draw footer-back">{t('back-to-rmh-studios', { defaultValue: 'Back to RMH Studios' })}</a>
         </div>
       </div>

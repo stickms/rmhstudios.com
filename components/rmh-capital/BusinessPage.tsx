@@ -1,18 +1,22 @@
 /**
  * RMH Capital, one business (`/rmh-capital/businesses/$id`). Three stretches, then the end panel:
  *
- * 1. The lead: the name in ink (it must never be cut: it sets itself by the width of its own column), the house
- *    brand, one line on what the business is, its picture, and its three figures along the foot, each money figure
- *    with a `<ScaleNote>` under it.
- * 2. "How it works": one column stack. The aside holds the rules the business runs by; the items are its
- *    capabilities, one line each, and the leader's quotation.
- * 3. "Around this business": where it hands a client on, the transactions it worked on (slips), and the businesses
- *    before and after it on the company arc, each link in its own column.
+ * 1. The lead: the name in ink (it must never be cut: it sets itself by the width of its own column), one line on
+ *    what the business is (it carries the house brand as its subject, so the brand is printed once), the leader's
+ *    one-line quotation with name and title under it, and the business's picture. Every position is the same on all
+ *    six pages: the name has two lines' room whether it uses them or not.
+ * 2. "What we do": one column stack. The aside holds the heading, level with the list's first rule; the items are
+ *    the capabilities, one line each.
+ * 3. "With the rest of the firm": one 12-column grid for all six. The hand-offs take columns 1 to 7; columns 8 to 12
+ *    hold "Transactions" over one or two tickets, or, for a business with none, a block of the same shell and size
+ *    as a ticket with "Contact us" where a ticket's link sits. The businesses before and after it sit in the grid's
+ *    last row across all twelve columns (none past either end). On a phone the same pieces run in one order over
+ *    two screens: the words, then the transactions with Previous and Next.
  *
- * The page has no scene of its own: its one drawing is the figures' scale strips, whose dots run out to their
- * amounts when the page opens (CSS only, styles/business.css), and the stack's lines that draw on as each item
- * arrives.
+ * The page has no scene and no figures: the stack's lines draw on as each item arrives (CSS only,
+ * styles/business.css).
  */
+import { useSyncExternalStore } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DEAL_AMOUNT_USD } from './content/amounts';
@@ -26,10 +30,9 @@ import { Panel } from './tape/Panel';
 import { Stack, StackItem } from './tape/Stack';
 import { Tape } from './tape/Tape';
 import { CapLink } from './ui/CapLink';
-import { Figure } from './ui/Figure';
+import { Cta } from './ui/Cta';
 import { Plate } from './ui/Plate';
 import type { PlateName } from './ui/plates';
-import { Quote } from './ui/Quote';
 import { Ticket } from './ui/Ticket';
 
 /** The order a company usually meets the businesses: first cheque to last sale. Identical to the businesses chapter. */
@@ -96,48 +99,97 @@ function plateAlt(t: CapT, id: BusinessId): string {
   }
 }
 
-/**
- * A figure's size in US dollars when it is a sum of money ("$225 million", "$1–20 billion": its larger number), so
- * its width follows its magnitude and a scale strip can sit under it. Counts and ratios return undefined.
- */
-function dollars(value: string, unit: string | undefined, billion: string, million: string): number | undefined {
-  if (!value.startsWith('$')) return undefined;
-  const nums = value.match(/\d[\d,]*(?:\.\d+)?/g);
-  if (!nums) return undefined;
-  const n = Number(nums[nums.length - 1]!.replace(/,/g, ''));
-  if (unit === billion) return n * 1e9;
-  if (unit === million) return n * 1e6;
-  return n;
-}
-
-/** The size of a figure that is not money: a count or a ratio, placed by its own number where there is one. */
-function count(value: string): number | undefined {
-  if (/\bin\b|\/|%|\+|–/.test(value)) return undefined;
-  const n = Number(value.replace(/,/g, ''));
-  return Number.isFinite(n) ? n : undefined;
-}
+/** A phone (under 820px) rests on every screenful, so the last stretch is two panels there and one grid on a desktop.
+ *  The server renders the desktop's. */
+const PHONE = '(max-width: 819px)';
+const subscribePhone = (cb: () => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const q = window.matchMedia(PHONE);
+  q.addEventListener('change', cb);
+  return () => q.removeEventListener('change', cb);
+};
+const isPhone = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches;
+const never = () => false;
 
 export function BusinessPage({ id }: { id: BusinessId }) {
   const { t } = useTranslation('c-rmh-capital');
+  const phone = useSyncExternalStore(subscribePhone, isPhone, never);
   const b = getBusiness(t, id);
   const stages = STAGES.map((s) => getBusiness(t, s));
   const i = STAGES.indexOf(id);
-  const prev = stages[(i + stages.length - 1) % stages.length]!;
-  const next = stages[(i + 1) % stages.length]!;
+  // The row does not wrap: the first business has no Previous and the last no Next.
+  const prev = stages[i - 1];
+  const next = stages[i + 1];
   const deals = DEALS_OF[id].map((d) => getDeal(t, d)).sort((a, c) => DEAL_AMOUNT_USD[a.id] - DEAL_AMOUNT_USD[c.id]);
-  const billion = t('tomb-unit-billion', { defaultValue: 'billion' });
-  const million = t('tomb-unit-million', { defaultValue: 'million' });
-  const howName = t('ax-business-how-title', { defaultValue: 'How it works' });
-  // A sum that is also one of this page's transactions is said once, on its ticket.
-  const figures = b.figures.filter((f) => {
-    const usd = dollars(f.value, f.unit, billion, million);
-    return usd === undefined || !deals.some((d) => DEAL_AMOUNT_USD[d.id] === usd);
-  });
-  const aroundName = t('ax-business-around-title', { defaultValue: 'Around this business' });
+  const howName = t('ax-business-how-title-r3', { defaultValue: 'What we do' });
+  const handName = t('ax-business-hand-title-r3', { defaultValue: 'With the rest of the firm' });
+
+  const dealsHead =
+    deals.length > 0
+      ? t('ax-business-deals-heading', { defaultValue: 'Transactions' })
+      : t('ax-business-contact-head-r5', { defaultValue: 'Contact' });
+
+  const handTitle = (
+    <Ink as="h2" id="rc-biz-around-title" className="rc-t-section rc-biz-around-title">
+      {handName}
+    </Ink>
+  );
+  const dealsHeadEl = (
+    <h3 id="rc-biz-deals-h" className="rc-t-head rc-biz-deals-head">
+      {dealsHead}
+    </h3>
+  );
+  const handList = (
+    <ul className="rc-biz-hand" aria-labelledby="rc-biz-around-title">
+      {b.handoffs.map((h) => (
+        <li key={h}>{h}</li>
+      ))}
+    </ul>
+  );
+  const dealsList = (
+    <ul className="rc-biz-deals" aria-labelledby="rc-biz-deals-h">
+      {deals.length > 0 ? (
+        deals.map((d) => (
+          <li key={d.id}>
+            <Ticket deal={d} heading="h4" />
+          </li>
+        ))
+      ) : (
+        <li>
+          <div className="rc-ticket rc-biz-contact">
+            <p className="rc-ticket-parties rc-t-head rc-biz-contact-line">
+              {t('ax-business-contact-line', { defaultValue: 'Speak to the {{name}} team.', name: b.name })}
+            </p>
+            <span className="rc-ticket-go rc-t-small">
+              <Cta to="/rmh-capital/contact" variant="text">
+                {t('contact-us', { defaultValue: 'Contact us' })}
+              </Cta>
+            </span>
+          </div>
+        </li>
+      )}
+    </ul>
+  );
+  const neigh = (
+    <nav className="rc-biz-neigh" aria-label={t('hb-bp-neighbours', { defaultValue: 'Other businesses' })}>
+      {prev ? (
+        <CapLink to={`/rmh-capital/businesses/${prev.id}`} className="rc-biz-neighbour" rel="prev">
+          <span className="rc-t-axis rc-biz-neighbour-k">{t('hb-bp-prev', { defaultValue: 'Previous' })}</span>
+          <span className="rc-t-title rc-biz-neighbour-name">{prev.name}</span>
+        </CapLink>
+      ) : null}
+      {next ? (
+        <CapLink to={`/rmh-capital/businesses/${next.id}`} className="rc-biz-neighbour" rel="next">
+          <span className="rc-t-axis rc-biz-neighbour-k">{t('hb-bp-next', { defaultValue: 'Next' })}</span>
+          <span className="rc-t-title rc-biz-neighbour-name">{next.name}</span>
+        </CapLink>
+      ) : null}
+    </nav>
+  );
 
   return (
     <Tape axis={{ label: b.name }} className="rc-biz">
-      {/* 1. The lead */}
+      {/* 1. The lead: the name and its line, the leader, the picture. One template for all six. */}
       <Panel
         size="lead"
         className="rc-biz-lead"
@@ -153,7 +205,6 @@ export function BusinessPage({ id }: { id: BusinessId }) {
           >
             {b.name}
           </Ink>
-          {b.alias ? <p className="rc-t-title rc-biz-alias">{b.alias}</p> : null}
           <p className="rc-biz-short">{b.short}</p>
         </div>
         <div className="rc-biz-pic">
@@ -161,49 +212,37 @@ export function BusinessPage({ id }: { id: BusinessId }) {
             name={`gen-${b.id}` as PlateName}
             alt={plateAlt(t, b.id)}
             loading="eager"
-            sizes="(min-width: 820px) 46vw, 92vw"
+            sizes="(min-width: 820px) 40vw, 92vw"
           />
         </div>
-        <ul
-          className="rc-biz-figs"
-          aria-label={t('ax-business-figures-label', { defaultValue: 'Figures' })}
-          style={{ '--rc-figs': figures.length } as CSSProperties}
-        >
-          {figures.map((f) => {
-            const usd = dollars(f.value, f.unit, billion, million);
-            return (
-              <li key={f.label}>
-                <Figure
-                  size="large"
-                  value={f.value}
-                  unit={f.unit}
-                  label={f.label}
-                  amount={usd ?? count(f.value)}
-                  scale={usd !== undefined}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        <div className="rc-biz-leader">
+          {/* The quotation is in the record's language, which may not be the page's: the paragraph takes its direction from
+              its letters (so its quotation marks are the Latin pair on the right sides in Arabic too) and the words are
+              isolated as well. */}
+          <figure className="rc-quote rc-quote--medium">
+            <blockquote className="rc-quote-text">
+              <p dir="auto" lang={/[؀-ۿ]/.test(b.leader.quote) ? undefined : 'en'}>
+                <bdi dir={/[؀-ۿ]/.test(b.leader.quote) ? 'rtl' : 'ltr'}>{b.leader.quote}</bdi>
+              </p>
+            </blockquote>
+            <figcaption className="rc-quote-by rc-t-small">
+              <span className="rc-quote-name">{b.leader.name}</span>
+              <span className="rc-quote-role">{b.leader.title}</span>
+            </figcaption>
+          </figure>
+        </div>
       </Panel>
 
-      {/* 2. How it works: the rules in the aside, the capabilities in the column */}
+      {/* 2. What we do: the heading in the aside, one capability to an item */}
       <Stack
         id="rc-biz-how"
         className="rc-biz-how"
         labelledBy="rc-biz-how-title"
         tick={howName}
         aside={
-          <>
-            <Ink as="h2" id="rc-biz-how-title" className="rc-t-display">
-              {howName}
-            </Ink>
-            <div className="rc-biz-rules">
-              {b.body.map((p, k) => (
-                <p key={k}>{p}</p>
-              ))}
-            </div>
-          </>
+          <Ink as="h2" id="rc-biz-how-title" className="rc-t-section">
+            {howName}
+          </Ink>
         }
       >
         {b.capabilities.map((c, k) => (
@@ -212,7 +251,7 @@ export function BusinessPage({ id }: { id: BusinessId }) {
             id={`rc-biz-cap-${k}`}
             tick={c.name}
             labelledBy={`rc-biz-cap-${k}-h`}
-            className="rc-biz-cap"
+            className="rc-biz-cap rc-stack-item--plain"
           >
             <h3 id={`rc-biz-cap-${k}-h`} className="rc-t-title">
               {c.name}
@@ -220,56 +259,31 @@ export function BusinessPage({ id }: { id: BusinessId }) {
             <p className="rc-biz-cap-line">{c.line}</p>
           </StackItem>
         ))}
-        <StackItem id="rc-biz-leader" tick={b.leader.name} className="rc-biz-cap rc-biz-leader">
-          <Quote size="medium" text={b.leader.quote} by={b.leader.name} role={b.leader.title} />
-        </StackItem>
       </Stack>
 
-      {/* 3. Around this business */}
-      <Panel
-        size="screen"
-        className={`rc-biz-around rc-biz-around--n${deals.length}`}
-        labelledBy="rc-biz-around-title"
-        tick={aroundName}
-      >
-        <h2 id="rc-biz-around-title" className="rc-t-display rc-biz-around-title">
-          {aroundName}
-        </h2>
-        <section className="rc-biz-hand" aria-labelledby="rc-biz-hand-h">
-          <h3 id="rc-biz-hand-h" className="rc-t-head">
-            {t('ax-business-hand-title', { defaultValue: 'Hand-offs' })}
-          </h3>
-          <ul>
-            {b.handoffs.map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ul>
-        </section>
-        {deals.length > 0 ? (
-          <section className="rc-biz-deals" aria-labelledby="rc-biz-deals-h">
-            <h3 id="rc-biz-deals-h" className="rc-t-head">
-              {t('ax-business-deals-heading', { defaultValue: 'Transactions' })}
-            </h3>
-            <ul>
-              {deals.map((d) => (
-                <li key={d.id}>
-                  <Ticket deal={d} heading="h4" />
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
-        <nav className="rc-biz-neigh" aria-label={t('hb-bp-neighbours', { defaultValue: 'Other businesses' })}>
-          <CapLink to={`/rmh-capital/businesses/${prev.id}`} className="rc-biz-neighbour" rel="prev">
-            <span className="rc-t-axis rc-biz-neighbour-k">{t('hb-bp-prev', { defaultValue: 'Previous' })}</span>
-            <span className="rc-t-title rc-biz-neighbour-name">{prev.name}</span>
-          </CapLink>
-          <CapLink to={`/rmh-capital/businesses/${next.id}`} className="rc-biz-neighbour" rel="next">
-            <span className="rc-t-axis rc-biz-neighbour-k">{t('hb-bp-next', { defaultValue: 'Next' })}</span>
-            <span className="rc-t-title rc-biz-neighbour-name">{next.name}</span>
-          </CapLink>
-        </nav>
-      </Panel>
+      {/* 3. With the rest of the firm: one grid for all six on a desktop; on a phone two panels, so each screenful rests.
+          A business with no transactions shows a Contact block in the shell of a ticket. */}
+      {phone ? (
+        <>
+          <Panel size="screen" className="rc-biz-hand-panel" labelledBy="rc-biz-around-title" tick={handName}>
+            {handTitle}
+            {handList}
+          </Panel>
+          <Panel size="screen" className="rc-biz-deals-panel" labelledBy="rc-biz-deals-h" tick={dealsHead}>
+            {dealsHeadEl}
+            {dealsList}
+            {neigh}
+          </Panel>
+        </>
+      ) : (
+        <Panel size="screen" className="rc-biz-around" labelledBy="rc-biz-around-title" tick={handName}>
+          {handTitle}
+          {dealsHeadEl}
+          {handList}
+          {dealsList}
+          {neigh}
+        </Panel>
+      )}
     </Tape>
   );
 }

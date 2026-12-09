@@ -153,8 +153,9 @@ Sans, and Elections replaces the text face. What holds for every unit, site page
 - **Three families and three widths at most.** A unit (a feature, or a microsite with its own route) uses at most three
   font families (the first face each declaration names; fallbacks do not count) and at most three distinct widths
   (`font-stretch` values, or `wdth` in `font-variation-settings`). One variable family at a dozen widths reads as a
-  dozen faces. `lib/__tests__/type-ratchet.test.ts` counts both; units over the cap today are listed in its baseline,
-  and their counts may only go down.
+  dozen faces. A small-caps cut published as its own family (`Marcellus SC` beside `Marcellus`) is one design and counts
+  once. `lib/__tests__/type-ratchet.test.ts` counts both; units over the cap today are listed in its baseline, and their
+  counts may only go down.
 - **Self-hosted, credited, readable before it arrives.** A new face is vendored with its licence text, gets a row in
   `app/fonts/CREDITS.md` (SR4) and loads with `font-display: swap` and a metric-matched fallback.
 - **The reading rules.** A readable measure and line height, and underlined links in running text, whatever the face.

@@ -1,7 +1,6 @@
 /**
- * Width encodes magnitude: a figure is set from condensed (75%) to expanded (125%) by the order of magnitude of what
- * it counts, over the thirteen decades from $1 to $10 trillion. The printed text is always the real value from the
- * content; only its width comes from here.
+ * Where an amount sits on the Deals axis, over the thirteen decades from $1 to $10 trillion. It places a dot on a
+ * scale; it does not set a figure's width (every figure is one width).
  */
 
 /** Decades on the scale: 10^0 to 10^13. */

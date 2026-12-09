@@ -1,12 +1,11 @@
 /**
- * One body of the Mews as its own motor-show poster. The livery is the page: a flat field on the left holds the name
- * (Abril Fatface, stacked and fitted to the field), the maker's plate, the draught, the three-trip fares, the carriage
- * it descends from and the doors either side. The right pane is sticky: the 3D body stands over a ghost of its ancestor
- * and, as the page scrolls, the car replaces the carriage (a single scroll-driven variable, `--mp-p`).
+ * One body of the Mews as its own poster. The livery is the page: a painted field holds the name (Marcellus SC, stacked
+ * and fitted to the field), the maker's plate, the draught, the three-trip fares, the carriage it descends from (its
+ * albumen picture in the arched mount, once, with its caption plate beneath) and the doors either side. The pane is
+ * sticky on a wide screen: the body on its turntable in an arched gilt mount, its plate beneath it.
  *
  * Everything is in the server HTML. Per-body differences are data: `POSTER_VARIANT`, not copies of the component.
  */
-import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fareBreakdown, formatUsd } from '@/lib/rideshare/geo';
 import { MODEL_SLUGS, type ModelSlug } from '@/lib/rmh-cars/site';
@@ -34,32 +33,6 @@ export function nameLines(name: string): string[] {
   return name.split('-').filter(Boolean);
 }
 
-/** Writes the scroll progress (0 to 1) to `--mp-p` on the page root; nothing runs under reduced motion. */
-function useScrollProgress(ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof window === 'undefined') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (mq.matches) {
-      el.style.setProperty('--mp-p', '1');
-      return;
-    }
-    // A scroll event already arrives once a frame, so the handler writes the variable directly.
-    const update = () => {
-      const max = Math.max(1, el.scrollHeight - window.innerHeight);
-      const p = Math.min(1, Math.max(0, window.scrollY / (max * 0.6)));
-      el.style.setProperty('--mp-p', p.toFixed(3));
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, [ref]);
-}
-
 export function ModelPage({ slug }: { slug: ModelSlug }) {
   const { t } = useTranslation('c-rmh-cars');
   const models = useModels();
@@ -67,8 +40,6 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
   const i = MODEL_SLUGS.indexOf(slug);
   const prev = models[(i + models.length - 1) % models.length]!;
   const next = models[(i + 1) % models.length]!;
-  const ref = useRef<HTMLDivElement>(null);
-  useScrollProgress(ref);
 
   const variant = POSTER_VARIANT[slug];
   const lines = nameLines(m.info.name);
@@ -78,12 +49,11 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
 
   return (
     <div
-      ref={ref}
       className="rmhc-pg mp-page"
       data-pg="model"
       data-model={slug}
       data-variant={variant}
-      style={{ '--mp-chars': chars, '--mp-p': 0 } as React.CSSProperties}
+      style={{ '--mp-chars': chars } as React.CSSProperties}
     >
       <div className="mp-split">
         <header className="mp-head">
@@ -138,10 +108,10 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
           </div>
         </header>
 
-        <aside className="mp-pane" aria-label={t('mp-pane-label', { defaultValue: '{{name}} on the turntable', name: m.info.name })}>
-          <div className="mp-ghost" aria-hidden="true">
-            <img src={photo.src} alt="" width={photo.w} height={photo.h} loading="lazy" decoding="async" className="mp-ghost-img" suppressHydrationWarning />
-          </div>
+        <aside
+          className="mp-pane"
+          aria-label={t('mp-pane-label', { defaultValue: '{{name}} on the turntable', name: m.info.name })}
+        >
           <Turntable model={m} className="mp-stage" />
         </aside>
 
@@ -154,7 +124,10 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
               spec={m.body}
               frame="body"
               dims
-              title={t('model-draught-title', { defaultValue: 'Side elevation of {{name}}, in metres', name: m.info.name })}
+              title={t('model-draught-title', {
+                defaultValue: 'Side elevation of {{name}}, in metres',
+                name: m.info.name,
+              })}
               className="mp-draught"
               strokeWidth={1.75}
             />
@@ -168,11 +141,19 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
                 <dd dir="ltr">{formatMetres(m.dims.width)}</dd>
               </div>
               <div>
-                <dt>{isHeli ? t('dim-height-mast', { defaultValue: 'Height to the rotor hub' }) : t('dim-height', { defaultValue: 'Height' })}</dt>
+                <dt>
+                  {isHeli
+                    ? t('dim-height-mast', { defaultValue: 'Height to the rotor hub' })
+                    : t('dim-height', { defaultValue: 'Height' })}
+                </dt>
                 <dd dir="ltr">{formatMetres(m.dims.height)}</dd>
               </div>
               <div>
-                <dt>{isHeli ? t('dim-skids', { defaultValue: 'Skid spacing' }) : t('dim-wheelbase', { defaultValue: 'Wheelbase' })}</dt>
+                <dt>
+                  {isHeli
+                    ? t('dim-skids', { defaultValue: 'Skid spacing' })
+                    : t('dim-wheelbase', { defaultValue: 'Wheelbase' })}
+                </dt>
                 <dd dir="ltr">{formatMetres(m.dims.wheelbase)}</dd>
               </div>
               {m.dims.rotor ? (
@@ -188,7 +169,13 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
               )}
               <div>
                 <dt>{t('spec-pickup', { defaultValue: 'Typical pickup' })}</dt>
-                <dd>{t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: m.info.etaMinutes[0], max: m.info.etaMinutes[1] })}</dd>
+                <dd>
+                  {t('fact-eta', {
+                    defaultValue: '{{min}}–{{max}} min',
+                    min: m.info.etaMinutes[0],
+                    max: m.info.etaMinutes[1],
+                  })}
+                </dd>
               </div>
               <div>
                 <dt>{t('spec-multiplier', { defaultValue: 'Fare multiplier' })}</dt>
@@ -204,11 +191,17 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
             </h2>
             <p className="mp-lede">
               {t('model-fares-lede', {
-                defaultValue: 'Worked with the same sum the ride page uses, before any tip. Your fare is shown before you book.',
+                defaultValue:
+                  'Worked with the same sum the ride page uses, before any tip. Your fare is shown before you book.',
               })}
             </p>
             <table className="mp-table">
-              <caption>{t('model-fares-caption', { defaultValue: '{{name}} fares for three reference trips', name: m.info.name })}</caption>
+              <caption>
+                {t('model-fares-caption', {
+                  defaultValue: '{{name}} fares for three reference trips',
+                  name: m.info.name,
+                })}
+              </caption>
               <thead>
                 <tr>
                   <th scope="col">{t('col-trip', { defaultValue: 'Trip' })}</th>
@@ -233,7 +226,15 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
             </h2>
             <p className="mp-lede">{m.copy.ancestry}</p>
             <figure className="mp-fig">
-              <img src={photo.src} alt="" width={photo.w} height={photo.h} loading="lazy" decoding="async" suppressHydrationWarning />
+              <img
+                src={photo.src}
+                alt=""
+                width={photo.w}
+                height={photo.h}
+                loading="lazy"
+                decoding="async"
+                suppressHydrationWarning
+              />
               <figcaption>{pictureCaption(t, slug)}</figcaption>
             </figure>
           </section>
@@ -252,7 +253,9 @@ export function ModelPage({ slug }: { slug: ModelSlug }) {
           </nav>
 
           <footer className="mp-close">
-            <p className="mp-close-line">{t('model-closing', { defaultValue: '{{name}} is in the yard.', name: m.info.name })}</p>
+            <p className="mp-close-line">
+              {t('model-closing', { defaultValue: '{{name}} is in the yard.', name: m.info.name })}
+            </p>
             <div className="mp-actions">
               <Cta to="/rmh-cars/ride">{t('model-book', { defaultValue: 'Book {{name}}', name: m.info.name })}</Cta>
               <Cta to="/rmh-cars/drive" variant="line">

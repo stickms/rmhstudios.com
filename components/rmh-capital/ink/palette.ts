@@ -171,3 +171,60 @@ export function worstContrast(
   }
   return { min, at };
 }
+
+/* ── the pointer's reaction ─────────────────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * Where the colour mix gathers near the pointer: both mix positions move toward this point of the palette (x along
+ * c1 to c2, z toward c3), here c1, the one colour the drifting field is not mostly made of, so the shift is seen. A mix of two palette colours stays in the palette, so on paper the reaction is a shift
+ * inside it and never a lift toward white. `lift` is the deep ground's own: it brightens toward white by this much at
+ * the pointer (more contrast there, never less).
+ */
+export const PULL = { x: 0, z: 0, lift: 0.18 } as const;
+
+const smooth01 = (t: number) => {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+};
+
+/** The pointer's weight at `dist` radii from it: 1 at the pointer, 0 from one radius out, smooth between. */
+export function falloff(dist: number): number {
+  return 1 - smooth01(dist);
+}
+
+/** The shader's mix positions after the pull `k` (falloff times eased strength, 0..1). */
+export function pulledMix(x: number, z: number, k: number): [number, number] {
+  const w = Math.max(0, Math.min(1, k));
+  return [x + (PULL.x - x) * w, z + (PULL.z - z) * w];
+}
+
+/** The shader's colour for a mix position under the pull `k`; `deep` adds the lift toward white. */
+export function reactedColor(trio: Trio, x: number, z: number, light: number, k: number, deep: boolean): Rgb {
+  const [px, pz] = pulledMix(x, z, k);
+  return fieldColor(trio, px, pz, light, deep ? PULL.lift * Math.max(0, Math.min(1, k)) : 0);
+}
+
+/** The lowest contrast over every mix position and every pull strength (0, 0.1 ... 1), as the canvas rounds. */
+export function worstReactedContrast(
+  trio: Trio,
+  ground: Rgb,
+  mode: 'multiply' | 'screen',
+  light: number,
+): { min: number; at: [number, number, number] } {
+  let min = Infinity;
+  let at: [number, number, number] = [0, 0, 0];
+  for (let m = 0; m <= 10; m++) {
+    for (let i = 0; i <= 20; i++) {
+      for (let j = 0; j <= 20; j++) {
+        const raw = reactedColor(trio, i / 20, j / 20, light, m / 10, mode === 'screen');
+        const c = composite([Math.round(raw[0]), Math.round(raw[1]), Math.round(raw[2])], ground, mode);
+        const r = contrast(c, ground);
+        if (r < min) {
+          min = r;
+          at = [i / 20, j / 20, m / 10];
+        }
+      }
+    }
+  }
+  return { min, at };
+}

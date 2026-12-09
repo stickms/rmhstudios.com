@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   BAR_MAP_WIDTH,
@@ -133,5 +134,36 @@ describe('glassKey', () => {
 
   it('keeps aberration to the hero CTA only', () => {
     for (const [name, p] of Object.entries(GLASS_PRESETS)) expect(p.aberration > 0).toBe(name === 'cta-hero');
+  });
+});
+
+describe('the capsule kind (the bottom bar)', () => {
+  const css = readFileSync(new URL('../styles/glass.css', import.meta.url), 'utf8');
+  it('holds the glass at 0.84 or above, with a full radius and no sheen', () => {
+    const rule = /\.rc-glass--capsule \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(Number(/--rc-glass-a: ([\d.]+)/.exec(rule)?.[1])).toBeGreaterThanOrEqual(0.84);
+    expect(rule).toContain('border-radius: 999px');
+    expect(css).toMatch(/\.rc-glass--capsule::after \{\s*display: none/);
+  });
+  it('is left out of the liquid squash and lift, as the bars and fields are', () => {
+    // The transition rule, the press and the hover each name it beside the bars and the fields.
+    const named = css.split('.rc-glass--bar, .rc-glass--capsule, .rc-glass--field').length - 1;
+    expect(named).toBeGreaterThanOrEqual(3);
+  });
+  it('has a rim: a 1px line in the ground edge ink and a 1px halo of the other ground outside it', () => {
+    const rule = /\.rc-glass--capsule \{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('0 0 0 1px var(--rc-gl-edge)');
+    expect(rule).toContain('0 0 0 2px var(--rc-cap-halo)');
+    expect(css).toMatch(/\.rc-rail\[data-rc-ground='deep'\] \.rc-glass\.rc-glass--capsule \{\s*--rc-cap-halo/);
+  });
+});
+
+describe('the type weights of the chrome and the core sheet', () => {
+  const read = (f: string) => readFileSync(new URL(`../styles/${f}`, import.meta.url), 'utf8');
+  it('use only 400, 500, 560 and 600', () => {
+    for (const f of ['core.css', 'chrome.css', 'glass.css', 'status.css']) {
+      const weights = [...read(f).matchAll(/font-weight:\s*(\d+)/g)].map((m) => Number(m[1]));
+      for (const w of weights) expect([400, 500, 560, 600], `${f}: ${w}`).toContain(w);
+    }
   });
 });

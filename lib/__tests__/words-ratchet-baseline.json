@@ -15,20 +15,37 @@
       "quota-summary",
       "resolved-paid"
     ],
-    "exclamation": ["no-blog-posts-hint"],
-    "mid-colon": ["announcements-sitewide-description", "census-note-verdict-snapshots", "email-confirm-service"]
+    "exclamation": [
+      "no-blog-posts-hint"
+    ],
+    "mid-colon": [
+      "announcements-sitewide-description",
+      "census-note-verdict-snapshots",
+      "email-confirm-service"
+    ]
   },
   "build-comments": {
-    "exclamation": ["no-comments"]
+    "exclamation": [
+      "no-comments"
+    ]
   },
   "builds": {
-    "em-dash": ["empty-user-no-builds"]
+    "em-dash": [
+      "empty-user-no-builds"
+    ]
   },
   "c-admin": {
-    "exclamation": ["post-created-successfully", "post-updated-successfully"]
+    "exclamation": [
+      "post-created-successfully",
+      "post-updated-successfully"
+    ]
   },
   "c-altair": {
-    "em-dash": ["boss-undiscovered", "enemy-undiscovered", "tier-heading"],
+    "em-dash": [
+      "boss-undiscovered",
+      "enemy-undiscovered",
+      "tier-heading"
+    ],
     "exclamation": [
       "boss-approaches",
       "boss-defeated",
@@ -47,16 +64,32 @@
     ]
   },
   "c-awards": {
-    "em-dash": ["given"],
-    "exclamation": ["given"]
+    "em-dash": [
+      "given"
+    ],
+    "exclamation": [
+      "given"
+    ]
   },
   "c-creator": {
-    "em-dash": ["redeem-submitted"]
+    "em-dash": [
+      "redeem-submitted"
+    ]
   },
   "c-cursed-logic": {
-    "em-dash": ["hold-hint"],
-    "exclamation": ["result-hit"],
-    "mid-colon": ["help-charge", "help-round-body", "help-run-body", "tut-intro", "tut-probe"]
+    "em-dash": [
+      "hold-hint"
+    ],
+    "exclamation": [
+      "result-hit"
+    ],
+    "mid-colon": [
+      "help-charge",
+      "help-round-body",
+      "help-run-body",
+      "tut-intro",
+      "tut-probe"
+    ]
   },
   "c-daily-puzzles": {
     "em-dash": [
@@ -115,12 +148,10 @@
       "cap.decoder-design.evaluation",
       "cap.decoder-design.method",
       "caps.list-caption",
-      "charter.what",
       "co.frontis-credit",
       "co.s3.sanity",
       "cs.n.fell",
       "eth.lede",
-      "footer.fiction",
       "gl.kalman.def",
       "gl.refit.def",
       "home.figs-2",
@@ -136,11 +167,19 @@
       "rg.below",
       "status.error.line-plot"
     ],
-    "not-but": ["region.somatosensory.lede"]
+    "not-but": [
+      "region.somatosensory.lede"
+    ]
   },
   "c-dream-rift": {
-    "em-dash": ["controls-action", "controls-move", "menu-no-lobbies"],
-    "exclamation": ["menu-no-lobbies"]
+    "em-dash": [
+      "controls-action",
+      "controls-move",
+      "menu-no-lobbies"
+    ],
+    "exclamation": [
+      "menu-no-lobbies"
+    ]
   },
   "c-dunesday": {
     "em-dash": [
@@ -192,10 +231,22 @@
       "sp-run-done",
       "sp-won-announce"
     ],
-    "mid-colon": ["cmd-color-usage", "cmd-dir-watchlist", "ie-invalid-text", "ie-sb-2", "month-hint"]
+    "mid-colon": [
+      "cmd-color-usage",
+      "cmd-dir-watchlist",
+      "ie-invalid-text",
+      "ie-sb-2",
+      "month-hint"
+    ]
   },
   "c-economy": {
-    "exclamation": ["gift-success", "gift-success-named", "tip-success", "tip-success_one", "tip-success_other"]
+    "exclamation": [
+      "gift-success",
+      "gift-success-named",
+      "tip-success",
+      "tip-success_one",
+      "tip-success_other"
+    ]
   },
   "c-elections": {
     "em-dash": [
@@ -255,7 +306,10 @@
       "rules-turn-2",
       "your-hand"
     ],
-    "mid-colon": ["rules-cards-1", "rules-seven-desc"]
+    "mid-colon": [
+      "rules-cards-1",
+      "rules-seven-desc"
+    ]
   },
   "c-game": {
     "em-dash": [
@@ -270,21 +324,41 @@
       "upload-success-notes_other",
       "velum-start-failed"
     ],
-    "exclamation": ["invite-link-copied", "new-best", "tap", "tap-to-beat"],
-    "explains-ui": ["tap-to-beat"]
+    "exclamation": [
+      "invite-link-copied",
+      "new-best",
+      "tap",
+      "tap-to-beat"
+    ],
+    "explains-ui": [
+      "tap-to-beat"
+    ]
   },
   "c-groupcall": {
-    "em-dash": ["room-full", "room-full_one", "room-full_other"]
+    "em-dash": [
+      "room-full",
+      "room-full_one",
+      "room-full_other"
+    ]
   },
   "c-hearthworks": {
-    "em-dash": ["menu-fig", "pantry-empty"],
-    "exclamation": ["skin-bought"]
+    "em-dash": [
+      "menu-fig",
+      "pantry-empty"
+    ],
+    "exclamation": [
+      "skin-bought"
+    ]
   },
   "c-homes": {
-    "em-dash": ["sg-loc-hint"]
+    "em-dash": [
+      "sg-loc-hint"
+    ]
   },
   "c-house-always-wins": {
-    "em-dash": ["prompt-touch"]
+    "em-dash": [
+      "prompt-touch"
+    ]
   },
   "c-kaikai-debt": {
     "em-dash": [
@@ -308,11 +382,22 @@
       "stats.lede",
       "stats.tile.milestoneDetail"
     ],
-    "mid-colon": ["credit.utilisationNote", "stats.distribution.hint"]
+    "mid-colon": [
+      "credit.utilisationNote",
+      "stats.distribution.hint"
+    ]
   },
   "c-kowloon-knockout": {
-    "em-dash": ["no-lobbies"],
-    "exclamation": ["copied", "fight-bang", "hud-fight", "no-lobbies", "you-win"]
+    "em-dash": [
+      "no-lobbies"
+    ],
+    "exclamation": [
+      "copied",
+      "fight-bang",
+      "hud-fight",
+      "no-lobbies",
+      "you-win"
+    ]
   },
   "c-laundry-sort": {
     "em-dash": [
@@ -324,11 +409,18 @@
       "waiting-for-others",
       "waiting-for-players"
     ],
-    "exclamation": ["no-scores-yet"],
-    "mid-colon": ["rule-missed"]
+    "exclamation": [
+      "no-scores-yet"
+    ],
+    "mid-colon": [
+      "rule-missed"
+    ]
   },
   "c-layout": {
-    "em-dash": ["no-widgets", "sidebar-reorder-hint"]
+    "em-dash": [
+      "no-widgets",
+      "sidebar-reorder-hint"
+    ]
   },
   "c-lights-out": {
     "em-dash": [
@@ -357,23 +449,52 @@
     ]
   },
   "c-moderation": {
-    "em-dash": ["toast-success"],
-    "mid-colon": ["moderate-toast-autobanned"]
+    "em-dash": [
+      "toast-success"
+    ],
+    "mid-colon": [
+      "moderate-toast-autobanned"
+    ]
   },
   "c-neon-driftway": {
-    "em-dash": ["gyro-off", "gyro-unavailable", "or-divider"],
-    "exclamation": ["countdown-go", "level-complete", "score-submitted"]
+    "em-dash": [
+      "gyro-off",
+      "gyro-unavailable",
+      "or-divider"
+    ],
+    "exclamation": [
+      "countdown-go",
+      "level-complete",
+      "score-submitted"
+    ]
   },
   "c-news": {
-    "mid-colon": ["summary-no-text"]
+    "mid-colon": [
+      "summary-no-text"
+    ]
   },
   "c-nightrail": {
-    "em-dash": ["cargo-lost-sub", "jump", "landing-hint", "trick-pad", "tricktionary-hint"],
-    "exclamation": ["countdown-go", "score-submitted"]
+    "em-dash": [
+      "cargo-lost-sub",
+      "jump",
+      "landing-hint",
+      "trick-pad",
+      "tricktionary-hint"
+    ],
+    "exclamation": [
+      "countdown-go",
+      "score-submitted"
+    ]
   },
   "c-predictions": {
-    "em-dash": ["auto-market-hint", "trading-closed"],
-    "exclamation": ["empty-open", "submitted"]
+    "em-dash": [
+      "auto-market-hint",
+      "trading-closed"
+    ],
+    "exclamation": [
+      "empty-open",
+      "submitted"
+    ]
   },
   "c-rebar-rutabaga": {
     "em-dash": [
@@ -399,36 +520,20 @@
   },
   "c-rideshare": {
     "em-dash": [
-      "cars-heli-blurb",
-      "cars-lede",
-      "cars-x-blurb",
-      "cars-xl-blurb",
-      "chat-empty-hint",
-      "class-fare-none",
-      "tip-sent"
-    ],
-    "exclamation": ["driver-gets-all-thanks", "thanks-for-rating", "thanks-for-riding", "tip-sent"]
+      "class-fare-none"
+    ]
   },
   "c-rmh-capital": {
-    "em-dash": ["consulting-desc", "corp-desc", "form-success", "ib-desc", "markets-desc", "pe-desc", "vc-desc"],
-    "mid-colon": [
-      "ax-biz-vc-body-1",
-      "ax-deals-scale",
-      "ax-firm-mission-seams",
-      "ax-history-alt-florence",
-      "ins-ah-p3",
-      "ins-ai-title",
-      "ins-ip-dek",
-      "ins-l25-p2",
-      "ins-mm-p3",
-      "ins-pp-p1"
+    "em-dash": [
+      "form-success"
     ],
-    "not-but": ["ins-cc-p3"]
+    "mid-colon": [
+      "ax-history-alt-florence"
+    ]
   },
   "c-rmh-cars": {
     "mid-colon": [
       "brand-home",
-      "footer-note",
       "fx-crest-lede",
       "home-tariff-lede",
       "overlay-note",
@@ -570,16 +675,28 @@
       "wiki-race-navigate-instruction",
       "youre-the-producer"
     ],
-    "mid-colon": ["auction-remaining"]
+    "mid-colon": [
+      "auction-remaining"
+    ]
   },
   "c-rmhcharacters": {
-    "em-dash": ["e5.new", "lu.asi", "lu.boon"]
+    "em-dash": [
+      "e5.new",
+      "lu.asi",
+      "lu.boon"
+    ]
   },
   "c-rmhcode": {
-    "exclamation": ["token-generated-notice"]
+    "exclamation": [
+      "token-generated-notice"
+    ]
   },
   "c-rmhcoins": {
-    "em-dash": ["dealer-ace-insurance-others", "no-open-tables-body", "signed-out-lobby-body"],
+    "em-dash": [
+      "dealer-ace-insurance-others",
+      "no-open-tables-body",
+      "signed-out-lobby-body"
+    ],
     "exclamation": [
       "banker-wins",
       "bj-short",
@@ -605,8 +722,15 @@
     ]
   },
   "c-rmhfashion": {
-    "em-dash": ["lede"],
-    "mid-colon": ["atelier.s5.body", "maison.dyes-body", "maison.dyes-body-rose", "salon.trianon.body"]
+    "em-dash": [
+      "lede"
+    ],
+    "mid-colon": [
+      "atelier.s5.body",
+      "maison.dyes-body",
+      "maison.dyes-body-rose",
+      "salon.trianon.body"
+    ]
   },
   "c-rmhladder": {
     "em-dash": [
@@ -622,10 +746,18 @@
       "rungs.offer.title",
       "rungs.planning.title"
     ],
-    "mid-colon": ["board.next.label", "fx.scale.line", "how.s5.li4", "rungs.drawingLabel", "rungs.off.line"]
+    "mid-colon": [
+      "board.next.label",
+      "fx.scale.line",
+      "how.s5.li4",
+      "rungs.drawingLabel",
+      "rungs.off.line"
+    ]
   },
   "c-rmhmusic": {
-    "em-dash": ["share-song-lead"],
+    "em-dash": [
+      "share-song-lead"
+    ],
     "mid-colon": [
       "board-me-checks",
       "board-me-no-start",
@@ -641,11 +773,18 @@
     ]
   },
   "c-rmhstudy": {
-    "em-dash": ["flashcards-subtitle"],
-    "exclamation": ["invite-link-copied", "no-public-rooms"]
+    "em-dash": [
+      "flashcards-subtitle"
+    ],
+    "exclamation": [
+      "invite-link-copied",
+      "no-public-rooms"
+    ]
   },
   "c-rmhtech": {
-    "em-dash": ["contact.subject"],
+    "em-dash": [
+      "contact.subject"
+    ],
     "mid-colon": [
       "chars.hh.dt.alt",
       "chars.mc.above",
@@ -681,11 +820,22 @@
       "sim.pd.lim.1",
       "status.trace"
     ],
-    "not-but": ["home.rung.worm.today"]
+    "not-but": [
+      "home.rung.worm.today"
+    ]
   },
   "c-rmhtube": {
-    "em-dash": ["paused-tap-to-resync", "raw-link-check", "room-settings-host-only"],
-    "exclamation": ["invite-link-copied", "no-public-rooms", "tour-share-desc", "tour-welcome-title"]
+    "em-dash": [
+      "paused-tap-to-resync",
+      "raw-link-check",
+      "room-settings-host-only"
+    ],
+    "exclamation": [
+      "invite-link-copied",
+      "no-public-rooms",
+      "tour-share-desc",
+      "tour-welcome-title"
+    ]
   },
   "c-rmhtype": {
     "em-dash": [
@@ -707,10 +857,20 @@
     ]
   },
   "c-roadmap": {
-    "em-dash": ["intro-body", "request-merged-into", "request-new-description"]
+    "em-dash": [
+      "intro-body",
+      "request-merged-into",
+      "request-new-description"
+    ]
   },
   "c-signal-forge": {
-    "mid-colon": ["help.phrase", "help.static", "tut.phrase.body", "tut.timing.body", "tut.vent.body"]
+    "mid-colon": [
+      "help.phrase",
+      "help.static",
+      "tut.phrase.body",
+      "tut.timing.body",
+      "tut.vent.body"
+    ]
   },
   "c-synapse-storm": {
     "exclamation": [
@@ -753,8 +913,14 @@
       "save-guest-carry",
       "vigil-note"
     ],
-    "explains-ui": ["save-note", "save-note_one", "save-note_other"],
-    "mid-colon": ["holdings-note"]
+    "explains-ui": [
+      "save-note",
+      "save-note_one",
+      "save-note_other"
+    ],
+    "mid-colon": [
+      "holdings-note"
+    ]
   },
   "c-tf2-game": {
     "em-dash": [
@@ -811,7 +977,10 @@
       "vis-unlisted",
       "workshop-empty"
     ],
-    "exclamation": ["loadouts-empty", "workshop-empty"]
+    "exclamation": [
+      "loadouts-empty",
+      "workshop-empty"
+    ]
   },
   "c-tournaments": {
     "em-dash": [
@@ -822,13 +991,25 @@
       "speedrun-tier-consistency",
       "speedrun-tier-deterministic"
     ],
-    "exclamation": ["complete", "created", "empty", "registered", "started"]
+    "exclamation": [
+      "complete",
+      "created",
+      "empty",
+      "registered",
+      "started"
+    ]
   },
   "c-user-builds": {
-    "exclamation": ["no-comments", "share-your-build-desc"]
+    "exclamation": [
+      "no-comments",
+      "share-your-build-desc"
+    ]
   },
   "c-vega": {
-    "mid-colon": ["key-click-do", "manual-rule-early"]
+    "mid-colon": [
+      "key-click-do",
+      "manual-rule-early"
+    ]
   },
   "c-versecraft": {
     "em-dash": [
@@ -851,20 +1032,40 @@
       "hp-shards",
       "hp-upgrades"
     ],
-    "exclamation": ["go"]
+    "exclamation": [
+      "go"
+    ]
   },
   "c-wager": {
-    "em-dash": ["accepted", "disputed", "reported", "settled"],
-    "exclamation": ["accepted", "challenge-posted", "challenge-sent", "empty-open", "settled"]
+    "em-dash": [
+      "accepted",
+      "disputed",
+      "reported",
+      "settled"
+    ],
+    "exclamation": [
+      "accepted",
+      "challenge-posted",
+      "challenge-sent",
+      "empty-open",
+      "settled"
+    ]
   },
   "character-party": {
-    "mid-colon": ["join.invalid"]
+    "mid-colon": [
+      "join.invalid"
+    ]
   },
   "chart-misses": {
-    "em-dash": ["played-draft", "played-on-chart"]
+    "em-dash": [
+      "played-draft",
+      "played-on-chart"
+    ]
   },
   "chart-overview": {
-    "mid-colon": ["key-minimap-seek"]
+    "mid-colon": [
+      "key-minimap-seek"
+    ]
   },
   "common": {
     "em-dash": [
@@ -895,85 +1096,191 @@
     ]
   },
   "deck-ratings": {
-    "mid-colon": ["rate-study-more"]
+    "mid-colon": [
+      "rate-study-more"
+    ]
   },
   "device-data": {
-    "mid-colon": ["confirm-all-description-unsent"]
+    "mid-colon": [
+      "confirm-all-description-unsent"
+    ]
   },
   "dm-reports": {
-    "em-dash": ["earlier-versions"]
+    "em-dash": [
+      "earlier-versions"
+    ]
   },
   "dream-rift-coop": {
-    "exclamation": ["board-empty"]
+    "exclamation": [
+      "board-empty"
+    ]
   },
   "errors": {
-    "em-dash": ["communityFlairRequired"],
-    "mid-colon": ["communityIsOpen", "jamEditLocked", "jamShortlistLocked"]
+    "em-dash": [
+      "communityFlairRequired"
+    ],
+    "mid-colon": [
+      "communityIsOpen",
+      "jamEditLocked",
+      "jamShortlistLocked"
+    ]
   },
   "f-action": {
-    "mid-colon": ["ndw-livery-desc", "vb-rush-locked"]
+    "mid-colon": [
+      "ndw-livery-desc",
+      "vb-rush-locked"
+    ]
   },
   "f-async-games": {
-    "em-dash": ["contract-failed", "contract-slower"]
+    "em-dash": [
+      "contract-failed",
+      "contract-slower"
+    ]
   },
   "f-calendar": {
-    "exclamation": ["request-matched"]
+    "exclamation": [
+      "request-matched"
+    ]
   },
   "f-communities-plus": {
-    "em-dash": ["challenge-entered"],
-    "exclamation": ["challenge-entered", "invite-joined", "no-posts-yet"]
+    "em-dash": [
+      "challenge-entered"
+    ],
+    "exclamation": [
+      "challenge-entered",
+      "invite-joined",
+      "no-posts-yet"
+    ]
   },
   "f-competitive": {
-    "em-dash": ["pk-none", "swiss-buchholz-hint"]
+    "em-dash": [
+      "pk-none",
+      "swiss-buchholz-hint"
+    ]
   },
   "f-delight": {
-    "exclamation": ["hunt-done-toast", "hunt-right", "potd-nominated", "potd-none", "tr-done"]
+    "exclamation": [
+      "hunt-done-toast",
+      "hunt-right",
+      "potd-nominated",
+      "potd-none",
+      "tr-done"
+    ]
   },
   "f-dev-ai": {
-    "mid-colon": ["cicd-2", "cicd-3", "lede"]
+    "mid-colon": [
+      "cicd-2",
+      "cicd-3",
+      "lede"
+    ]
   },
   "f-devplatform": {
-    "em-dash": ["keys-copy-now"],
-    "mid-colon": ["keys-scope-explicit", "recipes-blurb"]
+    "em-dash": [
+      "keys-copy-now"
+    ],
+    "mid-colon": [
+      "keys-scope-explicit",
+      "recipes-blurb"
+    ]
   },
   "f-economy-plus": {
-    "em-dash": ["cg-funded-note", "cg-pledge-funded", "gifts-added", "gifts-cancelled", "goals-intro", "goals-stalled"],
-    "exclamation": ["bundle-bought", "cg-funded-note", "cg-pledge-funded", "cg-pledge-ok", "daily-bought"]
+    "em-dash": [
+      "cg-funded-note",
+      "cg-pledge-funded",
+      "gifts-added",
+      "gifts-cancelled",
+      "goals-intro",
+      "goals-stalled"
+    ],
+    "exclamation": [
+      "bundle-bought",
+      "cg-funded-note",
+      "cg-pledge-funded",
+      "cg-pledge-ok",
+      "daily-bought"
+    ]
   },
   "f-feed-plus": {
-    "mid-colon": ["alt-required_one", "alt-required_other"]
+    "mid-colon": [
+      "alt-required_one",
+      "alt-required_other"
+    ]
   },
   "f-forecasting": {
-    "mid-colon": ["not-enough"]
+    "mid-colon": [
+      "not-enough"
+    ]
   },
   "f-gifting": {
-    "em-dash": ["gift-coins-description"],
-    "exclamation": ["result-sent"],
-    "mid-colon": ["birthday-desc", "result-failed"]
+    "em-dash": [
+      "gift-coins-description"
+    ],
+    "exclamation": [
+      "result-sent"
+    ],
+    "mid-colon": [
+      "birthday-desc",
+      "result-failed"
+    ]
   },
   "f-ladder-homes": {
-    "em-dash": ["ir-thanks", "rb-asked", "rm-clean-1", "rm-guests-5", "rm-sleep-1", "rm-sleep-5"],
-    "mid-colon": ["rs-shared-hint"]
+    "em-dash": [
+      "ir-thanks",
+      "rb-asked",
+      "rm-clean-1",
+      "rm-guests-5",
+      "rm-sleep-1",
+      "rm-sleep-5"
+    ],
+    "mid-colon": [
+      "rs-shared-hint"
+    ]
   },
   "f-messaging": {
-    "mid-colon": ["privacy-help"]
+    "mid-colon": [
+      "privacy-help"
+    ]
   },
   "f-oncall": {
-    "em-dash": ["chart-worst", "hb-never", "phase-paging", "unreachable-body"]
+    "em-dash": [
+      "chart-worst",
+      "hb-never",
+      "phase-paging",
+      "unreachable-body"
+    ]
   },
   "f-party": {
-    "exclamation": ["one-away", "solved"],
-    "mid-colon": ["audience-banner"]
+    "exclamation": [
+      "one-away",
+      "solved"
+    ],
+    "mid-colon": [
+      "audience-banner"
+    ]
   },
   "f-profile-plus": {
-    "em-dash": ["now-stale", "now-stale_one", "now-stale_other", "rings-intro"]
+    "em-dash": [
+      "now-stale",
+      "now-stale_one",
+      "now-stale_other",
+      "rings-intro"
+    ]
   },
   "f-tools": {
-    "mid-colon": ["plan-shortfall", "plan-shortfall_one", "plan-shortfall_other"]
+    "mid-colon": [
+      "plan-shortfall",
+      "plan-shortfall_one",
+      "plan-shortfall_other"
+    ]
   },
   "f-watch": {
-    "em-dash": ["predict-cancelled"],
-    "exclamation": ["bingo-claim", "bingo-winner"]
+    "em-dash": [
+      "predict-cancelled"
+    ],
+    "exclamation": [
+      "bingo-claim",
+      "bingo-winner"
+    ]
   },
   "feed": {
     "em-dash": [
@@ -1055,28 +1362,46 @@
     ]
   },
   "flashcard-types": {
-    "mid-colon": ["error-cloze-no-deletions"]
+    "mid-colon": [
+      "error-cloze-no-deletions"
+    ]
   },
   "games-hub": {
-    "mid-colon": ["steam-chart-label"]
+    "mid-colon": [
+      "steam-chart-label"
+    ]
   },
   "ladder-insights": {
-    "mid-colon": ["breakdown.none"]
+    "mid-colon": [
+      "breakdown.none"
+    ]
   },
   "library": {
-    "em-dash": ["archive-description"]
+    "em-dash": [
+      "archive-description"
+    ]
   },
   "log-drafts": {
-    "em-dash": ["blog-draft-banner", "blog-scheduled-banner"]
+    "em-dash": [
+      "blog-draft-banner",
+      "blog-scheduled-banner"
+    ]
   },
   "match-scheduling": {
-    "mid-colon": ["source-walkover"]
+    "mid-colon": [
+      "source-walkover"
+    ]
   },
   "more-packs": {
-    "mid-colon": ["line-too-long", "line-too-short"]
+    "mid-colon": [
+      "line-too-long",
+      "line-too-short"
+    ]
   },
   "news-stories": {
-    "mid-colon": ["description"]
+    "mid-colon": [
+      "description"
+    ]
   },
   "notice-language": {
     "em-dash": [
@@ -1130,7 +1455,10 @@
     ]
   },
   "occlusion-cards": {
-    "mid-colon": ["error-occlusion-too-small", "picture-first"]
+    "mid-colon": [
+      "error-occlusion-too-small",
+      "picture-first"
+    ]
   },
   "pages": {
     "em-dash": [
@@ -1152,10 +1480,14 @@
       "privacy-s5-transfers-body",
       "terms-p-ip"
     ],
-    "mid-colon": ["cookie-advertising-body"]
+    "mid-colon": [
+      "cookie-advertising-body"
+    ]
   },
   "passage-links": {
-    "em-dash": ["share-quote"]
+    "em-dash": [
+      "share-quote"
+    ]
   },
   "psychology": {
     "mid-colon": [
@@ -1170,17 +1502,29 @@
     ]
   },
   "r-altair": {
-    "exclamation": ["no-public-lobbies"]
+    "exclamation": [
+      "no-public-lobbies"
+    ]
   },
   "r-discord": {
-    "em-dash": ["gateway-follow-named"]
+    "em-dash": [
+      "gateway-follow-named"
+    ]
   },
   "r-rmhbox": {
-    "exclamation": ["no-public-lobbies", "session-complete"]
+    "exclamation": [
+      "no-public-lobbies",
+      "session-complete"
+    ]
   },
   "r-rmhcode": {
-    "em-dash": ["auto-create-repo-desc-suffix", "binary-desc"],
-    "exclamation": ["authorization-successful"]
+    "em-dash": [
+      "auto-create-repo-desc-suffix",
+      "binary-desc"
+    ],
+    "exclamation": [
+      "authorization-successful"
+    ]
   },
   "r-slice-it": {
     "em-dash": [
@@ -1223,13 +1567,28 @@
       "replay-audio-after-seek",
       "upload-success-charting"
     ],
-    "exclamation": ["mp-watch-link-copied"],
-    "explains-ui": ["assist-tick-hint", "metronome-hint"],
-    "mid-colon": ["mod-perfectionist-hint"]
+    "exclamation": [
+      "mp-watch-link-copied"
+    ],
+    "explains-ui": [
+      "assist-tick-hint",
+      "metronome-hint"
+    ],
+    "mid-colon": [
+      "mod-perfectionist-hint"
+    ]
   },
   "r-sohumbum": {
-    "em-dash": ["bio-2", "bio-3", "pledge-quote", "term-1-note", "term-3-note"],
-    "mid-colon": ["elapsed-pending"]
+    "em-dash": [
+      "bio-2",
+      "bio-3",
+      "pledge-quote",
+      "term-1-note",
+      "term-3-note"
+    ],
+    "mid-colon": [
+      "elapsed-pending"
+    ]
   },
   "r-sohumtracker": {
     "em-dash": [
@@ -1242,36 +1601,44 @@
       "project-caveat_other",
       "sleep-caveat-quiet"
     ],
-    "mid-colon": ["punch-hint_one", "punch-hint_other"]
+    "mid-colon": [
+      "punch-hint_one",
+      "punch-hint_other"
+    ]
   },
   "r-strategies": {
-    "em-dash": ["temporal-monopoly"],
-    "exclamation": ["chainlink-prompt"]
+    "em-dash": [
+      "temporal-monopoly"
+    ],
+    "exclamation": [
+      "chainlink-prompt"
+    ]
   },
   "read-receipts": {
-    "mid-colon": ["reciprocal"]
-  },
-  "rideshare": {
-    "em-dash": ["driver-cta-body", "ride-accepted", "ride-classes-subtitle"],
-    "exclamation": [
-      "application-review-desc",
-      "application-submitted",
-      "no-open-requests",
-      "no-rides-placeholder",
-      "ride-accepted",
-      "success-ride-requested",
-      "success-ride-scheduled"
+    "mid-colon": [
+      "reciprocal"
     ]
   },
   "rmexchange": {
-    "em-dash": ["offline.title"],
-    "mid-colon": ["error.insufficientMargin", "margin.rules"]
+    "em-dash": [
+      "offline.title"
+    ],
+    "mid-colon": [
+      "error.insufficientMargin",
+      "margin.rules"
+    ]
   },
   "settings-content": {
-    "em-dash": ["trash-media-reclaimed", "trash-no-text"]
+    "em-dash": [
+      "trash-media-reclaimed",
+      "trash-no-text"
+    ]
   },
   "shared": {
-    "em-dash": ["save-conflict-text", "save-conflict-text-named"]
+    "em-dash": [
+      "save-conflict-text",
+      "save-conflict-text-named"
+    ]
   },
   "site": {
     "em-dash": [
@@ -1302,7 +1669,6 @@
       "quotes-hero-description",
       "replay-link-copied",
       "schedule-subtitle",
-      "services-cars-desc",
       "spatial-design-lede",
       "status-success"
     ],
@@ -1320,31 +1686,56 @@
       "replay-saved",
       "spaces-empty"
     ],
-    "explains-ui": ["ladder.answersIntro"]
+    "explains-ui": [
+      "ladder.answersIntro"
+    ]
   },
   "site-history": {
-    "mid-colon": ["e.eversion.body"]
+    "mid-colon": [
+      "e.eversion.body"
+    ]
   },
   "studio-export": {
-    "mid-colon": ["challenge-empty", "refuse-empty"]
+    "mid-colon": [
+      "challenge-empty",
+      "refuse-empty"
+    ]
   },
   "study-editor": {
-    "mid-colon": ["paste-placeholder"]
+    "mid-colon": [
+      "paste-placeholder"
+    ]
   },
   "theme-studio": {
-    "em-dash": ["bought", "member-gate-desc", "preview-on-site-toast"]
+    "em-dash": [
+      "bought",
+      "member-gate-desc",
+      "preview-on-site-toast"
+    ]
   },
   "toolbox": {
-    "exclamation": ["dice-help", "pw-symbols"],
-    "mid-colon": ["discount-error"]
+    "exclamation": [
+      "dice-help",
+      "pw-symbols"
+    ],
+    "mid-colon": [
+      "discount-error"
+    ]
   },
   "tournament-prizes": {
-    "em-dash": ["cancelled-refunded", "prize-none"]
+    "em-dash": [
+      "cancelled-refunded",
+      "prize-none"
+    ]
   },
   "type-challenges": {
-    "mid-colon": ["challenge-ready-body"]
+    "mid-colon": [
+      "challenge-ready-body"
+    ]
   },
   "v": {
-    "em-dash": ["empty-gallery"]
+    "em-dash": [
+      "empty-gallery"
+    ]
   }
 }

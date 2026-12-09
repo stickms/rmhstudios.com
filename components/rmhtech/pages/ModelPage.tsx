@@ -6,28 +6,18 @@
  * the section index still tracks the page, and the panel is the same panel.
  */
 import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { Equations } from '../Equations';
 import { Characteristics } from '../Characteristics';
 import { CableTree, Schematic } from '../Schematic';
 import { RefList } from '../Refs';
 import { useModels } from '../models';
-import { MODEL_ACCENT } from '../registry';
 import { MODEL_IDS } from '@/lib/adaptive-intelligence/models';
 import type { ModelId } from '@/lib/adaptive-intelligence/models';
 import './datasheet.css';
-
-/** Part numbers: the catalogue's own, one per model. */
-const PART: Record<ModelId, string> = {
-  lif: 'LIF-01',
-  izhikevich: 'IZH-02',
-  'hodgkin-huxley': 'HH-03',
-  multicompartment: 'MC-04',
-  rate: 'RM-05',
-};
 
 const SECTIONS = ['eq', 'char', 'assume', 'cost', 'refs'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -73,14 +63,12 @@ export default function ModelPage({ id }: { id: ModelId }) {
   }, [id]);
 
   return (
-    <AiPage id="model" style={{ '--p-accent': MODEL_ACCENT[id] } as CSSProperties}>
+    <AiPage id="model" ground="paper">
       <div ref={root} className="ai-ds">
         <header className="ai-ds-head">
-          <p className="ai-ds-part">
-            <span>{PART[id]}</span>
-            <span className="ai-ds-plate">{t('model.plate', { defaultValue: 'Plate {{p}}', p: m.plate })}</span>
-          </p>
+          <p className="ai-ds-part">{m.part}</p>
           <h1 className="ai-ds-title">{m.name}</h1>
+          <SpikeRule />
           <p className="ai-ds-tag">{m.tagline}</p>
           <dl className="ai-ds-spec">
             {m.cost.slice(0, 2).map((c) => (

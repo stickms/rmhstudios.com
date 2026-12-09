@@ -6,6 +6,7 @@
  * Phases: idle → betting (25s) → spinning → results (5s) → betting.
  */
 
+import { casinoMs } from './clock';
 import { generateRoomId, getNextSeatIndex } from './room-seats';
 import { randomUUID } from 'crypto';
 import type { Server, Socket } from 'socket.io';
@@ -120,18 +121,18 @@ interface RouletteRoom {
 
 const DEFAULT_MAX_PLAYERS = 10;
 const MAX_PLAYERS_CAP = 10;
-const BETTING_DURATION_MS = 25_000;
-const RESULTS_DISPLAY_MS = 8_000;
-const SPIN_ANIMATION_DELAY_MS = 5_000;
+const BETTING_DURATION_MS = casinoMs(25_000);
+const RESULTS_DISPLAY_MS = casinoMs(8_000);
+const SPIN_ANIMATION_DELAY_MS = casinoMs(5_000);
 const MIN_BET = 1;
 const MAX_HISTORY = 50;
 // Restored tables (durable tables only). The betting window reopens at its
 // full length. A spin that was waiting on the wheel pays after this delay
 // instead of the animation delay, so a reconnecting player sees it land.
-const RESTORE_SETTLE_DELAY_MS = 10_000;
+const RESTORE_SETTLE_DELAY_MS = casinoMs(10_000);
 // How long a restored seat is held for its player before the seat is treated
 // as a disconnect.
-const RESTORE_RECONNECT_MS = 30_000;
+const RESTORE_RECONNECT_MS = casinoMs(30_000);
 
 // ── Bet Validation ─────────────────────────────────────────────────
 

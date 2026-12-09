@@ -1,185 +1,233 @@
-/* RMH Capital: the journey's opening (journey/OpeningChapter.tsx). One screen on the content box's 12 columns.
+/* RMH Capital: the journey's opening (journey/OpeningChapter.tsx). The first site's line, one headline running the whole
+   stretch, with the blocks of the opening laid out beneath it.
 
-   Wide: the headline, the sentence and the ways in fill columns 1 to 6 with the one figure under them on a rule; the
-   picture fills columns 7 to 12 over the whole height. Three type sizes: the headline and the figure share one, the
-   sentence is the body size, the figure's label the small size.
+   Wide: the chapter is 2.5 screens wide (U = one screen) in three panels, each one a rest of the tape:
+     A  0 to 0.8U      the line starts, with the sentence and the ways in under it     rests at 0      Overview
+     B  0.8U to 1.5U   the picture, as wide as its band allows                          rests at 0.8U   At a glance
+     C  1.5U to 2.5U   the three figures, the last ending where the line ends           rests at 1.5U   In numbers
+   The line is ONE headline in panel A. It is set from the screen's width, so it runs the whole 2.5U at every desktop
+   size (the owner's line, the one exception to the type scale), and it paints above panels B and C. The figures belong
+   to panel A in the markup (so a phone shows them on the first screen) and are placed over panel C's room. At each
+   rest the screen's edges cut only the line: A's content ends at 0.73U, the picture sits whole with the same space on
+   both sides at B's rest, the figures start at 1.5U + 2 padding.
 
-   A phone (or a short screen): two screens. The headline, the sentence and the ways in; then the picture above the
-   figure (on a phone the picture fills the screen down to it). */
+   A phone, or a short screen: two screens. The line wraps like a normal large heading on the first, with the sentence,
+   the ways in and, at its foot, the three figures on a hairline; the second holds the picture alone, full width. */
 
-.rmhc-root .rc-home-lead {
-  --rc-home-big: min(calc(var(--rc-h) * 0.1), 4vw);
+.rmhc-root .rc-home {
+  /* The line's width in em of its own size (measured: Mona Sans at 560, 125% wide, -0.035em tracking). */
+  --rc-home-em: 29.9;
+  --rc-home-u: 100vw;
+  --rc-home-fs: calc((2.5 * var(--rc-home-u) - 2 * var(--rc-pad)) / var(--rc-home-em));
+  --rc-home-gap: clamp(20px, calc(var(--rc-h) * 0.06), 56px);
+  /* From the top of a panel's content box to the band under the line. */
+  --rc-home-band: calc(var(--rc-home-fs) + var(--rc-home-gap));
 }
-.rmhc-root .rc-home-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr) auto;
-  column-gap: var(--rc-gap);
-  row-gap: calc(var(--rc-step) * 1.6);
-  flex: 1 1 auto;
-  inline-size: 100%;
+.rmhc-root .rc-home-a {
+  inline-size: calc(0.8 * var(--rc-home-u));
+}
+.rmhc-root .rc-home-b {
+  inline-size: calc(0.7 * var(--rc-home-u));
+}
+.rmhc-root .rc-home-c {
+  inline-size: var(--rc-home-u);
+}
+
+/* ── the line ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-home-a > .rc-home-h1 {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  inline-size: max-content;
+  margin-block-end: var(--rc-home-gap);
+  font-size: var(--rc-home-fs);
+  font-stretch: var(--rc-wdth-display);
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+/* ── the first screen: the sentence, large, and the two ways in ─────────────────────────────────────────────── */
+.rmhc-root .rc-home-a > .rc-home-text {
+  flex: 1 1 0;
   min-block-size: 0;
-}
-
-/* ── the headline, the sentence, the ways in ────────────────────────────────────────────────────────────────── */
-.rmhc-root .rc-home-text {
-  grid-area: 1 / 1 / 2 / 7;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   justify-content: center;
-  gap: calc(var(--rc-step) * 1.2);
-  min-block-size: 0;
-}
-.rmhc-root .rc-home-h1 {
-  max-inline-size: 100%;
-  font-size: var(--rc-home-big);
-  font-stretch: 112%;
-  font-weight: 560;
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+  align-items: flex-start;
+  gap: var(--rc-home-gap);
+  max-inline-size: calc(0.73 * var(--rc-home-u) - var(--rc-pad));
 }
 .rmhc-root .rc-home-lede {
-  --rc-home-para: clamp(1.0625rem, calc(var(--rc-h) * 0.028), 1.75rem);
-  max-inline-size: calc(var(--rc-home-para) * 27);
-  color: var(--rc-ink-2);
-  font-size: var(--rc-home-para);
-  line-height: 1.5;
-  text-wrap: pretty;
+  max-inline-size: 22em;
+  color: var(--rc-ink);
+  font-size: clamp(1.75rem, calc(var(--rc-h) * 0.085), 4.5rem);
+  font-stretch: var(--rc-wdth-text);
+  font-weight: 400;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
-/* ── the picture: covers its cell, from the headline's top line to the figures ──────────────────────────────── */
-.rmhc-root .rc-home-pic {
+/* ── the second screen: the picture, over the whole band ────────────────────────────────────────────────────── */
+.rmhc-root .rc-home-b > .rc-home-pic {
   position: relative;
-  grid-area: 1 / 7 / 3 / 13;
+  flex: 1 1 0;
   min-block-size: 0;
+  /* It starts just past the first screen (none of it shows at the first rest) and ends a gap short of the first figure
+     (the figures start at 1.5U + 2 paddings): the widest picture the two rests allow. */
+  inline-size: calc(0.486 * var(--rc-home-u));
+  margin-block-start: var(--rc-home-band);
+  margin-inline-start: calc(0.2 * var(--rc-home-u) - var(--rc-pad) + 1px);
 }
 .rmhc-root .rc-home-pic .rc-plate {
   position: absolute;
   inset: 0;
   block-size: 100%;
+  inline-size: 100%;
+  object-fit: cover;
+  object-position: 51% 40%;
 }
 
-/* ── the figures: one row under both, on the same columns ───────────────────────────────────────────────────── */
-.rmhc-root .rc-home-figures {
-  grid-area: 2 / 1 / 3 / 7;
-  display: grid;
-  grid-template-columns: subgrid;
-  padding-block-start: calc(var(--rc-step) * 1.2);
-  border-block-start: 1px solid var(--rc-line);
+/* ── the last screen: three figures, equal gaps, the first at C's start and the last ending where the line ends ── */
+.rmhc-root .rc-home-a > .rc-home-figures {
+  position: absolute;
+  z-index: 1;
+  inset-block: calc(var(--rc-bt) + var(--rc-pt) + var(--rc-home-band)) calc(var(--rc-bb) + var(--rc-foot));
+  /* From panel C's start (1.5U) plus two paddings to the line's end. */
+  inset-inline-start: calc(1.5 * var(--rc-home-u) + 2 * var(--rc-pad));
+  inline-size: calc(1 * var(--rc-home-u) - 3 * var(--rc-pad));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .rmhc-root .rc-home-fig {
-  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  min-inline-size: 0;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  padding-block-start: clamp(16px, calc(var(--rc-h) * 0.04), 36px);
+  border-block-start: 1px solid var(--rc-line);
 }
-.rmhc-root .rc-home-figures .rc-figure {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  gap: 8px;
+.rmhc-root .rc-home-fig .rc-figure {
+  --rc-fig-room: calc(1 * var(--rc-home-u) - 3 * var(--rc-pad));
+  gap: 16px;
 }
-/* The label takes the spare height, so the scale notes of figures with a shorter label still sit on one line. */
-.rmhc-root .rc-home-figures .rc-figure-k {
-  flex: 1;
+/* About twice the size of a large figure: the numeral stands about a fifth of the room between the bars, and the
+   three together (about 7 em with the unit) always fit the line's last stretch. */
+.rmhc-root .rc-home .rc-home-fig .rc-figure-n {
+  font-size: min(calc(var(--rc-h) * 0.27), calc((1 * var(--rc-home-u) - 3 * var(--rc-pad)) / 7.6));
 }
-.rmhc-root .rc-home-figures .rc-figure-n {
-  font-size: var(--rc-home-big);
-}
-.rmhc-root .rc-home-figures .rc-figure-k {
+.rmhc-root .rc-home-fig .rc-figure-k {
   inline-size: auto;
-  max-inline-size: 20rem;
-}
-
-/* ── a low wide screen (a laptop at 1366x650): everything a step smaller, so the text column still ends on the
-   picture's foot line and the figures keep their row ─────────────────────────────────────────────────────────── */
-@media (min-width: 820px) and (min-height: 31.25em) and (max-height: 780px) {
-  .rmhc-root .rc-home-lead {
-    --rc-home-big: min(calc(var(--rc-h) * 0.08), 4vw);
-  }
-  .rmhc-root .rc-home-grid {
-    row-gap: var(--rc-step);
-  }
-  .rmhc-root .rc-home-text {
-    gap: calc(var(--rc-step) * 0.8);
-  }
-  .rmhc-root .rc-home-lede {
-    --rc-home-para: 1rem;
-    max-inline-size: 100%;
-  }
-  .rmhc-root .rc-home-figures {
-    padding-block-start: calc(var(--rc-step) * 0.8);
-  }
-  .rmhc-root .rc-home-figures .rc-figure-n {
-    font-size: calc(var(--rc-h) * 0.07);
-  }
+  max-inline-size: 16rem;
+  font-size: clamp(1rem, calc(var(--rc-h) * 0.024), 1.25rem);
 }
 
 /* ── a phone, or a short screen: two screens ────────────────────────────────────────────────────────────────── */
-@media (max-width: 819px), (max-height: 31.25em) {
-  .rmhc-root .rc-home-lead {
-    --rc-home-big: min(calc(var(--rc-h) * 0.11), 11vw);
-    inline-size: auto;
+@media (max-width: 819px), (max-height: 559px) {
+  .rmhc-root .rc-home {
+    --rc-home-gap: clamp(20px, calc(var(--rc-h) * 0.04), 36px);
   }
-  .rmhc-root .rc-home-grid {
-    grid-template-columns: repeat(2, calc(100vw - 2 * var(--rc-pad)));
-    grid-template-rows: auto minmax(0, 1fr);
-    column-gap: calc(2 * var(--rc-pad));
-    row-gap: calc(var(--rc-step) * 1.6);
+  .rmhc-root .rc-home-a,
+  .rmhc-root .rc-home-b {
+    inline-size: var(--rc-home-u);
   }
-  .rmhc-root .rc-home-text {
-    grid-area: 1 / 1 / 3 / 2;
+  .rmhc-root .rc-home-c {
+    display: none;
   }
-  .rmhc-root .rc-home-pic {
-    grid-area: 1 / 2 / 2 / 3;
+  .rmhc-root .rc-home-a > .rc-home-h1 {
+    inline-size: calc(100vw - 2 * var(--rc-pad));
+    font-size: min(calc(var(--rc-h) * 0.13), 11.5vw);
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+    white-space: normal;
+    text-wrap: balance;
   }
-  .rmhc-root .rc-home-pic .rc-plate {
-    position: static;
-    block-size: auto;
-    aspect-ratio: 4 / 3;
+  .rmhc-root .rc-home-a > .rc-home-text {
+    /* A fixed step under the heading, whatever its line count (the ink's own margin is a negative one). */
+    margin-block-start: 24px;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    max-inline-size: 100%;
   }
-  .rmhc-root .rc-home-figures {
-    grid-area: 2 / 2 / 3 / 3;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-content: space-between;
-    gap: calc(var(--rc-step) * 1.4) var(--rc-gap);
+  .rmhc-root .rc-home-lede {
+    max-inline-size: 100%;
+    font-size: clamp(1.25rem, calc(var(--rc-h) * 0.034), 1.5rem);
+    line-height: 1.4;
+    letter-spacing: -0.005em;
+    text-wrap: pretty;
   }
-  .rmhc-root .rc-home-fig {
-    grid-column: auto;
-  }
-  .rmhc-root .rc-home-fig:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
-  }
-  .rmhc-root .rc-home-figures .rc-figure-n {
-    font-size: min(calc(var(--rc-h) * 0.075), 9vw);
-  }
-}
-/* A phone's second screen holds the picture and the one figure: the picture takes the height the figure leaves, so
-   the screen is filled from the top bar to the figure's rule rather than ending half way. */
-@media (max-width: 819px) and (min-height: 31.26em) {
-  .rmhc-root .rc-home-grid {
-    grid-template-rows: minmax(0, 1fr) auto;
+  /* The picture alone on the second screen: it fills the whole band between the top bar and the capsule, the page's
+     padding at both sides (cover: a portrait crop of the wide plate: the standing colleague whole, his arm out to the skyline; two people cannot both fit a frame this tall). */
+  .rmhc-root .rc-home-b > .rc-home-pic {
+    position: relative;
+    flex: 1 1 0;
+    min-block-size: 0;
+    inline-size: 100%;
+    margin: 0;
   }
   .rmhc-root .rc-home-pic .rc-plate {
     position: absolute;
     inset: 0;
+    inline-size: 100%;
     block-size: 100%;
     aspect-ratio: auto;
+    max-block-size: none;
+    object-fit: cover;
+    object-position: 80% 50%;
+  }
+  /* The three figures: one hairline, then one row at the foot of the first screen, 16px or more above the bar. */
+  .rmhc-root .rc-home-a > .rc-home-figures {
+    position: static;
+    inset: auto;
+    inline-size: 100%;
+    margin-block-start: auto;
+    padding-block-start: clamp(12px, calc(var(--rc-h) * 0.022), 20px);
+    border-block-start: 1px solid var(--rc-line);
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .rmhc-root .rc-home-fig:nth-child(n) {
+    inline-size: auto;
+    padding-block-start: 0;
+    border-block-start: 0;
+  }
+  .rmhc-root .rc-home-fig:nth-child(3) {
+    max-inline-size: 56%;
+  }
+  .rmhc-root .rc-home-fig .rc-figure,
+  .rmhc-root .rc-home-fig:nth-child(3) .rc-figure {
+    --rc-fig-room: calc(100vw - 2 * var(--rc-pad));
+    gap: 4px;
+  }
+  .rmhc-root .rc-home .rc-home-fig .rc-figure-n {
+    font-size: min(2.25rem, 9.4vw);
+  }
+  .rmhc-root .rc-home .rc-home-fig .rc-figure-k {
+    max-inline-size: none;
+    font-size: 0.875rem;
+    line-height: 1.3;
   }
 }
-/* On a short screen the picture gives its height back to the figures. */
-@media (max-height: 31.25em) {
+/* A short screen that is wide (a phone on its side): the picture and the figures sit side by side. */
+@media (min-width: 820px) and (max-height: 559px) {
+  .rmhc-root .rc-home-b {
+    flex-direction: row;
+    align-items: stretch;
+    gap: calc(var(--rc-gap) * 2);
+  }
+  .rmhc-root .rc-home-b > .rc-home-pic {
+    flex: 0 0 auto;
+    inline-size: auto;
+  }
   .rmhc-root .rc-home-pic .rc-plate {
-    aspect-ratio: 16 / 7;
-  }
-}
-@media (max-width: 819px) and (pointer: coarse), (max-height: 31.25em) and (pointer: coarse) {
-  .rmhc-root .rc-home-text,
-  .rmhc-root .rc-home-pic {
-    scroll-snap-align: start;
-    scroll-margin-inline-start: var(--rc-pad);
+    block-size: 100%;
+    inline-size: auto;
+    max-block-size: none;
   }
 }

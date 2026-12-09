@@ -1,208 +1,198 @@
-/* RMH Capital: the journey's businesses chapter (journey/BusinessesChapter.tsx). A lead, then one `scenes` stack:
-   the company arc and the index pinned in the aside, the six businesses one window each in the column. */
+/* RMH Capital: the journey's businesses chapter (journey/BusinessesChapter.tsx). Six panels side by side, a third of a
+   screen wide each (a desktop screen shows three, a phone one). One curve rises through all six (ui/ArcSegment) and one
+   ball rides it (journey/businesses/ArcBall). Every panel is built alike, top-aligned: the band with its stretch of
+   the line, then the picture, the name, one line and the button, so the six names share one line and the six buttons
+   another. */
 
-/* ── 1. the lead ────────────────────────────────────────────────────────────────────────────────────────────────
-   As wide as the screen less the stack's aside (5/12 of the frame's grid), so at rest the lead and the aside fill
-   one screen between them. */
-.rmhc-root .rc-bizs-lead {
-  --rc-bizs-gap: clamp(24px, 3vw, 64px);
-  --rc-bizs-aside: calc((100vw - 2 * var(--rc-pad) - 2 * var(--rc-bizs-gap) - 1px) * 5 / 12);
-  inline-size: calc(100vw - 2 * var(--rc-pad) - var(--rc-bizs-aside));
-  container-type: inline-size;
+/* ── the chapter: three panels to a screen, one to a phone ───────────────────────────────────────────────────── */
+.rmhc-root .rc-bizs {
+  --rc-bizs-w: calc(100vw / 3);
+  /* the band: the line's room, from the top bar down (about a third of the screen's height) */
+  --rc-bizs-band: calc(var(--rc-h) * 0.34);
+  --rc-bizs-gap: calc(var(--rc-step) * 0.9);
 }
-/* Three lines ("Six businesses. / One continuous / relationship.") whatever the screen's shape. */
-.rmhc-root .rc-bizs-h {
-  max-inline-size: 100%;
-  margin-block-end: calc(var(--rc-step) * 1.5);
-  font-size: max(2.5rem, min(calc(var(--rc-h) * 0.13), 12.4cqi, 8.75rem));
-}
-/* The paragraph stands on the foot line, level with the foot of the aside's index and of each picture: one column,
-   set a size up from body text so it holds its half of the screen against the heading. */
-.rmhc-root .rc-bizs-lede {
-  margin-block-start: auto;
-  max-inline-size: 40rem;
-  color: var(--rc-ink-2);
-  font-size: clamp(1.125rem, 0.55rem + 0.75vw, 1.5rem);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-
-/* ── 2. the stack's aside: heading, the arc (all the room between), the index ──────────────────────────────── */
-.rmhc-root .rc-bizs-stack .rc-stack-head {
-  max-inline-size: none;
-}
-.rmhc-root .rc-bizs-arc {
-  position: relative;
-  inline-size: 100%;
-  aspect-ratio: 600 / 170;
-}
-/* The camera rides close, so the ribbon runs past the aside: it fades out at both ends instead of being cut. */
-.rmhc-root .rc-tape[data-live] .rc-bizs-arc {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
-    linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent),
-    linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
-  mask-composite: intersect;
-}
-
-/* ── the businesses ─────────────────────────────────────────────────────────────────────────────────────────── */
 .rmhc-root .rc-bizs-item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rc-step);
+  inline-size: var(--rc-bizs-w);
+  align-items: stretch;
 }
-.rmhc-root .rc-bizs-plate {
-  aspect-ratio: 16 / 9;
+
+/* ── the line: one band across the top of each panel ─────────────────────────────────────────────────────────── */
+/* The band runs the panel's full width. Its segment starts at the station, the middle of the panel, and runs a panel's
+   width on; the half panel before it is the previous segment's tail, so the join is exact. */
+.rmhc-root .rc-arc {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: var(--rc-bt);
+  block-size: var(--rc-bizs-band);
+  display: block;
+  color: var(--rc-arc-c);
+  pointer-events: none;
 }
-.rmhc-root .rc-bizs-text {
+.rmhc-root .rc-arc-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.rmhc-root .rc-arc-line {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 100%;
+}
+.rmhc-root .rc-arc-line--tail {
+  inset-inline-start: -50%;
+}
+html[dir='rtl'] .rmhc-root .rc-arc-line {
+  transform: scaleX(-1);
+}
+.rmhc-root .rc-arc-svg,
+.rmhc-root .rc-arc-ink {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+/* The part ahead of the ball: the same line, lighter. */
+.rmhc-root .rc-arc-svg--faint path {
+  stroke-opacity: 0.26;
+}
+/* The travelled part: the same segment in full colour, shown up to `--f` of its width (the ball writes it). */
+.rmhc-root .rc-arc-ink {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(var(--f, 0) * 100%), transparent calc(var(--f, 0) * 100%));
+  mask-image: linear-gradient(to right, #000 calc(var(--f, 0) * 100%), transparent calc(var(--f, 0) * 100%));
+}
+/* The hairline from the station down to the top of the panel's picture. */
+.rmhc-root .rc-arc-drop {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: calc(var(--rc-y) * 1%);
+  inset-block-end: calc(var(--rc-bizs-gap) * -1);
+  inline-size: 1px;
+  margin-inline-start: -0.5px;
+  background: var(--rc-line-strong);
+}
+.rmhc-root .rc-arc-dot,
+.rmhc-root .rc-arc-ball {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: calc(var(--rc-y) * 1%);
+  border-radius: 50%;
+  corner-shape: round;
+  pointer-events: none;
+}
+.rmhc-root .rc-arc-dot {
+  inline-size: 11px;
+  block-size: 11px;
+  margin-inline-start: -5.5px;
+  margin-block-start: -5.5px;
+  background: var(--rc-paper);
+  box-shadow: inset 0 0 0 2px var(--rc-line-strong);
+  z-index: 1;
+}
+.rmhc-root .rc-arc-dot[data-on] {
+  background: var(--rc-arc-c);
+  box-shadow: none;
+}
+/* The ball: set by script along the line (one transform); at rest, on a station. */
+.rmhc-root .rc-arc-ball {
+  inline-size: 20px;
+  block-size: 20px;
+  margin-inline-start: -10px;
+  margin-block-start: -10px;
+  background: var(--rc-arc-c);
+  box-shadow:
+    0 0 0 3px var(--rc-paper),
+    0 2px 8px rgb(0 0 0 / 0.28);
+  z-index: 3;
+  will-change: transform;
+}
+
+/* ── the title: in the first band, above the low end of the curve ─────────────────────────────────────────────── */
+.rmhc-root .rc-bizs-title {
+  position: absolute;
+  inset-block-start: calc(var(--rc-bt) + var(--rc-pt));
+  inset-inline-start: var(--rc-pad);
+  /* As wide as the words, which run on past the first panel at the section opener's own size (the ink paints only
+     inside its own box). */
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 2 * var(--rc-pad));
+  z-index: 2;
+}
+.rmhc-root .rc-bizs-title > .rc-t-section {
+  /* The section opener at its own size (one size on the whole journey). On a desktop the words run on past the first
+     panel's width, over the empty band above the curve. */
+  white-space: nowrap;
+}
+
+/* ── a panel: picture, name, one line, button ────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-bizs-body {
+  flex: 1 1 0;
+  min-block-size: 0;
+  inline-size: 100%;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(var(--rc-step) * 0.6);
-  min-inline-size: 0;
+  gap: var(--rc-bizs-gap);
+  /* under the band, with the hairline's landing between */
+  margin-block-start: calc(var(--rc-bizs-band) - var(--rc-pt) + var(--rc-bizs-gap));
+}
+/* The picture takes what the text leaves, so it is the same size on all six. */
+.rmhc-root .rc-bizs-plate {
+  flex: 1 1 0;
+  min-block-size: 0;
+  inline-size: 100%;
+  block-size: auto;
 }
 .rmhc-root .rc-bizs-name {
-  overflow-wrap: anywhere;
-}
-.rmhc-root .rc-bizs-alias {
-  margin-block-start: -4px;
-  color: var(--rc-ink-2);
-  font-weight: 560;
-}
-.rmhc-root .rc-bizs-short {
-  margin-block-start: calc(var(--rc-step) * 0.4);
-  color: var(--rc-ink-2);
-  text-wrap: pretty;
-}
-/* What it offers: two columns of short names on hairlines. */
-.rmhc-root .rc-bizs-caps {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--rc-step);
   inline-size: 100%;
-  margin-block-start: calc(var(--rc-step) * 0.4);
-  border-block-start: 1px solid var(--rc-line);
+  white-space: nowrap;
+  /* the item name's size, kept on one line in a third of a screen */
+  font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem), calc((var(--rc-bizs-w) - 2 * var(--rc-pad)) / 12.5));
 }
-.rmhc-root .rc-bizs-caps li {
-  padding-block: 8px;
-  border-block-end: 1px solid var(--rc-line);
+/* A phone: the item name's phone size (7vw), held to the same width. */
+@media (max-width: 819px) {
+  .rmhc-root .rc-bizs-name {
+    font-size: min(clamp(1.25rem, calc(var(--rc-h) * 0.06), 2.5rem), 7vw, calc((var(--rc-bizs-w) - 2 * var(--rc-pad)) / 12.5));
+  }
+}
+/* Room for three lines on every panel, so the six buttons stand on one line. */
+.rmhc-root .rc-bizs-short {
+  inline-size: 100%;
+  min-block-size: calc(3 * 1lh);
+  color: var(--rc-ink-2);
+  font-size: clamp(1rem, calc(var(--rc-h) * 0.024), 1.25rem);
+  line-height: 1.4;
 }
 .rmhc-root .rc-bizs-open {
-  margin-block-start: var(--rc-step);
+  white-space: nowrap;
 }
 
-/* ── pinned: the arc takes the aside's free height, each business fills the window ────────────────────────── */
-@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
-  /* One content box on every screen of the chapter: the window's column runs 28px in from its top and 56px from
-     its foot (stack.css), so the lead and the aside start and end on the same lines as the pictures. */
-  .rmhc-root .rc-tape[data-live] .rc-bizs-lead {
-    padding-block: calc(var(--rc-bt) + var(--rc-pt) + 28px) calc(var(--rc-bb) + var(--rc-foot) + 56px);
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-h {
-    margin-block-end: calc(var(--rc-step) * 2.5);
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-stack .rc-stack-aside {
-    gap: var(--rc-step);
-    padding-block: 28px 56px;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-stack .rc-stack-head {
-    flex: 1 1 auto;
-    min-block-size: 0;
-    align-items: stretch;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-arc {
-    flex: 1 1 0;
-    min-block-size: 120px;
-    aspect-ratio: auto;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-stack .rc-stack-index {
-    margin-block-start: 0;
-  }
-
-  /* The window is a size container: an item is the window's height less the column's 28px head and 56px foot
-     (stack.css), and the gap between items is those 84px, so each item's stop shows exactly that item. */
-  .rmhc-root .rc-tape[data-live] .rc-bizs-stack .rc-stack-window {
-    container-type: size;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-stack .rc-stack-col {
-    gap: 84px;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-item {
-    display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    align-items: stretch;
-    gap: var(--rc-bizs-col, clamp(24px, 2.4vw, 48px));
-    inline-size: 100%;
-    max-inline-size: none;
-    block-size: calc(100cqb - 84px);
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-plate {
-    block-size: 100%;
-    aspect-ratio: auto;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-text {
-    min-block-size: 0;
-  }
-  .rmhc-root .rc-tape[data-live] .rc-bizs-caps {
-    grid-template-columns: minmax(0, 1fr);
-    margin-block-start: auto;
-  }
-
-  /* A tall window: the one line is set a size up, so the text column holds its own beside the picture. */
-  @container (min-height: 561px) {
-    .rmhc-root .rc-tape[data-live] .rc-bizs-short {
-      font-size: clamp(1.0625rem, 0.5rem + 0.6vw, 1.375rem);
-      line-height: 1.5;
-    }
-  }
-
-  /* A short window (a laptop at 1366x650 or 1280x620): picture and text take half each, and what the business
-     offers runs as one line of names, so the link still stands on the foot line. */
-  @container (max-height: 560px) {
-    .rmhc-root .rc-tape[data-live] .rc-bizs-item {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-    .rmhc-root .rc-tape[data-live] .rc-bizs-text {
-      gap: 6px;
-    }
-    .rmhc-root .rc-tape[data-live] .rc-bizs-short {
-      margin-block-start: 4px;
-    }
-    .rmhc-root .rc-tape[data-live] .rc-bizs-caps {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 0.35em;
-      margin-block-start: 4px;
-      border: 0;
-      color: var(--rc-ink-2);
-    }
-    .rmhc-root .rc-tape[data-live] .rc-bizs-caps li {
-      padding: 0;
-      border: 0;
-    }
-    .rmhc-root .rc-tape[data-live] .rc-bizs-caps li:not(:last-child)::after {
-      content: ',';
-    }
-    .rmhc-root:lang(ar) .rc-tape[data-live] .rc-bizs-caps li:not(:last-child)::after {
-      content: '\060C';
-    }
-    .rmhc-root .rc-tape[data-live] .rc-bizs-open {
-      margin-block-start: auto;
-    }
+/* A short screen (a laptop at 1366x650): a smaller band, so the picture keeps its height. */
+@media (max-height: 760px) {
+  .rmhc-root .rc-bizs {
+    --rc-bizs-band: calc(var(--rc-h) * 0.3);
   }
 }
 
-/* ── a phone: the lead is one screen; the stack scrolls down, each business a picture over its text ────────── */
-@media (max-width: 819px) {
-  .rmhc-root .rc-bizs-lead {
-    inline-size: 100vw;
+/* ── under 1000px: one business to a screen ─────────────────────────────────────────────────────────────────── */
+@media (max-width: 999px) {
+  .rmhc-root .rc-bizs {
+    --rc-bizs-w: 100vw;
+    --rc-bizs-band: calc(var(--rc-h) * 0.26);
   }
-  .rmhc-root .rc-bizs-h {
-    font-size: min(calc(var(--rc-h) * 0.11), 13.5vw);
+  .rmhc-root .rc-bizs-short {
+    font-size: 1.125rem;
+    line-height: 1.35;
   }
-  .rmhc-root .rc-bizs-lede {
-    font-size: 1.1875rem;
-    line-height: 1.5;
+}
+/* A short phone (375x667): the band is smaller still. */
+@media (max-width: 999px) and (max-height: 740px) {
+  .rmhc-root .rc-bizs {
+    --rc-bizs-band: calc(var(--rc-h) * 0.24);
+  }
+  .rmhc-root .rc-bizs-short {
+    font-size: 1.0625rem;
+    line-height: 1.3;
   }
 }

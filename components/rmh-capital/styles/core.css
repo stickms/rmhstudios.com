@@ -45,11 +45,15 @@
   --rc-dir: 1;
   /* the shared grid inside every panel: one top offset, one foot (the tick zone), one gutter, one vertical step */
   --rc-pt: clamp(20px, calc(var(--rc-h) * 0.075), 64px);
-  --rc-foot: 52px;
+  --rc-foot: 24px;
   --rc-gap: clamp(16px, 1.7vw, 28px);
   --rc-step: clamp(12px, calc(var(--rc-h) * 0.028), 22px);
   --rc-shadow: 0 1px 0 rgb(11 20 17 / 0.04), 0 12px 32px -18px rgb(11 20 17 / 0.28);
   /* 'Mona Sans Fallback' is Arial bent onto Mona Sans's metrics (app/fonts/rmh-capital.css), so the swap moves nothing */
+  /* the three widths of the one family: text, figures and titles, display. Nothing else sets a width. */
+  --rc-wdth-text: 100%;
+  --rc-wdth-figure: 112.5%;
+  --rc-wdth-display: 125%;
   --rc-font: 'Mona Sans', 'Mona Sans Fallback', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   position: relative;
@@ -86,13 +90,23 @@ html[dir='rtl'] .rmhc-root :where(p, h1, h2, h3, h4, h5, h6, li, dt, dd, label, 
 }
 /* The ground under an overscroll bounce, and the colour iOS Safari takes for its bars (body's), match the page. The
    document never scrolls here, so the site's reserved scrollbar gutter would only show as a dark strip down the
-   inline end: give it back. `:root` lifts these over the site's own html and body rules. */
+   inline end: give it back. `:root` lifts these over the site's own html and body rules. The section keeps one scheme
+   (paper, and deep on its dark screens) in Day and Night, so the document under it does too: the site's pre-paint
+   script writes the edition's background and colour scheme inline on <html>, and only `!important` outranks an inline
+   style. Layout.tsx writes `data-rc-ground` on <html> as the screen's ground changes. */
 html:root:has(.rmhc-root) {
   scrollbar-gutter: auto;
-  background: #eef0eb;
+  background-color: #eef0eb !important;
+  color-scheme: light !important;
+}
+html:root[data-rc-ground='deep']:has(.rmhc-root) {
+  background-color: #0a1f1a !important;
 }
 html:root:has(.rmhc-root) body {
-  background: #eef0eb;
+  background-color: #eef0eb !important;
+}
+html:root[data-rc-ground='deep']:has(.rmhc-root) body {
+  background-color: #0a1f1a !important;
 }
 
 /* ── reset (inside the root only) ───────────────────────────────────────────────────────────────────────────── */
@@ -131,33 +145,56 @@ html:root:has(.rmhc-root) body {
   border-collapse: collapse;
 }
 
-/* ── type: one family at three widths ───────────────────────────────────────────────────────────────────────── */
+/* ── type: one family at three widths (100%, 112.5%, 125%)  ───────────────────────────────────────────────────────────────────────── */
 .rmhc-root .rc-t-mega {
   font-size: clamp(4rem, calc(var(--rc-h) * 0.26), 13rem);
-  font-stretch: 112%;
+  font-stretch: var(--rc-wdth-figure);
   font-weight: 560;
   line-height: 0.9;
   letter-spacing: -0.035em;
 }
 .rmhc-root .rc-t-display {
   font-size: clamp(2.5rem, calc(var(--rc-h) * 0.13), 6rem);
-  font-stretch: 118%;
+  font-stretch: var(--rc-wdth-display);
   font-weight: 560;
   line-height: 0.95;
   letter-spacing: -0.03em;
   text-wrap: balance;
 }
+/* A section opener inside a page: one step under the page title (rc-t-display), one over an item name (rc-t-title). */
+.rmhc-root .rc-t-section {
+  font-size: clamp(1.875rem, calc(var(--rc-h) * 0.085), 4rem);
+  font-stretch: var(--rc-wdth-display);
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
 .rmhc-root .rc-t-title {
   font-size: clamp(1.5rem, calc(var(--rc-h) * 0.06), 2.5rem);
-  font-stretch: 110%;
+  font-stretch: var(--rc-wdth-figure);
   font-weight: 560;
   line-height: 1.05;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
+/* An item name in a dense list (a timeline entry, an article card, a person): one step under rc-t-title. */
+.rmhc-root .rc-t-name {
+  font-size: clamp(1.25rem, calc(var(--rc-h) * 0.03), 1.625rem);
+  font-stretch: var(--rc-wdth-figure);
+  font-weight: 560;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+@media (max-width: 819px) {
+  .rmhc-root .rc-t-name {
+    font-size: min(clamp(1.25rem, calc(var(--rc-h) * 0.03), 1.625rem), 5.6vw);
+  }
+}
 .rmhc-root .rc-t-head {
   font-size: 1.125rem;
-  font-stretch: 105%;
+  font-stretch: var(--rc-wdth-text);
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.01em;
@@ -166,31 +203,31 @@ html:root:has(.rmhc-root) body {
 .rmhc-root .rc-t-body {
   max-inline-size: var(--rc-read);
   font-size: 1.0625rem;
-  font-stretch: 100%;
+  font-stretch: var(--rc-wdth-text);
   font-weight: 400;
   line-height: 1.55;
   text-wrap: pretty;
 }
 .rmhc-root .rc-t-small {
   font-size: 0.875rem;
-  font-stretch: 100%;
-  font-weight: 450;
+  font-stretch: var(--rc-wdth-text);
+  font-weight: 400;
   line-height: 1.45;
   text-wrap: pretty;
 }
 .rmhc-root .rc-t-axis {
   font-size: 0.8125rem;
-  font-stretch: 82%;
-  font-weight: 520;
+  font-stretch: var(--rc-wdth-text);
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: 0.01em;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 .rmhc-root .rc-t-figure {
-  font-stretch: calc(75% + var(--rc-mag, 0.5) * 50%);
+  font-stretch: var(--rc-wdth-figure);
   font-weight: 560;
   letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums lining-nums;
+  font-variant-numeric: lining-nums proportional-nums;
 }
 /* Arabic falls back to a system face: no negative tracking on a joined script. */
 html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .rc-figure-n) {
@@ -317,36 +354,20 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
   inline-size: 100vw;
 }
 
-/* The tick: a 1px mark rising from the axis under the panel's content start, its label beside it. Every tick sits
-   on the same baseline along the foot. */
+/* The tick: the panel's name at the foot, kept in the page for the server's HTML only. The bottom bar names the place
+   on a live tape and the capsule prints its own readout on the server too, so no label and no stem is ever drawn: the
+   old row of names stood a few pixels over the capsule before the script ran. */
 .rmhc-root .rc-tick {
   position: absolute;
   inset-inline-start: var(--rc-pad);
   inset-block-end: var(--rc-bb);
   display: block;
   max-inline-size: calc(100% - 2 * var(--rc-pad));
-  padding-inline-start: 9px;
-  padding-block-end: 5px;
   overflow: hidden;
-  color: var(--rc-ink-3);
+  color: transparent;
   white-space: nowrap;
   text-overflow: ellipsis;
   pointer-events: none;
-}
-.rmhc-root .rc-tick::before {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-end: 0;
-  inline-size: 1px;
-  block-size: 18px;
-  background: var(--rc-ink-3);
-}
-/* On a live tape the flag names the panel at the marker (and, from 480px, the minimap draws the page to scale and the
-   crosshair names the panel under the pointer): the foot keeps each tick's mark and drops the row of labels, so no
-   name is printed twice. Server HTML keeps them, as the rail's only names before the script runs. */
-.rmhc-root .rc-tape[data-live] .rc-tick {
-  color: transparent;
 }
 
 /* A phone shows one screen of a panel at a time, so no heading or paragraph may be wider than the screen: a line
@@ -363,6 +384,14 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
   }
   .rmhc-root .rc-t-display {
     font-size: min(clamp(2rem, calc(var(--rc-h) * 0.13), 6rem), 11.5vw);
+  }
+  /* One step under the page title: the two-word openers ("Our businesses", "Operating Committee") fit two lines. */
+  .rmhc-root .rc-t-section {
+    font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.085), 4rem), 9.5vw);
+  }
+  /* An item name stays under the opener of its section on every phone: the opener is 9.5vw, the name 7vw. */
+  .rmhc-root .rc-t-title {
+    font-size: min(clamp(1.25rem, calc(var(--rc-h) * 0.06), 2.5rem), 7vw);
   }
 }
 
@@ -383,6 +412,9 @@ html[lang='ar'] .rmhc-root :is([class*='rc-t-'], .rc-menu-name, .rc-end-word, .r
   }
   .rmhc-root .rc-t-display {
     font-size: min(clamp(1.75rem, calc(var(--rc-h) * 0.13), 3.5rem), 11.5vw);
+  }
+  .rmhc-root .rc-t-section {
+    font-size: min(clamp(1.5rem, calc(var(--rc-h) * 0.1), 2.75rem), 9.5vw);
   }
   .rmhc-root .rc-t-title {
     font-size: clamp(1.25rem, calc(var(--rc-h) * 0.075), 2rem);

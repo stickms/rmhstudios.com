@@ -15,6 +15,7 @@ import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
 import { hhRun } from '@/lib/adaptive-intelligence/neuro';
+import { motionStill } from '@/lib/appearance/prefs';
 import { AiPage } from './Shell';
 import './status.css';
 
@@ -87,12 +88,12 @@ export function AiNotFoundPage() {
   const go = useCallback(() => void router.navigate({ to: '/adaptive-intelligence' }), [router]);
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || motionStill()) return;
     e.preventDefault();
     setFiring(true);
   };
   return (
-    <AiPage id="status">
+    <AiPage id="status" ground="screen">
       <section className="ai-status">
         <Trace firing={firing} onDone={firing ? go : undefined} />
         <div className="ai-status-copy">
@@ -130,7 +131,7 @@ export function AiErrorPage({ error, reset }: { error: unknown; reset?: () => vo
   }, [error]);
 
   return (
-    <AiPage id="status">
+    <AiPage id="status" ground="screen">
       <section className="ai-status" role="alert">
         <Trace firing={false} />
         <div className="ai-status-copy">

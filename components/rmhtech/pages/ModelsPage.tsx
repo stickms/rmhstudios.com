@@ -10,6 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { DIV, SCOPE_H, SCOPE_W, buildChannels, scopePath } from '../rack';
 import type { Channel } from '../rack';
 import { useReveal } from '../motion/useReveal';
@@ -61,7 +62,7 @@ function Scope({ ch, index, label }: { ch: Channel; index: number; label: string
         .map((s) => (
           <line
             key={s}
-            className="ai-spike"
+            className="ai-scope-spike"
             x1={(s / ch.window) * SCOPE_W}
             x2={(s / ch.window) * SCOPE_W}
             y1={0}
@@ -145,10 +146,14 @@ export default function ModelsPage() {
   ];
 
   return (
-    <AiPage id="models">
+    <AiPage id="models" ground="screen">
       <div ref={root} className="ai-rack-page">
         <header className="ai-rack-head">
-          <h1 className="ai-rack-title">{t('models.hero.title', { defaultValue: 'Models' })}</h1>
+          <div>
+            <p className="ai-kicker">{t('models.kicker', { defaultValue: 'Rack · five channels' })}</p>
+            <h1 className="ai-rack-title">{t('models.hero.title', { defaultValue: 'Models' })}</h1>
+            <SpikeRule />
+          </div>
           <div className="ai-rack-intro">
             <p>
               {t('models.hero.line', {
@@ -206,7 +211,7 @@ export default function ModelsPage() {
                 <div className="ai-ch-id">
                   <p className="ai-ch-no">
                     {t('models.ch.channel', { defaultValue: 'CH {{n}}', n: i + 1 })}
-                    <span className="ai-ch-plate">{m.plate}</span>
+                    <span className="ai-ch-plate">{m.part}</span>
                   </p>
                   <h2 className="ai-ch-name">{m.name}</h2>
                   <p className="ai-ch-tag">{m.tagline}</p>
