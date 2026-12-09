@@ -18,6 +18,7 @@ import { getUserTier, invalidateUserTier } from '@/lib/entitlements';
 import { sendEmail } from '@/lib/email/send.server';
 import { createAuthMiddleware, APIError } from 'better-auth/api';
 import { isPlaceholderEmail } from '@/lib/auth/providers';
+import { USER_ADDITIONAL_FIELDS, refuseAdapterHandleWrite } from '@/lib/auth/user-fields';
 import { socialProviderConfig, steamApiKey } from '@/lib/auth/provider-config.server';
 import { steam } from '@/lib/auth/steam.server';
 import { consolidation } from '@/lib/auth/consolidation.server';
@@ -355,29 +356,8 @@ export const auth = betterAuth({
         });
       },
     },
-    additionalFields: {
-      username: {
-        type: 'string',
-        required: false,
-        input: true,
-      },
-      handle: {
-        type: 'string',
-        required: false,
-      },
-      isAdmin: {
-        type: 'boolean',
-        required: false,
-        defaultValue: false,
-        input: false,
-      },
-      isVerified: {
-        type: 'boolean',
-        required: false,
-        defaultValue: false,
-        input: false,
-      },
-    },
+    // username/handle/isAdmin/isVerified, none of them writable from a request body (lib/auth/user-fields.ts).
+    additionalFields: USER_ADDITIONAL_FIELDS,
   },
   hooks: {
     // The placeholder domain belongs to accounts from providers that share no
@@ -479,6 +459,13 @@ export const auth = betterAuth({
             // left without one.
             console.error('Auto-handle assignment failed:', error);
           }
+        },
+      },
+      // Handles change only through changeHandle(), which writes with Prisma; nothing that goes through
+      // Better Auth's adapter may set one (lib/auth/user-fields.ts).
+      update: {
+        before: async (data) => {
+          refuseAdapterHandleWrite(data);
         },
       },
     },

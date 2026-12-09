@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { recordClientError } from '@/lib/ops/error-inbox.server';
+import { scrubReportedUrl } from '@/lib/feedback-scrub';
 
 /**
  * POST /api/client-error — sink for client-side error reports.
@@ -45,7 +46,9 @@ export const Route = createFileRoute('/api/client-error')({
         const parsed = ErrorSchema.safeParse(body);
         if (!parsed.success) return new Response(null, { status: 400 });
 
-        const e = parsed.data;
+        // Scrubbed here too, for old cached bundles and hand-made beacons: no query string, fragment or credential
+        // path segment reaches the logs or the error inbox.
+        const e = { ...parsed.data, url: parsed.data.url ? scrubReportedUrl(parsed.data.url) : undefined };
         console.error(
           '[client-error]',
           JSON.stringify({
