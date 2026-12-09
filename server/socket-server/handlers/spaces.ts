@@ -37,6 +37,7 @@ import { sanitizeString } from '../utils';
 import { SPACE_C2S, SPACE_S2C } from '../../../lib/spaces/events';
 import { parseSpacePinned, type SpacePinned } from '../../../lib/spaces/types';
 import { RoomSlowMode } from '../../shared/room-slow-mode';
+import { isMemberRestricted, restrictedChatError } from '../../shared/member-restrictions';
 import { slowModeEvents } from '../../../lib/safety/slow-mode-events';
 import { closeAdoptedRoom } from './group-call';
 
@@ -76,6 +77,11 @@ interface LiveSpace {
   status: 'SCHEDULED' | 'LIVE' | 'ENDED';
   recordChat: boolean;
   pinned: SpacePinned | null;
+  /**
+   * Set when the room belongs to a private community: only its members may join. Creation refuses private
+   * communities, so this guards rows made before that, or a community that went private since.
+   */
+  privateCommunityId: string | null;
   /** keyed by userId — audience members with a live socket */
   members: Map<string, SpaceMember>;
 }
@@ -126,6 +132,12 @@ async function ensureSpace(spaceId: string): Promise<LiveSpace | null> {
         status: true,
         recordChat: true,
         pinned: true,
+        communityId: true,
+        community: {
+          select: {
+            isPrivate: true,
+          },
+        },
       },
     })
     .catch((err: Error) => {
@@ -145,10 +157,39 @@ async function ensureSpace(spaceId: string): Promise<LiveSpace | null> {
     status: spaceStatus(row.status),
     recordChat: row.recordChat,
     pinned: parseSpacePinned(row.pinned),
+    privateCommunityId: row.communityId && row.community?.isPrivate ? row.communityId : null,
     members: new Map(),
   };
   spaces.set(spaceId, space);
   return space;
+}
+
+/** May this socket's user join `space`? Anyone for a public room; members only for a private community's room. */
+async function mayJoinSpace(space: LiveSpace, userId: string): Promise<boolean> {
+  if (!space.privateCommunityId) return true;
+  if (!userId) return false;
+  const member = await getPrismaClient()
+    .communityMember.findUnique({
+      where: {
+        communityId_userId: {
+          communityId: space.privateCommunityId,
+          userId,
+        },
+      },
+      select: {
+        userId: true,
+      },
+    })
+    .catch((err: Error) => {
+      // Fail closed: a lookup that cannot answer keeps the private room shut.
+      logger.warn({
+        event: 'space_member_check_failed',
+        spaceId: space.id,
+        error: err.message,
+      });
+      return null;
+    });
+  return member !== null;
 }
 
 function removeSocketFromSpace(io: Server, socketId: string): void {
@@ -189,7 +230,9 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
     if (!spaceId) return;
 
     const space = await ensureSpace(spaceId);
-    if (!space) {
+    const joiner = typeof socket.data.userId === 'string' ? socket.data.userId : '';
+    // A private community's room answers a non-member exactly as a missing one does.
+    if (!space || !(await mayJoinSpace(space, joiner))) {
       socket.emit(SPACE_S2C.ERROR, {
         message: 'Space is not live',
       });
@@ -251,6 +294,17 @@ export function registerSpacesHandlers(io: Server, socket: Socket, _ctx?: unknow
     const space = spaces.get(spaceId);
     if (!space || space.status !== 'LIVE') return;
     if (!space.members.has(userId)) return; // must have joined
+
+    // s14-17: a member a moderator timed out of "Messages and chats" cannot
+    // write here either (the line is broadcast and, with recordChat, saved to
+    // the public transcript). Before slow mode, so a refused line costs no cooldown.
+    const restricted = await isMemberRestricted(getPrismaClient(), userId, 'message', (err) =>
+      logger.error({ event: 'restriction_check_failed', userId, error: String(err) }),
+    );
+    if (restricted) {
+      socket.emit(SPACE_S2C.ERROR, restrictedChatError());
+      return;
+    }
 
     const verdict = await slowMode.check(spaceId, userId, space.hostId === userId);
     if (!verdict.ok) {

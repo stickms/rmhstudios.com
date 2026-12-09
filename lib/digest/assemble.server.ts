@@ -104,6 +104,9 @@ export async function topPostsFromFollows(userId: string, since: Date): Promise<
       // fine, a private community's only for its own members (the recipient).
       ...communityVisibleWhere(userId),
       originalId: null, // skip bare reposts; surface original authored posts
+      // Paid (unlockPrice) posts are locked for anyone who has not unlocked them; the email has
+      // no unlock step, so it never carries them (the RSS predicate, lib/feed/rss.server.ts).
+      OR: [{ unlockPrice: null }, { unlockPrice: { lte: 0 } }],
     },
     orderBy: { createdAt: 'desc' },
     take: 60,

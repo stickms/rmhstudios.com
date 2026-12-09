@@ -24,6 +24,12 @@ const store = () => useRMHboxStore.getState();
 export interface DiscordContext {
   channelId: string | null;
   guildId: string | null;
+  /**
+   * The Activity instance (`sdk.instanceId`). The server asks Discord which
+   * voice channel this instance runs in, and whether this user is in it,
+   * before auto-joining: the channel id above is never trusted for that.
+   */
+  instanceId?: string | null;
 }
 
 /**
@@ -92,6 +98,7 @@ async function buildClient(
           discordToken,
           channelId: discordContext?.channelId ?? undefined,
           guildId: discordContext?.guildId ?? undefined,
+          instanceId: discordContext?.instanceId ?? undefined,
         };
       }
       const session = await authClient.getSession();

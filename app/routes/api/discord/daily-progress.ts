@@ -1,6 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
+import { getClientIp } from '@/lib/rate-limit';
+import { bearerToken, verifyDiscordActivityToken } from '@/lib/discord/verify-activity-token.server';
 
 /**
  * Tracks per-user daily puzzle progress (grid state + moves).
@@ -9,79 +12,73 @@ import { prisma } from '@/lib/prisma.server';
  * The `discordId` is derived server-side from the caller's verified Discord
  * access token — NEVER trusted from the request — so one player can't read or
  * overwrite another's progress by supplying an arbitrary (public) snowflake.
+ *
+ * Verification is `verifyDiscordActivityToken`: the token must be one Discord
+ * issued to OUR Activity application (a `/users/@me` check accepts any app's
+ * token), verdicts are cached by the token's hash (progress is saved on every
+ * move), refused tokens are remembered, and unseen tokens are budgeted per IP so
+ * random tokens cannot make this server spray Discord with invalid requests.
  */
 
-// Short-TTL cache of verified access-token → Discord id. Progress is saved on
-// every move (up to the 120/min limit), so we can't hit Discord's /users/@me on
-// each write; a 5-minute cache keeps identity server-verified without flooding.
-const tokenCache = new Map<string, { discordId: string; at: number }>();
-const TOKEN_TTL_MS = 5 * 60 * 1000;
-
-async function resolveDiscordId(accessToken: string | null | undefined): Promise<string | null> {
-  if (!accessToken || typeof accessToken !== 'string') return null;
-  const cached = tokenCache.get(accessToken);
-  if (cached && Date.now() - cached.at < TOKEN_TTL_MS) return cached.discordId;
-  try {
-    const res = await fetch('https://discord.com/api/v10/users/@me', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (!res.ok) return null;
-    const user = await res.json();
-    if (typeof user?.id !== 'string') return null;
-    if (tokenCache.size > 5_000) tokenCache.clear();
-    tokenCache.set(accessToken, { discordId: user.id, at: Date.now() });
-    return user.id;
-  } catch {
-    return null;
-  }
-}
-
-/** Read the Discord access token from the Authorization header or a query/body field. */
-function tokenFromRequest(request: Request, url?: URL, bodyToken?: unknown): string | null {
-  const auth = request.headers.get('authorization');
-  if (auth?.toLowerCase().startsWith('bearer ')) return auth.slice(7).trim();
+/** Read the Discord access token from the Authorization header, else the POST body's field. */
+function tokenFromRequest(request: Request, bodyToken?: unknown): string | null {
+  const header = bearerToken(request.headers);
+  if (header) return header;
   if (typeof bodyToken === 'string' && bodyToken) return bodyToken;
-  if (url) return url.searchParams.get('accessToken');
   return null;
 }
+
+async function resolveDiscordId(request: Request, bodyToken?: unknown): Promise<string | null> {
+  const token = tokenFromRequest(request, bodyToken);
+  if (!token) return null;
+  const identity = await verifyDiscordActivityToken(token, getClientIp(request));
+  return identity?.discordId ?? null;
+}
+
+const getQuery = z.object({
+  dateKey: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
 
 export const Route = createFileRoute('/api/discord/daily-progress')({
   server: {
     handlers: {
-      // GET — fetch current progress for the authenticated Discord user + date
-      GET: async ({ request }) => {
-        const url = new URL(request.url);
-        const dateKey = url.searchParams.get('dateKey');
-
-        const discordId = await resolveDiscordId(tokenFromRequest(request, url));
-        if (!discordId) {
-          return Response.json({ error: 'Invalid or missing Discord token' }, { status: 401 });
-        }
-        if (!dateKey) {
-          return Response.json({ error: 'Missing dateKey' }, { status: 400 });
-        }
-
-        try {
-          const progress = await prisma.discordDailyProgress.findUnique({
-            where: { discordId_dateKey: { discordId, dateKey } },
-          });
-
-          if (!progress) {
-            return Response.json({ moves: 0, gridJson: null, completed: false });
+      // GET — fetch current progress for the authenticated Discord user + date.
+      // The token is read from the Authorization header only (never the query
+      // string, which ends up in access logs).
+      GET: defineHandler(
+        {
+          auth: 'none',
+          rateLimit: { limit: 60, windowMs: 60_000, prefix: 'daily-progress-get' },
+          query: getQuery,
+        },
+        async ({ request, query: { dateKey } }) => {
+          const discordId = await resolveDiscordId(request);
+          if (!discordId) {
+            return Response.json({ error: 'Invalid or missing Discord token' }, { status: 401 });
           }
 
-          return Response.json({
-            moves: progress.moves,
-            gridJson: progress.gridJson,
-            completed: progress.completed,
-            ratingLabel: progress.ratingLabel,
-            ratingEmoji: progress.ratingEmoji,
-          });
-        } catch (e) {
-          console.error('Daily progress GET error:', e);
-          return Response.json({ moves: 0, gridJson: null, completed: false });
-        }
-      },
+          try {
+            const progress = await prisma.discordDailyProgress.findUnique({
+              where: { discordId_dateKey: { discordId, dateKey } },
+            });
+
+            if (!progress) {
+              return Response.json({ moves: 0, gridJson: null, completed: false });
+            }
+
+            return Response.json({
+              moves: progress.moves,
+              gridJson: progress.gridJson,
+              completed: progress.completed,
+              ratingLabel: progress.ratingLabel,
+              ratingEmoji: progress.ratingEmoji,
+            });
+          } catch (e) {
+            console.error('Daily progress GET error:', e);
+            return Response.json({ moves: 0, gridJson: null, completed: false });
+          }
+        },
+      ),
 
       // POST — save progress (only accepts moves >= existing to prevent rollback)
       POST: defineHandler(
@@ -92,9 +89,7 @@ export const Route = createFileRoute('/api/discord/daily-progress')({
             const { accessToken, dateKey, gridJson, moves, completed, ratingLabel, ratingEmoji } =
               body;
 
-            const discordId = await resolveDiscordId(
-              tokenFromRequest(request, undefined, accessToken),
-            );
+            const discordId = await resolveDiscordId(request, accessToken);
             if (!discordId) {
               return Response.json({ error: 'Invalid or missing Discord token' }, { status: 401 });
             }

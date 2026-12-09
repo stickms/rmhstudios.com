@@ -8,6 +8,7 @@ import { dmChatSelect, dmKeyOf, dmsOf, inboxVisibleTo, toDmRow } from '@/lib/cha
 import { liveMessages } from '@/lib/chat-plus/expiry.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 import { receiptsHiddenFor } from '@/lib/chat-plus/receipts.server';
+import { conversationPreview } from '@/lib/messages/message-view';
 
 /**
  * GET /api/messages/search?q= — search the viewer's conversations by the other
@@ -56,6 +57,10 @@ export const route = apiRoute('/api/messages/search', {
                   messages: {
                     some: {
                       content: { contains: q, mode: 'insensitive' },
+                      // An unsent or moderator-removed message keeps its text in
+                      // the row (so a report stays reviewable) but must never be
+                      // findable by a participant.
+                      deletedAt: null,
                       AND: [liveMessages()],
                     },
                   },
@@ -84,6 +89,8 @@ export const route = apiRoute('/api/messages/search', {
               createdAt: true,
               gifUrl: true,
               imageUrls: true,
+              deletedAt: true,
+              audioUrl: true,
             },
           },
         },
@@ -112,6 +119,7 @@ export const route = apiRoute('/api/messages/search', {
                 FROM "chat_message"
                 WHERE "chatId" IN (${Prisma.join(ids)})
                   AND "content" ILIKE ${like}
+                  AND "deletedAt" IS NULL
                   AND ("expiresAt" IS NULL OR "expiresAt" > ${new Date()})
                 ORDER BY "chatId", "createdAt" DESC`
         : [];
@@ -128,6 +136,9 @@ export const route = apiRoute('/api/messages/search', {
           conv.participantOneId === userId ? conv.participantTwo : conv.participantOne;
         const resolved = resolveUserDisplay(otherUser);
         const lastMessage = conv.messages[0] ?? null;
+        // Redacted the same way as the conversation list: a tombstoned last
+        // message shows neither its stored text nor its media.
+        const lastDeleted = !!lastMessage?.deletedAt;
         return {
           id: conv.id,
           otherUser: {
@@ -140,7 +151,7 @@ export const route = apiRoute('/api/messages/search', {
           lastMessage: lastMessage
             ? {
                 id: lastMessage.id,
-                content: lastMessage.content,
+                content: conversationPreview(lastMessage).text,
                 senderId: lastMessage.senderId,
                 read:
                   lastMessage.read &&
@@ -149,8 +160,8 @@ export const route = apiRoute('/api/messages/search', {
                     (requestOut(conv.request, userId) || receiptsHidden.has(conv.id))
                   ),
                 createdAt: lastMessage.createdAt.toISOString(),
-                gifUrl: lastMessage.gifUrl,
-                imageUrls: lastMessage.imageUrls,
+                gifUrl: lastDeleted ? null : lastMessage.gifUrl,
+                imageUrls: lastDeleted ? [] : lastMessage.imageUrls,
               }
             : null,
           matchSnippet: snippetMap.get(conv.id) ?? null,

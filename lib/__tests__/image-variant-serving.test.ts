@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { VARIANT_MAX_DIMENSION, VARIANT_WIDTHS, snapDimension, snapQuality } from '@/lib/images/variant-params';
 import { getOrEncodeVariant } from '@/lib/images/variants.server';
-import { cpuGate } from '@/lib/images/cpu-gate.server';
+import { cpuGate, createCpuGate } from '@/lib/images/cpu-gate.server';
 import { variantCacheKey } from '@/lib/image-optimize';
 
 describe('snapDimension', () => {
@@ -181,5 +181,41 @@ describe('getOrEncodeVariant', () => {
       },
     });
     expect(activeDuringLoad).toBeGreaterThanOrEqual(1);
+  });
+
+  it('runs a loader with its own gate outside the CPU gate, so a slow upstream holds no encode slot', async () => {
+    const png = await sharp({
+      create: {
+        width: 40,
+        height: 40,
+        channels: 3,
+        background: '#654321',
+      },
+    })
+      .png()
+      .toBuffer();
+    const loadGate = createCpuGate(1, 1);
+    const seen: { cpu: number; load: number }[] = [];
+    const result = await getOrEncodeVariant({
+      cacheKey: variantCacheKey('test', `own-gate-${Math.random()}`, {
+        width: 16,
+        quality: 80,
+        format: 'webp',
+      }),
+      width: 16,
+      quality: 80,
+      format: 'webp',
+      loadGate,
+      load: async () => {
+        seen.push({ cpu: cpuGate.stats.active, load: loadGate.stats.active });
+        return {
+          bytes: png,
+        };
+      },
+    });
+    expect(seen).toEqual([{ cpu: 0, load: 1 }]);
+    expect(result && result.ok && result.image.contentType).toBe('image/webp');
+    // The load slot is released once the encode is done.
+    expect(loadGate.stats.active).toBe(0);
   });
 });

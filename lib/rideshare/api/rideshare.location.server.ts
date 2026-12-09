@@ -5,6 +5,7 @@ import { driverLocationBody } from '@/lib/rideshare/rideshare-schema';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { isValidLatLng } from '@/lib/rideshare/geo';
+import { refuse } from '@/lib/rideshare/safety.server';
 
 /**
  * Driver location heartbeat. Approved drivers post their position while on an
@@ -32,6 +33,16 @@ export const route = apiRoute('/api/rideshare/location', {
 
       if (!isValidLatLng(body)) {
         return Response.json({ error: 'Invalid coordinates' }, { status: 400 });
+      }
+
+      // Only a driver on a live trip has a position worth storing: the rider of that trip is the one reader.
+      // Without a trip, nothing is kept, so a past rider can never follow the driver afterwards.
+      const live = await prisma.ride.findFirst({
+        where: { driverId: userId, status: { in: ['ACCEPTED', 'IN_PROGRESS'] } },
+        select: { id: true },
+      });
+      if (!live) {
+        return refuse('RIDE_NOT_READY');
       }
 
       const result = await prisma.rideshareDriver.updateMany({

@@ -8,7 +8,7 @@
  *   format and reserved-word rules, the cooldown and the reclaim block, writes the history row, and writes with Prisma,
  *   not Better Auth's adapter. A handle set from the body would skip all of that, could take a reserved or a just-released
  *   name, or could equal another member's id, which every profile lookup tries as a handle first.
- * - `isAdmin` and `isVerified` are the site's to grant.
+ * - `isAdmin` and `isVerified` are the site's to grant, and `bannedUntil` is set only by moderation.
  *
  * With `input: false`, Better Auth answers 400 FIELD_NOT_ALLOWED to a body that sets one, and skips the field in an
  * OAuth provider's profile. `lib/auth/__tests__/user-fields.test.ts` runs Better Auth's own parser over this object.
@@ -36,6 +36,14 @@ export const USER_ADDITIONAL_FIELDS = {
     type: 'boolean',
     required: false,
     defaultValue: false,
+    input: false,
+  },
+  // Read-only here: set by the admin ban route and the strike auto-ban. Declared so the session carries it and
+  // `defineHandler` can refuse a banned account's writes without another query. A ban does not stop signing in
+  // again: the account standing page and the strike appeal stay reachable.
+  bannedUntil: {
+    type: 'date',
+    required: false,
     input: false,
   },
 } as const;

@@ -373,6 +373,105 @@ export async function getObjectRange(
   }
 }
 
+/** A byte range of an object: `start` to `end` inclusive (`end` omitted = to the end), or the last `suffix` bytes. */
+export type ByteRange = { start: number; end?: number } | { suffix: number };
+
+export interface ObjectStream {
+  /** The bytes, read from the store as the consumer pulls them (never buffered whole). */
+  body: ReadableStream<Uint8Array>;
+  contentType: string;
+  /** Length of `body` in bytes. */
+  contentLength: number;
+  /** Present when a range was asked for: what the store actually returned. */
+  range?: { start: number; end: number; total: number };
+}
+
+/**
+ * Stream an object (or a byte range of it) instead of buffering it.
+ *
+ * {@link getObject} holds the whole object in memory, twice, until the response
+ * has been written to the client's socket. For a public route serving books or
+ * videos that is a memory amplifier: a handful of slow readers of a large object
+ * pin hundreds of megabytes. This reads from the store only as fast as the
+ * consumer pulls.
+ *
+ * Returns null if the object is missing, if a requested range cannot be
+ * satisfied, or if the object is Brotli-encoded (those fall back to
+ * {@link getObject}, which decodes).
+ */
+export async function getObjectStream(key: string, range?: ByteRange): Promise<ObjectStream | null> {
+  if (range && "start" in range && (!Number.isFinite(range.start) || range.start < 0)) return null;
+  if (range && "end" in range && range.end !== undefined && (!Number.isFinite(range.end) || range.end < range.start)) {
+    return null;
+  }
+  if (range && "suffix" in range && (!Number.isFinite(range.suffix) || range.suffix <= 0)) return null;
+
+  if (!s3Configured()) {
+    const stored = await localGet(key);
+    if (!stored || stored.contentEncoding === "br") return null;
+    const total = stored.body.length;
+    let start = 0;
+    let end = total - 1;
+    if (range) {
+      if ("suffix" in range) start = Math.max(0, total - range.suffix);
+      else {
+        start = range.start;
+        end = Math.min(range.end ?? total - 1, total - 1);
+      }
+      if (start >= total) return null;
+    }
+    const bytes = stored.body.subarray(start, end + 1);
+    return {
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(bytes));
+          controller.close();
+        },
+      }),
+      contentType: stored.contentType,
+      contentLength: bytes.length,
+      ...(range ? { range: { start, end, total } } : {}),
+    };
+  }
+
+  const rangeHeader = range
+    ? "suffix" in range
+      ? `bytes=-${range.suffix}`
+      : `bytes=${range.start}-${range.end ?? ""}`
+    : undefined;
+  try {
+    const res = await getClient().send(
+      new GetObjectCommand({ Bucket: getBucket(), Key: key, ...(rangeHeader ? { Range: rangeHeader } : {}) })
+    );
+    const sdkBody = res.Body as
+      | { transformToWebStream: () => ReadableStream<Uint8Array>; destroy?: () => void }
+      | undefined;
+    if (!sdkBody) return null;
+    if (res.ContentEncoding === "br" || typeof res.ContentLength !== "number") {
+      sdkBody.destroy?.();
+      return null;
+    }
+    let returned: ObjectStream["range"];
+    if (range) {
+      const parsed = /bytes (\d+)-(\d+)\/(\d+)/.exec(res.ContentRange ?? "");
+      returned = parsed
+        ? { start: Number(parsed[1]), end: Number(parsed[2]), total: Number(parsed[3]) }
+        : { start: 0, end: res.ContentLength - 1, total: res.ContentLength };
+    }
+    return {
+      body: sdkBody.transformToWebStream(),
+      contentType: res.ContentType || contentTypeForFilename(key),
+      contentLength: res.ContentLength,
+      ...(returned ? { range: returned } : {}),
+    };
+  } catch (err) {
+    const name = (err as { name?: string })?.name;
+    if (err instanceof NoSuchKey || name === "NoSuchKey") return null;
+    if (name === "InvalidRange") return null;
+    throw err;
+  }
+}
+
 /** Size of an object without transferring it. Null when it does not exist. */
 export async function getObjectSize(key: string): Promise<number | null> {
   if (!s3Configured()) {

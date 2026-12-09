@@ -50,6 +50,7 @@ import {
 } from '@/lib/kaikai-debt/debt';
 import { generateReceipts, isAiConfigured } from '@/lib/kaikai-debt/ai.server';
 import { generateFallbackReceipts } from '@/lib/kaikai-debt/fallback';
+import { KAIKAI_DEBT_RECEIPTS } from '@/lib/ai/prompts';
 
 /* -------------------------------------------------------------------------- */
 /* Realtime                                                                   */
@@ -295,7 +296,9 @@ const CREDITOR_POOL_SIZE = 40;
  * `urgent` and skips it — see {@link extendLedger}. Throttling that case would
  * be throttling the page into a dead end, which is the whole bug being fixed:
  * the cooldown exists to stop the site buying history it does not need yet,
- * never to stop it buying history a reader is actively waiting on.
+ * never to stop it buying history a reader is actively waiting on. The short
+ * site-wide {@link MIN_GENERATION_GAP_MS} and the model ceiling still apply to
+ * urgent requests: they delay or cheapen a batch, they never dead-end the scroll.
  *
  * Short, because prefetch is the cheap path and the expensive one is a reader
  * catching the frontier. The real ceiling on spend is the advisory lock (one
@@ -304,6 +307,53 @@ const CREDITOR_POOL_SIZE = 40;
 const GENERATION_COOLDOWN_MS = 3_000;
 
 let lastGenerationAt = 0;
+
+/**
+ * Shortest gap between ANY two generations site-wide, urgent ones included.
+ *
+ * The per-process cooldown above is skipped when a reader's page comes back
+ * empty, and it is a module variable, so it never held across web processes.
+ * That let an anonymous loop keep the site generating back to back. This one is
+ * read inside the generation lock from the newest generated row itself (its
+ * UUIDv7 id carries the insert time), so it holds everywhere. A batch is six
+ * pages, so a reader at the frontier waits at most this long, and the client
+ * already retries an empty page at the same cursor.
+ */
+const MIN_GENERATION_GAP_MS = 10_000;
+
+/**
+ * Model-written batches allowed per hour and per day, site-wide. Past either,
+ * a batch is composed entirely by the procedural fallback (no model cost), so
+ * the scroll still never stops but the spend has a ceiling. Generation runs for
+ * signed-out readers with no per-user AI budget, so without this the only bound
+ * on spend was how fast batches could be requested. Counted from the AI usage
+ * ledger, which every metered call writes, so it holds across processes.
+ */
+const MODEL_BATCHES_PER_HOUR = 20;
+const MODEL_BATCHES_PER_DAY = 120;
+
+/** The insert time encoded in a UUIDv7 id, or null for any other id. */
+function uuid7Ms(id: string): number | null {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/i.test(id)) return null;
+  const ms = parseInt(id.slice(0, 8) + id.slice(9, 13), 16);
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** Whether the model may write the next batch, or the fallback should. */
+async function modelBudgetLeft(tx: Prisma.TransactionClient, now: number): Promise<boolean> {
+  const promptId = KAIKAI_DEBT_RECEIPTS.id;
+  const [hour, day] = await Promise.all([
+    tx.aiUsage.count({
+      where: { promptId, createdAt: { gte: new Date(now - 60 * 60 * 1000) } },
+      take: MODEL_BATCHES_PER_HOUR,
+    }),
+    tx.aiUsage.count({
+      where: { promptId, createdAt: { gte: new Date(now - 24 * 60 * 60 * 1000) } },
+      take: MODEL_BATCHES_PER_DAY,
+    }),
+  ]);
+  return hour < MODEL_BATCHES_PER_HOUR && day < MODEL_BATCHES_PER_DAY;
+}
 
 /**
  * Pick real members for a batch to be owed to.
@@ -370,6 +420,16 @@ async function extendLedger(
         // Someone else is already buying this stretch of history. Let them.
         if (!locked) return [];
 
+        // Site-wide gap since the last generated batch landed (see
+        // MIN_GENERATION_GAP_MS). Applies to urgent requests too.
+        const newest = await tx.kaikaiDebtEntry.findFirst({
+          where: { source: 'ledger' },
+          orderBy: { id: 'desc' },
+          select: { id: true },
+        });
+        const newestAt = newest ? uuid7Ms(newest.id) : null;
+        if (newestAt !== null && Date.now() - newestAt < MIN_GENERATION_GAP_MS) return [];
+
         // The frontier: the oldest row on the books. New history is written
         // strictly before it, so the keyset walk stays total and a page can
         // never be inserted into the middle of a scroll already in progress.
@@ -389,11 +449,14 @@ async function extendLedger(
         ]);
 
         const handles = creditors.map((c) => c.handle);
-        const generated = await generateReceipts(
-          GENERATION_BATCH_SIZE,
-          { creditorHandles: handles, existingItems: existing.map((r) => r.item) },
-          { userId },
-        );
+        // Over the model ceiling the whole batch comes from the fallback below.
+        const generated = (await modelBudgetLeft(tx, Date.now()))
+          ? await generateReceipts(
+              GENERATION_BATCH_SIZE,
+              { creditorHandles: handles, existingItems: existing.map((r) => r.item) },
+              { userId },
+            )
+          : [];
 
         // Top up whatever the model did not deliver. `lines` is always exactly
         // GENERATION_BATCH_SIZE long, which is what makes "the scroll never
@@ -519,8 +582,11 @@ function interleave<T>(primary: T[], filler: T[]): T[] {
  * There is no `canGenerate` gate any more. Requiring a session to extend the
  * ledger is what made the scroll dead-end for signed-out readers — the common
  * case, and the one the page is most likely to be shared into. Spend is bounded
- * by the global cooldown and the batch size instead, both of which limit how
- * often the *site* buys history rather than how often any one reader asks.
+ * by the site-wide generation gap, the hourly and daily model ceilings and the
+ * batch size instead, all of which limit how often the *site* buys history
+ * rather than how often any one reader asks. A cursor older than the frontier
+ * (one no page handed out) is pointed back at the frontier, not treated as a
+ * reader waiting there.
  *
  * `nextCursor` is null only for a genuinely empty page, which now means
  * "generation is in flight elsewhere, ask again" and never "that is all of it".
@@ -547,6 +613,30 @@ export async function getLedgerPage(opts: {
   // Empty page = the reader has caught the frontier and is waiting. Anything
   // else is a top-up with runway to spare.
   const starved = rows.length === 0;
+
+  // An empty page for a cursor OLDER than the frontier is not a reader at the
+  // bottom of the list: no page ever handed that cursor out (`?cursor=1` is
+  // 1970). Treating it as urgent let a loop of such reads force generation
+  // after generation. Point it at the frontier instead; reading from there is
+  // the genuine "caught up" case below.
+  if (starved && before) {
+    const oldest = await prisma.kaikaiDebtEntry.findFirst({
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { createdAt: true },
+    });
+    if (oldest && before.getTime() < oldest.createdAt.getTime()) {
+      const totals = await getTotals();
+      return {
+        entries: [],
+        nextCursor: String(oldest.createdAt.getTime()),
+        generated: false,
+        basisCents: totals.basisCents,
+        principalCents: totals.principalCents,
+        entryCount: totals.entryCount,
+      };
+    }
+  }
+
   if (starved || remaining < GENERATE_AHEAD_ROWS) {
     const fresh = await extendLedger(opts.userId ?? null, { urgent: starved });
     if (fresh.length > 0) {

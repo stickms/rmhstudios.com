@@ -9,15 +9,37 @@
 // all with a one-line change per client, and counts what was actually billed:
 // every attempt, retries included.
 //
-// Rows are platform rows (`userId` null), so nothing here moves a member's
-// monthly AI budget (`lib/ai/budget.server.ts`); the `task` column carries the
-// feature label. Labels must not start with `vibe` (that prefix is the vibe
-// budget's, `VIBE_TASK_LIKE`).
+// Rows are platform rows (`userId` null) unless the call runs inside
+// `withAiUser(userId, …)`: a route that spends on behalf of a member (persona
+// chat, the study tutor, the calculator) wraps its model call in it, and the
+// row then carries that member's id, so it counts against their monthly AI
+// budget (`lib/ai/budget.server.ts`, `assertAiBudget`). The `task` column
+// carries the feature label. Labels must not start with `vibe` (that prefix is
+// the vibe budget's, `VIBE_TASK_LIKE`).
 //
 // Never throws into the caller and never delays the response: usage is read
 // from a clone (or a tee of a stream) after the response has been handed back.
 
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { aiCallLabel, timedAiFetch } from './timed-fetch.server';
+
+// One store per process even when the server and SSR bundles each load this module (see lib/otel/trace.ts).
+const BILLED_KEY = Symbol.for('rmh.ai.billedUser');
+const billedStore = globalThis as unknown as Record<symbol, AsyncLocalStorage<string>>;
+const billed = (billedStore[BILLED_KEY] ??= new AsyncLocalStorage<string>());
+
+/**
+ * Run `fn` with every metered model call inside it (and anything it starts, a stream included) attributed to
+ * `userId`, so the spend lands on that member's monthly AI budget rather than on the platform.
+ */
+export function withAiUser<T>(userId: string, fn: () => T): T {
+  return billed.run(userId, fn);
+}
+
+/** The member a metered call inside `withAiUser` is billed to, or null for a platform call. */
+export function billedAiUser(): string | null {
+  return billed.getStore() ?? null;
+}
 
 /** A ledger label for a feature that calls a model outside `runTask`. Max 40 chars. */
 export type MeteredFeature =
@@ -125,13 +147,14 @@ async function record(
   model: string,
   usage: Usage,
   ok: boolean,
+  userId: string | null,
 ): Promise<void> {
   try {
     // Imported lazily so a client module (and its tests) does not pull Prisma in
     // at import time.
     const { recordAiUsage } = await import('./provider.server');
     await recordAiUsage({
-      userId: null,
+      userId,
       task: feature,
       provider,
       model,
@@ -171,16 +194,18 @@ export function meteredAiFetch(feature: MeteredFeature): typeof fetch {
     if (!label.endsWith(':chat')) return res;
     const provider = label.split(':')[0] ?? 'other';
     const facts = requestFacts(init?.body);
+    // Read now, while the caller's context is current: the row is written later.
+    const userId = billedAiUser();
 
     if (!res.ok) {
-      void record(feature, provider, facts.model, {}, false);
+      void record(feature, provider, facts.model, {}, false, userId);
       return res;
     }
 
     if (facts.stream && res.body) {
       const [forCaller, forMeter] = res.body.tee();
       void readStream(forMeter).then((sse) =>
-        record(feature, provider, facts.model, usageFromStream(sse, facts.promptChars), true),
+        record(feature, provider, facts.model, usageFromStream(sse, facts.promptChars), true, userId),
       );
       return new Response(forCaller, {
         status: res.status,
@@ -193,8 +218,8 @@ export function meteredAiFetch(feature: MeteredFeature): typeof fetch {
       .clone()
       .json()
       .then(
-        (body: { usage?: Usage }) => record(feature, provider, facts.model, body?.usage ?? {}, true),
-        () => record(feature, provider, facts.model, {}, true),
+        (body: { usage?: Usage }) => record(feature, provider, facts.model, body?.usage ?? {}, true, userId),
+        () => record(feature, provider, facts.model, {}, true, userId),
       );
     return res;
   };

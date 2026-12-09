@@ -442,7 +442,8 @@ the old Node source from git history if a rollback ever needs it.
 - Each app has a client singleton `lib/<app>/socket.ts` (`connect<App>()`, `getSocket()`, `disconnect<App>()`) that must
   pass the matching `path` (`/socket/`, `/rmhbox-ws/`, `/rmhtube-ws/`).
 - Auth handshake: socket.io `auth` callback sends `{ token }` (Better Auth session; rmhbox also accepts
-  `{ discordToken, channelId, guildId }`).
+  `{ discordToken, instanceId }`). rmhbox never trusts a client-sent channel or guild: voice auto-join asks Discord for
+  the Activity instance's members and location (`shared/discord-instance.ts`, needs `DISCORD_ACTIVITY_BOT_TOKEN`).
 - Event names: `<app>:<domain>:<action>` client→server; server→client names are centralized in `lib/<app>/events.ts` and
   imported by **both** sides — never inline event strings.
 - Apache maps the external paths to loopback ports. Each hub serves `{"status":"ok","uptime":N}` at the **root `/health`
@@ -465,7 +466,10 @@ the old Node source from git history if a rollback ever needs it.
    bounded 60 s positive cache (`createAuthCache`). Hubs only adapt the result: socket-server soft (non-ok
    =
    anonymous), rmhbox/rmhtube hard (`AUTH_REQUIRED` / `AUTH_FAILED` / `SESSION_EXPIRED`). Discord Activity OAuth (rmhbox
-   `discordToken`, socket-server `discordToken`) is a different credential and stays in the hubs.
+   `discordToken`, socket-server `discordToken`) is a different credential, verified by
+   `shared/discord-activity-auth.ts` (token audience must be `DISCORD_ACTIVITY_CLIENT_ID`, unset = every Discord token
+   refused). Connected sockets re-check their session at most once per cache TTL (`watchSocketSession`) and are
+   disconnected when it is revoked, expired or banned.
 3. rmhtube persists rooms; rmhbox persists lobbies only with `RMHBOX_DURABLE_LOBBIES=1` + `REDIS_STATE_URL` (off by
    default), and never a round in progress. socket-server persists blackjack, roulette and baccarat tables, round in
    progress included, only with `CASINO_DURABLE_TABLES=1` + `REDIS_STATE_URL` (off by default); Hold'em and every other

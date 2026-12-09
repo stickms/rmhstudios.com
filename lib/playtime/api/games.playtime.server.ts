@@ -13,7 +13,7 @@ import type { GrantedDrop } from '@/lib/cards/types';
  * decides what it is worth (`creditSeconds`), so a faster client earns nothing
  * extra.
  *
- * Its own rate-limit bucket, per user + IP: the shared `write` bucket is per IP,
+ * Its own rate-limit bucket, per user: the shared `write` bucket is per IP,
  * and a school or office behind one address would exhaust it on heartbeats alone.
  */
 export const route = apiRoute('/api/games/playtime', {

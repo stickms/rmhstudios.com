@@ -22,6 +22,8 @@ interface UserRow {
   name: string | null;
   handle: string | null;
   bannedUntil: Date | null;
+  /** DM privacy; absent = no profile row = Everyone. */
+  profile?: { dmPrivacy: 'EVERYONE' | 'FOLLOWERS' | 'NONE' } | null;
 }
 
 const h = vi.hoisted(() => {
@@ -33,6 +35,8 @@ const h = vi.hoisted(() => {
       blockerId: string;
       blockedId: string;
     }[],
+    follows: [] as { followerId: string; followingId: string }[],
+    accepted: [] as { senderId: string; recipientId: string }[],
     lockOrder: [] as string[],
     seq: 0,
   };
@@ -283,6 +287,34 @@ function makeTx(release: Array<() => void>, log: string[]) {
         );
       },
     },
+    // DM privacy (who follows the adder, and accepted message requests) for adds.
+    follow: {
+      findMany: async ({ where }: { where: { followingId: string; followerId: { in: string[] } } }) =>
+        y(
+          state.follows.filter(
+            (f) => f.followingId === where.followingId && where.followerId.in.includes(f.followerId),
+          ),
+        ),
+    },
+    messageRequest: {
+      findMany: async ({
+        where,
+      }: {
+        where: { status: string; OR: [{ senderId: string; recipientId: { in: string[] } }, unknown] };
+      }) => {
+        const adder = where.OR[0].senderId;
+        const ids = where.OR[0].recipientId.in;
+        return y(
+          where.status === 'accepted'
+            ? state.accepted.filter(
+                (r) =>
+                  (r.senderId === adder && ids.includes(r.recipientId)) ||
+                  (r.recipientId === adder && ids.includes(r.senderId)),
+              )
+            : [],
+        );
+      },
+    },
   };
 }
 
@@ -303,6 +335,8 @@ vi.mock('@/lib/prisma.server', () => {
         chatMember: makeTx([], []).chatMember,
         user: makeTx([], []).user,
         userBlock: makeTx([], []).userBlock,
+        follow: makeTx([], []).follow,
+        messageRequest: makeTx([], []).messageRequest,
         _state: state,
       },
       {
@@ -351,6 +385,8 @@ function seed(opts: {
     blockerId: string;
     blockedId: string;
   }[];
+  follows?: { followerId: string; followingId: string }[];
+  accepted?: { senderId: string; recipientId: string }[];
 }) {
   const s = h.state;
   s.chats = [
@@ -377,6 +413,8 @@ function seed(opts: {
     ...(opts.users ?? []).find((u) => u.id === id),
   }));
   s.blocks = opts.blocks ?? [];
+  s.follows = opts.follows ?? [];
+  s.accepted = opts.accepted ?? [];
   s.lockOrder = [];
 }
 
@@ -691,6 +729,41 @@ describe('refusedForGroup (also used at creation)', () => {
     const r = await refusedForGroup('owner', ['okay', 'nope', 'missing', 'owner']);
     expect(r.allowed.map((u) => u.id)).toEqual(['ok']);
     expect(r.refused).toBe(2);
+  });
+});
+
+describe('DM privacy holds for being put in a group', () => {
+  const people = (): Partial<UserRow>[] => [
+    { id: 'open' },
+    { id: 'shut', profile: { dmPrivacy: 'NONE' } },
+    { id: 'fan', profile: { dmPrivacy: 'FOLLOWERS' } },
+    { id: 'cool', profile: { dmPrivacy: 'FOLLOWERS' } },
+  ];
+
+  it('refuses Nobody, and Followers only unless they follow the adder, at creation (counted, never explained)', async () => {
+    seed({ members: ['owner'], users: people(), follows: [{ followerId: 'fan', followingId: 'owner' }] });
+    const r = await refusedForGroup('owner', ['open', 'shut', 'fan', 'cool']);
+    expect(r.allowed.map((u) => u.id).sort()).toEqual(['fan', 'open']);
+    expect(r.refused).toBe(2);
+  });
+
+  it('applies the same rule when the owner adds people to an existing group', async () => {
+    seed({ members: ['owner', 'bo'], users: people(), follows: [{ followerId: 'fan', followingId: 'owner' }] });
+    const r = await addMembers('owner', G, ['open', 'shut', 'fan', 'cool']);
+    expect(r).toMatchObject({ ok: true, value: { added: 2, refused: 2 } });
+    expect(memberIds().sort()).toEqual(['bo', 'fan', 'open', 'owner']);
+  });
+
+  it('lets an accepted message request through, as it does for a DM', async () => {
+    seed({ members: ['owner'], users: people(), accepted: [{ senderId: 'owner', recipientId: 'shut' }] });
+    const r = await refusedForGroup('owner', ['shut']);
+    expect(r.allowed.map((u) => u.id)).toEqual(['shut']);
+  });
+
+  it('is not applied to someone joining through an invite link (they chose the group)', async () => {
+    seed({ members: ['owner'], users: people() });
+    const r = await refusedForGroup('owner', ['shut'], undefined, { dmPrivacy: false });
+    expect(r.allowed.map((u) => u.id)).toEqual(['shut']);
   });
 });
 

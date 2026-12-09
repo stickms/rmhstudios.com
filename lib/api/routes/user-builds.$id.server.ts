@@ -18,7 +18,8 @@ import { updateBuildSchema, adminUpdateBuildSchema } from '@/lib/user-builds-sch
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
 import { findBuild, projectBuildDetail } from '@/lib/user-builds-detail.server';
 import { getAuthenticatedUser } from '@/lib/rmhcode-auth';
-import { logAdminAction } from '@/lib/admin-audit.server';
+import { getActiveBan, logAdminAction } from '@/lib/admin-audit.server';
+import { refusalBody } from '@/lib/errors/codes';
 import { buildImageUrls, claimCoverUpload, releaseUploadedImage } from '@/lib/builds/screenshots.server';
 
 export const route = apiRoute('/api/user-builds/$id', {
@@ -91,6 +92,11 @@ export const route = apiRoute('/api/user-builds/$id', {
 
     if (!userId) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    // `auth: 'none'` (the CLI token path) means the wrapper's site-ban gate never sees
+    // this caller, so a banned account is refused here before it can edit what is public.
+    if (await getActiveBan(userId)) {
+      return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
     }
 
     // Rate limit: 20 updates per hour

@@ -285,7 +285,6 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/rmhtube/commentary` | `GET` `POST` | `lib/rmhtube/api/rmhtube.commentary.server.ts` |
 | `/api/rmhtube/heat` | `GET` | `lib/rmhtube/api/rmhtube.heat.server.ts` |
-| `/api/rmhtube/oembed` | `GET` | `app/routes/api/rmhtube/oembed.ts` |
 | `/api/rmhtube/parties` | `GET` `POST` | `lib/rmhtube/api/rmhtube.parties.server.ts` |
 | `/api/rmhtube/parties/:roomId` | `DELETE` `GET` `PATCH` | `lib/rmhtube/api/rmhtube.parties.$roomId.server.ts` |
 | `/api/rmhtube/parties/:roomId/ics` | `GET` | `app/routes/api/rmhtube/parties/$roomId/ics.ts` |

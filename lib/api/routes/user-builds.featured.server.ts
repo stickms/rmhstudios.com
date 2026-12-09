@@ -9,7 +9,7 @@ import * as C from '@/lib/user-builds.contract';
 
 import { prisma } from '@/lib/prisma.server';
 import { resolveUser } from '@/lib/user-display';
-import { buildCardSelect } from '@/lib/user-builds-list';
+import { buildCardSelect, cardGatedLinks } from '@/lib/user-builds-list';
 
 export const route = apiRoute('/api/user-builds/featured', {
   GET: implement(
@@ -38,8 +38,8 @@ export const route = apiRoute('/api/user-builds/featured', {
         description: build.description,
         thumbnailUrl: build.thumbnailUrl,
         thumbnailAlt: build.thumbnailAlt ?? null,
-        repoUrl: build.repoUrl,
-        demoUrl: build.demoUrl,
+        // A paid build's links are what an unlock buys: null unless the viewer owns or unlocked it.
+        ...cardGatedLinks(build, currentUserId),
         featured: build.featured,
         technologies: build.technologies,
         likeCount: build.likeCount,

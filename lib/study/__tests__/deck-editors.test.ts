@@ -187,6 +187,19 @@ describe('inviting', () => {
     expect(editorRows()).toHaveLength(0);
   });
 
+  it('invites the canonical lowercase handle when a case variant also matches, never whichever row came first', async () => {
+    // An impostor row written before handles were server-only, listed first so a "first match" would pick it.
+    db.users = [user('impostor', { handle: 'Ed' }), ...(db.users as ReturnType<typeof user>[])];
+    const res = await editors.inviteEditor('owner', 'd1', 'ED', NOW);
+    expect(res).toMatchObject({ ok: true, editor: { userId: 'ed' } });
+  });
+
+  it('refuses a handle that stays ambiguous with no canonical row', async () => {
+    db.users = [...(db.users as ReturnType<typeof user>[]), user('x1', { handle: 'Zed' }), user('x2', { handle: 'ZED' })];
+    expect(refused(await editors.inviteEditor('owner', 'd1', 'zed', NOW))).toMatchObject({ status: 404 });
+    expect(editorRows()).toHaveLength(0);
+  });
+
   it('refuses a member blocked either way, banned or with a deletion pending, all with the same answer', async () => {
     db.blocks = [{ id: 'b1', blockerId: 'ed', blockedId: 'owner' }];
     const blockedByThem = refused(await editors.inviteEditor('owner', 'd1', 'ed', NOW));

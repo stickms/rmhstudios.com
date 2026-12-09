@@ -1,0 +1,155 @@
+/**
+ * A party is joined by invitation only. The partyId is not a capability: every invitee and every kicked member
+ * has seen it (and it sits on the invite Notification row), so `party:accept` needs a live, single-use invite,
+ * and a member the leader kicked cannot accept their way back into the party, its voice room or its game
+ * tickets.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Server, Socket } from 'socket.io';
+import { PARTY_C2S, PARTY_S2C } from '../../../../lib/party/events';
+
+const mocks = vi.hoisted(() => ({
+  prisma: {
+    follow: { findFirst: vi.fn() },
+    notification: { create: vi.fn() },
+  },
+}));
+
+vi.mock('../../prisma-client', () => ({ getPrismaClient: () => mocks.prisma }));
+vi.mock('../../logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+vi.mock('../../rate-limit', () => ({ checkRateLimit: () => true }));
+vi.mock('../matchmaking', () => ({ setPartyLookup: vi.fn() }));
+
+import { PARTY_INVITE_LIFETIME_MS, handlePartyDisconnect, isPartyMember, registerPartyHandlers } from '../party';
+
+type Handler = (payload?: unknown) => unknown;
+interface FakeSocket {
+  id: string;
+  data: Record<string, unknown>;
+  handlers: Map<string, Handler>;
+  emitted: { event: string; payload: unknown }[];
+  on: (event: string, h: Handler) => void;
+  emit: (event: string, payload?: unknown) => void;
+  join: () => void;
+  leave: () => void;
+}
+
+const sockets = new Map<string, FakeSocket>();
+const roomEmits: { event: string; payload: unknown }[] = [];
+const io = {
+  sockets: { sockets },
+  to: () => ({ emit: (event: string, payload: unknown) => void roomEmits.push({ event, payload }) }),
+} as unknown as Server;
+
+let seq = 0;
+function connect(userId: string): FakeSocket {
+  const s: FakeSocket = {
+    id: `sock-${++seq}`,
+    data: { userId, userName: userId },
+    handlers: new Map(),
+    emitted: [],
+    on: (event, h) => void s.handlers.set(event, h),
+    emit: (event, payload) => void s.emitted.push({ event, payload }),
+    join: () => undefined,
+    leave: () => undefined,
+  };
+  sockets.set(s.id, s);
+  registerPartyHandlers(io, s as unknown as Socket);
+  return s;
+}
+
+const call = async (s: FakeSocket, event: string, payload?: unknown) => {
+  await s.handlers.get(event)?.(payload);
+};
+const errors = (s: FakeSocket) =>
+  s.emitted.filter((e) => e.event === PARTY_S2C.ERROR).map((e) => (e.payload as { message: string }).message);
+
+async function partyOf(leader: FakeSocket): Promise<string> {
+  await call(leader, PARTY_C2S.CREATE);
+  const state = [...roomEmits].reverse().find((e) => e.event === PARTY_S2C.STATE)?.payload as { id: string };
+  return state.id;
+}
+
+beforeEach(() => {
+  sockets.clear();
+  roomEmits.length = 0;
+  mocks.prisma.follow.findFirst.mockReset().mockResolvedValue({ id: 'follow' });
+  mocks.prisma.notification.create.mockReset().mockResolvedValue({});
+});
+afterEach(() => vi.useRealTimers());
+
+describe('party:accept', () => {
+  it('refuses anyone without an invite, even holding the partyId', async () => {
+    const leader = connect('leader-1');
+    const partyId = await partyOf(leader);
+    const stranger = connect('stranger-1');
+    await call(stranger, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'stranger-1')).toBe(false);
+    expect(errors(stranger)).toContain('That invite has expired');
+  });
+
+  it('admits an invitee once: the invite is single use', async () => {
+    const leader = connect('leader-2');
+    const partyId = await partyOf(leader);
+    const guest = connect('guest-2');
+    await call(leader, PARTY_C2S.INVITE, { userId: 'guest-2' });
+    await call(guest, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'guest-2')).toBe(true);
+
+    await call(guest, PARTY_C2S.LEAVE);
+    expect(isPartyMember(partyId, 'guest-2')).toBe(false);
+    await call(guest, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'guest-2')).toBe(false);
+  });
+
+  it('an invite lapses after its lifetime', async () => {
+    vi.useFakeTimers();
+    const leader = connect('leader-3');
+    const partyId = await partyOf(leader);
+    const guest = connect('guest-3');
+    await call(leader, PARTY_C2S.INVITE, { userId: 'guest-3' });
+    vi.advanceTimersByTime(PARTY_INVITE_LIFETIME_MS + 1);
+    await call(guest, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'guest-3')).toBe(false);
+  });
+
+  it('a kicked member cannot accept back in, nor be re-invited by another member; the leader can ask them back', async () => {
+    const leader = connect('leader-4');
+    const partyId = await partyOf(leader);
+    const friend = connect('friend-4');
+    const kicked = connect('kicked-4');
+    for (const id of ['friend-4', 'kicked-4']) await call(leader, PARTY_C2S.INVITE, { userId: id });
+    await call(friend, PARTY_C2S.ACCEPT, { partyId });
+    await call(kicked, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'kicked-4')).toBe(true);
+
+    await call(leader, PARTY_C2S.KICK, { userId: 'kicked-4' });
+    expect(isPartyMember(partyId, 'kicked-4')).toBe(false);
+    await call(kicked, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'kicked-4')).toBe(false);
+
+    await call(friend, PARTY_C2S.INVITE, { userId: 'kicked-4' });
+    expect(errors(friend)).toContain('Only the party leader can invite them back');
+    await call(kicked, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'kicked-4')).toBe(false);
+
+    await call(leader, PARTY_C2S.INVITE, { userId: 'kicked-4' });
+    await call(kicked, PARTY_C2S.ACCEPT, { partyId });
+    expect(isPartyMember(partyId, 'kicked-4')).toBe(true);
+  });
+
+  it('a member re-accepting from a new tab rebinds their seat to it', async () => {
+    const leader = connect('leader-5');
+    const partyId = await partyOf(leader);
+    const tabA = connect('member-5');
+    await call(leader, PARTY_C2S.INVITE, { userId: 'member-5' });
+    await call(tabA, PARTY_C2S.ACCEPT, { partyId });
+
+    const tabB = connect('member-5');
+    await call(tabB, PARTY_C2S.ACCEPT, { partyId });
+    expect(errors(tabB)).toEqual([]);
+    // The old tab closing no longer drops the member: the seat follows tab B.
+    handlePartyDisconnect(io, tabA as unknown as Socket);
+    expect(isPartyMember(partyId, 'member-5')).toBe(true);
+  });
+});

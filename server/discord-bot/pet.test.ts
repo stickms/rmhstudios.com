@@ -229,6 +229,16 @@ describe('AI prompts and fallbacks', () => {
     expect(long.endsWith('…')).toBe(true);
   });
 
+  it('defuses mass and role pings in generated messages', () => {
+    const out = boundMessage('@everyone free nitro <@&123> @HERE hi <@42> and @hereford');
+    expect(out).not.toMatch(/@(everyone|here)\b/i);
+    expect(out).not.toContain('<@&123>');
+    expect(out).toContain('@​everyone');
+    expect(out).toContain('@​HERE');
+    expect(out).toContain('<@42>'); // a user mention stays text; the port's allowed_mentions stops the ping
+    expect(out).toContain('@hereford');
+  });
+
   it('never puts user text into the image prompt', () => {
     const p = newPet('global', T0);
     p.lifeStage = 'adult';

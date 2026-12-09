@@ -526,10 +526,13 @@ compression); its `test` job pulls them by digest and runs `scripts/ci/candidate
 (`scripts/ci/candidate-smoke.sh`, on its own Postgres and ports, 5433 and 7006, in the background), the exchange image's
 refusal without its secret, and the integration suite against the web image (`scripts/ci/integration-against-image.sh`:
 the integration job's Postgres, migration, environment and fake DeepSeek, with the app as the image's own process), side
-by side, each with its own log and verdict. Both test paths share `.github/actions/candidate-test`; a fork's images,
-which cannot be pushed, are tested inside `build`. `build` can push packages, so it runs no dependency code on the
-runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private `DOCKER_CONFIG` that only
-setup-buildx, the login and the image step read; the install and the suite run in `test`, whose token can only read.
+by side, each with its own log and verdict. Both test paths share `.github/actions/candidate-test`; a fork's or
+Dependabot's images, which are never pushed, are tested inside `build-local`: the same steps as `build` (a YAML anchor)
+with a token that can only read, so a Dependabot action bump never runs new action code with `packages: write`
+(`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages, so it runs no
+dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private
+`DOCKER_CONFIG` that only setup-buildx, the login and the image step read; the install and the suite run in `test`,
+whose token can only read.
 `build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder and fetches the catalogs in
 the background while it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
 Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the `candidate-digests`

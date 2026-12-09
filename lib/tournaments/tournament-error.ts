@@ -15,6 +15,15 @@ export class TournamentError extends Error {
 }
 
 /**
+ * A host who plays in a match is only a participant in it: their own report is a claim the opponent
+ * answers, and an admin (never they) decides, awards or schedules it. Otherwise a host could enter
+ * their own coin-fee tournament and settle every one of their matches in their own favour.
+ */
+export function hostIsPlayerError(): TournamentError {
+  return new TournamentError('An admin decides a match the host plays in', 'HOST_IS_PLAYER', 403);
+}
+
+/**
  * s10-20 — the taxonomy code for each refusal message a tournament route sends. The body's own `code`
  * (`FULL`, `CLOSED`, …) is a different layer's contract and stays; the taxonomy code rides in `refusal`, which
  * `readRefusal` (`lib/errors/refusal.ts`) reads so the client can render the message in the reader's language.

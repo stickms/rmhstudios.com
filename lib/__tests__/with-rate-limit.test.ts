@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { withRateLimit } from '@/lib/rate-limit';
 
-// getClientIp reads cf-connecting-ip first, so this pins the derived key.
+// With no X-Forwarded-For (no proxy in front) getClientIp reads cf-connecting-ip, so this pins the derived key.
 function reqFrom(ip: string): Request {
   return new Request('https://example.com/api/x', {
     headers: {
@@ -51,7 +51,7 @@ describe('withRateLimit', () => {
     ).toBeNull();
   });
 
-  it('scope adds a per-subject dimension over the same IP', () => {
+  it('scope keys per subject: two subjects on one IP have independent buckets', () => {
     const req = reqFrom('10.0.0.4');
     expect(drain(req, 'wr-c', 'userA')).toBeInstanceOf(Response);
     // Same IP, different scope → independent bucket, still allowed.

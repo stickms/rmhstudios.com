@@ -32,6 +32,7 @@ import {
 import { holdNotification } from '@/lib/notify/held.server';
 import { noticeFallbackText, type NoticePreview } from '@/lib/notifications/notice-keys';
 import { getConversationPref, shouldDeliver } from '@/lib/notify/conversation-prefs.server';
+import { getBlockedAuthorIds } from '@/lib/moderation.server';
 
 /**
  * How hard this notification is allowed to push through the user's own
@@ -75,6 +76,17 @@ export interface DispatchInput {
 export async function dispatch(input: DispatchInput): Promise<void> {
   try {
     const critical = input.urgency === 'critical';
+
+    // A block, in either direction, silences everything the other person does. createNotification() checks the same
+    // for the in-app row; this also covers the push-only and held paths below, which do not go through it.
+    if (
+      input.actorId &&
+      input.actorId !== input.userId &&
+      !critical &&
+      (await getBlockedAuthorIds(input.userId)).includes(input.actorId)
+    ) {
+      return;
+    }
 
     // B14 — the conversation gate runs BEFORE anything else. A muted thread
     // should not even produce an in-app row: the user's request was "this

@@ -57,12 +57,17 @@ export function PagesTab({
   function submit() {
     const prompt = inputRef.current?.value.trim();
     if (!prompt) return;
+    // The same build rides in history state: /v/new starts only with this hand-off, so a link
+    // carrying ?prompt= alone cannot spend a signed-in user's budget (lib/rmhvibe/vibe-handoff.ts).
     navigate({
       to: '/v/new',
       search: {
         prompt,
         model,
         kind,
+      },
+      state: {
+        vibeHandoff: { prompt, model, kind },
       },
     });
   }

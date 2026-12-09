@@ -74,6 +74,12 @@ describe('public-community posts are not excluded wholesale', () => {
     expectCommunityPredicate(h.rmharkFindMany.mock.calls[0][0].where, 'viewer-1');
   });
 
+  it('digest: never carries a paid (unlockPrice) post the recipient has not unlocked', async () => {
+    await topPostsFromFollows('viewer-1', new Date(0));
+    // The email has no unlock step, so paid posts are left out entirely (the RSS feeds' rule).
+    expect(h.rmharkFindMany.mock.calls[0][0].where.OR).toEqual([{ unlockPrice: null }, { unlockPrice: { lte: 0 } }]);
+  });
+
   it('ask-feed: both the keyword query and the recent fallback use the rule', async () => {
     const handler = handlersOf<(c: unknown) => Promise<Response>>(route).POST;
     await handler({

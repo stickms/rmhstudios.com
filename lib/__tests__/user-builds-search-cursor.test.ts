@@ -9,7 +9,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { handlersOf } from '@/lib/__tests__/api-handlers-of';
 
-const { findMany, findUnique } = vi.hoisted(() => ({ findMany: vi.fn(), findUnique: vi.fn() }));
+const { findMany, findUnique, getSession } = vi.hoisted(() => ({
+  findMany: vi.fn(),
+  findUnique: vi.fn(),
+  getSession: vi.fn(async (): Promise<unknown> => null),
+}));
 
 vi.mock('@/lib/api/handler.server', () => ({
   defineHandler: (_o: unknown, fn: (c: unknown) => unknown) => fn,
@@ -17,7 +21,7 @@ vi.mock('@/lib/api/handler.server', () => ({
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
 }));
-vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: async () => null } } }));
+vi.mock('@/lib/auth', () => ({ auth: { api: { getSession } } }));
 vi.mock('@/lib/rmhcode-auth', () => ({ getAuthenticatedUser: async () => null }));
 vi.mock('@/lib/rate-limit', () => ({ rateLimit: vi.fn(), getClientIp: vi.fn() }));
 vi.mock('@/lib/prisma.server', () => ({ prisma: { userBuild: { findMany, findUnique } } }));
@@ -29,6 +33,7 @@ const GET = handlersOf<(c: { request: Request }) => Promise<Response>>(Route).GE
 const call = (qs: string) => GET({ request: new Request(`http://x/api/user-builds?${qs}`) });
 
 beforeEach(() => {
+  getSession.mockReset().mockResolvedValue(null);
   findMany.mockReset().mockResolvedValue([]);
   findUnique.mockReset().mockResolvedValue({ createdAt: new Date(), likeCount: 5, viewCount: 9 });
 });
@@ -131,5 +136,36 @@ describe('user-builds sort=best', () => {
     expect(body.items.map((b: { id: string }) => b.id)).toEqual(['old-liked']);
     expect(body.nextCursor).toBeNull();
     expect(body.hasMore).toBe(false);
+  });
+});
+
+describe('user-builds list visibility', () => {
+  // UNLISTED is "anyone with the link", not listed: the gallery, search and another member's list are PUBLIC only.
+  it.each(['', 'search=lights', 'userId=creator', 'userId=creator&search=lights', 'sort=best'])(
+    '%s: an anonymous viewer sees PUBLIC builds only',
+    async (qs) => {
+      await call(qs);
+      expect(findMany.mock.calls[0][0].where.visibility).toBe('PUBLIC');
+    },
+  );
+
+  it("another member's list is PUBLIC only", async () => {
+    getSession.mockResolvedValue({ user: { id: 'viewer' } });
+    await call('userId=creator');
+    expect(findMany.mock.calls[0][0].where).toMatchObject({ visibility: 'PUBLIC', userId: 'creator' });
+  });
+
+  it("the owner's own list drops the filter", async () => {
+    getSession.mockResolvedValue({ user: { id: 'creator' } });
+    await call('userId=creator');
+    const where = findMany.mock.calls[0][0].where;
+    expect(where.visibility).toBeUndefined();
+    expect(where.userId).toBe('creator');
+  });
+
+  it('the admin builds page still lists UNLISTED builds, never PRIVATE ones', async () => {
+    getSession.mockResolvedValue({ user: { id: 'admin', isAdmin: true } });
+    await call('search=lights');
+    expect(findMany.mock.calls[0][0].where.visibility).toEqual({ in: ['PUBLIC', 'UNLISTED'] });
   });
 });

@@ -6,6 +6,7 @@ import { GROUP_KIND } from '@/lib/chat/chat.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { listGroupChats } from '@/lib/group-chats.server';
 import { refusedForGroup } from '@/lib/group-chat/manage.server';
+import { guardGroupAccount } from '@/lib/messages/send.server';
 import { z } from 'zod';
 
 const createSchema = z.object({
@@ -37,6 +38,11 @@ export const route = apiRoute('/api/group-chats', {
     async ({ request, session, body }) => {
       const userId = session.user.id;
 
+      // Ban and the "message" timeout first, as every other group write does (send, rename, add, join): a suspended or
+      // timed-out account must not be able to pull people into a new group whose name it wrote.
+      const denied = await guardGroupAccount(userId);
+      if (denied) return denied.response;
+
       const ip = getClientIp(request);
       const { allowed } = rateLimit(ip, {
         limit: 15,
@@ -49,8 +55,9 @@ export const route = apiRoute('/api/group-chats', {
       if (count >= MAX_GROUPS)
         return Response.json({ ...refusalBody('GROUP_TOO_MANY') }, { status: 400 });
 
-      // Resolve members (by id or handle), leaving out anyone in a block with the creator, banned accounts and
-      // names that match nobody. The creator is added below. Refusals are counted, never explained.
+      // Resolve members (by id or handle), leaving out anyone in a block with the creator, banned accounts, names that
+      // match nobody, and anyone whose DM privacy would refuse the creator's first message. The creator is added below.
+      // Refusals are counted, never explained.
       const vetted = await refusedForGroup(userId, body.members);
       const memberIds = new Set(vetted.allowed.map((u) => u.id));
       memberIds.delete(userId);

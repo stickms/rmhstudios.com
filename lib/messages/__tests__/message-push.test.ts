@@ -88,6 +88,8 @@ vi.mock('@/lib/push/send.server', () => ({
   pushTitleFor: () => 'RMH Studios',
 }));
 vi.mock('@/lib/notify/held.server', () => ({ holdNotification: h.hold }));
+// The pair is not blocked (dispatch() reads the block set when a notice has an actor).
+vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => [] }));
 vi.mock('@/lib/notifications.server', () => ({ createNotification: h.createNotification }));
 
 const { sendDirectMessage } = await import('@/lib/messages/send.server');

@@ -603,6 +603,11 @@ export const ERROR_CODES = {
     i18n: 'errors:buildScreenshotsOwnerOnly',
     text: 'Only the build’s owner can change screenshots',
   },
+  BUILD_PRICE_CHANGED: {
+    http: 409,
+    i18n: 'errors:buildPriceChanged',
+    text: 'The price of this build changed. Check the new price and try again',
+  },
   FILE_MISSING: {
     http: 400,
     i18n: 'errors:fileMissing',

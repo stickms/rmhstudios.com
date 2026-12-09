@@ -22,6 +22,7 @@ import {
 } from '@/lib/notify/categories';
 import { holdNotification } from '@/lib/notify/held.server';
 import { getConversationPref, shouldDeliver } from '@/lib/notify/conversation-prefs.server';
+import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { Prisma, type NotificationType } from '@prisma/client';
 import { noticeFallbackText, type NoticePreview } from '@/lib/notifications/notice-keys';
 
@@ -324,6 +325,11 @@ export function invalidateNotificationPrefs(userId: string): void {
   void invalidateCached(prefKey(userId));
 }
 
+/** True when either user has blocked the other. Cached per recipient (see `getBlockedAuthorIds`); throws on failure. */
+async function isBlockedPair(userId: string, otherId: string): Promise<boolean> {
+  return (await getBlockedAuthorIds(userId)).includes(otherId);
+}
+
 export async function createNotification(input: CreateNotificationInput): Promise<void> {
   await deliverNotification(input);
 }
@@ -344,6 +350,11 @@ export async function deliverNotification(input: CreateNotificationInput): Promi
   const previewParams = noticed ? noticed.params : undefined;
 
   try {
+    // A block, in either direction, silences everything the other person does: a blocked user's mention, reply,
+    // like or follow must not reach the blocker as a row, a push or an e-mail. Moderation and security notices are
+    // exempt. `getBlockedAuthorIds` is cached and throws on a failed lookup, which the catch below turns into a drop.
+    if (input.actorId && !isUnmutable(input) && (await isBlockedPair(input.userId, input.actorId))) return false;
+
     // The conversation gate runs before anything is read or written: a muted thread is not a notification source.
     if (input.conversationKey && !isUnmutable(input)) {
       const pref = await getConversationPref(input.userId, input.conversationKey);

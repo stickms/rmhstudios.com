@@ -10,7 +10,8 @@ import { withdrawReportApi } from '@/lib/moderation/my-reports.contract';
 import { withdrawReport } from '@/lib/moderation/my-reports.server';
 
 export const route = apiRoute('/api/account/reports/$id/withdraw', {
-  POST: implement(withdrawReportApi, { rateLimit: 'write' }, async ({ session, params }) => {
+  // Withdrawing one's own pending report only removes work; a banned member may still do it.
+  POST: implement(withdrawReportApi, { rateLimit: 'write', allowBanned: true }, async ({ session, params }) => {
     const result = await withdrawReport(session.user.id, params.id);
     if (result === 'not_found') return Response.json({ error: 'Report not found' }, { status: 404 });
     if (result === 'not_pending') {

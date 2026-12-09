@@ -116,6 +116,10 @@ export const config = {
     // the request carries a topic, because that path costs a DeepSeek call while
     // a plain solo start costs an array lookup.
     'rmhtype:solo:ai': { max: 4, windowMs: 60_000 },
+    // Not a wire event either: one ceiling on topic passages for the whole hub
+    // process (charged under the key 'global'), so many accounts together cannot
+    // run up the DeepSeek bill either.
+    'rmhtype:solo:ai:global': { max: 60, windowMs: 60_000 },
     'rmhstudy:room:create': { max: 3, windowMs: 60_000 },
     'rmhstudy:room:join': { max: 10, windowMs: 60_000 },
     'rmhstudy:room:chat': { max: 30, windowMs: 60_000 },

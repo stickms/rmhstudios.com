@@ -43,7 +43,10 @@ None of its own. The wiki reuses what the site already has in `.env.production`:
   cannot run behind PgBouncer's transaction pooling, for the same reason `prisma migrate` cannot. A `localhost` in the
   URL means the host's Postgres, since inside the container localhost is the container.
 - `BETTER_AUTH_SECRET`: the wiki's secret key and the sign-in key are derived from it, each under its own label
-  (`env.php`). Rotating it signs everyone out of the wiki too, and nothing else.
+  (`env.php`): HMAC-SHA256 of the label, hex. Rotating it signs everyone out of the wiki too, and nothing else. The
+  container never holds the secret itself, because it signs every session on rmhstudios.com: `deploy.sh`
+  (`wiki_export_keys`) derives the two keys on the host and compose passes them as `WIKI_SECRET_KEY` and
+  `WIKI_LOGIN_KEY`.
 - `BETTER_AUTH_URL`: where **Log in** sends readers.
 
 Two optional settings: `WIKI_PUBLIC_URL` (default `https://wiki.rmhstudios.com`) and `PORT_WIKI` (default 7010).
@@ -78,9 +81,14 @@ sudo apachectl configtest && sudo systemctl reload apache2
 Then `https://wiki.rmhstudios.com` shows the main page. **Log in** takes you through rmhstudios.com and back, signed in.
 As a site admin you also see **Delete** and **Protect** under the page's **More** menu.
 
-To do by hand what the deploy does (for example after editing `deploy/mediawiki/` on the host):
+To do by hand what the deploy does (for example after editing `deploy/mediawiki/` on the host), derive the two keys
+first (openssl takes the secret on its argv for the instant it runs):
 
 ```bash
+secret=$(grep -E '^BETTER_AUTH_SECRET=' .env.production | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')
+export WIKI_SECRET_KEY=$(printf %s 'rmhstudios wiki secret key v1' | openssl dgst -sha256 -hmac "$secret" -r | cut -d' ' -f1)
+export WIKI_LOGIN_KEY=$(printf %s 'rmhstudios wiki sign-in v1' | openssl dgst -sha256 -hmac "$secret" -r | cut -d' ' -f1)
+unset secret
 docker compose -p rmhstudios-prod --env-file .env.production --profile wiki up -d --build mediawiki
 docker logs -f rmhstudios-prod-mediawiki   # until "wiki: up to date"
 ```
@@ -97,7 +105,8 @@ docker logs -f rmhstudios-prod-mediawiki   # until "wiki: up to date"
 
 ## Local development
 
-With `DATABASE_URL` and `BETTER_AUTH_SECRET` in `.env` (as for `pnpm dev`):
+With `DATABASE_URL` and `BETTER_AUTH_SECRET` in `.env` (as for `pnpm dev`), export `WIKI_SECRET_KEY` and
+`WIKI_LOGIN_KEY` as in the production command above (reading `.env`), then:
 
 ```bash
 WIKI_PUBLIC_URL=http://localhost:7010 BETTER_AUTH_URL=http://localhost:7005 \

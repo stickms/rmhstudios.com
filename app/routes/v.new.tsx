@@ -6,15 +6,19 @@
  * permanent /v/$slug when done. Generation is kicked off from a client effect so
  * the loading UI is guaranteed to render immediately.
  *
- * No auth required — anyone can generate a vibe page.
+ * Signing in is optional, but a signed-in user's build is charged to their monthly vibe
+ * budget and the page is published under their name. So the build only starts when the
+ * /create prompt dock handed it over in router history state (lib/rmhvibe/vibe-handoff.ts);
+ * a bare link to /v/new?prompt=... from anywhere else goes back to /create instead.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createFileRoute, redirect, useNavigate, Link } from '@tanstack/react-router';
+import { createFileRoute, redirect, useNavigate, useRouter, Link } from '@tanstack/react-router';
 import { noindexHead } from '@/lib/seo';
 import { streamVibe, VibeStreamError } from '@/lib/rmhvibe/vibe-stream';
 import { asVibeModel } from '@/lib/rmhvibe/vibe-types';
+import { isVibeHandoffFor, type VibeHandoff } from '@/lib/rmhvibe/vibe-handoff';
 import { ThinkingStream } from '@/components/rmhvibe/ThinkingStream';
 import { VibeProgress } from '@/components/rmhvibe/VibeProgress';
 import { VibeFrame } from '@/components/rmhvibe/VibeFrame';
@@ -25,6 +29,13 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { VibeStyles } from '@/components/rmhvibe/VibeStyles';
 
 const GENERIC_ERROR = 'Something went wrong while generating. Give it another go.';
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    /** The build the /create prompt dock asked for; only this origin's script can set it. */
+    vibeHandoff?: VibeHandoff;
+  }
+}
 
 export const Route = createFileRoute('/v/new')({
   head: () => noindexHead('New Vibe'),
@@ -42,6 +53,7 @@ export const Route = createFileRoute('/v/new')({
 function VibeNew() {
   const { t } = useTranslation("pages");
   const { prompt, model, kind } = Route.useSearch();
+  const router = useRouter();
   const navigate = useNavigate();
   const started = useRef(false);
   const [thinking, setThinking] = useState('');
@@ -59,6 +71,15 @@ function VibeNew() {
     // Guard against React StrictMode's double-invoke in dev.
     if (started.current) return;
     started.current = true;
+
+    // A paid, publishing build never starts from the URL alone: without the dock's matching
+    // hand-off (a link from another site, a pasted URL), go back to /create.
+    // Read once at start, not as an effect dependency: re-running this effect would cancel the
+    // stream it already started.
+    if (!isVibeHandoffFor(router.state.location.state.vibeHandoff, { prompt, model, kind })) {
+      navigate({ to: '/create', replace: true });
+      return;
+    }
 
     // `cancelled` only stops this view from REACTING to the stream once it has
     // unmounted (e.g. after we navigate to the page). We deliberately do NOT abort
@@ -127,7 +148,7 @@ function VibeNew() {
     return () => {
       cancelled = true;
     };
-  }, [prompt, model, kind, navigate]);
+  }, [prompt, model, kind, navigate, router]);
 
   const wide = useMediaQuery('(min-width: 900px)');
   // Lifted so crossing the breakpoint (or collapsing the sheet) keeps the tab and the picked file.

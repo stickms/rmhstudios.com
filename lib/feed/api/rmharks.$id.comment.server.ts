@@ -428,6 +428,10 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
         content: input.content,
         parentId: input.parentId ?? null,
       });
+      if (result.invalidParent) {
+        // The reply names a parent that is not a comment on this post.
+        return Response.json({ ...refusalBody('NOT_FOUND') }, { status: 404 });
+      }
       if (!result.found || !result.comment) {
         return Response.json({ ...refusalBody('POST_NOT_FOUND') }, { status: 404 });
       }
@@ -459,10 +463,11 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
       // Maintain the parent comment's denormalized reply tally when this is a
       // reply. Atomic column increment (best-effort — the counter is reconciled
       // out-of-band, so a rare failure here must not fail the reply itself).
+      // Scoped to this post, like the parent check in createComment.
       if (input.parentId) {
         await prisma.rMHarkComment
-          .update({
-            where: { id: input.parentId },
+          .updateMany({
+            where: { id: input.parentId, rmheetId: id },
             data: { replyCount: { increment: 1 } },
           })
           .catch(() => {});

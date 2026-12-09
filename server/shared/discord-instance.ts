@@ -1,5 +1,8 @@
 /**
- * Is this Discord user actually in this Activity instance?
+ * Is this Discord user actually in this Activity instance, and where does it run?
+ *
+ * Shared by the games hub's vibe room and RMHbox's voice-channel auto-join (which reads the instance's
+ * `location` so the voice channel comes from Discord, never from the client).
  *
  * The vibe room is keyed by the Activity `instanceId`, which the client supplies. A socket that
  * authenticated through Discord (so its Discord user id is verified) may only join instances
@@ -15,8 +18,8 @@
  * NOTE: server code imports `lib/` RELATIVELY — server/CLAUDE.md gotcha 7.
  */
 
-import { createAuthCache } from '../shared/session-auth';
-import { createRateLimiter } from '../shared/rate-limit';
+import { createAuthCache } from './session-auth';
+import { createRateLimiter } from './rate-limit';
 import { createSingleFlight } from '../../lib/single-flight';
 
 const DISCORD_API = 'https://discord.com/api/v10';
@@ -38,13 +41,25 @@ export type InstanceCheck =
 export interface InstanceVerifierDeps {
   appId: string;
   botToken: string;
+  /** What the check guards, for the one boot log line when it is off. Defaults to the vibe room. */
+  feature?: {
+    event: string;
+    message: string;
+  };
   logger: {
     warn(entry: Record<string, unknown>): void;
   };
 }
 
+/** Where Discord says the instance runs: the voice channel (and guild, null in a DM call). */
+export interface InstanceLocation {
+  channelId: string;
+  guildId: string | null;
+}
+
 interface Members {
   users: string[];
+  location: InstanceLocation | null;
   at: number;
 }
 
@@ -52,6 +67,7 @@ type Lookup =
   | {
       kind: 'users';
       users: string[];
+      location: InstanceLocation | null;
     }
   | {
       kind: 'unknown';
@@ -63,6 +79,18 @@ type Lookup =
 export interface InstanceVerifier {
   readonly enabled: boolean;
   check(discordId: string, instanceId: string): Promise<InstanceCheck>;
+  /**
+   * The same membership check, plus where Discord says the instance runs. `location` is set only when the
+   * answer is `member` and Discord named a channel: it is the server's own word for the voice channel, never
+   * the client's.
+   */
+  locate(
+    discordId: string,
+    instanceId: string,
+  ): Promise<{
+    check: InstanceCheck;
+    location: InstanceLocation | null;
+  }>;
   /** Test seam. */
   reset(): void;
 }
@@ -70,11 +98,13 @@ export interface InstanceVerifier {
 export function createInstanceVerifier(deps: InstanceVerifierDeps): InstanceVerifier {
   const enabled = Boolean(deps.appId && deps.botToken);
   if (!enabled) {
-    deps.logger.warn({
-      event: 'vibe_room_instance_check_disabled',
-      message:
-        'DISCORD_ACTIVITY_CLIENT_ID or DISCORD_ACTIVITY_BOT_TOKEN is not set: Discord sockets may join any vibe room instance',
-    });
+    deps.logger.warn(
+      deps.feature ?? {
+        event: 'vibe_room_instance_check_disabled',
+        message:
+          'DISCORD_ACTIVITY_CLIENT_ID or DISCORD_ACTIVITY_BOT_TOKEN is not set: Discord sockets may join any vibe room instance',
+      },
+    );
   }
 
   const members = createAuthCache<Members>();
@@ -120,14 +150,27 @@ export function createInstanceVerifier(deps: InstanceVerifierDeps): InstanceVeri
         };
       const body = (await res.json()) as {
         users?: unknown;
+        location?: {
+          channel_id?: unknown;
+          guild_id?: unknown;
+        } | null;
       };
       if (!Array.isArray(body?.users))
         return {
           kind: 'transient',
         };
+      const channelId = body.location?.channel_id;
+      const guildId = body.location?.guild_id;
       return {
         kind: 'users',
         users: body.users.filter((u): u is string => typeof u === 'string'),
+        location:
+          typeof channelId === 'string' && channelId
+            ? {
+                channelId,
+                guildId: typeof guildId === 'string' && guildId ? guildId : null,
+              }
+            : null,
       };
     } catch {
       return {
@@ -136,34 +179,63 @@ export function createInstanceVerifier(deps: InstanceVerifierDeps): InstanceVeri
     }
   }
 
+  async function locate(
+    discordId: string,
+    instanceId: string,
+  ): Promise<{
+    check: InstanceCheck;
+    location: InstanceLocation | null;
+  }> {
+    if (!enabled)
+      return {
+        check: 'skipped',
+        location: null,
+      };
+    const none = (check: InstanceCheck) => ({
+      check,
+      location: null,
+    });
+    if (unknown.get(instanceId)) return none('not_member');
+
+    const cached = members.get(instanceId);
+    if (cached?.users.includes(discordId))
+      return {
+        check: 'member',
+        location: cached.location,
+      };
+    if (cached && Date.now() - cached.at < REFRESH_AFTER_MS) return none('not_member');
+
+    if (!budget.check(discordId, 'instance:lookup')) return none('over_budget');
+
+    const result = await flight(instanceId, () => lookup(instanceId));
+    if (result.kind === 'transient') return none('unavailable');
+    if (result.kind === 'unknown') {
+      unknown.set(instanceId, true, Date.now() + UNKNOWN_TTL_MS);
+      return none('not_member');
+    }
+    members.set(
+      instanceId,
+      {
+        users: result.users,
+        location: result.location,
+        at: Date.now(),
+      },
+      Date.now() + MEMBERS_TTL_MS,
+    );
+    return result.users.includes(discordId)
+      ? {
+          check: 'member',
+          location: result.location,
+        }
+      : none('not_member');
+  }
+
   return {
     enabled,
     async check(discordId, instanceId) {
-      if (!enabled) return 'skipped';
-      if (unknown.get(instanceId)) return 'not_member';
-
-      const cached = members.get(instanceId);
-      if (cached?.users.includes(discordId)) return 'member';
-      if (cached && Date.now() - cached.at < REFRESH_AFTER_MS) return 'not_member';
-
-      if (!budget.check(discordId, 'instance:lookup')) return 'over_budget';
-
-      const result = await flight(instanceId, () => lookup(instanceId));
-      if (result.kind === 'transient') return 'unavailable';
-      if (result.kind === 'unknown') {
-        unknown.set(instanceId, true, Date.now() + UNKNOWN_TTL_MS);
-        return 'not_member';
-      }
-      members.set(
-        instanceId,
-        {
-          users: result.users,
-          at: Date.now(),
-        },
-        Date.now() + MEMBERS_TTL_MS,
-      );
-      return result.users.includes(discordId) ? 'member' : 'not_member';
+      return (await locate(discordId, instanceId)).check;
     },
+    locate,
     reset() {
       members.clear();
       unknown.clear();

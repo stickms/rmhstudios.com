@@ -11,6 +11,7 @@
  * name-prefixed user turns under Alex's system prompt, the reply is bounded before it is posted,
  * and a custom /prompt is capped at 2000 characters.
  */
+import { rateLimit } from '../../lib/rate-limit';
 import { getDuration, getInt } from './config';
 import {
   CHANNEL_MEMORY_INJECT_MAX,
@@ -27,13 +28,22 @@ import {
   type StoredTurn,
 } from './chat-memory';
 import { type Sql } from './db';
-import { ROLE_ASSISTANT, ROLE_SYSTEM, ROLE_USER, type ChatMessage, type DeepSeekClient } from './deepseek';
+import {
+  ROLE_ASSISTANT,
+  ROLE_SYSTEM,
+  ROLE_USER,
+  SpendCapReached,
+  type ChatMessage,
+  type DeepSeekClient,
+} from './deepseek';
 import type { DiscordPort, Embed, Message } from './discord';
 import {
+  CHAT_MESSAGE_MAX_LEN,
   PROMPT_MAX_LEN,
   deferReply,
   interactionAvatar,
   interactionUser,
+  respondEphemeral,
   respondEphemeralEmbed,
   type Interaction,
 } from './interactions';
@@ -55,6 +65,28 @@ const ALEX_FIELD_NAME = '🤙 Alex';
 const CONTINUATION_FIELD_NAME = '​'; // zero-width space
 export const CHAT_EMBED_COLOR = 0xa855f7;
 export const CHAT_ERR_EMBED_COLOR = 0xef4444;
+
+/**
+ * Ceilings on /chat and "Keep talking": each is a paid model call carrying the whole session, so
+ * one member (or one server) cannot drain the DeepSeek balance the site's other AI features share.
+ * Per process, like the vibe limits; the bot runs in one process.
+ */
+export const CHAT_USER_RATE_LIMIT = {
+  limit: 6,
+  windowMs: 60_000,
+  prefix: 'discord-chat',
+  applyMultiplier: false,
+} as const;
+export const CHAT_GUILD_RATE_LIMIT = {
+  limit: 30,
+  windowMs: 60_000,
+  prefix: 'discord-chat-guild',
+  applyMultiplier: false,
+} as const;
+
+/** What a failed /chat says in the channel; the provider's error stays in the server log. */
+export const CHAT_FAILED_TEXT = "Alex can't talk right now, try again in a bit.";
+export const CHAT_CAPPED_TEXT = 'Alex is all talked out for today, try again tomorrow 🧋';
 
 const runes = (s: string): string[] => [...s];
 const runeLen = (s: string): number => runes(s).length;
@@ -389,6 +421,20 @@ export class ChatService {
   async handleChat(i: Interaction, message: string, isNew: boolean, signal?: AbortSignal): Promise<void> {
     const { id: userId, username } = interactionUser(i);
     const guildId = i.guild_id ?? '';
+    // Before anything is stored or deferred: a refused call costs nothing and changes no session.
+    const guildLimit = rateLimit(guildId || `dm:${userId}`, CHAT_GUILD_RATE_LIMIT);
+    if (!guildLimit.allowed) {
+      return respondEphemeral(
+        this.port,
+        i,
+        `Alex is getting a lot of messages here, try again in ${guildLimit.retryAfter}s 💬`,
+      );
+    }
+    const userLimit = rateLimit(userId, CHAT_USER_RATE_LIMIT);
+    if (!userLimit.allowed) {
+      return respondEphemeral(this.port, i, `Slow down a little, try again in ${userLimit.retryAfter}s 💬`);
+    }
+    if (runeLen(message) > CHAT_MESSAGE_MAX_LEN) message = runes(message).slice(0, CHAT_MESSAGE_MAX_LEN).join('');
     const persona = await this.effectivePrompt(guildId);
     let session: ChatSession;
     if (isNew) {
@@ -438,12 +484,13 @@ export class ChatService {
         userId,
         err: (err as Error).message,
       });
+      // A fixed line: the provider's error body (balance, key and account state) stays in the log.
       await this.port.editOriginal(i.token, {
         embeds: [
           {
             color: CHAT_ERR_EMBED_COLOR,
             title: '❌ bruh something broke no cap',
-            description: truncateHard((err as Error).message, 3900),
+            description: err instanceof SpendCapReached ? CHAT_CAPPED_TEXT : CHAT_FAILED_TEXT,
             footer: {
               text: username,
             },

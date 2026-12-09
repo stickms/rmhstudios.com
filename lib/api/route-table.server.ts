@@ -50,7 +50,6 @@ import { route as r_lib_context_notes_api_admin_context_notes } from '@/lib/cont
 import { route as r_lib_context_notes_api_admin_context_notes_id } from '@/lib/context-notes/api/admin.context-notes.$id.server';
 import { route as r_lib_admin_api_admin_curated_builds_image } from '@/lib/admin/api/admin.curated-builds.image.server';
 import { route as r_lib_admin_api_admin_curated_builds_image_filename } from '@/lib/admin/api/admin.curated-builds.image.$filename.server';
-import { route as r_lib_admin_api_admin_curated_builds_image_proxy } from '@/lib/admin/api/admin.curated-builds.image.proxy.server';
 import { route as r_lib_admin_api_admin_daily_puzzles } from '@/lib/admin/api/admin.daily-puzzles.server';
 import { route as r_lib_admin_api_admin_daily_puzzles_generate } from '@/lib/admin/api/admin.daily-puzzles.generate.server';
 import { route as r_lib_admin_api_admin_daily_puzzles_replace } from '@/lib/admin/api/admin.daily-puzzles.replace.server';
@@ -1328,7 +1327,6 @@ const API_ROUTES_A: readonly ApiRoute[] = [
   r_lib_context_notes_api_admin_context_notes_id, // /api/admin/context-notes/$id
   r_lib_admin_api_admin_curated_builds_image, // /api/admin/curated-builds/image
   r_lib_admin_api_admin_curated_builds_image_filename, // /api/admin/curated-builds/image/$filename
-  r_lib_admin_api_admin_curated_builds_image_proxy, // /api/admin/curated-builds/image/proxy
   r_lib_admin_api_admin_daily_puzzles, // /api/admin/daily-puzzles
   r_lib_admin_api_admin_daily_puzzles_generate, // /api/admin/daily-puzzles/generate
   r_lib_admin_api_admin_daily_puzzles_replace, // /api/admin/daily-puzzles/replace

@@ -8,6 +8,7 @@
   "audioFormatUnsupported": "That audio format is not supported.",
   "buildNotFound": "Build not found",
   "buildPicturesOwnerOnly": "Only the build’s owner can add pictures",
+  "buildPriceChanged": "The price of this build changed. Check the new price and try again",
   "buildReleaseDeleteOwnerOnly": "Only the build’s owner can delete a release",
   "buildReleaseNotFound": "Release not found",
   "buildReleaseOwnerOnly": "Only the build’s owner can publish a release",

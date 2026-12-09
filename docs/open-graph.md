@@ -247,5 +247,5 @@ Card routes are public and uncredentialed, so they apply the page's own visibili
 `/api/embed/oembed` is the oEmbed _provider_ for posts. Its payload carries `thumbnail_url` pointing at the post's own
 card, so a consumer that will not run our iframe still gets a picture.
 
-`/api/oembed` and `/api/rmhtube/oembed` are the opposite direction — they scrape _other_ sites' OG tags for link
-previews inside posts, and have nothing to do with this system.
+`/api/oembed` is the opposite direction — it scrapes _other_ sites' OG tags for link previews inside posts, and has
+nothing to do with this system.

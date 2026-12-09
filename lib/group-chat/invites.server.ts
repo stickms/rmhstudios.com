@@ -236,7 +236,8 @@ async function mayJoin(
     },
   });
   if (removed) return false;
-  const vetted = await refusedForGroup(creatorId, [userId], db);
+  // The joiner chose this group through its link, so their DM privacy is not in play here: nobody is adding them.
+  const vetted = await refusedForGroup(creatorId, [userId], db, { dmPrivacy: false });
   if (!vetted.allowed.some((u) => u.id === userId)) return false;
   const blocks = await db.userBlock.findFirst({
     where: {

@@ -54,11 +54,21 @@
 #
 # The two lists are kept in sync by `lib/__tests__/anon-html-cache.test.ts`,
 # which parses this file's expression and fails if it drifts from the plugin.
-# KNOWN TRADEOFF: a cookie-less visitor whose
-# browser prefers a non-English language sees the cached English homepage on
-# first paint (the cache key can't vary on Accept-Language without an Enterprise
-# custom cache key); choosing a language sets `rmh-lang` and bypasses the cache
-# thereafter. Not a data leak (both parties are anonymous).
+# LANGUAGE: the cache key can't vary on Accept-Language without an Enterprise
+# custom cache key, so the ORIGIN refuses to share any render whose
+# Accept-Language resolves to a non-default locale (it is marked
+# `private, no-cache` and never stored); otherwise one scripted request per TTL
+# would pin an attacker-chosen language on every signed-out visitor at a PoP.
+# The remaining tradeoff is the harmless direction: a non-English visitor can be
+# handed the cached English copy on a HIT until choosing a language sets
+# `rmh-lang`, which bypasses the cache thereafter.
+#
+# NON-HTML RULES must match on an anchored `starts_with(http.request.uri.path,
+# "…/")` prefix only. `http.request.full_uri` and `http.request.uri` include the
+# query string, and `contains` matches anywhere, so `/api/messages?x=/assets/`
+# matched the old `full_uri contains "/assets/"` rule and made a signed-in
+# member's JSON cache-eligible under a URL an attacker chose (web cache
+# deception, security audit 2026-12). The anon-html-cache test enforces this.
 # ─────────────────────────────────────────────────────────────────────────────
 set -euo pipefail
 
@@ -81,28 +91,49 @@ PHASE="http_request_cache_settings"
 # Rules are ORDER-SENSITIVE to the verifier (scripts/ci/verify-cloudflare-cache-rules.mjs
 # compares the arrays positionally), and the order below mirrors the zone:
 #   1. /assets/**   — hashed build output; origin errors pass through so a 5xx is
-#                     never cached under an immutable URL.
+#                     never cached under an immutable URL. Matched on the PATH
+#                     prefix only, never the full URI or query string (see
+#                     NON-HTML RULES above).
 #   2. static media — game audio + sprite sheets.
 #   3. image transforms — /api/image-proxy, /api/feed/image/.
 #   4. anonymous public HTML — the cookie-gated one.
 #
-# Every rule uses `respect_origin` for both TTLs. That is load-bearing, not a
+# Every rule takes its TTL from the origin (`respect_origin`, or the stricter
+# `bypass_by_default`) for both TTLs. That is load-bearing, not a
 # default: the origin is the final gate on what may be stored, and it is what
 # distinguishes `public, s-maxage=30` (anon page), `public, s-maxage=300` (article),
 # `public, max-age=2592000` (static media) and `private, no-cache` (authenticated
 # HTML) per response. An "Ignore cache-control and use this TTL" override on ANY of
 # these throws that away — and on rules 1/2, whose path prefixes can overlap an
 # HTML route, it is what would turn an overlap into a cross-user leak. Don't.
+#
+# `respect_origin` means "use Cache-Control if present, otherwise Cloudflare's
+# DEFAULT TTL" (about two hours for a 200), so a response with no Cache-Control
+# at all is still stored. `bypass_by_default` means "use Cache-Control if present,
+# otherwise do not cache". Rule 1 uses the latter: every real /assets/** file
+# carries Nitro's `public, max-age=31536000, immutable`, so nothing is lost.
+#
+# Every expression matches on `http.request.uri.path` with `starts_with` or `in`,
+# never on `http.request.full_uri` / `http.request.uri` (which include the query
+# string) and never with `contains`. Rule 1 used to say
+# `http.request.full_uri contains "/assets/"`, which any URL satisfies once a
+# caller adds `?x=/assets/`: an attacker could link a signed-in user to
+# `/api/notifications?x=/assets/1`, have the edge store that user's JSON (the API
+# sent no Cache-Control, so respect_origin fell back to the default TTL), then
+# read it back from the cache (web cache deception). The origin now also marks
+# every /api/ response without a policy `private` (server/nitro/anon-html-cache.ts,
+# lib/api/handler.server.ts), and lib/__tests__/anon-html-cache.test.ts fails on a
+# query-bearing or `contains` match.
 read -r -d '' BODY <<'JSON' || true
 {
   "rules": [
     {
       "description": "Avoid Caching Errors",
-      "expression": "(http.request.full_uri contains \"/assets/\")",
+      "expression": "(starts_with(http.request.uri.path, \"/assets/\"))",
       "action": "set_cache_settings",
       "action_parameters": {
         "cache": true,
-        "edge_ttl": { "mode": "respect_origin" },
+        "edge_ttl": { "mode": "bypass_by_default" },
         "origin_error_page_passthru": true
       }
     },

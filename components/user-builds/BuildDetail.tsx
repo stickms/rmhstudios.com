@@ -24,7 +24,7 @@ import { cn, formatCount } from '@/lib/utils';
 import { safeHref } from '@/lib/url-safety';
 import { useOptimisticAction } from '@/hooks/useOptimisticAction';
 import { AnimatedCount } from '@/components/ui/AnimatedCount';
-import { api } from '@/lib/contract/client';
+import { api, errorField } from '@/lib/contract/client';
 import {
   deleteUserBuildApi,
   getUserBuildApi,
@@ -104,6 +104,10 @@ export function BuildDetail({ build: initialBuild }: BuildDetailProps) {
         params: {
           id: build.id,
         },
+        // The price on the button: the server charges this or nothing.
+        body: {
+          expectedPrice: build.price ?? 0,
+        },
       });
       setBuild((prev) => ({
         ...prev,
@@ -114,6 +118,11 @@ export function BuildDetail({ build: initialBuild }: BuildDetailProps) {
         demoUrl: data.demoUrl ?? prev.demoUrl,
       }));
     } catch (error) {
+      // The seller changed the price: show the new one on the button, charge nothing.
+      const current = errorField<number>(error, 'price');
+      if (errorField<string>(error, 'code') === 'BUILD_PRICE_CHANGED' && typeof current === 'number') {
+        setBuild((prev) => ({ ...prev, price: current }));
+      }
       const message = refusalText.maybe(error);
       if (message) toast.error(message);
     } finally {

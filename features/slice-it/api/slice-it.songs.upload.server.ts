@@ -121,7 +121,8 @@ interface PreparedTrack {
 }
 
 export const route = apiRoute('/api/slice-it/songs/upload', {
-  POST: defineHandler({ rateLimit: 'upload' }, async ({ request, userId }) => {
+  // `maxBodyBytes` also stops a chunked body (no Content-Length) at the cap, which the check below cannot see.
+  POST: defineHandler({ rateLimit: 'upload', maxBodyBytes: UPLOAD_BODY_MAX_BYTES }, async ({ request, userId }) => {
     // Before `formData()`, which buffers the entire body into memory. The
     // site-wide Apache ceiling is 1.5 GB; this route accepts 62.
     const declaredLength = Number(request.headers.get('content-length') ?? 0);

@@ -31,7 +31,13 @@ const TRANSITION_ERRORS = {
 export const route = apiRoute('/api/admin/blog', {
   POST: implement(
     saveBlogPostApi,
-    { auth: 'admin', rateLimit: { policy: 'write', scope: 'user' }, body: blogPostSchema },
+    {
+      auth: 'admin',
+      rateLimit: { policy: 'write', scope: 'user' },
+      body: blogPostSchema,
+      // A Log's body may be 2,000,000 characters (`blogPostSchema`), past the wrapper's 1 MB default.
+      maxBodyBytes: 8 * 1024 * 1024,
+    },
     async ({ body, session }) => {
       const user = session.user;
 
