@@ -5,6 +5,23 @@ export class RequestBodyTooLargeError extends Error {
   }
 }
 
+/**
+ * Cancel a body (or its reader) that will not be read further, so its socket or tee branch is released. A cancel only
+ * fails when the stream has already errored or closed, which leaves nothing to release, so the returned promise never
+ * rejects. Await it to release before moving on; `void` it where awaiting could hang (one branch of a tee).
+ */
+export async function discardStream(
+  stream: { cancel(reason?: unknown): Promise<void> } | null | undefined,
+  reason?: unknown,
+): Promise<void> {
+  if (!stream) return;
+  try {
+    await stream.cancel(reason);
+  } catch {
+    // Already errored or closed: nothing left to release.
+  }
+}
+
 /** Read a request stream while enforcing a real byte ceiling, including chunked bodies. */
 export async function readRequestBodyLimited(request: Request, maxBytes: number): Promise<Uint8Array> {
   const declared = Number(request.headers.get('content-length') ?? 0);
@@ -22,7 +39,7 @@ export async function readRequestBodyLimited(request: Request, maxBytes: number)
       if (total > maxBytes) {
         // Not awaited: on one branch of a tee (a cloned request) the cancel settles only once the other branch is
         // cancelled too, so awaiting it would hang the refusal. The source is told at once either way.
-        reader.cancel('request body too large').catch(() => {});
+        void discardStream(reader, 'request body too large');
         throw new RequestBodyTooLargeError(maxBytes);
       }
       chunks.push(value);
@@ -98,7 +115,7 @@ export async function peekTextBodyLimited(request: Request, maxBytes: number): P
     return await readTextBodyLimited(request.clone(), maxBytes);
   } catch (err) {
     // Over the cap the request is refused unread: cancel its branch as well, so the tee stops pulling the source.
-    if (err instanceof RequestBodyTooLargeError) request.body?.cancel().catch(() => {});
+    if (err instanceof RequestBodyTooLargeError) void discardStream(request.body);
     throw err;
   }
 }

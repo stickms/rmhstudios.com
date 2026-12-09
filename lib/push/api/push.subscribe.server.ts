@@ -46,6 +46,7 @@ export const route = apiRoute('/api/push/subscribe', {
           },
         });
         // Keep this endpoint plus the newest others up to the cap; drop the oldest beyond it.
+        // bounded: the cap holds every account at MAX_SUBSCRIPTIONS_PER_USER rows, so this is the one row past it
         const overflow = await tx.pushSubscription.findMany({
           where: { userId, endpoint: { not: endpoint } },
           orderBy: { createdAt: 'desc' },

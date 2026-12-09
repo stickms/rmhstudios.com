@@ -5,6 +5,7 @@ import { snapDimension, snapQuality } from '@/lib/images/variant-params';
 import { busyResponse, CpuGateFullError, getOrEncodeVariant } from '@/lib/images/variants.server';
 import { createCpuGate } from '@/lib/images/cpu-gate.server';
 import { readBytesCapped, safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
+import { discardStream } from '@/lib/http-body.server';
 import {
   isDiscordAvatarUrl,
   refreshDiscordAvatarFromBrokenUrl,
@@ -96,7 +97,7 @@ export const route = apiRoute('/api/image-proxy', {
             }
 
             if (!upstream.ok) {
-              await upstream.body?.cancel().catch(() => {});
+              await discardStream(upstream.body);
               // A stale Discord avatar (the hash changed after the user updated it).
               // Lazily refresh it from Discord in the background — guarded + rate-limited.
               if (isDiscordAvatarUrl(src)) {
@@ -109,7 +110,7 @@ export const route = apiRoute('/api/image-proxy', {
 
             const contentType = upstream.headers.get('content-type') || '';
             if (!contentType.startsWith('image/')) {
-              await upstream.body?.cancel().catch(() => {});
+              await discardStream(upstream.body);
               return {
                 fail: { status: 400, body: { error: 'URL does not point to an image' } },
               };

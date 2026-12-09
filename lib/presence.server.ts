@@ -152,6 +152,7 @@ export async function getOnlineFriends(viewerId: string, limit = 12): Promise<On
 
   // Which of them follow the viewer back: `mutuals` (the default) needs it.
   // Applied in the query, before `take`, so dropped rows never eat the cap.
+  // bounded: at most one follow row per id in follows.ids
   const backEdges = await prisma.follow.findMany({
     where: { followerId: { in: follows.ids }, followingId: viewerId },
     select: { followerId: true },
@@ -281,6 +282,7 @@ export async function getActiveFriends(viewerId: string, limit = 20): Promise<Ac
   // Mutuals = people the viewer follows who follow the viewer back. Checked
   // against the *online* subset rather than the whole follow list, so on the Redis
   // path this is a small indexed read instead of a 5000-wide IN list.
+  // bounded: at most one follow row per id in follows.ids
   const backEdges = await prisma.follow.findMany({
     where: { followerId: { in: follows.ids }, followingId: viewerId },
     select: { followerId: true },

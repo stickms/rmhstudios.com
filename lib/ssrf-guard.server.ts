@@ -21,6 +21,7 @@
 
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
+import { discardStream } from '@/lib/http-body.server';
 // undici ships as a transitive dependency (Node's global fetch uses an OLDER,
 // internal copy that is NOT importable, so we use undici's own fetch/Agent here
 // — the two versions are not dispatcher-compatible).
@@ -346,7 +347,7 @@ export async function safeFetch(urlStr: string, opts: SafeFetchOptions = {}): Pr
       if (res.status >= 300 && res.status < 400) {
         const location = res.headers.get('location');
         if (!location) return finalizePinnedResponse(res, dispatcher, release);
-        await res.body?.cancel().catch(() => {}); // release the socket before the next hop
+        await discardStream(res.body); // release the socket before the next hop
         release();
         current = new URL(location, current).toString();
         continue;
@@ -388,7 +389,7 @@ export async function readBytesCapped(
 ): Promise<Buffer | null> {
   const declared = Number(res.headers.get('content-length') ?? '');
   if (Number.isFinite(declared) && declared > maxBytes) {
-    await res.body?.cancel().catch(() => {});
+    await discardStream(res.body);
     return null;
   }
   const body = res.body;
@@ -396,15 +397,15 @@ export async function readBytesCapped(
 
   const reader = body.getReader();
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let rejectStop: ((err: unknown) => void) | undefined;
-  // One promise that rejects on the deadline or the caller's signal, raced against every read.
-  const stop = new Promise<never>((_, reject) => {
-    rejectStop = reject;
+  let stopWith: ((reason: unknown) => void) | undefined;
+  // One promise that settles on the deadline or the caller's signal, raced against every read. It resolves with the
+  // reason rather than rejecting, so nothing has to observe it when the body finishes first.
+  const stop = new Promise<{ stopped: unknown }>((resolve) => {
+    stopWith = (reason) => resolve({ stopped: reason });
   });
-  stop.catch(() => {}); // only ever observed through the race below
-  const onAbort = () => rejectStop?.(opts.signal?.reason ?? new Error('Aborted'));
+  const onAbort = () => stopWith?.(opts.signal?.reason ?? new Error('Aborted'));
   if (opts.deadlineMs !== undefined) {
-    timer = setTimeout(() => rejectStop?.(new BodyTimeoutError()), opts.deadlineMs);
+    timer = setTimeout(() => stopWith?.(new BodyTimeoutError()), opts.deadlineMs);
   }
   if (opts.signal) {
     if (opts.signal.aborted) onAbort();
@@ -415,7 +416,9 @@ export async function readBytesCapped(
   let total = 0;
   try {
     for (;;) {
-      const { done, value } = await Promise.race([reader.read(), stop]);
+      const next = await Promise.race([reader.read(), stop]);
+      if ('stopped' in next) throw next.stopped;
+      const { done, value } = next;
       if (done) break;
       if (!value || value.byteLength === 0) continue;
       total += value.byteLength;
@@ -427,6 +430,6 @@ export async function readBytesCapped(
     if (timer) clearTimeout(timer);
     opts.signal?.removeEventListener('abort', onAbort);
     // Releases the socket whether we finished, hit the cap, timed out or errored.
-    await reader.cancel().catch(() => {});
+    await discardStream(reader);
   }
 }

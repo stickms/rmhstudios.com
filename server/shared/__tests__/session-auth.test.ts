@@ -396,6 +396,7 @@ describe('watchSocketSession', () => {
   });
 
   it('a failed read is not a revocation', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
     const resolveSocketSession = vi.fn().mockRejectedValue(new Error('db down'));
     const onRevoked = vi.fn();
     const w = watched('tok');
@@ -405,6 +406,17 @@ describe('watchSocketSession', () => {
     await settle();
     expect(resolveSocketSession).toHaveBeenCalledTimes(1);
     expect(onRevoked).not.toHaveBeenCalled();
+  });
+
+  it('disconnects a socket whose account was banned while it was connected', async () => {
+    const resolveSocketSession = vi.fn().mockResolvedValue({ status: 'banned' });
+    const onRevoked = vi.fn();
+    const w = watched('tok');
+    watchSocketSession(w.socket, { resolveSocketSession }, onRevoked);
+    vi.advanceTimersByTime(AUTH_CACHE_TTL_MS + 1);
+    w.send();
+    await settle();
+    expect(onRevoked).toHaveBeenCalledWith('banned');
   });
 
   it('does not watch a socket with no session token', () => {

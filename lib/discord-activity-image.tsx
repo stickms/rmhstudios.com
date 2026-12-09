@@ -4,6 +4,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { OG_FONT_MONO, OG_FONT_SANS, satoriFontFaces } from '@/lib/og/fonts.server';
 import { lruL1 } from '@/lib/cached.server';
 import { readBytesCapped } from '@/lib/ssrf-guard.server';
+import { discardStream } from '@/lib/http-body.server';
 
 // ─── Fonts ───────────────────────────────────────────────────────────
 // Geist (400/700/800) and Geist Mono (the timing/move figures), read from disk —
@@ -67,7 +68,7 @@ async function fetchAvatarDataUri(url: string): Promise<string> {
             redirect: 'error',
         });
         if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) {
-            await res.body?.cancel().catch(() => {});
+            await discardStream(res.body);
             return rememberMiss(url);
         }
         const buf = await readBytesCapped(res, MAX_AVATAR_BYTES, { deadlineMs: AVATAR_FETCH_TIMEOUT_MS });

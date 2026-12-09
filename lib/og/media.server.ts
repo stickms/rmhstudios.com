@@ -46,6 +46,7 @@ import {
   userAvatarKey,
 } from '@/lib/storage/keys';
 import { readBytesCapped, safeFetch } from '@/lib/ssrf-guard.server';
+import { discardStream } from '@/lib/http-body.server';
 
 /** A picture ready for satori: a `data:` URI at exactly the size it will draw. */
 export interface OgImage {
@@ -140,7 +141,7 @@ async function readRemote(url: string): Promise<Buffer | null> {
     // safeFetch's timeout covers the body as well as the headers.
     const res = await safeFetch(url, { timeoutMs: REMOTE_TIMEOUT_MS });
     if (!res.ok) {
-      await res.body?.cancel().catch(() => {});
+      await discardStream(res.body);
       return null;
     }
     // Streamed with a byte cap: an oversized Content-Length is refused before a

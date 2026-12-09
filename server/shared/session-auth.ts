@@ -238,10 +238,18 @@ export interface WatchedSocket {
  * No timer: an idle socket is checked on its next event, which is the first moment
  * a revoked session could do anything with it.
  */
+let lastRecheckFailureLog = 0;
+function noteRecheckFailure(error: unknown): void {
+  const now = Date.now();
+  if (now - lastRecheckFailureLog < 60_000) return;
+  lastRecheckFailureLog = now;
+  console.warn('[session-auth] socket session re-check failed; retrying in the next window:', error);
+}
+
 export function watchSocketSession(
   socket: WatchedSocket,
   auth: Pick<SessionAuth, 'resolveSocketSession'>,
-  onRevoked: (status: 'not_found' | 'expired') => void,
+  onRevoked: (status: 'not_found' | 'expired' | 'banned') => void,
 ): void {
   const token = socket.data.sessionToken;
   if (typeof token !== 'string' || !token) return;
@@ -255,13 +263,15 @@ export function watchSocketSession(
     auth
       .resolveSocketSession({ auth: { token } })
       .then((result) => {
-        if (result.status === 'not_found' || result.status === 'expired') {
+        if (result.status === 'not_found' || result.status === 'expired' || result.status === 'banned') {
           revoked = true;
           onRevoked(result.status);
         }
       })
-      .catch(() => {
-        // Transient (database unreachable): retried in the next window.
+      .catch((error: unknown) => {
+        // Transient (database unreachable): retried in the next window. Logged at most once a minute per process,
+        // so an outage is visible without a line per socket.
+        noteRecheckFailure(error);
       })
       .finally(() => {
         checkedAt = Date.now();
