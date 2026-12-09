@@ -172,7 +172,8 @@ Work through this for every new or edited page.
       of suspending (React holds a suspended reveal for 300 ms).
 - [ ] Arrival: what replaces a loading state fades in: `useArrival(ready)` on its root, `<ArrivalSuspense>` for a
       Suspense, `useArrivingKeys` for rows appended to a list (`components/ui/arrive.tsx`). The placeholder holds the
-      content's shape so nothing shifts.
+      content's shape so nothing shifts. Each piece of text fades once: a placeholder replaced by another placeholder
+      does not fade (`wrap={false}`), and a heading shown through the load stays solid while the body beside it fades.
 - [ ] Empty: `<EmptyState title description action?>`; on the site tier it draws the Meniscus ripple itself, so pass no
       decorative icon box.
 - [ ] Errors: rely on route `errorComponent` inheritance (`components/errors/RouteErrorFallback`); throw `notFound()` in
@@ -202,9 +203,9 @@ Work through this for every new or edited page.
 
 ### Motion and accessibility
 
-- [ ] Motion has a still path: under the Globe motion setting Still the page is still and
-      loses nothing. A loop stops when the tab is hidden, when it is off screen and when nothing moves. Durations and
-      curves are tokens from `lib/motion.ts`; add one if none fits.
+- [ ] Motion has a still path: under the Globe motion setting Still the page is still and loses nothing. A loop stops
+      when the tab is hidden, when it is off screen and when nothing moves. Durations and curves are tokens from
+      `lib/motion.ts`; add one if none fits.
 - [ ] Icon-only controls have `aria-label` or `sr-only` text; decorative icons `aria-hidden`.
 - [ ] Keyboard path works. The focus ring is global (`2px solid var(--site-text)`, offset 2px; on a text field it sits
       on the border and a field with no box shows none); do not suppress outlines.

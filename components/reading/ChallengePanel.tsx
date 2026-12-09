@@ -20,9 +20,18 @@ import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { daysLeftInYear, paceFor } from '@/lib/reading/goal';
 import { useGoal, useGoalMutations } from '@/lib/reading/client';
 import type { GoalProgress } from '@/lib/reading/schema';
-import { cn } from '@/lib/utils';
 
-export default function ChallengePanel({ compact = false }: { compact?: boolean }) {
+export default function ChallengePanel({
+  compact = false,
+  arrival: stripArrival,
+}: {
+  compact?: boolean;
+  /**
+   * The `arrive` class when the panel's container replaced a reserve of its own shape (LibraryReadingStrip): a goal
+   * that was already loaded at that moment replaced the reserve's skeleton, so it takes the one fade.
+   */
+  arrival?: string;
+}) {
   const { t } = useTranslation('f-reading');
   const { data: session } = useSession();
   const year = new Date().getUTCFullYear();
@@ -31,7 +40,9 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
   const [editing, setEditing] = useState(false);
   const [unit, setUnit] = useState<'books' | 'pages'>('books');
   const [target, setTarget] = useState('');
-  const arrival = useArrival(!isPending);
+  // One fade, on the goal alone (M9): the heading is static and never fades; the goal fades once, when it replaces
+  // ChallengeSkeleton (the panel's own, or the strip reserve's when the goal was ready as the strip landed).
+  const goalArrival = useArrival(!isPending) ?? stripArrival;
   const hasGoal = Boolean(data?.goal);
   // Which shape the goal took, for the next visit's reserve (./ChallengeSkeleton.tsx).
   useEffect(() => {
@@ -84,103 +95,106 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
   return (
     <section
       aria-label={t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
-      className={cn('rule-section', arrival)}
+      className="rule-section"
     >
       {/* The library's section heading (one scale on the page), in ink: no accent glyph. */}
       <h2 className="lib-challenge__title text-lg font-semibold text-site-text">
         {t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
       </h2>
 
-      {form ? (
-        <form
-          className="mt-3 flex flex-wrap items-end gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save();
-          }}
-        >
-          <div className="space-y-1">
-            <label htmlFor="rf-goal-target" className="text-sm text-site-text-muted">
-              {t('challenge-target', { defaultValue: 'I want to read' })}
-            </label>
-            <Input
-              id="rf-goal-target"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={100000}
-              className="w-28"
-              value={target}
-              placeholder={goal ? String(goal.target) : unit === 'books' ? '12' : '3000'}
-              onChange={(e) => setTarget(e.target.value)}
-            />
-          </div>
-          <Select
-            aria-label={t('challenge-unit', { defaultValue: 'Goal unit' })}
-            value={unit}
-            onChange={(e) => setUnit(e.target.value === 'pages' ? 'pages' : 'books')}
-            className="w-32"
-          >
-            <option value="books">{t('unit-books', { defaultValue: 'books' })}</option>
-            <option value="pages">{t('unit-pages', { defaultValue: 'pages' })}</option>
-          </Select>
-          <Button type="submit" variant="default" size="sm" loading={set.isPending}>
-            {goal
-              ? t('challenge-update', { defaultValue: 'Update goal' })
-              : t('challenge-start', { defaultValue: 'Start challenge' })}
-          </Button>
-          {goal ? (
-            <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
-              {t('cancel', { defaultValue: 'Cancel' })}
-            </Button>
-          ) : null}
-        </form>
-      ) : (
-        <Progress goal={goal!} year={year} />
-      )}
-
-      {!form ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              setUnit(goal!.unit);
-              setTarget(String(goal!.target));
-              setEditing(true);
+      {/* The goal: what replaced ChallengeSkeleton, and the only part of the section that fades when it lands. */}
+      <div className={goalArrival}>
+        {form ? (
+          <form
+            className="mt-3 flex flex-wrap items-end gap-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void save();
             }}
           >
-            {t('challenge-edit', { defaultValue: 'Change goal' })}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => clear.mutate()}
-            disabled={clear.isPending}
-          >
-            {t('challenge-remove', { defaultValue: 'Remove goal' })}
-          </Button>
-          {compact ? (
-            <Link
-              to="/library"
-              search={{ view: 'reading', tab: 'challenge' }}
-              className="ms-auto text-sm text-site-accent underline-offset-4 hover:underline"
+            <div className="space-y-1">
+              <label htmlFor="rf-goal-target" className="text-sm text-site-text-muted">
+                {t('challenge-target', { defaultValue: 'I want to read' })}
+              </label>
+              <Input
+                id="rf-goal-target"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={100000}
+                className="w-28"
+                value={target}
+                placeholder={goal ? String(goal.target) : unit === 'books' ? '12' : '3000'}
+                onChange={(e) => setTarget(e.target.value)}
+              />
+            </div>
+            <Select
+              aria-label={t('challenge-unit', { defaultValue: 'Goal unit' })}
+              value={unit}
+              onChange={(e) => setUnit(e.target.value === 'pages' ? 'pages' : 'books')}
+              className="w-32"
             >
-              {t('challenge-open', { defaultValue: 'My reading' })}
-            </Link>
-          ) : null}
-        </div>
-      ) : null}
-      {goal && !form ? null : (
-        <p className="mt-3 text-sm text-site-text-muted">
-          {t('challenge-how', {
-            defaultValue:
-              'Books count when you finish them in the reader or move them to your Read shelf.',
-          })}
-        </p>
-      )}
+              <option value="books">{t('unit-books', { defaultValue: 'books' })}</option>
+              <option value="pages">{t('unit-pages', { defaultValue: 'pages' })}</option>
+            </Select>
+            <Button type="submit" variant="default" size="sm" loading={set.isPending}>
+              {goal
+                ? t('challenge-update', { defaultValue: 'Update goal' })
+                : t('challenge-start', { defaultValue: 'Start challenge' })}
+            </Button>
+            {goal ? (
+              <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(false)}>
+                {t('cancel', { defaultValue: 'Cancel' })}
+              </Button>
+            ) : null}
+          </form>
+        ) : (
+          <Progress goal={goal!} year={year} />
+        )}
+
+        {!form ? (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                setUnit(goal!.unit);
+                setTarget(String(goal!.target));
+                setEditing(true);
+              }}
+            >
+              {t('challenge-edit', { defaultValue: 'Change goal' })}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => clear.mutate()}
+              disabled={clear.isPending}
+            >
+              {t('challenge-remove', { defaultValue: 'Remove goal' })}
+            </Button>
+            {compact ? (
+              <Link
+                to="/library"
+                search={{ view: 'reading', tab: 'challenge' }}
+                className="ms-auto text-sm text-site-accent underline-offset-4 hover:underline"
+              >
+                {t('challenge-open', { defaultValue: 'My reading' })}
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+        {goal && !form ? null : (
+          <p className="mt-3 text-sm text-site-text-muted">
+            {t('challenge-how', {
+              defaultValue:
+                'Books count when you finish them in the reader or move them to your Read shelf.',
+            })}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

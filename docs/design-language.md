@@ -141,35 +141,38 @@ Motion is a design's to choose. What it owes:
   and press fills, 140 ms for the toggle, 240 ms on the M4 ease-out for a tab strip's gliding marker, 160 ms opacity for
   overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap.
 - **Tab strips glide.** A tab strip's marker travels from the old tab to the new one (M8, `DURATION.glide`,
-  `EASE.glide`: 240 ms, `cubic-bezier(.2, 0, 0, 1)`), and the labels' ink moves with it. `Tabs` has one
-  indicator per strip (`components/ui/tab-glide.ts`): the droplet in `.site-shell`, the 2px ink rule elsewhere, in
-  tablist and link mode, LTR and RTL, riding the strip's own scroll. It moves by transform alone, in three slices so a
-  droplet's round ends never squash. A route strip that remounts with its page starts from where its predecessor's
-  marker was. At rest, under Still and with no script the active tab draws its own marker, so the server markup needs no
-  measurement; the indicator is shown only while it moves and hands back without a visible change. The marker sets off
-  at the press, not after the selection commits: the press measures the picked tab and starts the glide, a tablist hands
-  the change to its caller after the next paint (so the compositor already owns the animation while a heavy panel
-  renders), and the glide is held until the commit is measured, then retargeted from where it is if the tab moved. A
-  glide that is already running is never stopped by a commit; a second pick retargets it from its current point, on the
-  same clock. The label goes with the marker: a glide that leads the selection marks its tab `data-tab-led`, and
-  while it runs that tab takes the active ink and the still-selected tab the muted one, in the glide's first frame and
-  with no colour transition (a colour transition is main-thread work, and the commit that follows the press held it at
-  its first frame, so the label landed a commit after the marker). A strip that is not `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and `GlideIndicator` from
-  `components/ui/use-tab-glide.tsx` with its own line or droplet. The app tier's raised thumb glides the same way (the
-  active tab draws it at rest; the indicator is drawn from the same `--tab-thumb-*` material and corner), with no
-  framer-motion.
+  `EASE.glide`: 240 ms, `cubic-bezier(.2, 0, 0, 1)`), and the labels' ink moves with it. `Tabs` has one indicator per
+  strip (`components/ui/tab-glide.ts`): the droplet in `.site-shell`, the 2px ink rule elsewhere, in tablist and link
+  mode, LTR and RTL, riding the strip's own scroll. It moves by transform alone, in three slices so a droplet's round
+  ends never squash. A route strip that remounts with its page starts from where its predecessor's marker was. At rest,
+  under Still and with no script the active tab draws its own marker, so the server markup needs no measurement; the
+  indicator is shown only while it moves and hands back without a visible change. The marker sets off at the press, not
+  after the selection commits: the press measures the picked tab and starts the glide, a tablist hands the change to its
+  caller after the next paint (so the compositor already owns the animation while a heavy panel renders), and the glide
+  is held until the commit is measured, then retargeted from where it is if the tab moved. A glide that is already
+  running is never stopped by a commit; a second pick retargets it from its current point, on the same clock. The label
+  goes with the marker: a glide that leads the selection marks its tab `data-tab-led`, and while it runs that tab takes
+  the active ink and the still-selected tab the muted one, in the glide's first frame and with no colour transition (a
+  colour transition is main-thread work, and the commit that follows the press held it at its first frame, so the label
+  landed a commit after the marker). A strip that is not `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and
+  `GlideIndicator` from `components/ui/use-tab-glide.tsx` with its own line or droplet. The app tier's raised thumb
+  glides the same way (the active tab draws it at rest; the indicator is drawn from the same `--tab-thumb-*` material
+  and corner), with no framer-motion.
 - **Arrival.** Content that arrives after the view has painted fades in over 160 ms, opacity only (owner, 2026-11-14):
   `useArrival`, `ArrivalSuspense`, `useArrivingKeys` in `components/ui/arrive.tsx`, held by `arrival-coverage.test.ts`.
-  The loading state holds the content's shape so nothing shifts. A page arriving (a move to another place, or the router's
-  pending page giving way) takes ONE fade on its content column (`markRouteArrival`, `route-arrive`): it starts at 40%
-  so the frame that swaps the old page out is never blank, and the inner `arrive` fades and the swap reveal stand down
-  for that commit so two opacity fades never multiply. A block that mounts late (the library's reading strip) holds its
-  space from the first paint with a reserve of its own shape. A block that may turn out empty reserves only what this
-  device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen with
-  books, and otherwise arrives with its own fade), so a placeholder never gives way to nothing and pulls the page up.
-  What was on screen through the load (a column's title, its tab strip) stays put: only what replaced the skeleton
-  fades. Under Still nothing fades: `markRouteArrival` stamps nothing, and the `arrive` fades and the image reveal are
-  off (`html[data-jelly-motion='still']`).
+  The loading state holds the content's shape so nothing shifts. A page arriving (a move to another place, or the
+  router's pending page giving way) takes ONE fade on its content column (`markRouteArrival`, `route-arrive`): it starts
+  at 40% so the frame that swaps the old page out is never blank, and the inner `arrive` fades and the swap reveal stand
+  down for that commit so two opacity fades never multiply. A block that mounts late (the library's reading strip) holds
+  its space from the first paint with a reserve of its own shape. A block that may turn out empty reserves only what
+  this device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen
+  with books, and otherwise arrives with its own fade), so a placeholder never gives way to nothing and pulls the page
+  up. What was on screen through the load (a column's title, its tab strip) stays put: only what replaced the skeleton
+  fades. A placeholder that only gives way to another placeholder of the same shape (the reading strip's reserve, then
+  the challenge's own skeleton while its goal loads) takes no fade (`<ArrivalSuspense wrap={false}>`): its static
+  heading and links land solid (a fade from nothing there blanks them for the long frame that mounts the block), and the
+  goal alone fades, once, when it lands. Under Still nothing fades: `markRouteArrival` stamps nothing, and the `arrive`
+  fades and the image reveal are off (`html[data-jelly-motion='still']`).
 - **Page wipes.** A bespoke site's page wipe (RMH Cars' coach doors) runs in two halves: the doors close when the URL
   moves, stay shut until the new page has committed and painted (the router's resolved location, then two frames), and
   only then open. One keyframe for the whole wipe runs on the compositor ahead of a busy route commit and opens on the

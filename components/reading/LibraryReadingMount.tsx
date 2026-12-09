@@ -24,7 +24,11 @@ export function LibraryReadingMount() {
   if (!data) return null;
   if (!idle) return <ReadingStripReserve />;
   return (
-    <ArrivalSuspense fallback={<ReadingStripReserve />}>
+    // No wrapper fade (wrap={false}): the strip's first render is ChallengePanel's pending state, the same shape as the
+    // reserve, and fading a placeholder in over a placeholder blanks the area for a frame and then fades the heading a
+    // second time when the goal lands. The heading and links land solid; ChallengePanel fades the goal once, when it
+    // replaces ChallengeSkeleton.
+    <ArrivalSuspense wrap={false} fallback={<ReadingStripReserve />}>
       <LibraryReadingStrip />
     </ArrivalSuspense>
   );
