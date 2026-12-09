@@ -31,8 +31,10 @@
 #                    that can read packages and write nothing. Its classify step answers push=false (it keys on
 #                    github.job), so it --load's the images and runs .github/actions/candidate-test itself, and posts
 #                    nothing for promotion: main builds those images itself.
-#   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, main's
-#                    images pulled (most of their layers are the candidate's), setup-deps' install. Then it waits for
+#   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, the
+#                    integration suite's Postgres migrated with main's web image (the candidate then applies only its
+#                    own new migrations; scripts/ci/integration-against-image.sh prepare), main's images pulled (most
+#                    of their layers are the candidate's), setup-deps' install. Then it waits for
 #                    `build`'s candidate-digests artifact (scripts/ci/await-run-artifact.mjs) and runs, through
 #                    .github/actions/candidate-test, the production smoke, the exchange check and the integration
 #                    suite against those digests, side by side (scripts/ci/candidate-tests.sh). setup-deps' install
