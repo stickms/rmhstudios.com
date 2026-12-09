@@ -14,15 +14,22 @@
 #   - two kinds of failure. smoke-test.sh exits 1 for a BROKEN response (a 4xx/500,
 #     or a 200 without the page) and 2 for a SLOW or UNREACHABLE one (a timeout, no
 #     connection, a 502/503/504). Broken rolls back after BAKE_FAIL_THRESHOLD in a row;
-#     slow needs BAKE_SOFT_FAIL_THRESHOLD in a row, about three minutes at the default
-#     20 s interval, because a timeout is evidence about the host as often as the release;
+#     slow needs BAKE_SOFT_FAIL_THRESHOLD in a row, because a timeout is evidence about the
+#     host as often as the release;
 #   - restarts: up to BAKE_RESTARTS_TOLERATED restarts are tolerated if the container
 #     is running again (one OOM kill is not a bad release, a crash loop is), and a
-#     container seen down once is retried a round before it counts.
+#     container seen down once is retried a round before it counts. A restart also
+#     LENGTHENS the bake (bake_policy_restart_watch): the bake then runs until
+#     BAKE_RESTART_WATCH_SECONDS after the round that saw it, so a crash loop slower than
+#     the 2-minute bake still shows its second restart before the old container is removed;
+#   - the KIND of evidence (BAKE_REASON_KIND): `soft` when only slow or unreachable rounds
+#     called the rollback, which a shared dependency (Redis, the DB) explains as well as the
+#     release. hotswap-web.sh then flips back only to an old container whose own /api/ready
+#     answers, so an outage both releases share leaves the new one live and pages a human.
 #
 # It also decides when the bake may END EARLY, as a pass (bake_policy_preempt). deploy.sh
 # holds the deploy flock through the whole bake, so a release pushed meanwhile waits up to
-# BAKE_SECONDS (300 s) for a container that has already proved itself. Once a newer release
+# BAKE_SECONDS (120 s) for a container that has already proved itself. Once a newer release
 # is waiting and this one has been watched past its startup grace plus two probe intervals
 # with no counted failure at all, the rest of the bake buys little: the newer release
 # replaces it minutes later, and that release runs its own smoke gate and bake. Only a waiter
@@ -38,13 +45,22 @@
 # The counters are globals and the reason comes back in BAKE_REASON, so call these directly (not inside
 # `$(...)`, whose subshell would throw the counters away).
 
-BAKE_GRACE_SECONDS="${BAKE_GRACE_SECONDS:-90}"
+# Sized for the 2-minute bake (hotswap-web.sh BAKE_SECONDS, 120; it was 300 with a 90 s grace and 9 slow rounds).
+# The smoke gate has already proved the release once (with up to four minutes to warm up) before the bake starts,
+# so a 30 s grace is enough, and it leaves about five counted rounds at the 20 s interval: three broken ones in a row
+# roll back, as do four failed ones of any kind (slow or unreachable), about 80 s. Probes that time out make rounds
+# longer, so a release that is only slow may finish the bake without four counted rounds; the post-deploy guard
+# (deploy/post-deploy-guard.sh) watches latency and errors for 15 minutes after the deploy.
+BAKE_GRACE_SECONDS="${BAKE_GRACE_SECONDS:-30}"
 BAKE_FAIL_THRESHOLD="${BAKE_FAIL_THRESHOLD:-3}"
-BAKE_SOFT_FAIL_THRESHOLD="${BAKE_SOFT_FAIL_THRESHOLD:-9}"
+BAKE_SOFT_FAIL_THRESHOLD="${BAKE_SOFT_FAIL_THRESHOLD:-4}"
 BAKE_RESTARTS_TOLERATED="${BAKE_RESTARTS_TOLERATED:-1}"
+# How long the bake keeps watching after a round first sees a restart: the old 5-minute bake's window, so a crash loop
+# whose restarts are up to about five minutes apart still shows its second one. A release that never restarts pays nothing.
+BAKE_RESTART_WATCH_SECONDS="${BAKE_RESTART_WATCH_SECONDS:-300}"
 # BAKE_PREEMPT=0 always runs the full bake. BAKE_PREEMPT_MIN_SECONDS is the least bake a
 # release gets before a waiting one may cut it short: the grace window plus two probe
-# intervals (90 + 2 x 20 = 130 s at the defaults), so at least two counted rounds have run.
+# intervals (30 + 2 x 20 = 70 s at the defaults), so at least two counted rounds have run.
 BAKE_PREEMPT="${BAKE_PREEMPT:-1}"
 BAKE_PREEMPT_MIN_SECONDS="${BAKE_PREEMPT_MIN_SECONDS:-$(( BAKE_GRACE_SECONDS + 2 * ${BAKE_INTERVAL:-20} ))}"
 # The least lock-wait budget a waiting request must have left for it to cut the bake short. A waiter
@@ -55,8 +71,14 @@ BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS="${BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS:-90
 
 bake_policy_init() {
     BAKE_REASON=""
+    # hard: broken responses or the container's own state; soft: only slow or unreachable rounds.
+    BAKE_REASON_KIND=""
+    BAKE_RESTART_WATCHING=0
+    BAKE_WATCH_END=""
     BAKE_HARD_STREAK=0
     BAKE_ANY_STREAK=0
+    # Broken rounds inside the current BAKE_ANY_STREAK.
+    BAKE_STREAK_BROKEN=0
     BAKE_DOWN_STREAK=0
     BAKE_RESTARTS_SEEN=0
     # Every failed round after the grace window, never reset by an OK one. The streaks above
@@ -71,19 +93,28 @@ bake_policy_probe() {
     if [ "$rc" -eq 0 ]; then
         BAKE_HARD_STREAK=0
         BAKE_ANY_STREAK=0
+        BAKE_STREAK_BROKEN=0
         return 0
     fi
     # The grace window neither counts a failure nor forgives the ones before it (there are none yet).
     [ "$elapsed" -ge "$BAKE_GRACE_SECONDS" ] || return 0
     BAKE_COUNTED_FAILS=$((BAKE_COUNTED_FAILS + 1))
     BAKE_ANY_STREAK=$((BAKE_ANY_STREAK + 1))
-    if [ "$rc" -eq 1 ]; then BAKE_HARD_STREAK=$((BAKE_HARD_STREAK + 1)); else BAKE_HARD_STREAK=0; fi
+    if [ "$rc" -eq 1 ]; then
+        BAKE_HARD_STREAK=$((BAKE_HARD_STREAK + 1))
+        BAKE_STREAK_BROKEN=$((BAKE_STREAK_BROKEN + 1))
+    else
+        BAKE_HARD_STREAK=0
+    fi
     if [ "$BAKE_HARD_STREAK" -ge "$BAKE_FAIL_THRESHOLD" ]; then
         BAKE_REASON="${BAKE_HARD_STREAK} consecutive broken responses during the bake"
+        BAKE_REASON_KIND=hard
         return 1
     fi
     if [ "$BAKE_ANY_STREAK" -ge "$BAKE_SOFT_FAIL_THRESHOLD" ]; then
         BAKE_REASON="${BAKE_ANY_STREAK} consecutive failed rounds (slow or unreachable) during the bake"
+        # Soft only if no round in the streak was broken: a mixed streak has evidence against the release itself.
+        if [ "$BAKE_STREAK_BROKEN" -gt 0 ]; then BAKE_REASON_KIND=hard; else BAKE_REASON_KIND=soft; fi
         return 1
     fi
     return 0
@@ -97,6 +128,7 @@ bake_policy_container() {
         BAKE_DOWN_STREAK=$((BAKE_DOWN_STREAK + 1))
         if [ "$BAKE_DOWN_STREAK" -ge 2 ]; then
             BAKE_REASON="the new container was down in ${BAKE_DOWN_STREAK} consecutive rounds (running=${running})"
+            BAKE_REASON_KIND=hard
             return 1
         fi
         return 0
@@ -107,8 +139,23 @@ bake_policy_container() {
     fi
     if [[ "$restarts" =~ ^[0-9]+$ && "$restarts0" =~ ^[0-9]+$ ]] && [ $((restarts - restarts0)) -gt "$BAKE_RESTARTS_TOLERATED" ]; then
         BAKE_REASON="the new container restarted $((restarts - restarts0))x during the bake (restarts ${restarts0}→${restarts}, ${BAKE_RESTARTS_TOLERATED} tolerated)"
+        BAKE_REASON_KIND=hard
         return 1
     fi
+    return 0
+}
+
+# bake_policy_restart_watch <the bake's end, epoch s> <now, epoch s>
+# Returns 0 and sets BAKE_WATCH_END (a later end for the bake) the first time it is called after
+# bake_policy_container saw a restart, when now + BAKE_RESTART_WATCH_SECONDS is past the current end. Otherwise
+# returns 1 and the end stays as it is. A second restart is a rollback, so one extension is all there is.
+bake_policy_restart_watch() {
+    local end=$1 now=$2
+    [ "${BAKE_RESTARTS_SEEN:-0}" -gt 0 ] || return 1
+    [ "${BAKE_RESTART_WATCHING:-0}" = 0 ] || return 1
+    BAKE_RESTART_WATCHING=1
+    [ $((now + BAKE_RESTART_WATCH_SECONDS)) -gt "$end" ] || return 1
+    BAKE_WATCH_END=$((now + BAKE_RESTART_WATCH_SECONDS))
     return 0
 }
 
