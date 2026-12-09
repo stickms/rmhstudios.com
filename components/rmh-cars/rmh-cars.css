@@ -430,7 +430,10 @@
   margin-block-start: 28px;
 }
 
-/* ── page wipe: two door leaves in the chrome colour, 240ms; none under reduced motion ── */
+/* ── page wipe: two door leaves in the chrome colour, 240ms; none under reduced motion or Still ──
+   Each leaf is half the window wide from the start and slides in from its own edge and back (transform only, so the
+   wipe never relays out the page under it; it used to grow `inline-size`). `--door-out` is the leaf's off-screen
+   offset: toward its own edge, mirrored in RTL. */
 .rmhc-root .rmhc-wipe {
   position: fixed;
   inset: 0;
@@ -442,19 +445,32 @@
 .rmhc-root .rmhc-wipe-door {
   position: absolute;
   inset-block: 0;
-  inline-size: 0;
+  inline-size: 50.5%;
   background: var(--chrome-bg);
+  transform: translateX(var(--door-out));
   animation: rmhc-wipe-door 240ms cubic-bezier(0.7, 0, 0.2, 1) both;
 }
 
 .rmhc-root .rmhc-wipe-door-s {
+  --door-out: -100%;
   inset-inline-start: 0;
   border-inline-end: 1px solid var(--chrome-gilt);
 }
 
 .rmhc-root .rmhc-wipe-door-e {
+  --door-out: 100%;
   inset-inline-end: 0;
   border-inline-start: 1px solid var(--chrome-gilt);
+}
+
+[dir='rtl'] .rmhc-root .rmhc-wipe-door-s,
+.rmhc-root[dir='rtl'] .rmhc-wipe-door-s {
+  --door-out: 100%;
+}
+
+[dir='rtl'] .rmhc-root .rmhc-wipe-door-e,
+.rmhc-root[dir='rtl'] .rmhc-wipe-door-e {
+  --door-out: -100%;
 }
 
 @keyframes rmhc-wipe-hold  {
@@ -467,15 +483,13 @@
 }
 
 @keyframes rmhc-wipe-door  {
-  0% {
-    inline-size: 0;
+  0%,
+  100% {
+    transform: translateX(var(--door-out));
   }
   45%,
   55% {
-    inline-size: 50.5%;
-  }
-  100% {
-    inline-size: 0;
+    transform: none;
   }
 }
 

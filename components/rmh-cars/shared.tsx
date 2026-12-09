@@ -11,6 +11,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { MODEL_CLASS, MODEL_SLUGS, type ModelSlug, type PageSlug } from '@/lib/rmh-cars/site';
 import { Crown } from './ornament';
+import { motionStill } from '@/lib/appearance/prefs';
 import { modelCopy } from './models';
 import { getRideClass } from '@/lib/rideshare/classes';
 import { FARE_RATES, formatUsd } from '@/lib/rideshare/geo';
@@ -65,7 +66,7 @@ export function Cta({ to, children, variant = 'gilt' }: { to: CarsTo; children: 
 
 /**
  * Two coach-door leaves in the chrome colour close over the page and open on the
- * next (240ms). Under reduced motion it never renders: the page just changes.
+ * next (240ms, transform only). Under Still or reduced motion it never renders: the page just changes.
  * Nothing renders on first load, so server HTML and a no-script visit are never
  * covered; it removes itself when its animation ends and again on a timer.
  */
@@ -79,7 +80,7 @@ export function PageWipe() {
       first.current = false;
       return;
     }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setKey((k) => k + 1);
     const timer = window.setTimeout(() => setKey(0), 600);
     return () => window.clearTimeout(timer);
