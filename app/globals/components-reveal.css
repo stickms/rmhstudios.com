@@ -119,6 +119,13 @@ html[data-route-arrival='site'] #main-content > *,
 html[data-route-arrival='app'] body > * {
   animation: route-arrive var(--motion-arrive) ease backwards;
 }
+/* Still (design.md section 1, a still path): the content is simply there. The
+   route-arrive fade is never stamped under Still (lib/route-arrival.ts), so
+   the inner M9 fades and the image reveal (page-motion.css, in the base layer,
+   which this unlayered rule outranks) stand down too. */
+html[data-jelly-motion='still'] :is(.arrive, .arrive-group > *, img[data-loaded='reveal']) {
+  animation: none;
+}
 .arrive-group {
   display: contents;
 }

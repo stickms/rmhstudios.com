@@ -5,7 +5,8 @@
  * another place of the `_site` shell (components/shell/ShellEffects.tsx), or a page's whole column replacing its own
  * placeholder (lib/swap-reveal.ts). It stamps `html[data-route-arrival]` for one window, during which the CSS runs the
  * page's fade (`route-arrive`, app/globals/components-reveal.css) on the content column of a `_site` page (`'site'`)
- * or on the whole document of a full-screen route (`'app'`), then removes it. Never under Still (the callers check).
+ * or on the whole document of a full-screen route (`'app'`), then removes it. Never under Still: it checks itself, so
+ * no caller (RoutePending, the pending columns, the swap reveal) can forget to.
  *
  * One fade per arrival. The page fade starts at 40% rather than 0, so the frame that swaps the old page out is never
  * blank; and content inside the new page that would run its own `arrive` fade while the page fades (a section that
@@ -13,6 +14,7 @@
  * window) is stood down, so two opacity fades never multiply over the same pixels. The swap reveal stands down for the
  * column for the same window. Content that arrives after the page's fade has run fades on its own, as M9 says.
  */
+import { motionStill } from '@/lib/appearance/prefs';
 import { DURATION } from '@/lib/motion';
 
 /**
@@ -34,7 +36,7 @@ function standDown(scope: Element) {
 }
 
 export function markRouteArrival(kind: 'site' | 'app') {
-  if (typeof document === 'undefined') return;
+  if (typeof document === 'undefined' || motionStill()) return;
   const root = document.documentElement;
   root.dataset.routeArrival = kind;
   // After the commit has inserted the page (a pending page's cleanup runs before the insertion) and before the frame

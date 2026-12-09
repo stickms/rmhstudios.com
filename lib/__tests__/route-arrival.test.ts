@@ -12,12 +12,12 @@ interface FakeEl {
 }
 const el = (): FakeEl => ({ style: {} });
 
-function setup(inner: FakeEl[]) {
+function setup(inner: FakeEl[], attrs: Record<string, string> = {}) {
   const observers: Array<() => void> = [];
   const scope = {
     querySelectorAll: vi.fn(() => inner),
   };
-  const root = { dataset: {} as Record<string, string> };
+  const root = { dataset: {} as Record<string, string>, getAttribute: (name: string) => attrs[name] ?? null };
   vi.stubGlobal('document', {
     documentElement: root,
     getElementById: (id: string) => (id === 'main-content' ? scope : null),
@@ -77,6 +77,17 @@ describe('page arrival: one fade', () => {
     observers[0]();
     expect(late.style.animation).toBe('none');
     vi.advanceTimersByTime(160);
+    expect(observers).toHaveLength(0);
+  });
+
+  it('stamps nothing under Still, whoever calls it', async () => {
+    vi.useFakeTimers();
+    const inner = [el()];
+    const { root, observers } = setup(inner, { 'data-jelly-motion': 'still' });
+    markRouteArrival('app');
+    await Promise.resolve();
+    expect(root.dataset.routeArrival).toBeUndefined();
+    expect(inner[0].style.animation).toBeUndefined();
     expect(observers).toHaveLength(0);
   });
 });
