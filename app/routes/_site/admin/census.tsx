@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { CensusPanel } from '@/components/admin/census/CensusPanel';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { adminCensusQuery } from '@/lib/admin/admin-ops.queries';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 
@@ -22,11 +21,9 @@ function CensusPage() {
       description={t('census-description', {
         defaultValue: 'Every table and every product, with the signs of use the database keeps.',
       })}
-      wide
       backTo="/admin"
     >
-      <NoMargin />
-      <AdminBody width="wide">
+      <AdminBody>
         <CensusPanel />
       </AdminBody>
     </PageLayout>

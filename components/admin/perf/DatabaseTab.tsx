@@ -90,7 +90,7 @@ function DiagnosticsSection() {
         {header}
         {/* The eight headline tiles on their rules, then the first table's rows. */}
         <div role="status" aria-label={t('diag-loading', { defaultValue: 'Loading Postgres diagnostics' })}>
-          <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 sm:gap-x-6">
             {Array.from({ length: 8 }, (_, i) => (
               <KpiSkeleton key={i} />
             ))}
@@ -142,7 +142,7 @@ function DiagnosticsSection() {
       {header}
 
       <div className={cn('space-y-4', arrival)}>
-        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 sm:gap-x-6">
           <Kpi
             label={t('diag-connections', {
               defaultValue: 'Connections',
@@ -697,7 +697,7 @@ export function DatabaseTab({ overview }: { overview: PerfOverview }) {
             defaultValue: 'Application side (web tier)',
           })}
         </SectionTitle>
-        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 sm:gap-x-6">
           <Kpi
             label={t('db-queries', {
               defaultValue: 'Queries',

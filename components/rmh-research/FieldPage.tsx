@@ -17,7 +17,7 @@ import { Link, getRouteApi } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AUTHOR_RANKING, fieldExchange, fieldStats, getPaper, PAPERS, papersInField, resonanceOf, topPapers } from '@/lib/rmh-research/catalog';
 import { getField, isFieldId } from '@/lib/rmh-research/fields';
-import { FIELD_DEEP, FIELD_GROUND } from '@/lib/rmh-research/palette';
+import { FIELD_DEEP } from '@/lib/rmh-research/palette';
 import { blockHeight, buildCore, type Core } from '@/lib/rmh-research/strata';
 import type { DivisionId, FieldId } from '@/lib/rmh-research/types';
 import { Arrow, Crumbs, cssVars, PaperRow, useFieldLabels, useNumber } from './shared';
@@ -90,7 +90,7 @@ function FieldBody({ id }: { id: FieldId }) {
   const width = core.columns.length * COLW;
   // The band is as tall as the busiest year's stack plus headroom for its arcs and exit marks: a quiet field gets a short strip.
   const tallest = Math.max(0, ...core.columns.map((c) => c.blocks.reduce((y, b) => y + blockHeight(b.score, maxScore) + GAP, 0)));
-  const AREA_H = Math.min(560, Math.max(250, Math.round(tallest + 150)));
+  const AREA_H = Math.min(560, Math.max(140, Math.round(tallest + 110)));
   const peakCount = Math.max(0, ...core.columns.map((c) => c.blocks.length));
   const longest = Math.max(...name.replace('&', ' ').split(/\s+/).map((w) => w.length), 6);
 
@@ -136,17 +136,17 @@ function FieldBody({ id }: { id: FieldId }) {
     el.toggleAttribute('data-hover', hover !== null);
   };
 
-  const ground = FIELD_GROUND[id];
   const deep = FIELD_DEEP[id];
 
   return (
-    <div className="fs" ref={root} style={cssVars({ '--g': ground, '--dp': deep, '--len': longest, '--mw': '30%', '--mx': '0%' })}>
+    <div className="fs" ref={root} style={cssVars({ '--dp': deep, '--len': longest, '--mw': '30%', '--mx': '0%' })}>
       <Textures />
       <div className="fs-region">
         <header className="fs-title">
           <Crumbs items={[{ label: t('nav-fields', { defaultValue: 'Fields' }), to: '/rmh-research/fields' }, { label: name }]} />
           <p className="fs-kicker">{t('fs-kicker', { defaultValue: 'Core sample, {{from}} to {{to}}', from: core.first || '—', to: core.last || '—' })}</p>
-          <h1 className="fs-h1">{name}</h1>
+          <h1 className="fs-h1 settle-title">{name}</h1>
+          <span className="folio-rule" aria-hidden="true" />
           <p className="fs-blurb">{labels.blurb(id)}</p>
           <dl className="fs-nums">
             <div>
@@ -162,11 +162,11 @@ function FieldBody({ id }: { id: FieldId }) {
               <dd className="num">{n(stats?.citations ?? 0)}</dd>
             </div>
             <div>
-              <dt>{t('fld-stat-h', { defaultValue: 'Field h-index' })}</dt>
+              <dt>{t('fld-stat-h-v2', { defaultValue: 'h (field)' })}</dt>
               <dd className="num">{n(stats?.h ?? 0)}</dd>
             </div>
             <div>
-              <dt>{t('fld-stat-r', { defaultValue: 'Field r-index' })}</dt>
+              <dt>{t('fld-stat-r-v2', { defaultValue: 'r (field)' })}</dt>
               <dd className="num">{n(stats?.r ?? 0)}</dd>
             </div>
           </dl>

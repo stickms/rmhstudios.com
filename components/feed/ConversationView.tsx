@@ -42,8 +42,11 @@ export function ConversationView({
   const { t } = useTranslation('feed');
   const { data: session } = useSession();
 
+  // Scroll the thread itself, never the window: `scrollIntoView` also scrolls every scrolling ancestor, and the
+  // document scrolled the chat's head and the phone bar off the top on open.
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const thread = messagesContainerRef.current;
+    if (thread) thread.scrollTo({ top: thread.scrollHeight, behavior: 'smooth' });
   }, []);
 
   const { otherTyping, clearOtherTyping, handleTypingEvent, handleTyping, stopTyping } =

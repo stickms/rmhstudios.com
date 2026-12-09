@@ -5,7 +5,12 @@ import {
   jobActionSchema,
   jobIdSchema,
 } from '@/lib/rmhladder/server-fn-schemas.server';
-import { JobDetail } from '@/components/rmhladder/JobDetail';
+import { JobDocument } from '@/components/rmhladder/jobs/JobDocument';
+import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
+import documentCss from '@/components/rmhladder/jobs/document.css?url';
+
+const documentLinks = [preloadFont(serifLatin), { rel: 'stylesheet', href: documentCss }];
 import { auth } from '@/lib/auth';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { prisma } from '@/lib/prisma.server';
@@ -47,6 +52,7 @@ export const Route = createFileRoute('/rmhladder/jobs/$jobId')({
           { title: 'Job unavailable | RMH Ladder' },
           { name: 'robots', content: 'noindex, nofollow' },
         ],
+        links: documentLinks,
       };
     }
     // A member's own job is private to them: no canonical, no job-posting data, no link-preview card, no indexing.
@@ -56,6 +62,7 @@ export const Route = createFileRoute('/rmhladder/jobs/$jobId')({
           { title: `${job.title as string} | RMH Ladder` },
           { name: 'robots', content: 'noindex, nofollow' },
         ],
+        links: documentLinks,
       };
     }
     const path = `/rmhladder/jobs/${params.jobId}`;
@@ -72,7 +79,7 @@ export const Route = createFileRoute('/rmhladder/jobs/$jobId')({
         image: ogCardPath('job', params.jobId),
         imageAlt: `${job.title as string} at ${companyName}, on RMH Ladder.`,
       }),
-      links: [buildCanonical(path)],
+      links: [buildCanonical(path), ...documentLinks],
       scripts: [jsonLdScript(jobPostingSchema({
         id: job.id as string,
         title: job.title as string,
@@ -96,7 +103,7 @@ function JobDetailPage() {
   const { job, isAuthenticated } = Route.useLoaderData();
   const router = useRouter();
   return (
-    <JobDetail
+    <JobDocument
       job={job}
       isAuthenticated={isAuthenticated}
       onOwnJobChanged={() => void router.invalidate()}

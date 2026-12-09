@@ -78,6 +78,25 @@ const steps = [
     .strict(),
   z.object({ op: z.literal('contrast'), amount: z.number().min(-1).max(1) }).strict(),
   z.object({ op: z.literal('grayscale') }).strict(),
+  z
+    .object({
+      op: z.literal('inkAlpha'),
+      /** Luma at or below `low` is full ink (alpha 1), at or above `high` is paper (alpha 0); a smoothstep between. */
+      low: byte.default(60),
+      high: byte.default(200),
+      /** The colour the ink prints in. */
+      fill: hex.default('#000000'),
+      /** Light ink on a darker ground (a silver scroll on gilt): the light end becomes solid instead. */
+      invert: z.boolean().default(false),
+    })
+    .strict(),
+  z
+    .object({
+      op: z.literal('seamless'),
+      /** Width of the cross-faded band, as a share of the side. */
+      feather: z.number().min(0.02).max(0.4).default(0.12),
+    })
+    .strict(),
   z.object({ op: z.literal('duotone'), shadow: hex, highlight: hex }).strict(),
   z.object({ op: z.literal('tritone'), shadow: hex, mid: hex, highlight: hex }).strict(),
   z
@@ -282,6 +301,8 @@ export type Step =
   | { op: 'levels'; black: number; white: number; gamma: number }
   | { op: 'contrast'; amount: number }
   | { op: 'grayscale' }
+  | { op: 'inkAlpha'; low: number; high: number; fill: string; invert: boolean }
+  | { op: 'seamless'; feather: number }
   | { op: 'duotone'; shadow: string; highlight: string }
   | { op: 'tritone'; shadow: string; mid: string; highlight: string }
   | { op: 'tone'; preset: 'sepia' | 'selenium'; strength: number }
@@ -379,7 +400,7 @@ const output = z
     /** WebP only; a picture with alpha keeps it in the WebP. */
     formats: z.array(z.enum(FORMATS)).min(1).optional(),
     quality: z
-      .object({ webp: z.number().int().min(1).max(100) })
+      .object({ webp: z.number().int().min(1).max(100), alpha: z.number().int().min(1).max(100) })
       .partial()
       .optional(),
   })
@@ -462,6 +483,10 @@ function describe(step: Step): string {
       return `contrast ${step.amount}`;
     case 'grayscale':
       return 'greyscale';
+    case 'inkAlpha':
+      return `${step.invert ? 'light' : 'ink'} moved to the alpha channel (${step.low} to ${step.high}, printed solid ${step.fill})`;
+    case 'seamless':
+      return 'made seamless (offset by half and cross-faded, so it tiles)';
     case 'duotone':
       return `duotone ${step.shadow}/${step.highlight}`;
     case 'tritone':

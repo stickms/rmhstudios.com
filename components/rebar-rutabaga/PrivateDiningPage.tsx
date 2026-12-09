@@ -1,72 +1,110 @@
 /**
- * Private dining: the long table laid place by place (a pinned scene: chargers,
- * glasses and candles arrive down the table as you scroll), the two ways to
- * have a room to yourselves, and how to ask for one.
+ * Private dining: the table from above. Tell it how many and it lays itself: a blackened steel table 5.4 m long with a charger, a
+ * plate and a glass at every place and a candle between every two guests, or the whole hall with six tables. The letter
+ * beside it carries the two rooms (they are the control), the four steps by email and the way to write.
+ *
+ * The drawing, the total and the deposit follow the choice; the mailto link is built from it. All of it is in the server
+ * HTML at its default (the pattern shop, eight guests).
  */
+import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MENU_PRICE_SEK } from '@/lib/rebar-rutabaga/prices';
-import { Frame } from './ornament';
-import { ClosingBand, PageHead, SectionHead, useKronor } from './shared';
-import { usePinnedScene } from './motion/useGsapScope';
+import { DEPOSIT_SEK, DINING, HALL_TABLES, SHOP_TABLE, SVG_H, SVG_W, candlesFor, clampGuests, depositSek, placesFor, totalSek } from '@/lib/rebar-rutabaga/dining';
+import type { DiningMode } from '@/lib/rebar-rutabaga/dining';
+import { useKronor } from './shared';
 
-const PLACES = Array.from({ length: 10 }, (_, i) => 80 + i * 104);
+const MAIL = 'bord@rebarochrutabaga.se';
+const MAX_PLACES = 22;
+const MAX_CANDLES = 6;
+/** The shop table fills its plate: the viewBox is cut to the table, its places and the ruler, so the label is legible. */
+const SHOP_VIEW = '30 100 660 236';
 
-function LongTable() {
-  return (
-    <svg className="rr-table-svg" viewBox="0 0 1200 300" aria-hidden="true" focusable="false">
-      <path d="M30 160H1170L1140 200H60Z" fill="url(#rr-wood)" stroke="url(#rr-gilt)" strokeWidth="1.4" />
-      <path d="M90 200V290M1110 200V290" stroke="url(#rr-gilt)" strokeWidth="2" />
-      {PLACES.map((x, i) => (
-        <g key={x} className="rr-place">
-          <ellipse cx={x} cy="172" rx="34" ry="8" fill="url(#rr-pewter)" />
-          <ellipse cx={x} cy="170" rx="24" ry="5" fill="none" stroke="url(#rr-pewter-rim)" />
-          <path d={`M${x + 34} 168V146C${x + 30} 132 ${x + 30} 122 ${x + 38} 118C${x + 46} 122 ${x + 46} 132 ${x + 42} 146V168`} fill="rgba(206,224,170,0.1)" stroke="rgba(230,240,210,0.5)" />
-          {i % 2 === 0 ? (
-            <g className="rr-place-candle">
-              <rect x={x + 48} y="120" width="6" height="40" fill="#efe3c4" />
-              <circle cx={x + 51} cy="112" r="16" fill="url(#rr-glow)" />
-              <path d={`M${x + 51} 104C${x + 54} 110 ${x + 55} 113 ${x + 53} 117C${x + 52} 119 ${x + 50} 119 ${x + 49} 117C${x + 47} 113 ${x + 48} 110 ${x + 51} 104Z`} fill="url(#rr-flame)" />
-            </g>
-          ) : null}
-        </g>
-      ))}
-    </svg>
-  );
-}
-
-function Laying() {
+function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   const { t } = useTranslation('c-rebar-rutabaga');
-  const ref = usePinnedScene<HTMLElement>((tl, root) => {
-    tl.fromTo(root.querySelectorAll('.rr-place'), { opacity: 0, y: -30 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.07, ease: 'power2.out' }, 0).fromTo(
-      root.querySelectorAll('.rr-place-candle'),
-      { opacity: 0 },
-      { opacity: 1, duration: 0.2, stagger: 0.08 },
-      0.5,
-    );
-  }, '+=110%');
+  const places = placesFor(mode, guests);
+  const candles = candlesFor(mode, guests);
+  const scale = mode === 'patterns' ? 1.15 : 0.62;
   return (
-    <section className="rr-section" ref={ref} aria-labelledby="rr-laying" style={{ minHeight: '100svh', display: 'grid', alignContent: 'center' }}>
-      <div className="rr-wrap">
-        <SectionHead
-          id="rr-laying"
-          kicker={t('private.layKicker', { defaultValue: 'The pattern shop' })}
-          title={t('private.layTitle', { defaultValue: 'One table, ten chargers, five candles.' })}
-          lede={t('private.layLede', {
-            defaultValue: 'The table is a single plate of blackened steel 5.4 metres long, cut from stock the foundry left behind. It is laid for exactly the number you book, never more.',
-          })}
-        />
-        <Frame>
-          <LongTable />
-        </Frame>
-      </div>
-    </section>
+    <svg
+      className="rp-scape"
+      viewBox={mode === 'patterns' ? SHOP_VIEW : `0 0 ${SVG_W} ${SVG_H}`}
+      data-mode={mode}
+      role="img"
+      aria-label={
+        mode === 'patterns'
+          ? t('private.scapeLabelShop', { defaultValue: 'The pattern shop seen from above: one steel table, {{n}} places and {{c}} candles.', n: guests, c: candles.length })
+          : t('private.scapeLabelHall', { defaultValue: 'The hall seen from above: six steel tables, {{n}} places and six candles.', n: guests })
+      }
+    >
+      {/* the tables */}
+      <g className="rp-tables" data-on={mode === 'patterns' ? 'true' : 'false'}>
+        <rect x={SHOP_TABLE.x} y={SHOP_TABLE.y} width={SHOP_TABLE.w} height={SHOP_TABLE.h} />
+      </g>
+      <g className="rp-tables" data-on={mode === 'hall' ? 'true' : 'false'}>
+        {HALL_TABLES.map((tb, i) => (
+          <rect key={i} x={tb.x} y={tb.y} width={tb.w} height={tb.h} />
+        ))}
+      </g>
+      {/* ruler under the long table: 1 m = 118 units */}
+      <g className="rp-ruler" data-on={mode === 'patterns' ? 'true' : 'false'} aria-hidden="true">
+        <path d={`M${SHOP_TABLE.x} ${SHOP_TABLE.y + SHOP_TABLE.h + 34}H${SHOP_TABLE.x + SHOP_TABLE.w}M${SHOP_TABLE.x} ${SHOP_TABLE.y + SHOP_TABLE.h + 28}v12M${SHOP_TABLE.x + SHOP_TABLE.w} ${SHOP_TABLE.y + SHOP_TABLE.h + 28}v12`} />
+        <text x={SVG_W / 2} y={SHOP_TABLE.y + SHOP_TABLE.h + 58} textAnchor="middle">
+          {t('private.scapeLength', { defaultValue: '5.4 m' })}
+        </text>
+      </g>
+      {/* the places */}
+      {Array.from({ length: MAX_PLACES }, (_, i) => {
+        const p = places[i];
+        if (!p) return null;
+        return (
+          <g key={i} className="rp-place" style={{ transform: `translate(${p.x}px, ${p.y}px) scale(${scale})`, '--i': i } as CSSProperties}>
+            <g className="rp-place-in">
+              <circle r="17.7" className="rp-charger" />
+              <circle r="11.5" className="rp-dish" />
+              <circle cx="38" cy={p.side * 3} r="5.5" className="rp-glass" />
+              <path d="M-28 -15V15M28 -17V17" className="rp-cutlery" />
+            </g>
+          </g>
+        );
+      })}
+      {/* the candles */}
+      {Array.from({ length: MAX_CANDLES + 0 }, (_, j) => {
+        const c = candles[j];
+        if (!c) return null;
+        return (
+          <g key={j} className="rp-candle" style={{ transform: `translate(${c.x}px, ${c.y}px)`, '--i': j } as CSSProperties}>
+            <circle r="4.6" className="rp-flame" />
+            <circle r="9" className="rp-halo" />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
 export function PrivateDiningPage() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const kr = useKronor();
-  const options = [
+  const [mode, setMode] = useState<DiningMode>('patterns');
+  const [guests, setGuests] = useState(8);
+
+  const lim = DINING[mode];
+  const choose = (m: DiningMode) => {
+    setMode(m);
+    setGuests((g) => clampGuests(m, m === 'hall' ? Math.max(g, 14) : Math.min(g, 10)));
+  };
+  const step = (d: number) => setGuests((g) => clampGuests(mode, g + d));
+
+  const modeName = mode === 'patterns' ? t('private.optPatterns', { defaultValue: 'The pattern shop' }) : t('private.optHall', { defaultValue: 'The whole hall' });
+  const rule =
+    mode === 'patterns'
+      ? t('private.ruleShop', { defaultValue: 'No room fee. Any service night, Wednesday to Saturday.' })
+      : t('private.ruleHall', { defaultValue: 'Minimum fourteen. Tuesdays only, from 19:00.' });
+  const mailto = `mailto:${MAIL}?subject=${encodeURIComponent(t('private.mailSubject', { defaultValue: 'Private dining: {{mode}}, {{n}} guests', mode: modeName, n: guests }))}&body=${encodeURIComponent(
+    t('private.mailBody', { defaultValue: 'Room: {{mode}}\nGuests: {{n}}\nDate: \nAllergies: \n', mode: modeName, n: guests }),
+  )}`;
+
+  const options: { id: DiningMode; title: string; body: string; facts: [string, string][] }[] = [
     {
       id: 'patterns',
       title: t('private.optPatterns', { defaultValue: 'The pattern shop' }),
@@ -75,7 +113,7 @@ export function PrivateDiningPage() {
       }),
       facts: [
         [t('private.guests', { defaultValue: 'Guests' }), t('private.patternsGuests', { defaultValue: '6 to 10' })],
-        [t('private.price', { defaultValue: 'Price' }), t('private.patternsPrice', { defaultValue: '{{price}} a guest, no room fee', price: kr(MENU_PRICE_SEK) })],
+        [t('private.price', { defaultValue: 'Price' }), t('private.patternsPrice', { defaultValue: '{{price}} a guest, no room fee', price: kr(totalSek(1)) })],
         [t('private.when', { defaultValue: 'When' }), t('private.patternsWhen', { defaultValue: 'Wed–Sat, 17:30 or 20:45' })],
       ],
     },
@@ -87,7 +125,7 @@ export function PrivateDiningPage() {
       }),
       facts: [
         [t('private.guests', { defaultValue: 'Guests' }), t('private.hallGuests', { defaultValue: '14 to 22' })],
-        [t('private.price', { defaultValue: 'Price' }), t('private.hallPrice', { defaultValue: '{{price}} a guest, minimum fourteen', price: kr(MENU_PRICE_SEK) })],
+        [t('private.price', { defaultValue: 'Price' }), t('private.hallPrice', { defaultValue: '{{price}} a guest, minimum fourteen', price: kr(totalSek(1)) })],
         [t('private.when', { defaultValue: 'When' }), t('private.hallWhen', { defaultValue: 'Tuesdays, from 19:00' })],
       ],
     },
@@ -98,57 +136,103 @@ export function PrivateDiningPage() {
     t('private.step3', { defaultValue: 'A deposit of 500 kronor a guest confirms it, refundable up to fourteen days before.' }),
     t('private.step4', { defaultValue: 'Ten days before, we ask for the final number and the allergies again. The kitchen plans the bath from that list.' }),
   ];
+
   return (
-    <>
-      <PageHead
-        kicker={t('private.kicker', { defaultValue: 'Private dining' })}
-        title={t('private.title', { defaultValue: 'A room to yourselves.' })}
-        lede={t('private.lede', {
-          defaultValue: 'The same nine courses, the same bath, the same candle, with the door closed. Ten in the pattern shop on any service night, or twenty-two in the hall on a Tuesday.',
-        })}
-      />
-      <Laying />
-      <section className="rr-section" aria-labelledby="rr-options">
-        <div className="rr-wrap">
-          <SectionHead id="rr-options" kicker={t('private.optKicker', { defaultValue: 'Two ways' })} title={t('private.optTitle', { defaultValue: 'Choose the room.' })} />
-          <div className="rr-grid rr-grid-2">
-            {options.map((o) => (
-              <Frame key={o.id} className="rr-panel" as="article">
-                <h3 className="rr-heading">{o.title}</h3>
-                <p className="rr-body">{o.body}</p>
-                <dl className="rr-facts">
-                  {o.facts.map(([k, v]) => (
-                    <div key={k}>
-                      <dt>{k}</dt>
-                      <dd>{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </Frame>
-            ))}
+    <div className="rp-page rp-site rp-p-private">
+      <div className="rp-split">
+        <section className="rp-table-side" aria-label={t('private.tableLabel', { defaultValue: 'The table, laid for your number' })}>
+          <Tablescape mode={mode} guests={guests} />
+          <div className="rp-stepper" role="group" aria-label={t('private.stepperLabel', { defaultValue: 'Number of guests' })}>
+            <button type="button" className="rp-step-btn" onClick={() => step(-1)} disabled={guests <= lim.min} aria-label={t('private.fewer', { defaultValue: 'One guest fewer' })}>
+              −
+            </button>
+            <p className="rp-count">
+              <b>
+                <bdi>{guests}</bdi>
+              </b>
+              <span>{t('private.guestsWord', { defaultValue: 'guests' })}</span>
+            </p>
+            <button type="button" className="rp-step-btn" onClick={() => step(1)} disabled={guests >= lim.max} aria-label={t('private.more', { defaultValue: 'One guest more' })}>
+              +
+            </button>
           </div>
-        </div>
-      </section>
-      <section className="rr-section rr-section-tight" aria-labelledby="rr-ask">
-        <div className="rr-wrap rr-split">
-          <SectionHead id="rr-ask" kicker={t('private.askKicker', { defaultValue: 'How to ask' })} title={t('private.askTitle', { defaultValue: 'Four steps, by email.' })} />
-          <ol className="rr-steps">
-            {steps.map((s, i) => (
-              <li key={i} className="rr-step" data-rr-rise="">
-                <span className="rr-step-n" aria-hidden="true">
-                  {['I', 'II', 'III', 'IV'][i]}
+          <div className="rp-outputs" aria-live="polite" aria-atomic="true">
+            <p className="rp-total">
+              <span className="rp-out-k">{t('private.totalLabel', { defaultValue: 'Nine courses for {{n}}', n: guests })}</span>
+              <bdi>{kr(totalSek(guests))}</bdi>
+            </p>
+            <p className="rp-out-row">
+              <span>{t('private.depositLabel', { defaultValue: 'Deposit to confirm' })}</span>
+              <bdi>{kr(depositSek(guests))}</bdi>
+            </p>
+            <p className="rp-out-row">
+              <span>{t('private.ruleLabel', { defaultValue: 'The rule' })}</span>
+              <span>{rule}</span>
+            </p>
+            <p className="rp-out-small">{t('private.perGuest', { defaultValue: '{{price}} a guest, {{dep}} of it as deposit.', price: kr(totalSek(1)), dep: kr(DEPOSIT_SEK) })}</p>
+          </div>
+        </section>
+
+        <article className="rp-letter rp-card">
+          <p className="rp-letterhead">{t('private.letterhead', { defaultValue: 'Rebar & Rutabaga · Verkstadsgatan 4 · Göteborg' })}</p>
+          <p className="rp-kicker">{t('private.kicker', { defaultValue: 'Private dining' })}</p>
+          <h1 className="rp-h1">{t('private.title', { defaultValue: 'A room to yourselves.' })}</h1>
+          <p className="rp-lede">
+            {t('private.lede', {
+              defaultValue: 'The same nine courses, the same bath, the same candle, with the door closed. Ten in the pattern shop on any service night, or twenty-two in the hall on a Tuesday.',
+            })}
+          </p>
+
+          <fieldset className="rp-opts">
+            <legend className="rp-kicker">{t('private.optTitle', { defaultValue: 'Choose the room.' })}</legend>
+            {options.map((o) => (
+              <label key={o.id} className="rp-opt" data-on={mode === o.id ? 'true' : 'false'}>
+                <input type="radio" name="rp-room" value={o.id} checked={mode === o.id} onChange={() => choose(o.id)} />
+                <span className="rp-opt-head">
+                  <span className="rp-opt-mark" aria-hidden="true" />
+                  <span className="rp-opt-title">{o.title}</span>
+                  <span className="rp-opt-on" aria-hidden="true">
+                    {mode === o.id ? t('private.laid', { defaultValue: 'Laid on the table' }) : ''}
+                  </span>
                 </span>
-                <p className="rr-body">{s}</p>
-              </li>
+                <span className="rp-opt-body">{o.body}</span>
+                <span className="rp-opt-facts">
+                  {o.facts.map(([k, v]) => (
+                    <span key={k}>
+                      <span className="rp-fk">{k}</span> {v}
+                    </span>
+                  ))}
+                </span>
+              </label>
             ))}
-          </ol>
-        </div>
-      </section>
-      <ClosingBand line={t('private.closingLine', { defaultValue: 'Tell us the date. We will lay the table.' })}>
-        <a href="mailto:bord@rebarochrutabaga.se" className="rr-btn rr-btn-gilt">
-          {t('private.write', { defaultValue: 'Write to the house' })}
-        </a>
-      </ClosingBand>
-    </>
+          </fieldset>
+
+          <section aria-labelledby="rp-ask" className="rp-ask">
+            <p className="rp-kicker">{t('private.askKicker', { defaultValue: 'How to ask' })}</p>
+            <h2 id="rp-ask" className="rp-h2">
+              {t('private.askTitle', { defaultValue: 'Four steps, by email.' })}
+            </h2>
+            <ol className="rp-steps">
+              {steps.map((s, i) => (
+                <li key={i}>
+                  <span className="rp-step-n" aria-hidden="true">
+                    {['I', 'II', 'III', 'IV'][i]}
+                  </span>
+                  <p>{s}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <footer className="rp-sign">
+            <p className="rp-closing">{t('private.closingLine', { defaultValue: 'Tell us the date. We will lay the table.' })}</p>
+            <a href={mailto} className="rp-btn rp-btn-solid">
+              {t('private.write', { defaultValue: 'Write to the house' })}
+            </a>
+            <p className="rp-sign-small">{t('private.writeNote', { defaultValue: 'The message opens with your room and number already in it.' })}</p>
+          </footer>
+        </article>
+      </div>
+    </div>
   );
 }

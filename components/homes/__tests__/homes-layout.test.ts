@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PAGE_ACCENT, PAGE_BG, pageKeyFor, type HomesPageKey } from '@/lib/homes/pages';
+import { pageKeyFor, SHEET, SURVEY_GROUND, type HomesPageKey } from '@/lib/homes/pages';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const grid = read('../ListingGrid.tsx');
@@ -75,36 +75,39 @@ describe('Homes: the six pages', () => {
     expect(pageKeyFor(undefined)).toBe('status');
   });
 
-  it('gives every page a ground and an accent', () => {
-    for (const p of pages) {
-      expect(PAGE_BG[p]).toMatch(/^#[0-9a-f]{6}$/);
-      expect(PAGE_ACCENT[p]).toMatch(/^#[0-9a-f]{6}$/);
+  it('numbers every page as a sheet of the atlas, the 404 as none', () => {
+    expect(SHEET.status).toBe(0);
+    const numbers = pages.filter((p) => p !== 'status').map((p) => SHEET[p]);
+    expect(new Set(numbers).size).toBe(6);
+    expect(Math.min(...numbers)).toBe(1);
+    expect(Math.max(...numbers)).toBe(6);
+  });
+
+  it('paints every page on one survey ground, the same value in the sheet, the html effect and the map', () => {
+    expect(SURVEY_GROUND).toBe('#f1e5bc');
+    expect(read('../homes.css')).toContain(`--hm-survey: ${SURVEY_GROUND};`);
+    expect(read('../index/map-style.ts')).toContain('SURVEY_GROUND');
+  });
+
+  it('lets no page sheet set its own ground, inks or faces', () => {
+    for (const file of ['index', 'listing', 'compare', 'submit', 'manage', 'rent-split']) {
+      const css = read(`../pages/${file}.css`);
+      expect(css, file).not.toMatch(/\.hm-p-[a-z]+\s*\{[^}]*--p-/);
+      expect(css, file).not.toMatch(/--site-(bg|text|accent):/);
+      expect(css, file).not.toMatch(/'(Gelasio|Spline Sans|Kumbh Sans|Bowlby One|Hepta Slab|DM Sans)'/);
     }
   });
 
-  it('keeps the table of grounds equal to what each page sheet paints', () => {
-    const sheets: Array<[HomesPageKey, string]> = [
-      ['index', '../pages/index.css'],
-      ['listing', '../pages/listing.css'],
-      ['compare', '../pages/compare.css'],
-      ['split', '../pages/rent-split.css'],
-    ];
-    for (const [key, file] of sheets) {
-      expect(read(file)).toContain(`--p-bg: ${PAGE_BG[key]};`);
+  it('loads both faces of the site once, in the layout, and no page links a face of its own', () => {
+    const layout = read('../../../app/routes/homes.tsx');
+    expect(layout).toContain('familjenLatin');
+    expect(layout).toContain('sofiaLatin');
+    expect(layout.match(/preloadFont\(/g)?.length).toBe(2);
+    for (const file of ['index', 'listing.$id', 'compare', 'submit', 'manage', 'rent-split']) {
+      const src = read(`../../../app/routes/homes/${file}.tsx`);
+      expect(src, file).not.toContain('app/fonts');
+      expect(src, file).not.toContain('preloadFont(');
     }
-  });
-
-  it('loads each page its own faces and sheet, so no other page downloads them', () => {
-    const routes: Array<[string, string]> = [
-      ['index.tsx', 'homes-index.css'],
-      ['listing.$id.tsx', 'homes-listing.css'],
-      ['compare.tsx', 'homes-compare.css'],
-      ['rent-split.tsx', 'homes-rent-split.css'],
-    ];
-    for (const [file, fonts] of routes) {
-      const src = read(`../../../app/routes/homes/${file}`);
-      expect(src).toContain(fonts);
-      expect(src).toContain('preloadFont(');
-    }
+    expect(read('../../../app/fonts/homes.css')).toContain("font-family: 'Sofia Sans Extra Condensed'");
   });
 });

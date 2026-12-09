@@ -1,21 +1,20 @@
 /**
- * One course, as a specimen: its sphere pinned at its own scale and in its own colour (the food's) while the datasheet
- * scrolls past, and you can bite it. The name is set in a variable face whose width is the sphere's diameter and whose
- * weight is its serving temperature, so the type itself carries two facts. Split screen; on a phone the stage is a
- * sticky band on top and the sheet scrolls under it.
+ * One course, as a specimen: its sphere pinned at its own scale and in its own colour (the food's, on a stage tinted
+ * to it) while the datasheet, on the site's steel, scrolls past, and you can bite it. The name is set in Besley, whose
+ * size is the sphere's diameter and whose weight is its serving temperature, so the type itself carries two facts.
+ * Split screen; on a phone the stage is a sticky band on top and the sheet scrolls under it.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import type { CourseId } from '@/lib/rebar-rutabaga/course-ids';
-import { COURSE_THEME, courseThemeVars } from '@/lib/rebar-rutabaga/theme';
-import { weightAxis, widthAxis } from '@/lib/rebar-rutabaga/specimen';
+import { courseThemeVars } from '@/lib/rebar-rutabaga/theme';
+import { titleSize, weightAxis } from '@/lib/rebar-rutabaga/specimen';
 import { courseText, juicePairing, techniqueText } from './copy';
 import { RrLink } from './shared';
 import { Specimen } from './Specimen';
 import { prefersReducedMotion } from './motion/prefers';
-import { usePageGround } from './usePageGround';
 
 /** Where each course's main ingredient comes from. Keys match `Course.id`. */
 function origin(id: CourseId, t: TFunction): string {
@@ -116,7 +115,7 @@ function BathRing({ sec }: { sec: number }) {
   );
 }
 
-/** Four hundred days in salt, a tick a day, the last fourteen in the accent. */
+/** Four hundred days in salt, a tick a day, the last fourteen lit by the candle. */
 function SaltStrip() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const old: string[] = [];
@@ -126,7 +125,7 @@ function SaltStrip() {
     <figure className="rp-salt">
       <svg viewBox="0 0 800 20" preserveAspectRatio="none" aria-hidden="true" width="100%" height="20">
         <path d={old.join('')} stroke="var(--p-muted)" strokeWidth="1" />
-        <path d={fresh.join('')} stroke="var(--p-accent)" strokeWidth="1.6" />
+        <path d={fresh.join('')} stroke="var(--rr-candle)" strokeWidth="1.6" />
       </svg>
       <figcaption>{t('course.salt', { defaultValue: '400 days in salt, a tick a day. The last fourteen are lit.' })}</figcaption>
     </figure>
@@ -142,9 +141,8 @@ export function CoursePage({ id }: { id: CourseId }) {
   const tech = techniqueText(course.technique, t);
   const prev = COURSES[index - 1];
   const next = COURSES[index + 1];
-  const wdth = widthAxis(course.diameterMm);
+  const size = titleSize(course.diameterMm);
   const wght = weightAxis(course.tempC);
-  usePageGround(COURSE_THEME[id].bg);
 
   const facts: [string, string][] = [
     [t('course.technique', { defaultValue: 'Technique' }), tech.name],
@@ -157,7 +155,7 @@ export function CoursePage({ id }: { id: CourseId }) {
   ];
 
   return (
-    <div className="rp-page rp-p-course" data-frozen={course.technique === 'frozen-reverse' ? 'true' : 'false'} style={courseThemeVars(id)}>
+    <div className="rp-page rp-site rp-p-course" data-frozen={course.technique === 'frozen-reverse' ? 'true' : 'false'} style={courseThemeVars(id)}>
       <div className="rp-course">
         <aside className="rp-stage" aria-label={t('course.stage', { defaultValue: 'Specimen' })}>
           <Specimen id={id} technique={course.technique} diameterMm={course.diameterMm} tempC={course.tempC} bitten={bitten} />
@@ -179,11 +177,11 @@ export function CoursePage({ id }: { id: CourseId }) {
               {String(course.no).padStart(2, '0')}
             </span>
             <p className="rp-kicker">{t('course.kicker', { defaultValue: 'Course {{no}} of nine', no: course.no })}</p>
-            <h1 id="rp-course-title" className="rp-course-title" style={{ fontStretch: `${wdth}%`, fontWeight: wght }}>
+            <h1 id="rp-course-title" className="rp-course-title" style={{ fontSize: `max(24px, min(${size}px, ${((size / 96) * 10.5).toFixed(2)}vw))`, fontWeight: wght }}>
               {text.name}
             </h1>
             <p className="rp-axes">
-              {t('course.axes', { defaultValue: 'Letter width {{w}} from {{mm}} mm · weight {{wt}} from {{temp}} °C', w: wdth, wt: wght, mm: course.diameterMm, temp: course.tempC })}
+              {t('course.axes2', { defaultValue: 'Type size from the {{mm}} mm sphere · weight {{wt}} from {{temp}} °C', wt: wght, mm: course.diameterMm, temp: course.tempC })}
             </p>
             {course.signature ? <p className="rp-flag">{t('menu.signature', { defaultValue: 'The one on the sign' })}</p> : null}
             {course.signature ? <SaltStrip /> : null}
@@ -200,6 +198,7 @@ export function CoursePage({ id }: { id: CourseId }) {
           </dl>
 
           <section className="rp-block" aria-labelledby="rp-how">
+            <div className="rp-rule" aria-hidden="true" />
             <p className="rp-kicker">{t('course.howKicker', { defaultValue: 'How it is set' })}</p>
             <h2 id="rp-how" className="rp-h2">
               {tech.name}
@@ -218,6 +217,7 @@ export function CoursePage({ id }: { id: CourseId }) {
           </section>
 
           <section className="rp-block" aria-labelledby="rp-from">
+            <div className="rp-rule" aria-hidden="true" />
             <p className="rp-kicker">{t('course.fromKicker', { defaultValue: 'Where it comes from' })}</p>
             <h2 id="rp-from" className="rp-h2">
               {t('course.fromTitle', { defaultValue: 'The producer' })}
@@ -227,7 +227,7 @@ export function CoursePage({ id }: { id: CourseId }) {
 
           <nav className="rp-pn" aria-label={t('course.navLabel', { defaultValue: 'Neighbouring courses' })}>
             {prev ? (
-              <RrLink to={`/rebar-rutabaga/menu/${prev.id}`} data-theme-dot={COURSE_THEME[prev.id].accent}>
+              <RrLink to={`/rebar-rutabaga/menu/${prev.id}`}>
                 <span className="rp-kicker">{t('course.prev', { defaultValue: 'Before it, course {{no}}', no: prev.no })}</span>
                 <span className="rp-pn-name">{courseText(prev.id, t).name}</span>
               </RrLink>

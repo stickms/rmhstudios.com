@@ -1,31 +1,21 @@
-/* RMH Research, one plate. Prefix `pl-`. Linked only by app/routes/rmh-research/cabinet/$fieldId.tsx with its display
-   face (app/fonts/rmh-research-plate.css, Libre Caslon Display). Bone paper (public/rmh-research/paper-bone.webp), ink
-   #1d1710 (14:1), wax red #8a1c1c for the figure numbers (6:1). The engraving is cut when the page opens; under
-   reduced motion it is already cut. */
+/* RMH Research, one plate. Prefix `pl-`. Linked only by app/routes/rmh-research/cabinet/$fieldId.tsx. The page is vellum;
+   the bone paper (public/rmh-research/paper-bone.webp) is used only inside the plate mark, as the plate's own paper, with
+   engraved corner marks and the one lift. Playfair italic names the field, Spectral italic sets the captions, ink #1d1712
+   (14:1), wax for the figure numbers. The engraving is cut when the page opens; under reduced motion it is already cut. */
 
-.rmhr-root[data-rmhr-page='plate'] {
-  --pg-display: 'Libre Caslon Display', 'Playfair Display', Georgia, serif;
-  --ink: #1d1710;
-  --ink-2: #2b2319;
-  --mute: #4a3e2e;
-  --sepia: #4a3e2e;
-  --rule: #1d1710;
-  --rule-soft: rgb(29 23 16 / 0.3);
-  --wax: #8a1c1c;
-  color: #1d1710;
-}
-.rmhr-root[data-rmhr-page='plate'] ::selection { background: #1d1710; color: #efe5cf; }
-.rmhr-root[data-rmhr-page='plate'] :where(a, button, [tabindex]):focus-visible { outline: 3px solid #1d1710; outline-offset: 3px; }
+.pl { --pg-tint: var(--pl-tint, var(--wax)); min-height: 100svh; padding-top: var(--nav-h); }
+.pl :where(a, button, [tabindex]):focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-.pl { background: #e9dfc8 url('/rmh-research/paper-bone.webp') center / 640px auto; min-height: 100svh; padding-top: var(--nav-h); }
 .pl-top, .pl-spec-in, .pl-drawer { max-width: 1280px; margin-inline: auto; padding-inline: var(--pad); }
 .pl-top { padding-block: clamp(16px, 2.4vw, 32px) clamp(40px, 6vw, 88px); }
 .pl-grid { display: grid; gap: clamp(28px, 4vw, 64px); margin-top: clamp(14px, 2vw, 24px); align-items: start; }
 @media (min-width: 960px) { .pl-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); } }
 
 .pl-plate { margin: 0; display: grid; gap: 12px; }
-.pl-mark { padding: clamp(14px, 2.4vw, 32px); border: 1px solid rgb(29 23 16 / 0.35); background: rgb(255 250 235 / 0.55); box-shadow: inset 0 0 0 6px rgb(233 223 200 / 0.9), inset 0 0 0 7px rgb(29 23 16 / 0.5), inset 3px 4px 10px rgb(60 40 10 / 0.25), 0 20px 36px -26px rgb(40 20 8 / 0.6); }
-.pl-art { color: #1d1710; --plate-ground: #f4ecd9; }
+.pl-mark { position: relative; padding: clamp(18px, 2.8vw, 36px); border: 1px solid var(--ink); background: var(--vellum) url('/rmh-research/paper-bone.webp') center / 640px auto; box-shadow: inset 0 0 0 6px rgba(243, 235, 219, 0.9), inset 0 0 0 7px rgba(29, 23, 18, 0.45), 0 1px 0 #1d171233, 0 6px 14px -8px #1d171259; }
+.pl-corners { position: absolute; inset: 0; pointer-events: none; color: var(--gilt); }
+.pl-corners .orn-corner { width: clamp(34px, 5vw, 52px); }
+.pl-art { color: var(--ink); --plate-ground: #f4ecd9; }
 /* The engraver's three weights, in plate units (the plate is 400 wide): contour, form, hairline. Shade is hatching, never grey. */
 .plate-svg * { vector-effect: none !important; }
 .plate-svg .e1 { stroke-width: 0.5; }
@@ -35,11 +25,11 @@
 .plate-svg .plate-hatch path.e2 { stroke-width: 0.8; }
 .plate-svg .plate-dot { fill: currentColor; stroke: none; }
 .plate-svg .plate-hole { fill: currentColor; stroke: none; }
-.plate-svg .plate-label { font-family: var(--pg-display); font-style: italic; font-size: 11.5px; fill: currentColor; stroke: none; }
+.plate-svg .plate-label { font-family: var(--text); font-style: italic; font-size: 11.5px; fill: currentColor; stroke: none; }
 .plate-svg .plate-label.plate-num { font-style: normal; font-size: 9.5px; }
 .plate-svg .plate-co .e1 { stroke-width: 0.6; }
 .pl-art svg { display: block; width: 100%; height: auto; }
-.pl-engr { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--pg-display); font-style: italic; font-size: 15px; color: #4a3e2e; }
+.pl-engr { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-family: var(--text); font-style: italic; font-size: 15px; color: var(--sepia); }
 @media (prefers-reduced-motion: no-preference) {
   .pl-art .orn-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: pl-cut 2.2s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
   .pl-art .orn-draw:nth-child(2n) { animation-delay: 0.25s; }
@@ -51,24 +41,26 @@
 @keyframes pl-cut { to { stroke-dashoffset: 0; } }
 
 .pl-text { display: grid; gap: 16px; align-content: start; }
-.pl-kicker { display: flex; align-items: center; gap: 10px; font: 500 12px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
-.pl-h1 { font-family: var(--pg-display); font-weight: 400; font-size: clamp(44px, 6.4vw, 96px); line-height: 0.95; letter-spacing: -0.01em; text-wrap: balance; }
-.pl-h2 { font-family: var(--pg-display); font-weight: 400; font-size: clamp(30px, 3.6vw, 48px); line-height: 1; }
+.pl-kicker { display: flex; align-items: center; gap: 10px; font: 600 14px/1.3 var(--text); letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; color: var(--wax); }
+.pl-kicker::after { content: ''; display: inline-block; flex: none; width: 24px; height: 2px; margin-inline-start: 0; vertical-align: middle; background: var(--pg-tint); }
+.pl-h1 { font-family: var(--display); font-style: italic; font-weight: 600; font-size: clamp(40px, 5.6vw, 80px); line-height: 1; letter-spacing: -0.01em; text-wrap: balance; }
+.pl-text .folio-rule { --rule-w: 9rem; }
+.pl-h2 { font-family: var(--display); font-weight: 600; font-size: clamp(30px, 3.6vw, 48px); line-height: 1; }
 .pl-lede { max-width: 52ch; font-size: clamp(17px, 1.3vw, 19px); line-height: 1.55; text-wrap: pretty; }
-.pl-figs { list-style: none; margin: 8px 0 0; padding: 0; border-top: 3px double #1d1710; }
-.pl-fig { display: grid; gap: 4px; padding-block: 16px; border-bottom: 1px solid rgb(29 23 16 / 0.35); }
-.pl-fig-no { font-family: var(--pg-display); font-style: italic; font-size: 17px; color: #8a1c1c; }
-.pl-fig-h { font-family: var(--pg-display); font-weight: 400; font-size: clamp(22px, 2vw, 28px); line-height: 1.15; }
-.pl-fig-p { font-size: 16px; line-height: 1.55; color: #3a2f20; text-wrap: pretty; }
+.pl-figs { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--ink); box-shadow: inset 0 4px 0 -3px var(--gilt); }
+.pl-fig { display: grid; gap: 4px; padding-block: 16px; border-bottom: 1px solid var(--rule); }
+.pl-fig-no { font-family: var(--text); font-style: italic; font-weight: 600; font-size: 17px; color: var(--wax); }
+.pl-fig-h { font-family: var(--display); font-weight: 600; font-size: clamp(22px, 2vw, 28px); line-height: 1.15; }
+.pl-fig-p { font-size: 16px; line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
 
-.pl-spec { border-top: 3px solid #1d1710; background: rgb(29 23 16 / 0.05); }
+.pl-spec { border-top: 1px solid var(--ink); background: var(--vellum-2); }
 .pl-spec-in { display: grid; gap: clamp(24px, 4vw, 64px); padding-block: clamp(36px, 5vw, 72px); }
 @media (min-width: 960px) { .pl-spec-in { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
 .pl-spec-head { display: grid; gap: 14px; align-content: start; justify-items: start; }
-.pl-drawer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding-block: 28px 56px; border-top: 1px solid rgb(29 23 16 / 0.35); }
+.pl-drawer { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 16px; padding-block: 28px 56px; border-top: 1px solid var(--ink); }
 @media (max-width: 599px) { .pl-drawer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .pl-drawer .btn-quiet { grid-column: 1 / -1; grid-row: 2; justify-self: center; } }
 .pl-nb { display: grid; gap: 4px; padding-block: 14px; min-height: 44px; }
 .pl-nb--next { text-align: end; }
-.pl-nb-k { font: 500 12px/1.3 'DM Mono', ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; color: #4a3e2e; }
-.pl-nb-n { font-family: var(--pg-display); font-size: clamp(22px, 2.4vw, 32px); line-height: 1.1; }
+.pl-nb-k { font: 600 14px/1.3 var(--text); letter-spacing: 0.14em; text-transform: lowercase; font-variant-caps: all-small-caps; color: var(--sepia); }
+.pl-nb-n { font-family: var(--display); font-weight: 600; font-size: clamp(22px, 2.4vw, 32px); line-height: 1.1; }
 .pl-nb:hover .pl-nb-n { text-decoration: underline; text-underline-offset: 4px; }

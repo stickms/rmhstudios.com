@@ -104,7 +104,7 @@ function InvitePage() {
   const { community } = preview;
   return (
     <PageFrame>
-      <div className="px-4 pt-4 pb-12">
+      <div className="pt-2 pb-12">
         <LockedCommunityPreview community={community} requestState={community.requestState}>
           {session ? (
             <Button variant="default" onClick={join} loading={busy}>

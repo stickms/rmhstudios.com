@@ -88,7 +88,7 @@ export default function RingsIndex() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12">
+    <div className="mx-auto max-w-2xl space-y-[var(--site-section-gap)] pt-2 pb-12">
       <p className="text-sm text-site-text-muted">
         {t('rings-intro', {
           defaultValue:

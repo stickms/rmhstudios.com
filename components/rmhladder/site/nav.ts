@@ -52,6 +52,16 @@ export function isFrontPath(pathname: string): boolean {
 
 const JOB_DETAIL = /^\/rmhladder\/jobs\/.+/;
 
+/**
+ * Pages that carry their own ground, type and title below the bar (the redesigned desk pages). They get the dark desk
+ * strip of tabs and nothing else from the app frame; the pages still on the older frame keep its title and parchment.
+ */
+const OWN_GROUND = /^\/rmhladder\/(jobs|pipeline|offers|referrals)(\/|$)/;
+
+export function ownsItsGround(pathname: string): boolean {
+  return OWN_GROUND.test(pathname.replace(/\/+$/, '') + '/');
+}
+
 export function isJobDetailPath(pathname: string): boolean {
   return JOB_DETAIL.test(pathname);
 }

@@ -3,7 +3,9 @@
  * (design.md §2; docs/design-language.md §13 rule 6).
  *
  * The shared radii are `--site-radius` (8px: controls, pictures) and `--site-radius-sm` (4px: tags, small chips), as
- * `rounded-site` / `rounded-site-sm`. `rounded-lg` and friends are fixed sizes that ignore them, and an arbitrary value
+ * `rounded-site` / `rounded-site-sm`; Meniscus adds `--site-radius-pool` (28px: pools, sheets) and `--site-radius-pill`
+ * (999px: pills, capsules), read as `rounded-[var(--site-radius-pool)]` (no Tailwind name, so the site sheet does not
+ * grow by two utilities nobody writes yet; `rounded-full` is the pill in markup). `rounded-lg` and friends are fixed sizes that ignore them, and an arbitrary value
  * with a literal length (`rounded-[3px]`, `rounded-[44%_56%…]`) is a radius no token names. A design that needs another
  * radius adds a token and reads it (`rounded-[var(--token)]`). Flagged: `rounded-sm|md|lg|xl|2xl|3xl`
  * (and the side variants) and any arbitrary `rounded-[…]` that does not read a token (`var(--…)`) or `inherit`.

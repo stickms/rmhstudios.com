@@ -289,7 +289,7 @@ function CalendarPage() {
         role="tabpanel"
         id={`calendar-panel-${tab}`}
         aria-labelledby={`calendar-tab-${tab}`}
-        className="max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12"
+        className="max-w-2xl space-y-[var(--site-section-gap)] pb-12"
       >
         {tab === 'yours' ? <Yours /> : <WhatsOn />}
       </div>

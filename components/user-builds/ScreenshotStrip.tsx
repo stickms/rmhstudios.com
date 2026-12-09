@@ -23,7 +23,7 @@ export function ScreenshotStrip({ items }: { items: readonly ScreenshotView[] })
           defaultValue: 'Screenshots',
         })}
       </h2>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9rem),1fr))] gap-3">
         {items.map((item, i) => (
           <li key={item.url}>
             <button

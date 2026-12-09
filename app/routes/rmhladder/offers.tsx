@@ -22,6 +22,9 @@ import { api } from '@/lib/contract/client';
 import { listOffersApi } from '@/lib/rmhladder/offers.contract';
 import type { OfferDto } from '@/lib/rmhladder/offers';
 import { noindexHead } from '@/lib/seo';
+import { preloadFont } from '@/lib/fonts/self-hosted';
+import serifLatin from '@/app/fonts/vendor/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url';
+import postersCss from '@/components/rmhladder/offers/posters.css?url';
 
 const requireSignIn = createServerFn({
   method: 'GET',
@@ -40,12 +43,31 @@ const requireSignIn = createServerFn({
 });
 
 export const Route = createFileRoute('/rmhladder/offers')({
-  head: () => noindexHead('Offers | RMH Ladder'),
+  head: () => ({
+    ...noindexHead('Offers | RMH Ladder'),
+    links: [preloadFont(serifLatin), { rel: 'stylesheet', href: postersCss }],
+  }),
   loader: () => requireSignIn(),
   component: OffersPage,
 });
 
 const QUERY_KEY = ['ladder-offers'] as const;
+
+function Wall({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation('ladder-offers');
+  return (
+    <div className="lxp-offers lx-neutral" data-ground="paper">
+      <div className="lxo-wrap">
+        <header className="lxo-head">
+          <p className="lxo-head__kicker">{t('page.kicker', { defaultValue: 'Your offers' })}</p>
+          <h1 className="lxo-head__title">{t('page.title', { defaultValue: 'Pin them up and read across' })}</h1>
+        </header>
+        <hr className="lxs-rule" aria-hidden />
+        {children}
+      </div>
+    </div>
+  );
+}
 
 function OffersPage() {
   const { t } = useTranslation('ladder-offers');
@@ -67,8 +89,9 @@ function OffersPage() {
     // The intro is a fixed sentence, so it renders for real. Under it, the comparison's shape: a header row of
     // offers (company over title) beside the field column, then ruled rows of a label and one value per offer.
     return (
+      <Wall>
       <div className="space-y-6">
-        <p className="t-body text-site-text-muted">
+        <p className="lxo-intro">
           {t('page.intro', {
             defaultValue: 'Compare what each offer pays in a year. Totals are per currency; nothing is converted.',
           })}
@@ -102,11 +125,13 @@ function OffersPage() {
           </div>
         </div>
       </div>
+      </Wall>
     );
   }
 
   if (isError || !data) {
     return (
+      <Wall>
       <EmptyState
         icon={Scale}
         title={t('page.error', {
@@ -123,15 +148,17 @@ function OffersPage() {
           </Button>
         }
       />
+      </Wall>
     );
   }
 
   const { offers, pending, openApplications } = data;
 
   return (
+    <Wall>
     <div className={`space-y-6 ${arrival ?? ''}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="t-body text-site-text-muted">
+      <div className="lxo-bar">
+        <p className="lxo-intro">
           {t('page.intro', {
             defaultValue: 'Compare what each offer pays in a year. Totals are per currency; nothing is converted.',
           })}
@@ -150,7 +177,7 @@ function OffersPage() {
 
       {pending.length > 0 && (
         <section aria-labelledby="offers-pending">
-          <h2 id="offers-pending" className="t-heading">
+          <h2 id="offers-pending" className="lxo-pending__h">
             {t('page.pendingTitle', {
               defaultValue: 'Offers to record',
             })}
@@ -159,7 +186,7 @@ function OffersPage() {
             {pending.map((application) => (
               <li
                 key={application.applicationId}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-site-border py-3"
+                className="lxo-pending__row"
               >
                 <span className="t-body">
                   {application.title}
@@ -209,5 +236,6 @@ function OffersPage() {
         />
       )}
     </div>
+    </Wall>
   );
 }

@@ -1,0 +1,470 @@
+/* RMH Capital: insights (InsightsPage.tsx). x is the date published, newest first. The first screen is the lead and
+   the newest piece; then the pieces three to a column, every column the same width and every card a third of it, so
+   the cards of neighbouring columns share their top lines. Two card shapes: on most screens a card is two columns
+   wide (headline and byline beside the dek), on tall screens and phones it is one column (dek under the headline). */
+
+.rmhc-root .rc-ins {
+  /* The lead's text width, a column's content width, and the gap between cards in a column. */
+  --rc-ins-lead: min(clamp(26rem, 28vw, 34rem), calc(100vw - 2 * var(--rc-pad)));
+  --rc-ins-col: min(clamp(32rem, 36vw, 40rem), calc(100vw - 2 * var(--rc-pad)));
+  --rc-ins-gap: clamp(12px, calc(var(--rc-h) * 0.03), 24px);
+}
+
+/* ── the lead ───────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-ins-lead {
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-ins-lead > * {
+  inline-size: var(--rc-ins-lead);
+}
+.rmhc-root .rc-ins-h1 {
+  margin-inline-start: -0.04em;
+}
+.rmhc-root .rc-ins-lede {
+  color: var(--rc-ink-2);
+}
+/* The drawing: every piece on a line of dates, centred in the room between the sentence and the chips. */
+.rmhc-root .rc-ins-time {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block: auto;
+}
+.rmhc-root .rc-ins-time-draw {
+  scale: var(--rc-dir) 1;
+}
+.rmhc-root .rc-ins-time-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.rmhc-root .rc-ins-time-base {
+  fill: none;
+  stroke: var(--rc-line-strong);
+  stroke-width: 1.5;
+}
+.rmhc-root .rc-ins-time-stem {
+  fill: none;
+  stroke: var(--rc-ink-2);
+  stroke-width: 2;
+}
+.rmhc-root .rc-ins-time-dot {
+  fill: var(--rc-ink);
+}
+.rmhc-root .rc-ins-time-piece {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.rmhc-root .rc-ins-time-piece[data-rc-match='on'] .rc-ins-time-stem {
+  stroke: var(--rc-emerald);
+  stroke-width: 3;
+}
+.rmhc-root .rc-ins-time-piece[data-rc-match='on'] .rc-ins-time-dot {
+  fill: var(--rc-emerald);
+}
+.rmhc-root .rc-ins-time-piece[data-rc-match='off'] {
+  opacity: 0.28;
+  scale: 1 0.7;
+}
+.rmhc-root .rc-ins-time-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--rc-ink-2);
+}
+/* Drawing on: the line, then the stems from the newest, once the page is live. Whole without script, under reduced
+   motion and under Still. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-ins-time-base {
+    stroke-dasharray: 1;
+    transition: stroke-dashoffset 0.9s var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live]
+    .rc-ins-time-draw:not([data-rc-drawn])
+    .rc-ins-time-base {
+    stroke-dashoffset: 1;
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live]
+    .rc-ins-time-draw:not([data-rc-drawn])
+    .rc-ins-time-piece {
+    opacity: 0;
+    scale: 1 0;
+    transition-delay: 0s;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-draw[data-rc-drawn] .rc-ins-time-piece {
+    transition-delay: calc(0.3s + var(--rc-i, 0) * 45ms);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-draw[data-rc-drawn] .rc-ins-time-piece[data-rc-match] {
+    transition-delay: 0s;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-piece {
+    transition:
+      opacity 0.35s var(--rc-ease),
+      scale 0.45s var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-piece :is(.rc-ins-time-stem, .rc-ins-time-dot) {
+    transition:
+      stroke 0.35s var(--rc-ease),
+      fill 0.35s var(--rc-ease);
+  }
+}
+
+/* "All insights" across the top, then the eight subjects two by two: every chip the same width. */
+.rmhc-root .rc-ins-chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.rmhc-root .rc-ins-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-block-size: 44px;
+  padding-inline: 16px;
+  color: var(--rc-ink);
+  font-size: 0.9375rem;
+  font-weight: 520;
+  line-height: 1.15;
+  text-align: start;
+}
+.rmhc-root .rc-ins-chip:first-child {
+  grid-column: 1 / -1;
+}
+.rmhc-root .rc-ins-chip-n {
+  color: var(--rc-ink-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 450;
+}
+.rmhc-root .rc-ins-chip[aria-pressed='true'] .rc-ins-chip-n {
+  color: inherit;
+}
+
+/* ── a piece ────────────────────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-ins-card {
+  position: relative;
+  isolation: isolate;
+}
+.rmhc-root .rc-ins-meta {
+  display: flex;
+  /* Subject and date share one line on every card, so the cards in a column keep the same rhythm. */
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 2px 12px;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ins-cat {
+  color: var(--rc-ink);
+  font-weight: 560;
+}
+.rmhc-root .rc-ins-title {
+  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.033), 1.875rem);
+  font-stretch: 105%;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.rmhc-root .rc-ins-link {
+  color: inherit;
+  text-decoration: none;
+}
+.rmhc-root .rc-ins-link:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+}
+/* The whole piece is the target: the headline's link stretches over it. */
+.rmhc-root .rc-ins-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.rmhc-root .rc-ins-dek {
+  color: var(--rc-ink-2);
+  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.023), 1.1875rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-ins-by {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ins-author {
+  color: var(--rc-ink);
+  font-weight: 600;
+}
+
+/* A chosen subject: its pieces carry a bar at their start and their subject in emerald; the rest go quieter. */
+.rmhc-root .rc-ins-card::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--rc-pad) / 2 - 1.5px);
+  inline-size: 3px;
+  background: var(--rc-emerald);
+  opacity: 0;
+  transition: opacity 0.2s var(--rc-ease);
+}
+.rmhc-root .rc-ins-card[data-rc-match='on']::before {
+  opacity: 1;
+}
+.rmhc-root .rc-ins-card[data-rc-match='on'] .rc-ins-cat {
+  color: var(--rc-emerald);
+}
+.rmhc-root .rc-ins-card .rc-ins-title,
+.rmhc-root .rc-ins-card .rc-ins-dek,
+.rmhc-root .rc-ins-card .rc-ins-author {
+  transition: color 0.2s var(--rc-ease);
+}
+.rmhc-root .rc-ins-card[data-rc-match='off'] :is(.rc-ins-title, .rc-ins-cat, .rc-ins-author) {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ins-card[data-rc-match='off'] :is(.rc-ins-dek, .rc-ins-meta, .rc-ins-by) {
+  color: var(--rc-ink-3);
+}
+
+/* ── the newest piece ───────────────────────────────────────────────────────────────────────────────────────── */
+/* It takes the rest of the first screen beside the lead; its dek and opening sit side by side when there is room. */
+.rmhc-root .rc-ins-feature {
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-ins-card--lead {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: calc(2 * var(--rc-gap));
+  row-gap: var(--rc-step);
+  flex: 1 1 auto;
+  inline-size: max(24rem, calc(100vw - var(--rc-ins-lead) - 4 * var(--rc-pad) - 1px));
+}
+.rmhc-root .rc-ins-card--lead > .rc-ins-meta,
+.rmhc-root .rc-ins-card--lead > .rc-ins-title {
+  grid-column: 1 / -1;
+}
+.rmhc-root .rc-ins-card--lead .rc-ins-title {
+  font-size: clamp(2rem, calc(var(--rc-h) * 0.09), 4.5rem);
+  font-stretch: 112%;
+  font-weight: 560;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.rmhc-root .rc-ins-card--lead .rc-ins-dek {
+  grid-column: 1;
+  color: var(--rc-ink);
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.03), 1.375rem);
+  line-height: 1.4;
+}
+.rmhc-root .rc-ins-open {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  grid-column: 2;
+  grid-row: 3 / span 2;
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-ins-card--lead .rc-ins-by {
+  grid-column: 1;
+  grid-row: 4;
+  align-self: end;
+  flex-direction: column;
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-ins-card--lead::before {
+  inset-inline-start: calc(-1 * var(--rc-pad) - 1.5px);
+}
+
+/* Column panels tile the screen: a panel is its column plus a pad on each side and the 1px rule, so the column is half
+   the viewport (a third from 1800px) less that, and a whole number of columns fills every rest stop. */
+@media (min-width: 820px) {
+  .rmhc-root .rc-ins {
+    --rc-ins-col: calc(50vw - 2 * var(--rc-pad) - 1px);
+  }
+}
+@media (min-width: 1800px) {
+  .rmhc-root .rc-ins {
+    --rc-ins-col: calc(100vw / 3 - 2 * var(--rc-pad) - 1px);
+  }
+}
+
+/* ── the columns ────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Three equal places, top to bottom, each a card: the rows of every column line up. */
+.rmhc-root .rc-ins-col {
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-columns: var(--rc-ins-col);
+  border-inline-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-ins-col > .rc-ins-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  column-gap: var(--rc-gap);
+  row-gap: 8px;
+  min-block-size: 0;
+  padding-block: var(--rc-ins-gap);
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-ins-col > .rc-ins-card:first-child {
+  padding-block-start: 0;
+  border-block-start: 0;
+}
+.rmhc-root .rc-ins-col > .rc-ins-card:nth-child(3) {
+  padding-block-end: 0;
+}
+.rmhc-root .rc-ins-col > .rc-ins-card::before {
+  inset-block: var(--rc-ins-gap);
+}
+.rmhc-root .rc-ins-col > .rc-ins-card:first-child::before {
+  inset-block-start: 0;
+}
+.rmhc-root .rc-ins-col > .rc-ins-card:nth-child(3)::before {
+  inset-block-end: 0;
+}
+.rmhc-root .rc-ins-col .rc-ins-meta,
+.rmhc-root .rc-ins-col .rc-ins-title {
+  grid-column: 1;
+}
+.rmhc-root .rc-ins-col .rc-ins-dek {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+.rmhc-root .rc-ins-col .rc-ins-by {
+  grid-column: 1;
+}
+
+/* The Chair's letter takes the last column's free place. */
+.rmhc-root .rc-ins-col > .rc-ins-letter .rc-ins-letter-cta {
+  grid-column: 1;
+  margin-block-start: 4px;
+}
+.rmhc-root .rc-ins-col > .rc-ins-letter .rc-ins-dek {
+  grid-row: 1 / span 2;
+}
+
+/* ── tall screens and phones: a card is one column, its dek under its headline ──────────────────────────────── */
+/* The lead keeps its two columns from 1800px wide: its panel is then wide enough for the dek beside the opening. */
+@media (min-width: 820px) and (max-width: 1799px) and (min-height: 980px) {
+  .rmhc-root .rc-ins-card--lead {
+    inline-size: max(28rem, calc(100vw - var(--rc-ins-lead) - 4 * var(--rc-pad) - 1px));
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+  .rmhc-root .rc-ins-card--lead > * {
+    grid-column: 1;
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-open {
+    grid-row: auto;
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-by {
+    grid-row: 5;
+  }
+}
+/* A large screen sets the lead's dek and opening larger, so its two columns fill the panel's height. */
+@media (min-width: 1800px) and (min-height: 980px) {
+  .rmhc-root .rc-ins-card--lead .rc-ins-dek {
+    font-size: clamp(1.375rem, calc(var(--rc-h) * 0.026), 1.75rem);
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-open {
+    font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.0185), 1.3125rem);
+  }
+}
+@media (min-width: 820px) and (min-height: 980px), (max-width: 819px) {
+  .rmhc-root .rc-ins-col > .rc-ins-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr;
+    row-gap: 8px;
+  }
+  .rmhc-root .rc-ins-col .rc-ins-dek,
+  .rmhc-root .rc-ins-col > .rc-ins-letter .rc-ins-dek {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* Short screens and phones: the opening is its first paragraph. */
+@media (max-height: 760px), (max-width: 819px) {
+  .rmhc-root .rc-ins-open > p + p {
+    display: none;
+  }
+}
+@media (max-height: 760px) and (min-width: 820px) {
+  /* No room for the drawing between the sentence and the chips. */
+  .rmhc-root .rc-ins-time {
+    display: none;
+  }
+  .rmhc-root .rc-ins-chips {
+    margin-block-start: auto;
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-title {
+    font-size: clamp(1.75rem, calc(var(--rc-h) * 0.075), 2.5rem);
+  }
+  .rmhc-root .rc-ins-chip {
+    min-block-size: 40px;
+  }
+}
+
+/* ── phones: every panel one screen wide ───────────────────────────────────────────────────────────────────── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-ins {
+    --rc-ins-lead: calc(100vw - 2 * var(--rc-pad));
+    --rc-ins-col: calc(100vw - 2 * var(--rc-pad));
+  }
+  .rmhc-root .rc-ins-lead,
+  .rmhc-root .rc-ins-feature,
+  .rmhc-root .rc-ins-col {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-ins-card--lead {
+    inline-size: calc(100vw - 2 * var(--rc-pad));
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+  .rmhc-root .rc-ins-card--lead > * {
+    grid-column: 1;
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-open {
+    grid-row: auto;
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-by {
+    grid-row: 5;
+  }
+  .rmhc-root .rc-ins-card--lead .rc-ins-title {
+    font-size: clamp(1.75rem, 8.5vw, 2.5rem);
+  }
+  .rmhc-root .rc-ins-card::before,
+  .rmhc-root .rc-ins-card--lead::before {
+    inset-inline-start: calc(-1 * var(--rc-pad) / 2 - 1.5px);
+  }
+  .rmhc-root .rc-ins-chip {
+    gap: 8px;
+    padding-inline: 12px 10px;
+    font-size: 0.8125rem;
+  }
+  .rmhc-root .rc-ins-col .rc-ins-title {
+    font-size: 1.25rem;
+  }
+  .rmhc-root .rc-ins-col .rc-ins-dek {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .rc-ins-card::before,
+  .rmhc-root .rc-ins-card .rc-ins-title,
+  .rmhc-root .rc-ins-card .rc-ins-dek,
+  .rmhc-root .rc-ins-card .rc-ins-author {
+    transition: none;
+  }
+}

@@ -38,17 +38,19 @@ interface FeedMediaProps {
   gifAlt?: string;
   /** Author-flagged sensitive media: covered until the post itself is opened. */
   sensitive?: boolean;
+  /** The feed's first post: its picture is above the fold, so it loads eagerly at high priority (LCP). */
+  priority?: boolean;
 }
 
-/** S4: a picture is `--site-bg-subtle` with a 1px border and the 8px radius. */
-const FRAME = 'overflow-hidden rounded-site border border-site-border bg-site-bg-subtle';
+/** A picture's frame: `feed-media__frame`, which the site shell pours onto the 20px media curve (feed.css, Meniscus). */
+const FRAME = 'feed-media__frame overflow-hidden rounded-site border border-site-border bg-site-bg-subtle';
 
 /**
  * Post media in a feed row.
  *
- * Deliberately NON-INTERACTIVE: the row's body is a single `<Link>` to the post, so there is no lightbox button and no GIF
- * source link here (nesting either inside an anchor is invalid HTML). A tap on the media opens the post, where the full
- * grid (lightbox, alt text, reveal control) lives.
+ * Deliberately NON-INTERACTIVE: the row's stretch link to the post lies over it, so there is no lightbox button and no
+ * GIF source link here. A tap on the media opens the post, where the full grid (lightbox, alt text, reveal control)
+ * lives.
  *
  * Sensitive media is not blurred (R1, B2: no filter on the site tier) and is not fetched either: the reserved box holds a
  * solid cover with a static label, so the row is the height it will be once revealed and the picture never loads until
@@ -60,6 +62,7 @@ export const FeedMedia = memo(function FeedMedia({
   gifUrl,
   gifAlt,
   sensitive,
+  priority = false,
 }: FeedMediaProps) {
   const { t } = useTranslation('feed');
 
@@ -74,7 +77,7 @@ export const FeedMedia = memo(function FeedMedia({
   if (sensitive) {
     return (
       <div
-        data-fly="media"
+
         className={`${FRAME} mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-site-text`}
         style={{ aspectRatio: ratio ?? FALLBACK_RATIO } as CSSProperties}
       >
@@ -85,7 +88,7 @@ export const FeedMedia = memo(function FeedMedia({
   }
 
   return (
-    <div className="mt-3" data-fly="media">
+    <div className="mt-3">
       {gifUrl && <GifEmbed url={gifUrl} gifAlt={gifAlt ?? null} linked={false} />}
       {tiles.length > 0 && (
         <div
@@ -107,6 +110,7 @@ export const FeedMedia = memo(function FeedMedia({
                 src={url}
                 alt={imageAlts?.[i]?.trim() || ''}
                 fit="cover"
+                priority={priority && i === 0}
                 width={single ? 800 : 400}
                 sizes={
                   single ? '(max-width: 34rem) 100vw, 544px' : '(max-width: 34rem) 50vw, 272px'

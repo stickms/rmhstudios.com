@@ -1,0 +1,205 @@
+/**
+ * /rmhladder/offers: offer sheets pinned on the salmon paper and read across, set on the pink pages. Loaded by this route
+ * only. The wall is the site's paper; each offer is a sheet (lighter stock, one rule, one shadow, the re-mapped grain), with
+ * no pin or tape drawn. First-year totals are IBM Plex Sans Condensed 700; the title is Source Serif 650. The row labels stay
+ * aligned across sheets (CSS subgrid), so reading across a row compares one field. "Highest" is a word on the sheet in
+ * orange-ink (5.73:1 on paper, 6.88 on a sheet); an accepted sheet is stamped with the word, a declined one is struck down
+ * in tone and says so.
+ *
+ * Cost: static; no texture beyond the shared 1.4 KB grain; no animation, no script.
+ */
+
+.lxp-offers {
+  --lxo-serif: var(--lxs-cond);
+  --p-red: var(--p-orange);
+
+  min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--lxs-sans);
+  font-size: 0.9375rem;
+  overflow-x: clip;
+}
+.lxo-wrap {
+  max-inline-size: 84rem;
+  margin-inline: auto;
+  padding-inline: var(--lx-gutter);
+}
+
+.lxo-head {
+  padding-block-end: 1.25rem;
+}
+.lxo-head__kicker {
+  margin: 0;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-orange);
+}
+.lxo-head__title {
+  margin: 0.35rem 0 0;
+  font-family: var(--lxs-serif);
+  font-weight: 650;
+  font-size: var(--lxs-fs-paper);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.lxo-wrap > .lxs-rule {
+  margin-block-end: 1.25rem;
+}
+.lxo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.lxo-intro {
+  margin: 0;
+  max-inline-size: 40rem;
+  font-size: 1.0625rem;
+  color: var(--p-muted);
+}
+.lxp-offers .lxo-intro {
+  color: var(--p-ink);
+}
+
+/* offers still to record */
+.lxo-pending__h {
+  margin: 0 0 0.25rem;
+  font-family: var(--lxs-serif);
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+.lxo-pending__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.75rem;
+  border-block-end: 1px solid var(--p-hair);
+}
+
+/* ── The wall of sheets ───────────────────────────────────────────── */
+
+.lxo-compare {
+  display: grid;
+  gap: 0.75rem;
+}
+.lxo-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  column-gap: 1.25rem;
+  row-gap: 2rem;
+  align-items: stretch;
+  margin-block-start: 0.5rem;
+}
+.lxo-sheet {
+  position: relative;
+  display: grid;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-inline-size: 0;
+  padding: 0 1.25rem 1rem;
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  box-shadow: var(--lxs-shadow);
+}
+.lxo-sheet__head {
+  padding-block: 1.25rem 0.75rem;
+}
+.lxo-sheet__company {
+  margin: 0;
+  font-family: var(--lxs-serif);
+  font-weight: 650;
+  font-size: 1.625rem;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.lxo-sheet__title {
+  margin: 0.2rem 0 0;
+  color: var(--p-muted);
+  overflow-wrap: anywhere;
+}
+.lxo-sheet__hero {
+  padding-block: 0.75rem;
+  border-block: 2px solid var(--p-ink);
+}
+.lxo-sheet__label {
+  margin: 0;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxo-sheet__figure {
+  margin: 0.1rem 0 0;
+  font-family: var(--lxo-serif);
+  font-weight: 700;
+  font-size: clamp(2.25rem, 4.5vw, 3rem);
+  line-height: 1.05;
+  font-variant-numeric: lining-nums tabular-nums;
+  overflow-wrap: anywhere;
+}
+.lxo-sheet__top {
+  display: inline-block;
+  margin: 0.4rem 0 0;
+  padding: 0.1rem 0.55rem;
+  border: 2px solid var(--p-red);
+  color: var(--p-red);
+  font-family: var(--lxs-cond);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.lxo-row {
+  margin: 0;
+  padding-block: 0.6rem;
+  border-block-end: 1px solid var(--p-hair);
+  min-inline-size: 0;
+}
+.lxo-row__k {
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.lxo-row__v {
+  margin: 0.1rem 0 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.lxo-sheet__actions {
+  padding-block-start: 0.85rem;
+}
+.lxo-sheet .t-meta {
+  color: var(--p-muted);
+  font-size: 0.8125rem;
+}
+.lxo-sheet .t-label {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+.lxo-sheet[data-state='declined'] {
+  background-color: var(--p-inset);
+  background-image: none;
+}
+.lxo-sheet[data-state='declined'] .lxo-sheet__figure {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.lxo-sheet[data-state='accepted'] {
+  border: 2px solid var(--p-red);
+}

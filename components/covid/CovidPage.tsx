@@ -1,123 +1,24 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ArrowRight, Menu, Search } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Arrow, Crumbs } from '@/components/rmh-research/shared';
+import { roman } from '@/components/rmh-research/ornament';
 
 /**
- * /covid — "Feature Leak: The True Origins of X".
+ * /rmh-research/reports/feature-leak — "Feature Leak: The True Origins of X".
  *
- * Modelled on the single-page federal landing page at
- * whitehouse.gov/lab-leak-true-origins-of-covid-19: an RMH "Office of Platform
- * Integrity" finding that the product shipping as X escaped from RMH Studios
- * via nine departing engineers.
+ * An RMH Research report, set in the folio: a vellum leaf with the case's key figures and contents, one walnut scene (the
+ * light-box table: the five numbered facts as prints on a back-lit table, the map plate of the two offices, and the nine
+ * departures as a contact strip), then the chronology, the ledger, the cover-up and the record on vellum, and the finding.
+ * It was the standalone /covid page, which redirects here, and it lost its own masthead, ticker and footer when it came
+ * inside the site's chrome.
  *
- * The layout deliberately tracks the source page beat for beat — promo ticker,
- * sticky masthead that inverts on scroll, a giant serif wordmark split around a
- * central emblem, a blue-ruled box of numbered claims over a faint map, a
- * full-bleed map plate with blue label chips, and two-column evidence rows.
+ * MAINTAINERS: everything on this page is fiction, in the same in-universe register as /rmh-capital and /rmh-pmc — the
+ * office, the case number, the exhibits, the ledger dates and the nine departures were written for the bit. It is played
+ * entirely straight by editorial choice: the parody notice, the disclosure FAQ and the footer disclaimer were removed on
+ * request. Keep the one hard rule that remains — no real person is ever named or depicted here (docs/people.md §4).
  *
- * MAINTAINERS: everything on this page is fiction, in the same in-universe
- * register as /rmh-capital and /rmh-pmc — the office, the case number, the
- * exhibits, the ledger dates and the nine departures were written for the bit.
- * It is played entirely straight by editorial choice: the parody notice, the
- * disclosure FAQ and the footer disclaimer were removed on request. Keep the
- * one hard rule that remains — no real person is ever named or depicted here
- * (docs/people.md §4).
- *
- * Design system: `components/covid/covid.css`, scoped under `.cvd-root`, in the
- * standalone-arm tradition of /rmh-pmc and /rmh-capital — its own palette and
- * fonts rather than the `--site-*` contract, because the borrowed look is the
- * joke.
- *
- * Motion is progressive enhancement: the markup renders fully visible on the
- * server, `data-animate` is only set on mount for visitors who have not asked
- * for reduced motion, and the ticker stops under reduced motion.
+ * Design: `components/rmh-research/pages/leak.css`, prefix `lk-`, on the folio's tokens. Tint: vermilion earth.
  */
-
-/* ── The emblem that stands between the two words of the wordmark: a radial
-   hub inside a hexagon, ringed like a state seal. ─────────────────────────── */
-function Seal({ withText = false, sealId }: { withText?: boolean; sealId?: string }) {
-  const topArc = `${sealId}-top`;
-  const bottomArc = `${sealId}-bottom`;
-  return (
-    <svg className="seal" viewBox="0 0 200 200" aria-hidden="true">
-      {withText && sealId ? (
-        <defs>
-          <path id={topArc} d="M 100,100 m -74,0 a 74,74 0 1,1 148,0" fill="none" />
-          <path id={bottomArc} d="M 100,100 m -76,0 a 76,76 0 0,0 152,0" fill="none" />
-        </defs>
-      ) : null}
-
-      <circle cx="100" cy="100" r="97" fill="none" stroke="currentColor" strokeWidth="2" />
-      <circle
-        cx="100"
-        cy="100"
-        r="89"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3"
-        strokeDasharray="2 7"
-        opacity="0.65"
-      />
-      <circle
-        cx="100"
-        cy="100"
-        r="60"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.2"
-        opacity="0.5"
-      />
-
-      {withText && sealId ? (
-        <g className="seal-arc">
-          <text>
-            <textPath href={`#${topArc}`} startOffset="50%" textAnchor="middle">
-              Office of Platform Integrity
-            </textPath>
-          </text>
-          <text>
-            <textPath href={`#${bottomArc}`} startOffset="50%" textAnchor="middle">
-              RMH Studios · Est. MMXXIII
-            </textPath>
-          </text>
-        </g>
-      ) : null}
-
-      <polygon
-        points="100,52 142,76 142,124 100,148 58,124 58,76"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2.6"
-      />
-      <g stroke="currentColor" strokeWidth="1.6" opacity="0.7">
-        <line x1="100" y1="100" x2="100" y2="66" />
-        <line x1="100" y1="100" x2="129" y2="83" />
-        <line x1="100" y1="100" x2="129" y2="117" />
-        <line x1="100" y1="100" x2="100" y2="134" />
-        <line x1="100" y1="100" x2="71" y2="117" />
-        <line x1="100" y1="100" x2="71" y2="83" />
-      </g>
-      <circle cx="100" cy="100" r="7" fill="currentColor" />
-    </svg>
-  );
-}
-
-/* ── Faint cartographic watermark behind the numbered claims. Abstract
-   region outlines, not a real place. ─────────────────────────────────────── */
-function FrameMap() {
-  return (
-    <svg viewBox="0 0 900 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="1.4">
-        <path d="M120 60 C210 40 280 90 350 80 C430 68 470 30 560 52 C640 72 690 120 780 110" />
-        <path d="M60 180 C150 200 200 150 300 165 C390 178 440 220 530 205 C620 190 700 150 840 175" />
-        <path d="M90 300 C180 285 240 330 330 320 C420 310 470 265 560 285 C650 305 720 350 830 330" />
-        <path d="M140 430 C230 415 290 455 380 445 C470 435 520 395 610 415 C700 435 760 470 860 450" />
-        <path d="M210 40 C230 130 190 210 215 300 C240 390 200 460 220 510" />
-        <path d="M470 30 C490 120 450 200 475 290 C500 380 460 450 480 510" />
-        <path d="M700 45 C720 135 680 215 705 305 C730 395 690 465 710 515" />
-      </g>
-    </svg>
-  );
-}
 
 /* ── The map plate. City blocks + a river, drawn deterministically so the
    server and client markup match exactly; labels are HTML chips on top so
@@ -155,47 +56,21 @@ const BLOCKS: { x: number; y: number; w: number; h: number; o: number }[] = (() 
 
 function MapPlate() {
   return (
-    <svg
-      className="plate-art"
-      viewBox="0 0 1600 720"
-      preserveAspectRatio="xMidYMid slice"
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="cvd-plate-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#16203c" />
-          <stop offset="55%" stopColor="#0d1530" />
-          <stop offset="100%" stopColor="#0a1024" />
-        </linearGradient>
-      </defs>
-      <rect width="1600" height="720" fill="#101a34" />
-      <rect width="1600" height="720" fill="url(#cvd-plate-bg)" opacity="0.7" />
-
+    <svg className="lk-map" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect className="lk-map-ground" width="1600" height="720" />
       {/* the water */}
-      <path
-        d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760 L1600 760 L1600 -40 Z"
-        fill="#16324f"
-        opacity="0.85"
-      />
-      <path
-        d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760"
-        fill="none"
-        stroke="#8fc4e8"
-        strokeWidth="2"
-        opacity="0.35"
-      />
-
+      <path className="lk-map-water" d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760 L1600 760 L1600 -40 Z" />
+      <path className="lk-map-shore" d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760" />
       {/* blocks — rotated a few degrees so the street grid isn't axis-aligned */}
-      <g fill="#cddcf0" transform="rotate(-7 800 360)">
+      <g className="lk-map-blocks" transform="rotate(-7 800 360)">
         {BLOCKS.map((b, i) => (
           <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} opacity={b.o} />
         ))}
       </g>
-
       {/* the connector between the two sites */}
-      <line x1="416" y1="173" x2="1120" y2="533" stroke="#1560e8" strokeWidth="9" />
-      <circle cx="416" cy="173" r="15" fill="#ffffff" stroke="#1560e8" strokeWidth="6" />
-      <circle cx="1120" cy="533" r="15" fill="#ffffff" stroke="#1560e8" strokeWidth="6" />
+      <line className="lk-map-route" x1="416" y1="173" x2="1120" y2="533" />
+      <circle className="lk-map-pin" cx="416" cy="173" r="15" />
+      <circle className="lk-map-pin" cx="1120" cy="533" r="15" />
     </svg>
   );
 }
@@ -439,21 +314,6 @@ const NAV: { href: string; label: string }[] = [
   { href: '#finding', label: 'Findings' },
 ];
 
-const FOOT_LINKS: { href: string; label: string }[] = [
-  { href: '/', label: 'RMH Studios' },
-  { href: '/design', label: 'Design language' },
-  { href: '/security', label: 'Security' },
-  { href: '/terms', label: 'Terms' },
-  { href: '/privacy', label: 'Privacy' },
-];
-
-const TICKER = [
-  'Read the full finding',
-  'Case RMH-OPI-2026-0417',
-  'Filed by the Office of Platform Integrity',
-  'A direct line to the record →',
-];
-
 const SHARE_URL = 'https://rmhstudios.com/rmh-research/reports/feature-leak';
 const SHARE_TEXT =
   'Feature Leak: The True Origins of X — a finding from the RMH Office of Platform Integrity';
@@ -481,433 +341,338 @@ const SHARE: { label: string; href: string; path: string }[] = [
   },
 ];
 
-export function CovidPage() {
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-
-    // The masthead inverts to white once the hero has scrolled under it.
-    const mast = root.querySelector('.mast');
-    const onScroll = () => mast?.classList.toggle('scrolled', window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-
-    let observer: IntersectionObserver | null = null;
-    if (typeof IntersectionObserver !== 'undefined') {
-      root.setAttribute('data-animate', '');
-      observer = new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('in');
-              observer?.unobserve(entry.target);
-            }
-          }
-        },
-        { threshold: 0.08, rootMargin: '0px 0px -8% 0px' },
-      );
-      const vh = window.innerHeight || 0;
-      for (const el of root.querySelectorAll<HTMLElement>('.reveal')) {
-        // Anything already above the fold shows immediately rather than fading
-        // in under the visitor's cursor.
-        if (el.getBoundingClientRect().top < vh * 0.92) el.classList.add('in');
-        else observer.observe(el);
-      }
-    }
-
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      observer?.disconnect();
-    };
-  }, []);
-
-  const delay = (ms: number) => ({ '--cvd-delay': `${ms}ms` }) as CSSProperties;
-
+function Share() {
   return (
-    <div className="cvd-root" ref={rootRef}>
-      <a className="skip" href="#cvd-main">
-        Skip to content
-      </a>
-
-      {/* ─── Promo ticker ─────────────────────────────────────────────── */}
-      <div className="ticker">
-        <div className="ticker-track" aria-hidden="true">
-          {[0, 1].map((run) => (
-            <div className="ticker-run" key={run}>
-              {TICKER.map((t) => (
-                <span key={t}>{t}</span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ─── Masthead ─────────────────────────────────────────────────── */}
-      <header className="mast">
-        <div className="mast-row">
-          {/* aria-label, not the visible span alone: the span is hidden below
-              560px, which would leave an icon-only control unnamed. */}
-          <button
-            type="button"
-            className="mast-menu"
-            aria-label="Menu"
-            aria-expanded={menuOpen}
-            aria-controls="cvd-nav"
-            onClick={() => setMenuOpen((v) => !v)}
-          >
-            <Menu aria-hidden="true" />
-            <span>Menu</span>
-          </button>
-
-          <a className="mast-brand" href="/" aria-label="RMH Studios home">
-            <Seal />
-            <b>RMH Studios</b>
-            <span>Office of Platform Integrity</span>
-          </a>
-
-          <a className="mast-search" href="/explore" aria-label="Search RMH Studios">
-            <span>Search</span>
-            <Search aria-hidden="true" />
-          </a>
-        </div>
-
-        <nav
-          className="mast-nav"
-          id="cvd-nav"
-          data-open={menuOpen ? '' : undefined}
-          aria-label="Sections of this finding"
-        >
-          <div className="mast-nav-inner">
-            {NAV.map((n) => (
-              <a key={n.href} href={n.href} onClick={() => setMenuOpen(false)}>
-                {n.label}
-              </a>
-            ))}
-          </div>
-        </nav>
-      </header>
-
-      {/* ─── Fixed share rail ─────────────────────────────────────────── */}
-      <div className="share">
-        {SHARE.map((s) => (
-          <a
-            key={s.label}
-            href={s.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={s.label}
-          >
+    <ul className="lk-share">
+      {SHARE.map((s) => (
+        <li key={s.label}>
+          <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={s.path} />
             </svg>
           </a>
-        ))}
-      </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-      <main id="cvd-main">
-        {/* ─── Hero ───────────────────────────────────────────────────── */}
-        <section className="hero" aria-labelledby="cvd-title">
-          <div className="hero-inner">
-            <h1 className="hero-title" id="cvd-title">
-              <span className="hero-word">Feature</span>
-              <span className="hero-mark" aria-hidden="true">
-                <Seal withText sealId="cvd-hero-seal" />
-              </span>
-              <span className="hero-word">Leak</span>
-            </h1>
-            <p className="hero-tagline">
-              <b>The true origins of</b>
-              <span className="hero-script">X</span>
-            </p>
+function Rows({ items }: { items: Evidence[] }) {
+  return (
+    <div className="lk-rows">
+      {items.map((r) => (
+        <div className="lk-row" key={r.term}>
+          <p className="lk-row-term">{r.term}</p>
+          <div>
+            {r.body.map((p, i) => (
+              <p className="lk-row-body" key={i}>
+                {p}
+              </p>
+            ))}
           </div>
-        </section>
+        </div>
+      ))}
+    </div>
+  );
+}
 
-        {/* ─── Figures ────────────────────────────────────────────────── */}
-        <section className="figures" aria-label="Key figures">
-          {FIGURES.map((f, i) => (
-            <div className="figure reveal" key={f.figure} style={delay(i * 70)}>
-              <b>{f.figure}</b>
-              <span>{f.label}</span>
+export function CovidPage() {
+  const { t } = useTranslation('c-rmh-research');
+  const PINS = [
+    { id: 'a', x: '26%', y: '24%', label: t('lk-pin-ours', { defaultValue: 'RMH Studios, 4th floor' }) },
+    { id: 'b', x: '58%', y: '74%', label: t('lk-pin-theirs', { defaultValue: 'The other platform, 11th floor' }) },
+    { id: 'c', x: '40%', y: '46%', label: t('lk-pin-miles', { defaultValue: '0.4 miles' }) },
+  ];
+  const floor = (n: number | null) =>
+    n === null ? t('lk-nine-undisclosed', { defaultValue: 'Floor not disclosed' }) : t('lk-nine-floor', { defaultValue: 'Floor {{n}}', n });
+  const departures = [
+    { day: 0, floor: 11, team: t('lk-team-1', { defaultValue: 'Radial shell' }) },
+    { day: 140, floor: 11, team: t('lk-team-2', { defaultValue: 'Card wheel' }) },
+    { day: 152, floor: 11, team: t('lk-team-3', { defaultValue: 'Coin economy' }) },
+    { day: 171, floor: 11, team: t('lk-team-4', { defaultValue: 'Sign-in' }) },
+    { day: 178, floor: null, team: t('lk-team-5', { defaultValue: 'Composer' }) },
+    { day: 236, floor: null, team: t('lk-team-6', { defaultValue: 'Community theming' }) },
+    { day: 274, floor: null, team: t('lk-team-7', { defaultValue: 'Feed ranking' }) },
+    { day: 318, floor: null, team: t('lk-team-8', { defaultValue: 'Games' }) },
+    { day: 365, floor: null, team: t('lk-team-9', { defaultValue: 'Platform' }) },
+  ];
+  return (
+    <div className="lk">
+      <header className="lk-head" aria-labelledby="cvd-title">
+        <Crumbs
+          items={[
+            { label: t('nav-archive', { defaultValue: 'Archive' }), to: '/rmh-research/archive' },
+            { label: t('lk-crumb', { defaultValue: 'Feature leak' }) },
+          ]}
+        />
+        <p className="kicker lk-kicker">Case RMH-OPI-2026-0417 · Office of Platform Integrity</p>
+        <h1 className="lk-h1 settle-title" id="cvd-title">
+          Feature Leak
+        </h1>
+        <span className="folio-rule" aria-hidden="true" />
+        <p className="lk-sub">
+          The true origins of <em>X</em>
+        </p>
+        <dl className="lk-figures" aria-label={t('lk-figures-aria', { defaultValue: 'Key figures' })}>
+          {FIGURES.map((f) => (
+            <div key={f.figure}>
+              <dt>{f.label}</dt>
+              <dd className="num"><bdi dir="ltr">{f.figure}</bdi></dd>
             </div>
           ))}
-        </section>
+        </dl>
+        <nav className="lk-toc" aria-label={t('lk-toc-aria', { defaultValue: 'Sections of this finding' })}>
+          <ol>
+            {NAV.map((n, i) => (
+              <li key={n.href}>
+                <a href={n.href}>
+                  <span>{n.label}</span>
+                  <span className="lk-lead" aria-hidden="true" />
+                  <span className="lk-toc-no">{roman(i + 1)}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <div className="lk-sharebar">
+          <span className="lk-sharebar-k">{t('lk-share-k', { defaultValue: 'Share this finding' })}</span>
+          <Share />
+        </div>
+      </header>
 
-        {/* ─── The Origin ─────────────────────────────────────────────── */}
-        <section id="origin" className="sec" aria-labelledby="cvd-origin">
-          <div className="wrap">
-            <h2 className="sec-title reveal" id="cvd-origin">
+      {/* ─── The light-box table: the origin ────────────────────────── */}
+      <section id="origin" className="lk-band walnut" aria-labelledby="cvd-origin">
+        <div className="lk-table">
+          <div className="lk-table-head">
+            <p className="kicker lk-label">{t('lk-label-exhibits', { defaultValue: 'Exhibits A to F' })}</p>
+            <h2 className="lk-h2" id="cvd-origin">
               The Origin
             </h2>
-            <p className="sec-intro reveal">
-              The “Convergent Evolution” design review — cited repeatedly by their communications
-              team and the trade press to discredit the leak theory — was commissioned by the
-              platform under review to push the preferred narrative that the resemblance{' '}
-              <em>arose naturally</em>.
+            <p className="lk-intro">
+              The “Convergent Evolution” design review — cited repeatedly by their communications team and the trade press to
+              discredit the leak theory — was commissioned by the platform under review to push the preferred narrative that the
+              resemblance <em>arose naturally</em>.
             </p>
-
-            <div className="frame reveal">
-              <div className="frame-map" aria-hidden="true">
-                <FrameMap />
-              </div>
-              <ol className="case">
-                {CASE.map((claim, i) => (
-                  <li key={i}>
-                    <p>{claim}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
           </div>
+          <ol className="lk-facts">
+            {CASE.map((claim, i) => (
+              <li key={i} className="lk-fact">
+                <span className="lk-callout num" aria-hidden="true">
+                  {String.fromCharCode(65 + i)}
+                </span>
+                <p>{claim}</p>
+              </li>
+            ))}
+          </ol>
 
-          {/* ─── Map plate — full-bleed, as on the source page ───────────── */}
-          <figure className="plate-figure reveal">
-            <div className="plate">
+          <figure className="lk-plate folio-print">
+            <div className="folio-mat lk-plate-mat">
               <MapPlate />
-              <span className="plate-brand" aria-hidden="true">
-                RMH Earth
-              </span>
-              <span className="chip" style={{ left: '26%', top: '24%' }}>
-                RMH Studios — 4th floor
-              </span>
-              <span className="chip" style={{ left: '70%', top: '74%' }}>
-                The other platform — 11th floor
-              </span>
-              <span className="chip" style={{ left: '46%', top: '52%' }}>
-                0.4 miles
-              </span>
+              {PINS.map((p, i) => (
+                <span key={p.id} className="lk-chip" style={{ insetInlineStart: p.x, top: p.y }}>
+                  <span className="lk-chip-n" aria-hidden="true">
+                    {i + 1}
+                  </span>
+                  <span className="lk-chip-t">{p.label}</span>
+                </span>
+              ))}
             </div>
-            <figcaption className="plate-caption">
-              Exhibit F — proximity of the two offices. The Office notes that this is walking
-              distance, and that people walk.
+            <ol className="lk-key" aria-hidden="true">
+              {PINS.map((p) => (
+                <li key={p.id}>{p.label}</li>
+              ))}
+            </ol>
+            <figcaption className="folio-cap">
+              <b>{t('lk-exhibit-f', { defaultValue: 'Exhibit F' })}</b>
+              {t('lk-exhibit-f-cap', { defaultValue: 'Proximity of the two offices. The Office notes that this is walking distance, and that people walk.' })}
             </figcaption>
           </figure>
-        </section>
 
-        {/* ─── Chronology ─────────────────────────────────────────────── */}
-        <section id="chronology" className="sec sec--hair" aria-labelledby="cvd-chronology">
-          <div className="wrap">
-            <h2 className="sec-title reveal" id="cvd-chronology">
-              The Chronology
-            </h2>
-            <p className="sec-intro reveal">
-              This is not a complaint about a person. People are allowed to leave, and the ones who
-              left were excellent — which is precisely why the transfer took so well. It is a
-              complaint about <b>a timeline</b>.
+          <div className="lk-nine">
+            <h3 className="lk-h3">{t('lk-nine-h', { defaultValue: 'Nine departures' })}</h3>
+            <p className="lk-nine-note">
+              {t('lk-nine-note', { defaultValue: 'Names withheld, because the people are not the story and never were.' })}
             </p>
-            <ol className="chron">
-              {CHRONOLOGY.map((b) => (
-                <li className="reveal" key={b.day}>
-                  <span className="chron-day">{b.day}</span>
-                  <div>
-                    <h3>{b.title}</h3>
-                    <p>{b.body}</p>
-                  </div>
+            <p className="lk-nine-tally">
+              <span className="num lk-nine-n">5</span> {t('lk-nine-tally', { defaultValue: 'of the nine left inside the first six months, four of them for the same floor.' })}
+            </p>
+            <ol className="lk-strip">
+              {departures.map((d, i) => (
+                <li key={i} className="lk-frame">
+                  <span className="lk-frame-no">E-0{i + 1}</span>
+                  <span className="lk-frame-day">{t('lk-nine-day', { defaultValue: 'Day {{n}}', n: d.day })}</span>
+                  <span className="lk-redact" aria-hidden="true" />
+                  <span className="lk-frame-k">{t('lk-nine-withheld', { defaultValue: 'Name withheld' })}</span>
+                  <span className="lk-frame-team">{d.team}</span>
+                  <span className="lk-frame-k">{floor(d.floor)}</span>
                 </li>
               ))}
             </ol>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* ─── The ledger ─────────────────────────────────────────────── */}
-        <section id="ledger" className="sec sec--hair" aria-labelledby="cvd-ledger">
-          <div className="wrap">
-            <h2 className="sec-title reveal" id="cvd-ledger">
-              The Ledger
-            </h2>
-            <p className="sec-intro reveal">
-              Ship dates, both platforms, in the order the Office received them. The full ledger
-              runs to seventeen rows and is available to anyone who asks.
-            </p>
-            <div
-              className="ledger-wrap reveal"
-              role="region"
-              aria-label="Feature ledger"
-              tabIndex={0}
-            >
-              <table className="ledger">
-                <caption>
-                  The Office draws no conclusion from rows one through six. It draws its entire
-                  conclusion from row seven.
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Feature</th>
-                    <th scope="col">RMH Studios</th>
-                    <th scope="col">The other platform</th>
-                    <th scope="col">Interval</th>
+      {/* ─── Chronology ─────────────────────────────────────────────── */}
+      <section id="chronology" className="lk-sec" aria-labelledby="cvd-chronology">
+        <div className="lk-wrap">
+          <p className="kicker lk-label">{t('lk-label-dates', { defaultValue: 'Six dates' })}</p>
+          <h2 className="lk-h2" id="cvd-chronology">
+            The Chronology
+          </h2>
+          <p className="lk-intro">
+            This is not a complaint about a person. People are allowed to leave, and the ones who left were excellent — which is
+            precisely why the transfer took so well. It is a complaint about <b>a timeline</b>.
+          </p>
+          <ol className="lk-chron">
+            {CHRONOLOGY.map((b) => (
+              <li key={b.day}>
+                <span className="lk-chron-day">{b.day}</span>
+                <div>
+                  <h3 className="lk-h3">{b.title}</h3>
+                  <p>{b.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ─── The ledger ─────────────────────────────────────────────── */}
+      <section id="ledger" className="lk-sec lk-sec--inset" aria-labelledby="cvd-ledger">
+        <div className="lk-wrap">
+          <p className="kicker lk-label">{t('lk-label-rows', { defaultValue: 'Seven rows' })}</p>
+          <h2 className="lk-h2" id="cvd-ledger">
+            The Ledger
+          </h2>
+          <p className="lk-intro">
+            Ship dates, both platforms, in the order the Office received them. The full ledger runs to seventeen rows and is
+            available to anyone who asks.
+          </p>
+          <div className="lk-ledger-wrap" role="region" aria-label={t('lk-ledger-aria', { defaultValue: 'Feature ledger' })} tabIndex={0}>
+            <table className="lk-ledger">
+              <caption>{t('lk-ledger-cap', { defaultValue: 'The Office draws no conclusion from rows one through six. It draws its entire conclusion from row seven.' })}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t('lk-th-feature', { defaultValue: 'Feature' })}</th>
+                  <th scope="col">{t('lk-th-ours', { defaultValue: 'RMH Studios' })}</th>
+                  <th scope="col">{t('lk-th-theirs', { defaultValue: 'The other platform' })}</th>
+                  <th scope="col">{t('lk-th-gap', { defaultValue: 'Interval' })}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {LEDGER.map((r) => (
+                  <tr key={r.feature} data-flag={r.flag ? '' : undefined}>
+                    <th scope="row">{r.feature}</th>
+                    <td>{r.ours}</td>
+                    <td>{r.theirs}</td>
+                    <td className="lk-gap">{r.flag ? <span aria-hidden="true">▲ </span> : null}{r.gap}</td>
                   </tr>
-                </thead>
-                <tbody>
-                  {LEDGER.map((r) => (
-                    <tr key={r.feature} data-flag={r.flag ? '' : undefined}>
-                      <th scope="row">{r.feature}</th>
-                      <td>{r.ours}</td>
-                      <td>{r.theirs}</td>
-                      <td className="gap">{r.gap}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* ─── The cover-up ───────────────────────────────────────────── */}
-        <section id="coverup" className="sec sec--hair" aria-labelledby="cvd-coverup">
-          <div className="wrap">
-            <h2 className="sec-title reveal" id="cvd-coverup">
-              The Cover-Up
-            </h2>
-            <figure className="pull reveal">
-              <blockquote>
-                “The resemblance is best understood as convergent evolution: two teams solving the
-                same problem, arriving independently at the same shape.”
-              </blockquote>
-              <figcaption>
-                — An independent design review, commissioned by the platform under review, published
-                in a journal the platform advertises in, written by three authors whose
-                acknowledgements thank the platform.
-              </figcaption>
-            </figure>
-            <p className="rebuttal reveal">
-              <b>Convergent evolution does not copy the comment.</b> Line 41 of their stylesheet, as
-              shipped, reads <code>/* TODO: ask design why 3deg */</code>. We know why. We wrote the
-              question, we wrote the TODO, and we never answered it either — but at least when we
-              ask design, design is down the hall.
-            </p>
-          </div>
-        </section>
-
-        {/* ─── The record ─────────────────────────────────────────────── */}
-        <section id="record" className="sec sec--hair" aria-labelledby="cvd-record">
-          <div className="wrap">
-            <h2 className="sec-title reveal" id="cvd-record">
-              The Record
-            </h2>
-            <div className="rows">
-              {RECORD.map((r) => (
-                <div className="row reveal" key={r.term}>
-                  <p className="row-term">{r.term}:</p>
-                  <div>
-                    {r.body.map((p, i) => (
-                      <p className="row-body" key={i}>
-                        {p}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ─── Everything else ────────────────────────────────────────── */}
-        <section className="sec sec--hair" aria-labelledby="cvd-else">
-          <div className="wrap">
-            <h2 className="sec-title reveal" id="cvd-else">
-              And Everything Else
-            </h2>
-            <p className="sec-intro reveal">
-              The Office’s remit is the leak. But a finding of this kind is traditionally an
-              opportunity, and we are told it would be strange not to take it.
-            </p>
-            <div className="rows">
-              {ELSEWHERE.map((r) => (
-                <div className="row reveal" key={r.term}>
-                  <p className="row-term">{r.term}:</p>
-                  <div>
-                    {r.body.map((p, i) => (
-                      <p className="row-body" key={i}>
-                        {p}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ─── The finding ────────────────────────────────────────────── */}
-        <section id="finding" className="finding" aria-labelledby="cvd-conclusion">
-          <div className="wrap">
-            <div className="reveal">
-              <Seal withText sealId="cvd-finding-seal" />
-              <h2 id="cvd-conclusion">A lab-adjacent incident remains the most likely origin</h2>
-              <p>
-                On the balance of the evidence, the Office concludes that the departure of nine
-                people who knew where everything was is the most probable origin of the product now
-                shipping as X. <b>A natural origin cannot be excluded.</b> It has simply never been
-                observed.
-              </p>
-              <p>
-                The Office recommends no action. The features are out, the gestures are taught, and
-                the only remedy available to a platform in our position is to keep shipping things
-                worth taking.
-              </p>
-              <div className="btn-row">
-                <a className="btn btn--red" href="/">
-                  See what they copied
-                  <ArrowRight aria-hidden="true" />
-                </a>
-                <a className="btn btn--line" href="/design">
-                  Read the design language
-                </a>
-              </div>
-              <div className="docmeta">
-                <div>
-                  Issued <b>30 July 2026</b>
-                </div>
-                <div>
-                  Case no. <b>RMH-OPI-2026-0417</b>
-                </div>
-                <div>
-                  Classification <b>Unrestricted</b>
-                </div>
-                <div>
-                  Peer review <b>None sought</b>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="foot" role="contentinfo">
-        <div className="wrap">
-          <div className="foot-top">
-            <div className="foot-brand">
-              <Seal />
-              <div>
-                <b>Office of Platform Integrity</b>
-                <span>
-                  Design provenance and prior-art review for RMH Studios. One page, no staff, and no
-                  powers.
-                </span>
-              </div>
-            </div>
-            <nav className="foot-links" aria-label="More from RMH Studios">
-              {FOOT_LINKS.map((l) => (
-                <a key={l.href} href={l.href}>
-                  {l.label}
-                </a>
-              ))}
-            </nav>
-          </div>
-
-          <p className="foot-copy">
-            © {new Date().getFullYear()} RMH Studios · Office of Platform Integrity
+      {/* ─── The cover-up ───────────────────────────────────────────── */}
+      <section id="coverup" className="lk-sec" aria-labelledby="cvd-coverup">
+        <div className="lk-wrap">
+          <p className="kicker lk-label">{t('lk-label-review', { defaultValue: 'One review' })}</p>
+          <h2 className="lk-h2" id="cvd-coverup">
+            The Cover-Up
+          </h2>
+          <figure className="lk-pull">
+            <blockquote>
+              “The resemblance is best understood as convergent evolution: two teams solving the same problem, arriving
+              independently at the same shape.”
+            </blockquote>
+            <figcaption>
+              — An independent design review, commissioned by the platform under review, published in a journal the platform
+              advertises in, written by three authors whose acknowledgements thank the platform.
+            </figcaption>
+          </figure>
+          <p className="lk-rebuttal">
+            <b>Convergent evolution does not copy the comment.</b> Line 41 of their stylesheet, as shipped, reads{' '}
+            <code>/* TODO: ask design why 3deg */</code>. We know why. We wrote the question, we wrote the TODO, and we never
+            answered it either — but at least when we ask design, design is down the hall.
           </p>
         </div>
-      </footer>
+      </section>
 
-      <a className="pill" href="/">
-        Join the feed
-        <ArrowRight aria-hidden="true" />
-      </a>
+      {/* ─── The record ─────────────────────────────────────────────── */}
+      <section id="record" className="lk-sec lk-sec--inset" aria-labelledby="cvd-record">
+        <div className="lk-wrap">
+          <p className="kicker lk-label">{t('lk-label-exhibits-six', { defaultValue: 'Six exhibits' })}</p>
+          <h2 className="lk-h2" id="cvd-record">
+            The Record
+          </h2>
+          <Rows items={RECORD} />
+        </div>
+      </section>
+
+      {/* ─── Everything else ────────────────────────────────────────── */}
+      <section className="lk-sec" aria-labelledby="cvd-else">
+        <div className="lk-wrap">
+          <p className="kicker lk-label">{t('lk-label-remit', { defaultValue: 'Out of remit' })}</p>
+          <h2 className="lk-h2" id="cvd-else">
+            And Everything Else
+          </h2>
+          <p className="lk-intro">
+            The Office’s remit is the leak. But a finding of this kind is traditionally an opportunity, and we are told it would be
+            strange not to take it.
+          </p>
+          <Rows items={ELSEWHERE} />
+        </div>
+      </section>
+
+      {/* ─── The finding ────────────────────────────────────────────── */}
+      <section id="finding" className="lk-finding" aria-labelledby="cvd-conclusion">
+        <div className="lk-wrap">
+          <p className="kicker lk-label">{t('lk-label-findings', { defaultValue: 'Findings' })}</p>
+          <h2 className="lk-h2 lk-h2--finding" id="cvd-conclusion">
+            A lab-adjacent incident remains the most likely origin
+          </h2>
+          <span className="folio-rule" aria-hidden="true" />
+          <div className="lk-finding-body">
+            <p>
+              On the balance of the evidence, the Office concludes that the departure of nine people who knew where everything was
+              is the most probable origin of the product now shipping as X. <b>A natural origin cannot be excluded.</b> It has
+              simply never been observed.
+            </p>
+            <p>
+              The Office recommends no action. The features are out, the gestures are taught, and the only remedy available to a
+              platform in our position is to keep shipping things worth taking.
+            </p>
+          </div>
+          <div className="actions">
+            <a className="btn" href="/">
+              See what they copied
+              <Arrow />
+            </a>
+            <a className="btn-quiet" href="/design">
+              Read the design language
+            </a>
+          </div>
+          <dl className="lk-docmeta">
+            <div>
+              <dt>Issued</dt>
+              <dd>30 July 2026</dd>
+            </div>
+            <div>
+              <dt>Case no.</dt>
+              <dd>RMH-OPI-2026-0417</dd>
+            </div>
+            <div>
+              <dt>Classification</dt>
+              <dd>Unrestricted</dd>
+            </div>
+            <div>
+              <dt>Peer review</dt>
+              <dd>None sought</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
     </div>
   );
 }

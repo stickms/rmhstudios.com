@@ -1,33 +1,22 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/contact: the capacity desk is a switchboard, and the enquiry is written in the operator's log book.
-   Peacock #0e4d57 ground, cream #fdf3e7 text (8.6:1), muted #c5dcd9 (6.6:1), coral #ff8a6a for cords and display only
-   (4.1:1: never small text; a coral fill carries ink #10282c text, 6.7:1). The log book is cream paper with ink #10282c
-   (14.1:1) and coral-deep #a8452b (5.4:1) for the margin line and the labels. The chosen jack is marked by a plug in its
+   Site graphite, ink #eef1f3, amber for cords, the patched jack and the Compose button (graphite text on it, 10.5:1). The log
+   book is a panel page ruled in #3a4148 with the operator's line in IBM Plex Mono italic. The chosen jack is marked by a plug in its
    hole, a coral frame, the word "Patched" AND the cord, never colour alone.
-   Display: Recursive Mono (the log-book hand without a handwriting face). Motion: the cord draws in 300 ms when a jack
+   Display: Anybody 700. Motion: the cord draws in 300 ms when a jack
    is chosen. Reduced motion: it appears already drawn. Nothing loops.
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='contact'] {
-  --dcp-bg: #0e4d57;
-  --dcp-surface: #fdf3e7;
-  --dcp-text: #fdf3e7;
-  --dcp-muted: #c5dcd9;
-  --dcp-accent: #ff8a6a;
-  --dcp-accent-fg: #10282c;
-  --dcp-rule: #c5dcd9;
-  --ct-ink: #10282c;
-  --ct-paper: #fdf3e7;
-  --ct-coral: #ff8a6a;
-  --ct-deep: #a8452b;
-  --ct-panel: #0a3a42;
-  --ct-display: 'Recursive', 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --ct-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ct-ink: var(--dc-graphite);
+  --ct-surface: var(--dc-panel);
+  --ct-accent: var(--dc-amber);
+  --ct-deep: var(--dc-muted);
+  --ct-panel: var(--dc-panel);
+  --ct-display: var(--dc-display);
+  --ct-mono: var(--dc-mono);
   --ct-bar: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
   --ct-pad: clamp(16px, 4vw, 56px);
-}
-[data-dcp='contact'] .dcb-foot {
-  border-block-start-color: #0e4d57;
 }
 
 .ct-page {
@@ -36,7 +25,7 @@
   color: var(--dcp-text);
 }
 .ct-page :focus-visible {
-  outline: 3px solid var(--ct-coral);
+  outline: 3px solid var(--ct-accent);
   outline-offset: 3px;
 }
 .ct-head,
@@ -52,7 +41,6 @@
   gap: 16px;
   padding-block: clamp(28px, 5vw, 64px) clamp(20px, 3vw, 40px);
 }
-.ct-kicker,
 .ct-label {
   font: 500 13px/1.3 var(--ct-mono);
   letter-spacing: 0.1em;
@@ -61,11 +49,10 @@
 }
 .ct-h1 {
   max-inline-size: 15ch;
-  font: 800 clamp(34px, 5.6vw, 80px) / 1.02 var(--ct-display);
-  font-variation-settings: 'MONO' 1;
-  letter-spacing: -0.04em;
+  font: 700 var(--dc-fs-h1) / 1.02 var(--ct-display);
+  letter-spacing: -0.02em;
   text-wrap: balance;
-  color: var(--ct-coral);
+  color: var(--dcp-text);
 }
 .ct-lede {
   max-inline-size: 60ch;
@@ -98,7 +85,7 @@
   position: relative;
   padding: 14px 14px 64px;
   background: var(--ct-panel);
-  border: 2px solid var(--dcp-muted);
+  border: 1px solid var(--dc-hair);
 }
 .ct-cord {
   position: absolute;
@@ -110,7 +97,7 @@
 }
 .ct-cord path {
   fill: none;
-  stroke: var(--ct-coral);
+  stroke: var(--ct-accent);
   stroke-width: 5px;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -119,7 +106,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .ct-cord path {
-    animation: ct-draw 300ms cubic-bezier(0.3, 0, 0.2, 1) both;
+    animation: ct-draw 700ms cubic-bezier(0.3, 0, 0.2, 1) both;
   }
 }
 @keyframes ct-draw {
@@ -147,7 +134,7 @@
   min-block-size: 92px;
   padding: 10px 12px;
   background: var(--dcp-bg);
-  border: 2px solid var(--dcp-muted);
+  border: 1px solid var(--dc-edge);
   cursor: pointer;
 }
 .ct-jack:hover {
@@ -161,12 +148,12 @@
   cursor: pointer;
 }
 .ct-jack:has(input:focus-visible) {
-  outline: 3px solid var(--ct-coral);
+  outline: 3px solid var(--ct-accent);
   outline-offset: 3px;
 }
 .ct-jack[data-on='true'] {
-  border-color: var(--ct-coral);
-  box-shadow: inset 0 0 0 2px var(--ct-coral);
+  border-color: var(--ct-accent);
+  box-shadow: inset 0 0 0 1px var(--ct-accent);
 }
 .ct-hole {
   grid-row: 1;
@@ -174,7 +161,7 @@
   place-items: center;
   inline-size: 34px;
   block-size: 34px;
-  border: 2px solid var(--dcp-muted);
+  border: 1px solid var(--dc-edge);
   border-radius: 50%;
   corner-shape: round;
   background: var(--ct-ink);
@@ -184,12 +171,12 @@
   block-size: 12px;
   border-radius: 50%;
   corner-shape: round;
-  background: #000;
-  box-shadow: inset 0 0 0 1px #3a5a60;
+  background: var(--dc-graphite);
+  box-shadow: inset 0 0 0 1px var(--dc-edge);
 }
 .ct-jack[data-on='true'] .ct-hole {
-  border-color: var(--ct-coral);
-  background: var(--ct-coral);
+  border-color: var(--ct-accent);
+  background: var(--ct-accent);
 }
 .ct-jack[data-on='true'] .ct-hole i {
   inline-size: 18px;
@@ -214,7 +201,7 @@
 }
 .ct-jack[data-on='true'] .ct-jno::after {
   content: ' · patched';
-  color: var(--ct-coral);
+  color: var(--ct-accent);
   text-transform: uppercase;
 }
 .ct-shelf {
@@ -233,7 +220,7 @@
   inline-size: 22px;
   block-size: 12px;
   margin: 0 auto 4px;
-  background: var(--ct-coral);
+  background: var(--ct-accent);
 }
 
 /* ── fields ── */
@@ -256,7 +243,7 @@
   padding: 10px 12px;
   background: var(--ct-panel);
   color: var(--dcp-text);
-  border: 2px solid var(--dcp-muted);
+  border: 1px solid var(--dc-edge);
   border-radius: 0;
   font: 400 16px/1.4 var(--ct-mono);
 }
@@ -265,9 +252,9 @@
   opacity: 0.85;
 }
 .ct-input:focus-visible {
-  outline: 3px solid var(--ct-coral);
+  outline: 3px solid var(--ct-accent);
   outline-offset: 2px;
-  border-color: var(--ct-coral);
+  border-color: var(--ct-accent);
 }
 textarea.ct-input {
   resize: vertical;
@@ -284,22 +271,22 @@ textarea.ct-input {
 .ct-log {
   position: relative;
   padding: 20px 20px 24px 56px;
-  color: var(--ct-ink);
-  background-color: var(--ct-paper);
+  color: var(--dcp-text);
+  background-color: var(--ct-surface);
+  border: 1px solid var(--dc-hair);
   /* ruled every 32px; the margin line is the coral-deep rule down the inline-start */
   background-image:
-    linear-gradient(to right, transparent 40px, var(--ct-deep) 40px, var(--ct-deep) 42px, transparent 42px),
-    repeating-linear-gradient(to bottom, transparent 0 31px, rgb(16 40 44 / 22%) 31px 32px);
+    linear-gradient(to right, transparent 40px, var(--dc-edge) 40px, var(--dc-edge) 42px, transparent 42px),
+    repeating-linear-gradient(to bottom, transparent 0 31px, var(--dc-hair) 31px 32px);
   background-position: 0 0, 0 12px;
-  font: 400 15px/32px var(--ct-display);
-  font-variation-settings: 'MONO' 1;
+  font: italic 400 15px/32px var(--ct-mono);
   min-block-size: 420px;
 }
 :root[dir='rtl'] .ct-log {
   padding: 20px 56px 24px 20px;
   background-image:
-    linear-gradient(to left, transparent 40px, var(--ct-deep) 40px, var(--ct-deep) 42px, transparent 42px),
-    repeating-linear-gradient(to bottom, transparent 0 31px, rgb(16 40 44 / 22%) 31px 32px);
+    linear-gradient(to left, transparent 40px, var(--dc-edge) 40px, var(--dc-edge) 42px, transparent 42px),
+    repeating-linear-gradient(to bottom, transparent 0 31px, var(--dc-hair) 31px 32px);
 }
 .ct-log-head {
   display: flex;
@@ -343,7 +330,7 @@ textarea.ct-input {
   overflow-wrap: anywhere;
 }
 .ct-log-lines div[data-empty='true'] dd {
-  color: #5a6b6e;
+  color: var(--dcp-muted);
 }
 .ct-send {
   display: grid;
@@ -353,16 +340,15 @@ textarea.ct-input {
   min-block-size: 56px;
   padding-inline: 28px;
   justify-self: start;
-  background: var(--ct-coral);
+  background: var(--ct-accent);
   color: var(--ct-ink);
   border: 0;
   border-radius: 0;
   font: 700 17px/1 var(--ct-display);
-  font-variation-settings: 'MONO' 1;
   cursor: pointer;
 }
 .rmhdc-root .ct-btn:hover {
-  background: var(--ct-paper);
+  background: var(--dc-amber-hover);
 }
 .ct-note {
   max-inline-size: 46ch;
@@ -374,12 +360,11 @@ textarea.ct-input {
   display: grid;
   gap: 10px;
   padding: 18px 20px;
-  border: 2px solid var(--ct-coral);
+  border: 1px solid var(--ct-accent);
 }
 .ct-sent h2 {
   font: 700 20px/1.2 var(--ct-display);
-  font-variation-settings: 'MONO' 1;
-  color: var(--ct-coral);
+  color: var(--ct-accent);
 }
 .ct-sent p {
   font-size: 15px;
@@ -391,13 +376,13 @@ textarea.ct-input {
   padding-inline: 18px;
   background: transparent;
   color: var(--dcp-text);
-  border: 2px solid var(--dcp-text);
+  border: 1px solid var(--dc-edge);
   font: 600 14px var(--ct-mono);
   cursor: pointer;
 }
 .rmhdc-root .ct-copy:hover {
   background: var(--dcp-text);
-  color: var(--ct-ink);
+  color: var(--dcp-accent-fg);
 }
 
 /* ── desks and answers: ruled, no cards ── */
@@ -406,7 +391,7 @@ textarea.ct-input {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(24px, 5vw, 72px);
   padding-block: clamp(28px, 5vw, 56px);
-  border-block-start: 2px solid var(--dcp-muted);
+  border-block-start: 1px solid var(--dc-hair);
 }
 .ct-col {
   display: grid;
@@ -415,8 +400,7 @@ textarea.ct-input {
 }
 .ct-h2 {
   font: 700 clamp(24px, 3vw, 38px) / 1.1 var(--ct-display);
-  font-variation-settings: 'MONO' 1;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 .ct-p {
@@ -427,7 +411,7 @@ textarea.ct-input {
 }
 .ct-addr {
   margin: 8px 0 0;
-  border-block-start: 1px solid var(--dcp-muted);
+  border-block-start: 1px solid var(--dc-hair);
 }
 .ct-addr div {
   display: grid;
@@ -435,7 +419,7 @@ textarea.ct-input {
   gap: 12px;
   align-items: baseline;
   padding-block: 12px;
-  border-block-end: 1px solid var(--dcp-muted);
+  border-block-end: 1px solid var(--dc-hair);
 }
 .ct-addr dt {
   font: 500 13px/1.3 var(--ct-mono);
@@ -460,7 +444,7 @@ textarea.ct-input {
   display: grid;
   gap: 12px;
   padding-block: clamp(28px, 5vw, 56px) clamp(48px, 8vw, 104px);
-  border-block-start: 2px solid var(--dcp-muted);
+  border-block-start: 1px solid var(--dc-hair);
 }
 .ct-qa {
   display: grid;
@@ -473,12 +457,11 @@ textarea.ct-input {
   gap: 8px;
   align-content: start;
   padding-block: 20px;
-  border-block-start: 1px solid var(--dcp-muted);
+  border-block-start: 1px solid var(--dc-hair);
 }
 .ct-qa dt {
   font: 700 18px/1.3 var(--ct-display);
-  font-variation-settings: 'MONO' 1;
-  color: var(--ct-coral);
+  color: var(--dcp-accent);
 }
 .ct-qa dd {
   margin: 0;

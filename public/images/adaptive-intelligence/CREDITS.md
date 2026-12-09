@@ -19,7 +19,14 @@ taken and what was changed. Shelf rules: `docs/design-sources.md`.
 | Overpass Mono (variable, weight, Latin only) | `@fontsource-variable/overpass-mono` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/emulator` |
 | Radley (400, upright and italic, Latin only) | `@fontsource/radley` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/ledger` |
 | Syncopate (400 and 700, Latin only) | `@fontsource/syncopate` 5.3.1 | Apache-2.0 (the licence text is beside the files) | `/adaptive-intelligence/compute` |
+| Hanken Grotesk (variable, weight, Latin only) | `@fontsource-variable/hanken-grotesk` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/method` |
+| Krona One (400, Latin only) | `@fontsource/krona-one` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/neuromorphic` |
+| Faustina (variable, weight, upright and italic, Latin only) | `@fontsource-variable/faustina` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/ethics` |
+| Chonburi (400, Latin only) | `@fontsource/chonburi` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/open-problems` |
+| Red Hat Display (variable, weight, Latin only) | `@fontsource-variable/red-hat-display` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/careers` |
+| Xanh Mono (400, upright and italic, Latin only) | `@fontsource/xanh-mono` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/contact` |
 | IBM Plex Mono 400 | `@fontsource/ibm-plex-mono` (already vendored) | OFL-1.1 | the site's chrome and data text |
+| `atkins-plate.webp` | Wikimedia Commons, Anna Atkins Cystoseira granulata.jpg | Anna Atkins | Public domain | https://commons.wikimedia.org/wiki/File:Anna_Atkins_Cystoseira_granulata.jpg | 2026-12-07 | cropped, resized, levels adjusted, duotone #0b2f7c/#f3f6ff, grain 0.03; encoded as WEBP at 1000 px. Recipe `atkins-plate` |
 
 ## Drawn in code (own work)
 

@@ -127,6 +127,8 @@
 .lp-line .lp-link {
   display: inline-block;
   padding-block: calc(var(--lh) / 2);
+  min-block-size: 44px;
+  box-sizing: border-box;
 }
 .lp-sec {
   display: block;
@@ -314,6 +316,8 @@
 .lp-pager a {
   display: block;
   padding-block: calc(var(--lh) / 2);
+  min-block-size: 44px;
+  box-sizing: border-box;
   margin-inline-start: var(--gutter);
   max-inline-size: 74ch;
 }

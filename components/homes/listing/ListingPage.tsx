@@ -7,6 +7,7 @@ import { ArrivalSuspense } from '@/components/ui/arrive';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { SheetRef } from '@/components/homes/chrome/SheetRef';
 import { Flag, MessageCircle, Pencil, Trash2 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 import { useSession } from '@/components/Providers';
@@ -195,6 +196,7 @@ export function ListingPage({ id, seed = null }: { id: string; seed?: ListingSee
       <div className="lp-body">
         <div className="lp-col lp-col-a">
         <header className="lp-head">
+          <SheetRef page="listing" />
           <p className="lp-code">
             <span className={`hm-lot-${code.fill}`} aria-hidden="true">
               {code.letter}
@@ -363,6 +365,7 @@ function Pending({ seed }: { seed: ListingSeed | null }) {
       </section>
       <div className="lp-body">
         <header className="lp-head">
+          <SheetRef page="listing" />
           {seed ? (
             <>
               <h1 className="lp-title" dir="auto">

@@ -1,0 +1,284 @@
+/* RMH Capital: the history page (HistoryPage.tsx). x is the year, to scale: an event panel is eleven years wide
+   (--rc-hist-yrs years of --rc-hist-yr each), its ruler marks every year, and a long gap is crossed by a drawn axis
+   break (tape/Break.tsx). Then the firm's own four years as one pinned column. */
+
+.rmhc-root .rc-hist {
+  /* One year of the axis. Eleven of them (1999 to 2010) make an event panel, so the lead and one event fill a
+     screen, and an event, a break and the next event fill the next. */
+  --rc-hist-yr: 3.6vw;
+  /* Where the axis line runs: the same height as the breaks' line, so one line crosses events and breaks. */
+  --rc-hist-axis: calc(var(--rc-bb) + 28px);
+}
+
+/* ── the lead: the name at the top, the lede at the foot ───────────────────────────────────────────────────── */
+.rmhc-root .rc-hist-lead {
+  inline-size: 50vw;
+}
+.rmhc-root .rc-hist-h1 {
+  font-size: min(clamp(4rem, calc(var(--rc-h) * 0.26), 13rem), 12vw);
+}
+.rmhc-root .rc-hist-lede {
+  max-inline-size: 34rem;
+  color: var(--rc-ink-2);
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.026), 1.375rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* ── an event: its year at the top, its picture in the middle, its text at the foot ────────────────────────── */
+.rmhc-root .rc-hist-ev {
+  inline-size: calc(var(--rc-hist-yrs) * var(--rc-hist-yr));
+  gap: var(--rc-step);
+}
+/* The date itself: a hairline at the panel's start, from the top offset down to the axis. */
+.rmhc-root .rc-hist-ev::before {
+  content: '';
+  position: absolute;
+  inset-block: calc(var(--rc-bt) + var(--rc-pt)) var(--rc-hist-axis);
+  inset-inline-start: 0;
+  inline-size: 1px;
+  background: var(--rc-line-strong);
+}
+.rmhc-root .rc-hist-year {
+  display: block;
+  line-height: 0.9;
+}
+/* The picture is one fixed height, the full width of the text, so every panel's heading sits on the same line. A tall
+   page (a title page, an act) fills the same frame, cropped to its upper part. */
+.rmhc-root .rc-hist-pic {
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  block-size: calc(var(--rc-h) * 0.42);
+}
+.rmhc-root .rc-hist-pic .rc-plate {
+  display: block;
+  border-radius: 6px;
+}
+.rmhc-root .rc-hist-pic .rc-plate {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 30%;
+}
+.rmhc-root .rc-hist-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: 100%;
+  max-inline-size: 38rem;
+  /* The text ends a pad above the ruler's labels. */
+  padding-block-end: var(--rc-pad);
+}
+.rmhc-root .rc-hist-h {
+  font-size: clamp(1.125rem, calc(var(--rc-h) * 0.031), 1.75rem);
+}
+.rmhc-root .rc-hist-body {
+  color: var(--rc-ink-2);
+  font-size: clamp(0.9375rem, calc(var(--rc-h) * 0.022), 1.3125rem);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* The ruler on the axis line: a tick a year, taller at the decade, which is named. */
+.rmhc-root .rc-hist-ruler {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: var(--rc-hist-axis);
+  block-size: 1px;
+  margin: 0;
+  background: var(--rc-line-strong);
+  pointer-events: none;
+}
+.rmhc-root .rc-hist-tk {
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: 1px;
+  block-size: 5px;
+  background: var(--rc-ink-3);
+}
+.rmhc-root .rc-hist-tk--decade {
+  block-size: 10px;
+}
+.rmhc-root .rc-hist-tk-n {
+  position: absolute;
+  inset-block-end: 2px;
+  inset-inline-start: 6px;
+  color: var(--rc-ink-3);
+  white-space: nowrap;
+}
+
+/* The breaks between events: narrower than the kit's default, so an event, a break and the next event make one
+   screen. */
+.rmhc-root .rc-hist .rc-hist-gap {
+  inline-size: max(140px, 12vw);
+}
+
+/* ── our four years: one pinned column, the firm's mark building itself in the aside ──────────────────────── */
+/* The years in the column are the index: the stack's generated list of the same four years is not shown. */
+.rmhc-root .rc-hist-ours .rc-stack-aside > .rc-stack-index,
+.rmhc-root .rc-tape[data-live] .rc-hist-ours .rc-stack-aside > .rc-stack-index {
+  display: none;
+}
+.rmhc-root .rc-hist-mark {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  block-size: clamp(9rem, 24vh, 14rem);
+  container-type: size;
+}
+.rmhc-root .rc-hist-mark svg {
+  display: block;
+  inline-size: auto;
+  block-size: min(100cqb, 30rem);
+  max-inline-size: 100%;
+  overflow: visible;
+}
+/* Pinned, the mark takes the room between the heading and the index. */
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  .rmhc-root .rc-tape[data-live] .rc-hist-ours .rc-stack-head {
+    flex: 1 1 0;
+    min-block-size: 0;
+    gap: calc(2 * var(--rc-step));
+  }
+  .rmhc-root .rc-tape[data-live] .rc-hist-mark {
+    flex: 1 1 0;
+    block-size: auto;
+    min-block-size: 0;
+  }
+}
+.rmhc-root .rc-hist-mk-line {
+  fill: none;
+  stroke: var(--rc-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.rmhc-root .rc-hist-mk-spoke {
+  stroke: var(--rc-ink-3);
+  stroke-width: 1.5;
+}
+.rmhc-root .rc-hist-mk-node {
+  fill: var(--rc-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* While pinned, the mark shows what stood by the year on the reading line: a later corner, side or spoke waits
+   undrawn, then draws on when its year arrives. */
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-hist-mk-line {
+    transition: stroke-dashoffset 700ms var(--rc-ease);
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-hist-mk-node {
+    transition:
+      scale 420ms var(--rc-ease) 160ms,
+      opacity 240ms var(--rc-ease) 160ms;
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live]
+    :is(
+      .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
+      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
+      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
+    ):is(.rc-hist-mk-line) {
+    stroke-dashoffset: 1;
+  }
+  html:not([data-jelly-motion='still'])
+    .rmhc-root
+    .rc-tape[data-live]
+    :is(
+      .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
+      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
+      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
+    ):is(.rc-hist-mk-node) {
+    opacity: 0;
+    scale: 0;
+  }
+}
+
+.rmhc-root .rc-hist-own {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: calc(1.5 * var(--rc-gap));
+  align-items: baseline;
+  inline-size: 100%;
+  max-inline-size: 64rem;
+  padding-block-end: var(--rc-step);
+  border-block-end: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-hist-own:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+.rmhc-root .rc-hist-own-year {
+  line-height: 0.9;
+}
+.rmhc-root .rc-hist-own-text {
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.03), 1.875rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.rmhc-root .rc-hist-next {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  margin-block-start: calc(1.5 * var(--rc-step));
+}
+
+/* ── a short screen: smaller year and text, so an event still fits between the bars ────────────────────────── */
+@media (max-height: 760px) {
+  .rmhc-root .rc-hist-ev .rc-hist-year {
+    font-size: clamp(2rem, calc(var(--rc-h) * 0.1), 4rem);
+  }
+  .rmhc-root .rc-hist-body {
+    line-height: 1.42;
+  }
+  /* The last two years and their links fit one window together, so the stack ends on both rather than one alone. */
+  .rmhc-root .rc-hist-own {
+    padding-block-end: calc(0.75 * var(--rc-step));
+  }
+  .rmhc-root .rc-hist-next {
+    margin-block-start: calc(0.5 * var(--rc-step));
+  }
+}
+
+/* ── a phone: each event is a screen, read top to bottom ───────────────────────────────────────────────────── */
+@media (max-width: 819px) {
+  .rmhc-root .rc-hist-lead,
+  .rmhc-root .rc-hist-ev {
+    inline-size: 100vw;
+  }
+  .rmhc-root .rc-hist-lead {
+    justify-content: center;
+  }
+  .rmhc-root .rc-hist-lead .rc-hist-h1 {
+    font-size: clamp(3.5rem, 18vw, 5rem);
+  }
+  .rmhc-root .rc-hist-lead .rc-hist-lede.rc-end {
+    margin-block-start: calc(2 * var(--rc-step));
+  }
+  /* One event to a screen: the picture takes the room the text leaves, so a long text never runs past the ruler. */
+  .rmhc-root .rc-hist-pic {
+    flex: 1 1 0;
+    align-items: flex-start;
+    block-size: auto;
+    min-block-size: 0;
+    container-type: size;
+  }
+  .rmhc-root .rc-hist-pic .rc-plate {
+    block-size: min(100cqb, 80cqi, calc(var(--rc-h) * 0.42));
+  }
+  /* The year labels would sit under the rail's flag, so the ruler keeps its ticks and the flag names the year. */
+  .rmhc-root .rc-hist-tk-n {
+    display: none;
+  }
+  .rmhc-root .rc-hist-own {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .rmhc-root .rc-hist-next {
+    grid-column: 1;
+  }
+}

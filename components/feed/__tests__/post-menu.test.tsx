@@ -8,8 +8,10 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PostMenuTrigger } from '../PostMenuTrigger';
+import { readCss } from '../../../lib/__tests__/css-source';
 
-const read = (name: string) => readFileSync(join(__dirname, '..', name), 'utf8');
+// feed.css is an entry sheet of partials (css-split-contract): read it as the build sees it.
+const read = (name: string) => readCss(join(__dirname, '..', name));
 
 describe('the post menu trigger', () => {
   it('is an icon-only button that names itself and says it opens a menu', () => {

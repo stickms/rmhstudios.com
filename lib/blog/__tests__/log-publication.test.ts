@@ -422,7 +422,7 @@ describe('a draft is absent from every public reader', () => {
     });
     await searchDocs('blog', fuzzyTerms('devlog'));
     expect(queries[0]).toContain(`FROM "blog_post"`);
-    expect(queries[0]).toContain(`status = 'published' AND "publishedAt" <= now()`);
+    expect(queries[0]).toContain(`status = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false`);
   });
 });
 
@@ -751,12 +751,14 @@ describe('publishDueLogs', () => {
   });
 
   it('reads Logs by the real table’s status and publication columns (migration names)', () => {
-    // publishedLogWhere is the Prisma spelling of: "status" = 'published' AND "publishedAt" <= now()
+    // publishedLogWhere is the Prisma spelling of:
+    // "status" = 'published' AND "publishedAt" <= now() AND "newsroomOnly" = false
     expect(publishedLogWhere(NOW)).toEqual({
       status: 'published',
       publishedAt: {
         lte: NOW,
       },
+      newsroomOnly: false,
     });
   });
 });

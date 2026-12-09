@@ -46,9 +46,10 @@ describe('ExploreIndex', () => {
   const html = renderToString(<ExploreIndex model={model} />);
   const hrefs = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
 
-  it('numbers the hubs that hold something, and skips the empty ones', () => {
-    expect(html).toContain('Games</span><span class="xi-index__num">01</span>');
-    expect(html).toContain('People</span><span class="xi-index__num">02</span>');
+  it('lists the hubs that hold something, and skips the empty ones (no ordinal: the list is ordered already)', () => {
+    expect(html).toContain('<a href="#explore-games" class="xi-index__row"><span>Games</span></a>');
+    expect(html).toContain('<a href="#explore-people" class="xi-index__row"><span>People</span></a>');
+    expect(html).not.toContain('xi-index__num');
     expect(html).not.toContain('Trending');
   });
 
@@ -79,11 +80,13 @@ describe('ExploreIndex', () => {
     expect(renderToString(<ExploreIndex model={{ hubs: [], stats: [], ties: [] }} />)).toBe('');
   });
 
-  it('labels each hub with its real size as a superscript', () => {
+  it('labels each hub with its real size, on the baseline', () => {
     const withTotal = layoutExploreIndex([
       { id: 'people', href: '/explore?tab=people', leaves: [{ key: 'u', title: 'Ana', href: '/u/ana' }], total: 24 },
     ]);
-    expect(renderToString(<ExploreIndex model={withTotal} />)).toMatch(/People(<!-- -->)? <sup class="xi-hub__count">24<\/sup>/);
+    expect(renderToString(<ExploreIndex model={withTotal} />)).toMatch(
+      /People(<!-- -->)? <span class="xi-hub__count">24<\/span>/,
+    );
   });
 
   it('draws a stat card for each known number, and no stats block without one', () => {
@@ -100,16 +103,15 @@ describe('ExploreIndex', () => {
       />,
     );
     expect(withStats.match(/class="xi-stat"/g)).toHaveLength(2);
-    // The caption groups the number as the language writes it and picks the plural; the large copy is compact.
+    // The caption groups the number as the language writes it and picks the plural; there is no second, large copy.
     expect(withStats).toContain('<p class="xi-stat__caption">1,284 people on RMH</p>');
     expect(withStats).toContain('<p class="xi-stat__caption">1 game or app</p>');
-    expect(withStats).toContain('<p class="xi-stat__value" aria-hidden="true">1.3K</p>');
+    expect(withStats).not.toContain('xi-stat__value');
     expect(withStats).toContain('data-stat="games"');
   });
 
   it('leaves the web canvas for its stage, with the SVG web as the fallback', () => {
     expect(html).toContain('<canvas class="xi-canvas" data-xw-canvas="hero" aria-hidden="true"></canvas>');
-    expect(html).not.toContain('data-fly-canvas');
     expect(html).toContain('class="xi-lines xi-lines--wide"');
   });
 });

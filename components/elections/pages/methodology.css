@@ -1,50 +1,28 @@
-/* /elections/methodology: a chain of custody on a kraft evidence envelope. Noticia Text for the title and clause heads,
- * PT Serif for the reading text, Space Mono for stamps and numbers. The ground is #d8be96 with a 512px cardboard
- * texture (ambientCG Cardboard001, CC0) multiplied over it; with Data Saver it is the flat colour.
- * Contrast on kraft #d8be96 (4.7 or better at the darkest texture pixel): ink 7.5, muted 5.0, stamp red 5.0. On the tag/form #f3ead7: ink 15.3.
+/* /elections/methodology: the chain of custody, printed in the edition. Flat newsprint (no cardboard), a sheet-white tag
+ * with a 1px ink keyline and an eyelet, a 1px ink string, PT Serif reading text, Franklin 900 for the title with the
+ * key word on the highlighter band, Space Mono for custody lines, the site stamp in ink.
  */
 [data-page='methodology'] {
-  --pg-bg: #d8be96;
-  --pg-ink: #1b140b;
-  --pg-muted: #43331d;
-  --pg-red: #70160f;
-  --pg-accent: #70160f;
-  --pg-d: #1d3f86;
-  --pg-r: #70160f;
-  --pg-rule: #7a5f38;
-  --pg-line: #1b140b;
-  --mt-paper: #f3ead7;
-  --pg-display: 'Noticia Text', 'PT Serif', Georgia, serif;
-  --mt-read: 'PT Serif', Georgia, serif;
-  background: var(--pg-bg) url('/elections/method/cardboard.webp') 0 0 / 512px 512px;
-  background-blend-mode: multiply;
-}
-@media (prefers-reduced-data: reduce) {
-  [data-page='methodology'] {
-    background-image: none;
-  }
+  --pg-red: var(--el-ink); /* stamps, string and rules print in ink; R stays the party colour */
+  --mt-paper: var(--el-sheet);
+  --mt-read: var(--el-serif);
 }
 .mt-head {
   display: grid;
   gap: 18px;
-  padding-block: 20px 48px;
-  border-block-end: 2px solid var(--pg-ink);
+  padding-block: 0 48px;
+  border-block-end: 1px solid var(--pg-ink);
   margin-block-end: 48px;
 }
-.mt-eyebrow {
-  margin: 0;
-  font: 700 13px/1.3 var(--pg-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--pg-red);
-}
 [data-page='methodology'] h1 {
-  font: 700 clamp(52px, 9vw, 132px) / 0.95 var(--pg-display);
-  letter-spacing: -0.02em;
+  font: 900 var(--el-fs-display) / 0.92 var(--pg-display);
+  letter-spacing: -0.01em;
 }
+/* Libre Franklin ships upright only: the key word is set upright and takes the highlighter band, never a slanted upright */
 [data-page='methodology'] h1 em {
-  font-style: italic;
-  color: var(--pg-red);
+  font-style: normal;
+  padding-inline: 0.08em;
+  background: var(--el-mark);
 }
 .mt-lede {
   margin: 0;
@@ -192,15 +170,16 @@
   font: 400 18px/1.6 var(--mt-read);
 }
 .mt-step .mt-stamp {
-  display: inline-block;
+  /* a marginal custody line, set flat: the one stamp on the site is the site stamp */
+  display: block;
   margin: 0;
-  padding: 6px 12px;
-  border: 2px solid var(--pg-red);
-  color: var(--pg-red);
+  padding: 8px 0 0;
+  border: 0;
+  border-block-start: 1px dashed var(--pg-ink);
+  color: var(--pg-ink);
   font: 700 13px/1.35 var(--pg-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  transform: rotate(-0.8deg);
 }
 
 /* the definitions: numbered clauses on a typed form */
@@ -209,7 +188,6 @@
   padding: clamp(20px, 4vw, 48px);
   background: var(--mt-paper);
   border: 2px solid var(--pg-ink);
-  box-shadow: 8px 8px 0 rgb(27 20 11 / 0.35);
 }
 .mt-form__title {
   padding-block-end: 12px;
@@ -324,9 +302,9 @@
   color: var(--pg-bg);
 }
 .el-root .mt-btn--solid {
-  background: var(--pg-red);
-  border-color: var(--pg-red);
-  color: #fff;
+  background: var(--pg-ink);
+  border-color: var(--pg-ink);
+  color: var(--pg-bg);
 }
 .el-root .mt-btn--solid:hover {
   background: var(--pg-ink);

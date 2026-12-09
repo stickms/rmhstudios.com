@@ -11,12 +11,19 @@ import type { DeeplinkPage } from '@/lib/deeplink/site';
 import { DlLink } from './shared';
 import type { DlTo } from './shared';
 
-/** The mark: a dot with its error bar, whisker and end caps. */
+/** The mark: the astrolabe's mater (a ring with 24 ticks, every sixth long) crossed by the error bar, with its dot. */
 export function Mark({ className }: { className?: string }) {
+  const ticks = Array.from({ length: 24 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2;
+    const r1 = i % 6 === 0 ? 10 : 11.5;
+    return `M${(14 + Math.sin(a) * 13).toFixed(2)} ${(14 - Math.cos(a) * 13).toFixed(2)}L${(14 + Math.sin(a) * r1).toFixed(2)} ${(14 - Math.cos(a) * r1).toFixed(2)}`;
+  }).join('');
   return (
-    <svg className={className} viewBox="0 0 22 30" fill="none" aria-hidden="true" focusable="false">
-      <path d="M11 3v24M6 3h10M6 27h10" stroke="currentColor" strokeWidth="2" strokeLinecap="square" />
-      <circle className="dl-mark-dot" cx="11" cy="15" r="4.5" />
+    <svg className={className} viewBox="0 0 28 28" fill="none" aria-hidden="true" focusable="false">
+      <circle cx="14" cy="14" r="9" stroke="currentColor" strokeWidth="1.2" />
+      <path d={ticks} stroke="currentColor" strokeWidth="1" />
+      <path d="M14 1.5v25M9.5 1.5h9M9.5 26.5h9" stroke="currentColor" strokeWidth="1.8" strokeLinecap="square" />
+      <circle className="dl-mark-dot" cx="14" cy="14" r="3.2" />
     </svg>
   );
 }
@@ -30,23 +37,20 @@ interface NavItem {
   swatch: [string, string];
 }
 
-/**
- * What each page looks like today, for the menu's swatches. A page that has not been redesigned yet shows the lapis it
- * still wears; its entry changes in the commit that redesigns it.
- */
-const LAPIS: [string, string] = ['#0b1640', '#d9b65c'];
+/** The object material of each page and its pigment dot, for the menu's chips (decoration, aria-hidden). */
+const VELLUM = '#f1e6c8';
 const SWATCH: Record<DeeplinkPage | 'index', [string, string]> = {
-  index: ['#efeae0', '#b92d14'],
-  'co-scientist': LAPIS,
-  capabilities: LAPIS,
-  atlas: LAPIS,
-  instrument: LAPIS,
-  methods: LAPIS,
-  'open-problems': LAPIS,
-  bibliography: ['#ffffff', '#0b4fd6'],
-  glossary: ['#efd8cf', '#8a1c10'],
-  ethics: LAPIS,
-  charter: ['#4a0f1a', '#f0b35a'],
+  index: [VELLUM, '#b3263a'],
+  'co-scientist': [VELLUM, '#ffb35c'],
+  capabilities: ['#c9a04a', '#ff9a9a'],
+  atlas: ['transparent', '#9cc0ff'],
+  instrument: ['#08101f', '#6fd3c8'],
+  methods: ['#e5d5aa', '#8fdc8a'],
+  'open-problems': [VELLUM, '#ff9d7a'],
+  bibliography: ['transparent', '#d0a8ff'],
+  glossary: [VELLUM, '#ff9fc0'],
+  ethics: [VELLUM, '#9cc0ff'],
+  charter: [VELLUM, '#b3263a'],
 };
 
 function useNav(): NavItem[] {
@@ -102,9 +106,10 @@ function Menu({ open, onClose, toggleRef }: { open: boolean; onClose: () => void
   ];
   return (
     <div id="dl-menu" ref={menu} className="dl-menu" hidden={!open}>
+      <span className="dl-menu-astro dl-orn dl-orn-astrolabe" aria-hidden="true" />
       <nav className="dl-menu-inner" aria-label={t('nav.menu-label', { defaultValue: 'Menu' })}>
         <p className="dl-menu-note">
-          {t('nav.menu-note', { defaultValue: 'Every page is a different room. The swatch is its ground and its accent.' })}
+          {t('nav.menu-note-lapis', { defaultValue: 'Every page is a leaf from one cabinet. The chip shows its material and its pigment.' })}
         </p>
         <ol className="dl-menu-list">
           {rows.map((row, i) => (
@@ -120,7 +125,7 @@ function Menu({ open, onClose, toggleRef }: { open: boolean; onClose: () => void
                 <span
                   className="dl-menu-swatch"
                   aria-hidden="true"
-                  style={{ background: row.swatch[0], '--sw-dot': row.swatch[1] } as CSSProperties}
+                  style={{ '--sw-obj': row.swatch[0], '--sw-dot': row.swatch[1] } as CSSProperties}
                 />
               </DlLink>
             </li>
@@ -143,10 +148,17 @@ export function Nav() {
   const toggle = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
   useEffect(() => setOpen(false), [pathname]);
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 24);
+    on();
+    window.addEventListener('scroll', on, { passive: true });
+    return () => window.removeEventListener('scroll', on);
+  }, []);
 
   return (
     <>
-      <header className="dl-bar">
+      <header className="dl-bar" data-solid={solid ? 'true' : undefined} data-open={open ? 'true' : undefined}>
         <div className="dl-bar-inner">
           <DlLink to="/deeplink" className="dl-brand" aria-label={t('nav.brand-home', { defaultValue: 'RMH Deeplink, front page' })}>
             <Mark className="dl-mark" />

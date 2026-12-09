@@ -336,7 +336,7 @@ function ColorField({
         type="color"
         value={value}
         onChange={(e) => onChange(field.key, e.target.value)}
-        className="h-10 w-12 shrink-0 cursor-pointer rounded-site-sm border border-site-border bg-transparent"
+        className="h-10 w-12 shrink-0 pointer-coarse:h-11 cursor-pointer rounded-site-sm border border-site-border bg-transparent"
         aria-label={label}
       />
       <span className="truncate">{label}</span>

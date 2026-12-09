@@ -1,75 +1,251 @@
-/* Settings (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 10, Settings).
+/* Settings, in Meniscus (docs/design-language.md section 11, Settings).
 
-   The page is one spine. A group is a station (its own hollow dot, from spine.css) with a one-line explanation under it
-   and its rows below, on rules. Nothing is boxed (R3). The panels that fill a group render their settings as rows with
-   `.settings-row`: the name and an optional explanation at the start, the control at the end. */
+   From 1024px the page's groups read in the shell's one column and the list of settings pages (SettingsNav, the
+   current page its pearl droplet) stands in the frame's end track, where the margin stands on other pages. A group is a quiet heading, a one-line explanation, and its rows poured into one
+   pool on the 28px curve. A row is 56px: the name and an optional explanation at the start, the control at the end,
+   with a hairline from the text column between rows. Nothing has a border and a shadow; nothing moves at rest. */
 
+.site-shell .settings-page {
+  display: flow-root;
+}
+.settings-group {
+  margin-block-start: 28px;
+}
+.settings-page > .settings-group:first-child {
+  margin-block-start: 8px;
+}
 .settings-group__head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 16px;
+  margin-block-end: 10px;
 }
-/* The heading's station carries 22px of space above its words (spine.css); the section's own control drops by the
-   same amount so it lines up with the heading instead of floating above it. */
-.settings-group__head > .shrink-0 {
-  padding-block-start: 18px;
-}
-/* The station's heading sits inside a flex child, so its dot is positioned against the heading itself. */
-.settings-group__title {
+.site-shell .settings-group .settings-group__title {
   margin: 0;
+  padding: 0;
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
 }
 .settings-group__lede {
-  margin: 0 0 6px;
+  margin: 2px 0 0;
   max-inline-size: 60ch;
   color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
 }
-.settings-group[data-tone='danger'] .settings-group__title,
-/* The numbered station's ink (editions.css, 0,3,0) would tie with the rule above; [data-numbered] keeps the red. */
-.settings-group[data-tone='danger'] .settings-group__title[data-numbered] {
+.settings-group[data-tone='danger'] .settings-group__title {
   color: var(--site-danger);
 }
+/* The pool. Its rows run to its inner edge; anything else in it (a form, a list, a note) keeps 16px of water round it. */
 .settings-group__body {
-  padding-block-end: 8px;
+  padding: 4px 16px;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-pool);
+}
+@media (min-width: 640px) {
+  .settings-group__body {
+    padding-inline: 20px;
+  }
+}
+.settings-group__body > :not(.settings-row, .theme-picker, :has(> :is(.settings-row, .theme-picker):first-child)):first-child {
+  margin-block-start: 16px;
+}
+.settings-group__body > :not(.settings-row, :has(> .settings-row:last-child)):last-child {
+  margin-block-end: 16px;
 }
 .settings-group__body > * + * {
-  margin-block-start: 20px;
+  margin-block-start: 16px;
 }
-.settings-group__body > .settings-row + .settings-row {
+.settings-group__body > .settings-row + .settings-row,
+.settings-group__body > .settings-row + :has(> .settings-row:first-child),
+.settings-group__body > :has(> .settings-row:last-child) + .settings-row {
   margin-block-start: 0;
 }
-.settings-group__body > .settings-row:first-child {
-  border-block-start: 1px solid var(--site-border);
-}
 
-/* One setting: name, optional explanation, control at the end. */
+/* One setting: name, optional explanation, control at the end, 56px. A destination row lights a droplet of the deeper
+   pour under itself on hover, inset within the pool so it never meets the pool's curve. */
 .settings-row {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
-  min-block-size: 44px;
+  gap: 8px 16px;
+  min-block-size: 56px;
   padding-block: 10px;
-  border-block-end: 1px solid var(--site-border);
+  border-block-end: 1px solid var(--lq-rule);
 }
+/* Only the pool's last row drops its hairline; a row that ends a wrapper mid-pool (the Language row under the theme
+   picker) keeps it, so the rows below still have their rule above. */
+.settings-group__body > .settings-row:last-child,
+.settings-group__body > :last-child > .settings-row:last-child {
+  border-block-end: 0;
+}
+/* The words take what the control leaves; the control moves under them, whole, at the end, only when it truly cannot
+   sit beside seven rems of words (a two-word name). */
 .settings-row__text {
-  min-inline-size: 0;
+  flex: 1 1 auto;
+  min-inline-size: min(7rem, 100%);
+  inline-size: 0;
+  overflow-wrap: anywhere;
+}
+/* A row whose words should not break mid-word (an email address) keeps fourteen rems for them, so on a phone its
+   controls move under the words instead. */
+.settings-row--long-text > .settings-row__text {
+  min-inline-size: min(14rem, 100%);
+}
+.settings-row > :last-child:not(.settings-row__text) {
+  margin-inline-start: auto;
+}
+/* A row's own picker (the language switcher) is a 44px target like the fields. */
+.settings-row .surface-field {
+  min-block-size: 44px;
 }
 .settings-row__name {
   margin: 0;
   color: var(--site-text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 22px;
 }
 .settings-row__hint {
-  margin: 2px 0 0;
+  margin: 0;
   color: var(--site-text-muted);
-  font-size: 13px;
-  line-height: 1.35;
+  font-size: 13.6px;
+  line-height: 20px;
 }
-a.settings-row {
+a.settings-row,
+button.settings-row {
   color: inherit;
   text-decoration: none;
+}
+:is(a, button).settings-row::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 4px -12px;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool-2);
+  opacity: 0;
+  transition: opacity 90ms ease;
+}
+:is(a, button).settings-row:hover::before {
+  opacity: 1;
+}
+:is(a, button).settings-row:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--lq-media-radius);
+}
+
+/* ── The list of settings pages (SettingsNav) ──────────────────────────────────────────────────────────────────── */
+
+.settings-nav {
+  display: none;
+}
+/* The column keeps the shell's box (site-shell.css, "ONE FRAME FOR EVERY PAGE"): the same start and end as the feed.
+   From 1024 to 1279px the frame's end track is empty, so the page's own copy of the list stands there, one gutter past
+   the column's inline end. That track is the stem's width (208px), or at least 206px with a classic scrollbar at
+   1024px, so the list takes 200px. From 1280px the margin fills that track and carries the list (below). */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .site-shell .site-main [data-slot='site-main-column']:has(.settings-nav) {
+    position: relative;
+    min-block-size: calc(100dvh - 40px);
+  }
+  .site-main .settings-nav {
+    display: block;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(100% + var(--shell-gap, 24px));
+    inline-size: 200px;
+  }
+}
+/* From 1024px the list (in the end track, then in the margin) says where you are, so the Back pill gives way to it. */
+@media (min-width: 1024px) {
+  .site-main [data-slot='site-main-column']:has(.settings-nav) .page-heading__meta {
+    display: none;
+  }
+}
+/* The Back pill (phone) or the list (desktop) already says where a settings page sits, so the trail above the title
+   would be a third way of saying it. */
+.site-main [data-slot='site-main-column']:has(.settings-page) .page-heading__breadcrumbs {
+  display: none;
+}
+/* From 1280px a settings page keeps the one frame (owner, 2026-12-08: no page "wider than normal"): the stem where it
+   always is, the 640px reading column where the feed's is, and the list of pages in the margin (a takeover,
+   components/shell/margin-takeover.ts, SettingsMarginRail), under the account. The copy in the column stands down. The
+   server draws the margin's list, so it is there in the first paint and nothing moves on hydration. */
+@media (min-width: 1280px) {
+  .site-main .settings-nav {
+    display: none;
+  }
+  .site-margin .settings-nav {
+    display: block;
+  }
+  /* In the margin the list scrolls with the margin's notes, which already keep it clear of the dock and reach 16px past
+     the track (site-shell.css), so the rows' pools and focus rings stay whole. */
+  .site-margin .settings-nav__pool {
+    position: static;
+    max-block-size: none;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+    mask-image: none;
+    padding-block: 8px 0;
+  }
+}
+/* The index's own rows (site-shell.css) on the bare ground, so the stem stays the one tinted column; pinned 16px under
+   the window's top as the groups scroll. A list taller than the window scrolls in itself and fades out over its last
+   24px, with 24px of room after the last row so scrolling to the end shows that row whole, never cut in half. The
+   scroller reaches 12px past the list on both sides and pads that back (as the shell's margin does), so the rows'
+   focus rings and pills are cut 12px outside them, never at their edge; it never scrolls sideways. */
+.settings-nav__pool {
+  position: sticky;
+  /* 4px of top padding (pinned and placed 4px higher, so the rows have not moved) keeps the first row's ring whole. */
+  inset-block-start: 12px;
+  max-block-size: calc(100dvh - 24px);
+  margin-block-start: -4px;
+  margin-inline: -12px;
+  padding-inline: 12px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-block: 4px 24px;
+  mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
+}
+.settings-nav__home {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.settings-nav__home:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.settings-nav .site-sidebar__link {
+  block-size: auto;
+  min-block-size: 44px;
+  padding-block: 4px;
+  font-size: 14px;
+  line-height: 18px;
+  white-space: normal;
+}
+/* A navigation label is never cut: a long one (German, a narrow window) takes a second line instead. */
+.settings-nav .site-sidebar__label {
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.settings-nav .site-sidebar__link[aria-current='page'] {
+  border-radius: var(--site-radius-pill, 999px);
+  corner-shape: round;
 }
 
 /* The chevron at the end of a destination row. */
@@ -81,20 +257,30 @@ a.settings-row {
 
 /* The theme picker (ThemePicker.tsx): Day, Night and the owned themes as a row of preview cards, or as a grid once
    "Show all" is pressed. Written here rather than as utilities so the picker's rules ride the settings chunk, not the
-   site sheet every page blocks on (B5). The cards are pictures (S4): a 1px border and the 8px radius, ink when chosen. */
+   site sheet every page blocks on (B5). The cards are pictures on the 20px media curve with a hairline edge; the chosen
+   one carries an ink ring outside a ring of the ground, its name in 600 and a check (never colour alone). */
 .theme-picker {
-  padding-block: 10px;
-  border-block-end: 1px solid var(--site-border);
+  padding-block: 16px 4px;
+  border-block-end: 1px solid var(--lq-rule);
 }
 .theme-picker__list {
   margin-block-start: 12px;
 }
+/* The rail scrolls without a bar; when it holds more than it shows, its inline end fades out like the tab capsule's. */
 .theme-picker__rail {
   gap: 12px;
-  padding: 4px;
-  /* Room under the card labels so the rail's scrollbar sits below them, not across the meta line. */
-  padding-block-end: 16px;
+  padding: 4px 4px 8px;
   scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.theme-picker__rail::-webkit-scrollbar {
+  display: none;
+}
+.theme-picker__rail[data-overflow='true'] {
+  mask-image: linear-gradient(to left, transparent, black 32px);
+}
+[dir='rtl'] .theme-picker__rail[data-overflow='true'] {
+  mask-image: linear-gradient(to right, transparent, black 32px);
 }
 .theme-picker__grid {
   display: grid;
@@ -103,12 +289,13 @@ a.settings-row {
   padding: 4px;
 }
 .theme-picker__foot {
-  margin-block-start: 8px;
+  margin-block-start: 0;
 }
 .theme-picker__browse {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-block-size: 44px;
   color: var(--site-text-muted);
   text-decoration: none;
 }
@@ -122,11 +309,17 @@ a.settings-row {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   inline-size: 144px;
-  border-radius: var(--site-radius);
+  border-radius: var(--lq-media-radius);
   cursor: pointer;
   scroll-snap-align: start;
+}
+/* On a phone two cards share the row exactly, so neither is cut by the pool's edge. */
+@media (max-width: 479.98px) {
+  .theme-choice {
+    inline-size: calc((100% - 12px) / 2);
+  }
 }
 .theme-picker__grid > .theme-choice {
   inline-size: auto;
@@ -139,32 +332,106 @@ a.settings-row {
 .theme-choice__picture {
   display: block;
   overflow: hidden;
-  border: 1px solid var(--site-border);
-  border-radius: var(--site-radius);
-  transition: border-color 90ms ease;
+  border: 1px solid var(--lq-rule);
+  border-radius: var(--lq-media-radius);
+  transition: box-shadow 90ms ease;
 }
 .theme-choice:hover .theme-choice__picture {
-  border-color: var(--site-text-muted);
+  box-shadow: 0 0 0 3px var(--lq-pool-2);
 }
 .theme-choice[data-on] .theme-choice__picture {
-  border-color: var(--site-text);
+  box-shadow:
+    0 0 0 2px var(--site-bg),
+    0 0 0 3.5px var(--site-text);
 }
 .theme-choice__picture > * {
-  block-size: 96px;
+  block-size: 88px;
   border-radius: 0;
 }
 .theme-choice__name {
+  padding-inline: 4px;
   display: flex;
   align-items: center;
   gap: 6px;
   min-inline-size: 0;
   color: var(--site-text);
 }
+/* ThemeDrop: the picture inside a card, every colour from the theme's own --site-* tokens (scoped on the element). */
+.theme-drop {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  background: var(--site-bg);
+}
+.theme-drop__stem {
+  position: relative;
+  flex: none;
+  inline-size: 22px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--site-text) 1%, transparent),
+    color-mix(in oklab, var(--site-text) 8%, transparent)
+  );
+}
+.theme-drop__bulb {
+  position: absolute;
+  inset-inline: 4px;
+  inset-block-end: 4px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-bg);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 22%, transparent);
+}
+.theme-drop__page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+.theme-drop__title {
+  inline-size: 42%;
+  block-size: 7px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--site-text);
+}
+.theme-drop__pool {
+  display: flex;
+  align-items: flex-end;
+  flex: 1;
+  padding: 6px;
+  /* The previewed theme's own pool curve, at the picture's scale. */
+  border-radius: calc(var(--site-radius-pool, 28px) / 3);
+  background: color-mix(in oklab, var(--site-text) 6%, transparent);
+}
+.theme-drop__pool--short {
+  flex: 0.6;
+}
+.theme-drop__link {
+  inline-size: 40%;
+  block-size: 4px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--site-accent);
+}
+.theme-drop__ink {
+  align-self: flex-end;
+  inline-size: 30px;
+  block-size: 10px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--site-text);
+}
 .theme-choice[data-on] .theme-choice__name {
   font-weight: 600;
 }
 .theme-choice .t-meta {
-  margin-block-start: -4px;
+  margin-block-start: -8px;
+  padding-inline: 4px;
 }
 
 /* Cosmetics (Settings → Profile customization): a carousel per kind, "Show all" opens the same tiles as a grid. The

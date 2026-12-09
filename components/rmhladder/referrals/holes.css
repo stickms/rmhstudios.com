@@ -1,0 +1,201 @@
+/**
+ * /rmhladder/referrals: pigeonholes, the cabinet of a sorting room, set on the pink pages. Loaded by this route only. The
+ * page is salmon paper; the cabinet is a board band (`data-ground="board"`) whose pigeonholes are `--lxs-board-2` openings,
+ * each with an orange label (ink text, 7.12:1) in place of the old brass tab. Your offers, your requests and what you sent
+ * are sheets on the paper. Heads and card names are Source Serif 4. The row of small envelopes in a hole is the number of
+ * spots left; the words "N spots left" sit beside it, so the count is never only a shape.
+ *
+ * Cost: static, no texture beyond the shared grain on sheets, no script, no animation.
+ */
+
+.lxp-holes {
+  --lxh-serif: var(--lxs-serif);
+  --p-seal: var(--p-orange);
+
+  min-block-size: calc(100svh - var(--lxc-bar-h) - 3rem);
+  padding-block: clamp(1.25rem, 3vw, 2.5rem) clamp(3rem, 7vw, 5rem);
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--lxs-sans);
+  font-size: 0.9375rem;
+  overflow-x: clip;
+}
+.lxh-wrap {
+  max-inline-size: 80rem;
+  margin-inline: auto;
+  padding-inline: var(--lx-gutter);
+}
+
+.lxh-head__kicker {
+  margin: 0;
+  font-family: var(--lxs-mono);
+  font-size: var(--lxs-fs-label);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-orange);
+}
+.lxh-wrap > .lxs-rule {
+  margin-block: 0;
+}
+.lxh-head__title {
+  margin: 0.35rem 0 0;
+  max-inline-size: 18ch;
+  font-family: var(--lxh-serif);
+  font-weight: 650;
+  font-size: clamp(2.25rem, 5vw, 3.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.lxh-intro {
+  margin: 0.9rem 0 0;
+  max-inline-size: 42rem;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  color: var(--p-muted);
+}
+.lxh-h {
+  margin: 0;
+  font-family: var(--lxh-serif);
+  font-size: var(--lxs-fs-h2);
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--p-ink);
+}
+
+/* ── The cabinet ──────────────────────────────────────────────────── */
+
+.lxh-cabinet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 6px;
+  margin: 1rem 0 0;
+  padding: 10px;
+  list-style: none;
+  background: var(--p-bg);
+  color: var(--p-ink);
+}
+.lxh-hole {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.6rem;
+  min-inline-size: 0;
+  min-block-size: 15rem;
+  padding: 1rem;
+  background: var(--lxs-board-2);
+  border: 1px solid var(--p-hair);
+  color: var(--p-ink);
+}
+/* the opening: the company in Source Serif, the roles beneath; orange marks one thing, the spots left */
+.lxh-hole__head {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: start;
+}
+.lxh-hole__company {
+  font-family: var(--lxh-serif);
+  font-size: 1.375rem;
+  font-weight: 650;
+  line-height: 1.15;
+  color: var(--p-ink);
+  overflow-wrap: anywhere;
+}
+.lxh-hole__roles {
+  font-size: 0.875rem;
+  color: var(--p-muted);
+  overflow-wrap: anywhere;
+}
+.lxh-hole .lxh-hole__spots {
+  margin-block-start: 0.45rem;
+  background: transparent;
+  border-color: var(--lxs-orange);
+  color: var(--lxs-orange);
+}
+.lxh-hole__by,
+.lxh-hole > p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--p-muted);
+}
+.lxh-hole > p a {
+  color: var(--lxs-blue-hi);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.lxh-hole__foot {
+  align-self: end;
+  min-block-size: 44px;
+  display: flex;
+  align-items: center;
+}
+.lxh-hole .lx-badge {
+  background: transparent;
+  border-color: var(--p-edge);
+  color: var(--p-ink);
+}
+.lxh-hole .lx-field,
+.lxh-hole textarea,
+.lxh-hole input {
+  background: var(--lxs-sheet);
+  color: var(--lxs-ink);
+}
+.lxh-hole label span {
+  color: var(--p-ink2);
+}
+
+/* ── Your offers, your requests ───────────────────────────────────── */
+
+.lxh-card {
+  padding: 1rem 1.1rem;
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  box-shadow: var(--lxs-shadow);
+}
+.lxh-card__title {
+  display: grid;
+  gap: 0.1rem;
+}
+.lxh-card__company {
+  font-family: var(--lxh-serif);
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+.lxh-card__roles {
+  font-size: 0.875rem;
+  color: var(--p-muted);
+}
+/* orange only where something waits on you */
+.lxh-card[data-action],
+.lxh-sent[data-action] {
+  border-inline-start: 4px solid var(--lxs-orange);
+}
+.lxh-person {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+}
+.lxh-head .lx-btn {
+  margin-block-start: 1.25rem;
+}
+.lxh-req {
+  padding: 0.75rem;
+  background: var(--p-inset);
+  border: 1px solid var(--p-hair);
+}
+.lxh-sent {
+  padding: 0.75rem 1rem;
+  background: var(--p-sheet) url('/images/rmhladder/paper-grain.webp') 0 0 / 512px 512px;
+  border: 1px solid var(--p-edge);
+  box-shadow: var(--lxs-shadow);
+}
+.lxp-holes .text-site-accent {
+  color: var(--p-blue);
+}
+.lxh-hole .text-site-accent {
+  color: var(--lxs-blue-hi);
+}
+.lxp-holes label > span.text-site-text-muted {
+  color: var(--p-muted);
+}

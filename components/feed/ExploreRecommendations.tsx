@@ -200,8 +200,6 @@ export function ExploreRecommendations({
 
   const builds = [...officialBuilds, ...userBuilds];
   const studioPosts = tab === 'top' ? blogPosts.slice(0, 3) : [];
-  // Top reads as a run of sections, so each opens with a flyover gate; a single-kind tab is one list and has none.
-  const gates = tab === 'top';
 
   // Steel section 10, Explore: stations per kind, rows on rules. Each station is a heading on the spine and rows under
   // it. People and communities lead with a 40px picture (avatar, or the community's emoji tile); nothing else has one.
@@ -210,9 +208,11 @@ export function ExploreRecommendations({
       {/* Trending tags */}
       {showTrending && data && data.trendingTags.length > 0 && (
         <section>
-          <SpineStation gate={gates}>{t('trending-heading', { defaultValue: 'Trending' })}</SpineStation>
+          <SpineStation>{t('trending-heading', { defaultValue: 'Trending' })}</SpineStation>
           <SpineItem dot={false}>
-            <div className="t-body flex flex-wrap gap-x-5 gap-y-2">
+            {/* On a touch screen the rows sit 44px apart (a 24px line and a 20px gap), so each tag's 44px `.hit-slop`
+                meets the next row's and never overlaps it (app/globals/base-interaction.css). */}
+            <div className="t-body flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-5">
               {data.trendingTags.map((tag) => (
                 <TrendingTag key={tag.tag} tag={tag} />
               ))}
@@ -224,7 +224,7 @@ export function ExploreRecommendations({
       {/* People: a row each, with Follow */}
       {showPeople && data && data.suggestedUsers.length > 0 && (
         <section>
-          <SpineStation gate={gates}>{t('tab-people', { defaultValue: 'People' })}</SpineStation>
+          <SpineStation>{t('tab-people', { defaultValue: 'People' })}</SpineStation>
           {data.suggestedUsers.map((u) => (
             <SpineItem key={u.id}>
               <PersonRow user={u} />
@@ -241,7 +241,7 @@ export function ExploreRecommendations({
         {/* Top supported creators: a people section, so it follows the same tab gate as People. */}
         {showPeople && tipLeaders.length > 0 && (
           <section className={tipsArrival}>
-            <SpineStation gate={gates}>
+            <SpineStation>
               {t('top-supported-this-week', { defaultValue: 'Top supported this week' })}
             </SpineStation>
             {tipLeaders.slice(0, 5).map((l) => (
@@ -266,7 +266,7 @@ export function ExploreRecommendations({
         {/* Communities to discover */}
         {showCommunities && data && data.communities.length > 0 && (
           <section>
-            <SpineStation gate={gates}>{t('communities-heading', { defaultValue: 'Communities' })}</SpineStation>
+            <SpineStation>{t('communities-heading', { defaultValue: 'Communities' })}</SpineStation>
             {data.communities.map((c) => (
               <SpineItem key={c.id}>
                 <CommunityRow community={c} />
@@ -279,7 +279,7 @@ export function ExploreRecommendations({
         {showBuilds &&
           (builds.length > 0 ? (
             <section>
-              <SpineStation gate={gates}>{t('builds-heading', { defaultValue: 'Builds to try' })}</SpineStation>
+              <SpineStation>{t('builds-heading', { defaultValue: 'Builds to try' })}</SpineStation>
               {officialBuilds.map((b) => (
                 <SpineItem key={b.id}>
                   <a href={b.href} className="block">
@@ -313,7 +313,7 @@ export function ExploreRecommendations({
         {(showBlog || studioPosts.length > 0) &&
           ((showBlog ? blogPosts : studioPosts).length > 0 ? (
             <section>
-              <SpineStation gate={gates}>
+              <SpineStation>
                 {t('explore-from-studio', { defaultValue: 'From the studio' })}
               </SpineStation>
               {(showBlog ? blogPosts : studioPosts).map((p) => (
@@ -334,7 +334,7 @@ export function ExploreRecommendations({
           data &&
           (data.libraryDocs.length > 0 ? (
             <section>
-              <SpineStation gate={gates}>{t('library-heading', { defaultValue: 'Books to open' })}</SpineStation>
+              <SpineStation>{t('library-heading', { defaultValue: 'Books to open' })}</SpineStation>
               {data.libraryDocs.map((doc) => (
                 <SpineItem key={doc.id}>
                   <BookRow doc={doc} />
@@ -359,7 +359,7 @@ export function ExploreRecommendations({
         {showPlaces &&
           catalogSections.map(({ kind, to, heading }) => (
             <section key={kind}>
-              <SpineStation gate={gates}>{heading}</SpineStation>
+              <SpineStation>{heading}</SpineStation>
               {catalog[kind].map((b) => (
                 <SpineItem key={b.id}>
                   <a href={b.href} className="block">
@@ -379,7 +379,7 @@ export function ExploreRecommendations({
         {/* Talked about: the hot posts */}
         {showHot && data && data.hotPosts.length > 0 && (
           <section>
-            <SpineStation gate={gates}>
+            <SpineStation>
               {t('explore-talked-about', { defaultValue: 'Talked about' })}
             </SpineStation>
             {data.hotPosts.map((item) => (

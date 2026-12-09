@@ -75,8 +75,6 @@ export function SeriesPage({ id }: { id: string }) {
   const [busy, setBusy] = useState(false);
   // Steel M9: a series fetched here replaces the skeleton; one seeded by the loader is there on first paint.
   const arrival = useArrival(!!view || missing);
-  // Flyover (20): a series arrives whole, so it has nothing more to load once it has.
-
   // Refetch after a mutation; a failed first load keeps the old toast.
   const load = useCallback(async () => {
     await queryClient.invalidateQueries({
@@ -150,7 +148,7 @@ export function SeriesPage({ id }: { id: string }) {
         {/* The marker is on the skeleton too (V-25): the engine follows the root when the loaded list replaces it. The
             series' own shape on its spine: the byline row (a text-sm line and an sm action) over numbered parts, each a
             station and a post card. Rows on rules, not boxes. */}
-        <Spine flyover="thread" className="pb-12" aria-busy="true">
+        <Spine className="pb-12" aria-busy="true">
           <LoadingStatus label={t('series-loading-parts', { defaultValue: 'Loading the series…' })} />
           <SpineItem dot={false} className="flex flex-wrap items-center gap-3" aria-hidden>
             <div className="flex h-5 min-w-0 flex-1 items-center">
@@ -282,7 +280,7 @@ export function SeriesPage({ id }: { id: string }) {
       backTo={owner ? '/series' : undefined}
       description={series.description ?? undefined}
     >
-      <Spine flyover="thread" className={cn('pb-12', arrival)}>
+      <Spine className={cn('pb-12', arrival)}>
         <SpineItem dot={false} className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-site-text-muted">
             {t('series-by', {

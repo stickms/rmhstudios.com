@@ -12,8 +12,8 @@ export const Route = createFileRoute('/_site/admin/deepseek')({
 function DeepseekPage() {
   const { t } = useTranslation('f-deepseek');
   return (
-    <PageLayout title={t('page-title', { defaultValue: 'DeepSeek balance' })} wide backTo="/admin">
-      <AdminBody width="wide">
+    <PageLayout title={t('page-title', { defaultValue: 'DeepSeek balance' })} backTo="/admin">
+      <AdminBody>
         <DeepseekPanel />
       </AdminBody>
     </PageLayout>

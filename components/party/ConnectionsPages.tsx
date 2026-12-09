@@ -265,7 +265,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
     // "Connections grids"), then the 4 x 4 board.
     return (
       <PageLayout title={'\u00a0'} description={'\u00a0'} backTo="/daily?tab=connections">
-        <div className="mx-auto max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12" aria-busy="true">
+        <div className="max-w-2xl space-y-[var(--site-section-gap)] pb-12" aria-busy="true">
           <p role="status" className="sr-only">
             {t('grid-loading', { defaultValue: 'Loading the grid…' })}
           </p>
@@ -398,7 +398,7 @@ export function ConnectionsPlay({ id }: { id: string }) {
     >
       <div
         className={cn(
-          'mx-auto max-w-2xl space-y-[var(--site-section-gap)] px-4 pt-4 pb-12',
+          'max-w-2xl space-y-[var(--site-section-gap)] pb-12',
           gridArrival,
         )}
       >

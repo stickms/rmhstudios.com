@@ -1,10 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import StudioPage from '@/components/rmhfashion/site/StudioPage';
 import studioCss from '@/components/rmhfashion/site/fashion-studio.css?url';
-// Lustria (the look names and the hanger rail) loads on this route only; its Latin file is preloaded.
-import fontsCss from '@/app/fonts/rmh-fashion-studio.css?url';
-import lustriaLatin from '@/app/fonts/vendor/@fontsource/lustria/files/lustria-latin-400-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 
 const PATH = '/rmh-fashion/studio';
@@ -22,8 +18,6 @@ export const Route = createFileRoute('/rmh-fashion/studio')({
     }),
     links: [
       buildCanonical(PATH),
-      { rel: 'stylesheet', href: fontsCss },
-      preloadFont(lustriaLatin),
       { rel: 'stylesheet', href: studioCss },
     ],
   }),

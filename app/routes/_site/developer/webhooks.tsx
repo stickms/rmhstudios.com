@@ -29,7 +29,7 @@ function WebhooksPage() {
       backTo="/developer"
       backLabel={t('page-back', { defaultValue: 'Developer API' })}
     >
-      <div className="px-4 pt-4 pb-12">
+      <div className="pt-2 pb-12">
         {isPending ? (
           <div className="flex justify-center py-20">
             <Spinner />

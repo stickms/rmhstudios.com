@@ -41,21 +41,17 @@ export function ReplyComposer({
 
   if (!sessionUser) {
     return (
-      <SpineItem dot={false} data-fly="composer" className="flex flex-wrap items-center justify-between gap-3">
-        <p className="t-body text-site-text-muted">
+      <SpineItem dot={false} className="lq-reply">
+        {/* The line is the link (the bar holds the view's Sign in pill), as on the home composer. */}
+        <Link to="/login" search={{ callbackURL: pathname }} className="home-composer__prompt">
           {t('sign-in-to-reply', { defaultValue: 'Sign in to reply' })}
-        </p>
-        <Button asChild variant="primary">
-          <Link to="/login" search={{ callbackURL: pathname }}>
-            {t('sign-in', { defaultValue: 'Sign in' })}
-          </Link>
-        </Button>
+        </Link>
       </SpineItem>
     );
   }
 
   return (
-    <SpineItem as="section" dot={false} data-fly="composer" aria-label={t('reply', { defaultValue: 'Reply' })}>
+    <SpineItem as="section" dot={false} className="lq-reply" aria-label={t('reply', { defaultValue: 'Reply' })}>
       {post?.replyControl && post.replyControl !== 'EVERYONE' && (
         <p className="t-meta mb-3">
           {post.replyControl === 'FOLLOWING'
@@ -92,8 +88,8 @@ export function ReplyComposer({
               }
             }}
           />
-          <div className="mt-3 flex items-center justify-between">
-            <span className={`t-meta ${remaining <= 20 ? 'font-semibold text-site-danger' : ''}`}>
+          <div className="lq-reply__tools">
+            <span className={`lq-reply__count ${remaining <= 20 ? 'font-semibold text-site-danger' : ''}`}>
               {remaining}
             </span>
             <div className="flex items-center gap-2">

@@ -6,7 +6,6 @@
  * the ones the site shipped with, so their translations carry over.
  */
 import type { DealId } from '@/lib/rmh-capital/ids';
-import type { EmblemKind } from '../ornament';
 import type { CapT, Figure, Term } from './t';
 
 export { DEAL_IDS, isDealId, type DealId } from '@/lib/rmh-capital/ids';
@@ -19,17 +18,18 @@ export interface DealRole {
 
 export interface Deal {
   id: DealId;
-  emblem: EmblemKind;
+  /** The announcement date, ISO 8601 (for `<time dateTime>`); the printed date is `tomb.date`. */
+  iso: string;
   /** The tombstone. */
   tomb: { record: string; date: string; parties: string; amount: Figure; what: string; firm: string; role: string };
   announced: string;
   heading: string;
-  lede: string;
+  lede?: string;
   body: string[];
   figures: Figure[];
   terms: Term[];
-  steps?: { when: string; what: string; text: string }[];
-  ownership?: { heading: string; text: string; a: { pct: number; who: string }; b: { pct: number; who: string } };
+  steps?: { when: string; what: string; text?: string }[];
+  ownership?: { heading: string; a: { pct: number; who: string }; b: { pct: number; who: string } };
   roles?: { heading: string; intro: string; list: DealRole[] };
   quote?: { text: string; by: string };
   record?: string;
@@ -47,7 +47,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'rmh-studios':
       return {
         id,
-        emblem: 'sprout',
+        iso: '2026-11-19',
         tomb: {
           record,
           date: t('tomb-rmhs-date', { ns: 'c-rmh-capital', defaultValue: 'November 19, 2026' }),
@@ -57,18 +57,18 @@ export function getDeal(t: CapT, id: DealId): Deal {
           firm: 'RMHCombinator',
           role: t('tomb-rmhs-role', { ns: 'c-rmh-capital', defaultValue: 'Lead investor' }),
         },
-        announced: t('deals-rmhs-byline', {
+        announced: t('ax-deal-rmhs-announced', {
           ns: 'c-rmh-capital',
-          defaultValue: 'Announced November 19, 2026 · Mahmoud Said, General Managing Partner, RMHCombinator',
+          defaultValue: 'Announced November 19, 2026. Mahmoud Said, General Managing Partner, RMHCombinator',
         }),
-        heading: t('deals-rmhs-heading-leads', {
+        heading: t('ax-deal-rmhs-heading', {
           ns: 'c-rmh-capital',
-          defaultValue: 'RMHCombinator leads $50 PIPE in RMH Studios',
+          defaultValue: 'RMHCombinator leads a PIPE in RMH Studios',
         }),
-        lede: t('deals-rmhs-lede-pipe', {
+        lede: t('ax-deal-rmhs-lede', {
           ns: 'c-rmh-capital',
           defaultValue:
-            "Today we're excited to announce that RMHCombinator is leading a $50 private investment in public equity (PIPE) in RMH Studios. We're thrilled to partner with the team as they build the consumer internet platform of the next decade.",
+            'Today we’re excited to announce that RMHCombinator is leading a private investment in public equity (PIPE) in RMH Studios. We’re thrilled to partner with the team as they build the consumer internet platform of the next decade.',
         }),
         body: [
           t('deals-rmhs-body-1-pipe', {
@@ -81,10 +81,10 @@ export function getDeal(t: CapT, id: DealId): Deal {
             defaultValue:
               'We believe the next great consumer company will not be one app. It will be a place: somewhere people post, play, watch, listen, study and build, signed in once. RMH Studios is building that place, with a capital efficiency we have rarely seen. It reached the public markets without raising a venture round, and until today no venture firm owned a single share.',
           }),
-          t('deals-rmhs-body-3-pipe', {
+          t('ax-deal-rmhs-body-3-runway', {
             ns: 'c-rmh-capital',
             defaultValue:
-              'The investment extends the company’s runway by about one month of hosting. RMH Studios becomes the first public company in the RMHCombinator Fall 2026 batch, and with it gets the whole firm behind it. We could not be more excited to be on this journey with them.',
+              'The investment extends the company’s runway by about one month of hosting. RMH Studios becomes the first public company in the RMHCombinator Fall 2026 batch.',
           }),
         ],
         figures: [
@@ -113,14 +113,10 @@ export function getDeal(t: CapT, id: DealId): Deal {
         ],
         terms: [
           {
-            k: t('deals-rmhs-term-company', { ns: 'c-rmh-capital', defaultValue: 'Company' }),
-            v: t('deals-rmhs-term-company-v', { ns: 'c-rmh-capital', defaultValue: 'RMH Studios' }),
-          },
-          {
             k: t('deals-rmhs-term-transaction', { ns: 'c-rmh-capital', defaultValue: 'Transaction' }),
-            v: t('deals-rmhs-term-transaction-v', {
+            v: t('ax-deal-rmhs-term-transaction-v', {
               ns: 'c-rmh-capital',
-              defaultValue: 'PIPE, $50, settled in full at signing',
+              defaultValue: 'PIPE, settled in full at signing',
             }),
           },
           {
@@ -175,7 +171,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'nvidiamd':
       return {
         id,
-        emblem: 'scales',
+        iso: '2026-11-13',
         tomb: {
           record,
           date: t('tomb-nvidiamd-date', { ns: 'c-rmh-capital', defaultValue: 'November 13, 2026' }),
@@ -192,11 +188,6 @@ export function getDeal(t: CapT, id: DealId): Deal {
         heading: t('deals-nv-heading', {
           ns: 'c-rmh-capital',
           defaultValue: 'AMD and Nvidia agree to combine as NvidiAMD',
-        }),
-        lede: t('deals-nv-lede', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            'An all-stock transaction that values the combined company at approximately $6.4 trillion. AMD shareholders will receive consideration valued at approximately $955 billion, a premium of 20%.',
         }),
         body: [
           t('deals-nv-body-1', {
@@ -237,36 +228,15 @@ export function getDeal(t: CapT, id: DealId): Deal {
         ],
         ownership: {
           heading: t('deals-nv-own-heading', { ns: 'c-rmh-capital', defaultValue: 'Ownership on completion' }),
-          text: t('deals-nv-own-text', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Nvidia shareholders will own approximately 85% of NvidiAMD and AMD shareholders approximately 15%.',
-          }),
           a: { pct: 85, who: t('deals-nv-own-nvidia', { ns: 'c-rmh-capital', defaultValue: 'Nvidia shareholders' }) },
           b: { pct: 15, who: t('deals-nv-own-amd', { ns: 'c-rmh-capital', defaultValue: 'AMD shareholders' }) },
         },
         terms: [
           {
-            k: t('deals-nv-term-consideration', { ns: 'c-rmh-capital', defaultValue: 'Consideration' }),
-            v: t('deals-nv-term-consideration-v', {
-              ns: 'c-rmh-capital',
-              defaultValue:
-                "AMD shareholders will receive consideration valued at approximately $955 billion, a premium of 20% to AMD's market value prior to the announcement.",
-            }),
-          },
-          {
-            k: t('deals-nv-term-ownership', { ns: 'c-rmh-capital', defaultValue: 'Ownership' }),
-            v: t('deals-nv-term-ownership-v', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Nvidia shareholders approximately 85%, AMD shareholders approximately 15%.',
-            }),
-          },
-          {
             k: t('deals-nv-term-valuation', { ns: 'c-rmh-capital', defaultValue: 'Valuation' }),
-            v: t('deals-nv-term-valuation-v', {
+            v: t('ax-deal-nv-term-valuation-v', {
               ns: 'c-rmh-capital',
-              defaultValue:
-                'An equity value of approximately $6.4 trillion. The transaction is the largest corporate transaction on record.',
+              defaultValue: 'The largest corporate transaction on record.',
             }),
           },
           {
@@ -286,10 +256,9 @@ export function getDeal(t: CapT, id: DealId): Deal {
           },
           {
             k: t('deals-nv-term-timing', { ns: 'c-rmh-capital', defaultValue: 'Timing' }),
-            v: t('deals-nv-term-timing-v', {
+            v: t('ax-deal-nv-term-timing-separate', {
               ns: 'c-rmh-capital',
-              defaultValue:
-                'Shareholder votes in the first quarter of 2027; closing in the second half of 2027. Until closing, AMD and Nvidia will continue to operate as separate, independent companies.',
+              defaultValue: 'AMD and Nvidia operate as separate companies until closing.',
             }),
           },
         ],
@@ -297,19 +266,10 @@ export function getDeal(t: CapT, id: DealId): Deal {
           {
             when: t('deals-nv-step-1-when', { ns: 'c-rmh-capital', defaultValue: 'November 13, 2026' }),
             what: t('deals-nv-step-1-what', { ns: 'c-rmh-capital', defaultValue: 'Agreement announced' }),
-            text: t('deals-nv-step-1-text', {
-              ns: 'c-rmh-capital',
-              defaultValue:
-                'The two companies agree to combine in an all-stock transaction, with RMHan Stanley as lead financial advisor.',
-            }),
           },
           {
             when: t('deals-nv-step-2-when', { ns: 'c-rmh-capital', defaultValue: 'First quarter of 2027' }),
             what: t('deals-nv-step-2-what', { ns: 'c-rmh-capital', defaultValue: 'Shareholder votes' }),
-            text: t('deals-nv-step-2-text', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Shareholders of both companies are expected to vote.',
-            }),
           },
           {
             when: t('deals-nv-step-3-when', { ns: 'c-rmh-capital', defaultValue: 'Second half of 2027' }),
@@ -323,67 +283,34 @@ export function getDeal(t: CapT, id: DealId): Deal {
         ],
         roles: {
           heading: t('deals-nv-role-heading', { ns: 'c-rmh-capital', defaultValue: "RMH Capital's role" }),
-          intro: t('deals-nv-role-intro', {
+          intro: t('ax-deal-nv-role-intro-mandate', {
             ns: 'c-rmh-capital',
             defaultValue:
-              'The first transaction on which RMHan Stanley, RMH Street, RMHcKinsey and RMHstone have each acted on a single mandate, from advice and execution through integration to ownership.',
+              'The first transaction on which RMHan Stanley, RMH Street, RMHcKinsey and RMHstone have each acted on a single mandate.',
           }),
           list: [
             {
               name: t('deals-nv-role-ib', { ns: 'c-rmh-capital', defaultValue: 'Investment Banking' }),
-              text: t('deals-nv-role-ib-text', {
+              text: t('ax-deal-nv-role-ib-text', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Lead financial advisor to the joint transaction committee of the two boards. Delivered a fairness opinion to each board.',
+                  'Lead financial advisor to the joint transaction committee of the two boards, with a fairness opinion delivered to each. The team structured the exchange ratio and the new listing, and arranged the bridge facility that debt capital markets will refinance.',
               }),
-              desks: [
-                {
-                  k: t('deals-nv-desk-ma', { ns: 'c-rmh-capital', defaultValue: 'Mergers & Acquisitions' }),
-                  v: t('deals-nv-desk-ma-text', {
-                    ns: 'c-rmh-capital',
-                    defaultValue:
-                      'Structured the transaction, the exchange ratio and the governance of the combined board.',
-                  }),
-                },
-                {
-                  k: t('deals-nv-desk-ecm', { ns: 'c-rmh-capital', defaultValue: 'Equity Capital Markets' }),
-                  v: t('deals-nv-desk-ecm-text', {
-                    ns: 'c-rmh-capital',
-                    defaultValue: 'Designed the share exchange and the new listing.',
-                  }),
-                },
-                {
-                  k: t('deals-nv-desk-lf', { ns: 'c-rmh-capital', defaultValue: 'Leveraged Finance' }),
-                  v: t('deals-nv-desk-lf-text', {
-                    ns: 'c-rmh-capital',
-                    defaultValue:
-                      'Arranged a 364-day bridge facility to refinance debt that becomes callable on a change of control.',
-                  }),
-                },
-                {
-                  k: t('deals-nv-desk-dcm', { ns: 'c-rmh-capital', defaultValue: 'Debt Capital Markets' }),
-                  v: t('deals-nv-desk-dcm-text', {
-                    ns: 'c-rmh-capital',
-                    defaultValue:
-                      'Will lead the investment-grade bond offering that refinances the bridge facility after closing.',
-                  }),
-                },
-              ],
             },
             {
               name: t('deals-nv-role-markets', { ns: 'c-rmh-capital', defaultValue: 'Markets' }),
-              text: t('deals-nv-role-markets-text', {
+              text: t('ax-deal-nv-role-markets-text', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Providing liquidity to index funds that are required to rebalance as a result of the transaction. Has hedged the interest-rate exposure on the planned bond offering and the currency exposure of the combined company. RMH Street Research has been restricted on both companies since the mandate was signed.',
+                  'Providing liquidity to the index funds that must rebalance, and hedging the interest-rate and currency exposure of the combined company. RMH Street Research has been restricted on both companies since the mandate was signed.',
               }),
             },
             {
               name: t('deals-nv-role-consulting', { ns: 'c-rmh-capital', defaultValue: 'Management Consulting' }),
-              text: t('deals-nv-role-consulting-text', {
+              text: t('ax-deal-nv-role-consulting-text', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Has led integration planning since the first board discussion and will remain engaged through the first year after closing: a single product roadmap, a single software stack, the leadership structure reporting to Lisa Su and the naming of the combined company.',
+                  'Has led integration planning since the first board discussion and stays through the first year after closing: one product roadmap, one software stack and the leadership structure reporting to Lisa Su.',
               }),
             },
             {
@@ -408,7 +335,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'tibetan-buddhism':
       return {
         id,
-        emblem: 'key',
+        iso: '2026-11-07',
         tomb: {
           record: t('tomb-record-karma', {
             ns: 'c-rmh-capital',
@@ -438,10 +365,10 @@ export function getDeal(t: CapT, id: DealId): Deal {
             "The transaction brings together one of the world's most established contemplative traditions and a sponsor with a long record of finding growth in mature assets.",
         }),
         body: [
-          t('deals-tb-body', {
+          t('ax-deal-tb-body', {
             ns: 'c-rmh-capital',
             defaultValue:
-              'RMH Capital served as Lead Left Bookrunner on the facility. It was oversubscribed within one kalpa, which let us tighten pricing to the Middle Way and remove all attachment covenants.',
+              'RMH Capital served as Lead Left Bookrunner on the facility, which let us tighten pricing to the Middle Way and remove all attachment covenants.',
           }),
         ],
         figures: [
@@ -465,9 +392,9 @@ export function getDeal(t: CapT, id: DealId): Deal {
         terms: [
           {
             k: t('deals-tb-term-facility', { ns: 'c-rmh-capital', defaultValue: 'Facility' }),
-            v: t('deals-tb-term-facility-v', {
+            v: t('ax-deal-tb-term-facility-v', {
               ns: 'c-rmh-capital',
-              defaultValue: '$35 million Senior Secured Enlightenment Facility',
+              defaultValue: 'Senior Secured Enlightenment Facility',
             }),
           },
           {
@@ -529,7 +456,7 @@ export function getDeal(t: CapT, id: DealId): Deal {
     case 'university-of-minnesota':
       return {
         id,
-        emblem: 'dividers',
+        iso: '2026-09-24',
         tomb: {
           record,
           date: t('tomb-umn-date', { ns: 'c-rmh-capital', defaultValue: 'September 24, 2026' }),
@@ -540,14 +467,14 @@ export function getDeal(t: CapT, id: DealId): Deal {
           role: t('tomb-umn-role', { ns: 'c-rmh-capital', defaultValue: 'Strategic advisor' }),
         },
         announced: t('deals-umn-date', { ns: 'c-rmh-capital', defaultValue: 'Announced September 24, 2026' }),
-        heading: t('deals-umn-heading', {
+        heading: t('ax-deal-umn-heading', {
           ns: 'c-rmh-capital',
-          defaultValue: 'The University of Minnesota cuts $225 million from its budget',
+          defaultValue: 'The University of Minnesota cuts its operating budget',
         }),
-        lede: t('deals-umn-lede', {
+        lede: t('ax-deal-umn-lede', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'A two-year reduction of 12 to 15 percent of allocated operating revenue, in response to shifting enrollment, unpredictable state and federal funding, and rising costs.',
+            'A two-year reduction, in response to shifting enrollment, unpredictable state and federal funding, and rising costs.',
         }),
         body: [
           t('deals-umn-body-1', {
@@ -586,9 +513,9 @@ export function getDeal(t: CapT, id: DealId): Deal {
           },
           {
             k: t('deals-umn-term-mandate', { ns: 'c-rmh-capital', defaultValue: 'Mandate' }),
-            v: t('deals-umn-term-mandate-v', {
+            v: t('ax-deal-umn-term-mandate-v', {
               ns: 'c-rmh-capital',
-              defaultValue: '$225 million operating budget reduction over two years',
+              defaultValue: 'Operating budget reduction over two years',
             }),
           },
           {

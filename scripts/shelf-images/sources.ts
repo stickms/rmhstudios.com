@@ -1,10 +1,10 @@
 /**
- * The four keyless sources `pnpm shelf:search` and `pnpm shelf:fetch` reach, each through its own API (never a scrape,
+ * The five keyless sources `pnpm shelf:search` and `pnpm shelf:fetch` reach, each through its own API (never a scrape,
  * never a hot-link). Requests go out one at a time with a pause between them, and carry only the generic User-Agent
  * `image-fetch/1.0` and the search terms: no name, no project, no domain.
  */
 
-export const SOURCES = ['wikimedia', 'cleveland', 'nasa', 'loc'] as const;
+export const SOURCES = ['wikimedia', 'cleveland', 'nasa', 'loc', 'met'] as const;
 export type SourceName = (typeof SOURCES)[number];
 
 export const isSource = (value: string): value is SourceName => (SOURCES as readonly string[]).includes(value);
@@ -37,6 +37,8 @@ const DELAY_MS: Record<string, number> = {
   'www.loc.gov': 1200,
   'tile.loc.gov': 1200,
   'cdn.loc.gov': 1200,
+  'collectionapi.metmuseum.org': 400,
+  'images.metmuseum.org': 400,
 };
 const lastHit = new Map<string, number>();
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -290,6 +292,59 @@ async function searchLoc(q: string, limit: number): Promise<Candidate[]> {
   return out;
 }
 
+/* ------------------------------ The Metropolitan Museum ------------------------------ */
+
+type MetObject = {
+  objectID: number;
+  isPublicDomain: boolean;
+  primaryImage?: string;
+  title?: string;
+  artistDisplayName?: string;
+  culture?: string;
+  objectURL?: string;
+  objectDate?: string;
+};
+
+const MET = 'https://collectionapi.metmuseum.org/public/collection';
+
+/** An object is taken only when the Met itself says it is public domain (its images are then CC0) and it has a picture. */
+export function metCandidate(o: MetObject): Candidate | null {
+  if (!o.primaryImage) return null;
+  return {
+    source: 'met',
+    id: String(o.objectID),
+    title: [o.title, o.objectDate].filter(Boolean).join(', '),
+    // The record's own flag, spelled as a licence the gate reads. A false flag stays an unreadable licence and is refused.
+    licence: o.isPublicDomain === true ? 'Public domain (CC0)' : 'All rights reserved (Met isPublicDomain is false)',
+    author: o.artistDisplayName || o.culture || 'Unknown',
+    width: null,
+    height: null,
+    pageUrl: o.objectURL || `https://www.metmuseum.org/art/collection/search/${o.objectID}`,
+    fileUrl: o.primaryImage,
+    sourceLabel: 'The Metropolitan Museum of Art Open Access',
+  };
+}
+
+async function searchMet(q: string, limit: number): Promise<Candidate[]> {
+  // v1.1 is paginated; the unpaginated v1 search was retired by the Met on 2026-10-01.
+  const data = await getJson<{ objectIDs?: number[] | null }>(
+    `${MET}/v1.1/search?q=${enc(q)}&hasImages=true&isPublicDomain=true&offset=0&limit=${limit}`,
+  );
+  const out: Candidate[] = [];
+  for (const id of (data.objectIDs ?? []).slice(0, limit)) {
+    const cand = await recordMet(String(id)).catch(() => null);
+    if (cand) out.push(cand);
+  }
+  return out;
+}
+
+async function recordMet(id: string): Promise<Candidate> {
+  const o = await getJson<MetObject>(`${MET}/v1/objects/${enc(id)}`);
+  const cand = metCandidate(o);
+  if (!cand) throw new Error(`The Met object ${id} has no image`);
+  return cand;
+}
+
 /* ------------------------------------ API ------------------------------------- */
 
 export async function search(source: SourceName, q: string, limit: number): Promise<Candidate[]> {
@@ -302,6 +357,8 @@ export async function search(source: SourceName, q: string, limit: number): Prom
       return searchNasa(q, limit);
     case 'loc':
       return searchLoc(q, limit);
+    case 'met':
+      return searchMet(q, limit);
   }
 }
 
@@ -319,5 +376,7 @@ export async function record(source: SourceName, id: string): Promise<Candidate>
       if (!cand) throw new Error(`Library of Congress item ${id} has no image`);
       return cand;
     }
+    case 'met':
+      return recordMet(id);
   }
 }

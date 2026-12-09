@@ -195,10 +195,16 @@ export function AlertsPanel({ prefs, onChange }: { prefs: AlertPrefs; onChange: 
       <ul className="nw-switches" aria-label={t('alerts.extras', { defaultValue: 'Extras' })}>
         <li>
           <span id="nw-sw-sound">{t('alerts.sound', { defaultValue: 'Chime on alerts' })}</span>
+          <span className="nw-state" aria-hidden>
+            {prefs.sound ? t('alerts.on', { defaultValue: 'ON' }) : t('alerts.off', { defaultValue: 'OFF' })}
+          </span>
           <Switch checked={prefs.sound} onCheckedChange={(v) => onChange({ ...prefs, sound: v })} aria-labelledby="nw-sw-sound" />
         </li>
         <li>
           <span id="nw-sw-awake">{t('alerts.awake', { defaultValue: 'Keep screen on' })}</span>
+          <span className="nw-state" aria-hidden>
+            {awake ? t('alerts.on', { defaultValue: 'ON' }) : t('alerts.off', { defaultValue: 'OFF' })}
+          </span>
           <Switch checked={awake} onCheckedChange={setAwake} aria-labelledby="nw-sw-awake" />
         </li>
       </ul>

@@ -67,7 +67,7 @@ function AtelierDefs() {
           <feComposite in="d" in2="grain" operator="in" />
         </filter>
         <pattern id="at-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
-          <path d="M0 0V5" stroke="#1d1813" strokeWidth="0.7" opacity="0.5" />
+          <path d="M0 0V5" stroke="#22141c" strokeWidth="0.7" opacity="0.5" />
         </pattern>
       </defs>
     </svg>
@@ -108,7 +108,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
     tape.push(<path key={i} d={`M${-20 - (long ? 9 : 5)} ${y.toFixed(1)}H-20`} />);
     if (long && i > 0)
       nums.push(
-        <T key={i} x={-33} y={y + 3.4} anchor="end" size={9.5}>
+        <T key={i} x={-33} y={y + 3.4} anchor="end" size={12}>
           {i * 5}
         </T>,
       );
@@ -143,7 +143,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
         <path d={`M-20 ${top}H12M-20 ${floor}H12`} strokeDasharray="1 5" />
       </g>
       {nums}
-      <T x={-20} y={top - 8} anchor="end" size={11}>
+      <T x={-20} y={top - 8} anchor="end" size={12}>
         {t('atelier.ws.height', { defaultValue: '{{cm}} cm', cm })}
       </T>
 
@@ -184,16 +184,16 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L + 16} y={146}>
             {t('atelier.ws.shirt', { defaultValue: 'shirt' })}
           </T>
-          <T x={L + 16} y={162} size={10.5}>
+          <T x={L + 16} y={162} size={12}>
             {t('atelier.ws.torso-arms', { defaultValue: 'torso + arms' })}
           </T>
-          <T x={L + 16} y={178} size={10.5}>
+          <T x={L + 16} y={178} size={12}>
             {t('atelier.ws.mm', { defaultValue: '{{mm}} mm', mm: shirt })}
           </T>
           <T x={L + 16} y={296}>
             {t('atelier.ws.trousers', { defaultValue: 'trousers' })}
           </T>
-          <T x={L + 16} y={312} size={10.5}>
+          <T x={L + 16} y={312} size={12}>
             {t('atelier.ws.legs', { defaultValue: 'thighs + shins' })}
           </T>
         </>,
@@ -214,7 +214,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={292}>
             {t('atelier.ws.diff', { defaultValue: '{{diff}} mm', diff: jumper - shirt })}
           </T>
-          <T x={L} y={308} size={10.5}>
+          <T x={L} y={308} size={12}>
             {t('atelier.ws.between', { defaultValue: 'between them' })}
           </T>
         </>,
@@ -226,16 +226,16 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={210}>
             {t('atelier.ws.coat-mm', { defaultValue: 'coat {{mm}} mm', mm: coat })}
           </T>
-          <T x={L} y={246} size={10.5}>
+          <T x={L} y={246} size={12}>
             {t('atelier.ws.stations', { defaultValue: '8 to 26 stations' })}
           </T>
-          <T x={L} y={261} size={10.5}>
+          <T x={L} y={261} size={12}>
             {t('atelier.ws.per-segment', { defaultValue: 'a segment,' })}
           </T>
-          <T x={L} y={276} size={10.5}>
+          <T x={L} y={276} size={12}>
             {t('atelier.ws.loft', { defaultValue: 'lofted through' })}
           </T>
-          <T x={L} y={291} size={10.5}>
+          <T x={L} y={291} size={12}>
             {t('atelier.ws.rings', { defaultValue: 'the rings' })}
           </T>
         </>,
@@ -247,19 +247,19 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={176}>
             {t('atelier.ws.coat-off', { defaultValue: 'coat' })}
           </T>
-          <T x={L} y={192} size={10.5}>
+          <T x={L} y={192} size={12}>
             {t('atelier.ws.rail', { defaultValue: 'back on the rail' })}
           </T>
           <T x={L} y={236}>
             {t('atelier.ws.parka-on', { defaultValue: 'parka' })}
           </T>
-          <T x={L} y={252} size={10.5}>
+          <T x={L} y={252} size={12}>
             {t('atelier.ws.outer', { defaultValue: 'outer layer' })}
           </T>
-          <T x={L} y={286} size={10.5}>
+          <T x={L} y={286} size={12}>
             {t('atelier.ws.slot', { defaultValue: 'one place,' })}
           </T>
-          <T x={L} y={301} size={10.5}>
+          <T x={L} y={301} size={12}>
             {t('atelier.ws.thing', { defaultValue: 'one thing' })}
           </T>
         </>,
@@ -275,7 +275,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
           <T x={L} y={190}>
             {t('atelier.ws.dyes', { defaultValue: 'twelve fixed dyes,' })}
           </T>
-          <T x={L} y={206} size={10.5}>
+          <T x={L} y={206} size={12}>
             {t('atelier.ws.same-shape', { defaultValue: 'the shape unchanged' })}
           </T>
         </>,
@@ -287,7 +287,7 @@ function ChalkMarks({ geo, outfit }: { geo: PlateGeometry; outfit: Outfit }) {
 /** Pencil on the paper, in plate coordinates. */
 function PencilMarks({ geo, step, coatGhost }: { geo: PlateGeometry; step: number; coatGhost: string[] }) {
   const b = geo.body;
-  const pencil = { fill: 'none', stroke: '#1d1813', strokeWidth: 0.7, strokeLinecap: 'round' as const, opacity: 0.75 };
+  const pencil = { fill: 'none', stroke: '#22141c', strokeWidth: 0.7, strokeLinecap: 'round' as const, opacity: 0.75 };
   if (step === 0) {
     return (
       <g {...pencil} strokeDasharray="2 3">
@@ -371,7 +371,7 @@ function Worksheet({ step, outfits, className = '' }: { step: number; outfits: O
           <ChalkMarks geo={geo} outfit={outfit} />
         </svg>
       </div>
-      <figcaption className="at-cap fx-mono">{caps[step]}</figcaption>
+      <figcaption className="at-cap fx-caps">{caps[step]}</figcaption>
     </figure>
   );
 }
@@ -517,7 +517,7 @@ export default function AtelierPage() {
     <div className="at" data-active={active}>
       <AtelierDefs />
       <header className="at-head fx-wrap">
-        <p className="fx-mono at-kicker">{t('nav.atelier', { defaultValue: 'Atelier' })}</p>
+        <p className="fx-caps at-kicker">{t('nav.atelier', { defaultValue: 'Atelier' })}</p>
         <h1 className="at-title">{t('atelier.title', { defaultValue: 'From a body to a garment' })}</h1>
         <Underline />
         <p className="at-lede">
@@ -575,7 +575,7 @@ export default function AtelierPage() {
 
       <section className="at-trays fx-wrap" aria-labelledby="rmhf-notions">
         <div className="at-trays-head">
-          <p className="fx-mono at-kicker">{t('atelier.notions-kicker', { defaultValue: 'The notions tray' })}</p>
+          <p className="fx-caps at-kicker">{t('atelier.notions-kicker', { defaultValue: 'The notions tray' })}</p>
           <h2 id="rmhf-notions" className="at-h2">
             {t('atelier.notions-title', { defaultValue: 'Pick them up, throw them, watch them settle.' })}
           </h2>
@@ -595,7 +595,7 @@ export default function AtelierPage() {
           bodies={[
             { shape: 'cylinder', color: '#d98c98', metalness: 0.2, roughness: 0.4, size: 0.2, label: notions[0]! },
             { shape: 'cone', color: '#d3e4d9', metalness: 0.1, roughness: 0.35, size: 0.2, label: notions[1]! },
-            { shape: 'torus', color: '#b8893a', metalness: 1, roughness: 0.25, size: 0.2, label: notions[2]! },
+            { shape: 'torus', color: '#a5624a', metalness: 1, roughness: 0.25, size: 0.2, label: notions[2]! },
             {
               shape: 'sphere',
               color: '#fffaf3',
@@ -605,7 +605,7 @@ export default function AtelierPage() {
               size: 0.2,
               label: notions[3]!,
             },
-            { shape: 'octahedron', color: '#b8893a', metalness: 1, roughness: 0.2, size: 0.18, label: notions[4]! },
+            { shape: 'octahedron', color: '#a5624a', metalness: 1, roughness: 0.2, size: 0.18, label: notions[4]! },
             { shape: 'capsule', color: '#94414f', metalness: 0.3, roughness: 0.3, size: 0.2, label: notions[5]! },
           ]}
         />

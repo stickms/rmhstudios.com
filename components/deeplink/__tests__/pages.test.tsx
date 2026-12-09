@@ -13,6 +13,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_k: string, o?: Record<string, unknown> & { defaultValue?: string }) =>
       (o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_, k: string) => String(o?.[k] ?? '')),
+    i18n: { language: 'en' },
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
@@ -24,15 +25,19 @@ vi.mock('@tanstack/react-router', () => ({
     ),
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/deeplink' }, matches: [{ routeId: leafRoute.id }] }),
   useRouter: () => ({ invalidate: vi.fn() }),
+  useSearch: () => ({}),
+  useNavigate: () => vi.fn(),
   Outlet: () => null,
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn() }, ScrollTrigger: {} }));
 
 const { default: HomePage } = await import('../pages/HomePage');
 const { GlossaryPage } = await import('../pages/GlossaryPage');
 const { CharterPage } = await import('../pages/CharterPage');
 const { BibliographyPage } = await import('../pages/BibliographyPage');
-const { DeeplinkPageView } = await import('../pages/PageView');
+const { InstrumentPage } = await import('../pages/InstrumentPage');
+const { MethodsPage } = await import('../pages/MethodsPage');
+const { EthicsPage } = await import('../pages/EthicsPage');
+const { OpenProblemsPage } = await import('../pages/OpenProblemsPage');
 const { CapabilityPage } = await import('../pages/CapabilityPage');
 const { CapabilitiesPage } = await import('../pages/CapabilitiesPage');
 const { CoScientistPage } = await import('../pages/CoScientistPage');
@@ -42,7 +47,7 @@ const { useProtocols } = await import('../data/protocols');
 const { rackReadouts } = await import('../math/readouts');
 const { default: DeeplinkLayout } = await import('../Layout');
 const { driftExperiment, DRIFT_PROTOCOL } = await import('../math/kalman');
-const { CAPABILITY_IDS, DEEPLINK_PAGES, DEEPLINK_ROUTED_PAGES, REGION_IDS } = await import('@/lib/deeplink/site');
+const { CAPABILITY_IDS, REGION_IDS } = await import('@/lib/deeplink/site');
 
 const text = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');
 const drift = driftExperiment({ ...DRIFT_PROTOCOL, days: 3, seeds: 2 });
@@ -108,7 +113,10 @@ describe('the bibliography', () => {
 
 describe('every page', () => {
   const pages = [
-    ...DEEPLINK_PAGES.filter((p) => !(DEEPLINK_ROUTED_PAGES as readonly string[]).includes(p)).map((p) => ({ name: p, html: renderToString(createElement(DeeplinkPageView, { page: p })) })),
+    { name: 'instrument', html: renderToString(createElement(InstrumentPage)) },
+    { name: 'methods', html: renderToString(createElement(MethodsPage)) },
+    { name: 'ethics', html: renderToString(createElement(EthicsPage)) },
+    { name: 'open-problems', html: renderToString(createElement(OpenProblemsPage)) },
     { name: 'atlas', html: renderToString(createElement(AtlasPage)) },
     { name: 'capabilities', html: renderToString(createElement(CapabilitiesPage, { readouts })) },
     { name: 'co-scientist', html: renderToString(createElement(CoScientistPage, { drift })) },
@@ -185,7 +193,7 @@ describe('the layout page key', () => {
     const html = renderToString(createElement(DeeplinkLayout, { status: children }, createElement('p', null, 'x')));
     return /data-dl-page="([a-z]+)"/.exec(html)?.[1];
   };
-  it('maps the redesigned routes to their own page key and everything else to legacy', () => {
+  it('maps every route to its own page key', () => {
     expect(keyFor('/deeplink/')).toBe('index');
     expect(keyFor('/deeplink/glossary')).toBe('gloss');
     expect(keyFor('/deeplink/charter')).toBe('charter');
@@ -195,7 +203,10 @@ describe('the layout page key', () => {
     expect(keyFor('/deeplink/capabilities/')).toBe('caps');
     expect(keyFor('/deeplink/capabilities/$id')).toBe('cap');
     expect(keyFor('/deeplink/co-scientist')).toBe('cosci');
-    expect(keyFor('/deeplink/methods')).toBe('legacy');
+    expect(keyFor('/deeplink/instrument')).toBe('instrument');
+    expect(keyFor('/deeplink/methods')).toBe('methods');
+    expect(keyFor('/deeplink/ethics')).toBe('ethics');
+    expect(keyFor('/deeplink/open-problems')).toBe('open');
     expect(keyFor('/deeplink/', true)).toBe('status');
   });
 });

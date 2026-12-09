@@ -1,0 +1,163 @@
+/* Meniscus, the inbox (docs/design-language.md section 11, "Notifications" and "Messages"; spec chunk 3).
+
+   Notifications fall under quiet day heads. Each row is the actor's face with a 20px glyph badge on its foot (what they
+   did), the sentence, a preview and the time. An unread row is poured with the pool on the 20px curve and carries an
+   8px accent dot beside its time, its word ("Unread") for a reader, and its sentence in 600: weight, fill and the dot,
+   never colour alone. A read row sits on the ground. Static paints only; the row fades in on arrival (`ARRIVE`). */
+
+.lq-notif-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 4px 12px;
+}
+.lq-notif-bar__filter {
+  inline-size: 14rem;
+  max-inline-size: 100%;
+}
+.lq-notif-bar__unread {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  color: var(--site-text);
+  font-size: 15px;
+  cursor: pointer;
+}
+.lq-notif-bar__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: auto;
+  color: var(--site-text-muted);
+}
+
+.lq-notif-day + .lq-notif-day {
+  margin-block-start: 20px;
+}
+.lq-notif-day__head {
+  margin: 0;
+  padding-block: 12px 8px;
+  color: var(--site-text);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.lq-notif {
+  position: relative;
+  margin-inline: -12px;
+  padding: 12px;
+  border-radius: var(--lq-media-radius);
+  transition: background-color 90ms ease;
+}
+.lq-notif + .lq-notif {
+  margin-block-start: 2px;
+}
+.lq-notif[data-unread] {
+  background: var(--lq-pool);
+}
+/* Consecutive unread rows pour as one pool, not stacked cards: they join with no gap, only the run's first and last
+   rows keep the 20px corners, and a hairline from the text column (past the 40px face) parts them. */
+.lq-notif[data-unread] + .lq-notif[data-unread] {
+  margin-block-start: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.lq-notif[data-unread]:has(+ .lq-notif[data-unread]) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.lq-notif[data-unread] + .lq-notif[data-unread]::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 64px 12px;
+  border-block-start: 1px solid var(--lq-rule);
+}
+/* A phone keeps the pool inside the 16px gutter's reach: 8px from the screen edge, as the profile pool sits. */
+@media (max-width: 639.98px) {
+  .lq-notif {
+    margin-inline: -8px;
+    padding-inline: 8px;
+  }
+  .lq-notif[data-unread] + .lq-notif[data-unread]::before {
+    inset-inline: 60px 8px;
+  }
+}
+.lq-notif:hover {
+  background: var(--lq-pool-2);
+}
+.lq-notif__time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+.lq-notif__dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-accent);
+}
+
+/* The face with its glyph: an 18px disc on the face's rim (not over its initials) on the sheet at the face's end foot, ringed in the ground so it reads as set on
+   the face rather than stuck over it. */
+.lq-inbox-face {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.lq-inbox-face__glyph {
+  position: absolute;
+  inset-inline-end: -6px;
+  inset-block-end: -6px;
+  display: grid;
+  place-items: center;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--lq-sheet);
+  color: var(--site-text);
+  box-shadow: 0 0 0 2px var(--site-bg);
+}
+.lq-inbox-face__glyph svg {
+  inline-size: 11px;
+  block-size: 11px;
+  stroke-width: 2;
+}
+.lq-notif[data-unread] .lq-inbox-face__glyph {
+  box-shadow: 0 0 0 2px var(--lq-pool-solid);
+}
+
+@media (forced-colors: active) {
+  .lq-notif[data-unread] {
+    border: 1px solid CanvasText;
+  }
+  .lq-notif__dot {
+    background: CanvasText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-notif {
+    transition: none;
+  }
+}
+
+/* The DM inbox's one row: the search capsule takes the room, then Unread and the "…". */
+.lq-inbox-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  padding-block-end: 12px;
+}
+.lq-inbox-bar__search {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+}

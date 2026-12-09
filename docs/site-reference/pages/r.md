@@ -106,8 +106,8 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/paper/:paperId` | Archive — RMH Research | public | `app/routes/rmh-research/paper/$paperId.tsx` |
 | `/rmh-research/psychology` | Psychology — RMH Research | public | `app/routes/rmh-research/psychology.tsx` |
 | `/rmh-research/r-index` | — | public | `app/routes/rmh-research/r-index.tsx` |
-| `/rmh-research/reports/feature-leak` | — | public | `app/routes/rmh-research_.reports.feature-leak.tsx` |
-| `/rmh-research/reports/optimization` | Speed & Optimization — RMH Research | public | `app/routes/rmh-research_.reports.optimization.tsx` |
+| `/rmh-research/reports/feature-leak` | — | public | `app/routes/rmh-research/reports/feature-leak.tsx` |
+| `/rmh-research/reports/optimization` | Speed & Optimization — RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
 | `/rmhbox` | — | sign-in | `app/routes/rmhbox/index.tsx` |
 | `/rmhbox/:lobbyId` | — | sign-in | `app/routes/rmhbox/$lobbyId.tsx` |
 | `/rmhbox/minigames` | RMHbox minigames | sign-in | `app/routes/rmhbox/minigames/index.tsx` |
@@ -123,6 +123,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmhladder/companies` | — | admin | `app/routes/rmhladder/companies.tsx` |
 | `/rmhladder/health` | — | admin | `app/routes/rmhladder/health.tsx` |
 | `/rmhladder/insights` | — | sign-in | `app/routes/rmhladder/insights.tsx` |
+| `/rmhladder/jobs` | Browse Jobs \| RMH Ladder | sign-in | `app/routes/rmhladder/jobs/index.tsx` |
 | `/rmhladder/jobs/:jobId` | Job unavailable \| RMH Ladder | sign-in | `app/routes/rmhladder/jobs/$jobId.tsx` |
 | `/rmhladder/offers` | — | sign-in | `app/routes/rmhladder/offers.tsx` |
 | `/rmhladder/pipeline` | — | sign-in | `app/routes/rmhladder/pipeline.tsx` |

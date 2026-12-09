@@ -27,11 +27,11 @@ export function MemberNotesPreview({ slug, member }: { slug: string; member: Not
   if (notes.length === 0 && !open) return null;
   return (
     <div className="flex flex-col">
-      <p className="t-label border-b border-site-border pb-1">
+      <p className="t-label border-b border-(--lq-rule) pb-1">
         {t('preview-title', { defaultValue: 'Moderator notes' })}
       </p>
       {notes.slice(0, NOTE_PREVIEW_COUNT).map((n) => (
-        <div key={n.id} className="border-b border-site-border py-2">
+        <div key={n.id} className="border-b border-(--lq-rule) py-2">
           <p dir="auto" className="t-body whitespace-pre-wrap break-words text-site-text">
             {n.body}
           </p>

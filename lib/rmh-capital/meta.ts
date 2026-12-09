@@ -8,6 +8,7 @@
  * The pages themselves are translated (components/rmh-capital/content/*).
  */
 import { notFound } from '@tanstack/react-router';
+import { buildMeta, ogCardPath } from '@/lib/seo';
 import { isBusinessId, isDealId, isInsightSlug } from './ids';
 import type { BusinessId, DealId, InsightSlug } from './ids';
 
@@ -141,4 +142,22 @@ export function capitalHead(kind: 'business' | 'deal' | 'insight', id: string): 
     return { path: `/rmh-capital/insights/${id}`, title, description };
   }
   throw notFound();
+}
+
+/**
+ * The head of the not-found page: its own title and description, RMH Capital's card, and no canonical link, kept out
+ * of the index. The layout route's `head` loads this when its match is the not-found boundary.
+ */
+export function capitalNotFoundHead() {
+  return {
+    meta: [
+      ...buildMeta({
+        title: 'Page not found — RMH Capital',
+        description: 'There is no page at this address. Return to the RMH Capital home page or read our insights.',
+        path: '/rmh-capital',
+        image: ogCardPath('section', 'rmh-capital'),
+      }),
+      { name: 'robots', content: 'noindex, follow' },
+    ],
+  };
 }

@@ -131,7 +131,6 @@ function AdminSecurityReportsPage() {
       })}
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
-      wide
     >
         {/* The byte-identical twin of the switcher in admin/reports.tsx — same
             hand-rolled accent pill, same missing `aria-pressed`. Both are

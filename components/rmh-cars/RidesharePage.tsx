@@ -1,19 +1,32 @@
 /**
- * The rideshare, explained: the seven classes, how a trip goes from request to
- * tip, the fare estimator, and the way in for drivers. Successor of the old
- * `/rideshare` landing page.
+ * The rideshare, as the cab rank seen from above at night: seven painted bays under one lamp-line, each bay's
+ * markings carrying its class's live fare for the trip distance on the kerb meter (`fareBreakdown`, the same sum
+ * the ride page uses). Choosing a bay pulls its car forward and lays out the sample trips for that class. The four
+ * steps of a trip are the road signs after the rank.
+ *
+ * The bays are a native radio group, so arrows and Tab work and the choice is announced; nothing here loops.
  */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useMewsMotion } from './motion/useMewsMotion';
-import { CarsLink, ClosingBand, Cta, PageHero, SectionHead } from './shared';
-import { CoachSilhouette } from './CoachSilhouette';
-import { FareEstimator } from './FareEstimator';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { Slider } from '@/components/ui/slider';
+import { fareBreakdown, formatUsd } from '@/lib/rideshare/geo';
+import { CarsLink, Cta } from './shared';
+import { Plan } from './Plan';
 import { useModels } from './models';
+import { SAMPLE_TRIPS, tripLabel } from './trips';
+
+/** Average city speed the kerb meter assumes for the time component, km/h. */
+export const RANK_KMH = 30;
 
 export function RidesharePage() {
   const { t } = useTranslation('c-rmh-cars');
+  const fmt = useLocaleFormat();
   const models = useModels();
-  const ref = useMewsMotion<HTMLDivElement>();
+  const [km, setKm] = useState(8);
+  const [slug, setSlug] = useState(models[0]!.slug);
+  const seconds = Math.round((km / RANK_KMH) * 3600);
+  const chosen = models.find((m) => m.slug === slug)!;
   const steps = [
     {
       title: t('ride-step-map-title', { defaultValue: 'Map the trip' }),
@@ -42,92 +55,135 @@ export function RidesharePage() {
   ];
 
   return (
-    <div ref={ref} className="rmhc-page">
-      <PageHero
-        kicker={t('rideshare-kicker', { defaultValue: 'Rideshare' })}
-        title={t('rideshare-title', { defaultValue: 'The hire coach' })}
-        line={t('rideshare-line', {
-          defaultValue: 'A ride from any member of the community who drives for the Mews, priced before you book and tracked on the map until you arrive.',
-        })}
-      >
-        <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
-        <Cta to="/rmh-cars/drive" variant="line">
-          {t('cta-drive', { defaultValue: 'Drive with us' })}
-        </Cta>
-      </PageHero>
+    <div className="rmhc-pg rk-page" data-pg="rideshare">
+      <section className="rk-rank" aria-labelledby="rk-title">
+        <h1 className="rk-title" id="rk-title">
+          {t('rideshare-title', { defaultValue: 'The hire coach' })}
+        </h1>
+        <div className="rk-intro">
+          <p className="rk-kicker">{t('rideshare-kicker', { defaultValue: 'Rideshare' })}</p>
+          <p className="rk-line">
+            {t('rideshare-line', {
+              defaultValue: 'A ride from any member of the community who drives for the Mews, priced before you book and tracked on the map until you arrive.',
+            })}
+          </p>
+          <div className="rk-actions">
+            <Cta to="/rmh-cars/ride">{t('cta-ride', { defaultValue: 'Request a ride' })}</Cta>
+            <Cta to="/rmh-cars/drive" variant="line">
+              {t('cta-drive', { defaultValue: 'Drive with us' })}
+            </Cta>
+          </div>
+        </div>
 
-      <section className="rmhc-sec">
-        <div className="rmhc-wrap">
-          <SectionHead
-            kicker={t('rideshare-classes-kicker', { defaultValue: 'Seven classes' })}
-            title={t('rideshare-classes-title', { defaultValue: 'A carriage for every trip' })}
-          />
-          <ul className="rmhc-classlist">
-            {models.map((m) => (
-              <li key={m.slug} data-rise="">
-                <CarsLink to={`/rmh-cars/models/${m.slug}`} className="rmhc-classrow">
-                  <CoachSilhouette spec={m.body} frame="body" className="rmhc-classrow-svg" />
-                  <span className="rmhc-classrow-text">
-                    <span className="rmhc-heading">{m.info.name}</span>
-                    <span className="rmhc-tagline">{m.copy.tagline}</span>
-                    <span>{m.copy.blurb}</span>
+        <div className="rk-meter">
+          <label className="rk-meter-label" htmlFor="rk-km">
+            {t('estimator-distance', { defaultValue: 'Trip distance' })}
+          </label>
+          <output className="rk-meter-km" htmlFor="rk-km">
+            {t('estimator-km', { defaultValue: '{{km}} km', km: fmt.number(km) })}
+          </output>
+          <Slider id="rk-km" min={1} max={60} step={1} value={[km]} onValueChange={(v) => setKm(v[0] ?? km)} aria-label={t('estimator-distance', { defaultValue: 'Trip distance' })} />
+          <p className="rk-note">{t('estimator-assumes', { defaultValue: 'Time is estimated at {{kmh}} km/h, a typical city average.', kmh: fmt.number(RANK_KMH) })}</p>
+        </div>
+
+        <fieldset className="rk-bays">
+          <legend className="rk-sr">
+            {t('rideshare-classes-title', { defaultValue: 'A carriage for every trip' })}
+            {'. '}
+            {t('rideshare-rank-lede', {
+              defaultValue: 'Each bay is painted with its class’s fare for the trip on the meter. Pick a bay to bring its car to the kerb.',
+            })}
+          </legend>
+          {models.map((m, i) => {
+            const fare = fareBreakdown(km * 1000, seconds, m.info.id);
+            return (
+              <label key={m.slug} className="rk-bay" data-on={m.slug === slug ? 'yes' : 'no'} data-model={m.slug} style={{ ['--bay' as string]: i }}>
+                {/* ui-handrolled-ok: a native radio group drawn as painted bays; the input is visually hidden. */}
+                <input type="radio" name="rk-bay" value={m.slug} checked={m.slug === slug} onChange={() => setSlug(m.slug)} className="rk-radio" />
+                <span className="rk-bay-box" aria-hidden="true">
+                  <span className="rk-car">
+                    <Plan spec={m.body} livery={m.slug} className="rk-plan" />
                   </span>
-                  <span className="rmhc-classrow-facts">
-                    <span>{t('fact-seats', { defaultValue: '{{count}} seats', count: m.info.seats })}</span>
-                    <span>{t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: m.info.etaMinutes[0], max: m.info.etaMinutes[1] })}</span>
-                    <span>{t('fact-multiplier', { defaultValue: '×{{n}}', n: m.info.fareMultiplier })}</span>
+                </span>
+                <span className="rk-bay-mark">
+                  <span className="rk-bay-name">{m.info.name}</span>
+                  <span className="rk-bay-fare">{formatUsd(fare.totalCents)}</span>
+                  <span className="rk-bay-seats">
+                    {t('fact-seat-count', { defaultValue_one: '{{n}} seat', defaultValue_other: '{{n}} seats', count: m.info.seats, n: fmt.number(m.info.seats) })}
                   </span>
-                </CarsLink>
-              </li>
-            ))}
+                  <span className="rk-bay-pick" aria-hidden="true">
+                    {m.slug === slug ? '▲' : ''}
+                  </span>
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+        <div className="rk-kerb" aria-hidden="true" />
+
+        <div className="rk-detail" aria-live="polite">
+          <div className="rk-detail-head">
+            <h2 className="rk-h3">{chosen.info.name}</h2>
+            <p className="rk-detail-tag">{chosen.copy.tagline}</p>
+            <p className="rk-detail-blurb">{chosen.copy.blurb}</p>
+            <p className="rk-detail-facts">
+              {t('fact-eta', { defaultValue: '{{min}}–{{max}} min', min: fmt.number(chosen.info.etaMinutes[0]), max: fmt.number(chosen.info.etaMinutes[1]) })}
+              {' · '}
+              {t('fact-multiplier', { defaultValue: '×{{n}}', n: fmt.number(chosen.info.fareMultiplier) })}
+            </p>
+            <CarsLink to={`/rmh-cars/models/${chosen.slug}`} className="rk-more">
+              {t('rideshare-see-model', { defaultValue: 'See the {{name}} in the showroom', name: chosen.info.name })}
+            </CarsLink>
+          </div>
+          <ul className="rk-trips">
+            {SAMPLE_TRIPS.map((trip) => {
+              const f = fareBreakdown(trip.meters, trip.seconds, chosen.info.id);
+              return (
+                <li key={trip.id}>
+                  <span className="rk-trip-label">{tripLabel(t, trip.id)}</span>
+                  <span className="rk-trip-fare">{formatUsd(f.totalCents)}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>
 
-      <section className="rmhc-sec rmhc-sec-dark rmhc-roll">
-        <div className="rmhc-wrap">
-          <SectionHead
-            kicker={t('rideshare-how-kicker', { defaultValue: 'From request to tip' })}
-            title={t('rideshare-how-title', { defaultValue: 'How a trip runs' })}
-          />
-          <ol className="rmhc-steps">
-            {steps.map((s, i) => (
-              <li key={i} data-rise="">
-                <span className="rmhc-step-num" aria-hidden="true">
-                  {['I', 'II', 'III', 'IV'][i]}
-                </span>
-                <h3 className="rmhc-heading">{s.title}</h3>
-                <p>{s.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
+      <section className="rk-route" aria-labelledby="rk-how-h">
+        <p className="rk-kicker">{t('rideshare-how-kicker', { defaultValue: 'From request to tip' })}</p>
+        <h2 className="rk-h2" id="rk-how-h">
+          {t('rideshare-how-title', { defaultValue: 'How a trip runs' })}
+        </h2>
+        <ol className="rk-road">
+          <li className="rk-cab" aria-hidden="true">
+            <Plan spec={models[0]!.body} livery={models[0]!.slug} className="rk-plan" />
+          </li>
+          {steps.map((s, i) => (
+            <li key={i} className="rk-stop">
+              <span className="rk-box" aria-hidden="true">
+                {fmt.number(i + 1)}
+              </span>
+              <h3 className="rk-h3">{s.title}</h3>
+              <p>{s.body}</p>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      <section className="rmhc-sec">
-        <div className="rmhc-wrap">
-          <SectionHead
-            kicker={t('rideshare-estimate-kicker', { defaultValue: 'Before you book' })}
-            title={t('rideshare-estimate-title', { defaultValue: 'Estimate any trip' })}
-            lede={t('rideshare-estimate-lede', {
-              defaultValue: 'Drag the distance and choose a class. The ride page prices your real route the same way, from its road distance and time.',
-            })}
-          />
-          <FareEstimator />
+      <footer className="rk-close">
+        <p className="rk-close-line">{t('rideshare-closing', { defaultValue: 'Drive for the Mews.' })}</p>
+        <p className="rk-close-body">
+          {t('rideshare-closing-body', {
+            defaultValue: 'Tell us about your car and your licence number. Once a reviewer approves you, go online and accept trips; you keep the fare less 20% and the insurance share, and every tip.',
+          })}
+        </p>
+        <div className="rk-actions">
+          <Cta to="/rmh-cars/drive">{t('rideshare-apply', { defaultValue: 'Start your application' })}</Cta>
+          <Cta to="/rmh-cars/ownership" variant="line">
+            {t('rideshare-requirements', { defaultValue: 'What your car needs' })}
+          </Cta>
         </div>
-      </section>
-
-      <ClosingBand
-        line={t('rideshare-closing', { defaultValue: 'Drive for the Mews.' })}
-        body={t('rideshare-closing-body', {
-          defaultValue: 'Tell us about your car and your licence number. Once a reviewer approves you, go online and accept trips; you keep the fare less 20% and the insurance share, and every tip.',
-        })}
-      >
-        <Cta to="/rmh-cars/drive">{t('rideshare-apply', { defaultValue: 'Start your application' })}</Cta>
-        <Cta to="/rmh-cars/ownership" variant="line">
-          {t('rideshare-requirements', { defaultValue: 'What your car needs' })}
-        </Cta>
-      </ClosingBand>
+      </footer>
     </div>
   );
 }

@@ -83,7 +83,7 @@ export function HandoverPanel({ slug }: { slug: string }) {
   };
 
   return (
-    <section className="flex flex-col gap-3 border-t border-site-border pt-4">
+    <section className="flex flex-col gap-3 border-t border-(--lq-rule) pt-4">
       <h3 className="t-heading">{t('heading', { defaultValue: 'Ownership' })}</h3>
       {query.isError ? (
         <p role="alert" className="t-body text-site-danger">
@@ -94,7 +94,7 @@ export function HandoverPanel({ slug }: { slug: string }) {
       ) : data.viewer !== 'owner' ? null : (
         <div className={arrival}>
           {data.offer?.state === 'pending' ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-site-border pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-(--lq-rule) pb-3">
               <p className="t-body">
                 {t('pending', {
                   name: who(data.offer.to),

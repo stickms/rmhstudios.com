@@ -1,0 +1,601 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Cars index: the wall of the coach-houses at night. Palette data-pg="index" (rmh-cars.css).
+   Loaded by app/routes/rmh-cars/index.tsx only. Cormorant (rmh-cars-index.css) for the fascia and the door names.
+
+   Wide, motion allowed: .mh-wall is pinned, scroll walks .mh-doors sideways (components/rmh-cars/motion/useWall.ts),
+   the pointer is a lantern (--lx, --ly) and lights one door, which swings open (data-mode="lit", .is-lit).
+   Otherwise: a strip you swipe or tab along, every door open, the wall fully lit.
+   Door width = body width + a margin, in metres, at --k pixels a metre: the bicycle's door is a third of the helicopter's.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.rmhc-root .mh-index {
+  --mh-serif: 'Cormorant', 'Noto Naskh Arabic', Georgia, serif;
+  --mh-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --mh-line: rgb(246 198 103 / 0.4);
+  --mh-board: #34101a;
+  --mh-paint: #e9c773;
+  --mh-stone: #17120f;
+  --k: 40px;
+  --pool-x: 86%;
+  padding-block-start: 0;
+}
+.rmhc-root .mh-index:dir(rtl) {
+  --pool-x: 14%;
+}
+.rmhc-root .mh-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the wall: brick lit by the lantern ── */
+.rmhc-root .mh-wall {
+  position: relative;
+  overflow: clip;
+  display: flex;
+  flex-direction: column;
+  padding-block-start: calc(var(--c-nav-h) + env(safe-area-inset-top, 0px) + 18px);
+  background: #1b1416;
+  --lx: 32%;
+  --ly: 50%;
+}
+.rmhc-root .mh-brick {
+  position: absolute;
+  inset: 0;
+  background-image: url('/images/rmh-cars/brick-wall.webp');
+  background-size: 420px 420px;
+  background-position: var(--tx, 0px) 0;
+  pointer-events: none;
+}
+.rmhc-root .mh-brick-dim {
+  filter: brightness(0.5) saturate(0.85) contrast(1.08);
+}
+/* The same wall, warm and bright, seen only where a lantern throws light. Whole in the still path. */
+.rmhc-root .mh-brick-lit {
+  filter: brightness(1.2) saturate(1.2) contrast(1.05);
+  opacity: 0.75;
+}
+.rmhc-root .mh-pool {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: radial-gradient(ellipse 46% 52% at var(--pool-x) 22%, rgb(255 184 84 / 0.3), transparent 72%);
+}
+.rmhc-root .mh-lamp {
+  display: none;
+}
+
+/* ── the fascia: a sign-writer's board with the name painted on it ── */
+.rmhc-root .mh-fascia {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 4px 40px;
+  align-items: end;
+  margin-inline: var(--c-pad);
+  padding: 20px clamp(20px, 3vw, 40px) 18px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 30%, rgb(0 0 0 / 0.28)),
+    var(--mh-board);
+  box-shadow:
+    0 14px 30px rgb(0 0 0 / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.1);
+  outline: 1px solid rgb(233 199 115 / 0.55);
+  outline-offset: -9px;
+}
+.rmhc-root .mh-fascia-kicker {
+  grid-column: 1 / -1;
+  font-family: var(--mh-mono);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mh-paint);
+}
+.rmhc-root .mh-fascia-name {
+  font-family: var(--mh-serif);
+  font-weight: 600;
+  font-size: clamp(54px, 11vh, 118px);
+  line-height: 0.92;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mh-paint);
+  /* the painter's shadow: one hard offset, no blur */
+  text-shadow: 0.035em 0.04em 0 #0d0407;
+  margin: 0;
+  white-space: nowrap;
+}
+.rmhc-root .mh-fascia-tag {
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(20px, 2.3vw, 30px);
+  line-height: 1.15;
+  max-inline-size: 24ch;
+  color: #f4ead6;
+  text-wrap: balance;
+  padding-block-end: 6px;
+}
+.rmhc-root .mh-lantern {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: clamp(18px, 5vw, 80px);
+  inset-block-start: 100%;
+  inline-size: 40px;
+  block-size: auto;
+  color: #0e0b09;
+  filter: drop-shadow(0 0 1px rgb(255 214 140 / 0.5));
+}
+.rmhc-root .mh-lantern-glass {
+  fill: #ffd98a;
+}
+.rmhc-root .mh-lantern-flame {
+  fill: #fff4cf;
+}
+
+/* ── the doors ── */
+.rmhc-root .mh-stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-x: auto;
+  overflow-y: clip;
+  display: flex;
+  align-items: flex-end;
+  padding-block: calc(var(--k) * 0.9) 22px;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--c-pad);
+}
+.rmhc-root .mh-doors {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--c-pad);
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--k) * 0.75);
+  inline-size: max-content;
+}
+.rmhc-root .mh-door {
+  flex: none;
+  scroll-snap-align: start;
+  --open: 1;
+  --door-paint: #5a1613;
+}
+.rmhc-root .mh-door[data-model='x'] { --door-paint: #5c1714; }
+.rmhc-root .mh-door[data-model='comfort'] { --door-paint: #3d1020; }
+.rmhc-root .mh-door[data-model='black'] { --door-paint: #161310; }
+.rmhc-root .mh-door[data-model='green'] { --door-paint: #123a28; }
+.rmhc-root .mh-door[data-model='xl'] { --door-paint: #17305a; }
+.rmhc-root .mh-door[data-model='bike'] { --door-paint: #705412; }
+.rmhc-root .mh-door[data-model='heli'] { --door-paint: #26384a; }
+.rmhc-root .mh-door-link {
+  display: grid;
+  inline-size: calc(var(--k) * var(--dm));
+  color: #f4ead6;
+}
+/* The opening: a stone surround (heavier lintel, plain jambs), the lit room, and two boarded leaves in front. */
+.rmhc-root .mh-opening {
+  position: relative;
+  display: block;
+  block-size: calc(var(--k) * var(--dh));
+  border: calc(var(--k) * 0.14) solid #6f655a;
+  border-block-start-width: calc(var(--k) * 0.34);
+  background: #0c0907;
+  box-shadow:
+    0 0 0 2px #14100d,
+    0 18px 28px -10px rgb(0 0 0 / 0.7);
+  perspective: 1100px;
+  overflow: clip;
+}
+.rmhc-root .mh-room {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 24%, #efe0b8 0%, #bfae85 52%, #7b6d55 100%);
+}
+.rmhc-root .mh-door-plate {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+.rmhc-root .mh-leaf {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 50%;
+  background:
+    linear-gradient(90deg, rgb(255 226 160 / 0.12), transparent 45%, rgb(0 0 0 / 0.3)),
+    repeating-linear-gradient(90deg, transparent 0 calc(25% - 1.5px), rgb(0 0 0 / 0.5) calc(25% - 1.5px) 25%),
+    var(--door-paint);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.55);
+  transition: transform 520ms cubic-bezier(0.3, 0.7, 0.2, 1), filter 520ms linear;
+  /* a leaf opens inward, into the room, and stands edge-on in its own jamb: it never reaches the next door */
+  filter: brightness(calc(1 - var(--open) * 0.4));
+}
+.rmhc-root .mh-leaf-a {
+  inset-inline-start: 0;
+  left: 0;
+  transform-origin: 0 50%;
+  transform: rotateY(calc(var(--open) * 86deg));
+}
+.rmhc-root .mh-leaf-b {
+  right: 0;
+  transform-origin: 100% 50%;
+  transform: rotateY(calc(var(--open) * -86deg));
+}
+.rmhc-root .mh-strap {
+  position: absolute;
+  inline-size: 84%;
+  block-size: max(5px, calc(var(--k) * 0.13));
+  margin-block-start: calc(var(--k) * -0.065);
+  background: linear-gradient(180deg, #34302b, #0b0a09 60%);
+  clip-path: polygon(0 0, 90% 0, 100% 50%, 90% 100%, 0 100%);
+}
+.rmhc-root .mh-leaf-a .mh-strap {
+  left: 0;
+}
+.rmhc-root .mh-leaf-b .mh-strap {
+  right: 0;
+  transform: scaleX(-1);
+}
+.rmhc-root .mh-painted {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 22%;
+  text-align: center;
+  font-family: var(--mh-serif);
+  font-weight: 700;
+  font-size: calc(var(--k) * 1.1);
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  color: #f1e6c8;
+  /* Painted on the closed leaf; edge-on and unreadable once it swings, so it goes with it. */
+  opacity: calc(0.92 * (1 - var(--open)));
+}
+.rmhc-root .mh-ring {
+  position: absolute;
+  inset-block-start: 52%;
+  inset-inline-start: 0;
+  inline-size: calc(var(--k) * 0.26);
+  block-size: calc(var(--k) * 0.26);
+  border: 2px solid #b9a77a;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.rmhc-root .mh-leaf-b .mh-ring {
+  inset-inline-start: auto;
+  left: 6%;
+}
+.rmhc-root .mh-plaque {
+  position: relative;
+  display: grid;
+  gap: 1px;
+  justify-items: start;
+  margin-block-start: 14px;
+  padding: 10px 14px 12px;
+  background: #15100d;
+  border-block-start: 2px solid var(--mh-paint);
+}
+.rmhc-root .mh-door-no {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 14px;
+  font-family: var(--mh-serif);
+  font-weight: 700;
+  font-size: 30px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  color: var(--mh-paint);
+}
+.rmhc-root .mh-door-name {
+  font-family: var(--mh-serif);
+  font-weight: 500;
+  font-size: 34px;
+  line-height: 1;
+  color: #f4ead6;
+}
+.rmhc-root .mh-door-epithet {
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 20px;
+  color: var(--mh-paint);
+}
+.rmhc-root .mh-door-meta {
+  display: grid;
+  margin-block-start: 4px;
+  font-family: var(--mh-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c9bfae;
+}
+.rmhc-root .mh-door-link:hover .mh-door-name,
+.rmhc-root .mh-door-link:focus-visible .mh-door-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+/* The lantern's mode: closed doors, until one is lit. */
+.rmhc-root .mh-wall[data-mode='lit'] .mh-door {
+  --open: 0;
+}
+.rmhc-root .mh-wall[data-mode='lit'] .mh-door.is-lit {
+  --open: 1;
+}
+
+/* ── the plinth: the wall's stone footing, with its one action ── */
+.rmhc-root .mh-plinth {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding: 14px var(--c-pad) calc(14px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, #2a2420, #171310);
+  border-block-start: 4px solid #4a4038;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+.rmhc-root .mh-plinth-line {
+  max-inline-size: 58ch;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #d3c9b8;
+  text-wrap: pretty;
+}
+.rmhc-root .mh-index .rmhc-cta {
+  background: var(--pg-accent);
+  color: var(--pg-accent-ink);
+  border-color: var(--pg-accent);
+  font-family: var(--mh-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+.rmhc-root .mh-index .rmhc-cta.rmhc-cta-line {
+  background: transparent;
+  color: var(--pg-ink);
+  border-color: var(--pg-accent);
+}
+.rmhc-root .mh-index .rmhc-cta:hover {
+  filter: brightness(1.08);
+}
+
+/* ── below the wall: plain text on the night ground ── */
+.rmhc-root .mh-after {
+  padding: clamp(40px, 6vw, 88px) var(--c-pad) clamp(56px, 7vw, 112px);
+  display: grid;
+}
+.rmhc-root .mh-row {
+  display: grid;
+  gap: 20px clamp(32px, 6vw, 96px);
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: clamp(32px, 4.5vw, 64px);
+  border-block-start: 1px solid var(--mh-line);
+}
+.rmhc-root .mh-row:first-child {
+  border-block-start: 0;
+}
+.rmhc-root .mh-row-head,
+.rmhc-root .mh-row-body {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  min-inline-size: 0;
+}
+.rmhc-root .mh-kicker {
+  font-family: var(--mh-mono);
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pg-accent);
+}
+.rmhc-root .mh-h2 {
+  font-family: var(--mh-serif);
+  font-weight: 500;
+  font-size: clamp(34px, 3.8vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.rmhc-root .mh-h3 {
+  font-family: var(--mh-serif);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.1;
+  margin-block-end: 6px;
+}
+.rmhc-root .mh-row p {
+  text-wrap: pretty;
+  max-inline-size: 62ch;
+}
+.rmhc-root .mh-lede {
+  font-size: 19px;
+}
+.rmhc-root .mh-two {
+  display: grid;
+  gap: 28px 48px;
+  padding-block-start: 22px;
+  margin-block-start: 6px;
+  border-block-start: 1px solid var(--mh-line);
+}
+.rmhc-root .mh-more {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  justify-self: start;
+  color: var(--pg-accent);
+  font-family: var(--mh-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.rmhc-root .mh-more:hover {
+  color: var(--pg-ink);
+}
+.rmhc-root .mh-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.rmhc-root .mh-equation {
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(28px, 3.2vw, 46px);
+  line-height: 1.15;
+  color: var(--pg-accent);
+  font-variant-numeric: lining-nums;
+  max-inline-size: 24ch;
+}
+.rmhc-root .mh-promise-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 22px;
+}
+.rmhc-root .mh-promise-list li {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--mh-line);
+}
+.rmhc-root .mh-promise-list li:first-child {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+.rmhc-root .mh-lineage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rmhc-root .mh-lineage-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-block-size: 44px;
+  padding-block: 10px;
+  border-block-end: 1px solid rgb(246 198 103 / 0.22);
+}
+.rmhc-root .mh-lineage-name {
+  font-family: var(--mh-serif);
+  font-weight: 600;
+  font-size: 24px;
+}
+.rmhc-root .mh-lineage-rule {
+  flex: 1;
+  border-block-end: 1px dotted rgb(246 198 103 / 0.5);
+  min-inline-size: 16px;
+}
+.rmhc-root .mh-lineage-ancestor {
+  font-style: italic;
+  color: var(--pg-muted);
+  text-align: end;
+}
+.rmhc-root .mh-lineage-row:hover .mh-lineage-name {
+  color: var(--pg-accent);
+}
+.rmhc-root .mh-coach {
+  font-family: var(--mh-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.05;
+  color: var(--pg-ink);
+  text-wrap: balance;
+}
+.rmhc-root .mh-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block-start: 8px;
+}
+
+@media (min-width: 900px) {
+  .rmhc-root .mh-fascia {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .rmhc-root .mh-fascia-tag {
+    justify-self: end;
+    text-align: end;
+  }
+  .rmhc-root .mh-row {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+  .rmhc-root .mh-two {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 899px) {
+  .rmhc-root .mh-fascia {
+    margin-inline: 0;
+    padding-block: 16px 16px;
+  }
+  .rmhc-root .mh-fascia-name {
+    font-size: clamp(44px, 14vw, 64px);
+    letter-spacing: 0.1em;
+  }
+  .rmhc-root .mh-lantern {
+    display: none;
+  }
+  .rmhc-root .mh-stage {
+    padding-block-start: 32px;
+  }
+}
+
+/* ── wide, motion allowed: pinned, the doors travel, the pointer is a lantern ── */
+@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+  .rmhc-root .mh-index {
+    --k: clamp(34px, 7.2vh, 66px);
+  }
+  .rmhc-root .mh-wall {
+    block-size: 100svh;
+  }
+  .rmhc-root .mh-stage {
+    overflow: clip;
+    scroll-snap-type: none;
+  }
+  .rmhc-root .mh-doors {
+    will-change: transform;
+  }
+  .rmhc-root .mh-brick-lit {
+    opacity: 1;
+    -webkit-mask-image:
+      radial-gradient(ellipse 46% 52% at var(--pool-x) 22%, #000 0%, transparent 72%),
+      radial-gradient(circle 300px at var(--lx) var(--ly), #000 0%, transparent 100%);
+    mask-image:
+      radial-gradient(ellipse 46% 52% at var(--pool-x) 22%, #000 0%, transparent 72%),
+      radial-gradient(circle 300px at var(--lx) var(--ly), #000 0%, transparent 100%);
+  }
+  .rmhc-root .mh-lamp {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background: radial-gradient(circle 280px at var(--lx) var(--ly), rgb(255 190 90 / 0.22), transparent 100%);
+  }
+}
+@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) and (max-height: 760px) {
+  .rmhc-root .mh-fascia-kicker {
+    display: none;
+  }
+  .rmhc-root .mh-door-meta {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rmhc-root .mh-leaf {
+    transition: none;
+  }
+}

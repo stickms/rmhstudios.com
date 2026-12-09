@@ -11,10 +11,11 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { CopyButton } from '@/components/ui/copy-button';
 import { motionStill } from '@/lib/appearance/prefs';
+import { SheetRef } from '@/components/homes/chrome/SheetRef';
 import { FEATURE_WEIGHTS, type RoomFeature } from '@/lib/homes/rent-split';
 import { layoutPlan, remainderRooms, type Box } from '@/lib/homes/plan';
 import { MAX_ROOMS, type RentSplitState } from '@/lib/homes/rent-split-url';
-import { FEATURES, money, useSplitModel } from './useSplitModel';
+import { FEATURES, moneyIn, useSplitModel } from './useSplitModel';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
 const SHEET = 640;
@@ -121,6 +122,7 @@ export function SplitSheet({ initial, onChange }: { initial: RentSplitState; onC
   const m = useSplitModel(initial, onChange);
   const { t: tc } = useTranslation('c-homes');
   const lf = useLocaleFormat();
+  const money = useMemo(() => moneyIn(lf.locale), [lf.locale]);
   const { t } = m;
   const [active, setActive] = useState<number | null>(null);
   const [today, setToday] = useState('');
@@ -155,7 +157,7 @@ export function SplitSheet({ initial, onChange }: { initial: RentSplitState; onC
   return (
     <div className="hm-page hm-p-split sp">
       <div className="sp-in">
-        <p className="sp-kicker">{tc('split-kicker', { defaultValue: 'Sheet 6 · Rent split' })}</p>
+        <SheetRef page="split" />
         <div className="sp-grid">
           <figure className="sp-sheet" aria-label={tc('sp-plan-label', { defaultValue: 'Floor plan: a room is drawn as large as its private share of the rent; the hatched core is the shared part' })}>
             <div className="sp-pad">
@@ -400,8 +402,8 @@ export function SplitSheet({ initial, onChange }: { initial: RentSplitState; onC
                 <span className="sp-foot-u"> / {tc('sp-month', { defaultValue: 'month' })}</span>
                 {ok && <span className="sp-foot-ok"> {tc('sp-adds-up', { defaultValue: '✓ adds up' })}</span>}
               </div>
-              <CopyButton value={m.shareUrl} label={t('rs-copy', { defaultValue: 'Copy share link' })} toastOnCopy className="sp-copy">
-                {t('rs-copy', { defaultValue: 'Copy share link' })}
+              <CopyButton value={m.shareUrl} label={t('rs-copy', { defaultValue: 'Copy share link' })} toastOnCopy variant="default" className="sp-copy">
+                <span className="sp-copy-t">{t('rs-copy', { defaultValue: 'Copy share link' })}</span>
               </CopyButton>
             </div>
           </aside>

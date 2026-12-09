@@ -1,37 +1,35 @@
-/* RMH Fashion atelier — "The cutting mat". Scene `atelier` (palette in fashion-house.css): a self-healing mat in green
-   with a centimetre grid (decoration: every number is in text), tailor's chalk in yellow, pencil on pinned paper.
-   Rufina for the titles (serious display serif; the chalk is strokes, never a handwriting face), Newsreader for the
-   text, DM Mono for captions. Split screen with a sticky worksheet where scripts run and motion is allowed. */
+/* RMH Fashion atelier: "The pattern sheet". Rose paper; the worksheet is pattern paper (plate paper with the dot-and-cross
+   grid tailors draft on) in a 1px ink frame. Tailor's chalk is rose for marks and celadon for the "after" steps, drawn as
+   SVG strokes (never a handwriting face). Instrument Serif for the titles, Newsreader for text and captions. Split screen
+   with a sticky worksheet where scripts run and motion is allowed. */
 
 .at {
-  --at-chalk: #f4de6a;
-  --at-rufina: 'Rufina', 'Iowan Old Style', Georgia, serif;
-  --f-plate-paper: #f1ebdb;
-  --f-plate-ink: #1d1813;
-  background:
-    linear-gradient(rgba(238, 244, 239, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(90deg, rgba(238, 244, 239, 0.07) 1px, transparent 1px) 0 0 / 20px 20px,
-    linear-gradient(rgba(238, 244, 239, 0.16) 1px, transparent 1px) 0 0 / 100px 100px,
-    linear-gradient(90deg, rgba(238, 244, 239, 0.16) 1px, transparent 1px) 0 0 / 100px 100px,
-    var(--p-bg);
+  --at-chalk: var(--f-rose);
+  --at-display: var(--f-display);
+  background: var(--p-bg);
   color: var(--p-ink);
   padding-block: clamp(28px, 4vw, 64px) clamp(56px, 8vw, 112px);
   overflow-x: clip;
 }
+/* The "after" steps (dress and dye) are marked in celadon. */
+.at-cs[data-cs='4'],
+.at-cs[data-cs='5'] {
+  --at-chalk: var(--f-celadon);
+}
 .at-kicker {
   margin: 0;
-  color: var(--at-chalk);
+  color: var(--p-accent);
 }
 .at-h2 {
   margin: 0;
-  font-family: var(--at-rufina);
+  font-family: var(--at-display);
   font-weight: 400;
-  font-size: clamp(30px, 3.6vw, 52px);
-  line-height: 1.08;
+  font-size: clamp(36px, 4.4vw, 64px);
+  line-height: 1;
   text-wrap: balance;
 }
 .at-ctext {
-  font-family: var(--at-rufina);
+  font-family: var(--at-display);
   fill: var(--at-chalk);
   stroke: none;
 }
@@ -62,10 +60,10 @@
 }
 .at-title {
   margin: 6px 0 0;
-  font-family: var(--at-rufina);
+  font-family: var(--at-display);
   font-weight: 400;
-  font-size: clamp(50px, 8.4vw, 132px);
-  line-height: 0.98;
+  font-size: clamp(52px, 9vw, 132px);
+  line-height: 0.92;
   letter-spacing: -0.015em;
   max-inline-size: 11ch;
   text-wrap: balance;
@@ -86,7 +84,22 @@
 
 /* ── the worksheet ── */
 .at-work {
+  position: relative;
+  isolation: isolate;
   margin-block-start: clamp(36px, 5vw, 80px);
+  padding-block: clamp(20px, 3vw, 40px);
+}
+/* The worksheet is pattern paper in a 1px ink frame, inside the page's margins. */
+.at-work::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-block: 0;
+  inset-inline: calc(var(--fx-pad) - clamp(10px, 2vw, 24px));
+  background-color: var(--f-sheet);
+  background-image: var(--f-pattern);
+  background-size: 96px 96px;
+  border: 1px solid var(--f-ink);
 }
 .at-panel {
   display: none;
@@ -106,9 +119,9 @@
   inset-block: 0;
   inset-inline-start: 20.57%;
   inline-size: 48%;
-  box-shadow:
-    0 1px 0 rgba(0, 0, 0, 0.2),
-    0 12px 24px rgba(0, 0, 0, 0.32);
+  outline: 1px solid var(--f-ink);
+  /* the one lift the scheme allows: a picked-up plate */
+  box-shadow: 0 8px 0 -3px rgba(34, 20, 28, 0.2);
 }
 /* two strips of masking tape pin the paper */
 .at-paper::before,
@@ -118,7 +131,8 @@
   inset-block-start: -6px;
   inline-size: 34px;
   block-size: 14px;
-  background: rgba(224, 214, 178, 0.82);
+  background: rgba(246, 223, 227, 0.9);
+  border: 1px solid var(--f-rule);
   z-index: 2;
 }
 .at-paper::before {
@@ -157,8 +171,10 @@
 .at-cap {
   color: var(--p-muted);
   text-transform: none;
-  letter-spacing: 0.04em;
-  font-size: 12px;
+  letter-spacing: 0;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 15px;
   max-inline-size: 52ch;
 }
 
@@ -192,10 +208,10 @@
 }
 .at-step-title {
   margin: 0;
-  font-family: var(--at-rufina);
+  font-family: var(--at-display);
   font-weight: 400;
-  font-size: clamp(32px, 3.4vw, 50px);
-  line-height: 1.06;
+  font-size: clamp(40px, 4.2vw, 62px);
+  line-height: 1;
   text-wrap: balance;
 }
 .at-step-body {
@@ -221,12 +237,13 @@
   gap: 10px;
   min-block-size: 44px;
   padding-inline: 16px 18px;
-  font-family: 'DM Mono', ui-monospace, monospace;
+  font-family: var(--f-text);
+  font-weight: 600;
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--f-track);
   text-transform: uppercase;
   color: var(--p-ink);
-  background: transparent;
+  background: var(--f-sheet);
   border: 1.5px solid var(--p-ink);
   cursor: pointer;
 }
@@ -236,19 +253,19 @@
   border: 1.5px solid var(--p-ink);
 }
 .at-dye:hover {
-  background: rgba(238, 244, 239, 0.12);
+  background: var(--f-blush);
 }
 .at-dye[aria-pressed='true'] {
-  background: var(--at-chalk);
-  color: #1b2a22;
-  border-color: var(--at-chalk);
+  background: var(--f-rose);
+  color: var(--f-sheet);
+  border-color: var(--f-rose);
 }
 .at-dye[aria-pressed='true']::after {
   content: '\2713';
   font-size: 14px;
 }
 
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 900px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .at-work {
     display: grid;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
@@ -294,37 +311,6 @@
     stroke-dashoffset: 0;
   }
 }
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (max-width: 899px) {
-  .at-work {
-    display: block;
-  }
-  .at-panel {
-    inset-block-start: var(--fx-nav-h);
-    z-index: 4;
-    block-size: 42svh;
-    margin-inline: calc(-1 * var(--fx-pad));
-    padding-inline: var(--fx-pad);
-    background: var(--p-bg);
-    border-block-end: 1px solid var(--p-line);
-    display: grid;
-    justify-items: center;
-  }
-  .at-panel .at-ws {
-    block-size: 100%;
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .at-panel .at-mat {
-    block-size: 100%;
-    inline-size: auto;
-  }
-  .at-panel .at-cap {
-    display: none;
-  }
-  .at-step {
-    min-block-size: 58svh;
-  }
-}
-
 /* ── trays, roles, refusals ── */
 .at-trays {
   margin-block-start: clamp(64px, 9vw, 128px);
@@ -337,12 +323,8 @@
 }
 .at-tray {
   --vfx-mom-min: 420px;
-  border: 3px solid #7c8d83;
-  box-shadow:
-    inset 0 0 0 6px #264e3d,
-    inset 0 0 40px rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgba(0, 0, 0, 0.4);
-  background: #2d5a47;
+  border: 1px solid var(--f-ink);
+  background: var(--f-sheet);
 }
 .at-notions {
   list-style: none;
@@ -355,9 +337,10 @@
 .at-notions li {
   padding: 10px 14px;
   border: 1.5px solid var(--p-ink);
-  font-family: 'DM Mono', ui-monospace, monospace;
+  background: var(--f-blush);
+  font-weight: 600;
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: var(--f-track);
   text-transform: uppercase;
 }
 
@@ -383,10 +366,10 @@
 }
 .at-role-list h3 {
   margin: 0;
-  font-family: var(--at-rufina);
-  font-weight: 700;
-  font-size: 28px;
-  line-height: 1.1;
+  font-family: var(--at-display);
+  font-weight: 400;
+  font-size: 36px;
+  line-height: 1;
 }
 .at-role-list p {
   margin: 0;
@@ -428,10 +411,10 @@
 }
 .at-refusals h3 {
   margin: 0 0 6px;
-  font-family: var(--at-rufina);
-  font-weight: 700;
-  font-size: clamp(22px, 2.2vw, 30px);
-  line-height: 1.15;
+  font-family: var(--at-display);
+  font-weight: 400;
+  font-size: clamp(28px, 2.8vw, 38px);
+  line-height: 1.05;
   text-wrap: balance;
 }
 .at-refusals p {
@@ -445,21 +428,6 @@
 .at-go {
   margin-block-start: 12px;
 }
-.at .fx-btn {
-  color: var(--p-ink);
-  border-color: var(--p-ink);
-}
-.at .fx-btn-solid {
-  background: var(--at-chalk);
-  color: #1b2a22;
-  border-color: var(--at-chalk);
-}
-.at .fx-btn-solid:hover {
-  background: var(--p-ink);
-  border-color: var(--p-ink);
-  color: var(--p-bg);
-}
-
 @media (max-width: 899px) {
   .at-head {
     grid-template-columns: minmax(0, 1fr);

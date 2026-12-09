@@ -1,30 +1,20 @@
 /* ════════════════════════════════════════════════════════════════════════
    /rmh-datacenter/power: a single-line electrical drawing you walk.
-   Ground safety yellow #f2c200, ink #111 (11.2:1), muted ink #3a3000 (7.8:1). The drawing sits on an inverse #111 panel:
-   cream #f4efe0 text (16.4:1), yellow lines (11.2:1), dead lines grey #9c9270 (6.1:1) and dashed, so state is never colour
-   alone. Display: Big Shoulders Display, station titles 96px caps. Hazard stripes are decorative.
+   Graphite ground like every page of the site. The drawing sits on a panel: ink text (14.6:1), amber lines (9.3:1), dead
+   lines grey #8b959c (5.7:1) and dashed, so state is never colour alone. Display: Anybody at 60% width, 850, caps, for
+   the station titles. The hazard stripe (amber and graphite, 8px) marks the live electrical path and nothing else.
    Three layouts of one track:
      static   server HTML, reduced motion: a labelled, focusable region scrolled by hand
      pinned   scripting + motion: the scroll scrubs the track sideways and runs the dashed current along both paths
    ════════════════════════════════════════════════════════════════════════ */
 
 [data-dcp='power'] {
-  --dcp-bg: #f2c200;
-  --dcp-surface: #111111;
-  --dcp-text: #111111;
-  --dcp-muted: #3a3000;
-  --dcp-accent: #111111;
-  --dcp-accent-fg: #f2c200;
-  --dcp-rule: #111111;
-  --pw-cream: #f4efe0;
-  --pw-dead: #9c9270;
-  --pw-display: 'Big Shoulders Display', 'Arial Narrow', 'DM Sans', system-ui, sans-serif;
-  --pw-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --pw-cream: var(--dc-ink);
+  --pw-dead: #8b959c;
+  --pw-display: var(--dc-display);
+  --pw-mono: var(--dc-mono);
   --pw-pad: clamp(16px, 4vw, 56px);
   --pw-top: calc(var(--dcb-h) + env(safe-area-inset-top, 0px));
-}
-[data-dcp='power'] .dcb-foot {
-  border-block-start-color: #3a3000;
 }
 
 .pw-page {
@@ -36,20 +26,13 @@
 .pw-mono {
   font-family: var(--pw-mono);
 }
-.pw-hazard {
-  block-size: 16px;
-  background: repeating-linear-gradient(135deg, #111 0 14px, #f2c200 14px 28px);
-}
 .pw-kicker {
   margin: 0 0 10px;
-  font: 500 12px/1.2 var(--pw-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dcp-muted);
 }
 .pw-h1 {
   margin: 0;
-  font: 900 clamp(72px, 15vw, 200px)/0.86 var(--pw-display);
+  font: 900 var(--dc-fs-display)/0.86 var(--pw-display);
+  font-stretch: 60%;
   text-transform: uppercase;
   letter-spacing: 0.01em;
 }
@@ -57,12 +40,14 @@
   margin: 0 0 0.3em;
   padding-block-end: 0.05em;
   font: 900 clamp(44px, 7vw, 88px)/0.92 var(--pw-display);
+  font-stretch: 60%;
   text-transform: uppercase;
   letter-spacing: 0.01em;
 }
 .pw-deck {
   margin: 14px 0 0;
   font: 700 clamp(22px, 3vw, 32px)/1.2 var(--pw-display);
+  font-stretch: 60%;
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
@@ -85,10 +70,10 @@
 }
 .pw-walk-head {
   padding: clamp(16px, 3vw, 32px) var(--pw-pad) 28px;
-  border-block-start: 3px solid #111;
+  border-block-start: 1px solid var(--dc-hair);
 }
 .pw-scene {
-  background: #111;
+  background: var(--dcp-surface);
   color: var(--pw-cream);
 }
 .pw-stick {
@@ -98,7 +83,7 @@
   display: grid;
   gap: 10px;
   padding: 16px var(--pw-pad);
-  border-block-end: 1px solid #3a3a3a;
+  border-block-end: 1px solid var(--dc-hair);
 }
 @media (min-width: 900px) {
   .pw-ctl {
@@ -113,10 +98,11 @@
   gap: 10px;
   min-block-size: 48px;
   padding: 0 20px;
-  background: #f2c200;
-  color: #111;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
   border: 0;
   font: 800 22px/1 var(--pw-display);
+  font-stretch: 60%;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
@@ -124,8 +110,8 @@
 }
 .rmhdc-root .pw-toggle[aria-pressed='true'] {
   background: transparent;
-  color: #f2c200;
-  box-shadow: inset 0 0 0 2px #f2c200;
+  color: var(--dcp-accent);
+  box-shadow: inset 0 0 0 2px var(--dcp-accent);
 }
 .pw-toggle:focus-visible {
   outline: 3px solid var(--pw-cream);
@@ -142,7 +128,7 @@
 }
 .pw-status li::before {
   content: '› ';
-  color: #f2c200;
+  color: var(--dcp-accent);
 }
 
 /* the phone's title block: one for the set, under the drawing (the sheet's own, in the plate, is for wide screens) */
@@ -150,7 +136,7 @@
   display: none;
   margin: 0;
   padding: 10px var(--pw-pad) 12px;
-  border-block-start: 1px solid #3a3a3a;
+  border-block-start: 1px solid var(--dc-hair);
   grid-template-columns: repeat(3, auto);
   justify-content: space-between;
   gap: 6px 12px;
@@ -168,14 +154,15 @@
 .pw-tbh dd {
   margin: 0;
   font: 900 20px/1 var(--pw-display);
-  color: #f2c200;
+  font-stretch: 60%;
+  color: var(--dcp-accent);
 }
 .pw-tbh .pw-tbh-t {
   grid-column: 1 / -1;
 }
 .pw-tbh .pw-tbh-t dt {
   font-weight: 700;
-  color: #f2c200;
+  color: var(--dcp-accent);
 }
 @media (max-width: 700px) {
   .pw-tbh {
@@ -191,7 +178,7 @@
   overscroll-behavior-x: contain;
 }
 .pw-view:focus-visible {
-  outline: 3px solid #f2c200;
+  outline: 3px solid var(--dcp-accent);
   outline-offset: -3px;
 }
 .pw-track {
@@ -226,7 +213,7 @@
   inset-block-start: 2.5%;
   margin: 0;
   font: 500 13px var(--pw-mono);
-  color: #f2c200;
+  color: var(--dcp-accent);
   letter-spacing: 0.08em;
 }
 .pw-title {
@@ -235,9 +222,10 @@
   inset-block-start: 6%;
   margin: 0;
   font: 900 clamp(60px, 9vw, 96px)/0.9 var(--pw-display);
+  font-stretch: 60%;
   text-transform: uppercase;
   letter-spacing: 0.01em;
-  color: #f2c200;
+  color: var(--dcp-accent);
 }
 .pw-note {
   position: absolute;
@@ -250,13 +238,33 @@
   color: var(--pw-cream);
   direction: ltr;
 }
+/* below 900px the plate is wider than the screen and is panned by hand: keep each note inside the screen it starts on,
+   anchored to the plate's foot so a long note grows upward and not out of the plate */
+@media (max-width: 899px) {
+  .pw-note {
+    inset-block-start: auto;
+    inset-block-end: 3%;
+    inline-size: min(41%, calc(100vw - var(--pw-stage) * 1000 / 560 * 0.04 - 16px));
+    max-inline-size: 100%;
+  }
+  .pw-pan {
+    margin: 0;
+    padding: 8px var(--pw-pad);
+    border-block-end: 1px solid var(--dc-hair);
+  }
+}
+@media (min-width: 900px) {
+  .pw-pan {
+    display: none;
+  }
+}
 :root[dir='rtl'] .pw-note,
 :root[dir='rtl'] .pw-title {
   direction: rtl;
 }
 .pw-line {
   fill: none;
-  stroke: #f2c200;
+  stroke: var(--dcp-accent);
   stroke-width: 4;
 }
 .pw-line[data-state='dead'] {
@@ -268,7 +276,7 @@
 }
 .pw-sym {
   fill: none;
-  stroke: #f2c200;
+  stroke: var(--dcp-accent);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -278,7 +286,7 @@
 }
 .pw-sym rect,
 .pw-sym circle {
-  fill: #111;
+  fill: var(--dcp-surface);
 }
 .pw-sym .pw-flag {
   stroke: none;
@@ -287,19 +295,21 @@
   fill: var(--pw-cream);
   stroke: none;
   font: 800 30px var(--pw-display);
+  font-stretch: 60%;
   letter-spacing: 0.04em;
 }
 .pw-sym-g {
   font-size: 42px;
 }
 .pw-bus {
-  stroke: #f2c200;
+  stroke: var(--dcp-accent);
   stroke-width: 10;
   fill: none;
 }
 .pw-tag {
-  fill: #f2c200;
+  fill: var(--dcp-accent);
   font: 900 40px var(--pw-display);
+  font-stretch: 60%;
 }
 .pw-volt {
   fill: var(--pw-cream);
@@ -312,7 +322,7 @@
   letter-spacing: 0.04em;
 }
 .pw-flag-b {
-  fill: #f2c200;
+  fill: var(--dcp-accent);
   font-weight: 700;
 }
 .pw-flag-in {
@@ -340,18 +350,19 @@
 .pw-tb .pw-tb-big {
   font-weight: 700;
   font-size: 13px;
-  fill: #f2c200;
+  fill: var(--dcp-accent);
 }
 .pw-tb .pw-tb-v {
   font: 900 20px var(--pw-display);
-  fill: #f2c200;
+  font-stretch: 60%;
+  fill: var(--dcp-accent);
 }
 .pw-cab .pw-u {
-  fill: #f2c200;
+  fill: var(--dcp-accent);
   stroke: none;
 }
 .pw-cab .pw-led {
-  fill: #111;
+  fill: var(--dcp-surface);
   stroke: none;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -361,7 +372,7 @@
   }
 }
 
-/* pinned: the scroll through the scene's height is the walk along the track */
+/* pinned (900px and wider only; PowerPage sets data-pin): the scroll through the scene's height is the walk along the track */
 .pw-scene[data-pin='on'] {
   block-size: var(--pw-h, 400vh);
 }
@@ -397,7 +408,7 @@
   display: grid;
   gap: 32px;
   padding: clamp(32px, 6vw, 72px) var(--pw-pad);
-  border-block-start: 3px solid #111;
+  border-block-start: 1px solid var(--dc-hair);
 }
 @media (min-width: 900px) {
   .pw-eff {
@@ -409,13 +420,13 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 24px 0 0;
-  border-block-start: 2px solid #111;
+  border-block-start: 1px solid var(--dc-edge);
 }
 .pw-stats div {
   padding: 12px 0;
   display: grid;
   gap: 4px;
-  border-block-end: 1px solid #111;
+  border-block-end: 1px solid var(--dc-hair);
 }
 .pw-stats dt {
   font: 500 11px var(--pw-mono);
@@ -431,7 +442,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  border-block-start: 2px solid #111;
+  border-block-start: 1px solid var(--dc-edge);
 }
 .pw-pue-row {
   display: grid;
@@ -439,8 +450,8 @@
   gap: 14px;
   align-items: center;
   min-block-size: 56px;
-  border-block-end: 1px solid #111;
-  color: #111;
+  border-block-end: 1px solid var(--dc-hair);
+  color: var(--dcp-text);
   text-decoration: none;
   font-size: 15px;
 }
@@ -449,15 +460,15 @@
 }
 .pw-pue-bar {
   block-size: 14px;
-  border: 2px solid #111;
+  border: 1px solid var(--dc-edge);
 }
 .pw-pue-bar span {
   display: block;
   block-size: 100%;
-  background: #111;
+  background: var(--dcp-accent);
 }
 .pw-pue li[data-over='true'] .pw-pue-bar span {
-  background: repeating-linear-gradient(135deg, #111 0 4px, #f2c200 4px 8px);
+  background: repeating-linear-gradient(45deg, var(--dc-amber) 0 4px, var(--dc-graphite) 4px 8px);
 }
 .pw-pue-v {
   font-weight: 600;
@@ -467,9 +478,10 @@
   display: inline-block;
   margin-inline-start: 8px;
   padding: 1px 8px;
-  background: #111;
-  color: #f2c200;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
   font: 800 13px var(--pw-display);
+  font-stretch: 60%;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -499,9 +511,10 @@
     display: inline-block;
     margin-inline-start: 8px;
     padding: 1px 8px;
-    background: #111;
-    color: #f2c200;
+    background: var(--dcp-accent);
+    color: var(--dcp-accent-fg);
     font: 800 13px var(--pw-display);
+    font-stretch: 60%;
     letter-spacing: 0.08em;
     text-transform: uppercase;
   }
@@ -512,7 +525,7 @@
   display: grid;
   gap: 28px;
   padding: clamp(32px, 6vw, 72px) var(--pw-pad);
-  border-block-start: 3px solid #111;
+  border-block-start: 1px solid var(--dc-hair);
 }
 @media (min-width: 900px) {
   .pw-heat {
@@ -528,10 +541,11 @@
   display: grid;
   gap: 4px;
   padding: 14px 0;
-  border-block-start: 1px solid #111;
+  border-block-start: 1px solid var(--dc-hair);
 }
 .pw-defs dt {
   font: 800 22px/1.1 var(--pw-display);
+  font-stretch: 60%;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -548,7 +562,7 @@
   gap: 8px 24px !important;
 }
 .pw-link {
-  color: #111;
+  color: var(--dcp-accent);
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -561,7 +575,7 @@
   gap: 4px;
   justify-items: start;
   padding: clamp(32px, 6vw, 72px) var(--pw-pad);
-  background: #111;
+  background: var(--dcp-surface);
   color: var(--pw-cream);
 }
 .pw-cta .pw-kicker,
@@ -569,7 +583,7 @@
   color: var(--pw-cream);
 }
 .pw-cta .pw-h2 {
-  color: #f2c200;
+  color: var(--dcp-text);
 }
 .rmhdc-root .pw-btn {
   display: inline-flex;
@@ -577,10 +591,11 @@
   min-block-size: 52px;
   margin-block-start: 18px;
   padding: 0 26px;
-  background: #f2c200;
-  color: #111;
+  background: var(--dcp-accent);
+  color: var(--dcp-accent-fg);
   text-decoration: none;
   font: 800 22px/1 var(--pw-display);
+  font-stretch: 60%;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }

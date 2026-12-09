@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { VERTICALS } from '@/lib/verticals';
 import { IDLE_STILL_SECTIONS, IDLE_SUPPRESSED_PATHS } from '../../engine/constants';
 import { idleRouteAllowed } from '../routes';
 
@@ -94,5 +95,23 @@ describe('route lists name real routes', () => {
 
   it('/mjify exists under the site shell', () => {
     expect(fs.existsSync(path.resolve(process.cwd(), 'app/routes/_site/mjify.tsx'))).toBe(true);
+  });
+});
+
+// A site the Services or Ventures hub links to takes part. A redesign that gives one a layout of its own takes it out of
+// the site shell (RMH Homes, December 2026), and it then has to be a still section.
+describe("the hubs' sites take part", () => {
+  const services = fs.readFileSync(path.resolve(process.cwd(), 'app/routes/_site/services/index.tsx'), 'utf8');
+  const linked = [...services.matchAll(/href: '(\/[\w-]+)'/g)].map((m) => m[1]!);
+  const sites = [...new Set([...linked, ...VERTICALS.map((v) => v.base)])];
+  const inShell = (p: string) =>
+    ['', '.tsx'].some((end) => fs.existsSync(path.resolve(process.cwd(), `app/routes/_site${p}${end}`)));
+
+  it("finds the Services hub's links", () => {
+    expect(linked.length).toBeGreaterThanOrEqual(5);
+  });
+
+  it.each(sites)('%s', (p) => {
+    expect(idleRouteAllowed(p, inShell(p))).toBe(true);
   });
 });

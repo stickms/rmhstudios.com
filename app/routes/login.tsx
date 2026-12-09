@@ -772,7 +772,7 @@ function LoginPage() {
 
       <div className="relative z-10 flex justify-center lg:items-center lg:px-4 lg:py-8">
       {/* The sign-in form: a bottom sheet over the painting below lg (full width on a phone, capped on a tablet), and a plain narrow column from lg up. */}
-      <div className="surface-overlay relative flex w-full max-w-md flex-col justify-center rounded-b-none rounded-t-site border-b-0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-sm lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-8 lg:shadow-none">
+      <div className="surface-overlay relative flex w-full max-w-md flex-col justify-center rounded-b-none rounded-t-site border-b-0 px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 lg:max-w-sm lg:rounded-none lg:border-0 lg:bg-transparent lg:bg-none lg:px-0 lg:py-8 lg:shadow-none">
         <div aria-hidden="true" className="mx-auto mb-4 h-1 w-9 rounded-site-sm bg-site-border lg:hidden" />
         {/* Brand + heading */}
         <div className="mb-5 flex flex-col text-start lg:mb-6 lg:items-center lg:text-center">

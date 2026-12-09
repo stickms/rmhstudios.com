@@ -1,210 +1,343 @@
 /**
- * RMH Capital — Careers. The culture on marble, the four ways in as arched
- * doors, how we hire as a pinned sequence of chapters, what we offer in
- * cartouches, and the way to apply (the contact form, preset to Careers).
+ * RMH Capital, Careers. Four screens, in the order a candidate needs them: the lead (why work here, with a picture of
+ * people at work), the three programmes, the recruiting process, and what we offer with the one apply action.
+ *
+ * The programmes and the process are stacks (tape/Stack.tsx): on a wide screen they pin while their column scrolls,
+ * on a phone they scroll down inside one screen, every item shown. The process is a real sequence, so its steps are
+ * numbered, each with what happens and how long it takes.
  */
 import { useTranslation } from 'react-i18next';
-import { Emblem, Rosette, roman } from './ornament';
-import type { EmblemKind } from './ornament';
-import { Page } from './motion/Page';
-import { Chapters } from './motion/Chapters';
-import { Cta, PageHero, SectionHead } from './shared';
+import { useAxes } from './chrome/axes';
+import { Ink } from './ink/Ink';
+import { Panel } from './tape/Panel';
+import { Stack, StackItem } from './tape/Stack';
+import { Tape } from './tape/Tape';
+import { Cta } from './ui/Cta';
+import { Plate } from './ui/Plate';
+
+/**
+ * Where each programme sits on a career, drawn as three spans over three stages (in the order of the stack's index:
+ * campus, experienced, engineering). Pinned, the span of the programme on the reading line draws itself in ink and
+ * the others rest as hairlines; everywhere else, and under reduced motion and Still, all three are drawn. Decorative:
+ * each programme says who it is for in words.
+ */
+function CareerSpans({ stages }: { stages: string[] }) {
+  // x from 0 to 300 across the three stages (100 each); one row per programme.
+  const spans: [number, number, number][] = [
+    [30, 130, 1],
+    [210, 300, 2],
+    [115, 300, 3],
+  ];
+  return (
+    <div className="rc-careers-spans" aria-hidden="true">
+      <svg viewBox="0 0 300 4" preserveAspectRatio="none" className="rc-careers-spans-svg">
+        <path className="rc-careers-spans-guide" d="M100 0V4M200 0V4" />
+        {spans.map(([a, b, row], i) => (
+          <g key={row} className={`rc-careers-span rc-careers-span-${i}`}>
+            <path className="rc-careers-span-base" d={`M${a} ${row}H${b}`} />
+            <path className="rc-careers-span-ink" d={`M${a} ${row}H${b}`} />
+          </g>
+        ))}
+      </svg>
+      <ol className="rc-careers-stages">
+        {stages.map((s) => (
+          <li key={s} className="rc-t-small">
+            {s}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 export default function CareersPage() {
   const { t } = useTranslation('c-rmh-capital');
-  const ways: { emblem: EmblemKind; title: string; body: string }[] = [
+  const axes = useAxes();
+
+  const labels = {
+    who: t('ax-careers-label-who', { defaultValue: 'Who it is for' }),
+    what: t('ax-careers-label-what', { defaultValue: 'What you do' }),
+    when: t('ax-careers-label-when', { defaultValue: 'When to apply' }),
+    long: t('ax-careers-label-long', { defaultValue: 'How long' }),
+  };
+
+  const programmes = [
     {
-      emblem: 'book',
-      title: t('analyst-programs-title', { defaultValue: 'Analyst Programs' }),
-      body: t('analyst-programs-body', {
+      id: 'campus',
+      name: t('ax-careers-prog-campus', { defaultValue: 'Campus programme' }),
+      who: t('ax-careers-prog-campus-who', {
+        defaultValue: 'Students in their last two years of university, and graduates in their first year out.',
+      }),
+      what: t('ax-careers-prog-campus-what', {
         defaultValue:
-          'Our flagship entry point. Analysts join a business, take on real responsibility early, and learn the platform from the inside through structured training and senior mentorship.',
+          'A ten-week summer internship, then a two-year analyst programme in one business: client work from the first month, with structured training and a senior mentor.',
+      }),
+      when: t('ax-careers-prog-campus-when', {
+        defaultValue: 'Applications open in September. Internships start in June, analysts in September.',
       }),
     },
     {
-      emblem: 'sprout',
-      title: t('campus-recruiting-title', { defaultValue: 'Campus Recruiting' }),
-      body: t('campus-recruiting-body', {
+      id: 'experienced',
+      name: t('ax-careers-prog-experienced', { defaultValue: 'Experienced hires' }),
+      who: t('ax-careers-prog-experienced-who', {
+        defaultValue: 'People with a track record in banking, investing, consulting or a corporate finance team.',
+      }),
+      what: t('ax-careers-prog-experienced-what-b', {
         defaultValue:
-          'Internships and graduate roles for students ready to test themselves against the best. We recruit for curiosity and judgment as much as for résumés.',
+          'You join a team in one of the six businesses or a corporate function, at the level your experience supports.',
+      }),
+      when: t('ax-careers-prog-experienced-when', {
+        defaultValue: 'All year. Roles are filled as they open.',
       }),
     },
     {
-      emblem: 'tower',
-      title: t('experienced-professionals-title', { defaultValue: 'Experienced Professionals' }),
-      body: t('experienced-professionals-body', {
-        defaultValue:
-          'For people who have built a track record and want a platform that lets them bring more to every client. We hire across all six businesses and corporate functions.',
+      id: 'engineering',
+      name: t('ax-careers-prog-engineering', { defaultValue: 'Engineering' }),
+      who: t('ax-careers-prog-engineering-who', {
+        defaultValue: 'Software engineers, data scientists and designers, from graduates to principal engineers.',
       }),
-    },
-    {
-      emblem: 'hexagon',
-      title: t('engineering-technology-title', { defaultValue: 'Engineering & Technology' }),
-      body: t('engineering-technology-body', {
+      what: t('ax-careers-prog-engineering-what', {
         defaultValue:
-          'The platform runs on the systems our engineers build — shared client data, real-time risk, and the tools our teams use every day. Technology is a first-class discipline here.',
+          'You build the systems the firm runs on: the shared client record, real-time risk, and the tools every team uses each day.',
+      }),
+      when: t('ax-careers-prog-engineering-when', {
+        defaultValue: 'All year. Graduates join with the September campus intake.',
       }),
     },
   ];
+
+  const steps = [
+    {
+      id: 'step-application',
+      name: t('ax-careers-step-application', { defaultValue: 'Application' }),
+      body: t('ax-careers-step-application-body', {
+        defaultValue:
+          'A short application: what you have done, and one page on a decision you would make differently now. We read every one, and a partner reads the ones we take forward.',
+      }),
+      long: t('ax-careers-step-application-long', { defaultValue: 'Up to three weeks for our answer' }),
+    },
+    {
+      id: 'step-case',
+      name: t('ax-careers-step-case', { defaultValue: 'Case interview' }),
+      body: t('ax-careers-step-case-body', {
+        defaultValue:
+          'One conversation on a real problem from the business you would join, with the numbers in front of you. We watch how you reason and when you ask for help, not whether you reach our answer.',
+      }),
+      long: t('ax-careers-step-case-long', { defaultValue: 'Ninety minutes, within a week' }),
+    },
+    {
+      id: 'step-final',
+      name: t('ax-careers-step-final', { defaultValue: 'Final interviews' }),
+      body: t('ax-careers-step-final-body', {
+        defaultValue:
+          'Four meetings: two in the business, one in another business, and one with Risk or Compliance. Every interviewer writes their view before talking to the others, so nobody is swayed by the room.',
+      }),
+      long: t('ax-careers-step-final-long', { defaultValue: 'One day, within two weeks' }),
+    },
+    {
+      id: 'step-offer',
+      name: t('ax-careers-step-offer', { defaultValue: 'Offer' }),
+      body: t('ax-careers-step-offer-body', {
+        defaultValue:
+          'A partner calls you with the decision. The offer follows in writing: your level, your pay, how your bonus is decided, and the business you start in.',
+      }),
+      long: t('ax-careers-step-offer-long', { defaultValue: 'Within a week of the final interviews' }),
+    },
+  ];
+
   const offer = [
     {
+      id: 'pay',
+      title: t('ax-careers-offer-pay', { defaultValue: 'Pay' }),
+      body: t('ax-careers-offer-pay-body', {
+        defaultValue:
+          'Salary is set by level and published inside the firm. Bonuses follow three measures: the client, the firm and your own work.',
+      }),
+    },
+    {
+      id: 'training',
+      title: t('ax-careers-offer-training', { defaultValue: 'Training' }),
+      body: t('ax-careers-offer-training-body', {
+        defaultValue:
+          'Six weeks of training when you join, then a senior mentor who goes through your work with you every month.',
+      }),
+    },
+    {
+      id: 'ownership',
       title: t('value-ownership-title', { defaultValue: 'Ownership' }),
       body: t('value-ownership-body', { defaultValue: 'Real responsibility early, and the autonomy to act on it.' }),
     },
     {
-      title: t('value-mentorship-title', { defaultValue: 'Mentorship' }),
-      body: t('value-mentorship-body', {
-        defaultValue: 'Senior people who invest in how you think, not just what you produce.',
-      }),
-    },
-    {
+      id: 'mobility',
       title: t('value-mobility-title', { defaultValue: 'Mobility' }),
-      body: t('value-mobility-body', { defaultValue: 'Move across businesses and markets as your interests grow.' }),
-    },
-    {
-      title: t('value-long-term-title', { defaultValue: 'The long term' }),
-      body: t('value-long-term-body-careers-page', {
-        defaultValue: 'Careers built to last, on a platform built the same way.',
-      }),
-    },
-  ];
-  const hiring = [
-    {
-      id: 'hire-write',
-      title: t('hb-car-h1-title', { defaultValue: 'Write to us' }),
-      body: t('hb-car-h1-body', {
-        defaultValue:
-          'A short application: what you have done, and one page on a decision you would make differently now. We read every one; a partner reads the ones we take forward. You hear back within three weeks either way.',
-      }),
-    },
-    {
-      id: 'hire-case',
-      title: t('hb-car-h2-title', { defaultValue: 'A case, not a quiz' }),
-      body: t('hb-car-h2-body', {
-        defaultValue:
-          'One conversation of ninety minutes on a real problem from the business you would join, with the numbers in front of you. We are watching how you reason and when you ask for help, not whether you reach our answer.',
-      }),
-    },
-    {
-      id: 'hire-day',
-      title: t('hb-car-h3-title', { defaultValue: 'A day in the Palazzo' }),
-      body: t('hb-car-h3-body', {
-        defaultValue:
-          'Four meetings in one day: two in the business, one in another business, and one with Risk or Compliance. Every interviewer writes their view before they talk to the others, so nobody is swayed by the room.',
-      }),
-    },
-    {
-      id: 'hire-offer',
-      title: t('hb-car-h4-title', { defaultValue: 'An offer in writing, in a week' }),
-      body: t('hb-car-h4-body', {
-        defaultValue:
-          'The offer sets out pay, how bonuses are decided across the three measures, and the business you start in. You may ask to move after your first year; about one analyst in four does.',
+      body: t('ax-careers-offer-mobility-body', {
+        defaultValue: 'Move to another business or office after your first year. About one analyst in four does.',
       }),
     },
   ];
 
   return (
-    <Page className="careers">
-      <PageHero
-        eyebrow={t('nav-careers', { defaultValue: 'Careers' })}
-        title={t('careers-headline', { defaultValue: 'Build a career across the whole company arc.' })}
-        lede={t('careers-lede', {
-          defaultValue:
-            'RMH Capital is a place to do the most interesting work in finance — advising founders one year and global institutions the next — and to grow with a platform built for the long term.',
-        })}
-        emblem="sprout"
-      />
-
-      <section className="sala sala--marble">
-        <div className="wrap split">
-          <SectionHead title={t('culture-headline', { defaultValue: 'Elite standards, without the airlessness.' })} />
-          <div className="prose prose--initial" data-rise="">
-            <p>
-              {t('culture-body-1', {
-                defaultValue:
-                  'We hold ourselves to a high bar — on judgment, on rigor, on integrity — because our clients trust us with decisions that matter. That standard is the point, not the pressure for its own sake.',
-              })}
-            </p>
-            <p>
-              {t('culture-body-2', {
-                defaultValue:
-                  'What makes it work is the people. We hire advisors first, specialists second, and we reward the colleagues who bring the whole firm to a problem. Ambition here is collaborative, and the work is genuinely interesting.',
-              })}
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <SectionHead title={t('ways-in-headline', { defaultValue: 'Find the path that fits where you are.' })} />
-          <div className="doors doors--four" data-rise-group="">
-            {ways.map((w) => (
-              <div className="door" key={w.title}>
-                <span className="door-arch" aria-hidden="true">
-                  <Emblem kind={w.emblem} className="door-emblem" />
-                </span>
-                <h3 className="door-title">{w.title}</h3>
-                <p className="door-line">{w.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="sala sala--marble chapters-sala">
-        <div className="wrap">
-          <SectionHead
-            eyebrow={t('hb-car-hire-eyebrow', { defaultValue: 'How we hire' })}
-            title={t('hb-car-hire-title', { defaultValue: 'Four steps, each one written down.' })}
-          />
-        </div>
-        <Chapters
-          label={t('hb-car-hire-eyebrow', { defaultValue: 'How we hire' })}
-          chapters={hiring.map((h, i) => ({
-            id: h.id,
-            mark: roman(i + 1),
-            content: (
-              <>
-                <h3 className="t-heading">{h.title}</h3>
-                <p>{h.body}</p>
-              </>
-            ),
-          }))}
-        />
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap">
-          <SectionHead title={t('hb-car-offer-title', { defaultValue: 'What we offer.' })} />
-          <ol className="cartouches cartouches--four" data-rise-group="">
-            {offer.map((v, i) => (
-              <li key={i} className="cartouche">
-                <Rosette className="cartouche-rosette" />
-                <h3 className="t-heading">{v.title}</h3>
-                <p>{v.body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="sala sala--close">
-        <div className="wrap close">
-          <h2 className="t-section">{t('open-roles-headline', { defaultValue: 'Ready when you are.' })}</h2>
-          <p className="t-lede">
-            {t('open-roles-body', {
+    <Tape axis={{ label: axes.careers }} className="rc-careers">
+      {/* 1. The lead: the heading and why work here on the start side, a picture of people at work beside them. */}
+      <Panel
+        size="screen"
+        className="rc-careers-lead"
+        labelledBy="rc-careers-title"
+        tick={t('ax-careers-tick-lead', { defaultValue: 'Overview' })}
+      >
+        <div className="rc-careers-lead-text">
+          <Ink as="h1" id="rc-careers-title" className="rc-t-display rc-careers-h1">
+            {t('ax-careers-title-b', { defaultValue: 'Careers' })}
+          </Ink>
+          <p className="rc-t-body rc-careers-lede">
+            {t('ax-careers-lede-b', {
               defaultValue:
-                "We're hiring across investment banking, markets, technology, and corporate functions in our offices worldwide. Tell us where you'd make the biggest difference.",
+                'RMH Capital is one firm across six businesses, so a career here can start in one and move through the others. We hire advisors first and specialists second, and we reward the people who bring the whole firm to a client.',
             })}
           </p>
-          <div className="actions">
-            <Cta to="/rmh-capital/contact" search={{ type: 'Careers' }}>
-              {t('apply-or-inquire', { defaultValue: 'Apply or inquire' })}
+        </div>
+        <Plate
+          name="photo-careers"
+          alt={t('ax-careers-photo-alt', {
+            defaultValue:
+              'A person in a suit striding across the polished floor of a glass lobby, with two people standing by the entrance doors in the distance.',
+          })}
+          sizes="(min-width: 820px) 58vw, 92vw"
+          loading="eager"
+          className="rc-careers-plate"
+        />
+      </Panel>
+
+      {/* 2. Programmes: who each is for, what you do, when to apply. */}
+      <Stack
+        id="programmes"
+        className="rc-careers-progs"
+        labelledBy="rc-careers-progs-title"
+        tick={t('ax-careers-tick-programmes', { defaultValue: 'Programmes' })}
+        aside={
+          <>
+            <Ink as="h2" id="rc-careers-progs-title" className="rc-t-display">
+              {t('ax-careers-programmes', { defaultValue: 'Programmes' })}
+            </Ink>
+            <CareerSpans
+              stages={[
+                t('ax-careers-stage-university', { defaultValue: 'University' }),
+                t('ax-careers-stage-early', { defaultValue: 'Early career' }),
+                t('ax-careers-stage-experienced', { defaultValue: 'Experienced' }),
+              ]}
+            />
+          </>
+        }
+      >
+        {programmes.map((p) => (
+          <StackItem
+            key={p.id}
+            id={`prog-${p.id}`}
+            tick={p.name}
+            labelledBy={`rc-careers-prog-${p.id}`}
+            className="rc-careers-prog"
+          >
+            <h3 id={`rc-careers-prog-${p.id}`} className="rc-t-title">
+              {p.name}
+            </h3>
+            <dl className="rc-careers-facts">
+              <div>
+                <dt className="rc-t-body">{labels.who}</dt>
+                <dd className="rc-t-body">{p.who}</dd>
+              </div>
+              <div>
+                <dt className="rc-t-body">{labels.what}</dt>
+                <dd className="rc-t-body">{p.what}</dd>
+              </div>
+              <div>
+                <dt className="rc-t-body">{labels.when}</dt>
+                <dd className="rc-t-body">{p.when}</dd>
+              </div>
+            </dl>
+          </StackItem>
+        ))}
+      </Stack>
+
+      {/* 3. Our recruiting process: four numbered steps on one line, each with what happens and how long. */}
+      <Stack
+        id="process"
+        className="rc-careers-process"
+        labelledBy="rc-careers-process-title"
+        tick={t('ax-careers-tick-process', { defaultValue: 'Our recruiting process' })}
+        aside={
+          <>
+            <Ink as="h2" id="rc-careers-process-title" className="rc-t-display">
+              {t('ax-careers-process', { defaultValue: 'Our recruiting process' })}
+            </Ink>
+            <p className="rc-t-body">
+              {t('ax-careers-process-lede-b', {
+                defaultValue:
+                  'About seven weeks from application to offer, the same for every programme. You hear from us at the end of each step.',
+              })}
+            </p>
+          </>
+        }
+      >
+        {steps.map((s, i) => (
+          <StackItem key={s.id} id={s.id} tick={s.name} labelledBy={`${s.id}-title`} className="rc-careers-step">
+            <span className="rc-careers-n" aria-hidden="true">
+              {i + 1}
+            </span>
+            <div className="rc-careers-step-text">
+              <h3 id={`${s.id}-title`} className="rc-t-title">
+                <span className="rc-visually-hidden">{`${i + 1}. `}</span>
+                {s.name}
+              </h3>
+              <p className="rc-t-body rc-careers-step-body">{s.body}</p>
+              <dl className="rc-careers-facts">
+                <div>
+                  <dt className="rc-t-body">{labels.long}</dt>
+                  <dd className="rc-t-body">{s.long}</dd>
+                </div>
+              </dl>
+            </div>
+          </StackItem>
+        ))}
+      </Stack>
+
+      {/* 4. What we offer, and the one apply action: one screen, seven columns and five, on the same three lines. A
+          phone reads it as two screens side by side. */}
+      <Panel
+        size="screen"
+        className="rc-careers-close"
+        labelledBy="rc-careers-offer-title"
+        tick={t('ax-careers-tick-offer-how-apply', { defaultValue: 'What we offer and how to apply' })}
+      >
+        <div className="rc-careers-offer">
+          <Ink as="h2" id="rc-careers-offer-title" className="rc-t-display">
+            {t('ax-careers-offer', { defaultValue: 'What we offer' })}
+          </Ink>
+          <dl className="rc-careers-offer-list">
+            {offer.map((o) => (
+              <div key={o.id} className="rc-careers-offer-item">
+                <dt className="rc-t-title">{o.title}</dt>
+                <dd className="rc-t-body">{o.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <section className="rc-careers-apply" aria-labelledby="rc-careers-apply-title">
+          <Ink as="h2" id="rc-careers-apply-title" className="rc-t-display">
+            {t('ax-careers-apply', { defaultValue: 'Apply' })}
+          </Ink>
+          <p className="rc-t-body rc-careers-apply-body">
+            {t('ax-careers-apply-body', {
+              defaultValue:
+                'We hire across investment banking, markets, technology and corporate functions, in New York, London and Singapore. Write to the recruiting team with the programme and the business you want to join.',
+            })}
+          </p>
+          <div className="rc-actions rc-careers-apply-cta">
+            <Cta to="/rmh-capital/contact" search={{ type: 'Careers' }} hero>
+              {t('ax-careers-apply-cta', { defaultValue: 'Send an application' })}
             </Cta>
           </div>
-        </div>
-      </section>
-    </Page>
+        </section>
+      </Panel>
+    </Tape>
   );
 }

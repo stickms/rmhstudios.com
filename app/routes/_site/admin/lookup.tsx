@@ -62,7 +62,6 @@ function AdminLookupPage() {
         defaultValue:
           'Paste an id, a handle, an e-mail address or a link to find what it is, its state and the tools that act on it.',
       })}
-      wide
       backTo="/admin"
     >
       <AdminBody width="narrow">

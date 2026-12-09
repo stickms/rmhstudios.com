@@ -134,8 +134,8 @@ Bazel is the CI unit-test gate.
 - **i18n:** user-facing strings go through `t(...)`. Run `pnpm i18n:coverage` to see per-locale key coverage vs. `en`.
 - **Theming/motion:** themes (`.style-*` classes: default, light, high-contrast, ultra, graphite, sepia, nocturne) plus
   accent presets, over CSS tokens in `globals.css`. The **default** is the strict-monochrome **Radial Liquid Glass**
-  baseline (the old `liquid-glass` id is retired — it became the shell); a global `prefers-reduced-motion` gate is
-  respected there and via the `useReducedMotion()` hook.
+  baseline (the old `liquid-glass` id is retired — it became the shell); the Globe motion setting Still
+  (`motionStill()`) is the still path; `useReducedMotion()` is a stub that returns false.
 - **Accessibility:** `eslint-plugin-jsx-a11y` runs at "warn"; native/Radix primitives preferred; the site shell exposes
   a `<main>` landmark + skip link.
 

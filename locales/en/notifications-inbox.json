@@ -1,4 +1,6 @@
 {
+  "day-today": "Today",
+  "day-yesterday": "Yesterday",
   "dismiss": "Dismiss",
   "dismiss-failed": "Could not dismiss the notification.",
   "dismissed": "Notification dismissed",

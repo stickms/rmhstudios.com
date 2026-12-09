@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { SpeedrunQueue } from '@/components/admin/SpeedrunQueue';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { requireAdminServerFn } from '@/lib/auth/server-fn-guards.server';
 import { listSpeedrunQueue } from '@/lib/speedrun/review-queue.server';
 
@@ -33,11 +32,9 @@ function AdminSpeedrunsPage() {
         defaultValue:
           'Runs waiting for a human verdict, oldest first. Watch the replay, then verify or reject with a reason.',
       })}
-      wide
       backTo="/admin"
     >
-      <NoMargin />
-      <AdminBody width="wide">
+      <AdminBody>
         <SpeedrunQueue initial={rows} />
       </AdminBody>
     </PageLayout>

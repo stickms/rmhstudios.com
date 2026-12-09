@@ -37,20 +37,39 @@
  *    if the manifest doesn't know about an image, it is served as-is exactly
  *    like before.
  *
- * Idempotent: a variant whose file is newer than its source is left alone, so
- * re-runs in a warm Docker layer cost nothing.
+ * Incremental: a variant file that already exists is left alone. Its name carries
+ * the content hash of its master, so an existing file IS the encode of exactly
+ * those bytes — with THIS script's widths and encoder settings and the installed
+ * sharp. That is what lets the Docker build seed `_variants/` from the previous
+ * build's output (Dockerfile `variants-seed`) and encode only new or changed
+ * masters; the seed's cache key therefore includes this file and
+ * scripts/media/pnpm-lock.yaml, so a seed never crosses encoder versions.
+ *
+ * `--prune` deletes every file under `_variants/` that this run's manifest does
+ * not name (a renamed, edited or deleted master's old variants, which a seed
+ * carries forward), so the output is the same set of files a cold run writes.
  *
  * Run: `pnpm images:variants` (and automatically as part of `pnpm build`).
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  rmdirSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { createHash } from 'node:crypto';
 import { availableParallelism } from 'node:os';
-import { dirname, extname, join, relative } from 'node:path';
+import { dirname, extname, join, relative, sep } from 'node:path';
 import sharp from 'sharp';
 
 const PUBLIC_IMAGES = join(process.cwd(), 'public', 'images');
 const MANIFEST = join(process.cwd(), 'lib', 'images', 'variants.gen.ts');
+const ICON_MANIFEST = join(process.cwd(), 'lib', 'images', 'icon-variants.gen.ts');
 
 /**
  * The rungs generated for every master wide enough for them. 160 is for list icons and small art: a 22–48px slot at
@@ -84,7 +103,12 @@ const SOURCE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp']);
  * scripts/gen-login-painting.ts at the widths the page asks for, 320 / 800 / 1600), chosen by a <picture> element on
  * /login only. They are not run through the variant ladder, and their manifest rows would sit in the client entry on
  * every page of the site and put it over the bundle budget.
+ * `games/icons/` is the exception to `icons`: the catalog's 1024x1024 squircle app icons (about 180 KB each) are drawn
+ * at 56-72 px in the home feed's release pools, so they take the variant ladder. Their rows go to a manifest of their
+ * own, `lib/images/icon-variants.gen.ts`, which only the server's feed timeline imports: it sends each release the
+ * 160w file, so the 39 rows never reach the client entry (lib/__tests__/image-manifest-entry-cost.test.ts).
  */
+const INCLUDED = new Set([join('games', 'icons')]);
 const EXCLUDED = ['_variants', 'og', 'social', 'icons', 'brand', 'site-history', 'medschools', 'login', 'rmhladder'];
 
 /** A source small enough that a 320w variant would not save anything. */
@@ -97,10 +121,58 @@ const MIN_SOURCE_WIDTH = 400;
  */
 const check = process.argv.includes('--check');
 
+/**
+ * `--prune`: after encoding, delete every file under `_variants/` that the fresh
+ * manifest does not name, and the directories that leaves empty. The Docker
+ * image-variants stage runs with it because its `_variants/` starts as a SEED of
+ * the previous build's files: without pruning, the variants of a master that was
+ * since edited, renamed or deleted would ride along into every later image (and
+ * the seed would only ever grow). Not the default, so a local `pnpm images:variants`
+ * keeps the files of a branch you switch back to. Ignored with `--check`, which
+ * writes nothing.
+ */
+const prune = process.argv.includes('--prune') && !check;
+
+const VARIANTS_DIR = join(PUBLIC_IMAGES, '_variants');
+
+/** Every file under `dir`, as absolute paths. */
+function listFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) listFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+/** Removes the empty directories below `dir` (not `dir` itself), deepest first. Returns true if `dir` is now empty. */
+function removeEmptyDirs(dir: string): boolean {
+  let empty = true;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory() && removeEmptyDirs(full)) rmdirSync(full);
+    else empty = false;
+  }
+  return empty;
+}
+
+/** Deletes every file under `_variants/` not in `keep`. Returns how many it deleted. */
+function pruneVariants(keep: ReadonlySet<string>): number {
+  if (!existsSync(VARIANTS_DIR)) return 0;
+  let removed = 0;
+  for (const file of listFiles(VARIANTS_DIR)) {
+    if (keep.has(file)) continue;
+    rmSync(file, { force: true });
+    removed++;
+  }
+  removeEmptyDirs(VARIANTS_DIR);
+  return removed;
+}
+
 function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      if (EXCLUDED.includes(entry.name)) continue;
+      if (EXCLUDED.includes(entry.name) && !INCLUDED.has(relative(PUBLIC_IMAGES, join(dir, entry.name)))) continue;
       walk(join(dir, entry.name), out);
       continue;
     }
@@ -195,6 +267,8 @@ async function main() {
   let savedBytes = 0;
   const encodes: Array<() => Promise<void>> = [];
   const smallestVariants: Array<{ source: string; smallest: string }> = [];
+  // Every variant file this run's manifest names, for --prune.
+  const keep = new Set<string>();
 
   for (const absolute of sources) {
     const src = publicPath(absolute);
@@ -239,7 +313,10 @@ async function main() {
           'public',
           variantPath(src, hash, width, format).replace(/^\//, ''),
         );
-        if (existsSync(formatOut)) {
+        keep.add(formatOut);
+        // A zero-byte file is not an encode (an interrupted write, or a seed that
+        // lost its contents): encode it again rather than ship an empty variant.
+        if (existsSync(formatOut) && statSync(formatOut).size > 0) {
           skipped++;
           continue;
         }
@@ -274,6 +351,8 @@ async function main() {
 
   await runPool(encodes, CONCURRENCY);
 
+  const pruned = prune ? pruneVariants(keep) : 0;
+
   // After the pool, so a variant written by this run is counted too.
   for (const { source, smallest } of smallestVariants) {
     if (existsSync(smallest)) {
@@ -281,7 +360,9 @@ async function main() {
     }
   }
 
-  const entries = Object.keys(manifest).sort();
+  const isIcon = (k: string) => [...INCLUDED].some((dir) => k.startsWith(`/images/${dir.split(sep).join('/')}/`));
+  const iconEntries = Object.keys(manifest).sort().filter(isIcon);
+  const entries = Object.keys(manifest).sort().filter((k) => !isIcon(k));
   // A master gets every rung narrower than itself, so its widths are always the first N of WIDTHS: the manifest stores N.
   // It ships in the client entry and in every island that draws a picture, so each row is as short as it can be.
   const body = entries
@@ -327,7 +408,48 @@ export function variantUrl(src: string, width: number, format: 'webp' | 'avif' =
 }
 `;
 
+  const iconBody = iconEntries
+    .map((k) => {
+      const { hash, widths } = manifest[k];
+      if (!widths.every((w, i) => w === WIDTHS[i])) {
+        throw new Error(`[images] ${k}: widths ${widths.join(',')} are not the first rungs of WIDTHS`);
+      }
+      return `  ${JSON.stringify(k)}: ['${hash}', ${widths.length}],`;
+    })
+    .join('\n');
+
+  const iconContents = `// GENERATED by scripts/gen-image-variants.ts — do not edit by hand.
+// Run \`pnpm images:variants\` (or \`pnpm build\`) to regenerate;
+// \`pnpm images:variants:check\` fails when this file is out of date.
+//
+// The catalog's app icons (public/images/games/icons/), kept out of variants.gen.ts because that manifest ships in the
+// client entry. Only server code imports this file: the feed timeline resolves each release's icon to a variant URL.
+
+const RUNGS = [${WIDTHS.join(', ')}] as const;
+
+const ICON_VARIANTS: Readonly<Record<string, readonly [hash: string, rungs: number]>> = {
+${iconBody}
+};
+
+/** The smallest generated variant at least \`width\` wide (or the largest there is), or the source when it has none. */
+export function iconVariantUrl(src: string, width: number): string {
+  const entry = ICON_VARIANTS[src];
+  if (!entry) return src;
+  const [hash, rungs] = entry;
+  const widths = RUNGS.slice(0, rungs);
+  const pick = widths.find((w) => w >= width) ?? widths.at(-1);
+  const stem = src.replace(/^\\/images\\//, '').replace(/\\.[^.]+$/, '');
+  return \`/images/_variants/\${stem}-\${hash}-\${pick}.webp\`;
+}
+`;
+
   if (check) {
+    const currentIcons = existsSync(ICON_MANIFEST) ? readFileSync(ICON_MANIFEST, 'utf8').replaceAll('\r\n', '\n') : '';
+    if (currentIcons !== iconContents) {
+      console.error('[images] lib/images/icon-variants.gen.ts is out of date.\n         Fix: pnpm images:variants');
+      process.exitCode = 1;
+      return;
+    }
     const current = existsSync(MANIFEST)
       ? readFileSync(MANIFEST, 'utf8').replaceAll('\r\n', '\n')
       : '';
@@ -348,11 +470,14 @@ export function variantUrl(src: string, width: number, format: 'webp' | 'avif' =
 
   mkdirSync(dirname(MANIFEST), { recursive: true });
   writeFileSync(MANIFEST, contents, 'utf8');
+  writeFileSync(ICON_MANIFEST, iconContents, 'utf8');
 
   // Build scripts report to the build log; this is the only output it produces.
   // eslint-disable-next-line no-console
   console.log(
-    `[images] ${entries.length} images with variants · ${written} written, ${skipped} up to date · ` +
+    `[images] ${entries.length} images with variants · ${written} written, ${skipped} up to date` +
+      (prune ? `, ${pruned} pruned` : '') +
+      ' · ' +
       `smallest variant saves ~${(savedBytes / 1024 / 1024).toFixed(1)} MB vs originals`,
   );
 }

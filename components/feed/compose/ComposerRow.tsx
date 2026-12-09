@@ -5,7 +5,7 @@ import { UserAvatar } from '@/components/ui/UserAvatar';
 
 /**
  * The home composer's one look (owner, 2026-11-13: "I don't like how the three buttons menu changes the look of the
- * compose box"): a 28px avatar, a borderless field that grows with its text, whatever the post carries (pictures, a
+ * compose box"; Meniscus spec decision 5 for its rest state, feed.css): a 40px avatar, a borderless field that grows with its text, whatever the post carries (pictures, a
  * poll, an option's chip), then one row of quick actions with Post at its end.
  *
  * It is drawn twice with the same parts, which is what makes the swap between them invisible: by `HomeComposer`, which
@@ -37,13 +37,13 @@ export function ComposerRow({
   footer?: ReactNode;
 } & Omit<ComponentProps<'div'>, 'children' | 'className'>) {
   return (
-    <div className="relative flex flex-col gap-1" {...root}>
+    <div className="home-composer__body relative flex flex-col gap-1" {...root}>
       <div className="home-composer__row home-composer__row--field">
-        <UserAvatar src={image} alt="" size={28} fallbackName={name ?? undefined} />
+        <UserAvatar src={image} alt="" size={40} fallback="initials" fallbackName={name ?? undefined} />
         <div className="min-w-0 flex-1">{field}</div>
       </div>
-      <div className="min-w-0 ps-10 empty:hidden">{children}</div>
-      <div className="flex items-center ps-8">
+      <div className="home-composer__extras min-w-0 empty:hidden">{children}</div>
+      <div className="home-composer__tools">
         <div className="flex min-w-0 flex-1 items-center gap-0.5">{tools}</div>
         {post}
       </div>

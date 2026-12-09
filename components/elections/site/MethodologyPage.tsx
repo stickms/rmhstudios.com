@@ -14,6 +14,7 @@ import { useElectionsLive } from './context';
 import { ElLink } from './Layout';
 import { useGsapScope } from '../motion/useGsapScope';
 import { MOTION_QUERY } from '../motion/prefers';
+import { EditionHead } from './EditionHead';
 
 /** Knot centres down the string, in the SVG's own units; the first and last are the ends of the drawn path. */
 const KNOT_Y = [72, 136, 200, 264, 328];
@@ -214,8 +215,8 @@ export function MethodologyPage() {
   return (
     <div className="pg" data-page="methodology">
       <div className="pg__in">
+        <EditionHead page={t('site.nav.methodology', { defaultValue: 'Method' })} />
         <header className="mt-head">
-          <p className="mt-eyebrow">{t('site.method.eyebrow', { defaultValue: 'The chain of custody' })}</p>
           <h1>
             {t('site.method.title1', { defaultValue: 'How we' })}{' '}
             <em>{t('site.method.title2', { defaultValue: 'count' })}</em>

@@ -1,20 +1,31 @@
 /**
- * RMH Capital — Strategy. Five theses the firm holds, as a pinned sequence of
- * chapters: what each claims, what it commits us to and what would prove it
- * wrong. Then where the firm's own capital sits (a ledger with gilt bars that
- * is a real data table), and the things we will not do.
+ * RMH Capital, Strategy. Four screens and the end panel:
+ *
+ * 1. The lead: one group centred in the screen: the page's name in ink and one sentence under it.
+ * 2. Our five theses: one stack of cards, one card at a time. The aside names the stack and shows the title of the thesis on the reading
+ *    line in ink, with the index; each card in the column pairs the claim with what it commits the firm to,
+ *    and its deep lower half says what would prove the thesis wrong. Where the stack is not pinned (touch, phones,
+ *    short screens, before the script runs) each card carries its own title.
+ * 3. How the firm's capital is allocated: the six shares once, as a table whose rows each carry a bar to scale; the
+ *    bars grow in, largest first, as the panel arrives.
+ * 4. What we will not do: the list, and what to read next beside it.
  */
+import { useEffect, useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Frame, roman } from './ornament';
-import { ClipReveal } from '@/components/venture-fx';
-import { Page } from './motion/Page';
-import { Chapters } from './motion/Chapters';
-import { CapLink, Cta, PageHero, SectionHead, cssVars } from './shared';
+import { useAxes } from './chrome/axes';
 import { businessName } from './content/businesses';
 import type { BusinessId } from './content/businesses';
+import { Ink } from './ink/Ink';
+import { Panel } from './tape/Panel';
+import { Stack, StackItem } from './tape/Stack';
+import { Tape } from './tape/Tape';
+import { CapLink } from './ui/CapLink';
+import type { CapTo } from './ui/CapLink';
+import { arcColor } from './ui/arc-math';
 
-/** Share of the firm's own equity capital allocated to each business, end of 2026 (sums to 100). */
-const ALLOCATION: { id: BusinessId; pct: number }[] = [
+/** Share of the firm's own equity capital allocated to each business, end of 2026 (sums to 100). Largest first. */
+export const ALLOCATION: { id: BusinessId; pct: number }[] = [
   { id: 'corporate-banking', pct: 34 },
   { id: 'private-equity', pct: 28 },
   { id: 'markets', pct: 22 },
@@ -23,11 +34,36 @@ const ALLOCATION: { id: BusinessId; pct: number }[] = [
   { id: 'management-consulting', pct: 2 },
 ];
 
+/**
+ * Marks an element `data-rc-on` once half of it is on screen, so its drawing plays once as it arrives
+ * (styles/strategy.css). Its own observer: the engine's `.rc-draw` clips the element it observes.
+ */
+function useArrival<T extends Element>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver !== 'function') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        el.setAttribute('data-rc-on', '');
+        io.disconnect();
+      },
+      { threshold: 0.5 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+
 export default function StrategyPage() {
   const { t } = useTranslation('c-rmh-capital');
+  const axes = useAxes();
   const theses = [
     {
       id: 'thesis-relationship',
+      tick: t('ax-strategy-tick-1', { defaultValue: 'The client' }),
       title: t('hb-st-1-title', { defaultValue: 'The client outlives the transaction.' }),
       claim: t('hb-st-1-claim', {
         defaultValue:
@@ -44,7 +80,8 @@ export default function StrategyPage() {
     },
     {
       id: 'thesis-walls',
-      title: t('hb-st-2-title', { defaultValue: 'Walls belong in the ledger, not the corridor.' }),
+      tick: t('ax-strategy-tick-2', { defaultValue: 'The walls' }),
+      title: t('ax-strategy-thesis-walls-title', { defaultValue: 'One client record enforces the ethics walls.' }),
       claim: t('hb-st-2-claim', {
         defaultValue:
           'Integration used to mean everyone knowing everything, which is why regulators distrusted it. A shared client record that enforces ethics walls itself lets six businesses see one client without seeing what they must not.',
@@ -60,6 +97,7 @@ export default function StrategyPage() {
     },
     {
       id: 'thesis-patience',
+      tick: t('ax-strategy-tick-3', { defaultValue: 'Patience' }),
       title: t('hb-st-3-title', { defaultValue: 'Patience is a property of the balance sheet.' }),
       claim: t('hb-st-3-claim', {
         defaultValue:
@@ -76,6 +114,7 @@ export default function StrategyPage() {
     },
     {
       id: 'thesis-middle',
+      tick: t('ax-strategy-tick-4', { defaultValue: 'The middle' }),
       title: t('hb-st-4-title', { defaultValue: 'The overlooked middle is the best-served opportunity.' }),
       claim: t('hb-st-4-claim', {
         defaultValue:
@@ -92,6 +131,7 @@ export default function StrategyPage() {
     },
     {
       id: 'thesis-own',
+      tick: t('ax-strategy-tick-5', { defaultValue: 'Ownership' }),
       title: t('hb-st-5-title', { defaultValue: 'Own what you know, and nothing you advise on.' }),
       claim: t('hb-st-5-claim', {
         defaultValue:
@@ -119,122 +159,172 @@ export default function StrategyPage() {
     t('hb-st-not-4', { defaultValue: 'Publish forecasts of markets, rates or returns.' }),
     t('hb-st-not-5', { defaultValue: 'Open a seventh business before the six are one firm.' }),
   ];
+  const reads: { to: CapTo; title: string }[] = [
+    {
+      to: '/rmh-capital/insights/letter-to-partners-2026',
+      title: t('hb-st-close-letter', { defaultValue: 'The 2026 letter' }),
+    },
+    {
+      to: '/rmh-capital/governance',
+      title: t('nav-governance', { defaultValue: 'Governance' }),
+    },
+    {
+      to: '/rmh-capital/history',
+      title: t('nav-history', { defaultValue: 'History' }),
+    },
+  ];
+  const commitsLabel = t('hb-st-commits', { defaultValue: 'It commits us to' });
+  const wrongLabel = t('hb-st-wrong', { defaultValue: 'It would be wrong if' });
+  const top = Math.max(...ALLOCATION.map((a) => a.pct));
+  const inkOf = (i: number) => arcColor(i, ALLOCATION.length - 1);
+  const tableRef = useArrival<HTMLTableElement>();
 
   return (
-    <Page className="strategy">
-      <PageHero
-        eyebrow={t('nav-strategy', { defaultValue: 'Strategy' })}
-        title={t('hb-st-title', { defaultValue: 'Five theses, and what would prove us wrong.' })}
-        lede={t('hb-st-lede', {
-          defaultValue:
-            'A strategy that cannot be wrong is not a strategy. These are the beliefs the firm is built on, what each commits us to, and the evidence that would change our minds.',
-        })}
-        emblem="dividers"
-      />
+    <Tape axis={{ label: axes.strategy }} className="rc-st">
+      {/* 1. The lead */}
+      <Panel
+        size="screen"
+        className="rc-st-lead"
+        labelledBy="rc-st-title"
+        tick={t('ax-strategy-tick-lead', { defaultValue: 'Overview' })}
+      >
+        <Ink as="h1" id="rc-st-title" className="rc-t-mega rc-st-h1">
+          {t('ax-strategy-title', { defaultValue: 'Strategy' })}
+        </Ink>
+        <p className="rc-t-display rc-st-lead-claim">
+          {t('ax-strategy-lede-one', {
+            defaultValue: 'Five beliefs the firm is built on, each with the evidence that would prove it wrong.',
+          })}
+        </p>
+      </Panel>
 
-      <section className="sala sala--porphyry chapters-sala">
-        <Chapters
-          label={t('hb-st-theses', { defaultValue: 'The five theses' })}
-          chapters={theses.map((th, i) => ({
-            id: th.id,
-            mark: roman(i + 1),
-            content: (
-              <>
-                <h2 className="t-section">{th.title}</h2>
-                <p className="t-lede">{th.claim}</p>
-                <dl className="thesis-dl">
-                  <div>
-                    <dt>{t('hb-st-commits', { defaultValue: 'It commits us to' })}</dt>
-                    <dd>{th.commits}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('hb-st-wrong', { defaultValue: 'It would be wrong if' })}</dt>
-                    <dd>{th.wrong}</dd>
-                  </div>
-                </dl>
-              </>
-            ),
-          }))}
-        />
-      </section>
+      {/* 2. Our five theses */}
+      <Stack
+        id="theses"
+        variant="cards"
+        className="rc-st-theses"
+        labelledBy="rc-st-theses-h"
+        tick={t('ax-strategy-tick-theses', { defaultValue: 'Our five theses' })}
+        axis={t('ax-strategy-axis-theses', { defaultValue: 'Theses' })}
+        aside={
+          <>
+            <h2 id="rc-st-theses-h" className="rc-t-title">
+              {t('ax-strategy-theses-title', { defaultValue: 'Our five theses' })}
+            </h2>
+            <div className="rc-st-now" aria-hidden="true">
+              {theses.map((th) => (
+                <Ink key={th.id} as="p" className="rc-st-now-t">
+                  {th.title}
+                </Ink>
+              ))}
+            </div>
+          </>
+        }
+      >
+        {theses.map((th) => (
+          <StackItem key={th.id} id={th.id} tick={th.tick} labelledBy={`${th.id}-h`} className="rc-st-card">
+            <div className="rc-st-card-top">
+              <h3 id={`${th.id}-h`} className="rc-t-title rc-st-card-h">
+                {th.title}
+              </h3>
+              <p className="rc-t-body rc-st-claim">{th.claim}</p>
+              <dl className="rc-st-commits">
+                <dt className="rc-visually-hidden">{commitsLabel}</dt>
+                <dd className="rc-t-body">{th.commits}</dd>
+              </dl>
+            </div>
+            <dl className="rc-st-wrong rc-tone-deep">
+              <dt className="rc-visually-hidden">{wrongLabel}</dt>
+              <dd className="rc-st-wrong-dd">{th.wrong}</dd>
+            </dl>
+          </StackItem>
+        ))}
+      </Stack>
 
-      <section className="sala sala--marble">
-        <div className="wrap split">
-          <SectionHead
-            eyebrow={t('hb-st-alloc-eyebrow', { defaultValue: 'The firm’s own capital' })}
-            title={t('hb-st-alloc-title', { defaultValue: 'Where our equity sits.' })}
-            lede={t('hb-st-alloc-lede', {
-              defaultValue:
-                'Each business holds capital for its own risk. The lending and owning businesses take the most because they take the longest risks; advice takes almost none.',
-            })}
-          />
-          {/* Effect 8: the ledger of the firm's own capital opens through a diamond clip-path as it enters. */}
-          <ClipReveal shape="diamond" zoom={1} className="cap-clip">
-            <Frame tone="marble" className="alloc-frame">
-              <table className="alloc" data-ink="">
-                <caption className="ledger-caption">
-                  {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
-                </caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}</th>
-                    <th scope="col" className="num">
-                      {t('hb-st-alloc-col-pct', { defaultValue: 'Share' })}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ALLOCATION.map((a) => (
-                    <tr key={a.id}>
-                      <th scope="row">
-                        <CapLink to={`/rmh-capital/businesses/${a.id}`}>{businessName(t, a.id)}</CapLink>
-                        <span className="alloc-bar" aria-hidden="true" style={cssVars({ '--w': `${a.pct}%` })} />
-                      </th>
-                      <td className="num">{a.pct}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row">{t('hb-st-alloc-total', { defaultValue: 'Total' })}</th>
-                    <td className="num">100%</td>
-                  </tr>
-                </tfoot>
-              </table>
-            </Frame>
-          </ClipReveal>
-        </div>
-      </section>
-
-      <section className="sala sala--porphyry">
-        <div className="wrap split">
-          <SectionHead title={t('hb-st-not-title', { defaultValue: 'What we will not do.' })} />
-          <ol className="handoffs handoffs--not" data-rise-group="">
-            {nots.map((n, i) => (
-              <li key={i}>
-                <span className="handoff-num" aria-hidden="true">
-                  {roman(i + 1)}
-                </span>
-                {n}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section className="sala sala--close">
-        <div className="wrap close">
-          <h2 className="t-section">{t('hb-st-close', { defaultValue: 'Read how it plays out.' })}</h2>
-          <div className="actions">
-            <Cta to="/rmh-capital/insights/letter-to-partners-2026">
-              {t('hb-st-close-letter', { defaultValue: 'The 2026 letter' })}
-            </Cta>
-            <Cta to="/rmh-capital/governance" variant="line">
-              {t('nav-governance', { defaultValue: 'Governance' })}
-            </Cta>
+      {/* 3. How the firm's capital is allocated: the treemap and the table, one screen */}
+      <Panel
+        id="capital"
+        size="screen"
+        className="rc-st-alloc"
+        labelledBy="rc-st-alloc-h"
+        tick={t('ax-strategy-tick-capital', { defaultValue: 'Capital allocation' })}
+      >
+        <div className="rc-st-grid">
+          <div className="rc-st-alloc-text">
+            <h2 id="rc-st-alloc-h" className="rc-t-title">
+              {t('ax-strategy-alloc-title', { defaultValue: 'How the firm’s capital is allocated' })}
+            </h2>
+            <p className="rc-t-body rc-st-alloc-lede">
+              {t('hb-st-alloc-lede', {
+                defaultValue:
+                  'Each business holds capital for its own risk. The lending and owning businesses take the most because they take the longest risks; advice takes almost none.',
+              })}
+            </p>
           </div>
+          <table ref={tableRef} className="rc-st-table">
+            <caption className="rc-visually-hidden">
+              {t('hb-st-alloc-caption', { defaultValue: 'Share of equity capital by business, end of 2026' })}
+            </caption>
+            <thead className="rc-visually-hidden">
+              <tr>
+                <th scope="col">{t('hb-st-alloc-col-biz', { defaultValue: 'Business' })}</th>
+                <th scope="col">{t('ax-strategy-alloc-col-share', { defaultValue: 'Share of equity, end of 2026' })}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ALLOCATION.map((a, i) => (
+                <tr
+                  key={a.id}
+                  style={{ '--rc-seg': inkOf(i), '--i': i, '--w': `${((a.pct / top) * 100).toFixed(2)}%` } as CSSProperties}
+                >
+                  <th scope="row">
+                    <CapLink to={`/rmh-capital/businesses/${a.id}`} className="rc-link rc-st-row-name">
+                      {businessName(t, a.id)}
+                    </CapLink>
+                    <span className="rc-st-bar" aria-hidden="true" />
+                  </th>
+                  <td className="rc-num">{a.pct}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </section>
-    </Page>
+      </Panel>
+
+      {/* 4. What we will not do, and what to read next */}
+      <Panel
+        id="limits"
+        size="screen"
+        className="rc-st-nots"
+        labelledBy="rc-st-not-h"
+        tick={t('ax-strategy-tick-limits', { defaultValue: 'What we will not do' })}
+      >
+        <div className="rc-st-grid">
+          <div className="rc-st-not-main">
+            <h2 id="rc-st-not-h" className="rc-t-title">
+              {t('ax-strategy-not-title', { defaultValue: 'What we will not do' })}
+            </h2>
+            <ul className="rc-st-not-list">
+              {nots.map((n, i) => (
+                <li key={i} className="rc-st-not">
+                  {n}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <nav className="rc-st-read" aria-label={t('ax-strategy-read-title', { defaultValue: 'Read next' })}>
+            <ul className="rc-st-read-list">
+              {reads.map((r) => (
+                <li key={r.to}>
+                  <CapLink to={r.to} className="rc-st-read-link">
+                    <span className="rc-st-read-t">{r.title}</span>
+                  </CapLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </Panel>
+    </Tape>
   );
 }

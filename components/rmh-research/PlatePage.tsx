@@ -1,7 +1,7 @@
 /**
  * /rmh-research/cabinet/$fieldId — one field's engraved plate.
  *
- * A sheet of bone paper with the plate-mark pressed into it: the engraving is
+ * A leaf of vellum with a plate of bone paper, its plate-mark pressed in: the engraving is
  * cut line by line when the page opens (a still plate under reduced motion),
  * with its figures numbered in a caption column beside it, the field's most
  * resonant papers below, and the neighbouring plates in the drawer.
@@ -10,10 +10,11 @@ import { getRouteApi, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { topPapers } from '@/lib/rmh-research/catalog';
 import { FIELDS, getField, isFieldId } from '@/lib/rmh-research/fields';
+import { FIELD_DEEP } from '@/lib/rmh-research/palette';
 import type { FieldId } from '@/lib/rmh-research/types';
-import { roman } from './ornament';
+import { Corner, roman } from './ornament';
 import { FieldPlate, usePlateFigures } from './plates';
-import { Arrow, Crumbs, PaperRow, SectionLink, useFieldLabels } from './shared';
+import { Arrow, Crumbs, cssVars, PaperRow, SectionLink, useFieldLabels } from './shared';
 
 const route = getRouteApi('/rmh-research/cabinet/$fieldId');
 
@@ -35,12 +36,18 @@ function PlateBody({ id }: { id: FieldId }) {
   const plateNo = t('cab-plate-no', { defaultValue: 'Plate {{no}}', no: roman(index + 1) });
 
   return (
-    <div className="pl">
+    <div className="pl" style={cssVars({ '--pl-tint': FIELD_DEEP[id] })}>
       <div className="pl-top">
         <Crumbs items={[{ label: t('nav-cabinet', { defaultValue: 'Cabinet of plates' }), to: '/rmh-research/cabinet' }, { label: name }]} />
         <div className="pl-grid">
           <figure className="pl-plate">
             <div className="pl-mark">
+              <span className="pl-corners" aria-hidden="true">
+                <Corner className="orn-corner--ts" />
+                <Corner className="orn-corner--te" />
+                <Corner className="orn-corner--bs" />
+                <Corner className="orn-corner--be" />
+              </span>
               <div className="pl-art">
                 <FieldPlate field={id} callouts />
               </div>
@@ -54,9 +61,10 @@ function PlateBody({ id }: { id: FieldId }) {
             <p className="pl-kicker">
               {plateNo} <span className="chip">{getField(id).code}</span>
             </p>
-            <h1 className="pl-h1" id="plp-title">
+            <h1 className="pl-h1 settle-title" id="plp-title">
               {name}
             </h1>
+            <span className="folio-rule" aria-hidden="true" />
             <p className="pl-lede">{labels.blurb(id)}</p>
             <ol className="pl-figs">
               {figures.map((f, i) => (

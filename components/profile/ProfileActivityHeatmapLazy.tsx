@@ -32,29 +32,29 @@ export function ProfileActivityHeatmapSkeleton({ activity }: { activity: Activit
   return (
     <section
       data-slot="profile-activity"
-      className="border-t border-site-border pt-4"
+      className="lq-activity"
       aria-busy="true"
       aria-label={t('activity-title', { defaultValue: 'Posting activity' })}
     >
-      {/* Two `font-mono text-xs` lines (16px line boxes): the summary, then the streak when there is one. */}
-      <div aria-hidden className="mb-1 flex h-4 items-center">
+      {/* The heatmap's lines (20px line boxes, 8px apart): the summary, then the streak when there is one. */}
+      <div aria-hidden className="lq-activity__line flex h-5 items-center">
         <Skeleton className="h-2.5 w-64 max-w-full" />
       </div>
       {streak ? (
-        <div aria-hidden className="mb-3 flex h-4 items-center">
+        <div aria-hidden className="lq-activity__line flex h-5 items-center">
           <Skeleton className="h-2.5 w-80 max-w-full" />
         </div>
       ) : null}
-      <div aria-hidden className="grid max-w-full gap-0.5" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 14px))` }}>
+      <div aria-hidden className="lq-activity__grid" style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 14px))` }}>
         {Array.from({ length: weeks }, (_, wi) => (
           <div key={wi} className="grid gap-0.5">
             {Array.from({ length: 7 }, (_, di) => (
-              <Skeleton key={di} className="aspect-square w-full rounded-xs" />
+              <Skeleton key={di} className="lq-activity__cell aspect-square w-full" />
             ))}
           </div>
         ))}
       </div>
-      <div aria-hidden className="mt-2 flex h-4 items-center justify-end">
+      <div aria-hidden className="lq-activity__legend">
         <Skeleton className="h-2.5 w-36" />
       </div>
     </section>
@@ -68,7 +68,7 @@ export function ProfileActivityHeatmapSkeleton({ activity }: { activity: Activit
 export function ProfileActivity({ userId, activity }: { userId: string; activity: Activity }) {
   if (activity.total === 0) return null;
   return (
-    <div className="pt-4">
+    <div className="lq-activity-slot">
       <ArrivalSuspense fallback={<ProfileActivityHeatmapSkeleton activity={activity} />}>
         <ProfileActivityHeatmap userId={userId} initial={activity} />
       </ArrivalSuspense>
@@ -79,7 +79,7 @@ export function ProfileActivity({ userId, activity }: { userId: string; activity
 /** The heatmap with no data from the loader (a client refetch of the profile): it fetches its own and may appear late. */
 export function ProfileActivityFetched({ userId }: { userId: string }) {
   return (
-    <div className="pt-4">
+    <div className="lq-activity-slot">
       <ArrivalSuspense>
         <ProfileActivityHeatmap userId={userId} />
       </ArrivalSuspense>

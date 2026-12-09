@@ -1,11 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, memo } from'react';
+import { useEffect, useLayoutEffect, useRef, useState, memo } from'react';
 import { useWindowVirtualizer } from'@tanstack/react-virtual';
 import type { FeedItem } from'@/lib/feed-types';
 import { RMHarkCard } from'./RMHarkCard';
 import { focusPost, registerWindowedList } from'./feed-nav';
 import { useStableListMotion } from'@/hooks/useStableListMotion';
-import type { SurfaceKind } from'@/lib/flyover/types';
-import { onWorldOpenChange, worldIsOpen } from '@/lib/world/open';
 
 // useLayoutEffect warns during SSR; use useEffect on the server so the render
 // stays quiet, and keep pre-paint timing on the client (scrollMargin must be
@@ -32,26 +30,21 @@ export const MemoRMHarkCard = memo(function MemoRMHarkCard({ item }: { item: Fee
  * How the list renders its rows.
  * - `windowed`: only the rows in the window (+ overscan), absolutely placed: the flat page once it has hydrated.
  * - plain (`windowed` false): every row in the flow. The server render and the hydration render use it so the HTML has
- *   content and hydration matches, with `feed-card-cv` skipping offscreen cards. While the world is open over the page
- *   (components/world/, `html[data-world="open"]`) it is used too: the world reads the page into slabs and loads more by
- *   growing it, so every row has to be there, laid out at its real height (no `feed-card-cv`), and each is measured so
- *   the windowed list the page returns to on close puts the rows where the world left them.
+ *   content and hydration matches, with `feed-card-cv` skipping offscreen cards.
  */
-export function rowMode({ hydrated, worldOpen, rows }: { hydrated: boolean; worldOpen: boolean; rows: number }): {
+export function rowMode({ hydrated, rows }: { hydrated: boolean; rows: number }): {
  windowed: boolean;
  measure: boolean;
  skipOffscreen: boolean;
 } {
- const windowed = hydrated && !worldOpen && rows > 0;
- return { windowed, measure: windowed || (hydrated && worldOpen), skipOffscreen: !windowed && !worldOpen };
+ const windowed = hydrated && rows > 0;
+ return { windowed, measure: windowed, skipOffscreen: !windowed };
 }
 
 interface VirtualPostListProps {
  items: FeedItem[];
  /** Applied to the list container (both the plain and windowed variants). */
  className?: string;
- /** Marks the list as a flyover surface of this kind (`data-flyover-surface`): its rows tilt at the screen's edges (components/flyover/flyover.css). */
- flyover?: SurfaceKind;
 }
 
 /**
@@ -66,7 +59,7 @@ interface VirtualPostListProps {
  * gutters + pt-3 first-card gap) exactly like the home feed. The caller keeps its
  * headers, empty states, infinite-scroll sentinel, and"load more"controls.
  */
-export function VirtualPostList({ items, className, flyover }: VirtualPostListProps) {
+export function VirtualPostList({ items, className }: VirtualPostListProps) {
  const parentRef = useRef<HTMLDivElement>(null);
  const [scrollMargin, setScrollMargin] = useState(0);
  const enteringIds = useStableListMotion(
@@ -81,8 +74,6 @@ export function VirtualPostList({ items, className, flyover }: VirtualPostListPr
  useEffect(() => {
  setVirtualized(true);
  }, []);
- // The world open over the page renders the whole list (rowMode); the server and hydration renders read it closed.
- const worldOpen = useSyncExternalStore(onWorldOpenChange, worldIsOpen, () => false);
 
  const virtualizer = useWindowVirtualizer({
  count: items.length,
@@ -139,12 +130,8 @@ export function VirtualPostList({ items, className, flyover }: VirtualPostListPr
  [],
  );
 
- // While the world is open the page under it does not scroll for the reader, and every row is in the flow: a row
- // measured then must not move the window, which the world keeps in step with its camera. Set before the rows' refs
- // measure them in this commit; `undefined` restores the virtualizer's own rule.
- virtualizer.shouldAdjustScrollPositionOnItemSizeChange = worldOpen ? () => false : undefined;
  const virtualRows = virtualizer.getVirtualItems();
- const { windowed, measure, skipOffscreen } = rowMode({ hydrated: virtualized, worldOpen, rows: virtualRows.length });
+ const { windowed, measure, skipOffscreen } = rowMode({ hydrated: virtualized, rows: virtualRows.length });
  const rows = windowed
  ? virtualRows.map((row) => ({ index: row.index, key: row.key, start: row.start }))
  : items.map((item, index) => ({ index, key: item.id, start: 0 }));
@@ -155,7 +142,6 @@ export function VirtualPostList({ items, className, flyover }: VirtualPostListPr
  return (
  <div
  ref={parentRef}
- data-flyover-surface={flyover}
  data-windowed={windowed ? '' : undefined}
  className={`${windowed ? 'relative ' : ''}w-full ${className ?? ''}`.trim()}
  style={windowed ? { height: `${virtualizer.getTotalSize()}px`} : undefined}
@@ -195,7 +181,7 @@ export function VirtualPostList({ items, className, flyover }: VirtualPostListPr
  }
  >
  <div
- data-fly="row"
+
  className={`${skipOffscreen && !entering ?'feed-card-cv':''} ${entering ?'arrive':''}`.trim() || undefined}
  >
  <MemoRMHarkCard item={item} />

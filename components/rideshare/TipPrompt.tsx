@@ -85,9 +85,7 @@ export function TipPrompt({ fareCents, tipCents, onTip }: TipPromptProps) {
                 setCustom('');
               }}
               className={`surface-press min-h-11 rounded-site-sm px-2 py-2 text-center transition-colors ${
-                active
-                  ? 'border-site-accent bg-site-accent/10 text-site-accent'
-                  : 'text-site-text hover:border-site-text'
+                active ? 'border-site-accent bg-site-accent/10 text-site-text' : 'text-site-text hover:border-site-text'
               }`}
             >
               <div className="text-sm font-semibold">

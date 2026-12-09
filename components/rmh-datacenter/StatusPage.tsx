@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 
 /** Six ports and one empty: its cable hangs from the panel instead. `fault` draws the cable cut short. */
 function Unplugged({ fault }: { fault?: boolean }) {
@@ -21,6 +21,12 @@ function Unplugged({ fault }: { fault?: boolean }) {
   const gap = 96;
   return (
     <svg className="dcb-unplugged" viewBox="0 0 600 150" aria-hidden="true" focusable="false">
+      <defs>
+        <pattern id="dcb-hazard" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="4" height="8" fill="#ffb347" />
+          <rect x="4" width="4" height="8" fill="#101214" />
+        </pattern>
+      </defs>
       <rect x="4" y="4" width="592" height="64" />
       {ports.map((i) => (
         <g key={i}>
@@ -32,7 +38,7 @@ function Unplugged({ fault }: { fault?: boolean }) {
         </g>
       ))}
       <path className="cable" d={fault ? 'M312 40v42l-16 24' : 'M312 70c0 34-30 24-30 60'} />
-      <rect x={fault ? 284 : 270} y={fault ? 104 : 124} width="24" height="16" className="cable" transform={fault ? 'rotate(-30 296 112)' : undefined} />
+      <rect x={fault ? 284 : 270} y={fault ? 104 : 124} width="24" height="16" className="cable-end" transform={fault ? 'rotate(-30 296 112)' : undefined} />
     </svg>
   );
 }
@@ -59,6 +65,7 @@ export function DcErrorPage({ error, reset }: { error: unknown; reset?: () => vo
   return (
     <section className="dcb-status" role="alert">
       <Unplugged fault />
+      <PanelHead id="status" />
       <h1>{t('status-fault-title', { defaultValue: 'Port fault.' })}</h1>
       <p>
         {t('status-fault-line', {
@@ -80,6 +87,7 @@ export function DcNotFoundPage() {
   return (
     <section className="dcb-status">
       <Unplugged />
+      <PanelHead id="status" />
       <h1>{t('status-nocable-title', { defaultValue: 'No cable on this port.' })}</h1>
       <p>
         {t('status-nocable-line', {

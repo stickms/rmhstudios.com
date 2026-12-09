@@ -1,0 +1,456 @@
+/* The ripple (CaughtUpDivider.tsx): the caught-up divider, the end of the feed, the empty and error states. Three
+   hairline rings around a 12px ink droplet; it sits above optical centre, 48 above and 72 below (2:3). Static. */
+.site-shell .lq-caught {
+  display: grid;
+  justify-items: center;
+  padding-block: 48px 72px;
+  border-block-end: 0;
+  text-align: center;
+}
+.lq-ripple {
+  position: relative;
+  display: block;
+  inline-size: 120px;
+  block-size: 120px;
+  margin-block-end: 16px;
+}
+.lq-ripple > i,
+.lq-ripple > b {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.lq-ripple > i {
+  border: 1px solid color-mix(in oklab, var(--site-text) 6%, transparent);
+}
+.lq-ripple > i:nth-child(1) {
+  inline-size: 120px;
+  block-size: 120px;
+}
+.lq-ripple > i:nth-child(2) {
+  inline-size: 80px;
+  block-size: 80px;
+  border-color: color-mix(in oklab, var(--site-text) 11%, transparent);
+}
+.lq-ripple > i:nth-child(3) {
+  inline-size: 44px;
+  block-size: 44px;
+  border-color: color-mix(in oklab, var(--site-text) 20%, transparent);
+}
+.lq-ripple[data-rings='1'] > i:nth-child(1) {
+  inline-size: 80px;
+  block-size: 80px;
+  border-color: color-mix(in oklab, var(--site-text) 16%, transparent);
+}
+.lq-ripple[data-dashed] > i {
+  border-style: dashed;
+}
+.lq-ripple > b {
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--site-text);
+}
+.lq-caught__title {
+  font-size: 1.328rem;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.01em;
+}
+.lq-caught__line {
+  margin: 4px 0 0;
+  color: var(--site-text-muted);
+  font-size: 15px;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.lq-caught--state .lq-caught__line {
+  margin-block-end: 20px;
+}
+/* Mid-feed, the divider is a boundary, not an ending: under it a hairline label says older posts follow. */
+.lq-caught__earlier {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: stretch;
+  margin-block-start: 32px;
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+.lq-caught__earlier::before,
+.lq-caught__earlier::after {
+  content: '';
+  flex: 1;
+  border-block-start: 1px solid var(--lq-rule);
+}
+.site-shell .lq-caught:has(.lq-caught__earlier) {
+  padding-block: 40px 8px;
+}
+@media (max-width: 639.98px) {
+  .site-shell .lq-caught {
+    padding-block: 32px 48px;
+  }
+  .lq-ripple {
+    zoom: 0.8;
+  }
+}
+.site-shell .lq-caught--end {
+  padding-block: 40px 24px;
+}
+.lq-caught--end .lq-ripple {
+  transform: scale(0.8);
+  margin-block: -12px 4px;
+}
+
+/* The link card (LinkPreview): the one common region inside a post, a pool on the 20px media curve. */
+.lq-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool);
+  color: var(--site-text);
+  text-decoration: none;
+  transition: background-color 90ms ease;
+}
+a.lq-link:hover {
+  background: var(--lq-pool-2);
+}
+/* The page's own picture, small: a 72px squircle at the card's inline end (never a banner over the words). */
+.lq-link__thumb {
+  display: block;
+  overflow: hidden;
+  inline-size: 72px;
+  block-size: 72px;
+  margin-inline-end: 12px;
+  border-radius: var(--lq-squircle);
+  corner-shape: superellipse(1.6);
+  background: var(--lq-pool-2);
+}
+.lq-link__thumb img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.lq-link__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding-block: 14px 16px;
+  padding-inline-start: 18px;
+}
+figure.lq-link .lq-link__text {
+  grid-column: 1 / -1;
+  padding-inline-end: 18px;
+}
+.lq-link__host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--site-text-muted);
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.lq-link__host img,
+.lq-link__host svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: calc(var(--site-radius-pool) / 7);
+  stroke-width: 1.5;
+}
+.lq-link__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -0.005em;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.lq-link__deck {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--site-text-muted);
+  font-size: 14.5px;
+  line-height: 22px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+.lq-link__go {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-end: 16px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  corner-shape: round;
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+}
+.lq-link__go svg {
+  inline-size: 18px;
+  block-size: 18px;
+  stroke-width: 1.5;
+}
+[dir='rtl'] .lq-link__go svg {
+  transform: scaleX(-1);
+}
+
+/* Today's question in the feed (QotdCard): an invitation to people's words, so the cool pool, not the warm hearth.
+   The kicker, the question at title size and a quiet pill are one link; "Hide" is a 44px round act at the inline end. */
+.site-shell .lq-qotd {
+  position: relative;
+  padding-block: 8px 20px;
+  border-block-end: 0;
+}
+.lq-qotd__pool {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 24px;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-pool);
+  color: var(--site-text);
+  text-decoration: none;
+}
+.lq-qotd__pool:hover {
+  background: var(--lq-pool-2);
+}
+.lq-qotd__kicker,
+.lq-qotd__facts {
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  line-height: 20px;
+}
+.lq-qotd__kicker {
+  padding-inline-end: 40px;
+}
+.lq-qotd__q {
+  margin: 0;
+  font-size: 1.328rem;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.012em;
+  text-align: start;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
+}
+.lq-qotd__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-start: 12px;
+}
+.lq-qotd__hide {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 16px;
+  inset-inline-end: 8px;
+  color: var(--site-text-muted);
+}
+.site-shell .lq-qotd__hide .feed-action {
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  corner-shape: round;
+}
+.site-shell .lq-qotd__hide .feed-action::after {
+  display: none;
+}
+.site-shell .lq-qotd__hide .feed-action:hover {
+  background: var(--lq-pool-2);
+}
+
+/* A post on a thread, profile or tag page (RMHarkCard in VirtualPostList), and the post page's focal post: the home
+   row's anatomy (40px avatar, 14px gap, 17/28 text in its own direction, media on the 20px curve, round acts) without
+   its single link. Cards are separated by the one hairline from the text column; the first in a list has none. */
+.site-shell .lq-card {
+  position: relative;
+  padding-block: 20px 12px;
+  border-block-end: 0;
+}
+.site-shell .lq-card::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 54px 0;
+  border-block-start: 1px solid var(--lq-rule);
+  pointer-events: none;
+}
+[data-index='0'] .lq-card::after,
+.lq-card:first-child::after {
+  display: none;
+}
+.site-shell :is(.lq-card, .lq-focal) [data-slot='post-anatomy'] {
+  column-gap: 14px;
+}
+.site-shell .lq-card .t-post {
+  max-inline-size: 34em;
+  font-size: 17px;
+  line-height: 28px;
+  text-align: start;
+  text-wrap: pretty;
+  unicode-bidi: plaintext;
+}
+.site-shell :is(.lq-card, .lq-focal) [data-slot='post-media'] :is(img, video, [data-slot='blur-image']) {
+  border-radius: var(--lq-media-radius);
+}
+.site-shell :is(.lq-card, .lq-focal) [data-slot='post-media'] .rounded-site {
+  border-color: transparent;
+  border-radius: var(--lq-media-radius);
+}
+.site-shell .lq-focal {
+  padding-block: 8px 0;
+  border-block-end: 0;
+}
+@media (max-width: 1023.98px) {
+  .site-shell .lq-card::after {
+    inset-inline-start: 48px;
+  }
+  .site-shell .lq-card .t-post {
+    font-size: 16px;
+    line-height: 26px;
+  }
+  .site-shell .post-page__text {
+    font-size: 18px;
+    line-height: 28px;
+  }
+}
+/* The thread (PostDetail): the full time and the counts in one pool strip under the focal post; the reply composer is
+   the composer's sheet, its counter in the body face, Reply a quiet pill until there are words, every tool 44px. */
+.lq-focal__strip {
+  margin-block-start: 16px;
+  padding: 10px 16px 2px;
+  border-radius: var(--lq-media-radius);
+  background: var(--lq-pool);
+}
+.lq-focal__notes [data-slot='button']::after,
+.lq-reply__tools [data-variant='primary']::after {
+  content: '';
+  position: absolute;
+  inset: -10px 0;
+}
+/* The focal author's name: a 44px target around one line of text. */
+.lq-focal a[href^='/u/'] {
+  position: relative;
+}
+.lq-focal a[href^='/u/']::after {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.site-shell .lq-reply {
+  margin-block: 16px;
+  padding: 16px 16px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pool);
+  background:
+    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
+    var(--lq-rim) border-box;
+}
+.lq-reply__tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block-start: 8px;
+}
+.lq-reply__tools > div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lq-reply__count {
+  color: var(--site-text-muted);
+  font-size: 13.6px;
+  font-variant-numeric: tabular-nums;
+}
+.lq-reply__tools button:not([data-variant]) {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+}
+.lq-reply__tools [data-variant='primary'] {
+  border-radius: var(--site-radius-pill);
+}
+.site-shell .lq-reply__tools [data-variant='primary']:disabled {
+  background: var(--lq-pool-2);
+  color: var(--site-text-muted);
+  opacity: 1;
+}
+/* The thread's other rows (the empty state, the related posts' station) carry no full-width rule either. */
+.site-shell .post-page .spine-item {
+  border-block-end: 0;
+}
+/* A reply on the thread: the hairline starts at its text column (avatar 32 + gap 10), as the feed's does. */
+.site-shell .lq-comment {
+  border-block-end: 0;
+}
+.site-shell .lq-comment + .lq-comment::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 42px 0;
+  border-block-start: 1px solid var(--lq-rule);
+}
+/* The meta line on posts is a step larger than the site's meta (liquid.css), beside a 15px name. */
+.site-shell :is(.lq-card, .lq-focal, .lq-comment) .t-meta {
+  font-size: 14px;
+}
+
+/* Arrivals in the feed (spec decision 14): a row that lands after the view has painted rises 10px as it fades in, over
+   340ms on the spring; a page of rows arriving together staggers 24ms apart, the first six only. Transform and opacity,
+   once, nothing pending after. Reduced motion and the still setting keep a 120ms opacity fade (the global `arrive`). */
+@keyframes lq-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.lq-stream > .arrive-group > *,
+.lq-stream.arrive > * {
+  animation: lq-arrive 340ms var(--lq-spring) backwards;
+}
+.lq-stream.arrive {
+  animation-name: none;
+}
+.lq-stream.arrive > :nth-child(2) {
+  animation-delay: 24ms;
+}
+.lq-stream.arrive > :nth-child(3) {
+  animation-delay: 48ms;
+}
+.lq-stream.arrive > :nth-child(4) {
+  animation-delay: 72ms;
+}
+.lq-stream.arrive > :nth-child(5) {
+  animation-delay: 96ms;
+}
+.lq-stream.arrive > :nth-child(n + 6) {
+  animation-delay: 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lq-stream.arrive > *,
+  .lq-stream > .arrive-group > * {
+    animation: arrive 120ms ease backwards;
+  }
+}
+html[data-jelly-motion='still'] :is(.lq-stream.arrive > *, .lq-stream > .arrive-group > *) {
+  animation: arrive 120ms ease backwards;
+}

@@ -1,0 +1,127 @@
+/* RMH Capital: the not-found and error pages (StatusPage.tsx). One screen on the 12-column grid: the heading and its
+   line at the top of the first five columns with the actions at their foot, and the company arc with the six
+   businesses named under it on the last six, both from the panel's top line to its foot. */
+
+.rmhc-root .rc-status {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  column-gap: var(--rc-gap);
+}
+.rmhc-root .rc-status-body {
+  grid-column: 1 / span 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(1.5 * var(--rc-step));
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.rmhc-root .rc-status-title {
+  max-inline-size: 100%;
+}
+.rmhc-root .rc-status-line {
+  max-inline-size: 30rem;
+  color: var(--rc-ink-2);
+  font-size: clamp(1.0625rem, calc(var(--rc-h) * 0.026), 1.375rem);
+}
+/* The actions stand on the foot of the column, on the line of the businesses' names. */
+.rmhc-root .rc-status-actions {
+  margin-block-start: auto;
+}
+
+/* The company arc, and the six businesses named under it in two rows of three. */
+.rmhc-root .rc-status-where {
+  grid-column: 7 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+.rmhc-root .rc-status-where-title {
+  color: var(--rc-ink);
+}
+/* A wide box, so the whole ribbon is framed by its width and spans the column; it sits in the room between the
+   heading and the names. */
+.rmhc-root .rc-status-ribbon {
+  position: relative;
+  flex: 0 1 auto;
+  inline-size: 100%;
+  aspect-ratio: 2 / 1;
+  max-block-size: 100%;
+  min-block-size: 96px;
+  margin-block: auto;
+}
+.rmhc-root .rc-status-stations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--rc-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rmhc-root .rc-status-station {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-status-station-link {
+  display: block;
+  padding-block: 12px;
+  color: var(--rc-ink-2);
+  text-decoration: none;
+  border-block-start: 2px solid transparent;
+  margin-block-start: -1px;
+  transition:
+    color 0.2s var(--rc-ease),
+    border-color 0.2s var(--rc-ease);
+}
+.rmhc-root .rc-status-station[data-on] .rc-status-station-link,
+.rmhc-root .rc-status-station-link:hover {
+  color: var(--rc-ink);
+  border-block-start-color: var(--rc-emerald);
+}
+.rmhc-root .rc-status-station-link:focus-visible {
+  outline: 2px solid var(--rc-ink);
+  outline-offset: 2px;
+}
+
+/* Phones: one column, top to bottom: the heading block, then the arc and the names. */
+@media (max-width: 819.98px) {
+  .rmhc-root .rc-status {
+    display: flex;
+    flex-direction: column;
+    gap: calc(2 * var(--rc-step));
+  }
+  .rmhc-root .rc-status-actions {
+    margin-block-start: 0;
+  }
+  .rmhc-root .rc-status-where {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+  }
+  /* The still's own shape: the ribbon fills the width instead of floating in a tall box. */
+  .rmhc-root .rc-status-ribbon {
+    flex: none;
+    min-block-size: 0;
+    margin-block: 0;
+    aspect-ratio: 600 / 170;
+  }
+  .rmhc-root .rc-status-stations {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rmhc-root .rc-status-station-link {
+    padding-block: 10px;
+  }
+}
+
+/* A short screen: the arc keeps to the room the names leave. */
+@media (max-height: 31.25em) {
+  .rmhc-root .rc-status-line {
+    font-size: 1rem;
+  }
+  .rmhc-root .rc-status-station-link {
+    padding-block: 6px;
+  }
+}

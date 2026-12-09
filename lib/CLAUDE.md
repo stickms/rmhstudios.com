@@ -106,9 +106,8 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   `lib/globe/engine.ts` runs on; `lib/chrome/` is the one WebGL renderer. The old material's runtime (`jelly/`,
   `liquid/`, `eversion/`, `wasm/`) was deleted in Steel phase 6. `lib/low-end.ts` is the separate capability read
   (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM; it is never a class on `<html>`
-  (`lib/__tests__/no-perf-lite.test.ts`). `lib/hover-css.ts` is the PostCSS plugin that strips hand-written hover lifts
-  and shadows. The Globe motion setting (`lib/appearance/prefs.ts`: `motionStill()`, `html[data-jelly-motion='still']`)
-  stops the globe's idle drift and the games' ambient canvases.
+  (`lib/__tests__/no-perf-lite.test.ts`). The Globe motion setting (`lib/appearance/prefs.ts`: `motionStill()`,
+  `html[data-jelly-motion='still']`) stops the globe's idle drift and the games' ambient canvases.
 - **Moderation/admin:** `moderation.server.ts`, `admin-audit.server.ts`, `admin-review.server.ts`,
   `security-reports.ts`.
 - **Webhooks (outbound developer API):** `webhooks/` (emit, events, signature).

@@ -146,7 +146,7 @@ function Frame({
             <span className="lb-paper lb-paper-zoom">
               <FashionPlate outfit={outfit} />
             </span>
-            <span ref={read} className="lb-read fx-mono" />
+            <span ref={read} className="lb-read fx-caps" />
           </span>
         ) : null}
       </button>
@@ -165,7 +165,7 @@ function Frame({
             .join(' · ')}
         </p>
         <div className="lb-acts">
-          {marked ? <span className="lb-flag fx-mono">{t('lookbook.marked', { defaultValue: 'Marked' })}</span> : null}
+          {marked ? <span className="lb-flag fx-caps">{t('lookbook.marked', { defaultValue: 'Marked' })}</span> : null}
           <FLink to="/rmh-fashion/studio" look={look.id} className="lb-link lb-try">
             {t('lookbook.try', { defaultValue: 'Try it on' })}
           </FLink>
@@ -217,14 +217,14 @@ export default function LookbookPage() {
   return (
     <div className="lb">
       <header className="lb-head fx-wrap">
-        <p className="fx-mono lb-kicker">{t('nav.lookbook', { defaultValue: 'Lookbook' })}</p>
+        <p className="fx-caps lb-kicker">{t('nav.lookbook', { defaultValue: 'Lookbook' })}</p>
         <h1 className="lb-title">
           <span>{t('lookbook.cs.title-1', { defaultValue: 'Contact' })}</span>{' '}
           <span>{t('lookbook.cs.title-2', { defaultValue: 'sheet' })}</span>
         </h1>
         <div className="lb-legend-wrap">
           <div className="lb-legend">
-            <p className="fx-mono">{t('lookbook.cs.legend-title', { defaultValue: 'How to read the sheet' })}</p>
+            <p className="fx-caps">{t('lookbook.cs.legend-title', { defaultValue: 'How to read the sheet' })}</p>
             <ul>
               <li>
                 {t('lookbook.cs.legend-1', { defaultValue: 'Hover a frame: the loupe reads the garment under it.' })}
@@ -232,7 +232,7 @@ export default function LookbookPage() {
               <li>{t('lookbook.cs.legend-2', { defaultValue: 'Press a frame to mark it with a grease pencil.' })}</li>
               <li>{t('lookbook.cs.legend-3', { defaultValue: 'Arrow keys move between frames.' })}</li>
             </ul>
-            <p className="lb-count fx-mono" role="status">
+            <p className="lb-count fx-caps" role="status">
               {t('lookbook.cs.count', { defaultValue: 'Marked: {{n}} of {{total}}', n: marked.size, total })}
             </p>
           </div>
@@ -246,7 +246,7 @@ export default function LookbookPage() {
       </header>
 
       <section className="lb-silks fx-wrap" aria-labelledby="rmhf-silks">
-        <h2 id="rmhf-silks" className="fx-mono lb-silks-h">
+        <h2 id="rmhf-silks" className="fx-caps lb-silks-h">
           {t('lookbook.cs.silks', { defaultValue: 'Four silks, mounted' })}
         </h2>
         <ul className="lb-silk-row">
@@ -264,7 +264,7 @@ export default function LookbookPage() {
                     decoding="async"
                   />
                 </span>
-                <span className="fx-mono">
+                <span className="fx-caps">
                   {t('lookbook.silk-alt', { defaultValue: 'The silk of {{name}}', name: c.copy.name })}
                 </span>
               </FLink>
@@ -281,7 +281,7 @@ export default function LookbookPage() {
       >
         {collections.map((c, ci) => (
           <section key={c.id} className="lb-roll" aria-labelledby={`lb-roll-${c.id}`}>
-            <h2 id={`lb-roll-${c.id}`} className="lb-edge fx-mono">
+            <h2 id={`lb-roll-${c.id}`} className="lb-edge fx-caps">
               <FLink to={`/rmh-fashion/collections/${c.id}`} className="lb-edge-link">
                 {t('lookbook.cs.roll', {
                   defaultValue: 'Roll {{n}} · {{name}}',

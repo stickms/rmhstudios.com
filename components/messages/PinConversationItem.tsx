@@ -11,11 +11,8 @@ import { toast } from '@/lib/toast';
 // The same cache entry the mute control reads: both are one `dm:<id>` preference.
 const prefKey = (conversationId: string) => ['messages', 'mute', conversationId] as const;
 
-/**
- * "Pin to top" / "Unpin" in a direct conversation's header, beside the mute bell. A button with `aria-pressed`
- * (the header has no menu); the limit of five is the server's, and its sentence is shown when a sixth is refused.
- */
-export function PinConversationItem({ conversationId }: { conversationId: string }) {
+/** The pin's state and its toggle, for a host that draws its own control (the phone's conversation menu). */
+export function usePinConversation(conversationId: string) {
   const { t } = useTranslation('pinned-conversations');
   const refusalText = useRefusalText();
   const queryClient = useQueryClient();
@@ -38,16 +35,25 @@ export function PinConversationItem({ conversationId }: { conversationId: string
   });
   const pinned = data?.pinned === true;
   const label = pinned ? t('unpin', { defaultValue: 'Unpin' }) : t('pin-to-top', { defaultValue: 'Pin to top' });
+  return { pinned, label, pending: save.isPending, toggle: () => save.mutate(!pinned) };
+}
+
+/**
+ * "Pin to top" / "Unpin" in a direct conversation's header, beside the mute bell. A button with `aria-pressed`; the
+ * limit of five is the server's, and its sentence is shown when a sixth is refused.
+ */
+export function PinConversationItem({ conversationId }: { conversationId: string }) {
+  const { pinned, label, pending, toggle } = usePinConversation(conversationId);
   return (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      disabled={save.isPending}
+      disabled={pending}
       aria-pressed={pinned}
       aria-label={label}
       title={label}
-      onClick={() => save.mutate(!pinned)}
+      onClick={toggle}
     >
       {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
     </Button>

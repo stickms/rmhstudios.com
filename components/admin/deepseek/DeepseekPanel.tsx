@@ -276,7 +276,7 @@ export function DeepseekPanel() {
         </p>
       ) : (
         <div className="space-y-[var(--site-section-gap)]">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-3">
             <Kpi
               loading={historyLoading}
               label={t('burn-hour', {

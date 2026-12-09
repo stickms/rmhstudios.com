@@ -140,11 +140,11 @@ export default function StudioPage({ look }: { look?: string }) {
   return (
     <div className="sv">
       <header className="sv-head fx-wrap">
-        <p className="fx-mono sv-kicker">{t('nav.studio', { defaultValue: 'Studio' })}</p>
+        <p className="fx-caps sv-kicker">{t('nav.studio', { defaultValue: 'Studio' })}</p>
         <h1 className="sv-title">
           {current ? current.copy.name : t('studio.title', { defaultValue: 'The fitting room' })}
         </h1>
-        <p className="fx-mono sv-sub">
+        <p className="fx-caps sv-sub">
           {current
             ? t('studio.script-look', { defaultValue: 'Dressed in {{name}}', name: current.copy.name })
             : t('studio.hud-free', { defaultValue: 'Free fitting: dress the figure from the wardrobe' })}
@@ -163,7 +163,7 @@ export default function StudioPage({ look }: { look?: string }) {
           {box && m ? <Dimensions box={box} m={m} layerName={layerName} /> : null}
         </div>
         {m ? (
-          <dl className="fx-mono sv-stats">
+          <dl className="fx-caps sv-stats">
             <div>
               <dt>{t('studio.stat-height', { defaultValue: 'Height' })}</dt>
               <dd>{t('studio.dim-height', { defaultValue: '{{cm}} cm', cm: m.heightCm })}</dd>
@@ -201,7 +201,7 @@ export default function StudioPage({ look }: { look?: string }) {
         <div className="sv-rails">
           {collections.map((c) => (
             <div key={c.id} className="sv-hang">
-              <h3 className="fx-mono sv-hang-name">{c.copy.name}</h3>
+              <h3 className="fx-caps sv-hang-name">{c.copy.name}</h3>
               <ul className="sv-hang-list">
                 {c.looks.map((l) => (
                   <li key={l.look.id}>

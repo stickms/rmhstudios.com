@@ -60,21 +60,28 @@ function ExamplePage() {
 }
 ```
 
-`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it), an optional
-description, an optional back link (`backTo`/`backLabel`), optional breadcrumbs, a `headerRight` slot and the content
-column at the right measure. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
+`PageLayout` (`components/feed/PageLayout.tsx`) supplies the title block (`t-title`, no kicker above it; in the Meniscus
+shell a 32px 600 title with the description in the muted ink and the back link a quiet pill), an optional description,
+an optional back link (`backTo`/`backLabel`), optional breadcrumbs (drawn only when at least one crumb links somewhere:
+a single unlinked crumb would repeat the title), a `headerRight` slot and the content column at the right measure. The
+column already carries the page gutter, so `children` add no `px-*`/`mx-auto` inset of their own; `PageFrame` has no
+gutter and its pages pad themselves. There is no app-frame edge, no in-page sidebar and no fixed header: the shell owns
 navigation (the sidebar on desktop, the docked globe on a phone) and the page title scrolls with the page.
 
 `rightSidebar` is not an in-page column: it is portalled into the shell's margin column, which exists only on wide
 desktop. Treat it as supplementary; anything load-bearing belongs in `children`. A page that needs no margin renders
-`<NoMargin />`.
+`<NoMargin />`: the margin's track stays, empty, so the column does not move or widen.
 
-Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `wide?`, `backTo?`, `backLabel?`, `breadcrumbs?`,
-`wrapTitle?`.
+Every page has the same column at a given window width (one frame, `components/shell/site-shell.css` header): 640px from
+1280px, centred on the window between a stem and an end track of the same width. There is no `wide` option: a page with
+grids or tables fits them to the column (auto-fill grids, a labelled scrolling region such as `AdminScroll` for a wide
+table) rather than asking for a wider one.
+
+Props: `title`, `children`, `rightSidebar?`, `headerRight?`, `backTo?`, `backLabel?`, `breadcrumbs?`, `wrapTitle?`.
 
 A page whose content already names itself (a profile, a thread, a conversation) uses `PageFrame`, the same column with
-no header, rather than importing `AnimatedMain` directly. Widths come from `lib/layout-width.ts` (`DEFAULT_WIDTH`,
-`WIDE_WIDTH`); reading content is capped at 640px. Do not invent column widths.
+no header, rather than importing `AnimatedMain` directly. Neither takes a width: reading content is capped at 640px on
+every page by the shell. Do not invent column widths.
 
 ## Which pattern
 
@@ -82,14 +89,16 @@ These are the patterns the shipped pages use. Follow the one a page already has 
 new page of the same family. They are not the only layouts allowed: a page that none fits, or that deserves better, is
 designed from references (SR1) and put to the owner in its pull request.
 
-| Page family                                            | Shipped pattern                                                                                                                        |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s, drawn as panels (design-language.md §11)              |
-| Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`) |
-| Messages                                               | Conversation and Inbox: one dot per message from the other person, or per unread thread                                                |
-| Settings and forms                                     | Settings: stations per group, each setting a row (name, one-line explanation, control at the end) (`SettingsSection`)                  |
-| Search and discovery                                   | Explore: the edition's hero, a numbered index and the web (design-language.md §11)                                                     |
-| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                   |
+| Page family                                            | Shipped pattern                                                                                                                           |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s (design-language.md §11)                                  |
+| Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`)    |
+| Messages and notifications                             | Conversation: 20px bubbles, yours in ink and theirs in pool. Notifications: day groups, a glyph badge per kind, unread as tint plus dot   |
+| Settings and forms                                     | Settings: a pool of 56px rows per group (name, one-line explanation, control at the end); the page list in the margin (`SettingsSection`) |
+| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the stem's sidebar as index (design-language.md §11)          |
+| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                      |
+| A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)               |
+| A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)        |
 
 ## 3. The consistency checklist
 
@@ -103,6 +112,12 @@ Work through this for every new or edited page.
       extra padding indents the content a second time.
 - [ ] No sidebars or navigation re-implemented; the shell owns them. A new layer pinned to a screen edge is a design
       decision with an iOS cost: see "Rules of the road" below.
+- [ ] The page's **New** action (New list, New feed, New folder) is a labelled button at the end of the row it acts on:
+      `PageTabs`' `action` slot, or the end of the filter row. Not an unlabelled plus, and not a second header.
+- [ ] A filter inside a tab is `FilterChips` (`components/ui/filter-chips.tsx`), not a second `Tabs` bar: two stacked
+      segmented bars read as two levels of navigation.
+- [ ] A directory row (communities, spaces, lists) is `DirectoryItem` with `DIRECTORY_ROW_CLASS`, so every list has the
+      same tile, hairline inset and 44px target.
 
 ### Surfaces and tokens (design-language.md §0, §4)
 
@@ -158,7 +173,8 @@ Work through this for every new or edited page.
 - [ ] Arrival: what replaces a loading state fades in: `useArrival(ready)` on its root, `<ArrivalSuspense>` for a
       Suspense, `useArrivingKeys` for rows appended to a list (`components/ui/arrive.tsx`). The placeholder holds the
       content's shape so nothing shifts.
-- [ ] Empty: `<EmptyState icon title description action?>`.
+- [ ] Empty: `<EmptyState title description action?>`; on the site tier it draws the Meniscus ripple itself, so pass no
+      decorative icon box.
 - [ ] Errors: rely on route `errorComponent` inheritance (`components/errors/RouteErrorFallback`); throw `notFound()` in
       loaders for 404s (renders `components/errors/NotFound`). An error says what happened and what to do next.
 - [ ] Feedback: `toast` from `@/lib/toast` (sonner, loaded on the first toast); never custom toast UI.
@@ -186,7 +202,7 @@ Work through this for every new or edited page.
 
 ### Motion and accessibility
 
-- [ ] Motion has a still path: under `prefers-reduced-motion` and the Globe motion setting Still the page is still and
+- [ ] Motion has a still path: under the Globe motion setting Still the page is still and
       loses nothing. A loop stops when the tab is hidden, when it is off screen and when nothing moves. Durations and
       curves are tokens from `lib/motion.ts`; add one if none fits.
 - [ ] Icon-only controls have `aria-label` or `sr-only` text; decorative icons `aria-hidden`.
@@ -228,7 +244,7 @@ replaces the others.
 | `lib/__tests__/ios-edge-contract.test.ts`                                                                                                  | same                                                                                                                      | the iOS edge contract: no `theme-color` on iOS, no full-viewport fixed decoration, nothing pinned flush to the top or bottom (what makes Safari paint a coloured band behind its status bar and tab bar), and a **ratchet** against any new `fixed` or `sticky` layer pinned to an edge                                                                |
 | `lib/__tests__/site-tokens.test.ts`, `deleted-tokens.test.ts`                                                                              | same                                                                                                                      | wrong token values or a text pair under 4.5:1 in Day or Night; a deleted token anywhere                                                                                                                                                                                                                                                                |
 | **`pnpm audit:pages`** (`scripts/audit-pages.mjs`)                                                                                         | on demand, before and after any change to the shell, page frame, tabs or global CSS; against a running app (`--base-url`) | in a real browser with an iPhone Safari user-agent: every visible fixed or sticky element touching a screen edge, and the page anatomy: a `PageLayout` heading, and the heading, tab strip and search field starting and ending on the same edges. `--full` adds desktop and Day. `--strict` fails on anything not in `docs/page-audit-allowlist.json` |
-| `testing/e2e/site-rest.mjs`                                                                                                                | the `site-rest` CI job                                                                                                    | the still path: no animation frame at rest under reduced motion; the globe opens and closes                                                                                                                                                                                                                                                            |
+| `testing/e2e/site-rest.mjs`                                                                                                                | the `site-rest` CI job                                                                                                    | the still path: no animation frame at rest under Still; the globe opens and closes                                                                                                                                                                                                                                                                     |
 | **iOS Safari screenshots** (`.github/workflows/ios-safari-screenshots.yml`, [`docs/ios-safari-screenshots.md`](ios-safari-screenshots.md)) | on demand (manual workflow, macOS runner)                                                                                 | the real Safari status-bar and tab-bar strips in an iOS simulator, Day and Night, with the globe open: the one place a coloured band or a white strip is visible                                                                                                                                                                                       |
 
 Rules of the road:
@@ -257,7 +273,7 @@ the exact drift that tier exists to prevent.
 - `components/shared/GameLoadingFallback.tsx` and `components/shared/GameErrorBoundary.tsx` (strings in the `shared`
   namespace).
 - Auth via the same session (`useSession()` from `@/components/Providers`, or a `beforeLoad` redirect).
-- Reduced-motion respect where feasible (canvas/WebGL excluded).
+- A still path under the Globe motion setting Still where feasible (canvas/WebGL excluded).
 - The theme class is _suppressed_ on game routes (`THEME_EXCLUDED_ROUTES` in `components/Providers.tsx`) — game UIs use
   their own palettes, often defined as dedicated variable groups in `globals.css` (e.g. `--temple-*`, `--slice-*`,
   `--neon-*`).
@@ -280,7 +296,7 @@ These are the mistakes that make a page feel "off"; reviewers flag them:
    watch layout properties). Name what moves (`transition-colors`, `transition-[a,b]`). CI-enforced (§13 rule 8). If a
    layout property is what you want to animate, reach for a transform.
 3. A custom page header instead of `PageLayout`'s, or a sticky one. The title scrolls with the page.
-4. Arbitrary column widths instead of `lib/layout-width.ts`.
+4. Arbitrary column widths, or a page that widens, narrows or shifts the shell's one column (site-shell.css).
 5. Hand-rolled modals, spinners, empty states or copy buttons instead of the `components/ui/` primitives, or native
    `window.confirm` instead of `useConfirm`.
 6. Untranslated strings (missing `t()`), or `t()` without `defaultValue`.

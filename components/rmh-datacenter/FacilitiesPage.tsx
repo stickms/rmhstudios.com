@@ -13,7 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { CAMPUSES, TOTAL_HALLS, TOTAL_LAND_BANK_MW, TOTAL_MW, type Campus } from '@/lib/datacenter/campuses';
 import { hallWireframe } from '@/lib/datacenter/hall-hull';
 import { accentVar, planRows } from '@/lib/datacenter/campus-model';
-import { DcLink } from './chrome';
+import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels, useSupplyLabels } from './campus-copy';
 
@@ -279,6 +279,7 @@ export default function FacilitiesPage() {
   return (
     <div className="fs-page">
       <header className="fs-drawer">
+        <PanelHead id="facilities" />
         <h1 className="fs-h1">{t('fac-title', { defaultValue: 'Facilities' })}</h1>
         <p className="fs-lede">{t('fac-description', { defaultValue: 'Six campuses we own — halls, power, cooling and committed capacity.' })}</p>
         <dl className="fs-label-line">
@@ -322,7 +323,7 @@ export default function FacilitiesPage() {
 
       <section className="fs-security" aria-labelledby="fs-sec-h">
         <div className="fs-sec-copy">
-          <p className="fs-kicker">{t('fac-sec-kicker', { defaultValue: 'Getting in' })}</p>
+          <p className="dc-label fs-kicker">{t('fac-sec-kicker', { defaultValue: 'Getting in' })}</p>
           <h2 id="fs-sec-h" className="fs-h2">
             {t('fac-sec-heading', { defaultValue: 'Five layers between the road and your cage' })}
           </h2>
@@ -346,7 +347,7 @@ export default function FacilitiesPage() {
       </section>
 
       <section className="fs-cta" aria-labelledby="fs-cta-h">
-        <p className="fs-kicker">{t('fac-cta-kicker', { defaultValue: 'Site tour' })}</p>
+        <p className="dc-label fs-kicker">{t('fac-cta-kicker', { defaultValue: 'Site tour' })}</p>
         <h2 id="fs-cta-h" className="fs-h2">
           {t('fac-cta-heading', { defaultValue: 'Walk the hall before you sign for it' })}
         </h2>

@@ -1,0 +1,381 @@
+/* Pinned vertical stacks inside the tape (tape/Stack.tsx).
+
+   The base is the NATIVE mode: the stack is one screen wide and scrolls down inside itself, every item visible. It
+   holds before the script runs, on touch, on phones, on short screens and in print. The PINNED mode is added only for
+   a fine pointer on a screen at least 820px wide and 31.25em tall once the tape is live: the panel is one screen plus
+   a run wide, its frame sticks to the screen's inline start while the tape crosses the run, and the column moves up
+   by --rc-sp (0 to 1, written by useTape on the stack) times --rc-over. useTape reads the mode from the frame's
+   position, so this sheet is the one source of truth. */
+
+@property --rc-sp {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+/* The foot cut (useTape, on a pinned window): the top of the item the window's foot would cut, hidden whole. */
+@property --rc-cut {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 100%;
+}
+
+/* ── native mode (the base) ─────────────────────────────────────────────────────────────────────────────────── */
+.rmhc-root .rc-stack {
+  inline-size: 100vw;
+  padding: 0;
+  align-items: stretch;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rc-line-strong) transparent;
+}
+.rmhc-root .rc-stack-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--rc-step) * 2);
+  inline-size: 100%;
+  min-block-size: 100%;
+  padding-block: calc(var(--rc-bt) + var(--rc-pt)) calc(var(--rc-bb) + var(--rc-foot));
+  padding-inline: var(--rc-pad);
+}
+.rmhc-root .rc-stack-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rc-step);
+  min-inline-size: 0;
+}
+.rmhc-root .rc-stack-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  max-inline-size: 34rem;
+}
+.rmhc-root .rc-stack-head > p {
+  color: var(--rc-ink-2);
+}
+.rmhc-root .rc-stack-index,
+.rmhc-root .rc-stack-y {
+  display: none;
+}
+.rmhc-root .rc-stack-col {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(40px, calc(var(--rc-h) * 0.08), 88px);
+  /* Tail room (useTape, native mode only) so the last item can rest at the top of the box. */
+  padding-block-end: var(--rc-tail, 0px);
+}
+.rmhc-root .rc-stack-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rc-step);
+  max-inline-size: 42rem;
+  /* A native stack scrolled to an item (a link, focus) puts its top where the first line sits, below the top bar. */
+  scroll-margin-block-start: calc(var(--rc-bt) + var(--rc-pt));
+}
+/* A native stack is a scroll box the keyboard can reach. Its ring is drawn inside it, between the bars and clear of
+   the fades, since an outline outside it would sit under the bars and off the screen. */
+.rmhc-root .rc-stack:focus-visible {
+  outline: none;
+  background-image:
+    linear-gradient(var(--rc-ink), var(--rc-ink)), linear-gradient(var(--rc-ink), var(--rc-ink)),
+    linear-gradient(var(--rc-ink), var(--rc-ink)), linear-gradient(var(--rc-ink), var(--rc-ink));
+  background-repeat: no-repeat;
+  background-size:
+    calc(100% - 8px) 2px,
+    calc(100% - 8px) 2px,
+    2px calc(100% - var(--rc-bt) - var(--rc-bb) - var(--rc-foot) - 40px),
+    2px calc(100% - var(--rc-bt) - var(--rc-bb) - var(--rc-foot) - 40px);
+  background-position:
+    4px calc(var(--rc-bt) + 20px),
+    4px calc(100% - var(--rc-bb) - var(--rc-foot) - 20px),
+    4px calc(var(--rc-bt) + 20px),
+    calc(100% - 4px) calc(var(--rc-bt) + 20px);
+}
+/* What scrolls past the content box fades out before the foot band (the rail's flag) and under the top bar. Paper and
+   tint stacks only: a mask also fades the ground, and the tape's ground under them is paper. At a rest Back or Forward
+   sent the box to, an item the foot would cut is hidden whole from its top (--rc-cut, written by useTape). */
+.rmhc-root .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--rc-bt) + 2px),
+    #000 calc(var(--rc-bt) + 24px),
+    #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
+    transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent calc(var(--rc-bt) + 2px),
+    #000 calc(var(--rc-bt) + 24px),
+    #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
+    transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
+    transition: --rc-cut 320ms var(--rc-ease);
+  }
+}
+/* The native stack scrolls down: its tick sits at the foot of its content rather than riding up over its text. */
+.rmhc-root .rc-stack-frame > .rc-tick {
+  position: static;
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+/* ── pinned mode ────────────────────────────────────────────────────────────────────────────────────────────── */
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  .rmhc-root .rc-tape[data-live] .rc-stack {
+    inline-size: calc(100vw + var(--rc-run, 0px));
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack-frame {
+    position: sticky;
+    inset-inline-start: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) 1px minmax(0, 7fr);
+    column-gap: clamp(24px, 3vw, 64px);
+    gap: 0 clamp(24px, 3vw, 64px);
+    inline-size: 100vw;
+    block-size: 100%;
+    min-block-size: 0;
+    overflow: clip;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack-aside {
+    min-block-size: 0;
+    gap: calc(var(--rc-step) * 1.2);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack-frame > .rc-tick {
+    position: absolute;
+    margin: 0;
+  }
+
+  /* The index: every item by name, the one on the reading line in ink, wider, with the marker's triangle. */
+  .rmhc-root .rc-tape[data-live] .rc-stack-index {
+    display: block;
+    margin-block-start: auto;
+    padding-block-start: var(--rc-step);
+    border-block-start: 1px solid var(--rc-line);
+  }
+  .rmhc-root .rc-stack-index ol {
+    display: grid;
+  }
+  .rmhc-root .rc-stack-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: 36px;
+    color: var(--rc-ink-3);
+    font-size: 0.9375rem;
+    font-stretch: 100%;
+    font-weight: 520;
+    line-height: 1.2;
+  }
+  .rmhc-root .rc-stack-link:hover {
+    color: var(--rc-ink);
+  }
+  .rmhc-root .rc-stack-link[aria-current='step'] {
+    color: var(--rc-ink);
+    font-stretch: 118%;
+    font-weight: 600;
+  }
+  .rmhc-root .rc-stack-link[aria-current='step']::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -16px;
+    inset-block-start: 50%;
+    inline-size: 8px;
+    block-size: 10px;
+    translate: 0 -50%;
+    background: var(--rc-signal);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+    transform: scaleX(var(--rc-dir));
+  }
+
+  /* The y-axis: the frame's own vertical rail, filled to the run's progress, a tick where each item reaches the
+     window's top (useTape writes --f). */
+  .rmhc-root .rc-tape[data-live] .rc-stack-y {
+    position: relative;
+    display: block;
+    inline-size: 1px;
+    background: var(--rc-line-strong);
+    transition: opacity 240ms var(--rc-ease);
+  }
+  /* The axis shows while the frame holds the screen (useTape's data-rc-held): a stop that shows the aside beside the
+     panel before never leaves the axis and its ticks cut by the screen's edge. */
+  .rmhc-root .rc-tape[data-live] .rc-stack:not([data-rc-held]) .rc-stack-y {
+    opacity: 0;
+  }
+  .rmhc-root .rc-stack-y::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -0.5px;
+    inset-block: 0;
+    inline-size: 2px;
+    background: var(--rc-ink);
+    transform-origin: 50% 0;
+    transform: scaleY(var(--rc-sp));
+  }
+  .rmhc-root .rc-stack-y i {
+    position: absolute;
+    inset-inline-start: -5px;
+    inset-block-start: calc(var(--f, 0) * 100%);
+    inline-size: 11px;
+    block-size: 1px;
+    background: var(--rc-ink-3);
+  }
+
+  /* The window: clip, not hidden, so the browser's focus scroll can never move it out of step with the run; a soft
+     fade at its top and bottom says the column goes on. An item the foot would cut mid-line is masked whole from its
+     top (--rc-cut), so a resting window never shows half a line. */
+  .rmhc-root .rc-tape[data-live] .rc-stack-window {
+    position: relative;
+    min-block-size: 0;
+    overflow: clip;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 28px,
+      #000 min(calc(100% - 56px), calc(var(--rc-cut) - 16px)),
+      transparent min(100%, var(--rc-cut))
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 28px,
+      #000 min(calc(100% - 56px), calc(var(--rc-cut) - 16px)),
+      transparent min(100%, var(--rc-cut))
+    );
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack-col {
+    position: relative;
+    padding-block: 28px 56px;
+    translate: 0 calc(var(--rc-sp) * var(--rc-over, 0px) * -1);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack-item {
+    transition: color 240ms var(--rc-ease);
+  }
+
+  /* cards: one at a time in one place, swapped at the midpoints between their stops */
+  .rmhc-root .rc-tape[data-live] .rc-stack--cards .rc-stack-col {
+    display: grid;
+    translate: none;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack--cards .rc-stack-item {
+    grid-area: 1 / 1;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack--cards[data-rc-current] .rc-stack-item:not([data-rc-current]) {
+    opacity: 0;
+    translate: 0 24px;
+    pointer-events: none;
+  }
+
+  /* Time-based entrance: an item rises in once any of it shows in the window, never scrubbed, so a reader who stops
+     never sees half-drawn text. useTape turns it on after its first pass, so what the server already showed stays. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack-item {
+      transition:
+        opacity 420ms var(--rc-ease),
+        translate 520ms var(--rc-ease),
+        color 240ms var(--rc-ease);
+    }
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack--column .rc-stack-item:not([data-rc-seen]),
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack--scenes .rc-stack-item:not([data-rc-seen]) {
+      opacity: 0;
+      translate: 0 28px;
+    }
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack-link {
+      transition:
+        color 200ms var(--rc-ease),
+        font-stretch 200ms var(--rc-ease);
+    }
+    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack-window {
+      transition: --rc-cut 320ms var(--rc-ease);
+    }
+  }
+}
+
+/* A frame under 760px tall: the aside's heading drops toward title size and the index rows tighten. */
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (max-height: 760px) {
+  .rmhc-root .rc-tape[data-live] .rc-stack-head .rc-t-display {
+    font-size: clamp(1.75rem, calc(var(--rc-h) * 0.09), 3.25rem);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-stack-link {
+    min-block-size: 28px;
+    font-size: 0.875rem;
+  }
+}
+
+@media print {
+  .rmhc-root .rc-stack,
+  .rmhc-root .rc-tape[data-live] .rc-stack {
+    inline-size: auto;
+    overflow: visible;
+  }
+  .rmhc-root .rc-stack-frame,
+  .rmhc-root .rc-tape[data-live] .rc-stack-frame {
+    position: static;
+    display: block;
+    block-size: auto;
+    overflow: visible;
+  }
+  .rmhc-root .rc-stack-window,
+  .rmhc-root .rc-tape[data-live] .rc-stack-window {
+    overflow: visible;
+    mask-image: none;
+  }
+  .rmhc-root .rc-stack-col,
+  .rmhc-root .rc-tape[data-live] .rc-stack-col {
+    translate: none;
+  }
+  .rmhc-root .rc-stack-index,
+  .rmhc-root .rc-stack-y {
+    display: none;
+  }
+}
+
+/* ── axis breaks (tape/Break.tsx): a short panel standing for a long empty span ─────────────────────────────── */
+.rmhc-root .rc-break {
+  inline-size: max(180px, 30vw);
+  justify-content: flex-end;
+  align-items: center;
+  padding-inline: 0;
+}
+.rmhc-root .rc-break::before,
+.rmhc-root .rc-break::after {
+  content: '';
+  position: absolute;
+  inset-block-end: calc(var(--rc-bb) + 28px);
+  block-size: 1px;
+  background: var(--rc-line-strong);
+}
+.rmhc-root .rc-break::before {
+  inset-inline: 0 calc(50% + 16px);
+}
+.rmhc-root .rc-break::after {
+  inset-inline: calc(50% + 16px) 0;
+}
+.rmhc-root .rc-break-slashes {
+  position: absolute;
+  inset-inline-start: calc(50% - 16px);
+  inset-block-end: calc(var(--rc-bb) + 12px);
+  inline-size: 32px;
+  block-size: 32px;
+  fill: none;
+  stroke: var(--rc-ink-2);
+  stroke-width: 2;
+  transform: scaleX(var(--rc-dir));
+}
+.rmhc-root .rc-break-label {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: calc(var(--rc-bb) + 52px);
+  color: var(--rc-ink-2);
+  text-align: center;
+  white-space: nowrap;
+}

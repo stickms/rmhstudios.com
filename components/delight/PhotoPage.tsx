@@ -134,7 +134,7 @@ export function PhotoPage() {
                 type="file"
                 accept="image/*"
                 required
-                className="w-full text-site-text"
+                className="w-full text-sm text-site-text-muted file:me-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border-0 file:bg-site-bg-subtle file:px-4 file:text-sm file:font-medium file:text-site-text"
               />
             </label>
             <Input

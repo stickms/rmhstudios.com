@@ -592,7 +592,6 @@
         "components/library/LibraryCollections.tsx",
         "app/routes/_site/library/index.tsx",
         "components/party/PhoneControllerHost.tsx",
-        "components/rideshare/RideMap.tsx",
         "components/rideshare/RideChat.tsx",
         "components/rmhcoins/PlinkoGame.tsx",
         "features/casino/ui/RouletteTable.tsx",

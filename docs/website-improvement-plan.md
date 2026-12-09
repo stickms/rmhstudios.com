@@ -298,7 +298,7 @@ jobs:
 | **Med** | Creator-side coin loop | coins skew toward game-play + streaks | Add creator earn events (per-N likes, per-N followers, monthly active-creator bonus) so non-gamers have an economy too. |
 | **Med** | Notification refinement | no grouping, no preferences, no push | Group ("5 people liked your post"), add a preferences panel, wire push (above), optional daily email digest. |
 | **Low** | Discovery polish | strong `/explore` + Fuse.js search | Add "Trending this week" to the feed, a trending-communities widget in the sidebar, recent-search history, and hover profile cards (Radix Popover: avatar/bio/follow). |
-| **Low** | Theme-aware fun | 29 themes are cosmetic | Optional flourishes per theme (gamer CRT scanlines, anime petals, zodiac constellation banners) — **gated by `prefers-reduced-motion`** (ties to §5). |
+| **Low** | Theme-aware fun | 29 themes are cosmetic | Optional flourishes per theme (gamer CRT scanlines, anime petals, zodiac constellation banners) — **gated by the Globe motion setting Still** (ties to §5). |
 
 ---
 
@@ -397,7 +397,7 @@ Track these before/after so the work is provably moving numbers, not just shippi
 A reusable checklist to drop into `.github/pull_request_template.md`:
 
 - [ ] `tsc --noEmit`, `pnpm lint`, and `pnpm vitest run` pass locally (and in CI).
-- [ ] New interactive UI is keyboard-operable, labeled, and respects `prefers-reduced-motion`.
+- [ ] New interactive UI is keyboard-operable, labeled, and respects the Globe motion setting Still.
 - [ ] New public route sets a unique `title`/`description`, a canonical, and (if content) JSON-LD.
 - [ ] User-facing errors are handled (route `errorComponent`/boundary) and reported to error tracking.
 - [ ] New server/API input is validated (zod) and rate-limited where it writes or costs money.

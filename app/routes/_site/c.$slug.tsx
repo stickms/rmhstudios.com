@@ -126,7 +126,7 @@ function CommunityPage() {
     // fetched the feed), with the way in. `head()` already marks it noindex.
     return (
       <PageFrame>
-        <div className="px-4 pt-4 pb-12">
+        <div className="pt-2 pb-12">
           <LockedCommunityPreview community={community} requestState={community.requestState} />
         </div>
       </PageFrame>

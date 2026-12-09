@@ -7,7 +7,6 @@ import { installNotFoundHeadGuard } from '@/lib/router/not-found-head';
 import { installStyleTierPreload } from '@/lib/style-tier';
 import { installHistoryTrail } from '@/lib/router/history-trail';
 import { installChrome } from '@/lib/chrome/install';
-import { installFlyover } from '@/components/flyover/install';
 import { installExplorePopGuard } from '@/lib/explore-pop-guard';
 import appTierCss from '@/app/app-tier.css?url';
 import { mintRequestCspNonce } from '@/lib/csp/nonce.server';
@@ -47,7 +46,6 @@ const registerServerReads = createIsomorphicFn()
 // installed here behind a latch rather than from a component effect.
 let styleTierPreloadInstalled = false;
 let historyTrailInstalled = false;
-let flyoverInstalled = false;
 let chromeInstalled = false;
 let routeAnnouncerInstalled = false;
 
@@ -183,13 +181,6 @@ export function getRouter() {
   if (typeof document !== 'undefined' && !chromeInstalled) {
     chromeInstalled = true;
     installChrome(router);
-  }
-
-  // The flyover is a stylesheet (components/flyover/install.ts brings it in and clears the one-page toggle on a
-  // navigation to another page); no script runs while the page scrolls.
-  if (typeof document !== 'undefined' && !flyoverInstalled) {
-    flyoverInstalled = true;
-    installFlyover(router);
   }
 
   return router;

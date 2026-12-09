@@ -17,9 +17,17 @@ export function idleAllowedByPref(): boolean {
   return navigator.webdriver !== true;
 }
 
+/**
+ * Whether this playing element is scenery: a silent film that loops behind the page with no controls of its own.
+ * Nobody sits watching one, so it does not hold the takeover off.
+ */
+function isBackdropVideo(el: HTMLMediaElement): boolean {
+  return el.tagName === 'VIDEO' && el.muted && el.loop && !el.controls;
+}
+
 function mediaPlaying(): boolean {
   for (const el of document.querySelectorAll<HTMLMediaElement>('video, audio')) {
-    if (!el.paused && !el.ended) return true;
+    if (!el.paused && !el.ended && !isBackdropVideo(el)) return true;
   }
   return false;
 }

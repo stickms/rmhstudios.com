@@ -40,13 +40,15 @@ describe('the methods routing slip', () => {
 });
 
 describe('the colophon', () => {
-  it('lists every room with its face, the two original faces and the credits', async () => {
+  it('lists every leaf with its tint, the three faces, the palette and the credits', async () => {
     const out = await html('../ColophonPage');
     expect(out).toContain('Playfair Display');
     expect(out).toContain('Spectral');
     expect(out.match(/<tr>/g)!.length).toBeGreaterThanOrEqual(14);
-    for (const f of ['Sono', 'Gloock', 'Saira Stencil One', 'Roboto Flex', 'Charis SIL']) expect(out).toContain(f);
-    expect(out).toContain('ColorBrewer');
+    expect(out).toContain('Courier Prime');
+    // every leaf lists a tint and a figure; none claims a face the site no longer loads
+    expect(out).toContain('Every leaf, its tint and its figure');
+    for (const f of ['Sono', 'Gloock', 'Saira Stencil One', 'Roboto Flex', 'Charis SIL', 'Petrona', 'Crimson Pro', 'Six Caps', 'Syne', 'Encode Sans', 'Rokkitt', 'Forum', 'Libre Caslon Display']) expect(out).not.toContain(f);
   });
 });
 

@@ -158,10 +158,11 @@ export default function MethodsPage() {
         <Crumbs items={[{ label: t('nav-methods', { defaultValue: 'Methods & review' }) }]} />
         <article className="mt-slip" aria-labelledby="mt-h1">
           <header className="mt-top">
-            <p className="mt-kicker">{t('met-kicker', { defaultValue: 'Statutes of the archive' })}</p>
-            <h1 id="mt-h1" className="mt-h1">
+            <p className="kicker mt-kicker">{t('met-kicker', { defaultValue: 'Statutes of the archive' })}</p>
+            <h1 id="mt-h1" className="mt-h1 settle-title">
               {t('mt-title', { defaultValue: 'Routing slip' })}
             </h1>
+            <span className="folio-rule mt-head-rule" aria-hidden="true" />
             <p className="mt-lede">
               {t('met-lede', {
                 defaultValue: 'How a manuscript becomes a paper in the archive, the rules every paper keeps once it is there, and how its reach is measured.',
@@ -225,7 +226,7 @@ export default function MethodsPage() {
           </ol>
 
           <section className="mt-sec" aria-labelledby="mt-checks">
-            <p className="mt-kicker">{t('met-checks-label', { defaultValue: 'What the archive checks' })}</p>
+            <p className="kicker mt-kicker">{t('met-checks-label', { defaultValue: 'What the archive checks' })}</p>
             <h2 id="mt-checks" className="mt-h2">
               {t('met-checks-title', { defaultValue: 'Five rules, kept by every paper' })}
             </h2>
@@ -251,7 +252,7 @@ export default function MethodsPage() {
           </section>
 
           <section className="mt-sec" aria-labelledby="mt-measure">
-            <p className="mt-kicker">{t('met-measure-label', { defaultValue: 'The measure' })}</p>
+            <p className="kicker mt-kicker">{t('met-measure-label', { defaultValue: 'The measure' })}</p>
             <h2 id="mt-measure" className="mt-h2">
               {t('met-measure-title', { defaultValue: 'What one citation is worth' })}
             </h2>

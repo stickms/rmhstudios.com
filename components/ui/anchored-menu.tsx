@@ -245,6 +245,9 @@ export function AnchoredMenu({
     // it reads past, and an unchanged placement does not re-render.
     const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => schedule());
     if (resize && panelNode) resize.observe(panelNode);
+    // Its rows too: once the panel is capped it no longer grows, so rows that arrive late (the community More menu's
+    // watch level and post alerts load after idle) only show as the content outgrowing the cap.
+    if (resize && panelNode) for (const child of panelNode.children) resize.observe(child);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       resize?.disconnect();
