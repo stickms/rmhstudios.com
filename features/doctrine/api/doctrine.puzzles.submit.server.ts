@@ -1,6 +1,8 @@
 import { apiRoute } from '@/lib/api/route.server';
+import type { Prisma } from '@prisma/client';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
+import { doctrinePuzzleSubmitBody } from '@features/doctrine/engine/puzzle-submit-schema';
 import { validateAnswer, calculateScore } from '@features/doctrine/engine/puzzle-engine';
 import { awardXp, updateStreak } from '@features/doctrine/engine/reputation';
 import { isSahurActive, SAHUR_WINDOW } from '@features/doctrine/engine';
@@ -10,15 +12,12 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
   POST: defineHandler(
     {
       rateLimit: { limit: 10, windowMs: 60_000, prefix: 'doctrine-puzzle-submit' },
+      body: doctrinePuzzleSubmitBody,
     },
-    async ({ request, session }) => {
+    async ({ body, session }) => {
       try {
-        const body = await request.json();
+        // Bounded by the wrapper's schema: a non-integer or negative time, or attempts below one, is a 400.
         const { puzzleId, answer, timeMs, attempts } = body;
-
-        if (!puzzleId || typeof timeMs !== 'number' || typeof attempts !== 'number') {
-          return Response.json({ error: 'Invalid submission data' }, { status: 400 });
-        }
 
         // Fetch puzzle
         const puzzle = await prisma.doctrinePuzzle.findUnique({
@@ -78,7 +77,7 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
           data: {
             puzzleId,
             userId: session.user.id,
-            answer: answer,
+            answer: answer as Prisma.InputJsonValue,
             timeMs,
             attempts,
             correct,
@@ -93,9 +92,9 @@ export const route = apiRoute('/api/doctrine/puzzles/submit', {
         if (correct) {
           await awardXp(session.user.id, 'PUZZLE_SOLVE', { puzzleId, score });
 
-          // Update streak
-          const streak = await updateStreak(session.user.id);
-          if (streak > 1) {
+          // Update streak: consecutive puzzle days, and the bonus once per day it advances.
+          const { streak, advanced } = await updateStreak(session.user.id, puzzle.date, submission.id);
+          if (advanced && streak > 1) {
             await awardXp(session.user.id, 'PUZZLE_SOLVE_STREAK_BONUS', { streak });
           }
 

@@ -43,6 +43,8 @@ import {
   DIFFICULTIES,
   MATCH_DURATIONS,
   MAX_LOBBY_PLAYERS,
+  maxDropsBy,
+  scoreCeiling,
   type Difficulty,
   type MatchDuration,
 } from '../engine/constants';
@@ -163,20 +165,39 @@ function sanitizeCode(raw: unknown): string {
     .slice(0, 8);
 }
 
-/** Clamp an untrusted client report into a shape the leaderboard can survive. */
-function sanitizeReport(raw: unknown): ScoreReport {
+/** Wall-clock slack, in seconds, on the match time a report is bounded by (latency, a client that started early). */
+const REPORT_SLACK_SEC = 2;
+
+/**
+ * Clamp an untrusted client report into what the match could have produced so far.
+ *
+ * The server holds the match's shape (duration, difficulty, start time), so the counts are bounded by how many
+ * garments can have dropped by now (`maxDropsBy`: the simulation never runs ahead of the wall clock), the combos by
+ * the sorts, and the score by the sorts at the full multiplier (`scoreCeiling`, the solo route's rule). A FINISH of
+ * `{score: 1000000, sorted: 0}` straight after the start is a score of 0, not a win.
+ */
+export function sanitizeReport(
+  raw: unknown,
+  match: { startedAt: number; durationSec: number; difficulty: Difficulty },
+  now = Date.now(),
+): ScoreReport {
   const r = (raw ?? {}) as Record<string, unknown>;
   const num = (v: unknown, max: number): number => {
     const n = typeof v === 'number' && Number.isFinite(v) ? Math.floor(v) : 0;
     return Math.max(0, Math.min(n, max));
   };
+  const elapsedSec = (now - match.startedAt) / 1000 + REPORT_SLACK_SEC;
+  const dropped = maxDropsBy(elapsedSec, match.durationSec, match.difficulty);
+  const sorted = num(r.sorted, dropped);
+  const wrong = num(r.wrong, dropped - sorted);
+  const missed = num(r.missed, dropped - sorted - wrong);
   return {
-    score: num(r.score, 1_000_000),
-    combo: num(r.combo, 10_000),
-    sorted: num(r.sorted, 10_000),
-    wrong: num(r.wrong, 10_000),
-    missed: num(r.missed, 10_000),
-    bestCombo: num(r.bestCombo, 10_000),
+    score: num(r.score, Math.min(1_000_000, scoreCeiling(sorted))),
+    combo: num(r.combo, sorted),
+    sorted,
+    wrong,
+    missed,
+    bestCombo: num(r.bestCombo, sorted),
   };
 }
 
@@ -573,9 +594,19 @@ function finishMatch(io: Server, lobby: Lobby): void {
 
 // ─── Persistence ────────────────────────────────────────────────────────────
 
-async function persistVersusResults(standings: FinalStanding[]): Promise<void> {
-  const real = standings.filter((s) => s.userId && s.userId !== 'guest');
-  if (real.length === 0) return;
+export async function persistVersusResults(standings: FinalStanding[]): Promise<void> {
+  // One row per account, its best-placed seat (standings are best first): two seats of one account are one player.
+  const seen = new Set<string>();
+  const real = standings.filter((s) => {
+    if (!s.userId || s.userId === 'guest' || seen.has(s.userId)) return false;
+    seen.add(s.userId);
+    return true;
+  });
+  // A versus result needs two different accounts; a room of one account's seats ranks nobody.
+  if (real.length < MIN_VERSUS_PLAYERS) return;
+  // A win is a first place nobody shares: two seats tied on the top score (two colluding accounts sending the same
+  // number) both place first, and neither has beaten the other.
+  const firsts = standings.filter((s) => s.place === 1).length;
   const prisma = getPrismaClient();
 
   // One read covering every player in the match, then the per-player writes in
@@ -594,7 +625,7 @@ async function persistVersusResults(standings: FinalStanding[]): Promise<void> {
 
   await Promise.all(
     real.map(async (s) => {
-      const won = s.place === 1 ? 1 : 0;
+      const won = s.place === 1 && firsts === 1 ? 1 : 0;
       try {
         const existing = existingByUser.get(s.userId as string);
         if (existing) {
@@ -930,7 +961,7 @@ export function registerLaundrySortHandlers(io: Server, socket: Socket): void {
     if (!lobby || lobby.state !== 'playing') return;
     const s = lobby.seats.get(keyOf(lobby, socket.id));
     if (!s || s.done) return;
-    s.report = sanitizeReport(payload);
+    s.report = sanitizeReport(payload, lobby);
   });
 
   socket.on(C2S.FINISH, (payload: unknown) => {
@@ -939,7 +970,7 @@ export function registerLaundrySortHandlers(io: Server, socket: Socket): void {
     if (!lobby || lobby.state !== 'playing') return;
     const s = lobby.seats.get(keyOf(lobby, socket.id));
     if (!s || s.done) return;
-    s.report = sanitizeReport(payload);
+    s.report = sanitizeReport(payload, lobby);
     s.done = true;
     if (allDone(lobby)) finishMatch(io, lobby);
   });

@@ -41,13 +41,22 @@ export const route = apiRoute('/api/doctrine/reactions', {
             update: { reaction },
           });
         } else if (incidentId) {
-          await prisma.doctrineReaction.upsert({
-            where: { userId_incidentId: { userId: session.user.id, incidentId } },
-            create: { userId: session.user.id, reaction, incidentId },
-            update: { reaction },
-          });
+          // XP for the FIRST reaction to an incident only. An upsert followed by an award paid on every request, so
+          // re-sending or changing a reaction was a reputation faucet. The bare create is the test: it lands once per
+          // (member, incident), and its unique violation means "already reacted" (change the reaction, pay nothing).
+          let firstReaction = false;
+          try {
+            await prisma.doctrineReaction.create({ data: { userId: session.user.id, reaction, incidentId } });
+            firstReaction = true;
+          } catch (e) {
+            if ((e as { code?: string } | null)?.code !== 'P2002') throw e;
+            await prisma.doctrineReaction.update({
+              where: { userId_incidentId: { userId: session.user.id, incidentId } },
+              data: { reaction },
+            });
+          }
 
-          await awardXp(session.user.id, 'INCIDENT_REACTION', { incidentId });
+          if (firstReaction) await awardXp(session.user.id, 'INCIDENT_REACTION', { incidentId });
         }
 
         // Invalidate caches

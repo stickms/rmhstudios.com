@@ -39,7 +39,8 @@ export const DEFAULT_SPEEDRUN_CATEGORIES: readonly SpeedrunCategorySeed[] = [
     rules:
       'Clear the board by any route. Timing starts on the first cell you toggle and ' +
       'stops the moment the board is dark. The replay is re-simulated from its seed: ' +
-      'a run that does not end on a solved board is rejected automatically.',
+      'a run that does not end on a solved board is rejected automatically, and one ' +
+      'that does is reviewed before it is ranked.',
     metric: 'time',
     version: LIGHTS_OUT_VERSION,
   },

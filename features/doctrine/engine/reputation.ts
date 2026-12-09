@@ -143,30 +143,52 @@ async function fetchReputation(userId: string) {
   };
 }
 
+/** The UTC calendar day of a puzzle date, as a whole number of days since the epoch. */
+function utcDay(date: Date): number {
+  return Math.floor(date.getTime() / 86_400_000);
+}
+
 /**
- * Update streak for puzzle completion.
+ * Update the puzzle streak for a correct solve of the puzzle dated `puzzleDate`.
+ *
+ * The streak counts consecutive puzzle DAYS, read from the member's previous correct submission
+ * (`excludeSubmissionId` is the one just written). It used to read `lastActiveAt`, which `awardXp` had just set to
+ * now, so the gap was always zero, the streak never reset, and every solve (every mode, every day) advanced it.
+ *
+ * - the previous correct solve was on the same puzzle day: the streak stands and does not advance;
+ * - it was the day before: the streak advances by one;
+ * - anything else (an older one, or none): the streak restarts at 1.
+ *
+ * `advanced` tells the caller whether this solve moved the streak, so the streak bonus is paid once per day.
  */
-export async function updateStreak(userId: string): Promise<number> {
-  const rep = await prisma.doctrineReputation.findUnique({
-    where: {
-      userId,
-    },
-  });
+export async function updateStreak(
+  userId: string,
+  puzzleDate: Date,
+  excludeSubmissionId: string,
+): Promise<{ streak: number; advanced: boolean }> {
+  const [rep, previous] = await Promise.all([
+    prisma.doctrineReputation.findUnique({
+      where: {
+        userId,
+      },
+    }),
+    prisma.doctrinePuzzleSubmission.findFirst({
+      where: { userId, correct: true, id: { not: excludeSubmissionId } },
+      orderBy: { puzzle: { date: 'desc' } },
+      select: { puzzle: { select: { date: true } } },
+    }),
+  ]);
 
-  if (!rep) return 0;
+  if (!rep) return { streak: 0, advanced: false };
 
-  const now = new Date();
-  const lastActive = new Date(rep.lastActiveAt);
-  const diffDays = Math.floor((now.getTime() - lastActive.getTime()) / 86_400_000);
+  const today = utcDay(puzzleDate);
+  const last = previous ? utcDay(previous.puzzle.date) : null;
 
-  let newStreak: number;
-  if (diffDays <= 1) {
-    // Continue streak (same day or next day)
-    newStreak = rep.currentStreak + 1;
-  } else {
-    // Streak broken
-    newStreak = 1;
+  if (last !== null && last >= today) {
+    // Another mode of the same day (or a later day solved first): this day already counted.
+    return { streak: Math.max(rep.currentStreak, 1), advanced: false };
   }
+  const newStreak = last === today - 1 ? rep.currentStreak + 1 : 1;
 
   const longestStreak = Math.max(rep.longestStreak, newStreak);
 
@@ -177,12 +199,12 @@ export async function updateStreak(userId: string): Promise<number> {
     data: {
       currentStreak: newStreak,
       longestStreak,
-      lastActiveAt: now,
+      lastActiveAt: new Date(),
     },
   });
 
   void invalidateCached(`doctrine:rep:${userId}`);
-  return newStreak;
+  return { streak: newStreak, advanced: true };
 }
 
 /**

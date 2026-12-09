@@ -7,11 +7,13 @@
  */
 
 import { apiRoute } from '@/lib/api/route.server';
+import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { implement } from '@/lib/api/implement.server';
 import * as C from '@features/doctrine/engine/doctrine.contract';
 import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
+import { doctrinePuzzleSubmitBody } from '@features/doctrine/engine/puzzle-submit-schema';
 import { auth } from '@/lib/auth';
 import {
   generatePuzzle,
@@ -93,15 +95,12 @@ export const route = apiRoute('/api/doctrine/puzzles/replay', {
   POST: defineHandler(
     {
       rateLimit: { limit: 15, windowMs: 60_000, prefix: 'doctrine-replay-submit' },
+      body: doctrinePuzzleSubmitBody,
     },
-    async ({ request, session }) => {
+    async ({ body, session }) => {
       try {
-        const body = await request.json();
+        // Bounded by the wrapper's schema: a non-integer or negative time, or attempts below one, is a 400.
         const { puzzleId, answer, timeMs, attempts } = body;
-
-        if (!puzzleId || typeof timeMs !== 'number' || typeof attempts !== 'number') {
-          return Response.json({ error: 'Invalid submission data' }, { status: 400 });
-        }
 
         const replay = await prisma.doctrinePuzzleReplay.findUnique({
           where: { id: puzzleId },
@@ -129,7 +128,7 @@ export const route = apiRoute('/api/doctrine/puzzles/replay', {
         // Update the replay record
         await prisma.doctrinePuzzleReplay.update({
           where: { id: puzzleId },
-          data: { answer, timeMs, attempts, correct, score },
+          data: { answer: answer as Prisma.InputJsonValue, timeMs, attempts, correct, score },
         });
 
         // Award reduced XP for replays (no streak, no first-solve)

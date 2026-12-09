@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { handlersOfModule } from '@/lib/__tests__/api-handlers-of';
 import { clearActivityTokenCache } from '@/lib/discord/verify-activity-token.server';
 import { clearActivityInstanceCache } from '@/lib/discord/activity-instance.server';
+import { puzzleDayOf } from '@/lib/daily-puzzles/reports';
 
 const h = vi.hoisted(() => ({
   findFirst: vi.fn(),
@@ -103,7 +104,14 @@ afterEach(() => {
 
 describe('POST /api/discord/sync-score', () => {
   const SYNC = '@/lib/api/routes/discord.sync-score.server';
-  const body = (accessToken: string) => ({ accessToken, dateKey: '2026-12-09', moves: 5, hintUsed: false, dnf: false });
+  // Today's board, and more presses than any board needs: the score bounds (date window, fewest presses) pass.
+  const body = (accessToken: string) => ({
+    accessToken,
+    dateKey: puzzleDayOf(Date.now()),
+    moves: 99,
+    hintUsed: false,
+    dnf: false,
+  });
 
   it('refuses a token issued to another Discord application and writes nothing', async () => {
     const res = await (

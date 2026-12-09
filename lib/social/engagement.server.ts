@@ -134,6 +134,8 @@ async function applyPostLike(
       actorId: userId,
       achievement: 'social.first_like_given',
       xp: 5,
+      // An unlike and a re-like must not pay twice (`claimSocialXp`).
+      xpOnce: { kind: 'like', targetId: postId },
       questKey: 'like_given',
       webhook: { event: 'like.created', data: { postId } },
     });
@@ -490,6 +492,8 @@ async function applyFollow(args: {
     void enqueueProgression({
       actorId: followerId,
       xp: 5,
+      // An unfollow and a re-follow must not pay twice (`claimSocialXp`).
+      xpOnce: { kind: 'follow', targetId: followingId },
       questKey: 'follow',
       webhook: { event: 'follow.created', data: { followingId } },
     });

@@ -8,10 +8,12 @@
  * verifier's verdict — including the re-simulated score — rather than a claimed
  * one.
  *
- * The submitted number is never trusted anywhere in this file. `timeMs` comes
- * from `GameReplay.durationMs`, the score comes from the re-simulation when
- * there is one, and the only thing the caller chooses is *which replay* and
- * *which category*.
+ * The submitted score is never trusted anywhere in this file: it comes from
+ * the re-simulation when there is one, and the only thing the caller chooses
+ * is *which replay* and *which category*. `timeMs` comes from
+ * `GameReplay.durationMs`, which the client reported when it saved the replay:
+ * no verifier can prove a time from an input log, so a game whose rank is a
+ * time is never auto-verified (see `SPEEDRUN_VERIFIERS`).
  *
  * {@link reverifyPending} is the worker entry point — re-running the registry
  * over queued runs after a verifier is added or a version is adopted. It is a
@@ -240,9 +242,11 @@ export interface BoardResult {
  * ranking; `buildBoard` in `./versions` does the bucketing, and it is shared with
  * the client so both sides rank identically.
  *
- * Runs of every status travel, not just verified ones: a runner has to be able to
- * see their own run sitting in the queue, and a board that hides its rejections
- * is a board nobody can audit.
+ * Verified runs only. The ranking is cut to `take` rows in the query, so a
+ * board that read every status let anyone push the verified runs out of the
+ * cut with cheap rejected or pending entries (a replay saved at `durationMs: 0`
+ * sorts first and is stored even when the verifier refuses it). A runner reads
+ * their own queued and rejected runs from {@link getRunsForUser}.
  */
 export async function getBoard(options: {
   game: string;
@@ -270,7 +274,7 @@ export async function getBoard(options: {
   // The public board leaves hidden members out before `take` (a member's own runs are `getRunsForUser`).
   const hidden = await leaderboardHiddenUserIds();
   const rows = await prisma.speedrunEntry.findMany({
-    where: { categoryId: { in: categories.map((c) => c.id) }, ...userNotHiddenWhere(hidden) },
+    where: { categoryId: { in: categories.map((c) => c.id) }, status: 'verified', ...userNotHiddenWhere(hidden) },
     // The `(categoryId, status, timeMs)` index orders this; the exact ranking
     // (metric-aware, tie-broken) is applied by `rankEntries` on both sides.
     orderBy: metric === 'score' ? [{ score: 'desc' }, { timeMs: 'asc' }] : [{ timeMs: 'asc' }],

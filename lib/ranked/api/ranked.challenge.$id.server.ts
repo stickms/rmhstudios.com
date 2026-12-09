@@ -11,7 +11,16 @@ import { applyChallengeResult } from '@/lib/ranked/engine.server';
  *   { action: 'accept' | 'decline' }                 (opponent only)
  *   { action: 'report', result: 'win'|'loss'|'draw' } (either participant)
  * 'win'/'loss' are from the reporter's perspective.
+ *
+ * A result still comes from one reporter (two-sided confirmation needs a schema change and is tracked separately), so
+ * how much one pair can move each other's rating is bounded: only the first {@link PAIR_RATED_PER_DAY} results a pair
+ * of accounts settles in a game within a day are rated. Later ones still resolve the challenge, with no Elo change,
+ * which stops a member and an alt (or a member and a victim) farming a rating by repeating create/accept/report.
  */
+/** Rated results one pair of accounts can settle in one game per rolling day. */
+const PAIR_RATED_PER_DAY = 2;
+const PAIR_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('accept') }),
   z.object({ action: z.literal('decline') }),
@@ -28,6 +37,9 @@ export const route = apiRoute('/api/ranked/challenge/$id', {
       const ip = getClientIp(request);
       const { allowed } = rateLimit(ip, { limit: 30, windowMs: 60_000, prefix: 'ranked-act' });
       if (!allowed) return Response.json({ error: 'Too many requests' }, { status: 429 });
+      // Per account too: changing address does not buy a member more reports.
+      const perUser = rateLimit(userId, { limit: 30, windowMs: 60_000, prefix: 'ranked-act-user' });
+      if (!perUser.allowed) return Response.json({ error: 'Too many requests' }, { status: 429 });
 
       const challenge = await prisma.rankedChallenge.findUnique({ where: { id: params.id } });
       if (!challenge) return Response.json({ error: 'Not found' }, { status: 404 });
@@ -83,6 +95,23 @@ export const route = apiRoute('/api/ranked/challenge/$id', {
         return Response.json({ error: 'Challenge already resolved' }, { status: 409 });
       }
 
+      // Pair cap: results this pair already settled in this game today, either way round, this one excluded.
+      const recent = await prisma.rankedChallenge.count({
+        where: {
+          id: { not: challenge.id },
+          game: challenge.game,
+          status: 'done',
+          resolvedAt: { gte: new Date(Date.now() - PAIR_WINDOW_MS) },
+          OR: [
+            { challengerId: challenge.challengerId, opponentId: challenge.opponentId },
+            { challengerId: challenge.opponentId, opponentId: challenge.challengerId },
+          ],
+        },
+      });
+      if (recent >= PAIR_RATED_PER_DAY) {
+        return Response.json({ success: true, rated: false });
+      }
+
       const result = await applyChallengeResult({
         game: challenge.game,
         challengerId: challenge.challengerId,
@@ -90,7 +119,7 @@ export const route = apiRoute('/api/ranked/challenge/$id', {
         winnerId,
       });
 
-      return Response.json({ success: true, ...result });
+      return Response.json({ success: true, rated: true, ...result });
     },
   ),
 });

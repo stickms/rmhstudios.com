@@ -112,6 +112,9 @@ export const submitDailyApi = endpoint<{
     accuracy: number;
     maxCombo: number;
     cleared: boolean;
+    /** The run token the song read minted for this run. */
+    runToken: string;
+    notesResolved: number;
   };
   res: {
     ok: true;
