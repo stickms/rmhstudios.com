@@ -680,7 +680,8 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     // actions: read lets build and test read this run's jobs and artifacts (the waits that replaced `needs:`).
     expect(build.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'write' });
     expect(test.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'read' });
-    expect(final.permissions).toEqual({ contents: 'read', statuses: 'write' });
+    // pull-requests: read only for the pre-merge prefetch's check that the pull request is approved or set to merge.
+    expect(final.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', statuses: 'write' });
     expect(treeTags.permissions).toEqual({ contents: 'read', packages: 'write' });
   });
 

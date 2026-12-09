@@ -38,7 +38,10 @@
 #                    and test tested the very digests build reported, on the same tree. For a same-repository pull
 #                    request it then posts ci/candidate-web, ci/candidate-full and ci/candidate-exchange on the head
 #                    commit, each `tree <tree> <digest>` (build's digests): the evidence deploy.yml's promotion
-#                    (.github/scripts/promotion.mjs) reads. It checks out nothing and runs no repository code.
+#                    (.github/scripts/promotion.mjs) reads. When the pull request is set to merge (auto-merge on, or
+#                    approved), it also asks the VPS to prefetch those digests (signed with WEBHOOK_SECRET, the only
+#                    job here that gets it; deploy/README.md "Pre-merge prefetch"). It checks out nothing and runs no
+#                    repository code.
 #   tree-tags        after the check: adds `<image>:tree-<tree>` to the tested digests (for people reading the
 #                    registry; nothing trusts it). It ran inside the required check, which made every pull request
 #                    wait for three registry copies before its statuses; it checks out nothing either.
@@ -511,6 +514,7 @@ jobs:
     permissions:
       contents: read
       statuses: write # ci/candidate-web, ci/candidate-full, ci/candidate-exchange
+      pull-requests: read # whether the pull request is set to merge, for the pre-merge prefetch
     steps:
       - name: Require the build and its tests
         env:
@@ -582,6 +586,77 @@ jobs:
               || echo "::warning::Could not post ci/candidate-${name}; main will build this tree's images itself."
             echo "ci/candidate-${name}: tree ${TREE} ${digest}" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+      # Pre-merge prefetch: the tested images will most likely ship as they are (deploy.yml promotes them), so ask the
+      # VPS to pull them now, minutes before the merge, instead of in the seconds between the merge and the release
+      # (a cold pull is ~50 s; deploy/prefetch-images.sh). Only for a pull request set to merge (auto-merge on, or
+      # approved) and still at this head, so speculative pulls on the production host stay rare; the host tags them
+      # in this pull request's own namespace, replaces them on its next candidate, keeps only a few pull requests'
+      # sets, and drops them when it closes unmerged (candidate-prefetch-drop.yml) or when a release ships them.
+      # Signed with the release webhook's own secret (the owner chose one key, 2026-12-09), so this is the only job
+      # in a pull_request workflow that gets WEBHOOK_SECRET and DEPLOY_WEBHOOK_URL: it checks out nothing and runs no
+      # repository code, and it only ever sends action=prefetch. The trade-off: a same-repository pull request that
+      # edits this workflow could read the secret and sign a deploy request, as it could already read any repository
+      # secret; forks get no secrets and send nothing (deploy/README.md, "Pre-merge prefetch"). Best effort: no
+      # secret, no approval, a moved head or any error is a quiet skip, and the step never fails the check.
+      - name: Ask the VPS to prefetch the tested images
+        if: needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          WEB: ${{ needs.build.outputs.web }}
+          FULL: ${{ needs.build.outputs.full }}
+          EXCHANGE: ${{ needs.build.outputs.exchange }}
+        run: |
+          node - <<'JS'
+          const { createHmac } = require('node:crypto');
+          const e = process.env;
+          const say = (message) => console.log(`Pre-merge prefetch: ${message}`);
+          (async () => {
+            if (!e.DEPLOY_WEBHOOK_URL || !e.WEBHOOK_SECRET) return say('the webhook secrets are not available here; skipped.');
+            const digest = /^sha256:[0-9a-f]{64}$/;
+            if (![e.WEB, e.FULL, e.EXCHANGE].every((d) => digest.test(d || '')) || !/^[0-9]{1,10}$/.test(e.PR_NUMBER || '')
+                || !/^[0-9a-f]{40}$/.test(e.HEAD_SHA || '') || !/^[0-9]{1,18}$/.test(e.GITHUB_RUN_ID || ''))
+              return say('unexpected inputs; skipped.');
+            const api = async (path) => {
+              const response = await fetch(`${e.GITHUB_API_URL || 'https://api.github.com'}/repos/${e.GITHUB_REPOSITORY}/${path}`, {
+                headers: { Authorization: `Bearer ${e.GH_TOKEN}`, Accept: 'application/vnd.github+json' },
+                signal: AbortSignal.timeout(10_000),
+              });
+              if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+              return response.json();
+            };
+            const pull = await api(`pulls/${e.PR_NUMBER}`);
+            if (pull.state !== 'open' || pull.head?.sha !== e.HEAD_SHA) return say('the pull request closed or has a newer head; skipped.');
+            let ready = Boolean(pull.auto_merge);
+            if (!ready) {
+              const latest = new Map();
+              for (const review of await api(`pulls/${e.PR_NUMBER}/reviews?per_page=100`))
+                if (review.user?.login && review.state !== 'COMMENTED') latest.set(review.user.login, review.state);
+              ready = [...latest.values()].includes('APPROVED');
+            }
+            if (!ready) return say('neither auto-merge nor an approval yet; skipped (the merge prefetches instead).');
+            const body = JSON.stringify({
+              action: 'prefetch',
+              release_id: `release-prefetch-pr${e.PR_NUMBER}-${e.GITHUB_RUN_ID}-${Number(e.GITHUB_RUN_ATTEMPT) || 1}`,
+              web_digest: e.WEB,
+              full_digest: e.FULL,
+              exchange_digest: e.EXCHANGE,
+            });
+            const signature = createHmac('sha256', e.WEBHOOK_SECRET).update(body).digest('hex');
+            const response = await fetch(e.DEPLOY_WEBHOOK_URL, {
+              method: 'POST',
+              body,
+              headers: { 'Content-Type': 'application/json', 'X-Hub-Signature-256': `sha256=${signature}` },
+              signal: AbortSignal.timeout(10_000),
+            });
+            say(`HTTP ${response.status} ${(await response.text()).slice(0, 120)}`);
+          })().catch((error) => say(`${error instanceof Error ? error.message : error}; skipped.`));
+          JS
 
   # For people reading the registry only: promotion reads the statuses above, never these tags. After the required
   # check, so a pull request never waits for them; a failure here only warns. No checkout, no repository code.

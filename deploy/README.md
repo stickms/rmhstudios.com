@@ -18,7 +18,7 @@ Terraform DNS config.
 | -------------------------------- | ------------------------------------------------------------------- |
 | `apache/`                        | vhosts (`rmhstudios.conf` — the front door + security headers/CSP) + the active-web-port include the hotswap flips |
 | `hotswap-web.sh`                 | blue/green web swap: start new container on the spare port (7005 ⇄ 7015), health-gate, flip Apache, smoke-test + bake, auto-rollback on sustained failure, then remove the old one |
-| `prefetch-images.sh`             | pulls a release's images by digest before its deploy (CI's `prefetch` request, or a deploy waiting for the lock) and tags them `prefetch-*`; never cleans up or touches containers |
+| `prefetch-images.sh`             | pulls a release's images by digest before its deploy (CI's `prefetch` request for a merge or an approved pull request, or a deploy waiting for the lock) and tags them `prefetch-*`; never touches containers, and removes only pull requests' own prefetch tags (*Pre-merge prefetch*) |
 | `migrate-policy.sh`              | when `deploy.sh` may skip the Prisma migration check (no migration changed since the last successful release) |
 | `bake-policy.sh`                 | the bake's rollback policy, and when a waiting newer release may cut the bake short |
 | `smoke-test.sh`                  | post-deploy smoke test of the real user path through Apache (`/`, `/api/ready`, RSS, sitemap — content-asserted); run by the hotswap, or by hand |
@@ -61,12 +61,13 @@ Terraform DNS config.
 
 Three things keep merge-to-live short without weakening a gate:
 
-- **Prefetch.** As soon as the build job has pushed the images, CI sends a signed `prefetch` request
+- **Prefetch.** As soon as main's images exist in GHCR, CI sends a signed `prefetch` request
   (`node .github/scripts/release-webhook.mjs prefetch`, with `WEB_DIGEST`, `FULL_DIGEST` and optionally
-  `EXCHANGE_DIGEST`). The listener checks the digests (`sha256:` + 64 hex), takes the repository names from its own
+  `EXCHANGE_DIGEST`) from the build job, once it has pushed or promoted them. A pull request's tested images can be prefetched before it merges, too (see
+  *Pre-merge prefetch* below). The listener checks the digests (`sha256:` + 64 hex), takes the repository names from its own
   environment (`GHCR_IMAGE`, `GHCR_IMAGE_FULL`, `GHCR_IMAGE_EXCHANGE`, the same names `deploy.sh` pulls; never from the
-  request), answers 202 and starts `deploy/prefetch-images.sh` detached under `nice`/`ionice`. The script pulls one
-  image at a time by digest, tags each `<repo>:prefetch-<run id>-<epoch>-<digest 12 hex>` so the deploy's
+  request), answers 202 and starts `deploy/prefetch-images.sh` detached under `nice`/`ionice`. The script pulls the
+  missing images side by side by digest, tags each `<repo>:prefetch-<run id>-<epoch>-<digest 12 hex>` so the deploy's
   `image prune -f` cannot take it as dangling, and skips (it never cleans up) when free disk is under
   `DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB`. It never touches a container or the `:latest`, `:rollback` or SHA tags.
   A deploy that has to wait for the lock behind a running release, and is queued (below), starts the same script for its
@@ -77,7 +78,11 @@ Three things keep merge-to-live short without weakening a gate:
 
   **Restart the listener once from this checkout to enable it.** A listener started before this change answers the
   `prefetch` request `200 Ignored`, and CI's step then prints a warning saying so; deploys are unaffected either way.
-  Copy `webhook-server.cjs` over and restart its unit **between deploys**, as described in step 2 above.
+  Copy `webhook-server.cjs` over and restart its unit **between deploys**, as described in step 2 above. The same
+  applies to the pull-request prefetch and the drop below. A listener from before them takes a pull request's
+  prefetch for a merge's with run id 0 (tagged `prefetch-0-…`, outside the per-pull-request cap, dropped only by a
+  release that uses it or after the 2 h expiry; the free-disk skip still applies) and answers a drop 400, which CI
+  only logs. Restart it soon after this change lands.
 - **The migration check is skipped when no migration changed.** `deploy/migrate-policy.sh` lets `deploy.sh` skip
   `prisma migrate status`/`deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
   release to reach the migrate stage is the last successful one and `git diff <its sha> <target> -- prisma/migrations`
@@ -87,6 +92,52 @@ Three things keep merge-to-live short without weakening a gate:
   must reach the database (`db-budget: max_connections=` in its output), or the full check runs after all. The
   hotswap's `/api/ready` gate and the smoke test's DB-backed routes still prove it for the new web.
 - **A newer release may cut the bake short.** See *Rollback* below.
+
+### Pre-merge prefetch
+
+A promoted merge ships the images its pull request already tested, so the VPS can pull them before the merge. The
+final job of `.github/workflows/candidate-image.yml` (`candidate-image`, the required check) sends a signed `prefetch`
+request, `release-prefetch-pr<n>-<run>-<attempt>`, with the three tested digests, but only when all of these hold:
+the pull request is from this repository, its candidate images were built, pushed and passed their tests, the step
+right before has posted their `ci/candidate-*` statuses, and the pull request, read again from the API, is still
+open at the tested head and either has auto-merge enabled or an approval as its reviewers' latest verdict. Otherwise
+it sends nothing (the merge's own prefetch from `changes` still comes). The step can never fail the check
+(`continue-on-error`, a one-minute limit, every error caught), and a missing secret is a silent no-op.
+
+**The trade-off (owner's decision, 2026-12-09).** The request is signed with the same `WEBHOOK_SECRET` the release
+trigger uses; the listener keeps its single key. That puts the release key in a `pull_request` job for the first
+time. It is contained as follows, and it is still a wider exposure than before:
+
+- only that job's one step gets `DEPLOY_WEBHOOK_URL` and `WEBHOOK_SECRET` (`lib/__tests__/release-webhook.test.ts`
+  pins it). The job checks out nothing and runs no repository or dependency code: its script is inline, node
+  builtins only. No job that runs dependency code sees either secret;
+- forks get no secrets, so a fork's pull request sends nothing; the job also checks the pull request is from this
+  repository;
+- the step only ever builds an `action: 'prefetch'` body. The listener lets a prefetch name digests only (the
+  repositories are its own), pulls and tags, never deploys, never touches a container or a release tag;
+- what remains: anyone who can change `candidate-image.yml` in a same-repository pull request (people with write
+  access) could make that job sign any request, including a release trigger, before review. That was already true:
+  `WEBHOOK_SECRET` is a repository secret, not an environment secret, so any workflow a same-repository branch adds
+  could read it. What is new is a routine, reviewed path that holds it on every such pull request. Moving to a second,
+  prefetch-only key, or the release key into a protected environment, would close both; that needs a listener change
+  and a second secret.
+
+`.github/workflows/candidate-prefetch-drop.yml` sends `release-prefetch-pr<n>-drop-<run>-<attempt>` with `drop: true`
+when a same-repository pull request closes unmerged, on the same terms (no permissions, no checkout, inline script).
+The listener runs `prefetch-images.sh --drop-pr <n>`, which removes that pull request's prefetch tags and nothing
+else. A merged pull request's prefetch is left for its release.
+
+**Disk hygiene.** A pull request's prefetch has its own tag namespace, `<repo>:prefetch-pr<n>-<epoch>-<digest 12 hex>`,
+which `deploy.sh`'s superseded-run rule never reads. After each one, `prefetch-images.sh` removes that pull request's
+older set (the newer candidate replaces it), sets older than `PREFETCH_TAG_TTL_SECONDS` (2 h), and every set beyond the
+newest `PREFETCH_PR_KEEP` pull requests (3), newest first. `deploy.sh` drops a set once a release used its digests
+(`consumed`) or it expired. A removal is an unforced `docker rmi` of the prefetch tag: it only untags an image that has
+other tags (`:latest`, `:rollback`, a SHA), and Docker refuses it while a container uses the image. An image a removal
+left with no tag at all is removed too, unforced. Nothing is removed while a deploy holds its lock
+(`/tmp/autodeploy-*.lock`): a release between its pull and its tags must not lose an image, and the next prefetch, the
+deploy or the expiry removes what was left. The free-disk skip applies as for any prefetch. A merge's prefetch never
+removes anything. Pull requests' prefetches queue apart from merges' (`<lockfile>.queue.pr`), so a speculative one never
+supersedes a merge's.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys
 the branch tip). It can also be run directly on the VPS.

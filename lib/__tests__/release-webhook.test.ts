@@ -5,6 +5,8 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { once } from 'node:events';
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import YAML from 'yaml';
 import { recordRelease } from '../../deploy/release-state.mjs';
 import { requestPrefetch } from '../../.github/scripts/release-webhook.mjs';
 
@@ -22,11 +24,12 @@ beforeAll(async () => {
     '#!/bin/bash\nprintf "%s|%s|%s\\n" "$DEPLOY_RELEASE_ID" "$2" "$RELEASE_EXPECT_WEB_DIGEST" >> "$(dirname "$0")/requests"\nprintf "%s" "$PATH" > "$(dirname "$0")/path"\n',
   );
   mkdirSync(join(directory, 'releases'));
-  // The prefetch script, as the listener finds it in the checkout: records the references and run id it was given.
+  // The prefetch script, as the listener finds it in the checkout: records the references and run id it was given,
+  // and the pull request a pre-merge prefetch names.
   mkdirSync(join(directory, 'deploy'));
   writeFileSync(
     join(directory, 'deploy/prefetch-images.sh'),
-    '#!/bin/bash\nprintf "%s|%s\\n" "$PREFETCH_RUN_ID" "$*" >> "$(dirname "$0")/../prefetches"\n',
+    '#!/bin/bash\nprintf "%s|%s%s\\n" "$PREFETCH_RUN_ID" "$*" "${PREFETCH_PR:+|pr=$PREFETCH_PR}" >> "$(dirname "$0")/../prefetches"\n',
   );
   child = spawn(process.execPath, [resolve('webhook-server.cjs')], {
     env: {
@@ -306,6 +309,208 @@ describe('image prefetch', () => {
     expect(lines.filter((line) => line.startsWith('77|'))).toEqual([
       `77|registry.test/own/web@${web} registry.test/own/full@${full}`,
     ]);
+  });
+
+  it('tags a pull request’s prefetch in its own namespace, by the pull request the release id names', async () => {
+    expect((await post(body('release-prefetch-pr12-555-1', { exchange_digest: exchange }))).status).toBe(202);
+    const lines = await prefetches('555|');
+    expect(lines.filter((line) => line.startsWith('555|'))).toEqual([
+      `555|registry.test/own/web@${web} registry.test/own/full@${full} registry.test/own/exchange@${exchange}|pr=12`,
+    ]);
+    // A merge's prefetch names no pull request.
+    expect(lines.filter((line) => line.startsWith('77|') || line.startsWith('4242|')).every((line) => !line.includes('|pr='))).toBe(true);
+  });
+
+  it('drops a pull request’s prefetch only on a drop request, which pulls nothing', async () => {
+    const drop = (id: string, extra: Record<string, unknown> = {}) => ({ action: 'prefetch', drop: true, release_id: id, ...extra });
+    // A drop must name a pull request in the drop form, and only a drop may use that form.
+    expect((await post(drop('release-prefetch-600-1'))).status).toBe(400);
+    expect((await post(drop('release-prefetch-pr13-601-1'))).status).toBe(400);
+    expect((await post(body('release-prefetch-pr13-drop-602-1'))).status).toBe(400);
+    expect((await post(drop('release-prefetch-pr13-drop-603-1', { drop: 'yes' }))).status).toBe(400);
+    expect((await post(drop('release-prefetch-pr13-drop-604-1'), false)).status).toBe(401);
+    // Digests in a drop are ignored: it never pulls.
+    const request = drop('release-prefetch-pr13-drop-605-1', { web_digest: web, full_digest: full });
+    expect((await post(request)).status).toBe(202);
+    expect((await post(request)).status).toBe(202);
+    const lines = await prefetches('--drop-pr 13');
+    expect(lines.filter((line) => line.includes('13'))).toEqual(['|--drop-pr 13']);
+  });
+
+  /**
+   * The pre-merge prefetch (candidate-image.yml's final job) and the drop on close (candidate-prefetch-drop.yml) are
+   * inline scripts with node builtins only. They run here as the workflows run them, against this listener and a fake
+   * GitHub API for the pull request's state.
+   */
+  describe('from the pull request’s workflows', () => {
+    type WorkflowStep = { name?: string; run?: string; if?: string; env?: Record<string, string>; uses?: string; 'continue-on-error'?: boolean };
+    type WorkflowFile = { on: unknown; permissions?: unknown; jobs: Record<string, { if?: string; permissions?: unknown; steps?: WorkflowStep[] }> };
+    const workflowFile = (file: string) => YAML.parse(readFileSync(resolve(file), 'utf8')) as WorkflowFile;
+    const readStep = (file: string, job: string, name: string) => workflowFile(file).jobs[job]!.steps!.find((s) => s.name === name)!;
+    const prefetchStep = readStep('.github/workflows/candidate-image.yml', 'candidate-image', 'Ask the VPS to prefetch the tested images');
+    const dropStep = readStep('.github/workflows/candidate-prefetch-drop.yml', 'drop', "Ask the VPS to drop this pull request's prefetched images");
+    const headSha = 'c'.repeat(40);
+
+    /** A GitHub API that answers for pull request 21 and records every request. */
+    async function github(pull: Record<string, unknown>, reviews: unknown[] = [], status = 200) {
+      const requests: string[] = [];
+      const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+        requests.push(`${req.method} ${req.url} ${req.headers.authorization ?? ''}`);
+        const answer = req.url === '/repos/own/repo/pulls/21' ? pull : req.url === '/repos/own/repo/pulls/21/reviews?per_page=100' ? reviews : null;
+        res.writeHead(answer === null ? 404 : status, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(answer ?? {}));
+      });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      const { port } = server.address() as { port: number };
+      return { api: `http://127.0.0.1:${port}`, requests, close: () => new Promise((done) => server.close(done)) };
+    }
+    /** Runs a step's script as the runner would, with the step's environment filled in. */
+    function runStep(step: WorkflowStep, env: Record<string, string>) {
+      return new Promise<{ status: number | null; stdout: string }>((done) => {
+        const proc = spawn('/bin/bash', ['-c', step.run!], {
+          env: { PATH: process.env.PATH ?? '', GITHUB_REPOSITORY: 'own/repo', GITHUB_RUN_ATTEMPT: '1', ...env },
+        });
+        let stdout = '';
+        proc.stdout.on('data', (data) => (stdout += String(data)));
+        proc.on('close', (status) => done({ status, stdout }));
+      });
+    }
+    const open = (extra: Record<string, unknown> = {}) => ({ state: 'open', head: { sha: headSha }, auto_merge: null, ...extra });
+    const candidateEnv = (api: string, run: string, extra: Record<string, string> = {}) => ({
+      DEPLOY_WEBHOOK_URL: url,
+      WEBHOOK_SECRET: secret,
+      GH_TOKEN: 'read-token',
+      GITHUB_API_URL: api,
+      GITHUB_RUN_ID: run,
+      PR_NUMBER: '21',
+      HEAD_SHA: headSha,
+      WEB: web,
+      FULL: full,
+      EXCHANGE: exchange,
+      ...extra,
+    });
+
+    it('is the only step there that holds the webhook secrets, after the statuses, and never fails the check', () => {
+      const wf = workflowFile('.github/workflows/candidate-image.yml');
+      const holders = Object.entries(wf.jobs).flatMap(([id, job]) =>
+        (job.steps ?? []).filter((s) => /secrets\.(WEBHOOK_SECRET|DEPLOY_WEBHOOK_URL)/.test(JSON.stringify(s))).map((s) => `${id}: ${s.name}`),
+      );
+      expect(holders).toEqual(['candidate-image: Ask the VPS to prefetch the tested images']);
+      const steps = wf.jobs['candidate-image']!.steps!;
+      const index = steps.findIndex((s) => s.name === 'Ask the VPS to prefetch the tested images');
+      expect(index).toBe(steps.length - 1);
+      expect(steps[index - 1]!.name).toBe('Post the tested digests on the head commit');
+      expect(steps[index]!['continue-on-error']).toBe(true);
+      expect(prefetchStep.if).toBe("needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'");
+      for (const script of [prefetchStep.run!, dropStep.run!]) {
+        expect(script).not.toContain('${{');
+        expect(script).not.toMatch(/require\('(?!node:)/);
+        expect(script.match(/action: '[a-z]+'/g)).toEqual(["action: 'prefetch'"]);
+      }
+    });
+
+    it('prefetches an approved pull request’s tested digests in its own namespace', async () => {
+      const gh = await github(open(), [
+        { user: { login: 'a' }, state: 'CHANGES_REQUESTED' },
+        { user: { login: 'b' }, state: 'APPROVED' },
+        { user: { login: 'b' }, state: 'COMMENTED' },
+      ]);
+      const result = await runStep(prefetchStep, candidateEnv(gh.api, '7001'));
+      await gh.close();
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('Pre-merge prefetch: HTTP 202');
+      expect(gh.requests.length).toBeGreaterThan(0);
+      expect(gh.requests.every((r) => r.endsWith('Bearer read-token'))).toBe(true);
+      const lines = await prefetches('7001|');
+      expect(lines.filter((line) => line.startsWith('7001|'))).toEqual([
+        `7001|registry.test/own/web@${web} registry.test/own/full@${full} registry.test/own/exchange@${exchange}|pr=21`,
+      ]);
+    });
+
+    it('prefetches a pull request set to merge without reading its reviews', async () => {
+      const gh = await github(open({ auto_merge: { merge_method: 'squash' } }));
+      const result = await runStep(prefetchStep, candidateEnv(gh.api, '7002'));
+      await gh.close();
+      expect(result.status).toBe(0);
+      expect(gh.requests.map((r) => r.split(' ')[1])).toEqual(['/repos/own/repo/pulls/21']);
+      expect((await prefetches('7002|')).some((line) => line.startsWith('7002|') && line.endsWith('|pr=21'))).toBe(true);
+    });
+
+    it.each([
+      ['no approval and no auto-merge', '7101', open(), [{ user: { login: 'b' }, state: 'COMMENTED' }], 200],
+      ['an approval its author later withdrew', '7102', open(), [{ user: { login: 'b' }, state: 'APPROVED' }, { user: { login: 'b' }, state: 'CHANGES_REQUESTED' }], 200],
+      ['a newer head', '7103', open({ head: { sha: 'd'.repeat(40) }, auto_merge: {} }), [], 200],
+      ['a closed pull request', '7104', open({ state: 'closed', auto_merge: {} }), [], 200],
+      ['a GitHub API that fails', '7105', open({ auto_merge: {} }), [], 500],
+    ])('sends nothing for %s, and exits 0', async (_label, run, pull, reviews, status) => {
+      const gh = await github(pull, reviews, status);
+      const result = await runStep(prefetchStep, candidateEnv(gh.api, run));
+      await gh.close();
+      expect(result.status).toBe(0);
+      expect(result.stdout).toMatch(/Pre-merge prefetch: .*skipped/);
+      expect((await prefetches(`never-${run}`)).filter((line) => line.startsWith(`${run}|`))).toEqual([]);
+    });
+
+    it('is a silent no-op without the secrets or with unexpected inputs, before any request', async () => {
+      const gh = await github(open({ auto_merge: {} }));
+      const unusable: Record<string, string>[] = [{ WEBHOOK_SECRET: '' }, { DEPLOY_WEBHOOK_URL: '' }, { WEB: 'latest' }, { PR_NUMBER: '21; rm -rf /' }, { HEAD_SHA: 'main' }];
+      for (const extra of unusable) {
+        const result = await runStep(prefetchStep, candidateEnv(gh.api, '7199', extra));
+        expect(result.status).toBe(0);
+        expect(result.stdout).toContain('skipped');
+      }
+      await gh.close();
+      expect(gh.requests).toEqual([]);
+    });
+
+    it('signs exactly the prefetch fields and nothing else', async () => {
+      const bodies: { body: string; signature: string }[] = [];
+      const capture = createServer((req, res) => {
+        let text = '';
+        req.on('data', (chunk) => (text += String(chunk)));
+        req.on('end', () => {
+          bodies.push({ body: text, signature: String(req.headers['x-hub-signature-256']) });
+          res.writeHead(202);
+          res.end('Prefetching');
+        });
+      });
+      capture.listen(0, '127.0.0.1');
+      await once(capture, 'listening');
+      const target = `http://127.0.0.1:${(capture.address() as { port: number }).port}/webhook`;
+      const gh = await github(open({ auto_merge: {} }));
+      await runStep(prefetchStep, candidateEnv(gh.api, '7300', { DEPLOY_WEBHOOK_URL: target, GITHUB_RUN_ATTEMPT: '2' }));
+      await runStep(dropStep, { DEPLOY_WEBHOOK_URL: target, WEBHOOK_SECRET: secret, PR_NUMBER: '21', GITHUB_RUN_ID: '7301' });
+      await gh.close();
+      await new Promise((done) => capture.close(done));
+      expect(bodies.map(({ body: text }) => JSON.parse(text))).toEqual([
+        { action: 'prefetch', release_id: 'release-prefetch-pr21-7300-2', web_digest: web, full_digest: full, exchange_digest: exchange },
+        { action: 'prefetch', drop: true, release_id: 'release-prefetch-pr21-drop-7301-1' },
+      ]);
+      for (const { body: text, signature } of bodies) expect(signature).toBe(`sha256=${createHmac('sha256', secret).update(text).digest('hex')}`);
+    });
+
+    it('drops a pull request closed unmerged, and is a silent no-op without the secrets', async () => {
+      const result = await runStep(dropStep, { DEPLOY_WEBHOOK_URL: url, WEBHOOK_SECRET: secret, PR_NUMBER: '22', GITHUB_RUN_ID: '7400' });
+      expect(result.status).toBe(0);
+      expect(result.stdout).toContain('Prefetch drop: HTTP 202');
+      expect((await prefetches('--drop-pr 22')).filter((line) => line.includes('--drop-pr 22'))).toEqual(['|--drop-pr 22']);
+      const skipped = await runStep(dropStep, { DEPLOY_WEBHOOK_URL: '', WEBHOOK_SECRET: '', PR_NUMBER: '23', GITHUB_RUN_ID: '7401' });
+      expect(skipped.status).toBe(0);
+      expect(skipped.stdout).toContain('skipped');
+      const unreachable = await runStep(dropStep, { DEPLOY_WEBHOOK_URL: 'http://127.0.0.1:9/webhook', WEBHOOK_SECRET: secret, PR_NUMBER: '24', GITHUB_RUN_ID: '7402' });
+      expect(unreachable.status).toBe(0);
+    });
+
+    it('runs the drop only for a same-repository pull request closed unmerged, with no permissions', () => {
+      const wf = workflowFile('.github/workflows/candidate-prefetch-drop.yml');
+      expect(wf.on).toEqual({ pull_request: { types: ['closed'] } });
+      expect(wf.permissions).toEqual({});
+      expect(Object.keys(wf.jobs)).toEqual(['drop']);
+      expect(wf.jobs.drop!.permissions).toEqual({});
+      expect(wf.jobs.drop!.if).toBe('github.event.pull_request.merged == false && github.event.pull_request.head.repo.full_name == github.repository');
+      expect(wf.jobs.drop!.steps!.filter((s) => s.uses)).toEqual([]);
+    });
   });
 
   describe('the CI side (release-webhook.mjs prefetch)', () => {

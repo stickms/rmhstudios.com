@@ -806,6 +806,11 @@ describe('production deploy orchestration', () => {
         `prefetch-400-${now}-cccccccccccc sha256:older`,
         `prefetch-600-${now}-dddddddddddd sha256:newer`,
         `prefetch-0-${now - 3 * 3600}-eeeeeeeeeeee sha256:expired`,
+        // Pull requests' prefetches (candidate-image.yml): the merged one this release ships, another open one, and
+        // one whose pull request never merged.
+        `prefetch-pr7-${now}-0f0f0f0f0f0f sha256:merged`,
+        `prefetch-pr8-${now}-bbbbbbbbbbbb sha256:open`,
+        `prefetch-pr9-${now - 3 * 3600}-999999999999 sha256:abandoned`,
         `prefetch-0-${now}-ffffffffffff sha256:fresh`,
       ].join('\n'),
       // A prefetch tag on a local repository is never a rollback image (prune_rollback_images).
@@ -828,6 +833,10 @@ describe('production deploy orchestration', () => {
       expect(removed).toContain('-eeeeeeeeeeee');
       expect(removed).not.toContain('-dddddddddddd');
       expect(removed).not.toContain('-ffffffffffff');
+      // A pull request's prefetch goes once a release shipped its images, or when it expires; never for a run id.
+      expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-pr7-${now}-0f0f0f0f0f0f`);
+      expect(removed).toContain('-999999999999');
+      expect(removed).not.toContain('prefetch-pr8-');
       // This release's own prefetch tag goes only after its :latest tag points at the image.
       expect(docker.indexOf(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-500-`)).toBeGreaterThan(
         docker.indexOf('rmhstudios-prod-app:latest'),
