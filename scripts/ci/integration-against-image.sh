@@ -13,7 +13,7 @@
 # Main's image is used only when every file of its prisma/migrations is in this checkout's, byte for byte (a re-run
 # days later can meet a newer `latest`, and a pull request can edit or remove an old migration): otherwise the
 # database is left empty and the candidate migrates it from scratch, as before. A prepare that failed, or is still
-# running after PREPARE_WAIT_SECONDS (120), is stopped and the run starts a fresh database. The from-scratch path
+# running after PREPARE_WAIT_SECONDS (120), is stopped with everything it started and the run starts a fresh database. The from-scratch path
 # runs every night in ci-checks.yml's `integration` job, which builds the app and migrates an empty database.
 #
 # Mirrors ci-checks.yml's `integration` job: the same Postgres (pgvector/pgvector:pg16), `prisma migrate deploy` before
@@ -54,11 +54,29 @@ pg=integration-pg
 web=integration-web
 prepare_migrate=integration-prepare-migrate
 
-start_postgres() {
-  docker rm -f "$web" "$pg" "$prepare_migrate" >/dev/null 2>&1 || true
+run_postgres() {
   docker run -d --name "$pg" -p 127.0.0.1:5432:5432 \
     -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rmh pgvector/pgvector:pg16 >/dev/null
+}
+# A stopped prepare's own `docker run` of this container can still be in flight (its request sent, or the pgvector pull
+# shared with this one) and take the name first: then that container is removed and this one created once more.
+start_postgres() {
+  docker rm -f "$web" "$pg" "$prepare_migrate" >/dev/null 2>&1 || true
+  if ! run_postgres; then
+    echo "could not create $pg; removing whatever holds the name and trying once more"
+    docker rm -f "$pg" >/dev/null 2>&1 || true
+    run_postgres
+  fi
   wait_for postgres docker exec "$pg" pg_isready -U postgres -h 127.0.0.1
+}
+
+# Every process under $1, children before their own children.
+descendants() {
+  local child
+  for child in $(pgrep -P "$1" 2>/dev/null); do
+    echo "$child"
+    descendants "$child"
+  done
 }
 
 wait_for() {
@@ -134,8 +152,15 @@ if [ -f "$state" ]; then
     migrated* | empty*)
       docker exec "$pg" pg_isready -U postgres -h 127.0.0.1 >/dev/null 2>&1 || { echo "its Postgres does not answer"; prepared=; } ;;
     running)
+      # Its children too: a bash killed while it waits on a foreground command leaves that command running (a docker
+      # run of the database, a migrate deploy), and its EXIT trap never runs. The tree is read before anything is
+      # killed, since an orphan is no longer under the prepare.
       pid=$(cat "$state.pid" 2>/dev/null || true)
-      [[ "$pid" =~ ^[0-9]+$ ]] && kill "$pid" 2>/dev/null || true
+      if [[ "$pid" =~ ^[0-9]+$ ]] && grep -qa integration-against-image "/proc/$pid/cmdline" 2>/dev/null; then
+        tree=$(descendants "$pid")
+        # shellcheck disable=SC2086 # one pid per word
+        kill "$pid" $tree 2>/dev/null || true
+      fi
       prepared= ;;
     *) prepared= ;;
   esac

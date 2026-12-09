@@ -5,7 +5,7 @@
  * promotion that skips the checks on main is only sound while the pull-request side keeps producing the evidence
  * in that order, and only the jobs that run no dependency code can write it.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -1993,6 +1993,12 @@ describe('the integration database migrated ahead with main’s image', () => {
       [
         '#!/bin/bash',
         `echo "$*" >> "${dir}/calls"`,
+        // A prepare stopped while its database's docker run waits on the pgvector pull, and that run creating the
+        // container first, as candidate-smoke.sh's start_postgres has also met.
+        'if [[ "$*" == "run -d --name integration-pg "* ]]; then',
+        `  if [ -n "$FAKE_PG_HANG" ]; then echo $$ > "${dir}/hung-docker.tmp"; mv "${dir}/hung-docker.tmp" "${dir}/hung-docker"; exec sleep 30; fi`,
+        `  if [ -n "$FAKE_PG_FAIL_ONCE" ] && [ ! -e "${dir}/failed-once" ]; then touch "${dir}/failed-once"; echo "Conflict. The container name is already in use" >&2; exit 1; fi`,
+        'fi',
         'case "$1" in',
         `  run) if [[ "$*" == *sha256sum* ]]; then cat "${dir}/image-sums"; elif [[ "$*" != *"migrate deploy"* ]]; then echo 0123abcd; fi ;;`,
         '  inspect) echo true ;;',
@@ -2003,17 +2009,15 @@ describe('the integration database migrated ahead with main’s image', () => {
     );
     writeFileSync(resolve(dir, 'curl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
     writeFileSync(resolve(dir, 'pnpm'), `#!/bin/bash\necho "suite ran $*" >> "${dir}/calls"\n`, { mode: 0o755 });
+    const baseEnv = { PATH: `${dir}:/usr/bin:/bin`, RUNNER_TEMP: dir, INTEGRATION_STATE_DIR: dir, MIGRATIONS_DIR: resolve(dir, 'migrations') };
     const run = (args: string[], env: Record<string, string> = {}) => {
-      const result = spawnSync('bash', [script, ...args], {
-        env: { PATH: `${dir}:/usr/bin:/bin`, RUNNER_TEMP: dir, INTEGRATION_STATE_DIR: dir, MIGRATIONS_DIR: resolve(dir, 'migrations'), ...env },
-        encoding: 'utf8',
-      });
+      const result = spawnSync('bash', [script, ...args], { env: { ...baseEnv, ...env }, encoding: 'utf8' });
       const calls = existsSync(resolve(dir, 'calls')) ? readFileSync(resolve(dir, 'calls'), 'utf8').trim().split('\n') : [];
       writeFileSync(resolve(dir, 'calls'), '');
       const state = existsSync(resolve(dir, 'integration-pg.state')) ? readFileSync(resolve(dir, 'integration-pg.state'), 'utf8').trim() : null;
       return { ...result, calls, state };
     };
-    return { dir, run };
+    return { dir, run, baseEnv };
   }
   const main = 'ghcr.io/o/app:latest';
   const candidate = { WEB_REF: 'ghcr.io/o/app@sha256:c' };
@@ -2068,6 +2072,46 @@ describe('the integration database migrated ahead with main’s image', () => {
     expect(tested.status).toBe(0);
     expect(tested.calls).toContain('rm -f integration-web integration-pg integration-prepare-migrate');
     expect(startsPostgres(tested.calls)).toBe(true);
+    expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
+  });
+
+  /** A bash killed while it waits on a foreground command leaves that command running, and its EXIT trap never runs. */
+  it('stops a prepare still running together with the docker run it was waiting on', async () => {
+    const { dir, run, baseEnv } = setup(local);
+    const prepare = spawn('bash', [script, 'prepare', main], { env: { ...baseEnv, FAKE_PG_HANG: '1' }, stdio: 'ignore' });
+    const exited = new Promise<NodeJS.Signals | null>((done) => prepare.on('exit', (_code, signal) => done(signal)));
+    const pause = () => new Promise((done) => setTimeout(done, 50));
+    const hung = resolve(dir, 'hung-docker');
+    for (let i = 0; i < 200 && !existsSync(hung); i++) await pause();
+    const docker = Number(readFileSync(hung, 'utf8'));
+    expect(docker).toBeGreaterThan(0);
+    // A zombie still answers kill(pid, 0): read its state instead.
+    const alive = (pid: number) => existsSync(`/proc/${pid}`) && !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
+    expect(alive(docker)).toBe(true);
+
+    try {
+      const tested = run([], { ...candidate, PREPARE_WAIT_SECONDS: '1' });
+      expect(tested.status).toBe(0);
+      expect(tested.stdout).toContain('prepared database: running');
+      expect(await exited).toBe('SIGTERM');
+      for (let i = 0; i < 40 && alive(docker); i++) await pause();
+      expect(alive(docker)).toBe(false);
+      expect(startsPostgres(tested.calls)).toBe(true);
+      expect(tested.state).toBeNull();
+    } finally {
+      // Nothing outlives a failure here either.
+      prepare.kill();
+      if (alive(docker)) process.kill(docker);
+    }
+  });
+
+  it('creates the database once more when another docker run took its name first', () => {
+    const { run } = setup(local);
+    const tested = run([], { ...candidate, FAKE_PG_FAIL_ONCE: '1' });
+    expect(tested.status).toBe(0);
+    const creates = tested.calls.flatMap((call, i) => (call.startsWith('run -d --name integration-pg ') ? [i] : []));
+    expect(creates).toHaveLength(2);
+    expect(tested.calls.slice(creates[0], creates[1])).toContain('rm -f integration-pg');
     expect(migratesWith(tested.calls, candidate.WEB_REF)).toBe(true);
   });
 
