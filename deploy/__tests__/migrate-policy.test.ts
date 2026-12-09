@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { recordRelease } from '../release-state.mjs';
 
 /**
- * deploy/migrate-policy.sh decides whether deploy.sh may skip `prisma migrate status` / `migrate deploy`. Skipping a
+ * deploy/migrate-policy.sh decides whether deploy.sh may skip `prisma migrate deploy`. Skipping a
  * needed migration ships code against a schema it does not have, so the tests are mostly about the doubts that must
  * keep the check, and one about the case it exists for. Runs against a real git repository and a real journal.
  */
@@ -137,5 +137,71 @@ describe.skipIf(process.platform === 'win32')('the last release to reach the mig
     writeFileSync(join(journal, 'release-broken.json'), '{not json');
     expect(lastMigrating('release-me')).toBe('unreadable release-broken.json');
     rmSync(join(journal, 'release-broken.json'));
+  });
+});
+
+/**
+ * deploy.sh runs one `migrate deploy` container. It retries a failure that never reached the migrations (a container
+ * that did not start, a database that refused the connection) and fails the release at once on everything else.
+ */
+describe.skipIf(process.platform === 'win32')('telling an unreachable database from a migration failure', () => {
+  const kind = (output: string) =>
+    spawnSync('/bin/bash', ['-c', `. ${POLICY}\nmigrate_failure_kind "$OUT"`], {
+      encoding: 'utf8',
+      env: { ...process.env, OUT: output },
+      timeout: 10_000,
+    }).stdout.trim();
+  const unreachable = (output: string) =>
+    spawnSync('/bin/bash', ['-c', `. ${POLICY}\nmigrate_output_unreachable "$OUT"`], {
+      encoding: 'utf8',
+      env: { ...process.env, OUT: output },
+      timeout: 10_000,
+    }).status === 0;
+  const header =
+    'Prisma schema loaded from prisma/schema\nDatasource "db": PostgreSQL database "rmh", schema "public" at "db:5432"\n\n';
+
+  it('retries the connection errors that come before any migration', () => {
+    expect(unreachable(`${header}Error: P1001: Can't reach database server at \`db:5432\``)).toBe(true);
+    expect(unreachable(`${header}Error: P1002: The database server at \`db:5432\` was reached but timed out.`)).toBe(
+      true,
+    );
+    expect(unreachable(`${header}Error: P1000: Authentication failed against database server`)).toBe(true);
+    expect(unreachable('Error: P1017: Server has closed the connection.')).toBe(true);
+  });
+
+  // The old `migrate status` loop retried every failure that had not reached the database; these are the ones Prisma
+  // reports without a P10xx code.
+  it('retries Postgres refusing connections while it starts or has no slot left', () => {
+    expect(kind(`${header}Error: Schema engine error:\nFATAL: the database system is starting up`)).toBe('unreachable');
+    expect(kind(`${header}Error: Schema engine error:\nFATAL: sorry, too many clients already`)).toBe('unreachable');
+    expect(kind(`${header}Error: Schema engine error:\nERROR: 57P03`)).toBe('unreachable');
+    expect(kind(`${header}Error: connect ECONNREFUSED 10.0.0.5:5432`)).toBe('unreachable');
+  });
+
+  it('retries a container that never started, and says so apart from the database', () => {
+    expect(kind('Error response from daemon: failed to create task for container: context deadline exceeded')).toBe(
+      'no-prisma',
+    );
+    expect(
+      kind('Error response from daemon: OCI runtime create failed: runc create failed: unable to start container'),
+    ).toBe('no-prisma');
+    expect(kind('')).toBe('no-prisma');
+    expect(unreachable('')).toBe(false);
+  });
+
+  it('never retries a migration that started, a failed migration on record, or Prisma output it does not know', () => {
+    expect(
+      kind(
+        `${header}2 migrations found in prisma/migrations\n\nApplying migration \`0002_b\`\nError: P1017: Server has closed the connection.`,
+      ),
+    ).toBe('failed');
+    expect(kind(`${header}Error: P3009\n\nmigrate found failed migrations in the target database`)).toBe('failed');
+    expect(kind(`${header}Error: P3018\n\nA migration failed to apply.\ncanceling statement due to lock timeout`)).toBe(
+      'failed',
+    );
+    expect(kind(`${header}Error: something new`)).toBe('failed');
+    // A connection error after a migration started is still a migration failure.
+    expect(kind(`${header}Applying migration \`0002_b\`\nFATAL: the database system is shutting down`)).toBe('failed');
+    expect(unreachable(`${header}Error: something new`)).toBe(false);
   });
 });
