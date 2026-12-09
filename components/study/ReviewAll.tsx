@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import { cn } from '@/lib/utils';
 import { toast } from '@/lib/toast';
 import { api, apiQuery } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
@@ -285,9 +286,10 @@ export function ReviewAll({
 
   if (first) {
     return (
-      <div className={arrival}>
+      <div>
         {header}
         <EmptyState
+          className={arrival}
           icon={GraduationCap}
           title={t('empty-title', {
             defaultValue: 'Nothing due. Come back tomorrow.',
@@ -308,9 +310,9 @@ export function ReviewAll({
 
   if (!card) {
     return (
-      <div className={arrival}>
+      <div>
         {header}
-        <div className="space-y-4 p-4">
+        <div className={cn('space-y-4 p-4', arrival)}>
           <h2 className="t-heading">
             {t('finish-title', {
               defaultValue: 'Session finished',
@@ -543,9 +545,9 @@ export function ReviewAll({
   };
 
   return (
-    <div className={arrival}>
+    <div>
       {header}
-      <div className="p-4">
+      <div className={cn('p-4', arrival)}>
         {notice?.kind === 'leech' && (
           <p role="status" className="t-meta border-b border-site-border pb-2">
             {t('leech-line', {
