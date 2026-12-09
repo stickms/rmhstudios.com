@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Runs the actual ARM64 Alpine candidate and production cluster primary.
+#
+# SMOKE_PG_PORT (5432) and SMOKE_PORT (7005) are the host ports of its Postgres and of the web cluster. The candidate
+# tests (scripts/ci/candidate-tests.sh) move them to 5433 and 7006, so this runs beside the integration suite, which
+# keeps 5432 and 7005; deploy.yml's smoke of main's images keeps the defaults.
 set -euo pipefail
 : "${IMAGE_WEB:?}" "${IMAGE_FULL:?}" "${GIT_SHA:?}"
+pg_port="${SMOKE_PG_PORT:-5432}"
+port="${SMOKE_PORT:-7005}"
+[[ "$pg_port" =~ ^[0-9]+$ && "$port" =~ ^[0-9]+$ ]] || { echo "[smoke] bad SMOKE_PG_PORT/SMOKE_PORT" >&2; exit 2; }
 name="candidate-${GIT_SHA:0:12}"
 web_ref="${IMAGE_WEB}:${GIT_SHA}"
 full_ref="${IMAGE_FULL}:${GIT_SHA}"
@@ -23,7 +30,7 @@ cleanup() {
 # be inspected, so the loser waits (up to PG_CONTAINER_WAIT_SECONDS, 30) for the winner's container to appear.
 start_postgres() {
   local out
-  out=$(docker run -d --name "$pg" -p 127.0.0.1:5432:5432 \
+  out=$(docker run -d --name "$pg" -p "127.0.0.1:${pg_port}:5432" \
     -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rmh pgvector/pgvector:pg16 2>&1) && return 0
   for _ in $(seq 1 "${PG_CONTAINER_WAIT_SECONDS:-30}"); do
     docker inspect "$pg" >/dev/null 2>&1 && return 0
@@ -46,9 +53,9 @@ for _ in $(seq 1 60); do
   docker exec "$pg" pg_isready -U postgres >/dev/null 2>&1 && break
   sleep 1
 done
-envs=(-e DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/rmh
+envs=(-e "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:${pg_port}/rmh"
   -e BETTER_AUTH_SECRET=ci-candidate-not-a-runtime-secret-0000000000
-  -e BETTER_AUTH_URL=http://localhost:7005 -e NITRO_CLUSTER_WORKERS=2 -e PORT=7005)
+  -e "BETTER_AUTH_URL=http://localhost:${port}" -e NITRO_CLUSTER_WORKERS=2 -e "PORT=${port}")
 wait "$pull_web" || { echo "[smoke] could not pull $web_ref" >&2; exit 1; }
 docker run --rm --network host "${envs[@]}" --entrypoint node \
   "$web_ref" node_modules/prisma/build/index.js migrate deploy
@@ -88,12 +95,12 @@ full_check > "$work/full.log" 2>&1 & full_pid=$!
 chromium_check > "$work/chromium.log" 2>&1 & chromium_pid=$!
 ready=false
 for _ in $(seq 1 60); do
-  if curl -fsS --max-time 3 http://127.0.0.1:7005/api/ready >/dev/null \
+  if curl -fsS --max-time 3 "http://127.0.0.1:${port}/api/ready" >/dev/null \
     && docker exec "$name" node scripts/check-web-workers.mjs; then ready=true; break; fi
   sleep 1
 done
 if [ "$ready" != true ]; then docker logs "$name"; exit 1; fi
-BASE_URL=http://127.0.0.1:7005 ORIGIN_HOST= bash deploy/smoke-test.sh
+BASE_URL="http://127.0.0.1:${port}" ORIGIN_HOST= bash deploy/smoke-test.sh
 status=0
 wait "$full_pid" || status=1
 wait "$chromium_pid" || status=1

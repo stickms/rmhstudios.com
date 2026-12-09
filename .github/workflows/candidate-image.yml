@@ -1,7 +1,7 @@
 # Builds the pull request's merge ref into the three production images once, tests them, and (for a same-repository
 # pull request) records the tested digests so deploy.yml can ship them without building again. The job id and name
-# `candidate-image` (the last job here) are meant to be a required status check in the repository ruleset (today only
-# web-ci's required-checks is; promotion.mjs waits for this run when a merge lands first); keep them.
+# `candidate-image` are meant to be a required status check in the repository ruleset (today only web-ci's
+# required-checks is; promotion.mjs waits for this run when a merge lands first); keep them.
 #
 #   seed             restores main's image-variant seed from the Actions cache and hands it to `build` as an
 #                    artifact of this run. A pull request's cache scope can be written by any job of the same pull
@@ -11,20 +11,30 @@
 #   build            the production build config, exactly as deploy.yml's build job builds main (vars.PROD_* ->
 #                    VITE_*, the same STATIC_ASSET_VERSIONS, catalogs and layer compression), so the image under test
 #                    is the image main would ship. Same-repository pull requests push `<image>:candidate-<tree>` and
-#                    hand the three pushed digests to the next jobs. This job can push packages, so it runs no
-#                    dependency code on the runner: no setup-deps, pnpm, npx or node_modules, only node builtins, git
-#                    and docker, and it restores no cache. Its registry login lives in a DOCKER_CONFIG under
-#                    RUNNER_TEMP that only setup-buildx and the bake read, deleted right after the bake. Dockerfile RUN
-#                    steps run inside BuildKit containers, which never see the runner's credentials.
-#   test             pulls those digests and runs the production smoke (scripts/ci/candidate-smoke.sh), the exchange
-#                    check and the integration suite against the web image (scripts/ci/integration-against-image.sh),
-#                    through .github/actions/candidate-test. setup-deps' install and the suite run here, with a token
-#                    that can read packages and write nothing.
-#   candidate-image  the check to require. It passes only when build passed and test passed (or was rightly skipped).
-#                    For a same-repository pull request it then adds `<image>:tree-<tree>` (for people reading the
-#                    registry; nothing trusts it) and posts ci/candidate-web, ci/candidate-full and
-#                    ci/candidate-exchange on the head commit, each `tree <tree> <digest>`: the evidence deploy.yml's
-#                    promotion (.github/scripts/promotion.mjs) reads. It checks out nothing and runs no repository code.
+#                    hand the three pushed digests to the next jobs, as outputs and as the `candidate-digests`
+#                    artifact. This job can push packages, so it runs no dependency code on the runner: no setup-deps,
+#                    pnpm, npx or node_modules, only node builtins, git and docker, and it restores no cache. Its
+#                    registry login lives in a DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx, the login and
+#                    the image step read, deleted right after the image step. Dockerfile RUN steps run inside BuildKit
+#                    containers, which never see the runner's credentials. It starts with `seed`, not after it: it
+#                    waits for the seed (at most a minute, then builds cold) only once its own checkout, the BuildKit
+#                    builder and the catalogs fetch are under way.
+#   test             starts with `seed` too, and gets ready while `build` builds: the smoke test's Postgres, main's
+#                    images pulled (most of their layers are the candidate's), setup-deps' install. Then it waits for
+#                    `build`'s candidate-digests artifact (scripts/ci/await-run-artifact.mjs) and runs, through
+#                    .github/actions/candidate-test, the production smoke, the exchange check and the integration
+#                    suite against those digests, side by side (scripts/ci/candidate-tests.sh). setup-deps' install
+#                    and the suite run here, with a token that can read packages and actions and write nothing. When
+#                    `build` ends without images (it failed, or no image can change), `test` ends too and tests
+#                    nothing; it reports what it tested as outputs.
+#   candidate-image  the check to require. It passes only when build passed and test passed (or was rightly skipped)
+#                    and test tested the very digests build reported, on the same tree. For a same-repository pull
+#                    request it then posts ci/candidate-web, ci/candidate-full and ci/candidate-exchange on the head
+#                    commit, each `tree <tree> <digest>` (build's digests): the evidence deploy.yml's promotion
+#                    (.github/scripts/promotion.mjs) reads. It checks out nothing and runs no repository code.
+#   tree-tags        after the check: adds `<image>:tree-<tree>` to the tested digests (for people reading the
+#                    registry; nothing trusts it). It ran inside the required check, which made every pull request
+#                    wait for three registry copies before its statuses; it checks out nothing either.
 #
 # A fork's token is read-only whatever is asked for here: a fork pushes nothing and posts nothing. Its images cannot
 # reach another runner, so `build` --load's them and runs .github/actions/candidate-test itself. Pull requests build
@@ -55,6 +65,8 @@ jobs:
       contents: read
     outputs:
       found: ${{ steps.upload.outcome == 'success' }}
+      # Whether an image can change, for `test` to skip early. `build` decides again for itself.
+      candidate: ${{ steps.classify.outputs.candidate }}
     steps:
       # The classifier's script and what the cache key hashes. Blobless: the classifier diffs trees only.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,7 +113,6 @@ jobs:
           overwrite: true # a re-run of this job replaces the earlier attempt's seed
 
   build:
-    needs: seed
     # The same runner as deploy's image build (vars.ARM64_BUILD_RUNNER), so a larger ARM runner
     # speeds up this PR check, the slowest one, as well as the release build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
@@ -109,6 +120,8 @@ jobs:
     # (the exchange image's Rust release build included, cached from its last published image).
     timeout-minutes: 50
     permissions:
+      # Reads this run's jobs and artifacts, to wait for `seed`'s seed without `needs: seed`.
+      actions: read
       contents: read
       # Same-repository pull requests push the candidate tags. A fork's GITHUB_TOKEN is read-only whatever is asked
       # for here, which is what keeps a fork from ever producing promotable images.
@@ -121,9 +134,11 @@ jobs:
       full: ${{ steps.images.outputs.full }}
       exchange: ${{ steps.images.outputs.exchange }}
     steps:
-      # Blobless, without docs/: .dockerignore drops all of docs/ (272 MB, 232 MB of it docs/indonesia-history) from
-      # the build context. No credentials are left in .git/config: this job runs no git push, and the public
-      # repository fetches without them (scripts/i18n-pull.sh, the base commit).
+      # Blobless, without what .dockerignore keeps out of the build context anyway: docs/ (272 MB, 232 MB of it
+      # docs/indonesia-history), data/balatro (99 MB), testing/, deploy/ and the root *.md but README.md. A fork's
+      # pull request tests here and checks those out again first (below). public/music and public/sprites stay:
+      # scripts/static-asset-versions.mjs reads them. No credentials are left in .git/config: this job runs no git
+      # push, and the public repository fetches without them (scripts/i18n-pull.sh, the base commit).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -133,6 +148,12 @@ jobs:
             /*
             !/docs/
             /docs/*/build/package.json
+            !/data/balatro/
+            !/data/balatro-mp/
+            !/testing/
+            !/deploy/
+            !/*.md
+            /README.md
       - name: Fetch the base commit
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -151,23 +172,23 @@ jobs:
           [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$tree'"; exit 1; }
           echo "tree=${tree}" >> "$GITHUB_OUTPUT"
           if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi >> "$GITHUB_OUTPUT"
-      # The seed `seed` restored. Before the registry login: nothing written here runs with the credentials.
-      - name: Fetch the image-variant seed
-        id: variants-seed
-        if: steps.classify.outputs.candidate == 'true' && needs.seed.outputs.found == 'true'
-        continue-on-error: true
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          name: variants-seed
-          path: .cache/variants-seed
+      # The catalogs fetch (a shallow git fetch and an archive, 10-20 s) runs behind the builder's start and the seed's
+      # wait; "Wait for the translation catalogs" collects it before anything reads locales/. After the base fetch, so
+      # the two never hold the shallow file at once.
+      - name: Start pulling translation catalogs
+        if: steps.classify.outputs.candidate == 'true'
+        run: |
+          nohup bash -c 'bash scripts/i18n-pull.sh > "$RUNNER_TEMP/i18n-pull.log" 2>&1; echo $? > "$RUNNER_TEMP/i18n-pull.status"' \
+            > /dev/null 2>&1 &
       # The registry credentials live only here, never in ~/.docker: setup-buildx (whose builder records live under
-      # DOCKER_CONFIG too), the login and the bake set DOCKER_CONFIG to this directory, and the step after the bake
-      # deletes it whatever happened.
+      # DOCKER_CONFIG too), the login and the image step set DOCKER_CONFIG to this directory, and the step after the
+      # image step deletes it whatever happened. Nothing is in it until the login.
       - name: Make a private Docker config for the build
         if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
         run: install -d -m 700 "$DOCKER_CONFIG"
+      # First, so the BuildKit container boots while the seed and the catalogs arrive.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
         if: steps.classify.outputs.candidate == 'true'
         env:
@@ -176,6 +197,24 @@ jobs:
           cleanup: false
           # The runner's own buildx; never one from the Actions cache.
           cache-binary: false
+      # `seed` runs beside this job. Its seed only saves encoding time, so the wait is short: a seed that is not
+      # there after a minute (or a `seed` that ended without one) means a cold encode, never a failure. The wait reads
+      # this run's jobs and artifacts (node builtins only).
+      - name: Wait for the image-variant seed
+        id: seed-wait
+        if: steps.classify.outputs.candidate == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 5
+      # The seed `seed` restored. Before the registry login: nothing written here runs with the credentials.
+      - name: Fetch the image-variant seed
+        id: variants-seed
+        if: steps.classify.outputs.candidate == 'true' && steps.seed-wait.outputs.found == 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: variants-seed
+          path: .cache/variants-seed
       - name: Log in to GHCR
         if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
         env:
@@ -183,9 +222,14 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-      - name: Pull translation catalogs
+      - name: Wait for the translation catalogs
         if: steps.classify.outputs.candidate == 'true'
-        run: bash scripts/i18n-pull.sh
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 300); do [ -s "$RUNNER_TEMP/i18n-pull.status" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/i18n-pull.log" 2>/dev/null || true
+          status=$(cat "$RUNNER_TEMP/i18n-pull.status" 2>/dev/null || echo timeout)
+          [ "$status" = 0 ] || { echo "::error::scripts/i18n-pull.sh: ${status}"; exit 1; }
       # The same build as deploy.yml's build job: the same bake targets, variables and build arguments. Only the tag
       # differs (CANDIDATE_TAG: candidate-<tree> and nothing else, so nothing here can move `latest` or a SHA tag),
       # and web and full carry the catalogs commit they were built with (promotion compares it with i18n/catalogs).
@@ -234,11 +278,37 @@ jobs:
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
         run: rm -rf "$DOCKER_CONFIG"
+      # `test` waits for this file, not for the job: it starts the tests while this job's last steps still run. It
+      # carries what the outputs carry; the required check compares the two.
+      - name: Write the candidate digests for the test job
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
+        env:
+          TREE: ${{ steps.classify.outputs.tree }}
+          WEB: ${{ steps.images.outputs.web }}
+          FULL: ${{ steps.images.outputs.full }}
+          EXCHANGE: ${{ steps.images.outputs.exchange }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/candidate-digests"
+          jq -n --arg tree "$TREE" --arg web "$WEB" --arg full "$FULL" --arg exchange "$EXCHANGE" \
+            '{tree: $tree, web: $web, full: $full, exchange: $exchange}' > "$RUNNER_TEMP/candidate-digests/digests.json"
+      - name: Hand the candidate digests to the test job
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: candidate-digests
+          path: ${{ runner.temp }}/candidate-digests/digests.json
+          retention-days: 1
+          overwrite: true # a re-run of this job replaces the earlier attempt's digests
       - name: Summarize image build timing
         if: always() && steps.classify.outputs.candidate == 'true'
         run: node .github/scripts/bake-timing.mjs "$RUNNER_TEMP/bake.log" || true
       # A fork's images are only in this runner's daemon, so they are tested here. Never on the push path: there,
-      # dependency code runs only in `test`, whose token cannot write.
+      # dependency code runs only in `test`, whose token cannot write. The tests need testing/ and deploy/, which the
+      # checkout left out: check them out now (public/ stays, the build had it).
+      - name: Check out the test files for the fork's tests
+        if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'false'
+        run: git sparse-checkout set --no-cone '/*' '!/docs/' '/docs/*/build/package.json'
       - name: Test the fork's images on this runner
         if: steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'false'
         uses: ./.github/actions/candidate-test
@@ -246,17 +316,28 @@ jobs:
           tree: ${{ steps.classify.outputs.tree }}
 
   test:
-    needs: build
-    if: needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'
+    needs: seed
+    # Same-repository pull requests only (a fork's run tests inside `build`), and not when `seed` knows no image can
+    # change. `!cancelled()`: a `seed` that failed (its cache restore is best effort) must not skip the tests.
+    if: ${{ !cancelled() && needs.seed.outputs.candidate != 'false' && github.event.pull_request.head.repo.full_name == github.repository }}
     # ARM64 images: the same runner family as the build.
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
-    timeout-minutes: 35
+    # The wait for `build` (at most 45 minutes, inside build's own 50) and then about ten minutes of tests.
+    timeout-minutes: 70
     permissions:
+      actions: read # this run's jobs and artifacts: the wait for build's digests
       contents: read
       packages: read
+    outputs:
+      tested: ${{ steps.digests.outputs.tested }}
+      tree: ${{ steps.digests.outputs.tree }}
+      web: ${{ steps.digests.outputs.web }}
+      full: ${{ steps.digests.outputs.full }}
+      exchange: ${{ steps.digests.outputs.exchange }}
     steps:
       # The same merge ref as `build`. pnpm needs the workspace packages' manifests (pnpm-workspace.yaml:
-      # docs/*/build) for the integration suite's install.
+      # docs/*/build) for the integration suite's install. Nothing here reads public/ (414 MB) or data/balatro: the
+      # suite talks to the image over HTTP.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -266,19 +347,84 @@ jobs:
             /*
             !/docs/
             /docs/*/build/package.json
+            !/public/
+            !/data/balatro/
+      - name: Name the tree under test
+        id: tree
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse 'HEAD^{tree}')
+          [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$tree'"; exit 1; }
+          echo "tree=${tree}" >> "$GITHUB_OUTPUT"
       # A read-only token: the pulls need it while the packages are private.
       - name: Log in to GHCR to pull
         env:
           GHCR_TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      # While build builds: the smoke test's Postgres, and main's images, whose layers the candidate mostly shares, so
+      # the pulls by digest later fetch only what changed. Best effort: a failed pull only means a colder one later.
+      - name: Get the smoke test's database and main's images ready
+        env:
+          GIT_SHA: candidate-${{ steps.tree.outputs.tree }}
+        run: |
+          nohup bash scripts/ci/candidate-tests.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
+          for ref in "${IMAGE_WEB}:latest" "${IMAGE_FULL}:latest" "${IMAGE_EXCHANGE}:latest"; do
+            nohup docker pull -q "$ref" > /dev/null 2>&1 &
+          done
+      # node_modules for the integration suite, which runs from the runner (the action skips its own: deps-ready).
+      - uses: ./.github/actions/setup-deps
+      - name: Wait for the build's digests
+        id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 15 --fresh
+      - name: Fetch the build's digests
+        if: steps.wait.outputs.found == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: candidate-digests
+          path: ${{ runner.temp }}/candidate-digests
+      # The build ended without images (it failed, or no image can change): nothing to test, and the required check
+      # judges the build. No answer within the wait fails.
+      - name: Read the build's digests
+        id: digests
+        env:
+          FOUND: ${{ steps.wait.outputs.found }}
+          FINISHED: ${{ steps.wait.outputs.finished }}
+          REASON: ${{ steps.wait.outputs.reason }}
+          TREE: ${{ steps.tree.outputs.tree }}
+        run: |
+          set -euo pipefail
+          if [ "$FOUND" != true ]; then
+            if [ "$FINISHED" = true ]; then
+              echo "Nothing to test: ${REASON}"
+              echo "tested=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::No candidate digests from build: ${REASON}"
+            exit 1
+          fi
+          file="$RUNNER_TEMP/candidate-digests/digests.json"
+          built=$(jq -er '.tree' "$file")
+          [ "$built" = "$TREE" ] || { echo "::error::build built tree '${built}', this job checked out ${TREE}"; exit 1; }
+          lines=("tested=true" "tree=${TREE}")
+          for name in web full exchange; do
+            digest=$(jq -er --arg n "$name" '.[$n]' "$file")
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected ${name} digest '$digest'"; exit 1; }
+            lines+=("${name}=${digest}")
+          done
+          # Only once every value checked out.
+          printf '%s\n' "${lines[@]}" >> "$GITHUB_OUTPUT"
       - name: Test the pushed images by digest
+        if: steps.digests.outputs.tested == 'true'
         uses: ./.github/actions/candidate-test
         with:
-          tree: ${{ needs.build.outputs.tree }}
-          web-digest: ${{ needs.build.outputs.web }}
-          full-digest: ${{ needs.build.outputs.full }}
-          exchange-digest: ${{ needs.build.outputs.exchange }}
+          tree: ${{ steps.digests.outputs.tree }}
+          web-digest: ${{ steps.digests.outputs.web }}
+          full-digest: ${{ steps.digests.outputs.full }}
+          exchange-digest: ${{ steps.digests.outputs.exchange }}
+          deps-ready: 'true'
 
   # The check to require. Only this job can post the promotion evidence, and it runs no repository code: no checkout,
   # every value through env and checked against its format before use.
@@ -289,7 +435,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      packages: write # the informational tree tags
       statuses: write # ci/candidate-web, ci/candidate-full, ci/candidate-exchange
     steps:
       - name: Require the build and its tests
@@ -298,47 +443,42 @@ jobs:
           TEST_RESULT: ${{ needs.test.result }}
           CANDIDATE: ${{ needs.build.outputs.candidate }}
           PUSH: ${{ needs.build.outputs.push }}
-        run: |
-          set -euo pipefail
-          echo "build=${BUILD_RESULT} test=${TEST_RESULT} candidate=${CANDIDATE} push=${PUSH}"
-          fail() { echo "::error::$1"; exit 1; }
-          [ "$BUILD_RESULT" = success ] || fail "build: ${BUILD_RESULT}"
-          case "${CANDIDATE}:${PUSH}" in
-            false:true | false:false)
-              [ "$TEST_RESULT" = skipped ] || fail "test: ${TEST_RESULT} for a change that cannot touch an image"
-              echo "No image can change; nothing was built." ;;
-            true:false)
-              [ "$TEST_RESULT" = skipped ] || fail "test: ${TEST_RESULT} for a fork"
-              echo "A fork's images were tested inside build." ;;
-            true:true)
-              [ "$TEST_RESULT" = success ] || fail "test: ${TEST_RESULT}" ;;
-            *) fail "unexpected build outputs candidate='${CANDIDATE}' push='${PUSH}'" ;;
-          esac
-      # For people reading the registry only: promotion reads the statuses below, never these tags. A failure here
-      # only warns. `--prefer-index=false` copies the source manifest as it is, so the tag points at the tested digest.
-      - name: Tag the tested images with the tree
-        if: needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'
-        continue-on-error: true
-        env:
           TREE: ${{ needs.build.outputs.tree }}
           WEB: ${{ needs.build.outputs.web }}
           FULL: ${{ needs.build.outputs.full }}
           EXCHANGE: ${{ needs.build.outputs.exchange }}
-          GHCR_TOKEN: ${{ github.token }}
-          ACTOR: ${{ github.actor }}
+          TESTED: ${{ needs.test.outputs.tested }}
+          TESTED_TREE: ${{ needs.test.outputs.tree }}
+          TESTED_WEB: ${{ needs.test.outputs.web }}
+          TESTED_FULL: ${{ needs.test.outputs.full }}
+          TESTED_EXCHANGE: ${{ needs.test.outputs.exchange }}
         run: |
           set -euo pipefail
-          [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$TREE'"; exit 1; }
-          for digest in "$WEB" "$FULL" "$EXCHANGE"; do
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected digest '$digest'"; exit 1; }
-          done
-          export DOCKER_CONFIG="$RUNNER_TEMP/tree-tag-docker-config"
-          install -d -m 700 "$DOCKER_CONFIG"
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          docker buildx imagetools create --prefer-index=false -t "${IMAGE_WEB}:tree-${TREE}" "${IMAGE_WEB}@${WEB}"
-          docker buildx imagetools create --prefer-index=false -t "${IMAGE_FULL}:tree-${TREE}" "${IMAGE_FULL}@${FULL}"
-          docker buildx imagetools create --prefer-index=false -t "${IMAGE_EXCHANGE}:tree-${TREE}" "${IMAGE_EXCHANGE}@${EXCHANGE}"
+          echo "build=${BUILD_RESULT} test=${TEST_RESULT} candidate=${CANDIDATE} push=${PUSH} tested=${TESTED}"
+          fail() { echo "::error::$1"; exit 1; }
+          [ "$BUILD_RESULT" = success ] || fail "build: ${BUILD_RESULT}"
+          # `test` starts beside build, so it can also have run and found nothing to test; it never tests a fork's
+          # images (build does) or a change that cannot touch one.
+          nothing_tested() { [ "$TEST_RESULT" = skipped ] || { [ "$TEST_RESULT" = success ] && [ "$TESTED" = false ]; }; }
+          case "${CANDIDATE}:${PUSH}" in
+            false:true | false:false)
+              nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a change that cannot touch an image"
+              echo "No image can change; nothing was built." ;;
+            true:false)
+              nothing_tested || fail "test: ${TEST_RESULT} (tested=${TESTED}) for a fork"
+              echo "A fork's images were tested inside build." ;;
+            true:true)
+              [ "$TEST_RESULT" = success ] || fail "test: ${TEST_RESULT}"
+              [ "$TESTED" = true ] || fail "test tested nothing"
+              # The digests the statuses will name are build's: test must have tested exactly those, on this tree.
+              [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || fail "unexpected tree '${TREE}'"
+              [ "$TESTED_TREE" = "$TREE" ] || fail "test tested tree '${TESTED_TREE}', build built ${TREE}"
+              same() { [ -n "$2" ] && [ "$2" = "$3" ] || fail "test tested $1 '$3', build pushed '$2'"; }
+              same web "$WEB" "$TESTED_WEB"
+              same full "$FULL" "$TESTED_FULL"
+              same exchange "$EXCHANGE" "$TESTED_EXCHANGE" ;;
+            *) fail "unexpected build outputs candidate='${CANDIDATE}' push='${PUSH}'" ;;
+          esac
       # The promotion evidence: these exact digests passed build and test on this tree. Best effort: a status that
       # fails to post only means main builds the images itself.
       - name: Post the tested digests on the head commit
@@ -367,3 +507,38 @@ jobs:
               || echo "::warning::Could not post ci/candidate-${name}; main will build this tree's images itself."
             echo "ci/candidate-${name}: tree ${TREE} ${digest}" | tee -a "$GITHUB_STEP_SUMMARY"
           done
+
+  # For people reading the registry only: promotion reads the statuses above, never these tags. After the required
+  # check, so a pull request never waits for them; a failure here only warns. No checkout, no repository code.
+  tree-tags:
+    needs: [build, candidate-image]
+    if: needs.candidate-image.result == 'success' && needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # the informational tree tags
+    steps:
+      # `--prefer-index=false` copies the source manifest as it is, so the tag points at the tested digest.
+      - name: Tag the tested images with the tree
+        continue-on-error: true
+        env:
+          TREE: ${{ needs.build.outputs.tree }}
+          WEB: ${{ needs.build.outputs.web }}
+          FULL: ${{ needs.build.outputs.full }}
+          EXCHANGE: ${{ needs.build.outputs.exchange }}
+          GHCR_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          [[ "$TREE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$TREE'"; exit 1; }
+          for digest in "$WEB" "$FULL" "$EXCHANGE"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected digest '$digest'"; exit 1; }
+          done
+          export DOCKER_CONFIG="$RUNNER_TEMP/tree-tag-docker-config"
+          install -d -m 700 "$DOCKER_CONFIG"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_WEB}:tree-${TREE}" "${IMAGE_WEB}@${WEB}"
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_FULL}:tree-${TREE}" "${IMAGE_FULL}@${FULL}"
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_EXCHANGE}:tree-${TREE}" "${IMAGE_EXCHANGE}@${EXCHANGE}"

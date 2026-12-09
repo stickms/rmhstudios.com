@@ -7,9 +7,9 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { resolve } from 'node:path';
+import { posix, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 import {
@@ -638,15 +638,19 @@ describe('candidate-image.yml: build, test, then the required check', () => {
   const build = candidate.jobs.build!;
   const test = candidate.jobs.test!;
   const final = candidate.jobs['candidate-image']!;
+  const treeTags = candidate.jobs['tree-tags']!;
   const buildStep = (name: string) => build.steps!.find((s) => s.name === name || s.id === name)!;
+  const testStep = (name: string) => test.steps!.find((s) => s.name === name || s.id === name)!;
 
   it('keeps the required check’s job id, and asks for writes only at job level', () => {
-    expect(Object.keys(candidate.jobs)).toEqual(['seed', 'build', 'test', 'candidate-image']);
+    expect(Object.keys(candidate.jobs)).toEqual(['seed', 'build', 'test', 'candidate-image', 'tree-tags']);
     expect(candidate.permissions).toEqual({ contents: 'read' });
     expect(candidate.jobs.seed!.permissions).toEqual({ contents: 'read' });
-    expect(build.permissions).toEqual({ contents: 'read', packages: 'write' });
-    expect(test.permissions).toEqual({ contents: 'read', packages: 'read' });
-    expect(final.permissions).toEqual({ contents: 'read', packages: 'write', statuses: 'write' });
+    // actions: read lets build and test read this run's jobs and artifacts (the waits that replaced `needs:`).
+    expect(build.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'write' });
+    expect(test.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'read' });
+    expect(final.permissions).toEqual({ contents: 'read', statuses: 'write' });
+    expect(treeTags.permissions).toEqual({ contents: 'read', packages: 'write' });
   });
 
   it('runs no dependency code in build, and checks out without persisted credentials', () => {
@@ -662,7 +666,11 @@ describe('candidate-image.yml: build, test, then the required check', () => {
 
   it('restores the image-variant seed in a job without a write token, and hands it to build as an artifact', () => {
     const seed = candidate.jobs.seed!;
-    expect(build.needs).toBe('seed');
+    // build starts with seed and waits for the artifact at most a minute (then encodes cold).
+    expect(build.needs).toBeUndefined();
+    const wait = buildStep('seed-wait');
+    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job seed --artifact variants-seed --timeout 60 --poll 5');
+    expect(wait.env).toEqual({ GH_TOKEN: '${{ github.token }}' });
     const restore = seed.steps!.find((s) => s.uses?.startsWith('actions/cache/restore@'))!;
     const deployRestore = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'variants-seed')!;
     expect(restore.with).toEqual(deployRestore.with);
@@ -673,23 +681,69 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const fetchSeed = buildStep('variants-seed');
     expect(fetchSeed.uses).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
     expect(fetchSeed.with).toEqual({ name: 'variants-seed', path: '.cache/variants-seed' });
-    expect(fetchSeed.if).toBe("steps.classify.outputs.candidate == 'true' && needs.seed.outputs.found == 'true'");
-    // Fetched before any credential exists on the runner.
+    expect(fetchSeed.if).toBe("steps.classify.outputs.candidate == 'true' && steps.seed-wait.outputs.found == 'true'");
+    expect(fetchSeed['continue-on-error' as keyof Step]).toBe(true);
+    // Fetched before any credential exists on the runner: the private config is empty, and setup-buildx boots the
+    // builder without one, until the login.
     const steps = build.steps!;
-    expect(steps.indexOf(fetchSeed)).toBeLessThan(steps.indexOf(buildStep('Make a private Docker config for the build')));
+    expect(steps.indexOf(wait)).toBeLessThan(steps.indexOf(fetchSeed));
+    expect(steps.indexOf(fetchSeed)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
     expect(buildStep('images').env?.VARIANTS_SEED).toBe("${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}");
     const buildx = steps.find((s) => s.uses?.startsWith('docker/setup-buildx-action@'))!;
     expect(buildx.with?.['cache-binary']).toBe(false);
+    // The builder boots while the seed and the catalogs arrive.
+    expect(steps.indexOf(buildx)).toBeLessThan(steps.indexOf(wait));
+  });
+
+  it('fetches the catalogs in the background and waits for them before anything reads locales/', () => {
+    const steps = build.steps!;
+    const start = buildStep('Start pulling translation catalogs');
+    const collect = buildStep('Wait for the translation catalogs');
+    expect(start.run).toContain('bash scripts/i18n-pull.sh');
+    expect(steps.indexOf(buildStep('Fetch the base commit'))).toBeLessThan(steps.indexOf(start));
+    expect(steps.indexOf(start)).toBeLessThan(steps.indexOf(buildStep('Make a private Docker config for the build')));
+    expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('images')));
+    expect(collect.run).toContain('[ "$status" = 0 ] ||');
+  });
+
+  /** The paths .dockerignore drops (root *.md but README.md, testing/, deploy/, ...) need not be checked out to build. */
+  it('checks out only what the build reads, and the tests’ files again before a fork’s tests', () => {
+    const checkout = build.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!;
+    const sparse = String(checkout.with?.['sparse-checkout']).trim().split('\n');
+    expect(sparse).toEqual(['/*', '!/docs/', '/docs/*/build/package.json', '!/data/balatro/', '!/data/balatro-mp/', '!/testing/', '!/deploy/', '!/*.md', '/README.md']);
+    const dockerignore = read('.dockerignore').split('\n');
+    for (const excluded of ['docs', 'data/balatro/', 'data/balatro-mp/', 'testing', 'deploy', '*.md', '!README.md']) expect(dockerignore).toContain(excluded);
+    // static-asset-versions.mjs reads the dockerignored public/music and public/sprites: they stay.
+    expect(sparse.some((line) => line.startsWith('!/public'))).toBe(false);
+    const widen = buildStep("Check out the test files for the fork's tests");
+    expect(widen.if).toBe("steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'false'");
+    expect(widen.run).toBe("git sparse-checkout set --no-cone '/*' '!/docs/' '/docs/*/build/package.json'");
+    expect(build.steps!.indexOf(widen) + 1).toBe(build.steps!.indexOf(build.steps!.find((s) => s.uses === './.github/actions/candidate-test')!));
+    const testCheckout = test.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!;
+    expect(String(testCheckout.with?.['sparse-checkout']).trim().split('\n')).toEqual(['/*', '!/docs/', '/docs/*/build/package.json', '!/public/', '!/data/balatro/']);
   });
 
   it('runs host scripts in build that import nothing outside node builtins and the repository', () => {
     const scripts = [...runs(build).matchAll(/\bnode (\S+\.mjs)/g)].map((m) => m[1]!);
-    expect(scripts.sort()).toEqual(['.github/scripts/bake-timing.mjs', '.github/scripts/classify-change.mjs', 'scripts/static-asset-versions.mjs']);
-    for (const script of scripts) {
+    expect([...new Set(scripts)].sort()).toEqual([
+      '.github/scripts/bake-timing.mjs',
+      '.github/scripts/classify-change.mjs',
+      'scripts/ci/await-run-artifact.mjs',
+      'scripts/static-asset-versions.mjs',
+    ]);
+    // What they import, and what that imports.
+    const seen = new Set<string>();
+    const visit = (script: string) => {
+      if (seen.has(script)) return;
+      seen.add(script);
       const specifiers = [...read(script).matchAll(/(?:^import\s[^'"]*|\bimport\(|\brequire\()\s*['"]([^'"]+)['"]/gm)].map((m) => m[1]!);
       expect(specifiers.length, script).toBeGreaterThan(0);
-      for (const specifier of specifiers) expect(specifier, `${script} imports ${specifier}`).toMatch(/^(node:|\.\.?\/)/);
-    }
+      for (const specifier of specifiers) {
+        expect(specifier, `${script} imports ${specifier}`).toMatch(/^(node:|\.\.?\/)/);
+        if (specifier.startsWith('.')) visit(posix.normalize(posix.join(posix.dirname(script), specifier)));
+      }
+    };
+    for (const script of scripts) visit(script);
     // Shell scripts: the commands, not the comments (scripts/i18n-pull.sh mentions `pnpm dev` in its header).
     const shells = [...runs(build).matchAll(/\bbash (\S+\.sh)/g)].map((m) => m[1]!);
     expect(shells).toEqual(['scripts/i18n-pull.sh']);
@@ -742,18 +796,77 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     });
   });
 
-  it('tests the pushed digests in a job that can only read', () => {
-    expect(test.needs).toBe('build');
-    expect(test.if).toBe("needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'");
+  it('starts the tests beside the build, in a job that can only read, and waits for the build’s digests', () => {
+    expect(test.needs).toBe('seed');
+    expect(test.if).toBe(
+      "${{ !cancelled() && needs.seed.outputs.candidate != 'false' && github.event.pull_request.head.repo.full_name == github.repository }}",
+    );
+    expect(candidate.jobs.seed!.outputs?.candidate).toBe('${{ steps.classify.outputs.candidate }}');
     expect(hasWrite(test.permissions, 'packages')).toBe(false);
     expect(test.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!.with?.['persist-credentials']).toBe(false);
-    const run = test.steps!.find((s) => s.uses === './.github/actions/candidate-test')!;
+    const steps = test.steps!;
+    const deps = steps.findIndex((s) => s.uses === './.github/actions/setup-deps');
+    const wait = testStep('wait');
+    expect(wait.run).toBe('node scripts/ci/await-run-artifact.mjs --job build --artifact candidate-digests --timeout 2700 --poll 15 --fresh');
+    // Everything that does not need the digests happens first: the database, main's images, the install.
+    expect(steps.indexOf(testStep("Get the smoke test's database and main's images ready"))).toBeLessThan(deps);
+    expect(deps).toBeLessThan(steps.indexOf(wait));
+    expect(testStep("Fetch the build's digests").with).toEqual({ name: 'candidate-digests', path: '${{ runner.temp }}/candidate-digests' });
+    const run = steps.find((s) => s.uses === './.github/actions/candidate-test')!;
+    expect(run.if).toBe("steps.digests.outputs.tested == 'true'");
     expect(run.with).toEqual({
-      tree: '${{ needs.build.outputs.tree }}',
-      'web-digest': '${{ needs.build.outputs.web }}',
-      'full-digest': '${{ needs.build.outputs.full }}',
-      'exchange-digest': '${{ needs.build.outputs.exchange }}',
+      tree: '${{ steps.digests.outputs.tree }}',
+      'web-digest': '${{ steps.digests.outputs.web }}',
+      'full-digest': '${{ steps.digests.outputs.full }}',
+      'exchange-digest': '${{ steps.digests.outputs.exchange }}',
+      'deps-ready': 'true',
     });
+    expect(test.outputs).toEqual({
+      tested: '${{ steps.digests.outputs.tested }}',
+      tree: '${{ steps.digests.outputs.tree }}',
+      web: '${{ steps.digests.outputs.web }}',
+      full: '${{ steps.digests.outputs.full }}',
+      exchange: '${{ steps.digests.outputs.exchange }}',
+    });
+    // build hands the same values over as a file, after its credentials are gone.
+    const write = buildStep('Write the candidate digests for the test job');
+    expect(build.steps!.indexOf(write)).toBeGreaterThan(build.steps!.indexOf(buildStep('Remove the registry credentials')));
+    expect(write.env).toEqual({
+      TREE: '${{ steps.classify.outputs.tree }}',
+      WEB: '${{ steps.images.outputs.web }}',
+      FULL: '${{ steps.images.outputs.full }}',
+      EXCHANGE: '${{ steps.images.outputs.exchange }}',
+    });
+    expect(buildStep('Hand the candidate digests to the test job').with).toMatchObject({ name: 'candidate-digests', overwrite: true });
+  });
+
+  /** The test job's reading of the artifact, run with the wait's outputs and a digests file. */
+  function readDigests(env: Record<string, string>, file?: object) {
+    const dir = mkdtempSync(resolve(tmpdir(), 'candidate-digests-'));
+    if (file) {
+      mkdirSync(resolve(dir, 'candidate-digests'));
+      writeFileSync(resolve(dir, 'candidate-digests/digests.json'), JSON.stringify(file));
+    }
+    const output = resolve(dir, 'output');
+    writeFileSync(output, '');
+    const result = spawnSync('/bin/bash', ['-c', testStep('digests').run!], {
+      env: { PATH: '/usr/bin:/bin', RUNNER_TEMP: dir, GITHUB_OUTPUT: output, FOUND: 'true', FINISHED: 'false', REASON: 'r', TREE: tree, ...env },
+      encoding: 'utf8',
+    });
+    return { status: result.status, output: readFileSync(output, 'utf8') };
+  }
+  const digestsFile = { tree, web: digest('1'), full: digest('2'), exchange: digest('3') };
+
+  it('tests the digests build handed over for this tree, and nothing when build ended without them', () => {
+    expect(readDigests({}, digestsFile)).toEqual({
+      status: 0,
+      output: `tested=true\ntree=${tree}\nweb=${digest('1')}\nfull=${digest('2')}\nexchange=${digest('3')}\n`,
+    });
+    expect(readDigests({}, { ...digestsFile, tree: 'e'.repeat(40) }).status).toBe(1);
+    expect(readDigests({}, { ...digestsFile, full: 'latest' }).status).toBe(1);
+    expect(readDigests({ FOUND: 'false', FINISHED: 'true' })).toEqual({ status: 0, output: 'tested=false\n' });
+    // The wait ran out: a failure, never a pass.
+    expect(readDigests({ FOUND: 'false', FINISHED: 'false' }).status).toBe(1);
   });
 
   it('shares one test definition: the smoke, the exchange check and the integration suite against the digests', () => {
@@ -762,13 +875,24 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const steps = action.runs.steps;
     const at = (pred: (s: Step) => boolean) => steps.findIndex(pred);
     const deps = at((s) => s.uses === './.github/actions/setup-deps');
-    const smoke = at((s) => s.run === 'bash scripts/ci/candidate-smoke.sh');
-    const integration = at((s) => s.run === 'bash scripts/ci/integration-against-image.sh');
+    const checks = at((s) => s.run === 'bash scripts/ci/candidate-tests.sh');
     expect(deps).toBeGreaterThan(0);
-    expect(smoke).toBeGreaterThan(deps);
-    expect(integration).toBeGreaterThan(smoke);
-    expect(steps[integration]!.env?.WEB_REF).toBe('${{ steps.refs.outputs.web }}');
+    expect(steps[deps]!.if).toBe("inputs.deps-ready != 'true'");
+    expect(checks).toBeGreaterThan(deps);
+    expect(steps[checks]!.env).toEqual({
+      GIT_SHA: '${{ steps.refs.outputs.git_sha }}',
+      WEB_DIGEST: '${{ inputs.web-digest }}',
+      FULL_DIGEST: '${{ inputs.full-digest }}',
+      WEB_REF: '${{ steps.refs.outputs.web }}',
+      EXCHANGE_REF: '${{ steps.refs.outputs.exchange }}',
+    });
     expect(steps[at((s) => s.id === 'refs')]!.run).toContain('web="${IMAGE_WEB}@${WEB_DIGEST}"');
+    // The database the smoke uses is started on the smoke's own port.
+    expect(steps.some((s) => s.run?.startsWith('nohup bash scripts/ci/candidate-tests.sh prepare'))).toBe(true);
+    const script = read('scripts/ci/candidate-tests.sh');
+    expect(script).toContain('candidate-smoke.sh');
+    expect(script).toContain('integration-against-image.sh');
+    expect(script).toContain('RMX_INTERNAL_SECRET is required');
     expect(read('scripts/ci/integration-against-image.sh')).toContain('pnpm test:integration');
   });
 
@@ -779,6 +903,19 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(runs(final)).not.toContain('${{');
     expect(runs(final)).not.toMatch(DEPENDENCY_CODE);
     expect(Object.entries(candidate.jobs).filter(([, job]) => hasWrite(job.permissions, 'statuses')).map(([id]) => id)).toEqual(['candidate-image']);
+    expect(Object.entries(candidate.jobs).filter(([, job]) => hasWrite(job.permissions, 'packages')).map(([id]) => id)).toEqual(['build', 'tree-tags']);
+  });
+
+  it('tags the tree only after the required check passed, in a job without a checkout or repository code', () => {
+    expect(treeTags.needs).toEqual(['build', 'candidate-image']);
+    expect(treeTags.if).toBe(
+      "needs.candidate-image.result == 'success' && needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'",
+    );
+    expect(usesSteps(treeTags).filter(Boolean)).toEqual([]);
+    expect(runs(treeTags)).not.toContain('${{');
+    expect(runs(treeTags)).not.toMatch(DEPENDENCY_CODE);
+    expect(runs(treeTags)).toContain(':tree-${TREE}');
+    expect(runs(final)).not.toContain('imagetools');
   });
 
   it('posts one status per image, naming the tree and the tested digest, on the head commit', () => {
@@ -819,25 +956,39 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     );
   });
 
-  /** The required check's verdict, run with the needs' results. */
+  /** The required check's verdict, run with the needs' results and outputs. */
   function verdict(env: Record<string, string>) {
     const run = final.steps!.find((s) => s.name === 'Require the build and its tests')!.run!;
+    const built = { TREE: tree, WEB: digest('1'), FULL: digest('2'), EXCHANGE: digest('3') };
+    const tested = { TESTED: 'true', TESTED_TREE: tree, TESTED_WEB: digest('1'), TESTED_FULL: digest('2'), TESTED_EXCHANGE: digest('3') };
     return spawnSync('/bin/bash', ['-c', run], {
-      env: { PATH: '/usr/bin:/bin', BUILD_RESULT: 'success', TEST_RESULT: 'success', CANDIDATE: 'true', PUSH: 'true', ...env },
+      env: { PATH: '/usr/bin:/bin', BUILD_RESULT: 'success', TEST_RESULT: 'success', CANDIDATE: 'true', PUSH: 'true', ...built, ...tested, ...env },
       encoding: 'utf8',
     }).status;
   }
+  const none = { TESTED: '', TESTED_TREE: '', TESTED_WEB: '', TESTED_FULL: '', TESTED_EXCHANGE: '' };
   it.each([
     [{}, 0],
     [{ TEST_RESULT: 'failure' }, 1],
     [{ TEST_RESULT: 'cancelled' }, 1],
-    [{ TEST_RESULT: 'skipped' }, 1],
-    [{ BUILD_RESULT: 'failure', TEST_RESULT: 'skipped' }, 1],
+    [{ TEST_RESULT: 'skipped', ...none }, 1],
+    // test passed, but not on what build pushed: never posts.
+    [{ TESTED: 'false' }, 1],
+    [{ TESTED_FULL: digest('9') }, 1],
+    [{ TESTED_EXCHANGE: '' }, 1],
+    [{ TESTED_TREE: 'e'.repeat(40) }, 1],
+    [{ WEB: '', TESTED_WEB: '' }, 1],
+    [{ BUILD_RESULT: 'failure', TEST_RESULT: 'skipped', ...none }, 1],
+    [{ BUILD_RESULT: 'failure', TEST_RESULT: 'success', TESTED: 'false' }, 1],
     [{ BUILD_RESULT: 'cancelled', TEST_RESULT: 'skipped', CANDIDATE: '', PUSH: '' }, 1],
-    [{ PUSH: 'false', TEST_RESULT: 'skipped' }, 0],
+    [{ PUSH: 'false', TEST_RESULT: 'skipped', ...none }, 0],
     [{ PUSH: 'false', TEST_RESULT: 'success' }, 1],
-    [{ CANDIDATE: 'false', TEST_RESULT: 'skipped' }, 0],
-    [{ CANDIDATE: 'false', PUSH: 'false', TEST_RESULT: 'skipped' }, 0],
+    [{ CANDIDATE: 'false', TEST_RESULT: 'skipped', ...none }, 0],
+    // test started beside build and found nothing to test.
+    [{ CANDIDATE: 'false', TEST_RESULT: 'success', TESTED: 'false' }, 0],
+    [{ CANDIDATE: 'false', TEST_RESULT: 'failure', TESTED: 'false' }, 1],
+    [{ CANDIDATE: 'false', TEST_RESULT: 'success' }, 1],
+    [{ CANDIDATE: 'false', PUSH: 'false', TEST_RESULT: 'skipped', ...none }, 0],
     [{ CANDIDATE: 'maybe', TEST_RESULT: 'skipped' }, 1],
   ])('the required check with %o exits %i', (env, status) => {
     expect(verdict(env)).toBe(status);
@@ -864,7 +1015,12 @@ describe('no pull_request job that runs dependency code can write packages or st
   });
 
   it('lists exactly the jobs that may', () => {
-    expect(writers.sort()).toEqual(['candidate-image.yml:build', 'candidate-image.yml:candidate-image', 'web-ci.yml:required-checks']);
+    expect(writers.sort()).toEqual([
+      'candidate-image.yml:build',
+      'candidate-image.yml:candidate-image',
+      'candidate-image.yml:tree-tags',
+      'web-ci.yml:required-checks',
+    ]);
   });
 
   // Dependency code in any job of the pull request can save entries in its cache scope, and a restore extracts a tar
@@ -1077,5 +1233,81 @@ esac
     const result = startPostgres('broken');
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('Conflict');
+  });
+});
+
+/**
+ * scripts/ci/candidate-tests.sh runs the smoke beside the integration suite: on its own database and ports, with
+ * its own log, and fails when any of the three checks failed, after all three ran. Fake smoke and integration
+ * scripts and a fake docker stand in for the images.
+ */
+describe('the candidate checks, side by side', () => {
+  function runChecks(behaviour: { smoke?: number; integration?: number; exchange?: 'refuses' | 'starts' }) {
+    const dir = mkdtempSync(resolve(tmpdir(), 'rmh-candidate-tests-'));
+    writeFileSync(
+      resolve(dir, 'smoke.sh'),
+      `echo "smoke ports $SMOKE_PG_PORT $SMOKE_PORT"; sleep 0.3; echo "smoke done" >> "${dir}/order"; exit ${behaviour.smoke ?? 0}\n`,
+    );
+    writeFileSync(resolve(dir, 'integration.sh'), `echo "integration ran"; echo "integration done" >> "${dir}/order"; exit ${behaviour.integration ?? 0}\n`);
+    const refusal = behaviour.exchange === 'starts' ? 'echo listening; exit 0' : "echo 'error: RMX_INTERNAL_SECRET is required' >&2; exit 1";
+    writeFileSync(resolve(dir, 'docker'), `#!/bin/bash\ncase "$1" in run) ${refusal} ;; image) echo 'exchange image: 1MB' ;; esac\n`, { mode: 0o755 });
+    const result = spawnSync('bash', [resolve(root, 'scripts/ci/candidate-tests.sh')], {
+      env: {
+        PATH: `${dir}:/usr/bin:/bin`,
+        RUNNER_TEMP: dir,
+        CANDIDATE_SMOKE_SCRIPT: resolve(dir, 'smoke.sh'),
+        CANDIDATE_INTEGRATION_SCRIPT: resolve(dir, 'integration.sh'),
+        IMAGE_EXCHANGE: 'ghcr.io/o/exchange',
+        WEB_REF: 'ghcr.io/o/app@x',
+        EXCHANGE_REF: 'ghcr.io/o/exchange@x',
+      },
+      encoding: 'utf8',
+    });
+    return { ...result, order: readFileSync(resolve(dir, 'order'), 'utf8').trim().split('\n'), dir };
+  }
+
+  it('runs the smoke on its own ports while the suite runs, and prints each check’s log and verdict', () => {
+    const result = runChecks({});
+    expect(result.status).toBe(0);
+    // The suite (fast here) finished while the smoke was still going: they ran at once.
+    expect(result.order).toEqual(['integration done', 'smoke done']);
+    expect(result.stdout).toContain('::group::smoke log');
+    expect(result.stdout).toContain('smoke ports 5433 7006');
+    expect(result.stdout).toContain('rmx-server refused to start without RMX_INTERNAL_SECRET');
+    expect(result.stdout).toMatch(/ok {6}production smoke[\s\S]*ok {6}exchange refuses[\s\S]*ok {6}integration suite/);
+    expect(readFileSync(resolve(result.dir, 'candidate-tests/smoke.log'), 'utf8')).toContain('smoke ports 5433 7006');
+  });
+
+  it.each([
+    [{ smoke: 3 }, 'smoke'],
+    [{ integration: 1 }, 'integration'],
+    [{ exchange: 'starts' as const }, 'exchange'],
+  ])('fails when %o, after every check ran', (behaviour, failed) => {
+    const result = runChecks(behaviour);
+    expect(result.status).not.toBe(0);
+    expect(result.order).toContain('smoke done');
+    expect(result.order).toContain('integration done');
+    expect(result.stdout).toContain(`::error::candidate ${failed} check failed`);
+  });
+
+  it('starts the smoke’s database on 5433, beside the suite’s 5432', () => {
+    const dir = mkdtempSync(resolve(tmpdir(), 'rmh-candidate-pg-'));
+    writeFileSync(resolve(dir, 'docker'), `#!/bin/bash\necho "$@" >> "${dir}/calls"; echo 0123abcd\n`, { mode: 0o755 });
+    const result = spawnSync('bash', [resolve(root, 'scripts/ci/candidate-tests.sh'), 'prepare'], {
+      env: { PATH: `${dir}:/usr/bin:/bin`, IMAGE_WEB: 'ghcr.io/o/app', IMAGE_FULL: 'ghcr.io/o/app-full', GIT_SHA: 'candidate-0123456789ab' },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+    expect(readFileSync(resolve(dir, 'calls'), 'utf8')).toContain('-p 127.0.0.1:5433:5432');
+  });
+
+  it('keeps deploy.yml’s smoke of main’s images on the default ports', () => {
+    const smoke = read('scripts/ci/candidate-smoke.sh');
+    expect(smoke).toContain('pg_port="${SMOKE_PG_PORT:-5432}"');
+    expect(smoke).toContain('port="${SMOKE_PORT:-7005}"');
+    const deploy = Object.values(workflow('.github/workflows/deploy.yml').jobs).flatMap((job) => job.steps ?? []);
+    const smokes = deploy.filter((s) => s.run?.includes('candidate-smoke.sh'));
+    expect(smokes.length).toBeGreaterThan(0);
+    for (const step of smokes) expect(step.env?.SMOKE_PG_PORT ?? step.env?.SMOKE_PORT).toBeUndefined();
   });
 });

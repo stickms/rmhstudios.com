@@ -6,9 +6,11 @@
  * The evidence, in the order it is produced:
  *  - candidate-image.yml `build` builds the pull request's merge ref with the production build config and, for a
  *    same-repository pull request, pushes web, full and exchange as `<image>:candidate-<tree>`, and hands the three
- *    pushed digests to the next jobs as outputs.
- *  - `test` pulls those digests and runs the production smoke, the exchange check and the integration suite.
- *  - Only when `build` and `test` both succeeded does the final `candidate-image` job post three commit statuses on
+ *    pushed digests to the next jobs as outputs and as an artifact of the run.
+ *  - `test` starts beside `build`, waits for that artifact, pulls those digests and runs the production smoke, the
+ *    exchange check and the integration suite, and reports what it tested.
+ *  - Only when `build` and `test` both succeeded, and `test` tested exactly the tree and digests `build` reported, does
+ *    the final `candidate-image` job post three commit statuses on
  *    the pull request's head commit: ci/candidate-web, ci/candidate-full and ci/candidate-exchange, each with the
  *    description `tree <tree> <digest>` and the run attempt as its target URL. The builds are not reproducible, so a
  *    re-run posts a new set with new digests; the newest status of each context counts, and the three must come
@@ -21,26 +23,33 @@
  *    compared below, so a merge that bypassed the ruleset still promotes only the tree that was tested.
  * Promotion ships the digests named in the three statuses, retagging `<image>@<digest>`. It fetches each digest's
  * manifest and config from GHCR and checks the bytes hash to that digest, so the image shipped is the image tested.
- * The `tree-<tree>` tags the final job also adds are for people reading the registry; nothing here reads them.
+ * The `tree-<tree>` tags a trailing job adds after the check are for people reading the registry; nothing here reads
+ * them.
  *
  * What the evidence proves, and who can write it:
  *  - A status counts only if github-actions[bot] posted it, which means a workflow job in this repository whose
  *    GITHUB_TOKEN had `statuses: write`. In pull_request workflows exactly two jobs hold that, and neither runs
  *    dependency code: candidate-image.yml `candidate-image` (no checkout, no repository code) and web-ci.yml
- *    `required-checks` (no checkout; an inline check of the needs). lib/__tests__/ci-promotion.test.ts pins both
- *    and fails if any other pull_request job asks for `statuses: write` or `packages: write`. On main,
+ *    `required-checks` (no checkout; an inline check of the needs). Two more can write packages: candidate-image.yml
+ *    `build` (below) and `tree-tags` (no checkout, no repository code). lib/__tests__/ci-promotion.test.ts pins all
+ *    four and fails if any other pull_request job asks for `statuses: write` or `packages: write`. On main,
  *    deploy.yml `release-completion` posts deploy/production.
  *  - Dependency code (pnpm install, postinstall, the integration suite) runs only in `test`, whose token can read
- *    packages and contents and write nothing. `build`, which can push packages, runs no dependency code on the
- *    runner: its host steps use node builtins and git only, and its registry login lives in a DOCKER_CONFIG under
- *    RUNNER_TEMP that only setup-buildx and the bake read and that is deleted right after. Dockerfile RUN steps run
- *    inside BuildKit containers, which never see the runner's credentials.
+ *    packages, contents and the run's actions and write nothing. `build`, which can push packages, runs no dependency
+ *    code on the runner: its host steps use node builtins and git only, and its registry login lives in a
+ *    DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx, the login and the image step read and that is deleted
+ *    right after. Dockerfile RUN steps run inside BuildKit containers, which never see the runner's credentials.
+ *    `test` reads the digests to test from a run artifact, which a job running dependency code could also write; the
+ *    statuses always name `build`'s outputs, and the required check posts nothing unless `test` reports those very
+ *    digests, so a forged artifact can only fail the check.
  *  - No job that can write packages or statuses restores an Actions cache. Dependency code in any job of a pull
  *    request (web-ci, `test`) can save entries in that pull request's cache scope, and actions/cache extracts a tar
  *    that can write outside its path, so a restore there would run that code with the write token. The image-variant
  *    seed is restored by candidate-image `seed`, which holds no write token, and reaches `build` as an artifact
  *    (download-artifact refuses entries outside its directory); its files only reach the BuildKit context of the
- *    pull request's own image. The test pins this too.
+ *    pull request's own image. Since `test` runs beside `build`, its dependency code could upload a seed of its own
+ *    first; that still reaches only this pull request's image, whose build already runs the same dependencies'
+ *    install inside BuildKit, and `test` then tests that image. The test pins this too.
  *  - A dependency compromised in one pull request can therefore neither post a status nor push an image, and so
  *    cannot get another tree promoted.
  *  - Anyone who can write `packages` can move a tag, but not what a digest names, so the tags are not evidence.

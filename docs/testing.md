@@ -522,15 +522,21 @@ repository is not under a GitHub organization).
 **A pull request builds the frontend once, as the production image.** web-ci passes `frontend=false` on a pull request,
 so no x64 Vite build runs there. `candidate-image.yml`'s `build` job builds web, full and exchange with exactly the
 configuration `deploy.yml`'s build job uses (`vars.PROD_*`, `STATIC_ASSET_VERSIONS`, the translation catalogs, the layer
-compression); its `test` job pulls them by digest, smoke-tests them (`scripts/ci/candidate-smoke.sh`), and runs the
-integration suite against the web image (`scripts/ci/integration-against-image.sh`: the integration job's Postgres,
-migration, environment and fake DeepSeek, with the app as the image's own process). Both test paths share
-`.github/actions/candidate-test`; a fork's images, which cannot be pushed, are tested inside `build`. `build` can push
-packages, so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login
-lives in a private `DOCKER_CONFIG` that only the bake reads; the install and the suite run in `test`, whose token can
-only read. The bundle budget and the entry-composition guard run inside the
-image's Vite stage. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
-build for `site-rest` and `payload-diagnostics`.
+compression); its `test` job pulls them by digest and runs `scripts/ci/candidate-tests.sh`: the production smoke
+(`scripts/ci/candidate-smoke.sh`, on its own Postgres and ports, 5433 and 7006, in the background), the exchange image's
+refusal without its secret, and the integration suite against the web image (`scripts/ci/integration-against-image.sh`:
+the integration job's Postgres, migration, environment and fake DeepSeek, with the app as the image's own process), side
+by side, each with its own log and verdict. Both test paths share `.github/actions/candidate-test`; a fork's images,
+which cannot be pushed, are tested inside `build`. `build` can push packages, so it runs no dependency code on the
+runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private `DOCKER_CONFIG` that only
+setup-buildx, the login and the image step read; the install and the suite run in `test`, whose token can only read.
+`build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder and fetches the catalogs in
+the background while it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
+Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the `candidate-digests`
+artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and artifacts with
+`actions: read`; a build that ends without one ends `test` with nothing tested). The required check then requires
+that `test` tested exactly the tree and digests `build` reported. The bundle budget and the entry-composition guard
+run inside the image's Vite stage.
 
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
 (about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
@@ -549,8 +555,8 @@ pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tr
 those digests does the final `candidate-image` job, which checks out nothing, post three commit statuses on the pull
 request's head: `ci/candidate-web`, `ci/candidate-full` and `ci/candidate-exchange`, each `tree <tree> <digest>`, with
 the run attempt as the target URL. The image builds are not reproducible, so a re-run posts new digests: promotion reads
-the newest status of each context and refuses three that come from different attempts. It
-also tags the images `tree-<tree>`, for people reading the registry; nothing trusts those tags. web-ci's
+the newest status of each context and refuses three that come from different attempts. A trailing `tree-tags` job, after
+the check, tags the images `tree-<tree>` for people reading the registry; nothing trusts those tags. web-ci's
 `required-checks`, once everything it requires passed, posts `ci/verified-tree` (`tree <tree>`) on the same head. On a
 push to main, `deploy.yml`'s `changes` job (`.github/scripts/promotion.mjs`) finds the merged pull request and promotes
 only if all four statuses come from `github-actions[bot]` and name the tree main now has, the three digests exist in
@@ -578,13 +584,18 @@ takes the full build path. The trust model, including which jobs can write the e
 **Lighter checkouts.** Jobs fetch trees without blobs (`filter: blob:none`) and check out only what they read
 (non-cone sparse patterns): typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it) and the book
 images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration build drop only
-those book images (the suite reads `public/` and `docs/` as data); the image builds drop `docs/` (excluded by
-`.dockerignore`) except the workspace manifests pnpm needs. Each exclusion is justified in a comment beside it.
+those book images (the suite reads `public/` and `docs/` as data); the image builds drop what `.dockerignore` excludes
+anyway, `docs/` (except the workspace manifests pnpm needs), `data/balatro`, `testing/`, `deploy/` and the root `*.md`
+but `README.md` (a fork's build checks `testing/` and `deploy/` out again before it runs the tests);
+candidate-image's `test` drops `public/` and `data/balatro` (the suite talks to the image over HTTP). The static asset
+versions still read `public/music` and `public/sprites`, so the builds keep those. Each exclusion is justified in a
+comment beside it.
 
 **Image variants are seeded.** Every image build restores `.cache/variants-seed` (actions cache
 `image-variants-arm-v1-<encoder hash>-<public/images hash>`, falling back to the newest seed of the same encoder) and
 passes it to the image-variants stage, so only new or changed masters are encoded. In candidate-image the restore runs
-in its own `seed` job, which holds no write token, and reaches `build` as an artifact: a pull request's cache scope can
+in its own `seed` job, which holds no write token, and reaches `build` as an artifact (which `build` waits for, a minute
+at most): a pull request's cache scope can
 be written by its own dependency code (any job that runs `pnpm install`), and an actions/cache restore can write outside
 its path, so no job that can push packages or post statuses restores a cache (`lib/__tests__/ci-promotion.test.ts`
 pins it). On main, a build that did not
