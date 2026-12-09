@@ -202,6 +202,14 @@ describe('the deal page', () => {
     expect(body).not.toMatch(/not an offer to sell/i);
   });
 
+  it('the transaction column lets go of the frame where it ends: no hold after the last item', () => {
+    for (const id of DEAL_IDS) {
+      const out = html(createElement(DealPage, { id }));
+      const open = out.slice(out.indexOf('id="rc-deal-story"'), out.indexOf('class="rc-stack-frame"'));
+      expect(open).toContain('data-rc-hold="none"');
+    }
+  });
+
   it('NvidiAMD alone has the timetable; it and RMH PMC have the ownership bar and each business part', () => {
     const nv = html(createElement(DealPage, { id: 'nvidiamd' }));
     expect(nv).toContain('rc-deal-own-bar');

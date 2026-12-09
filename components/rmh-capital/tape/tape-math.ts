@@ -134,8 +134,18 @@ export function stackTail(shifts: number[]): number {
  *
  * `pitch` (px) is for a stage over a list of short rows (`<Stack pace="rows">`): the trailing rows' stops are one row
  * apart, never a screen, so the wheel passes the last rows at the pace the column gave the ones before them.
+ *
+ * `none` (`<Stack hold="none">`): the run is the column's travel and nothing more. No hold, no gap: the trailing items
+ * share the one stop at the run's end, where the last of them is current ({@link currentAt}).
  */
-export function stackHold(tail: number, viewport: number, stage = false, pitch = 0): { hold: number; gap: number } {
+export function stackHold(
+  tail: number,
+  viewport: number,
+  stage = false,
+  pitch = 0,
+  none = false,
+): { hold: number; gap: number } {
+  if (none) return { hold: 0, gap: 0 };
   if (tail > 0 && stage) {
     const gap = pitch > 0 ? Math.max(TAIL_ROW_MIN, Math.round(pitch)) : Math.round(viewport * TAIL_GAP_SCREENS);
     return { hold: tail * gap, gap };
@@ -341,7 +351,9 @@ export function itemStops(s: StackMark): number[] {
     if ((s.tail ?? 0) > 0 && i > first) {
       // Items that share the column's last place: a stop each with a stage, else the one place they are all whole at.
       const at = s.stage ? itemStop(s, i) : itemStop(s, first);
-      if (out[out.length - 1] !== at) out.push(at);
+      // Items that share one stop (no gap, `hold="none"`) count it once.
+      const prev = out[out.length - 1];
+      if (prev === undefined || Math.abs(prev - at) > 0.5) out.push(at);
       continue;
     }
     out.push(itemStop(s, i));
@@ -361,6 +373,25 @@ export function currentAt(translates: number[], shift: number): number {
     if (shift >= a + (b - a) / 2 - 0.5) cur = i;
   }
   return cur;
+}
+
+/**
+ * The item index on the reading line as a fraction: `i` at `itemStop(s, i)`, linear between neighbouring stops, clamped
+ * to `[0, n - 1]`. Where two neighbouring stops are equal it steps: the later item from the shared stop on, as
+ * {@link currentAt} does. What a scene that follows the current item (the globe) reads, so it moves with the tape.
+ */
+export function stackAt(s: StackMark, pos: number): number {
+  const n = s.items.length;
+  if (n < 2) return 0;
+  const stops = s.items.map((_, i) => itemStop(s, i));
+  // The last item whose stop the tape has reached (equal stops: the later one), then on toward the next.
+  let i = -1;
+  for (let k = 0; k < n; k += 1) if (stops[k]! <= pos + 0.5) i = k;
+  if (i < 0) return 0;
+  if (i >= n - 1) return n - 1;
+  const a = stops[i]!;
+  const b = stops[i + 1]!;
+  return i + (b > a ? clampTravel((pos - a) / (b - a), 0, 1) : 0);
 }
 
 /** The item of stack `s` current at tape position `pos` (see {@link currentAt}). */

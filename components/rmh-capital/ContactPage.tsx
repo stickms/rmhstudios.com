@@ -65,6 +65,8 @@ export function inquiryLabel(t: CapT, x: InquiryType): string {
 }
 
 export const OFFICES_STACK_ID = 'contact-offices';
+/** The meridians of the offices' rows, in order (one array, so the globe is not told anew each render). */
+const OFFICE_LONS: readonly number[] = OFFICE_AXIS.map((o) => o.lon);
 
 /** The form's place on the axis on a short phone, where it is two screens wide and the rail names each (east of every office). */
 const FORM_X = 180;
@@ -321,7 +323,7 @@ export default function ContactPage({ initialType }: { initialType?: string }) {
               <Globe
                 stackId={OFFICES_STACK_ID}
                 office={OFFICE_IDS[current]}
-                stops={OFFICE_AXIS.map((o) => o.lon)}
+                stops={OFFICE_LONS}
                 className="rc-scene--fill"
               />
             </div>
