@@ -9,6 +9,7 @@
 
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Clock, Trophy } from 'lucide-react';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -23,7 +24,7 @@ import { ReplayOwnerActions } from '@/components/replays/ReplayOwnerActions';
 import { useState } from 'react';
 
 const fetchReplay = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const replay = await getReplay(id);
     if (!replay) return { replay: null, mine: null };

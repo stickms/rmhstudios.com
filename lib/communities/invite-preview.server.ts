@@ -25,7 +25,11 @@ export async function getInvitePreview(
     windowMs: 60_000,
     prefix: 'community-invite-page',
   });
-  if (!allowed || code.length < 16 || code.length > 64) return { state: 'invalid' };
+  // The types are not a runtime check: a server function's input is JSON the caller wrote, and an object `code`
+  // (`{ not: '' }`) would match any live invite of the community in the lookup below.
+  if (!allowed || typeof slug !== 'string' || typeof code !== 'string' || code.length < 16 || code.length > 64) {
+    return { state: 'invalid' };
+  }
 
   const community = await getCommunity(slug, viewerId);
   if (!community) return { state: 'invalid' };

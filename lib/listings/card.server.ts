@@ -20,6 +20,7 @@
 import { prisma } from '@/lib/prisma.server';
 import { cardFields, claimListing, closeListing } from '@/lib/listings/listings.server';
 import { InsufficientFundsError, transferCoins, getBalance } from '@/lib/economy/ledger.server';
+import { isAppError } from '@/lib/errors/codes';
 import { listCuratedBuilds } from '@/lib/builds/curated';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import { levelFromXp } from '@/lib/xp/levels';
@@ -282,8 +283,9 @@ async function fillOrder(orderId: string, listingId: string): Promise<boolean> {
     });
     return true;
   } catch (err) {
-    // A refusal (unaffordable, gone, above the bid) leaves the order open for the next try.
-    if (err instanceof MarketError) return false;
+    // A refusal (unaffordable, gone, above the bid, or a ledger refusal such as
+    // the bidder's post-recovery hold) leaves the order open for the next try.
+    if (err instanceof MarketError || isAppError(err)) return false;
     throw err;
   }
 }

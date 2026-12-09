@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import AuthorPage from '@/components/rmh-research/AuthorPage';
 import { authorMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
@@ -9,7 +10,7 @@ import authorCss from '@/components/rmh-research/pages/author.css?url';
 // The title and description come from the server: importing the catalogue here
 // would put the whole archive in the client entry (lib/rmh-research/meta.server.ts).
 const fetchAuthorMeta = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(({ data }) => {
     const meta = authorMeta(data);
     if (!meta) throw notFound();

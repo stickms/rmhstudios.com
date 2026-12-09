@@ -186,6 +186,7 @@
   "readAlongEnded": "This read-along has ended",
   "readAlongFull": "This read-along has {{max}} readers and is full",
   "readAlongStarted": "The first part has opened, so the parts can no longer be changed",
+  "recoveryHold": "This account's password was reset recently. Coin transfers, payout changes and redemptions are paused for 72 hours.",
   "removalReviewAlreadyAsked": "You have already asked for a second look at this",
   "removalReviewClosed": "This removal can no longer be reviewed",
   "rideActive": "You already have an active ride. Finish or cancel it first",

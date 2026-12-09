@@ -8,6 +8,7 @@
 
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { lazy, useEffect } from 'react';
 import { getBook } from '@/lib/library/library.server';
 import { parsePassageSearch, parseStartPage } from '@/lib/library/passage-search';
@@ -33,7 +34,7 @@ const EpubReader = lazy(() =>
 );
 
 const fetchBook = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(async ({ data: slug }) => {
     const book = await getBook(slug);
     return { book: book ?? null };

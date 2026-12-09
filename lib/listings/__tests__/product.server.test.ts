@@ -130,6 +130,20 @@ describe('buyProduct (PRODUCT listings)', () => {
     expect(transferCoins).not.toHaveBeenCalled();
   });
 
+  it('refuses with PRICE_CHANGED, charging nothing, when the price moved since the buyer confirmed', async () => {
+    // The buyer confirmed 10 coins; the seller has since raised it to 55.
+    await expect(buyProduct('prod-1', 'buyer', 10)).rejects.toThrow('PRICE_CHANGED');
+    expect(transferCoins).not.toHaveBeenCalled();
+    expect(state.purchases).toEqual([]);
+    expect(state.coins.get('buyer')).toBe(500);
+  });
+
+  it('charges the confirmed price when it still matches', async () => {
+    await buyProduct('prod-1', 'buyer', 55);
+    expect(transferCoins).toHaveBeenCalledWith('buyer', 'creator', 55, expect.objectContaining({ entityId: 'prod-1' }));
+    expect(state.coins.get('buyer')).toBe(445);
+  });
+
   it('maps an overdraft to INSUFFICIENT_COINS and records no purchase', async () => {
     state.coins.set('buyer', 10);
     await expect(buyProduct('prod-1', 'buyer')).rejects.toThrow('INSUFFICIENT_COINS');

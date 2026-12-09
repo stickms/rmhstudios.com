@@ -37,19 +37,36 @@ export function throttleKey(email: string): string {
 }
 
 /**
- * The address's count. Redis first, on its state plane: `INCRBY 0` reads the counter on the same
- * connection the increments use (the cache plane may be another server). Null from Redis means it is off.
+ * Add `by` to the address's count in this process and return the new count. Synchronous on purpose: the read and
+ * the write have no `await` between them, so concurrent requests in one process cannot both see the old count.
+ * Never below zero, and the window never moves: it ends `WINDOW_MS` after the first attempt.
  */
-async function failures(key: string): Promise<number> {
-  const shared = await redisIncrBy(key, 0, WINDOW_MS);
-  if (shared !== null) return shared;
-  return local.get<LocalCount>(key)?.count ?? 0;
+function localAdd(key: string, by: number): number {
+  const now = Date.now();
+  const entry = local.get<LocalCount>(key);
+  if (!entry && by <= 0) return 0;
+  const next: LocalCount = entry
+    ? { count: Math.max(0, entry.count + by), until: entry.until }
+    : { count: by, until: now + WINDOW_MS };
+  local.set(key, next, Math.max(1, next.until - now));
+  return next.count;
 }
 
-/** `hooks.before` on `/sign-in/email`: refuse while the address is locked. */
-export async function assertSignInAllowed(email: unknown): Promise<void> {
+/**
+ * `hooks.before` on `/sign-in/email`: take one of the address's attempts, or refuse once they are spent.
+ *
+ * The attempt is counted BEFORE the password is checked, in one atomic step: Redis `INCRBY` on its state plane (the
+ * cache plane may be another server), or `localAdd` when Redis is off. Counting only after a wrong password let a
+ * burst of simultaneous requests all pass the check before the first failure landed, so the limit bounded one burst
+ * rather than ten guesses. `hooks.after` keeps the attempt counted when the password was wrong, clears the count
+ * when it was right (`clearSignInFailures`) and gives the attempt back on any other outcome
+ * (`releaseSignInAttempt`).
+ */
+export async function reserveSignInAttempt(email: unknown): Promise<void> {
   if (typeof email !== 'string' || !email) return;
-  if ((await failures(throttleKey(email))) < MAX_FAILURES) return;
+  const key = throttleKey(email);
+  const count = (await redisIncrBy(key, 1, WINDOW_MS)) ?? localAdd(key, 1);
+  if (count <= MAX_FAILURES) return;
   throw new APIError('TOO_MANY_REQUESTS', {
     message:
       'Too many wrong passwords for this account. Try again in 15 minutes, sign in another way, or reset your password.',
@@ -57,19 +74,24 @@ export async function assertSignInAllowed(email: unknown): Promise<void> {
   });
 }
 
-/** `hooks.after` on a wrong password. Never throws. */
-export async function recordSignInFailure(email: unknown): Promise<void> {
+/**
+ * `hooks.after` when the attempt was neither a wrong password nor a sign-in (an unconfirmed email, a malformed
+ * address, another refusal): give the reserved attempt back. Never throws.
+ */
+export async function releaseSignInAttempt(email: unknown): Promise<void> {
   if (typeof email !== 'string' || !email) return;
   try {
     const key = throttleKey(email);
-    const shared = await redisIncrBy(key, 1, WINDOW_MS);
-    if (shared !== null) return;
-    const now = Date.now();
-    const entry = local.get<LocalCount>(key);
-    const next: LocalCount = entry ? { count: entry.count + 1, until: entry.until } : { count: 1, until: now + WINDOW_MS };
-    local.set(key, next, Math.max(1, next.until - now));
+    const shared = await redisIncrBy(key, -1, WINDOW_MS);
+    if (shared === null) {
+      localAdd(key, -1);
+      return;
+    }
+    // The window ended between the reservation and now, so the decrement made a fresh, negative counter. Drop it:
+    // it must not hand out extra attempts in the next window.
+    if (shared < 0) await redisGetDel(key);
   } catch (err) {
-    console.error('[auth] sign-in failure count failed:', err);
+    console.error('[auth] sign-in attempt release failed:', err);
   }
 }
 

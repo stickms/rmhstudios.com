@@ -120,10 +120,19 @@ export async function deleteProduct(productId: string): Promise<void> {
 
 // ─── Buy ────────────────────────────────────────────────────────────────────
 
-/** Purchase a product. Returns the deliverable + new buyer balance. */
+/**
+ * Purchase a product. Returns the deliverable + new buyer balance.
+ *
+ * `expectedPrice` is the price the buyer confirmed. The seller can change the
+ * price at any time, so without it a buyer who confirmed "Buy for 10 coins" on
+ * a stale page was charged whatever the row said by then (up to 1,000,000).
+ * A mismatch refuses with PRICE_CHANGED before any coins move; the amount
+ * charged is the price read here, inside the same transaction.
+ */
 export async function buyProduct(
   productId: string,
   buyerId: string,
+  expectedPrice?: number,
 ): Promise<{ deliverable: string | null; balance: number; creatorId: string }> {
   return prisma.$transaction(async (tx) => {
     const row = await tx.listing.findUnique({
@@ -131,6 +140,9 @@ export async function buyProduct(
       select: { id: true, sellerId: true, priceCoins: true, status: true, deliverable: true },
     });
     if (!row || row.status !== 'ACTIVE') throw new StorefrontError('UNAVAILABLE');
+    if (expectedPrice !== undefined && row.priceCoins !== expectedPrice) {
+      throw new StorefrontError('PRICE_CHANGED');
+    }
     const product = {
       id: row.id,
       creatorId: row.sellerId,

@@ -6,6 +6,7 @@
 import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { ProfileColumn } from '@/components/feed/ProfileColumn';
 import { personSchema, jsonLdScript } from '@/lib/schema';
 import { OG_IMAGE_HEIGHT, OG_IMAGE_WIDTH, ogCardPath, SITE_URL } from '@/lib/seo';
@@ -18,7 +19,7 @@ import { prefetchProfilePosts } from '@/lib/feed/profile-prefetch';
 import { orFallback } from '@/lib/errors/settle';
 
 const fetchProfileData = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: rawId }) => {
     const id = rawId.replace(/^@/, '');
     // Resolve the session once, then fetch the complete viewer-aware profile
