@@ -493,7 +493,7 @@ a cache keyed on the lockfile + Prisma schema + runner OS/arch and only installs
 | `ci-checks.yml` (`test (1/3)` … `test (3/3)`)        | `pnpm test --shard=N/3`; on a pull request only the affected test files (below), on main and nightly the whole suite         | **blocks**                                                                                |
 | `ci-checks.yml` (`audit`)                            | `pnpm audit --prod --audit-level=high`; on a pull request only when an install input changed                                 | blocks on high-severity prod advisories                                                   |
 | `ci-checks.yml` (`integration`)                      | x64 `build:frontend` → Postgres → migrate → boot `.output/server` → `pnpm test:integration`; main (unpromoted) and nightly   | **blocks**; see §8                                                                        |
-| `candidate-image.yml` (`build`, `test`, `candidate-image`) | the production ARM images, built once with the production config → smoke → the integration suite against the web image | **blocks** (required check `candidate-image`); see below                                  |
+| `candidate-image.yml` (`build`, `test`, `candidate-image`) | the production ARM images, built once with the production config → smoke → the integration suite against the web image | **blocks** once the ruleset requires `candidate-image` (recommended); see below                              |
 | `web-ci.yml` (`site-rest`)                           | checked build → serve → `testing/e2e/site-rest.mjs` (zero frames at rest with motion reduced, the globe)                     | non-blocking; **nightly + manual dispatch only** (not on PRs); see §6                     |
 | `deploy.yml` (`ci`, `integration`)                   | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                         | **block the deployment** (`deploy-gate`)                                                  |
 | `ci-after-promotion.yml` (`checks`)                  | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels         | turns main red; does not hold, fail or roll back the release                              |
@@ -502,8 +502,10 @@ a cache keyed on the lockfile + Prisma schema + runner OS/arch and only installs
 | `toolbox-tests.yml`                                  | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                            | blocks                                                                                    |
 | `product-tests.yml`                                  | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                                     | blocks                                                                                    |
 
-The repository ruleset requires two checks, `required-checks` (web-ci) and `candidate-image`, with strict up-to-date
-branches. There is no merge queue (the repository is not under a GitHub organization).
+The repository ruleset requires `required-checks` (web-ci) with strict up-to-date branches, and should also require
+`candidate-image`. Without it, auto-merge lands a pull request as soon as `required-checks` passes, about ten minutes
+before the candidate images are tested, and promotion then has to wait for them (below). There is no merge queue (the
+repository is not under a GitHub organization).
 
 **A pull request builds the frontend once, as the production image.** web-ci passes `frontend=false` on a pull request,
 so no x64 Vite build runs there. `candidate-image.yml`'s `build` job builds web, full and exchange with exactly the
@@ -541,15 +543,22 @@ also tags the images `tree-<tree>`, for people reading the registry; nothing tru
 push to main, `deploy.yml`'s `changes` job (`.github/scripts/promotion.mjs`) finds the merged pull request and promotes
 only if all four statuses come from `github-actions[bot]` and name the tree main now has, the three digests exist in
 GHCR (fetched by digest and hashed), and the production build variables, the layer compression
-(`vars.DEPLOY_IMAGE_COMPRESSION`) and the catalogs commit are the ones the candidate was built with. Then `ci` and
+(`vars.DEPLOY_IMAGE_COMPRESSION`) and the catalogs commit are the ones the candidate was built with. When the commit
+lands while the head's candidate-image run is still queued or running (and `ci/verified-tree` already names the tree),
+`changes` waits for that run, polling every 20 s for up to `vars.DEPLOY_PROMOTION_WAIT_SECONDS` (1200 when unset, 0
+never waits, 1500 at most, inside the job's 30-minute timeout). The run has less left to do than a fresh build followed
+by the integration suite. Only this repository's runs count, a failed request during the wait is retried, whether a
+run exists or is still going is never evidence, and a wait that runs out takes the full path. Then `ci` and
 `integration` skip, the build job retags those digests as the commit SHA and `latest` (`docker buildx imagetools
 create`, registry side), the deploy gate, assets, Go tests and release completion run as before, and
 `ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
 concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
 run (which the asset syncs and the delivery metrics read). Its `decide` job reads the evidence again a little after
-`deploy.yml` did, so it fails toward testing: it skips the suite only on a certain no from `promotion.mjs` (no pull
-request, missing or mismatched statuses, another tree), and runs it after a request error or a catalogs, registry or
-variable mismatch. Strict up-to-date branches make the tested tree the landed
+`deploy.yml` did, so it fails toward testing: it skips the suite only on a certain no from `promotion.mjs`, one that
+rests on what cannot change after the push (a manual run, another ref, no pull request merged as the commit). Any no
+about the statuses is uncertain, because a status can still be posted after the push (a candidate run finishing or
+re-run, a required-checks re-run) and the two workflows read them minutes apart; so is a request error or a catalogs,
+registry or variable mismatch. Strict up-to-date branches make the tested tree the landed
 tree; a fork's read-only token can neither push an image nor post a status, so a fork never promotes; any missing piece
 takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
 `promotion.mjs`.

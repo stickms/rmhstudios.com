@@ -1,6 +1,7 @@
 # Builds the pull request's merge ref into the three production images once, tests them, and (for a same-repository
 # pull request) records the tested digests so deploy.yml can ship them without building again. The job id and name
-# `candidate-image` (the last job here) are a required status check in the repository ruleset; keep them.
+# `candidate-image` (the last job here) are meant to be a required status check in the repository ruleset (today only
+# web-ci's required-checks is; promotion.mjs waits for this run when a merge lands first); keep them.
 #
 #   seed             restores main's image-variant seed from the Actions cache and hands it to `build` as an
 #                    artifact of this run. A pull request's cache scope can be written by any job of the same pull
@@ -19,7 +20,7 @@
 #                    check and the integration suite against the web image (scripts/ci/integration-against-image.sh),
 #                    through .github/actions/candidate-test. setup-deps' install and the suite run here, with a token
 #                    that can read packages and write nothing.
-#   candidate-image  the required check. It passes only when build passed and test passed (or was rightly skipped).
+#   candidate-image  the check to require. It passes only when build passed and test passed (or was rightly skipped).
 #                    For a same-repository pull request it then adds `<image>:tree-<tree>` (for people reading the
 #                    registry; nothing trusts it) and posts ci/candidate-web, ci/candidate-full and
 #                    ci/candidate-exchange on the head commit, each `tree <tree> <digest>`: the evidence deploy.yml's
@@ -279,7 +280,7 @@ jobs:
           full-digest: ${{ needs.build.outputs.full }}
           exchange-digest: ${{ needs.build.outputs.exchange }}
 
-  # The required check. Only this job can post the promotion evidence, and it runs no repository code: no checkout,
+  # The check to require. Only this job can post the promotion evidence, and it runs no repository code: no checkout,
   # every value through env and checked against its format before use.
   candidate-image:
     needs: [build, test]

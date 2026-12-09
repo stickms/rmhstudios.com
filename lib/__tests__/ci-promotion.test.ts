@@ -24,6 +24,10 @@ import {
   readImage,
   STATUS_CONTEXT,
   STATUS_CREATOR,
+  DEFAULT_WAIT_SECONDS,
+  MAX_WAIT_SECONDS,
+  POLL_SECONDS,
+  waitSeconds,
 } from '../../.github/scripts/promotion.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -37,6 +41,7 @@ type Job = {
   with?: Record<string, unknown>;
   outputs?: Record<string, string>;
   uses?: string;
+  'timeout-minutes'?: number;
 };
 type Workflow = { on: unknown; permissions?: Record<string, string> | string; concurrency?: { group?: string; 'cancel-in-progress'?: boolean }; jobs: Record<string, Job> };
 const workflow = (file: string) => YAML.parse(read(file)) as Workflow;
@@ -88,6 +93,7 @@ function evidence(overrides: Record<string, unknown> = {}) {
 }
 
 describe('the promotion decision', () => {
+
   it('promotes when every piece of evidence names this tree, and hands over the digests the statuses name', () => {
     expect(decidePromotion(evidence())).toEqual({
       promoted: true,
@@ -98,6 +104,15 @@ describe('the promotion decision', () => {
     });
   });
 
+  const CERTAIN_NOS = new Set([
+    'a manual run',
+    'another branch',
+    'an unreadable tree',
+    'a direct push',
+    'a fork',
+    'an open pull request that contains the commit',
+    'a pull request merged as another commit',
+  ]);
   const replaceStatus = (index: number, value: unknown) => statuses().map((s, i) => (i === index ? value : s));
   it.each([
     ['a manual run', { eventName: 'workflow_dispatch' }, 'workflow_dispatch run builds its own images'],
@@ -166,10 +181,13 @@ describe('the promotion decision', () => {
     ['catalogs that are unknown', { catalogsHead: null }, 'i18n/catalogs head is unknown'],
     ['changed production variables', { expectedConfigHash: 'other' }, 'production build variables differ'],
     ['an unknown config hash', { expectedConfigHash: null }, 'production build variables differ'],
-  ])('refuses %s', (_label, overrides, reason) => {
+  ])('refuses %s', (label, overrides, reason) => {
     const decision = decidePromotion(evidence(overrides));
     expect(decision.promoted).toBe(false);
     expect(decision.reason).toContain(reason);
+    // Certain only where nothing can change after the push: a status can still be posted (a candidate run finishing
+    // or re-run, a required-checks re-run), and the registry, the catalogs and the variables are read separately.
+    expect(decision.certain, label).toBe(CERTAIN_NOS.has(label));
   });
 
   it('ships the newest complete set when a re-run posted new digests', () => {
@@ -212,9 +230,9 @@ describe('the promotion decision', () => {
 
   it.each([
     ['a direct push', { pulls: [] }, true],
-    ['no web-ci status', { statuses: statuses().slice(1) }, true],
-    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, true],
-    ['a candidate status naming another tree', { tree: 'f'.repeat(40) }, true],
+    ['no web-ci status', { statuses: statuses().slice(1) },false],
+    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) },false],
+    ['a candidate status naming another tree', { tree: 'f'.repeat(40) },false],
     ['a digest the registry does not have', { images: { ...evidence().images, exchange: {} } }, false],
     ['catalogs that moved since the build', { catalogsHead: 'e'.repeat(40) }, false],
     ['catalogs that are unknown', { catalogsHead: null }, false],
@@ -337,7 +355,24 @@ describe('reading an image from the registry by digest', () => {
 
 describe('gathering the evidence', () => {
   /** GitHub and GHCR for one merged pull request whose statuses name `named`; the tree tags point at `tagged`. */
-  function world(opts: { compression?: 'zstd' | 'gzip'; forge?: boolean } = {}) {
+  /**
+   * `finishAt`: the candidate run is in progress until that moment on the fake clock (`clock.t`, advanced only by
+   * `sleep`) and its three statuses exist from then on. `noRun`: the head has no candidate-image run at all.
+   * `unvouched`: required-checks never posted ci/verified-tree.
+   */
+  function world(
+    opts: {
+      compression?: 'zstd' | 'gzip';
+      forge?: boolean;
+      finishAt?: number;
+      noRun?: boolean;
+      unvouched?: boolean;
+      /** The head's only candidate run comes from a fork (it never finishes). */
+      forkRun?: boolean;
+      /** The candidate finished without posting (its test failed). */
+      failed?: boolean;
+    } = {},
+  ) {
     const { objects, image } = registry();
     const layers = [{ mediaType: `application/vnd.oci.image.layer.v1.tar+${opts.compression ?? 'zstd'}`, digest: digest('5') }];
     const named = {
@@ -348,19 +383,34 @@ describe('gathering the evidence', () => {
     // An untested image someone with packages: write tagged as this tree's.
     const tagged = image({ 'io.rmh.public-config-hash': 'hash', untested: 'yes' }, { 'io.rmh.catalogs-commit': catalogs });
     const status = (name: 'web' | 'full' | 'exchange') => candidateStatus(name, named[name]);
-    const list = [
-      { context: STATUS_CONTEXT, state: 'success', description: `tree ${tree}`, creator: bot },
-      status('web'),
-      status('full'),
-      status('exchange'),
+    const clock = { t: 0, sleeps: [] as number[] };
+    const finished = () => clock.t >= (opts.finishAt ?? 0);
+    const list = () => [
+      ...(opts.unvouched ? [] : [{ context: STATUS_CONTEXT, state: 'success', description: `tree ${tree}`, creator: bot }]),
+      ...(finished() && !opts.failed && !opts.forkRun ? [status('web'), status('full'), status('exchange')] : []),
       ...(opts.forge ? [candidateStatus('web', tagged, { creator: { login: 'mallory' } })] : []),
     ];
     const urls: string[] = [];
+    const runsUrl = `https://api.github.com/repos/${repository}/actions/workflows/candidate-image.yml/runs?head_sha=${head}&event=pull_request&per_page=100`;
     const fake = (async (url: string) => {
       urls.push(url);
       const json = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
       if (url === `https://api.github.com/repos/${repository}/commits/${sha}/pulls`) return json(evidence().pulls);
-      if (url === `https://api.github.com/repos/${repository}/commits/${head}/statuses?per_page=100&page=1`) return json(list);
+      if (url === `https://api.github.com/repos/${repository}/commits/${head}/statuses?per_page=100&page=1`) return json(list());
+      if (url === runsUrl)
+        return json({
+          workflow_runs: opts.noRun
+            ? []
+            : opts.forkRun
+              ? [{ status: 'in_progress', conclusion: null, head_repository: { full_name: 'mallory/repo' } }]
+              : [
+                  {
+                    status: finished() ? 'completed' : 'in_progress',
+                    conclusion: finished() ? (opts.failed ? 'failure' : 'success') : null,
+                    head_repository: { full_name: repository },
+                  },
+                ],
+        });
       if (url === `https://api.github.com/repos/${repository}/git/ref/heads/i18n/catalogs`) return json({ object: { sha: catalogs } });
       if (url.includes('/token?')) return json({ token: 't' });
       if (url.includes(`/manifests/tree-`)) return json(objects.get(tagged)!);
@@ -368,7 +418,18 @@ describe('gathering the evidence', () => {
       const body = d && objects.get(d);
       return body ? json(body) : json({}, 404);
     }) as typeof fetch;
-    return { named, tagged, urls, fake };
+    const io = {
+      fetch: fake,
+      tree: () => tree,
+      configHash: () => 'hash',
+      now: () => clock.t,
+      sleep: async (ms: number) => {
+        clock.sleeps.push(ms);
+        clock.t += ms;
+      },
+      log: () => {},
+    };
+    return { named, tagged, urls, fake, clock, io, runsUrl };
   }
   const env = (compression = 'zstd') => ({
     GITHUB_EVENT_NAME: 'push',
@@ -424,6 +485,139 @@ describe('gathering the evidence', () => {
     expect(result).toMatchObject({ promoted: false, certain: true });
     expect(outputLines(result)).toContain('certain=true');
     expect(urls).toEqual([`https://api.github.com/repos/${repository}/commits/${sha}/pulls`]);
+  });
+
+  it('never asks about the candidate run when its statuses are already there', async () => {
+    const { urls, io, clock } = world();
+    const result = await gatherAndDecide(env(), io);
+    expect(result.promoted).toBe(true);
+    expect(urls.some((url) => url.includes('/actions/'))).toBe(false);
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('waits for a candidate run still going when the commit lands, then promotes what it posted', async () => {
+    const finishAt = 11 * 60_000;
+    const { named, io, clock, runsUrl, urls } = world({ finishAt });
+    const result = await gatherAndDecide(env(), io);
+    expect(result).toMatchObject({ promoted: true, certain: true, digests: named });
+    expect(clock.t).toBeGreaterThanOrEqual(finishAt);
+    expect(clock.t).toBeLessThan(finishAt + POLL_SECONDS * 1000 + 1);
+    expect(clock.sleeps.every((ms) => ms <= POLL_SECONDS * 1000)).toBe(true);
+    // The run's state is read before the statuses on every round, so a run seen finished has posted everything.
+    const order = urls.filter((url) => url === runsUrl || url.includes(`/commits/${head}/statuses`));
+    expect(order[0]).toContain('/statuses');
+    for (let i = 1; i < order.length; i += 2) {
+      expect(order[i]).toBe(runsUrl);
+      expect(order[i + 1]).toContain('/statuses');
+    }
+  });
+
+  it('answers an uncertain no when the wait runs out, never past the limit', async () => {
+    const { io, clock } = world({ finishAt: 60 * 60_000 });
+    const result = await decideSafely({ ...env(), PROMOTION_WAIT_SECONDS: '300' }, io);
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(result.reason).toContain('no ci/candidate-web status');
+    expect(clock.t).toBe(300_000);
+    expect(outputLines(result)).toContain('certain=false');
+  });
+
+  it('uses the default wait when the variable is unset', async () => {
+    const { io, clock } = world({ finishAt: 10 * 60 * 60_000 });
+    const result = await gatherAndDecide(env(), io);
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(clock.t).toBe(DEFAULT_WAIT_SECONDS * 1000);
+  });
+
+  it('never sleeps with a wait of 0, and still calls the no uncertain while the run is going', async () => {
+    const { io, clock } = world({ finishAt: 60_000 });
+    const result = await gatherAndDecide({ ...env(), PROMOTION_WAIT_SECONDS: '0' }, io);
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('calls a no uncertain when the candidate finished without posting, since a re-run may still post', async () => {
+    const { io, clock } = world({ finishAt: 5 * 60_000, failed: true });
+    const result = await gatherAndDecide(env(), io);
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(clock.t).toBe(5 * 60_000);
+  });
+
+  it('does not wait for a fork’s candidate run', async () => {
+    const { io, clock } = world({ finishAt: 60_000, forkRun: true });
+    const result = await gatherAndDecide(env(), io);
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('polls again when the statuses read fails on the round that sees the run finished', async () => {
+    const finishAt = 2 * 60_000;
+    const { io, clock, named } = world({ finishAt });
+    let failed = false;
+    const flaky = (async (url: string) => {
+      if (url.includes(`/commits/${head}/statuses`) && clock.t >= finishAt && !failed) {
+        failed = true;
+        return new Response('{}', { status: 502 });
+      }
+      return io.fetch(url);
+    }) as typeof fetch;
+    const result = await gatherAndDecide(env(), { ...io, fetch: flaky });
+    expect(failed).toBe(true);
+    expect(result).toMatchObject({ promoted: true, digests: named });
+  });
+
+  it('keeps waiting through a failed request and still promotes', async () => {
+    const { io, clock, runsUrl, named } = world({ finishAt: 2 * 60_000 });
+    let failures = 2;
+    const flaky = (async (url: string) => {
+      if (url === runsUrl && failures-- > 0) return new Response('{}', { status: 502 });
+      return io.fetch(url);
+    }) as typeof fetch;
+    const result = await gatherAndDecide(env(), { ...io, fetch: flaky });
+    expect(result).toMatchObject({ promoted: true, digests: named });
+    expect(clock.t).toBeGreaterThanOrEqual(2 * 60_000);
+  });
+
+  it('answers at once when the head has no candidate run, uncertain since a status may still come', async () => {
+    const { io, clock } = world({ finishAt: 60_000, noRun: true });
+    const result = await gatherAndDecide(env(), io);
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(result.reason).toContain('no ci/candidate-web status');
+    expect(clock.sleeps).toEqual([]);
+  });
+
+  it('does not wait for a tree web-ci never vouched for', async () => {
+    const { io, clock, urls } = world({ finishAt: 60_000, unvouched: true });
+    const result = await gatherAndDecide(env(), io);
+    // Uncertain: required-checks can still post ci/verified-tree (a re-run after a bypass merge).
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(result.reason).toContain(`no ${STATUS_CONTEXT} success`);
+    expect(clock.sleeps).toEqual([]);
+    expect(urls.some((url) => url.includes('/actions/'))).toBe(false);
+  });
+
+  it('answers an uncertain no when asking about the run keeps failing until the deadline', async () => {
+    const { io, clock } = world({ finishAt: 60 * 60_000 });
+    const failing = (async (url: string) => {
+      if (url.includes('/actions/')) return new Response('{}', { status: 403 });
+      return io.fetch(url);
+    }) as typeof fetch;
+    const result = await decideSafely({ ...env(), PROMOTION_WAIT_SECONDS: '120' }, { ...io, fetch: failing });
+    expect(result).toMatchObject({ promoted: false, certain: false });
+    expect(result.reason).toContain('HTTP 403');
+    expect(clock.t).toBe(120_000);
+  });
+
+  it.each([
+    [undefined, DEFAULT_WAIT_SECONDS],
+    ['', DEFAULT_WAIT_SECONDS],
+    ['600', 600],
+    ['99999', MAX_WAIT_SECONDS],
+    ['0', 0],
+    ['-5', 0],
+    ['ten', 0],
+    ['1.5', 0],
+  ])('reads PROMOTION_WAIT_SECONDS %j as %i', (value, seconds) => {
+    expect(waitSeconds(value)).toBe(seconds);
   });
 
   it('refuses images whose layers are not the compression main would build', async () => {
@@ -714,7 +908,7 @@ describe('main ships promoted images through the same gate', () => {
 
   it('decides in the changes job, with read-only permissions and main’s layer compression', () => {
     const changes = deploy.jobs.changes!;
-    expect(changes.permissions).toEqual({ contents: 'read', packages: 'read', 'pull-requests': 'read', statuses: 'read' });
+    expect(changes.permissions).toEqual({ actions: 'read', contents: 'read', packages: 'read', 'pull-requests': 'read', statuses: 'read' });
     expect(promotionStep.run).toBe('node .github/scripts/promotion.mjs');
     expect(promotionStep.env?.IMAGE_COMPRESSION).toBe("${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}");
     expect(promotionStep.env?.IMAGE_COMPRESSION).toBe(deploy.jobs.build!.steps!.find((s) => s.id === 'images')!.env?.IMAGE_COMPRESSION);
@@ -775,6 +969,11 @@ describe('ci-after-promotion.yml runs the whole suite after a promoted push', ()
     const decide = after.jobs.decide!;
     const changes = deploy.jobs.changes!;
     expect(decide.permissions).toEqual(changes.permissions);
+    expect(changes.permissions).toMatchObject({ actions: 'read' });
+    // The longest wait the variable can ask for, plus the rest of the job, fits in both jobs' timeouts.
+    expect(MAX_WAIT_SECONDS).toBeGreaterThanOrEqual(DEFAULT_WAIT_SECONDS);
+    for (const job of [decide, changes]) expect(job['timeout-minutes']! * 60).toBeGreaterThanOrEqual(MAX_WAIT_SECONDS + 300);
+    expect(changes.steps!.find((s) => s.id === 'promotion')!.env?.PROMOTION_WAIT_SECONDS).toBe('${{ vars.DEPLOY_PROMOTION_WAIT_SECONDS }}');
     for (const id of ['classify', 'promotion']) {
       const mine = decide.steps!.find((s) => s.id === id)!;
       const theirs = changes.steps!.find((s) => s.id === id)!;
@@ -826,5 +1025,57 @@ describe('the deploy gate', () => {
     [{ CHANGES: 'failure' }, 'fail'],
   ])('%o -> %s', (env, state) => {
     expect(gate(env)).toBe(state);
+  });
+});
+
+/**
+ * candidate-smoke.sh's Postgres start, raced: the workflows start `prepare` in the background and the smoke run
+ * starts Postgres itself when the container is not there yet, so both can reach `docker run` while the image pulls
+ * (run 48194954715 failed this way when a node_modules cache hit made the steps in between take 19 s). A fake docker
+ * plays the loser of that race.
+ */
+describe('the candidate smoke test’s database start', () => {
+  /** `late`: the winner's container becomes inspectable only on the third try (run 48197479893 failed on that). */
+  function startPostgres(behaviour: 'ok' | 'taken' | 'late' | 'broken') {
+    const dir = mkdtempSync(resolve(tmpdir(), 'rmh-smoke-pg-'));
+    writeFileSync(
+      resolve(dir, 'docker'),
+      `#!/bin/bash
+case "$1:${behaviour}" in
+  run:ok) echo 0123abcd ;;
+  run:taken|run:late|run:broken) echo 'docker: Error response from daemon: Conflict. The container name "/x" is already in use.' >&2; exit 125 ;;
+  inspect:taken) echo '[{}]' ;;
+  inspect:late) n=$(cat "${dir}/n" 2>/dev/null || echo 0); echo $((n + 1)) > "${dir}/n"; [ "$n" -ge 2 ] ;;
+  inspect:*) exit 1 ;;
+esac
+`,
+      { mode: 0o755 },
+    );
+    return spawnSync('bash', [resolve(root, 'scripts/ci/candidate-smoke.sh'), 'prepare'], {
+      env: { PATH: `${dir}:/usr/bin:/bin`, PG_CONTAINER_WAIT_SECONDS: '4', IMAGE_WEB: 'ghcr.io/o/app', IMAGE_FULL: 'ghcr.io/o/app-full', GIT_SHA: 'candidate-0123456789ab' },
+      encoding: 'utf8',
+    });
+  }
+
+  it('starts the container', () => {
+    expect(startPostgres('ok').status).toBe(0);
+  });
+
+  it('takes the container a concurrent start created as the one wanted', () => {
+    const result = startPostgres('taken');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('waits for the winner’s container to become inspectable', () => {
+    const result = startPostgres('late');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('fails, showing docker’s error, when no container exists', () => {
+    const result = startPostgres('broken');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Conflict');
   });
 });

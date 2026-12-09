@@ -564,30 +564,37 @@ function Library() {
                   // "No books match that search." line claimed a search was
                   // responsible even when the field was untouched. (The playlists
                   // section on this same page already used EmptyState.)
-                  <EmptyState
-                    icon={BookOpen}
-                    title={
-                      query
-                        ? t('no-results', { defaultValue: 'No books match that search.' })
-                        : t('no-books-title', { defaultValue: 'No books here yet' })
-                    }
-                    description={
-                      query
-                        ? t('no-results-hint', {
-                            defaultValue: 'Try a different title, author, or subject.',
-                          })
-                        : t('no-books-hint', {
-                            defaultValue: 'Books added to the library will show up here.',
-                          })
-                    }
-                    action={
-                      query ? (
-                        <Button variant="default" onClick={() => setQuery('')}>
-                          {t('clear-search', { defaultValue: 'Clear search' })}
-                        </Button>
-                      ) : undefined
-                    }
-                  />
+                  // Under its own Books heading, as every shelf is, so it does not read as the end of the Playlists
+                  // section above it.
+                  <section className="lib__section lib__section--catalog relative lib-section-shell rule-section">
+                    <div className="lib__section-head">
+                      <h2 className="lib__section-title">{t('cat-books', { defaultValue: 'Books' })}</h2>
+                    </div>
+                    <EmptyState
+                      icon={BookOpen}
+                      title={
+                        query
+                          ? t('no-results', { defaultValue: 'No books match that search.' })
+                          : t('no-books-title', { defaultValue: 'No books here yet' })
+                      }
+                      description={
+                        query
+                          ? t('no-results-hint', {
+                              defaultValue: 'Try a different title, author, or subject.',
+                            })
+                          : t('no-books-hint', {
+                              defaultValue: 'Books added to the library will show up here.',
+                            })
+                      }
+                      action={
+                        query ? (
+                          <Button variant="default" onClick={() => setQuery('')}>
+                            {t('clear-search', { defaultValue: 'Clear search' })}
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  </section>
                 ) : (
                   <>
                     <Section
