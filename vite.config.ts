@@ -459,6 +459,20 @@ export default defineConfig({
     chunkSizeWarningLimit: 4000,
     sourcemap: false,
     reportCompressedSize: false,
+    // Never inline a font into a stylesheet. Vite's default 4 KB limit turned
+    // one small font subset into a 2.7 KB base64 `data:` URI inside
+    // the render-blocking site sheet (~2.2 KB brotli: base64 does not
+    // compress), for a face almost no page paints. As a file it is fetched
+    // only when its `unicode-range` is needed. B5 / docs/plans/2026-11-09.
+    //
+    // Here, for EVERY environment, not just the client: the server render links
+    // a `*.css?url` sheet by the name the ssr build gives it, which is the hash
+    // of the CSS that build compiles. When only the client kept fonts out, any
+    // sheet with a font subset under 4 KB compiled differently on the server
+    // (the font inlined) and the page linked a file the client never wrote
+    // (jetbrains-mono, homes, deeplink, rmhladder: found by
+    // scripts/check-ssr-css-hash.mjs, which now checks every linked sheet).
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
     rolldownOptions: { onwarn, checks: rolldownChecks },
   },
   environments: {
@@ -476,12 +490,6 @@ export default defineConfig({
         // critical path inside their budgets. The server (Node 26) bundles keep
         // `esnext`: one known runtime, so lowering them is pure cost.
         target: 'baseline-widely-available',
-        // Never inline a font into a stylesheet. Vite's default 4 KB limit turned
-        // one small font subset into a 2.7 KB base64 `data:` URI inside
-        // the render-blocking site sheet (~2.2 KB brotli: base64 does not
-        // compress), for a face almost no page paints. As a file it is fetched
-        // only when its `unicode-range` is needed. B5 / docs/plans/2026-11-09.
-        assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
         // Maps for the CLIENT only, when the image build asks (CLIENT_SOURCEMAP=hidden, Dockerfile vite-builder):
         // the entry-composition gate reads only client maps, and `--sourcemap hidden` on the command line made the
         // ssr and nitro builds write maps too, about 3 s that nothing read. Unset, the command line decides as before

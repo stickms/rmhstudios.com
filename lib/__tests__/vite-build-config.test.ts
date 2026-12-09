@@ -5,6 +5,9 @@
  * - The server render links the two entry sheets (app/site-tier.css, app/app-tier.css) by URL. Tailwind compiles them
  *   in the client build only, and the server builds take that URL from the client build (tierSheetUrlsFromClient).
  *   If the URL were wrong, every page would render unstyled.
+ * - Every other `*.css?url` sheet is compiled by each server build on its own, and linked by the hash of that output.
+ *   Fonts stay out of stylesheets in every environment (root `build.assetsInlineLimit`): with the rule on the client
+ *   only, the ssr build inlined small font subsets and linked sheets the client never wrote.
  * - console.log/debug are stripped from the browser bundle only (docs/opti/plan.md 1.4). This used to be
  *   `esbuild: { pure }`, which Vite 8 ignores. In the server bundles, console.log lines are the container's logs.
  * - Maps are written for the client only when the image build asks (CLIENT_SOURCEMAP=hidden).
@@ -69,6 +72,21 @@ describe('vite.config.ts production build', () => {
       expect(applies(env('nitro', 'build'))).toBe(false);
       expect(applies(env('ssr', 'serve'))).toBe(true);
     }
+  });
+
+  it('keeps fonts out of stylesheets in every environment, so a `?url` sheet gets the same name on client and server', async () => {
+    // The server render links a `*.css?url` sheet by the name the ssr build hashes from the CSS it compiles. With the
+    // font rule on the client only, the ssr build inlined subsets under 4 KB and linked files the client never wrote.
+    const config = await loadConfig();
+    const limit = config.build?.assetsInlineLimit as
+      ((file: string, content: Buffer) => boolean | undefined) | undefined;
+    expect(typeof limit).toBe('function');
+    expect(limit!('/repo/node_modules/@fontsource/x/latin.woff2', Buffer.alloc(10))).toBe(false);
+    expect(limit!('/repo/public/fonts/x.woff', Buffer.alloc(10))).toBe(false);
+    expect(limit!('/repo/app/icon.svg', Buffer.alloc(10))).toBeUndefined();
+    // No environment overrides it (an override on one side is how the names drifted apart).
+    for (const [name, env] of Object.entries(config.environments ?? {}))
+      expect(env?.build, name).not.toHaveProperty('assetsInlineLimit');
   });
 
   describe('tier sheet URLs from the client build', () => {

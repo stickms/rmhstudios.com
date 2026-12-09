@@ -69,6 +69,42 @@ describe('check-ssr-css-hash', () => {
     ]);
   });
 
+  it('passes when every other sheet the render links is in the client assets', () => {
+    consistentBuild();
+    put('public/assets/RmhCard-x_9Ab-Cd.css', 'd{}');
+    put('public/assets/deeplink-math-DJJp-Iwp.css', 'e{}');
+    // A source map, a sheet outside /assets/ and an unhashed name (a comment kept in the bundle) are not sheet links.
+    put(
+      'server/_ssr/card.mjs',
+      'const c = "/assets/RmhCard-x_9Ab-Cd.css"; const f = `/assets/deeplink-math-DJJp-Iwp.css`; ' +
+        'const m = "/assets/RmhCard-ZZZZZZZZ.css.map"; const o = "/fonts/self-ZZZZZZZZ.css"; ' +
+        '/* an inline `<style data-rmh-css="/assets/x.css">` */',
+    );
+    expect(checkSsrCssHashes(out)).toEqual([]);
+  });
+
+  it('fails when the render links any other sheet the client build did not write (a sheet with Tailwind syntax)', () => {
+    consistentBuild();
+    // The client ran Tailwind on foo.css and wrote one name; the ssr build compiled the raw text and links another.
+    put('public/assets/foo-CLIENT00.css', 'f{}');
+    put('server/_ssr/foo.mjs', 'const a = "/assets/foo-SERVER00.css"; const b = "/assets/zz-gone-AAAA_BBB.css";');
+    // Under a CDN base the link is absolute; the path part is what matters.
+    put('server/_ssr/bar.mjs', 'const c = "https://cdn.example/assets/bar-SERVER00.css";');
+    expect(checkSsrCssHashes(out)).toEqual([
+      'bar-SERVER00.css: the server render links /assets/bar-SERVER00.css, which the client build did not write',
+      'foo-SERVER00.css: the server render links /assets/foo-SERVER00.css, which the client build did not write',
+      'zz-gone-AAAA_BBB.css: the server render links /assets/zz-gone-AAAA_BBB.css, which the client build did not write',
+    ]);
+  });
+
+  it('reports a wrong entry-sheet hash once, by its own rule', () => {
+    consistentBuild();
+    put('server/_ssr/chunk/other.mjs', 'const c = "/assets/app-tier-STALE.css";');
+    expect(checkSsrCssHashes(out)).toEqual([
+      'app-tier: the server render links app-tier-STALE.css, but the client build wrote app-tier-Zz-9.css',
+    ]);
+  });
+
   it('fails when the output has no client assets or no render chunks', () => {
     expect(checkSsrCssHashes(out)[0]).toMatch(/run vite build first/);
     put('public/assets/site-tier-1.css');
