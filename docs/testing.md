@@ -591,10 +591,20 @@ any other file (its scripts through the import graph, its workflows by the tests
 run the test files that reach a changed file through the import graph (static and dynamic imports, re-exports, `vi.mock`
 targets, `import.meta.glob` and template imports expanded over the files on disk, deleted modules), every test that
 reaches a module reading the repository as data (`readFileSync`, `readdirSync`, `globSync`, `execSync`, `git`, …; for a
-source module, only when the read names the checkout), and the changed tests. Vitest splits that list across the three
-shards; an empty list or shard passes. Measured 2026-12-08 on the 2,247-file suite: a component change selects 612
-files, a widely imported `lib/coins.server.ts` 955, a tsconfig change all of them. main, the nightly run and the run
-after a promoted merge run the whole suite, so a test the selection misses fails there.
+source module, only when the read names the checkout), and the changed tests. `vitest.sequencer.mjs` splits that list
+across the three shards (below); an empty list or shard passes. Measured 2026-12-08 on the 2,247-file suite: a component
+change selects 612 files, a widely imported `lib/coins.server.ts` 955, a tsconfig change all of them. main, the nightly
+run and the run after a promoted merge run the whole suite, so a test the selection misses fails there.
+
+**Shards are balanced by measured time.** `pnpm test --shard=N/3` uses `vitest.sequencer.mjs`, which gives the files out
+longest first, each to the shard with the least time so far, by the per-file durations in `vitest.timings.json` (a file
+it does not name costs the median). Vitest's own split cut a hash-ordered list into equal counts: on the 2026-12-09
+timings it would give the shards 628, 474 and 551 s of file time, against 551 s each. Every file lands in exactly one
+shard whatever the timings say (`lib/__tests__/vitest-sequencer.test.ts`), so stale timings cost balance, never
+coverage. Refresh them from a whole-suite run (main, nightly or ci-after-promotion): `gh run view <id> --log > run.log`,
+then `node scripts/ci/vitest-timings.mjs run.log --source "<id>"`. Both files match select-tests' global `vitest*` rule,
+so a change to either runs the whole suite. A test file that alone takes most of a shard (as
+`deploy-orchestration.test.ts` did, 174 s) is split into files instead: a file runs on one worker.
 
 **Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
 pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against

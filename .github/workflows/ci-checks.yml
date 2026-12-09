@@ -149,6 +149,7 @@ jobs:
     if: inputs.checks
     # Three shards, not two: at two, vitest's file split left one shard at 92 s of tests and
     # the other at 42 s (web-ci run 44451063929), so the slow one set the job's end.
+    # `--shard` splits by measured file time (vitest.sequencer.mjs, vitest.timings.json), not by file count.
     name: test (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 25
