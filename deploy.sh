@@ -566,19 +566,49 @@ cleanup() {
     if [ "$DEPLOY_IN_PROGRESS" = 1 ] && [ "$DEPLOY_REPORTED" = 0 ]; then
         discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
     fi
+    [ -z "$STEP_DEFER_FILE" ] || rm -f "$STEP_DEFER_FILE"
     rm -f "$DEPLOY_LOG"
 }
 trap cleanup EXIT
 
-# ── Helper: time a step and log duration ─────────────────────────────────────
+# ── Helper: time a step, log its duration and journal it ─────────────────────
+# step_start <label> [key]: the key names the step in the release journal (deploy/release-state.mjs `step`, the
+# release's `steps` list), so a slow stage can be attributed from the journal alone: the migrate stage is the
+# migration check plus the pool sizing, the health stage the join, the second look and the tail. Without a key the
+# label is slugged. Only this shell writes the journal (its writes are read-modify-write); a step timed in a
+# background job is appended to STEP_DEFER_FILE instead and journaled when the job is joined (flush_deferred_steps).
+# Nothing is journaled once the release has reported its result (the journal refuses writes after `success`).
+STEP_KEY=""
+STEP_DEFER_FILE=""
 step_start() {
     STEP_START_TIME=$(date +%s)
+    STEP_KEY="${2:-$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//' | cut -c1-48 | sed -E 's/-+$//')}"
     log "$1"
 }
 
 step_done() {
     local elapsed=$(( $(date +%s) - STEP_START_TIME ))
     log "  └─ done in ${elapsed}s"
+    journal_step "$STEP_KEY" "$elapsed"
+}
+
+journal_step() {
+    local name="$1" seconds="$2" sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}"
+    [[ "$name" =~ ^[a-z][a-z0-9-]{0,47}$ && "$seconds" =~ ^[0-9]+$ ]] || return 0
+    if [ "${BASHPID:-$$}" != "$$" ]; then
+        [ -z "$STEP_DEFER_FILE" ] || printf '%s %s\n' "$name" "$seconds" >> "$STEP_DEFER_FILE" 2>/dev/null || true
+        return 0
+    fi
+    [ "$DEPLOY_REPORTED" = 0 ] && [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
+    node "$REPO_DIR/deploy/release-state.mjs" step "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$sha" "$name" "$seconds" 2>/dev/null || true
+}
+
+# Journals the steps a joined background job timed (see journal_step), then empties the file.
+flush_deferred_steps() {
+    local name seconds
+    [ -n "$STEP_DEFER_FILE" ] && [ -s "$STEP_DEFER_FILE" ] || return 0
+    while read -r name seconds; do journal_step "$name" "$seconds"; done < "$STEP_DEFER_FILE"
+    : > "$STEP_DEFER_FILE"
 }
 
 # One line of host pressure for the log: load, free memory, swap in use, and the kernel's I/O stall share when
@@ -906,7 +936,7 @@ fi
 
 # ── Step 1: Pull latest code ────────────────────────────────────────────────
 stage fetch
-step_start "Fetching latest code..."
+step_start "Fetching latest code..." fetch-code
 
 # The release live before this deploy — the post-deploy guard's rollback
 # target. Exported so the self-restart below (HEAD already moved) keeps it.
@@ -990,6 +1020,8 @@ GIT_SHA_FULL=$("$GIT_BIN" rev-parse HEAD 2>/dev/null || echo "")
 release_event fetched
 send_deploy_started
 DEPLOY_IN_PROGRESS=1  # from here on, exiting without update_deploy_status is a D04 (cleanup)
+# Background jobs (the pool sizing, the health wave, the best-effort tail) time their steps here: journal_step.
+STEP_DEFER_FILE=$(mktemp /tmp/deploy-steps.XXXXXX 2>/dev/null) || STEP_DEFER_FILE=""
 
 # ── Step 1b: Pre-pull cleanup ─────────────────────────────────────────────────
 # The heavy build now runs in GitHub Actions, so the old BuildKit-cache headroom
@@ -999,7 +1031,7 @@ DEPLOY_IN_PROGRESS=1  # from here on, exiting without update_deploy_status is a 
 #   DEPLOY_HEADROOM_GB     — free space the deploy must always leave (default 2)
 #   DEPLOY_PULL_RESERVE_GB — transient space the incoming image layers need (default 6)
 stage pull
-step_start "Pre-pull disk cleanup..."
+step_start "Pre-pull disk cleanup..." disk-check
 reclaim_disk gentle
 
 DEPLOY_HEADROOM_GB="${DEPLOY_HEADROOM_GB:-2}"
@@ -1056,7 +1088,7 @@ step_done
 # ${FULL_IMAGE_NAME}:latest), so the compose file and the blue/green hotswap need
 # no changes. This replaces the old on-host `vite build` entirely — no BuildKit,
 # no cache mounts, no build-disk gymnastics.
-step_start "Pulling images from GHCR (${GHCR_IMAGE}:${GIT_SHA_FULL})..."
+step_start "Pulling images from GHCR (${GHCR_IMAGE}:${GIT_SHA_FULL})..." pull-images
 
 if [ -z "$GIT_SHA_FULL" ]; then
     log "ERROR: could not determine the commit SHA to pull."
@@ -1209,93 +1241,76 @@ step_done
 
 # ── Step 3: Run database migrations ───────────────────────────────────────────
 stage migrate
-step_start "Running database migrations..."
+step_start "Running database migrations..." migration-check
 
 # Extract DB host and port from DATABASE_URL for diagnostics
 DB_HOST=$(grep -oP '(?<=@)[^:/@]+(?=[:\/])' "$ENV_FILE" | head -1)
 DB_PORT=$(grep -oP '(?<=@)[^/]+' "$ENV_FILE" | head -1 | grep -oP ':\K[0-9]+')
 DB_PORT="${DB_PORT:-5432}"
 
-# The full check: wait for the database, ask Prisma for the migration state, and run
-# `migrate deploy` when something is pending. A function because a skipped check (below) can
-# still need it after the pool-sizing step.
+# The full check: one `prisma migrate deploy` container, which applies whatever is pending and
+# is a no-op ("No pending migrations to apply.") when the database is up to date. It used to be
+# `migrate status` first and `migrate deploy` only when something was pending: two container starts
+# from the web image, 33-36 s each while the host is still extracting the pull (webhook.log), when
+# deploy alone answers both questions. A function because a skipped check (below) can still need it
+# after the pool-sizing step.
+#
+# Its exit code is non-zero both when the database cannot be reached and when the migration state
+# is wrong (a failed migration, P3009; one that failed now, P3018; a lock_timeout). The two are told
+# apart by Prisma's output (migrate_output_unreachable in deploy/migrate-policy.sh): only a
+# connection error from before any migration was applied is retried, MIGRATION_RETRIES times, and
+# then fails the release as "database not reachable"; anything else fails it at once as "database
+# migration failed", never retried, because a failed migration can be partially applied.
+#
+# Migration lock safety (audit §1.7). Without a lock_timeout, a migration's ALTER/CREATE INDEX takes
+# an ACCESS EXCLUSIVE lock and — if the table is busy — can queue behind (and then block) ALL
+# reads/writes on that table for the migration's whole duration: an outage, not a blip, on a large
+# table. lock_timeout=5s makes a DDL that can't get its lock FAIL FAST (the deploy then reports
+# "database migration failed" and stops) instead of freezing the table indefinitely;
+# statement_timeout=0 leaves long-but-unblocked work (a legit big backfill) alone. PGOPTIONS passes
+# these as session GUCs to the migrate connection; scoped to THIS container via `-e` so it never
+# affects the running app. (If a future Prisma engine ignores PGOPTIONS, the equivalent is
+# `?options=-c%20lock_timeout%3D5s` on the migrate DATABASE_URL.)
 run_migration_check() {
-    # Wait for database to be reachable before running migrations.
-    # NOTE: `prisma migrate status` exits non-zero for BOTH connection failures AND
-    # failed/pending migrations. We distinguish by checking the output — if Prisma
-    # can talk to the DB (even to report a failed migration), connectivity is fine.
-    MIGRATION_RETRIES=10
-    MIGRATION_DELAY=5
+    local i t0 output rc prisma_err
+    local retries="${MIGRATION_RETRIES:-10}" delay="${MIGRATION_RETRY_DELAY_SECONDS:-5}"
     log "  host before the migration check: $(host_load_summary)"
-    for i in $(seq 1 $MIGRATION_RETRIES); do
-        _migrate_t0=$(date +%s)
-        # Disable set -e: prisma migrate status exits non-zero for both connection
-        # failures AND pending/failed migrations. We need to inspect the output to
-        # tell them apart, so we must capture the exit code manually.
+    for i in $(seq 1 "$retries"); do
+        t0=$(date +%s)
         set +e
-        MIGRATE_OUTPUT=$(dc run --rm --no-deps web sh -c 'node node_modules/prisma/build/index.js migrate status 2>&1')
-        MIGRATE_EXIT=$?
+        output=$(dc run --rm --no-deps \
+            -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=0' \
+            web sh -c 'node node_modules/prisma/build/index.js migrate deploy' 2>&1)
+        rc=$?
         set -e
-        log "  migrate status attempt ${i} took $(( $(date +%s) - _migrate_t0 ))s ($(host_load_summary))"
-
-        # Success, or non-zero but Prisma DID reach the DB (it reports migration state)
-        if [ $MIGRATE_EXIT -eq 0 ] || echo "$MIGRATE_OUTPUT" | grep -qE 'migration|Database schema'; then
-            log "Database is reachable."
-            break
+        log "  migrate deploy attempt ${i} took $(( $(date +%s) - t0 ))s ($(host_load_summary))"
+        if [ "$rc" -eq 0 ]; then
+            # Preserve the complete output for the release log.
+            printf '%s\n' "$output"
+            log "Database is reachable; migrations are up to date."
+            return 0
         fi
-
-        if [ "$i" -eq "$MIGRATION_RETRIES" ]; then
-            PRISMA_ERR=$(echo "$MIGRATE_OUTPUT" | grep -v '^npm notice' | grep -v '^$' | tail -5)
-            log "ERROR: Database not reachable after $MIGRATION_RETRIES attempts."
-            log "  Prisma output:"
-            echo "$PRISMA_ERR" | while IFS= read -r line; do log "    $line"; done
-            log "  DB target: ${DB_HOST}:${DB_PORT}"
-            update_deploy_status fail "database not reachable"
-            exit 1
-        fi
-        log "Database not reachable yet, retrying in ${MIGRATION_DELAY}s... ($i/$MIGRATION_RETRIES)"
-        sleep "$MIGRATION_DELAY"
-    done
-
-    # An up-to-date status avoids another Prisma container startup. Pending work
-    # runs migrate deploy; failed/partial migrations require deliberate recovery.
-    if [ "${MIGRATE_EXIT:-1}" -eq 0 ]; then
-        log "  Schema already up to date — skipping migrate deploy (no pending migrations)."
-    else
-        # Migration lock safety (audit §1.7). Without a lock_timeout, a migration's
-        # ALTER/CREATE INDEX takes an ACCESS EXCLUSIVE lock and — if the table is
-        # busy — can queue behind (and then block) ALL reads/writes on that table for
-        # the migration's whole duration: an outage, not a blip, on a large table.
-        # lock_timeout=5s makes a DDL that can't get its lock FAIL FAST (the deploy
-        # then reports "database migration failed" and stops) instead of freezing the
-        # table indefinitely; statement_timeout=0 leaves long-but-unblocked work (a
-        # legit big backfill) alone. PGOPTIONS passes these as session GUCs to the
-        # migrate connection; scoped to THIS container via `-e` so it never affects
-        # the running app. (If a future Prisma engine ignores PGOPTIONS, the
-        # equivalent is `?options=-c%20lock_timeout%3D5s` on the migrate DATABASE_URL.)
-        run_migrate_container() {
-            dc run --rm --no-deps \
-                -e PGOPTIONS='-c lock_timeout=5s -c statement_timeout=0' \
-                web sh -c "$1" 2>&1
-        }
-
-        # Preserve the complete failure output for the release log.
-        set +e
-        MIGRATE_DEPLOY_OUTPUT=$(run_migrate_container \
-            'node node_modules/prisma/build/index.js migrate deploy')
-        MIGRATE_DEPLOY_EXIT=$?
-        set -e
-        printf '%s\n' "$MIGRATE_DEPLOY_OUTPUT"
-
-        # A failed migration can be partially applied. Never automatically mark it
-        # rolled back or replay DDL based on error-message matching. Inspect its
-        # state and reconcile it through the migration recovery runbook.
-        if [ "$MIGRATE_DEPLOY_EXIT" -ne 0 ]; then
+        if ! declare -F migrate_output_unreachable > /dev/null || ! migrate_output_unreachable "$output"; then
+            # A failed migration can be partially applied. Never automatically mark it
+            # rolled back or replay DDL based on error-message matching. Inspect its
+            # state and reconcile it through the migration recovery runbook.
+            printf '%s\n' "$output"
             log "ERROR: Database migration failed."
             update_deploy_status fail "database migration failed"
             exit 1
         fi
-    fi
+        if [ "$i" -eq "$retries" ]; then
+            prisma_err=$(printf '%s\n' "$output" | grep -v '^npm notice' | grep -v '^$' | tail -5)
+            log "ERROR: Database not reachable after ${retries} attempts."
+            log "  Prisma output:"
+            printf '%s\n' "$prisma_err" | while IFS= read -r line; do log "    $line"; done
+            log "  DB target: ${DB_HOST}:${DB_PORT}"
+            update_deploy_status fail "database not reachable"
+            exit 1
+        fi
+        log "Database not reachable yet, retrying in ${delay}s... ($i/$retries)"
+        sleep "$delay"
+    done
 }
 
 # Skip the check when no migration changed since the last successful release
@@ -1320,7 +1335,7 @@ if declare -F migrate_check_skippable > /dev/null \
         "$(migrate_last_migrating_release "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" 2>/dev/null || true)" \
         "$GIT_SHA_FULL"; then
     MIGRATE_CHECK_SKIPPED=1
-    log "Skipping prisma migrate status/deploy: ${MIGRATE_POLICY_REASON}."
+    log "Skipping prisma migrate deploy: ${MIGRATE_POLICY_REASON}."
     log "  (The pool-sizing step below must still reach the database, or the full check runs after all.)"
     stage_note "no migration changed: check skipped"
 else
@@ -1339,7 +1354,7 @@ step_done
 # sizes; they are exported here so `dc up` and hotswap-web.sh interpolate them
 # (docker-compose.yml `${…_POOL_SIZE:-default}`). Non-fatal by design: if the
 # server cannot be read, nothing is exported and pools stay as configured.
-step_start "Fitting DB pools to the live max_connections..."
+step_start "Fitting DB pools to the live max_connections..." pool-sizing
 set +e
 POOL_PLAN=$(dc run --rm --no-deps -T web node scripts/db-connection-budget.mjs 2>&1)
 POOL_PLAN_EXIT=$?
@@ -1414,7 +1429,7 @@ retire_supervisor() {
 if exchange_enabled && [ -z "${STATUS_EXCHANGE_URL:-}" ] && [ -z "$(env_file_value STATUS_EXCHANGE_URL)" ]; then
     export STATUS_EXCHANGE_URL="http://exchange:$(env_file_value PORT_EXCHANGE | grep . || echo 7020)/health"
 fi
-step_start "Starting containers (all services except web)..."
+step_start "Starting containers (all services except web)..." services-up
 if ! retire_supervisor; then
     log "ERROR: could not remove the old supervisor container; starting jobs now would run two Discord bots."
     update_deploy_status fail "old supervisor container could not be removed"
@@ -1432,7 +1447,7 @@ step_done
 # the container when it is missing and recreates it only when its image moved. BEST-EFFORT: a failure is logged, the
 # tail (step 5d) tries again and waits for health, and nothing here fails the web release.
 if exchange_enabled; then
-    step_start "Starting the exchange engine (best-effort)..."
+    step_start "Starting the exchange engine (best-effort)..." exchange-start
     _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
     if ! timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
         --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then
@@ -1643,7 +1658,7 @@ step_done
 # same window. (The Go supervisor's in-container /health + /metrics gate went
 # with the supervisor, D3.)
 stage health
-step_start "Joining service health checks (observed during web bake)..."
+step_start "Joining service health checks (observed during web bake)..." health-join
 wait "$BG_HEALTH_PID"
 BG_HEALTH_PID=''
 failed_services=$(cat "$HEALTH_RESULT_FILE")
@@ -1696,7 +1711,7 @@ step_done
 # and never fails or rolls back the site's deploy.
 if [ "$ENVIRONMENT" = "production" ]; then
     {
-        step_start "Building and starting the wiki (best-effort)..."
+        step_start "Building and starting the wiki (best-effort)..." wiki
         _wiki_log=$(mktemp /tmp/deploy-wiki.XXXXXX)
         # --pull re-checks the pinned base tag (deploy/mediawiki/Dockerfile pins one
         # point release, since the floating 1.43 tag once moved to an image whose
@@ -1765,7 +1780,7 @@ fi
 # edit the vhost, so this also says so once when the live origin does not serve the file yet.
 if [ "$ENVIRONMENT" = "production" ]; then
     {
-        step_start "Checking the Demucs model (best-effort)..."
+        step_start "Checking the Demucs model (best-effort)..." demucs
         if [ -f "$REPO_DIR/deploy/ensure-demucs-model.sh" ]; then
             . "$REPO_DIR/deploy/ensure-demucs-model.sh"
             ensure_demucs_model
@@ -1806,7 +1821,7 @@ if [ "$ENVIRONMENT" = "production" ]; then
             log "WARNING: ⚠ rmh-apache-sync.path is not installed, so it was NOT synced. Install it once (deploy/apache/README.md):"
             log "    sudo install -o root -g root -m 0755 deploy/apache/sync-vhost.sh /usr/local/sbin/rmh-apache-sync && sudo cp deploy/systemd/rmh-apache-sync.{path,service} /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now rmh-apache-sync.path"
         else
-            step_start "Syncing the Apache vhost (best-effort)..."
+            step_start "Syncing the Apache vhost (best-effort)..." apache-sync
             _ap_dir="${DEPLOY_RUN_DIR:-$REPO_DIR/.deploy-run}"
             mkdir -p "$_ap_dir"
             _ap_nonce=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
@@ -1843,7 +1858,7 @@ fi
 # the site answers "Exchange offline" until it does. DEPLOY_EXCHANGE_WAIT_SECONDS bounds the wait (default 120).
 if [ "$ENVIRONMENT" = "production" ] && exchange_enabled; then
     {
-        step_start "Checking the exchange engine (best-effort)..."
+        step_start "Checking the exchange engine (best-effort)..." exchange-health
         _ex_log=$(mktemp /tmp/deploy-exchange.XXXXXX)
         if timeout 300 "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
             --profile exchange up -d --no-build exchange > "$_ex_log" 2>&1; then

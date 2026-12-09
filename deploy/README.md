@@ -79,13 +79,23 @@ Three things keep merge-to-live short without weakening a gate:
   `prefetch` request `200 Ignored`, and CI's step then prints a warning saying so; deploys are unaffected either way.
   Copy `webhook-server.cjs` over and restart its unit **between deploys**, as described in step 2 above.
 - **The migration check is skipped when no migration changed.** `deploy/migrate-policy.sh` lets `deploy.sh` skip
-  `prisma migrate status`/`deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
+  `prisma migrate deploy` (a 1.2 GB container start: 2-4 s idle, 33-36 s during a deploy) only when the last
   release to reach the migrate stage is the last successful one and `git diff <its sha> <target> -- prisma/migrations`
   is empty. Every doubt runs the check as before: no successful release on record, a later release that migrated and
   did not succeed, a commit missing from the clone, a diff error, or `DEPLOY_FORCE_MIGRATE_CHECK=1`. The check also
   proved the database reachable before any service restarted; when it is skipped, the pool-sizing step that follows
   must reach the database (`db-budget: max_connections=` in its output), or the full check runs after all. The
   hotswap's `/api/ready` gate and the smoke test's DB-backed routes still prove it for the new web.
+  When the check runs it is one `migrate deploy` container (it used to be `migrate status`, then a second container for
+  `deploy` when something was pending). Deploy applies what is pending and is a no-op when nothing is. A failure is
+  read from Prisma's output (`migrate_output_unreachable`): a connection error from before any migration started
+  (P1000-P1003, P1010, P1011, P1017, no `Applying migration`) is retried up to `MIGRATION_RETRIES` (10) times, 5 s apart,
+  and then fails the release as "database not reachable"; anything else fails it at once as "database migration
+  failed" and is never retried, because a failed migration can be partly applied.
+- **Every step is timed in the release journal.** `step_done` writes `{ name, seconds, at }` to the release's `steps`
+  list (`deploy/release-state.mjs step`), next to the phase events, so a slow stage can be attributed without
+  webhook.log: `migration-check` and `pool-sizing` make up the migrate stage, `health-join` and friends the health stage.
+  Steps timed in a background job are journaled when the job is joined; nothing is written after the release's result.
 - **A newer release may cut the bake short.** See *Rollback* below.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Whether deploy.sh may skip `prisma migrate status` / `migrate deploy` for this release, as
+# Whether deploy.sh may skip `prisma migrate deploy` for this release, as
 # functions deploy.sh sources (deploy/__tests__/migrate-policy.test.ts exercises them).
 #
 # WHY: the check starts a throwaway container from the 1.2 GB web image. On an idle host that
@@ -92,4 +92,18 @@ migrate_check_skippable() {
             MIGRATE_POLICY_REASON="git diff against ${last_sha:0:12} failed (exit ${rc})"
             return 1 ;;
     esac
+}
+
+# migrate_output_unreachable <output of `prisma migrate deploy`>
+# Returns 0 when a failed `migrate deploy` never got as far as the migrations: Prisma's connection
+# errors (P1000 authentication, P1001 cannot reach, P1002 timed out (also its advisory-lock wait),
+# P1003 no such database, P1010 access denied, P1011 TLS, P1017 connection closed) with no sign that
+# a migration started. deploy.sh retries only those, and reports them as "database not reachable".
+# Returns 1 for everything else, which deploy.sh fails at once as "database migration failed": a
+# migration that ran (`Applying migration`), Prisma's migration-state errors (P3xxx: P3009 a failed
+# migration on record, P3018 one that failed now), a lock_timeout, or output it does not recognise.
+# Retrying any of those could replay part of a migration; when in doubt the release stops.
+migrate_output_unreachable() {
+    printf '%s\n' "$1" | grep -qE '\bP10(00|01|02|03|10|11|17)\b|Can.t reach database server' || return 1
+    ! printf '%s\n' "$1" | grep -qE 'Applying migration|migrations? (have|has) been applied|\bP3[0-9]{3}\b'
 }

@@ -7,6 +7,7 @@ import {
   readState,
   promoteRelease,
   restoreRelease,
+  recordStep,
 } from '../../deploy/release-state.mjs';
 import { staticAssetVersions, parseAssetVersions } from '../../scripts/static-asset-versions.mjs';
 import { classifyFiles } from '../../.github/scripts/classify-change.mjs';
@@ -122,6 +123,26 @@ describe('durable release fencing', () => {
       expect(state?.phase).toBe(terminal);
       expect(state?.events).toHaveLength(2);
     }
+  });
+  it('journals step timings beside the phases, without moving the phase, and not once the release has ended', () => {
+    const dir = temporary();
+    recordRelease(dir, 'release-a', first, 'queued', 1000);
+    recordRelease(dir, 'release-a', first, 'migrate', 2000);
+    recordStep(dir, 'release-a', first, 'migration-check', 3, 5000);
+    recordStep(dir, 'release-a', first, 'pool-sizing', '1', 6000);
+    const state = readState(dir, 'release-a');
+    expect(state?.phase).toBe('migrate');
+    expect(state?.updatedAt).toBe(2000);
+    expect(state?.steps).toEqual([
+      { name: 'migration-check', seconds: 3, at: 5000 },
+      { name: 'pool-sizing', seconds: 1, at: 6000 },
+    ]);
+    expect(() => recordStep(dir, 'release-a', first, 'Bad Name', 1)).toThrow('Invalid step name');
+    expect(() => recordStep(dir, 'release-a', first, 'x', -1)).toThrow('Invalid step duration');
+    expect(() => recordStep(dir, 'release-a', second, 'x', 1)).toThrow('SHA cannot change');
+    expect(() => recordStep(dir, 'release-missing', first, 'x', 1)).toThrow('Unknown release');
+    recordRelease(dir, 'release-a', first, 'success');
+    expect(() => recordStep(dir, 'release-a', first, 'prune', 1)).toThrow('Release already ended');
   });
   it('still refuses a changed SHA before reporting an ended release', () => {
     const dir = temporary();

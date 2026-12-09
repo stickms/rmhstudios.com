@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { recordRelease } from '../release-state.mjs';
 
 /**
- * deploy/migrate-policy.sh decides whether deploy.sh may skip `prisma migrate status` / `migrate deploy`. Skipping a
+ * deploy/migrate-policy.sh decides whether deploy.sh may skip `prisma migrate deploy`. Skipping a
  * needed migration ships code against a schema it does not have, so the tests are mostly about the doubts that must
  * keep the check, and one about the case it exists for. Runs against a real git repository and a real journal.
  */
@@ -137,5 +137,40 @@ describe.skipIf(process.platform === 'win32')('the last release to reach the mig
     writeFileSync(join(journal, 'release-broken.json'), '{not json');
     expect(lastMigrating('release-me')).toBe('unreadable release-broken.json');
     rmSync(join(journal, 'release-broken.json'));
+  });
+});
+
+/** deploy.sh runs one `migrate deploy` container and retries it only when Prisma never reached the migrations. */
+describe.skipIf(process.platform === 'win32')('telling an unreachable database from a migration failure', () => {
+  const unreachable = (output: string) =>
+    spawnSync('/bin/bash', ['-c', `. ${POLICY}\nmigrate_output_unreachable "$OUT"`], {
+      encoding: 'utf8',
+      env: { ...process.env, OUT: output },
+      timeout: 10_000,
+    }).status === 0;
+  const header =
+    'Prisma schema loaded from prisma/schema\nDatasource "db": PostgreSQL database "rmh", schema "public" at "db:5432"\n\n';
+
+  it('retries the connection errors that come before any migration', () => {
+    expect(unreachable(`${header}Error: P1001: Can't reach database server at \`db:5432\``)).toBe(true);
+    expect(unreachable(`${header}Error: P1002: The database server at \`db:5432\` was reached but timed out.`)).toBe(
+      true,
+    );
+    expect(unreachable(`${header}Error: P1000: Authentication failed against database server`)).toBe(true);
+    expect(unreachable('Error: P1017: Server has closed the connection.')).toBe(true);
+  });
+
+  it('never retries a migration that started, a failed migration on record, or output it does not know', () => {
+    expect(
+      unreachable(
+        `${header}2 migrations found in prisma/migrations\n\nApplying migration \`0002_b\`\nError: P1017: Server has closed the connection.`,
+      ),
+    ).toBe(false);
+    expect(unreachable(`${header}Error: P3009\n\nmigrate found failed migrations in the target database`)).toBe(false);
+    expect(
+      unreachable(`${header}Error: P3018\n\nA migration failed to apply.\ncanceling statement due to lock timeout`),
+    ).toBe(false);
+    expect(unreachable(`${header}Error: something new`)).toBe(false);
+    expect(unreachable('')).toBe(false);
   });
 });

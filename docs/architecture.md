@@ -234,7 +234,8 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
      the git SHA for rollback)
    - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
-   - `prisma migrate deploy` in a throwaway container (skips when current)
+   - one `prisma migrate deploy` container (a no-op when current; skipped outright when no migration changed since the
+     last successful release, `deploy/migrate-policy.sh`); only a connection error from before any migration is retried
    - `docker compose up -d --scale web=0` — everything **except** web
    - **blue/green web hotswap** (`deploy/hotswap-web.sh`): start the new web container on the spare port (7005 ⇄ 7015),
      health-gate it, flip Apache's active-port include with a graceful reload, stop (not delete) the old container

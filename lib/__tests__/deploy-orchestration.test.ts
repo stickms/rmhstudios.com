@@ -169,10 +169,16 @@ case "$*" in
   *'image inspect'*-exchange:latest*)
     [ "\${MOCK_NO_EXCHANGE_IMAGE:-0}" != 1 ] || exit 1 ;;
   *'builder prune -af'*) touch "$MOCK_ROOT/reclaimed" ;;
-  *'migrate status'*)
-    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'Pending migration'; exit 1; fi ;;
   *'migrate deploy'*)
-    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'The \x60unsafe_migration\x60 migration started at 2026-10-23 failed'; echo P3009; exit 1; fi ;;
+    # MOCK_MIGRATE_UNREACHABLE=n: the first n attempts cannot reach the database (always, with n = always).
+    if [ -n "\${MOCK_MIGRATE_UNREACHABLE:-}" ]; then
+      n=$(( $(cat "$MOCK_ROOT/migrate-attempts" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-attempts"
+      if [ "$MOCK_MIGRATE_UNREACHABLE" = always ] || [ "$n" -le "$MOCK_MIGRATE_UNREACHABLE" ]; then
+        echo "Error: P1001: Can't reach database server at db:5432"; exit 1
+      fi
+    fi
+    if [ "\${MOCK_MIGRATION_FAIL:-0}" = 1 ]; then echo 'The \x60unsafe_migration\x60 migration started at 2026-10-23 failed'; echo P3009; exit 1; fi
+    echo 'No pending migrations to apply.' ;;
   *'{{.DockerRootDir}}'*) echo "$MOCK_ROOT" ;;
   *' ps -q exchange'*) echo fixture-exchange ;;
   *'{{.State.Health.Status}} fixture-exchange'*) echo "\${MOCK_EXCHANGE_HEALTH:-healthy}" ;;
@@ -642,6 +648,16 @@ describe('production deploy orchestration', () => {
     },
     25_000,
   );
+  // The journal times each step, so a slow migrate or health stage can be attributed without webhook.log.
+  it('journals the time of each step before the result', () => {
+    const { result, stateDir } = fixture();
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const steps: { name: string; seconds: number }[] = readState(stateDir, 'release-candidate')?.steps ?? [];
+    const names = steps.map((s) => s.name);
+    for (const name of ['fetch-code', 'pull-images', 'migration-check', 'pool-sizing', 'services-up', 'health-join'])
+      expect(names).toContain(name);
+    for (const step of steps) expect(Number.isInteger(step.seconds)).toBe(true);
+  }, 25_000);
   it('assigns a valid release identity to a manual deployment', () => {
     const { result, stateDir } = fixture({
       DEPLOY_RELEASE_ID: '',
@@ -728,6 +744,37 @@ describe('production deploy orchestration', () => {
     expect(readState(stateDir, 'live')?.sha).toBe(shaA);
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
     expect(existsSync(join(dir, 'swaps'))).toBe(false);
+    // One attempt: a migration failure is never retried.
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(1);
+    expect(result.stdout).toContain('ERROR: Database migration failed.');
+  }, 25_000);
+  // One `migrate deploy` container per attempt, never a `migrate status` first.
+  it('migrates with a single migrate deploy container', () => {
+    const { result, docker } = fixture();
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker).not.toContain('migrate status');
+    const deploys = docker.split('\n').filter((l) => l.includes('migrate deploy'));
+    expect(deploys).toHaveLength(1);
+    expect(deploys[0]).toContain('PGOPTIONS=-c lock_timeout=5s -c statement_timeout=0');
+    expect(result.stdout).toContain('No pending migrations to apply.');
+  }, 25_000);
+  it('retries migrate deploy while the database cannot be reached, then migrates', () => {
+    const { result, docker } = fixture({ MOCK_MIGRATE_UNREACHABLE: '2', MIGRATION_RETRY_DELAY_SECONDS: '0' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('Database not reachable yet, retrying in 0s... (2/10)');
+  }, 25_000);
+  it('fails the release as "database not reachable" when it never answers', () => {
+    const { dir, result, stateDir, docker } = fixture({
+      MOCK_MIGRATE_UNREACHABLE: 'always',
+      MIGRATION_RETRIES: '3',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status).not.toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('ERROR: Database not reachable after 3 attempts.');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
+    expect(existsSync(join(dir, 'swaps'))).toBe(false);
   }, 25_000);
   it('fails closed when the approved commit cannot be fetched', () => {
     const { result, stateDir, docker } = fixture({
@@ -740,13 +787,13 @@ describe('production deploy orchestration', () => {
   }, 25_000);
   describe('skipping the migration check when no migration changed', () => {
     const reached = 'db-budget: max_connections=200 (usable 197), fleet peak at configured pools=150';
-    const ran = (docker: string) => docker.includes('migrate status');
+    const ran = (docker: string) => docker.includes('migrate deploy');
 
-    it('skips migrate status and deploy when prisma/migrations is unchanged and the pool sizing reached the DB', () => {
+    it('skips migrate deploy when prisma/migrations is unchanged and the pool sizing reached the DB', () => {
       const { result, docker, stateDir } = fixture({ MOCK_MIGRATIONS_DIFF: '0', MOCK_DB_BUDGET: reached });
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain(
-        'Skipping prisma migrate status/deploy: nothing under prisma/migrations changed since the last successful release',
+        'Skipping prisma migrate deploy: nothing under prisma/migrations changed since the last successful release',
       );
       expect(ran(docker)).toBe(false);
       expect(docker).not.toContain('migrate deploy');
@@ -757,8 +804,8 @@ describe('production deploy orchestration', () => {
       const { result, docker } = fixture({ MOCK_MIGRATIONS_DIFF: '0' });
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain('did not reach the database; running the full migration check after all');
-      expect(docker.indexOf('db-connection-budget')).toBeLessThan(docker.indexOf('migrate status'));
-      expect(docker.indexOf('migrate status')).toBeLessThan(docker.indexOf(' up -d '));
+      expect(docker.indexOf('db-connection-budget')).toBeLessThan(docker.indexOf('migrate deploy'));
+      expect(docker.indexOf('migrate deploy')).toBeLessThan(docker.indexOf(' up -d '));
     }, 25_000);
 
     it('fails the release, unchanged, when that late check finds the migration state broken', () => {
