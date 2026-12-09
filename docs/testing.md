@@ -590,9 +590,20 @@ lands while the head's candidate-image run is still queued or running (and `ci/v
 `changes` waits for that run, polling every 20 s for up to `vars.DEPLOY_PROMOTION_WAIT_SECONDS` (1200 when unset, 0
 never waits, 1500 at most, inside the job's 30-minute timeout). The run has less left to do than a fresh build followed
 by the integration suite. Only this repository's runs count, a failed request during the wait is retried, whether a
-run exists or is still going is never evidence, and a wait that runs out takes the full path. Then `ci` and
-`integration` skip, the build job retags those digests as the commit SHA and `latest` (`docker buildx imagetools
-create`, registry side), the deploy gate, assets, Go tests and release completion run as before, and
+run exists or is still going is never evidence, and a wait that runs out takes the full path. Then `ci`,
+`integration`, `build` and `deploy-gate` skip, and one job, `release-promoted` (after `changes` and `go-test`, and
+after `assets` when that runs), releases the commit: it decides like the gate (`changes` and `go-test` passed, the
+assets synced or proven on the CDN, three well-formed digests), checks the deploy variables, posts the Discord embed,
+checks the static assets' completion markers on the CDN when `assets` was skipped, triggers the VPS with the promoted
+digests, and only then retags them as the commit SHA and `latest` (`docker buildx imagetools create`, registry side;
+a failure there only warns). It checks out `.github/scripts` alone and runs no dependency code, restores no cache and
+uses no local action, which `lib/__tests__/ci-promotion.test.ts` pins, since it holds the webhook secrets and a
+`packages: write` token. `release-completion` waits for whichever job triggered. The `assets` job runs for a promoted
+push only when `changes` could not read every namespace's completion marker on the public CDN
+(`.github/scripts/asset-markers.mjs probe`; `scripts/sync-static-assets-to-r2.mjs` writes `static/<hash>/<dir>.complete.json`
+after a full pass over that namespace); any doubt runs the full sync, as on an unpromoted push. `changes` also writes
+its answer as a stable `code` output and a `promotion promoted=… certain=… code=…` notice on the job, which the
+delivery-metrics workflow (`dora-metrics.mjs`) counts into a promotion rate with the reasons for each no.
 `ci-after-promotion.yml` runs the whole check set beside the release. That is a workflow of its own, with one
 concurrency group per commit and no cancelling, so a later push cannot stop it and its result does not fail the deploy
 run (which the asset syncs and the delivery metrics read). Its `decide` job reads the evidence again a little after
@@ -624,8 +635,12 @@ be written by its own dependency code (any job that runs `pnpm install`), and an
 its path, so no job that can push packages or post statuses restores a cache (`lib/__tests__/ci-promotion.test.ts`
 pins it). On main, a build that did not
 restore the exact set saves its own export (`variants-export`) as the next seed; `build-cache.yml` does the same after a
-promoted push. **The VPS prefetches**: as soon as main's images are in GHCR (pushed or promoted) the build job calls
-`release-webhook.mjs prefetch`, so the host pulls while the rest of CI finishes. `build-cache.yml` also saves the ARM
+promoted push. **The VPS prefetches**: as soon as main's images are in GHCR the host is asked to pull them, so it pulls
+while the rest of CI finishes: from `changes` the moment promotion says yes, or from the build job once it pushed.
+Earlier still, candidate-image's final job asks for a pull request's tested images once they passed, when the pull
+request is approved or set to auto-merge (deploy/README.md, "Pre-merge prefetch"). **Go tests run only for Go
+changes**: `go-test` diffs the push against its `before` commit in a blobless clone first and skips the Bazel checkout
+and tests when no Go path changed; a missing or unfetchable `before`, or any diff error, runs them. `build-cache.yml` also saves the ARM
 `node_modules` tree that candidate-image's `test` restores for its integration run.
 
 **Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the

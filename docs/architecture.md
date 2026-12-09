@@ -192,10 +192,14 @@ flowchart LR
     CI --> GATE{"deploy-gate<br/>all green?"}
     INT2 --> GATE
     IMG --> GATE
+    MAIN --> CHG{"changes:<br/>promote the PR's<br/>tested images?"}
+    CHG -->|"yes: skip ci, integration, build"| REL{"release-promoted<br/>go-test + assets green?"}
   end
 
   GATE -->|no| BLOCK["🔴 BLOCKED<br/>nothing ships"]
+  REL -->|no| BLOCK
   GATE -->|"yes: HMAC webhook"| VPSD
+  REL -->|"yes: HMAC webhook"| VPSD
 
   subgraph VPSD["VPS — deploy.sh (flock-serialized)"]
     F["fetch + reset<br/>(self-restart if changed)"] --> P["pull images"] --> M["prisma migrate deploy"] --> S["start services"] --> SW["blue/green web swap"] --> BK["smoke test + 2-min bake"] --> H["health checks"]
@@ -228,7 +232,11 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
    in-progress _build_ and starts fresh — `concurrency: cancel-in-progress`, keyed by ref so branch dispatches don't
    interfere. The _deploy_ phase is never cancelled mid-flight: `deploy.sh`'s flock+queue lets a running deploy finish
    and runs the newest queued one next. The listener is driven by CI — not a raw push webhook — so the deploy runs after
-   the image exists.)
+   the image exists.) When the merged pull request's candidate images were tested for the same tree (promotion,
+   `docs/testing.md`), `deploy.yml` builds nothing: the `release-promoted` job triggers the VPS with those digests as
+   soon as `go-test` (and the asset sync, when the CDN lacks a namespace) passed, then retags them as the commit SHA.
+   The VPS is asked to prefetch the images earlier still: from the pull request once it is approved or set to merge,
+   and again from `changes` the moment promotion decides (deploy/README.md, "Pre-merge prefetch").
 2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set by the `release-completion` job in `deploy.yml`):
    - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with

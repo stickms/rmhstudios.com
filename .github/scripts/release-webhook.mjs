@@ -22,9 +22,15 @@ export async function webhookRequest(payload, env = process.env, { anyStatus = f
     throw new Error(`Release webhook returned HTTP ${response.status}: ${text.slice(0, 300)}`);
   return { status: response.status, text };
 }
+/**
+ * How often the wait asks the host for the release's phase. Each ask is a signed read of one journal file that the
+ * listener does not log, so 3 s costs the host nothing measurable, and deploy/production turns green within ~3 s of
+ * the host's verdict (it was 10 s: ~5 s late on average).
+ */
+export const RELEASE_POLL_MS = 3_000;
 export async function awaitRelease(
   id,
-  { timeoutMs = 15 * 60_000, pollMs = 10_000, request = webhookRequest } = {},
+  { timeoutMs = 15 * 60_000, pollMs = RELEASE_POLL_MS, request = webhookRequest } = {},
 ) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -60,7 +66,9 @@ export function publishPhase(state, outputFile = process.env.GITHUB_OUTPUT) {
 }
 /**
  * Asks the host to pull this run's images now (webhook-server.cjs `prefetch`, deploy/prefetch-images.sh), as soon as
- * the build job has pushed them, so the deploy that follows after the CI gate finds them on disk. Best effort by
+ * they exist (deploy.yml: `changes` once promotion decided, or the build job once it pushed them), so the deploy that
+ * follows finds them on disk. Sending it twice in one run is harmless: the listener answers the second
+ * "Prefetch already requested". Best effort by
  * design: whatever happens it only prints, and it never throws, so a prefetch can never fail or slow a build.
  * Returns what happened, for the tests: accepted, stale-listener, refused, skipped or error.
  */

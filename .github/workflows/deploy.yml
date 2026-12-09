@@ -32,8 +32,8 @@ jobs:
   # head commit, each naming the tree and the tested digest; web-ci posts `ci/verified-tree` naming the same tree
   # only after typecheck, lint, the tests and the migration gate passed; and the ruleset's strict up-to-date rule
   # makes the tested merge ref's tree the tree that lands. When all of it names this commit's tree (and the build
-  # variables, layer compression and catalogs are the ones the candidate used), `ci` and `integration` are skipped
-  # and the build job retags those digests instead of building. Auto-merge waits only for required-checks, so the
+  # variables, layer compression and catalogs are the ones the candidate used), `ci` and `integration` are skipped,
+  # and so are build, assets and deploy-gate: one `release-promoted` job ships those digests (see it below). Auto-merge waits only for required-checks, so the
   # candidate run is often still going when the commit lands: then this job waits for it (repository variable
   # DEPLOY_PROMOTION_WAIT_SECONDS, 1200 when unset, 0 never waits, 1500 at most), since it has less left to run than a fresh build
   # plus the integration suite. The full suite still runs on main after a promoted
@@ -57,6 +57,10 @@ jobs:
       promoted_web: ${{ steps.promotion.outputs.web }}
       promoted_full: ${{ steps.promotion.outputs.full }}
       promoted_exchange: ${{ steps.promotion.outputs.exchange }}
+      # The promoted web image's io.rmh.static-asset-versions (JSON), and whether the CDN already serves every one of
+      # those namespaces completely (their completion markers; scripts/sync-static-assets-to-r2.mjs writes them).
+      static_asset_versions: ${{ steps.promotion.outputs.static_asset_versions }}
+      assets_published: ${{ steps.assets.outputs.published == 'true' }}
     steps:
       # Trees only: the classifier runs `git diff --name-only`, so no blobs are needed (see web-ci's `changes`).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,6 +96,34 @@ jobs:
           VITE_DISCORD_ACTIVITY_CLIENT_ID: ${{ vars.PROD_VITE_DISCORD_ACTIVITY_CLIENT_ID }}
           VITE_CDN_BASE_URL: ${{ vars.PROD_VITE_CDN_BASE_URL }}
         run: node .github/scripts/promotion.mjs
+      # Promoted: the tested images already exist in GHCR, by digest, so the VPS can start pulling them now, about a
+      # minute before the release is triggered, instead of after a build job's checkout and retag (run 48202850169: the
+      # prefetch went out ~12 s before the trigger and the deploy's own pull still waited ~50 s). Best effort: the command
+      # never fails, the host only pulls digests from its own repositories and runs nothing, and the deploy still pulls
+      # whatever is missing. Usually the pull request's candidate-image run prefetched them already; this is then a
+      # no-op on the host. The build job keeps its own prefetch for the unpromoted path. This job runs main's own
+      # scripts with node builtins only (no dependency code), so the two webhook secrets stay out of reach of a package.
+      - name: Ask the VPS to prefetch the promoted images
+        if: steps.promotion.outputs.promoted == 'true'
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          WEB_DIGEST: ${{ steps.promotion.outputs.web }}
+          FULL_DIGEST: ${{ steps.promotion.outputs.full }}
+          EXCHANGE_DIGEST: ${{ steps.promotion.outputs.exchange }}
+        run: node .github/scripts/release-webhook.mjs prefetch
+      # Whether the promoted bundle's static assets are already on the CDN: one public GET per namespace for the
+      # completion marker a full sync writes last. No secret is involved. Any doubt answers no, and then the `assets`
+      # job runs the full sync as on an unpromoted push. Never fails.
+      - name: Are the promoted assets already on the CDN?
+        id: assets
+        if: steps.promotion.outputs.promoted == 'true'
+        env:
+          CDN_BASE: ${{ vars.PROD_VITE_CDN_BASE_URL }}
+          STATIC_ASSET_VERSIONS: ${{ steps.promotion.outputs.static_asset_versions }}
+        run: node .github/scripts/asset-markers.mjs probe
 
   # The check definitions live once, in ci-checks.yml (also used by web-ci).
   # Fast gate: typecheck, lint + docs freshness (parallel jobs), unit shards, prod audit.
@@ -106,9 +138,11 @@ jobs:
     permissions:
       contents: read
 
+  # Builds, pushes and smokes the images on main. A promoted push never gets here: release-promoted ships the pull
+  # request's tested images instead.
   build:
     needs: changes
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true'
+    if: github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true' && needs.changes.outputs.promoted != 'true'
     runs-on: ${{ vars.ARM64_BUILD_RUNNER || 'ubuntu-24.04-arm' }}
     timeout-minutes: 90
     permissions:
@@ -120,9 +154,9 @@ jobs:
       commit_msg: ${{ steps.commit.outputs.msg }}
       commit_author: ${{ steps.commit.outputs.author }}
       discord_msg_id: ${{ steps.discord_out.outputs.id }}
-      web_digest: ${{ steps.images.outputs.web || steps.promote.outputs.web }}
-      full_digest: ${{ steps.images.outputs.full || steps.promote.outputs.full }}
-      exchange_digest: ${{ steps.images.outputs.exchange || steps.promote.outputs.exchange }}
+      web_digest: ${{ steps.images.outputs.web }}
+      full_digest: ${{ steps.images.outputs.full }}
+      exchange_digest: ${{ steps.images.outputs.exchange }}
     steps:
       # Blobless, without docs/: .dockerignore drops all of docs/ from the build context, and no step here reads it
       # (commit-summary.sh reads history, not files). The workspace manifests stay, as everywhere pnpm may look.
@@ -140,7 +174,6 @@ jobs:
       # Strict here (CI is set): no catalogs means no deploy, never an
       # English-only site. The image build prints the commit it got.
       - name: Pull translation catalogs
-        if: needs.changes.outputs.promoted != 'true'
         run: bash scripts/i18n-pull.sh
 
       - name: Resolve commit info (for Discord pipeline embed)
@@ -223,37 +256,10 @@ jobs:
           set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
 
-      # Promoted: the tree's tested images become this commit's, registry side (no pull, no build). The digests are
-      # the ones promotion.mjs read from the pull request's ci/candidate-* statuses and found in the registry, so what
-      # ships is exactly what the pull request tested; no tag is consulted. `--prefer-index=false` copies each
-      # manifest as it is, so the SHA tag and `latest` carry the same digest the VPS is told to pull, as a bake push
-      # would.
-      - name: Promote the pull request's tested images
-        id: promote
-        if: needs.changes.outputs.promoted == 'true'
-        env:
-          GIT_SHA: ${{ github.sha }}
-          TREE: ${{ needs.changes.outputs.tree }}
-          WEB: ${{ needs.changes.outputs.promoted_web }}
-          FULL: ${{ needs.changes.outputs.promoted_full }}
-          EXCHANGE: ${{ needs.changes.outputs.promoted_exchange }}
-        run: |
-          set -euo pipefail
-          for digest in "$WEB" "$FULL" "$EXCHANGE"; do
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected promoted digest '$digest'"; exit 1; }
-          done
-          docker buildx imagetools create --prefer-index=false -t "${IMAGE_WEB}:${GIT_SHA}" -t "${IMAGE_WEB}:latest" "${IMAGE_WEB}@${WEB}"
-          docker buildx imagetools create --prefer-index=false -t "${IMAGE_FULL}:${GIT_SHA}" -t "${IMAGE_FULL}:latest" "${IMAGE_FULL}@${FULL}"
-          docker buildx imagetools create --prefer-index=false -t "${IMAGE_EXCHANGE}:${GIT_SHA}" -t "${IMAGE_EXCHANGE}:latest" "${IMAGE_EXCHANGE}@${EXCHANGE}"
-          jq -n --arg web "$WEB" --arg full "$FULL" --arg exchange "$EXCHANGE" '{web: $web, full: $full, exchange: $exchange}' > "$RUNNER_TEMP/release-images.json"
-          printf 'web=%s\nfull=%s\nexchange=%s\n' "$WEB" "$FULL" "$EXCHANGE" >> "$GITHUB_OUTPUT"
-          echo "Promoted tree ${TREE} to ${GIT_SHA}: web ${WEB}, full ${FULL}, exchange ${EXCHANGE}" | tee -a "$GITHUB_STEP_SUMMARY"
-
       # The variant set main last built (see candidate-image.yml), so the image-variants stage encodes only new or
       # changed masters instead of all of them (388 s cold). Restored by prefix within the same encoder hash.
       - name: Restore the image-variant seed
         id: variants-seed
-        if: needs.changes.outputs.promoted != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/variants-seed
@@ -262,14 +268,12 @@ jobs:
             image-variants-arm-v1-${{ hashFiles('scripts/gen-image-variants.ts', 'scripts/media/pnpm-lock.yaml') }}-
 
       - name: Prepare candidate database alongside image compilation
-        if: needs.changes.outputs.promoted != 'true'
         env:
           GIT_SHA: ${{ github.sha }}
         run: nohup bash scripts/ci/candidate-smoke.sh prepare > "$RUNNER_TEMP/candidate-pg.log" 2>&1 &
 
       - name: Build + push the images (bake, single graph; exchange is rmx-server)
         id: images
-        if: needs.changes.outputs.promoted != 'true'
         env:
           GIT_SHA: ${{ github.sha }}
           VARIANTS_SEED: ${{ steps.variants-seed.outputs.cache-matched-key != '' && '.cache/variants-seed' || '' }}
@@ -302,10 +306,10 @@ jobs:
           jq '{web: .web["containerimage.digest"], full: .full["containerimage.digest"], exchange: .exchange["containerimage.digest"]}' "$RUNNER_TEMP/images.json" > "$RUNNER_TEMP/release-images.json"
           jq -er '"web=" + .web, "full=" + .full, "exchange=" + .exchange' "$RUNNER_TEMP/release-images.json" >> "$GITHUB_OUTPUT"
 
-      # The images are in GHCR now (pushed or promoted): ask the VPS to start pulling them while the smoke test and
-      # the rest of CI finish, so the release that follows the gate finds them on disk (~50 s of pull off the
-      # critical path). Best effort: the command never fails, and a refused or failed prefetch only means the
-      # deploy pulls them itself, as before.
+      # The images are in GHCR now: ask the VPS to start pulling them while the smoke test and the rest of CI finish,
+      # so the release that follows the gate finds them on disk (~50 s of pull off the critical path). Best effort:
+      # the command never fails, and a refused or failed prefetch only means the deploy pulls them itself, as before.
+      # (A promoted push sends its prefetch from `changes`, as soon as promotion decides.)
       - name: Ask the VPS to prefetch the images
         if: success()
         continue-on-error: true
@@ -313,13 +317,13 @@ jobs:
         env:
           DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
           WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
-          WEB_DIGEST: ${{ steps.images.outputs.web || steps.promote.outputs.web }}
-          FULL_DIGEST: ${{ steps.images.outputs.full || steps.promote.outputs.full }}
-          EXCHANGE_DIGEST: ${{ steps.images.outputs.exchange || steps.promote.outputs.exchange }}
+          WEB_DIGEST: ${{ steps.images.outputs.web }}
+          FULL_DIGEST: ${{ steps.images.outputs.full }}
+          EXCHANGE_DIGEST: ${{ steps.images.outputs.exchange }}
         run: node .github/scripts/release-webhook.mjs prefetch
 
       - name: Summarize image build timing
-        if: always() && needs.changes.outputs.promoted != 'true'
+        if: always()
         run: node .github/scripts/bake-timing.mjs "$RUNNER_TEMP/bake.log" || true
 
       - name: Stop checklist observer (release gate renders the final state)
@@ -327,9 +331,7 @@ jobs:
         run: |
           if [ -f "$RUNNER_TEMP/ci-checklist.pid" ]; then kill "$(cat "$RUNNER_TEMP/ci-checklist.pid")" 2>/dev/null || true; fi
 
-      # A promoted image was smoked as the candidate, by digest, before its ci/candidate-* statuses were posted.
       - name: Smoke the published production images
-        if: needs.changes.outputs.promoted != 'true'
         env:
           GIT_SHA: ${{ github.sha }}
           WEB_DIGEST: ${{ steps.images.outputs.web }}
@@ -337,11 +339,11 @@ jobs:
         run: bash scripts/ci/candidate-smoke.sh
 
       # The seed for the next build: this build's variants, saved under this tree's key. Only on main (entries saved
-      # here are readable by every pull request), only when the restored seed was not already this exact set, and
-      # only from a build that ran the stage (a promoted push leaves it to build-cache.yml).
+      # here are readable by every pull request), and only when the restored seed was not already this exact set (a
+      # promoted push builds nothing and leaves it to build-cache.yml).
       - name: Replace the image-variant seed with this build's variants
         id: variants-new
-        if: github.ref == 'refs/heads/main' && needs.changes.outputs.promoted != 'true' && steps.variants-seed.outputs.cache-hit != 'true'
+        if: github.ref == 'refs/heads/main' && steps.variants-seed.outputs.cache-hit != 'true'
         run: |
           if [ -z "$(ls -A .cache/variants-export 2>/dev/null)" ]; then echo "No variants were exported; nothing to save."; exit 0; fi
           rm -rf .cache/variants-seed && mv .cache/variants-export .cache/variants-seed
@@ -390,9 +392,15 @@ jobs:
   # 43 s migration check that ended in the same second as the sync). Here it runs beside the image build on a runner
   # whose disk is idle, and the deploy gate waits for it, so a failed publish still stops the release before the host
   # is told to do anything. Keys are content-addressed and never deleted, so the run is idempotent.
+  # A full sync ends by writing one completion marker per namespace (static/<hash>/<dir>.complete.json), so a later
+  # release whose namespaces are all complete needs no sync. A promoted push checks those markers on the public CDN in
+  # `changes` (no secret, no checkout of public/) and runs this job only when one is missing: the full sync is then
+  # the fallback, as it is for every unpromoted push.
   assets:
     needs: changes
-    if: github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true'
+    if: >-
+      github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true' &&
+      (needs.changes.outputs.promoted != 'true' || needs.changes.outputs.assets_published != 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -454,6 +462,10 @@ jobs:
             exit 1
           fi
 
+  # On a push that touches no Go the job only proves that: a blobless checkout of .github/scripts (seconds, against
+  # ~14 s for the sparse tree below) and a tree diff. Only when Go changed, or anything about the diff is in doubt,
+  # does it check out the tree Bazel reads and run the tests. Either way the job succeeds or fails as before, so the
+  # gate and release-promoted read the same result.
   go-test:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -462,10 +474,34 @@ jobs:
     env:
       BAZEL_REMOTE_CACHE: ${{ secrets.BAZEL_REMOTE_CACHE }}
     steps:
+      # Trees only: the diff below needs no blobs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: .github/scripts
+      - name: Did this push touch Go?
+        id: changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -uo pipefail
+          if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git fetch --quiet --depth=1 --filter=blob:none origin "$BEFORE"; then
+            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Renames off: rename detection would fetch blobs one by one in this blobless clone; without it a rename
+          # lists both paths, which can only answer go=true more often. Any error (exit status above 1) is go=true.
+          git -c diff.renames=false diff --quiet "$BEFORE" HEAD -- go-services MODULE.bazel .bazelrc .bazelversion
+          case $? in
+            0) echo "go=false" >> "$GITHUB_OUTPUT"; echo "No Go changes in this push — skipping the Bazel tests." ;;
+            *) echo "go=true" >> "$GITHUB_OUTPUT" ;;
+          esac
       # Bazel loads only //go-services/... (no BUILD file there names a path outside it, and go:embed cannot leave
       # its package), plus the root MODULE/.bazel* files and scripts/preflight.sh: public/ (357 MB) and docs/
       # (272 MB) are never read.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.changed.outputs.go != 'false'
         with:
           fetch-depth: 2
           filter: blob:none
@@ -474,43 +510,27 @@ jobs:
             /*
             !/public/
             !/docs/
-      - name: Did this push touch Go?
-        id: changed
-        env:
-          BEFORE: ${{ github.event.before }}
-        run: |
-          set -uo pipefail
-          if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
-             || ! git fetch --quiet --depth=1 origin "$BEFORE"; then
-            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          # Renames off: rename detection would fetch blobs one by one in this blobless clone; without it a rename
-          # lists both paths, which can only answer go=true more often.
-          if git -c diff.renames=false diff --quiet "$BEFORE" HEAD -- go-services MODULE.bazel .bazelrc .bazelversion; then
-            echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "No Go changes in this push — skipping the Bazel tests."
-          else
-            echo "go=true" >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.changed.outputs.go == 'true'
+        if: steps.changed.outputs.go != 'false'
         with:
           path: ~/.cache/bazel-disk
           key: bazel-disk-${{ runner.os }}-${{ hashFiles('go-services/go.sum', 'MODULE.bazel') }}
           restore-keys: bazel-disk-${{ runner.os }}-
       - name: bootstrap toolchain
-        if: steps.changed.outputs.go == 'true'
+        if: steps.changed.outputs.go != 'false'
         run: ./scripts/preflight.sh --guard
       - name: configure remote cache (opt-in)
-        if: steps.changed.outputs.go == 'true' && env.BAZEL_REMOTE_CACHE != ''
+        if: steps.changed.outputs.go != 'false' && env.BAZEL_REMOTE_CACHE != ''
         run: echo "build --remote_cache=${BAZEL_REMOTE_CACHE}" >> .bazelrc
       - name: build + test (bazel)
-        if: steps.changed.outputs.go == 'true'
+        if: steps.changed.outputs.go != 'false'
         run: bazelisk test --build_tests_only //go-services/...
 
+  # The release of an unpromoted push (and the verdict of one that cannot change an image). A promoted push is
+  # released by release-promoted instead; the decision below still accepts one, so the two stay comparable.
   deploy-gate:
     needs: [changes, ci, integration, build, assets, go-test]
-    if: always() && github.ref == 'refs/heads/main'
+    if: always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -629,9 +649,208 @@ jobs:
             "🔴 [PRODUCTION] Commit ${COMMIT_SHORT:-} — CI green + images pushed, but the VPS deploy trigger failed (see Actions logs)" \
             "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}"
 
+  # A promoted push's release, in one job as soon as promotion decided and go-test passed: no build, no checkout of
+  # the tree, no gate hop. Measured on run 48202850169, the unpromoted chain (changes -> build's retag + assets ->
+  # deploy-gate) triggered the host ~88 s after the push; this triggers it ~25 s after. It keeps every condition the
+  # gate checks for a promoted push: `changes` succeeded and said promoted (promotion.mjs's verdict: the statuses
+  # github-actions[bot] posted for this tree, the digests hash-verified in the registry, the config hash, catalogs
+  # and compression matched), go-test succeeded, the digests are well formed, and the assets are proven on the CDN
+  # (their completion markers, checked again here) or published by the `assets` job's full sync. `ci` and
+  # `integration` have nothing to run on a promoted push, so it does not wait for them.
+  # Trust: like `changes`, it runs main's own .github/scripts with node builtins, git, curl and docker only: no
+  # setup-deps, no install, no Actions cache (lib/__tests__/ci-promotion.test.ts pins this), so no package ever runs
+  # beside its packages: write token or the webhook secrets. The host still checks every digest it is sent.
+  # The GHCR `:<sha>` and `:latest` tags come last: the host pulls by digest and never reads them (reuse-base-images
+  # and the build cache do, later), so they need not hold up the release.
+  release-promoted:
+    needs: [changes, go-test, assets]
+    if: always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # the `:<sha>` and `:latest` tags, after the trigger
+      actions: read # render the Discord CI checklist
+    outputs:
+      shipped: ${{ steps.decide.outputs.state == 'ship' && steps.trigger.outcome == 'success' }}
+      discord_msg_id: ${{ steps.discord_out.outputs.id }}
+    steps:
+      # The scripts below and the commit's message; no blobs beyond .github/scripts and the root files.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: .github/scripts
+
+      - name: Resolve commit info (for Discord pipeline embed)
+        run: |
+          set -uo pipefail
+          {
+            echo "COMMIT_SHORT=$(git rev-parse --short HEAD)"
+            echo "COMMIT_MSG=$(bash .github/scripts/commit-summary.sh HEAD)"
+            echo "COMMIT_AUTHOR=$(git log -1 --pretty=%an)"
+          } >> "$GITHUB_ENV"
+
+      - name: Decide whether this push ships
+        id: decide
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          GO: ${{ needs.go-test.result }}
+          ASSETS: ${{ needs.assets.result }}
+          ASSETS_PUBLISHED: ${{ needs.changes.outputs.assets_published }}
+          WEB: ${{ needs.changes.outputs.promoted_web }}
+          FULL: ${{ needs.changes.outputs.promoted_full }}
+          EXCHANGE: ${{ needs.changes.outputs.promoted_exchange }}
+        # `assets` is skipped only when `changes` found every namespace's marker on the CDN; a step below checks them
+        # again before the trigger. Any other result than success fails, as at the gate.
+        run: |
+          state=ship
+          if [ "$CHANGES" != success ] || [ "$GO" != success ]; then state=fail; fi
+          case "$ASSETS" in
+            success) ;;
+            skipped) [ "$ASSETS_PUBLISHED" = true ] || state=fail ;;
+            *) state=fail ;;
+          esac
+          for digest in "$WEB" "$FULL" "$EXCHANGE"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || state=fail
+          done
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "Gate state: $state (changes=$CHANGES go=$GO assets=$ASSETS assets_published=$ASSETS_PUBLISHED)"
+
+      - name: Gate failed — CI or the assets blocked the deploy
+        if: steps.decide.outputs.state != 'ship'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          GO: ${{ needs.go-test.result }}
+          ASSETS: ${{ needs.assets.result }}
+        run: |
+          set -uo pipefail
+          DISCORD_FIELDS=$(bash .github/scripts/ci-checklist.sh fields | jq -c '.fields' 2>/dev/null || echo '[]') \
+          bash .github/scripts/discord-notify.sh edit-or-post 15158332 \
+            "🔴 [PRODUCTION] Commit ${COMMIT_SHORT:-} — deploy BLOCKED (promoted; go=${GO}, assets=${ASSETS}); nothing shipped" \
+            "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}" || true
+          echo "::error::Deploy gate failed for a promoted push — go=${GO}, assets=${ASSETS}. Nothing shipped."
+          exit 1
+
+      # The build variables were compared by promotion (the image's config hash); the release itself needs these.
+      - name: Verify required deploy variables + secrets
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          PROD_VITE_CDN_BASE_URL: ${{ vars.PROD_VITE_CDN_BASE_URL }}
+        run: |
+          set -uo pipefail
+          missing=""
+          for name in DEPLOY_WEBHOOK_URL WEBHOOK_SECRET PROD_VITE_CDN_BASE_URL; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing required deploy config:$missing — see deploy/README.md 'Automated deploys — CI build → GHCR'." >&2
+            exit 1
+          fi
+
+      - name: Discord — release started
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          bash .github/scripts/discord-notify.sh post 16776960 \
+            "🟡 [PRODUCTION] Commit ${COMMIT_SHORT:-} — images promoted (tested on the pull request), releasing" \
+            "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}"
+
+      - name: Export Discord message id
+        id: discord_out
+        if: always()
+        run: echo "id=${DISCORD_MSG_ID:-}" >> "$GITHUB_OUTPUT"
+
+      # Skipped when `assets` ran the full sync: that job verified the CDN itself.
+      - name: Check the promoted assets on the CDN
+        if: needs.assets.result == 'skipped'
+        env:
+          CDN_BASE: ${{ vars.PROD_VITE_CDN_BASE_URL }}
+          STATIC_ASSET_VERSIONS: ${{ needs.changes.outputs.static_asset_versions }}
+        run: node .github/scripts/asset-markers.mjs require
+
+      - name: Discord — every check passed, handing off to the VPS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          DISCORD_FIELDS=$(bash .github/scripts/ci-checklist.sh fields | jq -c '.fields' 2>/dev/null || echo '[]') \
+          bash .github/scripts/discord-notify.sh edit 3447003 \
+            "🔵 [PRODUCTION] Commit ${COMMIT_SHORT:-} — tested images promoted, handing off to the VPS…" \
+            "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}" || true
+
+      - name: Trigger VPS deploy (webhook listener)
+        id: trigger
+        env:
+          DEPLOY_WEBHOOK_URL: ${{ secrets.DEPLOY_WEBHOOK_URL }}
+          WEBHOOK_SECRET: ${{ secrets.WEBHOOK_SECRET }}
+          COMMIT_REF: ${{ github.ref }}
+          COMMIT_SHA: ${{ github.sha }}
+          WEB_DIGEST: ${{ needs.changes.outputs.promoted_web }}
+          FULL_DIGEST: ${{ needs.changes.outputs.promoted_full }}
+          EXCHANGE_DIGEST: ${{ needs.changes.outputs.promoted_exchange }}
+          # The host edits this run's Discord embed with the release's outcome (the post above set it).
+          DISCORD_MSG_ID: ${{ steps.discord_out.outputs.id }}
+        run: node .github/scripts/release-webhook.mjs trigger
+
+      - name: Discord — handoff failed
+        if: failure() && steps.decide.outputs.state == 'ship'
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          TRIGGER: ${{ steps.trigger.outcome }}
+        run: |
+          if [ "$TRIGGER" = failure ]; then why="the VPS deploy trigger failed"; else why="a step before the trigger failed (deploy config or the assets on the CDN); nothing shipped"; fi
+          bash .github/scripts/discord-notify.sh edit-or-post 15158332 \
+            "🔴 [PRODUCTION] Commit ${COMMIT_SHORT:-} — CI green + images promoted, but ${why} (see Actions logs)" \
+            "${COMMIT_MSG:-}" "${COMMIT_AUTHOR:-}"
+
+      # The tree's tested images become this commit's, registry side: `--prefer-index=false` copies each manifest as
+      # it is, so the SHA tag and `latest` carry the digest the VPS was told to pull, as a bake push would. After the
+      # trigger, since nothing in the release reads them; a failure only warns (a later pull request then cannot reuse
+      # this commit's images and builds its own). The registry login lives in a private Docker config, deleted at once.
+      - name: Promote the pull request's tested images
+        id: promote
+        continue-on-error: true
+        env:
+          GIT_SHA: ${{ github.sha }}
+          TREE: ${{ needs.changes.outputs.tree }}
+          WEB: ${{ needs.changes.outputs.promoted_web }}
+          FULL: ${{ needs.changes.outputs.promoted_full }}
+          EXCHANGE: ${{ needs.changes.outputs.promoted_exchange }}
+          GHCR_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          for digest in "$WEB" "$FULL" "$EXCHANGE"; do
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::unexpected promoted digest '$digest'"; exit 1; }
+          done
+          export DOCKER_CONFIG="$RUNNER_TEMP/promote-docker-config"
+          install -d -m 700 "$DOCKER_CONFIG"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_WEB}:${GIT_SHA}" -t "${IMAGE_WEB}:latest" "${IMAGE_WEB}@${WEB}"
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_FULL}:${GIT_SHA}" -t "${IMAGE_FULL}:latest" "${IMAGE_FULL}@${FULL}"
+          docker buildx imagetools create --prefer-index=false -t "${IMAGE_EXCHANGE}:${GIT_SHA}" -t "${IMAGE_EXCHANGE}:latest" "${IMAGE_EXCHANGE}@${EXCHANGE}"
+          jq -n --arg web "$WEB" --arg full "$FULL" --arg exchange "$EXCHANGE" '{web: $web, full: $full, exchange: $exchange}' > "$RUNNER_TEMP/release-images.json"
+          echo "Promoted tree ${TREE} to ${GIT_SHA}: web ${WEB}, full ${FULL}, exchange ${EXCHANGE}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain candidate image digests
+        if: steps.promote.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-images
+          path: ${{ runner.temp }}/release-images.json
+          retention-days: 30
+
+  # After whichever job put this commit's images in GHCR (built, or promoted and retagged).
   cache-maintenance:
-    needs: build
-    if: github.ref == 'refs/heads/main'
+    needs: [build, release-promoted]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (needs.build.result == 'success' || needs.release-promoted.result == 'success')
     uses: ./.github/workflows/build-cache.yml
     permissions:
       contents: read
@@ -641,9 +860,13 @@ jobs:
   # holds no GitHub token (deploy.sh used to set it with a personal access token; when that expired every deploy lost 31 s
   # twice to the failing call). The job also waits for the host's validated outcome, so a release that fails or rolls
   # back fails this run. Set the repository variable DEPLOY_WAIT_FOR_RELEASE to 'false' to turn it off.
+  # Either path triggers the host, deploy-gate (built images) or release-promoted (the pull request's); the release id
+  # is per run, so the wait reads the same journal entry either way.
   release-completion:
-    needs: deploy-gate
-    if: vars.DEPLOY_WAIT_FOR_RELEASE != 'false' && github.ref == 'refs/heads/main' && needs.deploy-gate.outputs.shipped == 'true'
+    needs: [deploy-gate, release-promoted]
+    if: >-
+      !cancelled() && vars.DEPLOY_WAIT_FOR_RELEASE != 'false' && github.ref == 'refs/heads/main' &&
+      (needs.deploy-gate.outputs.shipped == 'true' || needs.release-promoted.outputs.shipped == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 17
     permissions:

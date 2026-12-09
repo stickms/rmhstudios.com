@@ -25,6 +25,8 @@ import {
   outputLines,
   readImage,
   readTag,
+  REPORT_PREFIX,
+  reportLines,
   STATUS_CONTEXT,
   STATUS_CREATOR,
   DEFAULT_WAIT_SECONDS,
@@ -101,6 +103,7 @@ describe('the promotion decision', () => {
     expect(decidePromotion(evidence())).toEqual({
       promoted: true,
       certain: true,
+      code: 'promoted',
       reason: `#7 tested tree ${tree}`,
       pull: 7,
       digests: { web: digest('1'), full: digest('2'), exchange: digest('3') },
@@ -248,7 +251,66 @@ describe('the promotion decision', () => {
 
   it('reads the digests from the statuses alone', () => {
     expect(candidateDigests(statuses(), tree)).toEqual({ digests: { web: digest('1'), full: digest('2'), exchange: digest('3') } });
-    expect(candidateDigests(statuses(), 'f'.repeat(40))).toEqual({ reason: `ci/candidate-web names tree ${tree}, not ${'f'.repeat(40)}` });
+    expect(candidateDigests(statuses(), 'f'.repeat(40))).toEqual({
+      code: 'candidate-tree',
+      reason: `ci/candidate-web names tree ${tree}, not ${'f'.repeat(40)}`,
+    });
+  });
+});
+
+// Each answer names the rule that decided, so dora-metrics.mjs can count how often, and why, promotion says no.
+describe('counting promotion’s answers', () => {
+  it.each([
+    [{}, 'promoted'],
+    [{ eventName: 'workflow_dispatch' }, 'event'],
+    [{ ref: 'refs/heads/next' }, 'ref'],
+    [{ tree: '' }, 'tree-unknown'],
+    [{ pulls: [] }, 'no-pull'],
+    [{ pulls: [evidence().pulls[0], { ...evidence().pulls[0], number: 8 }] }, 'many-pulls'],
+    [{ statuses: statuses().slice(1) }, 'not-vouched'],
+    [{ statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, 'candidate-missing'],
+    [{ statuses: [...statuses(), candidateStatus('web', digest('1'), { creator: { login: 'mallory' } })] }, 'candidate-foreign'],
+    [{ statuses: statuses().map((s, i) => (i === 1 ? candidateStatus('web', digest('1'), { state: 'pending' }) : s)) }, 'candidate-state'],
+    [{ statuses: statuses().map((s, i) => (i === 1 ? candidateStatus('web', 'sha256:short') : s)) }, 'candidate-malformed'],
+    [{ statuses: statuses().map((s, i) => (i === 2 ? candidateStatus('full', digest('2'), { target_url: null }) : s)) }, 'candidate-no-run'],
+    [{ statuses: [{ ...candidateStatus('exchange', digest('9'), { target_url: runUrl(2) }), id: 9 }, ...statuses()] }, 'candidate-mixed-runs'],
+    [{ images: { ...evidence().images, exchange: {} } }, 'not-in-registry'],
+    [{ expectedCompression: null }, 'compression-unknown'],
+    [{ expectedCompression: 'gzip' }, 'compression'],
+    [{ catalogsHead: null }, 'catalogs-unknown'],
+    [{ catalogsHead: 'e'.repeat(40) }, 'catalogs'],
+    [{ expectedConfigHash: 'other' }, 'config'],
+  ])('%o -> %s', (overrides, code) => {
+    expect(decidePromotion(evidence(overrides)).code).toBe(code);
+  });
+
+  it('writes the code and the promoted image’s asset versions as outputs, one line each', () => {
+    const lines = outputLines({ ...decidePromotion(evidence()), tree, staticAssetVersions: '{"music":"x"}\n' });
+    expect(lines).toContain('code=promoted');
+    expect(lines).toContain('static_asset_versions={"music":"x"} ');
+    expect(lines.every((line) => !line.includes('\n'))).toBe(true);
+    const no = outputLines({ ...decidePromotion(evidence({ pulls: [] })), tree });
+    expect(no).toContain('code=no-pull');
+    expect(no).toContain('static_asset_versions=');
+  });
+
+  it('keeps the answer as a notice annotation dora-metrics can read back, and a summary row', () => {
+    const report = reportLines({ ...decidePromotion(evidence({ catalogsHead: null })), tree });
+    expect(report.annotation).toBe(
+      `::notice title=Image promotion::${REPORT_PREFIX}false certain=false code=catalogs-unknown reason=the i18n/catalogs head is unknown`,
+    );
+    expect(report.summary).toContain('| false | false | `catalogs-unknown` |');
+    // A reason with a newline stays one workflow command.
+    expect(reportLines({ promoted: false, certain: false, code: 'error', reason: 'a\nb' }).annotation).toContain('reason=a%0Ab');
+  });
+
+  it('prints the notice from the command line', () => {
+    const result = spawnSync(process.execPath, [resolve(root, '.github/scripts/promotion.mjs')], {
+      env: { PATH: process.env.PATH, GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain(`::notice title=Image promotion::${REPORT_PREFIX}false certain=true code=event`);
   });
 });
 
@@ -477,7 +539,7 @@ describe('gathering the evidence', () => {
   it('promotes the digests the statuses name and never reads a tree tag', async () => {
     const { named, tagged, urls, fake } = world();
     const result = await gatherAndDecide(env(), { fetch: fake, tree: () => tree, configHash: () => 'hash' });
-    expect(result).toMatchObject({ promoted: true, tree, digests: named });
+    expect(result).toMatchObject({ promoted: true, tree, digests: named, staticAssetVersions: '{}' });
     expect(Object.values(result.digests ?? {})).not.toContain(tagged);
     expect(urls.some((url) => url.includes('tree-'))).toBe(false);
     for (const name of ['web', 'full', 'exchange'] as const) expect(urls.some((url) => url.endsWith(`/manifests/${named[name]}`))).toBe(true);
@@ -1226,35 +1288,241 @@ describe('main ships promoted images through the same gate', () => {
     expect(raw).not.toMatch(/^\s+ci-after-promotion:/m);
   });
 
-  it('retags the digests promotion returned instead of building, and reports them as the build’s outputs', () => {
-    const build = deploy.jobs.build!;
-    const promote = build.steps!.find((s) => s.id === 'promote')!;
-    expect(promote.if).toBe("needs.changes.outputs.promoted == 'true'");
-    expect(promote.env).toMatchObject({
-      WEB: '${{ needs.changes.outputs.promoted_web }}',
-      FULL: '${{ needs.changes.outputs.promoted_full }}',
-      EXCHANGE: '${{ needs.changes.outputs.promoted_exchange }}',
+  it('asks the VPS to prefetch from changes the moment promotion says yes, and never fails there', () => {
+    const steps = deploy.jobs.changes!.steps!;
+    const index = steps.findIndex((s) => s.run === 'node .github/scripts/release-webhook.mjs prefetch');
+    expect(index).toBe(steps.indexOf(promotionStep) + 1);
+    const step = steps[index] as Step & { 'continue-on-error'?: boolean; 'timeout-minutes'?: number };
+    expect(step.if).toBe("steps.promotion.outputs.promoted == 'true'");
+    expect(step['continue-on-error']).toBe(true);
+    expect(step['timeout-minutes']).toBeLessThanOrEqual(1);
+    expect(step.env).toMatchObject({
+      WEB_DIGEST: '${{ steps.promotion.outputs.web }}',
+      FULL_DIGEST: '${{ steps.promotion.outputs.full }}',
+      EXCHANGE_DIGEST: '${{ steps.promotion.outputs.exchange }}',
     });
-    expect(promote.run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
-    expect(promote.run).toContain('imagetools create --prefer-index=false -t "${IMAGE_WEB}:${GIT_SHA}" -t "${IMAGE_WEB}:latest" "${IMAGE_WEB}@${WEB}"');
-    expect(promote.run).not.toContain('tree-');
-    for (const name of ['images', undefined]) {
-      const step = build.steps!.find((s) => (name ? s.id === name : s.name === 'Smoke the published production images'))!;
-      expect(step.if).toBe("needs.changes.outputs.promoted != 'true'");
-    }
-    expect(build.outputs?.web_digest).toBe('${{ steps.images.outputs.web || steps.promote.outputs.web }}');
-    expect(build.outputs?.exchange_digest).toBe('${{ steps.images.outputs.exchange || steps.promote.outputs.exchange }}');
+    // changes holds the webhook secrets in that step only, and runs no dependency code or cache.
+    expect(usesSteps(deploy.jobs.changes!).filter((u) => u && !u.startsWith('actions/checkout@'))).toEqual([]);
+    expect(runs(deploy.jobs.changes!)).not.toMatch(DEPENDENCY_CODE);
+    expect(steps.filter((s) => JSON.stringify(s).includes('secrets.')).map((s) => s.name)).toEqual(['Ask the VPS to prefetch the promoted images']);
   });
 
-  it('asks the VPS to prefetch as soon as the images exist, without ever failing the build', () => {
+  it('keeps the build job’s prefetch for the unpromoted path, before the smoke', () => {
     const steps = deploy.jobs.build!.steps!;
     const prefetch = steps.findIndex((s) => s.run === 'node .github/scripts/release-webhook.mjs prefetch');
     expect(prefetch).toBeGreaterThan(steps.findIndex((s) => s.id === 'images'));
     expect(prefetch).toBeLessThan(steps.findIndex((s) => s.name === 'Smoke the published production images'));
-    expect(raw).toMatch(/release-webhook\.mjs prefetch/);
     const step = steps[prefetch] as Step & { 'continue-on-error'?: boolean; 'timeout-minutes'?: number };
     expect(step['continue-on-error']).toBe(true);
     expect(step['timeout-minutes']).toBeLessThanOrEqual(2);
+    expect(step.env?.WEB_DIGEST).toBe('${{ steps.images.outputs.web }}');
+  });
+
+  it('builds, syncs and gates only an unpromoted push; a promoted one skips the build entirely', () => {
+    expect(deploy.jobs.build!.if).toContain("needs.changes.outputs.promoted != 'true'");
+    expect(deploy.jobs['deploy-gate']!.if).toBe("always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted != 'true'");
+    expect(deploy.jobs.build!.steps!.some((s) => s.id === 'promote')).toBe(false);
+    expect(raw.match(/imagetools create --prefer-index=false -t "\$\{IMAGE_WEB\}:\$\{GIT_SHA\}"/g)).toHaveLength(1);
+    // The full asset sync runs for a promoted push only when the CDN lacks a namespace's completion marker.
+    expect(deploy.jobs.assets!.if).toBe(
+      "github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true' && " +
+        "(needs.changes.outputs.promoted != 'true' || needs.changes.outputs.assets_published != 'true')",
+    );
+    const probe = deploy.jobs.changes!.steps!.find((s) => s.id === 'assets')!;
+    expect(probe.if).toBe("steps.promotion.outputs.promoted == 'true'");
+    expect(probe.run).toBe('node .github/scripts/asset-markers.mjs probe');
+    expect(probe.env).toEqual({ CDN_BASE: '${{ vars.PROD_VITE_CDN_BASE_URL }}', STATIC_ASSET_VERSIONS: '${{ steps.promotion.outputs.static_asset_versions }}' });
+    expect(deploy.jobs.changes!.outputs?.assets_published).toBe("${{ steps.assets.outputs.published == 'true' }}");
+    expect(deploy.jobs.changes!.outputs?.static_asset_versions).toBe('${{ steps.promotion.outputs.static_asset_versions }}');
+  });
+
+  describe('release-promoted', () => {
+    const job = deploy.jobs['release-promoted']!;
+    const steps = job.steps!;
+    const at = (name: string) => steps.findIndex((s) => s.name === name || s.id === name);
+
+    it('runs after changes, go-test and assets, for a promoted push on main only', () => {
+      expect(job.needs).toEqual(['changes', 'go-test', 'assets']);
+      expect(job.if).toBe("always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted == 'true'");
+      expect(job.permissions).toEqual({ contents: 'read', packages: 'write', actions: 'read' });
+      expect(job.outputs?.shipped).toBe("${{ steps.decide.outputs.state == 'ship' && steps.trigger.outcome == 'success' }}");
+      expect(job.outputs?.discord_msg_id).toBe('${{ steps.discord_out.outputs.id }}');
+    });
+
+    // It holds the deploy secrets and a packages: write token, so nothing in it may run a package or restore a cache.
+    it('runs no dependency code, restores no cache and uses no local action', () => {
+      expect(runs(job)).not.toMatch(DEPENDENCY_CODE);
+      expect(usesSteps(job).filter((u) => u.startsWith('actions/cache') || u.startsWith('./') || u.includes('setup-deps'))).toEqual([]);
+      expect(usesSteps(job).filter(Boolean).map((u) => u.split('@')[0])).toEqual(['actions/checkout', 'actions/upload-artifact']);
+      const checkout = steps[0]!;
+      expect(checkout.uses).toMatch(/^actions\/checkout@/);
+      expect(checkout.with).toMatchObject({ 'persist-credentials': false, filter: 'blob:none', 'sparse-checkout': '.github/scripts' });
+      for (const step of steps.filter((s) => s.run?.startsWith('node ')))
+        expect(step.run, step.name).toMatch(/^node \.github\/scripts\/(release-webhook|asset-markers)\.mjs (trigger|require)$/);
+    });
+
+    it('checks the variables, posts to Discord, checks the assets, triggers, then retags, in that order', () => {
+      const order = [
+        'decide',
+        'Verify required deploy variables + secrets',
+        'Discord — release started',
+        'Check the promoted assets on the CDN',
+        'trigger',
+        'promote',
+      ].map(at);
+      expect(order.every((i) => i >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      expect(steps[at('Discord — release started')]!.run).toContain('discord-notify.sh post');
+      expect(steps[at('Check the promoted assets on the CDN')]!.if).toBe("needs.assets.result == 'skipped'");
+      expect(steps[at('Check the promoted assets on the CDN')]!.env?.STATIC_ASSET_VERSIONS).toBe('${{ needs.changes.outputs.static_asset_versions }}');
+      // Nothing after the gate step runs when the gate failed: no step between it and the trigger says always(),
+      // except the one that only exports the Discord message id.
+      for (const step of steps.slice(at('decide') + 1, at('trigger') + 1).filter((s) => s.if && s.id !== 'discord_out'))
+        expect(step.if, step.name).not.toMatch(/always\(\)|failure\(\)|cancelled\(\)/);
+      expect(steps[at('Export Discord message id')]!.if).toBe('always()');
+    });
+
+    it('triggers the release with the promoted digests', () => {
+      const trigger = steps[at('trigger')]!;
+      expect(trigger.run).toBe('node .github/scripts/release-webhook.mjs trigger');
+      expect(trigger.env).toMatchObject({
+        WEB_DIGEST: '${{ needs.changes.outputs.promoted_web }}',
+        FULL_DIGEST: '${{ needs.changes.outputs.promoted_full }}',
+        EXCHANGE_DIGEST: '${{ needs.changes.outputs.promoted_exchange }}',
+        COMMIT_SHA: '${{ github.sha }}',
+        DISCORD_MSG_ID: '${{ steps.discord_out.outputs.id }}',
+      });
+      // The same handoff the gate makes for a built release.
+      const gateTrigger = deploy.jobs['deploy-gate']!.steps!.find((s) => s.run === 'node .github/scripts/release-webhook.mjs trigger')!;
+      expect(Object.keys(trigger.env!).sort()).toEqual(Object.keys(gateTrigger.env!).sort());
+    });
+
+    it('retags the digests promotion returned after the trigger, warning only, in a private Docker config', () => {
+      const promote = steps[at('promote')]! as Step & { 'continue-on-error'?: boolean };
+      expect(promote['continue-on-error']).toBe(true);
+      expect(promote.env).toMatchObject({
+        WEB: '${{ needs.changes.outputs.promoted_web }}',
+        FULL: '${{ needs.changes.outputs.promoted_full }}',
+        EXCHANGE: '${{ needs.changes.outputs.promoted_exchange }}',
+      });
+      expect(promote.run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
+      for (const image of ['WEB', 'FULL', 'EXCHANGE'])
+        expect(promote.run).toContain(`imagetools create --prefer-index=false -t "\${IMAGE_${image}}:\${GIT_SHA}" -t "\${IMAGE_${image}}:latest" "\${IMAGE_${image}}@\${${image}}"`);
+      expect(promote.run).toContain('trap \'rm -rf "$DOCKER_CONFIG"\' EXIT');
+      expect(promote.run).not.toContain('tree-');
+      expect(steps[at('Retain candidate image digests')]!.if).toBe("steps.promote.outcome == 'success'");
+    });
+
+    it('is waited on by release-completion and followed by the cache maintenance, as the gate is', () => {
+      const completion = deploy.jobs['release-completion']!;
+      expect(completion.needs).toEqual(['deploy-gate', 'release-promoted']);
+      expect(completion.if).toContain("(needs.deploy-gate.outputs.shipped == 'true' || needs.release-promoted.outputs.shipped == 'true')");
+      expect(completion.if).toContain("vars.DEPLOY_WAIT_FOR_RELEASE != 'false'");
+      expect(completion.if).toMatch(/^!cancelled\(\)/);
+      const maintenance = deploy.jobs['cache-maintenance']!;
+      expect(maintenance.needs).toEqual(['build', 'release-promoted']);
+      expect(maintenance.if).toContain("(needs.build.result == 'success' || needs.release-promoted.result == 'success')");
+    });
+  });
+});
+
+/** release-promoted's decision script, run with the needs' results. */
+function promotedGate(env: Record<string, string>) {
+  const run = workflow('.github/workflows/deploy.yml').jobs['release-promoted']!.steps!.find((s) => s.id === 'decide')!.run!;
+  const result = spawnSync('/bin/bash', ['-c', run], {
+    env: {
+      PATH: '/usr/bin:/bin',
+      GITHUB_OUTPUT: '/dev/null',
+      CHANGES: 'success',
+      GO: 'success',
+      ASSETS: 'success',
+      ASSETS_PUBLISHED: 'false',
+      WEB: digest('1'),
+      FULL: digest('2'),
+      EXCHANGE: digest('3'),
+      ...env,
+    },
+    encoding: 'utf8',
+  });
+  return /Gate state: (\w+)/.exec(result.stdout)?.[1];
+}
+
+describe('release-promoted’s gate', () => {
+  it.each([
+    [{}, 'ship'],
+    [{ ASSETS: 'skipped', ASSETS_PUBLISHED: 'true' }, 'ship'],
+    // Skipped without every marker on the CDN: nothing synced the assets.
+    [{ ASSETS: 'skipped' }, 'fail'],
+    [{ ASSETS: 'failure' }, 'fail'],
+    [{ ASSETS: 'cancelled', ASSETS_PUBLISHED: 'true' }, 'fail'],
+    [{ GO: 'failure' }, 'fail'],
+    [{ GO: 'skipped' }, 'fail'],
+    [{ CHANGES: 'failure' }, 'fail'],
+    [{ EXCHANGE: '' }, 'fail'],
+    [{ WEB: 'sha256:short' }, 'fail'],
+    [{ FULL: `${digest('2')}; rm -rf /` }, 'fail'],
+  ])('%o -> %s', (env, state) => {
+    expect(promotedGate(env)).toBe(state);
+  });
+});
+
+describe('go-test on a push that touches no Go', () => {
+  const job = workflow('.github/workflows/deploy.yml').jobs['go-test']!;
+  const steps = job.steps!;
+  const changed = steps.find((s) => s.id === 'changed')!;
+  const repo = mkdtempSync(resolve(tmpdir(), 'go-diff-'));
+  const git = (...args: string[]) => spawnSync('git', ['-C', repo, ...args], { encoding: 'utf8' });
+  git('init', '-q', '-b', 'main');
+  git('config', 'user.email', 't@example.com');
+  git('config', 'user.name', 't');
+  mkdirSync(resolve(repo, 'go-services'));
+  writeFileSync(resolve(repo, 'go-services/main.go'), 'package main\n');
+  writeFileSync(resolve(repo, 'README.md'), 'a\n');
+  git('add', '.');
+  git('commit', '-qm', 'one');
+  const base = git('rev-parse', 'HEAD').stdout.trim();
+  /** The step's answer after a commit that changes `file`, with git fetch made a no-op (or a failure). */
+  function answer(file: string | null, before: string, fetchFails = false) {
+    if (file) {
+      writeFileSync(resolve(repo, file), `${Math.random()}\n`);
+      git('add', '.');
+      git('commit', '-qm', 'two');
+    }
+    const bin = mkdtempSync(resolve(tmpdir(), 'fake-git-'));
+    writeFileSync(
+      resolve(bin, 'git'),
+      `#!/bin/sh\nif [ "$1" = fetch ]; then exit ${fetchFails ? 1 : 0}; fi\nexec /usr/bin/git "$@"\n`,
+      { mode: 0o755 },
+    );
+    const output = resolve(bin, 'out');
+    writeFileSync(output, '');
+    spawnSync('/bin/bash', ['-c', changed.run!], { cwd: repo, env: { PATH: `${bin}:/usr/bin:/bin`, BEFORE: before, GITHUB_OUTPUT: output }, encoding: 'utf8' });
+    return readFileSync(output, 'utf8').trim();
+  }
+
+  it('answers go=false only when the diff from before shows no Go path', () => {
+    expect(answer('README.md', base)).toBe('go=false');
+    expect(answer('go-services/main.go', git('rev-parse', 'HEAD').stdout.trim())).toBe('go=true');
+  });
+
+  it.each([
+    ['no before', ''],
+    ['a new branch', '0'.repeat(40)],
+    ['an unknown before', 'f'.repeat(40)],
+  ])('runs the tests for %s', (_label, before) => {
+    expect(answer(null, before)).toBe('go=true');
+  });
+
+  it('runs the tests when the fetch of before fails', () => {
+    expect(answer(null, base, true)).toBe('go=true');
+  });
+
+  it('skips the checkout, the cache and Bazel only on go=false, and the job still succeeds either way', () => {
+    const after = steps.slice(steps.indexOf(changed) + 1);
+    expect(after.length).toBeGreaterThanOrEqual(5);
+    for (const step of after) expect(step.if, step.name ?? step.uses).toMatch(/^steps\.changed\.outputs\.go != 'false'/);
+    expect(changed.run).toContain('--filter=blob:none');
+    expect(steps[0]!.with).toMatchObject({ filter: 'blob:none', 'sparse-checkout': '.github/scripts' });
   });
 });
 

@@ -63,7 +63,8 @@ Three things keep merge-to-live short without weakening a gate:
 
 - **Prefetch.** As soon as main's images exist in GHCR, CI sends a signed `prefetch` request
   (`node .github/scripts/release-webhook.mjs prefetch`, with `WEB_DIGEST`, `FULL_DIGEST` and optionally
-  `EXCHANGE_DIGEST`) from the build job, once it has pushed or promoted them. A pull request's tested images can be prefetched before it merges, too (see
+  `EXCHANGE_DIGEST`): from the `changes` job the moment promotion decides to ship the pull request's tested images, or
+  from the build job once it has pushed. A pull request's tested images can be prefetched before it merges, too (see
   *Pre-merge prefetch* below). The listener checks the digests (`sha256:` + 64 hex), takes the repository names from its own
   environment (`GHCR_IMAGE`, `GHCR_IMAGE_FULL`, `GHCR_IMAGE_EXCHANGE`, the same names `deploy.sh` pulls; never from the
   request), answers 202 and starts `deploy/prefetch-images.sh` detached under `nice`/`ionice`. The script pulls the
@@ -151,6 +152,17 @@ VPS webhook listener (`webhook-server.cjs`). The listener runs
 `./deploy.sh production <sha>`, which **pulls** those images (no on-host build),
 migrates, and blue/green-swaps. The listener self-serializes via `deploy.sh`'s
 flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off).
+
+A **promoted** push (the merged pull request's candidate images were tested for the same tree; `docs/testing.md`,
+"Promotion") builds nothing. Its `release-promoted` job runs after `changes` and `go-test` and, in order, checks the
+deploy variables, posts the Discord embed, checks the static assets, sends the same signed release request with the
+promoted digests, and only then retags them as the commit SHA and `latest`. The assets are checked through
+per-namespace completion markers: a full sync (`scripts/sync-static-assets-to-r2.mjs`) writes
+`static/<hash>/<dir>.complete.json` after every file of that namespace is in the bucket, and `changes` reads each
+marker the release needs from the public CDN (`.github/scripts/asset-markers.mjs`, no secret). Only when every one is
+there does the `assets` job skip; any doubt runs the full sync as on an unpromoted push, and `release-promoted`
+checks the markers once more before the trigger. A marker the CDN serves also proves the bucket the sync wrote is the
+one the CDN serves, which the full sync verifies with a sample file.
 
 Why the listener is triggered by CI (not by GitHub's raw push webhook): the image
 must exist in GHCR *before* the deploy runs, so the deploy is sequenced after the

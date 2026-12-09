@@ -128,20 +128,20 @@ export function candidateDigests(statuses, tree) {
   for (const name of IMAGE_NAMES) {
     const context = CANDIDATE_CONTEXTS[name];
     const mine = statuses.filter((status) => status.context === context);
-    if (!mine.length) return { reason: `no ${context} status` };
+    if (!mine.length) return { code: 'candidate-missing', reason: `no ${context} status` };
     const foreign = mine.find((status) => status.creator?.login !== STATUS_CREATOR);
-    if (foreign) return { reason: `${context} was posted by ${foreign.creator?.login || '(unknown)'}, not ${STATUS_CREATOR}` };
+    if (foreign) return { code: 'candidate-foreign', reason: `${context} was posted by ${foreign.creator?.login || '(unknown)'}, not ${STATUS_CREATOR}` };
     // A stable sort: statuses without an id keep the API's newest-first order.
     const [status] = [...mine].sort((a, b) => (Number.isInteger(b.id) ? b.id : 0) - (Number.isInteger(a.id) ? a.id : 0));
-    if (status.state !== 'success') return { reason: `${context} is ${status.state}` };
+    if (status.state !== 'success') return { code: 'candidate-state', reason: `${context} is ${status.state}` };
     const match = CANDIDATE_DESCRIPTION.exec(status.description ?? '');
-    if (!match) return { reason: `${context} has a malformed description` };
-    if (match[1] !== tree) return { reason: `${context} names tree ${match[1]}, not ${tree}` };
-    if (!status.target_url) return { reason: `${context} names no run` };
+    if (!match) return { code: 'candidate-malformed', reason: `${context} has a malformed description` };
+    if (match[1] !== tree) return { code: 'candidate-tree', reason: `${context} names tree ${match[1]}, not ${tree}` };
+    if (!status.target_url) return { code: 'candidate-no-run', reason: `${context} names no run` };
     runs.add(status.target_url);
     digests[name] = match[2];
   }
-  if (runs.size > 1) return { reason: `the newest candidate statuses come from different runs (${[...runs].join(', ')})` };
+  if (runs.size > 1) return { code: 'candidate-mixed-runs', reason: `the newest candidate statuses come from different runs (${[...runs].join(', ')})` };
   return { digests };
 }
 
@@ -172,15 +172,17 @@ export function vouchedFor(statuses, tree) {
  *   expectedConfigHash?: string | null,
  *   expectedCompression?: string | null,
  * }} evidence `images` is what the registry holds at the digests the candidate statuses name.
- * @returns {{ promoted: boolean, certain: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
+ * @returns {{ promoted: boolean, certain: boolean, code: string, reason: string, pull?: number, digests?: Record<string, string> }}
+ * `code` names the rule that decided, stable for counting (the `code` output and the run annotation below, which
+ * dora-metrics.mjs tallies): `promoted`, or the first piece of evidence that was missing.
  * `certain` is true only for a no about the event, the ref, the commit or its pull request (see the header).
  */
 export function decidePromotion(evidence) {
-  const no = (reason) => ({ promoted: false, certain: true, reason });
-  const unsure = (reason) => ({ promoted: false, certain: false, reason });
-  if (evidence.eventName !== 'push') return no(`a ${evidence.eventName} run builds its own images`);
-  if (evidence.ref !== 'refs/heads/main') return no(`${evidence.ref} is not main`);
-  if (!SHA.test(evidence.sha) || !SHA.test(evidence.tree)) return no('the commit or its tree is unknown');
+  const no = (code, reason) => ({ promoted: false, certain: true, code, reason });
+  const unsure = (code, reason) => ({ promoted: false, certain: false, code, reason });
+  if (evidence.eventName !== 'push') return no('event', `a ${evidence.eventName} run builds its own images`);
+  if (evidence.ref !== 'refs/heads/main') return no('ref', `${evidence.ref} is not main`);
+  if (!SHA.test(evidence.sha) || !SHA.test(evidence.tree)) return no('tree-unknown', 'the commit or its tree is unknown');
   const pulls = evidence.pulls.filter(
     (pr) =>
       pr.merged_at &&
@@ -190,32 +192,32 @@ export function decidePromotion(evidence) {
       SHA.test(pr.head?.sha ?? ''),
   );
   if (pulls.length !== 1)
-    return no(pulls.length ? 'more than one pull request claims this commit' : 'no same-repository pull request merged as this commit');
+    return no(pulls.length ? 'many-pulls' : 'no-pull', pulls.length ? 'more than one pull request claims this commit' : 'no same-repository pull request merged as this commit');
   const pull = pulls[0];
   // From here on a no is uncertain: a status can still be posted after the push (see the header).
-  if (!vouchedFor(evidence.statuses, evidence.tree)) return unsure(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
+  if (!vouchedFor(evidence.statuses, evidence.tree)) return unsure('not-vouched', `#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
   const candidate = candidateDigests(evidence.statuses, evidence.tree);
-  if (!('digests' in candidate)) return unsure(`#${pull.number}: ${candidate.reason}`);
+  if (!('digests' in candidate)) return unsure(candidate.code, `#${pull.number}: ${candidate.reason}`);
   const { digests } = candidate;
   for (const name of IMAGE_NAMES) {
-    if (evidence.images[name]?.digest !== digests[name]) return unsure(`${name} ${digests[name]} is not in the registry`);
+    if (evidence.images[name]?.digest !== digests[name]) return unsure('not-in-registry', `${name} ${digests[name]} is not in the registry`);
   }
   const compression = evidence.expectedCompression;
-  if (!compression || !COMPRESSIONS.includes(compression)) return unsure(`the expected layer compression ${compression || '(unset)'} is not zstd or gzip`);
+  if (!compression || !COMPRESSIONS.includes(compression)) return unsure('compression-unknown', `the expected layer compression ${compression || '(unset)'} is not zstd or gzip`);
   for (const name of IMAGE_NAMES) {
     const built = evidence.images[name]?.compression;
-    if (built !== compression) return unsure(`${name} has ${built || 'unknown'} layers, main builds ${compression}`);
+    if (built !== compression) return unsure('compression', `${name} has ${built || 'unknown'} layers, main builds ${compression}`);
   }
-  if (!evidence.catalogsHead || !SHA.test(evidence.catalogsHead)) return unsure('the i18n/catalogs head is unknown');
+  if (!evidence.catalogsHead || !SHA.test(evidence.catalogsHead)) return unsure('catalogs-unknown', 'the i18n/catalogs head is unknown');
   for (const name of ['web', 'full']) {
     const catalogs = evidence.images[name]?.catalogs;
     if (catalogs !== evidence.catalogsHead)
-      return unsure(`${name} was built with catalogs ${catalogs || '(unrecorded)'}, i18n/catalogs is now ${evidence.catalogsHead}`);
+      return unsure('catalogs', `${name} was built with catalogs ${catalogs || '(unrecorded)'}, i18n/catalogs is now ${evidence.catalogsHead}`);
   }
   const built = evidence.images.web?.configHash;
   if (!built || !evidence.expectedConfigHash || built !== evidence.expectedConfigHash)
-    return unsure('the production build variables differ from the ones the candidate was built with');
-  return { promoted: true, certain: true, reason: `#${pull.number} tested tree ${evidence.tree}`, pull: pull.number, digests };
+    return unsure('config', 'the production build variables differ from the ones the candidate was built with');
+  return { promoted: true, certain: true, code: 'promoted', reason: `#${pull.number} tested tree ${evidence.tree}`, pull: pull.number, digests };
 }
 
 /* ------------------------------------------------------------------ I/O ------------------------------------------------------------------ */
@@ -455,10 +457,12 @@ export async function gatherAndDecide(env, io = {}) {
       /* unknown: decidePromotion refuses */
     }
   }
-  return {
-    tree: base.tree,
-    ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash }),
-  };
+  const decision = decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash });
+  // The promoted web image's asset versions (its io.rmh.static-asset-versions label, from the tested tree): deploy.yml
+  // checks those namespaces' completion markers on the CDN instead of syncing again.
+  return decision.promoted
+    ? { tree: base.tree, ...decision, staticAssetVersions: images.web?.staticAssetVersions ?? '' }
+    : { tree: base.tree, ...decision };
 }
 
 /**
@@ -475,20 +479,48 @@ export async function decideSafely(env, io = {}) {
     } catch {
       /* no tree */
     }
-    return { tree, promoted: false, certain: false, reason: `could not gather the evidence (${error instanceof Error ? error.message : error})` };
+    return { tree, promoted: false, certain: false, code: 'error', reason: `could not gather the evidence (${error instanceof Error ? error.message : error})` };
   }
 }
 
 /** The step outputs deploy.yml `changes` and ci-after-promotion.yml `decide` read. */
 export function outputLines(result) {
+  const line = (value) => String(value ?? '').replace(/[\r\n]+/g, ' ');
   const lines = [
     `promoted=${result.promoted}`,
     `certain=${result.certain}`,
+    `code=${line(result.code)}`,
     `tree=${result.tree}`,
-    `reason=${result.reason.replace(/[\r\n]+/g, ' ')}`,
+    `reason=${line(result.reason)}`,
   ];
   for (const name of IMAGE_NAMES) lines.push(`${name}=${result.digests?.[name] ?? ''}`);
+  lines.push(`static_asset_versions=${line(result.staticAssetVersions)}`);
   return lines;
+}
+
+/** The prefix of the notice reportLines writes; dora-metrics.mjs matches it. */
+export const REPORT_PREFIX = 'promotion promoted=';
+
+/**
+ * The decision as the run keeps it: a notice annotation on the job, which dora-metrics.mjs reads back through the
+ * check-run annotations API to count how often, and why, promotion said no; and a row in the step summary. The
+ * annotation's message is `promotion promoted=<bool> certain=<bool> code=<code> reason=<reason>`.
+ */
+export function reportLines(result) {
+  const sure = result.promoted || result.certain ? '' : ' (not certain)';
+  const escape = (value) => String(value).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  const message = `${REPORT_PREFIX}${result.promoted} certain=${result.certain} code=${result.code} reason=${result.reason}`;
+  return {
+    annotation: `::notice title=Image promotion::${escape(message)}`,
+    summary: [
+      `Image promotion: **${result.promoted ? 'yes' : 'no'}**${sure}, ${result.reason}`,
+      '',
+      '| promoted | certain | code |',
+      '| --- | --- | --- |',
+      `| ${result.promoted} | ${result.certain} | \`${result.code}\` |`,
+      '',
+    ].join('\n'),
+  };
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
@@ -496,7 +528,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const result = await decideSafely(env);
   const sure = result.promoted || result.certain ? '' : ' (not certain)';
   process.stdout.write(`Promotion: ${result.promoted ? 'yes' : 'no'}${sure} (${result.reason})\n`);
+  const report = reportLines(result);
+  process.stdout.write(`${report.annotation}\n`);
   if (env.GITHUB_OUTPUT) appendFileSync(env.GITHUB_OUTPUT, `${outputLines(result).join('\n')}\n`);
-  if (env.GITHUB_STEP_SUMMARY)
-    appendFileSync(env.GITHUB_STEP_SUMMARY, `Image promotion: **${result.promoted ? 'yes' : 'no'}**${sure}, ${result.reason}\n`);
+  if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `${report.summary}\n`);
 }

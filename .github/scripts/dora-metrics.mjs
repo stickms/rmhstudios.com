@@ -6,6 +6,8 @@
  *   lead time          merge commit → deploy workflow finished (median / p90)
  *   change failure     failed deploy runs ÷ finished runs (cancelled = superseded, excluded)
  *   time to restore    a failed run → the next successful one (median)
+ *   image promotion    releases that shipped the pull request's tested images ÷ releases, and why the others were
+ *                      built again (the code in promotion.mjs's notice on the `changes` job)
  *
  * "Finished" here means the CI/build/gate workflow, not the host release; the
  * host's own bake/rollback outcome is reported per release by release-webhook.
@@ -60,9 +62,58 @@ export function computeDora(runs, days) {
   };
 }
 
-export function renderMarkdown(metrics) {
+/**
+ * What a run's jobs say about it: `shipped: false` when neither `build` nor `release-promoted` ran (a docs/tests-only
+ * push; a promoted push skips `build`), `promoted` when release-promoted released it and false when build built it.
+ */
+export function classifyJobs(jobs) {
+  const byName = (name) => jobs.find((job) => job.name === name);
+  const build = byName('build');
+  const promotedJob = byName('release-promoted');
+  const ran = (job) => job && job.conclusion !== 'skipped';
+  const out = {};
+  if (!ran(build) && !ran(promotedJob) && build) out.shipped = false;
+  if (ran(promotedJob)) out.promoted = true;
+  else if (ran(build)) out.promoted = false;
+  return out;
+}
+
+/** The `changes` job's promotion notice (promotion.mjs reportLines) as { promoted, certain, code }, or null. */
+export function parsePromotionNotice(annotations) {
+  for (const annotation of annotations ?? []) {
+    const match = /^promotion promoted=(true|false) certain=(true|false) code=([a-z-]+)/.exec(annotation?.message ?? '');
+    if (match) return { promoted: match[1] === 'true', certain: match[2] === 'true', code: match[3] };
+  }
+  return null;
+}
+
+/**
+ * How often a release shipped the pull request's tested images, and why the others were built again. Counts the runs
+ * that shipped through either job; `code` comes from the notice, `unknown` for a run without one (older runs).
+ */
+export function computePromotion(runs) {
+  const releases = runs.filter((run) => run.promoted === true || run.promoted === false);
+  const reasons = {};
+  for (const run of releases.filter((r) => r.promoted === false)) {
+    const code = run.promotionCode ?? 'unknown';
+    reasons[code] = (reasons[code] ?? 0) + 1;
+  }
+  const promoted = releases.filter((run) => run.promoted).length;
+  return {
+    releases: releases.length,
+    promoted,
+    rate: releases.length ? Math.round((promoted / releases.length) * 1000) / 1000 : null,
+    reasons: Object.entries(reasons).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)),
+  };
+}
+
+/**
+ * @param {ReturnType<typeof computeDora>} metrics
+ * @param {ReturnType<typeof computePromotion> | null} [promotion] adds the image promotion section
+ */
+export function renderMarkdown(metrics, promotion = null) {
   const show = (value, unit = '') => (value === null ? 'n/a' : `${value}${unit}`);
-  return [
+  const lines = [
     `### Delivery metrics — last ${metrics.days} days`,
     '',
     '| Metric | Value |',
@@ -72,7 +123,21 @@ export function renderMarkdown(metrics) {
     `| Change failure rate | ${metrics.changeFailureRate === null ? 'n/a' : `${(metrics.changeFailureRate * 100).toFixed(1)}%`} |`,
     `| Time to restore (median) | ${show(metrics.timeToRestoreMedianMin, ' min')} |`,
     '',
-  ].join('\n');
+  ];
+  if (promotion) {
+    lines.push(
+      `#### Image promotion — ${promotion.promoted} of ${promotion.releases} releases shipped the pull request's tested images (${
+        promotion.rate === null ? 'n/a' : `${(promotion.rate * 100).toFixed(1)}%`
+      })`,
+      '',
+    );
+    if (promotion.reasons.length) {
+      lines.push('| Built again because (promotion.mjs code) | Releases |', '| --- | --- |');
+      for (const [code, count] of promotion.reasons) lines.push(`| \`${code}\` | ${count} |`);
+      lines.push('');
+    }
+  }
+  return lines.join('\n');
 }
 
 async function fetchRuns(days, env = process.env) {
@@ -96,26 +161,38 @@ async function fetchRuns(days, env = process.env) {
   return runs;
 }
 
-/** A successful run whose `build` job was skipped never deployed anything; flag it `shipped: false`. */
+/**
+ * Reads each finished run's jobs (classifyJobs): a successful run in which neither `build` nor `release-promoted` ran
+ * never deployed anything and is flagged `shipped: false`; a released run is marked `promoted` or not. For a run that
+ * was built again, the `changes` job's promotion notice says why (`promotionCode`).
+ */
 async function markUnshipped(runs, env) {
-  const succeeded = runs.filter((run) => run.conclusion === 'success');
-  for (let i = 0; i < succeeded.length; i += 10) {
+  const get = (path) =>
+    fetch(`https://api.github.com/repos/${env.GITHUB_REPOSITORY}/${path}`, {
+      headers: {
+        Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+        Accept: 'application/vnd.github+json',
+      },
+      signal: globalThis.AbortSignal.timeout(30_000),
+    });
+  const finished = runs.filter((run) => run.conclusion === 'success' || run.conclusion === 'failure');
+  for (let i = 0; i < finished.length; i += 10) {
     await Promise.all(
-      succeeded.slice(i, i + 10).map(async (run) => {
-        const response = await fetch(
-          `https://api.github.com/repos/${env.GITHUB_REPOSITORY}/actions/runs/${run.id}/jobs?per_page=100`,
-          {
-            headers: {
-              Authorization: `Bearer ${env.GITHUB_TOKEN}`,
-              Accept: 'application/vnd.github+json',
-            },
-            signal: globalThis.AbortSignal.timeout(30_000),
-          },
-        );
+      finished.slice(i, i + 10).map(async (run) => {
+        const response = await get(`actions/runs/${run.id}/jobs?per_page=100`);
         // If the jobs cannot be read, count the run as a deploy: the pre-existing behaviour.
         if (!response.ok) return;
-        const build = ((await response.json()).jobs ?? []).find((job) => job.name === 'build');
-        if (build?.conclusion === 'skipped') run.shipped = false;
+        const jobs = (await response.json()).jobs ?? [];
+        const { shipped, promoted } = classifyJobs(jobs);
+        if (shipped === false && run.conclusion === 'success') run.shipped = false;
+        if (promoted !== undefined) run.promoted = promoted;
+        const changes = jobs.find((job) => job.name === 'changes');
+        if (promoted === false && changes?.id) {
+          // A job id is its check run id. No notice (an older run, or annotations unreadable) counts as `unknown`.
+          const notes = await get(`check-runs/${changes.id}/annotations?per_page=50`).catch(() => null);
+          const notice = notes?.ok ? parsePromotionNotice(await notes.json()) : null;
+          if (notice) run.promotionCode = notice.code;
+        }
       }),
     );
   }
@@ -125,7 +202,7 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const days = Math.min(365, Math.max(1, Number(process.env.DORA_DAYS) || 30));
   fetchRuns(days)
     .then((runs) => {
-      const markdown = renderMarkdown(computeDora(runs, days));
+      const markdown = renderMarkdown(computeDora(runs, days), computePromotion(runs));
       console.log(markdown);
       if (process.env.GITHUB_STEP_SUMMARY)
         appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
