@@ -1,5 +1,5 @@
 /** Durable release identity. The deployment flock serializes writers. No secrets are recorded. */
-import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -35,18 +35,32 @@ function atomicWrite(dir, name, value) {
  * journal already holds. So a write after one of these can only come from a
  * second process reusing the id, and must not rewrite the outcome CI reads.
  *
+ * `success` itself may be followed by one post-validated phase (POST_VALIDATED_PHASES, below), which ends the
+ * release again.
+ *
  * `rolledback` is deliberately NOT terminal: a web auto-rollback records it
  * twice (hotswap-web.sh's `::deploy-event::rolledback`, then
  * `update_deploy_status rolledback`, a bare call under `set -e`), and a lost
  * hotswap exit code turns the second record into `fail`.
  */
-export const TERMINAL_PHASES = new Set(['success', 'fail', 'superseded']);
+export const TERMINAL_PHASES = new Set(['success', 'fail', 'superseded', 'bake-rolledback', 'bake-rollback-failed']);
+/**
+ * The one way a release goes on after `success`. deploy.sh records the release validated and successful once its
+ * smoke gate and health checks pass, while the web bake runs on (DEPLOY_ASYNC_BAKE). A rollback in that bake is
+ * recorded as one of these, and only directly after `success`; each is terminal. `bake-rolledback`: the previous
+ * release serves again (deploy.sh also runs `restore`), so `last-successful` goes back to what it was before this
+ * release's `success`: the guard's rollback target and the migration policy must not name a release that rolled back.
+ * `bake-rollback-failed`: the old container could not take traffic back, this release still serves, a human is paged.
+ */
+export const POST_VALIDATED_PHASES = new Set(['bake-rolledback', 'bake-rollback-failed']);
 export function recordRelease(dir, id, sha, phase, now = Date.now()) {
   if (!releaseIdPattern.test(id) || !id.startsWith('release-') || !shaPattern.test(sha)) throw new Error('Invalid release identity');
   if (!/^[a-z][a-z0-9-]{0,47}$/.test(phase)) throw new Error('Invalid release phase');
   const existing = readState(dir, id);
   if (existing && existing.sha !== sha) throw new Error('Release SHA cannot change');
-  if (existing && TERMINAL_PHASES.has(existing.phase)) throw new Error(`Release already ended (${existing.phase}); refusing ${phase}`);
+  const postValidated = POST_VALIDATED_PHASES.has(phase);
+  if (postValidated && existing?.phase !== 'success') throw new Error(`${phase} follows only success (release is ${existing?.phase ?? 'unknown'})`);
+  if (existing && TERMINAL_PHASES.has(existing.phase) && !postValidated) throw new Error(`Release already ended (${existing.phase}); refusing ${phase}`);
   const state = existing ?? { id, sha, requestedAt: Number(process.env.DEPLOY_REQUESTED_AT || Math.floor(now / 1000)) * 1000, previous: readState(dir, 'live'), events: [] };
   // A queued request may outlive another deployment. Its rollback snapshot must
   // describe the release serving when it acquires the lock, not when it queued.
@@ -58,10 +72,14 @@ export function recordRelease(dir, id, sha, phase, now = Date.now()) {
     const value = process.env[env];
     if (value && /^[a-zA-Z0-9/_.:@-]{1,256}$/.test(value)) state[key] = value;
   }
+  const live = phase === 'success' ? readState(dir, 'live') : null;
+  // Kept so a post-validated bake rollback can put it back.
+  if (live?.id === id) state.previousSuccessful = readState(dir, 'last-successful');
   atomicWrite(dir, id, state);
-  if (phase === 'success') {
-    const live = readState(dir, 'live');
-    if (live?.id === id) atomicWrite(dir, 'last-successful', live);
+  if (live?.id === id) atomicWrite(dir, 'last-successful', live);
+  if (phase === 'bake-rolledback' && readState(dir, 'last-successful')?.id === id) {
+    if (state.previousSuccessful) atomicWrite(dir, 'last-successful', state.previousSuccessful);
+    else rmSync(join(dir, 'last-successful.json'), { force: true });
   }
   return state;
 }

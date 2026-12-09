@@ -125,6 +125,55 @@ describe('durable release fencing', () => {
       expect(state?.events).toHaveLength(2);
     }
   });
+  it('takes a bake rollback after success as a post-validated terminal phase, and only after success', () => {
+    const dir = temporary();
+    // The release before: live and last successful.
+    recordRelease(dir, 'release-old', first, 'queued');
+    promoteRelease(dir, 'release-old', '');
+    recordRelease(dir, 'release-old', first, 'success');
+    // This one goes live, is validated while its bake runs, then rolls back in the bake.
+    recordRelease(dir, 'release-new', second, 'lock-acquired');
+    promoteRelease(dir, 'release-new', 'release-old');
+    recordRelease(dir, 'release-new', second, 'traffic-moved');
+    recordRelease(dir, 'release-new', second, 'validated');
+    recordRelease(dir, 'release-new', second, 'success');
+    expect(readState(dir, 'last-successful')?.id).toBe('release-new');
+    restoreRelease(dir, 'release-new');
+    recordRelease(dir, 'release-new', second, 'bake-rolledback');
+    expect(readState(dir, 'release-new')?.phase).toBe('bake-rolledback');
+    expect(readState(dir, 'live')?.id).toBe('release-old');
+    // The guard's rollback target and the migration policy read last-successful: never a release that rolled back.
+    expect(readState(dir, 'last-successful')?.id).toBe('release-old');
+    // Terminal: nothing after it, not even the other post-validated phase.
+    for (const later of ['fail', 'success', 'queued'])
+      expect(() => recordRelease(dir, 'release-new', second, later)).toThrow('Release already ended (bake-rolledback)');
+    for (const later of ['bake-rolledback', 'bake-rollback-failed'])
+      expect(() => recordRelease(dir, 'release-new', second, later)).toThrow('follows only success');
+    expect(readState(dir, 'release-new')?.phase).toBe('bake-rolledback');
+
+    // A failed rollback leaves this release live and last successful, and also ends it.
+    recordRelease(dir, 'release-stuck', first, 'lock-acquired');
+    promoteRelease(dir, 'release-stuck', 'release-old');
+    recordRelease(dir, 'release-stuck', first, 'success');
+    recordRelease(dir, 'release-stuck', first, 'bake-rollback-failed');
+    expect(readState(dir, 'live')?.id).toBe('release-stuck');
+    expect(readState(dir, 'last-successful')?.id).toBe('release-stuck');
+    expect(() => recordRelease(dir, 'release-stuck', first, 'fail')).toThrow('Release already ended');
+
+    // Never before success: a bake rollback before validation is `rolledback`, which is not terminal.
+    recordRelease(dir, 'release-early', first, 'bake');
+    expect(() => recordRelease(dir, 'release-early', first, 'bake-rolledback')).toThrow('follows only success');
+    expect(() => recordRelease(dir, 'release-fresh', first, 'bake-rollback-failed')).toThrow('follows only success');
+
+    // The first successful release has no earlier one to put back: last-successful goes.
+    const empty = temporary();
+    recordRelease(empty, 'release-first', first, 'lock-acquired');
+    promoteRelease(empty, 'release-first', '');
+    recordRelease(empty, 'release-first', first, 'success');
+    restoreRelease(empty, 'release-first');
+    recordRelease(empty, 'release-first', first, 'bake-rolledback');
+    expect(readState(empty, 'last-successful')).toBeNull();
+  });
   it('journals step timings beside the phases, without moving the phase, and not once the release has ended', () => {
     const dir = temporary();
     recordRelease(dir, 'release-a', first, 'queued', 1000);
