@@ -16,9 +16,17 @@ cleanup() {
   [ "$collected" = true ] || cat "$work"/*.log 2>/dev/null || true
   rm -rf "$work"
 }
+# The workflows start `prepare` in the background, and the smoke run that follows starts Postgres itself when the
+# container is not there yet. Both can be pulling the image at once (a node_modules cache hit makes the steps in
+# between take seconds), so the second `docker run` can find the name taken by the first: that container is the one
+# wanted, and only a container that is still missing is an error.
 start_postgres() {
-  docker run -d --name "$pg" -p 127.0.0.1:5432:5432 \
-    -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rmh pgvector/pgvector:pg16 >/dev/null
+  local out
+  out=$(docker run -d --name "$pg" -p 127.0.0.1:5432:5432 \
+    -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rmh pgvector/pgvector:pg16 2>&1) && return 0
+  docker inspect "$pg" >/dev/null 2>&1 && return 0
+  echo "$out" >&2
+  return 1
 }
 if [ "${1:-}" = prepare ]; then start_postgres; exit 0; fi
 trap cleanup EXIT

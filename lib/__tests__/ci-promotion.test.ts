@@ -1006,3 +1006,47 @@ describe('the deploy gate', () => {
     expect(gate(env)).toBe(state);
   });
 });
+
+/**
+ * candidate-smoke.sh's Postgres start, raced: the workflows start `prepare` in the background and the smoke run
+ * starts Postgres itself when the container is not there yet, so both can reach `docker run` while the image pulls
+ * (run 48194954715 failed this way when a node_modules cache hit made the steps in between take 19 s). A fake docker
+ * plays the loser of that race.
+ */
+describe('the candidate smoke test’s database start', () => {
+  function startPostgres(behaviour: 'ok' | 'taken' | 'broken') {
+    const dir = mkdtempSync(resolve(tmpdir(), 'rmh-smoke-pg-'));
+    writeFileSync(
+      resolve(dir, 'docker'),
+      `#!/bin/bash
+case "$1:${behaviour}" in
+  run:ok) echo 0123abcd ;;
+  run:taken|run:broken) echo 'docker: Error response from daemon: Conflict. The container name "/x" is already in use.' >&2; exit 125 ;;
+  inspect:taken) echo '[{}]' ;;
+  inspect:*) exit 1 ;;
+esac
+`,
+      { mode: 0o755 },
+    );
+    return spawnSync('bash', [resolve(root, 'scripts/ci/candidate-smoke.sh'), 'prepare'], {
+      env: { PATH: `${dir}:/usr/bin:/bin`, IMAGE_WEB: 'ghcr.io/o/app', IMAGE_FULL: 'ghcr.io/o/app-full', GIT_SHA: 'candidate-0123456789ab' },
+      encoding: 'utf8',
+    });
+  }
+
+  it('starts the container', () => {
+    expect(startPostgres('ok').status).toBe(0);
+  });
+
+  it('takes the container a concurrent start created as the one wanted', () => {
+    const result = startPostgres('taken');
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe('');
+  });
+
+  it('fails, showing docker’s error, when no container exists', () => {
+    const result = startPostgres('broken');
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('Conflict');
+  });
+});
