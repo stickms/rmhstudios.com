@@ -125,15 +125,20 @@
   background: var(--site-text);
   forced-color-adjust: none;
 }
-/* The studio's flower in the ground's colour on the ink disc: a 30px cut of the mark with strokes heavy enough to hold
-   at this size (public/brand/rmh-studios-glyph.svg, CREDITS.md beside it), so it is crisp in every theme with no
-   filter: Day draws a light flower on ink, Night a dark flower on light. */
+/* The studio's line rosette (the favicon's drawing) in the ground's colour on the ink disc, redrawn for this 22px box
+   so its thin lines land on whole pixels: one outline per petal at 1x, two nested outlines from 2x
+   (public/brand/rmh-studios-glyph-small*.svg, CREDITS.md beside them). A mask, so it follows every theme with no filter:
+   Day draws a light flower on ink, Night a dark flower on light. */
 .lq-mark::before {
   content: '';
   position: absolute;
   inset: 4px;
   background: var(--site-bg);
-  mask: url('/brand/rmh-studios-glyph.svg') center / contain no-repeat;
+  mask: url('/brand/rmh-studios-glyph-small.svg') center / contain no-repeat;
+  mask-image: image-set(
+    url('/brand/rmh-studios-glyph-small.svg') 1x,
+    url('/brand/rmh-studios-glyph-small-2x.svg') 2x
+  );
 }
 
 /* ── The phone bar ──────────────────────────────────────────────────────────────────────────────────────────────── */
