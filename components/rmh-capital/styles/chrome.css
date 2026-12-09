@@ -634,8 +634,8 @@ html[lang='ar'] .rmhc-root .rc-endp {
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
-/* The foot: the disclaimer under the motto's and Firm's columns, the copyright under Record's, the way back under
-   Connect's, all on one top line. */
+/* The foot: the disclaimer under the motto's and Firm's columns, the notice and the copyright under Record's, the way
+   back under Connect's, all on one top line. */
 .rmhc-root .rc-endp-foot {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -649,6 +649,13 @@ html[lang='ar'] .rmhc-root .rc-endp {
   grid-column: 1 / span 6;
   grid-row: 1 / span 2;
   max-inline-size: 62rem;
+}
+.rmhc-root .rc-endp .rc-endp-notice {
+  grid-column: 7 / span 3;
+  inline-size: auto;
+  padding: 0;
+  border: 0;
+  color: var(--rc-ink-2);
 }
 .rmhc-root .rc-endp-copy {
   grid-column: 7 / span 3;
@@ -664,14 +671,15 @@ html[lang='ar'] .rmhc-root .rc-endp {
   justify-self: end;
   padding-inline: 22px;
 }
-/* 820 to 1199 wide: the copyright takes the second half, the way back the row below it. */
+/* 820 to 1199 wide: the notice and the copyright take the second half, the way back their row's end. */
 @media (min-width: 820px) and (max-width: 1199px) {
+  .rmhc-root .rc-endp .rc-endp-notice,
   .rmhc-root .rc-endp-copy {
     grid-column: 7 / -1;
   }
   .rmhc-root .rc-endp-back {
     grid-column: 7 / -1;
-    grid-row: 2;
+    grid-row: 3;
   }
 }
 /* A screen under 800px tall: Firm's six links stand in two columns of three, and the links' rows tighten. */

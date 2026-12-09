@@ -1,7 +1,9 @@
 /**
  * RMH Capital's announced transactions: the tombstones on the home page and the
  * Deals index, and each transaction's own page (`/rmh-capital/deals/$id`).
- * Keys and wording are the ones the site shipped with, so their translations carry over.
+ * RMH Capital is a work of satire and every transaction here is fictional;
+ * every page that names one carries the satire notice. Keys and wording are
+ * the ones the site shipped with, so their translations carry over.
  */
 import type { DealId } from '@/lib/rmh-capital/ids';
 import type { CapT, Figure, Term } from './t';

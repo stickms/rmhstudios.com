@@ -6,7 +6,8 @@
  *   shader ink, the largest thing on the screen;
  * - the index, four equal columns of three grid columns each: the line "Capital at every scale." then Firm, Record
  *   and Connect, set at one size that follows the screen's height;
- * - the foot: the disclaimer, the copyright line and "Back to RMH Studios", the screen's one hero glass control.
+ * - the foot: the disclaimer, the satire notice (this is the only place it appears), the copyright line and "Back to
+ *   RMH Studios", the screen's one hero glass control.
  *
  * `<Tape>` renders it as the track's last panel. It is exactly one screen wide, so the tape's farthest position is
  * its start: End lands on it, Forward is then disabled and the count reads n / n. Once the rail's marker is over it,
@@ -21,6 +22,7 @@ import { Ink } from '../ink/Ink';
 import { HexMark } from '../scene/hex/HexMark';
 import { Panel } from '../tape/Panel';
 import { CapLink } from '../ui/CapLink';
+import { SatireNotice } from '../ui/SatireNotice';
 
 /** How many stops the end panel adds to a page's count. */
 export const END_STOPS = 1;
@@ -135,6 +137,7 @@ export function EndPanel() {
               'This website is for informational purposes only and does not constitute an offer to sell or a solicitation to buy securities. RMH Capital and its businesses provide services subject to applicable law and regulation; nothing herein is investment, legal, or tax advice. Certain content is illustrative. RMH Capital, RMHCombinator, and the RMH geometric mark are trademarks of RMH Capital LLC.',
           })}
         </p>
+        <SatireNotice className="rc-endp-notice" />
         <p className="rc-endp-copy">
           {t('copyright', { defaultValue: '© 2026 RMH Capital LLC. All rights reserved.' })}
         </p>

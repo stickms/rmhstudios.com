@@ -10,7 +10,8 @@
  *    (a line that draws down its steps) and each business's part.
  * 3. The quotation, the lead business and "Other transactions", on one screen.
  *
- * The page carries no forward-looking statement or "matter of record" line.
+ * The page carries no satire notice, forward-looking statement or "matter of record" line: the end panel carries the
+ * one notice.
  */
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
