@@ -7,6 +7,7 @@
  */
 
 import { createFileRoute } from '@tanstack/react-router';
+import { heldBodyPending } from '@/components/ui/held-pending-route';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { creatorRedemptionsQuery, studioOverviewQuery } from '@/lib/creator/earnings.queries';
 import { buildCanonical, buildMeta } from '@/lib/seo';
@@ -34,6 +35,8 @@ export const Route = createFileRoute('/_site/create/earnings')({
     return undefined;
   },
   component: CreateEarningsTab,
+  // Rows only, under the layout's title and strip, which stay on screen through the load.
+  pendingComponent: heldBodyPending,
 });
 
 function CreateEarningsTab() {

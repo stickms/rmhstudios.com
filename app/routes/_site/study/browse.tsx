@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
+import { studyPending } from '@/components/feed/study-pending-route';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { createServerFn } from '@tanstack/react-start';
 import { DeckMarketplaceColumn } from '@/components/feed/DeckMarketplaceColumn';
@@ -31,6 +32,8 @@ export const Route = createFileRoute('/_site/study/browse')({
     isDeckSort(search.sort) && search.sort !== DEFAULT_DECK_SORT ? { sort: search.sort } : {},
   loaderDeps: ({ search }) => ({ sort: search.sort ?? DEFAULT_DECK_SORT }),
   loader: ({ deps }) => fetchMarketplace({ data: deps.sort }),
+  // The page's own title and strip while the loader or chunk loads (StudyPending.tsx), lazily.
+  pendingComponent: studyPending('StudyBrowsePending'),
   component: BrowsePage,
 });
 

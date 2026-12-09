@@ -168,7 +168,12 @@ Motion is a design's to choose. What it owes:
   this device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen
   with books, and otherwise arrives with its own fade), so a placeholder never gives way to nothing and pulls the page
   up. What was on screen through the load (a column's title, its tab strip) stays put: only what replaced the skeleton
-  fades. A placeholder that only gives way to another placeholder of the same shape (the reading strip's reserve, then
+  fades. A section whose pages each draw their own title and route strip gives each route a pending view with that
+  title and the real strip and rows only under them (the study section, `components/feed/StudyPending.tsx`), and a
+  section whose layout route draws them gives its child routes rows only (`/create`, `HeldBodyPending`); the router's
+  default pending view replaced the whole column after 400 ms and undid the strip's glide. The page that replaces such
+  a view arrives `held` (`markRouteArrival('held')`): `.page-heading` and anything marked `data-route-held` (a
+  `PageTabs held` strip) keep full strength, and the rest of the column takes the one fade. A placeholder that only gives way to another placeholder of the same shape (the reading strip's reserve, then
   the challenge's own skeleton while its goal loads) takes no fade (`<ArrivalSuspense wrap={false}>`): its static
   heading and links land solid (a fade from nothing there blanks them for the long frame that mounts the block), and the
   goal alone fades, once, when it lands. Under Still nothing fades: `markRouteArrival` stamps nothing, and the `arrive`

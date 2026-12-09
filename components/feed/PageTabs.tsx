@@ -64,6 +64,11 @@ interface PageTabsProps {
    * when the two cannot share the line (page-consistency, "The New action").
    */
   action?: ReactNode;
+  /**
+   * A route strip that every page of its section draws (`StudyTabs`, `StudioTabs`): the section's pending views draw it
+   * too, so when a page replaces its pending view the strip stays put and takes no fade (`markRouteArrival('held')`).
+   */
+  held?: boolean;
 }
 
 export function PageTabs({
@@ -75,9 +80,10 @@ export function PageTabs({
   'aria-label': ariaLabel,
   search,
   action,
+  held,
 }: PageTabsProps) {
   return (
-    <div data-slot="page-controls" className="page-controls">
+    <div data-slot="page-controls" data-route-held={held ? '' : undefined} className="page-controls">
       <div className={cn(search ? 'mb-2' : 'mb-3', action && 'flex flex-wrap items-center gap-2 [&>:first-child]:min-w-0')}>
         <Tabs
           tabs={tabs}

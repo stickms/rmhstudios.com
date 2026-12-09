@@ -8,6 +8,7 @@
  */
 
 import { createFileRoute } from '@tanstack/react-router';
+import { heldBodyPending } from '@/components/ui/held-pending-route';
 import { createServerFn } from '@tanstack/react-start';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { listVibePages } from '@/lib/rmhvibe/vibe.server';
@@ -31,6 +32,8 @@ export const Route = createFileRoute('/_site/create/')({
   // The first page in the default sort (Best). The page draws it in this order and does not refetch it.
   loader: async () => ({ gallery: await fetchGallery({ data: {} }) }),
   component: CreatePagesTab,
+  // Rows only, under the layout's title and strip, which stay on screen through the load.
+  pendingComponent: heldBodyPending,
 });
 
 function CreatePagesTab() {
