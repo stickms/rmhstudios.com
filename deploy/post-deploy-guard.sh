@@ -6,7 +6,7 @@
 #   deploy/post-deploy-guard.sh <deployed short sha> <previous sha> <deploy finish epoch s>
 #
 # Started detached by deploy.sh after a successful deploy. The web bake inside
-# the deploy (5 min of smoke probes) catches a release that is broken outright;
+# the deploy (2 min of smoke probes) catches a release that is broken outright;
 # this catches one that serves pages but makes them slow or error-prone under
 # real traffic, which only shows up in the metrics a few minutes later.
 #
