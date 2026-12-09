@@ -288,7 +288,7 @@ export default function SimulationsPage() {
       <div className="hr">
         <header className="hr-head">
           <div>
-            <p className="ai-kicker">{t('sims.kicker', { defaultValue: 'Plate · size against cost' })}</p>
+            <p className="ai-kicker">{t('sims.kicker-2', { defaultValue: 'Size against cost' })}</p>
             <h1 className="hr-title">{t('sims.hero.title', { defaultValue: 'Simulations' })}</h1>
             <SpikeRule />
           </div>
@@ -306,7 +306,7 @@ export default function SimulationsPage() {
             <Plate compact names={names} labels={labels} />
           </div>
           <figcaption className="hr-cap">
-            <span className="hr-cap-n">{t('simsidx.fig2', { defaultValue: 'Plate I.' })}</span>{' '}
+            <span className="hr-cap-n">{t('simsidx.fig2-b', { defaultValue: 'Fig. 1.' })}</span>{' '}
             {t('simsidx.cap2', {
               defaultValue:
                 'The five studies by size and cost. The dotted line is the scale ladder, one neuron to a human brain, and the band is the networks of 1,000 synapses per neuron at 5 Hz. Disc area grows with the memory the network needs; the open rings are rungs of the scale ladder with no study yet. Each study is placed at its rung’s network and its own time step; the hatched disc is the neuromorphic port, drawn at the Brunel network it starts from with a 1 ms chip step and one byte per synapse. The vertical line through the Hodgkin–Huxley disc spans its sweep of time steps, 0.2 to 0.01 ms.',

@@ -19,15 +19,6 @@ import { MODEL_IDS } from '@/lib/adaptive-intelligence/models';
 import type { ModelId } from '@/lib/adaptive-intelligence/models';
 import './datasheet.css';
 
-/** Part numbers: the catalogue's own, one per model. */
-const PART: Record<ModelId, string> = {
-  lif: 'LIF-01',
-  izhikevich: 'IZH-02',
-  'hodgkin-huxley': 'HH-03',
-  multicompartment: 'MC-04',
-  rate: 'RM-05',
-};
-
 const SECTIONS = ['eq', 'char', 'assume', 'cost', 'refs'] as const;
 type Section = (typeof SECTIONS)[number];
 
@@ -75,10 +66,7 @@ export default function ModelPage({ id }: { id: ModelId }) {
     <AiPage id="model" ground="paper">
       <div ref={root} className="ai-ds">
         <header className="ai-ds-head">
-          <p className="ai-ds-part">
-            <span>{PART[id]}</span>
-            <span className="ai-ds-plate">{t('model.plate', { defaultValue: 'Plate {{p}}', p: m.plate })}</span>
-          </p>
+          <p className="ai-ds-part">{m.part}</p>
           <h1 className="ai-ds-title">{m.name}</h1>
           <SpikeRule />
           <p className="ai-ds-tag">{m.tagline}</p>

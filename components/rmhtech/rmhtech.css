@@ -1,6 +1,27 @@
 /* Adaptive Intelligence: the base every page stands on, scoped under .tmc-root. The scheme (grounds, inks, faces, bar,
    head recipe) is in shell.css; this file holds the root, the resets and MathML. */
 
+/* Right to left, each block takes its direction from its own first letter: a line still in English (a key not yet
+   translated) reads "No such page." instead of ".No such page", and an Arabic line is unchanged. */
+[dir='rtl'] .tmc-root :where(h1, h2, h3, h4, p, li, dt, dd, figcaption, blockquote, label, legend, summary) {
+  unicode-bidi: plaintext;
+}
+
+/* The document around the site is the screen too. The site's reserved scrollbar gutter, an overscroll and the strips iOS
+   Safari fills from body's colour all show html or body, which otherwise carry the main site's Day or Night ground (a
+   pale strip beside the dark bar). The gutter stays (the page scrolls) and its scrollbar is drawn as the instrument's:
+   an edge-green thumb on the screen. `[lang]:root` lifts these over the site's html and body rules, the iOS ones too;
+   `!important` outranks the inline colour the theme prepaint (lib/prepaint/theme.ts) writes on html and body. */
+html[lang]:root:has(.tmc-root) {
+  background-color: #08100c !important;
+  scrollbar-color: #56786a #08100c;
+}
+html[lang]:root:has(.tmc-root) body,
+html[lang]:root:has(.tmc-root) body::before {
+  background-color: #08100c !important;
+  background-image: none;
+}
+
 .tmc-root {
   --ai-root-bg: #08100c; /* the screen, so an overscroll or a short page never shows another colour */
   position: relative;

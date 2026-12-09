@@ -6,7 +6,7 @@
   font-family: var(--p-display);
 }
 .tmc-root .ai-p-careers :where(h1, h2):lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
 }
 .cr-stage {
   display: grid;
@@ -37,7 +37,7 @@
   gap: 14px;
 }
 .cr-kicker {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -80,7 +80,7 @@
   }
 }
 .cr-detail-kind {
-  font: 400 12px/1.2 var(--ai-mono);
+  font: 400 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -98,7 +98,7 @@
   gap: 14px;
 }
 .cr-detail dt {
-  font: 400 12px/1.2 var(--ai-mono);
+  font: 400 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -114,7 +114,7 @@
   min-block-size: 44px;
   margin-block-start: 12px;
   color: var(--p-accent);
-  font: 500 13px/1.2 var(--ai-mono);
+  font: 500 13px/1.2 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: underline;
@@ -140,7 +140,7 @@
   content: counter(crs);
   position: absolute;
   inset-inline-start: 0;
-  font: 500 14px/1.9 var(--ai-mono);
+  font: 500 14px/1.9 var(--ai-font-mono);
   color: var(--p-accent);
 }
 .cr-steps--dots li::before {
@@ -203,7 +203,7 @@
   stroke-dasharray: 4 3;
 }
 .cr-n {
-  font: 500 16px var(--ai-mono);
+  font: 500 16px var(--ai-font-mono);
   fill: var(--ai-sheet);
 }
 .cr-bulb.is-on .cr-dot {
@@ -217,7 +217,7 @@
     animation-delay: calc(var(--d, 0) * 240ms);
   }
   html:not([data-jelly-motion='still']) .cr-bulb {
-    animation: cr-appear 400ms ease-out 1.5s backwards;
+    animation: cr-appear 400ms var(--ai-pen-ease) 1.5s backwards;
   }
 }
 @keyframes cr-grow {
@@ -264,7 +264,7 @@
   color: var(--ai-sheet);
   border-radius: 50%;
   corner-shape: round;
-  font: 500 14px/1 var(--ai-mono);
+  font: 500 14px/1 var(--ai-font-mono);
 }
 .cr-terms .is-on .cr-term-n {
   background: var(--p-accent-2);
@@ -275,7 +275,7 @@
   font: 600 16px/1.2 var(--p-display);
 }
 .cr-term-k {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -343,7 +343,7 @@
   align-items: center;
   min-block-size: 44px;
   color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-mono);
+  font: 500 14px/1.2 var(--ai-font-mono);
   letter-spacing: 0.04em;
   text-decoration: underline;
   text-decoration-thickness: 2px;

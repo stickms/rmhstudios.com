@@ -10,7 +10,7 @@
 .tmc-root .ai-p-open :where(h1, h2):lang(zh),
 .tmc-root .ai-p-open :where(h1, h2):lang(ja),
 .tmc-root .ai-p-open .op-num:lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
   font-weight: 700;
 }
 .op-head {
@@ -22,17 +22,24 @@
   box-sizing: border-box;
   align-items: center;
 }
+/* The title comes first; beside it on a wide screen, under it on a phone, where the plate is at most 45% of the screen
+   tall so the title and the first lines share the first screen. */
+.op-plate {
+  order: 2;
+}
+@media (max-width: 899.98px) {
+  .op-head .op-plate img {
+    max-block-size: 45svh;
+  }
+}
 @media (min-width: 900px) {
   .op-head {
     grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
     min-block-size: min(760px, calc(100svh - var(--ai-bar-h)));
   }
-  .op-plate {
-    order: 2;
-  }
 }
 .op-kicker {
-  font: 400 12px/1.2 var(--ai-mono);
+  font: 400 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -96,7 +103,7 @@
   padding-block-end: 8px;
 }
 .op-hint {
-  font: 500 12px/1.4 var(--ai-mono);
+  font: 500 12px/1.4 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -149,7 +156,7 @@
   }
 }
 .op-num-tag {
-  font: 700 12px/1 var(--ai-mono);
+  font: 700 12px/1 var(--ai-font-mono);
   -webkit-text-fill-color: var(--p-accent-2);
   color: var(--p-accent-2);
   -webkit-text-stroke: 0;
@@ -198,7 +205,7 @@
 }
 .op-solved span {
   display: block;
-  font: 500 12px/1.4 var(--ai-mono);
+  font: 500 12px/1.4 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -216,7 +223,7 @@
 }
 .op-status {
   min-block-size: 44px;
-  font: 500 13px/1.5 var(--ai-mono);
+  font: 500 13px/1.5 var(--ai-font-mono);
   color: var(--p-accent-2);
   display: flex;
   flex-wrap: wrap;
@@ -231,7 +238,7 @@
   align-items: center;
   cursor: pointer;
   color: var(--p-ink);
-  font: 500 13px/1.2 var(--ai-mono);
+  font: 500 13px/1.2 var(--ai-font-mono);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -262,7 +269,7 @@
 .op-refs [data-part='mark'] {
   display: block;
   text-indent: 0;
-  font: 700 11px/1.4 var(--ai-mono);
+  font: 700 11px/1.4 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-accent-2);
@@ -312,7 +319,7 @@
   min-block-size: 44px;
   box-sizing: border-box;
   color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-mono);
+  font: 500 14px/1.2 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: underline;

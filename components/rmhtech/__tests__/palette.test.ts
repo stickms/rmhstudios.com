@@ -73,8 +73,37 @@ describe('pages take their grounds and faces from the scheme', () => {
     expect(sheets).toContain(`${name}.css`);
     const css = readFileSync(new URL(`${name}.css`, dir), 'utf8');
     expect(css).not.toMatch(/\.ai-p-[\w-]+\s*\{[^}]*--p-(bg|ink|mute|accent|display)\s*:/);
-    for (const m of css.matchAll(/font-family:\s*([^;]+);/g)) {
+    // `font-family:` and the `font:` shorthand both name faces.
+    for (const m of css.matchAll(/(?:^|[\s;{])font(?:-family)?:\s*([^;]+);/g)) {
       expect(m[1]).not.toMatch(/Piazzolla|Teko|Funnel|Goudy|PT Mono|Overpass|Radley|Syncopate|IBM Plex Mono|Hanken|Krona|Faustina|Chonburi|Red Hat|Xanh/);
+    }
+  });
+});
+
+describe('the unit names three faces and no others', () => {
+  const files = [
+    ...readdirSync(new URL('../pages/', import.meta.url))
+      .filter((f) => f.endsWith('.css'))
+      .map((f) => new URL(`../pages/${f}`, import.meta.url)),
+    new URL('../shell.css', import.meta.url),
+    new URL('../status.css', import.meta.url),
+    new URL('../rmhtech.css', import.meta.url),
+  ];
+  // The faces a declaration may name in quotes: the three vendored ones, the local stand-ins in their stacks and the
+  // Arabic faces each Arabic letter falls through to.
+  const allowed = new Set([
+    'Fraunces',
+    'Literata',
+    'DM Mono',
+    'Iowan Old Style',
+    'SFMono-Regular',
+    'IBM Plex Sans Arabic',
+    'Noto Naskh Arabic',
+  ]);
+  it.each(files.map((u) => [u.pathname.split('/').slice(-2).join('/'), u] as const))('%s', (_name, url) => {
+    const css = readFileSync(url, 'utf8');
+    for (const m of css.matchAll(/(?:^|[\s;{])(?:font(?:-family)?|--ai-font-[\w-]+):\s*([^;]+);/g)) {
+      for (const q of m[1]!.matchAll(/'([^']+)'/g)) expect(allowed).toContain(q[1]);
     }
   });
 });

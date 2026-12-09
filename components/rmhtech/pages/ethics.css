@@ -11,7 +11,7 @@
 .tmc-root .ai-p-ethics .et-claim:lang(ar),
 .tmc-root .ai-p-ethics .et-claim:lang(zh),
 .tmc-root .ai-p-ethics .et-claim:lang(ja) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
   font-style: normal;
 }
 .et-head {
@@ -26,7 +26,7 @@
 .et-kicker,
 .et-tag,
 .et-count {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -45,7 +45,7 @@
   color: var(--p-mute);
 }
 .tmc-root .ai-p-ethics .et-rules-h {
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-style: normal;
   font-weight: 500;
   font-size: 12px;
@@ -235,7 +235,7 @@
 .et-qitem::before {
   content: counter(etq, decimal-leading-zero);
   grid-row: 1 / span 2;
-  font: 500 12px/1.8 var(--ai-mono);
+  font: 500 12px/1.8 var(--ai-font-mono);
   letter-spacing: 0.1em;
   color: var(--p-accent);
 }
@@ -294,7 +294,7 @@
   }
 }
 .tmc-root .ai-p-ethics .et-h3 {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   font-style: normal;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -344,7 +344,7 @@
   min-block-size: 44px;
   box-sizing: border-box;
   color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-mono);
+  font: 500 14px/1.2 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: underline;

@@ -164,7 +164,7 @@ export default function OpenProblemsPage() {
       if (!was) return;
       const dy = was.top - el.getBoundingClientRect().top;
       if (Math.abs(dy) < 1 || typeof el.animate !== 'function') return;
-      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' } /* the pen curve, shell.css --ai-pen-* */);
     });
   }, [order]);
   const choose = (n: number) => {

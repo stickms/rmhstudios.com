@@ -3,7 +3,8 @@ import type { RefObject } from 'react';
 import { useStill } from './prefers';
 
 /**
- * First-sight rise for `[data-rise]` children of a page: 24px over 480ms, once. Elements already on screen at mount are
+ * First sight for `[data-rise]` children of a page, once: the page's CSS plots them in (home.css clips each open from the
+ * inline start, models.css draws its traces). Elements already on screen at mount are
  * shown at once (no flash), the rest are armed and released by an IntersectionObserver. Nothing is armed when stillness
  * is wanted (reduced motion or the Globe motion setting), so the still path is the complete page.
  */

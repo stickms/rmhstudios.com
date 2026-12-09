@@ -120,13 +120,16 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/fraunces.css',
-    usedBy: 'app/routes/adaptive-intelligence.tsx',
+    usedBy:
+      'app/routes/adaptive-intelligence.tsx (Fraunces for display and the italic wordmark, Literata for running text, DM Mono for figures and the bar: the whole microsite; upright and italic Fraunces, Literata and both DM Mono Latin files are preloaded)',
     sources: [
       {
         pkg: '@fontsource-variable/fraunces',
         css: ['opsz.css', 'opsz-italic.css'],
         family: 'Fraunces',
       },
+      // The running text of every page (program v2: Fraunces, Literata, DM Mono and nothing else).
+      { pkg: '@fontsource-variable/literata', css: ['wght.css', 'wght-italic.css'], family: 'Literata' },
       { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono' },
     ],
   },

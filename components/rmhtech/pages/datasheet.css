@@ -30,13 +30,10 @@
   display: flex;
   gap: 16px;
   align-items: baseline;
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-size: 14px;
   letter-spacing: 0.08em;
   color: var(--p-accent);
-}
-.ai-ds-plate {
-  color: var(--p-mute);
 }
 .tmc-root .ai-p-model .ai-ds-title {
   font-size: clamp(44px, 8vw, 104px);
@@ -55,7 +52,7 @@
   font-size: 14px;
 }
 .ai-ds-spec dt {
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -67,6 +64,7 @@
   min-block-size: 44px;
   inline-size: fit-content;
   color: var(--p-accent);
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
 
@@ -82,7 +80,7 @@
   }
 }
 .ai-ds-index {
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-size: 13px;
 }
 @media (min-width: 1000px) {
@@ -136,7 +134,7 @@
   fill: var(--p-bg);
   stroke: var(--p-ink);
   stroke-width: 1.5;
-  transition: fill 200ms;
+  transition: fill var(--ai-pen-dur) var(--ai-pen-ease);
 }
 .ai-tree-node.is-on {
   fill: var(--p-accent);
@@ -161,7 +159,7 @@
   border-block-start: 1px solid var(--p-ink);
 }
 .ai-ds-sec > h2 span {
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-size: 14px;
   font-weight: 400;
   color: var(--p-accent);
@@ -195,7 +193,7 @@
   color: var(--p-ink);
 }
 .ai-sch text {
-  font: 400 13px var(--ai-mono);
+  font: 400 13px var(--ai-font-mono);
   fill: var(--p-accent);
 }
 .ai-eqs {
@@ -220,7 +218,7 @@
   margin-inline: auto;
 }
 .ai-eq-n {
-  font: 400 15px var(--ai-mono);
+  font: 400 15px var(--ai-font-mono);
   color: var(--p-accent);
 }
 @media (max-width: 640px) {
@@ -242,7 +240,7 @@
   grid-template-columns: 2.5rem 1fr;
 }
 .ai-reading-n {
-  font: 400 14px var(--ai-mono);
+  font: 400 14px var(--ai-font-mono);
   color: var(--p-accent);
   padding-block-start: 3px;
 }
@@ -275,13 +273,13 @@
   }
 }
 .ai-slider label {
-  font: 400 13px var(--ai-mono);
+  font: 400 13px var(--ai-font-mono);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--p-mute);
 }
 .ai-slider output {
-  font: 500 15px var(--ai-mono);
+  font: 500 15px var(--ai-font-mono);
   min-inline-size: 7ch;
   text-align: end;
 }
@@ -309,7 +307,7 @@
   line-height: 1.4;
 }
 .ai-fig-n {
-  font: 500 13px var(--ai-mono);
+  font: 500 13px var(--ai-font-mono);
   color: var(--p-accent);
 }
 .ai-fig-note {
@@ -323,7 +321,7 @@
   overflow: visible;
 }
 .ai-p-model .ai-plot text {
-  font: 400 13px var(--ai-mono);
+  font: 400 13px var(--ai-font-mono);
   fill: var(--plot-text);
 }
 @media (max-width: 640px) {
@@ -358,7 +356,7 @@
   display: flex;
   gap: 6px 14px;
   align-items: center;
-  font: 400 12px var(--ai-mono);
+  font: 400 12px var(--ai-font-mono);
   color: var(--p-mute);
 }
 .ai-key i {
@@ -402,7 +400,7 @@
 }
 .ai-ratings caption {
   text-align: start;
-  font: 400 12px var(--ai-mono);
+  font: 400 12px var(--ai-font-mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--p-mute);
@@ -462,7 +460,7 @@
   text-align: end;
 }
 .ai-pager a span {
-  font: 400 12px var(--ai-mono);
+  font: 400 12px var(--ai-font-mono);
   text-transform: uppercase;
   color: var(--p-mute);
 }

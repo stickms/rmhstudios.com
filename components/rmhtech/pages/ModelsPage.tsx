@@ -211,7 +211,7 @@ export default function ModelsPage() {
                 <div className="ai-ch-id">
                   <p className="ai-ch-no">
                     {t('models.ch.channel', { defaultValue: 'CH {{n}}', n: i + 1 })}
-                    <span className="ai-ch-plate">{m.plate}</span>
+                    <span className="ai-ch-plate">{m.part}</span>
                   </p>
                   <h2 className="ai-ch-name">{m.name}</h2>
                   <p className="ai-ch-tag">{m.tagline}</p>

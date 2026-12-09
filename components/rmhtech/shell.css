@@ -34,11 +34,19 @@
   --ai-peri: #b3b4ff;
   --ai-edge-s: #56786a;
 
-  --ai-text: 'Literata', 'Iowan Old Style', Georgia, serif;
-  --ai-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --ai-wordmark: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  --ai-display: var(--ai-wordmark);
+  --ai-font-text: 'Literata', 'Iowan Old Style', Georgia, serif;
+  --ai-font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --ai-font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  /* Arabic: Literata stays first and has no Arabic glyphs, so each Arabic letter falls through to a naskh or Plex
+     face the reader has (none is vendored). Latin words inside Arabic keep the site's text face; three families. */
+  --ai-font-arabic: 'Literata', 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', 'Iowan Old Style', Georgia, serif;
   --ai-bar-h: 56px;
+
+  /* the motion, declared once (section 5 of the scheme; numbers in REFERENCES.md) */
+  --ai-pen-dur: 400ms; /* the pointer: aifordevs.org's controls, hover census */
+  --ai-pen-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ai-plot-dur: 720ms; /* the scroll: a figure plotted in once, Never Just a Building's curve family */
+  --ai-plot-ease: cubic-bezier(0.2, 0.7, 0.1, 1);
 
   /* the scale, declared once */
   --ai-fs-display: clamp(48px, 9vw, 144px);
@@ -61,7 +69,7 @@
   align-items: center;
   background: var(--ai-phosphor);
   color: var(--ai-screen);
-  font: 500 14px/1 var(--ai-mono);
+  font: 500 14px/1 var(--ai-font-mono);
   transform: translateY(-200%);
 }
 .tmc-root .ai-skip:focus-visible {
@@ -83,7 +91,7 @@
   --p-rule: rgba(15, 26, 21, 0.3);
   --p-sheet: var(--ai-sheet);
   --p-well: var(--ai-sheet);
-  --p-display: var(--ai-display);
+  --p-display: var(--ai-font-display);
   --plot-line: var(--ai-verdigris);
   --plot-b: var(--ai-indigo);
   --plot-c: var(--ai-ink);
@@ -110,7 +118,7 @@
   --p-rule: var(--ai-edge-s);
   --p-sheet: var(--ai-screen-2);
   --p-well: var(--ai-screen-2);
-  --p-display: var(--ai-display);
+  --p-display: var(--ai-font-display);
   --plot-line: var(--ai-phosphor);
   --plot-b: var(--ai-peri);
   --plot-c: var(--ai-on-screen);
@@ -127,7 +135,7 @@
   position: relative;
   background-color: var(--p-bg);
   color: var(--p-ink);
-  font-family: var(--ai-text);
+  font-family: var(--ai-font-text);
   font-size: var(--ai-fs-body);
   line-height: 1.6;
   min-block-size: calc(100svh - var(--ai-bar-h));
@@ -195,13 +203,13 @@
 /* ── the head recipe: kicker, title, spike rule ────────────────────────── */
 .tmc-root .ai-page .ai-kicker {
   margin: 0 0 10px;
-  font: 400 var(--ai-fs-label) / 1.4 var(--ai-mono);
+  font: 400 var(--ai-fs-label) / 1.4 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-mute);
 }
 .tmc-root .ai-page :where(h1, h2, h3):lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
 }
 
 /* The spike rule: a 1px line with one action potential drawn near its inline start. On first paint a second spike runs
@@ -334,7 +342,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-fig-label {
   grid-area: label;
   padding-block-end: 6px;
-  font: 400 var(--ai-fs-label) / 1.4 var(--ai-mono);
+  font: 400 var(--ai-fs-label) / 1.4 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -361,7 +369,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-fig-src {
   grid-area: src;
   margin: 8px 0 0;
-  font: 400 var(--ai-fs-label) / 1.5 var(--ai-mono);
+  font: 400 var(--ai-fs-label) / 1.5 var(--ai-font-mono);
   color: var(--p-mute);
 }
 
@@ -376,7 +384,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   border-radius: 0;
   background: var(--p-accent);
   color: var(--p-on-accent);
-  font: 500 13px/1.2 var(--ai-mono);
+  font: 500 13px/1.2 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
@@ -394,8 +402,58 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-index-name,
 .ai-foot-link {
   transition-property: background-color, color, border-color, text-decoration-color;
-  transition-duration: 400ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-duration: var(--ai-pen-dur);
+  transition-timing-function: var(--ai-pen-ease);
+}
+
+/* ...and the spike answers it: on hover or keyboard focus one action potential runs once along the control's foot, in
+   its own ink, over the same 400ms. A 7px strip masked to the spike glyph; only its mask moves (a small repaint for
+   0.4s, nothing at rest). Inline-start to inline-end, so it runs the other way right to left. */
+.ai-bar-link,
+.ai-bar-btn,
+.ai-foot-link,
+.ai-index-row,
+.tmc-root .ai-page .ai-btn,
+.tmc-root .ai-page .lp-link,
+.tmc-root .ai-page .ai-ds-back {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.ai-bar-link, .ai-bar-btn, .ai-foot-link, .ai-index-row, .ai-btn, .lp-link, .ai-ds-back)::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 2px;
+    block-size: 7px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7'%3E%3Cpath d='M0 6H4L7 .8 10 6H16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      no-repeat -16px 0 / 16px 7px;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7'%3E%3Cpath d='M0 6H4L7 .8 10 6H16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      no-repeat -16px 0 / 16px 7px;
+    opacity: 0;
+    pointer-events: none;
+  }
+  :is(.ai-bar-link, .ai-bar-btn, .ai-foot-link, .ai-index-row, .ai-btn, .lp-link, .ai-ds-back):is(:hover, :focus-visible)::after {
+    animation: ai-pen-pulse var(--ai-pen-dur) var(--ai-pen-ease) both;
+  }
+  [dir='rtl'] :is(.ai-bar-link, .ai-bar-btn, .ai-foot-link, .ai-index-row, .ai-btn, .lp-link, .ai-ds-back):is(:hover, :focus-visible)::after {
+    animation-direction: reverse;
+  }
+}
+@keyframes ai-pen-pulse {
+  0% {
+    opacity: 1;
+    -webkit-mask-position: -16px 0;
+    mask-position: -16px 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    -webkit-mask-position: calc(100% + 16px) 0;
+    mask-position: calc(100% + 16px) 0;
+  }
 }
 
 /* ── the bar ───────────────────────────────────────────────────────────── */
@@ -404,7 +462,14 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   z-index: 60;
   background: var(--ai-screen);
   color: var(--ai-on-screen);
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
+}
+/* With the Index open the bar is pinned above it, wherever the page was scrolled, so Close is always under the finger. */
+.ai-bar[data-open] {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 80;
 }
 .ai-bar-in {
   block-size: var(--ai-bar-h);
@@ -425,7 +490,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   gap: 12px;
   min-block-size: 44px;
   margin-inline-end: auto;
-  font-family: var(--ai-wordmark);
+  font-family: var(--ai-font-display);
   font-style: italic;
   font-weight: 900;
   font-size: 20px;
@@ -471,7 +536,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   border-radius: 0;
   background: transparent;
   color: var(--ai-on-screen);
-  font: 500 12px/1 var(--ai-mono);
+  font: 500 12px/1 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -489,10 +554,47 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   outline-offset: 2px;
 }
 .ai-bar-rule {
+  position: relative;
+  overflow: hidden;
   block-size: 3px;
   background: var(--ai-phosphor);
 }
-@media (min-width: 1100px) {
+/* How one view becomes the next: on every navigation one pulse runs the length of the bar's rule (the page's own spike
+   rule fires as it lands). The pulse is remounted per path; one composited transform for 560ms, then gone. */
+.ai-bar-pulse {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 120px;
+  background: linear-gradient(to right, transparent, var(--ai-on-screen) 70%, #fff);
+  opacity: 0;
+}
+[dir='rtl'] .ai-bar-pulse {
+  --dir: -1;
+  background: linear-gradient(to left, transparent, var(--ai-on-screen) 70%, #fff);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ai-bar-pulse {
+    animation: ai-bar-pulse 560ms var(--ai-plot-ease) both;
+  }
+}
+@keyframes ai-bar-pulse {
+  0% {
+    opacity: 1;
+    transform: translateX(calc(var(--dir, 1) * -120px));
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * 100vw));
+  }
+}
+html[data-jelly-motion='still'] .tmc-root .ai-bar-pulse {
+  display: none;
+}
+@media (min-width: 1160px) {
   .ai-bar-nav {
     display: flex;
     gap: 16px;
@@ -501,6 +603,9 @@ html[data-jelly-motion='still'] .tmc-root *::after {
     display: none;
   }
   .ai-bar-link {
+    /* The shortest labels (Models, Ledger, Ethics) still give a 44px target. */
+    justify-content: center;
+    min-inline-size: 44px;
     font-size: 11px;
     letter-spacing: 0.02em;
   }
@@ -509,6 +614,18 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   }
   .ai-bar-nav {
     margin-inline-start: auto;
+  }
+}
+/* From a 1280 laptop the ten items carry their numbers, on a tighter gap. */
+@media (min-width: 1260px) {
+  .ai-bar-nav {
+    gap: 10px;
+  }
+  .ai-bar-no {
+    display: inline;
+  }
+  .ai-bar-link {
+    letter-spacing: 0;
   }
 }
 @media (min-width: 1400px) {
@@ -533,7 +650,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   background: var(--ai-screen);
   color: var(--ai-on-screen);
   overflow-y: auto;
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
 }
 .ai-index[hidden] {
   display: none;
@@ -573,7 +690,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 }
 .ai-index-name {
   grid-area: name;
-  font-family: var(--ai-wordmark);
+  font-family: var(--ai-font-display);
   font-weight: 600;
   font-size: clamp(22px, 3vw, 34px);
   line-height: 1.1;
@@ -645,7 +762,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-foot {
   background: var(--ai-screen);
   color: var(--ai-muted);
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-size: 13px;
   line-height: 1.6;
 }
@@ -667,7 +784,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-foot-name {
   margin: 0 0 8px;
   color: var(--ai-on-screen);
-  font-family: var(--ai-wordmark);
+  font-family: var(--ai-font-display);
   font-style: italic;
   font-weight: 900;
   font-size: 22px;

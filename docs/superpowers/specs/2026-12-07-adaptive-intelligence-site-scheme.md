@@ -52,7 +52,10 @@ indigo 6.24. `components/rmhtech/__tests__/palette.test.ts` computes these.
 
 Fraunces (opsz and wght axes, varied per page: odometer 900, datasheet 650 opsz 72, listing none, ledger 400 italic,
 models 800 caps) for the wordmark, titles and section heads; Literata 17/1.6 for reading text; DM Mono 400/500 for
-labels (12px, caps, +0.08em), readouts, part numbers and listings. Arabic keeps IBM Plex Sans Arabic as script coverage.
+labels (12px, caps, +0.08em), readouts, part numbers and listings. Arabic: `--ai-font-arabic` keeps Literata first and
+lists IBM Plex Sans Arabic and Noto Naskh Arabic after it, so they cover each Arabic letter as fallbacks and the unit
+stays at three families. All three faces are in `app/fonts/fraunces.css`; with `font-display: optional` every face a
+first page paints is preloaded (upright and italic Fraunces, Literata, DM Mono 400 and 500).
 
 ### Chrome (identical on every page)
 
@@ -115,7 +118,8 @@ grammar and metaphor:
 
 The six route sheets (`ai-method` ... `ai-contact`) and the vendored Hanken Grotesk, Krona One, Faustina, Chonburi, Red
 Hat Display and Xanh Mono are deleted after `git grep` found no other importer. The unit is now three families
-(Fraunces, Literata, DM Mono; IBM Plex Sans Arabic stands in for headings under `:lang(ar)` only) and no width axis.
+(Fraunces, Literata, DM Mono; IBM Plex Sans Arabic is a per-letter fallback after Literata under `:lang(ar)`) and no
+width axis. The tokens are named `--ai-font-*` so `type-ratchet.test.ts` counts them.
 
 ## 5. Motion (design.md section 1, "Motion leads")
 
@@ -124,18 +128,24 @@ Measured with the Awwwards MCP on 2026-12-09 (`components/rmhtech/REFERENCES.md`
 - **How a page arrives**: the spike fires. The rule is in the server HTML; one action potential runs along it once,
   560ms on `cubic-bezier(0.2, 0.7, 0.1, 1)` (the curve family Never Just a Building uses 31 times, shortened because it
   runs on every navigation). One transform on one element.
-- **How it answers the pointer**: a pen lifting off the paper. Buttons, bar links, Index rows and footer links change
-  fill and ink over 400ms on `cubic-bezier(0.22, 1, 0.36, 1)` (AI for Devs' controls, hover census). Nothing moves.
-- **How it changes with scroll**: each page's own figure, once: the index odometer and ruler, the Models rack's
+- **How it answers the pointer**: a pen lifting off the paper. Buttons, bar links, Index rows, footer links and the
+  page controls change fill and ink over 400ms on `cubic-bezier(0.22, 1, 0.36, 1)` (AI for Devs' controls, hover
+  census, kept in REFERENCES.md; tokens `--ai-pen-dur`, `--ai-pen-ease`), and one spike runs once along the control's
+  foot in its own ink in the same 400ms (a masked 7px strip; right to left in Arabic).
+- **How it changes with scroll**: on the index each block is plotted in from the inline start, a clip opening over
+  720ms on the plot curve (`--ai-plot-*`), and has no clip once written. Then each page's own figure, once: the index
+  odometer and ruler, the Models rack's
   traces, the Emulator's typed log lines, the HR plate's discs, the Ethics strike (a CSS `view()` timeline), the
   Neuromorphic strip carried sideways while pinned, the chips powering on in four steps. IntersectionObserver arms
   them; nothing loops at rest and nothing runs off screen.
-- **How one view becomes the next**: the spike fires again on the next page; the Models rack reorders with a FLIP and a
-  polite announcement; the Open problems bibliography slides works to the top in 240ms.
+- **How one view becomes the next**: one pulse runs the length of the bar's phosphor rule (remounted per path, 560ms
+  on the plot curve) and the next page's spike rule fires as it lands; the Models rack reorders with a FLIP and a
+  polite announcement; the Open problems bibliography slides works to the top in 400ms on the pen curve.
 - **Still** (the Globe motion setting, `html[data-jelly-motion='still']`): `shell.css` ends every animation at its last
   frame and makes transitions instant (flags kept as a degradation contract), the spike rests at the inline start, and
   `useStill()` (`components/rmhtech/motion/prefers.ts`) follows the attribute with a MutationObserver, so the reveals,
   the Neuromorphic pin and the chips' power-on never arm, even when the setting arrives after hydration. Checked on
   every page at 1280: no running animation, every figure at its end state.
-- **Cost**: the spike is one composited transform for 0.68s per navigation; the hover transitions are colour only. No
+- **Cost**: per navigation two composited transforms (the bar pulse, 0.56s, and the spike, 0.68s); per hover a repaint
+  of one 7px strip for 0.4s; per index block one clip repaint for 0.72s, once. No
   frame loop runs at rest; the two scroll handlers (index ruler, Neuromorphic strip) take one rAF per scroll event.

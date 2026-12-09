@@ -120,8 +120,12 @@ function IndexMenu({
     if (!open) return;
     const behind = Array.from(document.querySelectorAll<HTMLElement>('.tmc-root main, .tmc-root footer'));
     behind.forEach((el) => el.setAttribute('inert', ''));
+    // The bar's Close button is part of the loop: it sits above the menu, so a pointer or a Tab can reach it.
     const focusables = () =>
-      Array.from(menu.current?.querySelectorAll<HTMLElement>('a[href], button') ?? []).filter((el) => !el.hidden);
+      [
+        ...Array.from(menu.current?.querySelectorAll<HTMLElement>('a[href], button') ?? []),
+        ...(toggleRef.current ? [toggleRef.current] : []),
+      ].filter((el) => !el.hidden);
     (menu.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? focusables()[0])?.focus();
     const toggle = toggleRef.current;
     const onKey = (e: KeyboardEvent) => {
@@ -156,7 +160,7 @@ function IndexMenu({
         <p className="ai-index-lede">
           {t('dir.lede-2', {
             defaultValue:
-              'Fourteen pages, one recording. Each is either chart paper with a printed grid or the screen of the instrument that draws on it; the square shows which.',
+              'Fourteen pages, one recording, on chart paper or on the instrument’s screen.',
           })}
         </p>
         <ol className="ai-index-list">
@@ -200,7 +204,7 @@ export function Bar() {
 
   return (
     <>
-      <header className="ai-bar">
+      <header className="ai-bar" data-open={open || undefined}>
         <div className="ai-bar-in">
           <Link
             className="ai-brand"
@@ -232,7 +236,10 @@ export function Bar() {
             {open ? t('nav.close', { defaultValue: 'Close' }) : t('nav.index', { defaultValue: 'Index' })}
           </button>
         </div>
-        <div className="ai-bar-rule" aria-hidden="true" />
+        <div className="ai-bar-rule" aria-hidden="true">
+          {/* Remounted per path, so the pulse runs once on every navigation (shell.css, the bar rule). */}
+          <span key={pathname} className="ai-bar-pulse" />
+        </div>
       </header>
       <IndexMenu open={open} onClose={close} toggleRef={toggle} />
     </>

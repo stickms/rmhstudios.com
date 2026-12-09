@@ -52,7 +52,11 @@ function CellGrid({ cols, rows, mark }: { cols: number; rows: number; mark?: rea
 }
 
 /** One TrueNorth core opened up: 256 axons in, a crossbar of synapse memory, 256 neurons out, and the router. */
-function CoreSchematic({ labels }: { labels: { axons: string; neurons: string; memory: string; router: string } }) {
+function CoreSchematic({
+  labels,
+}: {
+  labels: { axons: string; neurons: string; memory: string; memoryName: string; memorySize: string; router: string };
+}) {
   const id = useId();
   return (
     <svg className="nm-core" viewBox="0 0 220 200" role="img" aria-label={labels.memory} focusable="false">
@@ -76,8 +80,12 @@ function CoreSchematic({ labels }: { labels: { axons: string; neurons: string; m
       <text x="40" y="177" dx="8" className="nm-core-t nm-core-t--in">
         {labels.router}
       </text>
-      <text x="36" y="130" className="nm-core-t nm-core-t--v">
-        {labels.memory}
+      {/* Two short lines inside the crossbar, each on a screen-coloured stroke so the dots never print through. */}
+      <text x="48" y="116" className="nm-core-t nm-core-t--v" aria-hidden="true">
+        {labels.memoryName}
+      </text>
+      <text x="48" y="132" className="nm-core-t nm-core-t--v" aria-hidden="true">
+        {labels.memorySize}
       </text>
       <text x="218" y="22" textAnchor="end" className="nm-core-t">
         {labels.neurons}
@@ -334,6 +342,8 @@ export default function NeuromorphicPage() {
                       axons: t('nm.core.axons', { defaultValue: '256 axons in' }),
                       neurons: t('nm.core.neurons', { defaultValue: '256 neurons out' }),
                       memory: t('nm.core.memory', { defaultValue: 'synapse memory, 256 × 256' }),
+                      memoryName: t('nm.core.memory-name', { defaultValue: 'synapse memory' }),
+                      memorySize: t('nm.core.memory-size', { defaultValue: '256 × 256' }),
                       router: t('nm.core.router', { defaultValue: 'router' }),
                     }}
                   />

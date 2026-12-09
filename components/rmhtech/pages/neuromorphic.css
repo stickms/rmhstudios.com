@@ -10,11 +10,11 @@
 .tmc-root .ai-p-neuro :where(h1, h2, h3):lang(ar),
 .tmc-root .ai-p-neuro :where(h1, h2, h3):lang(zh),
 .tmc-root .ai-p-neuro :where(h1, h2, h3):lang(ja) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
   font-weight: 700;
 }
 .nm-kicker {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -49,16 +49,21 @@
   line-height: 1.55;
   max-inline-size: 46ch;
 }
-.nm-line {
+/* The shell's paragraph reset is two classes deep, so these margins name the page as well. */
+.tmc-root .nm .nm-line {
   margin-block-start: 22px;
+}
+.nm-line {
   color: var(--p-mute);
   font-size: 16px;
   max-inline-size: 46ch;
 }
+.tmc-root .nm .nm-hint {
+  margin-block-start: 34px;
+}
 .nm-hint {
   display: none;
-  margin-block-start: 34px;
-  font: 500 12px/1 var(--ai-mono);
+  font: 500 12px/1 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-accent);
@@ -78,7 +83,7 @@
   overflow-wrap: anywhere;
 }
 .nm-cite {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   color: var(--p-mute);
   letter-spacing: 0.06em;
 }
@@ -95,7 +100,7 @@
   max-inline-size: 360px;
 }
 .nm-fig figcaption {
-  font: 400 12px/1.45 var(--ai-mono);
+  font: 400 12px/1.45 var(--ai-font-mono);
   color: var(--p-mute);
 }
 .nm-plan,
@@ -153,7 +158,7 @@
   fill: var(--p-accent);
 }
 .nm-core-t {
-  font: 500 11px var(--ai-mono);
+  font: 500 11px var(--ai-font-mono);
   fill: var(--p-ink);
 }
 .nm-core-t--in {
@@ -177,7 +182,7 @@
   color: var(--p-mute);
 }
 .nm-fact dd {
-  font: 500 15px/1.3 var(--ai-mono);
+  font: 500 15px/1.3 var(--ai-font-mono);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -198,7 +203,7 @@
   padding-block-end: 16px;
 }
 .nm-h3 {
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-weight: 500;
   font-size: 13px;
   letter-spacing: 0.08em;
@@ -226,7 +231,7 @@
   position: absolute;
   inset-inline-start: 0;
   inset-block-start: 14px;
-  font: 500 12px/1.6 var(--ai-mono);
+  font: 500 12px/1.6 var(--ai-font-mono);
   color: var(--p-accent);
 }
 .nm-sources {
@@ -274,7 +279,7 @@
   min-block-size: 44px;
   box-sizing: border-box;
   color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-mono);
+  font: 500 14px/1.2 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: underline;

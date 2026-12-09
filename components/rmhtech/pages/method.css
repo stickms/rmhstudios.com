@@ -6,7 +6,7 @@
   font-weight: 600;
 }
 .tmc-root .ai-p-method :where(h1, h2, h3):lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
 }
 .mt-hero {
   display: grid;
@@ -25,7 +25,7 @@
   }
 }
 .mt-kicker {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -94,7 +94,7 @@
   }
 }
 .tmc-root .ai-p-method .mt-bench-h {
-  font: 500 12px/1 var(--ai-mono);
+  font: 500 12px/1 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -125,7 +125,7 @@
   border: 1px solid var(--p-edge);
   margin-inline-start: -1px;
   text-align: center;
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
@@ -164,7 +164,7 @@
 }
 .mt-jitter-v {
   grid-area: v;
-  font: 500 14px/1 var(--ai-mono);
+  font: 500 14px/1 var(--ai-font-mono);
   font-variant-numeric: tabular-nums;
   min-inline-size: 5ch;
   text-align: end;
@@ -214,7 +214,7 @@
   z-index: 1;
   padding: 1px 5px;
   background: var(--ai-sheet);
-  font: 500 11px/1.3 var(--ai-mono);
+  font: 500 11px/1.3 var(--ai-font-mono);
   color: var(--p-ink);
 }
 .mt-raster svg {
@@ -246,7 +246,7 @@
 .mt-axis {
   display: flex;
   justify-content: space-between;
-  font: 500 11px/1 var(--ai-mono);
+  font: 500 11px/1 var(--ai-font-mono);
   color: var(--p-mute);
 }
 @media (max-width: 899px) {
@@ -271,7 +271,7 @@
 }
 .mt-v-glyph {
   grid-area: g;
-  font: 500 18px/1 var(--ai-mono);
+  font: 500 18px/1 var(--ai-font-mono);
   text-align: center;
 }
 .mt-v-name {
@@ -281,7 +281,7 @@
 }
 .mt-v-word {
   grid-area: w;
-  font: 500 13px/1.2 var(--ai-mono);
+  font: 500 13px/1.2 var(--ai-font-mono);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--p-accent);
@@ -392,7 +392,7 @@
 }
 .mt-link {
   color: var(--p-ink);
-  font: 500 13px/1.2 var(--ai-mono);
+  font: 500 13px/1.2 var(--ai-font-mono);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-decoration: underline;
@@ -435,7 +435,7 @@
   .mt-verdict,
   .mt-v-glyph,
   .mt-v-word {
-    transition: color 120ms ease-out;
+    transition: color var(--ai-pen-dur) var(--ai-pen-ease);
   }
 }
 .mt-hero .mt-spike {

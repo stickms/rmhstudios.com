@@ -23,7 +23,7 @@
 }
 .ai-status-grid text {
   fill: var(--p-mute);
-  font: 400 13px var(--ai-mono);
+  font: 400 13px var(--ai-font-mono);
 }
 .ai-status-flat,
 .ai-status-fire {
@@ -52,7 +52,7 @@
   max-inline-size: 60rem;
 }
 .ai-status-title {
-  font-family: var(--ai-wordmark);
+  font-family: var(--ai-font-display);
   font-style: italic;
   font-weight: 900;
   font-variation-settings: 'opsz' 144;
@@ -61,7 +61,7 @@
   letter-spacing: -0.03em;
 }
 .ai-status-read {
-  font: 400 14px/1.4 var(--ai-mono);
+  font: 400 14px/1.4 var(--ai-font-mono);
   letter-spacing: 0.04em;
   color: var(--p-mute);
 }
@@ -84,7 +84,7 @@
   border-radius: 0;
   background: var(--ai-phosphor);
   color: var(--ai-screen);
-  font: 500 12px/1 var(--ai-mono);
+  font: 500 12px/1 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;

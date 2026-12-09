@@ -48,11 +48,14 @@
   inline-size: 6px;
   border-color: var(--p-mute);
 }
+/* A label hangs just under its tick, clear of the minor ticks at the edge, so the marker crosses it only in passing
+   and never rests on it; in a 40px column it still ends inside the page. */
 .ai-p-index .ai-tick-label {
   position: absolute;
-  inset-inline-end: 20px;
-  inset-block-start: -8px;
-  font: 400 11px/16px var(--ai-mono);
+  inset-inline-end: 9px;
+  inset-block-start: 7px;
+  font: 400 14px/16px var(--ai-font-mono);
+  letter-spacing: -0.02em;
   color: var(--p-mute);
   white-space: nowrap;
   display: none;
@@ -63,15 +66,20 @@
 .ai-p-index .ai-tick[data-major] {
   inline-size: 20px;
 }
+/* The exponent at the 11px floor, lifted half the base size so 10³ never reads as 103. */
 .ai-p-index .ai-tick-label sup {
   font-size: 11px;
   line-height: 0;
+  vertical-align: baseline;
   position: relative;
-  inset-block-start: -0.2em;
+  inset-block-start: -0.6em;
+  margin-inline-start: 1px;
 }
 @media (min-width: 900px) {
+  /* In the 72px column the labels stand clear of the marker's arrow head as well. */
   .ai-p-index .ai-tick-label {
     display: block;
+    inset-inline-end: 18px;
   }
   .ai-p-index .ai-tick[data-major] .ai-tick-label {
     color: var(--p-ink);
@@ -163,11 +171,11 @@
   padding-inline: 24px;
   background: var(--p-accent);
   color: var(--p-bg);
-  font: 500 12px/1 var(--ai-mono);
+  font: 500 12px/1 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: background-color 160ms var(--ease);
+  transition: background-color var(--ai-pen-dur) var(--ai-pen-ease);
 }
 .tmc-root .ai-p-index .ai-btn:hover {
   background: var(--p-ink);
@@ -238,7 +246,7 @@
   justify-content: space-between;
   gap: 4px 32px;
   margin-block-start: 10px;
-  font: 400 12px/1.5 var(--ai-mono);
+  font: 400 12px/1.5 var(--ai-font-mono);
   color: var(--p-mute);
 }
 .ai-p-index .ai-hero-unit-n {
@@ -314,7 +322,7 @@
   box-shadow: 0 -12px 0 var(--p-bg);
 }
 .ai-p-index .ai-ladder-title {
-  font: 400 12px/1.4 var(--ai-mono);
+  font: 400 12px/1.4 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   max-inline-size: 22ch;
@@ -354,7 +362,7 @@
   line-height: 0;
 }
 .ai-p-index .ai-rung-unit {
-  font: 400 11px/1 var(--ai-mono);
+  font: 400 11px/1 var(--ai-font-mono);
   font-style: normal;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -374,7 +382,7 @@
 .ai-p-index .ai-readout {
   margin-block: 20px 12px;
   border-block-start: 1px solid var(--p-ink);
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
 }
 .ai-p-index .ai-readout > div {
   display: grid;
@@ -394,7 +402,7 @@
   font-variant-numeric: tabular-nums;
 }
 .ai-p-index .ai-rung-src {
-  font: 400 12px/1.5 var(--ai-mono);
+  font: 400 12px/1.5 var(--ai-font-mono);
   color: var(--p-mute);
 }
 
@@ -431,7 +439,7 @@
 .ai-p-index .ai-live figcaption {
   margin-block-start: 10px;
   max-inline-size: 52ch;
-  font: 400 12px/1.6 var(--ai-mono);
+  font: 400 12px/1.6 var(--ai-font-mono);
   color: var(--p-mute);
 }
 .ai-p-index .ai-raster-wait {
@@ -439,7 +447,7 @@
   place-items: center;
   aspect-ratio: 520 / 240;
   border: 1px dashed var(--p-mute);
-  font: 400 12px var(--ai-mono);
+  font: 400 12px var(--ai-font-mono);
   color: var(--p-mute);
 }
 
@@ -451,7 +459,7 @@
   overflow: visible;
 }
 .ai-p-index .ai-plot text {
-  font: 400 11px var(--ai-mono);
+  font: 400 11px var(--ai-font-mono);
   fill: var(--plot-text);
 }
 .ai-p-index .ai-plot-axis line {
@@ -522,7 +530,7 @@
   padding: 16px 20px;
   border-inline-start: 4px solid var(--p-accent);
   background: rgba(15, 26, 21, 0.06);
-  font: 400 14px/1.7 var(--ai-mono);
+  font: 400 14px/1.7 var(--ai-font-mono);
   overflow-wrap: anywhere;
   direction: ltr;
   text-align: start;
@@ -546,7 +554,7 @@
   padding-block: 16px;
   border-block-end: 1px solid var(--p-rule);
   text-decoration: none;
-  transition: background-color 160ms var(--ease), padding-inline 160ms var(--ease);
+  transition: background-color var(--ai-pen-dur) var(--ai-pen-ease), padding-inline var(--ai-pen-dur) var(--ai-pen-ease);
 }
 @media (min-width: 900px) {
   .tmc-root .ai-p-index .ai-study {
@@ -561,7 +569,7 @@
 }
 .ai-p-index .ai-study-field {
   grid-area: field;
-  font: 400 11px/1.4 var(--ai-mono);
+  font: 400 11px/1.4 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -595,20 +603,45 @@
   letter-spacing: -0.025em;
 }
 
-/* ── first-sight rise; nothing under reduced motion ────────────────────── */
+/* ── first sight: plotted in, once ──────────────────────────────────────────
+   As a block scrolls in it is written from the inline start, the way the recorder's pen writes a trace: a clip opens
+   across it over 720ms on the plot curve (shell.css --ai-plot-*). Nothing moves. The clip is generous at the far edges
+   so an italic overhang or a descender is never cut. Paint only, once per block; nothing under Still or reduced motion. */
 .ai-p-index .is-armed:not(.is-in) {
-  opacity: 0;
-  transform: translateY(24px);
+  clip-path: inset(-0.5em 100% -0.5em -0.5em);
 }
-.ai-p-index .is-armed {
-  transition:
-    opacity 480ms var(--ease),
-    transform 480ms var(--ease);
+[dir='rtl'] .ai-p-index .is-armed:not(.is-in) {
+  clip-path: inset(-0.5em -0.5em -0.5em 100%);
+}
+/* An animation, not a transition: when it ends the block has no clip at all. */
+.ai-p-index .is-armed.is-in {
+  animation: ai-plot-in var(--ai-plot-dur) var(--ai-plot-ease);
+}
+[dir='rtl'] .ai-p-index .is-armed.is-in {
+  animation-name: ai-plot-in-rtl;
+}
+@keyframes ai-plot-in {
+  from {
+    clip-path: inset(-0.5em 100% -0.5em -0.5em);
+  }
+  to {
+    clip-path: inset(-0.5em -0.5em -0.5em -0.5em);
+  }
+}
+@keyframes ai-plot-in-rtl {
+  from {
+    clip-path: inset(-0.5em -0.5em -0.5em 100%);
+  }
+  to {
+    clip-path: inset(-0.5em -0.5em -0.5em -0.5em);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-p-index .is-armed:not(.is-in) {
-    opacity: 1;
-    transform: none;
+    clip-path: none;
+  }
+  .ai-p-index .is-armed.is-in {
+    animation: none;
   }
   .ai-p-index .is-armed,
   .tmc-root .ai-p-index .ai-study,
@@ -618,9 +651,9 @@
   }
 }
 
-/* ── Arabic: Piazzolla has no Arabic glyphs ────────────────────────────── */
+/* ── Arabic: Fraunces and Literata have no Arabic glyphs ─────────────── */
 :lang(ar) .ai-p-index :where(.ai-h1, .ai-h2, .ai-rung-name, .ai-step-name, .ai-study-title, .ai-close-line, .ai-rung-scale) {
-  font-family: 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
   font-style: normal;
   letter-spacing: 0;
 }

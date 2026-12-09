@@ -18,6 +18,9 @@
   padding: clamp(16px, 3vw, 40px) clamp(8px, 2vw, 24px) 72px;
 }
 .lp-sheet {
+  /* The listing is printed paper on the screen: its links take the paper's ring (verdigris, 6.1:1 on the sheet), not
+     the screen's phosphor (1.45:1 here). */
+  --ai-focus: var(--ai-verdigris);
   position: relative;
   max-inline-size: 1000px;
   margin-inline: auto;
@@ -30,12 +33,12 @@
     transparent calc(var(--lh) * 3),
     transparent calc(var(--lh) * 6)
   );
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-size: 13px;
   line-height: var(--lh);
 }
 .lp-sheet :lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
 }
 .lp-feed {
   position: absolute;
@@ -111,13 +114,13 @@
   inset-block-end: 0;
   border-block-end: 1px dashed var(--ai-meta);
 }
-.lp-link {
+.tmc-root .lp-link {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
 }
-.lp-link:hover {
+.tmc-root .ai-page .lp-link:hover {
   color: var(--lp-pen2);
 }
 .lp-line .lp-link {
@@ -231,7 +234,7 @@
   overflow: visible;
 }
 .lp-ax text {
-  font: 400 11px/1 var(--ai-mono);
+  font: 400 11px/1 var(--ai-font-mono);
   fill: var(--lp-ink);
 }
 .lp-ax line {
@@ -239,11 +242,11 @@
   stroke-width: 1;
 }
 .lp-lab {
-  font: 400 11px/1 'PT Mono', ui-monospace, monospace;
+  font: 400 11px/1 var(--ai-font-mono);
   fill: var(--lp-ink);
 }
 .lp-big {
-  font: 400 40px/1 'PT Mono', ui-monospace, monospace !important;
+  font: 400 40px/1 var(--ai-font-mono) !important;
 }
 .lp-dot {
   fill: var(--lp-ink);
