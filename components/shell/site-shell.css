@@ -362,6 +362,12 @@
   background-color: var(--lq-pool-2);
   color: var(--site-text);
 }
+/* Pressed: the row answers while the pointer is still down, before the next page has loaded (a navigation can take a
+   few hundred ms on a slow device). */
+.site-sidebar__link:active {
+  background-color: var(--lq-pool-3);
+  color: var(--site-text);
+}
 .site-sidebar__link[aria-current='page'] {
   background:
     linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
