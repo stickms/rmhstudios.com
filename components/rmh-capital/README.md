@@ -82,8 +82,11 @@ What that does:
   - `<Figure roll>`: each character is its own span (`--c`, its place) and rises into place when an ancestor
     `[data-rc-watch]` is seen, 28ms apart, the unit fading in after. `--rc-roll-delay` on an ancestor sequences several.
     The number is named once with `aria-label`; never a counter.
-  - `useLean(ref)` (journey/deals): writes `--rc-lean` (-1 to 1) on `ref` from the tape's speed, on a spring, while the
-    tape moves, for fine pointers and while on screen; the property is removed at rest. Positive is forward.
+  - `useLean(ref)` (journey/deals): writes `--rc-lean` (-1 to 1) on each `.rc-deals-slip` inside `ref` (never on the
+    chapter, so a frame restyles five slips and not the whole chapter) from the tape's speed, on a spring, while the
+    tape moves, for fine pointers and while on screen; the property is removed at rest. Positive is forward. A
+    leaning slip takes no pointer, so nothing hovers while the tape moves, and on a fine pointer the slips keep
+    `will-change: transform`, so a lean never adds or drops a layer.
   - `rc-draw`: draws itself forward over 0.9s once 30% of
     it is on screen. Timed, so it works under RTL too.
   - Stack items rise in (time-based) the first time they show in a pinned stack's window.
@@ -163,7 +166,7 @@ export function DealsChapter() {
   return (
     <Chapter id="deals" path="/rmh-capital/deals" label={t('nav-deals-r3', { defaultValue: 'Transactions' })}
       axis={{ label: axes.deals, readout: (x) => usdInWords(t, 10 ** x, i18n.language) }} tone="deep" className="rc-deals">
-      <Panel size="lead" tone="deep" tick={t('ax-deals-tick-lead', { defaultValue: 'Overview' })}>…</Panel>
+      <Panel size="lead" tone="deep" tick={t('ax-deals-tick-notable', { defaultValue: 'Notable transactions' })}>…</Panel>
       …
     </Chapter>
   );
@@ -223,12 +226,14 @@ export function DealsChapter() {
   carry `data-rc-panel` or `data-stop`. `journey/businesses/ArcBall.tsx` is the one ball: it subscribes to
   `tapeStore` and puts the ball on the first station at the chapter's first rest and on the last at its last rest,
   evenly between (`arc-math` `evenStops`), never off the line. No stack and no 3D ribbon.
-- **Transactions** (`journey/DealsChapter.tsx`, `journey/deals/axis.ts`). "Transactions" is the one chapter word set
-  at `rc-t-display`, then the four amounts largest first across the full width (no lede, no "$1" decade), the log
-  axis, a ticket per transaction (date, name, figure, description, role and "Read the transaction" at every size) and
-  the book ("All transactions", newest first). The first axis stretch starts at the smallest ticket (the empty $10
+- **Transactions** (`journey/DealsChapter.tsx`, `journey/deals/axis.ts`). The first screen is headed "Notable
+  transactions" at `rc-t-display` and shows three chosen transactions (`NOTABLE`: AMD and Nvidia, RMH PMC, Bain
+  Capital's acquisition of Tibetan Buddhism), largest first (no lede, no "$1" decade); the chapter's name in the bars
+  stays "Transactions". Then the log axis, a ticket per transaction (all five show the same four things: name,
+  amount, what it was, the RMH business with its role; the date and "Read the transaction" are hidden on the axis
+  and kept in the DOM) and the book ("All transactions", largest first). The first axis stretch starts at the smallest ticket (the empty $10
   to $50 part is gone) and the one wordless break after it is 0.45 decade, so on a desktop the RMH Studios, Bain
-  Capital and University of Minnesota tickets are whole on one stop. A desktop has four stops (Overview, the four
+  Capital and University of Minnesota tickets are whole on one stop. A desktop has four stops (Notable transactions, the four
   tickets read "$50 to $300 million", the largest ticket read "$955 billion", All transactions); a phone has one stop
   per ticket and reads the client's name (a matchMedia hook chooses). The small note carrying the combined equity value of AMD and Nvidia is
   `aria-hidden` on a desktop, where no rest shows it; it stays on a phone and on the transaction page. The decade
@@ -322,7 +327,9 @@ export function DealsChapter() {
   item (`stackHold`, `stackKeeps` in tape-math). Where the column fits its window there is no run and the stack is not
   pinned. The window pages through the items: each stop heads the first item the stop before it did not show whole,
   so no press moves the column by one row. A stack with a stage (an svg, canvas, img, picture or `[data-rc-scene]`
-  in the aside, as History's drawing) keeps a screen per item and a stop per item. On touch the box pages the same
+  in the aside, as History's drawing) keeps a screen per item and a stop per item. `<Stack hold="none">`
+  (`data-rc-hold`) gives a stack no hold at all: the run is the column's travel, the trailing items share the one
+  stop at its end, where the last is current, and the frame lets go there (the transaction page's story stack). On touch the box pages the same
   way, masked down to the item's top rule. The current item is in full ink and the others at 45%
   (`rc-stack-item--plain` opts an item out). A native (phone) stack's Back arrives at its last rest, and Forward at
   its first.
@@ -410,8 +417,11 @@ const loadHex = () => import('./hex/HexScene'); // module level: it keys a cache
   the wave of `lib/fluid.ts`). A mouse or pen takes hold and turns it freely; let go, it keeps the release speed and
   rides one spring home to the meridian the page asks for. A press sends the Ricker wave over every part of the
   surface from the spot under the pointer (body, grid, dots, route, pins and the outline move together), rocks the
-  ball a few degrees and, held, sinks a soft dimple. Each new city drops a small wave. A finger's tap ripples but
-  never takes the scroll. No frames are asked for at rest.
+  ball a few degrees and, held, sinks a soft dimple. A finger's tap ripples but never takes the scroll. No frames
+  are asked for at rest. A globe with `stackId` turns with the tape: it reads `StackState.at`, the item on the
+  reading line as a fraction (`stackAt` in tape-math, `faceAtIndex` in globe-math), whole at each item's stop, and
+  follows it with `FOLLOW` (critically damped, 0.25s); after a drag it coasts home on `SETTLE`. The lit city follows
+  the row at once; its small drop wave lands only once the page has stayed on it for `DROP_DWELL` (0.3s).
 
 ## The bottom bar
 

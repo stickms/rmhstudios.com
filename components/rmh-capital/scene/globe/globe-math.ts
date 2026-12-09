@@ -90,6 +90,21 @@ export function faceAt(stops: readonly number[], p: number): number {
   return a + (b - a) * (u - i);
 }
 
+/**
+ * The meridian to face when the item on the reading line is `at` (a fraction: `i` at item `i`'s own stop, see
+ * `stackAt` in tape/tape-math), linear between neighbours by the shortest way, as {@link faceAt}. Past either end it
+ * faces the first or the last.
+ */
+export function faceAtIndex(stops: readonly number[], at: number): number {
+  if (stops.length === 0) return 0;
+  if (stops.length === 1) return stops[0]!;
+  const u = Math.min(stops.length - 1, Math.max(0, Number.isFinite(at) ? at : 0));
+  const i = Math.min(stops.length - 2, Math.floor(u));
+  const a = stops[i]!;
+  const b = nearestTurn(a, stops[i + 1]!);
+  return a + (b - a) * (u - i);
+}
+
 // ── the sun ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 /**

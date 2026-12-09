@@ -21,6 +21,8 @@
  *   with the stack's `axis` label while pinned.
  * - `pace="rows"`: for a stage over a list of short rows, the last rows (which fit the window together) stop one row
  *   apart, not a screen apart.
+ * - `hold="none"`: no hold at the run's end (the frame lets go as the column reaches its end); the trailing items share
+ *   that stop and the last is current there.
  * - `variant`: `column` (default; the column moves one pixel per tape pixel), `cards` (one item at a time, swapped at
  *   the midpoints), `scenes` (a column, and the aside's visual follows `data-rc-current` on the stack).
  * - Pinned only for a fine pointer on a screen at least 820px wide and 31.25em tall, once the tape is live.
@@ -97,6 +99,12 @@ export interface StackProps {
    * instead of a screen apart, so the wheel passes every row at one pace. Default: a screen per trailing item.
    */
   pace?: 'rows';
+  /**
+   * `none`: the run is the column's travel and nothing more. The frame lets go the moment the column has scrolled to its
+   * end: no half screen of hold, no screen per trailing item (those share the one stop at the run's end, where the last
+   * of them is current). Default: the hold described above.
+   */
+  hold?: 'none';
   tone?: PanelTone;
   className?: string;
   children?: ReactNode;
@@ -123,6 +131,7 @@ export function Stack({
   aside,
   axis,
   pace,
+  hold,
   tone = 'paper',
   className = '',
   children,
@@ -141,6 +150,7 @@ export function Stack({
       data-x={x === undefined ? undefined : String(x)}
       data-ylabel={axis ?? tick}
       data-rc-pace={pace}
+      data-rc-hold={hold}
       aria-labelledby={labelledBy}
     >
       <div className="rc-stack-frame">

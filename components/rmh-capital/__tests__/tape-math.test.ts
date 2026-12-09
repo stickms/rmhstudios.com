@@ -47,6 +47,7 @@ import {
   stackShifts,
   stackTail,
   stackHold,
+  stackAt,
   stackTravel,
   groundEdges,
   groundSnap,
@@ -483,6 +484,71 @@ describe('stacks', () => {
     // A stack with no shared place has no trailing stop to drop.
     const none: StackMark = { start: 0, run: 1800, over: 1000, win: 600, hold: 800, items: [{ top: 28 }, { top: 528 }, { top: 1028 }] };
     expect(itemStops(none)).toHaveLength(2);
+  });
+
+  it('stackAt is the item index as a fraction: whole at each stop, linear between, a step where stops are equal', () => {
+    const s: StackMark = { start: 1000, run: 900, over: 900, win: 600, items: [{ top: 28 }, { top: 328 }, { top: 628 }, { top: 928 }] };
+    const stops = [0, 1, 2, 3].map((i) => itemStop(s, i));
+    expect(stops).toEqual([1000, 1300, 1600, 1900]);
+    stops.forEach((x, i) => expect(stackAt(s, x)).toBe(i));
+    expect(stackAt(s, 1150)).toBeCloseTo(0.5, 6);
+    expect(stackAt(s, 1450)).toBeCloseTo(1.5, 6);
+    // Clamped to [0, n - 1] outside the run.
+    expect(stackAt(s, 0)).toBe(0);
+    expect(stackAt(s, 99999)).toBe(3);
+    // It never goes backwards as the tape moves on.
+    let last = -1;
+    for (let p = 900; p <= 2100; p += 7) {
+      const a = stackAt(s, p);
+      expect(a).toBeGreaterThanOrEqual(last);
+      last = a;
+    }
+    // Where trailing items share the column's last place the later item is taken at and after the shared stop.
+    const tail: StackMark = { ...s, tail: 2, gap: 0, hold: 0, items: s.items.map((it, i) => ({ ...it, top: [28, 328, 628, 628][i]! })), shifts: [0, 300, 600, 600] };
+    const ts = [0, 1, 2, 3].map((i) => itemStop(tail, i));
+    expect(ts[2]).toBe(ts[3]);
+    expect(stackAt(tail, ts[2]! - 1)).toBeCloseTo(2 - 1 / (ts[2]! - ts[1]!), 3);
+    expect(stackAt(tail, ts[2]!)).toBe(3);
+    expect(stackAt(tail, ts[2]! + 500)).toBe(3);
+    // A stack of one item, and one with no items, sit at 0.
+    expect(stackAt({ ...s, items: [{ top: 0 }] }, 1500)).toBe(0);
+    expect(stackAt({ ...s, items: [] }, 1500)).toBe(0);
+  });
+
+  it('hold none: the run is the column\'s travel; the trailing items share one stop at its end, the last is current there', () => {
+    const geo = [28, 267, 539, 811].map((top, i, a) => ({ top, h: (a[i + 1] ?? 1049 - 56) - top - 40 }));
+    const sh = stackShifts(geo, 1049, 662);
+    const tail = stackTail(sh);
+    expect(tail).toBe(1);
+    expect(stackHold(tail, 1600, true, 0, true)).toEqual({ hold: 0, gap: 0 });
+    expect(stackHold(4, 1600, false, 0, true)).toEqual({ hold: 0, gap: 0 });
+    expect(stackHold(0, 1600, false, 0, true)).toEqual({ hold: 0, gap: 0 });
+    const over = stackOver(1049, 662, sh[sh.length - 1]!, true);
+    const s: StackMark = { start: 1000, run: over, over, win: 662, items: geo.map((g, i) => ({ ...g, tick: `t${i}` })), shifts: sh, hold: 0, tail, gap: 0, stage: true };
+    expect(stackTravel(s)).toBe(over);
+    // Items 2 and 3 share the run's end: one stop, not two, and the stop count does not change with a stage.
+    const st = itemStops(s);
+    expect(st).toEqual([itemStop(s, 1), 1000 + over]);
+    expect(itemStop(s, 2)).toBe(1000 + over);
+    expect(itemStop(s, 3)).toBe(1000 + over);
+    expect(itemStops({ ...s, stage: false })).toEqual(st);
+    // The last of them is current at the end, and the readout names it; before the end the one before is.
+    expect(stackCurrent(s, 1000 + over)).toBe(3);
+    expect(stackCurrent(s, 1000 + over - 3)).toBe(2);
+    expect(stackCurrent(s, 1000 + over + 400)).toBe(3);
+    expect(stackReadout(s, 1000 + over)).toBe('t3');
+    // Progress reaches 1 exactly where the run ends: nothing is held after it.
+    expect(stackProgress(1000 + over, s)).toBe(1);
+    // The current item never goes backwards through the run, and the readout never names an earlier one.
+    let last = 0;
+    for (let p = 1000; p <= 1000 + over; p += 3) {
+      const c = stackCurrent(s, p);
+      expect(c).toBeGreaterThanOrEqual(last);
+      last = c;
+    }
+    // The tape's stops for the page: one at the end, no duplicate.
+    const stops = stopTargets([], 1600, 0, 99999, [s]);
+    expect(stops).toEqual(st);
   });
 
   it('merges stops closer than a quarter of a screen, keeping the one that cuts nothing, and never a stack stop', () => {

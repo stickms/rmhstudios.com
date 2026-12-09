@@ -1,12 +1,15 @@
 /**
- * The tape's speed as a number the CSS can read: `useLean(ref)` writes `--rc-lean` on the element in `ref`, from -1 to 1
- * (three decimals), while the tape is moving. Positive means the tape travels forward, toward the inline end, in both
- * writing directions. The Deals chapter swings each ticket's slip about its staff with it, like a flag in the wind.
+ * The tape's speed as a number the CSS can read: `useLean(ref)` writes `--rc-lean` on each `.rc-deals-slip` inside the
+ * element in `ref` (not on the element itself: a custom property written on the chapter would restyle everything under
+ * it every frame), from -1 to 1 (three decimals), while the tape is moving. Positive means the tape travels forward,
+ * toward the inline end, in both writing directions. The Deals chapter swings each ticket's slip about its staff with
+ * it, like a flag in the wind.
  *
  * The value follows the speed on a spring, so it overshoots a little and settles to 0 when the tape stops; the
- * property is then removed, so at rest nothing is transformed and text stays sharp. Frames come from `gsap.ticker`.
- * The ticker callback is added on the scroller's first `scroll` event and removed once the value and its speed are
- * under 0.001 and no scroll has come for 120ms. It runs only for a fine pointer and only while the element is on
+ * property is then removed from every slip, so at rest nothing is transformed and text stays sharp. While it is set a
+ * slip takes no pointer (styles/deals.css), so the hook lets go as soon as the motion is too small to see: no scroll
+ * for 120ms, |x| under 0.004 and |v| under 0.02. Frames come from `gsap.ticker`. The ticker callback is added on the
+ * scroller's first `scroll` event and removed then. It runs only for a fine pointer and only while the element is on
  * screen.
  */
 import { useEffect } from 'react';
@@ -19,7 +22,9 @@ const STIFFNESS = 170;
 const DAMPING = 18;
 const MASS = 1;
 const MAX_DT_MS = 32;
-const SETTLED = 0.001;
+/** Where the spring is let go: small enough that a slip is square to the eye, quick enough that a click is not refused. */
+const SETTLED_X = 0.004;
+const SETTLED_V = 0.02;
 const QUIET_MS = 120;
 /** The most the spring may reach while it overshoots. */
 const LEAN_LIMIT = 1.2;
@@ -61,12 +66,15 @@ export function useLean(ref: RefObject<HTMLElement | null>): void {
     let lastLeft = scroller.scrollLeft;
     let lastScroll = 0;
     let sign = 1;
+    /** The slips of the chapter, found when a run starts (the tickets are rendered by then). */
+    let slips: HTMLElement[] = [];
 
     const stop = () => {
       if (running) gsap.ticker.remove(tick);
       running = false;
       state = { x: 0, v: 0 };
-      el.style.removeProperty('--rc-lean');
+      for (const slip of slips) slip.style.removeProperty('--rc-lean');
+      slips = [];
       lastLeft = scroller.scrollLeft;
     };
 
@@ -77,11 +85,12 @@ export function useLean(ref: RefObject<HTMLElement | null>): void {
       const dt = Math.min(deltaTime, MAX_DT_MS);
       state = stepLean(state, leanTarget(delta, scroller!.clientWidth, deltaTime), dt);
       const quiet = performance.now() - lastScroll > QUIET_MS;
-      if (quiet && Math.abs(state.x) < SETTLED && Math.abs(state.v) < SETTLED) {
+      if (quiet && Math.abs(state.x) < SETTLED_X && Math.abs(state.v) < SETTLED_V) {
         stop();
         return;
       }
-      el!.style.setProperty('--rc-lean', (Math.round(state.x * 1000) / 1000).toFixed(3));
+      const value = (Math.round(state.x * 1000) / 1000).toFixed(3);
+      for (const slip of slips) slip.style.setProperty('--rc-lean', value);
     }
 
     const onScroll = () => {
@@ -92,6 +101,7 @@ export function useLean(ref: RefObject<HTMLElement | null>): void {
       }
       if (running) return;
       sign = getComputedStyle(scroller).direction === 'rtl' ? -1 : 1;
+      slips = Array.from(el.querySelectorAll<HTMLElement>('.rc-deals-slip'));
       running = true;
       gsap.ticker.add(tick);
     };

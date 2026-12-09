@@ -90,6 +90,7 @@ import {
   endSettle,
   groundSnaps,
   stackHold,
+  stackAt,
   stackKeeps,
   mergeStops,
   restPadding,
@@ -394,7 +395,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
               el.dataset.rcPace === 'rows' && items.length > 1
                 ? (items[items.length - 1]!.offsetTop - items[0]!.offsetTop) / (items.length - 1)
                 : 0;
-            ({ hold, gap } = stackHold(tail, viewport, stage, pitch));
+            ({ hold, gap } = stackHold(tail, viewport, stage, pitch, el.dataset.rcHold === 'none'));
             run += hold;
           }
         }
@@ -1311,10 +1312,10 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         if (m.at !== undefined) {
           nativeCut(s);
           setCurrent(s, m.at);
-          return { p: 0, current: m.at, pinned: false };
+          return { p: 0, current: m.at, at: m.at, pinned: false };
         }
         setCurrent(s, -1);
-        return { p: 0, current: 0, pinned: false };
+        return { p: 0, current: 0, at: 0, pinned: false };
       }
       m.at = undefined;
       const sp = stackProgress(p, m);
@@ -1350,7 +1351,7 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
         });
       }
       const heldRun = p > m.start + 0.5 && p < m.start + m.run - 0.5;
-      return { p: sp, current: cur, pinned: heldRun };
+      return { p: sp, current: cur, at: stackAt(m, p), pinned: heldRun };
     };
 
     /**

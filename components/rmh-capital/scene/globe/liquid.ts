@@ -20,6 +20,14 @@ const DEG = Math.PI / 180;
 
 /** `SETTLE_SPRING` of `lib/globe/engine.ts`: the one interruptible spring every turn rides (throw, page, scroll). */
 export const SETTLE = spring(0.62, 0.1);
+/**
+ * The turn while its target comes from the tape (a stack's current item moving with the wheel): critically damped,
+ * about a quarter of a second to answer, so a steady wheel turns the ball at an even pace a few frames behind it and
+ * nothing rings. `SETTLE` stays for the coast home after a drag.
+ */
+export const FOLLOW = spring(0.25, 0);
+/** How long the lit city must stay the same before its drop wave lands, seconds. */
+export const DROP_DWELL = 0.3;
 /** `WOBBLE_SPRING` of the engine: the under-damped spring the ball rocks on. */
 export const WOBBLE = spring(0.78, 0.62);
 /** `MAX_SPIN` of the engine: the fastest a release may throw the globe, degrees a second. */
@@ -103,11 +111,12 @@ export interface Turn {
 /**
  * One step of the settle: both springs ride `SETTLE` toward the meridian and tilt the page asks for, longitude by
  * the shortest way from where it is. A new target mid-flight keeps the position and the speed, so there is no jump.
- * It snaps within 0.01 degree when nearly still. Returns true while it is still moving.
+ * With `follow` the longitude rides `FOLLOW` (a target that moves with the tape) instead. It snaps within 0.01 degree
+ * when nearly still. Returns true while it is still moving.
  */
-export function settleStep(turn: Turn, faceLon: number, faceLat: number, dt: number): boolean {
+export function settleStep(turn: Turn, faceLon: number, faceLat: number, dt: number, follow = false): boolean {
   const toLon = nearestTurn(turn.lon.value, faceLon);
-  turn.lon = springStep(turn.lon, toLon, SETTLE, dt);
+  turn.lon = springStep(turn.lon, toLon, follow ? FOLLOW : SETTLE, dt);
   turn.lat = springStep(turn.lat, faceLat, SETTLE, dt);
   let moving = false;
   if (springSettled(turn.lon, toLon, SNAP_DEG, SNAP_SPEED)) turn.lon = { value: wrap180(toLon), velocity: 0 };

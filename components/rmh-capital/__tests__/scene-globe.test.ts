@@ -14,6 +14,7 @@ import {
   dot,
   drawEase,
   faceAt,
+  faceAtIndex,
   facing,
   fitDistance,
   greatArc,
@@ -41,7 +42,9 @@ import { MAX_RIPPLES as ENGINE_MAX_RIPPLES, MAX_SPIN as ENGINE_MAX_SPIN, SETTLE_
 import { RIPPLE, rippleWave, spring } from '@/lib/fluid';
 import {
   DIMPLE,
+  DROP_DWELL,
   DROP_SCALE,
+  FOLLOW,
   MAX_RIPPLES,
   MAX_SPIN,
   SETTLE,
@@ -150,6 +153,23 @@ describe('the sphere and the view', () => {
     expect(faceAt([170, -170], 0.5)).toBe(180);
     expect(faceAt([], 0.5)).toBe(0);
     expect(faceAt([42], 0.5)).toBe(42);
+  });
+
+  it('rides the item index through the stops, whole at each item and linear between neighbours', () => {
+    const stops = [-74, 0, 104];
+    expect(faceAtIndex(stops, 0)).toBe(-74);
+    expect(faceAtIndex(stops, 0.5)).toBe(-37);
+    expect(faceAtIndex(stops, 1)).toBe(0);
+    expect(faceAtIndex(stops, 1.5)).toBe(52);
+    expect(faceAtIndex(stops, 2)).toBe(104);
+    expect(faceAtIndex(stops, -3)).toBe(-74);
+    expect(faceAtIndex(stops, 9)).toBe(104);
+    expect(faceAtIndex(stops, Number.NaN)).toBe(-74);
+    // Across the antimeridian it goes the short way, and a fraction agrees with faceAt on evenly spaced stops.
+    expect(faceAtIndex([170, -170], 0.5)).toBe(180);
+    expect(faceAtIndex(stops, 0.75 * 2)).toBe(faceAt(stops, 0.75));
+    expect(faceAtIndex([], 1)).toBe(0);
+    expect(faceAtIndex([42], 1)).toBe(42);
   });
 
   it('fits the outline to the shorter side of the host', () => {
@@ -289,6 +309,40 @@ describe('settling on the page\'s meridian', () => {
     }
     return last;
   };
+
+  it('follows a target that moves with the tape closely and without ringing', () => {
+    // A steady turn of 60 degrees a second (a wheel moving through the cities): the follow spring trails by a small,
+    // constant amount and never passes the target; the release spring trails by more.
+    const trail = (follow: boolean) => {
+      const t = fresh(0);
+      let worst = 0;
+      let over = 0;
+      for (let i = 1; i <= 120; i++) {
+        const target = (60 * i) / 60;
+        settleStep(t, target, GLOBE_TILT, dt, follow);
+        if (i > 60) worst = Math.max(worst, target - t.lon.value);
+        over = Math.max(over, t.lon.value - target);
+      }
+      return { worst, over };
+    };
+    const f = trail(true);
+    expect(f.over).toBe(0);
+    expect(f.worst).toBeLessThan(6);
+    expect(f.worst).toBeLessThan(trail(false).worst);
+    // The follow spring is critically damped, about a quarter second.
+    expect(FOLLOW.damping * FOLLOW.damping).toBeCloseTo(4 * FOLLOW.stiffness * FOLLOW.mass, 6);
+    expect(2 * Math.PI / Math.sqrt(FOLLOW.stiffness / FOLLOW.mass)).toBeCloseTo(0.25, 6);
+    // Once the target stops, it arrives exactly and stops asking, without a rebound past it.
+    const t = fresh(0);
+    let frames = 0;
+    let past = 0;
+    while (settleStep(t, 40, GLOBE_TILT, dt, true) && frames++ < 600) past = Math.max(past, t.lon.value - 40);
+    expect(t.lon).toEqual({ value: 40, velocity: 0 });
+    expect(past).toBeLessThan(0.01);
+    expect(frames).toBeLessThan(90);
+    expect(DROP_DWELL).toBeGreaterThan(0.2);
+    expect(DROP_DWELL).toBeLessThan(0.5);
+  });
 
   it('asks for no frame when it is already there', () => {
     const t = fresh(104);
@@ -781,5 +835,20 @@ describe('server render', () => {
     expect(renderToString(createElement(Globe, { office: 'ny', label: 'Our offices' }))).toContain(
       'aria-label="Our offices"',
     );
+  });
+});
+
+describe('the globe follows the tape', () => {
+  it('turns with the stack\'s item index on both pages, and the drop wave waits for the page to stay', () => {
+    const firm = readFileSync(new URL('../journey/FirmChapter.tsx', import.meta.url), 'utf8');
+    const contact = readFileSync(new URL('../ContactPage.tsx', import.meta.url), 'utf8');
+    // "Who we are" no longer hands the globe a meridian per row: it follows the stack like Contact's does.
+    expect(firm).toMatch(/<Globe[^>]*stackId=\{FIRM_OFFICES_STACK_ID\}/s);
+    expect(firm).not.toMatch(/<Globe[^>]*\blon=/s);
+    expect(contact).toMatch(/<Globe[^>]*stackId=\{OFFICES_STACK_ID\}/s);
+    const scene = readFileSync(new URL('../scene/globe/GlobeScene.tsx', import.meta.url), 'utf8');
+    expect(scene).toContain('faceAtIndex(stops, stack.at)');
+    expect(scene).toContain('DROP_DWELL');
+    expect(scene).not.toMatch(/faceAt\(stops, stack\.p\)/);
   });
 });

@@ -56,7 +56,7 @@ import {
   PIN_LIT,
   RIM,
   drawEase,
-  faceAt,
+  faceAtIndex,
   fitDistance,
   graticule,
   landDots,
@@ -70,6 +70,7 @@ import {
 } from './globe-math';
 import type { GlobeInput, OfficeId, Vec3 } from './globe-math';
 import {
+  DROP_DWELL,
   DROP_SCALE,
   LIMB_GLSL,
   MAX_RIPPLES,
@@ -455,6 +456,11 @@ export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS
     dimple: { b: [0, 0, 1] as Vec3, amount: 0 },
     wobble: newWobble(),
     clock: 0,
+    // The coast home after a drag rides the release spring; until it settles the tape's `FOLLOW` is not used.
+    coast: false,
+    // The city whose drop wave last landed, and how long the lit city has been the same (seconds).
+    dropped: undefined as OfficeId | undefined,
+    still: 0,
     inv: new Quaternion(),
     qw: new Quaternion(),
     eul: new Euler(0, 0, 0, 'YXZ'),
@@ -532,7 +538,7 @@ export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS
     const now = L.clock;
     const tape = ctx.tape();
     const stack = stackId ? tape.stacks[stackId] : undefined;
-    const face = lon ?? (stack ? faceAt(stops, stack.p) : officeFace(office));
+    const face = lon ?? (stack ? faceAtIndex(stops, stack.at) : officeFace(office));
     const turn = (L.turn ??= { lon: { value: face, velocity: 0 }, lat: { value: GLOBE_TILT, velocity: 0 } });
     const g = globe.current;
     let busy = false;
@@ -573,8 +579,12 @@ export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS
         turn.lat = { value: turn.lat.value, velocity: v.lat };
         kickWobble(L.wobble, releaseKick(v.lon, v.lat));
         L.grab = null;
+        L.coast = true;
       }
-      if (settleStep(turn, face, GLOBE_TILT, dt)) busy = true;
+      // A target that moves with the tape is followed closely; after a drag the ball coasts home on the softer spring.
+      const follow = !!stack && lon === undefined && !L.coast;
+      if (settleStep(turn, face, GLOBE_TILT, dt, follow)) busy = true;
+      else L.coast = false;
     }
     if (stepWobble(L.wobble, dt)) busy = true;
 
@@ -635,18 +645,24 @@ export default function GlobeScene({ office, lon, stackId, stops = DEFAULT_STOPS
       busy = true;
     }
 
-    // The lit office follows the page. When it changes because the page moved on (not on the first frame), the new
-    // city drops a small wave of its own.
+    // The lit office follows the page at once. Its drop wave lands only when the page has stayed on that city for
+    // `DROP_DWELL` and it is not the last city that dropped: scrolling through several drops nothing.
     const want = office ?? (stack ? nearestOffice(face) : undefined);
     if (want !== lit.current) {
-      const before = lit.current;
       lit.current = want;
       parts.meridians.forEach((m, i) => {
         m.visible = GLOBE_OFFICES[i]!.id === want;
       });
+      L.still = 0;
+      // The first city the scene shows is the one it starts on: no wave for it.
+      if (L.dropped === undefined) L.dropped = want;
+      busy = true;
+    } else if (want !== L.dropped) {
+      L.still += dt;
       const at = GLOBE_OFFICES.findIndex((o) => o.id === want);
-      if (before !== undefined && at >= 0) {
+      if (L.still >= DROP_DWELL && at >= 0) {
         placeRipple(L.slots, { b: PIN_NORMALS[at]!, t0: now, k: DROP_SCALE }, now);
+        L.dropped = want;
       }
       busy = true;
     }

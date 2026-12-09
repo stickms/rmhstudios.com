@@ -62,6 +62,8 @@ const serverScreen = (): Screen => 'desktop';
 
 /** The stack of offices on a desktop's "Who we are". Its own id: Contact's stack is a different tape. */
 export const FIRM_OFFICES_STACK_ID = 'firm-offices';
+/** The meridians of the twelve rows, in order (one array for the page's life, so the globe is not told anew each render). */
+const OFFICE_LONS: readonly number[] = OFFICE_AXIS.map((o) => o.lon);
 
 export function FirmChapter() {
   const { t } = useTranslation('c-rmh-capital');
@@ -208,9 +210,14 @@ export function FirmChapter() {
                 ))}
               </div>
               <div className="rc-firm-globe">
-                {/* The globe faces the current row's meridian (not the run's progress: the last rows share one
-                    column place, so progress alone would leave the globe ahead of the row). */}
-                <Globe office={OFFICE_IDS[current]} lon={OFFICE_AXIS[current]?.lon} className="rc-scene--fill" />
+                {/* The globe follows the item on the reading line as a fraction (`at`): whole at each row's own stop,
+                    between two rows' meridians while the tape moves between them. The lit pin follows the current row. */}
+                <Globe
+                  stackId={FIRM_OFFICES_STACK_ID}
+                  office={OFFICE_IDS[current]}
+                  stops={OFFICE_LONS}
+                  className="rc-scene--fill"
+                />
               </div>
             </div>
           }

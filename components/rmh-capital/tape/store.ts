@@ -11,6 +11,8 @@ export interface StackState {
   p: number;
   /** The index of the item on the reading line. */
   current: number;
+  /** The item on the reading line as a fraction, whole at each item's stop. */
+  at: number;
   /** True while the stack's frame is pinned (the tape is inside its run). */
   pinned: boolean;
 }

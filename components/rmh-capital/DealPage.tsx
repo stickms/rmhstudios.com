@@ -225,6 +225,7 @@ export function DealPage({ id }: { id: DealId }) {
         id="rc-deal-story"
         className="rc-deal-story"
         labelledBy="rc-deal-story-title"
+        hold="none"
         tick={storyName}
         aside={
           <>
