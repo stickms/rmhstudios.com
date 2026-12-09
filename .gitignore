@@ -82,6 +82,9 @@ content/news/staging/*.mdx
 rmhcode/dist/
 rmhcode/node_modules/
 
+# The on-call watchdog's deploy tool (wrangler), installed from its own lockfile
+deploy/oncall-watchdog/node_modules/
+
 # RMHBot git worktrees
 .rmhbot-worktrees/
 

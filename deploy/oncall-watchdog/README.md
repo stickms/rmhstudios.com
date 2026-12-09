@@ -55,9 +55,9 @@ characters. The file is posted with the new alert message, as a quiet
 "📎 Updated diagnostics" reply when an alarm that is already firing sends one,
 and with the resolve reply. It is never stored. The echoed resolve note is
 clamped to 1500 characters. A Worker that predates the field ignores it, so
-sender and Worker can be deployed in either order (`npx wrangler@4 deploy
---config deploy/oncall-watchdog/wrangler.toml`; files appear once the Worker is
-redeployed).
+sender and Worker can be deployed in either order (`wrangler deploy --config
+deploy/oncall-watchdog/wrangler.toml`, with the pinned wrangler from step 4;
+files appear once the Worker is redeployed).
 
 ## One-time setup
 
@@ -78,14 +78,21 @@ is sent to them.
    ```
    It goes into `wrangler secret put ONCALL_SIGNING_SECRET` (step 4) and the
    VPS `.env.production` as `ONCALL_SIGNING_SECRET=…`.
-4. **Deploy + secrets** (from the repo root):
+4. **Deploy + secrets** (from the repo root). wrangler comes from this
+   folder's own `pnpm-lock.yaml`, so it and everything under it are pinned by
+   integrity hash, as in the workflow; never `npx wrangler@…`, which resolves
+   its dependencies fresh while holding your Cloudflare login:
    ```bash
-   npx wrangler@4 login
-   npx wrangler@4 deploy --config deploy/oncall-watchdog/wrangler.toml
-   npx wrangler@4 secret put DISCORD_BOT_TOKEN     --config deploy/oncall-watchdog/wrangler.toml
-   npx wrangler@4 secret put ONCALL_SIGNING_SECRET --config deploy/oncall-watchdog/wrangler.toml
-   npx wrangler@4 secret put ONCALL_WEBHOOK_URL    --config deploy/oncall-watchdog/wrangler.toml   # fallback
+   pnpm install --dir deploy/oncall-watchdog --frozen-lockfile --ignore-workspace
+   wrangler() { deploy/oncall-watchdog/node_modules/.bin/wrangler "$@"; }
+   wrangler login
+   wrangler deploy --config deploy/oncall-watchdog/wrangler.toml
+   wrangler secret put DISCORD_BOT_TOKEN     --config deploy/oncall-watchdog/wrangler.toml
+   wrangler secret put ONCALL_SIGNING_SECRET --config deploy/oncall-watchdog/wrangler.toml
+   wrangler secret put ONCALL_WEBHOOK_URL    --config deploy/oncall-watchdog/wrangler.toml   # fallback
    ```
+   To move wrangler, change its exact version in `package.json` and run
+   `pnpm install --dir deploy/oncall-watchdog --ignore-workspace --lockfile-only`.
 5. **Verify the gates reject unsigned callers — before anything else:**
    ```bash
    # Must be 401 {"error":"missing or malformed signature headers"}
@@ -136,7 +143,8 @@ DISCORD_BOT_TOKEN=… node deploy/oncall-watchdog/scripts/register-commands.mjs 
 
 ## Operating notes
 
-- Logs: `npx wrangler@4 tail --config deploy/oncall-watchdog/wrangler.toml`.
+- Logs: `wrangler tail --config deploy/oncall-watchdog/wrangler.toml` (the
+  pinned wrangler, step 4).
 - Current alarms: `GET /v1/alarms` (signed, like every /v1 call).
 - Rotating the signing secret: `wrangler secret put` the new value and update
   `.env.production` together; requests signed with the old one fail until both match.

@@ -14,8 +14,14 @@
 #     CLOUDFLARE_API_TOKEN for the site's zone, and one name can't hold both.
 #   - `wrangler deploy` never sets or prints Worker secrets: DISCORD_BOT_TOKEN,
 #     ONCALL_SIGNING_SECRET and ONCALL_WEBHOOK_URL stay as set by hand.
-#   - wrangler is pinned to an exact version, and actions are pinned by SHA,
-#     like every other workflow here.
+#   - wrangler comes from deploy/oncall-watchdog's own pnpm-lock.yaml
+#     (installed with --frozen-lockfile --ignore-workspace), so it and every
+#     package under it are pinned by version and integrity hash: nothing is
+#     resolved fresh in the job that holds the token. Never `npx wrangler@...`
+#     here, which resolves wrangler's dependencies anew on every run. Only
+#     esbuild and workerd may run install scripts (its package.json). Actions
+#     are pinned by SHA, like every other workflow here, and no job restores a
+#     cache into the deploy.
 # ─────────────────────────────────────────────────────────────────────────────
 name: oncall-watchdog
 
@@ -39,15 +45,14 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  WRANGLER_VERSION: 4.151.3
-
 jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -59,9 +64,12 @@ jobs:
         run: pnpm exec vitest run deploy/oncall-watchdog
       - name: Lint
         run: node node_modules/oxlint/bin/oxlint -c .oxlintrc.json deploy/oncall-watchdog
+      - name: Install wrangler from the watchdog's lockfile
+        working-directory: deploy/oncall-watchdog
+        run: pnpm install --frozen-lockfile --ignore-workspace
       - name: Bundle (dry run)
         working-directory: deploy/oncall-watchdog
-        run: npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run --outdir "$RUNNER_TEMP/oncall-bundle"
+        run: ./node_modules/.bin/wrangler deploy --dry-run --outdir "$RUNNER_TEMP/oncall-bundle"
 
   deploy:
     needs: test
@@ -71,9 +79,17 @@ jobs:
     environment: oncall-watchdog
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # No `cache: pnpm`: the job that holds the Cloudflare token restores no cache.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
+      # Before the token is in any step's environment.
+      - name: Install wrangler from the watchdog's lockfile
+        working-directory: deploy/oncall-watchdog
+        run: pnpm install --frozen-lockfile --ignore-workspace
       - name: Deploy
         working-directory: deploy/oncall-watchdog
         env:
@@ -85,4 +101,4 @@ jobs:
             echo "::error::ONCALL_CLOUDFLARE_API_TOKEN / ONCALL_CLOUDFLARE_ACCOUNT_ID secrets are not set"
             exit 1
           fi
-          npx --yes "wrangler@${WRANGLER_VERSION}" deploy
+          ./node_modules/.bin/wrangler deploy
