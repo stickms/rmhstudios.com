@@ -1,5 +1,5 @@
 /**
- * What Better Auth's own endpoints may write to the user row (`lib/auth/user-writes.ts`), run through a real Better
+ * What Better Auth's own endpoints may write to the user row (`lib/auth/user-writes.server.ts`), run through a real Better
  * Auth instance on the memory adapter with the site's field config and hooks:
  *
  *  - `handle` and `username` cannot be set through `/update-user` or `/sign-up/email` (a handle changes only through
@@ -21,7 +21,7 @@ import {
   assertAuthUserInput,
   isProviderSignIn,
   keepEmailOnSignIn,
-} from '@/lib/auth/user-writes';
+} from '@/lib/auth/user-writes.server';
 
 const ORIGIN = 'https://rmhstudios.com';
 

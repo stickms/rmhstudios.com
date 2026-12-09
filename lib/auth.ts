@@ -50,7 +50,7 @@ import { TURNSTILE_ENDPOINTS } from '@/lib/auth/turnstile';
 import { turnstileSecretKey } from '@/lib/auth/turnstile.server';
 import { CREDENTIAL_PROVIDER_ID } from '@/lib/auth/providers';
 import { AUTH_IP_ADDRESS_OPTIONS } from '@/lib/auth/client-ip';
-import { assertAuthUserInput, keepEmailOnSignIn } from '@/lib/auth/user-writes';
+import { assertAuthUserInput, keepEmailOnSignIn } from '@/lib/auth/user-writes.server';
 
 // The `!` here used to be load-bearing in the worst way. `new Stripe(undefined)`
 // throws "Neither apiKey nor config.authenticator provided" at CONSTRUCTION, and
@@ -364,7 +364,7 @@ export const auth = betterAuth({
       },
     },
     // None of them can be set through sign-up or `/update-user`: a handle changes only through `changeHandle`
-    // (lib/auth/user-fields.ts, lib/auth/user-writes.ts).
+    // (lib/auth/user-fields.ts, lib/auth/user-writes.server.ts).
     additionalFields: USER_ADDITIONAL_FIELDS,
   },
   hooks: {
@@ -381,7 +381,7 @@ export const auth = betterAuth({
       // Per-address limit on wrong passwords, whatever the number of IPs guessing. Reserves the attempt before the
       // password is checked (hooks.after settles it), so it stays the last step that can throw for this path.
       if (ctx.path === '/sign-in/email') await reserveSignInAttempt((ctx.body as { email?: unknown } | undefined)?.email);
-      // Only a name and a site avatar path through Better Auth's own endpoints (lib/auth/user-writes.ts).
+      // Only a name and a site avatar path through Better Auth's own endpoints (lib/auth/user-writes.server.ts).
       assertAuthUserInput(ctx.path, ctx.body);
       if (ctx.path !== '/sign-up/email' && ctx.path !== '/change-email') return;
       const body = ctx.body as { email?: unknown; newEmail?: unknown } | undefined;
@@ -481,7 +481,7 @@ export const auth = betterAuth({
           // Better Auth's adapter may set one (lib/auth/user-fields.ts).
           refuseAdapterHandleWrite(data);
           // A provider sign-in refreshes the name and avatar (`overrideUserInfoOnSignIn`, Steam's `overrideUserInfo`)
-          // but never the email: that goes through the change-email approval (lib/auth/user-writes.ts).
+          // but never the email: that goes through the change-email approval (lib/auth/user-writes.server.ts).
           return keepEmailOnSignIn(data, ctx?.path);
         },
       },
