@@ -11,10 +11,11 @@
 #
 # `decide` reruns deploy.yml `changes`'s classification and promotion with the same inputs and environment, so it
 # reaches the same answer from the same evidence; keep its two steps in step with deploy.yml's. It reads that evidence
-# again a little later, though, and a request can fail or i18n/catalogs can move in between. So it fails toward
-# testing: `checks` runs unless promotion.mjs answered a certain no (no pull request, missing or mismatched statuses,
-# another tree; see its header). An uncertain no for a push deploy.yml did not promote runs the suite a second time,
-# which costs a run and never hides one.
+# separately, though, possibly minutes apart: a status can still be posted after the push, a request can fail, and
+# i18n/catalogs can move. So it fails toward testing: `checks` runs unless promotion.mjs answered a certain no, which
+# rests only on what cannot change (the event, the ref, the commit, no pull request merged as it; see its header). An
+# uncertain no for a push deploy.yml did not promote runs the suite a second time, which costs a run and never hides
+# one.
 name: ci-after-promotion
 
 on:
@@ -36,8 +37,9 @@ env:
 jobs:
   decide:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 30 # promotion.mjs may wait up to PROMOTION_WAIT_SECONDS for the candidate run
     permissions:
+      actions: read # whether the head commit's candidate-image run is still going (only ever a reason to wait)
       contents: read
       packages: read # read the promoted digests' manifests
       pull-requests: read # which pull request merged as this commit
@@ -69,6 +71,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IMAGE_COMPRESSION: ${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}
+          PROMOTION_WAIT_SECONDS: ${{ vars.DEPLOY_PROMOTION_WAIT_SECONDS }}
           BETTER_AUTH_URL: ${{ vars.PROD_BETTER_AUTH_URL }}
           VITE_BETTER_AUTH_URL: ${{ vars.PROD_VITE_BETTER_AUTH_URL }}
           VITE_SOCKET_URL: ${{ vars.PROD_VITE_SOCKET_URL }}
