@@ -195,7 +195,7 @@ export default function ApplyPage({ track, initialProgram }: { track: ApplyTrack
     campus: t('ax-apply-program-campus', { defaultValue: 'Internship and analyst program' }),
     engineering: t('ax-careers-prog-engineering', { defaultValue: 'Engineering' }),
   };
-  const textField = (n: FieldName, area: string, label: string, props: Record<string, unknown> = {}) => (
+  const textField = (n: FieldName, area: string, label: string, autoComplete: string) => (
     <div className={`rc-field rc-apply-f-${area}`}>
       <label htmlFor={`apply-${n}`}>{label}</label>
       <input
@@ -205,7 +205,7 @@ export default function ApplyPage({ track, initialProgram }: { track: ApplyTrack
         className="rc-glass rc-glass--field"
         required
         dir="auto"
-        {...props}
+        autoComplete={autoComplete}
         {...fieldProps(n)}
       />
       {fieldError(n)}
@@ -252,7 +252,7 @@ export default function ApplyPage({ track, initialProgram }: { track: ApplyTrack
               {formName}
             </Ink>
           </div>
-          {textField('name', 'name', t('full-name', { defaultValue: 'Full name' }), { autoComplete: 'name' })}
+          {textField('name', 'name', t('full-name', { defaultValue: 'Full name' }), 'name')}
           <div className="rc-field rc-apply-f-email">
             <label htmlFor="apply-email">{t('email', { defaultValue: 'Email' })}</label>
             <input
@@ -317,18 +317,12 @@ export default function ApplyPage({ track, initialProgram }: { track: ApplyTrack
                   ))}
                 </select>
               </div>
-              {textField('school', 'x2', t('ax-apply-school', { defaultValue: 'School' }), {
-                autoComplete: 'organization',
-              })}
+              {textField('school', 'x2', t('ax-apply-school', { defaultValue: 'School' }), 'organization')}
             </>
           ) : (
             <>
-              {textField('employer', 'x1', t('ax-apply-employer', { defaultValue: 'Current employer' }), {
-                autoComplete: 'organization',
-              })}
-              {textField('role', 'x2', t('ax-apply-role', { defaultValue: 'Role you are seeking' }), {
-                autoComplete: 'organization-title',
-              })}
+              {textField('employer', 'x1', t('ax-apply-employer', { defaultValue: 'Current employer' }), 'organization')}
+              {textField('role', 'x2', t('ax-apply-role', { defaultValue: 'Role you are seeking' }), 'organization-title')}
             </>
           )}
           <div className="rc-field rc-apply-f-why">
