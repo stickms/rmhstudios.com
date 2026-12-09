@@ -889,10 +889,48 @@ describe('no static-asset cache rule may capture an HTML route', () => {
     ).toEqual([]);
   });
 
+  it('matches on the path alone, never the query string, and never with `contains`', () => {
+    // `http.request.full_uri contains "/assets/"` once sat in rule 1. Any URL
+    // satisfies it once a caller adds `?x=/assets/`, so a signed-in user lured to
+    // `/api/notifications?x=/assets/1` had their JSON stored at the edge for the
+    // attacker to read back (web cache deception). `http.request.full_uri` and
+    // `http.request.uri` both carry the query string; only `.path` does not.
+    const bad: string[] = [];
+    for (const rule of rules) {
+      const e = rule.expression;
+      if (/http\.request\.full_uri/.test(e)) bad.push(`${rule.description}: uses http.request.full_uri`);
+      if (/http\.request\.uri(?![.\w])/.test(e)) bad.push(`${rule.description}: uses http.request.uri (query-bearing)`);
+      if (/http\.request\.uri(?:\.\w+)?\s+(?:contains|matches|~)/.test(e)) {
+        bad.push(`${rule.description}: unanchored contains/matches on a URI field`);
+      }
+      if (/contains\s+"[^"]*\/(?:assets|api|music|sprites|images)\//.test(e)) {
+        bad.push(`${rule.description}: contains on a path-like string`);
+      }
+    }
+    expect(bad, 'A cache rule can be satisfied by a crafted query string.').toEqual([]);
+  });
+
+  it('anchors every non-HTML rule to a path prefix', () => {
+    const unanchored = rules
+      .filter((r) => !isHtmlRule(r))
+      .filter((r) => {
+        // Strip the anchored clauses; whatever is left must be only glue.
+        const rest = r.expression
+          .replace(/starts_with\(http\.request\.uri\.path,\s*"[^"]+"\)/g, '')
+          .replace(/http\.request\.uri\.path\s+in\s+\{[^}]*\}/g, '')
+          .replace(/\b(?:or|and)\b|[()\s]/g, '');
+        return rest !== '' || prefixesOf(r.expression).length === 0;
+      })
+      .map((r) => `${r.description}: ${r.expression}`);
+    expect(unanchored, 'Every non-HTML rule must match only `starts_with(http.request.uri.path, ...)`.').toEqual([]);
+  });
+
   it('every rule respects the origin Cache-Control in both directions', () => {
     // The origin is the final gate on what may be stored: it is what refuses to
     // share authenticated HTML. An explicit TTL override on any rule removes that
     // gate, which is what would promote a prefix overlap into a cross-user leak.
+    // `bypass_by_default` is the strictly safer sibling of `respect_origin`: it
+    // also obeys the origin's header, and stores nothing when there is none.
     const script = readFileSync(join(process.cwd(), 'deploy/apply-cloudflare-cache-rules.sh'), 'utf8');
     const body = script.replaceAll('\r\n', '\n').split("read -r -d '' BODY <<'JSON' || true\n")[1]?.split('\nJSON')[0];
     const parsed = JSON.parse(body ?? '{"rules":[]}').rules as {
@@ -911,7 +949,7 @@ describe('no static-asset cache rule may capture an HTML route', () => {
       (['edge_ttl', 'browser_ttl'] as const)
         .filter((key) => {
           const mode = rule.action_parameters?.[key]?.mode;
-          return mode !== undefined && mode !== 'respect_origin';
+          return mode !== undefined && mode !== 'respect_origin' && mode !== 'bypass_by_default';
         })
         .map((key) => `${rule.description}.${key}=${rule.action_parameters?.[key]?.mode}`),
     );
@@ -1016,6 +1054,68 @@ describe('failed /assets lookups are never cacheable', () => {
     expect(isUncacheableAssetError('/nope', 404)).toBe(false);
     expect(isUncacheableAssetError('/assets/x.js', undefined)).toBe(false);
     expect(isUncacheableAssetError('/assets/x.js', 404)).toBe(true);
+  });
+});
+
+/*
+ * Web cache deception backstop. An API response with no Cache-Control is stored
+ * by a Cloudflare rule using `respect_origin` for the default TTL, so every
+ * `/api/` response without a policy of its own is marked private here, whether
+ * or not it went through defineHandler.
+ */
+describe('API responses without a policy are never shareable', () => {
+  function run(path: string, init: { status?: number; headers?: Record<string, string>; method?: string } = {}) {
+    const headers = new Headers({ 'content-type': 'application/json', ...(init.headers ?? {}) });
+    let handler: ((res: unknown, event: unknown) => void) | null = null;
+    anonHtmlCachePlugin({
+      hooks: {
+        hook: (name, fn) => {
+          if (name === 'response') handler = fn;
+        },
+      },
+    });
+    handler!(
+      { headers, status: init.status ?? 200 },
+      {
+        req: {
+          url: `http://rmhstudios.com${path}`,
+          method: init.method ?? 'GET',
+          headers: new Headers({ cookie: 'better-auth.session_token=abc' }),
+        },
+      },
+    );
+    return headers;
+  }
+
+  it('marks a bare API response private, query string or not', () => {
+    expect(run('/api/notifications?limit=50&x=/assets/1').get('cache-control')).toBe('private, no-store');
+    expect(run('/api/auth/get-session').get('cache-control')).toBe('private, no-store');
+  });
+
+  it('covers error statuses and mutations too', () => {
+    expect(run('/api/messages/inbox', { status: 404 }).get('cache-control')).toBe('private, no-store');
+    expect(run('/api/x', { status: 500, method: 'POST' }).get('cache-control')).toBe('private, no-store');
+  });
+
+  it('keeps ETag revalidation possible', () => {
+    expect(run('/api/x', { headers: { etag: 'W/"abc"' } }).get('cache-control')).toBe('private, no-cache');
+  });
+
+  it("never overrides a route's own policy, so the image endpoints stay edge-cacheable", () => {
+    const pub = 'public, max-age=31536000, immutable';
+    expect(run('/api/image-proxy?url=x', { headers: { 'cache-control': pub } }).get('cache-control')).toBe(pub);
+    expect(run('/api/feed/image/abc', { headers: { 'cache-control': pub } }).get('cache-control')).toBe(pub);
+  });
+
+  it('leaves non-API paths alone', () => {
+    expect(privateFallbackCacheControl('/apis', null, new Headers())).toBeNull();
+    expect(privateFallbackCacheControl('/assets/api/x.js', null, new Headers())).toBeNull();
+    // Public folders carry their route rule's policy (vite.config.ts routeRules), which is never overridden.
+    const media = 'public, max-age=2592000';
+    expect(
+      run('/music/track.mp3', { headers: { 'content-type': 'audio/mpeg', 'cache-control': media } }).get('cache-control'),
+    ).toBe(media);
+    expect(privateFallbackCacheControl('/api/x', null, new Headers())).toBe('private, no-store');
   });
 });
 

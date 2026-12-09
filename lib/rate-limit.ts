@@ -120,12 +120,12 @@ const isCloudflareEdge = rangeMatcher(CLOUDFLARE_RANGES);
  * actually saw, never the attacker-controlled leftmost value. Cloudflare's
  * `CF-Connecting-IP` is believed only when that hop is a Cloudflare edge
  * (`CLOUDFLARE_RANGES`): with mod_remoteip on, Apache has already resolved the
- * real client into the hop and the header is gone; with it off, the hop is the
- * edge and the header carries the client. A request that reached Apache without
- * Cloudflare keeps whatever header it forged, so the header alone is never
- * trusted. With no X-Forwarded-For at all (no proxy in front: local dev and
- * tests; production always has Apache) the header is read as before. The origin
- * firewall must still reject direct public traffic.
+ * real client into the hop. The Apache vhost (deploy/apache/rmhstudios.conf,
+ * the mod_remoteip block) also OVERWRITES CF-Connecting-IP with the address
+ * mod_remoteip verified and drops X-Real-IP, so a direct client's copy never
+ * reaches here either. With no X-Forwarded-For at all (no proxy in front: local
+ * dev and tests; production always has Apache) the header is read as before.
+ * The origin firewall must still reject direct public traffic.
  */
 export function getClientIp(req: Request): string {
   const headers = req.headers;

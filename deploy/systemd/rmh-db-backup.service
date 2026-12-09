@@ -35,6 +35,11 @@ Type=oneshot
 WorkingDirectory=/home/rmhstudios/rmhstudios.com
 EnvironmentFile=/etc/rmhstudios/db-backup.env
 ExecStart=/usr/bin/env bash deploy/backup/pg-backup.sh
+# The dump holds every user's data. A private /tmp and /var/tmp for this service
+# and owner-only files: no other local account can read it while it is written
+# and uploaded (pg-backup.sh also sets umask 077 and uses a 0700 mktemp -d).
+UMask=0077
+PrivateTmp=yes
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=6

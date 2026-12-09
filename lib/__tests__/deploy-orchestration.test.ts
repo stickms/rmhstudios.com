@@ -13,7 +13,9 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { recordRelease, promoteRelease, readState } from '../../deploy/release-state.mjs';
+import { WIKI_LOGIN_LABEL } from '@/lib/wiki/sso.server';
 
 // Execute the real orchestrator. Its Git, Docker, HTTP and hotswap boundaries
 // are hermetic executables; no database, daemon or production service is touched.
@@ -79,7 +81,8 @@ exit 0
     );
   writeFileSync(
     join(dir, '.env.production'),
-    'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\n' + (options.env ?? ''),
+    'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\nBETTER_AUTH_SECRET=fixture-auth-secret\n' +
+      (options.env ?? ''),
   );
   // The live web container is compared with it (its time) before it may answer for the pool plan.
   writeFileSync(join(dir, 'docker-compose.yml'), 'services: {}\n');
@@ -208,6 +211,10 @@ esac
     `#!/bin/bash
 printf '%s\\n' "$*" >> "$MOCK_ROOT/docker.log"
 [ -z "\${STATUS_EXCHANGE_URL:-}" ] || echo "$STATUS_EXCHANGE_URL" >> "$MOCK_ROOT/status-exchange-url"
+# The wiki's keys as compose would interpolate them.
+case "$*" in *'--profile wiki up'*)
+  printf '%s|%s\\n' "\${WIKI_SECRET_KEY:-}" "\${WIKI_LOGIN_KEY:-}" >> "$MOCK_ROOT/wiki-env" ;;
+esac
 # The web pool size the fleet bring-up interpolates (what the pool sizing exported).
 # MOCK_UP_FAIL=1: that bring-up fails (the deploy ends before its web flip).
 case "$*" in *'up -d --no-build --remove-orphans --scale web=0'*)
@@ -695,6 +702,30 @@ describe('production deploy orchestration', () => {
     for (const line of docker.split('\n')) {
       if (line.includes(' up -d ') && !line.includes('--profile wiki')) expect(line).not.toContain('mediawiki');
     }
+  }, 25_000);
+  // The wiki container gets the two keys derived from BETTER_AUTH_SECRET, never the secret (docker-compose.yml), and
+  // they must be the bytes env.php's hash_hmac() and lib/wiki/sso.server.ts derive, or every wiki sign-in breaks.
+  it('hands the wiki only its derived keys, byte-identical to the site side', () => {
+    const { result, dir } = fixture({ BETTER_AUTH_SECRET: '', WIKI_SECRET_KEY: '', WIKI_LOGIN_KEY: '' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    const hmac = (label: string) => createHmac('sha256', 'fixture-auth-secret').update(label).digest('hex');
+    const lines = readFileSync(join(dir, 'wiki-env'), 'utf8').trim().split('\n');
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      expect(line).toBe(`${hmac('rmhstudios wiki secret key v1')}|${hmac(WIKI_LOGIN_LABEL)}`);
+    }
+  }, 25_000);
+  it('leaves the wiki alone when there is no secret to derive its keys from', () => {
+    const { result, docker } = fixture(
+      { BETTER_AUTH_SECRET: '', WIKI_SECRET_KEY: '', WIKI_LOGIN_KEY: '' },
+      {
+        beforeRun: (dir: string) =>
+          writeFileSync(join(dir, '.env.production'), 'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\n'),
+      },
+    );
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(result.stdout).toContain('The wiki keys could not be derived');
+    expect(wikiLines(docker).some((l) => l.includes(' up -d'))).toBe(false);
   }, 25_000);
   it('keeps a release whose wiki will not build, and says so', () => {
     const { result, docker, stateDir } = fixture({

@@ -215,6 +215,15 @@ export const DEFAULT_PRIVATE_CACHE_CONTROL = 'private, no-store';
  */
 export const DEFAULT_PRIVATE_REVALIDATE_CACHE_CONTROL = 'private, no-cache';
 
+/**
+ * A response's `Vary` with `Cookie` added once (a `*` already covers it). The
+ * private default carries it too, for a cache that ignores `private`.
+ */
+function varyWithCookie(vary: string | null): string {
+  if (!vary) return 'Cookie';
+  return /(^|,)\s*(cookie|\*)\s*(,|$)/i.test(vary) ? vary : `${vary}, Cookie`;
+}
+
 /** Cacheable request methods — a mutation never gets a cache header. */
 function isCacheableMethod(method: string): boolean {
   return method === 'GET' || method === 'HEAD';
@@ -973,6 +982,7 @@ export function defineHandler<
               'cache-control': wantsEtag
                 ? DEFAULT_PRIVATE_REVALIDATE_CACHE_CONTROL
                 : DEFAULT_PRIVATE_CACHE_CONTROL,
+              vary: varyWithCookie(response.headers.get('vary')),
             }
           : null;
       if (privateDefault) response = withHeaders(response, privateDefault);

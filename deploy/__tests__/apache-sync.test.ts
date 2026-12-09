@@ -158,3 +158,33 @@ describe('deploy/apache/sync-vhost.sh', () => {
     expect(r.answer).toBe(`${NONCE} synced`);
   });
 });
+
+// lib/rate-limit.ts getClientIp reads CF-Connecting-IP first. mod_remoteip ignores a direct client's copy of that
+// header for its own address but forwards it untouched, so without an overwrite a direct hit on the origin picks its
+// own rate-limit bucket. The vhost must replace it with the address mod_remoteip settled on, inside the remoteip block.
+describe('deploy/apache/rmhstudios.conf client-IP boundary', () => {
+  const vhost = readFileSync(resolve(__dirname, '../apache/rmhstudios.conf'), 'utf8');
+  const remoteip = /<IfModule mod_remoteip\.c>([\s\S]*?)<\/IfModule>/.exec(vhost)?.[1] ?? '';
+  const directives = remoteip
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+
+  it('overwrites CF-Connecting-IP with the verified address, after the trusted-proxy list', () => {
+    const set = directives.indexOf('RequestHeader set CF-Connecting-IP "expr=%{REMOTE_ADDR}"');
+    expect(set).toBeGreaterThan(-1);
+    const lastProxy = directives.reduce((last, line, i) => (line.startsWith('RemoteIPTrustedProxy ') ? i : last), -1);
+    expect(lastProxy).toBeGreaterThan(-1);
+    expect(set).toBeGreaterThan(lastProxy);
+    expect(directives).toContain('RemoteIPHeader CF-Connecting-IP');
+  });
+
+  it('drops X-Real-IP, the other header the app would read', () => {
+    expect(directives).toContain('RequestHeader unset X-Real-IP');
+  });
+
+  it('never sets the header outside the remoteip block (it would be the Cloudflare edge address there)', () => {
+    const outside = vhost.replace(/<IfModule mod_remoteip\.c>[\s\S]*?<\/IfModule>/, '');
+    expect(outside).not.toMatch(/^\s*RequestHeader\s+set\s+CF-Connecting-IP/im);
+  });
+});

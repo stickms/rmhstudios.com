@@ -33,6 +33,31 @@ sudo systemctl enable --now rmh-db-backup.timer
 sudo systemctl start rmh-db-backup.service   # run one now
 ```
 
+### Encrypt the dumps (post-quantum, recommended)
+
+Without `BACKUP_AGE_RECIPIENTS_FILE` the dump is uploaded as plaintext, and the script logs a warning every night:
+anyone who gets the R2 backup token, or the bucket, reads every user's data from up to 30 dailies and 12 monthlies.
+With it, `pg_dump` is piped straight into [age](https://age-encryption.org) (no plaintext touches disk) and the object
+is uploaded as `rmh-<stamp>.dump.age`. age 1.3 or later has a post-quantum hybrid recipient (ML-KEM-768 + X25519), so
+a recorded copy cannot be decrypted later by a quantum computer either.
+
+```bash
+# On a machine you trust, NOT the VPS. Keep backup-identity.txt offline (password manager or hardware vault):
+age-keygen -pq -o backup-identity.txt          # prints the public recipient, age1pq1...
+# On the VPS (age >= 1.3: Ubuntu's apt package is older, install the release binary):
+sudo install -m 600 /dev/null /etc/rmhstudios/backup-recipients.txt
+echo 'age1pq1...' | sudo tee /etc/rmhstudios/backup-recipients.txt >/dev/null
+echo 'BACKUP_AGE_RECIPIENTS_FILE=/etc/rmhstudios/backup-recipients.txt' | sudo tee -a /etc/rmhstudios/db-backup.env
+sudo systemctl start rmh-db-backup.service && journalctl -u rmh-db-backup.service -n 20   # expect .dump.age
+```
+
+Once an encrypted run has succeeded, delete the older plaintext `.dump` objects from the bucket (or let them age out:
+the monthlies keep them for a year). The restore drill needs `BACKUP_AGE_IDENTITY=<path to backup-identity.txt>`.
+
+The unit sets `UMask=0077` and `PrivateTmp=yes`, and the script writes into a `0700` `mktemp -d` directory, so no
+other local account can read the dump while it is written. Reinstall the unit after pulling this change
+(`sudo cp deploy/systemd/rmh-db-backup.service /etc/systemd/system/ && sudo systemctl daemon-reload`).
+
 ## 2. WAL archiving (point-in-time recovery)
 
 Logical dumps give you at-most-24h-loss recovery. For PITR, archive WAL

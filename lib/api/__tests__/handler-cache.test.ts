@@ -303,6 +303,51 @@ describe('cache-control and vary', () => {
     expect(res.headers.get('etag')).toBeNull();
   });
 
+  it('marks a viewer-resolving GET with no declared policy private (web cache deception)', async () => {
+    // A response with no Cache-Control is stored by a Cloudflare rule using
+    // `respect_origin` for the default TTL, so `/api/x?y=/assets/1` once put a
+    // signed-in user's JSON in the shared cache.
+    for (const auth of ['required', 'optional', 'admin'] as const) {
+      getSession.mockResolvedValue({ user: { ...SIGNED_IN.user, isAdmin: true } });
+      const h = defineHandler({ auth }, async () => Response.json({ mine: true }));
+      const res = await call(h);
+      expect(res.status, auth).toBe(200);
+      expect(res.headers.get('cache-control'), auth).toBe('private, no-store');
+      expect(res.headers.get('vary'), auth).toBe('Cookie');
+    }
+  });
+
+  it('covers an error body from such a route too', async () => {
+    const h = defineHandler({}, async () => Response.json({ error: 'Not yours' }, { status: 404 }));
+    const res = await call(h);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+  });
+
+  it("never overwrites a handler's own Cache-Control, and keeps its Vary", async () => {
+    const own = defineHandler({}, async () =>
+      Response.json({ ok: true }, { headers: { 'Cache-Control': 'private, max-age=30' } }),
+    );
+    expect((await call(own)).headers.get('cache-control')).toBe('private, max-age=30');
+
+    const varied = defineHandler({}, async () => Response.json({ ok: true }, { headers: { Vary: 'Accept-Language' } }));
+    const res = await call(varied);
+    expect(res.headers.get('cache-control')).toBe('private, no-store');
+    expect(res.headers.get('vary')).toBe('Accept-Language, Cookie');
+  });
+
+  it('uses no-cache when the route opted into ETags, so a 304 still works and repeats it', async () => {
+    const h = defineHandler({ etag: true }, async () => Response.json({ ok: true }));
+    const first = await call(h);
+    expect(first.headers.get('cache-control')).toBe('private, no-cache');
+    const second = await call(
+      h,
+      req('https://rmhstudios.com/api/test', { headers: { 'if-none-match': first.headers.get('etag')! } }),
+    );
+    expect(second.status).toBe(304);
+    expect(second.headers.get('cache-control')).toBe('private, no-cache');
+  });
+
   it('a POST gets no cache headers even when the route declares them', async () => {
     const spec: CacheSpec = {
       visibility: 'private',
