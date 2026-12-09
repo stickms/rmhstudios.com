@@ -139,12 +139,14 @@ verify_apache_flip() {
 }
 
 # The upstream port Apache names for a loopback probe (X-RMH-Upstream), or nothing: a vhost without the header,
-# no answer at all, or HOTSWAP_HEADER_PROOF=0. Any response carries it (`Header always`), so the backend's health
-# does not matter; /api/ready keeps the request cheap.
+# no answer at all, or HOTSWAP_HEADER_PROOF=0. The vhost answers UPSTREAM_PROBE_PATH itself (a 204 that never reaches
+# the backend), so a new container that is slow to answer cannot read as a flip that did not land; a vhost from
+# before that path proxies it to the app, which answers with the header all the same (`Header always`).
+UPSTREAM_PROBE_PATH="${UPSTREAM_PROBE_PATH:-/__rmh-upstream}"
 apache_upstream() {
     [ "$HOTSWAP_HEADER_PROOF" != 0 ] || return 0
     curl -sS -o /dev/null -D - --max-time 3 -H "Host: ${ORIGIN_HOST}" -H 'X-RMH-Probe: 1' \
-        http://127.0.0.1/api/ready 2>/dev/null \
+        "http://127.0.0.1${UPSTREAM_PROBE_PATH}" 2>/dev/null \
         | tr -d '\r' | awk 'tolower($1) == "x-rmh-upstream:" && $2 ~ /^[0-9]+$/ { print $2; exit }' || true
 }
 # wait_for_upstream <port> <seconds>: polls until Apache names <port>. LAST_UPSTREAM holds the last answer.
@@ -593,11 +595,22 @@ smoke() { ORIGIN_HOST="$ORIGIN_HOST" bash "$SMOKE"; }
 # Then the old container must also pass its own /api/ready (ROLLBACK_READY_SECONDS to
 # warm up) before traffic moves.
 ROLLBACK_READY_SECONDS="${ROLLBACK_READY_SECONDS:-30}"
+# The new container's last log lines are taken first (it is removed once traffic is back) and printed when the
+# rollback has ended, either way: traffic goes back first, never after a long log write.
+NEW_CONTAINER_LOGS=""
+print_new_container_logs() {
+    [ -n "$NEW_CONTAINER_LOGS" ] || return 0
+    log "  ${new_container}'s last log lines:"
+    printf '%s\n' "$NEW_CONTAINER_LOGS"
+}
 rollback() {
     local reason="$1" kind="${2:-hard}" _i
     log "ROLLBACK: ${reason}"
     progress_note "rolling back — ${reason}"
-    "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 | sed 's/^/[hotswap]   new> /' || true
+    # deploy.sh may be about to record the release validated (DEPLOY_ASYNC_BAKE): this tells it to wait for the outcome.
+    echo '::deploy-event::rollback-started'
+    NEW_CONTAINER_LOGS=$("$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 | sed 's/^/[hotswap]   new> /') || true
+    trap print_new_container_logs EXIT
     # A stop of the old container still draining beside the gate finishes first, so it cannot stop it again after
     # the start below.
     join_old_container_stop

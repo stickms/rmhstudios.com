@@ -247,7 +247,8 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      runs; a failed prepare leaves the old web live and fails the release. `flip` (after `up`) checks the prepared
      container is still the right one (release, image, pool sizes, `/api/ready`; otherwise it prepares again inline),
      flips Apache's active-port include with a graceful reload and proves the reload landed by polling Apache's
-     `X-RMH-Upstream` response header (loopback probes only, `deploy/apache/rmhstudios.conf`) until it names the new port.
+     `X-RMH-Upstream` response header (loopback probes of `/__rmh-upstream`, which the vhost answers itself with a 204,
+     `deploy/apache/rmhstudios.conf`) until it names the new port.
      A flip the header never confirms is reverted with the old container still running. While the live vhost lacks the
      header, it falls back to the older proof (stop the old container, then probe). The old container is drained by
      polling its established connections (`ss`) and then stopped (not deleted).

@@ -76,7 +76,9 @@ Terraform DNS config.
   cores meanwhile (web has `cpu_shares` 4096); the peak of two web containers was already in the pool budget.
   `DEPLOY_WEB_PREPARE_EARLY=0` prepares and flips in one go at step 4b, as before.
 - **The flip is proven by Apache's answer.** The vhost names its upstream port in `X-RMH-Upstream` for a loopback
-  request that carries `X-RMH-Probe` (`deploy/apache/README.md`). When Apache names the live port before the flip, the
+  request that carries `X-RMH-Probe` (`deploy/apache/README.md`). The probe asks for `/__rmh-upstream`, which the vhost
+  answers itself (a 204, never proxied), so a freshly flipped container that is slow to answer cannot read as a flip
+  that did not land; on a vhost from before that path it reaches the app, as `/api/ready` did. When Apache names the live port before the flip, the
   flip polls it until it names the new one (`FLIP_RELOAD_TIMEOUT`, 25 s): no fixed 3 s wait for the reload unit, and no
   stopping the old container to see whether the site still answers. The old container then drains (the swap waits
   until nothing is connected to its port, polled with `ss`, at most `DRAIN_SECONDS`, 8 s, instead of a fixed 8 s) and

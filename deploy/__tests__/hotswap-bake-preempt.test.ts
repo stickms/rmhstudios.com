@@ -348,6 +348,37 @@ exit 0
     expect(Date.now() - t0).toBeLessThan(15_000);
   }, 45_000);
 
+  it('probes the path the vhost answers itself, so a slow new container cannot read as a flip that did not land', () => {
+    const recording = apache.replace('probe=0', 'printf \'%s\\n\' "${@: -1}" >> "$REPO_DIR/curl-urls"\nprobe=0');
+    const r = harness({ BAKE_SECONDS: '0' }, undefined, { curl: recording, docker });
+    expect(r.result.status, r.out).toBe(0);
+    const urls = readFileSync(join(r.dir, 'curl-urls'), 'utf8');
+    expect(urls).toContain('http://127.0.0.1/__rmh-upstream');
+    expect(urls).not.toContain('http://127.0.0.1/api/ready');
+    // The vhost answers that path itself, before the catch-all proxy, with the header on its own 204.
+    const vhost = readFileSync(resolve('deploy/apache/rmhstudios.conf'), 'utf8');
+    const excluded = vhost.indexOf('ProxyPass /__rmh-upstream !');
+    expect(excluded).toBeGreaterThan(-1);
+    expect(vhost).toContain('Redirect 204 /__rmh-upstream');
+    expect(excluded).toBeLessThan(vhost.indexOf('ProxyPass / http://localhost:${WEB_UPSTREAM_PORT}/'));
+  }, 45_000);
+
+  it('says a rollback has started before it moves traffic back, and prints the new logs only after', () => {
+    const logging = dockerStubWith(`echo "$*" >> "$REPO_DIR/docker.log"
+case "$1" in logs) echo 'new container crash line'; exit 0 ;; esac`);
+    const quick = { BAKE_SECONDS: '0', GATE_BUDGET_SECONDS: '0', FLIP_RELOAD_TIMEOUT: '1' };
+    const r = harness(quick, '#!/bin/bash\nexit 1\n', { curl: apache, docker: logging });
+    expect(r.result.status, r.out).toBe(3);
+    const lines = r.result.stdout.split('\n');
+    const started = lines.indexOf('::deploy-event::rollback-started');
+    const back = lines.findIndex((l) => l.includes('Rolled back: blue live again on 7005'));
+    const logLine = lines.findIndex((l) => l.includes('new> new container crash line'));
+    expect(started).toBeGreaterThan(-1);
+    expect(back).toBeGreaterThan(started);
+    expect(lines.indexOf('::deploy-event::rolledback')).toBeGreaterThan(started);
+    expect(logLine, 'the logs come after traffic is back').toBeGreaterThan(back);
+  }, 45_000);
+
   it('proves the flip back by the header too, and leaves the new release live when Apache does not move back', () => {
     const quick = { BAKE_SECONDS: '0', GATE_BUDGET_SECONDS: '0', FLIP_RELOAD_TIMEOUT: '1' };
     const back = harness(quick, '#!/bin/bash\nexit 1\n', { curl: apache, docker });

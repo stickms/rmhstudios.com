@@ -118,7 +118,12 @@ leaves it to the path-unit. That last case is the expected one in production.
 
 The vhost answers a request **from loopback** that carries `X-RMH-Probe` with
 `X-RMH-Upstream: <WEB_UPSTREAM_PORT>`, the port it routes to (the `Header always
-set X-RMH-Upstream` line beside `ProxyPass /`). `hotswap-web.sh` asks it once
+set X-RMH-Upstream` line beside `ProxyPass /`). The deploy asks for
+`/__rmh-upstream`, which the vhost answers itself (`ProxyPass /__rmh-upstream !`
+and `Redirect 204`), so the answer never waits on the backend: a cold container
+slower than the probe's 3 s cap would otherwise read as a flip that did not
+land. A vhost from before that path proxies it to the app, which answers with
+the header all the same. `hotswap-web.sh` asks it once
 before the flip; when it names the live port, the flip polls it every 0.5 s
 (`FLIP_RELOAD_TIMEOUT`, 25 s) until it names the new port. That is the proof:
 the old container keeps serving until it is in, then drains (the swap waits
