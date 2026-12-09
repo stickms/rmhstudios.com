@@ -26,8 +26,27 @@
 # 3. The web container must NOT publish a fixed host port in compose anymore —
 #    this script publishes the blue/green ports itself.
 #
+# SUBCOMMANDS
+# ───────────
+#   hotswap-web.sh [all]   prepare, then flip (a hand run; what deploy.sh did before the split).
+#   hotswap-web.sh prepare start the new container on the spare port and warm it, and stop there:
+#                          nothing about Apache or the live container changes. deploy.sh runs it in the
+#                          background, after the pool sizing, while the other services' `compose up` runs.
+#   hotswap-web.sh flip    move traffic to the prepared container, then the smoke gate and the bake. It
+#                          re-checks what prepare left (running, this image, this release, the same pool
+#                          settings, answering /api/ready) and prepares again inline when any of that
+#                          does not hold, so a stale or missing container costs time, never correctness.
+#   hotswap-web.sh discard remove the container prepare started for this release (DEPLOY_RELEASE_ID),
+#                          for a deploy that ends before its flip. Never touches the live colour.
+#
 # Idempotent and safe to re-run.
 set -euo pipefail
+
+MODE="${1:-all}"
+case "$MODE" in
+    all|prepare|flip|discard) ;;
+    *) echo "usage: $0 [all|prepare|flip|discard]" >&2; exit 2 ;;
+esac
 
 # ── Config (override via env) ───────────────────────────────────────────────
 PROJECT_NAME="${PROJECT_NAME:-rmhstudios-prod}"
@@ -50,11 +69,25 @@ NETWORK="${NETWORK:-${PROJECT_NAME}_default}"
 # release that merely starts slowly on a busy host should not be failed by it; a healthy one
 # answers on the first probes, so a generous budget costs nothing.
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-120}"
+# The most the swap waits for in-flight requests on the container it retires: it polls the established
+# connections on that container's port (ss) and moves on as soon as there are none (drain_port).
 DRAIN_SECONDS="${DRAIN_SECONDS:-8}"
 # After the flip we PROVE Apache is actually routing to the new port (by stopping
 # the old container and probing Apache itself) before deleting the old one. This
 # bounds how long we wait for that proof before rolling back.
 FLIP_VERIFY_TIMEOUT="${FLIP_VERIFY_TIMEOUT:-15}"
+# The flip is proven by Apache itself where the vhost can say which upstream it routes to: for a
+# request from loopback that carries `X-RMH-Probe`, deploy/apache/rmhstudios.conf answers
+# `X-RMH-Upstream: <WEB_UPSTREAM_PORT>`. When Apache names the live port before the flip, the flip
+# polls (every 0.5 s, up to FLIP_RELOAD_TIMEOUT) until it names the new one: that replaces the fixed
+# wait for the reload unit and the stop-the-old-container proof, and the old container keeps serving
+# until the proof is in. A vhost without the header (not synced yet), or one naming some other port,
+# gets the older proof: wait for the reload, stop the old container, probe Apache.
+# HOTSWAP_HEADER_PROOF=0 always uses the older proof.
+HOTSWAP_HEADER_PROOF="${HOTSWAP_HEADER_PROOF:-1}"
+FLIP_RELOAD_TIMEOUT="${FLIP_RELOAD_TIMEOUT:-25}"
+# How long `flip` gives a container `prepare` left to answer /api/ready before preparing again.
+PREPARED_READY_SECONDS="${PREPARED_READY_SECONDS:-10}"
 # Host header used when probing Apache (:80) so the request hits this vhost
 # (ProxyPreserveHost is on). Override for other origins.
 ORIGIN_HOST="${ORIGIN_HOST:-rmhstudios.com}"
@@ -103,6 +136,62 @@ verify_apache_flip() {
         sleep 1
     done
     return 1
+}
+
+# The upstream port Apache names for a loopback probe (X-RMH-Upstream), or nothing: a vhost without the header,
+# no answer at all, or HOTSWAP_HEADER_PROOF=0. Any response carries it (`Header always`), so the backend's health
+# does not matter; /api/ready keeps the request cheap.
+apache_upstream() {
+    [ "$HOTSWAP_HEADER_PROOF" != 0 ] || return 0
+    curl -sS -o /dev/null -D - --max-time 3 -H "Host: ${ORIGIN_HOST}" -H 'X-RMH-Probe: 1' \
+        http://127.0.0.1/api/ready 2>/dev/null \
+        | tr -d '\r' | awk 'tolower($1) == "x-rmh-upstream:" && $2 ~ /^[0-9]+$/ { print $2; exit }' || true
+}
+# wait_for_upstream <port> <seconds>: polls until Apache names <port>. LAST_UPSTREAM holds the last answer.
+LAST_UPSTREAM=""
+wait_for_upstream() {
+    local port=$1 end=$(( $(date +%s) + $2 ))
+    while :; do
+        LAST_UPSTREAM=$(apache_upstream)
+        [ "$LAST_UPSTREAM" != "$port" ] || return 0
+        [ "$(date +%s)" -lt "$end" ] || return 1
+        sleep 0.5
+    done
+}
+
+# Established TCP connections on a published loopback port, either end (Apache to docker-proxy, docker-proxy to the
+# container; or Apache's own socket when the port is DNATed). Prints the count; fails when ss cannot answer.
+port_connections() {
+    local out
+    command -v ss > /dev/null 2>&1 || return 1
+    out=$(ss -Htn state established "( sport = :$1 or dport = :$1 )" 2>/dev/null) || return 1
+    printf '%s' "$out" | grep -c . || true
+}
+# drain_port <port> <max seconds> <what>: waits until nothing is connected to <port>, at most <max seconds>. Without
+# ss it waits the whole budget, as the fixed drain did. A graceful reload leaves old Apache children to finish their
+# requests on the old upstream; once their connections are gone (Node closes idle keep-alive ones too), nothing is
+# in flight there.
+drain_port() {
+    local port=$1 budget=$2 what=$3 end n
+    end=$(( $(date +%s) + budget ))
+    while :; do
+        if ! n=$(port_connections "$port"); then
+            if [ "$budget" -gt 0 ]; then
+                log "  draining ${what}: ss cannot count connections; waiting ${budget}s."
+                sleep "$budget"
+            fi
+            return 0
+        fi
+        if [ "$n" -eq 0 ]; then
+            log "  ${what} drained (no connections on ${port})."
+            return 0
+        fi
+        if [ "$(date +%s)" -ge "$end" ]; then
+            log "  ${what} still has ${n} connection(s) on ${port} after ${budget}s; going on."
+            return 0
+        fi
+        sleep 0.5
+    done
 }
 
 # Run from the repo root so `docker compose` resolves docker-compose.yml (and its
@@ -190,8 +279,19 @@ fi
 new_container="${PROJECT_NAME}-web-${target_color}"
 old_container="${PROJECT_NAME}-web-${old_color}"
 image="${IMAGE_NAME}:${IMAGE_TAG}"
+release_label="${DEPLOY_RELEASE_ID:-manual}"
 
-log "Live port: ${current_port}. Bringing up ${target_color} on ${target_port} from ${image}."
+# ── discard: remove what `prepare` started for this release ─────────────────
+# For a deploy that ends between its prepare and its flip. The target colour is never the live one (ACTIVE_CONF has
+# not moved: the flip is what moves it), and only a container labelled with this release is removed.
+if [ "$MODE" = discard ]; then
+    label=$("$DOCKER_BIN" inspect -f '{{index .Config.Labels "io.rmh.release-id"}}' "$new_container" 2>/dev/null || true)
+    if [ -n "${DEPLOY_RELEASE_ID:-}" ] && [ "$label" = "$DEPLOY_RELEASE_ID" ]; then
+        "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
+        log "Removed ${new_container}, prepared for ${DEPLOY_RELEASE_ID} and never flipped to; ${old_color} stays live."
+    fi
+    exit 0
+fi
 
 # ── Fast path: skip the swap if the live container already runs this image ───
 # The slim web image is invariant to go-services-only changes (status, assets), so
@@ -200,18 +300,24 @@ log "Live port: ${current_port}. Bringing up ${target_color} on ${target_port} f
 # would all be pure overhead with nothing new to serve. We skip ONLY when the
 # currently-live container is actually RUNNING the exact target image — if web is
 # down, missing, or on a different image, we fall through to the normal swap.
-if "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
+new_img=$("$DOCKER_BIN" image inspect -f '{{.Id}}' "$image" 2>/dev/null || echo "")
+web_unchanged() {
+    local live_running live_img
+    "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1 || return 1
     live_running=$("$DOCKER_BIN" inspect -f '{{.State.Running}}' "$old_container" 2>/dev/null || echo false)
     live_img=$("$DOCKER_BIN" inspect -f '{{.Image}}' "$old_container" 2>/dev/null || echo "")
-    new_img=$("$DOCKER_BIN" image inspect -f '{{.Id}}' "$image" 2>/dev/null || echo "")
-    if [ "$live_running" = "true" ] && [ -n "$new_img" ] && [ "$live_img" = "$new_img" ]; then
-        log "Live ${old_color} container already runs ${image} — web unchanged, skipping hotswap."
-        echo '::deploy-event::traffic-moved'
-        exit 0
-    fi
-fi
+    [ "$live_running" = "true" ] && [ -n "$new_img" ] && [ "$live_img" = "$new_img" ]
+}
 
-# ── Start the new (target) container ────────────────────────────────────────
+# The settings deploy.sh exports that the web service interpolates (docker-compose.yml `${…_POOL_SIZE:-…}`): the pool
+# plan can change them after `prepare` started, so the prepared container carries their hash as a label and `flip`
+# compares it with its own environment.
+prepare_env_hash() {
+    printf '%s|%s|%s|%s' "${DATABASE_POOL_SIZE:-}" "${SERVER_DB_POOL_SIZE:-}" "${AUTH_DB_POOL_SIZE:-}" "${JOBS_DB_POOL_SIZE:-}" \
+        | sha256sum | cut -c1-16
+}
+
+# ── Start the new (target) container and wait until it serves ───────────────
 # Launch via `docker compose run`, NOT a hand-rolled `docker run`, so the new
 # web container inherits the EXACT `web` service config from docker-compose.yml:
 #   - env_file: Compose's parser strips quotes and handles interpolation;
@@ -221,64 +327,160 @@ fi
 #     and the project network — all applied automatically.
 # We override only PORT (the blue/green slot) and publish that port on loopback.
 #   --no-deps: web has no compose deps; don't touch other services.
-#   compose run forces `restart: no`; we promote it to `unless-stopped` once the
-#   container is healthy (below) so it matches the service and survives reboots.
+#   compose run forces `restart: no`; `flip` promotes it to `unless-stopped` (below)
+#   so it matches the service and survives reboots. A prepared container that is
+#   never flipped to keeps `no`, so a reboot does not bring back an unrouted copy.
 # NOTE: compose run containers carry com.docker.compose.oneoff=True, so a later
 # `dc up --scale web=0 --remove-orphans` leaves them alone — exactly what we want
-# for blue/green containers living outside the normal compose lifecycle.
-"$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
-"$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
-    run -d --no-deps \
-    --name "$new_container" \
-    --label "io.rmh.release-id=${DEPLOY_RELEASE_ID:-manual}" \
-    --label "io.rmh.source-sha=${GIT_SHA_FULL:-unknown}" \
-    -p "127.0.0.1:${target_port}:${target_port}" \
-    -e "PORT=${target_port}" \
-    -e "HOSTNAME=0.0.0.0" \
-    web >/dev/null || die "failed to start ${new_container}"
-
-# ── Wait until the new container actually serves traffic ────────────────────
-log "Waiting up to ${HEALTH_TIMEOUT}s for ${new_container} to become healthy..."
-healthy=false
-for _ in $(seq 1 "$HEALTH_TIMEOUT"); do
-    if curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${target_port}/api/ready" \
-        && curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${target_port}/" \
-        && "$DOCKER_BIN" exec "$new_container" node scripts/check-web-workers.mjs; then
-        healthy=true; break
-    fi
-    # Bail early if the container died.
-    if [ "$("$DOCKER_BIN" inspect -f '{{.State.Running}}' "$new_container" 2>/dev/null || echo false)" != "true" ]; then
-        "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 || true
-        die "${new_container} exited during startup — keeping ${old_color} live, no traffic moved."
-    fi
-    sleep 1
-done
-
-if [ "$healthy" != true ]; then
-    "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 || true
+# for blue/green containers living outside the normal compose lifecycle (and what
+# lets `prepare` run beside deploy.sh's `compose up` of the other services).
+prepare_new_container() {
+    local healthy=false warm_path
+    log "Live port: ${current_port}. Bringing up ${target_color} on ${target_port} from ${image}."
     "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
-    die "${new_container} never became healthy — keeping ${old_color} live, no traffic moved."
-fi
-log "${new_container} is healthy."
+    "$DOCKER_BIN" compose -p "$PROJECT_NAME" --env-file "$ENV_FILE" \
+        run -d --no-deps \
+        --name "$new_container" \
+        --label "io.rmh.release-id=${release_label}" \
+        --label "io.rmh.source-sha=${GIT_SHA_FULL:-${DEPLOY_HOLDER_SHA:-unknown}}" \
+        --label "io.rmh.prepare-env=$(prepare_env_hash)" \
+        -p "127.0.0.1:${target_port}:${target_port}" \
+        -e "PORT=${target_port}" \
+        -e "HOSTNAME=0.0.0.0" \
+        web >/dev/null || die "failed to start ${new_container}"
 
-# Warm the DB-backed public routes BEFORE traffic moves. The health gate above
-# only proves / and /api/ready; the smoke test hits /sitemap.xml and
-# /blog/rss.xml only after the flip, so their first (cold-cache, cold-pool)
-# requests were real traffic — including the status probes, which time out at
-# 4s and page oncall. Best-effort: a slow or failing warm-up never blocks a deploy.
-for warm_path in /sitemap.xml /blog/rss.xml; do
-    if curl -fsS -o /dev/null --max-time 20 "http://127.0.0.1:${target_port}${warm_path}"; then
-        log "  warmed ${warm_path}"
-    else
-        log "  WARNING: warm-up of ${warm_path} failed or timed out (continuing)"
+    log "Waiting up to ${HEALTH_TIMEOUT}s for ${new_container} to become healthy..."
+    for _ in $(seq 1 "$HEALTH_TIMEOUT"); do
+        if curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${target_port}/api/ready" \
+            && curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${target_port}/" \
+            && "$DOCKER_BIN" exec "$new_container" node scripts/check-web-workers.mjs; then
+            healthy=true; break
+        fi
+        # Bail early if the container died.
+        if [ "$("$DOCKER_BIN" inspect -f '{{.State.Running}}' "$new_container" 2>/dev/null || echo false)" != "true" ]; then
+            "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 || true
+            die "${new_container} exited during startup — keeping ${old_color} live, no traffic moved."
+        fi
+        sleep 1
+    done
+
+    if [ "$healthy" != true ]; then
+        "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 || true
+        "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
+        die "${new_container} never became healthy — keeping ${old_color} live, no traffic moved."
     fi
-done
+    log "${new_container} is healthy."
+
+    # Warm the DB-backed public routes BEFORE traffic moves. The health gate above
+    # only proves / and /api/ready; the smoke test hits /sitemap.xml and
+    # /blog/rss.xml only after the flip, so their first (cold-cache, cold-pool)
+    # requests were real traffic — including the status probes, which time out at
+    # 4s and page oncall. Best-effort: a slow or failing warm-up never blocks a deploy.
+    for warm_path in /sitemap.xml /blog/rss.xml; do
+        if curl -fsS -o /dev/null --max-time 20 "http://127.0.0.1:${target_port}${warm_path}"; then
+            log "  warmed ${warm_path}"
+        else
+            log "  WARNING: warm-up of ${warm_path} failed or timed out (continuing)"
+        fi
+    done
+}
+
+# Whether the container `prepare` left is the one this flip would start now. Sets PREPARED_WHY when it is not.
+PREPARED_WHY=""
+prepared_usable() {
+    local state running img rid envh _i
+    if ! state=$("$DOCKER_BIN" inspect -f '{{.State.Running}}|{{.Image}}|{{index .Config.Labels "io.rmh.release-id"}}|{{index .Config.Labels "io.rmh.prepare-env"}}' "$new_container" 2>/dev/null); then
+        PREPARED_WHY="there is no prepared ${new_container}"; return 1
+    fi
+    IFS='|' read -r running img rid envh <<< "$state"
+    if [ "$running" != true ]; then PREPARED_WHY="${new_container} is not running"; return 1; fi
+    if [ -z "$new_img" ] || [ "$img" != "$new_img" ]; then PREPARED_WHY="${new_container} runs another image"; return 1; fi
+    if [ "$rid" != "$release_label" ]; then PREPARED_WHY="${new_container} was prepared for ${rid:-another release}"; return 1; fi
+    if [ "$envh" != "$(prepare_env_hash)" ]; then PREPARED_WHY="the pool sizes changed after ${new_container} was prepared"; return 1; fi
+    for _i in $(seq 1 "$PREPARED_READY_SECONDS"); do
+        curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${target_port}/api/ready" && return 0
+        sleep 1
+    done
+    PREPARED_WHY="${new_container} does not answer /api/ready on ${target_port}"
+    return 1
+}
+
+if [ "$MODE" = prepare ]; then
+    if web_unchanged; then
+        log "Live ${old_color} container already runs ${image} — nothing to prepare (the flip skips the swap)."
+        exit 0
+    fi
+    prepare_new_container
+    log "Prepared ${new_container} on ${target_port}; ${old_color} still live on ${current_port}. Waiting for the flip."
+    exit 0
+fi
+
+if web_unchanged; then
+    log "Live ${old_color} container already runs ${image} — web unchanged, skipping hotswap."
+    echo '::deploy-event::traffic-moved'
+    exit 0
+fi
+
+if [ "$MODE" = all ]; then
+    prepare_new_container
+elif prepared_usable; then
+    log "Flipping to ${new_container}, prepared earlier on ${target_port} from ${image}."
+else
+    log "Preparing ${new_container} again before the flip: ${PREPARED_WHY}."
+    prepare_new_container
+fi
 
 # Promote the restart policy to match the compose `web` service (compose run
 # defaults to `no`). Best-effort — a failure here shouldn't abort the flip.
 "$DOCKER_BIN" update --restart unless-stopped "$new_container" >/dev/null 2>&1 || true
 
+# Waits for the reload of Apache that follows a write of ACTIVE_CONF to <port>. In the external mode the root path
+# unit reloads; when Apache names its upstream, that is polled for, otherwise the unit is given 3 s, as always.
+reload_apache() {
+    local port=$1
+    if [ "$RELOADER" = "external" ]; then
+        if [ "$header_proof" = 1 ]; then
+            wait_for_upstream "$port" "$FLIP_RELOAD_TIMEOUT" || true
+        else
+            sleep 3
+        fi
+    else
+        $SUDO apachectl graceful >/dev/null 2>&1 || $SUDO systemctl reload apache2 >/dev/null 2>&1 || true
+    fi
+}
+
+# The old container is stopped (and kept, stopped, as the rollback target) once its connections have drained. With
+# the header proof that happens beside the smoke gate (retire_old_container_async); rollback() and the end of the
+# script wait for it first.
+OLD_STOP_PID=""
+retire_old_container_async() {
+    (
+        drain_port "$current_port" "$DRAIN_SECONDS" "$old_container"
+        "$DOCKER_BIN" stop "$old_container" >/dev/null 2>&1 || true
+        log "Stopped ${old_container}; kept as the rollback target."
+    ) &
+    OLD_STOP_PID=$!
+}
+join_old_container_stop() {
+    [ -n "$OLD_STOP_PID" ] || return 0
+    wait "$OLD_STOP_PID" 2>/dev/null || true
+    OLD_STOP_PID=""
+}
+
 # ── Flip Apache to the new port ─────────────────────────────────────────────
+# Can Apache say where it routes? Only when it names the live port now, before the flip, is its answer after the
+# flip a proof. Anything else (no header: a vhost not synced yet; another port: a vhost and ACTIVE_CONF that do not
+# agree) gets the older proof below.
+header_proof=0
+pre_upstream=$(apache_upstream)
+if [ -n "$pre_upstream" ] && [ "$pre_upstream" = "$current_port" ]; then
+    header_proof=1
+elif [ -n "$pre_upstream" ]; then
+    log "  Apache names upstream ${pre_upstream}, but ${ACTIVE_CONF} says ${current_port}: proving the flip by stopping ${old_container} instead."
+elif [ "$HOTSWAP_HEADER_PROOF" != 0 ]; then
+    log "  Apache does not name its upstream (X-RMH-Upstream; the vhost is older than deploy/apache/rmhstudios.conf): proving the flip by stopping ${old_container}."
+fi
+
 log "Flipping Apache (reload mode: ${RELOADER}): writing ${ACTIVE_CONF} → port ${target_port}..."
 if ! write_active_conf "$target_port"; then
     diagnose_apache_perms
@@ -286,13 +488,7 @@ if ! write_active_conf "$target_port"; then
     die "cannot write $ACTIVE_CONF — see diagnostics above."
 fi
 
-if [ "$RELOADER" = "external" ]; then
-    # Reload is handled out-of-band by the root-owned systemd path-unit watching
-    # ACTIVE_CONF. We can't run apachectl from the sandbox, so just give the
-    # watcher a moment to fire its graceful reload before we drain the old one.
-    log "  reload delegated to systemd path-unit (rmhstudios-apache-reload.path); waiting for it to apply..."
-    sleep 3
-else
+if [ "$RELOADER" != "external" ]; then
     # We can drive Apache ourselves. configtest first so a bad vhost is visible
     # in the log (and we roll the include back instead of breaking Apache).
     configtest_out=$($SUDO apachectl configtest 2>&1) || {
@@ -311,37 +507,57 @@ else
         die "apache reload failed — ${old_color} still live on ${current_port}."
     }
 fi
-log "Apache now routing to ${target_color} (port ${target_port})."
 
-# ── Drain in-flight requests, verify the flip landed, then retire old ───────
-# We can't introspect Apache's running config in the sandboxed reload mode, so
-# we PROVE the flip instead of assuming it: STOP (not remove) the old container
-# and probe Apache on :80. If the site still serves, Apache is genuinely routed
-# to the new port and the old container is safe to delete. If it doesn't, the
-# flip never took (path-unit didn't reload, ACTIVE_CONF path doesn't match the
-# port Apache includes, reload errored, ...) — so we restart the old container,
-# revert the port file, and abort. That turns "503 on every route until a human
-# notices" into a bounded blip that self-heals back to the old container.
-sleep "$DRAIN_SECONDS"
-if "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
-    log "Verifying flip: stopping ${old_container}, then probing Apache (:80, Host: ${ORIGIN_HOST})..."
-    "$DOCKER_BIN" stop "$old_container" >/dev/null 2>&1 || true
-
-    if verify_apache_flip; then
-        log "Apache confirmed serving via ${target_color} (port ${target_port}). Keeping ${old_container} stopped as the rollback target."
-    else
-        log "Apache NOT serving after flip — the reload did not route to port ${target_port}."
-        log "  Rolling back: restarting ${old_container} and reverting ${ACTIVE_CONF} → ${current_port}."
-        "$DOCKER_BIN" start "$old_container" >/dev/null 2>&1 || true
+if [ "$header_proof" = 1 ]; then
+    # ── Proof by Apache's own answer ───────────────────────────────────────
+    # The old container keeps serving until Apache names the new port; if it never does, the include is put back and
+    # the old container never stopped, so nothing was ever unserved.
+    [ "$RELOADER" != "external" ] || log "  reload delegated to systemd path-unit (rmhstudios-apache-reload.path); polling Apache's X-RMH-Upstream for ${target_port}..."
+    if ! wait_for_upstream "$target_port" "$FLIP_RELOAD_TIMEOUT"; then
+        log "Apache still names upstream ${LAST_UPSTREAM:-nothing} after ${FLIP_RELOAD_TIMEOUT}s — the reload did not route to port ${target_port}."
+        log "  Reverting ${ACTIVE_CONF} → ${current_port}; ${old_container} never stopped."
         write_active_conf "$current_port" || true
-        if [ "$RELOADER" = "external" ]; then
-            sleep 3
-        else
-            $SUDO apachectl graceful >/dev/null 2>&1 || $SUDO systemctl reload apache2 >/dev/null 2>&1 || true
-        fi
-        verify_apache_flip || log "  WARNING: site still not responding after rollback — manual intervention needed."
+        reload_apache "$current_port"
+        verify_apache_flip || log "  WARNING: site not responding after the revert — manual intervention needed."
         "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
-        die "flip failed verification — rolled back to ${old_color} (port ${current_port}). Check that the systemd path-unit (rmhstudios-apache-reload.path) reloads Apache, and that Apache's WEB_UPSTREAM_PORT include path matches ACTIVE_CONF (${ACTIVE_CONF})."
+        die "flip did not land — ${old_color} still live (port ${current_port}). Check that the systemd path-unit (rmhstudios-apache-reload.path) reloads Apache, and that Apache's WEB_UPSTREAM_PORT include path matches ACTIVE_CONF (${ACTIVE_CONF})."
+    fi
+    log "Apache confirmed routing to ${target_color} (X-RMH-Upstream: ${target_port}). Draining ${old_container}, then stopping it as the rollback target."
+    retire_old_container_async
+else
+    # ── Proof by stopping the old container ────────────────────────────────
+    # We can't introspect this Apache's running config, so we PROVE the flip instead of
+    # assuming it: STOP (not remove) the old container and probe Apache on :80. If the
+    # site still serves, Apache is genuinely routed to the new port and the old container
+    # is safe to delete. If it doesn't, the flip never took (path-unit didn't reload,
+    # ACTIVE_CONF path doesn't match the port Apache includes, reload errored, ...) — so we
+    # restart the old container, revert the port file, and abort. That turns "503 on every
+    # route until a human notices" into a bounded blip that self-heals back to the old container.
+    if [ "$RELOADER" = "external" ]; then
+        # Reload is handled out-of-band by the root-owned systemd path-unit watching
+        # ACTIVE_CONF. We can't run apachectl from the sandbox, so just give the
+        # watcher a moment to fire its graceful reload before we drain the old one.
+        log "  reload delegated to systemd path-unit (rmhstudios-apache-reload.path); waiting for it to apply..."
+        sleep 3
+    fi
+    log "Apache now routing to ${target_color} (port ${target_port})."
+    drain_port "$current_port" "$DRAIN_SECONDS" "$old_container"
+    if "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
+        log "Verifying flip: stopping ${old_container}, then probing Apache (:80, Host: ${ORIGIN_HOST})..."
+        "$DOCKER_BIN" stop "$old_container" >/dev/null 2>&1 || true
+
+        if verify_apache_flip; then
+            log "Apache confirmed serving via ${target_color} (port ${target_port}). Keeping ${old_container} stopped as the rollback target."
+        else
+            log "Apache NOT serving after flip — the reload did not route to port ${target_port}."
+            log "  Rolling back: restarting ${old_container} and reverting ${ACTIVE_CONF} → ${current_port}."
+            "$DOCKER_BIN" start "$old_container" >/dev/null 2>&1 || true
+            write_active_conf "$current_port" || true
+            reload_apache "$current_port"
+            verify_apache_flip || log "  WARNING: site still not responding after rollback — manual intervention needed."
+            "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
+            die "flip failed verification — rolled back to ${old_color} (port ${current_port}). Check that the systemd path-unit (rmhstudios-apache-reload.path) reloads Apache, and that Apache's WEB_UPSTREAM_PORT include path matches ACTIVE_CONF (${ACTIVE_CONF})."
+        fi
     fi
 fi
 
@@ -367,14 +583,6 @@ progress_note() { echo "::deploy-note::$1"; }
 fmt_dur() { if [ "$1" -ge 60 ]; then printf '%dm %02ds' $(($1 / 60)) $(($1 % 60)); else printf '%ds' "$1"; fi; }
 smoke() { ORIGIN_HOST="$ORIGIN_HOST" bash "$SMOKE"; }
 
-reload_apache() {
-    if [ "$RELOADER" = "external" ]; then
-        sleep 3
-    else
-        $SUDO apachectl graceful >/dev/null 2>&1 || $SUDO systemctl reload apache2 >/dev/null 2>&1 || true
-    fi
-}
-
 # Bring the stopped old container back, flip Apache to it, retire the new one.
 # Never flips to an old container that is not itself healthy: if both fail, the
 # cause is almost certainly shared (DB, Redis, disk), and moving traffic would
@@ -390,6 +598,9 @@ rollback() {
     log "ROLLBACK: ${reason}"
     progress_note "rolling back — ${reason}"
     "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 | sed 's/^/[hotswap]   new> /' || true
+    # A stop of the old container still draining beside the gate finishes first, so it cannot stop it again after
+    # the start below.
+    join_old_container_stop
     if ! "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
         log "  no ${old_container} to roll back to (first deploy?) — leaving ${target_color} live."
         exit "$EXIT_ROLLBACK_FAILED"
@@ -416,12 +627,18 @@ rollback() {
         fi
     fi
     write_active_conf "$current_port" || { diagnose_apache_perms; exit "$EXIT_ROLLBACK_FAILED"; }
-    reload_apache
+    reload_apache "$current_port"
+    # Where Apache names its upstream, the flip back is proven the same way as the flip: the new container is still
+    # running here, so "Apache serves" alone would also pass while it still routes to the new one.
+    if [ "$header_proof" = 1 ] && ! wait_for_upstream "$current_port" "$FLIP_RELOAD_TIMEOUT"; then
+        log "  WARNING: Apache still names upstream ${LAST_UPSTREAM:-nothing}, not ${current_port}, after the rollback flip — ${target_color} stays live; manual intervention needed."
+        exit "$EXIT_ROLLBACK_FAILED"
+    fi
     if ! verify_apache_flip; then
         log "  WARNING: Apache not serving after rollback flip — manual intervention needed."
         exit "$EXIT_ROLLBACK_FAILED"
     fi
-    sleep "$DRAIN_SECONDS"
+    drain_port "$target_port" "$DRAIN_SECONDS" "$new_container"
     "$DOCKER_BIN" rm -f "$new_container" >/dev/null 2>&1 || true
     log "Rolled back: ${old_color} live again on ${current_port}; ${new_container} removed."
     echo '::deploy-event::rolledback'
@@ -456,6 +673,9 @@ while :; do
 done
 [ "$gate_ok" = true ] || rollback "smoke test failed right after the flip (${GATE_BUDGET_SECONDS}s budget)" "$gate_kind"
 log "Smoke gate passed."
+# deploy.sh may go on to its health checks and report the release validated from here, while the bake below runs on
+# (DEPLOY_ASYNC_BAKE). It still holds the deploy lock until this script ends, and a rollback below is still reported.
+echo '::deploy-event::smoke-gate-passed'
 
 if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
     log "Baking ${target_color} for ${BAKE_SECONDS}s (probe every ${BAKE_INTERVAL}s; ${BAKE_GRACE_SECONDS}s startup grace, rollback after ${BAKE_FAIL_THRESHOLD} broken rounds or ${BAKE_SOFT_FAIL_THRESHOLD} slow ones in a row$([ "$BAKE_PREEMPT" != 0 ] && echo "; a waiting newer release may end it after ${BAKE_PREEMPT_MIN_SECONDS}s if no round has failed past the startup grace"))..."
@@ -529,7 +749,7 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
         fi
     done
     if [ -n "${bake_cut_note:-}" ]; then
-        # A pass, not a rollback: the release keeps traffic and deploy.sh goes on to the health checks. The
+        # A pass, not a rollback: the release keeps traffic and deploy.sh finishes the release. The
         # note and the event put the shortened bake on the Discord checklist and in the release journal.
         log "Bake passed early — ${bake_cut_note}. The waiting release gets the deploy lock when this deploy finishes, and runs its own smoke gate and bake; if it fails before moving traffic, only the post-deploy guard watches this release from here."
         progress_note "$bake_cut_note"
@@ -539,5 +759,6 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
     fi
 fi
 
+join_old_container_stop
 "$DOCKER_BIN" rm -f "$old_container" >/dev/null 2>&1 || true
 log "Hotswap complete: ${target_color} live on ${target_port}, zero downtime."

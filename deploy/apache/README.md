@@ -114,6 +114,26 @@ deploy.sh
 root, `sudo -n` if that is granted, otherwise it just writes the file and
 leaves it to the path-unit. That last case is the expected one in production.
 
+### How the deploy knows the reload landed
+
+The vhost answers a request **from loopback** that carries `X-RMH-Probe` with
+`X-RMH-Upstream: <WEB_UPSTREAM_PORT>`, the port it routes to (the `Header always
+set X-RMH-Upstream` line beside `ProxyPass /`). `hotswap-web.sh` asks it once
+before the flip; when it names the live port, the flip polls it every 0.5 s
+(`FLIP_RELOAD_TIMEOUT`, 25 s) until it names the new port. That is the proof:
+the old container keeps serving until it is in, then drains (the swap waits
+until nothing is connected to its port, at most `DRAIN_SECONDS`) and is stopped
+beside the smoke gate. If Apache never names the new port, the include is put
+back and the old container was never stopped. A rollback is proven the same way.
+
+A vhost without the line (one not synced yet) gives no header, and the deploy
+uses its older proof: wait 3 s for the path unit, stop the old container, and
+probe Apache, restarting the old one if the site stopped answering. The deploy
+syncs this vhost itself (`rmh-apache-sync.path`, below), and `sync-vhost.sh`
+restores the old file when `configtest` fails, so the header arrives with the
+first deploy after the sync unit is installed. Cloudflare traffic never comes
+from `127.0.0.0/8`, so the public never sees the header.
+
 ### The watcher is not in this repository
 
 `rmhstudios-apache-reload.{path,service}` exist **only on the VPS**. Nothing

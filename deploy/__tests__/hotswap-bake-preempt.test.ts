@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -62,7 +63,8 @@ exit 0
 function harness(
   env: Record<string, string>,
   smoke = '#!/bin/bash\nexit "${MOCK_SMOKE_RC:-0}"\n',
-  stubs: { curl?: string; docker?: string } = {},
+  stubs: { curl?: string; docker?: string; ss?: string } = {},
+  args: string[] = [],
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'rmh-hotswap-bake-'));
   dirs.push(dir);
@@ -76,7 +78,9 @@ function harness(
   // Reload mode `root` runs apachectl itself, so the flip costs no wait for the reload unit.
   writeFileSync(join(dir, 'bin/apachectl'), '#!/bin/bash\nexit 0\n', { mode: 0o755 });
   writeFileSync(join(dir, 'bin/docker'), stubs.docker ?? DOCKER_STUB, { mode: 0o755 });
-  const result = spawnSync('/bin/bash', [join(dir, 'deploy/hotswap-web.sh')], {
+  // No connections to drain unless a test says otherwise (the host's own ss would count real sockets).
+  writeFileSync(join(dir, 'bin/ss'), stubs.ss ?? '#!/bin/bash\nexit 0\n', { mode: 0o755 });
+  const result = spawnSync('/bin/bash', [join(dir, 'deploy/hotswap-web.sh'), ...args], {
     env: {
       PATH: `${join(dir, 'bin')}:/usr/bin:/bin`,
       REPO_DIR: dir,
@@ -261,4 +265,176 @@ exit 0
     const off = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '0' }, undefined, { docker: restarting(5) });
     expect(off.result.status, off.out).toBe(0);
   }, 60_000);
+});
+
+// DOCKER_STUB's answers, after a line of the caller's own (logging, extra cases).
+const dockerStubWith = (head: string) => `#!/bin/bash\n${head}\n${DOCKER_STUB.split('\n').slice(1).join('\n')}`;
+const dockerLog = (dir: string) => (existsSync(join(dir, 'docker.log')) ? readFileSync(join(dir, 'docker.log'), 'utf8') : '');
+
+/**
+ * The flip proven by Apache's own answer. deploy/apache/rmhstudios.conf names the upstream port it routes to
+ * (X-RMH-Upstream) for a loopback request carrying X-RMH-Probe; curl here plays that Apache, which reloads at once: it
+ * names the port ACTIVE_CONF holds (7005, blue, before the first flip). The old container keeps serving until Apache
+ * names the new port, and is stopped only after that, beside the smoke gate, once its connections have drained.
+ */
+describe.skipIf(process.platform !== 'linux')('hotswap flip: proven by the X-RMH-Upstream header', () => {
+  // MOCK_UPSTREAM_STUCK: Apache never reloads and keeps naming that port. MOCK_UPSTREAM_STICKY=1: once Apache has named
+  // the new port it keeps naming it (a flip back that never lands).
+  const apache = `#!/bin/bash
+probe=0
+for a in "$@"; do [ "$a" != 'X-RMH-Probe: 1' ] || probe=1; done
+[ "$probe" = 1 ] || exit 0
+port=$(grep -oE '[0-9]+' "$ACTIVE_CONF" 2>/dev/null || echo 7005)
+[ -z "\${MOCK_UPSTREAM_STUCK:-}" ] || port=$MOCK_UPSTREAM_STUCK
+if [ "\${MOCK_UPSTREAM_STICKY:-0}" = 1 ]; then
+  [ "$port" != 7015 ] || touch "$REPO_DIR/sticky"
+  [ ! -f "$REPO_DIR/sticky" ] || port=7015
+fi
+printf 'HTTP/1.1 200 OK\\r\\nX-RMH-Upstream: %s\\r\\nContent-Length: 0\\r\\n\\r\\n' "$port"
+exit 0
+`;
+  const docker = dockerStubWith('echo "$*" >> "$REPO_DIR/docker.log"');
+
+  it('moves traffic on the header, before the old container stops, then stops it as the rollback target', () => {
+    const r = harness({ BAKE_SECONDS: '0' }, undefined, { curl: apache, docker });
+    expect(r.result.status, r.out).toBe(0);
+    expect(r.out).toContain('Apache confirmed routing to green (X-RMH-Upstream: 7015)');
+    expect(r.out).not.toContain('Verifying flip: stopping');
+    const lines = r.out.split('\n');
+    const moved = lines.indexOf('::deploy-event::traffic-moved');
+    const stopped = lines.findIndex((l) => l.includes('Stopped rmhstudios-prod-web-blue; kept as the rollback target.'));
+    expect(moved).toBeGreaterThan(-1);
+    expect(stopped).toBeGreaterThan(moved);
+    expect(dockerLog(r.dir)).toContain('stop rmhstudios-prod-web-blue');
+    expect(r.out).toMatch(/^::deploy-event::smoke-gate-passed$/m);
+  }, 45_000);
+
+  it('puts the include back, never stopping the old container, when Apache does not reload', () => {
+    const r = harness({ BAKE_SECONDS: '0', FLIP_RELOAD_TIMEOUT: '1', MOCK_UPSTREAM_STUCK: '7005' }, undefined, {
+      curl: apache,
+      docker,
+    });
+    expect(r.result.status, r.out).toBe(1);
+    expect(r.out).toContain('Apache still names upstream 7005');
+    expect(r.out).not.toContain('traffic-moved');
+    expect(dockerLog(r.dir)).not.toContain('stop rmhstudios-prod-web-blue');
+    expect(dockerLog(r.dir)).toContain('rm -f rmhstudios-prod-web-green');
+    expect(readFileSync(join(r.dir, 'active.conf'), 'utf8')).toContain('WEB_UPSTREAM_PORT 7005');
+  }, 45_000);
+
+  it('proves the flip by stopping the old container while the vhost does not name its upstream', () => {
+    const r = harness({ BAKE_SECONDS: '0' }, undefined, { docker });
+    expect(r.result.status, r.out).toBe(0);
+    expect(r.out).toContain('Apache does not name its upstream');
+    expect(r.out).toContain('Verifying flip: stopping rmhstudios-prod-web-blue');
+    // HOTSWAP_HEADER_PROOF=0 keeps the old proof even where the header answers, and does not mention it.
+    const off = harness({ BAKE_SECONDS: '0', HOTSWAP_HEADER_PROOF: '0' }, undefined, { curl: apache, docker });
+    expect(off.result.status, off.out).toBe(0);
+    expect(off.out).toContain('Verifying flip: stopping rmhstudios-prod-web-blue');
+    expect(off.out).not.toContain('does not name its upstream');
+  }, 45_000);
+
+  it('drains the old container by its connections, not a fixed wait', () => {
+    // Two looks see a connection on the old port, then none.
+    const ss = `#!/bin/bash
+n=$(( $(cat "$REPO_DIR/ss-calls" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$REPO_DIR/ss-calls"
+[ "$n" -gt 2 ] || echo 'ESTAB 0 0 127.0.0.1:7005 127.0.0.1:50000'
+exit 0
+`;
+    const t0 = Date.now();
+    const r = harness({ BAKE_SECONDS: '0', DRAIN_SECONDS: '20' }, undefined, { curl: apache, docker, ss });
+    expect(r.result.status, r.out).toBe(0);
+    expect(r.out).toContain('rmhstudios-prod-web-blue drained (no connections on 7005)');
+    expect(Date.now() - t0).toBeLessThan(15_000);
+  }, 45_000);
+
+  it('proves the flip back by the header too, and leaves the new release live when Apache does not move back', () => {
+    const quick = { BAKE_SECONDS: '0', GATE_BUDGET_SECONDS: '0', FLIP_RELOAD_TIMEOUT: '1' };
+    const back = harness(quick, '#!/bin/bash\nexit 1\n', { curl: apache, docker });
+    expect(back.result.status, back.out).toBe(3);
+    expect(back.out).toContain('Rolled back: blue live again on 7005');
+    const stuck = harness({ ...quick, MOCK_UPSTREAM_STICKY: '1' }, '#!/bin/bash\nexit 1\n', { curl: apache, docker });
+    expect(stuck.result.status, stuck.out).toBe(4);
+    expect(stuck.out).toContain('Apache still names upstream 7015, not 7005, after the rollback flip');
+    // The new container, which Apache still routes to, is not removed after the old one is started again.
+    const calls = dockerLog(stuck.dir);
+    expect(calls).toContain('start rmhstudios-prod-web-blue');
+    expect(calls.slice(calls.indexOf('start rmhstudios-prod-web-blue'))).not.toContain('rm -f rmhstudios-prod-web-green');
+  }, 45_000);
+});
+
+/**
+ * `prepare` starts and warms the new container and touches nothing else; `flip` moves traffic to it, after checking
+ * that it is the container it would start now, and prepares again when it is not; `discard` removes what prepare left
+ * for this release only.
+ */
+describe.skipIf(process.platform !== 'linux')('hotswap prepare, flip and discard', () => {
+  const envHash = (pools = '|||') => createHash('sha256').update(pools).digest('hex').slice(0, 16);
+  // The prepared container, as `flip` inspects it: "<running>|<image>|<release label>|<pool settings hash>".
+  const docker = (prepared: string) =>
+    dockerStubWith(`echo "$*" >> "$REPO_DIR/docker.log"
+case "$*" in
+  *io.rmh.prepare-env*) echo '${prepared}'; exit 0 ;;
+  *io.rmh.release-id*) echo "\${MOCK_RELEASE_LABEL:-}"; exit 0 ;;
+esac`);
+
+  it('prepare starts the new container, labelled, and leaves Apache, the old container and the restart policy alone', () => {
+    const r = harness({ DEPLOY_RELEASE_ID: 'release-1' }, undefined, { docker: docker('') }, ['prepare']);
+    expect(r.result.status, r.out).toBe(0);
+    expect(r.out).toContain('Prepared rmhstudios-prod-web-green on 7015; blue still live on 7005');
+    const calls = dockerLog(r.dir);
+    expect(calls).toContain('run -d --no-deps --name rmhstudios-prod-web-green --label io.rmh.release-id=release-1');
+    expect(calls).toContain(`--label io.rmh.prepare-env=${envHash()}`);
+    expect(calls).not.toContain('update --restart');
+    expect(calls).not.toContain('stop ');
+    expect(existsSync(join(r.dir, 'active.conf'))).toBe(false);
+    expect(r.out).not.toContain('::deploy-event::');
+  }, 45_000);
+
+  it('flip uses the prepared container when it is the one it would start now', () => {
+    const r = harness(
+      { BAKE_SECONDS: '0', DEPLOY_RELEASE_ID: 'release-1' },
+      undefined,
+      { docker: docker(`true|sha256:new|release-1|${envHash()}`) },
+      ['flip'],
+    );
+    expect(r.result.status, r.out).toBe(0);
+    expect(r.out).toContain('Flipping to rmhstudios-prod-web-green, prepared earlier on 7015');
+    const calls = dockerLog(r.dir);
+    expect(calls).not.toContain('run -d');
+    expect(calls).toContain('update --restart unless-stopped rmhstudios-prod-web-green');
+    expect(readFileSync(join(r.dir, 'active.conf'), 'utf8')).toContain('WEB_UPSTREAM_PORT 7015');
+  }, 45_000);
+
+  it('flip prepares again when the pool sizes, the image or the release differ, or the container stopped', () => {
+    const cases: Array<[string, string, Record<string, string>]> = [
+      [`true|sha256:new|release-1|${envHash()}`, 'the pool sizes changed', { DATABASE_POOL_SIZE: '6' }],
+      [`true|sha256:other|release-1|${envHash()}`, 'runs another image', {}],
+      [`true|sha256:new|release-0|${envHash()}`, 'was prepared for release-0', {}],
+      [`false|sha256:new|release-1|${envHash()}`, 'is not running', {}],
+    ];
+    for (const [prepared, why, env] of cases) {
+      const r = harness(
+        { BAKE_SECONDS: '0', DEPLOY_RELEASE_ID: 'release-1', ...env },
+        undefined,
+        { docker: docker(prepared) },
+        ['flip'],
+      );
+      expect(r.result.status, r.out).toBe(0);
+      expect(r.out).toContain('Preparing rmhstudios-prod-web-green again before the flip:');
+      expect(r.out).toContain(why);
+      expect(dockerLog(r.dir)).toContain('run -d --no-deps --name rmhstudios-prod-web-green');
+    }
+  }, 60_000);
+
+  it('discard removes only the container prepared for this release', () => {
+    const env = { DEPLOY_RELEASE_ID: 'release-1' };
+    const own = harness({ ...env, MOCK_RELEASE_LABEL: 'release-1' }, undefined, { docker: docker('') }, ['discard']);
+    expect(own.result.status, own.out).toBe(0);
+    expect(dockerLog(own.dir)).toContain('rm -f rmhstudios-prod-web-green');
+    expect(dockerLog(own.dir)).not.toContain('blue');
+    const other = harness({ ...env, MOCK_RELEASE_LABEL: 'release-0' }, undefined, { docker: docker('') }, ['discard']);
+    expect(other.result.status, other.out).toBe(0);
+    expect(dockerLog(other.dir)).not.toContain('rm -f');
+  }, 45_000);
 });
