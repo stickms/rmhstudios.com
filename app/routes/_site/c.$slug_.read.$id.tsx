@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParams } from '@/lib/route/server-fn-input';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { ReadAlongPage } from '@/components/communities/ReadAlongPage';
 import { getRequestSession } from '@/lib/auth-session.server';
@@ -10,7 +11,7 @@ import type { ReadAlongPageDTO } from '@/lib/communities/read-along';
 // The guard is inside the handler (a server function is its own HTTP endpoint): a missing community, a missing
 // read-along and a private community's read-along for someone outside it are the same null, and the loader's 404.
 const fetchReadAlong = createServerFn({ method: 'GET' })
-  .validator((input: { slug: string; id: string }) => input)
+  .validator(stringParams('slug', 'id'))
   .handler(async ({ data }): Promise<ReadAlongPageDTO | null> => {
     const session = await getRequestSession();
     return getReadAlongPage({

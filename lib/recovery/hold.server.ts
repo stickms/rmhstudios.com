@@ -13,19 +13,24 @@
  *
  * The hold has no column of its own. It is derived from the `AdminAuditLog` row
  * that a completed recovery writes, so the hold and the audit trail can never
- * disagree about whether a recovery happened. The guard is called by the tip,
- * gift and redeem routes: `const held = await assertNoRecoveryHold(userId); if
- * (held) return held;`.
+ * disagree about whether a recovery happened.
+ *
+ * Every peer coin transfer is held at the ledger: `transferCoinsOn` calls
+ * `assertNoRecoveryHoldOn` (`lib/economy/recovery-hold-core.ts`) for the
+ * sender and refuses with `RECOVERY_HOLD`. The tip, gift and redeem routes also
+ * check up front with `const held = await assertNoRecoveryHold(userId); if
+ * (held) return held;`, and redeem has no transfer to catch it otherwise.
  */
 
 import { prisma } from '@/lib/prisma.server';
 import { logAdminAction } from '@/lib/admin-audit.server';
+import {
+  RECOVERY_COMPLETED_ACTION,
+  RECOVERY_HOLD_MS,
+  recoveredAtOn,
+} from '@/lib/economy/recovery-hold-core';
 
-/** How long the economy stays paused after a recovery. */
-export const RECOVERY_HOLD_MS = 72 * 60 * 60 * 1000;
-
-/** The audit action a completed recovery writes; the hold reads it back. */
-export const RECOVERY_COMPLETED_ACTION = 'account.recovery.completed';
+export { RECOVERY_COMPLETED_ACTION, RECOVERY_HOLD_MS };
 
 export interface RecoveryHold {
   active: boolean;
@@ -42,22 +47,12 @@ export async function getRecoveryHold(
   userId: string,
   now: Date = new Date(),
 ): Promise<RecoveryHold> {
-  const since = new Date(now.getTime() - RECOVERY_HOLD_MS);
-  const row = await prisma.adminAuditLog.findFirst({
-    where: {
-      action: RECOVERY_COMPLETED_ACTION,
-      targetType: 'user',
-      targetId: userId,
-      createdAt: { gte: since },
-    },
-    orderBy: { createdAt: 'desc' },
-    select: { createdAt: true },
-  });
-  if (!row) return NO_HOLD;
+  const recoveredAt = await recoveredAtOn(prisma, userId, now);
+  if (!recoveredAt) return NO_HOLD;
   return {
     active: true,
-    until: new Date(row.createdAt.getTime() + RECOVERY_HOLD_MS),
-    recoveredAt: row.createdAt,
+    until: new Date(recoveredAt.getTime() + RECOVERY_HOLD_MS),
+    recoveredAt,
   };
 }
 

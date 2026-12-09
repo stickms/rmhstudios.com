@@ -9,6 +9,7 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { useGifAlt } from '@/components/feed/use-gif-alt';
 import { CoveredLine } from '@/components/feed/CoveredLine';
@@ -20,7 +21,7 @@ import { ExternalLink, Heart, MessageCircle, Repeat } from 'lucide-react';
 
 import { Handle } from '@/components/ui/handle';
 const fetchEmbed = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const post = await prisma.rMHark.findUnique({
       where: { id },

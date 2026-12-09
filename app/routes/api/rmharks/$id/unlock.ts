@@ -1,4 +1,4 @@
-import { refusalBody } from '@/lib/errors/codes';
+import { isAppError, refusalBody } from '@/lib/errors/codes';
 import { notice } from '@/lib/notifications/notice-keys';
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
@@ -91,6 +91,9 @@ export const Route = createFileRoute('/api/rmharks/$id/unlock')({
           if (error instanceof Error && error.message === 'INSUFFICIENT_COINS') {
             return Response.json({ ...refusalBody('COINS_NOT_ENOUGH') }, { status: 400 });
           }
+          // A named refusal from the ledger (the post-recovery hold, the
+          // spending budget) carries its own status and code.
+          if (isAppError(error)) return Response.json(error.toBody(), { status: error.status });
           console.error('Post unlock error:', error);
           return Response.json({ error: 'Internal Server Error' }, { status: 500 });
         }

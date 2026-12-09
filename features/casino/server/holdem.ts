@@ -517,6 +517,7 @@ function nextPhase(room: HoldemRoom) {
     p.lastAction = null;
   }
   room.currentBet = 0;
+  room.minRaise = room.bigBlind;
   room.lastRaiseAmount = room.bigBlind;
 
   const active = activePlayers(room);
@@ -1425,9 +1426,7 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
   if (!player || player.folded) return;
 
   const totalBet = amount; // total bet this round
-  const raiseBy = totalBet - room.currentBet;
-
-  if (raiseBy < room.minRaise && totalBet < player.totalChips + player.currentBet) {
+  if (!Number.isSafeInteger(totalBet)) {
     socket.emit(S2C.ERROR, { message: `Minimum raise is ${room.minRaise}.` });
     return;
   }
@@ -1435,6 +1434,20 @@ function onRaise(room: HoldemRoom, socket: Socket, userId: string, amount: numbe
   const toAdd = totalBet - player.currentBet;
   if (toAdd > player.totalChips) {
     socket.emit(S2C.ERROR, { message: 'Not enough chips.' });
+    return;
+  }
+  // The whole stack is an all-in, whatever its size. onAllIn never lowers the
+  // bet to match and moves minRaise only on a full raise. A short all-in sent
+  // here once set currentBet below the table's bet and minRaise negative, and
+  // the next "raise" took chips back out of the pot.
+  if (toAdd === player.totalChips) {
+    onAllIn(room, userId);
+    return;
+  }
+
+  const raiseBy = totalBet - room.currentBet;
+  if (toAdd <= 0 || raiseBy <= 0 || raiseBy < room.minRaise) {
+    socket.emit(S2C.ERROR, { message: `Minimum raise is ${room.minRaise}.` });
     return;
   }
 
@@ -1573,9 +1586,9 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
     if (!roomId) return;
     const room = rooms.get(roomId);
     if (!room) return;
-    const amount =
-      typeof (payload as any)?.amount === 'number' ? Math.floor((payload as any).amount) : 0;
-    onRaise(room, socket, userId, amount);
+    const raw = (payload as { amount?: unknown } | null)?.amount;
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) return;
+    onRaise(room, socket, userId, Math.floor(raw));
   });
 
   socket.on(C2S.ALL_IN, () => {

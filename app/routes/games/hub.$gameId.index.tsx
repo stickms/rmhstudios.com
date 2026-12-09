@@ -1,12 +1,17 @@
 import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { objectInput, ServerFnInputError, stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getHub } from '@/lib/games/hub.server';
 import { HubPage } from '@/components/steam/HubPage';
 import { noindexHead } from '@/lib/seo';
 
 const fetchHub = createServerFn({ method: 'GET' })
-  .validator((input: { gameId: string; page: number }) => input)
+  .validator((input: { gameId: string; page: number }) => {
+    const fields = objectInput(input);
+    if (typeof fields.page !== 'number' || !Number.isInteger(fields.page)) throw new ServerFnInputError();
+    return { gameId: stringParam(fields.gameId as string), page: fields.page };
+  })
   .handler(async ({ data }) => {
     const session = await getRequestSession();
     const user = session?.user as { id: string; isAdmin?: boolean } | undefined;

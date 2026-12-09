@@ -68,10 +68,17 @@ export const deleteStorefrontProductApi = endpoint<{
   path: '/api/storefront/products/$id',
 });
 
-/** Buy a product with coins; answers the deliverable and the new balance. */
+/**
+ * Buy a product with coins; answers the deliverable and the new balance.
+ * `expectedPrice` is the price the buyer confirmed: 409 CONFLICT, and no
+ * charge, when the product's price has changed since.
+ */
 export const buyStorefrontProductApi = endpoint<{
   params: {
     id: string;
+  };
+  body: {
+    expectedPrice?: number | undefined;
   };
   res: {
     success: true;

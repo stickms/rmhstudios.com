@@ -8,6 +8,7 @@
 
 import { createFileRoute } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { objectInput } from '@/lib/route/server-fn-input';
 import { getNewsFront, NEWS_PAGE_SIZE } from '@/lib/news';
 import { isNewsCategory, type NewsCategory } from '@/lib/news-wire/categories';
 import { NEWS_FRONT_TAG } from '@/lib/news-wire/sources';
@@ -21,8 +22,18 @@ export interface NewsSearch {
   page?: number;
 }
 
+/** The URL's filters, normalized. The page's `validateSearch` and its server function's validator are this one rule. */
+function parseNewsSearch(search: Record<string, unknown>): NewsSearch {
+  const out: NewsSearch = {};
+  if (isNewsCategory(search.category)) out.category = search.category;
+  if (typeof search.q === 'string' && search.q.trim()) out.q = search.q.trim().slice(0, 100);
+  const page = Number(search.page);
+  if (Number.isInteger(page) && page > 1 && page <= 50) out.page = page;
+  return out;
+}
+
 const fetchFront = createServerFn({ method: 'GET' })
-  .validator((input: NewsSearch) => input)
+  .validator((input: NewsSearch) => parseNewsSearch(objectInput(input)))
   .handler(async ({ data }) => {
     const query = { category: data.category, q: data.q, page: data.page ?? 1 };
     // The unsearched views are the same for every reader and change once per ingest, which drops the tag. A search
@@ -36,14 +47,7 @@ const fetchFront = createServerFn({ method: 'GET' })
   });
 
 export const Route = createFileRoute('/_site/news/')({
-  validateSearch: (search: Record<string, unknown>): NewsSearch => {
-    const out: NewsSearch = {};
-    if (isNewsCategory(search.category)) out.category = search.category;
-    if (typeof search.q === 'string' && search.q.trim()) out.q = search.q.trim().slice(0, 100);
-    const page = Number(search.page);
-    if (Number.isInteger(page) && page > 1 && page <= 50) out.page = page;
-    return out;
-  },
+  validateSearch: parseNewsSearch,
   loaderDeps: ({ search }) => search,
   loader: ({ deps }) => fetchFront({ data: deps }),
   head: ({ match }) => {

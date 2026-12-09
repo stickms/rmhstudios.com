@@ -1,5 +1,6 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { ListDetailView } from '@/components/lists/ListDetailView';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
@@ -8,7 +9,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getListDetail, type ListDetail } from '@/lib/lists/lists.server';
 
 const fetchList = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }): Promise<ListDetail> => {
     const session = await getRequestSession();
     const detail = await getListDetail(id, session?.user.id ?? null);

@@ -5,6 +5,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { ConversationView } from '@/components/feed/ConversationView';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getConversationOtherUser, type ConversationOtherUser } from '@/lib/conversation.server';
@@ -12,7 +13,7 @@ import { getConversationOtherUser, type ConversationOtherUser } from '@/lib/conv
 // Prefetch just the other participant (name/avatar) server-side so the header
 // paints immediately — the old client path fetched the entire inbox to find it.
 const fetchConversation = createServerFn({ method: 'GET' })
-  .validator((conversationId: string) => conversationId)
+  .validator(stringParam)
   .handler(
     async ({ data: conversationId }): Promise<{ otherUser: ConversationOtherUser | null }> => {
       const session = await getRequestSession();

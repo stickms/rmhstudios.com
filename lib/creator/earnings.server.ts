@@ -1,6 +1,7 @@
 import { notice } from '@/lib/notifications/notice-keys';
 import type { Prisma, PrismaClient, RedemptionRequest } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
+import { lockKey } from '@/lib/db/advisory-lock.server';
 import { creditCoinsOn, debitCoinsOn, InsufficientFundsError } from '@/lib/economy/ledger-core';
 import { logAdminAction } from '@/lib/admin-audit.server';
 import { notifyAdminsOfReview } from '@/lib/admin-review.server';
@@ -45,7 +46,10 @@ export interface CreatorEarnings {
   spendable: number;
 }
 
-export async function getCreatorEarnings(userId: string, db: Db = prisma): Promise<CreatorEarnings> {
+export async function getCreatorEarnings(
+  userId: string,
+  db: Db | Prisma.TransactionClient = prisma,
+): Promise<CreatorEarnings> {
   const [tipsAndMemberships, purchases, redeemedAgg, profile] = await Promise.all([
     db.coinTransaction.aggregate({
       _sum: { amount: true },
@@ -97,16 +101,22 @@ export async function requestRedemption(
     }
   }
 
-  const earnings = await getCreatorEarnings(opts.userId, db);
-  if (cost > earnings.redeemable) {
-    throw new RedemptionError(
-      'You can only redeem coins earned from creator activity (tips, memberships, sales)',
-      'EXCEEDS_EARNED',
-    );
-  }
-
   try {
     const request = await db.$transaction(async (tx) => {
+      // The earned-only cap is checked inside the transaction that burns the
+      // coins, behind one lock per member. Checked before it, parallel requests
+      // all read the same `redeemable`, all passed, and together redeemed more
+      // than was earned. The second request now waits here, and its sum of
+      // redemptions (a fresh statement under READ COMMITTED) includes the first.
+      await lockKey(tx, `redeem:${opts.userId}`);
+      const earnings = await getCreatorEarnings(opts.userId, tx);
+      if (cost > earnings.redeemable) {
+        throw new RedemptionError(
+          'You can only redeem coins earned from creator activity (tips, memberships, sales)',
+          'EXCEEDS_EARNED',
+        );
+      }
+
       // Burn the coins now (immediate sink) so they can't be double-spent while
       // the request is pending. Refunded if an admin rejects it.
       // Burn the coins now (immediate sink) so they can't be double-spent

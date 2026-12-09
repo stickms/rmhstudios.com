@@ -16,6 +16,7 @@
 import { createFileRoute, notFound, Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { ExternalLink } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { Badge } from '@/components/ui/badge';
@@ -31,7 +32,7 @@ import { SITE_URL, buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 const allOfficial = [...games, ...apps];
 
 const fetchBuild = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(async ({ data: slug }) => {
     // 1. Check official (code-defined) builds first — content lives in code
     const official = allOfficial.find((b) => b.id === slug);

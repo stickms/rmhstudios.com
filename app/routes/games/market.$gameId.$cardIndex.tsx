@@ -1,5 +1,6 @@
 import { createFileRoute, lazyRouteComponent, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { objectInput, ServerFnInputError, stringParam } from '@/lib/route/server-fn-input';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getCardMarket } from '@/lib/listings/card.server';
 import { CardMarketPage } from '@/components/steam/CardMarketPage';
@@ -7,7 +8,11 @@ import { cardName } from '@/lib/cards/cards';
 import { noindexHead } from '@/lib/seo';
 
 const fetchCard = createServerFn({ method: 'GET' })
-  .validator((i: { gameId: string; cardIndex: number; foil: boolean }) => i)
+  .validator((i: { gameId: string; cardIndex: number; foil: boolean }) => {
+    const fields = objectInput(i);
+    if (typeof fields.cardIndex !== 'number') throw new ServerFnInputError();
+    return { gameId: stringParam(fields.gameId as string), cardIndex: fields.cardIndex, foil: fields.foil === true };
+  })
   .handler(async ({ data }) => {
     const session = await getRequestSession();
     const page = await getCardMarket(session?.user.id ?? null, data);

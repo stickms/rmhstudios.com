@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { PersonaChatColumn } from '@/components/feed/PersonaChatColumn';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getPersonaChat, type PersonaChatPayload } from '@/lib/persona-chat.server';
@@ -10,7 +11,7 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 // chat is present at first paint / prefetched on intent instead of fetched on
 // mount. `null` means not-found / private, and the column seeds that state.
 const fetchPersonaChat = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const session = await getRequestSession();
     return { personaChat: await getPersonaChat(id, session?.user?.id ?? null) };

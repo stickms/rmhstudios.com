@@ -5,6 +5,7 @@
  */
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useTranslation } from 'react-i18next';
 import { Link as LinkIcon } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
@@ -17,7 +18,7 @@ import { bpToPct } from '@/lib/exchange/trade-share';
 import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 const fetchTrade = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     const session = await getRequestSession();
     const card = await readTradeCard({ id }, session?.user?.id ?? null);

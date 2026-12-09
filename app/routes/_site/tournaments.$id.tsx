@@ -2,6 +2,7 @@ import { useRefusalText } from '@/components/errors/useRefusalText';
 import { createFileRoute, lazyRouteComponent } from '@tanstack/react-router';
 import { plural } from '@/lib/core/format';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
@@ -43,7 +44,7 @@ import { orFallback } from '@/lib/errors/settle';
  * only serve a snapshot the component immediately overwrites.
  */
 const fetchTournamentMeta = createServerFn({ method: 'GET' })
-  .validator((id: string) => id)
+  .validator(stringParam)
   .handler(async ({ data: id }) => {
     // A direct select rather than `getTournament`, which pulls every entrant,
     // match and payout — none of which a `<title>` needs.

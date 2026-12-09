@@ -12,6 +12,7 @@
 
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
+import { stringParam } from '@/lib/route/server-fn-input';
 import { setResponseHeader } from '@tanstack/react-start/server';
 import { isAdminRequest } from '@/lib/auth/server-fn-guards.server';
 import { getNewsArticleBySlug, getRelatedNews } from '@/lib/news';
@@ -39,7 +40,7 @@ import { NewsDiscussion } from '@/components/news/NewsDiscussion';
 import { ExternalLink } from 'lucide-react';
 
 const fetchArticle = createServerFn({ method: 'GET' })
-  .validator((slug: string) => slug)
+  .validator(stringParam)
   .handler(async ({ data: slug }) => {
     const article = await getNewsArticleBySlug(slug);
     if (!article) return null;
