@@ -7,6 +7,32 @@ Base shots (1280 and 390): the designers' baseline shots (not committed) (`hubs-
 `hubs-services-*`, `hubs-sheet-1280.png`, `hubs-sheet-390.png`; `prev-sheet-1280.png` is the seven-plus destinations as they
 look today).
 
+## Read first: the site scheme (2026-12-09), which overrides this document where they differ
+
+Chunk 1 below gave each hub a world of its own (Ventures a warm drawer with a manila label, Services a yellow sheet in
+Work Sans capitals). The art director rejected it: the hubs are RMH Studios' own directory pages, so they take the site
+tier's scheme and look native to the Meniscus site in its one centred 640px column. What ships:
+
+- **Frame and type.** `PageLayout`'s title block (`.site-display-3` title, lede), DM Sans and DM Mono only, the site
+  tokens for every ground and ink, so Day, Night and the bought themes follow. Ventures adds `<NoMargin />`. Work Sans,
+  its vendored files and its CSS are deleted, as are the drawer label, the masthead and every DM Mono capitals label.
+- **Colour.** The hub has none of its own. The only other colour is each destination's chip: its page ground, ink,
+  accent and wordmark face, read from that site's own scheme (the registry in `components/hubs/hubs.css`, held by
+  `components/hubs/__tests__/hubs.test.tsx`: 4.5:1 text, each ground equal to that site's stylesheet). Deeplink is lapis
+  and gilt in IM Fell English.
+- **Material.** Flat. Each chip sits on the site ground with one 1px `--hub-edge` keyline (4.05:1 Day, 4.11:1 Night) and
+  `--site-radius`. The card grain and paper tooth textures are deleted with their CREDITS rows.
+- **Ornament.** One, shared: the swatch strip (ground, ink and accent squares, then the wordmark's family in DM Mono).
+- **Pictures.** Only inside a chip, baked with that destination's recipe: the Bentley to the Cars albumen ramp
+  (greyscale, levels 2 to 98%, `#1a0f0a` / `#7a5a3c` / `#ebdfc4`), the velvet in full colour as published.
+- **Motion.** Each chip mounts on `view()` (swatches fill, then strokes draw), Ventures folders stack and lift 6px,
+  Services entries invert. 0 KB of script, no frame loop; under Globe motion Still everything is drawn whole, nothing is
+  sticky and nothing transitions.
+- **Focus.** The shell's ring, 2px `--site-text` at 3px offset, on the stretched link's box; on a stacked folder a second
+  ring in the chip's ink sits 8px inside.
+
+References for both hubs are in `components/hubs/REFERENCES.md`.
+
 ## 0. Inventory and what the two pages are now
 
 | URL                                        | File                                                             | Notes                                                                                                                                                                                         |

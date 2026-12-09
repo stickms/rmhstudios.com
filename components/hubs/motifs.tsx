@@ -1,6 +1,6 @@
 /**
  * The motif of each display ad on /services: information drawn from the destination's own facts (a plat of lots, the
- * seven pipeline steps, a route, nine spheres to scale, a twelve-month cycle) or, for the two destinations that are
+ * seven pipeline steps, a cab rank, nine spheres to scale, a twelve-month cycle) or, for the two destinations that are
  * about a thing you look at, a found picture treated in that site's palette (public/hubs, recipes beside it).
  * All `aria-hidden`: the entry's text carries the meaning.
  */
@@ -28,6 +28,8 @@ function Homes() {
           fill={filled ? ACCENT : 'none'}
           stroke={filled ? ACCENT : INK}
           strokeWidth="1.5"
+          pathLength={1}
+          className={filled ? undefined : 'hub-draw'}
         />,
       );
     }
@@ -44,7 +46,7 @@ function Ladder() {
   // Seven rungs, the third lit: the seven-step pipeline. The lit rung is also the longer, thicker one.
   return (
     <svg viewBox="0 0 240 118" aria-hidden="true" className="hs-motif">
-      <path d="M78 6V112M162 6V112" stroke={INK} strokeWidth="3" fill="none" />
+      <path d="M78 6V112M162 6V112" stroke={INK} strokeWidth="3" fill="none" pathLength={1} className="hub-draw" />
       {Array.from({ length: 7 }, (_, i) => {
         const y = 16 + i * 14;
         return i === 2 ? (
@@ -61,13 +63,28 @@ function Ladder() {
 }
 
 function Rideshare() {
+  // The cab rank from above: seven painted bays, one car waiting in bay 3. Gilt bay lines on lacquer.
+  const bays = Array.from({ length: 8 }, (_, i) => 24 + i * 27);
   return (
     <svg viewBox="0 0 240 118" aria-hidden="true" className="hs-motif">
-      <path d="M24 90C60 90 70 40 108 52S150 100 176 60 206 28 216 26" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" />
-      <path d="M24 90C60 90 70 40 108 52S150 100 176 60 206 28 216 26" fill="none" stroke="var(--chip-bg)" strokeWidth="1" strokeDasharray="5 6" strokeLinecap="round" />
-      <circle cx="24" cy="90" r="8" fill="var(--chip-bg)" stroke={INK} strokeWidth="3" />
-      <circle cx="216" cy="26" r="9" fill={ACCENT} />
-      <path d="M24 108h60M24 104v8M84 104v8" stroke={INK} strokeWidth="1.5" fill="none" />
+      <path d="M24 22H213" stroke={ACCENT} strokeWidth="1.5" pathLength={1} className="hub-draw" />
+      {bays.map((x) => (
+        <path key={x} d={`M${x} 22V92`} stroke={ACCENT} strokeWidth="1.5" pathLength={1} className="hub-draw" />
+      ))}
+      <rect
+        x="83"
+        y="34"
+        width="17"
+        height="46"
+        rx="5"
+        fill="none"
+        stroke={INK}
+        strokeWidth="1.5"
+        pathLength={1}
+        className="hub-draw"
+      />
+      <path d="M85 47H98M85 68H98" stroke={INK} strokeWidth="1" />
+      <path d="M24 106H213" stroke={INK} strokeWidth="1" strokeDasharray="10 8" />
     </svg>
   );
 }
@@ -79,14 +96,28 @@ function Rebar() {
   const spheres = REBAR_DIAMETERS_MM.map((d, i) => {
     const cx = x + d / 2;
     x += d + 4;
-    return <circle key={i} cx={cx} cy={base - d / 2} r={d / 2} fill="none" stroke={i === 3 ? ACCENT : INK} strokeWidth={i === 3 ? 2.4 : 1.4} />;
+    return (
+      <circle
+        key={i}
+        cx={cx}
+        cy={base - d / 2}
+        r={d / 2}
+        fill="none"
+        stroke={i === 3 ? ACCENT : INK}
+        strokeWidth={i === 3 ? 2.4 : 1.4}
+        pathLength={1}
+        className="hub-draw"
+      />
+    );
   });
   return (
     <svg viewBox="0 0 240 118" aria-hidden="true" className="hs-motif">
       {spheres}
       <path d={`M8 ${base + 1}H232`} stroke={INK} strokeWidth="1" />
       <path d="M8 104h10M8 100v8M18 100v8" stroke={ACCENT} strokeWidth="1.5" fill="none" />
-      <text x="24" y="108" fontSize="9" fill="var(--chip-muted)" fontFamily="'DM Mono', monospace">10 mm</text>
+      <text x="24" y="108" fontSize="11" fill="var(--chip-muted)" fontFamily="'DM Mono', monospace">
+        10 mm
+      </text>
     </svg>
   );
 }
@@ -107,10 +138,14 @@ function Med() {
             stroke={long ? ACCENT : INK}
             strokeWidth={long ? 4 : 2}
             strokeLinecap="round"
+            pathLength={1}
+            className="hub-draw"
           />
         );
       })}
-      <text x="120" y="64" textAnchor="middle" fontSize="16" fill={INK} fontFamily="'DM Mono', monospace">12</text>
+      <text x="120" y="64" textAnchor="middle" fontSize="16" fill={INK} fontFamily="'DM Mono', monospace">
+        12
+      </text>
     </svg>
   );
 }

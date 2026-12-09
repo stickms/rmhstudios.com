@@ -12,7 +12,7 @@ import { CAMPUS_COORDS, FIELD_CODES } from '../data';
 import { actionPotential, hemicycle, raster } from '../scenes';
 
 const root = join(__dirname, '..');
-const css = readFileSync(join(root, 'hubs.css'), 'utf8');
+const css = readFileSync(join(root, '../../app/styles/hub-chips.css'), 'utf8');
 
 const lin = (c: number) => {
   const s = c / 255;
@@ -45,11 +45,57 @@ describe('hub identity registry', () => {
     expect(Object.keys(all)).toHaveLength(VENTURES.length + SERVICES.length);
   });
 
-  it('keeps ink, accent and muted text at 4.5:1 on every ground', () => {
+  // `link` and `mark` default to the accent (hubs.css `[data-chip]`).
+  const val = (c: Record<string, string>, k: string): string => {
+    const v = c[k] ?? c.accent!;
+    return v === 'var(--chip-ink)' ? c.ink! : v === 'var(--chip-accent)' ? c.accent! : v;
+  };
+
+  it('keeps ink, link and muted text at 4.5:1 on every ground', () => {
     for (const [id, c] of Object.entries(all)) {
-      for (const k of ['ink', 'accent', 'muted'] as const) {
-        expect(ratio(c[k]!, c.bg!), `${id} ${k} on bg`).toBeGreaterThanOrEqual(4.5);
+      for (const k of ['ink', 'link', 'muted'] as const) {
+        expect(ratio(val(c, k), c.bg!), `${id} ${k} on bg`).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  it('draws every name rule at 3:1, or as a band the ink reads on at 4.5:1', () => {
+    for (const [id, c] of Object.entries(all)) {
+      const mark = val(c, 'mark');
+      const ok = ratio(mark, c.bg!) >= 3 || ratio(c.ink!, mark) >= 4.5;
+      expect(ok, `${id} mark`).toBe(true);
+    }
+  });
+
+  /*
+   * A chip is evidence: its ground is the destination's page ground, read from that site's own stylesheet, so a site
+   * that changes its ground fails here instead of leaving the hub showing the wrong door. Two schemes have not landed
+   * on main yet (Adaptive Intelligence, Cars and Rideshare); their stylesheet may still hold the value before the
+   * scheme, named here, and fails once it holds anything else.
+   */
+  const GROUNDS: Record<string, { file: string; token: string; before?: string }> = {
+    capital: { file: 'components/rmh-capital/styles/core.css', token: '--rc-paper' },
+    adaptive: { file: 'components/rmhtech/shell.css', token: '--ai-paper', before: '#f2efe6' },
+    datacenter: { file: 'components/rmh-datacenter/theme.css', token: '--dc-graphite' },
+    research: { file: 'components/rmh-research/rmh-research.css', token: '--vellum' },
+    deeplink: { file: 'components/deeplink/deeplink.css', token: '--dl-lapis-1' },
+    elections: { file: 'components/elections/chrome.css', token: '--el-paper' },
+    homes: { file: 'components/homes/homes.css', token: '--hm-survey' },
+    ladder: { file: 'components/rmhladder/rmhladder.css', token: '--lxs-paper' },
+    rebar: { file: 'components/rebar-rutabaga/rebar-rutabaga.css', token: '--rr-steel' },
+    cars: { file: 'components/rmh-cars/rmh-cars.css', token: '--c-lacquer', before: '#14070a' },
+    rideshare: { file: 'components/rmh-cars/rmh-cars.css', token: '--c-lacquer', before: '#14070a' },
+    fashion: { file: 'components/rmhfashion/site/fashion-house.css', token: '--f-blush' },
+  };
+
+  it("takes each chip's ground from that site's own stylesheet", () => {
+    for (const [id, g] of Object.entries(GROUNDS)) {
+      const src = readFileSync(join(root, '../..', g.file), 'utf8');
+      const m = src.match(new RegExp(`${g.token}:\\s*(#[0-9a-fA-F]{6})`));
+      expect(m, `${g.token} in ${g.file}`).toBeTruthy();
+      const site = m![1]!.toLowerCase();
+      const allowed = [all[id]!.bg!.toLowerCase(), ...(g.before ? [g.before] : [])];
+      expect(allowed, `${id}: ${g.file} ${g.token} is ${site}`).toContain(site);
     }
   });
 

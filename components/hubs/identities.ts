@@ -50,17 +50,18 @@ export interface VentureEntry {
 }
 
 /**
- * The drawer's order is the alternation rule (dark folder beside light folder, so neighbours never merge), not a ranking.
- * Folder 5 is RMH PMC and folder 1 RMH Capital: both are shown as they ship.
+ * The drawer's order is the alternation rule (a light folder beside a dark one, so neighbours never merge), not a
+ * ranking: Capital (paper), Datacenter (graphite), Adaptive (chart paper), Deeplink (lapis), Research (vellum),
+ * PMC (black), Elections (newsprint).
  */
 export const VENTURES: readonly VentureEntry[] = [
   { id: 'rmh-capital', chip: 'capital', href: '/rmh-capital', name: 'RMH Capital' },
-  { id: 'adaptive-intelligence', chip: 'adaptive', href: '/adaptive-intelligence', name: 'Adaptive Intelligence' },
   { id: 'rmh-datacenter', chip: 'datacenter', href: '/rmh-datacenter', name: 'RMH Datacenter' },
+  { id: 'adaptive-intelligence', chip: 'adaptive', href: '/adaptive-intelligence', name: 'Adaptive Intelligence' },
   { id: 'deeplink', chip: 'deeplink', href: '/deeplink', name: 'RMH Deeplink' },
+  { id: 'rmh-research', chip: 'research', href: '/rmh-research', name: 'RMH Research' },
   { id: 'rmh-pmc', chip: 'pmc', href: '/rmh-pmc', name: 'RMH PMC' },
   { id: 'elections', chip: 'elections', href: '/elections', name: 'RMH Elections' },
-  { id: 'rmh-research', chip: 'research', href: '/rmh-research', name: 'RMH Research' },
 ];
 
 export interface ServiceEntry {
@@ -80,3 +81,27 @@ export const SERVICES: readonly ServiceEntry[] = [
   { id: 'cars', chip: 'cars', href: '/rmh-cars', name: 'RMH Cars' },
   { id: 'fashion', chip: 'fashion', href: '/rmh-fashion', name: 'RMH Fashion' },
 ];
+
+/**
+ * The family each wordmark is set in, named in the chip's swatch strip. A brand fact, not translated. Where a wordmark
+ * mixes two faces, the name's face is the one named.
+ */
+export const CHIP_FACE: Record<ChipId, string> = {
+  capital: 'Mona Sans',
+  adaptive: 'Fraunces',
+  datacenter: 'IBM Plex Mono',
+  deeplink: 'IM Fell English',
+  pmc: 'Archivo',
+  elections: 'Libre Franklin',
+  research: 'Playfair Display',
+  homes: 'Familjen Grotesk',
+  ladder: 'IBM Plex Sans Condensed',
+  rideshare: 'DM Mono',
+  rebar: 'Alegreya',
+  med: 'DM Sans',
+  cars: 'Marcellus SC',
+  fashion: 'Instrument Serif',
+};
+
+/** Chips whose wordmark sets "RMH" in a second face (hubs.css `--chip-face-rmh`). */
+export const SPLIT_WORDMARK: ReadonlySet<ChipId> = new Set(['deeplink', 'research', 'fashion']);

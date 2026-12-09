@@ -14,4 +14,17 @@ export const CAMPUS_COORDS: Record<string, { lon: number; lat: number }> = {
 };
 
 /** The twelve fields of RMH Research by code, in display order (`lib/rmh-research/fields.ts`). */
-export const FIELD_CODES = ['MATH', 'CS', 'ENG', 'PHYS', 'CHEM', 'ASTRO', 'EARTH', 'BIO', 'MED', 'NEURO', 'PSY', 'SOC'] as const;
+export const FIELD_CODES = [
+  'MATH',
+  'CS',
+  'ENG',
+  'PHYS',
+  'CHEM',
+  'ASTRO',
+  'EARTH',
+  'BIO',
+  'MED',
+  'NEURO',
+  'PSY',
+  'SOC',
+] as const;

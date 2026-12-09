@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { PageFrame } from '@/components/feed/PageLayout';
+import { PageLayout } from '@/components/feed/PageLayout';
 import { SERVICES, type ServiceId } from './identities';
 import { Motif } from './motifs';
+import { Swatches, Wordmark } from './Swatches';
 
 /**
- * /services: a page from a printed trade directory. Every service is a listing under the verb a person would look it
- * up by, and each has bought a display ad set in its own type and colours (hubs.css). Printed, so still: states only.
- * No script: the page stays a static document.
+ * /services: a directory page on the site's own paper. Every service is a listing under the verb a person would look
+ * it up by, with a display ad that is the destination's chip: its ground, ink, accent and wordmark (hubs.css), mounted
+ * with one keyline. A thumb index jumps to each listing. No script: the page stays a static document.
  */
 export function ServicesPage() {
   const { t } = useTranslation(['site', 'feed']);
@@ -16,9 +17,9 @@ export function ServicesPage() {
   const copy: Record<ServiceId, { verb: string; desc: string }> = {
     homes: {
       verb: t('services-verb-homes', { defaultValue: 'Find a home' }),
-      desc: t('services-homes-desc', {
+      desc: t('services-homes-desc-v2', {
         defaultValue:
-          'A housing marketplace that blends member-posted rentals and houses with real listings aggregated from across the web — browse them all on an interactive map.',
+          'A housing marketplace of member-posted rentals and houses, with real listings gathered from across the web, all on one map.',
       }),
     },
     rmhladder: {
@@ -30,16 +31,16 @@ export function ServicesPage() {
     },
     rideshare: {
       verb: t('services-verb-rideshare', { defaultValue: 'Get a ride, or drive one' }),
-      desc: t('services-rideshare-desc', {
+      desc: t('services-rideshare-desc-v2', {
         defaultValue:
-          'Request a ride or sign up to drive with RMH Rideshare — map your trip and choose the ride class that fits.',
+          'Request a ride or sign up to drive with RMH Rideshare. Map your trip and choose the ride class that fits.',
       }),
     },
     restaurant: {
       verb: t('services-verb-restaurant', { defaultValue: 'Book a table' }),
-      desc: t('services-restaurant-desc', {
+      desc: t('services-restaurant-desc-v2', {
         defaultValue:
-          'A molecular-gastronomy restaurant in a decommissioned Göteborg rebar foundry — nine spherified courses, read off a glass globe you turn with a finger.',
+          'A molecular-gastronomy restaurant in a decommissioned Göteborg rebar foundry. Nine spherified courses, read off a glass globe you turn with a finger.',
       }),
     },
     medschools: {
@@ -52,8 +53,8 @@ export function ServicesPage() {
     },
     cars: {
       verb: t('services-verb-cars', { defaultValue: 'Look at a car' }),
-      desc: t('services-cars-desc', {
-        defaultValue: 'The fleet behind RMH Rideshare — every model, in 3D, turnable.',
+      desc: t('services-cars-desc-v2', {
+        defaultValue: 'The fleet behind RMH Rideshare. Every model in 3D, to turn and look over.',
       }),
     },
     fashion: {
@@ -65,22 +66,19 @@ export function ServicesPage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageLayout
+      title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}
+      description={t('services-subtitle-directory', {
+        defaultValue: 'Listed by what you would look them up for. Every listing is its own place.',
+      })}
+    >
       <div className="hs" data-hub="services">
         <div className="hs-page">
-          <header className="hs-head">
-            <p className="hs-running">
-              <span>{t('services-running-head', { defaultValue: 'Directory of services' })}</span>
-              <span className="hs-running__leader" aria-hidden="true" />
-              <span>{t('services-count', { defaultValue: '{{n}} listings', n: SERVICES.length })}</span>
-            </p>
-            <h1 className="hs-title">{t('nav-services', { ns: 'feed', defaultValue: 'Services' })}</h1>
-            <p className="hs-lede">
-              {t('services-subtitle-directory', {
-                defaultValue: 'Listed by what you would look them up for. Every listing is its own place.',
-              })}
-            </p>
-          </header>
+          <p className="hs-run">
+            <bdi>{t('services-directory', { defaultValue: 'Directory' })}</bdi>
+            <span className="hs-leader" aria-hidden="true" />
+            <bdi>{t('services-listings', { defaultValue: '{{count}} listings', count: SERVICES.length })}</bdi>
+          </p>
           <ol className="hs-entries">
             {SERVICES.map((s) => (
               <li key={s.id} id={s.id} className="hs-entry">
@@ -88,46 +86,39 @@ export function ServicesPage() {
                   <h2 className="hs-verb">
                     <Link
                       to={s.href}
-                      className="hs-link"
+                      className="hub-link hs-link"
                       aria-labelledby={`hs-v-${s.id} hs-n-${s.id}`}
                       aria-describedby={`hs-d-${s.id}`}
                     >
-                      <span id={`hs-v-${s.id}`}>{copy[s.id].verb}</span>
+                      <bdi id={`hs-v-${s.id}`}>{copy[s.id].verb}</bdi>
                     </Link>
                   </h2>
                   <p className="hs-listing">
                     <span id={`hs-n-${s.id}`} className="hs-listing__name" data-chip={s.chip}>
-                      {s.id === 'restaurant' ? (
-                        <>
-                          Rebar <span className="hs-amp">&amp;</span> Rutabaga
-                        </>
-                      ) : (
-                        s.name
-                      )}
+                      <Wordmark chip={s.chip} name={s.name} />
                     </span>
                     <span className="hs-leader" aria-hidden="true" />
-                    <span className="hs-path" dir="ltr">{s.href}</span>
+                    <span className="hs-path" dir="ltr">
+                      {s.href}
+                    </span>
                   </p>
                   <p id={`hs-d-${s.id}`} className="hs-desc">
-                    {copy[s.id].desc}
+                    <bdi>{copy[s.id].desc}</bdi>
                   </p>
                 </div>
                 <div className="hs-ad" data-chip={s.chip} aria-hidden="true">
                   <div className="hs-ad__art">
                     <Motif id={s.id} />
                   </div>
-                  <p className="hs-ad__name">
-                    <span>
-                      {s.id === 'restaurant' ? (
-                        <>
-                          Rebar <span className="hs-amp">&amp;</span> Rutabaga
-                        </>
-                      ) : (
-                        s.name
-                      )}
-                    </span>
-                    <span className="hs-arrow">→</span>
-                  </p>
+                  <div className="hs-ad__foot">
+                    <p className="hs-ad__name">
+                      <span>
+                        <Wordmark chip={s.chip} name={s.name} />
+                      </span>
+                      <span className="hs-arrow">→</span>
+                    </p>
+                    <Swatches chip={s.chip} />
+                  </div>
                 </div>
               </li>
             ))}
@@ -145,6 +136,6 @@ export function ServicesPage() {
           </ol>
         </nav>
       </div>
-    </PageFrame>
+    </PageLayout>
   );
 }

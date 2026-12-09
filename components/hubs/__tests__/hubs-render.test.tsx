@@ -5,7 +5,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { SERVICES, VENTURES } from '../identities';
 
 // The shell (router state) and the router's Link are not under test: a Link is a plain anchor in a static document.
-vi.mock('@/components/feed/PageLayout', () => ({ PageFrame: ({ children }: { children: React.ReactNode }) => children }));
+vi.mock('@/components/feed/PageLayout', () => ({
+  PageLayout: ({ title, description, children }: { title: string; description: string; children: React.ReactNode }) =>
+    createElement('main', null, createElement('h1', null, title), createElement('p', null, description), children),
+}));
+vi.mock('@/components/shell/NoMargin', () => ({ NoMargin: () => null }));
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, ...rest }: { to: string; children: React.ReactNode }) => createElement('a', { href: to, ...rest }, children),
 }));
@@ -29,7 +33,14 @@ describe('the pages render as static documents', () => {
       expect(html).toContain(`href="${s.href}"`);
       expect(html).toContain(`href="#${s.id}"`);
     }
-    expect(html).toContain('Directory of services');
+    expect(html.match(/<h1/g)).toHaveLength(1);
     expect(html).not.toContain('<script');
+  });
+  it('names each wordmark face in its swatch strip and draws no texture', async () => {
+    const { ServicesPage } = await import('../ServicesPage');
+    const { VenturesPage } = await import('../VenturesPage');
+    const html = renderToStaticMarkup(createElement(ServicesPage)) + renderToStaticMarkup(createElement(VenturesPage));
+    expect(html.match(/class="hub-swatches"/g)).toHaveLength(VENTURES.length + SERVICES.length);
+    expect(html).not.toMatch(/grain|paper-tooth/);
   });
 });

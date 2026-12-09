@@ -2,7 +2,7 @@
  * The seven scenes of the Ventures drawer: information graphics drawn from true facts of each brand (the six campuses at
  * their real coordinates, a hundred Senate seats, the twelve fields), plus the one found picture (the gold solidus of
  * RMH Capital). Each is `aria-hidden`: the folder's text carries the meaning. Strokes are `pathLength="1"` so the
- * scroll-linked draw-in in `ventures.css` needs no script; with no `view()` support they are simply drawn.
+ * scroll-linked mount in `hubs.css` needs no script; with no `view()` support they are simply drawn.
  */
 import { CAMPUS_COORDS, FIELD_CODES } from './data';
 import type { VentureTab } from './identities';
@@ -65,20 +65,12 @@ const PIN_LABEL: Record<string, { dx: number; dy: number; anchor: 'start' | 'mid
 };
 
 function Draw(props: React.SVGProps<SVGPathElement>) {
-  return <path pathLength={1} className="hv-draw" {...props} />;
+  return <path pathLength={1} className="hub-draw" {...props} />;
 }
 
 function Capital() {
   return (
-    <img
-      src="/hubs/solidus.webp"
-      alt=""
-      width={360}
-      height={360}
-      loading="lazy"
-      decoding="async"
-      className="hv-coin"
-    />
+    <img src="/hubs/solidus.webp" alt="" width={360} height={360} loading="lazy" decoding="async" className="hv-coin" />
   );
 }
 
@@ -94,11 +86,25 @@ function Adaptive() {
         <line x1="20" x2="20" y1="30" y2="220" />
         <line x1="20" x2="350" y1="220" y2="220" />
       </g>
-      <polyline points={pts} fill="none" stroke="var(--chip-accent)" strokeWidth="2" strokeLinejoin="round" pathLength={1} className="hv-draw" />
-      <g className="hv-label" fontSize="11">
-        <text x="26" y={y(40) - 6}>+40 mV</text>
-        <text x="26" y={y(-70) + 15}>−70 mV</text>
-        <text x="350" y="236" textAnchor="end">1 ms</text>
+      <polyline
+        points={pts}
+        fill="none"
+        stroke="var(--chip-accent)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+        pathLength={1}
+        className="hub-draw"
+      />
+      <g className="hv-label" fontSize="12">
+        <text x="26" y={y(40) - 6}>
+          +40 mV
+        </text>
+        <text x="26" y={y(-70) + 15}>
+          −70 mV
+        </text>
+        <text x="350" y="236" textAnchor="end">
+          1 ms
+        </text>
       </g>
     </svg>
   );
@@ -108,7 +114,7 @@ function Datacenter() {
   const lon = [-150, -120, -90, -60, -30, 0, 30, 60, 90, 120, 150];
   const lat = [-60, -30, 0, 30, 60];
   return (
-    <svg viewBox="110 50 760 300" role="presentation" aria-hidden="true" className="hv-scene">
+    <svg viewBox="90 40 800 320" role="presentation" aria-hidden="true" className="hv-scene">
       <g className="hv-hair" strokeWidth="1.5">
         {lon.map((l) => (
           <line key={l} x1={((l + 180) / 360) * 1000} x2={((l + 180) / 360) * 1000} y1="0" y2="500" />
@@ -122,9 +128,27 @@ function Datacenter() {
         const l = PIN_LABEL[code]!;
         return (
           <g key={code}>
-            <circle cx={p.x} cy={p.y} r="22" fill="none" stroke="var(--chip-accent)" strokeWidth="3" />
+            <circle
+              cx={p.x}
+              cy={p.y}
+              r="22"
+              fill="none"
+              stroke="var(--chip-accent)"
+              strokeWidth="3"
+              pathLength={1}
+              className="hub-draw"
+            />
             <circle cx={p.x} cy={p.y} r="9" fill="var(--chip-accent)" />
-            <text x={p.x + l.dx} y={p.y + l.dy} textAnchor={l.anchor} fontSize="30" className="hv-label" fill="var(--chip-ink)">{code}</text>
+            <text
+              x={p.x + l.dx}
+              y={p.y + l.dy}
+              textAnchor={l.anchor}
+              fontSize="30"
+              className="hv-label"
+              fill="var(--chip-ink)"
+            >
+              {code}
+            </text>
           </g>
         );
       })}
@@ -141,8 +165,15 @@ function Deeplink() {
         return (
           <g key={r}>
             <line x1="20" x2="350" y1={y + 9} y2={y + 9} className="hv-hair" />
-            <Draw d={ticks.map((x) => `M${x} ${y}v18`).join('')} fill="none" stroke="var(--chip-accent)" strokeWidth="2" />
-            <text x="2" y={y + 14} fontSize="9" className="hv-label">{r + 1}</text>
+            <Draw
+              d={ticks.map((x) => `M${x} ${y}v18`).join('')}
+              fill="none"
+              stroke="var(--chip-accent)"
+              strokeWidth="2"
+            />
+            <text x="2" y={y + 14} fontSize="12" className="hv-label">
+              {r + 1}
+            </text>
           </g>
         );
       })}
@@ -154,12 +185,27 @@ function Pmc() {
   const node = (x: number, y: number, w: number, label: string) => (
     <g>
       <rect x={x} y={y} width={w} height="34" fill="none" stroke="var(--chip-ink)" strokeWidth="1.5" />
-      <text x={x + w / 2} y={y + 22} textAnchor="middle" fontSize="13" className="hv-label" fill="var(--chip-ink)" letterSpacing="2">{label}</text>
+      <text
+        x={x + w / 2}
+        y={y + 22}
+        textAnchor="middle"
+        fontSize="13"
+        className="hv-label"
+        fill="var(--chip-ink)"
+        letterSpacing="2"
+      >
+        {label}
+      </text>
     </g>
   );
   return (
     <svg viewBox="0 0 360 240" role="presentation" aria-hidden="true" className="hv-scene">
-      <Draw d="M180 74V110M60 110H300M60 110V140M180 110V140M300 110V140" fill="none" stroke="var(--chip-ink)" strokeWidth="1.5" />
+      <Draw
+        d="M180 74V110M60 110H300M60 110V140M180 110V140M300 110V140"
+        fill="none"
+        stroke="var(--chip-ink)"
+        strokeWidth="1.5"
+      />
       {node(110, 40, 140, 'COMMAND')}
       {node(20, 140, 80, 'OPS')}
       {node(140, 140, 80, 'INTEL')}
@@ -174,19 +220,41 @@ function Elections() {
     <svg viewBox="0 0 360 240" role="presentation" aria-hidden="true" className="hv-scene">
       {seats.map((s, i) =>
         s.left ? (
-          <circle key={i} cx={s.x} cy={s.y} r="4.6" fill="var(--chip-accent)" />
+          <circle key={i} cx={s.x} cy={s.y} r="4.6" fill="var(--chip-ink)" />
         ) : (
-          <rect key={i} x={s.x - 4.2} y={s.y - 4.2} width="8.4" height="8.4" fill="none" stroke="var(--chip-accent)" strokeWidth="1.8" />
+          <rect
+            key={i}
+            x={s.x - 4.2}
+            y={s.y - 4.2}
+            width="8.4"
+            height="8.4"
+            fill="none"
+            stroke="var(--chip-ink)"
+            strokeWidth="1.8"
+            pathLength={1}
+            className="hub-draw"
+          />
         ),
       )}
-      <text x="180" y="226" textAnchor="middle" fontSize="12" className="hv-label">100</text>
+      <text x="180" y="226" textAnchor="middle" fontSize="12" className="hv-label">
+        100
+      </text>
     </svg>
   );
 }
 
 const CHORDS: [string, string][] = [
-  ['MATH', 'CS'], ['CS', 'NEURO'], ['PHYS', 'ENG'], ['ASTRO', 'PHYS'], ['CHEM', 'BIO'], ['BIO', 'MED'],
-  ['MED', 'PSY'], ['PSY', 'SOC'], ['NEURO', 'PSY'], ['EARTH', 'SOC'], ['CS', 'SOC'],
+  ['MATH', 'CS'],
+  ['CS', 'NEURO'],
+  ['PHYS', 'ENG'],
+  ['ASTRO', 'PHYS'],
+  ['CHEM', 'BIO'],
+  ['BIO', 'MED'],
+  ['MED', 'PSY'],
+  ['PSY', 'SOC'],
+  ['NEURO', 'PSY'],
+  ['EARTH', 'SOC'],
+  ['CS', 'SOC'],
 ];
 
 function Research() {
@@ -201,15 +269,26 @@ function Research() {
       {CHORDS.map(([a, b]) => {
         const p = at(idx(a), 86);
         const q = at(idx(b), 86);
-        return <Draw key={a + b} d={`M${p.x} ${p.y}Q180 122 ${q.x} ${q.y}`} fill="none" stroke="var(--chip-accent)" strokeWidth="1" />;
+        return (
+          <Draw
+            key={a + b}
+            d={`M${p.x} ${p.y}Q180 122 ${q.x} ${q.y}`}
+            fill="none"
+            stroke="var(--chip-ink)"
+            strokeWidth="1"
+          />
+        );
       })}
       {FIELD_CODES.map((code, i) => {
         const p = at(i, 86);
         const t = at(i, 104);
         return (
           <g key={code}>
-            <circle cx={p.x} cy={p.y} r="4" fill="var(--chip-accent)" />
-            <text x={t.x} y={t.y + 3.5} textAnchor="middle" fontSize="9" className="hv-label" fill="var(--chip-ink)">{code}</text>
+            {/* One field in the wax colour, larger: the seal on the folder. */}
+            <circle cx={p.x} cy={p.y} r={i === 0 ? 6 : 3.5} fill={i === 0 ? 'var(--chip-accent)' : 'var(--chip-ink)'} />
+            <text x={t.x} y={t.y + 3.5} textAnchor="middle" fontSize="11" className="hv-label" fill="var(--chip-ink)">
+              {code}
+            </text>
           </g>
         );
       })}

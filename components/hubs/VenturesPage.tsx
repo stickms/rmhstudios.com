@@ -1,14 +1,15 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { PageFrame } from '@/components/feed/PageLayout';
+import { PageLayout } from '@/components/feed/PageLayout';
 import { NoMargin } from '@/components/shell/NoMargin';
 import { VENTURES, type VentureTab } from './identities';
 import { Scene } from './scenes';
+import { Swatches, Wordmark } from './Swatches';
 
 /**
- * /ventures: a filing drawer of seven folders, one per brand, each in the brand's own colours and type. The names are
- * the display (wordmark subsets, hubs.css), the folders stack as you scroll (ventures.css), and every scene is drawn
- * from a true fact of the brand. No script: the page stays a static document.
+ * /ventures: the studio's sample book of its brands, a drawer of seven folders on the site's own paper. Each folder is
+ * the brand's chip (its ground, ink, accent and wordmark, hubs.css) mounted with one keyline, and its scene is drawn
+ * from a true fact of the brand. The folders stack as you scroll (ventures.css). No script: a static document.
  */
 export function VenturesPage() {
   const { t } = useTranslation(['site', 'feed']);
@@ -16,16 +17,16 @@ export function VenturesPage() {
   // Spelled out per id: i18next-cli cannot see through a computed key, and a key it never sees is never translated.
   const copy: Record<VentureTab, { desc: string; fact: string }> = {
     'rmh-capital': {
-      desc: t('ventures-capital-desc', {
+      desc: t('ventures-capital-desc-v2', {
         defaultValue:
-          'The investment arm of RMH Studios — long-horizon capital placed behind the operators, technology, and infrastructure the group builds around.',
+          'The investment arm of RMH Studios. Long-horizon capital placed behind the operators, technology and infrastructure the group builds around.',
       }),
       fact: t('ventures-fact-capital', { defaultValue: 'Long-horizon capital behind the operators' }),
     },
     'rmh-datacenter': {
-      desc: t('ventures-datacenter-desc', {
+      desc: t('ventures-datacenter-desc-v2', {
         defaultValue:
-          'The infrastructure arm — six owned campuses, 148 MW of contracted power and a private backbone between them, sold as colocation, bare metal and liquid-cooled accelerated compute.',
+          'The infrastructure arm. Six owned campuses, 148 MW of contracted power and a private backbone between them, sold as colocation, bare metal and liquid-cooled accelerated compute.',
       }),
       fact: t('ventures-fact-datacenter', { defaultValue: '6 campuses, 148 MW contracted' }),
     },
@@ -44,16 +45,16 @@ export function VenturesPage() {
       fact: t('ventures-fact-research', { defaultValue: '12 fields, an archive, the r-index' }),
     },
     'adaptive-intelligence': {
-      desc: t('ventures-ai-desc-applied', {
+      desc: t('ventures-ai-desc-v2', {
         defaultValue:
-          'The applied AI arm — the work that shows up across the platform, from the feed to the tools that build pages and games.',
+          'The applied AI arm. Its work shows up across the platform, from the feed to the tools that build pages and games.',
       }),
       fact: t('ventures-fact-adaptive', { defaultValue: 'Applied AI across the platform' }),
     },
     deeplink: {
-      desc: t('ventures-deeplink-desc', {
+      desc: t('ventures-deeplink-desc-v2', {
         defaultValue:
-          'The neurotechnology arm of RMH Studios — the interface work between people and the systems the group builds.',
+          'The neurotechnology arm of RMH Studios. It builds the interface between people and the systems the group makes.',
       }),
       fact: t('ventures-fact-deeplink', { defaultValue: 'Neurotechnology' }),
     },
@@ -67,37 +68,45 @@ export function VenturesPage() {
   };
 
   return (
-    <PageFrame wide>
+    <PageLayout
+      title={t('nav-ventures', { ns: 'feed', defaultValue: 'RMH Ventures' })}
+      description={t('ventures-subtitle', { defaultValue: 'The brands and programmes built around RMH Studios.' })}
+    >
       <NoMargin />
       <div className="hv" data-hub="ventures">
-        <header className="hv-label">
-          <p className="hv-label__meta">{t('ventures-drawer', { defaultValue: 'Drawer, 7 folders' })}</p>
-          <h1 className="hv-label__title">{t('nav-ventures', { ns: 'feed', defaultValue: 'RMH Ventures' })}</h1>
-          <p className="hv-label__lede">
-            {t('ventures-subtitle', { defaultValue: 'The brands and programmes built around RMH Studios.' })}
-          </p>
-        </header>
         <ol className="hv-drawer">
           {VENTURES.map((v, i) => (
-            <li key={v.id} id={v.id} className="hv-folder" data-chip={v.chip} data-s={i % 4} style={{ '--i': i, '--s': i % 4 } as React.CSSProperties}>
+            <li
+              key={v.id}
+              id={v.id}
+              className="hv-folder"
+              data-chip={v.chip}
+              data-s={i % 4}
+              style={{ '--i': i, '--s': i % 4 } as React.CSSProperties}
+            >
               <Link to={v.href} className="hv-tab" aria-hidden="true" tabIndex={-1}>
-                {v.name}
+                <Wordmark chip={v.chip} name={v.name} />
               </Link>
               <div className="hv-face">
                 <div className="hv-copy">
                   <h2 className="hv-name">
-                    <Link to={v.href} className="hv-link" aria-describedby={`hv-desc-${v.id}`}>
-                      {v.name}
+                    <Link to={v.href} className="hub-link hv-link" aria-describedby={`hv-desc-${v.id}`}>
+                      <Wordmark chip={v.chip} name={v.name} />
                     </Link>
                   </h2>
                   <p id={`hv-desc-${v.id}`} className="hv-desc">
-                    {copy[v.id].desc}
+                    <bdi>{copy[v.id].desc}</bdi>
                   </p>
-                  <p className="hv-fact">{copy[v.id].fact}</p>
-                  <p className="hv-open" aria-hidden="true">
-                    {t('ventures-open', { defaultValue: 'Open {{name}}', name: v.name })}
-                    <span className="hv-arrow">→</span>
+                  <p className="hv-fact">
+                    <bdi>{copy[v.id].fact}</bdi>
                   </p>
+                  <div className="hv-foot">
+                    <p className="hv-open" aria-hidden="true">
+                      {t('ventures-open', { defaultValue: 'Open {{name}}', name: v.name })}
+                      <span className="hv-arrow">→</span>
+                    </p>
+                    <Swatches chip={v.chip} />
+                  </div>
                 </div>
                 <div className="hv-art">
                   <Scene id={v.id} />
@@ -107,6 +116,6 @@ export function VenturesPage() {
           ))}
         </ol>
       </div>
-    </PageFrame>
+    </PageLayout>
   );
 }

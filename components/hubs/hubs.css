@@ -1,37 +1,124 @@
-/* The identity registry of the hubs (/ventures, /services): one scoped group per destination, copied from that site's
-   own palette, and the wordmark faces (public/hubs/wordmarks, glyph subsets of each brand's name; see its CREDITS.md).
-   lib/__tests__/hub-identities.test.ts reads this file and fails a chip whose ink, accent or muted text is under 4.5:1
-   on its ground. Linked from each hub route's head(); nothing here enters the site-wide entry. */
+/* The hubs (/ventures, /services): RMH Studios' own directory pages, inside the site shell and set in the site's tokens,
+   DM Sans and DM Mono. The only colour of their own is each destination's, shown as evidence on its chip: ground, ink,
+   accent and wordmark face, copied from that site's own scheme (registry below). Linked from each hub route's head();
+   nothing here enters the site-wide entry.
 
-/* font-display: swap, because the wordmark is the preview and `optional` would hide it on a first visit. Each file is
-   1 to 4 KB, so the swap is brief. */
+   Motion, shared by both hubs (the pages' own rules are in ventures.css and services.css):
+   - arrival: the shell's (AnimatedMain), nothing added;
+   - pointer: a state change over the site's 160ms ease-out, the arrow leaning 8px toward its door;
+   - scroll: each chip mounts as it enters (`view()`): its three swatches fill one after the other, then its drawing
+     strokes in. Ranges from the Chrome scroll-driven animation guide (REFERENCES.md).
+   Cost: about 6 KB of CSS for both pages, 0 KB of script, no frame loop. The scroll timelines run on the compositor and
+   stop with the scroll. The still path (Globe motion Still, `html[data-jelly-motion='still']`) draws every chip whole and
+   switches every transition off; without `view()` support the chips are simply drawn. */
+
+/* Wordmark faces: glyph subsets of each brand's name in its own face (public/hubs/wordmarks, CREDITS.md there).
+   font-display: swap, because the wordmark is the evidence; each file is 1 to 7 KB, so the swap is brief. */
 @font-face { font-family: 'Hub Wordmark capital'; src: url('/hubs/wordmarks/capital.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark adaptive'; src: url('/hubs/wordmarks/adaptive.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark datacenter'; src: url('/hubs/wordmarks/datacenter.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark deeplink'; src: url('/hubs/wordmarks/deeplink.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark deeplink-rmh'; src: url('/hubs/wordmarks/deeplink-rmh.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark pmc'; src: url('/hubs/wordmarks/pmc.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark elections'; src: url('/hubs/wordmarks/elections.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark research'; src: url('/hubs/wordmarks/research.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark research-rmh'; src: url('/hubs/wordmarks/research-rmh.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark homes'; src: url('/hubs/wordmarks/homes.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark ladder'; src: url('/hubs/wordmarks/ladder.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Hub Wordmark rideshare'; src: url('/hubs/wordmarks/rideshare.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark rebar'; src: url('/hubs/wordmarks/rebar.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark rebar-amp'; src: url('/hubs/wordmarks/rebar-amp.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark cars'; src: url('/hubs/wordmarks/cars.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Hub Wordmark fashion'; src: url('/hubs/wordmarks/fashion.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Hub Wordmark fashion-rmh'; src: url('/hubs/wordmarks/fashion-rmh.woff2') format('woff2'); font-display: swap; }
 
-/* Each chip: ground, ink, accent, muted, and the wordmark's face. `--chip-caps` is the case the brand sets itself in. */
-[data-chip='capital'] { --chip-bg: #2b111b; --chip-ink: #f6e3a1; --chip-accent: #d9b25a; --chip-muted: #cdb98a; --chip-face: 'Hub Wordmark capital', 'Bodoni Moda', Georgia, serif; --chip-caps: none; }
-[data-chip='adaptive'] { --chip-bg: #efe6d2; --chip-ink: #1b1712; --chip-accent: #8c2f1b; --chip-muted: #5b5143; --chip-face: 'Hub Wordmark adaptive', Fraunces, Georgia, serif; --chip-caps: none; }
-[data-chip='datacenter'] { --chip-bg: #05070b; --chip-ink: #eaf0f7; --chip-accent: #ffb347; --chip-muted: #9aa7b8; --chip-face: 'Hub Wordmark datacenter', ui-monospace, monospace; --chip-caps: none; }
-[data-chip='deeplink'] { --chip-bg: #efeae0; --chip-ink: #14110d; --chip-accent: #b92d14; --chip-muted: #5a544a; --chip-face: 'Hub Wordmark deeplink', 'EB Garamond', Georgia, serif; --chip-caps: none; }
-[data-chip='pmc'] { --chip-bg: #000000; --chip-ink: #ffffff; --chip-accent: #ffffff; --chip-muted: #b8b8b8; --chip-face: 'Hub Wordmark pmc', Archivo, system-ui, sans-serif; --chip-caps: none; }
-[data-chip='elections'] { --chip-bg: #dfe7e4; --chip-ink: #17231f; --chip-accent: #0b5c4d; --chip-muted: #44524c; --chip-face: 'Hub Wordmark elections', 'Space Grotesk', system-ui, sans-serif; --chip-caps: none; }
-[data-chip='research'] { --chip-bg: #120d1c; --chip-ink: #efe8f5; --chip-accent: #f0c75e; --chip-muted: #a99fbd; --chip-face: 'Hub Wordmark research', 'Playfair Display', Georgia, serif; --chip-caps: none; }
-[data-chip='homes'] { --chip-bg: #ebe4d2; --chip-ink: #1c2733; --chip-accent: #0b5f73; --chip-muted: #4a5560; --chip-face: 'Hub Wordmark homes', system-ui, sans-serif; --chip-caps: none; }
-[data-chip='ladder'] { --chip-bg: #0e0f0c; --chip-ink: #f3efe3; --chip-accent: #f2b134; --chip-muted: #b3ad9d; --chip-face: 'Hub Wordmark ladder', system-ui, sans-serif; --chip-caps: uppercase; }
-[data-chip='rideshare'] { --chip-bg: #f6f4ee; --chip-ink: #1a1a18; --chip-accent: #b3261e; --chip-muted: #55544e; --chip-face: 'Hub Wordmark rideshare', ui-monospace, monospace; --chip-caps: none; }
-[data-chip='rebar'] { --chip-bg: #0b0907; --chip-ink: #ece4d4; --chip-accent: #ffb45a; --chip-muted: #b3a994; --chip-face: 'Hub Wordmark rebar', Georgia, serif; --chip-caps: none; }
-[data-chip='med'] { --chip-bg: #f6f1e7; --chip-ink: #0b0d10; --chip-accent: #2563eb; --chip-muted: #4b5058; --chip-face: 'DM Sans', system-ui, sans-serif; --chip-caps: none; }
-[data-chip='cars'] { --chip-bg: #0f0c14; --chip-ink: #f1e8d6; --chip-accent: #f6c667; --chip-muted: #b5ab98; --chip-face: 'Hub Wordmark cars', Georgia, serif; --chip-caps: none; }
-[data-chip='fashion'] { --chip-bg: #170b14; --chip-ink: #f5ebdd; --chip-accent: #e2bc6e; --chip-muted: #bfae98; --chip-face: 'Hub Wordmark fashion', Georgia, serif; --chip-caps: none; }
+/* The keyline value (`--hub-edge`) and the chip registry (`[data-chip]`) are a scoped variable group of their own,
+   app/styles/hub-chips.css, linked beside this file. */
+
+/* A wordmark in two faces: "RMH" in the second, the name in the first. */
+.hub-rmh {
+  font-family: var(--chip-face-rmh);
+  font-variant-caps: var(--chip-rmh-caps);
+  font-synthesis: none;
+}
+.hub-amp {
+  font-family: 'Hub Wordmark rebar-amp', Georgia, serif;
+}
+
+/* THE SWATCH STRIP: the one ornament of both hubs. Three 12px squares (the ground with a keyline in its ink, the ink,
+   the accent), then the family name of the wordmark in DM Mono 12px, the chip's muted ink. */
+.hub-swatches {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--chip-muted);
+  flex-wrap: wrap;
+}
+.hub-swatch {
+  inline-size: 12px;
+  block-size: 12px;
+  flex: none;
+}
+.hub-swatch--bg { background: var(--chip-bg); box-shadow: inset 0 0 0 1px var(--chip-ink); }
+.hub-swatch--ink { background: var(--chip-ink); }
+.hub-swatch--accent { background: var(--chip-accent); }
+.hub-swatch-name { margin-inline-start: 4px; white-space: nowrap; }
+
+/* THE FOCUS RING: the shell's own, drawn on the stretched link's box so it sits on the site ground outside the chip's
+   keyline. Each page's stretched link sets its own `inset`. */
+.hub-link {
+  color: inherit;
+  text-decoration: none;
+  /* The whole chip is the target (the stretched ::after); the anchor's own box is 44px tall too, so it is a full
+     target wherever a tool or a browser measures the element rather than its overlay. */
+  display: inline-block;
+  min-block-size: 44px;
+}
+.hub-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--site-radius);
+}
+.hub-link:focus-visible {
+  outline: none;
+}
+.hub-link:focus-visible::after {
+  outline: 2px solid var(--focus-ring, var(--site-text));
+  outline-offset: 3px;
+}
+
+/* THE MOUNT, on scroll: each chip's swatches fill in turn, then its strokes draw. Strokes are pathLength 1, so nothing
+   is measured. Never autonomous; inside `@supports`, and off under Still. */
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .hub-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: hub-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 10% cover 35%;
+  }
+  html:not([data-jelly-motion='still']) .hub-swatch {
+    animation: hub-swatch linear both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .hub-swatch--bg { animation-range: entry 20% entry 60%; }
+  html:not([data-jelly-motion='still']) .hub-swatch--ink { animation-range: entry 40% entry 80%; }
+  html:not([data-jelly-motion='still']) .hub-swatch--accent { animation-range: entry 60% entry 100%; }
+}
+@keyframes hub-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes hub-swatch {
+  from { scale: 1 0; }
+  to { scale: 1 1; }
+}
+
+/* The drawings are facts set in Latin (units, codes, campus names): they keep their own direction in Arabic, so an SVG
+   label anchored at its start does not run back over its tick. */
+:is(.hv-scene, .hs-motif) {
+  direction: ltr;
+}
