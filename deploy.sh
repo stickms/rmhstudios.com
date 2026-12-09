@@ -289,17 +289,29 @@ oncall_deploy() {
 # INTERNAL_API_SECRET from $ENV_FILE). Best effort: a few seconds at most, and
 # a failure only means no marker on the graphs.
 record_deploy_event() {
-    local status="$1" reason="$2" secret url
+    local status="$1" reason="$2" secret
     secret="${INTERNAL_API_SECRET:-}"
     [ -n "$secret" ] || secret=$(grep -E '^INTERNAL_API_SECRET=' "$ENV_FILE" 2>/dev/null | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true)
     [ -n "$secret" ] || return 0
-    url="${DEPLOY_EVENT_URL:-https://rmhstudios.com/api/internal/ops/deploy-event}"
     local body
     body=$(printf '{"sha":"%s","status":"%s","detail":"%s"}' "${DEPLOY_SHORT_HASH:-unknown}" "$status" \
         "$(printf '%s' "$reason" | tr -d '"\\' | tr '\n\t' '  ' | cut -c1-280)")
-    curl -fsS --max-time 8 -X POST "$url" -H 'content-type: application/json' \
-        -H @<(printf 'x-internal-secret: %s\n' "$secret") --data-binary "$body" >/dev/null 2>&1 \
-        || log "WARNING: could not record the deploy event (no marker on the graphs)."
+    # Over loopback through Apache by default (Host picks the vhost; Apache proxies to the live web colour), so
+    # INTERNAL_API_SECRET never crosses Cloudflare or the Cloudflare-to-origin hop. Only a 200 counts: an Apache
+    # redirect or error page falls back to the public URL. DEPLOY_EVENT_URL, when set, is the only URL used.
+    post_event() { # <url> [Host header value]
+        local code
+        code=$(curl -sS --max-time 8 --max-redirs 0 -o /dev/null -w '%{http_code}' -X POST "$1" \
+            ${2:+-H "Host: $2"} -H 'content-type: application/json' \
+            -H @<(printf 'x-internal-secret: %s\n' "$secret") --data-binary "$body" 2>/dev/null) || code=000
+        [ "$code" = 200 ]
+    }
+    if [ -n "${DEPLOY_EVENT_URL:-}" ]; then
+        post_event "$DEPLOY_EVENT_URL"
+    else
+        post_event "http://127.0.0.1/api/internal/ops/deploy-event" "${DEPLOY_EVENT_HOST:-rmhstudios.com}" \
+            || post_event "https://rmhstudios.com/api/internal/ops/deploy-event"
+    fi || log "WARNING: could not record the deploy event (no marker on the graphs)."
 }
 
 update_deploy_status() {

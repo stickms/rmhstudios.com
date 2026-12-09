@@ -14,7 +14,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
 import { initiateRmhCodeAuthApi } from '@/lib/rmhcode/tokens.contract';
-import { parseCliCallback } from '@/lib/rmhcode/callback';
+import { cliCallbackProblem, parseCliCallback } from '@/lib/rmhcode/callback';
 import { ArrivalSuspense } from '@/components/ui/arrive';
 
 function AuthContent() {
@@ -30,47 +30,46 @@ function AuthContent() {
 
   const callbackOk = parseCliCallback(callback) !== null;
 
+  // The callback is attacker-controllable (it is a query parameter) and ends up in
+  // `window.location.href`, so every use goes through parseCliCallback: loopback
+  // `http:` with an explicit port only. A `javascript://localhost/...` URL has
+  // hostname `localhost` too, so a hostname check alone would run it here.
   useEffect(() => {
-    if (callback) {
-      // parseCliCallback checks the scheme too: `javascript://localhost/…` has hostname `localhost`.
-      if (!parseCliCallback(callback)) {
-        let parses = true;
-        try { new URL(callback); } catch { parses = false; }
-        setError(parses
-          ? t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." })
-          : t("invalid-callback-url-format", { defaultValue: "Invalid callback URL format." }));
-      }
+    const problem = callback ? cliCallbackProblem(callback) : null;
+    if (problem === 'not-loopback') {
+      setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." }));
+    } else if (problem === 'unparseable') {
+      setError(t("invalid-callback-url-format", { defaultValue: "Invalid callback URL format." }));
     }
   }, [callback]);
 
   async function handleAuthorize() {
     if (!callback || !sessionId) { setError(t("missing-params", { defaultValue: "Missing callback or session parameters." })); return; }
-    // Validate before minting a token, not only through the disabled button: the redirect below goes to this URL.
-    const cliCallback = parseCliCallback(callback);
-    if (!cliCallback) { setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." })); return; }
+    // Re-checked here, before a token is minted, not only in the effect above.
+    const callbackUrl = parseCliCallback(callback);
+    if (!callbackUrl) { setError(t("invalid-callback-url", { defaultValue: "Invalid callback URL. Only localhost is allowed." })); return; }
     setAuthorizing(true); setError(null);
     try {
       let result;
       try {
-        result = await api(initiateRmhCodeAuthApi, { body: { sessionId } });
+        result = await api(initiateRmhCodeAuthApi, { body: { sessionId, callback } });
       } catch (err) {
         throw new Error(refusalText.maybe(err) || t("failed-to-generate-token", { defaultValue: "Failed to generate token" }), { cause: err });
       }
       const { token, user } = result;
-      cliCallback.searchParams.set('token', token);
-      cliCallback.searchParams.set('session', sessionId);
-      cliCallback.searchParams.set('user', JSON.stringify({ id: user.id, name: user.name, username: user.username }));
+      callbackUrl.searchParams.set('token', token);
+      callbackUrl.searchParams.set('session', sessionId);
+      callbackUrl.searchParams.set('user', JSON.stringify({ id: user.id, name: user.name, username: user.username }));
       setSuccess(true);
-      setTimeout(() => { window.location.href = cliCallback.toString(); }, 1000);
+      setTimeout(() => { window.location.href = callbackUrl.toString(); }, 1000);
     } catch (e) { setError(e instanceof Error ? e.message : t("authorization-failed", { defaultValue: "Authorization failed" })); setAuthorizing(false); }
   }
 
   function handleDeny() {
-    // Only redirect back to a validated http loopback callback (same check as
-    // authorize). Otherwise an attacker-supplied callback (another host, or a
-    // javascript: URL) would turn Deny into an open redirect or script
-    // execution, so fall back to the in-app page.
-    const callbackUrl = callback && sessionId ? parseCliCallback(callback) : null;
+    // Only redirect back to a validated localhost callback (same allowlist as
+    // authorize). Otherwise an attacker-supplied callback host would turn Deny
+    // into an open redirect, so fall back to the in-app page.
+    const callbackUrl = sessionId ? parseCliCallback(callback) : null;
     if (callbackUrl) {
       callbackUrl.searchParams.set('error', 'access_denied');
       callbackUrl.searchParams.set('session', sessionId);

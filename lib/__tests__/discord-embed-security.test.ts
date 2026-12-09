@@ -1,9 +1,10 @@
 /**
  * The Lights Out Discord routes post with the bot's token and fetch from Discord's CDN, so their inputs are checked:
  *
- * - POST /api/discord/embed needs a verified Discord identity for every action (race results included), refuses a
- *   channel or guild id that is not a snowflake (a `../` in one used to move the bot-token request to another
- *   endpoint), and escapes player names before they reach an embed.
+ * - POST /api/discord/embed needs a Discord identity verified for this Activity's application on every action (race
+ *   results included), posts only into the channel of the Activity instance Discord says the caller is in (a body
+ *   channel id is never used, so a `../` in one cannot move the bot-token request to another endpoint), and renders
+ *   player names inert before they reach an embed.
  * - GET /api/discord/activity-image is rate limited and refuses a malformed `players` list.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,6 +36,7 @@ const nextIp = () => `198.51.100.${(ipCounter++ % 250) + 1}`;
 beforeAll(async () => {
   vi.stubGlobal('fetch', h.fetch);
   process.env.DISCORD_BOT_TOKEN = 'bot-token';
+  process.env.DISCORD_ACTIVITY_CLIENT_ID = 'app-1';
   // The first import of the route graph takes seconds under a loaded runner; pay it here, under a hook timeout
   // sized for it, rather than inside whichever test happens to run first.
   await import('@/app/routes/api/discord/embed');
@@ -47,10 +49,17 @@ afterAll(() => {
 beforeEach(() => {
   h.fetch.mockReset();
   h.fetch.mockImplementation(async (url: string, init?: RequestInit) => {
-    if (url === 'https://discord.com/api/v10/users/@me') {
+    if (url === 'https://discord.com/api/v10/oauth2/@me') {
       const auth = new Headers(init?.headers).get('authorization');
-      if (auth === 'Bearer good-token') return Response.json({ id: USER_ID, username: 'racer' });
-      return new Response('unauthorized', { status: 401 });
+      if (auth !== 'Bearer good-token') return new Response('unauthorized', { status: 401 });
+      return Response.json({
+        application: { id: 'app-1' },
+        expires: new Date(Date.now() + 3_600_000).toISOString(),
+        user: { id: USER_ID, username: 'racer' },
+      });
+    }
+    if (url.startsWith('https://discord.com/api/v10/applications/app-1/activity-instances/inst-1')) {
+      return Response.json({ users: [USER_ID], location: { channel_id: CHANNEL_ID, guild_id: GUILD_ID } });
     }
     if (url.startsWith('https://discord.com/api/v10/channels/')) return Response.json({ id: '456789012345678901' });
     return new Response('not found', { status: 404 });
@@ -117,20 +126,23 @@ describe('POST /api/discord/embed', () => {
     expect(res.status).toBe(400);
   });
 
-  it('refuses a channel id that is not a snowflake, so no bot-token request is made', async () => {
-    for (const channelId of ['../guilds/1/roles?', `${CHANNEL_ID}/../../guilds/${GUILD_ID}/prune?`, 'abc']) {
+  it("never puts the body's channel id into a bot-token path: the instance's own channel is used", async () => {
+    for (const [i, channelId] of ['../guilds/1/roles?', `${CHANNEL_ID}/../../guilds/${GUILD_ID}/prune?`, 'abc'].entries()) {
       const res = await postEmbed({
         action: 'race_completed',
         dateKey: '2026-12-09',
         user: { id: USER_ID },
         accessToken: 'good-token',
+        instanceId: 'inst-1',
         guildId: GUILD_ID,
         channelId,
-        raceResults: raceResults(),
+        raceResults: raceResults('racer', 100 + i),
       });
-      expect(res.status, channelId).toBe(400);
+      expect(res.status, channelId).toBe(200);
     }
-    expect(botCalls()).toEqual([]);
+    const urls = botCalls().map(([url]) => url);
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) expect(url).toMatch(new RegExp(`^https://discord\\.com/api/v10/channels/${CHANNEL_ID}/messages(/\\d+)?$`));
   });
 
   it('refuses malformed race results', async () => {
@@ -139,6 +151,7 @@ describe('POST /api/discord/embed', () => {
       dateKey: '2026-12-09',
       user: { id: USER_ID },
       accessToken: 'good-token',
+      instanceId: 'inst-1',
       guildId: GUILD_ID,
       channelId: CHANNEL_ID,
       raceResults: { roundNumber: 'x', raceMode: 'moves', participants: [] },
@@ -153,19 +166,19 @@ describe('POST /api/discord/embed', () => {
       dateKey: '2026-12-09',
       user: { id: USER_ID },
       accessToken: 'good-token',
-      // Quote-wrapped ids from older SDK versions still work.
-      guildId: `"${GUILD_ID}"`,
-      channelId: `"${CHANNEL_ID}"`,
+      instanceId: 'inst-1',
       raceResults: raceResults('Claim → [here](https://evil.example)', 4242),
     });
     expect(res.status).toBe(200);
     const calls = botCalls();
     expect(calls).toHaveLength(1);
     const [url, init] = calls[0]!;
-    expect(url).toBe(`https://discord.com/api/v10/channels/${CHANNEL_ID}/messages`);
+    // A new message, or an edit of this channel's race message when an earlier test already posted one.
+    expect(url).toMatch(new RegExp(`^https://discord\\.com/api/v10/channels/${CHANNEL_ID}/messages(/\\d+)?$`));
     const description = JSON.parse(String(init.body)).embeds[0].description as string;
-    expect(description).toContain('Claim → \\[here\\]\\(https\\://evil.example\\)');
-    expect(description).not.toContain('[here](https://evil.example)');
+    expect(description).toContain('Claim → \\[here\\]\\(https\\:');
+    expect(description).not.toContain('[here](');
+    expect(description).not.toMatch(/https?:\/\//);
   });
 });
 

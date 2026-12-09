@@ -10,10 +10,17 @@ import { initiateRmhCodeAuthApi } from '@/lib/rmhcode/tokens.contract';
 import { randomBytes } from 'crypto';
 import { prisma } from '@/lib/prisma.server';
 import { hashRmhCodeToken } from '@/lib/rmhcode-auth';
+import { parseCliCallback } from '@/lib/rmhcode/callback';
 import { z } from 'zod';
 
 const initiateSchema = z.object({
   sessionId: z.string().min(1).max(100),
+  // The page sends the token to this URL, so never mint one for anything but the CLI's loopback
+  // listener (same rule as the page: `javascript://localhost/...` has hostname localhost too).
+  callback: z
+    .string()
+    .max(2048)
+    .refine((cb) => parseCliCallback(cb) !== null, { message: 'Invalid callback URL' }),
 });
 
 // Token validity: 30 days
@@ -34,7 +41,8 @@ export const route = apiRoute('/api/rmhcode/auth/initiate', {
       verboseValidationErrors: true,
     },
     // `body` is validated by the wrapper but unused here — the CLI's
-    // sessionId is checked for shape only, never read.
+    // sessionId is checked for shape only, never read, and the callback must
+    // be the CLI's loopback listener or nothing is minted.
     async ({ session }) => {
       const token = randomBytes(32).toString('hex');
 

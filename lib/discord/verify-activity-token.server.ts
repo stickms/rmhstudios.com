@@ -27,6 +27,8 @@ const VERIFY_WINDOW_MS = 60 * 1000;
 
 export interface DiscordActivityIdentity {
   discordId: string;
+  /** The user's display name as Discord reports it for the token (`global_name`, else `username`), if any. */
+  username: string | null;
   /** Epoch ms at which the Discord token itself stops being valid. */
   expiresAt: number;
 }
@@ -87,6 +89,8 @@ async function lookup(token: string, appId: string): Promise<Verdict> {
       expires?: string;
       user?: {
         id?: string;
+        username?: string;
+        global_name?: string | null;
       };
     };
     if (info?.application?.id !== appId)
@@ -103,10 +107,12 @@ async function lookup(token: string, appId: string): Promise<Verdict> {
       return {
         kind: 'denied',
       };
+    const name = info?.user?.global_name || info?.user?.username;
     return {
       kind: 'ok',
       identity: {
         discordId: id,
+        username: typeof name === 'string' && name ? name : null,
         expiresAt,
       },
     };
