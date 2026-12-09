@@ -1,0 +1,830 @@
+/**
+ * Promotion: a push to main ships the images its pull request built and tested (candidate-image.yml) instead of
+ * building them again, only when every piece of evidence names the tree that landed (.github/scripts/promotion.mjs).
+ * The decision is pure and tested here case by case; the workflow wiring around it is pinned below, because a
+ * promotion that skips the checks on main is only sound while the pull-request side keeps producing the evidence
+ * in that order, and only the jobs that run no dependency code can write it.
+ */
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
+import {
+  CANDIDATE_CONTEXTS,
+  candidateDigests,
+  decidePromotion,
+  decideSafely,
+  expectedConfigHash,
+  gatherAndDecide,
+  layerCompression,
+  outputLines,
+  readImage,
+  STATUS_CONTEXT,
+  STATUS_CREATOR,
+} from '../../.github/scripts/promotion.mjs';
+
+const root = resolve(import.meta.dirname, '../..');
+const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
+type Step = { name?: string; id?: string; if?: string; run?: string; uses?: string; env?: Record<string, string>; with?: Record<string, unknown> };
+type Job = {
+  if?: string;
+  needs?: string | string[];
+  permissions?: Record<string, string> | string;
+  steps?: Step[];
+  with?: Record<string, unknown>;
+  outputs?: Record<string, string>;
+  uses?: string;
+};
+type Workflow = { on: unknown; permissions?: Record<string, string> | string; concurrency?: { group?: string; 'cancel-in-progress'?: boolean }; jobs: Record<string, Job> };
+const workflow = (file: string) => YAML.parse(read(file)) as Workflow;
+
+const sha = 'a'.repeat(40);
+const tree = 'b'.repeat(40);
+const head = 'c'.repeat(40);
+const catalogs = 'd'.repeat(40);
+const digest = (c: string) => `sha256:${c.repeat(64)}`;
+const repository = 'owner/repo';
+const bot = { login: STATUS_CREATOR };
+const runUrl = (run: number, attempt = 1) => `https://github.com/${repository}/actions/runs/${run}/attempts/${attempt}`;
+const candidateStatus = (name: 'web' | 'full' | 'exchange', d: string, overrides: Record<string, unknown> = {}) => ({
+  context: CANDIDATE_CONTEXTS[name],
+  state: 'success',
+  description: `tree ${tree} ${d}`,
+  target_url: runUrl(1),
+  creator: bot,
+  ...overrides,
+});
+const statuses = () => [
+  { context: STATUS_CONTEXT, state: 'success', description: `tree ${tree}`, creator: bot },
+  candidateStatus('web', digest('1')),
+  candidateStatus('full', digest('2')),
+  candidateStatus('exchange', digest('3')),
+];
+
+function evidence(overrides: Record<string, unknown> = {}) {
+  return {
+    eventName: 'push',
+    ref: 'refs/heads/main',
+    sha,
+    tree,
+    repository,
+    pulls: [
+      { number: 7, merged_at: '2026-12-08T00:00:00Z', merge_commit_sha: sha, base: { ref: 'main' }, head: { sha: head, repo: { full_name: repository } } },
+    ],
+    statuses: statuses(),
+    images: {
+      web: { digest: digest('1'), catalogs, configHash: 'hash', compression: 'zstd' },
+      full: { digest: digest('2'), catalogs, compression: 'zstd' },
+      exchange: { digest: digest('3'), compression: 'zstd' },
+    },
+    catalogsHead: catalogs,
+    expectedConfigHash: 'hash',
+    expectedCompression: 'zstd',
+    ...overrides,
+  };
+}
+
+describe('the promotion decision', () => {
+  it('promotes when every piece of evidence names this tree, and hands over the digests the statuses name', () => {
+    expect(decidePromotion(evidence())).toEqual({
+      promoted: true,
+      certain: true,
+      reason: `#7 tested tree ${tree}`,
+      pull: 7,
+      digests: { web: digest('1'), full: digest('2'), exchange: digest('3') },
+    });
+  });
+
+  const replaceStatus = (index: number, value: unknown) => statuses().map((s, i) => (i === index ? value : s));
+  it.each([
+    ['a manual run', { eventName: 'workflow_dispatch' }, 'workflow_dispatch run builds its own images'],
+    ['another branch', { ref: 'refs/heads/next' }, 'is not main'],
+    ['an unreadable tree', { tree: '' }, 'tree is unknown'],
+    ['a direct push', { pulls: [] }, 'no same-repository pull request'],
+    [
+      'a fork',
+      { pulls: [{ ...evidence().pulls[0], head: { sha: head, repo: { full_name: 'someone/fork' } } }] },
+      'no same-repository pull request',
+    ],
+    ['an open pull request that contains the commit', { pulls: [{ ...evidence().pulls[0], merged_at: null }] }, 'no same-repository'],
+    ['a pull request merged as another commit', { pulls: [{ ...evidence().pulls[0], merge_commit_sha: 'e'.repeat(40) }] }, 'no same-repository'],
+    ['no web-ci status', { statuses: statuses().slice(1) }, 'has no ci/verified-tree success'],
+    ['a web-ci status for another tree', { statuses: replaceStatus(0, { ...statuses()[0], description: `tree ${'f'.repeat(40)}` }) }, 'has no ci/verified-tree'],
+    ['a failed web-ci status', { statuses: replaceStatus(0, { ...statuses()[0], state: 'failure' }) }, 'has no ci/verified-tree'],
+    ['a web-ci status someone else posted', { statuses: replaceStatus(0, { ...statuses()[0], creator: { login: 'mallory' } }) }, 'has no ci/verified-tree'],
+    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, 'no ci/candidate-full status'],
+    [
+      'a newest set that mixes two runs',
+      { statuses: [{ ...candidateStatus('exchange', digest('9'), { target_url: runUrl(2) }), id: 9 }, ...statuses()] },
+      'the newest candidate statuses come from different runs',
+    ],
+    [
+      'a newest set that mixes two attempts of one run',
+      { statuses: [candidateStatus('web', digest('9'), { target_url: runUrl(1, 2) }), ...statuses()] },
+      'come from different runs',
+    ],
+    ['a candidate status that names no run', { statuses: replaceStatus(2, candidateStatus('full', digest('2'), { target_url: null })) }, 'ci/candidate-full names no run'],
+    [
+      'a malformed newest status beside a good older one',
+      { statuses: [{ ...candidateStatus('web', 'sha256:short'), id: 20 }, ...statuses().map((st, i) => ({ ...st, id: i + 1 }))] },
+      'ci/candidate-web has a malformed description',
+    ],
+    ['a malformed candidate status', { statuses: replaceStatus(1, candidateStatus('web', 'sha256:short')) }, 'ci/candidate-web has a malformed description'],
+    ['a candidate status with no description', { statuses: replaceStatus(1, candidateStatus('web', '', { description: null })) }, 'malformed'],
+    [
+      'a candidate status with trailing text',
+      { statuses: replaceStatus(1, candidateStatus('web', `${digest('1')} extra`)) },
+      'malformed',
+    ],
+    ['a candidate status from another login', { statuses: replaceStatus(2, candidateStatus('full', digest('2'), { creator: { login: 'mallory' } })) }, 'posted by mallory'],
+    [
+      'a forged candidate status beside the real one',
+      { statuses: [...statuses(), candidateStatus('web', digest('1'), { creator: { login: 'mallory' } })] },
+      'posted by mallory',
+    ],
+    [
+      'a candidate status naming another tree',
+      { statuses: replaceStatus(3, { ...candidateStatus('exchange', digest('3')), description: `tree ${'f'.repeat(40)} ${digest('3')}` }) },
+      `names tree ${'f'.repeat(40)}`,
+    ],
+    ['a failed candidate status', { statuses: replaceStatus(1, candidateStatus('web', digest('1'), { state: 'failure' })) }, 'ci/candidate-web is failure'],
+    ['a digest the registry does not have', { images: { ...evidence().images, exchange: {} } }, `exchange ${digest('3')} is not in the registry`],
+    [
+      'a registry image at another digest',
+      { images: { ...evidence().images, web: { ...evidence().images.web, digest: digest('8') } } },
+      `web ${digest('1')} is not in the registry`,
+    ],
+    ['gzip layers when main builds zstd', { images: { ...evidence().images, full: { ...evidence().images.full, compression: 'gzip' } } }, 'full has gzip layers, main builds zstd'],
+    ['zstd layers after the rollback to gzip', { expectedCompression: 'gzip' }, 'web has zstd layers, main builds gzip'],
+    ['mixed layers', { images: { ...evidence().images, exchange: { ...evidence().images.exchange, compression: 'mixed' } } }, 'exchange has mixed layers'],
+    ['an unknown expected compression', { expectedCompression: 'brotli' }, 'brotli is not zstd or gzip'],
+    ['an unset expected compression', { expectedCompression: null }, '(unset) is not zstd or gzip'],
+    ['catalogs that moved since the build', { catalogsHead: 'e'.repeat(40) }, 'web was built with catalogs'],
+    ['catalogs that are unknown', { catalogsHead: null }, 'i18n/catalogs head is unknown'],
+    ['changed production variables', { expectedConfigHash: 'other' }, 'production build variables differ'],
+    ['an unknown config hash', { expectedConfigHash: null }, 'production build variables differ'],
+  ])('refuses %s', (_label, overrides, reason) => {
+    const decision = decidePromotion(evidence(overrides));
+    expect(decision.promoted).toBe(false);
+    expect(decision.reason).toContain(reason);
+  });
+
+  it('ships the newest complete set when a re-run posted new digests', () => {
+    // The API lists newest first; the ids decide whatever the order.
+    const older = statuses().map((st, i) => ({ ...st, id: i + 1 }));
+    const newer = [
+      { ...candidateStatus('web', digest('4'), { target_url: runUrl(2) }), id: 11 },
+      { ...candidateStatus('full', digest('5'), { target_url: runUrl(2) }), id: 12 },
+      { ...candidateStatus('exchange', digest('6'), { target_url: runUrl(2) }), id: 13 },
+    ];
+    const images = {
+      web: { digest: digest('4'), catalogs, configHash: 'hash', compression: 'zstd' },
+      full: { digest: digest('5'), catalogs, compression: 'zstd' },
+      exchange: { digest: digest('6'), compression: 'zstd' },
+    };
+    for (const list of [[...newer.reverse(), ...older], [...older, ...newer]])
+      expect(decidePromotion(evidence({ statuses: list, images }))).toMatchObject({
+        promoted: true,
+        digests: { web: digest('4'), full: digest('5'), exchange: digest('6') },
+      });
+    // A re-run attempt of the same run counts as another run.
+    const attempt2 = newer.map((st) => ({ ...st, target_url: runUrl(1, 2) }));
+    expect(decidePromotion(evidence({ statuses: [...older, ...attempt2], images })).promoted).toBe(true);
+  });
+
+  it('still refuses a foreign status that is older than the bot’s', () => {
+    const list = [...statuses().map((st, i) => ({ ...st, id: i + 10 })), { ...candidateStatus('exchange', digest('3'), { creator: { login: 'mallory' } }), id: 1 }];
+    expect(decidePromotion(evidence({ statuses: list })).reason).toContain('posted by mallory');
+  });
+
+  it('accepts the statuses among others, whatever their order, and a re-run that repeats one', () => {
+    const all = [
+      { context: 'deploy/production', state: 'success', description: 'Deployed', creator: bot },
+      { context: STATUS_CONTEXT, state: 'success', description: `tree ${'f'.repeat(40)}`, creator: bot },
+      candidateStatus('full', digest('2')),
+      ...statuses().reverse(),
+    ];
+    expect(decidePromotion(evidence({ statuses: all })).promoted).toBe(true);
+  });
+
+  it.each([
+    ['a direct push', { pulls: [] }, true],
+    ['no web-ci status', { statuses: statuses().slice(1) }, true],
+    ['a missing candidate status', { statuses: statuses().filter((s) => s.context !== CANDIDATE_CONTEXTS.full) }, true],
+    ['a candidate status naming another tree', { tree: 'f'.repeat(40) }, true],
+    ['a digest the registry does not have', { images: { ...evidence().images, exchange: {} } }, false],
+    ['catalogs that moved since the build', { catalogsHead: 'e'.repeat(40) }, false],
+    ['catalogs that are unknown', { catalogsHead: null }, false],
+    ['changed production variables', { expectedConfigHash: 'other' }, false],
+    ['an unknown config hash', { expectedConfigHash: null }, false],
+    ['another layer compression', { expectedCompression: 'gzip' }, false],
+  ])('calls a no for %s certain: %s', (_label, overrides, certain) => {
+    expect(decidePromotion(evidence(overrides))).toMatchObject({ promoted: false, certain });
+  });
+
+  it('reads the digests from the statuses alone', () => {
+    expect(candidateDigests(statuses(), tree)).toEqual({ digests: { web: digest('1'), full: digest('2'), exchange: digest('3') } });
+    expect(candidateDigests(statuses(), 'f'.repeat(40))).toEqual({ reason: `ci/candidate-web names tree ${tree}, not ${'f'.repeat(40)}` });
+  });
+});
+
+describe('layer compression', () => {
+  const zstd = { mediaType: 'application/vnd.oci.image.layer.v1.tar+zstd' };
+  const ociGzip = { mediaType: 'application/vnd.oci.image.layer.v1.tar+gzip' };
+  const dockerGzip = { mediaType: 'application/vnd.docker.image.rootfs.diff.tar.gzip' };
+  it.each([
+    [[zstd, zstd], 'zstd'],
+    [[ociGzip, dockerGzip], 'gzip'],
+    [[zstd, ociGzip], 'mixed'],
+    [[zstd, { mediaType: 'application/vnd.oci.image.layer.v1.tar' }], 'unknown'],
+    [[], 'unknown'],
+    [undefined, 'unknown'],
+  ])('%j -> %s', (layers, expected) => {
+    expect(layerCompression(layers)).toBe(expected);
+  });
+});
+
+/** A registry holding content-addressed JSON documents, as GHCR does. */
+function registry() {
+  const objects = new Map<string, string>();
+  const put = (body: unknown) => {
+    const text = JSON.stringify(body);
+    const d = `sha256:${createHash('sha256').update(text).digest('hex')}`;
+    objects.set(d, text);
+    return d;
+  };
+  const zstdLayers = [{ mediaType: 'application/vnd.oci.image.layer.v1.tar+zstd', digest: digest('5') }];
+  const image = (labels: Record<string, string>, annotations: Record<string, string> = {}, layers = zstdLayers) => {
+    const config = put({ config: { Labels: labels } });
+    return put({ config: { digest: config }, layers, annotations });
+  };
+  return { objects, put, image };
+}
+
+describe('reading an image from the registry by digest', () => {
+  const respond = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+
+  function serve(objects: Map<string, string>, urls: string[] = []) {
+    return (async (url: string) => {
+      urls.push(url);
+      if (url.includes('/token?')) return respond({ token: 't' });
+      const d = /\/(?:manifests|blobs)\/(sha256:[0-9a-f]{64})$/.exec(url)?.[1];
+      const body = d && objects.get(d);
+      return body ? respond(body) : respond({}, 404);
+    }) as typeof fetch;
+  }
+
+  it('follows an index to the arm64 manifest and reads its annotation, layers and labels', async () => {
+    const { objects, put, image } = registry();
+    const platform = image({ 'io.rmh.public-config-hash': 'hash', 'io.rmh.static-asset-versions': '{}' }, { 'io.rmh.catalogs-commit': catalogs });
+    const index = put({
+      manifests: [
+        { digest: platform, platform: { os: 'linux', architecture: 'arm64' } },
+        { digest: digest('8'), platform: { os: 'unknown', architecture: 'unknown' } },
+      ],
+    });
+    const urls: string[] = [];
+    expect(await readImage('ghcr.io/owner/app', index, 'token', serve(objects, urls))).toEqual({
+      digest: index,
+      catalogs,
+      configHash: 'hash',
+      staticAssetVersions: '{}',
+      compression: 'zstd',
+    });
+    expect(urls[0]).toBe('https://ghcr.io/token?service=ghcr.io&scope=repository:owner/app:pull');
+    expect(urls[1]).toBe(`https://ghcr.io/v2/owner/app/manifests/${index}`);
+    expect(urls.some((url) => url.includes('/manifests/tree-'))).toBe(false);
+  });
+
+  it('answers nothing for a digest the registry does not have, or a malformed one', async () => {
+    const urls: string[] = [];
+    expect(await readImage('ghcr.io/owner/app', digest('4'), 'token', serve(new Map(), urls))).toEqual({});
+    expect(await readImage('ghcr.io/owner/app', 'latest', 'token', serve(new Map(), urls))).toEqual({});
+    expect(urls.filter((url) => url.includes('/manifests/'))).toEqual([`https://ghcr.io/v2/owner/app/manifests/${digest('4')}`]);
+  });
+
+  it('refuses a registry answer whose bytes do not hash to the digest asked for', async () => {
+    const { objects, image } = registry();
+    const real = image({});
+    objects.set(digest('6'), objects.get(real)!);
+    await expect(readImage('ghcr.io/owner/app', digest('6'), 'token', serve(objects))).rejects.toThrow('the registry answered');
+  });
+
+  it('reads the expected config hash from the bake file with the image’s own asset versions', () => {
+    const calls: unknown[][] = [];
+    const run = (...args: unknown[]) => {
+      calls.push(args);
+      return JSON.stringify({ target: { web: { args: { PUBLIC_BUILD_CONFIG_HASH: 'from-bake' } } } });
+    };
+    expect(expectedConfigHash('{"music":"x"}', run as never)).toBe('from-bake');
+    expect(calls[0]?.[1]).toEqual(['buildx', 'bake', '-f', 'docker-bake.hcl', '--print', 'web']);
+    expect((calls[0]?.[2] as { env: Record<string, string> }).env.STATIC_ASSET_VERSIONS).toBe('{"music":"x"}');
+  });
+
+  it('answers promoted=false without the network on a manual run, and never fails', () => {
+    const result = spawnSync(process.execPath, ['.github/scripts/promotion.mjs'], {
+      cwd: root,
+      env: { PATH: process.env.PATH ?? '', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: sha },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('Promotion: no (a workflow_dispatch run builds its own images)');
+  });
+});
+
+describe('gathering the evidence', () => {
+  /** GitHub and GHCR for one merged pull request whose statuses name `named`; the tree tags point at `tagged`. */
+  function world(opts: { compression?: 'zstd' | 'gzip'; forge?: boolean } = {}) {
+    const { objects, image } = registry();
+    const layers = [{ mediaType: `application/vnd.oci.image.layer.v1.tar+${opts.compression ?? 'zstd'}`, digest: digest('5') }];
+    const named = {
+      web: image({ 'io.rmh.public-config-hash': 'hash', 'io.rmh.static-asset-versions': '{}' }, { 'io.rmh.catalogs-commit': catalogs }, layers),
+      full: image({}, { 'io.rmh.catalogs-commit': catalogs }, layers),
+      exchange: image({ exchange: 'yes' }, {}, layers),
+    };
+    // An untested image someone with packages: write tagged as this tree's.
+    const tagged = image({ 'io.rmh.public-config-hash': 'hash', untested: 'yes' }, { 'io.rmh.catalogs-commit': catalogs });
+    const status = (name: 'web' | 'full' | 'exchange') => candidateStatus(name, named[name]);
+    const list = [
+      { context: STATUS_CONTEXT, state: 'success', description: `tree ${tree}`, creator: bot },
+      status('web'),
+      status('full'),
+      status('exchange'),
+      ...(opts.forge ? [candidateStatus('web', tagged, { creator: { login: 'mallory' } })] : []),
+    ];
+    const urls: string[] = [];
+    const fake = (async (url: string) => {
+      urls.push(url);
+      const json = (body: unknown, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
+      if (url === `https://api.github.com/repos/${repository}/commits/${sha}/pulls`) return json(evidence().pulls);
+      if (url === `https://api.github.com/repos/${repository}/commits/${head}/statuses?per_page=100&page=1`) return json(list);
+      if (url === `https://api.github.com/repos/${repository}/git/ref/heads/i18n/catalogs`) return json({ object: { sha: catalogs } });
+      if (url.includes('/token?')) return json({ token: 't' });
+      if (url.includes(`/manifests/tree-`)) return json(objects.get(tagged)!);
+      const d = /\/(?:manifests|blobs)\/(sha256:[0-9a-f]{64})$/.exec(url)?.[1];
+      const body = d && objects.get(d);
+      return body ? json(body) : json({}, 404);
+    }) as typeof fetch;
+    return { named, tagged, urls, fake };
+  }
+  const env = (compression = 'zstd') => ({
+    GITHUB_EVENT_NAME: 'push',
+    GITHUB_REF: 'refs/heads/main',
+    GITHUB_SHA: sha,
+    GITHUB_REPOSITORY: repository,
+    GH_TOKEN: 'token',
+    IMAGE_WEB: 'ghcr.io/owner/app',
+    IMAGE_FULL: 'ghcr.io/owner/app-full',
+    IMAGE_EXCHANGE: 'ghcr.io/owner/exchange',
+    IMAGE_COMPRESSION: compression,
+  });
+
+  it('promotes the digests the statuses name and never reads a tree tag', async () => {
+    const { named, tagged, urls, fake } = world();
+    const result = await gatherAndDecide(env(), { fetch: fake, tree: () => tree, configHash: () => 'hash' });
+    expect(result).toMatchObject({ promoted: true, tree, digests: named });
+    expect(Object.values(result.digests ?? {})).not.toContain(tagged);
+    expect(urls.some((url) => url.includes('tree-'))).toBe(false);
+    for (const name of ['web', 'full', 'exchange'] as const) expect(urls.some((url) => url.endsWith(`/manifests/${named[name]}`))).toBe(true);
+  });
+
+  it('refuses when someone else posted a candidate status, before reading the registry', async () => {
+    const { urls, fake } = world({ forge: true });
+    const result = await gatherAndDecide(env(), { fetch: fake, tree: () => tree, configHash: () => 'hash' });
+    expect(result.promoted).toBe(false);
+    expect(result.reason).toContain('posted by mallory');
+    expect(urls.some((url) => url.includes('ghcr.io'))).toBe(false);
+  });
+
+  it('answers an uncertain no when a request fails, and never throws', async () => {
+    const { fake } = world();
+    const failing = (async (url: string) => {
+      if (url.includes('ghcr.io')) throw new Error('The operation was aborted due to timeout');
+      return fake(url);
+    }) as typeof fetch;
+    const result = await decideSafely(env(), { fetch: failing, tree: () => tree, configHash: () => 'hash' });
+    expect(result).toMatchObject({ tree, promoted: false, certain: false });
+    expect(result.reason).toContain('could not gather the evidence (The operation was aborted due to timeout)');
+    const lines = outputLines(result);
+    expect(lines).toContain('promoted=false');
+    expect(lines).toContain('certain=false');
+    expect(lines.filter((line) => line.startsWith('reason='))).toHaveLength(1);
+  });
+
+  it('answers a certain no for a push with no pull request, before reading the registry', async () => {
+    const urls: string[] = [];
+    const none = (async (url: string) => {
+      urls.push(url);
+      return new Response('[]', { status: 200 });
+    }) as typeof fetch;
+    const result = await decideSafely(env(), { fetch: none, tree: () => tree });
+    expect(result).toMatchObject({ promoted: false, certain: true });
+    expect(outputLines(result)).toContain('certain=true');
+    expect(urls).toEqual([`https://api.github.com/repos/${repository}/commits/${sha}/pulls`]);
+  });
+
+  it('refuses images whose layers are not the compression main would build', async () => {
+    const { fake } = world({ compression: 'gzip' });
+    const result = await gatherAndDecide(env('zstd'), { fetch: fake, tree: () => tree, configHash: () => 'hash' });
+    expect(result).toMatchObject({ promoted: false, reason: 'web has gzip layers, main builds zstd' });
+  });
+});
+
+const hasWrite = (permissions: Job['permissions'], scope: string) =>
+  permissions === 'write-all' || (typeof permissions === 'object' && permissions[scope] === 'write');
+const usesSteps = (job: Job) => (job.steps ?? []).map((s) => s.uses ?? '');
+const runs = (job: Job) => (job.steps ?? []).map((s) => s.run ?? '').join('\n');
+const DEPENDENCY_CODE = /\b(pnpm|npx|yarn|npm)\b|node_modules|setup-deps/;
+
+describe('candidate-image.yml: build, test, then the required check', () => {
+  const candidate = workflow('.github/workflows/candidate-image.yml');
+  const build = candidate.jobs.build!;
+  const test = candidate.jobs.test!;
+  const final = candidate.jobs['candidate-image']!;
+  const buildStep = (name: string) => build.steps!.find((s) => s.name === name || s.id === name)!;
+
+  it('keeps the required check’s job id, and asks for writes only at job level', () => {
+    expect(Object.keys(candidate.jobs)).toEqual(['seed', 'build', 'test', 'candidate-image']);
+    expect(candidate.permissions).toEqual({ contents: 'read' });
+    expect(candidate.jobs.seed!.permissions).toEqual({ contents: 'read' });
+    expect(build.permissions).toEqual({ contents: 'read', packages: 'write' });
+    expect(test.permissions).toEqual({ contents: 'read', packages: 'read' });
+    expect(final.permissions).toEqual({ contents: 'read', packages: 'write', statuses: 'write' });
+  });
+
+  it('runs no dependency code in build, and checks out without persisted credentials', () => {
+    expect(usesSteps(build).filter((u) => u.includes('setup-deps'))).toEqual([]);
+    expect(runs(build)).not.toMatch(DEPENDENCY_CODE);
+    const checkout = build.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!;
+    expect(checkout.with?.['persist-credentials']).toBe(false);
+    // The tests (and so setup-deps) run in build only on a fork's pull request, whose token GitHub makes read-only.
+    const local = build.steps!.filter((s) => s.uses?.startsWith('./'));
+    expect(local.map((s) => s.uses)).toEqual(['./.github/actions/candidate-test']);
+    expect(local[0]!.if).toBe("steps.classify.outputs.candidate == 'true' && steps.classify.outputs.push == 'false'");
+  });
+
+  it('restores the image-variant seed in a job without a write token, and hands it to build as an artifact', () => {
+    const seed = candidate.jobs.seed!;
+    expect(build.needs).toBe('seed');
+    const restore = seed.steps!.find((s) => s.uses?.startsWith('actions/cache/restore@'))!;
+    const deployRestore = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'variants-seed')!;
+    expect(restore.with).toEqual(deployRestore.with);
+    const upload = seed.steps!.find((s) => s.id === 'upload')!;
+    expect(upload.uses).toMatch(/^actions\/upload-artifact@[0-9a-f]{40}$/);
+    expect(upload.with).toMatchObject({ name: 'variants-seed', path: restore.with!.path });
+    expect(seed.outputs?.found).toBe("${{ steps.upload.outcome == 'success' }}");
+    const fetchSeed = buildStep('variants-seed');
+    expect(fetchSeed.uses).toMatch(/^actions\/download-artifact@[0-9a-f]{40}$/);
+    expect(fetchSeed.with).toEqual({ name: 'variants-seed', path: '.cache/variants-seed' });
+    expect(fetchSeed.if).toBe("steps.classify.outputs.candidate == 'true' && needs.seed.outputs.found == 'true'");
+    // Fetched before any credential exists on the runner.
+    const steps = build.steps!;
+    expect(steps.indexOf(fetchSeed)).toBeLessThan(steps.indexOf(buildStep('Make a private Docker config for the build')));
+    expect(buildStep('images').env?.VARIANTS_SEED).toBe("${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}");
+    const buildx = steps.find((s) => s.uses?.startsWith('docker/setup-buildx-action@'))!;
+    expect(buildx.with?.['cache-binary']).toBe(false);
+  });
+
+  it('runs host scripts in build that import nothing outside node builtins and the repository', () => {
+    const scripts = [...runs(build).matchAll(/\bnode (\S+\.mjs)/g)].map((m) => m[1]!);
+    expect(scripts.sort()).toEqual(['.github/scripts/bake-timing.mjs', '.github/scripts/classify-change.mjs', 'scripts/static-asset-versions.mjs']);
+    for (const script of scripts) {
+      const specifiers = [...read(script).matchAll(/(?:^import\s[^'"]*|\bimport\(|\brequire\()\s*['"]([^'"]+)['"]/gm)].map((m) => m[1]!);
+      expect(specifiers.length, script).toBeGreaterThan(0);
+      for (const specifier of specifiers) expect(specifier, `${script} imports ${specifier}`).toMatch(/^(node:|\.\.?\/)/);
+    }
+    // Shell scripts: the commands, not the comments (scripts/i18n-pull.sh mentions `pnpm dev` in its header).
+    const shells = [...runs(build).matchAll(/\bbash (\S+\.sh)/g)].map((m) => m[1]!);
+    expect(shells).toEqual(['scripts/i18n-pull.sh']);
+    for (const script of shells) {
+      const commands = read(script).split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+      expect(commands, script).not.toMatch(DEPENDENCY_CODE);
+    }
+  });
+
+  it('keeps the registry login in a private Docker config that only the build reads, deleted right after', () => {
+    const scoped = build.steps!.filter((s) => s.env?.DOCKER_CONFIG);
+    for (const step of scoped) expect(step.env!.DOCKER_CONFIG).toBe('${{ runner.temp }}/candidate-docker-config');
+    expect(scoped.map((s) => s.name ?? s.uses?.split('@')[0])).toEqual([
+      'Make a private Docker config for the build',
+      'docker/setup-buildx-action',
+      'Log in to GHCR',
+      'Build the production images',
+      'Remove the registry credentials',
+    ]);
+    const steps = build.steps!;
+    const remove = steps.indexOf(buildStep('Remove the registry credentials'));
+    expect(remove).toBe(steps.indexOf(buildStep('images')) + 1);
+    expect(steps[remove]!.if).toBe('always()');
+    expect(steps[remove]!.run).toBe('rm -rf "$DOCKER_CONFIG"');
+    expect(steps.filter((s) => s.run?.includes('docker login'))).toEqual([buildStep('Log in to GHCR')]);
+  });
+
+  it('builds with the production config the deploy build uses', () => {
+    const bake = buildStep('images');
+    const deployBuild = workflow('.github/workflows/deploy.yml').jobs.build!.steps!.find((s) => s.id === 'images')!;
+    for (const name of Object.keys(deployBuild.env!).filter((key) => /^(VITE_|BETTER_AUTH|COMPOSE|DATABASE_URL|IMAGE_COMPRESSION)/.test(key)))
+      expect(bake.env?.[name], name).toBe(deployBuild.env![name]);
+    expect(bake.run).toContain('STATIC_ASSET_VERSIONS=$(node scripts/static-asset-versions.mjs)');
+    expect(bake.run).toContain('io.rmh.catalogs-commit');
+    expect(bake.env?.CANDIDATE_TAG).toBe('candidate-${{ steps.classify.outputs.tree }}');
+  });
+
+  it('pushes only for a same-repository pull request, and hands over checked digests', () => {
+    const classify = buildStep('classify');
+    expect(classify.env?.SAME_REPO).toBe('${{ github.event.pull_request.head.repo.full_name == github.repository }}');
+    expect(classify.run).toContain('if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi');
+    expect(buildStep('images').run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
+    expect(build.outputs).toEqual({
+      candidate: '${{ steps.classify.outputs.candidate }}',
+      push: '${{ steps.classify.outputs.push }}',
+      tree: '${{ steps.classify.outputs.tree }}',
+      web: '${{ steps.images.outputs.web }}',
+      full: '${{ steps.images.outputs.full }}',
+      exchange: '${{ steps.images.outputs.exchange }}',
+    });
+  });
+
+  it('tests the pushed digests in a job that can only read', () => {
+    expect(test.needs).toBe('build');
+    expect(test.if).toBe("needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'");
+    expect(hasWrite(test.permissions, 'packages')).toBe(false);
+    expect(test.steps!.find((s) => s.uses?.startsWith('actions/checkout@'))!.with?.['persist-credentials']).toBe(false);
+    const run = test.steps!.find((s) => s.uses === './.github/actions/candidate-test')!;
+    expect(run.with).toEqual({
+      tree: '${{ needs.build.outputs.tree }}',
+      'web-digest': '${{ needs.build.outputs.web }}',
+      'full-digest': '${{ needs.build.outputs.full }}',
+      'exchange-digest': '${{ needs.build.outputs.exchange }}',
+    });
+  });
+
+  it('shares one test definition: the smoke, the exchange check and the integration suite against the digests', () => {
+    const action = YAML.parse(read('.github/actions/candidate-test/action.yml')) as { runs: { using: string; steps: Step[] } };
+    expect(action.runs.using).toBe('composite');
+    const steps = action.runs.steps;
+    const at = (pred: (s: Step) => boolean) => steps.findIndex(pred);
+    const deps = at((s) => s.uses === './.github/actions/setup-deps');
+    const smoke = at((s) => s.run === 'bash scripts/ci/candidate-smoke.sh');
+    const integration = at((s) => s.run === 'bash scripts/ci/integration-against-image.sh');
+    expect(deps).toBeGreaterThan(0);
+    expect(smoke).toBeGreaterThan(deps);
+    expect(integration).toBeGreaterThan(smoke);
+    expect(steps[integration]!.env?.WEB_REF).toBe('${{ steps.refs.outputs.web }}');
+    expect(steps[at((s) => s.id === 'refs')]!.run).toContain('web="${IMAGE_WEB}@${WEB_DIGEST}"');
+    expect(read('scripts/ci/integration-against-image.sh')).toContain('pnpm test:integration');
+  });
+
+  it('runs the required check without a checkout or repository code, as the only job here that posts statuses', () => {
+    expect(final.needs).toEqual(['build', 'test']);
+    expect(final.if).toBe('always()');
+    expect(usesSteps(final).filter(Boolean)).toEqual([]);
+    expect(runs(final)).not.toContain('${{');
+    expect(runs(final)).not.toMatch(DEPENDENCY_CODE);
+    expect(Object.entries(candidate.jobs).filter(([, job]) => hasWrite(job.permissions, 'statuses')).map(([id]) => id)).toEqual(['candidate-image']);
+  });
+
+  it('posts one status per image, naming the tree and the tested digest, on the head commit', () => {
+    const post = final.steps!.find((s) => s.name === 'Post the tested digests on the head commit')!;
+    expect(post.if).toBe("needs.build.outputs.candidate == 'true' && needs.build.outputs.push == 'true'");
+    expect(post.env).toMatchObject({
+      HEAD_SHA: '${{ github.event.pull_request.head.sha }}',
+      TREE: '${{ needs.build.outputs.tree }}',
+      WEB: '${{ needs.build.outputs.web }}',
+      FULL: '${{ needs.build.outputs.full }}',
+      EXCHANGE: '${{ needs.build.outputs.exchange }}',
+    });
+    expect(post.run).toContain('-f state=success -f context="ci/candidate-${name}" -f description="tree ${TREE} ${digest}"');
+    // The run attempt, which promotion uses to keep one attempt's set together.
+    expect(post.env?.TARGET_URL).toBe('${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}');
+    for (const pattern of ['[[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]', '[[ "$TREE" =~ ^[0-9a-f]{40}$ ]]', '[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]'])
+      expect(post.run).toContain(pattern);
+    expect(Object.values(CANDIDATE_CONTEXTS)).toEqual(['ci/candidate-web', 'ci/candidate-full', 'ci/candidate-exchange']);
+    // 'tree <40> sha256:<64>' fits a commit status description (140 characters).
+    expect(`tree ${tree} ${digest('1')}`.length).toBeLessThanOrEqual(140);
+  });
+
+  it('checks every value before posting any status', () => {
+    const post = final.steps!.find((s) => s.name === 'Post the tested digests on the head commit')!.run!;
+    const bin = mkdtempSync(resolve(tmpdir(), 'fake-gh-'));
+    writeFileSync(resolve(bin, 'gh'), '#!/bin/sh\nprintf "%s|" "$@" >> "$(dirname "$0")/calls"; echo >> "$(dirname "$0")/calls"\n', { mode: 0o755 });
+    const calls = () => (existsSync(resolve(bin, 'calls')) ? readFileSync(resolve(bin, 'calls'), 'utf8').trim().split('\n') : []);
+    const env = { PATH: `${bin}:/usr/bin:/bin`, GITHUB_REPOSITORY: 'o/r', GITHUB_STEP_SUMMARY: '/dev/null', TARGET_URL: 'u', HEAD_SHA: head, TREE: tree };
+    const run = (digests: Record<string, string>) => spawnSync('/bin/bash', ['-c', post], { env: { ...env, ...digests }, encoding: 'utf8' }).status;
+    expect(run({ WEB: digest('1'), FULL: 'sha256:x; rm -rf /', EXCHANGE: digest('3') })).toBe(1);
+    expect(calls()).toEqual([]);
+    expect(run({ WEB: digest('1'), FULL: digest('2'), EXCHANGE: digest('3') })).toBe(0);
+    expect(calls()).toEqual(
+      (['web', 'full', 'exchange'] as const).map(
+        (name, i) =>
+          `api|repos/o/r/statuses/${head}|-f|state=success|-f|context=ci/candidate-${name}|-f|description=tree ${tree} ${digest(String(i + 1))}|-f|target_url=u|`,
+      ),
+    );
+  });
+
+  /** The required check's verdict, run with the needs' results. */
+  function verdict(env: Record<string, string>) {
+    const run = final.steps!.find((s) => s.name === 'Require the build and its tests')!.run!;
+    return spawnSync('/bin/bash', ['-c', run], {
+      env: { PATH: '/usr/bin:/bin', BUILD_RESULT: 'success', TEST_RESULT: 'success', CANDIDATE: 'true', PUSH: 'true', ...env },
+      encoding: 'utf8',
+    }).status;
+  }
+  it.each([
+    [{}, 0],
+    [{ TEST_RESULT: 'failure' }, 1],
+    [{ TEST_RESULT: 'cancelled' }, 1],
+    [{ TEST_RESULT: 'skipped' }, 1],
+    [{ BUILD_RESULT: 'failure', TEST_RESULT: 'skipped' }, 1],
+    [{ BUILD_RESULT: 'cancelled', TEST_RESULT: 'skipped', CANDIDATE: '', PUSH: '' }, 1],
+    [{ PUSH: 'false', TEST_RESULT: 'skipped' }, 0],
+    [{ PUSH: 'false', TEST_RESULT: 'success' }, 1],
+    [{ CANDIDATE: 'false', TEST_RESULT: 'skipped' }, 0],
+    [{ CANDIDATE: 'false', PUSH: 'false', TEST_RESULT: 'skipped' }, 0],
+    [{ CANDIDATE: 'maybe', TEST_RESULT: 'skipped' }, 1],
+  ])('the required check with %o exits %i', (env, status) => {
+    expect(verdict(env)).toBe(status);
+  });
+});
+
+describe('no pull_request job that runs dependency code can write packages or statuses', () => {
+  const files = readdirSync(resolve(root, '.github/workflows')).filter((f) => f.endsWith('.yml'));
+  const onPullRequest = (wf: Workflow) => {
+    const on = wf.on as unknown;
+    const keys = typeof on === 'string' ? [on] : Array.isArray(on) ? on : Object.keys((on ?? {}) as object);
+    return keys.includes('pull_request') || keys.includes('pull_request_target');
+  };
+  const writers = files.flatMap((file) => {
+    const wf = workflow(`.github/workflows/${file}`);
+    if (!onPullRequest(wf)) return [];
+    return Object.entries(wf.jobs)
+      .filter(([, job]) => {
+        const permissions = job.permissions ?? wf.permissions;
+        // No permissions anywhere means the repository's default token, which may be write-all.
+        return permissions === undefined || hasWrite(permissions, 'packages') || hasWrite(permissions, 'statuses');
+      })
+      .map(([id]) => `${file}:${id}`);
+  });
+
+  it('lists exactly the jobs that may', () => {
+    expect(writers.sort()).toEqual(['candidate-image.yml:build', 'candidate-image.yml:candidate-image', 'web-ci.yml:required-checks']);
+  });
+
+  // Dependency code in any job of the pull request can save entries in its cache scope, and a restore extracts a tar
+  // that may write anywhere on the runner: a cache restored in a writer would run that code with the write token.
+  it('restores or saves no Actions cache in those jobs', () => {
+    for (const id of writers) {
+      const [file, job] = id.split(':') as [string, string];
+      const steps = workflow(`.github/workflows/${file}`).jobs[job]!.steps ?? [];
+      expect(steps.filter((s) => s.uses?.startsWith('actions/cache')).map((s) => s.name ?? s.uses), id).toEqual([]);
+      // A local action could restore one inside; the only one a writer uses runs on a fork, whose token is read-only.
+      for (const step of steps.filter((s) => s.uses?.startsWith('./')))
+        expect(step.if, `${id} ${step.uses}`).toContain("steps.classify.outputs.push == 'false'");
+    }
+  });
+
+  it('keeps web-ci’s required-checks free of checkouts, actions and installs', () => {
+    const required = workflow('.github/workflows/web-ci.yml').jobs['required-checks']!;
+    expect(required.permissions).toEqual({ contents: 'read', statuses: 'write' });
+    expect(usesSteps(required).filter(Boolean)).toEqual([]);
+    expect(runs(required)).not.toMatch(DEPENDENCY_CODE);
+  });
+
+  it('has web-ci vouch for the same tree, only after the verification and only for this repository', () => {
+    const web = workflow('.github/workflows/web-ci.yml');
+    expect(web.jobs.changes!.steps!.find((s) => s.id === 'tree')!.run).toContain("git rev-parse 'HEAD^{tree}'");
+    const required = web.jobs['required-checks']!;
+    const vouch = required.steps!.find((s) => s.name === 'Vouch for the tested tree')!;
+    expect(required.steps!.indexOf(vouch)).toBeGreaterThan(0);
+    expect(vouch.if).toContain('success()');
+    expect(vouch.if).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+    expect(vouch.run).toContain(`context=${STATUS_CONTEXT}`);
+    expect(vouch.run).toContain('description="tree ${TREE}"');
+    expect(vouch.env?.HEAD_SHA).toBe('${{ github.event.pull_request.head.sha }}');
+  });
+});
+
+describe('main ships promoted images through the same gate', () => {
+  const deploy = workflow('.github/workflows/deploy.yml');
+  const raw = read('.github/workflows/deploy.yml');
+  const promotionStep = deploy.jobs.changes!.steps!.find((s) => s.id === 'promotion')!;
+
+  it('decides in the changes job, with read-only permissions and main’s layer compression', () => {
+    const changes = deploy.jobs.changes!;
+    expect(changes.permissions).toEqual({ contents: 'read', packages: 'read', 'pull-requests': 'read', statuses: 'read' });
+    expect(promotionStep.run).toBe('node .github/scripts/promotion.mjs');
+    expect(promotionStep.env?.IMAGE_COMPRESSION).toBe("${{ vars.DEPLOY_IMAGE_COMPRESSION || 'zstd' }}");
+    expect(promotionStep.env?.IMAGE_COMPRESSION).toBe(deploy.jobs.build!.steps!.find((s) => s.id === 'images')!.env?.IMAGE_COMPRESSION);
+    expect(changes.outputs?.promoted).toBe("${{ steps.promotion.outputs.promoted == 'true' }}");
+    for (const name of ['web', 'full', 'exchange']) expect(changes.outputs?.[`promoted_${name}`]).toBe(`\${{ steps.promotion.outputs.${name} }}`);
+  });
+
+  it('skips the pull request’s checks on main only when promoted, and leaves the full run to its own workflow', () => {
+    expect(deploy.jobs.ci!.with!.checks).toContain("needs.changes.outputs.promoted != 'true'");
+    expect(deploy.jobs.integration!.with!.frontend).toContain("needs.changes.outputs.promoted != 'true'");
+    expect(deploy.jobs).not.toHaveProperty('ci-after-promotion');
+    expect(raw).not.toMatch(/^\s+ci-after-promotion:/m);
+  });
+
+  it('retags the digests promotion returned instead of building, and reports them as the build’s outputs', () => {
+    const build = deploy.jobs.build!;
+    const promote = build.steps!.find((s) => s.id === 'promote')!;
+    expect(promote.if).toBe("needs.changes.outputs.promoted == 'true'");
+    expect(promote.env).toMatchObject({
+      WEB: '${{ needs.changes.outputs.promoted_web }}',
+      FULL: '${{ needs.changes.outputs.promoted_full }}',
+      EXCHANGE: '${{ needs.changes.outputs.promoted_exchange }}',
+    });
+    expect(promote.run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
+    expect(promote.run).toContain('imagetools create --prefer-index=false -t "${IMAGE_WEB}:${GIT_SHA}" -t "${IMAGE_WEB}:latest" "${IMAGE_WEB}@${WEB}"');
+    expect(promote.run).not.toContain('tree-');
+    for (const name of ['images', undefined]) {
+      const step = build.steps!.find((s) => (name ? s.id === name : s.name === 'Smoke the published production images'))!;
+      expect(step.if).toBe("needs.changes.outputs.promoted != 'true'");
+    }
+    expect(build.outputs?.web_digest).toBe('${{ steps.images.outputs.web || steps.promote.outputs.web }}');
+    expect(build.outputs?.exchange_digest).toBe('${{ steps.images.outputs.exchange || steps.promote.outputs.exchange }}');
+  });
+
+  it('asks the VPS to prefetch as soon as the images exist, without ever failing the build', () => {
+    const steps = deploy.jobs.build!.steps!;
+    const prefetch = steps.findIndex((s) => s.run === 'node .github/scripts/release-webhook.mjs prefetch');
+    expect(prefetch).toBeGreaterThan(steps.findIndex((s) => s.id === 'images'));
+    expect(prefetch).toBeLessThan(steps.findIndex((s) => s.name === 'Smoke the published production images'));
+    expect(raw).toMatch(/release-webhook\.mjs prefetch/);
+    const step = steps[prefetch] as Step & { 'continue-on-error'?: boolean; 'timeout-minutes'?: number };
+    expect(step['continue-on-error']).toBe(true);
+    expect(step['timeout-minutes']).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('ci-after-promotion.yml runs the whole suite after a promoted push', () => {
+  const after = workflow('.github/workflows/ci-after-promotion.yml');
+  const deploy = workflow('.github/workflows/deploy.yml');
+
+  it('runs once per commit on main and is never cancelled by a later push', () => {
+    expect(after.on).toEqual({ push: { branches: ['main'] } });
+    expect(after.concurrency).toEqual({ group: 'ci-after-promotion-${{ github.sha }}', 'cancel-in-progress': false });
+    expect(after.permissions).toEqual({ contents: 'read' });
+  });
+
+  it('decides exactly as deploy’s changes job does', () => {
+    const decide = after.jobs.decide!;
+    const changes = deploy.jobs.changes!;
+    expect(decide.permissions).toEqual(changes.permissions);
+    for (const id of ['classify', 'promotion']) {
+      const mine = decide.steps!.find((s) => s.id === id)!;
+      const theirs = changes.steps!.find((s) => s.id === id)!;
+      expect(mine.env, id).toEqual(theirs.env);
+      expect(mine.if, id).toEqual(theirs.if);
+    }
+    expect(decide.steps!.find((s) => s.id === 'promotion')!.run).toBe('node .github/scripts/promotion.mjs');
+    const images = (YAML.parse(read('.github/workflows/ci-after-promotion.yml')) as { env: unknown }).env;
+    expect(images).toEqual((YAML.parse(read('.github/workflows/deploy.yml')) as { env: unknown }).env);
+    expect(decide.outputs?.promoted).toBe("${{ steps.promotion.outputs.promoted == 'true' }}");
+  });
+
+  it('calls every check, every unit test, unless promotion answered a certain no', () => {
+    const checks = after.jobs.checks!;
+    expect(checks.needs).toBe('decide');
+    expect(checks.if).toBe("needs.decide.outputs.run_checks == 'true'");
+    expect(after.jobs.decide!.outputs?.run_checks).toBe(
+      "${{ steps.promotion.outcome != 'skipped' && (steps.promotion.outputs.promoted == 'true' || steps.promotion.outputs.certain != 'true') }}",
+    );
+    expect(checks.uses).toBe('./.github/workflows/ci-checks.yml');
+    expect(checks.with).toEqual({ checks: true, 'test-scope': 'all', frontend: false });
+    expect(checks.permissions).toEqual({ contents: 'read' });
+  });
+});
+
+/** The deploy gate's decision script, run with the needs' results. */
+function gate(env: Record<string, string>) {
+  const steps = workflow('.github/workflows/deploy.yml').jobs['deploy-gate']!.steps!;
+  const run = steps.find((s) => s.id === 'decide')!.run!;
+  const result = spawnSync('/bin/bash', ['-c', run], {
+    env: { PATH: '/usr/bin:/bin', GITHUB_OUTPUT: '/dev/null', CHANGES: 'success', CANDIDATE: 'true', PROMOTED: 'false', CI_RESULT: 'success', INTEGRATION: 'success', GO: 'success', BUILD: 'success', ASSETS: 'success', ...env },
+    encoding: 'utf8',
+  });
+  return /Gate state: (\w+)/.exec(result.stdout)?.[1];
+}
+
+describe('the deploy gate', () => {
+  it.each([
+    [{}, 'ship'],
+    [{ PROMOTED: 'true' }, 'ship'],
+    [{ PROMOTED: 'true', CI_RESULT: 'skipped', INTEGRATION: 'skipped' }, 'ship'],
+    [{ CI_RESULT: 'skipped' }, 'fail'],
+    [{ INTEGRATION: 'skipped' }, 'fail'],
+    [{ PROMOTED: 'true', CI_RESULT: 'failure' }, 'fail'],
+    [{ PROMOTED: 'true', BUILD: 'failure' }, 'fail'],
+    [{ PROMOTED: 'true', ASSETS: 'failure' }, 'fail'],
+    [{ PROMOTED: 'true', GO: 'failure' }, 'fail'],
+    [{ CANDIDATE: 'false', BUILD: 'skipped', ASSETS: 'skipped' }, 'skip'],
+    [{ CHANGES: 'failure' }, 'fail'],
+  ])('%o -> %s', (env, state) => {
+    expect(gate(env)).toBe(state);
+  });
+});

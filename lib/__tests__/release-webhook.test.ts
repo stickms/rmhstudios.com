@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createHmac } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { once } from 'node:events';
 import { recordRelease } from '../../deploy/release-state.mjs';
+import { requestPrefetch } from '../../.github/scripts/release-webhook.mjs';
 
 const secret = 'release-webhook-test-secret';
 const sha = 'b'.repeat(40);
@@ -21,9 +22,19 @@ beforeAll(async () => {
     '#!/bin/bash\nprintf "%s|%s|%s\\n" "$DEPLOY_RELEASE_ID" "$2" "$RELEASE_EXPECT_WEB_DIGEST" >> "$(dirname "$0")/requests"\nprintf "%s" "$PATH" > "$(dirname "$0")/path"\n',
   );
   mkdirSync(join(directory, 'releases'));
+  // The prefetch script, as the listener finds it in the checkout: records the references and run id it was given.
+  mkdirSync(join(directory, 'deploy'));
+  writeFileSync(
+    join(directory, 'deploy/prefetch-images.sh'),
+    '#!/bin/bash\nprintf "%s|%s\\n" "$PREFETCH_RUN_ID" "$*" >> "$(dirname "$0")/../prefetches"\n',
+  );
   child = spawn(process.execPath, [resolve('webhook-server.cjs')], {
     env: {
       ...process.env,
+      // The repositories a prefetch pulls come from here, never from the request.
+      GHCR_IMAGE: 'registry.test/own/web',
+      GHCR_IMAGE_FULL: 'registry.test/own/full',
+      GHCR_IMAGE_EXCHANGE: 'registry.test/own/exchange',
       WEBHOOK_SECRET: secret,
       WEBHOOK_PORT: '0',
       DEPLOY_SCRIPT: script,
@@ -236,6 +247,111 @@ describe('signed release handoff', () => {
       expect((await post(body)).status).toBe(202);
       const lines = await requests(prevSha);
       expect(lines.filter((line) => line.includes(prevSha))).toEqual([`release-rollback-rb-bad|${prevSha}|${prevWeb}`]);
+    });
+  });
+});
+
+// CI asks the host to pull a release's images as soon as they are pushed (deploy/prefetch-images.sh). The request is
+// signed like a release, but it may only name digests: which repositories are pulled is the listener's own config.
+describe('image prefetch', () => {
+  const full = `sha256:${'f'.repeat(64)}`;
+  const exchange = `sha256:${'e'.repeat(64)}`;
+  async function prefetches(needle: string) {
+    const file = join(directory, 'prefetches');
+    for (let i = 0; i < 100; i++) {
+      const lines = existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : [];
+      if (lines.some((line) => line.includes(needle))) return lines;
+      await new Promise((done) => setTimeout(done, 20));
+    }
+    return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n') : [];
+  }
+  const body = (id: string, extra: Record<string, unknown> = {}) => ({
+    action: 'prefetch',
+    release_id: id,
+    web_digest: web,
+    full_digest: full,
+    ...extra,
+  });
+
+  it('rejects an unsigned request and any digest that is not exactly sha256:<64 hex>', async () => {
+    expect((await post(body('release-prefetch-1-1'), false)).status).toBe(401);
+    expect((await post(body('release-prefetch-2-1', { web_digest: 'latest' }))).status).toBe(400);
+    expect((await post(body('release-prefetch-3-1', { full_digest: undefined }))).status).toBe(400);
+    expect((await post(body('release-prefetch-4-1', { full_digest: `${full} ; rm -rf /` }))).status).toBe(400);
+    expect((await post(body('release-prefetch-5-1', { exchange_digest: `sha256:${'E'.repeat(64)}` }))).status).toBe(
+      400,
+    );
+    expect(await prefetches('never')).toEqual([]);
+  });
+
+  it("pulls the digests from the listener's own repositories, once per request, and journals nothing", async () => {
+    const request = body('release-prefetch-4242-1', {
+      exchange_digest: exchange,
+      // Ignored: a request cannot choose what is pulled.
+      images: { web: 'evil.example/x' },
+      web_image: 'evil.example/x',
+    });
+    expect((await post(request)).status).toBe(202);
+    expect((await post(request)).status).toBe(202);
+    const lines = await prefetches('4242|');
+    expect(lines.filter((line) => line.startsWith('4242|'))).toEqual([
+      `4242|registry.test/own/web@${web} registry.test/own/full@${full} registry.test/own/exchange@${exchange}`,
+    ]);
+    expect(readdirSync(join(directory, 'releases')).filter((f) => f.includes('prefetch'))).toEqual([]);
+  });
+
+  it('works without the optional exchange digest', async () => {
+    expect((await post(body('release-prefetch-77-2'))).status).toBe(202);
+    const lines = await prefetches('77|');
+    expect(lines.filter((line) => line.startsWith('77|'))).toEqual([
+      `77|registry.test/own/web@${web} registry.test/own/full@${full}`,
+    ]);
+  });
+
+  describe('the CI side (release-webhook.mjs prefetch)', () => {
+    const env = (extra: Record<string, string> = {}) => ({
+      DEPLOY_WEBHOOK_URL: url,
+      WEBHOOK_SECRET: secret,
+      WEB_DIGEST: web,
+      FULL_DIGEST: full,
+      GITHUB_RUN_ID: '9001',
+      GITHUB_RUN_ATTEMPT: '1',
+      ...extra,
+    });
+    const answer = (status: number, text: string) => async () => ({ status, text });
+
+    it('is accepted by this listener', async () => {
+      expect(await requestPrefetch(env(), undefined, () => {})).toBe('accepted');
+      expect((await prefetches('9001|')).some((line) => line.startsWith('9001|'))).toBe(true);
+    });
+
+    it('tells the owner to restart a listener that predates the action, and never throws', async () => {
+      const logs: string[] = [];
+      const log = (line: string) => logs.push(line);
+      // A listener from before `prefetch` treats the request as a push with no ref.
+      expect(await requestPrefetch(env(), answer(200, 'Ignored'), log)).toBe('stale-listener');
+      expect(await requestPrefetch(env(), answer(400, 'Bad'), log)).toBe('stale-listener');
+      expect(await requestPrefetch(env(), answer(404, ''), log)).toBe('stale-listener');
+      expect(await requestPrefetch(env(), answer(503, 'no'), log)).toBe('refused');
+      const unreachable = async () => {
+        throw new Error('connect ECONNREFUSED');
+      };
+      expect(await requestPrefetch(env(), unreachable, log)).toBe('error');
+      expect(await requestPrefetch(env({ WEB_DIGEST: '' }), unreachable, log)).toBe('skipped');
+      expect(await requestPrefetch(env({ DEPLOY_WEBHOOK_URL: '' }), unreachable, log)).toBe('skipped');
+      expect(logs.filter((line) => line.includes('Restart it once'))).toHaveLength(3);
+      expect(logs).toHaveLength(7);
+      expect(logs.every((line) => line.startsWith('::warning::Image prefetch:'))).toBe(true);
+    });
+
+    it('exits 0 from the command line even when the host cannot be reached', () => {
+      const result = spawnSync(process.execPath, [resolve('.github/scripts/release-webhook.mjs'), 'prefetch'], {
+        env: { ...process.env, ...env({ DEPLOY_WEBHOOK_URL: 'http://127.0.0.1:9/webhook' }) },
+        encoding: 'utf8',
+        timeout: 20_000,
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain('::warning::Image prefetch:');
     });
   });
 });

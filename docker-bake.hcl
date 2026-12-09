@@ -14,6 +14,26 @@ variable "GIT_SHA" {
   default = "dev"
 }
 
+# A PR candidate build tags web, full and exchange ONLY "<image>:<CANDIDATE_TAG>": no SHA tag and no `latest`, so a
+# candidate can never be mistaken for, or overwrite, a release. Empty (the default) keeps the release tags.
+variable "CANDIDATE_TAG" {
+  default = ""
+}
+
+# The previous build's responsive image variants (the `variants-export` target's output), handed back as the
+# `variants-seed` named context so the image-variants stage encodes only new or changed masters (Dockerfile, above
+# `variants-seed`). Any build-context value: a local directory (CI restores its cache to one), `docker-image://...`.
+# Empty (the default) keeps the empty seed stage: a cold encode. CI keys the directory on the hash of
+# scripts/gen-image-variants.ts and scripts/media/pnpm-lock.yaml (widths, encoder settings, sharp version), so a seed
+# never crosses encoder versions. The generator prunes whatever in the seed its manifest does not name.
+variable "VARIANTS_SEED" {
+  default = ""
+}
+# Where `variants-export` writes the variant files (a local directory; relative paths are from this file).
+variable "VARIANTS_EXPORT_DIR" {
+  default = ".cache/variants-export"
+}
+
 variable "COMPOSE_PROJECT_NAME" {
   default = "rmhstudios"
 }
@@ -101,6 +121,18 @@ function "frontend_args" {
   }
 }
 
+function "image_tags" {
+  params = [image]
+  result = CANDIDATE_TAG != "" ? ["${image}:${CANDIDATE_TAG}"] : ["${image}:${GIT_SHA}", "${image}:latest"]
+}
+
+# { variants-seed = VARIANTS_SEED } when a seed is given, {} otherwise (an HCL conditional cannot return two object
+# types, a filtered `for` can).
+function "variants_seed_context" {
+  params = []
+  result = { for name, value in { "variants-seed" = VARIANTS_SEED } : name => value if value != "" }
+}
+
 group "default" {
   targets = ["web", "full"]
 }
@@ -111,10 +143,8 @@ target "web" {
   target     = "runner"
   platforms  = ["linux/arm64"]
   provenance = false
-  tags = [
-    "${IMAGE_WEB}:${GIT_SHA}",
-    "${IMAGE_WEB}:latest",
-  ]
+  tags       = image_tags(IMAGE_WEB)
+  contexts   = variants_seed_context()
   # CHROMIUM_REFRESH: the slim image carries Chromium for the jobs worker (runtime-chromium stage).
   args = merge(frontend_args(), { CHROMIUM_REFRESH = CHROMIUM_REFRESH })
   output = [
@@ -130,10 +160,7 @@ target "full" {
   target     = "runner-full"
   platforms  = ["linux/arm64"]
   provenance = false
-  tags = [
-    "${IMAGE_FULL}:${GIT_SHA}",
-    "${IMAGE_FULL}:latest",
-  ]
+  tags       = image_tags(IMAGE_FULL)
   output = [
     "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
   ]
@@ -149,10 +176,7 @@ target "exchange" {
   dockerfile = "Dockerfile"
   platforms  = ["linux/arm64"]
   provenance = false
-  tags = [
-    "${IMAGE_EXCHANGE}:${GIT_SHA}",
-    "${IMAGE_EXCHANGE}:latest",
-  ]
+  tags       = image_tags(IMAGE_EXCHANGE)
   output = [
     "type=image,compression=${IMAGE_COMPRESSION},force-compression=true,oci-mediatypes=true",
   ]
@@ -193,10 +217,23 @@ target "cache-prod" {
   target = "prod-deps"
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-prod,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
 }
+# The same seed as `web`: the stage's cache key includes the seed's files, so a cache exported without it would not
+# match a seeded image build.
 target "cache-media" {
   inherits = ["_cache"]
   target = "image-variants"
+  contexts = variants_seed_context()
   cache-to = ["type=registry,ref=${IMAGE_WEB}:cache-media,mode=max,compression=${IMAGE_COMPRESSION},force-compression=true,image-manifest=true,oci-mediatypes=true"]
+}
+# The variant files alone, written to VARIANTS_EXPORT_DIR for CI to cache and pass back as the next VARIANTS_SEED.
+# Same stage, platform and seed as `web`, so run after `web` or alongside it, it is a cache hit, not a second encode.
+# The local exporter writes into the directory without emptying it first: point it at a fresh directory, or orphans
+# from an older export ride along in the next seed (the generator's --prune keeps them out of the image either way).
+target "variants-export" {
+  inherits = ["_cache"]
+  target = "variants-export"
+  contexts = variants_seed_context()
+  output = ["type=local,dest=${VARIANTS_EXPORT_DIR}"]
 }
 target "cache-vibe" {
   inherits = ["_cache"]
