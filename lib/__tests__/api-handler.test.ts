@@ -286,12 +286,13 @@ describe('cross-site cookie mutations', () => {
   it('refuses a cookie-carrying POST from another site or a sibling subdomain, before the session is read', async () => {
     const run = vi.fn(async () => Response.json({ ok: true }));
     const h = defineHandler({ body: schema }, run);
-    for (const headers of [
+    const cases: Record<string, string>[] = [
       { 'sec-fetch-site': 'same-site', origin: 'https://cdn.rmhstudios.com', 'content-type': 'text/plain' },
       { 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' },
       { origin: 'https://evil.example' },
       { origin: 'null' },
-    ]) {
+    ];
+    for (const headers of cases) {
       const res = await h({ params: {}, request: send(headers) });
       expect(res.status).toBe(403);
     }
@@ -301,13 +302,14 @@ describe('cross-site cookie mutations', () => {
 
   it('serves the site itself, a user-initiated request and a non-browser caller as before', async () => {
     const h = defineHandler({ body: schema }, async ({ userId }) => Response.json({ userId }));
-    for (const headers of [
+    const cases: Record<string, string>[] = [
       { 'sec-fetch-site': 'same-origin', origin: 'https://rmhstudios.com' },
       { 'sec-fetch-site': 'none' },
       { 'sec-fetch-site': 'same-site', origin: 'https://www.rmhstudios.com' },
       { origin: 'https://rmhstudios.com' },
       {},
-    ]) {
+    ];
+    for (const headers of cases) {
       const res = await h({ params: {}, request: send(headers) });
       expect(res.status).toBe(200);
     }
