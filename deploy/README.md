@@ -70,7 +70,9 @@ Three things keep merge-to-live short without weakening a gate:
   `image prune -f` cannot take it as dangling, and skips (it never cleans up) when free disk is under
   `DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB`. It never touches a container or the `:latest`, `:rollback` or SHA tags.
   A deploy that has to wait for the lock behind a running release, and is queued (below), starts the same script for its
-  own digests, so its pull stage is a manifest check (about 1 s against GHCR) instead of a cold pull. `deploy.sh` drops a prefetch tag once a
+  own digests, so its pull stage finds them on disk instead of pulling cold: an image whose approved digest is already
+  local (`docker image inspect <repo>@<digest>`, the test `release_images_on_disk` makes) is not pulled at all, not
+  even for a manifest check; one named by a tag (a manual run) always is. `deploy.sh` drops a prefetch tag once a
   release has used it, when it belongs to an older CI run, or after `PREFETCH_TAG_TTL_SECONDS` (2 h); prefetch tags never
   count as rollback images. The request is best effort: it never fails the build, and it records nothing in the release
   journal. `DEPLOY_PREFETCH_WHILE_QUEUED=0` turns off the deploy-side prefetch.
@@ -86,6 +88,13 @@ Three things keep merge-to-live short without weakening a gate:
   proved the database reachable before any service restarted; when it is skipped, the pool-sizing step that follows
   must reach the database (`db-budget: max_connections=` in its output), or the full check runs after all. The
   hotswap's `/api/ready` gate and the smoke test's DB-backed routes still prove it for the new web.
+  The pool sizing (`scripts/db-connection-budget.mjs`) no longer starts a container either: from the start of the pull
+  stage it runs, in the background, inside the **live** web container (`docker exec`, the one `ACTIVE_CONF` routes to,
+  as `hotswap-web.sh` finds it), with this release's script piped in and the pool variables set as compose would set
+  them for the new container; the migrate stage joins it. It falls back to the old throwaway container from the new
+  image when there is no running live container, `.env.production` is newer than that container's start (it would
+  still hold the old `DATABASE_URL`), the exec fails or times out (`DEPLOY_POOL_PLAN_TIMEOUT_SECONDS`, 60), or the
+  answer has no `db-budget:` line or could not read `max_connections`. `DEPLOY_POOL_PLAN_LIVE=0` turns it off.
   When the check runs it is one `migrate deploy` container (it used to be `migrate status`, then a second container for
   `deploy` when something was pending). Deploy applies what is pending and is a no-op when nothing is. A failure is
   read from Prisma's output (`migrate_output_unreachable`): a connection error from before any migration started
@@ -259,10 +268,13 @@ restoring their compose command blocks (see
 ## Disk usage on the VPS
 
 The heavy build runs in CI, so the VPS no longer keeps a BuildKit build cache
-— it only holds the **pulled** images. `deploy.sh` prunes dangling images and
-keeps at most **2** SHA-tagged rollback images per environment (dropping to 1 if
-free space falls under the headroom). Tune via `DEPLOY_HEADROOM_GB` (2) and
-`DEPLOY_PULL_RESERVE_GB` (6 — transient space the incoming image layers need).
+— it only holds the **pulled** images. After each release `deploy.sh` prunes stopped containers, dangling images and
+old BuildKit cache, and keeps at most **2** SHA-tagged rollback images per environment (dropping to 1 if free space
+falls under the headroom). Before the pull it only checks free space: the routine cleanup (`reclaim_disk gentle`, which
+trims rollback images to 1) runs there only when free space is under what the pull needs, because its `rmi` competes
+with the pull's extraction for the same disk. So during a pull the disk can hold one more image set than between
+releases, which the free-space check accounts for. Tune via `DEPLOY_HEADROOM_GB` (2) and `DEPLOY_PULL_RESERVE_GB` (6 —
+transient space the incoming image layers need).
 
 If the disk fills, find out what's actually using it before blaming Docker:
 

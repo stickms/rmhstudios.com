@@ -25,8 +25,9 @@
 #
 # The check also proved the database reachable before any service was restarted. When it is
 # skipped, deploy.sh's pool-sizing step (scripts/db-connection-budget.mjs, which connects to the
-# same DATABASE_URL a moment later and prints `db-budget: max_connections=` only if it did) is
-# that proof, and when it does not print that, deploy.sh runs the full check after all.
+# same DATABASE_URL during the pull, from the live web container or a throwaway one, and prints
+# `db-budget: max_connections=` only if it did) is that proof, and when it does not print that,
+# deploy.sh runs the full check after all, still before any service restarts.
 
 # migrate_last_migrating_release <journal dir> <this release id>
 # Prints "<id> <phase>" of the newest OTHER release that reached the migrate stage (its events

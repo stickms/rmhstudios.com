@@ -232,7 +232,9 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
 2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set by the `release-completion` job in `deploy.yml`):
    - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
-     the git SHA for rollback)
+     the git SHA for rollback); an image already on disk by its approved digest (prefetched) is not pulled again, and
+     the routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container
+     sizes the DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container when it cannot)
    - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
    - one `prisma migrate deploy` container (a no-op when current; skipped outright when no migration changed since the
      last successful release, `deploy/migrate-policy.sh`); only a connection error from before any migration is retried

@@ -385,6 +385,89 @@ exchange_enabled() {
     [ -n "$(env_file_value RMX_INTERNAL_SECRET)" ]
 }
 
+# ── Helper: size the DB pools in the live web container ─────────────────────
+# Step 3b runs scripts/db-connection-budget.mjs, which reads the server's max_connections. It used to start a throwaway
+# container from the new web image for it: 2-4 s on an idle host, 33-36 s during a deploy while dockerd extracts the
+# pull, which was most of the migrate stage. The answer depends only on that server setting, the env file and the
+# script, so this asks the web container that is already serving instead (`docker exec`, about 1-2 s), in the
+# background from the start of the pull stage, and step 3b joins it. The script is this release's copy from the
+# checkout, piped in on stdin (the container's own is the previous release's); `pg` resolves from /app/node_modules.
+# The pool variables are passed as compose would set them for a NEW web container (shell environment, then the env
+# file, then the script's defaults, which are compose's): the live one may run with pools an earlier plan shrank.
+# Every doubt falls back to the throwaway container, as before: no running live container, an env file changed since
+# that container started (it would still hold the old DATABASE_URL), an exec that fails or times out, or an answer
+# without a `db-budget:` line or with "could not read max_connections". DEPLOY_POOL_PLAN_LIVE=0 turns it off.
+ACTIVE_CONF="${ACTIVE_CONF:-/home/rmhstudios/rmhstudios-web-active.conf}"
+POOL_PLAN_PID=""
+POOL_PLAN_FILE=""
+POOL_PLAN_LIVE=""
+POOL_PLAN_FALLBACK_REASON="the live web container was not asked"
+# The web container Apache routes to, by deploy/hotswap-web.sh's rule: the port in ACTIVE_CONF, blue when there is none.
+live_web_container_name() {
+    local port="$PORT_WEB" p
+    if [ -f "$ACTIVE_CONF" ]; then
+        p=$(grep -oE 'WEB_UPSTREAM_PORT[[:space:]]+[0-9]+' "$ACTIVE_CONF" 2>/dev/null | grep -oE '[0-9]+' | head -n1 || true)
+        [ -z "$p" ] || port="$p"
+    fi
+    if [ "$port" = "$PORT_WEB" ]; then echo "${PROJECT_NAME}-web-blue"; else echo "${PROJECT_NAME}-web-green"; fi
+}
+# Why the live container cannot answer for a new one; nothing when it can.
+live_web_pool_refusal() {
+    local name="$1" running="" started="" started_s env_m
+    read -r running started < <("$DOCKER_BIN" inspect -f '{{.State.Running}} {{.State.StartedAt}}' "$name" 2>/dev/null || true) || true
+    [ "$running" = true ] || { echo "no running live web container (${name})"; return 0; }
+    started_s=$(date -d "$started" +%s 2>/dev/null) || { echo "cannot read when ${name} started (${started:-?})"; return 0; }
+    env_m=$(stat -c %Y "$ENV_FILE" 2>/dev/null) || { echo "cannot read the time of ${ENV_FILE}"; return 0; }
+    [ "$env_m" -lt "$started_s" ] || echo "${ENV_FILE} changed after ${name} started"
+    return 0
+}
+start_pool_plan_in_live_web() {
+    local script="$REPO_DIR/scripts/db-connection-budget.mjs" name why
+    [ "${DEPLOY_POOL_PLAN_LIVE:-1}" = 1 ] || { POOL_PLAN_FALLBACK_REASON="DEPLOY_POOL_PLAN_LIVE=0"; return 0; }
+    [ -f "$script" ] || return 0
+    name=$(live_web_container_name)
+    why=$(live_web_pool_refusal "$name")
+    if [ -n "$why" ]; then POOL_PLAN_FALLBACK_REASON="$why"; return 0; fi
+    POOL_PLAN_FILE=$(mktemp /tmp/deploy-pool-plan.XXXXXX) || return 0
+    local -a env_args=(
+        -e "DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE:-$(env_file_value DATABASE_POOL_SIZE)}"
+        -e "NITRO_CLUSTER_WORKERS=${WEB_WORKERS:-$(env_file_value WEB_WORKERS)}"
+        -e "SERVER_DB_POOL_SIZE=$(env_file_value SERVER_DB_POOL_SIZE)"
+        -e "AUTH_DB_POOL_SIZE=$(env_file_value AUTH_DB_POOL_SIZE)"
+        -e "JOBS_DB_POOL_SIZE=$(env_file_value JOBS_DB_POOL_SIZE)"
+    )
+    POOL_PLAN_LIVE="$name"
+    log "Asking the live web container ${name} for the DB pool plan while the images pull..."
+    (
+        exec 200>&-
+        t0=$(date +%s); rc=0
+        timeout "${DEPLOY_POOL_PLAN_TIMEOUT_SECONDS:-60}" "$DOCKER_BIN" exec -i -w /app "${env_args[@]}" "$name" \
+            node --input-type=module - < "$script" > "$POOL_PLAN_FILE" 2>&1 || rc=$?
+        echo "$rc $(( $(date +%s) - t0 ))" > "${POOL_PLAN_FILE}.rc"
+    ) &
+    POOL_PLAN_PID=$!
+}
+# Waits for the live container's answer. Returns 0 with POOL_PLAN / POOL_PLAN_EXIT set when it is usable; 1 (with
+# POOL_PLAN_FALLBACK_REASON) when step 3b must ask a throwaway container instead.
+join_pool_plan_in_live_web() {
+    local rc=1 secs='?' out=""
+    [ -n "$POOL_PLAN_PID" ] || return 1
+    wait "$POOL_PLAN_PID" 2>/dev/null || true
+    POOL_PLAN_PID=""
+    [ ! -s "${POOL_PLAN_FILE}.rc" ] || read -r rc secs < "${POOL_PLAN_FILE}.rc" || true
+    out=$(cat "$POOL_PLAN_FILE" 2>/dev/null || true)
+    rm -f "$POOL_PLAN_FILE" "${POOL_PLAN_FILE}.rc"
+    if [ "$rc" = 0 ] && [[ "$out" == *"db-budget:"* ]] && [[ "$out" != *"could not read max_connections"* ]]; then
+        log "  The live web container ${POOL_PLAN_LIVE} answered in ${secs}s."
+        POOL_PLAN="$out"
+        POOL_PLAN_EXIT=0
+        return 0
+    fi
+    POOL_PLAN_FALLBACK_REASON="the live web container ${POOL_PLAN_LIVE} did not answer usably (exit ${rc}, ${secs}s)"
+    [ -z "$out" ] || printf '%s\n' "$out" | tail -n 5 | sed 's/^/    live: /'
+    return 1
+}
+
 # ── Helper: prune stale SHA-tagged rollback images ──────────────────────────
 # Each deploy tags ${IMAGE_NAME}:${GIT_SHA} for instant rollback. These images
 # are large (full node_modules + .output + Chromium on the slim image, multiple GB each) and
@@ -555,6 +638,8 @@ cleanup() {
     local rc=$?
     if [ "$rc" -ne 0 ] && [ "$DEPLOY_REPORTED" = 0 ]; then release_event fail || true; fi
     if [ -n "${BG_HEALTH_PID:-}" ]; then kill "$BG_HEALTH_PID" 2>/dev/null || true; wait "$BG_HEALTH_PID" 2>/dev/null || true; fi
+    if [ -n "${POOL_PLAN_PID:-}" ]; then kill "$POOL_PLAN_PID" 2>/dev/null || true; wait "$POOL_PLAN_PID" 2>/dev/null || true; fi
+    [ -z "${POOL_PLAN_FILE:-}" ] || rm -f "$POOL_PLAN_FILE" "${POOL_PLAN_FILE}.rc"
     [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers"
     # A deploy that announced itself but exits without a final status (an
     # unexpected `set -e` failure, a kill) would otherwise sit at "deploying"
@@ -1023,16 +1108,23 @@ DEPLOY_IN_PROGRESS=1  # from here on, exiting without update_deploy_status is a 
 # Background jobs (the pool sizing, the health wave, the best-effort tail) time their steps here: journal_step.
 STEP_DEFER_FILE=$(mktemp /tmp/deploy-steps.XXXXXX 2>/dev/null) || STEP_DEFER_FILE=""
 
-# ── Step 1b: Pre-pull cleanup ─────────────────────────────────────────────────
+# ── Step 1b: Disk check before the pull ─────────────────────────────────────
 # The heavy build now runs in GitHub Actions, so the old BuildKit-cache headroom
-# math is gone. We just need room for the incoming image layers: prune dangling
-# containers/images + stale SHA-tagged rollback images, then confirm there's
-# enough free space to pull. Thresholds are env-overridable.
+# math is gone. We just need room for the incoming image layers: confirm there's
+# enough free space to pull, and reclaim only when there is not. Thresholds are
+# env-overridable.
 #   DEPLOY_HEADROOM_GB     — free space the deploy must always leave (default 2)
 #   DEPLOY_PULL_RESERVE_GB — transient space the incoming image layers need (default 6)
+# The routine cleanup (`reclaim_disk gentle`: stopped containers, dangling images, old BuildKit cache, rollback images
+# beyond one) used to run here on every release. Its `rmi` of the older rollback image deleted overlay2 trees on the
+# disk the pull was extracting onto, at the moment the pull needed it most, while the same work runs again after the
+# release (step 6, which keeps two). Now it runs here only when free space is below what the pull needs, before the
+# hard ladder, which is unchanged. Between releases the disk holds the two SHA image sets step 6 keeps, so one more set
+# during the pull is what the free-space check above accounts for.
 stage pull
-step_start "Pre-pull disk cleanup..." disk-check
-reclaim_disk gentle
+step_start "Checking disk before the pull..." disk-check
+# The pool sizing (step 3b) asks the live web container while the pull runs; see start_pool_plan_in_live_web.
+start_pool_plan_in_live_web
 
 DEPLOY_HEADROOM_GB="${DEPLOY_HEADROOM_GB:-2}"
 DEPLOY_PULL_RESERVE_GB="${DEPLOY_PULL_RESERVE_GB:-6}"
@@ -1043,6 +1135,12 @@ DISK_TOTAL_GB=$(total_disk_gb)
 pull_need_gb() {
     if release_images_on_disk; then echo "$DEPLOY_HEADROOM_GB"; else echo $(( DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB )); fi
 }
+NEED_FREE_GB=$(pull_need_gb)
+DISK_FREE_GB=$(free_disk_gb)
+if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
+    log "Disk: ${DISK_FREE_GB}G free, under the ${NEED_FREE_GB}G the pull needs — running the routine cleanup first."
+    reclaim_disk gentle
+fi
 NEED_FREE_GB=$(pull_need_gb)
 DISK_FREE_GB=$(free_disk_gb)
 if [ "$NEED_FREE_GB" = "$DEPLOY_HEADROOM_GB" ] && [ "$DEPLOY_PULL_RESERVE_GB" != 0 ]; then
@@ -1066,7 +1164,7 @@ if [ "${DISK_FREE_GB:-0}" -lt "$NEED_FREE_GB" ]; then
     fi
     log "After reclaim: ${DISK_FREE_GB}G free."
 else
-    log "Disk healthy."
+    log "Disk healthy (the routine cleanup runs after the release, step 6)."
 fi
 step_done
 
@@ -1139,6 +1237,17 @@ elif exchange_enabled; then
     EXCHANGE_PULL_OPTIONAL=1
     log "WARNING: this release carries no approved exchange digest (RELEASE_EXPECT_EXCHANGE_DIGEST is empty). CI sends one with every build, so the host's webhook listener (webhook-server.cjs) is probably stale: restart it from this checkout. Pulling ${EXCHANGE_PULL_REF} instead (best-effort)."
 fi
+# An image this release names by its approved digest that is already on disk (a prefetch pulled it, by that digest:
+# release_images_on_disk's test, per image) is not pulled again. `docker pull <repo>@<digest>` would only re-read the
+# manifest from GHCR, and Docker verified the content against that digest when it stored it. A tag (a manual run, the
+# exchange's best-effort fallback) is always pulled: what it names can move.
+pull_unless_on_disk() {
+    if [[ "$1" == *@sha256:* ]] && "$DOCKER_BIN" image inspect "$1" > /dev/null 2>&1; then
+        echo "$1 is already on disk (pulled by its digest before this release); not pulling it again."
+        return 0
+    fi
+    "$DOCKER_BIN" pull "$1"
+}
 # Sets web_pull_ok / full_pull_ok (0 = pulled) and PULL_NO_SPACE (1 = a pull died
 # because the disk filled, which reclaiming space can fix; anything else cannot).
 pull_images() {
@@ -1146,11 +1255,11 @@ pull_images() {
     web_log=$(mktemp /tmp/pull-web.XXXXXX)
     full_log=$(mktemp /tmp/pull-full.XXXXXX)
     exchange_log=$(mktemp /tmp/pull-exchange.XXXXXX)
-    "$DOCKER_BIN" pull "$WEB_PULL_REF"  > "$web_log" 2>&1 & local pull_web=$!
-    "$DOCKER_BIN" pull "$FULL_PULL_REF" > "$full_log" 2>&1 & local pull_full=$!
+    pull_unless_on_disk "$WEB_PULL_REF"  > "$web_log" 2>&1 & local pull_web=$!
+    pull_unless_on_disk "$FULL_PULL_REF" > "$full_log" 2>&1 & local pull_full=$!
     local pull_exchange=""
     if [ -n "$EXCHANGE_PULL_REF" ]; then
-        "$DOCKER_BIN" pull "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & pull_exchange=$!
+        pull_unless_on_disk "$EXCHANGE_PULL_REF" > "$exchange_log" 2>&1 & pull_exchange=$!
     fi
     web_pull_ok=0; full_pull_ok=0; exchange_pull_ok=0; PULL_NO_SPACE=0
     wait "$pull_web"  || web_pull_ok=1
@@ -1354,11 +1463,16 @@ step_done
 # sizes; they are exported here so `dc up` and hotswap-web.sh interpolate them
 # (docker-compose.yml `${…_POOL_SIZE:-default}`). Non-fatal by design: if the
 # server cannot be read, nothing is exported and pools stay as configured.
+# The plan normally came from the live web container during the pull (start_pool_plan_in_live_web); a throwaway
+# container from the new image asks only when that could not answer.
 step_start "Fitting DB pools to the live max_connections..." pool-sizing
-set +e
-POOL_PLAN=$(dc run --rm --no-deps -T web node scripts/db-connection-budget.mjs 2>&1)
-POOL_PLAN_EXIT=$?
-set -e
+if ! join_pool_plan_in_live_web; then
+    log "  Asking a throwaway container from the new image: ${POOL_PLAN_FALLBACK_REASON}."
+    set +e
+    POOL_PLAN=$(dc run --rm --no-deps -T web node scripts/db-connection-budget.mjs 2>&1)
+    POOL_PLAN_EXIT=$?
+    set -e
+fi
 while IFS= read -r line; do
     case "$line" in
         POOL:*)
@@ -1900,7 +2014,9 @@ fi
 # The prefetch tags this release consumed, and superseded or expired ones (prune_prefetch_tags). A consumed image keeps
 # its :latest and SHA tags; a superseded one whose prefetch tag was its last is removed with it.
 prune_prefetch_tags consumed
-log "Pruning dangling images..."
+log "Pruning stopped containers and dangling images..."
+# The routine cleanup the pull stage runs only on a short disk (step 1b): stopped containers too.
+"$DOCKER_BIN" container prune -f > /dev/null 2>&1 || true
 "$DOCKER_BIN" image prune -f > /dev/null 2>&1 || true
 
 # Keep at most 2 SHA-tagged images per environment for rollback.

@@ -148,13 +148,26 @@ esac
     `#!/bin/bash
 printf '%s\\n' "$*" >> "$MOCK_ROOT/docker.log"
 [ -z "\${STATUS_EXCHANGE_URL:-}" ] || echo "$STATUS_EXCHANGE_URL" >> "$MOCK_ROOT/status-exchange-url"
+# The web pool size the fleet bring-up interpolates (what the pool sizing exported).
+case "$*" in *'up -d --no-build --remove-orphans --scale web=0'*) echo "\${DATABASE_POOL_SIZE:-unset}" > "$MOCK_ROOT/up-pool" ;; esac
 if [ "$1" = images ]; then
   f="$MOCK_ROOT/images-\${2##*/}"; [ ! -f "$f" ] || cat "$f"; exit 0
 fi
 case "$*" in
   # The pool-sizing step: MOCK_DB_BUDGET is what scripts/db-connection-budget.mjs printed (empty = nothing).
   *db-connection-budget*) [ -z "\${MOCK_DB_BUDGET:-}" ] || echo "$MOCK_DB_BUDGET"; exit 0 ;;
+  # The live web container: MOCK_LIVE_WEB is its "<running> <StartedAt>" (empty = there is none).
+  *'{{.State.Running}} {{.State.StartedAt}}'*) [ -z "\${MOCK_LIVE_WEB:-}" ] || echo "$MOCK_LIVE_WEB"; exit 0 ;;
+  # The same script piped into it: MOCK_LIVE_BUDGET is its answer, MOCK_LIVE_EXIT its exit code.
+  'exec -i '*'--input-type=module -')
+    cat > "$MOCK_ROOT/live-budget-script"
+    [ -z "\${MOCK_LIVE_BUDGET:-}" ] || echo "$MOCK_LIVE_BUDGET"; exit "\${MOCK_LIVE_EXIT:-0}" ;;
 esac
+# An image by digest is on disk once pulled, or when MOCK_ON_DISK names it ('all': every one).
+if [ "$1 $2" = 'image inspect' ] && [ $# = 3 ] && [[ "$3" == *@sha256:* ]]; then
+  [ "\${MOCK_ON_DISK:-}" = all ] || [[ " \${MOCK_ON_DISK:-} " == *" $3 "* ]] || grep -qxF "$3" "$MOCK_ROOT/on-disk" 2>/dev/null
+  exit $?
+fi
 if [ "$1" = pull ]; then
   # no-space: fails until the deploy has reclaimed (builder prune -af), or always
   if [ "\${MOCK_PULL_NOSPACE:-}" = always ] || { [ "\${MOCK_PULL_NOSPACE:-}" = 1 ] && [ ! -f "$MOCK_ROOT/reclaimed" ]; }; then
@@ -164,6 +177,7 @@ if [ "$1" = pull ]; then
   case "$2" in *rmhstudios-exchange*)
     if [ "\${MOCK_PULL_FAIL_EXCHANGE:-0}" = 1 ]; then echo 'manifest unknown' >&2; exit 1; fi ;;
   esac
+  echo "$2" >> "$MOCK_ROOT/on-disk"
 fi
 case "$*" in
   *'image inspect'*-exchange:latest*)
@@ -230,6 +244,8 @@ command -p mv "$@"
     '#!/bin/bash\necho "$(date +%s%3N)|$PREFETCH_RUN_ID|$PREFETCH_LOCK_WAIT_SECONDS|$*" >> "$MOCK_ROOT/prefetch.log"\n',
   );
   copyFileSync(resolve('deploy/migrate-policy.sh'), join(dir, 'deploy/migrate-policy.sh'));
+  mkdirSync(join(dir, 'scripts'));
+  copyFileSync(resolve('scripts/db-connection-budget.mjs'), join(dir, 'scripts/db-connection-budget.mjs'));
   for (const [repo, lines] of Object.entries(options.images ?? {})) writeFileSync(join(dir, `images-${repo}`), lines);
   // These cases enter with the deployment lock acquired. The stale observer
   // must still check serving identity inside that critical section.
@@ -282,6 +298,7 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
     APACHE_SITES_DIR: posix(join(dir, 'sites')),
     SYSTEMCTL_BIN: posix(join(dir, 'bin/systemctl')),
     DEPLOY_APACHE_SYNC_WAIT_SECONDS: '3',
+    ACTIVE_CONF: posix(join(dir, 'active.conf')),
     ...extra,
   };
   options.beforeRun?.(dir, stateDir);
@@ -837,6 +854,90 @@ describe('production deploy orchestration', () => {
     }, 25_000);
   });
 
+  // Step 3b used to start a throwaway container from the new image just to read max_connections: 33-36 s mid-deploy.
+  describe('sizing the DB pools in the live web container', () => {
+    const reached = 'db-budget: max_connections=100 (usable 97), fleet peak at configured pools=171';
+    const shrink = `${reached}\ndb-budget: DATABASE_POOL_SIZE 20 -> 9\nPOOL:DATABASE_POOL_SIZE=9`;
+    const live = 'true 2099-01-01T00:00:00.123456789Z';
+    const throwaway = (docker: string) =>
+      docker.includes('run --rm --no-deps -T web node scripts/db-connection-budget.mjs');
+    const exec = (docker: string) => docker.split('\n').find((l) => l.startsWith('exec -i ')) ?? '';
+
+    it('asks the live container during the pull, with this release’s script and compose’s pool variables', () => {
+      const { dir, result, docker } = fixture(
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: shrink, MOCK_MIGRATIONS_DIFF: '0' },
+        { env: 'DATABASE_POOL_SIZE=20\nWEB_WORKERS=3\nAUTH_DB_POOL_SIZE=2\n' },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(throwaway(docker)).toBe(false);
+      const line = exec(docker);
+      expect(line).toContain('-w /app');
+      expect(line).toContain(
+        '-e DATABASE_POOL_SIZE=20 -e NITRO_CLUSTER_WORKERS=3 -e SERVER_DB_POOL_SIZE= -e AUTH_DB_POOL_SIZE=2',
+      );
+      expect(line).toMatch(/ rmhstudios-prod-web-blue node --input-type=module -$/);
+      // Started with the pull, answered before the services start; its shrunk pool reaches the bring-up.
+      expect(result.stdout.indexOf('Asking the live web container rmhstudios-prod-web-blue')).toBeLessThan(
+        result.stdout.indexOf('Pulling images from GHCR'),
+      );
+      expect(docker.indexOf('exec -i ')).toBeLessThan(docker.indexOf(' up -d '));
+      expect(readFileSync(join(dir, 'live-budget-script'), 'utf8')).toBe(
+        readFileSync(resolve('scripts/db-connection-budget.mjs'), 'utf8'),
+      );
+      expect(readFileSync(join(dir, 'up-pool'), 'utf8').trim()).toBe('9');
+      // It also proves the database reachable, so the skipped migration check stays skipped.
+      expect(docker).not.toContain('migrate deploy');
+      expect(result.stdout).toContain('The live web container rmhstudios-prod-web-blue answered in');
+    }, 25_000);
+
+    it('asks the green container when Apache routes to the green port', () => {
+      const { result, docker } = fixture(
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: reached },
+        { beforeRun: (dir) => writeFileSync(join(dir, 'active.conf'), 'Define WEB_UPSTREAM_PORT 7015\n') },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(exec(docker)).toContain(' rmhstudios-prod-web-green node');
+    }, 25_000);
+
+    it.each([
+      ['there is no live container', {}, 'no running live web container (rmhstudios-prod-web-blue)'],
+      [
+        'the env file changed after it started',
+        { MOCK_LIVE_WEB: 'true 2000-01-01T00:00:00Z' },
+        'changed after rmhstudios-prod-web-blue started',
+      ],
+      [
+        'the exec fails',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_EXIT: '1', MOCK_LIVE_BUDGET: reached },
+        'did not answer usably (exit 1',
+      ],
+      [
+        'it could not read the server',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: 'db-budget: WARNING could not read max_connections (x)' },
+        'did not answer usably (exit 0',
+      ],
+      [
+        'it is turned off',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: reached, DEPLOY_POOL_PLAN_LIVE: '0' },
+        'DEPLOY_POOL_PLAN_LIVE=0',
+      ],
+    ])(
+      'falls back to a throwaway container when %s',
+      (_why, extra: Record<string, string>, reason) => {
+        const { result, docker } = fixture({ ...extra, MOCK_DB_BUDGET: reached, MOCK_MIGRATIONS_DIFF: '0' });
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        const line = result.stdout
+          .split('\n')
+          .find((l) => l.includes('Asking a throwaway container from the new image: '));
+        expect(line).toContain(reason);
+        expect(throwaway(docker)).toBe(true);
+        // The throwaway container's answer is the reachability proof, as before.
+        expect(docker).not.toContain('migrate deploy');
+      },
+      25_000,
+    );
+  });
+
   describe('prefetched images', () => {
     const own = 'a1b2c3d4e5f6';
     const digest = (hex12: string) => `sha256:${hex12}${'0'.repeat(52)}`;
@@ -861,14 +962,24 @@ describe('production deploy orchestration', () => {
         'prefetch-1-2-aaaaaaaaaaaa 2026-12-08',
         'abc 2026-12-07',
         'def 2026-12-06',
+        'ghi 2026-12-05',
       ].join('\n'),
     };
     const rmis = (docker: string) => docker.split('\n').filter((line) => line.startsWith('rmi '));
 
     it("drops consumed, superseded and expired prefetch tags, keeps a newer release's, and needs no pull reserve", () => {
-      const { result, docker } = fixture({ ...env, DEPLOY_PULL_RESERVE_GB: '6' }, { images, fakeDisk: false });
+      const { result, docker } = fixture(
+        { ...env, DEPLOY_PULL_RESERVE_GB: '6', MOCK_ON_DISK: 'all' },
+        { images, fakeDisk: false },
+      );
       expect(result.status, result.stdout + result.stderr).toBe(0);
       expect(result.stdout).toContain("This release's images are already on disk (prefetched by digest)");
+      // Nothing to pull: both are on disk by their approved digests.
+      expect(pulls(docker)).toEqual([]);
+      expect(result.stdout).toContain(`ghcr.io/stickms/rmhstudios-app@${digest(own)} is already on disk`);
+      expect(docker).toContain(
+        `tag ghcr.io/stickms/rmhstudios-app@${digest(own)} ghcr.io/stickms/rmhstudios-app:${shaB}`,
+      );
       const removed = rmis(docker).join('\n');
       expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-500-${now}-${own}`);
       expect(removed).toContain(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-400-${now}-cccccccccccc`);
@@ -879,10 +990,44 @@ describe('production deploy orchestration', () => {
       expect(docker.indexOf(`rmi ghcr.io/stickms/rmhstudios-app:prefetch-500-`)).toBeGreaterThan(
         docker.indexOf('rmhstudios-prod-app:latest'),
       );
-      // The rollback trim counts SHA tags only: `def` is the one beyond the newest, the prefetch tag is not counted.
-      expect(removed).toContain('rmi rmhstudios-prod-app:def');
+      // The rollback trim after the release keeps two and counts SHA tags only: `ghi` is the one beyond them, and the
+      // prefetch tag is not counted.
+      expect(removed).toContain('rmi rmhstudios-prod-app:ghi');
       expect(removed).not.toContain('rmhstudios-prod-app:abc');
+      expect(removed).not.toContain('rmhstudios-prod-app:def');
       expect(removed).not.toContain('rmhstudios-prod-app:prefetch');
+    }, 25_000);
+
+    it('pulls only the image that is not on disk by its digest', () => {
+      const { result, docker } = fixture({ ...env, MOCK_ON_DISK: `ghcr.io/stickms/rmhstudios-app@${digest(own)}` });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(pulls(docker)).toEqual([`pull ghcr.io/stickms/rmhstudios-app-full@${digest('0f0f0f0f0f0f')}`]);
+    }, 25_000);
+  });
+
+  // The routine cleanup's `rmi` of an old rollback image used to run before every pull, on the disk it extracts onto.
+  describe('the routine disk cleanup', () => {
+    const before = (docker: string, what: string) => docker.indexOf(what) < docker.indexOf('pull ');
+    it('waits until after the release when there is room to pull', () => {
+      const { result, docker } = fixture(
+        {},
+        { images: { 'rmhstudios-prod-app': 'abc 2026-12-07\ndef 2026-12-06\nghi 2026-12-05' } },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(docker).toContain('container prune -f');
+      expect(before(docker, 'container prune -f')).toBe(false);
+      expect(before(docker, 'rmi ')).toBe(false);
+      expect(before(docker, 'builder prune')).toBe(false);
+      expect(docker).toContain('rmi rmhstudios-prod-app:ghi');
+      expect(docker).not.toContain('rmi rmhstudios-prod-app:def');
+      expect(result.stdout).toContain('Disk healthy (the routine cleanup runs after the release, step 6).');
+    }, 25_000);
+    it('runs before the pull, ahead of the hard ladder, when the disk is short', () => {
+      const { result, docker } = fixture({ DEPLOY_PULL_RESERVE_GB: '6', DEPLOY_HEADROOM_GB: '2' }, { fakeDisk: true });
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(result.stdout).toContain('under the 8G the pull needs — running the routine cleanup first.');
+      expect(before(docker, 'builder prune -f --filter')).toBe(true);
+      expect(docker.indexOf('builder prune -f --filter')).toBeLessThan(docker.indexOf('builder prune -af'));
     }, 25_000);
   });
 
