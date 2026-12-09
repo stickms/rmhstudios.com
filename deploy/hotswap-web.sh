@@ -67,7 +67,7 @@ ORIGIN_HOST="${ORIGIN_HOST:-rmhstudios.com}"
 # deploy/bake-policy.sh (BAKE_GRACE_SECONDS, BAKE_FAIL_THRESHOLD, BAKE_SOFT_FAIL_THRESHOLD,
 # BAKE_RESTARTS_TOLERATED). BAKE_SECONDS=0 disables the bake (the one-shot smoke gate right
 # after the flip still runs).
-BAKE_SECONDS="${BAKE_SECONDS:-300}"
+BAKE_SECONDS="${BAKE_SECONDS:-120}"
 BAKE_INTERVAL="${BAKE_INTERVAL:-20}"
 # A newer release waiting for the deploy lock may cut the bake short (bake_policy_preempt in
 # deploy/bake-policy.sh; BAKE_PREEMPT=0 turns it off), if no probe round after the startup

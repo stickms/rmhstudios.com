@@ -18,13 +18,20 @@ function run(script: string, env: Record<string, string> = {}) {
   return { status: result.status, out: result.stdout.trim(), err: result.stderr };
 }
 
+/**
+ * The scenarios below test the policy's mechanics, and their times are written for a 90 s startup grace and 9 slow
+ * rounds, so they pass those explicitly. The shipped defaults (sized for the 2-minute bake) are pinned in their own
+ * test at the end.
+ */
+const SCENARIO = { BAKE_GRACE_SECONDS: '90', BAKE_SOFT_FAIL_THRESHOLD: '9' };
+
 // probes: [smoke rc, seconds since the bake began] in order; prints "ok" or the rollback reason of the first that trips.
 const probes = (rounds: Array<[number, number]>, env: Record<string, string> = {}) =>
   run(
     `for r in ${rounds.map(([rc, t]) => `"${rc}:${t}"`).join(' ')}; do\n` +
       `  bake_policy_probe "\${r%%:*}" "\${r##*:}" || { echo "ROLLBACK: $BAKE_REASON"; exit 0; }\n` +
       `done; echo ok`,
-    env,
+    { ...SCENARIO, ...env },
   );
 
 describe.skipIf(process.platform === 'win32')('bake policy: smoke probes', () => {
@@ -42,7 +49,7 @@ describe.skipIf(process.platform === 'win32')('bake policy: smoke probes', () =>
     expect(probes(Array.from({ length: 8 }, (_, i): [number, number] => [2, 100 + i * 20])).out).toBe('ok');
   });
 
-  it('rolls back on slow rounds that never end (9 in a row by default)', () => {
+  it('rolls back on slow rounds that never end (9 in a row here)', () => {
     const r = probes(Array.from({ length: 9 }, (_, i): [number, number] => [2, 100 + i * 20]));
     expect(r.out).toBe('ROLLBACK: 9 consecutive failed rounds (slow or unreachable) during the bake');
   });
@@ -102,13 +109,13 @@ describe.skipIf(process.platform === 'win32')('bake policy: cutting the bake sho
         `  last="\${r%%:*}"; t="\${r##*:}"\n` +
         `done\n` +
         `if bake_policy_preempt ${waiting} "$t" "$last"; then echo "CUT: $BAKE_REASON"; else echo keep; fi`,
-      env,
+      { ...SCENARIO, ...env },
     ).out;
   const clean = (until: number): Array<[number, number]> =>
     Array.from({ length: Math.floor(until / 20) }, (_, i): [number, number] => [0, (i + 1) * 20]);
 
-  it('defaults its minimum to the grace window plus two probe intervals (130 s)', () => {
-    expect(run('echo "$BAKE_PREEMPT_MIN_SECONDS"').out).toBe('130');
+  it('sets its minimum to the grace window plus two probe intervals', () => {
+    expect(run('echo "$BAKE_PREEMPT_MIN_SECONDS"', SCENARIO).out).toBe('130');
     expect(run('echo "$BAKE_PREEMPT_MIN_SECONDS"', { BAKE_GRACE_SECONDS: '60', BAKE_INTERVAL: '10' }).out).toBe('80');
   });
 
@@ -142,16 +149,16 @@ describe.skipIf(process.platform === 'win32')('bake policy: cutting the bake sho
     expect(decide([[2, 20], [0, 40], [0, 60], [0, 80], [0, 100], [0, 120], [0, 140]], 1)).toBe(
       'CUT: a newer release is waiting',
     );
-    expect(run('bake_policy_probe 2 20; bake_policy_probe 1 40; echo "$BAKE_COUNTED_FAILS"').out).toBe('0');
+    expect(run('bake_policy_probe 2 20; bake_policy_probe 1 40; echo "$BAKE_COUNTED_FAILS"', SCENARIO).out).toBe('0');
   });
 
   it('counts every failed round past the grace window and never resets the count', () => {
     expect(
-      run('for r in 2:80 1:100 0:120 2:140 0:160; do bake_policy_probe "${r%%:*}" "${r##*:}"; done; echo "$BAKE_COUNTED_FAILS"')
+      run('for r in 2:80 1:100 0:120 2:140 0:160; do bake_policy_probe "${r%%:*}" "${r##*:}"; done; echo "$BAKE_COUNTED_FAILS"', SCENARIO)
         .out,
     ).toBe('2');
     // bake_policy_init starts each bake from zero.
-    expect(run('bake_policy_probe 1 100; bake_policy_init; echo "$BAKE_COUNTED_FAILS"').out).toBe('0');
+    expect(run('bake_policy_probe 1 100; bake_policy_init; echo "$BAKE_COUNTED_FAILS"', SCENARIO).out).toBe('0');
   });
 
   it('keeps baking once the container restarted or was seen down, which a full bake would still be watching', () => {
@@ -315,5 +322,41 @@ describe.skipIf(process.platform !== 'linux')('bake policy: is a newer release w
         `bake_newer_release_waiting ${file} 1 ${B} ${clone} && echo waiting || echo none`,
     ).out;
     expect(out).toBe('waiting\nnone');
+  });
+});
+
+/**
+ * The shipped defaults, sized for the 2-minute bake: hotswap-web.sh probes every 20 s for 120 s, so rounds land at about
+ * 20, 40, ... 120 s. A 30 s grace leaves five counted rounds, enough for the policy to act on a broken or unreachable
+ * release before the bake ends.
+ */
+describe.skipIf(process.platform === 'win32')('bake policy: the 2-minute defaults', () => {
+  const bake = (rc: (t: number) => number) => {
+    const rounds: Array<[number, number]> = [20, 40, 60, 80, 100, 120].map((t) => [rc(t), t]);
+    return run(
+      `for r in ${rounds.map(([c, t]) => `"${c}:${t}"`).join(' ')}; do\n` +
+        `  bake_policy_probe "\${r%%:*}" "\${r##*:}" || { echo "ROLLBACK at \${r##*:}: $BAKE_REASON"; exit 0; }\n` +
+        `done; echo ok`,
+    ).out;
+  };
+
+  it('bakes for 120 s, with a 30 s grace, 3 broken or 4 failed rounds, and a 70 s preempt minimum', () => {
+    expect(readFileSync(resolve('deploy/hotswap-web.sh'), 'utf8')).toContain('BAKE_SECONDS="${BAKE_SECONDS:-120}"');
+    expect(run('echo "$BAKE_GRACE_SECONDS $BAKE_FAIL_THRESHOLD $BAKE_SOFT_FAIL_THRESHOLD $BAKE_PREEMPT_MIN_SECONDS"').out).toBe(
+      '30 3 4 70',
+    );
+  });
+
+  it('rolls back a release that answers broken from the first counted round, by 80 s', () => {
+    expect(bake(() => 1)).toBe('ROLLBACK at 80: 3 consecutive broken responses during the bake');
+  });
+
+  it('rolls back a release that stops answering, by 100 s', () => {
+    expect(bake((t) => (t < 40 ? 0 : 2))).toBe('ROLLBACK at 100: 4 consecutive failed rounds (slow or unreachable) during the bake');
+  });
+
+  it('keeps a release that fails only inside the grace, or has a slow spell that ends', () => {
+    expect(bake((t) => (t <= 20 ? 1 : 0))).toBe('ok');
+    expect(bake((t) => (t >= 40 && t <= 80 ? 2 : 0))).toBe('ok');
   });
 });

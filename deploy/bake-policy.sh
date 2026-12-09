@@ -14,15 +14,15 @@
 #   - two kinds of failure. smoke-test.sh exits 1 for a BROKEN response (a 4xx/500,
 #     or a 200 without the page) and 2 for a SLOW or UNREACHABLE one (a timeout, no
 #     connection, a 502/503/504). Broken rolls back after BAKE_FAIL_THRESHOLD in a row;
-#     slow needs BAKE_SOFT_FAIL_THRESHOLD in a row, about three minutes at the default
-#     20 s interval, because a timeout is evidence about the host as often as the release;
+#     slow needs BAKE_SOFT_FAIL_THRESHOLD in a row, because a timeout is evidence about the
+#     host as often as the release;
 #   - restarts: up to BAKE_RESTARTS_TOLERATED restarts are tolerated if the container
 #     is running again (one OOM kill is not a bad release, a crash loop is), and a
 #     container seen down once is retried a round before it counts.
 #
 # It also decides when the bake may END EARLY, as a pass (bake_policy_preempt). deploy.sh
 # holds the deploy flock through the whole bake, so a release pushed meanwhile waits up to
-# BAKE_SECONDS (300 s) for a container that has already proved itself. Once a newer release
+# BAKE_SECONDS (120 s) for a container that has already proved itself. Once a newer release
 # is waiting and this one has been watched past its startup grace plus two probe intervals
 # with no counted failure at all, the rest of the bake buys little: the newer release
 # replaces it minutes later, and that release runs its own smoke gate and bake. Only a waiter
@@ -38,13 +38,19 @@
 # The counters are globals and the reason comes back in BAKE_REASON, so call these directly (not inside
 # `$(...)`, whose subshell would throw the counters away).
 
-BAKE_GRACE_SECONDS="${BAKE_GRACE_SECONDS:-90}"
+# Sized for the 2-minute bake (hotswap-web.sh BAKE_SECONDS, 120; it was 300 with a 90 s grace and 9 slow rounds).
+# The smoke gate has already proved the release once (with up to four minutes to warm up) before the bake starts,
+# so a 30 s grace is enough, and it leaves about five counted rounds at the 20 s interval: three broken ones in a row
+# roll back, as do four failed ones of any kind (slow or unreachable), about 80 s. Probes that time out make rounds
+# longer, so a release that is only slow may finish the bake without four counted rounds; the post-deploy guard
+# (deploy/post-deploy-guard.sh) watches latency and errors for 15 minutes after the deploy.
+BAKE_GRACE_SECONDS="${BAKE_GRACE_SECONDS:-30}"
 BAKE_FAIL_THRESHOLD="${BAKE_FAIL_THRESHOLD:-3}"
-BAKE_SOFT_FAIL_THRESHOLD="${BAKE_SOFT_FAIL_THRESHOLD:-9}"
+BAKE_SOFT_FAIL_THRESHOLD="${BAKE_SOFT_FAIL_THRESHOLD:-4}"
 BAKE_RESTARTS_TOLERATED="${BAKE_RESTARTS_TOLERATED:-1}"
 # BAKE_PREEMPT=0 always runs the full bake. BAKE_PREEMPT_MIN_SECONDS is the least bake a
 # release gets before a waiting one may cut it short: the grace window plus two probe
-# intervals (90 + 2 x 20 = 130 s at the defaults), so at least two counted rounds have run.
+# intervals (30 + 2 x 20 = 70 s at the defaults), so at least two counted rounds have run.
 BAKE_PREEMPT="${BAKE_PREEMPT:-1}"
 BAKE_PREEMPT_MIN_SECONDS="${BAKE_PREEMPT_MIN_SECONDS:-$(( BAKE_GRACE_SECONDS + 2 * ${BAKE_INTERVAL:-20} ))}"
 # The least lock-wait budget a waiting request must have left for it to cut the bake short. A waiter

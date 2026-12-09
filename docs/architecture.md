@@ -198,7 +198,7 @@ flowchart LR
   GATE -->|"yes: HMAC webhook"| VPSD
 
   subgraph VPSD["VPS — deploy.sh (flock-serialized)"]
-    F["fetch + reset<br/>(self-restart if changed)"] --> P["pull images"] --> M["prisma migrate deploy"] --> S["start services"] --> SW["blue/green web swap"] --> BK["smoke test + 5-min bake"] --> H["health checks"]
+    F["fetch + reset<br/>(self-restart if changed)"] --> P["pull images"] --> M["prisma migrate deploy"] --> S["start services"] --> SW["blue/green web swap"] --> BK["smoke test + 2-min bake"] --> H["health checks"]
     BK -->|"3 failures / crash"| RB["↩️ auto-rollback<br/>to previous web"]
   end
 
@@ -240,8 +240,8 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      health-gate it, flip Apache's active-port include with a graceful reload, stop (not delete) the old container
    - **smoke gate + bake** (`deploy/smoke-test.sh`, policy in `deploy/bake-policy.sh`): probe the real user path through
      Apache — `/` renders, `/api/ready` is 200, `/blog/rss.xml` and `/sitemap.xml` carry their XML — right after the flip
-     (a 4-minute budget), then every 20s for `BAKE_SECONDS` (default 300) with the old container kept stopped as a rollback
-     target. The first 90 s of the bake are a startup grace, 3 consecutive *broken* rounds (or 9 *slow or unreachable* ones),
+     (a 4-minute budget), then every 20s for `BAKE_SECONDS` (default 120) with the old container kept stopped as a rollback
+     target. The first 30 s of the bake are a startup grace, 3 consecutive *broken* rounds (or 4 *failed* ones of any kind),
      or the new container restarting more than once or staying down, **automatically flips traffic back** to the old
      container (only if the old one comes back healthy — a shared-dependency outage leaves the new one live and fails the
      deploy loudly instead). The deploy flock is held through the bake, so a newer push queues behind it.
