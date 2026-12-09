@@ -6,10 +6,16 @@ const store = vi.hoisted(() => ({
   getObject: vi.fn(),
   getObjectRange: vi.fn(),
   getObjectStream: vi.fn(),
+  row: { format: 'pdf', pdfKey: 'library/x.pdf', sizeBytes: 1000, hidden: false } as {
+    format: string;
+    pdfKey: string;
+    sizeBytes?: number;
+    hidden: boolean;
+  } | null,
 }));
 
 vi.mock('@/lib/prisma.server', () => ({
-  prisma: { libraryDocument: { findUnique: async () => ({ format: 'pdf', pdfKey: 'library/x.pdf', sizeBytes: 1000 }) } },
+  prisma: { libraryDocument: { findUnique: async () => store.row } },
 }));
 vi.mock('@/lib/storage/s3.server', () => ({
   getObject: store.getObject,
@@ -27,6 +33,7 @@ const ask = (id: string, range?: string) =>
 const plain = Buffer.from('%PDF-' + 'a'.repeat(995));
 
 beforeEach(() => {
+  store.row = { format: 'pdf', pdfKey: 'library/x.pdf', sizeBytes: 1000, hidden: false };
   store.objects.clear();
   store.getObject.mockReset();
   store.getObjectRange.mockReset();
@@ -44,7 +51,13 @@ beforeEach(() => {
     const body = store.objects.get(key);
     if (!body || start >= body.length) return null;
     const last = Math.min(end, body.length - 1);
-    return { body: body.subarray(start, last + 1), contentType: 'application/pdf', start, end: last, total: body.length };
+    return {
+      body: body.subarray(start, last + 1),
+      contentType: 'application/pdf',
+      start,
+      end: last,
+      total: body.length,
+    };
   });
 });
 
@@ -84,6 +97,35 @@ describe('/api/library/file/$id ranges', () => {
   it('is a 404 when the book is missing', async () => {
     expect((await ask('gone', 'bytes=0-9')).status).toBe(404);
     expect((await ask('gone2')).status).toBe(404);
+  });
+
+  it('is a 404 for a hidden book, though its bytes are still stored', async () => {
+    store.objects.set('library/x.pdf', plain);
+    store.row = { format: 'pdf', pdfKey: 'library/x.pdf', hidden: true };
+    expect((await ask('hidden1')).status).toBe(404);
+    expect((await ask('hidden1', 'bytes=0-9')).status).toBe(404);
+    expect(store.getObject).not.toHaveBeenCalled();
+    expect(store.getObjectRange).not.toHaveBeenCalled();
+  });
+
+  it('is a 404 for a book whose row is gone, though its bytes are still stored', async () => {
+    store.objects.set('library/x.pdf', plain);
+    store.row = null;
+    expect((await ask('deleted1')).status).toBe(404);
+    expect(store.getObject).not.toHaveBeenCalled();
+  });
+
+  it('does not let a hidden book be served from the in-memory copy', async () => {
+    store.objects.set('library/x.pdf', gzipSync(plain));
+    expect((await ask('gz-hide', 'bytes=0-9')).status).toBe(206);
+    store.row = { format: 'pdf', pdfKey: 'library/x.pdf', hidden: true };
+    expect((await ask('gz-hide', 'bytes=0-9')).status).toBe(404);
+  });
+
+  it('is not cached as immutable, so a takedown reaches caches', async () => {
+    store.objects.set('library/x.pdf', plain);
+    const res = await ask('cc1');
+    expect(res.headers.get('cache-control')).not.toContain('immutable');
   });
 });
 

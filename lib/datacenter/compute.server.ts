@@ -40,6 +40,7 @@ export interface Meter {
  */
 export async function readLoad(now: Date = new Date()): Promise<Meter[]> {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 
   const [aiSpend, images, vibePages, grantedMicros] = await Promise.all([
     prisma.aiUsage.aggregate({
@@ -47,9 +48,12 @@ export async function readLoad(now: Date = new Date()): Promise<Meter[]> {
       _sum: { costMicros: true },
     }),
     // ImageGenBudget is keyed by UTC day with a `count`, not a running total,
-    // so the month's figure is a sum over this month's rows.
+    // so the month's figure is a sum over this month's rows. Bounded above as
+    // well: the table also holds per-member allowance rows (`user:<id>:<day>`,
+    // lib/rmhark-ai/image-budget.server.ts), which sort after every date key and
+    // would otherwise count each member image twice.
     prisma.imageGenBudget.aggregate({
-      where: { day: { gte: monthKey(now) } },
+      where: { day: { gte: monthKey(now), lt: monthKey(nextMonthStart) } },
       _sum: { count: true },
     }),
     prisma.vibePage.count(),

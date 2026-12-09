@@ -20,6 +20,8 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('@/lib/prisma.server', () => ({ prisma: {} }));
 vi.mock('@/lib/discord-activity-image', () => ({
+  DISCORD_ID_RE: /^\d{17,20}$/,
+  DISCORD_AVATAR_HASH_RE: /^(a_)?[0-9a-f]{32}$/,
   generateDailyImage: vi.fn(async () => Buffer.from('png')),
   generateRaceImage: h.generateRaceImage,
   generateLeaderboardImage: vi.fn(async () => Buffer.from('png')),

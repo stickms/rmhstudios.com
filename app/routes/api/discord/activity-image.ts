@@ -1,7 +1,15 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
-import { generateDailyImage, generateRaceImage, generateLeaderboardImage, generateCaretakersImage, type CaretakerEntry } from '@/lib/discord-activity-image';
+import {
+    DISCORD_AVATAR_HASH_RE,
+    DISCORD_ID_RE,
+    generateDailyImage,
+    generateRaceImage,
+    generateLeaderboardImage,
+    generateCaretakersImage,
+    type CaretakerEntry,
+} from '@/lib/discord-activity-image';
 import { prisma } from '@/lib/prisma.server';
 import { getDateSeed } from '@/lib/lights-out/seed';
 import { getDailyShape, getShapeLabel } from '@/lib/lights-out/shapes';
@@ -18,11 +26,16 @@ import { getDailyShape, getShapeLabel } from '@/lib/lights-out/shapes';
  *
  * Anonymous by necessity (Discord's media proxy and the Activity iframe load it),
  * so it is rate limited per IP and every query parameter is bounded: a request
- * renders at most 6 avatars however many players it lists.
+ * renders at most 6 avatars and accepts at most 10 players.
  */
 
-/** The `players` JSON of a race image. Lenient on display fields, bounded on everything. */
-const MAX_PLAYERS_JSON = 8 * 1024;
+/**
+ * A race player as the Activity sends it (`players` query param, JSON). Every entry used to cost a CDN fetch and a
+ * cache entry, so the list is validated and capped: a lobby holds at most ten players (partySize in
+ * LightsOutDiscordActivity), and ids and hashes must be Discord's shape before they go into a CDN path.
+ */
+const MAX_PLAYERS_JSON = 4 * 1024;
+const MAX_RACE_PLAYERS = 10;
 const racePlayersSchema = z
     .array(
         z.object({
@@ -30,14 +43,12 @@ const racePlayersSchema = z
                 .string()
                 .max(256)
                 .transform((v) => v.slice(0, 64)),
-            // Checked again where it builds a CDN URL (lib/discord-activity-image.tsx avatarUrl).
-            userId: z.string().max(32),
+            userId: z.string().regex(DISCORD_ID_RE),
+            // A user with no avatar arrives as null (or an empty string from an older client).
             avatar: z
-                .string()
-                .max(64)
-                .nullish()
+                .preprocess((v) => (v === '' ? null : v), z.string().regex(DISCORD_AVATAR_HASH_RE).nullish())
                 .transform((v) => v ?? null),
-            status: z.string().max(16),
+            status: z.enum(['idle', 'solving', 'solved', 'dnf']),
             moves: z.number().int().min(0).max(1_000_000),
             finishedAt: z
                 .number()
@@ -46,7 +57,7 @@ const racePlayersSchema = z
                 .transform((v) => v ?? null),
         }),
     )
-    .max(50);
+    .max(MAX_RACE_PLAYERS);
 
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const RACE_PHASES = new Set(['empty', 'waiting', 'countdown', 'racing', 'results']);
@@ -79,14 +90,16 @@ export const Route = createFileRoute('/api/discord/activity-image')({
                             if (!guildId || !dateKey) {
                                 return new Response('Missing guildId or dateKey', { status: 400 });
                             }
-                            if (!DATE_KEY.test(dateKey) || guildId.length > 32) {
+                            if (!DATE_KEY.test(dateKey) || !DISCORD_ID_RE.test(guildId)) {
                                 return new Response('Invalid guildId or dateKey', { status: 400 });
                             }
 
-                            // Fetch participants from DB
+                            // Bounded like the embed route's leaderboard read: the image draws the top six, and a
+                            // guild's size is outside our control.
                             const participants = await prisma.discordDailyParticipant.findMany({
                                 where: { guildId, dateKey },
                                 orderBy: [{ status: 'asc' }, { moves: 'asc' }],
+                                take: 100,
                             });
 
                             if (participants.length === 0) {

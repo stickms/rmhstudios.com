@@ -20,8 +20,8 @@ import { LIBRARY_PDF_MAX_BYTES_ADMIN } from '@/lib/library/upload-validation';
  * inflating it (the old path) made every range cost the full file in egress, memory and CPU, so a 60MB book took
  * minutes to open. A book stored as plain bytes is served by asking R2 for just the range. A book stored gzipped
  * cannot be ranged at rest, so it is inflated once and the plain bytes are kept in a small, byte-bounded cache that
- * the following ranges slice from. A book's bytes never change under its id (the response is `immutable`), so the
- * layout is safe to keep.
+ * the following ranges slice from. A book's bytes never change under its id, so the layout is safe to keep; whether
+ * the book may be served at all is read from its row on every request.
  */
 type Layout = { key: string; gzipped: boolean; total: number };
 const LAYOUT_TTL_MS = 60 * 60 * 1000;
@@ -66,8 +66,9 @@ async function probeLayout(id: string, candidates: string[]): Promise<Layout | n
  *    through — a CDN/proxy that strips or double-applies the encoding was leaving
  *    the browser with compressed bytes pdf.js couldn't parse.
  *  - HTTP Range is honoured so pdf.js can stream/seek large files.
- *  - A genuine miss is a 404; an unexpected error is a 500 (and is never cached
- *    as immutable), so a transient storage hiccup can be retried, not pinned.
+ *  - A genuine miss, a deleted book and a hidden book are a 404; an unexpected
+ *    error is a 500 (and is never cached), so a transient storage hiccup can be
+ *    retried, not pinned.
  */
 export const Route = createFileRoute('/api/library/file/$id')({
   server: {
@@ -76,23 +77,36 @@ export const Route = createFileRoute('/api/library/file/$id')({
         const { id } = params;
         if (!isSafeLibraryId(id)) return new Response('Not Found', { status: 404 });
 
-        let doc: { format: string | null; pdfKey: string | null; sizeBytes?: number | null } | null;
+        let doc: {
+          format: string | null;
+          pdfKey: string | null;
+          sizeBytes?: number | null;
+          hidden: boolean;
+        } | null;
         try {
           doc = await prisma.libraryDocument.findUnique({
             where: { id },
-            select: { format: true, pdfKey: true, sizeBytes: true },
+            select: { format: true, pdfKey: true, sizeBytes: true, hidden: true },
           });
         } catch (error) {
           console.error('Library file lookup error:', error);
           return new Response('Server Error', { status: 500 });
         }
+        // A book is served only while its row exists and is not hidden. A hidden
+        // row is how an admin takes a book down after a report, and every other
+        // read (getBook, listAllBooks) already treats it as gone; serving the
+        // bytes by id here made the takedown a no-op. A missing row is a deleted
+        // book (the static catalog that once had files without rows is gone).
+        // Checked before the per-process caches below, so a deleted or hidden
+        // book is never answered from memory either.
+        if (!doc || doc.hidden) return new Response('Not Found', { status: 404 });
 
-        const format: LibraryFormat = doc?.format === 'epub' ? 'epub' : 'pdf';
+        const format: LibraryFormat = doc.format === 'epub' ? 'epub' : 'pdf';
         const other: LibraryFormat = format === 'pdf' ? 'epub' : 'pdf';
         // Recorded key first, then conventional keys for both formats.
         const candidates = Array.from(
           new Set(
-            [doc?.pdfKey ?? undefined, libraryFileKey(id, format), libraryFileKey(id, other), libraryPdfKey(id)].filter(
+            [doc.pdfKey ?? undefined, libraryFileKey(id, format), libraryFileKey(id, other), libraryPdfKey(id)].filter(
               (k): k is string => Boolean(k),
             ),
           ),
@@ -105,7 +119,11 @@ export const Route = createFileRoute('/api/library/file/$id')({
         const baseHeaders = {
           'Content-Type': libraryContentType(format),
           'Content-Disposition': 'inline',
-          'Cache-Control': 'public, max-age=31536000, immutable',
+          // Revocable, not `immutable` for a year: the bytes never change under an
+          // id, but a book can be hidden or deleted, and a year-long shared copy
+          // would outlive the takedown. An hour keeps re-opens and pdf.js's range
+          // reads cheap.
+          'Cache-Control': 'public, max-age=3600',
           'Accept-Ranges': 'bytes',
         };
 

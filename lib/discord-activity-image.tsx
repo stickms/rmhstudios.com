@@ -26,12 +26,16 @@ const AVATAR_CACHE_MS = 10 * 60 * 1000; // 10 min
 /** A 64px avatar is a few KB; anything past this is not one. */
 const MAX_AVATAR_BYTES = 256 * 1024;
 const AVATAR_FETCH_TIMEOUT_MS = 3_000;
+/** A failed fetch is remembered briefly, so a bad avatar is not refetched on every render. */
+const AVATAR_MISS_MS = 60 * 1000;
 /** Drawn when an avatar cannot be fetched: a transparent pixel, so satori never goes to the network itself. */
 const AVATAR_PLACEHOLDER =
     'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 
-const SNOWFLAKE = /^\d{17,20}$/;
-const AVATAR_HASH = /^(a_)?[0-9a-f]{32}$/;
+/** A Discord snowflake (user id). */
+export const DISCORD_ID_RE = /^\d{17,20}$/;
+/** A Discord avatar hash (`a_` prefix for animated). */
+export const DISCORD_AVATAR_HASH_RE = /^(a_)?[0-9a-f]{32}$/;
 
 /**
  * The CDN URL of a Discord avatar. Both parts come from query strings, so each is checked before it goes into the
@@ -39,12 +43,18 @@ const AVATAR_HASH = /^(a_)?[0-9a-f]{32}$/;
  * letting `?`, `/` or `..` reshape the URL (or `BigInt` throw on a non-number).
  */
 function avatarUrl(userId: string, avatarHash: string | null): string {
-    const validId = SNOWFLAKE.test(userId);
-    if (avatarHash && validId && AVATAR_HASH.test(avatarHash)) {
+    const validId = DISCORD_ID_RE.test(userId);
+    if (avatarHash && validId && DISCORD_AVATAR_HASH_RE.test(avatarHash)) {
         return `https://cdn.discordapp.com/avatars/${userId}/${avatarHash}.png?size=64`;
     }
     const index = validId ? Number(BigInt(userId) >> 22n) % 6 : 0;
     return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+}
+
+/** Never hand satori a remote URL: it would fetch it again, unbounded, at render time. */
+function rememberMiss(url: string): string {
+    avatarCache.set(url, AVATAR_PLACEHOLDER, AVATAR_MISS_MS, AVATAR_PLACEHOLDER.length);
+    return AVATAR_PLACEHOLDER;
 }
 
 async function fetchAvatarDataUri(url: string): Promise<string> {
@@ -58,41 +68,31 @@ async function fetchAvatarDataUri(url: string): Promise<string> {
         });
         if (!res.ok || !(res.headers.get('content-type') ?? '').startsWith('image/')) {
             await res.body?.cancel().catch(() => {});
-            return AVATAR_PLACEHOLDER;
+            return rememberMiss(url);
         }
         const buf = await readBytesCapped(res, MAX_AVATAR_BYTES, { deadlineMs: AVATAR_FETCH_TIMEOUT_MS });
-        if (!buf || buf.byteLength === 0) return AVATAR_PLACEHOLDER;
+        if (!buf || buf.byteLength === 0) return rememberMiss(url);
         const dataUri = `data:image/png;base64,${buf.toString('base64')}`;
         avatarCache.set(url, dataUri, AVATAR_CACHE_MS, dataUri.length);
         return dataUri;
     } catch {
-        return AVATAR_PLACEHOLDER;
+        return rememberMiss(url);
     }
 }
 
 // ─── PNG render cache (LRU by URL params) ────────────────────────────
 
-const pngCache = new Map<string, { png: Buffer; ts: number }>();
+// In-process on purpose: rendered PNGs are this process's satori output, and a miss is one render. Bounded by entries
+// and bytes, so unique query strings from the unauthenticated route cannot grow it.
+const pngCache = lruL1('discord-activity-png', { maxEntries: 100, maxBytes: 32 * 1024 * 1024 });
 const PNG_CACHE_TTL = 60 * 1000; // 1 min
-const PNG_CACHE_MAX = 100;
 
 function getCachedPng(key: string): Buffer | null {
-    const entry = pngCache.get(key);
-    if (!entry) return null;
-    if (Date.now() - entry.ts > PNG_CACHE_TTL) {
-        pngCache.delete(key);
-        return null;
-    }
-    return entry.png;
+    return pngCache.get<Buffer>(key) ?? null;
 }
 
 function setCachedPng(key: string, png: Buffer): void {
-    if (pngCache.size >= PNG_CACHE_MAX) {
-        // Evict oldest
-        const oldest = pngCache.keys().next().value;
-        if (oldest !== undefined) pngCache.delete(oldest);
-    }
-    pngCache.set(key, { png, ts: Date.now() });
+    pngCache.set(key, png, PNG_CACHE_TTL, png.length);
 }
 
 // ─── Render helper ───────────────────────────────────────────────────
