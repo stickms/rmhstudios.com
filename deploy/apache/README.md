@@ -164,7 +164,7 @@ Once confirmed, they belong in `deploy/systemd/` beside the backup timer.
   the file was installed on the host.
 - **The status vhost is separate.** It serves a different subdomain and needs
   none of the main site's permissions; leave its header alone.
-- **The Demucs model is served from disk, not by the app.** `deploy.sh` (Step 5c, `deploy/ensure-demucs-model.sh`)
+- **The Demucs model is served from disk, not by the app.** `deploy.sh` (the best-effort tail, `deploy/ensure-demucs-model.sh`)
   downloads the pinned 180 MB `htdemucs.<sha12>.onnx` into `/home/rmhstudios/models/demucs/` when it is missing, and
   the vhost's `Alias /vendor/demucs/` + `ProxyPass /vendor/demucs/ !` serve it. That block only takes effect after the
   operator syncs the vhost (needs `mod_headers`, already enabled). Apache's user must be able to traverse

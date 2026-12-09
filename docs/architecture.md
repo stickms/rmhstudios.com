@@ -214,6 +214,17 @@ The root `Dockerfile` builds both production images; `vite build` runs once:
 | `rmhstudios-app` (slim) | `runner`      | Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                                                                        | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
 | `rmhstudios-app-full`   | `runner-full` | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                                  |
 
+Inside `runner`, the Vite build (`vite-builder`) produces only the per-commit layers. The verbatim `public/` files
+and Nitro's `.gz` of them form the static layer, which comes from its own stage, `public-static`. That stage reads
+`public/` and the image variants, so it stays cached until they change. The bundle budget, the entry-composition guard
+and the check that the static layer equals what the build would have shipped all run side by side in `build-gates`, a
+sibling stage of the runner. The runner copies one empty directory from it, so no image exists unless the gates pass;
+that edge also keeps the gates on the image's critical path, overlapping only the runner's copies from `vite-builder`.
+In the build, Tailwind runs in the client environment only, and the server bundles take the entry sheets' URLs from the
+client build (`vite.config.ts`). Every environment keeps fonts out of stylesheets, so the other `*.css?url` sheets
+compile to the same bytes, and the same name, on client and server. `scripts/check-ssr-css-hash.mjs` then checks that
+every sheet the server render links exists in the client output.
+
 ## 3. Deploy pipeline (push → production)
 
 **Browser WebAssembly.** A few games load WebAssembly in the browser (for example `features/mjify/engine/core-loader.ts`
@@ -232,9 +243,15 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
 2. **`deploy.sh production <sha>`** (flock-serialized; reports to Discord; the `deploy/production` commit status is set by the `release-completion` job in `deploy.yml`):
    - `git fetch` + `reset --hard <sha>` (self-restarts if deploy.sh itself changed)
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
-     the git SHA for rollback)
+     the git SHA for rollback); an image already on disk by its approved digest (prefetched) is not pulled again, and
+     the routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container
+     sizes the DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container from the new image
+     when it cannot, or when the env file, `docker-compose.yml` or `hotswap-web.sh` changed since it was created, or its
+     database settings differ from the env file's)
    - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
-   - `prisma migrate deploy` in a throwaway container (skips when current)
+   - one `prisma migrate deploy` container (a no-op when current; skipped outright when no migration changed since the
+     last successful release, `deploy/migrate-policy.sh`); a container that did not start and a connection refused
+     before any migration are retried, anything else fails the release at once
    - `docker compose up -d --scale web=0` — everything **except** web
    - **blue/green web hotswap** (`deploy/hotswap-web.sh`): start the new web container on the spare port (7005 ⇄ 7015),
      health-gate it, flip Apache's active-port include with a graceful reload, stop (not delete) the old container
@@ -246,7 +263,14 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      container (only if the old one comes back healthy, and, when only slow or unreachable answers called it, its own
      `/api/ready` answers — a shared-dependency outage leaves the new one live and fails the deploy loudly instead). A
      restart the policy tolerates lengthens the bake to 5 minutes after it, so a slow crash loop is still caught. The deploy flock is held through the bake, so a newer push queues behind it.
-   - parallel health checks (a failed wave is re-checked for 90 s before the non-web services are rolled back); prune stale + rollback images
+   - parallel health checks, observed during the bake (a failed wave is re-checked for 90 s, also during the bake, before
+     the non-web services are rolled back); beside the bake, a niced background job starts the wiki from its image,
+     checks the Demucs model and waits for the exchange's health (best-effort, never a gate; a rollback or an early exit
+     asks it to stop instead of waiting for it)
+   - Apache vhost sync, then **validated**; then the success notifications (the Discord card and graph marker from a
+     background job, the on-call resolves inline, under the lock); after them the wiki rebuild when `deploy/mediawiki`
+     changed (or weekly) and the prunes of stale + rollback images, all of which give way to the post-deploy guard's
+     rollback or a newer deploy as soon as one waits for the lock
 3. **Rollback:** _web_ rolls back automatically during the bake (above) and the deploy reports "auto-rolled back" to
    Discord, and the commit status shows `failure` (set by Actions from the host's outcome). The rollback is web-only and runs after migrations, so a release must keep the old web
    compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged images are kept (one per env);

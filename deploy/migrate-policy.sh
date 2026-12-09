@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Whether deploy.sh may skip `prisma migrate status` / `migrate deploy` for this release, as
+# Whether deploy.sh may skip `prisma migrate deploy` for this release, as
 # functions deploy.sh sources (deploy/__tests__/migrate-policy.test.ts exercises them).
 #
 # WHY: the check starts a throwaway container from the 1.2 GB web image. On an idle host that
@@ -25,8 +25,9 @@
 #
 # The check also proved the database reachable before any service was restarted. When it is
 # skipped, deploy.sh's pool-sizing step (scripts/db-connection-budget.mjs, which connects to the
-# same DATABASE_URL a moment later and prints `db-budget: max_connections=` only if it did) is
-# that proof, and when it does not print that, deploy.sh runs the full check after all.
+# same DATABASE_URL during the pull, from the live web container or a throwaway one, and prints
+# `db-budget: max_connections=` only if it did) is that proof, and when it does not print that,
+# deploy.sh runs the full check after all, still before any service restarts.
 
 # migrate_last_migrating_release <journal dir> <this release id>
 # Prints "<id> <phase>" of the newest OTHER release that reached the migrate stage (its events
@@ -92,4 +93,42 @@ migrate_check_skippable() {
             MIGRATE_POLICY_REASON="git diff against ${last_sha:0:12} failed (exit ${rc})"
             return 1 ;;
     esac
+}
+
+# migrate_failure_kind <output of a failed `dc run ... prisma migrate deploy`>
+# Prints what kind of failure it was. deploy.sh retries the first two (MIGRATION_RETRIES times) and
+# fails the release at once on the third:
+#   no-prisma    Prisma never printed anything: the container did not start (a dockerd or compose
+#                error while the host is still extracting the pull, e.g. "Error response from daemon:
+#                ... context deadline exceeded"), or printed nothing at all. Nothing can have run.
+#                Reported, once the retries run out, as "migration container did not start".
+#   unreachable  Prisma ran but never got as far as the migrations: its connection errors (P1000
+#                authentication, P1001 cannot reach, P1002 timed out (also its advisory-lock wait),
+#                P1003 no such database, P1010 access denied, P1011 TLS, P1017 connection closed),
+#                or Postgres refusing the connection while it starts, stops or recovers (57P03) or
+#                has no slot left (53300, "too many clients already"), or a refused or reset
+#                connection. Reported as "database not reachable", as the old `migrate status` loop did.
+#   failed       Everything else, as "database migration failed": any sign a migration started
+#                (`Applying migration`, "have been applied"), Prisma's migration-state errors (P3xxx:
+#                P3009 a failed migration on record, P3018 one that failed now), a lock_timeout, and
+#                Prisma output it does not recognise. Retrying a `migrate deploy` would not replay a
+#                failed migration (Prisma refuses with P3009), but an error nobody has classified
+#                stops the release and goes to the migration recovery runbook.
+# A sign that a migration started wins over everything else.
+migrate_failure_kind() {
+    local out="$1"
+    if printf '%s\n' "$out" | grep -qE 'Applying migration|migrations? (have|has) been applied|\bP3[0-9]{3}\b|lock timeout'; then
+        echo failed
+    elif ! printf '%s\n' "$out" | grep -qE 'Prisma schema loaded|Environment variables loaded|Datasource "|\bP[0-9]{4}\b|[Ss]chema engine|migrations? found|\bPrisma\b'; then
+        echo no-prisma
+    elif printf '%s\n' "$out" | grep -qE '\bP10(00|01|02|03|10|11|17)\b|Can.t reach database server|the database system is (starting up|shutting down|in recovery mode|not yet accepting connections)|\b57P03\b|too many clients already|remaining connection slots are reserved|\b53300\b|ECONNREFUSED|ECONNRESET|[Cc]onnection refused|[Cc]onnection reset by peer'; then
+        echo unreachable
+    else
+        echo failed
+    fi
+}
+
+# migrate_output_unreachable <output>: 0 when migrate_failure_kind says `unreachable` (kept for callers that ask only that).
+migrate_output_unreachable() {
+    [ "$(migrate_failure_kind "$1")" = unreachable ]
 }

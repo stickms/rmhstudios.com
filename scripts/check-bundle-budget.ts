@@ -61,7 +61,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { brotliCompressSync } from 'node:zlib';
+import { brotliCompress } from 'node:zlib';
 
 const ROOT = process.env.BUNDLE_BUDGET_ROOT || process.cwd();
 const OUT_DIR = path.join(ROOT, '.output', 'public');
@@ -762,34 +762,62 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
 
 const ISLANDS_DIR = path.join(ROOT, 'dist-islands');
 
+/**
+ * Brotli size of a file, compressed once and on libuv's thread pool.
+ *
+ * The islands' static closures share chunks, and every closure used to compress each of its files again, serially,
+ * at quality 11 on the main thread, so the script took about 11 s (measured locally on 4 cores, 2026-12-09). A
+ * file's brotli size does not depend on which closure counts it, so each (reader, file) pair is compressed once,
+ * and the compressions run in parallel: 4 to 6 s on the same build, with byte-for-byte the same report (`--json`
+ * included), since the input bytes and the default parameters (quality 11) are unchanged.
+ */
+const brotliSizes = new Map<string, Promise<number>>();
+function brotliSize(key: string, read: () => Buffer): Promise<number> {
+  let size = brotliSizes.get(key);
+  if (size === undefined) {
+    const input = read();
+    size = new Promise<number>((resolve, reject) =>
+      brotliCompress(input, (error, out) => (error ? reject(error) : resolve(out.length))),
+    );
+    brotliSizes.set(key, size);
+  }
+  return size;
+}
+/** A chunk's shipped bytes (sourceMappingURL stripped, see readChunk), brotli. */
+const chunkBrotli = (outDir: string, relFile: string) =>
+  brotliSize(`chunk:${path.join(outDir, relFile)}`, () => readChunk(outDir, relFile));
+/** A file's bytes as they are, brotli. */
+const fileBrotli = (file: string) => brotliSize(`file:${file}`, () => readFileSync(file));
+const sum = (sizes: number[]) => sizes.reduce((n, size) => n + size, 0);
+
 /** Each built island's first-load JS (static closure of its entry) and CSS, brotli. */
-function measureIslands(): Array<{
-  id: string;
-  jsBrotli: number;
-  cssBrotli: number;
-  files: number;
-}> {
+async function measureIslands(): Promise<
+  Array<{
+    id: string;
+    jsBrotli: number;
+    cssBrotli: number;
+    files: number;
+  }>
+> {
   const manifestPath = path.join(ISLANDS_DIR, '.vite', 'manifest.json');
   if (!existsSync(manifestPath)) return [];
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<
     string,
     { file: string; isEntry?: boolean; src?: string; css?: string[] }
   >;
-  const out: Array<{ id: string; jsBrotli: number; cssBrotli: number; files: number }> = [];
+  const pending: Array<Promise<{ id: string; jsBrotli: number; cssBrotli: number; files: number }>> = [];
   for (const [key, chunk] of Object.entries(manifest)) {
     const id = /^features\/([^/]+)\/island\.tsx$/.exec(key)?.[1];
     if (!chunk.isEntry || !id) continue;
     const { files } = staticClosure(ISLANDS_DIR, chunk.file);
-    const jsBrotli = files.reduce(
-      (n, f) => n + brotliCompressSync(readChunk(ISLANDS_DIR, f)).length,
-      0,
+    pending.push(
+      Promise.all([
+        Promise.all(files.map((f) => chunkBrotli(ISLANDS_DIR, f))),
+        Promise.all((chunk.css ?? []).map((f) => fileBrotli(path.join(ISLANDS_DIR, f)))),
+      ]).then(([js, css]) => ({ id, jsBrotli: sum(js), cssBrotli: sum(css), files: files.length })),
     );
-    const cssBrotli = (chunk.css ?? []).reduce(
-      (n, f) => n + brotliCompressSync(readFileSync(path.join(ISLANDS_DIR, f))).length,
-      0,
-    );
-    out.push({ id, jsBrotli, cssBrotli, files: files.length });
   }
+  const out = await Promise.all(pending);
   return out.sort((a, b) => a.id.localeCompare(b.id));
 }
 
@@ -948,22 +976,18 @@ async function main(): Promise<number> {
   const entry = await findClientEntry(OUT_DIR);
   const { files } = staticClosure(OUT_DIR, entry);
 
+  // Started before the critical path's sizes are awaited, so the islands compress on the same thread pool.
+  const islandsMeasured = measureIslands();
   let raw = 0;
-  let brotli = 0;
-  for (const file of files) {
-    const buf = readChunk(OUT_DIR, file);
-    raw += buf.length;
-    brotli += brotliCompressSync(buf).length;
-  }
+  for (const file of files) raw += readChunk(OUT_DIR, file).length;
+  const brotli = sum(await Promise.all(files.map((file) => chunkBrotli(OUT_DIR, file))));
   const entryRaw = readChunk(OUT_DIR, entry).length;
   const siteSheets = readdirSync(path.join(OUT_DIR, 'assets')).filter((file) =>
     /^site-tier-[\w-]+\.css$/.test(file),
   );
   if (siteSheets.length !== 1)
     throw new Error('Expected exactly one render-blocking site stylesheet');
-  const siteCssBrotli = brotliCompressSync(
-    readFileSync(path.join(OUT_DIR, 'assets', siteSheets[0])),
-  ).length;
+  const siteCssBrotli = await fileBrotli(path.join(OUT_DIR, 'assets', siteSheets[0]));
 
   const rows: Array<[string, number, number]> = [
     ['entry, raw', entryRaw, BUDGETS.entryRaw],
@@ -990,7 +1014,7 @@ async function main(): Promise<number> {
     );
   }
 
-  for (const island of measureIslands()) {
+  for (const island of await islandsMeasured) {
     const budget = ISLAND_BUDGETS[island.id];
     if (!budget) {
       rows.push([`island ${island.id}: NO BUDGET`, island.jsBrotli, 0]);

@@ -28,8 +28,8 @@
 #
 # A fork's token is read-only whatever is asked for here: a fork pushes nothing and posts nothing. Its images cannot
 # reach another runner, so `build` --load's them and runs .github/actions/candidate-test itself. Pull requests build
-# no x64 frontend any more (web-ci passes frontend=false); the bundle budget and entry-composition guard run inside
-# the image's Vite stage.
+# no x64 frontend any more (web-ci passes frontend=false); the bundle budget and entry-composition guard run in
+# the image's build-gates stage (Dockerfile).
 name: candidate-image
 on:
   pull_request: {}
