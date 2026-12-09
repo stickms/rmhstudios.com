@@ -84,14 +84,10 @@ const TABLIST_ALLOW = new Set([
  * deleted with the mobile push-drawer it belonged to, so the exemption is gone.
  */
 /**
- * The renderer's own app-tier capsule. It is part of the one renderer, split into a
- * module of its own so framer-motion loads only where the capsule is drawn (the
- * games and apps), never on a site page's tab strip (low-bandwidth audit,
- * 2026-11-18). Imported by tabs.tsx alone.
+ * No file draws a tab capsule with a framer-motion `layoutId`: the shared renderer's app-tier thumb glides on the same
+ * transform-only indicator as the site tier (components/ui/tab-glide.ts), so not even the renderer holds one now.
  */
-const RENDERER_CAPSULE = join('components', 'ui', 'tab-capsule.tsx');
-
-const LAYOUTID_ALLOW = new Set([RENDERER, RENDERER_CAPSULE]);
+const LAYOUTID_ALLOW = new Set<string>();
 
 /** Recursively collect production `.tsx` sources (skip generated + test files). */
 function collectTsx(dir: string, out: string[] = []): string[] {

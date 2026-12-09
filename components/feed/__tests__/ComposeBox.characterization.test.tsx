@@ -328,8 +328,13 @@ describe('ComposeBox, row variant', () => {
     expect(menu).toContain('Visibility');
     expect(menu).toContain('Add emoji');
     expect(menu).not.toContain('Add Image');
-    expect(menu).not.toContain('Add GIF');
-    expect(menu).not.toContain('Create Poll');
+    // GIF and poll are rows only under 380px, where their quick actions leave the row (ComposerRow).
+    for (const label of ['Add GIF', 'Create Poll']) {
+      const item = new RegExp(`<button[^>]*class="([^"]*)"[^>]*>(<[^>]+>)*<span[^>]*>${label}<`).exec(menu);
+      expect(item?.[1], label).toContain('min-[380px]:hidden');
+      const tool = new RegExp(`<button[^>]*class="([^"]*)"[^>]*aria-label="${label}"`).exec(html);
+      expect(tool?.[1], label).toContain('max-[379.98px]:hidden');
+    }
     expect(html).toMatchSnapshot();
   });
   it('opens what the home row was pressed for', () => {

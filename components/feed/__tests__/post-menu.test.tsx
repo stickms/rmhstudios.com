@@ -49,9 +49,22 @@ describe('where the dots are', () => {
 
   it('the feed row fetches the menu on first use, never with the feed', () => {
     const row = read('FeedRow.tsx');
-    expect(row).toMatch(/const loadFeedRowMenu = \(\) => import\('@\/components\/feed\/FeedRowMenu'\);/);
+    expect(row).toMatch(/const loadFeedRowMenu = \(\) => \{[^}]*return import\('@\/components\/feed\/FeedRowMenu'\);/);
+    // With the chunk come the namespaces its mute rows read, so the labels never flash their English fallback.
+    expect(row).toMatch(/loadNamespaces\(FEED_ROW_MENU_NAMESPACES\)/);
     expect(row).not.toMatch(/from '[^']*RMHarkOverflowMenu'/);
     expect(row).not.toMatch(/from '[^']*FeedRowMenu'/);
+  });
+
+  it('opens on the press once the chunk is in: preloaded on idle and on approach, never a plain lazy()', () => {
+    const row = read('FeedRow.tsx');
+    // A plain lazy() suspends on its first render even with the chunk loaded, and React holds the reveal for 300 ms.
+    expect(row).toContain('const FeedRowMenu = preloadable(loadFeedRowMenu);');
+    expect(row).not.toMatch(/lazy\(loadFeedRowMenu\)/);
+    expect(row).toMatch(/whenIdle\(\(\) => void FeedRowMenu\.preload\(\)\)/);
+    for (const on of ['onPointerEnter', 'onPointerDown', 'onFocus']) {
+      expect(row, on).toContain(`${on}={() => void FeedRowMenu.preload()}`);
+    }
   });
 
   it('ends each group with the row that cannot be undone, in the danger tone', () => {
@@ -85,7 +98,7 @@ describe('the action row leads with icons and keeps its names (K8 as amended)', 
       );
     }
     const action = readFileSync(join(__dirname, '..', '..', 'ui', 'feed-action.tsx'), 'utf8');
-    expect(action).toMatch(/<Icon className="feed-action__icon"[^>]*aria-hidden \/>/);
+    expect(action).toMatch(/<Icon\s+className="feed-action__icon"[^>]*aria-hidden\s*\/>/);
     expect(action).toMatch(/<span className="sr-only">\{label\}<\/span>/);
   });
 });

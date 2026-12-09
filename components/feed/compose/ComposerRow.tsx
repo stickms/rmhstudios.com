@@ -79,6 +79,16 @@ export interface ComposerFieldHandoff {
 /** What the row was expanded for: the popover or editor the full composer opens as it mounts. */
 export type ComposerOpen = 'menu' | 'gif' | 'poll' | 'ai';
 
+/**
+ * The GIF and poll quick actions, which leave the row under 380px: the five tools and Post need 304px at 44px a target,
+ * and a narrower phone does not have it. There they are rows in the three dots' menu instead (`ComposeMenu`,
+ * `COMPOSER_NARROW_ROW_CLASS`), so every option is still one press from rest. A viewport query, not a container query,
+ * because the menu portals to <body> and has to agree with the row.
+ */
+export const COMPOSER_WIDE_TOOL_CLASS = 'max-[379.98px]:hidden';
+/** The menu rows that stand in for `COMPOSER_WIDE_TOOL_CLASS` tools under 380px, and are not there above it. */
+export const COMPOSER_NARROW_ROW_CLASS = 'min-[380px]:hidden';
+
 /** One quick action: a ghost icon button named by its label, which is also its tooltip. */
 export function ComposerTool({
   icon: Icon,

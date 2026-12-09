@@ -12,7 +12,7 @@
     background: none;
     mask-image: none;
   }
-  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-active='true']) {
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-active='true'], [data-tab-indicator]) {
     background: var(--lq-pool);
   }
 }

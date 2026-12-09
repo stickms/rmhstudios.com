@@ -1,8 +1,9 @@
 /* ── The home feed (Meniscus, spec chunk 2) ─────────────────────────────────────────────────────────────────────── */
 
 /* The composer (spec decision 5): the one sheet on the page, surface plus the pearl rim on the 28px curve, no shadow.
-   Quiet at rest: the avatar, the prompt, the picture tool and a quiet Post. The other tools reveal on focus or once
-   there is text, and Post becomes the ink droplet only when there is text (one ink pill per view). It holds one height
+   Every tool shows at rest (owner, 2026-12-09: the options other than the picture showed only while typing): the
+   avatar, the prompt, the quick actions and a quiet Post, which becomes the ink droplet only when there is text (one
+   ink pill per view). Focus and text change no layout, so nothing jumps when typing starts. It holds one height
    signed in, signed out and while the session is unknown, so nothing shifts when the session resolves. */
 .site-shell .home-composer {
   padding: 16px 16px 12px;
@@ -51,10 +52,12 @@
   margin-block-start: 4px;
   padding-inline-start: 44px;
 }
-/* Every tool is a 44px round act; Post is a 36px pill whose ::after reaches the 44px target (design.md section 1). */
+/* Every tool is a 44px round act; Post is a 36px pill whose ::after reaches the 44px target (design.md section 1). The
+   tool is its own 44px target, so the kit's extra margin for a coarse pointer (`icon-compact`) is not needed here. */
 .home-composer__tools [data-size='icon-compact'] {
   inline-size: 44px;
   block-size: 44px;
+  margin-inline: 0;
   border-radius: var(--site-radius-pill);
 }
 .home-composer__tools [data-variant='primary'] {
@@ -68,11 +71,6 @@
   position: absolute;
   /* The pseudo is placed from the padding box, inside the 1px border: -5px reaches 44px. */
   inset: -5px;
-}
-.home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown)))
-  .home-composer__tools
-  [data-size='icon-compact']:not(:first-of-type) {
-  display: none;
 }
 .home-composer:not(:has(textarea:not(:placeholder-shown))) .home-composer__tools [data-variant='primary'] {
   background: var(--lq-pool-2);
@@ -115,26 +113,11 @@ a.home-composer__prompt:hover {
     padding-inline-start: 38px;
   }
 }
-/* A phone at rest: one row (avatar, prompt, the picture tool). Post and the other tools come with focus or text, so the
-   first post sits a row higher; nothing is lost, as Post does nothing until there are words. */
+/* A phone: the five tools and Post on one line. The tools start under the avatar instead of the text column and sit
+   2px apart, which is what lets the row fit a 360px screen with every target at 44px. */
 @media (max-width: 639.98px) {
-  .site-shell .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) {
-    padding-block-end: 12px;
-  }
-  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__body {
-    flex-direction: row;
-    align-items: center;
-  }
-  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__row--field {
-    flex: 1 1 auto;
-    min-inline-size: 0;
-  }
-  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__tools {
-    margin: 0;
-    padding: 0;
-  }
-  .home-composer:not(:focus-within):not(:has(textarea:not(:placeholder-shown))) .home-composer__tools [data-variant='primary'] {
-    display: none;
+  .home-composer__tools {
+    padding-inline-start: 0;
   }
 }
 

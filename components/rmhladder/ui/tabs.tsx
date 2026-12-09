@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { GlideIndicator, useTabGlide } from '@/components/ui/use-tab-glide';
 
 export interface TabItem {
   id: string;
@@ -37,6 +38,10 @@ interface TabsProps {
 export function Tabs({ tabs, value, onChange, className, renderTab, 'aria-label': ariaLabel }: TabsProps) {
   const idBase = React.useId();
   const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
+  // The underscore glides from tread to tread (M8, components/ui/use-tab-glide.tsx); at rest each tread draws its own.
+  const stripRef = React.useRef<HTMLElement | null>(null);
+  const indicatorRef = React.useRef<HTMLSpanElement | null>(null);
+  useTabGlide(stripRef, indicatorRef, value, ':scope > .lx-tabs__tab.is-active');
 
   const face = (tab: TabItem) => (
     <>
@@ -48,7 +53,8 @@ export function Tabs({ tabs, value, onChange, className, renderTab, 'aria-label'
 
   if (renderTab) {
     return (
-      <nav aria-label={ariaLabel} className={cn('lx-tabs', className)}>
+      <nav ref={stripRef} aria-label={ariaLabel} className={cn('lx-tabs', className)}>
+        <GlideIndicator ref={indicatorRef} />
         {tabs.map((tab) => {
           const active = tab.id === value;
           return (
@@ -77,7 +83,15 @@ export function Tabs({ tabs, value, onChange, className, renderTab, 'aria-label'
   };
 
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn('lx-tabs', className)}>
+    <div
+      ref={(el) => {
+        stripRef.current = el;
+      }}
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cn('lx-tabs', className)}
+    >
+      <GlideIndicator ref={indicatorRef} />
       {tabs.map((tab, i) => {
         const active = tab.id === value;
         return (

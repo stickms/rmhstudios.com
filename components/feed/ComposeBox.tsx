@@ -54,6 +54,7 @@ import { ComposeAiMenu } from './compose/ComposeAiMenu';
 import {
   COMPOSER_FIELD_CLASS,
   ComposerRow,
+  COMPOSER_WIDE_TOOL_CLASS,
   ComposerTool,
   useComposerFieldGrow,
   type ComposerFieldHandoff,
@@ -179,6 +180,10 @@ export function ComposeBox({
   // The description of the chosen GIF (s06-15). Declared last: the characterization suite seeds the states above by ordinal.
   const [gifAlt, setGifAlt] = useState('');
   const [contentWarning, setContentWarning] = useState(''); // s06-16 (declared last so the characterization test's seeded state indexes hold): why the post is warned (optional)
+  // In the row, the GIF picker hangs off the GIF button, or off the three dots when it was chosen from their menu (on a
+  // narrow phone the GIF button is in that menu, ComposerRow's `COMPOSER_WIDE_TOOL_CLASS`). Declared after the rest so
+  // the characterization test's seeded state indexes hold.
+  const [gifFromMenu, setGifFromMenu] = useState(false);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
@@ -628,7 +633,10 @@ export function ComposeBox({
       codeEmbed={codeEmbed}
       postsPlus={postsPlus}
       imageCount={imageUrls.length}
-      onAddGif={() => setGifOpen(true)}
+      onAddGif={() => {
+        setGifFromMenu(true);
+        setGifOpen(true);
+      }}
       onAddPoll={addPoll}
       onAddEmoji={() => setEmojiOpen(true)}
       setShowPriceModal={setShowPriceModal}
@@ -645,7 +653,7 @@ export function ComposeBox({
       <GifPopover
         open={gifOpen}
         onClose={closeGif}
-        anchorRef={row ? gifBtnRef : menuBtnRef}
+        anchorRef={row && !gifFromMenu ? gifBtnRef : menuBtnRef}
         onSelect={({ url, description }) => {
           setAttachment('gif');
           setGifUrl(url);
@@ -741,11 +749,16 @@ export function ComposeBox({
               label={t('menu-add-gif', { defaultValue: 'Add GIF' })}
               aria-haspopup="dialog"
               aria-expanded={gifOpen}
-              onClick={() => setGifOpen((v) => !v)}
+              className={COMPOSER_WIDE_TOOL_CLASS}
+              onClick={() => {
+                setGifFromMenu(false);
+                setGifOpen((v) => !v);
+              }}
             />
             <ComposerTool
               icon={BarChart3}
               label={t('menu-create-poll', { defaultValue: 'Create Poll' })}
+              className={COMPOSER_WIDE_TOOL_CLASS}
               onClick={addPoll}
             />
             <ComposeAiMenu

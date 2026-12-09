@@ -133,6 +133,11 @@
   min-inline-size: 112px;
   background: none;
 }
+/* Home's droplet is the list's own ::before and already slides; the shared glide (components/ui/tab-glide.ts) stands
+   down here. */
+.home-head [data-slot='liquid-tabs'] > [data-tab-indicator] {
+  display: none;
+}
 html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
   transition: none;
 }
@@ -272,6 +277,34 @@ html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
 }
 .feed-action__count {
   font-variant-numeric: tabular-nums;
+}
+/* A count that changed rolls in from the side it came from, and a glyph that turned on grows back to size on the press
+   spring (components/ui/feed-action.tsx remounts the node on a change, never on a mount, so `@starting-style` plays
+   once). Transform and opacity only, over M3; the count on the M4 ease-out, the glyph on `--lq-spring`, whose 4%
+   overshoot is the press. Under Still the new state is simply there. */
+.feed-action__count[data-tick] {
+  display: inline-block;
+  transition:
+    opacity var(--m3) var(--m4-curve),
+    translate var(--m3) var(--m4-curve);
+}
+@starting-style {
+  .feed-action__count[data-tick] {
+    opacity: 0;
+    translate: 0 0.6em;
+  }
+  .feed-action__count[data-tick='down'] {
+    translate: 0 -0.6em;
+  }
+  .feed-action__icon[data-pop] {
+    scale: 0.7;
+  }
+}
+.feed-action__icon[data-pop] {
+  transition: scale var(--m3) var(--lq-spring);
+}
+html[data-jelly-motion='still'] :is(.feed-action__count[data-tick], .feed-action__icon[data-pop]) {
+  transition: none;
 }
 /* The three dots at the top end of a home feed row. The row's author line leaves room for them (FeedRow: `pe-9`). */
 .feed-row__menu {

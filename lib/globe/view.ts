@@ -157,7 +157,8 @@ export class GlobeView {
         this.chrome?.drawChrome();
       }, OPEN_MS + 40);
     }
-    if (open) this.engine.face(centre);
+    // Under Still the ball is simply turned to the page (and the dots take their size at once, in `frame`): no glide.
+    if (open) this.turnTo(centre);
     else {
       this.engine.drop();
       this.engine.rested(this.openAt);
@@ -169,8 +170,22 @@ export class GlobeView {
 
   /** Glide until destination `index` faces the viewer (keyboard focus turns the globe). */
   face(index: number): void {
-    this.engine.face(index);
+    this.turnTo(index);
     this.wake();
+  }
+
+  /** Destination `index` to the front: a glide, or under Still at once. */
+  private turnTo(index: number): void {
+    if (this.still()) this.engine.orient(index);
+    else this.engine.face(index);
+  }
+
+  /** The visitor asked for stillness (the site's Still setting, or the OS's reduced motion). */
+  private still(): boolean {
+    return (
+      document.documentElement.getAttribute('data-jelly-motion') === 'still' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
   }
 
   dispose(): void {
@@ -320,8 +335,7 @@ export class GlobeView {
   /** May the idle drift tick? */
   private driftHz(): number {
     if (!this.onScreen || document.visibilityState !== 'visible' || !document.hasFocus()) return 0;
-    if (document.documentElement.getAttribute('data-jelly-motion') === 'still') return 0;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return 0;
+    if (this.still()) return 0;
     return window.matchMedia('(pointer: coarse)').matches ? DRIFT_HZ.coarse : DRIFT_HZ.fine;
   }
 
@@ -353,7 +367,7 @@ export class GlobeView {
     const target = this.open ? 1 : 0;
     let opening = false;
     if (this.openness !== target) {
-      const u = Math.min(1, (now - this.openAt) / OPEN_MS);
+      const u = this.still() ? 1 : Math.min(1, (now - this.openAt) / OPEN_MS);
       this.openness = this.openFrom + (target - this.openFrom) * u;
       opening = u < 1;
       e.invalidate();

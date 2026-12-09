@@ -91,9 +91,13 @@ html.nav-restoring .feed-card-cv {
  * round content it cannot class itself (a lazy chunk): no box, so flex and grid
  * layout are unchanged, and its children take the fade.
  *
- * `html[data-route-arrival]` is the router's pending page giving way to the
- * real one (components/ui/RoutePending.tsx): for one window the content column
- * (a `_site` page) or the whole document (a full-screen route) fades in. */
+ * `html[data-route-arrival]` is a page arriving (the router's pending page
+ * giving way to the real one, components/ui/RoutePending.tsx, or a move to
+ * another place, components/shell/ShellEffects.tsx): for one window the content
+ * column (a `_site` page) or the whole document (a full-screen route) fades in.
+ * It is the page's ONE fade: it starts at 40%, so the frame that swaps the old
+ * page out is never blank, and `markRouteArrival` stands down the inner `arrive`
+ * fades that would otherwise multiply with it. */
 :root {
   --motion-arrive: 0.16s;
 }
@@ -102,11 +106,25 @@ html.nav-restoring .feed-card-cv {
     opacity: 0;
   }
 }
+@keyframes route-arrive {
+  from {
+    opacity: 0.4;
+  }
+}
 .arrive,
-.arrive-group > *,
+.arrive-group > * {
+  animation: arrive var(--motion-arrive) ease backwards;
+}
 html[data-route-arrival='site'] #main-content > *,
 html[data-route-arrival='app'] body > * {
-  animation: arrive var(--motion-arrive) ease backwards;
+  animation: route-arrive var(--motion-arrive) ease backwards;
+}
+/* Still (design.md section 1, a still path): the content is simply there. The
+   route-arrive fade is never stamped under Still (lib/route-arrival.ts), so
+   the inner M9 fades and the image reveal (page-motion.css, in the base layer,
+   which this unlayered rule outranks) stand down too. */
+html[data-jelly-motion='still'] :is(.arrive, .arrive-group > *, img[data-loaded='reveal']) {
+  animation: none;
 }
 .arrive-group {
   display: contents;

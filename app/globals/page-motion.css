@@ -617,6 +617,26 @@ input[type='number'] {
     opacity: 0;
   }
 }
+
+/* A menu, popover or tooltip (`pop`) is answering a press the eye is already on, so it opens faster than it closes:
+   readable at full opacity within M1 (90 ms) instead of ghosting the page through it for the whole 160 ms, and
+   unfolding out of its trigger by a 3% scale on the M4 ease-out, from the corner `--motion-origin` names. `scale` is
+   the individual property, so it composes with a surface's own positioning `transform` and never replaces it. The
+   close keeps the 160 ms fade above (the presence hook counts it). Under Still it is simply there. */
+[data-motion='pop']:not([data-state='closed']) {
+  scale: 1;
+  transition:
+    opacity var(--m1) ease,
+    scale var(--m5) var(--m4-curve);
+}
+@starting-style {
+  [data-motion='pop']:not([data-state='closed']) {
+    scale: 0.97;
+  }
+}
+html[data-jelly-motion='still'] [data-motion='pop']:not([data-state='closed']) {
+  transition: none;
+}
 @keyframes motion-presence {
   from {
     visibility: visible;

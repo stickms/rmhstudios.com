@@ -9,11 +9,16 @@
  * | M2 | Tab underline, toggle slide | 140 ms, ease                     | `DURATION.slide`            |
  * | M3 | Chrome activation (`--c`)   | 280 ms, ease                     | `DURATION.chrome`           |
  * | M4 | Globe open and close        | 360 ms, cubic-bezier(.2,0,0,1)   | `DURATION.globe`, `EASE.globe` |
- * | M5 | Overlay in and out          | 160 ms opacity, no scale, no slide | `DURATION.overlay`, `fade` |
+ * | M5 | Overlay in and out          | 160 ms opacity, no slide         | `DURATION.overlay`, `fade` |
+ * | M8 | Tab marker glide            | 240 ms, cubic-bezier(.2,0,0,1)   | `DURATION.glide`, `EASE.glide` |
  *
  * The CSS twins are `--m1` to `--m5` in `app/styles/steel-chrome.css`. M7: `prefers-reduced-motion` turns M3 and M4
  * into instant changes; the site's `<MotionConfig reducedMotion="never">` stays, so a consumer that animates M1, M2
  * or M5 needs no preference branch.
+ *
+ * A `data-motion="pop"` surface (a menu, popover, tooltip) opens faster than M5: opaque in M1 and unfolding by a 3%
+ * `scale` over M5 on the M4 curve, out of its trigger (app/globals/page-motion.css); it closes by the M5 fade. Under
+ * Still it appears at once.
  *
  * The full-screen games and apps keep their own motion in `lib/app-motion.ts` (L8).
  */
@@ -33,6 +38,12 @@ export const DURATION = {
   globe: 0.36,
   /** M5: overlay in and out. */
   overlay: 0.16,
+  /**
+   * M8: a tab strip's marker gliding from the old tab to the new one (components/ui/tab-glide.ts). Long enough for
+   * the eye to follow a tab or two of travel, short enough that a click never waits on it: with the M4 ease-out
+   * curve below, about four fifths of the distance is covered in the first 100 ms and the rest settles.
+   */
+  glide: 0.24,
 } as const;
 
 /** CSS `ease` is `cubic-bezier(.25, .1, .25, 1)`. */
@@ -43,6 +54,8 @@ export const EASE = {
   standard: EASE_CSS,
   /** M4: the globe. */
   globe: [0.2, 0, 0, 1] as Bezier,
+  /** M8: the tab glide. The globe's ease-out: a fast start where the eye already is, a soft landing, no overshoot. */
+  glide: [0.2, 0, 0, 1] as Bezier,
 } as const;
 
 /** M5: an overlay enters and leaves by opacity alone, in 160 ms. */
