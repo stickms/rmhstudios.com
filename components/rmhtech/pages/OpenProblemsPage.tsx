@@ -8,6 +8,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { AiPage } from '../Shell';
+import { PlateFigure, SpikeRule } from '../SpikeRule';
 import { RefList } from '../Refs';
 import { REFERENCES, REF_IDS } from '../references';
 import type { RefId } from '../references';
@@ -163,7 +164,7 @@ export default function OpenProblemsPage() {
       if (!was) return;
       const dy = was.top - el.getBoundingClientRect().top;
       if (Math.abs(dy) < 1 || typeof el.animate !== 'function') return;
-      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
+      el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 400, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' } /* the pen curve, shell.css --ai-pen-* */);
     });
   }, [order]);
   const choose = (n: number) => {
@@ -176,31 +177,27 @@ export default function OpenProblemsPage() {
   };
 
   return (
-    <AiPage id="open" className="op">
+    <AiPage id="open" ground="paper" className="op">
       <header className="op-head">
-        <figure className="op-plate">
-          <img
-            src="/images/adaptive-intelligence/atkins-plate.webp"
-            alt={t('open.plate.alt', {
-              defaultValue:
-                'A cyanotype of a branching seaweed, white on Prussian blue, its fronds dividing again and again like a nerve cell’s dendrites.',
-            })}
-            width={1000}
-            height={1382}
-            fetchPriority="high"
-            decoding="async"
-            suppressHydrationWarning
-          />
-          <figcaption>
-            {t('open.plate.cap', {
-              defaultValue:
-                'Anna Atkins, Cystoseira granulata, cyanotype from Photographs of British Algae, 1843–53.',
-            })}
-          </figcaption>
-        </figure>
+        <PlateFigure
+          className="op-plate"
+          label={t('open.plate.label', { defaultValue: 'Fig. 1 · Cyanotype' })}
+          src="/images/adaptive-intelligence/atkins-plate.webp"
+          alt={t('open.plate.alt', {
+            defaultValue:
+              'A cyanotype of a branching seaweed, white on Prussian blue, its fronds dividing again and again like a nerve cell’s dendrites.',
+          })}
+          width={1000}
+          height={1382}
+          eager
+          source={t('open.plate.src', {
+            defaultValue: 'Anna Atkins, Cystoseira granulata, Photographs of British Algae, 1843–53. Public domain.',
+          })}
+        />
         <div className="op-head-text">
           <p className="op-kicker">{t('open.kicker', { defaultValue: 'Six problems, stated flatly' })}</p>
           <h1 className="op-title">{t('open.hero.title', { defaultValue: 'Open problems' })}</h1>
+          <SpikeRule />
           <p className="op-first">
             {t('open.first', { defaultValue: 'Whole-brain emulation of a human has not been achieved.' })}
           </p>
@@ -259,9 +256,9 @@ export default function OpenProblemsPage() {
           {t('open.bib.title', { defaultValue: 'Annotated bibliography' })}
         </h2>
         <p className="op-bib-lede">
-          {t('open.bib.lede', {
+          {t('open.bib.lede-v2', {
             defaultValue:
-              'Every paper the site cites, with what it is cited for. Adaptive Intelligence is fictional; the literature is real, and the authors are not affiliated with us.',
+              'Every paper the site cites, with what it is cited for. The authors are not affiliated with us.',
           })}
         </p>
         <p className="op-status" role="status">

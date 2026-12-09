@@ -214,7 +214,7 @@ export function ActiveRidePanel({
     try {
       await api(rateRideApi, { params: { id: rideId }, body: { rating: value } });
       // Stays read-only at the submitted value until sync reports it.
-      toast.success(t("thanks-for-rating", { defaultValue: "Thanks for your rating!" }));
+      toast.success(t("rating-sent", { defaultValue: "Rating sent. Thank you." }));
       sync();
     } catch (e) {
       setRating(null);
@@ -229,7 +229,7 @@ export function ActiveRidePanel({
       toast.error(refusalText.maybe(e) || t("could-not-add-tip", { defaultValue: "Could not add your tip." }));
       return;
     }
-    toast.success(t("tip-sent", { defaultValue: "Tip sent — thank you!" }));
+    toast.success(t("tip-sent-thanks", { defaultValue: "Tip sent. Thank you." }));
     await sync();
   }
 
@@ -416,7 +416,7 @@ export function ActiveRidePanel({
         <div className="py-5 text-center">
           <CheckCircle2 className="mx-auto h-8 w-8 text-site-success" />
           <h3 className="mt-2 font-semibold text-site-text">
-            {myRatingGiven ? t("thanks-for-riding", { defaultValue: "Thanks for riding with RMH!" }) : (isDriver ? t("rate-your-rider", { defaultValue: "Rate your rider" }) : t("rate-your-driver", { defaultValue: "Rate your driver" }))}
+            {myRatingGiven ? t("riding-thanks", { defaultValue: "Thank you for riding with RMH." }) : (isDriver ? t("rate-your-rider", { defaultValue: "Rate your rider" }) : t("rate-your-driver", { defaultValue: "Rate your driver" }))}
           </h3>
           {myRatingGiven ? (
             <div className="mt-2 flex justify-center">

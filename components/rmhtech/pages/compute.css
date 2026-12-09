@@ -1,30 +1,29 @@
-/* /adaptive-intelligence/compute: a calculator with a nomogram. Safety orange, black ink, one cream card.
-   Contrast: #111 on #ff6a13 6.58; white on #111 18.9; orange on #111 6.58; #111 on cream #fff3e3 17.5;
-   total mark #8f2a00 on cream 8.3. Control boundaries are #111 on orange (6.58, above 3:1). */
+/* /adaptive-intelligence/compute: a calculator with a nomogram on chart paper (the site scheme: shell.css). The key panel and the
+   readout are scope-screen panels (screen-2 wells, phosphor numerals, DM Mono units); the nomogram is drawn on a sheet in
+   ink with the reading line in verdigris. Fraunces 800 for the title, DM Mono caps for key labels. On screen-2 text is
+   14.28, phosphor 10.80; on the sheet ink is 16.52. */
 .ai-p-compute {
-  --p-bg: #ff6a13;
-  --p-ink: #111111;
-  --p-mute: #2a1100;
-  --p-accent: #111111;
-  --p-card: #fff3e3;
-  --p-mark: #8f2a00;
-  --p-display: 'Syncopate', 'Arial Black', 'Helvetica Neue', sans-serif;
-  color-scheme: light;
+  --p-card: var(--ai-sheet);
 }
-.tmc-root .ai-p-compute :where(h1, h2),
-.cp-key,
-.cp-group legend {
+.tmc-root .ai-p-compute :where(h1) {
   font-family: var(--p-display);
-  text-transform: uppercase;
-}
-.tmc-root .ai-p-compute :where(h1, h2):lang(ar),
-.cp-group legend:lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-weight: 800;
   text-transform: none;
 }
-.tmc-root .ai-p-compute .cp-key {
-  /* the keys are labelled in the same wide caps */
-  letter-spacing: 0.04em;
+.tmc-root .ai-p-compute :where(h2),
+.cp-group legend {
+  font-family: var(--ai-font-mono);
+  font-weight: 500;
+  text-transform: uppercase;
+}
+.cp-key {
+  font-family: var(--ai-font-mono);
+  text-transform: uppercase;
+}
+.tmc-root .ai-p-compute :where(h2):lang(ar),
+.cp-group legend:lang(ar) {
+  font-family: var(--ai-font-arabic);
+  text-transform: none;
 }
 .cp {
   max-inline-size: 1360px;
@@ -55,7 +54,7 @@
 }
 .tmc-root .ai-p-compute .cp-h2 {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1.5;
 }
@@ -65,7 +64,7 @@
 }
 .cp-sub--small {
   font-size: 13px;
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
 }
 
 .cp-grid {
@@ -86,12 +85,22 @@
   display: grid;
   gap: 16px;
   align-content: start;
+  padding: clamp(16px, 2.4vw, 24px);
+  background: var(--ai-screen);
+  color: var(--ai-on-screen);
+  --ai-focus: var(--ai-phosphor);
+  --p-ink: var(--ai-on-screen);
+  --p-mute: var(--ai-muted);
+}
+.cp-keys :focus-visible {
+  outline: 2px solid var(--ai-phosphor);
+  outline-offset: 2px;
 }
 .cp-group {
   margin: 0;
   padding: 14px 0 6px;
   border: 0;
-  border-block-start: 2px solid var(--p-ink);
+  border-block-start: 1px solid var(--ai-edge-s);
   display: grid;
   gap: 14px;
   min-inline-size: 0;
@@ -99,9 +108,9 @@
 .cp-group legend {
   padding: 0;
   margin-block-end: -4px;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--ai-phosphor);
   float: none;
 }
 .cp-group--two {
@@ -116,7 +125,7 @@
   min-inline-size: 0;
 }
 .cp-field label {
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.04em;
@@ -126,15 +135,16 @@
   inline-size: 100%;
   min-block-size: 44px;
   padding: 0 12px;
-  font: 500 17px/1 var(--ai-mono);
+  font: 500 17px/1 var(--ai-font-mono);
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
-  background: #111111;
-  border: 2px solid #111111;
+  color: var(--ai-on-screen);
+  background: var(--ai-screen-2);
+  border: 1px solid var(--ai-edge-s);
+  border-radius: 0;
 }
 .cp-field input[type='number']:focus-visible {
-  outline: 3px solid #111111;
-  outline-offset: 3px;
+  outline: 2px solid var(--ai-phosphor);
+  outline-offset: 2px;
 }
 .cp-range {
   appearance: none;
@@ -146,30 +156,30 @@
 }
 .cp-range::-webkit-slider-runnable-track {
   block-size: 4px;
-  background: #111111;
+  background: var(--ai-edge-s);
 }
 .cp-range::-moz-range-track {
   block-size: 4px;
-  background: #111111;
+  background: var(--ai-edge-s);
 }
 .cp-range::-webkit-slider-thumb {
   appearance: none;
   inline-size: 22px;
   block-size: 30px;
   margin-block-start: -13px;
-  background: #ffffff;
-  border: 3px solid #111111;
+  background: var(--ai-phosphor);
+  border: 3px solid var(--ai-screen-2);
 }
 .cp-range::-moz-range-thumb {
   inline-size: 18px;
   block-size: 26px;
-  background: #ffffff;
-  border: 3px solid #111111;
+  background: var(--ai-phosphor);
+  border: 3px solid var(--ai-screen-2);
   border-radius: 0;
 }
 .cp-note {
   font-size: 13px;
-  font-family: var(--ai-mono);
+  font-family: var(--ai-font-mono);
   line-height: 1.5;
 }
 
@@ -185,7 +195,8 @@
   gap: 10px;
   padding: clamp(16px, 2.4vw, 28px);
   background: var(--p-card);
-  box-shadow: 0 0 0 2px var(--p-ink);
+  border: 1px solid var(--p-mute);
+  box-shadow: var(--ai-sheet-shadow);
   min-inline-size: 0;
 }
 .cp-nomo {
@@ -218,12 +229,12 @@
   stroke-opacity: 0.28;
 }
 .cp-lab {
-  font: 500 12px/1 var(--ai-mono);
+  font: 500 12px/1 var(--ai-font-mono);
   fill: var(--p-ink);
 }
 .cp-tick,
 .cp-part {
-  font: 500 11px/1 var(--ai-mono);
+  font: 500 11px/1 var(--ai-font-mono);
   fill: var(--p-ink);
 }
 .cp-part,
@@ -234,15 +245,15 @@
   stroke-linejoin: round;
 }
 .cp-total-t {
-  font: 700 13px/1 var(--ai-mono);
-  fill: var(--p-mark);
+  font: 700 13px/1 var(--ai-font-mono);
+  fill: var(--p-accent);
 }
 .cp-bar {
   fill: var(--p-ink);
 }
 .cp-bar--k,
 .cp-bar--u {
-  fill: #3a3a38;
+  fill: var(--ai-ink-2);
 }
 .cp-bar--r,
 .cp-bar--fs,
@@ -264,7 +275,7 @@
   stroke-width: 2;
 }
 .cp-total {
-  fill: var(--p-mark);
+  fill: var(--p-accent);
 }
 .cp-handle {
   cursor: ew-resize;
@@ -274,22 +285,23 @@
   fill: transparent;
 }
 .cp-knob {
-  fill: #ffffff;
-  stroke: var(--p-ink);
+  fill: var(--ai-sheet);
+  stroke: var(--p-accent);
   stroke-width: 3;
 }
-.cp-handle:hover .cp-knob {
-  fill: #ff6a13;
+.cp-handle:hover .cp-knob,
+.cp-handle:focus-visible .cp-knob {
+  fill: var(--p-accent);
 }
 .cp-readout {
   display: grid;
   gap: 14px;
   padding: clamp(16px, 2.4vw, 28px);
-  color: #ffffff;
-  background: #111111;
+  color: var(--ai-on-screen);
+  background: var(--ai-screen);
 }
 .tmc-root .ai-p-compute .cp-readout .cp-h2 {
-  color: #ffffff;
+  color: var(--ai-phosphor);
 }
 .cp-readout dl {
   display: grid;
@@ -298,15 +310,15 @@
   margin: 0;
 }
 .cp-readout dt {
-  font: 500 12px/1.3 var(--ai-mono);
+  font: 500 12px/1.3 var(--ai-font-mono);
   letter-spacing: 0.04em;
-  color: #ffffff;
+  color: var(--ai-muted);
 }
 .cp-readout dd {
   margin: 4px 0 0;
-  font: 500 28px/1.1 var(--ai-mono);
+  font: 500 28px/1.1 var(--ai-font-mono);
   font-variant-numeric: tabular-nums;
-  color: #ff6a13;
+  color: var(--ai-phosphor);
 }
 
 /* ladder */
@@ -335,18 +347,18 @@
   font-weight: 400;
 }
 .cp-table thead th {
-  font: 700 11px/1.3 var(--ai-mono);
+  font: 700 11px/1.3 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   border-block-end: 3px solid var(--p-ink);
 }
 .cp-table tbody th {
-  font: 700 15px/1.3 var(--ai-text);
+  font: 700 15px/1.3 var(--ai-font-text);
   min-inline-size: 16rem;
   max-inline-size: 34rem;
 }
 .cp-table td {
-  font: 500 14px/1.4 var(--ai-mono);
+  font: 500 14px/1.4 var(--ai-font-mono);
   white-space: nowrap;
 }
 .cp-today {
@@ -360,16 +372,18 @@
   min-block-size: 44px;
   padding: 0 14px;
   font-size: 12px;
-  font-weight: 700;
-  color: #ffffff;
-  background: #111111;
-  border: 2px solid #111111;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--p-on-accent);
+  background: var(--p-accent);
+  border: 1px solid var(--p-accent);
+  border-radius: 0;
   cursor: pointer;
   white-space: nowrap;
 }
 .cp-key:hover {
-  background: #ffffff;
-  color: #111111;
+  background: transparent;
+  color: var(--p-accent);
 }
 .cp-eqs {
   display: grid;
@@ -395,7 +409,7 @@
   padding-inline: 0;
 }
 .tmc-root .ai-p-compute .cp-eqs .k-eq math {
-  font-family: var(--ai-text);
+  font-family: var(--ai-font-text);
 }
 /* math-auto would swap single-letter identifiers for the Mathematical Italic code points, which the text face lacks
    (they fell back to a sans); keep the letters and italicise them in the same face. */

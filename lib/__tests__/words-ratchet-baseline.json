@@ -1,0 +1,1325 @@
+{
+  "admin": {
+    "em-dash": [
+      "all-present-hint",
+      "audit-log-description",
+      "bots-not-saved",
+      "bots-preview-mint",
+      "bots-saved",
+      "decision-note-placeholder",
+      "economy-negative-body",
+      "emoji-pack-reason-placeholder",
+      "mention-tip-suffix",
+      "message-placeholder",
+      "quota-approved",
+      "quota-summary",
+      "resolved-paid"
+    ],
+    "exclamation": ["no-blog-posts-hint"],
+    "mid-colon": ["announcements-sitewide-description", "census-note-verdict-snapshots", "email-confirm-service"]
+  },
+  "build-comments": {
+    "exclamation": ["no-comments"]
+  },
+  "builds": {
+    "em-dash": ["empty-user-no-builds"]
+  },
+  "c-admin": {
+    "exclamation": ["post-created-successfully", "post-updated-successfully"]
+  },
+  "c-altair": {
+    "em-dash": ["boss-undiscovered", "enemy-undiscovered", "tier-heading"],
+    "exclamation": [
+      "boss-approaches",
+      "boss-defeated",
+      "class-unlocked",
+      "copied",
+      "level-up",
+      "no-entries-yet",
+      "not-enough-coins",
+      "ready",
+      "revived",
+      "upgraded-name",
+      "victory-subtitle",
+      "weapon-evolved",
+      "weapons-disabled",
+      "webgl-context-lost"
+    ]
+  },
+  "c-awards": {
+    "em-dash": ["given"],
+    "exclamation": ["given"]
+  },
+  "c-creator": {
+    "em-dash": ["redeem-submitted"]
+  },
+  "c-cursed-logic": {
+    "em-dash": ["hold-hint"],
+    "exclamation": ["result-hit"],
+    "mid-colon": ["help-charge", "help-round-body", "help-run-body", "tut-intro", "tut-probe"]
+  },
+  "c-daily-puzzles": {
+    "em-dash": [
+      "actual-rank",
+      "all-cleared",
+      "globeset-ar-failed",
+      "globeset-cleared-body",
+      "globeset-globe-label",
+      "globeset-gyro-denied",
+      "globeset-ledger-odd",
+      "globeset-race-lede",
+      "globeset-race-no-rooms",
+      "globeset-race-waiting-others",
+      "globeset-room-hint-tilt",
+      "globeset-room-unavailable",
+      "globeset-rules-ar-body",
+      "globeset-rules-ar-devices",
+      "globeset-rules-globe-body",
+      "globeset-rules-guarantee-body",
+      "globeset-rules-scoring-body",
+      "globeset-rules-what-body",
+      "globeset-solved-out-body",
+      "guess-again",
+      "hub-footer",
+      "new-case-tomorrow",
+      "new-chain-tomorrow",
+      "none-done-yet",
+      "outcast-subtitle",
+      "result-perfect",
+      "tap-to-accuse-desc",
+      "wrong-guess-hint",
+      "wrong-outcast-was"
+    ],
+    "exclamation": [
+      "all-cleared",
+      "all-done-filter",
+      "case-closed",
+      "chain-complete",
+      "copied",
+      "correct",
+      "perfect-streak-bonus",
+      "result-perfect",
+      "youre-the-first"
+    ],
+    "mid-colon": [
+      "chain-length-info",
+      "chain-length-info_one",
+      "chain-length-info_other",
+      "globeset-rules-ar-devices",
+      "globeset-rules-gyro-body"
+    ]
+  },
+  "c-deeplink": {
+    "mid-colon": [
+      "cap.calibration-drift.method",
+      "cap.decoder-design.evaluation",
+      "cap.decoder-design.method",
+      "caps.list-caption",
+      "co.frontis-credit",
+      "co.s3.sanity",
+      "cs.n.fell",
+      "eth.lede",
+      "gl.kalman.def",
+      "gl.refit.def",
+      "home.figs-2",
+      "home.liquid-caption",
+      "home.loop-line",
+      "inst.cabinet-lede",
+      "inst.itr.at-chance",
+      "methods.loop.sheet",
+      "proto.signal-quality.t1.cause",
+      "proto.write-up.s3.body",
+      "region.hippocampus.co",
+      "region.somatosensory.lede",
+      "rg.below",
+      "status.error.line-plot"
+    ],
+    "not-but": ["region.somatosensory.lede"]
+  },
+  "c-dream-rift": {
+    "em-dash": ["controls-action", "controls-move", "menu-no-lobbies"],
+    "exclamation": ["menu-no-lobbies"]
+  },
+  "c-dunesday": {
+    "em-dash": [
+      "ach-half-body",
+      "ask-about-q",
+      "buddy-hello",
+      "buddy-mood-open",
+      "buddy-mood-shield",
+      "cmd-color-usage",
+      "cmd-ds-done",
+      "cmd-ds-finish-late",
+      "cmd-ds-finish-late_one",
+      "cmd-ds-finish-late_other",
+      "cmd-ds-tonight-none",
+      "cmd-shutdown-msg",
+      "copy-failed",
+      "custom-hint",
+      "device-copied",
+      "discord-replace",
+      "discord-test-ok",
+      "footer-note",
+      "ics-done",
+      "ie-ext-text",
+      "ie-nothing-next",
+      "ie-sb-3",
+      "ie-self-text",
+      "logon-hint",
+      "logon-title",
+      "ms-none",
+      "ms-won-best",
+      "skip-tonight",
+      "sync-disable-confirm",
+      "sync-error",
+      "wc-late",
+      "wc-tonight-text",
+      "wmp-empty-text"
+    ],
+    "exclamation": [
+      "all-done",
+      "ask-slow-down",
+      "buddy-hello",
+      "cards-won-title",
+      "its-dunesday",
+      "ms-announce-won",
+      "ms-lost-body",
+      "ms-won-best",
+      "ms-won-title",
+      "sol-won-announce",
+      "sp-run-done",
+      "sp-won-announce"
+    ],
+    "mid-colon": ["cmd-color-usage", "cmd-dir-watchlist", "ie-invalid-text", "ie-sb-2", "month-hint"]
+  },
+  "c-economy": {
+    "exclamation": ["gift-success", "gift-success-named", "tip-success", "tip-success_one", "tip-success_other"]
+  },
+  "c-elections": {
+    "em-dash": [
+      "alerts.lede",
+      "ask.slow",
+      "graph.barsNow",
+      "hero.note",
+      "hero.noteBriefing",
+      "hero.subUpcoming",
+      "league.saved",
+      "league.saved_one",
+      "league.saved_other",
+      "map.more",
+      "map.pickHint",
+      "measures.lede",
+      "measures.ledeMap",
+      "nail.title",
+      "path.out",
+      "predict.open",
+      "predict.open_one",
+      "predict.open_other",
+      "timeline.empty",
+      "watch.none"
+    ],
+    "mid-colon": [
+      "site.fx.read.yes.back",
+      "site.leagues.lede",
+      "site.method.grade.dd",
+      "site.method.limits.l3",
+      "site.method.screen.body"
+    ]
+  },
+  "c-gabriels-horn": {
+    "em-dash": [
+      "err-in-progress",
+      "err-roller-claim",
+      "house-rules-by-fallback",
+      "house-rules-hint",
+      "log-call-right",
+      "log-call-wrong",
+      "log-roll",
+      "log-skipped",
+      "log-ward",
+      "outcome-warded",
+      "play-cost",
+      "rules-away-1",
+      "rules-away-1_one",
+      "rules-away-1_other",
+      "rules-cards-2",
+      "rules-clock-2",
+      "rules-end-1",
+      "rules-table-1",
+      "rules-table-1_one",
+      "rules-table-1_other",
+      "rules-table-3",
+      "rules-table-4",
+      "rules-turn-2",
+      "your-hand"
+    ],
+    "mid-colon": ["rules-cards-1", "rules-seven-desc"]
+  },
+  "c-game": {
+    "em-dash": [
+      "assists-hint",
+      "assists-not-uploaded-hint",
+      "charting-failed",
+      "library-empty",
+      "lobby-private",
+      "lobby-public",
+      "supported-formats",
+      "upload-success-notes_one",
+      "upload-success-notes_other",
+      "velum-start-failed"
+    ],
+    "exclamation": ["invite-link-copied", "new-best", "tap", "tap-to-beat"],
+    "explains-ui": ["tap-to-beat"]
+  },
+  "c-groupcall": {
+    "em-dash": ["room-full", "room-full_one", "room-full_other"]
+  },
+  "c-hearthworks": {
+    "em-dash": ["menu-fig", "pantry-empty"],
+    "exclamation": ["skin-bought"]
+  },
+  "c-homes": {
+    "em-dash": ["sg-loc-hint"]
+  },
+  "c-house-always-wins": {
+    "em-dash": ["prompt-touch"]
+  },
+  "c-kaikai-debt": {
+    "em-dash": [
+      "add.helpUncapped",
+      "add.signInPrompt",
+      "counter.velocityRate",
+      "credit.hint",
+      "credit.utilisationNote",
+      "desks.issuer.name",
+      "desks.settlement.nameCapital",
+      "desks.workout",
+      "log.frontierWriting",
+      "log.help",
+      "stats.accrual.hint",
+      "stats.categories.hint",
+      "stats.creditors.hint",
+      "stats.empty",
+      "stats.error",
+      "stats.globe.hint",
+      "stats.hyper.note",
+      "stats.lede",
+      "stats.tile.milestoneDetail"
+    ],
+    "mid-colon": ["credit.utilisationNote", "stats.distribution.hint"]
+  },
+  "c-kowloon-knockout": {
+    "em-dash": ["no-lobbies"],
+    "exclamation": ["copied", "fight-bang", "hud-fight", "no-lobbies", "you-win"]
+  },
+  "c-laundry-sort": {
+    "em-dash": [
+      "context-lost",
+      "game-description",
+      "rematch-hint",
+      "rule-sweep",
+      "score-not-saved",
+      "waiting-for-others",
+      "waiting-for-players"
+    ],
+    "exclamation": ["no-scores-yet"],
+    "mid-colon": ["rule-missed"]
+  },
+  "c-layout": {
+    "em-dash": ["no-widgets", "sidebar-reorder-hint"]
+  },
+  "c-lights-out": {
+    "em-dash": [
+      "daily-completed-summary",
+      "daily-completed-summary_one",
+      "daily-completed-summary_other",
+      "daily-no-undos",
+      "daily-puzzle-subtitle",
+      "new-puzzle-tomorrow",
+      "past-puzzle-note",
+      "race-mode-subtitle",
+      "spectating"
+    ],
+    "exclamation": [
+      "all-lights-out",
+      "copied",
+      "daily-no-undos",
+      "personal-best",
+      "race-mode-subtitle",
+      "tier-excellent",
+      "tier-good",
+      "tier-great",
+      "tier-perfect",
+      "tier-solved",
+      "welcome-user"
+    ]
+  },
+  "c-moderation": {
+    "em-dash": ["toast-success"],
+    "mid-colon": ["moderate-toast-autobanned"]
+  },
+  "c-neon-driftway": {
+    "em-dash": ["gyro-off", "gyro-unavailable", "or-divider"],
+    "exclamation": ["countdown-go", "level-complete", "score-submitted"]
+  },
+  "c-news": {
+    "mid-colon": ["summary-no-text"]
+  },
+  "c-nightrail": {
+    "em-dash": ["cargo-lost-sub", "jump", "landing-hint", "trick-pad", "tricktionary-hint"],
+    "exclamation": ["countdown-go", "score-submitted"]
+  },
+  "c-predictions": {
+    "em-dash": ["auto-market-hint", "trading-closed"],
+    "exclamation": ["empty-open", "submitted"]
+  },
+  "c-rebar-rutabaga": {
+    "em-dash": [
+      "book.formNightFull",
+      "course.cloudberry-frozen.blurb",
+      "course.cod-nitro.blurb",
+      "course.oyster-reverse.blurb",
+      "policy.lateness.body",
+      "premise.body",
+      "room.caption"
+    ],
+    "mid-colon": [
+      "cellar.bottlesLabel",
+      "cellar.downBody2",
+      "fx.turnLede",
+      "home.premise2",
+      "kitchen.mapLegend",
+      "menu.bath2Body",
+      "policy.allergies.body",
+      "technique.fluid-gel.body",
+      "visit.lightBody"
+    ]
+  },
+  "c-rideshare": {
+    "em-dash": ["class-fare-none"]
+  },
+  "c-rmh-capital": {
+    "em-dash": ["consulting-desc", "corp-desc", "form-success", "ib-desc", "markets-desc", "pe-desc", "vc-desc"],
+    "mid-colon": [
+      "ax-biz-vc-body-1",
+      "ax-deals-scale",
+      "ax-firm-mission-seams",
+      "ax-history-alt-florence",
+      "ins-ah-p3",
+      "ins-ai-title",
+      "ins-ip-dek",
+      "ins-l25-p2",
+      "ins-mm-p3",
+      "ins-pp-p1"
+    ],
+    "not-but": ["ins-cc-p3"]
+  },
+  "c-rmh-cars": {
+    "mid-colon": [
+      "brand-home",
+      "fx-crest-lede",
+      "home-tariff-lede",
+      "overlay-note",
+      "ride-step-tip-body",
+      "word-chauffeur-gloss"
+    ]
+  },
+  "c-rmh-datacenter": {
+    "em-dash": [
+      "con-description",
+      "con-lede",
+      "con-sent-body",
+      "cool-mode-dlc-desc",
+      "fac-ash-desc",
+      "fac-description",
+      "hero-lede",
+      "net-s1-lede",
+      "page-description",
+      "plat-colo-heading",
+      "plat-dr-heading",
+      "plat-dr-rto-desc",
+      "plat-gpu-heading",
+      "plat-lede",
+      "plat-metal-heading",
+      "plat-store-heading",
+      "plat-store-lede",
+      "pow-cta-body",
+      "pow-heat-fra-desc",
+      "pow-ups-desc",
+      "s01-lede",
+      "sec-mantrap-desc",
+      "tour-1-name",
+      "tour-2-name",
+      "tour-3-name",
+      "tour-4-name",
+      "tour-5-name",
+      "tour-6-name",
+      "tour-7-body",
+      "tour-7-name",
+      "tour-8-name"
+    ],
+    "mid-colon": [
+      "con-sent-body",
+      "cool-window-caption",
+      "fac-ash-floor",
+      "fac-fra-desc",
+      "fac-pdx-desc",
+      "net-key-unit",
+      "net-map-label",
+      "pow-pan",
+      "pow-s1-lede",
+      "sla-credits-lede"
+    ]
+  },
+  "c-rmh-pmc": {
+    "mid-colon": [
+      "home-ops-body-v3",
+      "ops-brisa-1",
+      "ops-noreservations-2",
+      "ops-noreservations-2-v2",
+      "ops-now-last-word",
+      "ops-now-last-word-v2"
+    ]
+  },
+  "c-rmh-research": {
+    "mid-colon": [
+      "ac-fig-label",
+      "acad-charter-p1",
+      "acad-lede",
+      "aut-key-carried",
+      "aut-stamp",
+      "cl-cr-art2-v",
+      "col-motion-p1-v2",
+      "col-palette-lede-v2",
+      "fm-blurb-formal",
+      "fm-blurb-life",
+      "fm-blurb-physical",
+      "fs-key-exit",
+      "fx-era-1-body",
+      "fx-inst-label",
+      "fx-plate-alt",
+      "ix-key-report",
+      "ix-new-on_one",
+      "ix-new-on_other",
+      "met-checks-lede",
+      "plate-biology-1-note",
+      "plate-chemistry-2-note",
+      "plate-cs-2-note",
+      "plate-earth-1-note",
+      "plate-engineering-2-note",
+      "plate-mathematics-1-note",
+      "plate-mathematics-2-note",
+      "plate-medicine-2-note",
+      "plate-neuroscience-2-note",
+      "plate-psychology-2-note",
+      "plate-social-2-note",
+      "psy-closing-body",
+      "rix-cut-0-body",
+      "rix-formula-6"
+    ]
+  },
+  "c-rmhbox": {
+    "em-dash": [
+      "author-spectating",
+      "drawing-canvas-label",
+      "empty-answer",
+      "finished-clicks",
+      "game-over-calculating",
+      "latest-sentence-by",
+      "round-skipped-reason",
+      "round-standings",
+      "select-a-player",
+      "timeout-clicks",
+      "turn-heading",
+      "ue-game-over-calculating",
+      "wiki-race-n-rounds_one",
+      "wiki-race-n-rounds_other"
+    ],
+    "exclamation": [
+      "all-correct",
+      "answers-locked-waiting",
+      "author-spectating",
+      "clue-on-grid",
+      "finished-rank",
+      "first-badge",
+      "get-ready-to-guess",
+      "get-ready-to-rhyme",
+      "guessed-correctly",
+      "guessed-the-movie",
+      "its-a-tie",
+      "ready",
+      "ready-to-submit",
+      "session-complete",
+      "submitted",
+      "ua-draw",
+      "ua-game-over",
+      "ua-team-wins",
+      "vote-cast-waiting",
+      "wiki-race-navigate-instruction",
+      "youre-the-producer"
+    ],
+    "mid-colon": ["auction-remaining"]
+  },
+  "c-rmhcharacters": {
+    "em-dash": ["e5.new", "lu.asi", "lu.boon"]
+  },
+  "c-rmhcode": {
+    "exclamation": ["token-generated-notice"]
+  },
+  "c-rmhcoins": {
+    "em-dash": ["dealer-ace-insurance-others", "no-open-tables-body", "signed-out-lobby-body"],
+    "exclamation": [
+      "banker-wins",
+      "bj-short",
+      "coins-added",
+      "insurance-paid-out",
+      "insurance-taken",
+      "natural-baccarat-controls",
+      "no-more-bets-spinning",
+      "no-rooms",
+      "no-tables",
+      "out-of-chips",
+      "out-of-coins",
+      "player-wins",
+      "result-blackjack",
+      "result-blackjack-blackjack-controls",
+      "result-win-blackjack-controls",
+      "result-won",
+      "sit-in-to-play",
+      "status-bust",
+      "tie",
+      "you-win",
+      "your-turn"
+    ]
+  },
+  "c-rmhfashion": {
+    "em-dash": ["lede"],
+    "mid-colon": ["atelier.s5.body", "maison.dyes-body", "maison.dyes-body-rose", "salon.trianon.body"]
+  },
+  "c-rmhladder": {
+    "em-dash": [
+      "faq.data.a",
+      "how.s2.p1",
+      "how.s7.p1",
+      "landing.kicker",
+      "rungs.applied.title",
+      "rungs.finalRound.title",
+      "rungs.interviewing.title",
+      "rungs.networking.title",
+      "rungs.notApplied.title",
+      "rungs.offer.title",
+      "rungs.planning.title"
+    ],
+    "mid-colon": ["board.next.label", "fx.scale.line", "how.s5.li4", "rungs.drawingLabel", "rungs.off.line"]
+  },
+  "c-rmhmusic": {
+    "em-dash": ["share-song-lead"],
+    "mid-colon": [
+      "board-me-checks",
+      "board-me-no-start",
+      "input-midi-desc",
+      "song-public-confirm",
+      "song-wait-guitar-octave",
+      "sprint-daily-test",
+      "sprint-level-mic",
+      "sprint-wrong-octave",
+      "tr-intro",
+      "voice-choose-first",
+      "voice-range-detail-tenor"
+    ]
+  },
+  "c-rmhstudy": {
+    "em-dash": ["flashcards-subtitle"],
+    "exclamation": ["invite-link-copied", "no-public-rooms"]
+  },
+  "c-rmhtech": {
+    "em-dash": ["contact.subject"],
+    "mid-colon": [
+      "chars.hh.dt.alt",
+      "chars.mc.above",
+      "chars.mc.below",
+      "chars.rate.fp.alt",
+      "emu.pen.ask.alt",
+      "fig.raster.alt",
+      "fig.raster.caption",
+      "footer.tag",
+      "home.dissolve.drawn.alt",
+      "home.hh.caption",
+      "home.ledger.lede",
+      "home.rung.microcircuit.today",
+      "ledger.limits.chaos.body",
+      "ledger.rerun.bytes.body",
+      "method.f.1",
+      "method.f.3",
+      "method.f.5",
+      "method.f.6",
+      "method.sep.lede",
+      "model.izh.lim.2",
+      "model.izh.read.3",
+      "model.lif.as.1",
+      "model.lif.as.2",
+      "model.lif.use",
+      "model.mc.read.1",
+      "model.rate.as.2",
+      "model.rate.read.2",
+      "open.scale.body",
+      "sim.brunel.s1d",
+      "sim.brunel.summary",
+      "sim.nm.lim.2",
+      "sim.pd.lim.1",
+      "status.trace"
+    ],
+    "not-but": ["home.rung.worm.today"]
+  },
+  "c-rmhtube": {
+    "em-dash": ["paused-tap-to-resync", "raw-link-check", "room-settings-host-only"],
+    "exclamation": ["invite-link-copied", "no-public-rooms", "tour-share-desc", "tour-welcome-title"]
+  },
+  "c-rmhtype": {
+    "em-dash": [
+      "custom-note",
+      "keys-empty-body",
+      "practice-ready",
+      "practice-run",
+      "score-not-posted",
+      "topic-practice-hint"
+    ],
+    "exclamation": [
+      "get-ready",
+      "invite-link-copied",
+      "no-public-rooms",
+      "no-scores-yet",
+      "ready-done",
+      "start-typing-prompt",
+      "time-ran-out"
+    ]
+  },
+  "c-roadmap": {
+    "em-dash": ["intro-body", "request-merged-into", "request-new-description"]
+  },
+  "c-signal-forge": {
+    "mid-colon": ["help.phrase", "help.static", "tut.phrase.body", "tut.timing.body", "tut.vent.body"]
+  },
+  "c-synapse-storm": {
+    "exclamation": [
+      "click",
+      "click-me",
+      "combo-count",
+      "dont-tap",
+      "double-tap",
+      "drag-fling",
+      "go",
+      "hold",
+      "memorize",
+      "no-scores-yet",
+      "not-ranked",
+      "ready",
+      "tap-again"
+    ]
+  },
+  "c-temple-of-joy": {
+    "em-dash": [
+      "ascend-text",
+      "bowl-status-gutter",
+      "bowl-status-stalled",
+      "bowl-sub",
+      "bowl-sub_one",
+      "bowl-sub_other",
+      "bowl-take-note",
+      "choir-note",
+      "devotion-note",
+      "globes-buy",
+      "ladder-tier-1",
+      "mana-full",
+      "menu-figure-caption",
+      "plot-empty",
+      "plot-growing",
+      "plot-harvest-stale",
+      "plot-locked",
+      "reset-note-anywhere",
+      "reset-text-anywhere",
+      "save-guest-carry",
+      "vigil-note"
+    ],
+    "explains-ui": ["save-note", "save-note_one", "save-note_other"],
+    "mid-colon": ["holdings-note"]
+  },
+  "c-tf2-game": {
+    "em-dash": [
+      "hud_status_loading",
+      "pda_disguise_team",
+      "pda_disguise_team_touch",
+      "play_error_auth",
+      "play_hl2_subtitle",
+      "play_portal_subtitle",
+      "play_reconnecting",
+      "play_status_offline"
+    ],
+    "exclamation": [
+      "building_sapped",
+      "flag_you_have",
+      "voice_activate_uber",
+      "voice_go",
+      "voice_help",
+      "voice_medic",
+      "voice_move_up",
+      "voice_sentry_ahead",
+      "voice_spy",
+      "voice_thanks",
+      "win_blu",
+      "win_red",
+      "win_stalemate"
+    ],
+    "mid-colon": [
+      "ai_loadout_spawn",
+      "host_p2p_no_migration",
+      "hud_export_hint",
+      "loadout_in_spawn",
+      "loadout_menu_rule",
+      "mp_sign_in_body",
+      "play_error_host_left",
+      "play_error_kicked"
+    ]
+  },
+  "c-tf2-hud": {
+    "em-dash": [
+      "bg-filled",
+      "bg-none",
+      "bg-rounded",
+      "binary-assets",
+      "binary-changed",
+      "hud-ai-no-files",
+      "loadouts-empty",
+      "opened-as-copy",
+      "removed-overlap",
+      "restored",
+      "scope-changed-body",
+      "vis-private",
+      "vis-public",
+      "vis-unlisted",
+      "workshop-empty"
+    ],
+    "exclamation": ["loadouts-empty", "workshop-empty"]
+  },
+  "c-tournaments": {
+    "em-dash": [
+      "complete",
+      "speedrun-board-manual",
+      "speedrun-description",
+      "speedrun-submit-queued",
+      "speedrun-tier-consistency",
+      "speedrun-tier-deterministic"
+    ],
+    "exclamation": ["complete", "created", "empty", "registered", "started"]
+  },
+  "c-user-builds": {
+    "exclamation": ["no-comments", "share-your-build-desc"]
+  },
+  "c-vega": {
+    "mid-colon": ["key-click-do", "manual-rule-early"]
+  },
+  "c-versecraft": {
+    "em-dash": [
+      "menu-tagline-1",
+      "tutorial-bullet-alliteration",
+      "tutorial-bullet-rhyming",
+      "tutorial-bullet-vocabulary",
+      "tutorial-step0-content",
+      "tutorial-step1-content"
+    ]
+  },
+  "c-void-breaker": {
+    "em-dash": [
+      "ally-down",
+      "hp-abilities",
+      "hp-bosses",
+      "hp-burst",
+      "hp-dash",
+      "hp-focus",
+      "hp-shards",
+      "hp-upgrades"
+    ],
+    "exclamation": ["go"]
+  },
+  "c-wager": {
+    "em-dash": ["accepted", "disputed", "reported", "settled"],
+    "exclamation": ["accepted", "challenge-posted", "challenge-sent", "empty-open", "settled"]
+  },
+  "character-party": {
+    "mid-colon": ["join.invalid"]
+  },
+  "chart-misses": {
+    "em-dash": ["played-draft", "played-on-chart"]
+  },
+  "chart-overview": {
+    "mid-colon": ["key-minimap-seek"]
+  },
+  "common": {
+    "em-dash": [
+      "feature-ad-free-blurb",
+      "feature-custom-emoji-blurb",
+      "feature-sticker-packs-blurb",
+      "feature-voice-messages-blurb",
+      "lede",
+      "opened-as-copy",
+      "pairing-failed-generic",
+      "pairing-full",
+      "pairing-rate-limited",
+      "plan-starter-tagline",
+      "trash-reason-not-found",
+      "whatsnew-translations-copy",
+      "whatsnew-voice-calls-copy"
+    ],
+    "mid-colon": [
+      "col.trianon.story-1",
+      "feature-ladder-ai-prep-blurb",
+      "look.glaces-04.note",
+      "look.orangerie-03.note",
+      "rs-shared-hint",
+      "tut.phrase.body",
+      "tut.timing.body",
+      "tut.vent.body",
+      "voice-range-detail-tenor"
+    ]
+  },
+  "deck-ratings": {
+    "mid-colon": ["rate-study-more"]
+  },
+  "device-data": {
+    "mid-colon": ["confirm-all-description-unsent"]
+  },
+  "dm-reports": {
+    "em-dash": ["earlier-versions"]
+  },
+  "dream-rift-coop": {
+    "exclamation": ["board-empty"]
+  },
+  "errors": {
+    "em-dash": ["communityFlairRequired"],
+    "mid-colon": ["communityIsOpen", "jamEditLocked", "jamShortlistLocked"]
+  },
+  "f-action": {
+    "mid-colon": ["ndw-livery-desc", "vb-rush-locked"]
+  },
+  "f-async-games": {
+    "em-dash": ["contract-failed", "contract-slower"]
+  },
+  "f-calendar": {
+    "exclamation": ["request-matched"]
+  },
+  "f-communities-plus": {
+    "em-dash": ["challenge-entered"],
+    "exclamation": ["challenge-entered", "invite-joined", "no-posts-yet"]
+  },
+  "f-competitive": {
+    "em-dash": ["pk-none", "swiss-buchholz-hint"]
+  },
+  "f-delight": {
+    "exclamation": ["hunt-done-toast", "hunt-right", "potd-nominated", "potd-none", "tr-done"]
+  },
+  "f-dev-ai": {
+    "mid-colon": ["cicd-2", "cicd-3", "lede"]
+  },
+  "f-devplatform": {
+    "em-dash": ["keys-copy-now"],
+    "mid-colon": ["keys-scope-explicit", "recipes-blurb"]
+  },
+  "f-economy-plus": {
+    "em-dash": ["cg-funded-note", "cg-pledge-funded", "gifts-added", "gifts-cancelled", "goals-intro", "goals-stalled"],
+    "exclamation": ["bundle-bought", "cg-funded-note", "cg-pledge-funded", "cg-pledge-ok", "daily-bought"]
+  },
+  "f-feed-plus": {
+    "mid-colon": ["alt-required_one", "alt-required_other"]
+  },
+  "f-forecasting": {
+    "mid-colon": ["not-enough"]
+  },
+  "f-gifting": {
+    "em-dash": ["gift-coins-description"],
+    "exclamation": ["result-sent"],
+    "mid-colon": ["birthday-desc", "result-failed"]
+  },
+  "f-ladder-homes": {
+    "em-dash": ["ir-thanks", "rb-asked", "rm-clean-1", "rm-guests-5", "rm-sleep-1", "rm-sleep-5"],
+    "mid-colon": ["rs-shared-hint"]
+  },
+  "f-messaging": {
+    "mid-colon": ["privacy-help"]
+  },
+  "f-oncall": {
+    "em-dash": ["chart-worst", "hb-never", "phase-paging", "unreachable-body"]
+  },
+  "f-party": {
+    "exclamation": ["one-away", "solved"],
+    "mid-colon": ["audience-banner"]
+  },
+  "f-profile-plus": {
+    "em-dash": ["now-stale", "now-stale_one", "now-stale_other", "rings-intro"]
+  },
+  "f-tools": {
+    "mid-colon": ["plan-shortfall", "plan-shortfall_one", "plan-shortfall_other"]
+  },
+  "f-watch": {
+    "em-dash": ["predict-cancelled"],
+    "exclamation": ["bingo-claim", "bingo-winner"]
+  },
+  "feed": {
+    "em-dash": [
+      "ai-image-locked-title",
+      "ai-image-upgrade-body",
+      "ai-tutor-label",
+      "appeal-placeholder",
+      "bio-not-enough",
+      "bot-account-hint",
+      "check-in-daily-earn-coins",
+      "claimed-body",
+      "contacts-description",
+      "deliverable-placeholder",
+      "emoji-packs-intro",
+      "explore-empty-posts",
+      "export-description",
+      "feature-ad-free-blurb",
+      "feature-custom-emoji-blurb",
+      "feature-sticker-packs-blurb",
+      "feature-voice-messages-blurb",
+      "feed-subheading",
+      "freeze-none",
+      "globe-label",
+      "image-too-large",
+      "invite-friends-blurb",
+      "links-description",
+      "no-packs-hint",
+      "no-personas-yet",
+      "no-products-owner",
+      "no-puzzles-yet",
+      "not-quite",
+      "offer-body",
+      "onboarding-claimed",
+      "pack-created",
+      "pack-upsell",
+      "play-body",
+      "playlist-none-yet",
+      "post-queued",
+      "profile-cosmetics-subtitle",
+      "push-enable-failed",
+      "recovery-codes-once",
+      "search-placeholder-universal",
+      "shop-hero-sub",
+      "studio-sub",
+      "system-prompt-placeholder",
+      "welcome-body",
+      "whatsnew-translations-copy",
+      "whatsnew-voice-calls-copy"
+    ],
+    "exclamation": [
+      "challenge-sent",
+      "claimed-title",
+      "community-created",
+      "copied",
+      "correct-answer",
+      "embed-code-copied",
+      "for-you-empty-subtitle",
+      "freeze-bought_one",
+      "freeze-bought_other",
+      "invite-link-copied",
+      "membership-joined",
+      "no-personas-yet",
+      "no-posts-yet",
+      "no-products-owner",
+      "no-puzzles-yet",
+      "no-replies",
+      "onboarding-claimed",
+      "purchased-item",
+      "thread-posted",
+      "unlocked",
+      "you-won-suffix"
+    ],
+    "mid-colon": [
+      "activity-streak",
+      "feature-ladder-ai-prep-blurb",
+      "two-factor-codes-intro",
+      "two-factor-codes-replaced",
+      "two-factor-no-password"
+    ]
+  },
+  "flashcard-types": {
+    "mid-colon": ["error-cloze-no-deletions"]
+  },
+  "games-hub": {
+    "mid-colon": ["steam-chart-label"]
+  },
+  "ladder-insights": {
+    "mid-colon": ["breakdown.none"]
+  },
+  "library": {
+    "em-dash": ["archive-description"]
+  },
+  "log-drafts": {
+    "em-dash": ["blog-draft-banner", "blog-scheduled-banner"]
+  },
+  "match-scheduling": {
+    "mid-colon": ["source-walkover"]
+  },
+  "more-packs": {
+    "mid-colon": ["line-too-long", "line-too-short"]
+  },
+  "news-stories": {
+    "mid-colon": ["description"]
+  },
+  "notice-language": {
+    "em-dash": [
+      "notice-appeal-accepted",
+      "notice-emoji-pack-approved",
+      "notice-goal-delivered",
+      "notice-goal-refunded",
+      "notice-home-watch-rental",
+      "notice-home-watch-sale",
+      "notice-referral-active",
+      "notice-reminder-note",
+      "notice-ride-cancelled-by-driver",
+      "notice-tip-received-note",
+      "notice-tournament-started",
+      "notice-wager-accepted",
+      "notice-wager-won",
+      "notice-wishlist-target-met"
+    ],
+    "exclamation": [
+      "notice-birthday-today",
+      "notice-creator-supporter",
+      "notice-first-week-complete",
+      "notice-gift-coins",
+      "notice-gift-waiting",
+      "notice-goal-delivered",
+      "notice-goal-funded",
+      "notice-level-reached",
+      "notice-membership-gifted",
+      "notice-membership-granted",
+      "notice-onboarding-complete",
+      "notice-referral-active",
+      "notice-referral-bonus",
+      "notice-ride-started",
+      "notice-ride-tipped"
+    ],
+    "mid-colon": [
+      "notice-admin-review-market",
+      "notice-event-waitlist-promoted",
+      "notice-exchange-drawn",
+      "notice-exchange-drawn-mixtape",
+      "notice-exchange-undrawable",
+      "notice-poll-ended-tie",
+      "notice-poll-ranked-ended",
+      "notice-poll-ranked-voter-ended-winner",
+      "notice-report-action-taken",
+      "notice-report-no-violation",
+      "notice-scheduled-alt-required",
+      "notice-tournament-result-reported",
+      "notice-tournament-result-settled-late",
+      "notice-tube-party-scheduled"
+    ]
+  },
+  "occlusion-cards": {
+    "mid-colon": ["error-occlusion-too-small", "picture-first"]
+  },
+  "pages": {
+    "em-dash": [
+      "building-no-title",
+      "building-slow",
+      "building-with-title",
+      "cookie-advertising-desc",
+      "cookie-analytics-desc",
+      "cookie-essential-desc",
+      "cookie-performance-desc",
+      "cookie-preference-desc",
+      "cookie-what-body",
+      "copyright-protected-works-body",
+      "privacy-s2-direct-body",
+      "privacy-s2-technical-body",
+      "privacy-s2-usage-body",
+      "privacy-s5-authorities-body",
+      "privacy-s5-providers-body",
+      "privacy-s5-transfers-body",
+      "terms-p-ip"
+    ],
+    "mid-colon": ["cookie-advertising-body"]
+  },
+  "passage-links": {
+    "em-dash": ["share-quote"]
+  },
+  "psychology": {
+    "mid-colon": [
+      "endowed-where",
+      "flow-body",
+      "goal-body",
+      "holding-body",
+      "restorff-where",
+      "sdt-body",
+      "sdt-where",
+      "weber-where"
+    ]
+  },
+  "r-altair": {
+    "exclamation": ["no-public-lobbies"]
+  },
+  "r-discord": {
+    "em-dash": ["gateway-follow-named"]
+  },
+  "r-rmhbox": {
+    "exclamation": ["no-public-lobbies", "session-complete"]
+  },
+  "r-rmhcode": {
+    "em-dash": ["auto-create-repo-desc-suffix", "binary-desc"],
+    "exclamation": ["authorization-successful"]
+  },
+  "r-slice-it": {
+    "em-dash": [
+      "admin-content-title",
+      "admin-rank-slipped",
+      "admin-rank-title",
+      "apply-offset-early",
+      "apply-offset-late",
+      "artist-more",
+      "assist-tick-hint",
+      "backdrop-hint",
+      "board-skill-explainer",
+      "calibration-hint",
+      "charting-failed",
+      "daily-none",
+      "editor-generate-from-chart",
+      "gauge-bonus-lost",
+      "guest-score-not-saved",
+      "hub-no-records",
+      "hub-pitch",
+      "input-offset-hint",
+      "judgement-floor-hint",
+      "linked-session-not-saved",
+      "mod-lenient-timing-hint",
+      "mod-mirror-hint",
+      "mod-perfectionist-hint",
+      "mp-teams-off",
+      "mp-teams-on",
+      "mp-voting-off",
+      "mp-voting-on",
+      "note-skin-hint",
+      "pack-empty",
+      "packs-empty",
+      "pairing-failed-generic",
+      "pairing-full",
+      "pairing-rate-limited",
+      "preset-empty",
+      "quant-colors-hint",
+      "reduced-flash-hint",
+      "replay-audio-after-seek",
+      "upload-success-charting"
+    ],
+    "exclamation": ["mp-watch-link-copied"],
+    "explains-ui": ["assist-tick-hint", "metronome-hint"],
+    "mid-colon": ["mod-perfectionist-hint"]
+  },
+  "r-sohumbum": {
+    "em-dash": ["bio-2", "bio-3", "pledge-quote", "term-1-note", "term-3-note"],
+    "mid-colon": ["elapsed-pending"]
+  },
+  "r-sohumtracker": {
+    "em-dash": [
+      "cal-legend-more",
+      "colophon",
+      "day-quiet-body",
+      "empty-body",
+      "period-heaviest",
+      "project-caveat_one",
+      "project-caveat_other",
+      "sleep-caveat-quiet"
+    ],
+    "mid-colon": ["punch-hint_one", "punch-hint_other"]
+  },
+  "r-strategies": {
+    "em-dash": ["temporal-monopoly"],
+    "exclamation": ["chainlink-prompt"]
+  },
+  "read-receipts": {
+    "mid-colon": ["reciprocal"]
+  },
+  "rmexchange": {
+    "em-dash": ["offline.title"],
+    "mid-colon": ["error.insufficientMargin", "margin.rules"]
+  },
+  "settings-content": {
+    "em-dash": ["trash-media-reclaimed", "trash-no-text"]
+  },
+  "shared": {
+    "em-dash": ["save-conflict-text", "save-conflict-text-named"]
+  },
+  "site": {
+    "em-dash": [
+      "apps-index-subtitle",
+      "arcade-how-body",
+      "assists-none-yet-2",
+      "concierge-disclaimer",
+      "cookie-controls-cleared",
+      "first-week-blurb",
+      "get-started-free",
+      "gift-coins-description",
+      "hero-subheading",
+      "homes.affordYes",
+      "homes.distanceCaveat",
+      "ladder.answersIntro",
+      "ladder.companies.showMore",
+      "ladder.health.healthy",
+      "ladder.packetNeverSubmits",
+      "ladder.packetNotSet",
+      "ladder.packetTitle",
+      "ladder.pipeline.cardLabel",
+      "ladder.prepFallback",
+      "no-tips-yet",
+      "no-upcoming-events",
+      "plan-starter-tagline",
+      "play-limits-exclude-confirm-body",
+      "presence-detail-hint",
+      "quotes-hero-description",
+      "replay-link-copied",
+      "schedule-subtitle",
+      "spatial-design-lede",
+      "status-success"
+    ],
+    "exclamation": [
+      "arcade-claimed",
+      "arcade-claimed_one",
+      "arcade-claimed_other",
+      "event-created",
+      "first-week-graduated",
+      "invite-link-copied",
+      "join-success",
+      "market-bought",
+      "market-listed",
+      "no-upcoming-events",
+      "replay-saved",
+      "spaces-empty"
+    ],
+    "explains-ui": ["ladder.answersIntro"]
+  },
+  "site-history": {
+    "mid-colon": ["e.eversion.body"]
+  },
+  "studio-export": {
+    "mid-colon": ["challenge-empty", "refuse-empty"]
+  },
+  "study-editor": {
+    "mid-colon": ["paste-placeholder"]
+  },
+  "theme-studio": {
+    "em-dash": ["bought", "member-gate-desc", "preview-on-site-toast"]
+  },
+  "toolbox": {
+    "exclamation": ["dice-help", "pw-symbols"],
+    "mid-colon": ["discount-error"]
+  },
+  "tournament-prizes": {
+    "em-dash": ["cancelled-refunded", "prize-none"]
+  },
+  "type-challenges": {
+    "mid-colon": ["challenge-ready-body"]
+  },
+  "v": {
+    "em-dash": ["empty-gallery"]
+  }
+}

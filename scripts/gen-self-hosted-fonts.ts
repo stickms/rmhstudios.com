@@ -120,110 +120,18 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/fraunces.css',
-    usedBy: 'app/routes/adaptive-intelligence.tsx',
+    usedBy:
+      'app/routes/adaptive-intelligence.tsx (Fraunces for display and the italic wordmark, Literata for running text, DM Mono for figures and the bar: the whole microsite; upright and italic Fraunces, Literata and both DM Mono Latin files are preloaded)',
     sources: [
       {
         pkg: '@fontsource-variable/fraunces',
         css: ['opsz.css', 'opsz-italic.css'],
         family: 'Fraunces',
       },
-      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css'], family: 'IBM Plex Mono' },
+      // The running text of every page (program v2: Fraunces, Literata, DM Mono and nothing else).
+      { pkg: '@fontsource-variable/literata', css: ['wght.css', 'wght-italic.css'], family: 'Literata' },
+      { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono' },
     ],
-  },
-  {
-    out: 'app/fonts/ai-index.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/index.tsx (Piazzolla, the odometer and headlines; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/piazzolla', css: ['wght.css', 'wght-italic.css'], family: 'Piazzolla' }],
-  },
-  {
-    out: 'app/fonts/ai-models.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/models/index.tsx (Teko, the rack channel names; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/teko', css: ['wght.css'], family: 'Teko' }],
-  },
-  {
-    out: 'app/fonts/ai-model.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/models/$model.tsx (Funnel Display, the datasheet part numbers and headings; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/funnel-display', css: ['wght.css'], family: 'Funnel Display' }],
-  },
-  {
-    out: 'app/fonts/ai-simulations.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/simulations/index.tsx (Sorts Mill Goudy, roman and italic: the plate title and study names; the Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource/sorts-mill-goudy', css: ['400.css', '400-italic.css'], family: 'Sorts Mill Goudy', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/ai-simulation.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/simulations/$simulation.tsx (PT Mono, the line-printer listing; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/pt-mono', css: ['400.css'], family: 'PT Mono', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-emulator.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/emulator.tsx (Overpass Mono, the chart recorder annotations and the typed Ledger line; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/overpass-mono', css: ['wght.css'], family: 'Overpass Mono', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-ledger.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/ledger.tsx (Radley, roman and italic: the title and the entries; the Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource/radley', css: ['400.css', '400-italic.css'], family: 'Radley', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-compute.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/compute.tsx (Syncopate 400 and 700: the title and key labels; the Latin 700 file is preloaded)',
-    sources: [{ pkg: '@fontsource/syncopate', css: ['400.css', '700.css'], family: 'Syncopate', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-method.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/method.tsx (Hanken Grotesk, the lowercase verdict word and numbered heads; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/hanken-grotesk', css: ['wght.css'], family: 'Hanken Grotesk', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-neuromorphic.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/neuromorphic.tsx (Krona One, the chip names; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/krona-one', css: ['400.css'], family: 'Krona One', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-ethics.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/ethics.tsx (Faustina, light italic statements and the upright rewrite; the Latin files are preloaded)',
-    sources: [
-      {
-        pkg: '@fontsource-variable/faustina',
-        css: ['wght.css', 'wght-italic.css'],
-        family: 'Faustina',
-        latinOnly: true,
-      },
-    ],
-  },
-  {
-    out: 'app/fonts/ai-open-problems.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/open-problems.tsx (Chonburi, the outlined numerals and the title; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/chonburi', css: ['400.css'], family: 'Chonburi', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-careers.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/careers.tsx (Red Hat Display, the title and the terminal labels; its Latin file is preloaded)',
-    sources: [
-      { pkg: '@fontsource-variable/red-hat-display', css: ['wght.css'], family: 'Red Hat Display', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/ai-contact.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/contact.tsx (Xanh Mono, roman and italic: the typed slip and the envelope window; the Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource/xanh-mono', css: ['400.css', '400-italic.css'], family: 'Xanh Mono', latinOnly: true }],
   },
   {
     out: 'app/fonts/rmh-pmc.css',
@@ -306,65 +214,13 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmh-cars.css',
     usedBy:
-      'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text: the RMH Cars Royal Mews microsite; the Marcellus and Lora Latin files are preloaded)',
+      'app/routes/rmh-cars.tsx (Marcellus and Marcellus SC display, Lora text, DM Mono 400 and 500 figures: the whole RMH Cars Royal Mews microsite, pages and apps, one scheme; the Marcellus SC and Lora Latin files are preloaded)',
     sources: [
       { pkg: '@fontsource/marcellus', css: ['400.css'], family: 'Marcellus' },
       { pkg: '@fontsource/marcellus-sc', css: ['400.css'], family: 'Marcellus SC' },
       { pkg: '@fontsource-variable/lora', css: ['wght.css', 'wght-italic.css'], family: 'Lora' },
+      { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono', latinOnly: true },
     ],
-  },
-  {
-    out: 'app/fonts/rmh-cars-index.css',
-    usedBy: 'app/routes/rmh-cars/index.tsx (Cormorant, upright and italic: the Mews wall title; the Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource-variable/cormorant', css: ['wght.css', 'wght-italic.css'], family: 'Cormorant' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-models.css',
-    usedBy: 'app/routes/rmh-cars/models/index.tsx (Pathway Extreme, width axis: the drawing office sheet)',
-    sources: [{ pkg: '@fontsource-variable/pathway-extreme', css: ['wdth.css'], family: 'Pathway Extreme' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-model.css',
-    usedBy: 'app/routes/rmh-cars/models/$model.tsx (Abril Fatface: the motor-show poster name)',
-    sources: [{ pkg: '@fontsource/abril-fatface', css: ['400.css'], family: 'Abril Fatface' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-fares.css',
-    usedBy: 'app/routes/rmh-cars/$page.tsx, fares only (Cutive Mono: the tariff receipt)',
-    sources: [{ pkg: '@fontsource/cutive-mono', css: ['400.css'], family: 'Cutive Mono' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-heritage.css',
-    usedBy: 'app/routes/rmh-cars/$page.tsx, heritage only (Besley, upright and italic, Latin: the long road of the lineage)',
-    sources: [{ pkg: '@fontsource-variable/besley', css: ['wght.css', 'wght-italic.css'], family: 'Besley' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-ownership.css',
-    usedBy: 'app/routes/rmh-cars/$page.tsx, ownership only (Bevan, upright and italic, Latin: the service book)',
-    sources: [{ pkg: '@fontsource/bevan', css: ['400.css', '400-italic.css'], family: 'Bevan' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-safety.css',
-    usedBy: 'app/routes/rmh-cars/$page.tsx, safety only (Atkinson Hyperlegible 400 and 700, Latin: the gantry signs)',
-    sources: [{ pkg: '@fontsource/atkinson-hyperlegible', css: ['400.css', '700.css'], family: 'Atkinson Hyperlegible' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-rideshare.css',
-    usedBy: 'app/routes/rmh-cars/$page.tsx, rideshare only (Saira Extra Condensed 800, Latin: the cab rank markings, one weight so the preload covers every use)',
-    sources: [{ pkg: '@fontsource/saira-extra-condensed', css: ['800.css'], family: 'Saira Extra Condensed' }],
-  },
-  {
-    out: 'app/fonts/rmh-cars-ride.css',
-    usedBy: 'app/routes/rmh-cars/ride.tsx (DM Sans for the sheet, DM Mono 500 for the fare and readouts, Latin: the rider app; the DM Mono Latin file is preloaded)',
-    sources: [
-      { pkg: '@fontsource-variable/dm-sans', css: ['wght.css'], family: 'DM Sans' },
-      { pkg: '@fontsource/dm-mono', css: ['500.css'], family: 'DM Mono' },
-    ],
-  },
-  {
-    out: 'app/fonts/rmh-cars-drive.css',
-    usedBy: 'app/routes/rmh-cars/drive.tsx (B612 Mono 700, Latin: the cockpit readouts, one weight so the preload covers every use)',
-    sources: [{ pkg: '@fontsource/b612-mono', css: ['700.css'], family: 'B612 Mono', latinOnly: true }],
   },
   {
     out: 'app/fonts/dc-chrome.css',

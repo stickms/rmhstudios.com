@@ -1,10 +1,6 @@
-/* The 404 and error pages: chrome ink, a resting trace, one spike on demand. */
+/* The 404 and error pages: the scope screen, a resting phosphor trace, one spike on demand (the site scheme: shell.css). */
 .ai-p-status {
-  --p-bg: #0b0b0c;
-  --p-ink: #f2efe6;
-  --p-mute: #a9a79f;
-  --p-accent: #f2efe6;
-  color-scheme: dark;
+  --p-accent: var(--ai-phosphor);
 }
 .ai-p-status .ai-status {
   display: grid;
@@ -20,19 +16,19 @@
   overflow: visible;
 }
 .ai-status-grid line {
-  stroke: #3a3a37;
+  stroke: var(--ai-edge-s);
   stroke-width: 1;
   stroke-dasharray: 2 6;
   vector-effect: non-scaling-stroke;
 }
 .ai-status-grid text {
   fill: var(--p-mute);
-  font: 400 13px var(--ai-mono);
+  font: 400 13px var(--ai-font-mono);
 }
 .ai-status-flat,
 .ai-status-fire {
   fill: none;
-  stroke: var(--p-ink);
+  stroke: var(--ai-phosphor);
   stroke-width: 2px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -56,15 +52,16 @@
   max-inline-size: 60rem;
 }
 .ai-status-title {
-  font-family: var(--ai-wordmark);
+  font-family: var(--ai-font-display);
   font-style: italic;
   font-weight: 900;
+  font-variation-settings: 'opsz' 144;
   font-size: clamp(48px, 9vw, 140px);
   line-height: 0.95;
   letter-spacing: -0.03em;
 }
 .ai-status-read {
-  font: 400 14px/1.4 var(--ai-mono);
+  font: 400 14px/1.4 var(--ai-font-mono);
   letter-spacing: 0.04em;
   color: var(--p-mute);
 }
@@ -83,11 +80,11 @@
   align-items: center;
   min-block-size: 44px;
   padding-inline: 20px;
-  border: 1px solid var(--p-ink);
+  border: 1px solid var(--ai-phosphor);
   border-radius: 0;
-  background: var(--p-ink);
-  color: var(--p-bg);
-  font: 500 12px/1 var(--ai-mono);
+  background: var(--ai-phosphor);
+  color: var(--ai-screen);
+  font: 500 12px/1 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
@@ -95,12 +92,12 @@
 }
 .tmc-root .ai-p-status .ai-status-btn--line {
   background: transparent;
-  color: var(--p-ink);
+  color: var(--ai-phosphor);
 }
 .tmc-root .ai-p-status .ai-status-btn:hover {
-  background: var(--p-mute);
-  border-color: var(--p-mute);
-  color: var(--p-bg);
+  background: transparent;
+  color: var(--ai-phosphor);
+  box-shadow: inset 0 -3px 0 var(--ai-phosphor);
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-status-fire.is-firing {

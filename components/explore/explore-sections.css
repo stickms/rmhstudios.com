@@ -119,6 +119,8 @@
   scrollbar-width: none;
   margin-inline: -4px;
   padding: 4px 4px 8px;
+  /* Snap to the padding's edge, not the box's, so the first tile rests on the column's start with its ring whole. */
+  scroll-padding-inline: 4px;
 }
 /* The inline-end fade says there is more: only while there is (ArtRowArrows marks `data-end` at the end), so the last
    tile is never faded or its focus ring clipped. Without script there is no mark and the fade stays, as before. */

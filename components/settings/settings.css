@@ -1,7 +1,7 @@
 /* Settings, in Meniscus (docs/design-language.md section 11, Settings).
 
-   Two panes from 1024px: the list of settings pages in a stem-like pool (SettingsNav, the current page its pearl
-   droplet), and the page's groups. A group is a quiet heading, a one-line explanation, and its rows poured into one
+   From 1024px the page's groups read in the shell's one column and the list of settings pages (SettingsNav, the
+   current page its pearl droplet) stands in the frame's end track, where the margin stands on other pages. A group is a quiet heading, a one-line explanation, and its rows poured into one
    pool on the 28px curve. A row is 56px: the name and an optional explanation at the start, the control at the end,
    with a hairline from the text column between rows. Nothing has a border and a shadow; nothing moves at rest. */
 
@@ -92,6 +92,11 @@
   inline-size: 0;
   overflow-wrap: anywhere;
 }
+/* A row whose words should not break mid-word (an email address) keeps fourteen rems for them, so on a phone its
+   controls move under the words instead. */
+.settings-row--long-text > .settings-row__text {
+  min-inline-size: min(14rem, 100%);
+}
 .settings-row > :last-child:not(.settings-row__text) {
   margin-inline-start: auto;
 }
@@ -140,22 +145,25 @@ button.settings-row {
 .settings-nav {
   display: none;
 }
-@media (min-width: 1024px) {
+/* The column keeps the shell's box (site-shell.css, "ONE FRAME FOR EVERY PAGE"): the same start and end as the feed.
+   From 1024 to 1279px the frame's end track is empty, so the page's own copy of the list stands there, one gutter past
+   the column's inline end. That track is the stem's width (208px), or at least 206px with a classic scrollbar at
+   1024px, so the list takes 200px. From 1280px the margin fills that track and carries the list (below). */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
   .site-shell .site-main [data-slot='site-main-column']:has(.settings-nav) {
     position: relative;
-    max-inline-size: 984px;
     min-block-size: calc(100dvh - 40px);
-    margin-inline: auto;
-    padding-inline-start: 228px;
   }
-  .settings-nav {
+  .site-main .settings-nav {
     display: block;
     position: absolute;
     inset-block: 0;
-    inset-inline-start: 0;
+    inset-inline-start: calc(100% + var(--shell-gap, 24px));
     inline-size: 200px;
   }
-  /* The list says where you are, so the Back pill gives way to it. */
+}
+/* From 1024px the list (in the end track, then in the margin) says where you are, so the Back pill gives way to it. */
+@media (min-width: 1024px) {
   .site-main [data-slot='site-main-column']:has(.settings-nav) .page-heading__meta {
     display: none;
   }
@@ -165,34 +173,47 @@ button.settings-row {
 .site-main [data-slot='site-main-column']:has(.settings-page) .page-heading__breadcrumbs {
   display: none;
 }
+/* From 1280px a settings page keeps the one frame (owner, 2026-12-08: no page "wider than normal"): the stem where it
+   always is, the 640px reading column where the feed's is, and the list of pages in the margin (a takeover,
+   components/shell/margin-takeover.ts, SettingsMarginRail), under the account. The copy in the column stands down. The
+   server draws the margin's list, so it is there in the first paint and nothing moves on hydration. */
 @media (min-width: 1280px) {
-  /* With no margin, the end column the frame keeps for centring is given to the list, or on the hub (which is the
-     list) to an even field the hub's column centres in. */
-  .site-shell .site-shell__frame:has(.settings-page) {
-    grid-template-columns: var(--shell-nav) minmax(0, 1fr);
+  .site-main .settings-nav {
+    display: none;
   }
-  .site-shell .site-main [data-slot='site-main-column']:has(.settings-page):not(:has(.settings-nav)) {
-    max-inline-size: 720px;
-    margin-inline: auto;
+  .site-margin .settings-nav {
+    display: block;
   }
-  .site-shell .site-main [data-slot='site-main-column']:has(.settings-nav) {
-    padding-inline-start: 300px;
-  }
-  .settings-nav {
-    inline-size: 264px;
+  /* In the margin the list scrolls with the margin's notes, which already keep it clear of the dock and reach 16px past
+     the track (site-shell.css), so the rows' pools and focus rings stay whole. */
+  .site-margin .settings-nav__pool {
+    position: static;
+    max-block-size: none;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+    mask-image: none;
+    padding-block: 8px 0;
   }
 }
 /* The index's own rows (site-shell.css) on the bare ground, so the stem stays the one tinted column; pinned 16px under
    the window's top as the groups scroll. A list taller than the window scrolls in itself and fades out over its last
-   24px, with 24px of room after the last row so scrolling to the end shows that row whole, never cut in half. */
+   24px, with 24px of room after the last row so scrolling to the end shows that row whole, never cut in half. The
+   scroller reaches 12px past the list on both sides and pads that back (as the shell's margin does), so the rows'
+   focus rings and pills are cut 12px outside them, never at their edge; it never scrolls sideways. */
 .settings-nav__pool {
   position: sticky;
-  inset-block-start: 16px;
-  max-block-size: calc(100dvh - 32px);
+  /* 4px of top padding (pinned and placed 4px higher, so the rows have not moved) keeps the first row's ring whole. */
+  inset-block-start: 12px;
+  max-block-size: calc(100dvh - 24px);
+  margin-block-start: -4px;
+  margin-inline: -12px;
+  padding-inline: 12px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding-block: 0 24px;
+  padding-block: 4px 24px;
   mask-image: linear-gradient(to bottom, black calc(100% - 24px), transparent);
 }
 .settings-nav__home {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * Every page renders complete in server HTML (motion only arms what is already there), carries the fiction notice in
- * its footer, and keeps to the computational side.
+ * Every page renders complete in server HTML (motion only arms what is already there), carries no fiction notice, and
+ * keeps to the computational side.
  */
 import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -99,7 +99,8 @@ describe('the charter', () => {
   it('prints every commitment in the server HTML, filled, with one h1', () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
     expect(html.match(/class="ch-article"/g)).toHaveLength(9);
-    expect(text(html)).toContain('The co-scientist does not exist.');
+    expect(text(html)).toContain('Its formulas come from the literature it cites');
+    expect(text(html)).not.toMatch(/fictional|does not exist/);
   });
 });
 
@@ -107,7 +108,8 @@ describe('the bibliography', () => {
   const html = renderToString(createElement(BibliographyPage));
   it('lists works with their annotations and one h1', () => {
     expect(html.match(/<h1[ >]/g)).toHaveLength(1);
-    expect(text(html)).toContain('Every work this site cites is real and published.');
+    expect(text(html)).toContain('Every work this site cites is published.');
+    expect(text(html)).not.toContain('RMH Deeplink is not');
   });
 });
 
@@ -180,9 +182,8 @@ describe('the atlas', () => {
 
 describe('the shell', () => {
   const body = text(renderToString(createElement(DeeplinkLayout, null, createElement('p', null, 'x'))));
-  it('says the venture is fictional and the literature real', () => {
-    expect(body).toContain('RMH Deeplink is fictional');
-    expect(body).toContain('The literature it cites is real');
+  it('carries the medical line and no fiction notice (owner, 2026-12-09)', () => {
+    expect(body).not.toMatch(/fictional|does not exist/);
     expect(body).toContain('Nothing on this site is medical advice.');
   });
 });

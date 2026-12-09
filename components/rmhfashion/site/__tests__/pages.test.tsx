@@ -185,7 +185,8 @@ describe('server HTML', () => {
     const out = html(Layout);
     expect(out).toContain('rmhf-root');
     expect(out).toContain('Skip to content');
-    expect(out).toContain('fictional');
+    expect(out).toContain('Nothing here is for sale.');
+    expect(out).not.toContain('fictional');
     expect(out).toContain('href="/"');
     expect(html(FashionNotFoundPage)).toContain('This page was never cut.');
   });

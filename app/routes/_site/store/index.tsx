@@ -13,8 +13,9 @@
  *
  * Anatomy (the same on every tab): the page title with the viewer's coin
  * balance beside it as a quiet fact and a link to the wallet, the four sections
- * as `PageTabs`, then the section. A catalogue page takes the two-column frame
- * (`NoMargin`), so the product grid has the width the margin would have held.
+ * as `PageTabs`, then the section. It sits in the shell's one reading column with
+ * the margin beside it, like the feed (owner, 2026-12-08: no catalogue page "wider
+ * than normal"); the product grid auto-fills, so it re-flows to the column.
  * The balance is the loader's: every purchase invalidates the route, so the
  * header, the grid and the dialogs read one number.
  *
@@ -41,7 +42,6 @@ import { MEMBER_FEATURES, type MemberFeature } from '@/lib/entitlements/features
 import { ShopPanel } from '@/components/shop/ShopPanel';
 import { CoinAmount } from '@/components/shop/CoinAmount';
 import { Button } from '@/components/ui/button';
-import { NoMargin } from '@/components/shell/NoMargin';
 import { MarketColumn } from '@/components/market/MarketColumn';
 import { DailyTab } from '@/components/wallet/DailyTab';
 import type { TabItem } from '@/components/ui/tabs';
@@ -152,7 +152,6 @@ function Store() {
 
   return (
     <PageLayout
-      wide
       title={t('store-title', { defaultValue: 'Store' })}
       description={t('store-description', {
         defaultValue: 'Cosmetics for coins, the player market, and membership.',
@@ -176,7 +175,6 @@ function Store() {
         ) : undefined
       }
     >
-      <NoMargin />
       <PageTabs
         tabs={tabs}
         value={tab}

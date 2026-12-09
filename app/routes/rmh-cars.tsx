@@ -14,8 +14,8 @@ import { preloadFont } from '@/lib/fonts/self-hosted';
 // navigation never waits for a sheet.
 export const Route = createFileRoute('/rmh-cars')({
   head: () => ({
-    // Every page sets its own; this is what the error and not-found pages show.
-    meta: [{ title: 'RMH Cars' }],
+    // Every page sets its own; this is what the error and not-found pages show. The browser bar takes the chrome black.
+    meta: [{ title: 'RMH Cars' }, { name: 'theme-color', content: '#0b0809' }],
     links: [
       { rel: 'stylesheet', href: fontsCss },
       preloadFont(marcellusScLatin),

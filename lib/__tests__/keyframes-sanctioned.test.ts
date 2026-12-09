@@ -5,7 +5,7 @@
  * designed motion) and is listed with the reason it exists. A new `@keyframes` is added to {@link SANCTIONED} on
  * purpose, in the diff, with a reason. This is a register, not a ban: Steel R5 and M6 ("nothing moves at rest",
  * "nothing else animates"), which this list once served, were retired by the owner on 2026-12-06. What an animation
- * still owes is a still path under reduced motion and the Globe motion setting, and no loop left running when nothing
+ * still owes is a still path under the Globe motion setting Still, and no loop left running when nothing
  * can see it (docs/design-sources.md SR3).
  *
  * One-directional like the other ratchets: an entry whose `@keyframes` is gone fails
@@ -25,6 +25,11 @@ const ROOT = process.cwd();
 
 /** keyframe name -> why it exists (owner). */
 export const SANCTIONED: Record<string, string> = {
+  // --- components/hubs/hubs.css: the Services and Ventures hubs ----------------------------------
+  'hub-draw':
+    "a hub chip's drawing strokes in as it scrolls into view; scroll-driven (animation-timeline: view()), which a transition cannot be; off under Still",
+  'hub-swatch':
+    "a hub chip's three swatches fill in turn as it scrolls into view; scroll-driven like hub-draw; off under Still",
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
   'lq-arrive':

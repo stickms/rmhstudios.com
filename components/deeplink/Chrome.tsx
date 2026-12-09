@@ -202,12 +202,6 @@ export function Footer() {
         <div className="dl-footer-motto">
           <Mark className="dl-footer-mark" />
           <p className="dl-footer-line">{t('footer.line', { defaultValue: 'The future is neural. The error bars are ours.' })}</p>
-          <p className="dl-footer-note">
-            {t('footer.fiction', {
-              defaultValue:
-                'RMH Deeplink is fictional: a co-scientist that does not exist, described as a research programme. The literature it cites is real; check every reference against the original.',
-            })}
-          </p>
         </div>
         <nav className="dl-footer-cols" aria-label={t('footer.nav-label', { defaultValue: 'All pages' })}>
           <div>

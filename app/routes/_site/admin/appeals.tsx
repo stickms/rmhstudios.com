@@ -154,7 +154,6 @@ function AdminAppealsPage() { const fmt = useLocaleFormat();
         defaultValue:
           'Users contesting a strike. Overturning removes the strike and lifts any ban it triggered.',
       })}
-      wide
       backTo="/admin"
     >
       <PageTabs

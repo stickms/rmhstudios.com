@@ -2,9 +2,6 @@ import { createFileRoute, notFound } from '@tanstack/react-router';
 import ModelPage from '@/components/rmhtech/pages/ModelPage';
 import { MODEL_HEAD, isModelId } from '@/lib/adaptive-intelligence/models';
 import { buildCanonical, buildMeta } from '@/lib/seo';
-import { preloadFont } from '@/lib/fonts/self-hosted';
-import fontsCss from '@/app/fonts/ai-model.css?url';
-import funnelLatin from '@/app/fonts/vendor/@fontsource-variable/funnel-display/files/funnel-display-latin-wght-normal.woff2?url';
 
 // The head reads its English title and summary from lib/adaptive-intelligence/models.ts,
 // not from the page's translated data: what a route touches outside its component
@@ -24,7 +21,7 @@ export const Route = createFileRoute('/adaptive-intelligence/models/$model')({
         path,
         image: '/brand/adaptive-intelligence-og.png',
       }),
-      links: [buildCanonical(path), { rel: 'stylesheet', href: fontsCss }, preloadFont(funnelLatin)],
+      links: [buildCanonical(path)],
     };
   },
   component: Model,

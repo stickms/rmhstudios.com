@@ -42,17 +42,16 @@ interface Job {
   job: string;
   banner: string;
   name: string;
-  band: string;
   year: number;
 }
 
-/** Per study: the job number (its place in the series), the banner, the printed job name, the band tint, the year of the source. */
+/** Per study: the job number (its place in the series), the banner, the printed job name, the year of the source. */
 const JOBS: Record<SimulationId, Job> = {
-  'brunel-2000': { job: '0001', banner: 'B2000', name: 'BRUNEL-2000', band: '#cfe8d3', year: 2000 },
-  'potjans-diesmann': { job: '0002', banner: 'PD14', name: 'PD14-FULL', band: '#d1e3ec', year: 2014 },
-  'c-elegans': { job: '0003', banner: 'CE302', name: 'CE302-ENSEMBLE', band: '#e4e8c6', year: 1986 },
-  'hh-dt-study': { job: '0004', banner: 'HHDT', name: 'HH-DT-SWEEP', band: '#cde6dc', year: 1952 },
-  'neuromorphic-port': { job: '0005', banner: 'NMPORT', name: 'NM-PORT', band: '#e1daee', year: 2018 },
+  'brunel-2000': { job: '0001', banner: 'B2000', name: 'BRUNEL-2000', year: 2000 },
+  'potjans-diesmann': { job: '0002', banner: 'PD14', name: 'PD14-FULL', year: 2014 },
+  'c-elegans': { job: '0003', banner: 'CE302', name: 'CE302-ENSEMBLE', year: 1986 },
+  'hh-dt-study': { job: '0004', banner: 'HHDT', name: 'HH-DT-SWEEP', year: 1952 },
+  'neuromorphic-port': { job: '0005', banner: 'NMPORT', name: 'NM-PORT', year: 2018 },
 };
 
 function Banner({ text }: { text: string }) {
@@ -90,9 +89,8 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
   const idx = SIMULATION_IDS.indexOf(id);
   const prev = idx > 0 ? all[idx - 1]! : null;
   const next = idx < all.length - 1 ? all[idx + 1]! : null;
-  const style = { '--lp-band': job.band } as CSSProperties;
   return (
-    <AiPage id="simulation" style={style}>
+    <AiPage id="simulation" ground="screen">
       <div className="lp">
         <div className="lp-sheet">
           <div className="lp-feed lp-feed--a" aria-hidden="true" />

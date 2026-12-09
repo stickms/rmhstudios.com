@@ -120,10 +120,10 @@ describe('MEDIA manifest', () => {
 });
 
 describe('Footer', () => {
-  it('carries the company line and the fiction disclaimer in server HTML', () => {
+  it('carries the company line and no fiction notice in server HTML', () => {
     const html = renderToString(createElement(Footer));
     expect(html).toContain('Peace through lethality.');
-    expect(html).toContain('RMH PMC is a work of fiction.');
+    expect(html).not.toContain('work of fiction');
     expect(html).toContain('/rmh-pmc/capabilities/special-operations');
     expect(html).toContain('href="/rmh-pmc/operations"');
     expect(html).not.toContain('href="/rmh-pmc/newsroom"');

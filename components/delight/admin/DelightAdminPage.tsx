@@ -28,7 +28,6 @@ export function DelightAdminPage() {
       description={t('admin-desc-2', {
         defaultValue: 'Run the site hunt, curate the museum, flip April Fools, review translations.',
       })}
-      wide
       backTo="/admin"
     >
       <AdminBody>

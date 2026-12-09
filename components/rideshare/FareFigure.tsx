@@ -1,11 +1,13 @@
 /**
- * The fare, set as the biggest thing on the screen: DM Mono Bold, tabular, rolling to the new figure over 200ms when
+ * The fare, set as the biggest thing on the screen: DM Mono Bold, tabular, rolling to the new figure over 240ms on the house ease when
  * the class or the route changes (instantly under reduced motion). Read out once, at its final value; the rolling
  * digits are hidden from a screen reader.
  */
 import { useEffect, useRef, useState } from 'react';
+import { CARS_EASE } from '@/lib/rmh-cars/motion';
 import { animate } from 'framer-motion';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
+import { motionStill } from '@/lib/appearance/prefs';
 
 export function FareFigure({ cents, size = 'xl' }: { cents: number | null; size?: 'xl' | 'l' }) {
   const fmt = useLocaleFormat();
@@ -13,13 +15,14 @@ export function FareFigure({ cents, size = 'xl' }: { cents: number | null; size?
   const from = useRef(cents ?? 0);
   useEffect(() => {
     if (cents == null) return;
-    const still = typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Still: the Globe motion setting, or the OS preference.
+    const still = typeof window === 'undefined' || motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (still || from.current === cents) {
       from.current = cents;
       setShown(cents);
       return;
     }
-    const roll = animate(from.current, cents, { duration: 0.2, ease: 'easeOut', onUpdate: (v) => setShown(Math.round(v)) });
+    const roll = animate(from.current, cents, { duration: 0.24, ease: CARS_EASE, onUpdate: (v) => setShown(Math.round(v)) });
     from.current = cents;
     return () => roll.stop();
   }, [cents]);

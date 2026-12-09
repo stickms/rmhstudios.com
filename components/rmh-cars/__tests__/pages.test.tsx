@@ -21,7 +21,6 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rmh-cars' } }),
   useRouter: () => ({ invalidate: vi.fn() }),
 }));
-vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn(), matchMedia: vi.fn() }, ScrollTrigger: {} }));
 
 const { HomePage } = await import('../HomePage');
 const { ShowroomPage } = await import('../ShowroomPage');
@@ -180,13 +179,14 @@ describe('the rideshare apps', () => {
 describe('the pages that kept effects', () => {
   const effectSrc = (name: string) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
-  it('each editorial page is its own scene, with the route linking its own faces', () => {
+  it('each editorial page is its own scene, with the route linking its own sheet', () => {
     expect(effectSrc('HeritagePage.tsx')).toContain('hr-road-wrap');
     expect(effectSrc('OwnershipPage.tsx')).toContain('data-pg="ownership"');
     expect(effectSrc('SafetyPage.tsx')).toContain('GANTRY_QUERY');
     expect(effectSrc('RidesharePage.tsx')).toContain('fareBreakdown');
     const route = readFileSync(new URL('../../../app/routes/rmh-cars/$page.tsx', import.meta.url), 'utf8');
-    for (const f of ['heritage', 'ownership', 'safety', 'rideshare']) expect(route).toContain(`rmh-cars-${f}.css`);
+    for (const f of ['heritage', 'ownership', 'safety', 'rideshare']) expect(route).toContain(`pages/${f}.css`);
+    expect(route).not.toContain('fonts/rmh-cars-');
   });
 
   it('ship every picture the redesigned pages load, from the same origin', () => {
@@ -222,12 +222,12 @@ describe('plurals and the cockpit', () => {
     expect(drive).toContain('<output');
     expect(src('rideshare/Odometer.tsx')).toContain('rd-sr');
   });
-  it('each app route links only its own faces', () => {
+  it('the app routes link only their own sheets: the faces come from the rmh-cars layout', () => {
     const route = (f: string) => readFileSync(new URL(`../../../app/routes/rmh-cars/${f}`, import.meta.url), 'utf8');
-    expect(route('ride.tsx')).toContain('rmh-cars-ride.css');
-    expect(route('ride.tsx')).not.toContain('b612');
-    expect(route('drive.tsx')).toContain('rmh-cars-drive.css');
-    expect(route('drive.tsx')).toContain('b612-mono-latin-700');
+    for (const f of ['ride.tsx', 'drive.tsx']) {
+      expect(route(f)).not.toContain('fonts/');
+      expect(route(f)).not.toContain('b612');
+    }
   });
 });
 

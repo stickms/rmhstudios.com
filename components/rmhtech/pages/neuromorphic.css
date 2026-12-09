@@ -1,29 +1,27 @@
-/* /adaptive-intelligence/neuromorphic: three chips at floorplan scale on a copper event bus, dark indigo.
-   Contrast on #1b1034: text #efe8ff 15.1, muted #b3a6d6 8.0, copper #e09a63 7.7 (ground on copper 7.7). */
-.ai-p-neuro {
-  --p-bg: #1b1034;
-  --p-ink: #efe8ff;
-  --p-mute: #b3a6d6;
-  --p-accent: #e09a63;
-  --p-rule: #4a3a78;
-  --p-display: 'Krona One', 'Arial Black', 'Helvetica Neue', sans-serif;
-  color-scheme: dark;
-}
+/* /adaptive-intelligence/neuromorphic: three chips at floorplan scale, read along a horizontal scroller, on the scope
+   screen (the site scheme: shell.css). Floorplans are drawn in the control-edge colour with text labels; traces, the
+   event bus and the progress bar are phosphor (pen 1); the marked core block is periwinkle (pen 2). Chip names are
+   Fraunces 800 caps at opsz 144, +0.02em. */
 .tmc-root .ai-p-neuro :where(h1, h2, h3) {
   font-family: var(--p-display);
-  font-weight: 400;
+  font-weight: 800;
+  font-variation-settings: 'opsz' 144;
 }
 .tmc-root .ai-p-neuro :where(h1, h2, h3):lang(ar),
 .tmc-root .ai-p-neuro :where(h1, h2, h3):lang(zh),
 .tmc-root .ai-p-neuro :where(h1, h2, h3):lang(ja) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
   font-weight: 700;
 }
 .nm-kicker {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--p-accent);
+  color: var(--p-mute);
+}
+.nm-spike {
+  max-inline-size: 30rem;
+  margin-block: 0 24px;
 }
 .nm-track {
   position: relative;
@@ -39,28 +37,33 @@
   border-block-end: 1px solid var(--p-rule);
 }
 .nm-h1 {
-  font-size: clamp(30px, 4.4vw, 58px);
-  line-height: 1.02;
-  letter-spacing: -0.01em;
+  font-size: clamp(34px, 5vw, 64px);
+  line-height: 1;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   max-inline-size: 11ch;
-  padding-block: 16px 20px;
+  padding-block: 16px 0;
 }
 .nm-lede {
   font-size: 19px;
   line-height: 1.55;
   max-inline-size: 46ch;
 }
-.nm-line {
+/* The shell's paragraph reset is two classes deep, so these margins name the page as well. */
+.tmc-root .nm .nm-line {
   margin-block-start: 22px;
+}
+.nm-line {
   color: var(--p-mute);
   font-size: 16px;
   max-inline-size: 46ch;
 }
+.tmc-root .nm .nm-hint {
+  margin-block-start: 34px;
+}
 .nm-hint {
   display: none;
-  margin-block-start: 34px;
-  font: 500 12px/1 var(--ai-mono);
+  font: 500 12px/1 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-accent);
@@ -76,11 +79,11 @@
   font-size: clamp(32px, 8.4vw, 68px);
   line-height: 0.95;
   text-transform: uppercase;
-  letter-spacing: -0.02em;
+  letter-spacing: 0.02em;
   overflow-wrap: anywhere;
 }
 .nm-cite {
-  font: 500 12px/1.2 var(--ai-mono);
+  font: 500 12px/1.2 var(--ai-font-mono);
   color: var(--p-mute);
   letter-spacing: 0.06em;
 }
@@ -97,7 +100,7 @@
   max-inline-size: 360px;
 }
 .nm-fig figcaption {
-  font: 400 12px/1.45 var(--ai-mono);
+  font: 400 12px/1.45 var(--ai-font-mono);
   color: var(--p-mute);
 }
 .nm-plan,
@@ -108,21 +111,21 @@
   aspect-ratio: auto;
 }
 .nm-plan {
-  fill: var(--p-accent);
+  fill: var(--p-edge);
   border: 1px solid var(--p-rule);
-  background: #14092a;
+  background: var(--ai-screen-2);
   padding: 6px;
   box-sizing: border-box;
 }
 .nm-field {
   aspect-ratio: 1;
   border: 1px solid var(--p-rule);
-  background: #14092a;
+  background: var(--ai-screen-2);
 }
 .nm-mark rect {
   fill: none;
-  stroke: var(--p-ink);
-  stroke-width: 0.22;
+  stroke: var(--p-accent-2);
+  stroke-width: 0.3;
 }
 .nm-core {
   display: block;
@@ -131,7 +134,7 @@
   block-size: auto;
 }
 .nm-core-xbar {
-  fill: #14092a;
+  fill: var(--ai-screen-2);
   stroke: var(--p-ink);
   stroke-width: 1;
 }
@@ -142,7 +145,7 @@
   fill: var(--p-accent);
 }
 .nm-core-t--v {
-  stroke: #14092a;
+  stroke: var(--ai-screen-2);
   stroke-width: 4px;
   paint-order: stroke;
 }
@@ -155,7 +158,7 @@
   fill: var(--p-accent);
 }
 .nm-core-t {
-  font: 500 8px var(--ai-mono);
+  font: 500 11px var(--ai-font-mono);
   fill: var(--p-ink);
 }
 .nm-core-t--in {
@@ -179,7 +182,7 @@
   color: var(--p-mute);
 }
 .nm-fact dd {
-  font: 500 15px/1.3 var(--ai-mono);
+  font: 500 15px/1.3 var(--ai-font-mono);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
@@ -195,11 +198,14 @@
 .nm-h2 {
   font-size: clamp(22px, 2.6vw, 30px);
   line-height: 1.1;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   padding-block-end: 16px;
 }
 .nm-h3 {
-  font-size: 14px;
+  font-family: var(--ai-font-mono);
+  font-weight: 500;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-accent);
@@ -225,7 +231,7 @@
   position: absolute;
   inset-inline-start: 0;
   inset-block-start: 14px;
-  font: 500 12px/1.6 var(--ai-mono);
+  font: 500 12px/1.6 var(--ai-font-mono);
   color: var(--p-accent);
 }
 .nm-sources {
@@ -254,12 +260,12 @@
 .nm-foot {
   margin-block-start: 40px;
   padding-block-start: 20px;
-  border-block-start: 2px solid var(--p-accent);
+  border-block-start: 1px solid var(--p-rule);
   display: grid;
   gap: 6px;
 }
 .nm-foot-line {
-  font: 400 clamp(18px, 2vw, 24px) / 1.25 var(--p-display);
+  font: italic 400 clamp(20px, 2.2vw, 26px) / 1.25 var(--p-display);
   max-inline-size: 28ch;
 }
 .nm-foot-links {
@@ -273,7 +279,7 @@
   min-block-size: 44px;
   box-sizing: border-box;
   color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-mono);
+  font: 500 14px/1.2 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: underline;
@@ -288,7 +294,7 @@
   opacity: 0.14;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .nm-cells.is-on {
+  html:not([data-jelly-motion='still']) .nm-cells.is-on {
     animation: nm-on 600ms steps(4, end);
   }
 }

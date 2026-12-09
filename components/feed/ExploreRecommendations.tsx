@@ -210,7 +210,9 @@ export function ExploreRecommendations({
         <section>
           <SpineStation>{t('trending-heading', { defaultValue: 'Trending' })}</SpineStation>
           <SpineItem dot={false}>
-            <div className="t-body flex flex-wrap gap-x-5 gap-y-2">
+            {/* On a touch screen the rows sit 44px apart (a 24px line and a 20px gap), so each tag's 44px `.hit-slop`
+                meets the next row's and never overlaps it (app/globals/base-interaction.css). */}
+            <div className="t-body flex flex-wrap gap-x-5 gap-y-2 pointer-coarse:gap-y-5">
               {data.trendingTags.map((tag) => (
                 <TrendingTag key={tag.tag} tag={tag} />
               ))}

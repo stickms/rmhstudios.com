@@ -79,7 +79,6 @@ function AdminRedemptionsPage() { const fmt = useLocaleFormat();
       title={t('redemptions-title', { defaultValue: 'Redemption Queue' })}
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
-      wide
     >
       <AdminBody width="narrow">
         {loading ? (

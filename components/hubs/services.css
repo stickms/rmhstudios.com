@@ -1,0 +1,363 @@
+/* /services: a directory page in site inks on the site's paper, in the page column. Linked from the route's head()
+   beside hubs.css (the chip registry, the swatch strip, the focus ring and the scroll mount).
+   Motion of this page: an entry under the pointer inverts (site ink ground, paper type) over 160ms on an ease-out quad,
+   its ad's keyline turns paper and its arrow leans 8px over 120ms; a thumb notch slides 4px out of the edge. The ad
+   motifs stroke in as they enter (hubs.css).
+   Cost: about 5 KB of CSS, 0 KB of script, two pictures (Cars, Fashion; lazy WebP), seven wordmark outlines (about
+   22 KB of markup, 9 KB gzipped). No frame loop. Still: no transitions, no slide, nothing sticky, every motif drawn
+   whole. */
+
+.hs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 12px;
+  margin-block-start: 8px;
+  container-type: inline-size;
+  container-name: hs;
+}
+.hs-page {
+  grid-column: 1;
+  grid-row: 1;
+  min-inline-size: 0;
+}
+
+/* The running head: the directory's own first line, sentence case in the site's muted ink. */
+.hs-run {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--site-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hs-leader {
+  flex: 1;
+  min-inline-size: 16px;
+  border-block-end: 2px dotted var(--hub-edge);
+  translate: 0 -3px;
+}
+
+.hs-entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hs-entry {
+  --e-ink: var(--site-text);
+  --e-ink2: var(--site-text-muted);
+  --e-ground: transparent;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 200px);
+  gap: 20px;
+  align-items: start;
+  padding: 20px 16px 24px 12px;
+  border-block-start: 3px solid var(--site-text);
+  border-inline-start: 6px solid transparent;
+  color: var(--e-ink);
+  background: var(--e-ground);
+  /* The inverted ground stops inside the 6px start bar, so the focus ring drawn 3px outside it lands on the page. */
+  background-clip: padding-box;
+  scroll-margin-block-start: 12px;
+  transition:
+    background-color var(--hub-dur) var(--hub-ease),
+    color var(--hub-dur) var(--hub-ease);
+}
+.hs-entry:last-child {
+  border-block-end: 3px solid var(--site-text);
+}
+/* The entry a `?tab=` or a thumb lands on: a 6px bar on its start edge (a shape, not a colour). */
+.hs-entry:target {
+  border-inline-start-color: var(--site-text);
+}
+
+.hs-verb {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--site-display-4);
+  line-height: var(--site-display-4-leading);
+  letter-spacing: var(--site-display-4-tracking);
+  text-wrap: balance;
+}
+.hs-link::after {
+  border-radius: 0;
+}
+
+.hs-listing {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 2px 0 8px;
+}
+.hs-listing__name {
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--e-ink);
+}
+.hs-entry .hs-leader {
+  border-block-end-color: var(--hub-edge);
+}
+.hs-path {
+  white-space: nowrap;
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--e-ink2);
+}
+.hs-desc {
+  margin: 0;
+  max-inline-size: 44ch;
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--e-ink2);
+}
+
+/* The display ad: the destination's chip, mounted with the hub keyline. */
+.hs-ad {
+  display: grid;
+  grid-template-rows: auto auto;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  border: 1px solid var(--hub-edge);
+  border-radius: var(--site-radius);
+  overflow: hidden;
+  transition: border-color var(--hub-dur) var(--hub-ease);
+}
+.hs-ad__art {
+  aspect-ratio: 24 / 17;
+  display: grid;
+  place-items: stretch;
+  padding: 10px 12px 4px;
+  min-block-size: 0;
+}
+.hs-motif {
+  inline-size: 100%;
+  block-size: 100%;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+.hs-ad__art:has(.hs-photo) {
+  position: relative;
+}
+/* Out of flow, so the picture takes the box the aspect ratio gives and never stretches it. */
+.hs-photo {
+  position: absolute;
+  inset: 12px 12px 4px;
+  inline-size: calc(100% - 24px);
+  block-size: calc(100% - 16px);
+  object-fit: cover;
+  display: block;
+}
+/* Cars: the picture in the coach door's arch, a 1px gilt keyline. */
+.hs-ad[data-chip='cars'] .hs-ad__art {
+  padding: 12px 12px 4px;
+}
+.hs-ad[data-chip='cars'] .hs-photo {
+  border: 1px solid var(--chip-accent);
+  border-start-start-radius: 50% 40%;
+  border-start-end-radius: 50% 40%;
+}
+/* Fashion: the picture in a 12px sheet mount with a 1px ink rule. */
+.hs-ad[data-chip='fashion'] .hs-ad__art {
+  padding: 12px 12px 4px;
+}
+.hs-ad[data-chip='fashion'] .hs-photo {
+  outline: 1px solid var(--chip-ink);
+}
+.hs-ad__foot {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  border-block-start: 2px solid var(--chip-mark);
+}
+/* In the ad the family name takes its own line under the squares, the same in all seven, so a long name (IBM Plex
+   Sans Condensed) does not wrap one ad out of step with the rest. */
+.hs-ad .hub-swatch-name {
+  flex-basis: 100%;
+  margin-inline-start: 0;
+}
+.hs-ad[data-chip='elections'] .hs-ad__foot {
+  border-block-start-width: 6px;
+}
+.hs-ad__name {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.15;
+  color: var(--chip-ink);
+}
+.hs-ad__name > span:first-child {
+  min-inline-size: 0;
+}
+.hs-arrow {
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: 15px;
+  color: var(--chip-link);
+  transition: translate var(--hub-dur-arrow) var(--hub-ease);
+}
+.hs-entry:dir(rtl) .hs-arrow {
+  scale: -1 1;
+}
+
+/* Hover (a fine pointer only, so a tap on a phone leaves no dark row behind) and keyboard focus: the entry inverts to
+   ink with paper type (18.64:1 Day, 17.16:1 Night); the ad's keyline turns paper; the arrow leans. The ring is the
+   shell's, drawn around the entry (hubs.css). */
+.hs-entry:has(.hs-link:focus-visible) {
+  --e-ink: var(--site-bg);
+  --e-ink2: var(--site-bg);
+  --e-ground: var(--site-text);
+}
+.hs-entry:has(.hs-link:focus-visible) .hs-ad {
+  border-color: var(--site-bg);
+}
+.hs-entry:has(.hs-link:focus-visible) .hs-leader {
+  border-block-end-color: var(--site-bg);
+}
+@media (hover: hover) {
+  .hs-entry:hover {
+    --e-ink: var(--site-bg);
+    --e-ink2: var(--site-bg);
+    --e-ground: var(--site-text);
+  }
+  .hs-entry:hover .hs-ad {
+    border-color: var(--site-bg);
+  }
+  .hs-entry:hover .hs-leader {
+    border-block-end-color: var(--site-bg);
+  }
+  .hs-entry:hover .hs-arrow {
+    translate: 8px 0;
+  }
+  .hs-entry:dir(rtl):hover .hs-arrow {
+    translate: -8px 0;
+  }
+}
+.hs-entry:active {
+  opacity: 0.92;
+}
+
+/* The thumb index: seven half-round notches on the inline-end edge, numbered in entry order. */
+.hs-thumbs {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+}
+.hs-thumbs ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: sticky;
+  inset-block-start: 24px;
+  padding-block-start: 28px;
+}
+.hs-thumbs a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-block-end: 4px;
+  background: var(--site-text);
+  color: var(--site-bg);
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-weight: 500;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  border-start-start-radius: var(--site-radius-pill);
+  border-end-start-radius: var(--site-radius-pill);
+  transition: translate var(--hub-dur) var(--hub-ease);
+}
+@media (hover: hover) {
+  .hs-thumbs a:hover {
+    translate: -4px 0;
+  }
+  .hs-thumbs a:dir(rtl):hover {
+    translate: 4px 0;
+  }
+}
+.hs-thumbs a:focus-visible {
+  outline: 2px solid var(--focus-ring, var(--site-text));
+  outline-offset: 3px;
+}
+.hs-thumbs a:dir(rtl) {
+  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
+}
+
+/* A narrow column (a phone): one column, the thumb index a strip of 44px squares above the entries. */
+@container hs (max-width: 520px) {
+  .hs-entry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 18px 12px 22px 8px;
+  }
+  .hs-text {
+    display: contents;
+  }
+  .hs-verb {
+    order: 1;
+  }
+  .hs-ad {
+    order: 2;
+  }
+  .hs-ad__art {
+    aspect-ratio: 2 / 1;
+  }
+  .hs-listing {
+    order: 3;
+    margin: 0;
+  }
+  .hs-desc {
+    order: 4;
+  }
+}
+@media (max-width: 600px) {
+  .hs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hs-thumbs {
+    grid-column: 1;
+    grid-row: 1;
+    margin-block-end: 16px;
+  }
+  /* Seven 44px squares share the row and wrap rather than scroll: 7 x 44 + 6 x 1 = 314px, inside a 360px phone's
+     318px column. A narrower column wraps to a second row of squares the same size. */
+  .hs-thumbs ol {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+    gap: 1px;
+    padding: 0;
+  }
+  .hs-thumbs a,
+  .hs-thumbs a:dir(rtl) {
+    inline-size: 100%;
+    margin: 0;
+    border-radius: var(--site-radius-sm);
+  }
+  .hs-page {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+/* The still path: states switch at once, nothing slides, nothing sticks. */
+html[data-jelly-motion='still'] .hs-thumbs ol {
+  position: static;
+}
+html[data-jelly-motion='still'] :is(.hs-entry, .hs-ad, .hs-arrow, .hs-thumbs a) {
+  transition: none;
+}
+html[data-jelly-motion='still'] .hs-thumbs a:hover,
+html[data-jelly-motion='still'] .hs-entry:hover .hs-arrow {
+  translate: none;
+}

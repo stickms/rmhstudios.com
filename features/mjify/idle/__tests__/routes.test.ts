@@ -101,7 +101,12 @@ describe('route lists name real routes', () => {
 // A site the Services or Ventures hub links to takes part. A redesign that gives one a layout of its own takes it out of
 // the site shell (RMH Homes, December 2026), and it then has to be a still section.
 describe("the hubs' sites take part", () => {
-  const services = fs.readFileSync(path.resolve(process.cwd(), 'app/routes/_site/services/index.tsx'), 'utf8');
+  // The hub's listings live in components/hubs/identities.ts (SERVICES), which the route renders.
+  const identities = fs.readFileSync(path.resolve(process.cwd(), 'components/hubs/identities.ts'), 'utf8');
+  const services = identities.slice(
+    identities.indexOf('export const SERVICES'),
+    identities.indexOf('export const CHIP_FACE'),
+  );
   const linked = [...services.matchAll(/href: '(\/[\w-]+)'/g)].map((m) => m[1]!);
   const sites = [...new Set([...linked, ...VERTICALS.map((v) => v.base)])];
   const inShell = (p: string) =>

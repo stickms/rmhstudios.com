@@ -38,10 +38,10 @@ A change is done when all of this is true, in Day and Night, at 390px and at 128
    `t-post`, `t-prose`, `t-label`, `t-meta`). `PageLayout` supplies the page's `t-title`. Display type is the design's:
    another face, weight, tracking or case is allowed. A new size is a step added to the scale, not `text-[13px]`.
 5. **Logical properties** (`ps-*`, `ms-*`, `border-s`, `inset-inline-start`), so the page mirrors in `ar` and `ur`.
-6. **Motion has a still path.** Under `prefers-reduced-motion` and the Globe motion setting Still the page is still and
-   loses nothing. A loop stops when the tab is hidden, when it is off screen and when nothing is moving. Durations and
-   curves are tokens from `lib/motion.ts` (add one if none fits); no `transition-all`. Content that replaces a loading
-   state fades in (section 7).
+6. **Motion has a still path.** Under the Globe motion setting Still the page is still and loses nothing. A loop stops
+   when the tab is hidden, when it is off screen and when nothing is moving. Durations and curves are tokens from
+   `lib/motion.ts` (add one if none fits); no `transition-all`. Content that replaces a loading state fades in (section
+   7).
 7. **Accessible.** Every text pair 4.5:1 and every control boundary 3:1, in every theme the page appears in; state is
    never colour alone; touch targets 44px; the focus ring is the global one and is not suppressed; the keyboard reaches
    everything the pointer does (section 8).
@@ -116,25 +116,26 @@ discrete item, a hollow dot per section heading, dotless items for prose and for
 
 ## 6. The shell
 
-`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px a 208px stem of the sections ending in the bulb
-that holds the docked globe, the page column beside it, and from 1280px a 344px margin (`NoMargin` opts a page out); on
-a phone a 56px bar (`ShellBar`) above the page and the docked globe in its dish (section 11, Meniscus). Top-level routes
-(games, login, legal) are full-screen and outside it. `PageLayout` supplies the title block, the optional back link and
-breadcrumbs, and the content column; `PageFrame` supplies the column for a page whose content already names itself.
+`components/shell/SiteShell.tsx` mounts every `_site` page: from 1024px a stem of the sections ending in the bulb that
+holds the docked globe, the page column centred on the window, and an end track as wide as the stem, which from 1280px
+holds the margin (`NoMargin` leaves it empty; the column does not move). Every page has the same column box at a given
+width (section 11, "One frame"); on a phone a 56px bar (`ShellBar`) above the page and the docked globe in its dish
+(section 11, Meniscus). Top-level routes (games, login, legal) are full-screen and outside it. `PageLayout` supplies the
+title block, the optional back link and breadcrumbs, and the content column; `PageFrame` supplies the column for a page
+whose content already names itself.
 
 ## 7. Motion
 
 Motion is a design's to choose. What it owes:
 
-- **A still path.** `prefers-reduced-motion: reduce` and "Globe motion: Still" (`html[data-jelly-motion='still']`,
-  `motionStill()` in `lib/appearance/prefs.ts`) leave the page still and complete. `testing/e2e/site-rest.mjs` checks,
-  on `/`, `/terms` and `/settings` under reduced motion, that no animation frame is requested at rest.
+- **A still path.** "Globe motion: Still" (`html[data-jelly-motion='still']`, `motionStill()` in
+  `lib/appearance/prefs.ts`) leaves the page still and complete. `testing/e2e/site-rest.mjs` checks, on `/`, `/terms`
+  and `/settings` under Still, that no animation frame is requested at rest.
 - **Loops that stop.** A `requestAnimationFrame` loop has a stop condition and its file is on the reviewed list
   (`raf-loop-allowlist.test.ts`): a loop that answers input stops when the response ends, and one that moves by itself
-  stops when the tab is hidden or unfocused, when it is off screen, and under Still or reduced motion. A new
-  `@keyframes` is added to the register in `keyframes-sanctioned.test.ts` with its reason. The shared page backdrop
-  stays static (`static-backdrop.test.ts`: one perpetual full-viewport layer cost a whole CPU core at rest when it was
-  measured).
+  stops when the tab is hidden or unfocused, when it is off screen, and under Still. A new `@keyframes` is added to the
+  register in `keyframes-sanctioned.test.ts` with its reason. The shared page backdrop stays static
+  (`static-backdrop.test.ts`: one perpetual full-viewport layer cost a whole CPU core at rest when it was measured).
 - **Tokens.** `lib/motion.ts` carries the shared durations, curves and springs; a component names one
   (`local/no-inline-motion`), and a design that needs another adds it there. The shipped controls use 90 ms for hover
   and press fills, 140 ms for the tab underline and the toggle, 160 ms opacity for overlays, 280 ms for chrome
@@ -184,28 +185,35 @@ Not rules: a description of the current look, so an edit to a shipped page can f
 and each has its own document.
 
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`).** Liquid poured into
-  soft containers, in the theme's own ink. From 1280px the frame is three tracks, `208 / minmax(0, 592) / 344` with a
-  40px gap, centred (232 / 640 / 360 and 56 from 1600px; a `NoMargin` page runs fluid to 1680px); from 1024px to 1279px
-  it is the stem and one fluid column. Wherever the margin is not displayed, the stem's brand row carries search and the
+  soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08: "make sure the content is always
+  centered", "all the main pages have that same width"): three tracks with equal flanks, the end track as wide as the
+  stem and the same gutter either side of the column, so the column is centred on the window and its edges are the same
+  on every page. 1024 to 1279: `208 / column / 208` with 24px gutters and 16px from the window's edges, the column 520
+  to 640 (should a window leave under 520, the end track gives way first); from 1280: `232 / 640 / 232` with 40px
+  gutters, centred, the margin in the end track; from 1600 the gutters are 56px. A `NoMargin` page keeps the same frame
+  with the end track empty; there is no wider column. The margin's box reaches 16px past its track and pads it back, so
+  rows' hover pools (10px) and focus rings (14px) stand whole inside its clip; a page's rail flows in it rather than
+  scrolling in a box of its own. Wherever the margin is not displayed, the stem's brand row carries search and the
   account beside the mark (the studio's name gives them its room), so they cost the places no height. The stem is a
   sticky sheet 16px inside the window that pours from 1% of the ink at its top to the full pool at its foot, where it
-  closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below 884px of height, 908px beside the wide stem, where the places would not all fit beside the bigger ball) sits concentric
-  in the bulb, and in Night two hairline rings and an 8% rim echo the sphere; on a short window the bulb rises behind
-  the last places rather than being cut. Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the
-  focus ring inside them; the current one is a pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim
-  of ink at 12% with a soft top highlight, 600). The places below the four sections are one list in three groups (play,
-  trade, build) opened by a hairline. The margin starts with a search capsule (a glyph, the field and its "/" key) and
-  the account, then the lists (a person with initials when they have no picture, and a quiet Follow pill) and, right
-  under them, the footer links. Pools are mixed over transparent, so a bought theme's glow runs through them. On a phone
-  a 56px bar carries the mark, search, the inbox and the account, and the docked globe sits in a dish of page ground
-  with a soft halo, the only shadow in the system; the cookie notice rides above the dish (`--globe-dish-clear`). The
-  mark is the studio's flower cut heavy enough for 30px, as a mask in the ground's colour on an ink disc. The primary
-  button is a flat ink droplet; the others are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back
-  (none under Still or reduced motion). Fields are pool pills, a rule tab strip is a capsule with the active tab as a
-  droplet, and a floating overlay is a pearl sheet with no shadow. A page head is a 32px 600 title with the description
-  in the muted ink; Home's is "Home" at 26px, with the For you / Following capsule beside it (under it on a phone) for a
-  signed-in reader only. A profile's head, a community's header and a profile's activity are pools. The control restyles
-  are scoped to `.site-shell`, so the venture and service pages with their own schemes keep theirs.
+  closes in a bulb whose radius is half the stem's width; the globe (124px, 96px below 884px of height, 908px beside the
+  232px stem from 1280px, where the places would not all fit beside the bigger ball) sits concentric in the bulb, and in
+  Night two hairline rings and an 8% rim echo the sphere; on a short window the bulb rises behind the last places rather
+  than being cut. Rows are 38px pills (44px under a coarse pointer) with a 20px line icon and the focus ring inside
+  them; the current one is a pearl droplet (the surface, lifted to 8% ink in Night, inside a 1px rim of ink at 12% with
+  a soft top highlight, 600). The places below the four sections are one list in three groups (play, trade, build)
+  opened by a hairline. The margin starts with a search capsule (a glyph, the field and its "/" key) and the account,
+  then the lists (a person with initials when they have no picture, and a quiet Follow pill) and, right under them, the
+  footer links. Pools are mixed over transparent, so a bought theme's glow runs through them. On a phone a 56px bar
+  carries the mark, search, the inbox and the account, and the docked globe sits in a dish of page ground with a soft
+  halo, the only shadow in the system; the cookie notice rides above the dish (`--globe-dish-clear`). The mark is the
+  studio's flower cut heavy enough for 30px, as a mask in the ground's colour on an ink disc. The primary button is a
+  flat ink droplet; the others are quiet pills (`--lq-pool-2`); a press scales to 0.97 and springs back (none under
+  Still or reduced motion). Fields are pool pills, a rule tab strip is a capsule with the active tab as a droplet, and a
+  floating overlay is a pearl sheet with no shadow. A page head is a 32px 600 title with the description in the muted
+  ink; Home's is "Home" at 26px, with the For you / Following capsule beside it (under it on a phone) for a signed-in
+  reader only. A profile's head, a community's header and a profile's activity are pools. The control restyles are
+  scoped to `.site-shell`, so the venture and service pages with their own schemes keep theirs.
 
   References (SR1)
 
@@ -265,24 +273,37 @@ and each has its own document.
   (`ProfileMoreMenu`, review c3, 2026-12-08: a row of unlabelled round glyphs was a guessing game). Posting activity
   sits inside the head's pool under a hairline, cells the ink, never the accent. The banner is inset 8px at 20px. The
   profile's tabs are a full-width capsule of equal segments at every width. A post page names its author in the margin
-  (`AuthorRail`: face, name, bio, counts and a quiet Follow). Explore's page title shows; its sections head at 21.25/600
-  with a muted count and a quiet "See all"; games and apps run as a sideways row of 4:5 art tiles that fades at the
-  inline end until it is scrolled there, with Previous and Next pills beside "See all" on a fine pointer from 1024px; on
-  the desktop the margin rail is the page's index (the current section a pool droplet with `aria-current`) and the
-  hero's own index hides, so the index is met once; the web map is a pool whose `--xw-*` palette now derives from the
-  theme (pool, ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. Search is a 56px capsule; a
-  hit is a title, a kind chip and a muted line. Notifications group by day (Today, Yesterday, then the weekday and date)
-  under a plain toolbar (filter, Unread, a quiet "Mark all read"); each row is the actor's face with a 20px glyph badge
-  for the kind, and an unread row is a pool tint plus an accent dot and the words "Unread" for a screen reader; a run of
-  unread rows joins into one pool parted by hairlines. Messages is one row: search, an Unread switch (folder tabs
-  instead when the reader has folders) and a `…` for New chat, Mark all read, Away message and Manage folders. On a
-  phone a conversation's head keeps the call button and folds pin, mute, group call and chat options into a `…`; the
-  thread scrolls inside its column and never moves the page. A conversation's bubbles are 20px with a 6px tail at the
-  speaker's corner, yours in ink and theirs in pool; the composer is a pearl sheet. Sections is two pool lists of 56px
-  rows with a 20px glyph and hairlines; a tag page's title is a muted "#" and the tag.
-- **Meniscus pages B (owner, 2026-12-08; chunk 4).** Settings is two panes from 1024px: a sticky pool of the settings
-  pages beside the page (`SettingsNav`, grouped as the index groups them; the current page a pool droplet with
-  `aria-current`); under 1024px the index page is the way in. Each settings group is a 15/600 title with a muted line
+  (`AuthorRail`: face, name, bio, counts and a quiet Follow). Explore, Library, the store, the arcade and Predictions
+  read in the one frame like every page (there is no `wide`): they keep the margin and start and end where the feed does
+  (owner, 2026-12-08: catalogue pages read as wider than normal; their grids auto-fill to the column). On Explore the
+  margin is quiet, the account and its dock only (`QUIET_MARGIN_PATHS`), as the column has its own search and Trending;
+  the hero stacks, its square map across the column with the numbers under it, and its eight tabs share the column's
+  width with 4px either side of each label, so the English row fits from 1024px (a longer translation scrolls with the
+  edge fade). On the map only the marks (each with a 24px hit area) and the hubs' names take a pointer, never a node's
+  32px box, so Chromium's touch adjustment picks the mark nearest the finger; every node is also a full-size row in the
+  index and the sections, the 44px path to it. Explore's page title shows; its sections head at 21.25/600 with a muted
+  count and a quiet "See all"; games and apps run as a sideways row of 4:5 art tiles that fades at the inline end until
+  it is scrolled there, with Previous and Next pills beside "See all" on a fine pointer from 1024px; on the desktop the
+  stem's sidebar carries the page's index under Explore (`ExploreSidebarIndex`; the current section a pool droplet with
+  `aria-current`) and the hero's own index hides, so the index is met once; the web map is a pool whose `--xw-*` palette
+  now derives from the theme (pool, ink, accent), which supersedes the navy panel of the 2026-12-05 edition spec. The
+  store's eight kinds wrap from 1024px as a row of pool chips, the chosen one the pearl droplet, rather than scroll half
+  out of the column. Search is a 56px capsule; a hit is a title, a kind chip and a muted line. Notifications group by
+  day (Today, Yesterday, then the weekday and date) under a plain toolbar (filter, Unread, a quiet "Mark all read");
+  each row is the actor's face with a 20px glyph badge for the kind, and an unread row is a pool tint plus an accent dot
+  and the words "Unread" for a screen reader; a run of unread rows joins into one pool parted by hairlines. Messages is
+  one row: search, an Unread switch (folder tabs instead when the reader has folders) and a `…` for New chat, Mark all
+  read, Away message and Manage folders. On a phone a conversation's head keeps the call button and folds pin, mute,
+  group call and chat options into a `…`; the thread scrolls inside its column and never moves the page. A
+  conversation's bubbles are 20px with a 6px tail at the speaker's corner, yours in ink and theirs in pool; the composer
+  is a pearl sheet. Sections is two pool lists of 56px rows with a 20px glyph and hairlines; a tag page's title is a
+  muted "#" and the tag.
+- **Meniscus pages B (owner, 2026-12-08; chunk 4).** Settings reads in the one column like every page, and its list of
+  settings pages (`SettingsNav`, grouped as the index groups them; the current page a pool droplet with `aria-current`)
+  stands in the frame's end track: from 1280px it is the margin (a margin takeover, `SettingsMarginRail`, under the
+  account; drawn by the server so nothing moves on hydration, and scrolled so the current page's row is in sight), and
+  from 1024px to 1279px, where that track is empty, it is a sticky list there. The hub, which is that list, keeps the
+  default margin; under 1024px the index page is the way in. Each settings group is a 15/600 title with a muted line
   over one pool of 56px rows parted by hairlines, the control at the row's inline end; fields and selects are 44px. The
   theme picker's cards are 20px with a hairline edge, and the chosen one has a 3.5px ink ring. The Editions numbering of
   stations ("01 Look" and its hairline) is gone. A `t-meta` line is the body face at 13.6/20; DM Mono is for code. An
@@ -363,12 +384,12 @@ Allowlists and ratchets only shrink. A finding is fixed, not listed.
 
 The owner retired Steel's style rules, and these went with them. No replacement holds a page to the rule each enforced.
 
-| Rule retired                                                          | What enforced it, and what happened                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1 flat first, R2 chrome in three places, B2 no filter                | The flat half of `steel-flat.test.ts` and its baseline: removed (the file is now `deleted-tokens.test.ts`). The "no debossed surfaces" check in `design-consistency.test.ts`: removed. The gradient, blur and shadow preview in the commit gate: removed                                                                                                                                                                                                                                                    |
-| R3 rules before boxes                                                 | The bordered-group-box, `surface-card` / `surface-panel` and `ui/card` checks in `steel-rules.test.ts`, and its 1px-rule check: removed (the file is now `page-gutter.test.ts` and keeps the gutter check)                                                                                                                                                                                                                                                                                                  |
-| R4 one ink primary per view                                           | No gate; the review line in the commit gate: removed                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| R5 nothing moves at rest, the 360 ms cap, M6 no hover lift or loop    | The hover plugin `lib/hover-css.ts`, its Vite wiring and its test: removed on 2026-12-07 (section 7). `site-infinite-animation.test.ts`: deleted. The framer gesture check and its debt list in `design-consistency.test.ts`: removed. The pointer-effect, perpetual-animation and gesture previews in the commit gate: removed. `steel-rest.mjs` is now `site-rest.mjs`: it keeps the no-frame-at-rest check, which runs under reduced motion, and no longer caps WebGL contexts at one or workers at none |
-| Y1 weights to 600, Y2 no letterspaced capitals, the no-eyebrows rule  | The weight and uppercase check on the type sheet in `steel-tokens.test.ts` (now `site-tokens.test.ts`), the two eyebrow checks and the uppercase-heading check in `design-consistency.test.ts`, the kicker check in `site-fonts.test.ts`: removed                                                                                                                                                                                                                                                           |
-| One typeface, no display face                                         | The display-token checks in `steel-tokens.test.ts` and `site-fonts.test.ts`: removed                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| The ten fixed recipes (plan section 10, X2), the open decisions (§18) | No gate; closed with the plan                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Rule retired                                                          | What enforced it, and what happened                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1 flat first, R2 chrome in three places, B2 no filter                | The flat half of `steel-flat.test.ts` and its baseline: removed (the file is now `deleted-tokens.test.ts`). The "no debossed surfaces" check in `design-consistency.test.ts`: removed. The gradient, blur and shadow preview in the commit gate: removed                                                                                                                                                                                                                                           |
+| R3 rules before boxes                                                 | The bordered-group-box, `surface-card` / `surface-panel` and `ui/card` checks in `steel-rules.test.ts`, and its 1px-rule check: removed (the file is now `page-gutter.test.ts` and keeps the gutter check)                                                                                                                                                                                                                                                                                         |
+| R4 one ink primary per view                                           | No gate; the review line in the commit gate: removed                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| R5 nothing moves at rest, the 360 ms cap, M6 no hover lift or loop    | The hover plugin `lib/hover-css.ts`, its Vite wiring and its test: removed on 2026-12-07 (section 7). `site-infinite-animation.test.ts`: deleted. The framer gesture check and its debt list in `design-consistency.test.ts`: removed. The pointer-effect, perpetual-animation and gesture previews in the commit gate: removed. `steel-rest.mjs` is now `site-rest.mjs`: it keeps the no-frame-at-rest check, which runs under Still, and no longer caps WebGL contexts at one or workers at none |
+| Y1 weights to 600, Y2 no letterspaced capitals, the no-eyebrows rule  | The weight and uppercase check on the type sheet in `steel-tokens.test.ts` (now `site-tokens.test.ts`), the two eyebrow checks and the uppercase-heading check in `design-consistency.test.ts`, the kicker check in `site-fonts.test.ts`: removed                                                                                                                                                                                                                                                  |
+| One typeface, no display face                                         | The display-token checks in `steel-tokens.test.ts` and `site-fonts.test.ts`: removed                                                                                                                                                                                                                                                                                                                                                                                                               |
+| The ten fixed recipes (plan section 10, X2), the open decisions (§18) | No gate; closed with the plan                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |

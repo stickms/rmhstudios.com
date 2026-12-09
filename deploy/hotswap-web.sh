@@ -67,8 +67,21 @@ ORIGIN_HOST="${ORIGIN_HOST:-rmhstudios.com}"
 # deploy/bake-policy.sh (BAKE_GRACE_SECONDS, BAKE_FAIL_THRESHOLD, BAKE_SOFT_FAIL_THRESHOLD,
 # BAKE_RESTARTS_TOLERATED). BAKE_SECONDS=0 disables the bake (the one-shot smoke gate right
 # after the flip still runs).
-BAKE_SECONDS="${BAKE_SECONDS:-300}"
+BAKE_SECONDS="${BAKE_SECONDS:-120}"
 BAKE_INTERVAL="${BAKE_INTERVAL:-20}"
+# A newer release waiting for the deploy lock may cut the bake short (bake_policy_preempt in
+# deploy/bake-policy.sh; BAKE_PREEMPT=0 turns it off), if no probe round after the startup
+# grace has failed. deploy.sh passes its queue file, its own PID and the commit it shipped
+# (DEPLOY_HOLDER_SHA); without them (a hand run) nothing is ever waiting and the bake runs in full.
+# Only a push of a commit that descends from DEPLOY_HOLDER_SHA counts as waiting
+# (bake_newer_release_waiting), never a rollback, a late or duplicate push, a branch-tip run or a
+# waiter with under BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS (900 s) of its lock wait left. That waiter is
+# the one that runs next, but it can still fail before it moves traffic (a fetch, pull or migration
+# error, or its lock wait running out after all if this deploy's health checks run long); then only
+# the post-deploy guard covers the shortened bake.
+DEPLOY_QUEUE_FILE="${DEPLOY_QUEUE_FILE:-}"
+DEPLOY_PID="${DEPLOY_PID:-}"
+DEPLOY_HOLDER_SHA="${DEPLOY_HOLDER_SHA:-}"
 # Exit codes deploy.sh tells apart: 1 = failed before traffic moved (old still
 # live), 3 = shipped, failed the smoke gate/bake, rolled back to the old
 # container, 4 = failed the bake AND the old container could not be brought back
@@ -105,7 +118,12 @@ cd "${REPO_DIR:-$(dirname "$SCRIPT_DIR")}" || die "cannot cd to repo root"
 #   external — neither: just write the file and let the root-owned systemd
 #              path-unit (rmhstudios-apache-reload.path) detect the change and
 #              reload. This is the expected mode under the webhook sandbox.
-if [ "$(id -u)" -eq 0 ]; then
+# HOTSWAP_RELOADER forces one (a test seam: on a CI runner `sudo -n` works, and sudo's
+# secure_path would reach the real apachectl, not a stub).
+if [ -n "${HOTSWAP_RELOADER:-}" ]; then
+    RELOADER="$HOTSWAP_RELOADER"
+    [ "$RELOADER" != sudo ] || SUDO="sudo -n"
+elif [ "$(id -u)" -eq 0 ]; then
     RELOADER="root"
 elif sudo -n true 2>/dev/null; then
     RELOADER="sudo"; SUDO="sudo -n"
@@ -361,8 +379,14 @@ reload_apache() {
 # Never flips to an old container that is not itself healthy: if both fail, the
 # cause is almost certainly shared (DB, Redis, disk), and moving traffic would
 # only add a second outage — so the new one stays live and a human is paged.
+# rollback <reason> [soft]: `soft` says only slow or unreachable answers called it
+# (BAKE_REASON_KIND), which an outage of a dependency both releases share explains as
+# well as the release: a Redis outage fails /api/ready on either while `/` still renders.
+# Then the old container must also pass its own /api/ready (ROLLBACK_READY_SECONDS to
+# warm up) before traffic moves.
+ROLLBACK_READY_SECONDS="${ROLLBACK_READY_SECONDS:-30}"
 rollback() {
-    local reason="$1" _i
+    local reason="$1" kind="${2:-hard}" _i
     log "ROLLBACK: ${reason}"
     progress_note "rolling back — ${reason}"
     "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 | sed 's/^/[hotswap]   new> /' || true
@@ -379,6 +403,17 @@ rollback() {
         log "  ${old_container} did not become healthy on ${current_port} — NOT flipping back; ${target_color} stays live."
         "$DOCKER_BIN" stop "$old_container" >/dev/null 2>&1 || true
         exit "$EXIT_ROLLBACK_FAILED"
+    fi
+    if [ "$kind" = soft ]; then
+        for _i in $(seq 1 "$ROLLBACK_READY_SECONDS"); do
+            curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${current_port}/api/ready" && break
+            sleep 1
+        done
+        if ! curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${current_port}/api/ready"; then
+            log "  ${old_container}'s /api/ready fails too: the slow or unreachable answers point at a dependency both releases share, not at ${target_color} — NOT flipping back; ${target_color} stays live."
+            "$DOCKER_BIN" stop "$old_container" >/dev/null 2>&1 || true
+            exit "$EXIT_ROLLBACK_FAILED"
+        fi
     fi
     write_active_conf "$current_port" || { diagnose_apache_perms; exit "$EXIT_ROLLBACK_FAILED"; }
     reload_apache
@@ -402,22 +437,28 @@ progress_note "smoke gate"
 # whose container has stopped does not wait for it (below).
 GATE_BUDGET_SECONDS="${GATE_BUDGET_SECONDS:-240}"
 gate_ok=false
+# `soft` while the gate's failures are only slow or unreachable answers from a running container (rollback above).
+gate_kind=hard
 gate_end=$(( $(date +%s) + GATE_BUDGET_SECONDS ))
 while :; do
-    if smoke; then gate_ok=true; break; fi
+    gate_rc=0
+    smoke || gate_rc=$?
+    if [ "$gate_rc" -eq 0 ]; then gate_ok=true; break; fi
+    if [ "$gate_rc" -eq 2 ]; then gate_kind=soft; else gate_kind=hard; fi
     [ "$(date +%s)" -lt "$gate_end" ] || break
     # Only a CONFIRMED stopped container ends the wait early (an unanswered inspect is not one).
     if [ "$("$DOCKER_BIN" inspect -f '{{.State.Running}}' "$new_container" 2>/dev/null || echo unknown)" = "false" ]; then
         log "  ${new_container} is not running; not waiting out the gate budget."
+        gate_kind=hard
         break
     fi
     sleep 5
 done
-[ "$gate_ok" = true ] || rollback "smoke test failed right after the flip (${GATE_BUDGET_SECONDS}s budget)"
+[ "$gate_ok" = true ] || rollback "smoke test failed right after the flip (${GATE_BUDGET_SECONDS}s budget)" "$gate_kind"
 log "Smoke gate passed."
 
 if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
-    log "Baking ${target_color} for ${BAKE_SECONDS}s (probe every ${BAKE_INTERVAL}s; ${BAKE_GRACE_SECONDS}s startup grace, rollback after ${BAKE_FAIL_THRESHOLD} broken rounds or ${BAKE_SOFT_FAIL_THRESHOLD} slow ones in a row)..."
+    log "Baking ${target_color} for ${BAKE_SECONDS}s (probe every ${BAKE_INTERVAL}s; ${BAKE_GRACE_SECONDS}s startup grace, rollback after ${BAKE_FAIL_THRESHOLD} broken rounds or ${BAKE_SOFT_FAIL_THRESHOLD} slow ones in a row$([ "$BAKE_PREEMPT" != 0 ] && echo "; a waiting newer release may end it after ${BAKE_PREEMPT_MIN_SECONDS}s if no round has failed past the startup grace"))..."
     restarts0=$("$DOCKER_BIN" inspect -f '{{.RestartCount}}' "$new_container" 2>/dev/null) || restarts0=""
     # A baseline we could not read is adopted from the first probe that can, so
     # it can never fabricate a "restart".
@@ -427,6 +468,8 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
     bake_start=$(date +%s)
     probes=0
     probes_ok=0
+    bake_cut_note=""
+    waiter_note_logged=""
     while [ "$(date +%s)" -lt "$bake_end" ]; do
         sleep "$BAKE_INTERVAL"
         # Only a CONFIRMED answer from the Docker daemon counts. A daemon that is
@@ -448,8 +491,14 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
             [ -n "$restarts0" ] || restarts0="$restarts"
             if bake_policy_container "$running" "$restarts" "$restarts0"; then
                 [ "$running" = "true" ] && [ "$restarts" = "$restarts0" ] || log "  ${new_container}: running=${running}, restarts ${restarts0}→${restarts} (within tolerance)"
+                # A restart the policy tolerates still lengthens the bake, so a crash loop slower than the
+                # bake shows its second restart while the old container can still take traffic back.
+                if bake_policy_restart_watch "$bake_end" "$(date +%s)"; then
+                    bake_end=$BAKE_WATCH_END
+                    log "  ${new_container} restarted during the bake: watching it ${BAKE_RESTART_WATCH_SECONDS}s more (bake now $(fmt_dur $(( bake_end - bake_start )))) before the old container is removed."
+                fi
             else
-                rollback "$BAKE_REASON"
+                rollback "$BAKE_REASON" "$BAKE_REASON_KIND"
             fi
         fi
         probes=$((probes + 1))
@@ -461,10 +510,33 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
         else
             log "  bake probe failed ($([ "$smoke_rc" -eq 1 ] && echo broken || echo 'slow or unreachable')$([ "$state_unknown" = true ] && echo ', docker inspect did not answer')$([ "$elapsed" -lt "$BAKE_GRACE_SECONDS" ] && echo ", within the ${BAKE_GRACE_SECONDS}s startup grace, not counted"))"
         fi
-        bake_policy_probe "$smoke_rc" "$elapsed" || rollback "$BAKE_REASON"
-        progress_note "$(fmt_dur "$elapsed")/$(fmt_dur "$BAKE_SECONDS") · ${probes_ok}/${probes} probes ok"
+        bake_policy_probe "$smoke_rc" "$elapsed" || rollback "$BAKE_REASON" "$BAKE_REASON_KIND"
+        progress_note "$(fmt_dur "$elapsed")/$(fmt_dur $(( bake_end - bake_start ))) · ${probes_ok}/${probes} probes ok"
+        # Look for a waiting release only once the policy could act on it: a file read and kill -0, plus
+        # one ancestry check (and at most one fetch) per waiting request, which it caches.
+        waiting=0
+        if [ "$BAKE_PREEMPT" != 0 ] && [ "$elapsed" -ge "$BAKE_PREEMPT_MIN_SECONDS" ]; then
+            if bake_newer_release_waiting "$DEPLOY_QUEUE_FILE" "$DEPLOY_PID" "$DEPLOY_HOLDER_SHA" "$PWD"; then
+                waiting=1
+            elif [ -n "$BAKE_WAITER_NOTE" ] && [ "$BAKE_WAITER_NOTE" != "${waiter_note_logged:-}" ]; then
+                log "  a request waits for the deploy lock, but the bake runs in full: ${BAKE_WAITER_NOTE}"
+            fi
+            waiter_note_logged=$BAKE_WAITER_NOTE
+        fi
+        if bake_policy_preempt "$waiting" "$elapsed" "$smoke_rc"; then
+            bake_cut_note="bake cut short at $(fmt_dur "$elapsed"): ${BAKE_REASON} (${probes_ok}/${probes} probes ok)"
+            break
+        fi
     done
-    log "Bake passed."
+    if [ -n "${bake_cut_note:-}" ]; then
+        # A pass, not a rollback: the release keeps traffic and deploy.sh goes on to the health checks. The
+        # note and the event put the shortened bake on the Discord checklist and in the release journal.
+        log "Bake passed early — ${bake_cut_note}. The waiting release gets the deploy lock when this deploy finishes, and runs its own smoke gate and bake; if it fails before moving traffic, only the post-deploy guard watches this release from here."
+        progress_note "$bake_cut_note"
+        echo '::deploy-event::bake-cut-short'
+    else
+        log "Bake passed."
+    fi
 fi
 
 "$DOCKER_BIN" rm -f "$old_container" >/dev/null 2>&1 || true

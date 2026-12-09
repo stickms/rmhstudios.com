@@ -158,7 +158,14 @@ export function Tabs({
   const appTier = useIsAppTier();
   const TabCapsule = useTabCapsule(appTier);
   const uid = useId();
-  const listRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLElement | null>(null);
+  // The strip as state too, so the overflow effect below re-binds if React ever swaps the element (a link/tablist
+  // switch, a remount under Suspense): a ref alone left the scroll and resize handlers on a detached node.
+  const [listEl, setListEl] = useState<HTMLElement | null>(null);
+  const bindList = useCallback((node: HTMLElement | null) => {
+    listRef.current = node;
+    setListEl(node);
+  }, []);
   // useId scopes the capsule's layoutId so multiple Tabs never collide.
   const layoutId = `liquid-tab-${uid}`;
   // §16.2: with `idBase` the tab dom ids are deterministic so callers can wire
@@ -339,29 +346,41 @@ export function Tabs({
   // scroll offset directly. `scrollIntoView()` would also scroll the document
   // to reach a strip below the fold, yanking the page on first paint.
   // `smooth` only once the strip is on screen: the first reveal jumps.
-  const revealActive = useCallback((smooth: boolean) => {
+  const revealTab = useCallback((tab: HTMLElement, smooth: boolean) => {
     const el = listRef.current;
     if (!el || el.scrollWidth <= el.clientWidth) return;
-    const active = el.querySelector<HTMLElement>('[data-tab-active="true"]');
-    if (!active) return;
     const inset = 24; // clear the edge fade
-    const left = active.offsetLeft;
-    const right = left + active.offsetWidth;
-    const view = el.scrollLeft;
+    // Measured from the boxes, not offsetLeft, so it holds in RTL (scrollLeft runs 0 → −max there) and when the tab
+    // sits in a wrapper (link mode).
+    const strip = el.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
     const behavior = smooth ? 'smooth' : 'auto';
-    if (left - inset < view) el.scrollTo({ left: Math.max(0, left - inset), behavior });
-    else if (right + inset > view + el.clientWidth)
-      el.scrollTo({ left: right + inset - el.clientWidth, behavior });
+    if (box.left - inset < strip.left) el.scrollBy({ left: box.left - inset - strip.left, behavior });
+    else if (box.right + inset > strip.right) el.scrollBy({ left: box.right + inset - strip.right, behavior });
   }, []);
+  const revealActive = useCallback(
+    (smooth: boolean) => {
+      const active = listRef.current?.querySelector<HTMLElement>('[data-tab-active="true"]');
+      if (active) revealTab(active, smooth);
+    },
+    [revealTab],
+  );
 
   const revealRef = useRef(revealActive);
   revealRef.current = revealActive;
   const measuredRef = useRef(false);
 
   useEffect(() => {
-    const el = listRef.current;
+    const el = listEl;
     if (!el) return;
     el.addEventListener('scroll', syncEdges, { passive: true });
+    // A tab reached by the keyboard comes into view too, not only the selected one (a strip wider than the column
+    // otherwise hides the focused tab under its edge).
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && target !== el && el.contains(target)) revealTab(target, false);
+    };
+    el.addEventListener('focusin', onFocusIn);
     if (typeof ResizeObserver === 'undefined') {
       syncEdges();
       revealRef.current(false);
@@ -369,6 +388,7 @@ export function Tabs({
       window.addEventListener('resize', syncEdges);
       return () => {
         el.removeEventListener('scroll', syncEdges);
+        el.removeEventListener('focusin', onFocusIn);
         window.removeEventListener('resize', syncEdges);
       };
     }
@@ -387,8 +407,9 @@ export function Tabs({
     return () => {
       ro.disconnect();
       el.removeEventListener('scroll', syncEdges);
+      el.removeEventListener('focusin', onFocusIn);
     };
-  }, [syncEdges]);
+  }, [listEl, syncEdges, revealTab]);
 
   // A selection change. In link mode it arrives with a page switch, so the read
   // waits for the next frame — by then every effect of the commit has written
@@ -490,12 +511,12 @@ export function Tabs({
   // Link mode → a <nav> (aria-current semantics); tablist mode → role="tablist"
   // with roving nav.
   const list = link ? (
-    <nav ref={listRef as React.Ref<HTMLElement>} {...listProps}>
+    <nav ref={bindList} {...listProps}>
       {items}
     </nav>
   ) : (
     <div
-      ref={listRef as React.Ref<HTMLDivElement>}
+      ref={bindList}
       role="tablist"
       onKeyDown={onKeyDown}
       {...listProps}

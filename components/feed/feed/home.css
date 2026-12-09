@@ -690,8 +690,9 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
 .lq-shelf__list {
   display: flex;
   gap: 4px;
-  margin: 12px 0 0;
-  padding: 0 40px 0 12px;
+  /* 4px of block padding (8px margin, so the row has not moved) keeps a tile's focus ring whole at its top and foot. */
+  margin: 8px 0 0;
+  padding: 4px 40px 4px 12px;
   overflow-x: auto;
   list-style: none;
   overscroll-behavior-inline: contain;

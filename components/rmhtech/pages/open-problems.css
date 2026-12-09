@@ -1,24 +1,16 @@
-/* /adaptive-intelligence/open-problems: a problem set on a cyanotype. Prussian blue ground, white image, one yellow
-   for the selected problem. Contrast on #15408f: text #f3f6ff 9.0, muted #c3d2f5 6.4, highlight #ffe38a 7.7;
-   works set back are drawn at 70 % ink (5.2). */
-.ai-p-open {
-  --p-bg: #15408f;
-  --p-ink: #f3f6ff;
-  --p-mute: #c3d2f5;
-  --p-accent: #ffe38a;
-  --p-rule: #5a7dc4;
-  --p-display: 'Chonburi', 'Bodoni 72', 'Didot', Georgia, serif;
-  color-scheme: dark;
-}
+/* /adaptive-intelligence/open-problems: a problem set on chart paper (the site scheme: shell.css). Fraunces 900 numerals at
+   opsz 144, outlined in ink; the selected problem is pen 2 (indigo) with an underline and the word "selected". The
+   Atkins cyanotype sits in the site's tick frame, upper inline-end: its Prussian blue is the site's one stated
+   exception to the verdigris print, and it never leaves the frame. */
 .tmc-root .ai-p-open :where(h1, h2) {
   font-family: var(--p-display);
-  font-weight: 400;
+  font-weight: 600;
 }
 .tmc-root .ai-p-open :where(h1, h2):lang(ar),
 .tmc-root .ai-p-open :where(h1, h2):lang(zh),
 .tmc-root .ai-p-open :where(h1, h2):lang(ja),
 .tmc-root .ai-p-open .op-num:lang(ar) {
-  font-family: 'IBM Plex Sans Arabic', var(--ai-text);
+  font-family: var(--ai-font-arabic);
   font-weight: 700;
 }
 .op-head {
@@ -30,76 +22,70 @@
   box-sizing: border-box;
   align-items: center;
 }
+/* The title comes first; beside it on a wide screen, under it on a phone, where the plate is at most 45% of the screen
+   tall so the title and the first lines share the first screen. */
+.op-plate {
+  order: 2;
+}
+@media (max-width: 899.98px) {
+  .op-head .op-plate img {
+    max-block-size: 45svh;
+  }
+}
 @media (min-width: 900px) {
   .op-head {
     grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
     min-block-size: min(760px, calc(100svh - var(--ai-bar-h)));
   }
-  .op-plate {
-    order: 2;
-  }
 }
 .op-kicker {
-  font: 500 12px/1.2 var(--ai-mono);
-  letter-spacing: 0.1em;
+  font: 400 12px/1.2 var(--ai-font-mono);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--p-accent);
+  color: var(--p-mute);
 }
 .tmc-root .ai-p-open .op-title {
+  font-weight: 700;
+  font-variation-settings: 'opsz' 144;
   font-size: clamp(48px, 7.4vw, 100px);
   line-height: 0.95;
-  letter-spacing: -0.01em;
-  padding-block: 16px 20px;
+  letter-spacing: -0.02em;
+  padding-block: 16px 0;
 }
 .op-first {
-  font-weight: 600;
+  font-family: var(--p-display);
+  font-weight: 400;
+  font-style: italic;
   font-size: clamp(21px, 2.2vw, 28px);
   line-height: 1.3;
   max-inline-size: 26ch;
   padding-block-end: 16px;
-  border-block-end: 2px solid var(--p-accent);
-  margin-block-end: 16px;
-  inline-size: fit-content;
 }
 .op-lede {
   font-size: 19px;
-  color: var(--p-mute);
+  color: var(--p-ink-2);
   max-inline-size: 44ch;
 }
 .op-plate {
-  margin: 0;
-  position: relative;
+  max-inline-size: 480px;
 }
 .op-plate img {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  max-block-size: min(70svh, 640px);
+  max-block-size: min(68svh, 620px);
   object-fit: cover;
   object-position: 50% 30%;
-  -webkit-mask-image: radial-gradient(ellipse 62% 64% at 50% 46%, #000 38%, transparent 98%);
-  mask-image: radial-gradient(ellipse 62% 64% at 50% 46%, #000 38%, transparent 98%);
-}
-.op-plate figcaption {
-  font: 400 12px/1.5 var(--ai-mono);
-  color: var(--p-mute);
-  max-inline-size: 44ch;
-  padding-block-start: 8px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* the plate is exposed once: the image comes up out of the ground from the top down */
-  .op-plate img {
-    animation: op-expose 1.2s ease-out both;
+  /* the plate is exposed once: the print comes up out of the sheet, 1.2s, then holds */
+  html:not([data-jelly-motion='still']) .op-plate img {
+    animation: op-expose 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both;
   }
 }
 @keyframes op-expose {
   from {
     opacity: 0;
-    filter: brightness(0.4);
   }
   to {
     opacity: 1;
-    filter: none;
   }
 }
 
@@ -117,7 +103,7 @@
   padding-block-end: 8px;
 }
 .op-hint {
-  font: 500 12px/1.4 var(--ai-mono);
+  font: 500 12px/1.4 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -136,6 +122,8 @@
 }
 .tmc-root .ai-p-open .op-num {
   all: unset;
+  font-weight: 900;
+  font-variation-settings: 'opsz' 144;
   box-sizing: border-box;
   display: grid;
   gap: 4px;
@@ -155,16 +143,22 @@
   -webkit-text-stroke-color: var(--p-accent);
 }
 .tmc-root .ai-p-open .op-num:focus-visible {
-  outline: 3px solid var(--p-accent);
+  outline: 2px solid var(--ai-focus);
   outline-offset: 4px;
 }
 .tmc-root .ai-p-open .is-on .op-num {
-  -webkit-text-stroke-color: var(--p-accent);
+  -webkit-text-stroke-color: var(--p-accent-2);
+}
+@media (forced-colors: active) {
+  .tmc-root .ai-p-open .op-num {
+    color: CanvasText;
+    -webkit-text-fill-color: CanvasText;
+  }
 }
 .op-num-tag {
-  font: 700 12px/1 var(--ai-mono);
-  -webkit-text-fill-color: var(--p-accent);
-  color: var(--p-accent);
+  font: 700 12px/1 var(--ai-font-mono);
+  -webkit-text-fill-color: var(--p-accent-2);
+  color: var(--p-accent-2);
   -webkit-text-stroke: 0;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -187,8 +181,8 @@
   }
 }
 .op-body h3 {
-  font-family: var(--ai-text);
-  font-weight: 700;
+  font-family: var(--p-display);
+  font-weight: 600;
   font-size: clamp(21px, 2.2vw, 26px);
   line-height: 1.2;
   max-inline-size: 30ch;
@@ -201,16 +195,17 @@
 }
 .op-solved {
   margin-block-start: 16px !important;
-  padding-inline-start: 16px;
+  padding: 12px 16px;
+  background: var(--ai-sheet);
   border-inline-start: 2px solid var(--p-mute);
   color: var(--p-ink);
 }
 .is-on .op-solved {
-  border-inline-start-color: var(--p-accent);
+  border-inline-start-color: var(--p-accent-2);
 }
 .op-solved span {
   display: block;
-  font: 500 12px/1.4 var(--ai-mono);
+  font: 500 12px/1.4 var(--ai-font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--p-mute);
@@ -228,8 +223,8 @@
 }
 .op-status {
   min-block-size: 44px;
-  font: 500 13px/1.5 var(--ai-mono);
-  color: var(--p-accent);
+  font: 500 13px/1.5 var(--ai-font-mono);
+  color: var(--p-accent-2);
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
@@ -243,18 +238,18 @@
   align-items: center;
   cursor: pointer;
   color: var(--p-ink);
-  font: 500 13px/1.2 var(--ai-mono);
+  font: 500 13px/1.2 var(--ai-font-mono);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 .tmc-root .ai-p-open .op-clear:focus-visible {
-  outline: 3px solid var(--p-accent);
+  outline: 2px solid var(--ai-focus);
   outline-offset: 2px;
 }
 .op-refs {
   display: grid;
   gap: 0;
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.55;
   max-inline-size: 80ch;
   border-block-start: 1px solid var(--p-rule);
@@ -274,10 +269,10 @@
 .op-refs [data-part='mark'] {
   display: block;
   text-indent: 0;
-  font: 700 11px/1.4 var(--ai-mono);
+  font: 700 11px/1.4 var(--ai-font-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--p-accent);
+  color: var(--p-accent-2);
   padding-inline-start: 2.4em;
 }
 .op-refs [data-part='authors'] {
@@ -294,7 +289,7 @@
 .op-refs [data-part='note'] {
   display: block;
   color: var(--p-mute);
-  font-size: 14.5px;
+  font-size: 15px;
   text-indent: 0;
   padding-block-start: 4px;
 }
@@ -304,11 +299,13 @@
   gap: 8px;
 }
 .op-foot-line {
-  font-weight: 600;
+  font-family: var(--p-display);
+  font-style: italic;
+  font-weight: 400;
   font-size: clamp(22px, 2.6vw, 32px);
   line-height: 1.2;
   max-inline-size: 26ch;
-  border-block-start: 2px solid var(--p-accent);
+  border-block-start: 1px solid var(--p-ink);
   padding-block-start: 20px;
 }
 .op-foot-links {
@@ -322,7 +319,7 @@
   min-block-size: 44px;
   box-sizing: border-box;
   color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-mono);
+  font: 500 14px/1.2 var(--ai-font-mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: underline;

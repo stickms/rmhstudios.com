@@ -95,7 +95,7 @@ export function OverviewTab({ overview }: { overview: PerfOverview | null }) {
             defaultValue: 'Traffic',
           })}
         </h2>
-        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 sm:gap-x-6">
           <Kpi
             loading={!k}
             hintLoading
@@ -185,7 +185,7 @@ export function OverviewTab({ overview }: { overview: PerfOverview | null }) {
             defaultValue: 'Runtime',
           })}
         </h2>
-        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 sm:gap-x-6">
           <Kpi
             loading={!k}
             hintLoading
@@ -291,7 +291,7 @@ export function OverviewTab({ overview }: { overview: PerfOverview | null }) {
             defaultValue: 'Database',
           })}
         </h2>
-        <div className="grid grid-cols-2 gap-x-4 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-x-4 sm:gap-x-6">
           <Kpi
             loading={!k}
             hintLoading
@@ -342,7 +342,7 @@ export function OverviewTab({ overview }: { overview: PerfOverview | null }) {
             defaultValue: 'Last 60 minutes',
           })}
         </h2>
-        <div className="grid gap-x-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-x-6">
           <SparkCard
             loading={!overview}
             label={t('spark-requests', {

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "hubs-solidus",
+    "source": "public/hubs/solidus.jpg",
+    "width": 720,
+    "seed": 11,
+    "steps": [
+      { "op": "crop", "focus": [0.5, 0.5], "aspect": "1:1", "zoom": 1.12 },
+      { "op": "resize", "width": 720 },
+      { "op": "cutout", "tolerance": 34, "drift": 0.3, "cleanup": 3, "keepLargest": true, "holes": false, "choke": 3.2, "feather": 1.5 },
+      { "op": "contrast", "amount": 0.15 },
+      { "op": "mask", "shape": "path", "d": "M13.9 48.6a34.9 35.8 0 1 0 69.8 0a34.9 35.8 0 1 0 -69.8 0z", "feather": 1.5 }
+    ],
+    "outputs": [{ "path": "public/hubs/solidus", "widths": [720], "quality": { "webp": 78 } }]
+  },
+  {
+    "id": "hubs-bentley",
+    "source": "public/hubs/bentley.jpg",
+    "width": 960,
+    "seed": 5,
+    "steps": [
+      { "op": "crop", "focus": [0.43, 0.58], "aspect": "24:17", "zoom": 2.3 },
+      { "op": "resize", "width": 960 },
+      { "op": "grayscale" },
+      { "op": "levels", "black": 5, "white": 250, "gamma": 1 },
+      { "op": "tritone", "shadow": "#1a0f0a", "mid": "#7a5a3c", "highlight": "#ebdfc4" }
+    ],
+    "outputs": [{ "path": "public/hubs/bentley", "widths": [480, 720], "quality": { "webp": 74 } }]
+  },
+  {
+    "id": "hubs-velvet",
+    "source": "public/hubs/velvet.jpg",
+    "width": 960,
+    "seed": 9,
+    "steps": [
+      { "op": "crop", "focus": [0.5, 0.48], "aspect": "24:17", "zoom": 1.9 },
+      { "op": "resize", "width": 960 }
+    ],
+    "outputs": [{ "path": "public/hubs/velvet", "widths": [480, 720], "quality": { "webp": 66 } }]
+  }
+]

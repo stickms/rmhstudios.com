@@ -14,7 +14,8 @@ export { MODEL_IDS, isModelId, type ModelId } from '@/lib/adaptive-intelligence/
 
 export interface ModelInfo {
   id: ModelId;
-  plate: string;
+  /** The catalogue's part number, one per model. */
+  part: string;
   name: string;
   tagline: string;
   summary: string;
@@ -34,7 +35,7 @@ export function useModels(): ModelInfo[] {
   return [
     {
       id: 'lif',
-      plate: 'I',
+      part: 'LIF-01',
       name: t('model.lif.name', { defaultValue: 'Leaky integrate-and-fire' }),
       tagline: t('model.lif.tagline', { defaultValue: 'One linear equation and a reset rule.' }),
       summary: t('model.lif.summary', {
@@ -103,7 +104,7 @@ export function useModels(): ModelInfo[] {
     },
     {
       id: 'izhikevich',
-      plate: 'II',
+      part: 'IZH-02',
       name: t('model.izh.name', { defaultValue: 'Izhikevich' }),
       tagline: t('model.izh.tagline', { defaultValue: 'Two variables, many firing patterns.' }),
       summary: t('model.izh.summary', {
@@ -170,7 +171,7 @@ export function useModels(): ModelInfo[] {
     },
     {
       id: 'hodgkin-huxley',
-      plate: 'III',
+      part: 'HH-03',
       name: t('model.hh.name', { defaultValue: 'Hodgkin–Huxley' }),
       tagline: t('model.hh.tagline', { defaultValue: 'Current balance across the membrane, with gates.' }),
       summary: t('model.hh.summary', {
@@ -240,7 +241,7 @@ export function useModels(): ModelInfo[] {
     },
     {
       id: 'multicompartment',
-      plate: 'IV',
+      part: 'MC-04',
       name: t('model.mc.name', { defaultValue: 'Multi-compartment' }),
       tagline: t('model.mc.tagline', { defaultValue: 'The cable equation, cut into cylinders.' }),
       summary: t('model.mc.summary', {
@@ -311,7 +312,7 @@ export function useModels(): ModelInfo[] {
     },
     {
       id: 'rate',
-      plate: 'V',
+      part: 'RM-05',
       name: t('model.rate.name', { defaultValue: 'Rate and mean-field' }),
       tagline: t('model.rate.tagline', { defaultValue: 'A population as one equation.' }),
       summary: t('model.rate.summary', {

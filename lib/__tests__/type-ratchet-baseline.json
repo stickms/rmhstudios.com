@@ -1,0 +1,20 @@
+{
+  "note": "Design units over the type caps (3 font families, 3 widths) on 2026-12-08, when the ratchet was added. A family is the primary face of a declaration; widths are normalised, and computed widths count as one 'dynamic' width. Only the dimension over its cap is stored; the other is held to the cap. A count only goes down; delete a stored dimension once it is within its cap. A reviewer may add a unit with a one-line 'reason'. lib/__tests__/type-ratchet.test.ts reads it.",
+  "units": {
+    "altair": {
+      "families": 4
+    },
+    "rmh-capital": {
+      "widths": 11
+    },
+    "rmh-datacenter": {
+      "widths": 6
+    },
+    "tf2": {
+      "families": 13
+    },
+    "vega": {
+      "widths": 4
+    }
+  }
+}

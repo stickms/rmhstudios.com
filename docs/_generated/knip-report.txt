@@ -121,7 +121,7 @@ lua5.1  package.json
 Unresolved imports (2)
 /components/tf2-game/custom-hud/hud-choice.ts  scripts/tf2-game/phone-check.ts:794:55
 /lib/tf2-hud/project/types.ts                  scripts/tf2-game/phone-check.ts:795:54
-Unused exports (2715)
+Unused exports (2712)
 REFRESH_MS                                             components/admin/perf/api.ts:5:14                              
 bufferSizeFor                                function  components/altair/menu/MenuBackdrop.tsx:26:17                  
 default                                      function  components/blm/BlackLivesMatterPage.tsx:796:16                 
@@ -1190,9 +1190,6 @@ ScoreReportZ                                           lib/laundry-sort/net/even
 LobbySettingsPatchZ                                    lib/laundry-sort/net/events.ts:205:14                          
 EVENTS                                                 lib/laundry-sort/net/events.ts:311:14                          
 PARTICLES_PER_KIND                                     lib/laundry-sort/patterns.ts:317:14                            
-RIGHT_SIDEBAR_WIDTH                                    lib/layout-width.ts:13:14                                      
-RIGHT_SIDEBAR_RIGHT_PADDING                            lib/layout-width.ts:16:14                                      
-WIDE_NO_RIGHT_SIDEBAR_WIDTH                            lib/layout-width.ts:24:14                                      
 isCollectionCoverConfigured                  function  lib/library/collections.server.ts:74:17                        
 hasUnmigratedStaticBooks                     function  lib/library/migrate.server.ts:174:23                           
 ensureLibraryMigrated                        function  lib/library/migrate.server.ts:189:17                           

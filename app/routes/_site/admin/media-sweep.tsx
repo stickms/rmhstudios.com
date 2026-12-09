@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { AdminBody } from '@/components/admin/AdminBody';
 import { MediaSweepPanel } from '@/components/admin/media-sweep/MediaSweepPanel';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { NoMargin } from '@/components/shell/NoMargin';
 
 export const Route = createFileRoute('/_site/admin/media-sweep')({
   head: () => ({
@@ -21,11 +20,9 @@ function AdminMediaSweepPage() {
         defaultValue:
           'Stored uploads nobody uses, removed on a schedule. Preview what a run would delete before it runs.',
       })}
-      wide
       backTo="/admin"
     >
-      <NoMargin />
-      <AdminBody width="wide">
+      <AdminBody>
         <MediaSweepPanel />
       </AdminBody>
     </PageLayout>

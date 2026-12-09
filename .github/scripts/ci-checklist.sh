@@ -10,6 +10,10 @@
 # and exactly one process — the `build` job's background watcher — edits the
 # message. `deploy-gate` renders it once more for the final red/blue state.
 #
+# After a promoted push (deploy.yml retags the pull request's tested images) `ci` and `integration` are skipped,
+# and their rows say so. The full check set then runs in ci-after-promotion.yml, a separate workflow run, so it
+# has no rows here: the embed tracks what the release waits on, and the release does not wait on that run.
+#
 # Usage:
 #   ci-checklist.sh fields   print {"fields":[…],"state":"running|success|failure"}
 #   ci-checklist.sh watch    poll every 10s, edit the embed when the checklist
@@ -66,17 +70,24 @@ def dur:
 # rows matched no job and sat at ⬜ forever. A matrix that was skipped lists one
 # job with the unexpanded "${{ matrix.shard }}" name; it is not a shard.
 ([.jobs[].name | select(startswith("ci / test (") and (contains("${{") | not))] | unique) as $shards
+# A promoted push (deploy.yml) skips `ci`, so its matrix is that one unexpanded job: the row shows it skipped.
+| ([.jobs[].name | select(startswith("ci / test ("))] | first) as $anyShard
+# A promoted push retags the pull request'"'"'s tested images instead of building; the Images row follows the step that ran.
+| ((.jobs | map(select(.name == "build")) | first // {steps: []}).steps // []
+   | map(select(.name == "Promote the pull request'"'"'s tested images" and .conclusion != "skipped")) | length > 0) as $promoted
 | [ row("Typecheck"; "ci / typecheck"; "Typecheck"; "step"),
   row("Lint"; "ci / lint"; "Lint"; "step"),
   row("Lint ratchets"; "ci / lint"; "Accessibility ratchet (jsx-a11y findings only go down)"; "step"),
   (if ($shards | length) > 0
    then $shards[] as $n | row("Unit tests " + ($n | ltrimstr("ci / test (") | rtrimstr(")")); $n; "Test"; "job")
-   else row("Unit tests"; "ci / test (1/3)"; "Test"; "job") end),
+   else row("Unit tests"; ($anyShard // "ci / test (1/3)"); "Test"; "job") end),
   row("Dependency audit"; "ci / audit"; "Production dependency audit"; "step"),
   row("Integration tests"; "integration / integration"; "Integration tests"; "job"),
   row("Go tests"; "go-test"; "build + test (bazel)"; "job"),
   row("Candidate smoke"; "build"; "Smoke the published production images"; "step"),
-  row("Images built + pushed"; "build"; "Build + push both images (bake, single graph)"; "step") ]
+  (if $promoted
+   then row("Images promoted (tested on the pull request)"; "build"; "Promote the pull request'"'"'s tested images"; "step")
+   else row("Images built + pushed"; "build"; "Build + push the images (bake, single graph; exchange is rmx-server)"; "step") end) ]
 | { fields: [{name: "CI", value: (map("\(icon) \(.label)\(dur)") | join("\n"))}],
     state: (if any(.[]; .status == "completed" and .conclusion != "success" and .conclusion != "skipped") then "failure"
             elif all(.[]; .status == "completed") then "success"

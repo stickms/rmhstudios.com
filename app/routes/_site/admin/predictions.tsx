@@ -114,7 +114,6 @@ function AdminPredictionsPage() { const fmt = useLocaleFormat();
   return (
     <PageLayout
       title={t('predictions-title', { defaultValue: 'Prediction Markets' })}
-      wide
       backTo="/admin"
       backLabel={t('back-to-admin', { defaultValue: 'Back to admin' })}
     >
