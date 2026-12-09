@@ -17,9 +17,14 @@
  *
  * Every peer coin transfer is held at the ledger: `transferCoinsOn` calls
  * `assertNoRecoveryHoldOn` (`lib/economy/recovery-hold-core.ts`) for the
- * sender and refuses with `RECOVERY_HOLD`. The tip, gift and redeem routes also
- * check up front with `const held = await assertNoRecoveryHold(userId); if
- * (held) return held;`, and redeem has no transfer to catch it otherwise.
+ * sender and refuses with `RECOVERY_HOLD`. Value that reaches another member
+ * without a transfer is held where it leaves the balance: `debitCoinsOn` for a
+ * `GIFT` debit (gifted membership, scheduled gift) or one marked `toMember`
+ * (a hold'em buy-in), and `debitStake` (`lib/wager/escrow.server.ts`) for wager
+ * and tournament stakes, plus the tournament seed prize. The tip, gift and
+ * redeem routes also check up front with `const held = await
+ * assertNoRecoveryHold(userId); if (held) return held;`, and redeem has no
+ * transfer to catch it otherwise.
  */
 
 import { prisma } from '@/lib/prisma.server';

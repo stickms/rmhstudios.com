@@ -1154,9 +1154,12 @@ async function joinRoom(room: HoldemRoom, socket: Socket) {
       // both decremented — a double-spend at a poker table, where spamming the
       // action is the whole attack. debitCoinsOn puts the balance guard inside
       // the UPDATE, so the loser matches zero rows and throws.
+      // Chips are won by the other seats, so a buy-in can hand coins to another
+      // member: `toMember` applies the post-recovery hold (RECOVERY_HOLD).
       await debitCoinsOn(tx, userId, room.buyIn, {
         tx,
         type: 'WAGER',
+        toMember: true,
         entityType: 'holdem',
         entityId: room.roomId,
         note: "Hold'em buy-in",
@@ -1718,6 +1721,7 @@ export function registerHoldemHandlers(io: Server, socket: Socket): void {
         await debitCoinsOn(tx, userId, room.buyIn, {
           tx,
           type: 'WAGER',
+          toMember: true,
           entityType: 'holdem',
           entityId: room.roomId,
           note: "Hold'em rebuy",
