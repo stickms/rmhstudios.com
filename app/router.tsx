@@ -3,6 +3,8 @@ import { createIsomorphicFn } from '@tanstack/react-start';
 import { dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query';
 import { makeQueryClient } from '@/lib/query/make-query-client';
 import { routeTree } from './routeTree.gen';
+import { preloadStudyPending } from '@/components/feed/study-pending-route';
+import { heldBodyPending } from '@/components/ui/held-pending-route';
 import { installNotFoundHeadGuard } from '@/lib/router/not-found-head';
 import { installStyleTierPreload } from '@/lib/style-tier';
 import { installHistoryTrail } from '@/lib/router/history-trail';
@@ -175,6 +177,12 @@ export function getRouter() {
   if (typeof document !== 'undefined' && !routePendingRequested) {
     routePendingRequested = true;
     void RoutePending.preload?.();
+    // Route-level pending views are lazy too, and one that suspends falls through to the root's RoutePending, outside
+    // the shell (a blank page and a ring). A link's hover, focus or touchstart loads its route's pending view, but
+    // router.navigate from code, the palette and redirects do not, so they load here with the default one.
+    // heldBodyPending is in RoutePending's own chunk; StudyPending is a small chunk of its own.
+    void heldBodyPending.preload?.();
+    void preloadStudyPending();
   }
 
   // Steel 4.3: chrome reflections load at idle, on pages that have a chrome element.

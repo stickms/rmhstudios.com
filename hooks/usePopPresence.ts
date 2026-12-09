@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { POP_COLLAPSE_MS } from '@/lib/motion';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** What to put on `data-state`. Matches the values Radix emits. */
 export type PopState = 'open' | 'closed';
@@ -86,7 +87,8 @@ export function usePopPresence<T>(open: T): PopPresence<T> {
 
   useEffect(() => {
     if (open || gone) return;
-    if (reduced) {
+    // Under Still the menu goes at once (its fade is off: app/globals/page-motion.css).
+    if (reduced || motionStill()) {
       setGone(true);
       return;
     }

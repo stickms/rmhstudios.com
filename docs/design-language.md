@@ -152,7 +152,8 @@ Motion is a design's to choose. What it owes:
 - **Tokens.** `lib/motion.ts` carries the shared durations, curves and springs; a component names one
   (`local/no-inline-motion`), and a design that needs another adds it there. The shipped controls use 90 ms for hover
   and press fills, 140 ms for the toggle, 240 ms on the M4 ease-out for a tab strip's gliding marker, 160 ms opacity for
-  overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap.
+  overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap. Under Still
+  a dialog, its scrim, a sheet and a menu appear and go at once (`app/globals/page-motion.css`).
 - **Tab strips glide.** A tab strip's marker travels from the old tab to the new one (M8, `DURATION.glide`,
   `EASE.glide`: 240 ms, `cubic-bezier(.2, 0, 0, 1)`), and the labels' ink moves with it. `Tabs` has one indicator per
   strip (`components/ui/tab-glide.ts`): the droplet in `.site-shell`, the 2px ink rule elsewhere, in tablist and link
@@ -170,18 +171,28 @@ Motion is a design's to choose. What it owes:
   landed a commit after the marker). A strip that is not `Tabs` (a game's own, `FilterChips`) uses `useTabGlide` and
   `GlideIndicator` from `components/ui/use-tab-glide.tsx` with its own line or droplet. The app tier's raised thumb
   glides the same way (the active tab draws it at rest; the indicator is drawn from the same `--tab-thumb-*` material
-  and corner), with no framer-motion.
+  and corner), with no framer-motion. A strip wider than its column brings a focused tab into view at once for the
+  keyboard, but not for a press: the press focuses the tab before its release, and scrolling a part-hidden edge tab
+  out from under the pointer lost the pick, so the pick's own smooth reveal brings it in after the click lands.
 - **Arrival.** Content that arrives after the view has painted fades in over 160 ms, opacity only (owner, 2026-11-14):
   `useArrival`, `ArrivalSuspense`, `useArrivingKeys` in `components/ui/arrive.tsx`, held by `arrival-coverage.test.ts`.
   The loading state holds the content's shape so nothing shifts. A page arriving (a move to another place, or the
   router's pending page giving way) takes ONE fade on its content column (`markRouteArrival`, `route-arrive`): it starts
   at 40% so the frame that swaps the old page out is never blank, and the inner `arrive` fades and the swap reveal stand
   down for that commit so two opacity fades never multiply. A block that mounts late (the library's reading strip) holds
-  its space from the first paint with a reserve of its own shape. A block that may turn out empty reserves only what
+  its space from the first paint with a reserve of its own shape; where its size varies (the margin's Trending and Who
+  to follow) the server draws the reserve at its largest and a pre-paint step shows the rows this device last saw
+  (`lib/prepaint/margin-lists.ts`), so nothing under it moves when it lands. A block that may turn out empty reserves only what
   this device last saw (the library's Continue reading row draws its covers' placeholders only for a member it has seen
-  with books, and otherwise arrives with its own fade), so a placeholder never gives way to nothing and pulls the page
+  with books, and otherwise arrives with its own fade; /daily's Connections lists draw the rows they last had,
+  `components/party/connections-shape.ts`), so a placeholder never gives way to nothing and pulls the page
   up. What was on screen through the load (a column's title, its tab strip) stays put: only what replaced the skeleton
-  fades. A placeholder that only gives way to another placeholder of the same shape (the reading strip's reserve, then
+  fades. A section whose pages each draw their own title and route strip gives each route a pending view with that
+  title and the real strip and rows only under them (the study section, `components/feed/StudyPending.tsx`), and a
+  section whose layout route draws them gives its child routes rows only (`/create`, `HeldBodyPending`); the router's
+  default pending view replaced the whole column after 400 ms and undid the strip's glide. The page that replaces such
+  a view arrives `held` (`markRouteArrival('held')`): `.page-heading` and anything marked `data-route-held` (a
+  `PageTabs held` strip) keep full strength, and the rest of the column takes the one fade. A placeholder that only gives way to another placeholder of the same shape (the reading strip's reserve, then
   the challenge's own skeleton while its goal loads) takes no fade (`<ArrivalSuspense wrap={false}>`): its static
   heading and links land solid (a fade from nothing there blanks them for the long frame that mounts the block), and the
   goal alone fades, once, when it lands. Under Still nothing fades: `markRouteArrival` stamps nothing, and the `arrive`

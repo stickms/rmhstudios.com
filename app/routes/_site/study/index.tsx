@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { PageFrame } from '@/components/feed/PageLayout';
+import { studyPending } from '@/components/feed/study-pending-route';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { createServerFn } from '@tanstack/react-start';
 import { FlashcardsColumn } from '@/components/feed/FlashcardsColumn';
@@ -25,6 +26,8 @@ export const Route = createFileRoute('/_site/study/')({
     links: [buildCanonical('/study')],
   }),
   loader: () => fetchDecks(),
+  // The page's own title and strip while the loader or chunk loads (StudyPending.tsx), lazily.
+  pendingComponent: studyPending('StudyDecksPending'),
   component: StudyPage,
 });
 

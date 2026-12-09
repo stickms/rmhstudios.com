@@ -86,7 +86,7 @@ export function installSwapReveal(): () => void {
     const arrivingColumn =
       document.documentElement.dataset.routeArrival === 'app'
         ? document.body
-        : document.documentElement.dataset.routeArrival === 'site'
+        : document.documentElement.dataset.routeArrival === 'site' || document.documentElement.dataset.routeArrival === 'held'
           ? document.getElementById('main-content')
           : null;
 

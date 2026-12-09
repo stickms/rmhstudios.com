@@ -14,6 +14,9 @@ import { useIdleReady } from '@/hooks/useIdleReady';
 import { useFreshUser } from '@/stores/userDisplayStore';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { FollowButton } from '@/components/feed/explore-rows';
+import { MARGIN_PEOPLE_ROWS, MARGIN_TAG_ROWS } from '@/lib/prepaint/margin-lists';
+import { useRememberMarginLists } from './margin-lists-memory';
+import { MarginListsReserve } from './MarginListsReserve';
 
 type SuggestedUser = ExploreResult['suggestedUsers'][number];
 
@@ -36,7 +39,7 @@ export default function MarginLists() {
   const viewerId = session?.user?.id;
   useMarginRefreshOnFollow(viewerId);
   // Supplementary: a failure leaves the lists out. The cache is shared across pages, so a client navigation re-uses it.
-  const { data } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: marginExploreKey(viewerId),
     queryFn: ({ signal }) =>
       api(exploreApi, {
@@ -47,21 +50,28 @@ export default function MarginLists() {
     staleTime: TTL,
     retry: false,
   });
-  const tags = data?.trendingTags?.slice(0, 5) ?? [];
-  const people = data?.suggestedUsers?.slice(0, 3) ?? [];
-  // Steel M9: fetched after idle, the lists land in the margin and fade in; from the shared cache they are just there.
+  const tags = data?.trendingTags?.slice(0, MARGIN_TAG_ROWS) ?? [];
+  const people = data?.suggestedUsers?.slice(0, MARGIN_PEOPLE_ROWS) ?? [];
+  // Steel M9: fetched after idle, the rows land in the reserve's place and fade in (the headings were already there);
+  // from the shared cache they are just there.
   const arrival = useArrival(!!data);
+  // The next page load reserves exactly these rows from its first frame (lib/prepaint/margin-lists.ts).
+  useRememberMarginLists(!!data, tags.length, people.length);
+
+  // Until the data lands the lists hold their space (MarginColumn draws the same reserve while this chunk loads); a
+  // failed fetch leaves them out.
+  if (!data) return isError ? null : <MarginListsReserve />;
 
   return (
     <>
       {tags.length > 0 && (
-        <section className={cn('site-margin__group', arrival)}>
+        <section className="site-margin__group">
           <h2 className="site-margin__head">
             {t('trending', {
               defaultValue: 'Trending',
             })}
           </h2>
-          <ul className="site-margin__list">
+          <ul className={cn('site-margin__list', arrival)}>
             {tags.map((entry) => (
               <li key={entry.tag}>
                 <Link to={`/tag/${entry.tag}` as string} className="site-margin__row">
@@ -82,13 +92,13 @@ export default function MarginLists() {
         </section>
       )}
       {people.length > 0 && (
-        <section className={cn('site-margin__group', arrival)}>
+        <section className="site-margin__group">
           <h2 className="site-margin__head">
             {t('who-to-follow', {
               defaultValue: 'Who to follow',
             })}
           </h2>
-          <ul className="site-margin__list">
+          <ul className={cn('site-margin__list', arrival)}>
             {people.map((person) => (
               <li key={person.id}>
                 <SuggestedPerson person={person} />

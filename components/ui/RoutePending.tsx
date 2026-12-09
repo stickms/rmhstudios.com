@@ -49,15 +49,36 @@ export function SitePagePending({ rows = 4 }: { rows?: number }) {
           </div>
         </div>
         <div data-slot="page-content" className="min-w-0">
-          {Array.from({ length: rows }, (_, i) => (
-            <div key={i} className="rule-row py-3.5" aria-hidden>
-              <SkeletonText variant="t-body" widths={[i % 2 ? '52%' : '38%']} />
-              <SkeletonText variant="t-meta" widths={[i % 2 ? '30%' : '44%']} />
-            </div>
-          ))}
+          <PendingRows rows={rows} />
         </div>
         <span className="sr-only">{label}</span>
       </div>
+    </div>
+  );
+}
+
+/** The plain rows on rules a pending page draws where its content will be. */
+export function PendingRows({ rows = 4 }: { rows?: number }) {
+  return Array.from({ length: rows }, (_, i) => (
+    <div key={i} className="rule-row py-3.5" aria-hidden>
+      <SkeletonText variant="t-body" widths={[i % 2 ? '52%' : '38%']} />
+      <SkeletonText variant="t-meta" widths={[i % 2 ? '30%' : '44%']} />
+    </div>
+  ));
+}
+
+/**
+ * The pending view of a child route whose layout route draws the page's title and tab strip (`/create`'s tabs): the
+ * layout stays on screen through the load, so this draws only the rows under it, and the page that replaces it takes
+ * the fade on those rows alone (`markRouteArrival('held')`). The router's default would draw a second title line inside
+ * the layout and fade the whole column, title and strip included.
+ */
+export function HeldBodyPending() {
+  const { t } = useTranslation('c-ui');
+  useLayoutEffect(() => () => markRouteArrival('held'), []);
+  return (
+    <div role="status" aria-label={t('loading', { defaultValue: 'Loading…' })} aria-busy="true" className="min-w-0">
+      <PendingRows />
     </div>
   );
 }

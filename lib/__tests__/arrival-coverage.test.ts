@@ -18,6 +18,8 @@ import { describe, expect, it } from 'vitest';
 
 /** Files that only define a placeholder; the content that replaces it arrives in the named file. */
 const PLACEHOLDER_ONLY: Record<string, string> = {
+  'components/shell/MarginListsReserve.tsx':
+    "the margin lists' reserve, drawn from the first paint; it gives way to the lists' own copy of it without a fade (wrap={false}), and MarginLists' useArrival fades only the rows that replace it",
   'components/reading/ChallengeSkeleton.tsx':
     "the reading challenge's placeholder; it replaces LibraryReadingMount's same-shape reserve without a fade (wrap={false}), and ChallengePanel's useArrival fades only the goal that replaces it",
   'components/ui/skeletons/UserRowSkeleton.tsx': 'a person row placeholder for dialog lists; each caller owns the swap',

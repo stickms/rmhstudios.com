@@ -63,6 +63,7 @@ export function StudioTabs({ active }: { active: StudioTabPath }) {
 
   return (
     <PageTabs
+      held
       tabs={tabs}
       value={active}
       aria-label={t('create', {
