@@ -398,16 +398,7 @@
     ]
   },
   "c-rideshare": {
-    "em-dash": [
-      "cars-heli-blurb",
-      "cars-lede",
-      "cars-x-blurb",
-      "cars-xl-blurb",
-      "chat-empty-hint",
-      "class-fare-none",
-      "tip-sent"
-    ],
-    "exclamation": ["driver-gets-all-thanks", "thanks-for-rating", "thanks-for-riding", "tip-sent"]
+    "em-dash": ["class-fare-none"]
   },
   "c-rmh-capital": {
     "em-dash": ["consulting-desc", "corp-desc", "form-success", "ib-desc", "markets-desc", "pe-desc", "vc-desc"],
@@ -1250,18 +1241,6 @@
   },
   "read-receipts": {
     "mid-colon": ["reciprocal"]
-  },
-  "rideshare": {
-    "em-dash": ["driver-cta-body", "ride-accepted", "ride-classes-subtitle"],
-    "exclamation": [
-      "application-review-desc",
-      "application-submitted",
-      "no-open-requests",
-      "no-rides-placeholder",
-      "ride-accepted",
-      "success-ride-requested",
-      "success-ride-scheduled"
-    ]
   },
   "rmexchange": {
     "em-dash": ["offline.title"],

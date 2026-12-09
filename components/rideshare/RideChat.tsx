@@ -72,8 +72,8 @@ export function RideChat({ messages, currentUserId, onSend, disabled, closed, ot
               ? t('chat-unavailable-msg', {
                   defaultValue: 'Chat is unavailable.',
                 })
-              : t('chat-empty-hint', {
-                  defaultValue: 'Say hi 👋 — messages are private to this trip.',
+              : t('chat-empty-private', {
+                  defaultValue: 'Messages are private to this trip.',
                 })}
           </p>
         ) : (

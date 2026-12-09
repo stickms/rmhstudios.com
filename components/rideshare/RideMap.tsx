@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import Map, { Marker, Source, Layer, type MapRef } from 'react-map-gl/maplibre';
 import type { StyleSpecification } from 'maplibre-gl';
 import { MapPin, Navigation, Car } from 'lucide-react';
+import { CARS_EASE } from '@/lib/rmh-cars/motion';
 import { animate } from 'framer-motion';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { ensureMaplibreWorker, registerMapRedraw } from '@/lib/maplibre';
 import type { LatLng, RidePlace } from '@/lib/rideshare/geo';
 import { api } from '@/lib/contract/client';
 import { rideDirectionsApi } from '@/lib/rideshare/rideshare.contract';
+import { motionStill } from '@/lib/appearance/prefs';
 
 interface RideMapProps {
   pickup: RidePlace | null;
@@ -40,9 +42,9 @@ const OSM_STYLE: StyleSpecification = {
       id: 'osm',
       type: 'raster',
       source: 'osm',
-      // A night map from the style's own paint properties: the tiles are the same OpenStreetMap tiles, drawn dim and
-      // nearly grey so the route and the markers are the only colour.
-      paint: { 'raster-saturation': -0.85, 'raster-brightness-max': 0.5, 'raster-contrast': 0.1 },
+      // The Mews' night map from the style's own paint properties: the tiles are the same OpenStreetMap tiles, drawn
+      // dim, nearly grey and turned toward warm, so the gilt route and the markers are the only colour.
+      paint: { 'raster-saturation': -0.85, 'raster-brightness-max': 0.55, 'raster-contrast': 0.1, 'raster-hue-rotate': 25 },
     },
   ],
 };
@@ -134,10 +136,11 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
     setDrawn(false);
     const map = mapRef.current?.getMap();
     if (!route || !map) return;
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // Still: the Globe motion setting, or the OS preference.
+    const still = typeof window === 'undefined' || motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const paint = (p: number) => {
       if (!map.getLayer('route-line')) return;
-      map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], '#ffc533', p, 'rgba(255,197,51,0)']);
+      map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], '#d4af5a', p, 'rgba(212,175,90,0)']);
     };
     if (still) {
       paint(1.001);
@@ -145,7 +148,7 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
       return;
     }
     paint(0);
-    const run = animate(0, 1.001, { duration: 0.7, ease: 'easeInOut', onUpdate: paint, onComplete: () => setDrawn(true) });
+    const run = animate(0, 1.001, { duration: 0.7, ease: CARS_EASE, onUpdate: paint, onComplete: () => setDrawn(true) });
     return () => run.stop();
   }, [route, mounted]);
 
@@ -219,9 +222,9 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
                     'line-join': 'round',
                   }}
                   paint={{
-                    'line-color': '#0b0f17',
-                    'line-width': 9,
-                    'line-opacity': 0.8,
+                    'line-color': '#f2ead6',
+                    'line-width': 8,
+                    'line-opacity': 0.9,
                   }}
                 />
                 <Layer
@@ -232,8 +235,8 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
                     'line-join': 'round',
                   }}
                   paint={{
-                    'line-color': '#ffc533',
-                    'line-width': 5,
+                    'line-color': '#d4af5a',
+                    'line-width': 4,
                   }}
                 />
               </Source>

@@ -1,5 +1,7 @@
 # RMH Cars + Rideshare: page identities design (2026-12-07)
 
+> Superseded in part by [the Cars site scheme](2026-12-07-cars-site-scheme.md): the page metaphors here stand, but the per-page grounds, faces and palettes of this document are replaced by one coach-house scheme across every page and both apps.
+
 Scope: `app/routes/rmh-cars.tsx`, `app/routes/rmh-cars/**`, `components/rmh-cars/**`, `components/rideshare/**`, `lib/rideshare/**`.
 Inputs read: `design.md`, `docs/design-sources.md`, the brief, the code, and screenshots of the running base
 (`/tmp/claude-0/s/499345330735/scratchpad/shots/cars/base/`; the tiled `-sheet-` PNGs failed in `contact.mjs` on this machine, so the

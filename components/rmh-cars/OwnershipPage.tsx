@@ -13,6 +13,7 @@ import { PAYOUT_RATES } from '@/lib/rideshare/geo';
 import type { ModelSlug } from '@/lib/rmh-cars/site';
 import { Tabs, type TabItem } from '@/components/ui/tabs';
 import { Cta } from './shared';
+import { Crown } from './ornament';
 import { useModels } from './models';
 
 type Page = 'apply' | 'class' | 'dash' | 'care';
@@ -104,9 +105,9 @@ export function OwnershipPage() {
 
   return (
     <div className="rmhc-pg ow-page" data-pg="ownership">
-      <header className="ow-head">
-        <p className="ow-kicker">{t('ownership-kicker', { defaultValue: 'Ownership and service' })}</p>
-        <h1 className="ow-title">{t('ownership-title', { defaultValue: 'Keeping a coach' })}</h1>
+      <header className="ow-head rmhc-head">
+        <p className="rmhc-head-kicker">{t('ownership-kicker', { defaultValue: 'Ownership and service' })}</p>
+        <h1 className="rmhc-head-title">{t('ownership-title', { defaultValue: 'Keeping a coach' })}</h1>
         <p className="ow-line">
           {t('ownership-line', {
             defaultValue: 'The coachbuilt bodies in the showroom are a design study. The car that carries a rider is the driver’s own, and this is what it takes to bring one into the Mews and keep it there.',
@@ -129,7 +130,7 @@ export function OwnershipPage() {
           />
         </div>
 
-        <div className="ow-leaf">
+        <div className="ow-leaf rmhc-paper">
           <svg className="ow-ink-defs" width="0" height="0" aria-hidden="true" focusable="false">
             <filter id={`${base}-ink`} x="-10%" y="-10%" width="120%" height="120%">
               <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="4" result="n" />
@@ -148,7 +149,7 @@ export function OwnershipPage() {
             <h2 className="ow-h2">{t('own-apply-title', { defaultValue: 'What we ask about your car' })}</h2>
             <div className="ow-form">
               <header className="ow-form-head">
-                <Crest />
+                <Crown className="ow-crest" solid />
                 <div>
                   <p className="ow-form-kind">{t('own-form-kind', { defaultValue: 'Licence to work a coach' })}</p>
                   <p className="ow-form-no">{t('own-form-no', { defaultValue: 'Form MW-1 · Royal Mews, RMH Cars' })}</p>
@@ -317,21 +318,6 @@ export function OwnershipPage() {
   );
 }
 
-/** A roundel for the licence: a wheel inside a ring of studs. No arms, no supporters, nothing borrowed. */
-function Crest() {
-  return (
-    <svg className="ow-crest" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
-      <circle r="46" fill="none" stroke="currentColor" strokeWidth="3" />
-      <circle r="40" fill="none" stroke="currentColor" strokeWidth="1" strokeDasharray="2 3.4" />
-      <circle r="24" fill="none" stroke="currentColor" strokeWidth="3" />
-      <circle r="5" fill="currentColor" />
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2;
-        return <line key={i} x1={Math.round(Math.cos(a) * 6 * 100) / 100} y1={Math.round(Math.sin(a) * 6 * 100) / 100} x2={Math.round(Math.cos(a) * 24 * 100) / 100} y2={Math.round(Math.sin(a) * 24 * 100) / 100} stroke="currentColor" strokeWidth="1.2" />;
-      })}
-    </svg>
-  );
-}
 
 function kindLabel(t: (key: string, o: { defaultValue: string }) => string, k: Kind): string {
   switch (k) {

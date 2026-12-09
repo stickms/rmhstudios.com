@@ -4,18 +4,19 @@ import { describe, expect, it } from 'vitest';
 import { MODEL_SLUGS } from '../site';
 
 /**
- * Pins every page palette of RMH Cars (the `.rmhc-pg[data-pg]` blocks in rmh-cars.css) at WCAG AA: text pairs at
- * 4.5:1 and control boundaries at 3:1. Change a value there without checking it and this fails.
+ * Pins the one site group of RMH Cars (`.rmhc-root .rmhc-pg`, the --pg-* values every page and both apps share) and the
+ * seven livery colours at WCAG AA: text pairs at 4.5:1 and control boundaries at 3:1. Change a value in rmh-cars.css
+ * without checking it and this fails.
  */
 const css = readFileSync(new URL('../../../components/rmh-cars/rmh-cars.css', import.meta.url), 'utf8');
 
-function block(selector: string): Record<string, string> {
+function vars(selector: string, prefix: string): Record<string, string> {
   const at = css.indexOf(`${selector} {`);
-  if (at < 0) throw new Error(`no palette block for ${selector}`);
+  if (at < 0) throw new Error(`no block for ${selector}`);
   const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
-  const vars: Record<string, string> = {};
-  for (const m of body.matchAll(/--pg-([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) vars[m[1]!] = m[2]!;
-  return vars;
+  const out: Record<string, string> = {};
+  for (const m of body.matchAll(new RegExp(`--${prefix}-([a-z-]+):\\s*(#[0-9a-fA-F]{6})\\s*;`, 'g'))) out[m[1]!] = m[2]!;
+  return out;
 }
 
 function luminance(hex: string): number {
@@ -33,55 +34,54 @@ function contrast(a: string, b: string): number {
 
 const TEXT = 4.5;
 const BOUNDARY = 3;
+const p = vars('.rmhc-root .rmhc-pg', 'pg');
 
-function checkBase(name: string, p: Record<string, string>) {
-  it(`${name}: ink, muted and accent read on the ground`, () => {
-    expect(contrast(p.ink!, p.bg!)).toBeGreaterThanOrEqual(TEXT);
-    expect(contrast(p.muted!, p.bg!)).toBeGreaterThanOrEqual(TEXT);
-    expect(contrast(p.accent!, p.bg!)).toBeGreaterThanOrEqual(TEXT);
+describe('the site group', () => {
+  it('ink and muted read on the lacquer ground and on the panel', () => {
+    for (const ground of [p.bg!, p.panel!]) {
+      expect(contrast(p.ink!, ground)).toBeGreaterThanOrEqual(TEXT);
+      expect(contrast(p.muted!, ground)).toBeGreaterThanOrEqual(TEXT);
+    }
   });
-  it(`${name}: a filled control's text reads on its fill, and its boundary is visible`, () => {
-    expect(contrast(p['accent-ink']!, p.accent!)).toBeGreaterThanOrEqual(TEXT);
+
+  it('the gilt line and the resting control line are visible boundaries on the ground', () => {
     expect(contrast(p.accent!, p.bg!)).toBeGreaterThanOrEqual(BOUNDARY);
-    expect(contrast(p.muted!, p.bg!)).toBeGreaterThanOrEqual(BOUNDARY);
-  });
-}
-
-describe('page palettes', () => {
-  checkBase('index', block(".rmhc-pg[data-pg='index']"));
-  checkBase('models', block(".rmhc-pg[data-pg='models']"));
-  checkBase('fares', block(".rmhc-pg[data-pg='fares']"));
-  checkBase('ride', block(".rmhc-pg[data-pg='ride']"));
-  checkBase('drive', block(".rmhc-pg[data-pg='drive']"));
-
-  it('ride and drive: the sheet panel, the resting control line and the status colours read', () => {
-    const r = block(".rmhc-pg[data-pg='ride']");
-    expect(contrast(r.ink!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
-    expect(contrast(r.muted!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
-    expect(contrast(r.accent!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
-    expect(contrast(r.line!, r.bg!)).toBeGreaterThanOrEqual(BOUNDARY);
-    expect(contrast(r.danger!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
-    expect(contrast(r.ok!, r.panel!)).toBeGreaterThanOrEqual(TEXT);
-    const d = block(".rmhc-pg[data-pg='drive']");
-    for (const k of ['ink', 'muted', 'accent', 'alert', 'amber']) expect(contrast(d[k]!, d.panel!)).toBeGreaterThanOrEqual(TEXT);
-    expect(contrast(d.line!, d.bg!)).toBeGreaterThanOrEqual(BOUNDARY);
+    expect(contrast(p.line!, p.bg!)).toBeGreaterThanOrEqual(BOUNDARY);
   });
 
-  it('models: the grid is quieter than the ink but the sheet border is ink', () => {
-    const p = block(".rmhc-pg[data-pg='models']");
-    expect(contrast(p.grid!, p.bg!)).toBeLessThan(contrast(p.ink!, p.bg!));
+  it('the claret fill holds its ink and stands off the ground', () => {
+    expect(contrast(p['fill-ink']!, p.fill!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(p['accent-ink']!, p.fill!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(p.ink!, p.board!)).toBeGreaterThanOrEqual(TEXT);
   });
 
-  it('fares: the receipt paper holds its ink, its muted text and the stamp', () => {
-    const p = block(".rmhc-pg[data-pg='fares']");
+  it('the status colours read as type on the ground and the panel', () => {
+    for (const ground of [p.bg!, p.panel!]) {
+      expect(contrast(p.ok!, ground)).toBeGreaterThanOrEqual(TEXT);
+      expect(contrast(p.danger!, ground)).toBeGreaterThanOrEqual(TEXT);
+    }
+  });
+
+  it('the buff paper holds its ink, its muted text, its claret and the stamp', () => {
     expect(contrast(p['paper-ink']!, p.paper!)).toBeGreaterThanOrEqual(TEXT);
     expect(contrast(p['paper-muted']!, p.paper!)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(p['paper-claret']!, p.paper!)).toBeGreaterThanOrEqual(TEXT);
     expect(contrast(p.stamp!, p.paper!)).toBeGreaterThanOrEqual(TEXT);
-    // the digits of the meter are the paper on the housing
-    expect(contrast(p.paper!, '#101112')).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(p['paper-line']!, p.paper!)).toBeGreaterThanOrEqual(BOUNDARY);
+  });
+});
+
+describe('the seven liveries', () => {
+  const all = vars('.rmhc-root', 'livery');
+
+  it('names one livery per model', () => {
+    expect(Object.keys(all).sort()).toEqual([...MODEL_SLUGS].sort());
   });
 
   for (const slug of MODEL_SLUGS) {
-    checkBase(`model ${slug}`, block(`.rmhc-pg[data-pg='model'][data-model='${slug}']`));
+    it(`${slug}: ivory type reads on its panel, and the panel stands off the gilt line`, () => {
+      expect(contrast(p.ink!, all[slug]!)).toBeGreaterThanOrEqual(TEXT);
+      expect(contrast(p.accent!, all[slug]!)).toBeGreaterThanOrEqual(BOUNDARY);
+    });
   }
 });

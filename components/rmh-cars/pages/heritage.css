@@ -1,48 +1,57 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Cars heritage: one road, seven milestones. Palette data-pg="heritage" (rmh-cars.css), parchment and oxblood.
-   Loaded by app/routes/rmh-cars/$page.tsx for heritage only. Besley (rmh-cars-heritage.css) sets the titles and dates.
+   RMH Cars heritage: one road, seven milestones, set as a road book: one long buff document with a gilt keyline,
+   centred on the lacquer page (the site scheme, rmh-cars.css). Each milestone's marker takes its livery paint.
+   Loaded by app/routes/rmh-cars/$page.tsx for heritage only. Marcellus sets the titles, DM Mono the dates, Lora the text.
    Still path (reduced motion, no script): the road is fully drawn, each milestone carries its own parked vehicle.
    ════════════════════════════════════════════════════════════════════════ */
 
 .rmhc-root .hr-page {
-  --hr-display: 'Besley', 'Noto Serif', Georgia, serif;
-  --hr-mono: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  --hr-display: var(--c-font-heading);
+  --hr-mono: var(--c-font-mono);
   --road-w: 56px;
-  --hr-rule: color-mix(in srgb, var(--pg-ink) 28%, transparent);
+  --hr-rule: var(--c-gilt-line);
   padding-block-end: 0;
 }
 .rmhc-root .hr-head {
-  display: grid;
-  gap: 18px;
   padding: clamp(36px, 6vw, 88px) var(--c-pad) clamp(28px, 4vw, 56px);
-  max-inline-size: 1180px;
-}
-.rmhc-root .hr-kicker {
-  font-family: var(--hr-mono);
-  font-size: 12px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--pg-accent);
-}
-.rmhc-root .hr-title {
-  font-family: var(--hr-display);
-  font-weight: 800;
-  font-size: clamp(46px, 9.4vw, 136px);
-  line-height: 0.94;
-  letter-spacing: -0.025em;
-  color: var(--pg-ink);
-  text-wrap: balance;
-  margin: 0;
+  max-inline-size: 1280px;
+  margin-inline: auto;
 }
 .rmhc-root .hr-line {
   max-inline-size: 56ch;
   font-size: 19px;
+  color: var(--pg-muted);
   text-wrap: pretty;
 }
 .rmhc-root .hr-hint {
+  font-family: var(--c-font-text);
+  font-style: italic;
+  font-size: 16px;
+  color: var(--pg-muted);
+}
+
+/* ── the book: one buff document, the road drawn down it; inside it the page variables read as paper ── */
+.rmhc-root .hr-book {
+  --pg-bg: var(--pg-paper);
+  --pg-ink: var(--pg-paper-ink);
+  --pg-muted: var(--pg-paper-muted);
+  --pg-accent: var(--pg-paper-claret);
+  --pg-bed: #d2c19a;
+  max-inline-size: 1180px;
+  margin-inline: clamp(12px, 4vw, 48px);
+  margin-block-end: clamp(32px, 4vw, 56px);
+  padding-block: clamp(16px, 2vw, 32px);
+}
+@media (min-width: 1276px) {
+  .rmhc-root .hr-book {
+    margin-inline: auto;
+  }
+}
+
+.rmhc-root .hr-kicker {
   font-family: var(--hr-mono);
   font-size: 12px;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--pg-muted);
 }
@@ -51,7 +60,7 @@
 .rmhc-root .hr-road-wrap {
   display: grid;
   grid-template-columns: var(--road-w) minmax(0, 1fr);
-  padding-inline: var(--c-pad);
+  padding-inline: clamp(18px, 3vw, 44px);
   --cw-m: 9px;
 }
 .rmhc-root .hr-road {
@@ -114,7 +123,7 @@
   display: none;
 }
 .rmhc-root .hr-stone[data-model='heli'] .hr-bed {
-  stroke: var(--pg-accent);
+  stroke: var(--livery);
   stroke-width: 3px;
   stroke-dasharray: 10 8;
 }
@@ -151,7 +160,7 @@
   --cw-m: 9px;
   display: block;
   transform: translateY(-50%);
-  filter: drop-shadow(0 2px 2px rgb(42 32 22 / 0.35));
+  filter: drop-shadow(0 2px 2px rgb(42 26 20 / 0.35));
   max-inline-size: calc(var(--road-w) - 8px);
   block-size: auto;
 }
@@ -166,10 +175,13 @@
   content: '';
   position: absolute;
   inset-block-start: 0;
-  inset-inline-start: calc(var(--road-w) / 2 - 6px);
-  inline-size: 12px;
-  block-size: 12px;
-  background: var(--pg-accent);
+  inset-inline-start: calc(var(--road-w) / 2 - 9px);
+  inline-size: 18px;
+  block-size: 18px;
+  background: var(--livery);
+  box-shadow:
+    0 0 0 2px var(--pg-paper),
+    0 0 0 3px var(--c-gilt);
   border-radius: 50%;
   corner-shape: round;
   z-index: 1;
@@ -193,7 +205,7 @@
   font-size: 12px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--pg-accent);
+  color: var(--pg-muted);
   border-block-end: 1px solid var(--hr-rule);
   padding-block-end: 8px;
   margin-block-end: 12px;
@@ -202,11 +214,11 @@
   position: absolute;
   inset-inline-end: 0;
   inset-block-start: 8px;
-  font-family: var(--hr-display);
-  font-weight: 800;
+  font-family: var(--hr-mono);
+  font-weight: 500;
   font-size: clamp(88px, 17vw, 240px);
   line-height: 0.8;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.06em;
   color: var(--pg-ink);
   opacity: 0.07;
   pointer-events: none;
@@ -214,20 +226,19 @@
   font-variant-numeric: lining-nums;
 }
 .rmhc-root .hr-date {
-  font-family: var(--hr-display);
-  font-weight: 600;
-  font-size: 20px;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.08em;
-  color: var(--pg-accent);
+  font-family: var(--hr-mono);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: var(--pg-ink);
   position: relative;
 }
 .rmhc-root .hr-name {
   font-family: var(--hr-display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(34px, 5vw, 64px);
   line-height: 1;
-  letter-spacing: -0.015em;
+  letter-spacing: 0.005em;
   margin: 0;
   text-wrap: balance;
   position: relative;
@@ -242,16 +253,18 @@
   display: block;
   inline-size: 100%;
   block-size: auto;
-  background: var(--pg-tint);
-  filter: grayscale(1) contrast(1.15);
-  mix-blend-mode: multiply;
-  border: 1px solid var(--hr-rule);
+  /* The arched mount of the whole site: a gilt keyline that follows the coach-door arch, off the print. */
+  border-radius: 45% 45% 0 0 / 55% 55% 0 0;
+  outline: 1px solid var(--pg-paper-line);
+  outline-offset: 5px;
 }
 .rmhc-root .hr-fig figcaption {
-  font-family: var(--hr-mono);
-  font-size: 12px;
+  margin-block-start: 8px;
+  font-family: var(--c-font-text);
+  font-style: italic;
+  font-size: 15px;
   line-height: 1.5;
-  color: var(--pg-ink);
+  color: var(--pg-muted);
   max-inline-size: 56ch;
   text-wrap: pretty;
 }
@@ -265,7 +278,7 @@
 .rmhc-root .hr-sc {
   font-variant-caps: all-small-caps;
   letter-spacing: 0.05em;
-  font-weight: 700;
+  font-weight: 600;
 }
 .rmhc-root .hr-became {
   justify-self: start;
@@ -277,20 +290,21 @@
   font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
   text-decoration: underline;
+  text-decoration-color: var(--pg-accent);
   text-underline-offset: 5px;
 }
 .rmhc-root .hr-became:hover {
-  color: var(--pg-ink);
+  text-decoration-thickness: 2px;
 }
 
 /* ── the lexicon: the last milestone, as marginal glosses ── */
 .rmhc-root .hr-lexicon {
   display: grid;
   gap: 24px clamp(32px, 6vw, 96px);
-  padding: clamp(40px, 6vw, 88px) var(--c-pad);
-  border-block-start: 2px solid var(--pg-ink);
+  padding: clamp(40px, 6vw, 88px) clamp(18px, 3vw, 44px);
+  border-block-start: 1px solid var(--pg-paper-line);
   margin-block-start: clamp(16px, 3vw, 48px);
 }
 .rmhc-root .hr-lex-head {
@@ -300,7 +314,7 @@
 }
 .rmhc-root .hr-lex-title {
   font-family: var(--hr-display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: clamp(30px, 4vw, 52px);
   line-height: 1.02;
   margin: 0;
@@ -317,12 +331,12 @@
   border-block-end: 1px solid var(--hr-rule);
 }
 .rmhc-root .hr-gloss dt {
-  font-family: var(--hr-display);
+  font-family: var(--c-font-text);
   font-style: italic;
-  font-weight: 700;
-  font-size: 30px;
+  font-weight: 600;
+  font-size: 26px;
   line-height: 1.1;
-  color: var(--pg-accent);
+  color: var(--pg-ink);
 }
 .rmhc-root .hr-gloss dd {
   margin: 0;
@@ -333,13 +347,12 @@
   display: grid;
   gap: 20px;
   padding: clamp(40px, 6vw, 88px) var(--c-pad) clamp(56px, 8vw, 120px);
-  background: var(--pg-ink);
-  color: var(--pg-bg);
+  max-inline-size: 1280px;
+  margin-inline: auto;
 }
 .rmhc-root .hr-close-line {
   font-family: var(--hr-display);
-  font-style: italic;
-  font-weight: 600;
+  font-weight: 400;
   font-size: clamp(30px, 4.6vw, 64px);
   line-height: 1.05;
   max-inline-size: 22ch;
@@ -349,22 +362,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-}
-.rmhc-root .hr-page .rmhc-cta {
-  background: var(--pg-accent);
-  color: var(--pg-accent-ink);
-  border-color: var(--pg-accent);
-  font-family: var(--hr-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-}
-.rmhc-root .hr-page .rmhc-cta.rmhc-cta-line {
-  background: transparent;
-  color: var(--pg-bg);
-  border-color: var(--pg-bg);
-}
-.rmhc-root .hr-close :focus-visible {
-  outline-color: var(--pg-bg);
 }
 
 @media (min-width: 900px) {
