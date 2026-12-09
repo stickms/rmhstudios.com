@@ -214,6 +214,14 @@ The root `Dockerfile` builds both production images; `vite build` runs once:
 | `rmhstudios-app` (slim) | `runner`      | Node app: `.output/` (Nitro) + `dist-server/*.cjs` bundles                                                                                        | web, socket, rmhbox, rmhtube, ladder-worker, jobs |
 | `rmhstudios-app-full`   | `runner-full` | shared runtime base + Go binaries in `/app/bin/` (built by the Dockerfile's `go-builder` stage — plain `go build`, not Bazel); no Node app layers | status, assets                                                  |
 
+Inside `runner`, the Vite build (`vite-builder`) produces only the per-commit layers. The verbatim `public/` files
+and Nitro's `.gz` of them form the static layer, which comes from its own stage, `public-static`. That stage reads
+`public/` and the image variants, so it stays cached until they change. The bundle budget, the entry-composition guard
+and the check that the static layer equals what the build would have shipped all run in `build-gates`, a sibling stage
+of the runner. The runner copies one empty directory from it, so no image exists unless the gates pass. In the build,
+Tailwind runs in the client environment only, and the server bundles take the entry sheets' URLs from the client
+build (`vite.config.ts`). `scripts/check-ssr-css-hash.mjs` then checks the server render against the client output.
+
 ## 3. Deploy pipeline (push → production)
 
 **Browser WebAssembly.** A few games load WebAssembly in the browser (for example `features/mjify/engine/core-loader.ts`

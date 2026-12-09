@@ -516,8 +516,9 @@ Redis, migration, environment and fake DeepSeek, with the app as the image's own
 `.github/actions/candidate-test`; a fork's images, which cannot be pushed, are tested inside `build`. `build` can push
 packages, so it runs no dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login
 lives in a private `DOCKER_CONFIG` that only the bake reads; the install and the suite run in `test`, whose token can
-only read. The bundle budget and the entry-composition guard run inside the
-image's Vite stage. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
+only read. The bundle budget and the entry-composition guard run in the image's
+`build-gates` stage, beside the runner. They read a hardlinked copy of the Vite output and its client maps, and the
+runner copies an empty directory from that stage, so a failing gate still means no image. The nightly and manual web-ci runs still build on x64 (with sourcemaps, both gates) and keep the
 build for `site-rest` and `payload-diagnostics`.
 
 **Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
@@ -580,6 +581,16 @@ restore the exact set saves its own export (`variants-export`) as the next seed;
 promoted push. **The VPS prefetches**: as soon as main's images are in GHCR (pushed or promoted) the build job calls
 `release-webhook.mjs prefetch`, so the host pulls while the rest of CI finishes. `build-cache.yml` also saves the ARM
 `node_modules` tree that candidate-image's `test` restores for its integration run.
+
+**The web image reuses its unchanged layers.** The static layer (the verbatim `public/` files and Nitro's `.gz` of
+them, about 310 MB) is built from `public/` and the variants in its own stage (`public-static`, saved by
+`build-cache.yml` as `cache-static`). A build after a code-only change finds it cached instead of gzipping it again.
+`build-gates` fails the image if that layer differs, file for file and by sha256, from what the Vite/Nitro build split
+out (`scripts/docker/static-layer.mjs verify`), so a Nitro change in what it compresses cannot ship a stale layer.
+The runner's other stable layers are cached inline in the image and read back from `latest` (`docker-bake.hcl`
+`web`). A hit reuses identical bytes only, and `force-compression` converts only blobs in another compression. The
+pins are in `lib/__tests__/dockerfile-stable-layers.test.ts`, `lib/__tests__/static-layer.test.ts` and
+`lib/__tests__/vite-build-config.test.ts`.
 
 **Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the
 suite on the merge result as a hard gate too, unless the commit's images are promoted, when `ci-after-promotion.yml` runs
