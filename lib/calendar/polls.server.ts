@@ -14,6 +14,8 @@ import { getRole, canModerate } from '@/lib/communities/access.server';
 import { createEvent, rsvp, EventError } from '@/lib/events.server';
 import { getChatAccess } from '@/lib/chat-plus/access.server';
 import { postChatMessage } from '@/lib/chat-plus/post.server';
+import { canDirectMessage } from '@/lib/chat-plus/dm-privacy.server';
+import { refusedForGroup } from '@/lib/group-chat/manage.server';
 import { eventToICS } from '@/lib/events-ics';
 import { userChipSelect, userDisplaySelect } from '@/lib/user-display';
 import {
@@ -38,6 +40,51 @@ const fail = (status: number, error: string): { ok: false; status: number; error
 });
 
 const pollUrl = (id: string) => `/when/${id}`;
+
+/**
+ * Invitations one member may send across the polls they create in a day. Each one is a notice carrying the
+ * creator's own title, so it is capped like any other way of reaching people who did not ask.
+ */
+export const POLL_DAILY_INVITES = 100;
+const DAY_MS = 86_400_000;
+const CANNOT_INVITE = 'One of the required people cannot be invited';
+
+/**
+ * Null when `creatorId` may invite every one of `requiredIds`, else the refusal. Each must be a known account that
+ * is not banned, deleted or in a block with the creator (the rule for adding someone to a group chat), and one the
+ * creator may message under their DM privacy, unless they already share the poll's group chat. Which person, and
+ * why, is never said.
+ */
+async function inviteeRefusal(
+  creatorId: string,
+  requiredIds: readonly string[],
+  sharedGroupChatId: string | null,
+): Promise<{ ok: false; status: number; error: string } | null> {
+  const vetted = await refusedForGroup(creatorId, requiredIds);
+  const allowed = new Set(vetted.allowed.map((u) => u.id));
+  if (vetted.refused > 0 || requiredIds.some((id) => !allowed.has(id))) return fail(400, CANNOT_INVITE);
+
+  const inGroup = new Set<string>();
+  if (sharedGroupChatId) {
+    const members = await prisma.chatMember.findMany({
+      where: { chatId: sharedGroupChatId, userId: { in: [...requiredIds] } },
+      select: { userId: true },
+    });
+    for (const m of members) inGroup.add(m.userId);
+  }
+  for (const id of requiredIds) {
+    if (inGroup.has(id)) continue;
+    if (!(await canDirectMessage(creatorId, id))) return fail(400, CANNOT_INVITE);
+  }
+
+  const sentToday = await prisma.availabilityPollInvitee.count({
+    where: { poll: { creatorId, createdAt: { gte: new Date(Date.now() - DAY_MS) } } },
+  });
+  if (sentToday + requiredIds.length > POLL_DAILY_INVITES) {
+    return fail(429, 'You have invited too many people to polls today. Try again tomorrow.');
+  }
+  return null;
+}
 
 function paramsOf(p: {
   tz: string;
@@ -70,10 +117,6 @@ export async function createPoll(
   }
 
   const requiredIds = [...new Set(input.requiredUserIds)].filter((id) => id !== creatorId);
-  if (requiredIds.length) {
-    const found = await prisma.user.count({ where: { id: { in: requiredIds } } });
-    if (found !== requiredIds.length) return fail(400, 'One of the required people was not found');
-  }
 
   if (input.communityId) {
     const role = await getRole(input.communityId, creatorId);
@@ -83,6 +126,11 @@ export async function createPoll(
   if (input.groupChatId) {
     groupAccess = await getChatAccess('group', input.groupChatId, creatorId);
     if (!groupAccess) return fail(403, 'You are not in that group chat');
+  }
+
+  if (requiredIds.length) {
+    const refusal = await inviteeRefusal(creatorId, requiredIds, groupAccess ? (input.groupChatId ?? null) : null);
+    if (refusal) return refusal;
   }
 
   const poll = await prisma.availabilityPoll.create({

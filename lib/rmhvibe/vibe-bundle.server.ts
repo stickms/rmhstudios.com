@@ -263,17 +263,28 @@ function vibeStorageShimScript(): string {
 }
 
 /**
- * Inject ONLY the storage shim into a raw HTML document's <head>. Used by the
- * legacy single-HTML path (vibe.server.ts) so those pages get the same
- * storage-crash resistance as bundled ones. The runtime harness is deliberately
+ * Give a raw HTML document from the legacy single-HTML path (vibe.server.ts) our
+ * charset, `csp` and the storage shim, written BEFORE anything the model wrote.
+ *
+ * The parser puts these first tokens in the real <head>, so nothing in the model's
+ * markup can move them: a `<header>`, a `<head>` inside a comment or a script
+ * string, or a second <head> (which browsers ignore). Searching the model's text
+ * for `<head` put the policy wherever the first match was, inside a comment or the
+ * body, where a browser ignores it. Any CSP meta the model wrote is dropped, as
+ * before, so the two policies don't intersect. The runtime harness is deliberately
  * NOT injected here — it watches for the bundled module's `__vibeBooted` flag,
  * which a hand-written legacy page never sets, so it would false-positive.
  */
-export function injectVibeStorageShim(html: string): string {
-  const shim = vibeStorageShimScript();
-  if (/<head[^>]*>/i.test(html)) return html.replace(/(<head[^>]*>)/i, `$1\n${shim}`);
-  if (/<html[^>]*>/i.test(html)) return html.replace(/(<html[^>]*>)/i, `$1<head>${shim}</head>`);
-  return `${shim}\n${html}`;
+export function wrapLegacyVibeHtml(html: string, csp: string): string {
+  const rest = html
+    .replace(/^\s*<!doctype[^>]*>/i, '')
+    .replace(/<meta[^>]+http-equiv=["']?content-security-policy["']?[^>]*>/gi, '');
+  return `<!doctype html>
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="${csp}">
+${vibeStorageShimScript()}
+${rest}`;
 }
 
 /**
