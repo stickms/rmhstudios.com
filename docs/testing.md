@@ -580,17 +580,18 @@ compare `[web build-gates` with the runner's `--from=vite-builder` copies in the
 The server render must link only sheets the client build wrote: `scripts/check-ssr-css-hash.mjs` checks the two
 entry sheets by name and every other `/assets/*.css` the render references by existence.
 
-**Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs`
-(about 3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
-configuration, `.github/`, the global setup and what it imports, the Prisma schema) or an unreadable diff runs
-everything; otherwise the shards run the test files that reach a changed file through the import graph (static and
-dynamic imports, re-exports, `vi.mock` targets, `import.meta.glob` and template imports expanded over the files on disk,
-deleted modules), every test that reaches a module reading the repository as data (`readFileSync`, `readdirSync`,
-`globSync`, `execSync`, `git`, …; for a source module, only when the read names the checkout), and the changed tests.
-Vitest splits that list across the three shards; an empty list or shard passes. Measured 2026-12-08 on the
-2,247-file suite: a component change selects 612 files, a widely imported `lib/coins.server.ts` 955, a tsconfig change
-all of them. main, the nightly run and the run after a promoted merge run the whole suite, so a test the selection
-misses fails there.
+**Affected tests on a pull request.** With `test-scope: affected`, each shard runs `scripts/ci/select-tests.mjs` (about
+3 s) against the base commit: a change to anything global (manifests, lockfile, patches, Vitest/Vite/TypeScript
+configuration, the unit-test workflows `web-ci.yml` and `ci-checks.yml` and the `setup-deps` action, the global setup
+and what it imports, the Prisma schema) or an unreadable diff runs everything; the rest of `.github/` is selected like
+any other file (its scripts through the import graph, its workflows by the tests that read them); otherwise the shards
+run the test files that reach a changed file through the import graph (static and dynamic imports, re-exports, `vi.mock`
+targets, `import.meta.glob` and template imports expanded over the files on disk, deleted modules), every test that
+reaches a module reading the repository as data (`readFileSync`, `readdirSync`, `globSync`, `execSync`, `git`, …; for a
+source module, only when the read names the checkout), and the changed tests. Vitest splits that list across the three
+shards; an empty list or shard passes. Measured 2026-12-08 on the 2,247-file suite: a component change selects 612
+files, a widely imported `lib/coins.server.ts` 955, a tsconfig change all of them. main, the nightly run and the run
+after a promoted merge run the whole suite, so a test the selection misses fails there.
 
 **Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
 pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against

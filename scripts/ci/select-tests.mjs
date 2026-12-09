@@ -13,8 +13,10 @@
  * The answer must never be smaller than the truth, so every doubt widens it:
  *
  * 1. A change to anything every test depends on (the install, the Vitest/Vite/TypeScript configuration, the
- *    workflows, the global setup and everything it imports, the Prisma schema whose client lives in node_modules)
- *    runs everything (`GLOBAL`).
+ *    workflow that runs the unit tests and the setup action it installs with, the global setup and everything it
+ *    imports, the Prisma schema whose client lives in node_modules) runs everything (`GLOBAL`). The rest of `.github/`
+ *    is code or data like any other: a test that imports a `.github/scripts` module reaches it through the graph (2),
+ *    and one that reads a workflow or an action as data is a reader (3), which runs whatever changed.
  * 2. Otherwise the selection is every test file that reaches a changed file through the import graph. The graph is
  *    read from the sources on disk (generated files included), not from git, with the suite's own resolution: the
  *    `@/` and `@features/` paths, the aliases in vitest.aliases.mjs, extensionless and `.js`-for-`.ts` specifiers,
@@ -59,7 +61,9 @@ export const GLOBAL = [
   /^vite[^/]*\.(ts|mts|mjs|js|cjs)$/,
   /^tsconfig[^/]*\.json$/,
   /^(i18n-runtime-aliases|framer-motion-internals)\.mjs$/,
-  /^\.github\//,
+  // How the unit tests run (ci-checks.yml's test job, which web-ci.yml calls) and what installs for them.
+  /^\.github\/workflows\/(web-ci|ci-checks)\.yml$/,
+  /^\.github\/actions\/setup-deps\//,
   /^scripts\/ci\/select-tests\.mjs$/,
   /^scripts\/vitest-global-gen\.ts$/,
   /^testing\/[^/]*\.(ts|tsx|mts|mjs|js)$/,
