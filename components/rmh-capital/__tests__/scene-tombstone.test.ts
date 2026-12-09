@@ -44,7 +44,7 @@ const DEALS: Record<string, FaceText> = {
     scale: { position: Math.log10(955e9) / 13, from: '$1', to: '$10 trillion' },
   },
   tibet: {
-    title: "Bain Capital's acquisition of Tibetan Buddhism",
+    title: 'Bain Capital’s acquisition of Tibetan Buddhism',
     amount: '$35',
     unit: 'million',
     what: 'Senior Secured Enlightenment Facility',
@@ -75,7 +75,7 @@ const DEALS: Record<string, FaceText> = {
 };
 
 /** A wide measure (every glyph 0.7em): the worst case a real face will not reach. */
-const wide: Measure = (s, size) => s.length * 0.7 * size;
+const wide: Measure = (s, size, _w, figure) => s.length * (figure ? 0.74 : 0.7) * size;
 
 function topFoot(layout: ReturnType<typeof faceLayout>) {
   const top = layout.runs.filter((r) => r.kind === 'title' || r.kind === 'amount' || r.kind === 'unit' || r.kind === 'what');
@@ -183,7 +183,7 @@ describe('face layout', () => {
         const layout = faceLayout(text, measure);
         const inner = 100 - TYPE.pad;
         for (const r of layout.runs) {
-          const w = measure(r.text, r.size, r.weight);
+          const w = measure(r.text, r.size, r.weight, r.wide);
           const x0 = r.alignEnd ? r.x - w : r.x;
           expect(x0).toBeGreaterThanOrEqual(TYPE.pad - 1e-6);
           expect(x0 + w).toBeLessThanOrEqual(inner + 0.05);
@@ -212,6 +212,17 @@ describe('face layout', () => {
       if (text.unit) expect(said).toContain(text.unit);
     });
   }
+
+  it('sets the amount and its unit at the figure token, in the four site weights', () => {
+    const l = faceLayout(DEALS.nvidiamd, estimateMeasure);
+    for (const kind of ['amount', 'unit']) expect(l.runs.find((r) => r.kind === kind)?.wide).toBe(true);
+    expect(l.runs.find((r) => r.kind === 'amount')?.weight).toBe(560);
+    for (const r of l.runs) expect([400, 500, 560, 600]).toContain(r.weight);
+    const css = read('styles/scene-tombstone.css');
+    expect(css).toMatch(/\.rc-tomb-n \{[^}]*font-stretch: var\(--rc-wdth-figure\)/);
+    expect(css).toMatch(/\.rc-tomb-n \{[^}]*font-variant-numeric: lining-nums proportional-nums/);
+    expect(css).not.toMatch(/tabular-nums|font-weight: (430|650)/);
+  });
 
   it('puts the dot at the deal place on the scale', () => {
     const l = faceLayout(DEALS.nvidiamd, estimateMeasure);

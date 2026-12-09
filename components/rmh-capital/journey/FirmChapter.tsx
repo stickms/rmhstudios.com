@@ -1,133 +1,171 @@
 /**
- * The journey's firm chapter (Journey.tsx), at /rmh-capital/firm: how the firm is built. Four screens, each composed
- * on the content box's 12 columns.
+ * The journey's last chapter (Journey.tsx), at /rmh-capital/firm: who the firm is, on paper ground. Three screens, each
+ * composed on the content box's 12 columns.
  *
- * 1. The firm: the claim in ink and the mission as one paragraph, beside a picture of people at work.
- * 2. The platform: a pinned stack (tape/Stack.tsx, the working example to copy). Its heading, lede and one drawing
- *    stay put while the three connectors scroll up through the window: three wires in the three inks (emerald, teal,
- *    cobalt) that draw on as the stack arrives, the current connector's wire in full colour; at the last item the
- *    wires join into one, and one sentence says what that gives a client. The items themselves are text only.
- * 3. Our principles: the six on one screen, three by two.
- * 4. How the firm is run: one heading and one paragraph on how decisions are made, beside the journey's only
- *    links to Governance, History, Strategy, Careers and Insights, each once.
+ * 1. Who we are: the section's plain name, one sentence about the offices and a picture of people at work, with the
+ *    Careers line and its button as a band along the foot of the same panel.
+ * 2. Our principles: the name at the top left, the six under it in three columns of two across the whole width (a
+ *    phone: one column on one screen).
+ * 3. How the firm is run: one sentence and the links to Team, Our platform, History and Insights on the left, each row
+ *    with one muted line; beside it, across a hairline, the close, "Talk to us.", one line and the journey's one
+ *    Contact us button (a panel of its own on a desktop, sharing the stop; on a tall phone it stands under the rows on
+ *    the same screen; on a short phone it has a screen and a stop of its own, with the offices line).
+ *    The end panel follows it.
  *
- * It neither lists nor counts the businesses (the next chapter does) and has no contact call (Deals ends on it).
- * On a phone the first, third and fourth screens become two screens each; the stack scrolls down natively.
+ * It neither lists nor counts the businesses (the chapter before the transactions does) and says nothing of risk
+ * systems, incentives or who can overrule whom: the one mention of risk on the journey is the principle that
+ * reads "We understand a risk before we take it." On a phone the first screen holds the text, the picture and the
+ * careers band.
  */
-import { useEffect, useRef } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from '../chrome/axes';
 import { Ink } from '../ink/Ink';
 import { Chapter } from '../tape/Chapter';
 import { Panel } from '../tape/Panel';
-import { Stack, StackItem } from '../tape/Stack';
 import { CapLink } from '../ui/CapLink';
 import type { CapStaticTo } from '../ui/CapLink';
+import { Cta } from '../ui/Cta';
 import { Plate } from '../ui/Plate';
+
+/**
+ * The screen the chapter is composed for. A desktop is 820px wide and 31.25em tall or more; below it the chapter is
+ * composed for a phone (the principles in one column on one screen). A tall phone (800px and up) has room for the close
+ * under the rows of How the firm is run; a short one gives the close a screen of its own, with the offices line. The
+ * server renders the desktop's.
+ */
+type Screen = 'desktop' | 'phone' | 'short';
+const DESKTOP = '(min-width: 820px) and (not (max-height: 31.25em))';
+const TALL = '(min-height: 800px)';
+const subscribe = (cb: () => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return () => {};
+  const qs = [window.matchMedia(DESKTOP), window.matchMedia(TALL)];
+  for (const q of qs) q.addEventListener('change', cb);
+  return () => {
+    for (const q of qs) q.removeEventListener('change', cb);
+  };
+};
+const screenNow = (): Screen => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 'desktop';
+  if (window.matchMedia(DESKTOP).matches) return 'desktop';
+  return window.matchMedia(TALL).matches ? 'phone' : 'short';
+};
+const serverScreen = (): Screen => 'desktop';
 
 export function FirmChapter() {
   const { t } = useTranslation('c-rmh-capital');
   const axes = useAxes();
-
-  const connectors = [
-    {
-      id: 'record',
-      title: t('card1-title', { defaultValue: 'One client record' }),
-      body: t('ax-firm-card1-body-whole', {
-        defaultValue: 'A shared view of every relationship across the firm, so it sees the whole client.',
-      }),
-      who: t('hb-firm-owner-record', { defaultValue: 'Yusuf Barakat, Chief Client Officer' }),
-    },
-    {
-      id: 'risk',
-      title: t('card2-title', { defaultValue: 'One risk framework' }),
-      body: t('card2-body', {
-        defaultValue:
-          'A unified approach to risk and compliance keeps exposures coherent and ethics walls intact as a client moves between advisory, markets, and lending.',
-      }),
-      who: t('hb-firm-owner-risk', { defaultValue: 'Hana Iwasaki, Chief Risk Officer' }),
-    },
-    {
-      id: 'incentive',
-      title: t('card3-title', { defaultValue: 'One incentive' }),
-      body: t('ax-firm-card3-body-measured', {
-        defaultValue:
-          'Teams are measured on the value they create for the client across the platform, over the life of the relationship.',
-      }),
-      who: t('hb-firm-owner-incentive', { defaultValue: 'Farid Rahimi, Chief People Officer' }),
-    },
-  ];
+  const screen = useSyncExternalStore(subscribe, screenNow, serverScreen);
+  const desktop = screen === 'desktop';
+  /** Whether the close stands on its own panel (a desktop's, beside the run; a short phone's, a screen) or under the rows. */
+  const closeApart = screen !== 'phone';
 
   const values = [
     {
       id: 'clients',
       title: t('value-clients-first-title', { defaultValue: 'Clients first' }),
-      body: t('ax-firm-value-clients-first-body', {
-        defaultValue:
-          "We measure ourselves on the client's outcome, not the revenue of a single transaction.",
+      body: t('ax-firm-value-clients-first-body-r5', {
+        defaultValue: 'We measure ourselves by our clients’ results.',
       }),
     },
     {
       id: 'risk',
       title: t('value-risk-discipline-title', { defaultValue: 'Risk discipline' }),
-      body: t('ax-firm-value-risk-discipline-body', {
-        defaultValue:
-          'We protect the firm and our clients by understanding exposure before we take it.',
+      body: t('ax-firm-value-risk-discipline-body-r3', {
+        defaultValue: 'We understand a risk before we take it.',
       }),
     },
     {
       id: 'rigor',
       title: t('value-intellectual-rigor-title', { defaultValue: 'Intellectual rigor' }),
-      body: t('ax-firm-value-rigor-body', {
-        defaultValue: 'We hire people who think for themselves and argue for the right answer.',
+      body: t('ax-firm-value-rigor-body-r4', {
+        defaultValue: 'We hire people who argue for the right answer.',
       }),
     },
     {
       id: 'integrity',
       title: t('ax-firm-value-integrity', { defaultValue: 'Integrity' }),
-      body: t('ax-firm-value-integrity-conf', {
-        defaultValue: 'Confidentiality is non-negotiable.',
+      body: t('ax-firm-value-integrity-conf-r5', {
+        defaultValue: 'We keep our clients’ confidences.',
       }),
     },
     {
       id: 'one-firm',
       title: t('value-one-firm-title', { defaultValue: 'One firm' }),
-      body: t('ax-firm-value-one-firm-body', {
-        defaultValue:
-          'Bankers here are advisors first and product specialists second.',
+      body: t('ax-firm-value-one-firm-body-r3', {
+        defaultValue: 'Our bankers advise the client, whatever the product.',
       }),
     },
     {
       id: 'long-term',
       title: t('value-long-term-title', { defaultValue: 'The long term' }),
-      body: t('ax-firm-value-long-term-last', {
-        defaultValue: 'We build relationships, businesses, and careers to last.',
+      body: t('ax-firm-value-long-term-r3', {
+        defaultValue: 'We build relationships and careers to last.',
       }),
     },
   ];
 
-  const reading: { to: CapStaticTo; title: string }[] = [
-    { to: '/rmh-capital/governance', title: t('nav-governance', { defaultValue: 'Governance' }) },
-    { to: '/rmh-capital/history', title: t('nav-history', { defaultValue: 'History' }) },
-    { to: '/rmh-capital/strategy', title: t('nav-strategy', { defaultValue: 'Strategy' }) },
-    { to: '/rmh-capital/careers', title: t('nav-careers', { defaultValue: 'Careers' }) },
-    { to: '/rmh-capital/insights', title: t('nav-insights', { defaultValue: 'Insights' }) },
+  const reading: { to: CapStaticTo; title: string; line: string }[] = [
+    {
+      to: '/rmh-capital/team',
+      title: t('ax-firm-link-team', { defaultValue: 'Team' }),
+      line: t('ax-firm-row-team-r4', { defaultValue: 'Our business leaders.' }),
+    },
+    {
+      to: '/rmh-capital/platform',
+      title: t('ax-firm-link-platform', { defaultValue: 'Our platform' }),
+      line: t('ax-firm-row-platform-r5', { defaultValue: 'How the six businesses work together.' }),
+    },
+    {
+      to: '/rmh-capital/history',
+      title: t('nav-history', { defaultValue: 'History' }),
+      line: t('ax-firm-row-history-r5', { defaultValue: 'The firm since 1397.' }),
+    },
+    {
+      to: '/rmh-capital/insights',
+      title: t('nav-insights', { defaultValue: 'Insights' }),
+      line: t('ax-firm-row-insights-r4', { defaultValue: 'Letters and views.' }),
+    },
   ];
+
+  const offices = (
+    <p className="rc-firm-para rc-firm-offices">
+      {t('ax-firm-offices-r4', {
+        defaultValue: 'Offices in New York, London and Singapore.',
+      })}
+    </p>
+  );
+
+  /** The close: Talk to us, one line and the journey's one Contact button. On a desktop it is the panel beside the run
+   *  of the firm; on a phone it stands under the rows, on the same screen. */
+  const close = (
+    <div className="rc-firm-close">
+      <Ink as="h2" id="rc-firm-close-title" className="rc-t-section">
+        {t('ax-firm-close-heading-r3', { defaultValue: 'Talk to us.' })}
+      </Ink>
+      <p className="rc-firm-para">{t('ax-firm-close-line-r4', { defaultValue: 'One call reaches every business.' })}</p>
+      <Cta to="/rmh-capital/contact" hero>
+        {t('contact-us', { defaultValue: 'Contact us' })}
+      </Cta>
+      {screen === 'short' ? offices : null}
+    </div>
+  );
 
   return (
     <Chapter
       id="firm"
       path="/rmh-capital/firm"
-      label={t('nav-the-firm', { defaultValue: 'The firm' })}
+      label={t('ax-chrome-nav-firm', { defaultValue: 'Our firm' })}
       axis={{ label: axes.firm }}
+      tone="paper"
       className="rc-firm"
     >
-      {/* 1. The firm: the claim and the mission, beside a picture */}
+      {/* 1. Who we are: the name and one sentence, beside a picture */}
       <Panel
         size="screen"
         className="rc-firm-lead"
         labelledBy="rc-firm-title"
-        tick={t('ax-firm-tick-firm', { defaultValue: 'The firm' })}
+        tick={t('ax-firm-tick-who-r3', { defaultValue: 'Who we are' })}
       >
         <div className="rc-firm-grid">
           <div className="rc-firm-pic">
@@ -141,71 +179,26 @@ export function FirmChapter() {
             />
           </div>
           <div className="rc-firm-text">
-            <Ink as="h2" id="rc-firm-title" className="rc-firm-big">
-              {t('ax-firm-h-client', { defaultValue: 'A firm built around the client.' })}
+            <Ink as="h2" id="rc-firm-title" className="rc-t-section">
+              {t('ax-firm-h-who-r4', { defaultValue: 'Who we are' })}
             </Ink>
-            <p className="rc-firm-para">
-              {t('ax-firm-mission-seams', {
-                defaultValue:
-                  'Most financial institutions are a federation of product lines, each serving its own mandate, and the client feels the seams: a financing that does not talk to an acquisition, advice that ends where capital begins. We built RMH Capital the other way around.',
+            {screen === 'short' ? null : offices}
+          </div>
+          <div className="rc-firm-careers" role="group" aria-labelledby="rc-firm-careers-title">
+            <h3 id="rc-firm-careers-title" className="rc-t-title rc-firm-careers-h">
+              {t('nav-careers', { defaultValue: 'Careers' })}
+            </h3>
+            <p className="rc-firm-para rc-firm-careers-line">
+              {t('ax-firm-careers-line-r4', {
+                defaultValue: 'Start in one business. Move to another later.',
               })}
             </p>
+            <Cta to="/rmh-capital/careers">{t('ax-firm-careers-cta-r3', { defaultValue: 'Explore careers' })}</Cta>
           </div>
         </div>
       </Panel>
 
-      {/* 2. The platform: one pinned stack. The heading and lede stay put while the three connectors and their join
-          scroll up through the window; each connector rides its own wire, and the wires join at the last item. */}
-      <Stack
-        id="platform"
-        className="rc-firm-platform"
-        labelledBy="rc-firm-platform-title"
-        tick={t('ax-firm-tick-platform', { defaultValue: 'The platform' })}
-        aside={
-          <>
-            <Ink as="h2" id="rc-firm-platform-title" className="rc-firm-big">
-              {t('ax-firm-platform-title', { defaultValue: 'The platform' })}
-            </Ink>
-            <p className="rc-firm-para rc-firm-plat-lede">
-              {t('ax-firm-platform-lede-officers', {
-                defaultValue:
-                  'Three connectors run through every part of the firm, and each has an officer who answers for it.',
-              })}
-            </p>
-            <PlatformWires />
-          </>
-        }
-      >
-        {connectors.map((c) => (
-          <StackItem
-            key={c.id}
-            id={`connector-${c.id}`}
-            tick={c.title}
-            labelledBy={`rc-firm-conn-${c.id}`}
-            className="rc-firm-conn-item"
-          >
-            <h3 id={`rc-firm-conn-${c.id}`} className="rc-firm-mid">
-              {c.title}
-            </h3>
-            <p className="rc-firm-para rc-firm-conn-body">{c.body}</p>
-            <p className="rc-t-small rc-firm-owner">{c.who}</p>
-          </StackItem>
-        ))}
-        <StackItem
-          id="connector-sum"
-          tick={t('ax-firm-sum-tick', { defaultValue: 'The three together' })}
-          className="rc-firm-sum-item"
-        >
-          <p className="rc-firm-mid rc-firm-sum">
-            {t('ax-firm-sum-joined', {
-              defaultValue:
-                'Joined, the three let a client move from a loan to a listing to a sale without starting again. The firm already knows it, has already weighed the risk, and is paid to see it through.',
-            })}
-          </p>
-        </StackItem>
-      </Stack>
-
-      {/* 3. Our principles: six on one screen */}
+      {/* 2. Our principles: the name on the left, six on the right */}
       <Panel
         size="screen"
         className="rc-firm-values"
@@ -213,13 +206,13 @@ export function FirmChapter() {
         tick={t('ax-firm-tick-values', { defaultValue: 'Our principles' })}
       >
         <div className="rc-firm-vgrid">
-          <Ink as="h2" id="rc-firm-values-title" className="rc-firm-big rc-firm-vhead">
+          <Ink as="h2" id="rc-firm-values-title" className="rc-t-section rc-firm-vhead">
             {t('ax-firm-values-title', { defaultValue: 'Our principles' })}
           </Ink>
           <ul className="rc-firm-vals">
             {values.map((v) => (
               <li key={v.id} className="rc-firm-val">
-                <h3 className="rc-firm-mid">{v.title}</h3>
+                <h3 className={desktop ? 'rc-t-title' : 'rc-t-head'}>{v.title}</h3>
                 <p className="rc-firm-para">{v.body}</p>
               </li>
             ))}
@@ -227,86 +220,49 @@ export function FirmChapter() {
         </div>
       </Panel>
 
-      {/* 4. People and further reading: the heading and how decisions are made on the left six columns, the five
-          links on the right six, from one top line to one foot line */}
+      {/* 3. How the firm is run, and the close: two panels that share one screen (a screen each on a phone) */}
       <Panel
         size="screen"
+        rest="edge"
         className="rc-firm-people"
         labelledBy="rc-firm-people-title"
         tick={t('ax-firm-tick-run', { defaultValue: 'How the firm is run' })}
       >
-        <div className="rc-firm-grid rc-firm-pgrid">
-          <div className="rc-firm-people-text">
-            <Ink as="h2" id="rc-firm-people-title" className="rc-firm-big">
-              {t('ax-firm-run-heading', { defaultValue: 'How the firm is run' })}
-            </Ink>
-            <p className="rc-firm-mid rc-firm-statement">
-              {t('ax-firm-people-statement', {
-                defaultValue:
-                  'Ten officers sit on the Executive Committee, chaired by the Chief Executive, Adaeze Okpara. Each business head owns the results of a business, inside firm-wide risk and financial controls. Risk, Legal and Compliance answer to the Chief Executive and directly to the Board, and no business head can overrule them.',
-              })}
-            </p>
-          </div>
+        <div className="rc-firm-people-text">
+          <Ink as="h2" id="rc-firm-people-title" className="rc-t-section">
+            {t('ax-firm-run-heading', { defaultValue: 'How the firm is run' })}
+          </Ink>
+          <p className="rc-firm-statement">
+            {t('ax-firm-people-statement-r5', {
+              defaultValue: 'Adaeze Okpara chairs the Operating Committee.',
+            })}
+          </p>
           <nav className="rc-firm-reading" aria-labelledby="rc-firm-people-title">
             <ul className="rc-firm-rows">
               {reading.map((l) => (
                 <li key={l.to} className="rc-firm-row">
                   <CapLink to={l.to} className="rc-firm-link">
-                    <span className="rc-firm-mid rc-firm-link-title">{l.title}</span>
+                    <span className="rc-t-title rc-firm-link-title">{l.title}</span>
+                    <span className="rc-firm-link-line">{l.line}</span>
                   </CapLink>
                 </li>
               ))}
             </ul>
           </nav>
+          {closeApart ? null : close}
         </div>
       </Panel>
+      {closeApart ? (
+        <Panel
+          size="screen"
+          stop={!desktop}
+          className="rc-firm-closep"
+          labelledBy="rc-firm-close-title"
+          tick={t('ax-firm-tick-close', { defaultValue: 'Talk to us' })}
+        >
+          {close}
+        </Panel>
+      ) : null}
     </Chapter>
-  );
-}
-
-/**
- * The platform's one drawing, in the stack's aside: three wires in the three inks (emerald, teal, cobalt), one per
- * connector. The three runs draw on, one after another, once half the drawing is on screen (`data-rc-on`, set here by
- * an IntersectionObserver on the drawing's box: the engine's `.rc-draw` clips the very element it observes, which
- * Chromium then never reports as visible). While the stack is pinned, the wire of the item on the reading line is in
- * full colour and the others recede, a bead on each wire rides the run (`--rc-sp`), and at the last item the three
- * bend into one line out (styles/firm.css). Without the script, natively, under reduced motion and under Still it is
- * the finished drawing: three wires, joined.
- */
-function PlatformWires() {
-  const ys = [48, 120, 192];
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof IntersectionObserver !== 'function') return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((e) => e.isIntersecting)) return;
-        el.setAttribute('data-rc-on', '');
-        io.disconnect();
-      },
-      { threshold: 0.5 },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div ref={ref} className="rc-firm-wires">
-      <svg className="rc-firm-wires-svg" viewBox="0 0 640 240" preserveAspectRatio="xMinYMid meet" aria-hidden="true" focusable="false">
-        {ys.map((y, i) => (
-          <g key={y} className={`rc-firm-wire rc-firm-wire-${i}`}>
-            <path className="rc-firm-wire-run" pathLength={1} d={`M0 ${y}H400`} />
-            <path
-              className="rc-firm-wire-join"
-              pathLength={1}
-              d={y === 120 ? 'M400 120H560' : `M400 ${y}C480 ${y} 480 120 560 120`}
-            />
-            <circle className="rc-firm-wire-bead" cx="0" cy={y} r="7" />
-          </g>
-        ))}
-        <path className="rc-firm-wire-out" pathLength={1} d="M560 120H640" />
-        <circle className="rc-firm-wire-node" cx="560" cy="120" r="8" />
-      </svg>
-    </div>
   );
 }

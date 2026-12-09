@@ -7,7 +7,7 @@
  *   const { t, i18n } = useTranslation('c-rmh-capital');
  *   const axes = useAxes();
  *   return (
- *     <Chapter id="deals" path="/rmh-capital/deals" label={t('nav-deals', { defaultValue: 'Deals' })}
+ *     <Chapter id="deals" path="/rmh-capital/deals" label={t('nav-deals-r3', { defaultValue: 'Transactions' })}
  *       axis={{ label: axes.deals, readout: (x) => usdInWords(t, 10 ** x, i18n.language) }} tone="deep">
  *       <Panel size="lead" tick="Overview">…</Panel>
  *       <Stack id="book" …>…</Stack>
@@ -40,7 +40,7 @@ import { hashId } from './tape-math';
 import type { TapeControls } from './useTape';
 
 export interface ChapterAxis {
-  /** What x is in this chapter ("US dollars, log scale"). Printed on the rail after "x" while the chapter is read. */
+  /** What x is in this chapter ("US dollars"). Printed on the rail after "x" while the chapter is read. */
   label: string;
   /** The readout for this chapter's panels that carry an `x`. Without it the readout is the panel's tick. */
   readout?: (x: number) => string;

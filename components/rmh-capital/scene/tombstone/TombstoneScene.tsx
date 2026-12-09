@@ -37,6 +37,7 @@ import {
   REST_DEG,
   FACE,
   FACE_H,
+  FIGURE,
   chamferOutline,
   deg,
   dotTravel,
@@ -142,11 +143,15 @@ function paintFace(canvas: HTMLCanvasElement, text: FaceText, tone: TombstoneTon
   const pal = PALETTE[tone];
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  const setFont = (size: number, weight: number) => {
-    ctx.font = `${weight} ${size * PX}px ${FAMILY}`;
+  // The amount and its unit take the site's figure width and tracking (112.5%, -0.03em); the rest is text width.
+  const setFont = (size: number, weight: number, wide = false) => {
+    ctx.font = `${weight} ${wide ? `${FIGURE.stretch} ` : ''}${size * PX}px ${FAMILY}`;
+    (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = wide
+      ? `${(FIGURE.tracking * size * PX).toFixed(2)}px`
+      : '0px';
   };
-  const measure = (s: string, size: number, weight: number) => {
-    setFont(size, weight);
+  const measure = (s: string, size: number, weight: number, wide = false) => {
+    setFont(size, weight, wide);
     return ctx.measureText(s).width / PX;
   };
   const layout = faceLayout(text, measure);
@@ -179,13 +184,13 @@ function paintFace(canvas: HTMLCanvasElement, text: FaceText, tone: TombstoneTon
   const pairBeside = Boolean(rtl && amountRun && unitRun && Math.abs(unitRun.y - amountRun.y) < 0.01);
   let pairLeft = 0;
   if (pairBeside && amountRun && unitRun) {
-    const wA = measure(amountRun.text, amountRun.size, amountRun.weight);
-    const wU = measure(unitRun.text, unitRun.size, unitRun.weight);
+    const wA = measure(amountRun.text, amountRun.size, amountRun.weight, true);
+    const wU = measure(unitRun.text, unitRun.size, unitRun.weight, true);
     const gapU = unitRun.x - amountRun.x - wA;
     pairLeft = X(amountRun.x) - (wA + gapU + wU) * PX;
   }
   for (const r of layout.runs) {
-    setFont(r.size, r.weight);
+    setFont(r.size, r.weight, r.wide);
     const end = Boolean(r.alignEnd) !== rtl;
     ctx.textAlign = end ? 'right' : 'left';
     let drawX = X(r.x);
@@ -396,8 +401,9 @@ export default function TombstoneScene({
     if (fonts) {
       Promise.all([
         fonts.load(`600 40px 'Mona Sans'`, title),
-        fonts.load(`650 40px 'Mona Sans'`, amount),
-        fonts.load(`430 40px 'Mona Sans'`, role),
+        fonts.load(`560 ${FIGURE.stretch} 40px 'Mona Sans'`, amount),
+        fonts.load(`500 ${FIGURE.stretch} 40px 'Mona Sans'`, unit),
+        fonts.load(`400 40px 'Mona Sans'`, role),
       ])
         // A face that fails to load repaints in the fallback face.
         .then(paint, paint);

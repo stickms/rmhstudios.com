@@ -5,7 +5,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-capital/history';
 const TITLE = 'History — RMH Capital';
 const DESC =
-  'From the Medici branches and Pacioli’s ledger to Glass–Steagall and Basel III: the idea behind RMH Capital, and the firm’s own short record.';
+  'Six centuries of debate over whether one bank should serve a client in everything, and the firm’s own four years.';
 
 export const Route = createFileRoute('/rmh-capital/history')({
   head: () => ({

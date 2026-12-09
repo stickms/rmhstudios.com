@@ -63,24 +63,15 @@ const text = (s: string) =>
     .replace(/&quot;/g, '"')
     .replace(/\s+/g, ' ');
 
-/** The money figures on each business page: each carries a scale strip under it. A sum that is also a ticket is not one. */
-const MONEY_FIGURES: Record<string, number> = {
-  'venture-capital': 0,
-  'corporate-banking': 0,
-  'investment-banking': 0,
-  markets: 1,
-  'management-consulting': 0,
-  'private-equity': 0,
-};
-/** The figures along each page's foot: a sum that is also one of its transactions is said once, on the ticket. */
-const FIGURES: Record<string, number> = {
-  'venture-capital': 2,
-  'corporate-banking': 3,
-  'investment-banking': 3,
-  markets: 3,
-  'management-consulting': 2,
-  'private-equity': 3,
-};
+/** The businesses in the order of the line across the Businesses chapter (Previous and Next follow it, without wrapping). */
+const ARC: string[] = [
+  'venture-capital',
+  'corporate-banking',
+  'investment-banking',
+  'markets',
+  'management-consulting',
+  'private-equity',
+];
 /** The transaction slips on each business page. */
 const SLIPS: Record<string, number> = {
   'venture-capital': 1,
@@ -101,15 +92,20 @@ describe('the business page', () => {
     );
     // The picture is the business's own, loaded at once, and carries no caption.
     expect(out).toMatch(new RegExp(`<img class="rc-plate" src="/rmh-capital/plates/gen-${id}-1024.webp"[^>]*loading="eager"`));
-    // The figures along the foot, a scale strip under each money figure.
-    expect(out.match(/<li><span class="rc-figure rc-figure--large/g)?.length).toBe(FIGURES[id]);
-    expect(out.match(/class="rc-scale-note"/g)?.length ?? 0).toBe(MONEY_FIGURES[id]);
+    // No figures row and no scale strip: the old figures were invented statistics.
+    expect(out).not.toContain('rc-biz-figs');
+    expect(out).not.toContain('rc-scale-note');
     // Plain names for the two sections.
-    expect(text(out)).toContain('How it works');
-    expect(text(out)).toContain('Around this business');
+    expect(text(out)).toContain('What we do');
+    expect(text(out)).toContain('With the rest of the firm');
+    expect(text(out)).not.toContain('How it works');
+    expect(text(out)).not.toContain('Hand-offs');
+    // "Around this business" is no longer a visible heading; the last screen opens with the section opener.
+    expect(text(out)).not.toContain('Around this business');
+    expect(out).toMatch(/<h2 [^>]*class="rc-shift rc-ink rc-t-section[^"]*"[^>]*>With the rest of the firm</);
     expect(out).toContain('data-rc-stack="column"');
-    // Every business has four to six capabilities, each with its line, and the leader's quotation as the last item.
-    expect(out.match(/class="rc-stack-item rc-biz-cap/g)?.length).toBeGreaterThanOrEqual(5);
+    // Every business has four to six capabilities, each with its line; the leader's quotation is said once, on the overview, not as a stack item.
+    expect(out.match(/class="rc-stack-item/g)?.length).toBeGreaterThanOrEqual(4);
     expect(out.match(/<blockquote/g)?.length).toBe(1);
     // The transactions link to their deal pages, once each.
     const slips = out.match(/<a [^>]*class="rc-ticket[^"]*"[^>]*>/g) ?? [];
@@ -117,13 +113,24 @@ describe('the business page', () => {
     // The neighbours: two links, one before and one after, each its own column, never the page itself.
     const prev = /<a [^>]*class="rc-biz-neighbour"[^>]*rel="prev"[^>]*>/.exec(out);
     const next = /<a [^>]*class="rc-biz-neighbour"[^>]*rel="next"[^>]*>/.exec(out);
-    expect(prev).not.toBeNull();
-    expect(next).not.toBeNull();
+    // The row does not wrap: the first business has no Previous, the last no Next, and nothing stands in for them.
+    const at = ARC.indexOf(id);
+    expect(prev === null).toBe(at === 0);
+    expect(next === null).toBe(at === ARC.length - 1);
     const href = (a: string) => /href="([^"]+)"/.exec(a)![1];
-    expect(href(prev![0])).not.toBe(href(next![0]));
-    expect(href(prev![0])).not.toBe(`/rmh-capital/businesses/${id}`);
-    expect(href(next![0])).not.toBe(`/rmh-capital/businesses/${id}`);
+    if (prev) expect(href(prev[0])).toBe(`/rmh-capital/businesses/${ARC[at - 1]}`);
+    if (next) expect(href(next[0])).toBe(`/rmh-capital/businesses/${ARC[at + 1]}`);
+    expect(/<nav class="rc-biz-neigh"[\s\S]*?<\/nav>/.exec(out)![0]).not.toMatch(/disabled/);
     expect(out.match(/class="rc-biz-neigh"/g)?.length).toBe(1);
+    // One grid for all six: no variant by transaction count; a business with none shows a Contact us block with its line (Corporate Banking has no leader name).
+    expect(out).not.toMatch(/rc-biz-around--n/);
+    expect(out).toContain('class="rc-biz-deals"');
+    if (SLIPS[id] === 0) {
+      expect(out).toContain('rc-biz-contact');
+      expect(text(out)).toContain('Contact us');
+    } else expect(out).not.toContain('rc-biz-contact');
+    // Three hand-offs, one line each.
+    expect(/class="rc-biz-hand"[\s\S]*?<\/ul>/.exec(out)![0].match(/<li>/g)?.length).toBe(3);
   });
 
   it.each(BUSINESS_IDS)('%s: no satire notice, no slogan headings, no second picture', (id) => {
@@ -137,21 +144,22 @@ describe('the business page', () => {
 });
 
 describe('the deal page', () => {
-  it.each(DEAL_IDS)('%s: one h1 in ink, the toy, the amount with its scale note and every string the engraving carries', (id) => {
+  it.each(DEAL_IDS)('%s: one h1 in ink, a lede under it, the toy, and every string the engraving carries', (id) => {
     pathname.value = `/rmh-capital/deals/${id}`;
     const out = html(createElement(DealPage, { id }));
     expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
     expect(out).toMatch(/<h1 id="rc-deal-title" class="rc-shift rc-ink rc-t-display rc-deal-h1"/);
     expect(out).toContain('class="rc-tomb ');
     expect(out).toContain('rc-tomb--fit-height');
-    // The amount travels from its slip: the giant figure carries the deal's transition name.
-    expect(out).toContain(`view-transition-name:rc-deal-${id}`);
-    // One scale strip on the page's lead, the other deals as hollow dots.
-    expect(out.match(/rc-scale-note-dot--other/g)?.length).toBe(DEAL_IDS.length - 1);
+    // The amount is said once, on the tombstone: the lead's giant figure is gone, and so is its transition name.
+    expect(out).not.toContain(`view-transition-name:rc-deal-${id}`);
+    // The transaction lead carries no scale strip: the figure says the amount and nothing explains the scale.
+    expect(out).not.toContain('rc-scale-note');
     // The page prints what the engraving says: parties, amount, role, date.
     const lead = out.slice(out.indexOf('rc-deal-text'), out.indexOf('rc-deal-toy'));
     expect(lead).toMatch(/<time dateTime="2026-\d\d-\d\d">/);
-    expect(text(lead)).toMatch(/\$\d/);
+    // A one-sentence lede sits directly under the h1: role, client, size.
+    expect(lead).toMatch(/<\/h1><p class="rc-deal-lede">/);
     expect(out).toContain('aria-hidden="true"');
     // Three stretches: the lead, the transaction stack, the closing screen.
     expect(text(out)).toContain('The transaction');
@@ -213,21 +221,28 @@ describe('the second review fixes', () => {
 
   it('the aside keeps only figures the lead does not carry', () => {
     const nv = text(html(createElement(DealPage, { id: 'nvidiamd' })));
-    const aside = nv.slice(nv.indexOf('The transaction'), nv.indexOf('The story'));
+    const aside = nv.slice(nv.indexOf('The transaction'), nv.indexOf('Summary'));
     expect(aside).not.toContain('$955');
     expect(aside).toContain('$6.4');
   });
 
-  it('the closing panel is a section: the business is an h2, only the list of transactions is a nav', () => {
+  it('the closing panel is a section: Other transactions is the Ink opener, only the list of transactions is a nav', () => {
     const out = html(createElement(DealPage, { id: 'nvidiamd' }));
     expect(out).not.toMatch(/<nav[^>]*rc-deal-end/);
-    expect(out).toMatch(/<h2 class="rc-t-title">RMHan Stanley<\/h2>/);
+    // The section opener is an Ink h2; the lead business is a one-sentence block with an "Open <business>" button.
+    expect(out).toMatch(/<h2 id="rc-deal-others-title" class="rc-shift rc-ink rc-t-section">Other transactions</);
+    expect(out).toContain('<p class="rc-deal-biz-short">');
+    expect(text(out)).toContain('Open Investment Banking');
+    expect(text(out)).not.toContain('Enter ');
     expect(out).toMatch(/<nav class="rc-deal-others" aria-labelledby="rc-deal-others-title"/);
   });
 
   it('a business page names its neighbours by the same scheme', () => {
     const out = text(html(createElement(BusinessPage, { id: 'venture-capital' })));
-    expect(out).toContain('Previous Private Equity');
+    expect(out).not.toContain('Previous');
     expect(out).toContain('Next Corporate Banking');
+    const last = text(html(createElement(BusinessPage, { id: 'private-equity' })));
+    expect(last).toContain('Previous Management Consulting');
+    expect(last).not.toContain('Next');
   });
 });

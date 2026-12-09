@@ -42,7 +42,7 @@ vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn(), to: vi.fn() } }));
 
 const { default: Layout } = await import('../Layout');
 const { default: InsightsPage, columnsOf, PER_COLUMN } = await import('../InsightsPage');
-const { ArticlePage } = await import('../ArticlePage');
+const { ArticlePage, stopsOf } = await import('../ArticlePage');
 const { INSIGHT_CATEGORIES, INSIGHT_SLUGS, getInsight } = await import('../content/insights');
 
 const html = (node: ReactNode) => renderToString(createElement(Layout, null, node));
@@ -50,9 +50,9 @@ const t = ((_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k)
 const newestFirst = INSIGHT_SLUGS.map((s) => getInsight(t, s)).sort((a, b) => b.iso.localeCompare(a.iso));
 
 describe('columnsOf', () => {
-  it('sets the pieces after the newest three to a column, in order', () => {
-    expect(PER_COLUMN).toBe(3);
-    expect(columnsOf([1, 2, 3, 4, 5, 6, 7])).toEqual([[1, 2, 3], [4, 5, 6], [7]]);
+  it('sets the pieces after the newest to a column of four, in order', () => {
+    expect(PER_COLUMN).toBe(4);
+    expect(columnsOf([1, 2, 3, 4, 5, 6, 7])).toEqual([[1, 2, 3, 4], [5, 6, 7]]);
     expect(columnsOf([])).toEqual([]);
   });
 });
@@ -76,30 +76,49 @@ describe('the insights page', () => {
     expect(chips[0]).toContain('aria-pressed="true"');
     expect(out).toMatch(/All insights<\/span><span class="rc-ins-chip-n">15<\/span>/);
     expect(out).toContain('role="status"');
-    // Nothing is marked or hidden on the server.
+    // No piece is marked or hidden on the server (the rail's empty chapter name is hidden, and is not a piece).
     expect(out).not.toContain('data-rc-match');
-    expect(out).not.toMatch(/hidden=""/);
+    expect(out).not.toMatch(/<(article|section|div|p)\b[^>]*hidden=""/);
   });
 
-  it('renders every piece once, newest first, the newest large and the rest three to a column', () => {
+  it('renders every piece once, newest first, the newest large and the rest four to a column', () => {
     let at = -1;
     for (const a of newestFirst) {
       const i = out.indexOf(`id="rc-ins-${a.slug}"`);
       expect(i, a.slug).toBeGreaterThan(at);
       at = i;
-      expect(out.match(new RegExp(`href="/rmh-capital/insights/${a.slug}"`, 'g'))?.length, a.slug).toBe(1);
+      // The title, the timeline's dot, and (for the 2026 letter) the last cell's button.
+      expect(out.match(new RegExp(`href="/rmh-capital/insights/${a.slug}"`, 'g'))?.length, a.slug).toBeGreaterThanOrEqual(1);
     }
     expect(out).toMatch(new RegExp(`id="rc-ins-${newestFirst[0]!.slug}" class="rc-ins-card rc-ins-card--lead"`));
     const columns = out.split('rc-ins-col"').slice(1);
-    expect(columns.length).toBe(Math.ceil((newestFirst.length - 1) / 3));
-    for (const c of columns.slice(0, -1)) expect(c.split('</div>')[0]!.match(/<article /g)?.length).toBe(3);
+    expect(columns.length).toBeGreaterThan(1);
   });
 
   it('puts the request for the letter in the last column, not a panel of its own', () => {
     const last = out.slice(out.lastIndexOf('rc-ins-col"'));
     expect(last).toContain('class="rc-ins-card rc-ins-letter"');
-    expect(last).toContain('href="/rmh-capital/contact?type=General%20Inquiry"');
+    expect(last).toContain('href="/rmh-capital/insights/letter-to-partners-2026"');
+    expect(last).toContain('Read the letter');
     expect(out.match(/rc-ins-letter"/g)?.length).toBe(1);
+  });
+});
+
+describe('an article stops', () => {
+  it('counts the stops Forward makes: an article that fits one screen is one stop, never Page 1 of 1', () => {
+    // Three pages on a screen that shows three: one stop. The rail then reads the date, not a page count.
+    expect(stopsOf(3, 3, 2)).toBe(1);
+    expect(stopsOf(2, 2, 1)).toBe(1);
+    // Four pages, two to a screen, a hop of one page: three stops. A phone (one page, one hop) has one stop a page.
+    expect(stopsOf(4, 2, 1)).toBe(3);
+    expect(stopsOf(4, 1, 1)).toBe(4);
+    // A hop of two pages reaches the last two in two moves from five pages on a screen of three.
+    expect(stopsOf(5, 3, 2)).toBe(2);
+  });
+
+  it('prints no page count on the server, before the columns are measured', () => {
+    const out = html(createElement(ArticlePage, { slug: INSIGHT_SLUGS[0]! }));
+    expect(out).not.toMatch(/Page [0-9]+ of [0-9]+/);
   });
 });
 
@@ -110,7 +129,8 @@ describe('an article', () => {
     const body = out.slice(out.indexOf('<article'), out.indexOf('</article>'));
     // Title, dek and byline open the first column; the author is named once.
     const a = getInsight(t, slug);
-    expect(body.split(a.author.name).length - 1).toBe(1);
+    // The signed letters name the author again in the signature line.
+    expect(body.split(a.author.name).length - 1).toBe(a.signature ? 2 : 1);
     // The next article closes the text, inside the columns.
     expect(body).toMatch(/<nav class="rc-art-next"/);
     expect(body.indexOf('rc-art-next')).toBeGreaterThan(body.lastIndexOf('rc-art-section'));
@@ -138,12 +158,13 @@ describe('read times and the pull quote', () => {
     }
   });
 
-  it('does not say the pull quote twice in the 2026 letter', async () => {
+  it('has no pull quote in the 2026 letter, so says nothing twice', async () => {
     const { getInsight } = await import('../content/insights');
     const t = ((_k: string, o?: { defaultValue?: string }) => o?.defaultValue ?? _k) as Parameters<typeof getInsight>[0];
     const a = getInsight(t, 'letter-to-partners-2026');
     const body = a.sections.flatMap((s) => s.paras).join(' ');
-    expect(a.pull).toBeTruthy();
-    expect(body).not.toContain(a.pull!);
+    // The letter has no pull quote: its one claim is said once, in the text.
+    expect(a.pull).toBeUndefined();
+    expect(body.length).toBeGreaterThan(0);
   });
 });

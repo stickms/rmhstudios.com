@@ -16,6 +16,8 @@ import {
   itemTranslate,
   headShift,
   stackHeld,
+  stackKeeps,
+  endSettle,
   stackOver,
   itemFraction,
   itemStop,
@@ -30,14 +32,12 @@ import {
   keyMove,
   keyTarget,
   mapFractionAt,
-  mapWindow,
   maxScroll,
   nextStop,
   pageHop,
   pageReach,
   panelAt,
   panelStop,
-  posFromMap,
   previousStop,
   progress,
   readoutAt,
@@ -45,6 +45,16 @@ import {
   skipsBlocks,
   sliderMove,
   stackShifts,
+  stackTail,
+  stackHold,
+  stackTravel,
+  groundEdges,
+  groundSnap,
+  mergeStops,
+  restPadding,
+  nearestStop,
+  groundSnaps,
+  groundStrip,
   footCut,
   stopIndex,
   stopTarget,
@@ -56,7 +66,7 @@ import {
   wheelPixels,
   xAt,
 } from '../tape/tape-math';
-import type { PanelMark, StackMark } from '../tape/tape-math';
+import type { Block, PanelMark, StackMark } from '../tape/tape-math';
 import { magnitudeOf } from '../ui/magnitude';
 import { usdInWords, usdParts } from '../content/amounts';
 
@@ -399,6 +409,179 @@ describe('stacks', () => {
     expect(footCut([{ top: 28, h: 900 }], 0, 600, 56)).toBeNull();
     // An item beyond the window is not cut.
     expect(footCut([{ top: 28, h: 100 }, { top: 700, h: 100 }], 0, 600, 56)).toBeNull();
+  });
+
+  it('holds the frame after the last item is current, and gives items that shared a place a stop each', () => {
+    const geo = [28, 267, 539, 811].map((top, i, a) => ({ top, h: (a[i + 1] ?? 1049 - 56) - top - 40 }));
+    const sh = stackShifts(geo, 1049, 662);
+    const tail = stackTail(sh);
+    expect(tail).toBe(1);
+    expect(stackTail([0, 100, 200, 300])).toBe(0);
+    expect(stackTail([0, 100, 100, 100])).toBe(2);
+    const over = stackOver(1049, 662, sh[sh.length - 1]!, true);
+    const { hold, gap } = stackHold(tail, 1600, true);
+    // A stage (a drawing that follows the item): a screen between the two that shared a place (the later is current for
+    // the last half of it), so the run ends at the last one's stop; a stack with no shared place holds half a screen
+    // after its last item. Without a stage the items that share a place are current one after another inside that half
+    // screen: the run is the column's travel plus half a screen, never a screen per item.
+    expect(gap).toBe(1600);
+    expect(hold).toBe(1600);
+    expect(stackHold(0, 1600)).toEqual({ hold: 800, gap: 0 });
+    expect(stackHold(0, 1600, true)).toEqual({ hold: 800, gap: 0 });
+    expect(stackHold(4, 1600)).toEqual({ hold: 800, gap: 200 });
+    expect(stackHold(3, 1000).hold).toBeLessThanOrEqual(500);
+    const s: StackMark = { start: 1000, run: over + hold, over, win: 662, items: geo, shifts: sh, hold, tail, gap };
+    expect(stackTravel(s)).toBe(over);
+    // The column stops moving where the travel ends; the hold leaves it where it is.
+    expect(stackProgress(1000 + over, s)).toBe(1);
+    expect(stackProgress(1000 + over + 300, s)).toBe(1);
+    expect(stackProgress(1000 + over / 2, s)).toBeCloseTo(0.5, 5);
+    const stops = [0, 1, 2, 3].map((i) => itemStop(s, i));
+    expect(stops[2]).toBe(1000 + over);
+    expect(stops[3]).toBe(1000 + over + gap);
+    // Four stops, each its own place, and the run ends at the last one's.
+    expect(new Set(stops).size).toBe(4);
+    expect(1000 + s.run).toBe(stops[3]);
+    // Each item is current at its own stop: the second-to-last names itself, the last takes over after half the gap.
+    for (let i = 0; i < 4; i += 1) expect(stackCurrent(s, stops[i]!)).toBe(i);
+    expect(stackCurrent(s, stops[2]! + gap / 2 - 2)).toBe(2);
+    expect(stackCurrent(s, stops[2]! + gap / 2)).toBe(3);
+    // Held to the run's end.
+    expect(stackCurrent(s, 1000 + s.run)).toBe(3);
+    expect(stackReadout({ ...s, items: geo.map((g, i) => ({ ...g, tick: `t${i}` })) }, stops[2]!)).toBe('t2');
+    // A readout that moves with x names the earlier of two items at its own stop, and reaches the later's value by the
+    // time that item is current (halfway through their gap).
+    const withX = { ...s, items: geo.map((g, i) => ({ ...g, x: 2023 + i })) };
+    const yr = (x: number) => String(Math.floor(x + 0.0001));
+    expect(stackReadout(withX, stops[2]!, yr)).toBe('2025');
+    expect(stackReadout(withX, stops[2]! + gap / 2 - 5, yr)).toBe('2025');
+    expect(stackReadout(withX, stops[2]! + gap / 2, yr)).toBe('2026');
+    // A stack with no tail still holds after its last item.
+    const plain: StackMark = { start: 0, run: 1000 + 800, over: 1000, win: 600, hold: 800, items: [{ top: 28 }, { top: 528 }, { top: 1028 }] };
+    expect(itemStop(plain, 2)).toBe(1000);
+    expect(stackCurrent(plain, 1800)).toBe(2);
+  });
+
+  it('gives the items that share a column place a stop each only where the frame shows something that follows them', () => {
+    const geo = [28, 267, 539, 811].map((top, i, a) => ({ top, h: (a[i + 1] ?? 1049 - 56) - top - 40 }));
+    const sh = stackShifts(geo, 1049, 662);
+    const over = stackOver(1049, 662, sh[sh.length - 1]!, true);
+    const { hold, gap } = stackHold(stackTail(sh), 1600, true);
+    const base: StackMark = { start: 1000, run: over + hold, over, win: 662, items: geo, shifts: sh, hold, tail: 1, gap };
+    // A stage (History's drawing): the later item keeps its stop a screen on, and is current halfway there.
+    expect(itemStops({ ...base, stage: true })).toHaveLength(3);
+    // Without one that stop is the screen already shown: it goes, the hold stays, and the item is current in it.
+    const plain = itemStops(base);
+    expect(plain).toHaveLength(2);
+    expect(plain[1]).toBe(1000 + over);
+    expect(1000 + base.run).toBe(1000 + over + gap);
+    expect(stackCurrent(base, 1000 + over + gap / 2)).toBe(3);
+    // A stack with no shared place has no trailing stop to drop.
+    const none: StackMark = { start: 0, run: 1800, over: 1000, win: 600, hold: 800, items: [{ top: 28 }, { top: 528 }, { top: 1028 }] };
+    expect(itemStops(none)).toHaveLength(2);
+  });
+
+  it('merges stops closer than a quarter of a screen, keeping the one that cuts nothing, and never a stack stop', () => {
+    const vw = 1600;
+    // $10 million and $100 million 192px apart, showing the same two tickets: one rest.
+    const tickets: Block[] = [[10300, 10640], [10700, 11040]];
+    expect(mergeStops([10208, 10400], [], vw, tickets)).toEqual([10208]);
+    // Both clean: the one that shows more whole stays (a note beside the tickets), not the earlier.
+    expect(mergeStops([10208, 10400], [], vw, [[10500, 10800], [10900, 11200], [11850, 11950]])).toEqual([10400]);
+    // Farther than a quarter of a screen apart: both stay.
+    expect(mergeStops([10000, 10400], [], vw, tickets)).toEqual([10000, 10400]);
+    // The one that cuts nothing stays, whichever it is.
+    expect(mergeStops([10300, 10450, 20000], [], vw, [[11900, 12300]])).toEqual([10300, 20000]);
+    expect(mergeStops([9000, 9200], [], vw, [[10550, 10750]])).toEqual([9200]);
+    // Not where the stop given up shows a block whole that the kept one does not.
+    expect(mergeStops([10000, 10200], [], vw, [[10010, 10300], [11700, 11790]])).toEqual([10000, 10200]);
+    // A stack's stops are never merged away, a panel's next to one gives way to it.
+    expect(mergeStops([500, 600], [500, 600], vw, [])).toEqual([500, 600]);
+    expect(mergeStops([500, 600], [600], vw, [])).toEqual([600]);
+    expect(mergeStops([500, 600], [500], vw, [])).toEqual([500]);
+    // Only boxes (a picture, a ticket) hold a merge back: a note's line shown whole at the stop given up is read at the next ticket's.
+    expect(mergeStops([10000, 10200], [], vw, [[10010, 10300], [11700, 11790]], [[10010, 10300]])).toEqual([10000]);
+    expect(nearestStop([0, 800, 2400], 1000)).toBe(800);
+  });
+
+  it('moves a stop so a ticket sits the page padding from the inline start, never at the price of cut text or a lost box', () => {
+    const vw = 1600;
+    // A ticket whole at 8px from the edge (the gutter) moves to 51px: the stop 43px toward the start.
+    const t: [number, number, number][] = [[1008, 1424, 51]];
+    expect(restPadding([1000], [], vw, [[1008, 1424]], [[1008, 1424]], t)).toEqual([957]);
+    // Already at the padding or beyond: left alone. A stack's stop stays.
+    expect(restPadding([900], [], vw, [[1008, 1424]], [[1008, 1424]], t)).toEqual([900]);
+    expect(restPadding([1000], [1000], vw, [[1008, 1424]], [[1008, 1424]], t)).toEqual([1000]);
+    // Not where it would cut a line at the other edge (the block would be cut by the inline end): 2540 ends at 2590, whole at 1000, cut at 957.
+    expect(restPadding([1000], [], vw, [[1008, 1424], [2550, 2590]], [[1008, 1424]], t)).toEqual([1000]);
+    // Not within a quarter of a screen of the stop before, and never before the tape's start.
+    expect(restPadding([800, 1000], [], vw, [[1008, 1424]], [[1008, 1424]], t)).toEqual([800, 1000]);
+    expect(restPadding([0], [], vw, [[8, 424]], [[8, 424]], [[8, 424, 51]])).toEqual([0]);
+  });
+
+  it('puts the one ticket on a phone screen exactly the padding in from both edges', () => {
+    // 390 wide, a 350 ticket at 3857: the clean place left it 32px in and 8px from the end; the rest moves 12px on.
+    const ph: [number, number, number][] = [[3857, 4207, 20]];
+    const blocks: Block[] = [[3857, 4207]];
+    expect(restPadding([3120, 3825], [], 390, blocks, blocks, ph)).toEqual([3120, 3837]);
+    // Already there; or the next stop is within a quarter of a screen of the moved one; or a second ticket is on screen.
+    expect(restPadding([3837], [], 390, blocks, blocks, ph)).toEqual([3837]);
+    expect(restPadding([3825, 3900], [], 390, blocks, blocks, ph)).toEqual([3825, 3900]);
+    expect(restPadding([3825], [], 390, blocks, blocks, [...ph, [3870, 3900, 20]])).toEqual([3825]);
+  });
+
+  it('never hides an item that fills the room the window leaves', () => {
+    // 600 window, 56 foot, 28 lead: room 516. An item of exactly 516 is whole or nothing.
+    expect(footCut([{ top: 28, h: 100 }, { top: 300, h: 516 }], 0, 600, 56)).toBeNull();
+    expect(footCut([{ top: 28, h: 100 }, { top: 300, h: 515 }], 0, 600, 56)).toBe(300);
+  });
+
+  it('eases a wheel move that went idle off any strip of one ground narrower than a third of the screen, at either edge', () => {
+    expect(groundEdges([0, 1000, 3000, 4000], [false, true, true, false])).toEqual([1000, 4000]);
+    // Moving on, the ground left is a strip at the inline start (100px of it at 900, boundary 1000): the boundary goes to the edge.
+    expect(groundSnap(900, 1600, [1000], 9000, 1)).toBe(1000);
+    // Moving on, the ground entered is a strip at the inline end (209px of the new at 5700, boundary 7091): carried on.
+    expect(groundSnap(5700, 1600, [7091], 9000, 1)).toBe(7091);
+    // Moving back, the ground entered is a strip at the inline start (a 10px to 300px paper strip before the deep screen):
+    // carried back so the boundary is at the inline end and the whole screen shows the ground being entered.
+    for (const short of [10, 100, 300]) expect(groundSnap(7200 - short, 1600, [7200], 20000, -1)).toBe(7200 - 1600);
+    // Moving back, the ground left is a strip at the inline end (9px of the deep ground): the same place.
+    expect(groundSnap(5500, 1600, [7091], 9000, -1)).toBe(5491);
+    expect(groundSnap(5491, 1600, [7091], 9000, -1)).toBeNull();
+    // Not when each ground has a third of the screen or more, or the boundary is at an edge or off the screen.
+    expect(groundSnap(400, 1600, [1000], 9000, 1)).toBeNull();
+    expect(groundSnap(400, 1600, [1000], 9000, -1)).toBeNull();
+    expect(groundSnap(1000, 1600, [1000], 9000, 1)).toBeNull();
+    expect(groundSnap(1100, 1600, [1000], 9000, 1)).toBeNull();
+    // A strip exactly a third wide is not one.
+    expect(groundStrip(1000 - 1600 / 3, 1600, [1000])).toBe(false);
+    expect(groundStrip(1000 - 1600 / 3 + 1, 1600, [1000])).toBe(true);
+    // Where the way on is outside the tape, the other whole place; where neither is, nothing.
+    expect(groundSnaps(50, 1600, [100], 9000, -1)).toEqual([100]);
+    expect(groundSnaps(8000, 1600, [8400], 8000, 1)).toEqual([6800]);
+    expect(groundSnaps(50, 1600, [100], 0, -1)).toEqual([]);
+    // The nearer of two strips is the one dealt with, and a place that leaves a strip at the other boundary is not taken.
+    expect(groundSnap(900, 1600, [1000, 3000], 9000, 1)).toBe(1000);
+    expect(groundSnap(900, 1600, [1000, 1300], 9000, 1)).toBeNull();
+    expect(groundSnaps(8800, 1600, [9000, 9300], 20000, 1).every((c) => !groundStrip(c, 1600, [9000, 9300]))).toBe(true);
+    // A reader stepping a notch at a time across a boundary goes on every time, in either direction (never back).
+    const edges = [7200];
+    const walk = (dir: 1 | -1, from: number, notch: number) => {
+      let at = from;
+      const seen: number[] = [at];
+      for (let n = 0; n < 60 && (dir > 0 ? at < 9500 : at > 4500); n += 1) {
+        at += dir * notch;
+        at = groundSnap(at, 1600, edges, 30000, dir) ?? at;
+        seen.push(at);
+      }
+      return seen;
+    };
+    for (const notch of [50, 100, 120, 250]) {
+      const f = walk(1, 4500, notch);
+      for (let i = 1; i < f.length; i += 1) expect(f[i]!).toBeGreaterThan(f[i - 1]!);
+      const b = walk(-1, 9500, notch);
+      for (let i = 1; i < b.length; i += 1) expect(b[i]!).toBeLessThan(b[i - 1]!);
+    }
   });
 
   it('puts every item at the window top less the lead, each at a stop of its own', () => {
@@ -800,28 +983,7 @@ describe('the opening hold', () => {
   });
 });
 
-describe('the minimap', () => {
-  it('draws the window as the part on screen, held inside the map', () => {
-    expect(mapWindow(0, 1600, 16000)).toEqual({ start: 0, size: 0.1 });
-    expect(mapWindow(8000, 1600, 16000)).toEqual({ start: 0.5, size: 0.1 });
-    // At the end the window's far edge is the map's.
-    expect(mapWindow(14400, 1600, 16000)).toEqual({ start: 0.9, size: 0.1 });
-    expect(mapWindow(20000, 1600, 16000).start).toBeCloseTo(0.9, 10);
-    // Unmeasured, or a tape that does not scroll: the whole map.
-    expect(mapWindow(0, 1600, 0)).toEqual({ start: 0, size: 1 });
-    expect(mapWindow(0, 1600, 1200)).toEqual({ start: 0, size: 1 });
-  });
-
-  it('turns a point of the map into a tape position, keeping where the window was taken', () => {
-    // Pressed beside the window: centred on the point.
-    expect(posFromMap(0.5, 0.05, 16000, 14400)).toBe(7200);
-    // Dragged from a point 2% into the window.
-    expect(posFromMap(0.5, 0.02, 16000, 14400)).toBe(7680);
-    // Held inside the travel at both ends.
-    expect(posFromMap(0.01, 0.05, 16000, 14400)).toBe(0);
-    expect(posFromMap(1, 0.05, 16000, 14400)).toBe(14400);
-  });
-
+describe('the slider track', () => {
   it('reads a point logically, from the inline start, under RTL too', () => {
     expect(mapFractionAt(150, 100, 400, 1)).toBe(0.125);
     expect(mapFractionAt(150, 100, 400, -1)).toBe(0.875);
@@ -841,5 +1003,49 @@ describe('the minimap', () => {
     expect(sliderMove('End', -1)).toEqual({ kind: 'end' });
     // PageUp and PageDown keep the tape's own meaning.
     expect(sliderMove('PageDown', 1)).toBeNull();
+  });
+});
+
+describe('stack stops and the end panel', () => {
+  // Five items of 120px with 40px between them in a 400px window (foot 32): 28 + 5*120 + 4*40 = 788.
+  const items = [0, 1, 2, 3, 4].map((i) => ({ top: 28 + i * 160, h: 120 }));
+  const shifts = stackShifts(items, 788 + 32, 400, 32);
+
+  it('pages through the column: an item that is whole at a stop has none of its own', () => {
+    // Window 400, foot 32: items 0 and 1 (28..148, 188..308) show whole at the start; the third (348..468) is cut.
+    const keep = stackKeeps(items, shifts, 400, 32);
+    expect(keep[0]).toBe(true);
+    expect(keep[1]).toBe(false);
+    expect(keep[2]).toBe(true);
+    // Every item is whole at one of the kept stops.
+    for (let i = 0; i < items.length; i += 1) {
+      const whole = keep.some((k, j) => k && items[i]!.top + items[i]!.h - shifts[j]! <= 400 - 32 + 1 && items[i]!.top >= shifts[j]!);
+      expect(whole).toBe(true);
+    }
+    // A column that fits keeps every item (nothing to page).
+    expect(stackKeeps(items, items.map(() => 0), 900, 32).every(Boolean)).toBe(true);
+  });
+
+  it('gives only the kept items a stop', () => {
+    const keep = [true, false, true, false, false];
+    const mark: StackMark = { start: 1000, run: 800 + 300, over: 300, win: 400, items, shifts: [0, 100, 300, 300, 300], hold: 800, tail: 2, gap: 400, keep };
+    const stops = itemStops(mark);
+    // Item 2 is where the column ends; the items after it share that place and add no stop (no stage).
+    expect(stops).toEqual([1000 + 300 - 0]);
+    expect(itemStops({ ...mark, stage: true, keep: undefined }).length).toBeGreaterThan(1);
+  });
+
+  it('settles a wheel idle with part of the end panel on screen to a whole rest, either way', () => {
+    const vw = 1600;
+    const endStart = 8000;
+    const stops = [0, 1600, 4000, 6400];
+    // Forward from anywhere on the way in: the end panel.
+    for (const at of [6500, 7000, 7600, 7990]) expect(endSettle(at, vw, endStart, stops, 1)).toBe(8000);
+    // Backward flicks of any length: the last rest that shows none of it, never a split screen.
+    for (const at of [6500, 7000, 7600, 7990]) expect(endSettle(at, vw, endStart, stops, -1)).toBe(6400);
+    // Nothing of the end panel on screen, or the tape at rest on it: nothing to do.
+    expect(endSettle(6400, vw, endStart, stops, 1)).toBeNull();
+    expect(endSettle(8000, vw, endStart, stops, -1)).toBeNull();
+    expect(endSettle(3000, vw, Number.POSITIVE_INFINITY, stops, 1)).toBeNull();
   });
 });

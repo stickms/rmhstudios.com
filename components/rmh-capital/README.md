@@ -7,7 +7,7 @@ the tape ends exactly on it. Wheel, keys, touch and the rail's Back and Forward 
 screens it still moves sideways: panels shrink to the screen's width, and touch snaps to them.
 
 `Layout.tsx` provides the root (`.rmhc-root`), the skip link and the top bar. A page provides only its tape. The
-journey (`/rmh-capital`, `/firm`, `/businesses`, `/deals`) is one tape in four chapters, rendered by the layout
+journey (`/rmh-capital`, `/businesses`, `/deals`, `/firm`) is one tape in four chapters, rendered by the layout
 itself: see [The journey](#the-journey).
 
 ## A page in 30 lines
@@ -43,7 +43,7 @@ export default function ExamplePage() {
       ))}
       <Panel size="auto" tone="tint" tick={t('ax-example-tick-sum', { defaultValue: 'In sum' })}>
         <Columns as="ul">
-          <Column as="li" size="narrow"><Figure value="4" label={t('ax-example-n', { defaultValue: 'Deals' })} size="large" /></Column>
+          <Column as="li" size="narrow"><Figure value="4" label={t('ax-example-n', { defaultValue: 'Transactions' })} size="large" /></Column>
           <Column as="li" size="narrow"><Figure value="$955" unit="bn" amount={955e9} magnitude={magnitudeOf(955e9)} size="large" shift /></Column>
         </Columns>
       </Panel>
@@ -56,24 +56,27 @@ What that does:
 
 - **`Tape`** takes the page's `axis`. `label` is what x means on this page; take it from `useAxes()` so the rail and
   the menu agree, and make it true for the whole page, not only part of it. It is a plain name: where x is a
-  quantity, the quantity and its unit ("US dollars, log scale", "Year", "Longitude"); elsewhere the page's own name
-  ("Strategy"), never a slogan. The menu prints it beside a page only where it is a quantity. `readout(x)` prints the rail's flag for
-  panels that carry an `x`, interpolating between them. Without `readout`, or on a panel without `x`, the flag
+  quantity, the quantity and its unit ("US dollars", "Year", "Longitude"); elsewhere the page's own name
+  ("Our platform"), never a slogan. The menu prints it beside a page only where it is a quantity. `readout(x)` prints the bottom bar's place text for
+  panels that carry an `x`, interpolating between them. Without `readout`, or on a panel without `x`, the bar
   prints the panel's `tick`. The server prints the first readout and the stop count, so nothing changes on
-  hydration. `count: false` drops the stop count ("3 / 11") for a page whose readout already counts, so the rail
-  never shows two numbers that disagree: the article passes it, because its readout is "Page n of m".
+  hydration. `count: false` drops the stop count ("3 / 11") for a page whose readout already counts, so the slider
+  never says two numbers that disagree: the article passes it, because its readout is "Page n of m".
 - **`Panel`** is one stretch: full height, content `--rc-pad` in from its edges, one top offset everywhere. `tick`
   is its label on the axis. It is hidden from assistive tech (an echo of the panel's heading or position), so put
   nothing in a tick the panel does not also say. `id` or `tick` makes it a stop for Back, Forward, PageUp, PageDown
   and Space. A stop move goes at most 80% of a screen, so a wide panel is read, not skipped. `tone="deep"` re-maps
-  the ink tokens, so every primitive inside it follows. On a live tape a tick keeps only its mark on the axis: the
-  rail's flag names the panel at the marker, the minimap draws the page and the crosshair names the panel under
-  the pointer, so no name prints twice (server HTML keeps the labels).
+  the ink tokens, so every primitive inside it follows. On a live tape a tick keeps only its mark: the bottom
+  bar names the panel at the marker, so no name prints twice (server HTML keeps the labels).
 - **Motion** is CSS classes only, and nothing rests half-done: what a reader can stop on is either finished or timed,
   never scrubbed. Each is a no-op under reduced motion and under the site's Still setting:
   - `rc-drift`: a small parallax. Set `--rc-drift` to change it.
   - `rc-shift`: emerald to cobalt ink, for large type and figures only. Write it with `<Ink>` (ink/), which renders
-    the class; its gradient box is padded on every side so no glyph is cut.
+    the class; its gradient box is padded on every side so no glyph is cut. Ink follows the cursor on a fine pointer:
+    the live field (one shader pass for every heading) pulls its colour mix toward cobalt around the pointer, eased
+    after it and back to nothing 2.5s after the last move (`ink/pointer.ts`; a deep ground also lifts toward white,
+    so contrast holds). Where the field is not running, `ink/still.ts` writes `--rc-px`, `--rc-py`, `--rc-pr` and
+    `--rc-pa` on `.rmhc-root` and a radial layer on `.rc-shift` follows them. Coarse pointers do no pointer work.
   - `rc-draw`: draws itself forward over 0.9s once 30% of
     it is on screen. Timed, so it works under RTL too.
   - Stack items rise in (time-based) the first time they show in a pinned stack's window.
@@ -95,7 +98,7 @@ What that does:
 | `tape/Stack`, `StackItem`  | Stack: `id`, `tick`, `x`, `variant 'column'\|'cards'\|'scenes'`, `labelledBy`, `aside`, `axis`, `tone`, `className`. StackItem: `id`, `tick`, `x`, `labelledBy`, `as`, `className` | `section.rc-stack[data-rc-stack]` > `.rc-stack-frame` > `.rc-stack-aside` (aside, `nav.rc-stack-index`), `.rc-stack-y`, `.rc-stack-window` > `.rc-stack-col` > `.rc-stack-item[data-rc-item]`. One stop per item |
 | `tape/Break`               | `label`, `from`, `to`, `tone`, `className`                                                                                                                  | `.rc-panel.rc-break[role=separator]`: a 0.3-screen panel with two slashes on an axis line; the readout runs `from` to `to` across it. Not a stop |
 | `chrome/EndPanel`          | none (`<Tape>` renders it; `footer={false}` leaves it out)                                                                                                   | `footer.rc-panel--screen.rc-endp[data-rc-end-panel]`: the 3D hexagon (`HexMark`) beside the wordmark in ink, then the motto and the site index in four equal columns, then the disclaimer, the satire notice (its only place), the copyright and "Back to RMH Studios" (the one hero glass control) |
-| `tape/store`               | `tapeStore.get()`, `.subscribe(fn)`, `useTapeState(select)`                                                                                                  | The tape's state for anything outside useTape: `pos`, `max`, `progress`, `viewport`, `moving`, `atEnd`, `stacks[id] {p, current, pinned}`, `map` (the tape to scale, see [The minimap](#the-minimap)), `readout` (what the flag reads), `stop` and `stopCount`, `ground` (`paper` or `deep`: under the middle of the screen), and on the journey `chapter` (the id under the marker) and `chapters[] {id, path, label, start, end}`. Written on every tape update; reset when the tape unmounts. `chapterTravel.to(path, hash?)` is the journey's travel, for links |
+| `tape/store`               | `tapeStore.get()`, `.subscribe(fn)`, `useTapeState(select)`                                                                                                  | The tape's state for anything outside useTape: `pos`, `max`, `progress`, `viewport`, `moving`, `atEnd`, `stacks[id] {p, current, pinned}`, `map` (the tape's measured blocks and stops; the bar reads its `mark`), `readout` (what the bar reads), `stop` and `stopCount`, `ground` (`paper` or `deep`: under the middle of the screen), and on the journey `chapter` (the id under the marker) and `chapters[] {id, path, label, start, end}`. Written on every tape update; reset when the tape unmounts. `chapterTravel.to(path, hash?)` is the journey's travel, for links |
 | `ui/Plate`                 | `name` (`ui/plates.ts`), `alt`, `sizes`, `loading 'lazy'\|'eager'`, `className`                                                                              | `img.rc-plate` with its `srcset`: a picture of people at work from `public/rmh-capital/plates/`. No caption and no credit line, alt text only. Size the box in the page's CSS; the image covers it. Each picture once across the site |
 | `ui/ScaleNote`             | `usd`, `others?`, `className`                                                                                                                                | `span.rc-scale-note[aria-hidden]`: a small log strip from $1 to $10 trillion under a money figure, a tick per power of ten and the amount's dot (others hollow). The figure says the amount; the strip only places it |
 | `ui/Columns`, `ui/Column`  | Columns: `as 'div'\|'ul'\|'ol'\|'dl'`, `label`. Column: `as 'div'\|'li'\|'article'`, `size 'col'\|'read'\|'narrow'`                                         | `.rc-cols` > `.rc-col.rc-col--{size}`, separated by hairlines                                                                                       |
@@ -107,8 +110,8 @@ What that does:
 | `ui/SatireNotice`          | none                                                                                                                                                         | `p.rc-notice`. Only the end panel shows it                                                                                                          |
 | `content/amounts`          | `DEAL_AMOUNT_USD`, `usdInWords(t, dollars, i18n.language)`, `usdParts(dollars)`                                                                              | Dollars in words for an axis readout or a label ("$3.2 thousand"), the number in the reader's locale, the sign and unit through `t()`             |
 
-Type classes: `rc-t-mega`, `rc-t-display`, `rc-t-title`, `rc-t-head`, `rc-t-body`, `rc-t-small`, `rc-t-axis` and
-`rc-t-figure`. Under 820px `rc-t-mega` and `rc-t-display` are capped by the screen's width as well (13.5vw and
+Type classes: `rc-t-mega`, `rc-t-display`, `rc-t-section`, `rc-t-title`, `rc-t-name`, `rc-t-head`, `rc-t-body`, `rc-t-small`, `rc-t-axis` and
+`rc-t-figure` (`rc-t-name` is one step under `rc-t-title`: an entry in a dense list). Under 820px `rc-t-mega` and `rc-t-display` are capped by the screen's width as well (13.5vw and
 11.5vw), so every page's h1 and closing heading share one phone size and a long word fits: do not add a page's own
 `min(…, vw)` cap. Helpers: `rc-actions` (a row of CTAs), `rc-end` (to the foot of the panel) and
 `rc-visually-hidden` (text for assistive tech only, such as a table's `<caption>`).
@@ -118,10 +121,10 @@ Type classes: `rc-t-mega`, `rc-t-display`, `rc-t-title`, `rc-t-head`, `rc-t-body
 A stack is the way to put more on a screen than fits: the tape pins, the column scrolls up, the tape moves on.
 
 ```tsx
-<Stack id="platform" tick={t('ax-firm-tick-platform', { defaultValue: 'The platform' })} labelledBy="platform-h"
+<Stack id="own-years" tick={t('hb-hi-own-tick', { defaultValue: 'Our four years' })} labelledBy="own-years-h"
   aside={<>
-    <Ink as="h2" id="platform-h" className="rc-t-display">{t('platform-heading', { defaultValue: '…' })}</Ink>
-    <p className="rc-t-body">{t('platform-lede', { defaultValue: '…' })}</p>
+    <Ink as="h2" id="own-years-h" className="rc-t-display">{t('own-years-heading', { defaultValue: '…' })}</Ink>
+    <p className="rc-t-body">{t('own-years-lede', { defaultValue: '…' })}</p>
   </>}>
   {items.map((c) => (
     <StackItem key={c.id} id={c.id} tick={c.title} labelledBy={`${c.id}-h`}>
@@ -131,7 +134,7 @@ A stack is the way to put more on a screen than fits: the tape pins, the column 
 </Stack>
 ```
 
-`journey/FirmChapter.tsx` (the platform) is the working example. The aside holds the heading; the index and y-axis are made
+`HistoryPage.tsx` (the firm's own four years) is the working example. The aside holds the heading; the index and y-axis are made
 from the items' ticks. Give items `x` to make the readout interpolate through them (history years, dollars). Put
 anything that follows the run in the aside and read `--rc-sp` (CSS, 0 to 1) or `tapeStore.get().stacks[id]` (in a
 `gsap.ticker` callback). Pinned needs a fine pointer and a screen at least 820px wide and 31.25em tall; everywhere
@@ -139,9 +142,11 @@ else the stack is one screen wide and scrolls down natively, all items shown, so
 
 ## The journey
 
-`/rmh-capital`, `/rmh-capital/firm`, `/rmh-capital/businesses` and `/rmh-capital/deals` are one tape
-(`Journey.tsx`) in four chapters: Opening, The firm, Businesses, Deals, then the end panel. Insights, Careers, Contact
-and every detail page stay pages with their own tape.
+`/rmh-capital`, `/rmh-capital/businesses`, `/rmh-capital/deals` and `/rmh-capital/firm` are one tape
+(`Journey.tsx`) in four chapters: Opening, Businesses, Transactions, Our firm (its last panel is the contact close),
+then the end panel. Our platform (`/platform`), Team (`/team`), History, Insights, Careers, Contact and every detail
+page stay pages with their own tape. `/strategy` and `/governance` answer 301 to `/platform` and `/team`. The
+deals chapter's label is "Transactions"; its address stays `/deals`.
 
 ```tsx
 // journey/DealsChapter.tsx: a chapter component returns ONE <Chapter>; its panels and stacks are its direct children
@@ -149,7 +154,7 @@ export function DealsChapter() {
   const { t, i18n } = useTranslation('c-rmh-capital');
   const axes = useAxes();
   return (
-    <Chapter id="deals" path="/rmh-capital/deals" label={t('nav-deals', { defaultValue: 'Deals' })}
+    <Chapter id="deals" path="/rmh-capital/deals" label={t('nav-deals-r3', { defaultValue: 'Transactions' })}
       axis={{ label: axes.deals, readout: (x) => usdInWords(t, 10 ** x, i18n.language) }} tone="deep" className="rc-deals">
       <Panel size="lead" tone="deep" tick={t('ax-deals-tick-lead', { defaultValue: 'Overview' })}>…</Panel>
       …
@@ -187,21 +192,101 @@ export function DealsChapter() {
   it stood in that entry (a travel records where it left).
 - **Top bar and menu** mark the chapter under the marker as the current page.
 
+### The chapters
+
+- **Opening** (`journey/OpeningChapter.tsx`). The first site's line, "Capital, advisory, and intelligence across the
+  full company arc", is one nowrap Ink heading sized from the screen width so it runs across 2.5 screens; the line is
+  the one thing on the scale that is not a type role. The chapter is three panels (A, B, C) so every rest is a whole
+  screen in both directions: A holds the line and the sentence with its two buttons ("See our businesses", "See
+  transactions"), B the picture, C is an empty spacer that gives the last rest at 1.5 screens (rests at 0, 0.8 and
+  1.5 screens; none of the panels shares a block across a rest edge). The three figures (6 Businesses, 3 Offices,
+  $955 billion Largest transaction advised) belong to the first panel in the markup: on a phone they are one row at
+  the foot of the first screen under a hairline; on a desktop they are placed over the third panel from 1.5 screens
+  and read at about twice their old size. The readouts are Overview, At a glance and In numbers on a desktop, and
+  Overview and At a glance on a phone. The line paints over B and C and ends where Businesses begins. On a phone the
+  line wraps as a normal large heading and the chapter is two screens, the second holding the picture alone.
+- **Businesses** (`journey/BusinessesChapter.tsx`). Six equal panels, a third of a screen each (a screen at 1000px
+  and up shows three, so the chapter is two screens; under 1000px each panel is a screen), in the arc's order
+  (Venture Capital, Corporate Banking, Investment Banking, Markets, Management Consulting, Private Equity), with no
+  lead panel and no closing panel. "Our businesses" (`rc-t-section`, Ink) sits in the first band's empty upper left.
+  One curve rises from low left to high right through six stations (`ui/ArcSegment` with count 5; `ui/arc-math`
+  ARC_LOW 86 and ARC_HIGH 14, the old site's quarter-sine ease-out), a hairline drops from each station to its
+  picture, and each panel holds picture, name, `b.short` and "Open <name>". Only panels 0 and 3 are stops at
+  desktop; every panel is a stop on a phone (a matchMedia hook). A panel with no width, or an overlay layer, must not
+  carry `data-rc-panel` or `data-stop`. `journey/businesses/ArcBall.tsx` is the one ball: it subscribes to
+  `tapeStore` and puts the ball on the first station at the chapter's first rest and on the last at its last rest,
+  evenly between (`arc-math` `evenStops`), never off the line. No stack and no 3D ribbon.
+- **Transactions** (`journey/DealsChapter.tsx`, `journey/deals/axis.ts`). "Transactions" is the one chapter word set
+  at `rc-t-display`, then the four amounts largest first across the full width (no lede, no "$1" decade), the log
+  axis, a ticket per transaction (date, name, figure, description, role and "Read the transaction" at every size) and
+  the book ("All transactions", newest first). The first axis stretch starts at the smallest ticket (the empty $10
+  to $50 part is gone) and the one wordless break after it is 0.45 decade, so on a desktop the RMH Studios, Bain
+  Capital and University of Minnesota tickets are whole on one stop. A desktop has four stops (Overview, the three
+  tickets read "$50 to $225 million", the largest ticket read "$955 billion", All transactions); a phone has one stop
+  per ticket and reads the client's name (a matchMedia hook chooses). The small RMH Studios $5 billion note is
+  `aria-hidden` on a desktop, where no rest shows it; it stays on a phone and on the transaction page. The decade
+  labels are small muted axis labels just above the line. The tickets rest as whole boxes: on a phone the slip's left
+  edge is the page padding from the screen's left. There are no coins, no compare tool and no line explaining the
+  scale; the chapter's rail label is "US dollars". The UI says "Transactions"; the address stays `/deals`.
+- **Our firm** (`journey/FirmChapter.tsx`). Who we are (offices, the picture, a Careers band), Our principles (a
+  desktop sets the six in three columns of two under the heading, rules aligned; a phone takes one stop for all six),
+  and How the firm is run (each row has one short line and a link). Talk to us stands under the rows on a phone 800px
+  tall and over; on a shorter phone (375x667) it has its own stop and takes the offices line with it (a
+  `min-height: 800px` matchMedia hook). On a desktop it shares the stop of the panel before and has its own tick. The
+  rows link to Team, Our platform, History and Insights. The journey is 13 stops on a desktop, 18 on a tall phone and
+  19 on a short one.
+
+### Pages beside the journey
+
+- **Our platform** (`PlatformPage.tsx`, `/platform`). One screen holds the h1, the lede and the six stations of a
+  company's life as six equal columns; then what makes the firm one firm and what we believe, with the three links
+  under the beliefs. The page has one h1 and one lede at every width (on a phone the six stations stack on the first
+  screen); its stops number 1 to 3 on a desktop and 4 on a phone.
+- **Team** (`TeamPage.tsx`, `/team`). The Operating Committee (an `rc-t-section` opener; the Chair alone and first at `rc-t-title`, everyone else at `rc-t-name`, one name size) and the leader of
+  each business in the arc's order, text only. A desktop is two screens; under 820px a `matchMedia` hook (server
+  render is desktop) switches to five screens.
+- **A business page** (`BusinessPage.tsx`). "Around this business" is one grid for all six: With the rest of the
+  firm (three hand-off lines, each "<other business> <verb> <noun phrase>") on the left, two fixed slots for
+  transactions on the right (a business with none shows a Contact us block and its line in slot one), and a
+  Previous and Next row that does not wrap: the first business has no Previous and the last no Next.
+- **A transaction page** (`DealPage.tsx`). The lead carries the amount once, on the tombstone (figure token: 112.5%
+  width, weight 560, lining proportional numerals), with a one-sentence lede under the h1. Its story stack shows two
+  blocks per screen on a desktop, and its end screen is the other three transactions across the top, then the
+  quotation and the lead business ("Open <business>").
+- **Contact** (`ContactPage.tsx`). The one page whose type is set by the owner (a larger title and form heading than the
+  scale). On a phone the three offices are one stop each (the heading and the globe pinned above, the office whole above
+  the capsule, its readout the city), the picture is hidden, and the form is two stops on a short phone (the fields, then
+  the message, Send and the note) and one on a tall one. A phone panel never takes a full-screen min-block-size.
+- **A business page on a phone.** In the Transactions half the tickets and the Contact card (a business with no
+  transaction) are sized to their content, with Previous and Next directly under; the screen is not stretched to fill.
+  A leader's quotation sits in `bdi`, so its quote marks stay right in Arabic. On a transaction page's desktop screens
+  the aside figures are larger (numeral 0.15 of the screen height) so the left column fills about 70 percent.
+- **An article** (`ArticlePage.tsx`) measures its stops with `stopsOf` (the tape's own page step) and prints "Page n
+  of m" only when m is 2 or more.
+
 ## What the engine provides
 
 - **Custom properties.** On `.rmhc-root`: `--rc-h` (the room between the bars), `--rc-pt`, `--rc-foot`, `--rc-pad`,
-  `--rc-bt` (the top bar's height) and `--rc-bb` (the rail's height with the safe area), `--rc-bar-ground` (the bars'
+  `--rc-bt` (the top bar's height) and `--rc-bb` (the bottom bar's band: its height with the safe area), `--rc-bar-ground` (the bars'
   ground: the ground under the middle of the screen). On a stack: `--rc-run`, `--rc-over` (px) and `--rc-sp` (0 to 1, registered,
   inherited). On an item in the y-axis: `--f`. On the rail: `--rc-progress`.
 - **Data attributes.** On `.rc-tape`: `data-live` (the script runs), `data-moving` (a move is easing),
   `data-rc-pinned` (a stack is mid-run), `data-rc-end` (the marker is over the end panel), `data-rc-entrance`. On a
   stack: `data-rc-stack` (its variant), `data-rc-current` (the index of the item on the reading line). On the rail:
-  `data-rc-ground` (`paper` or `deep`). On the minimap `.rc-mm[data-ready]` once measured; on the crosshair
-  `.rc-cross[data-on]`; on a chapter's heading after a link's travel, `data-rc-arrival`. On an item:
+  `data-rc-ground` (`paper` or `deep`). On a chapter's heading after a link's travel, `data-rc-arrival`. On an item:
   `data-rc-current`, `data-rc-seen`. On a panel: `data-rc-panel`, `data-stop`, `data-tick`, `data-x`, `data-x-end`
   (a break), `data-rc-tall`, `data-rc-end-panel`. On `.rc-draw`: `data-rc-seen`.
 
 ## Rules
+
+- **Type roles.** One size per role across the whole site (styles/core.css). A page's h1 is `rc-t-display`; a section
+  opener (an h2 that names a screen, in a page or a chapter) is `rc-t-section`; an item name (a business, a person, a
+  program) is `rc-t-title`; an item name in a dense list (a person, a history entry, an article card) is `rc-t-name`, one step under it; a small head is `rc-t-head`. Page titles and section openers are `<Ink>`
+  headings; item names are plain ink. A page does not set `font-size` on these elements: the one allowed override
+  makes a heading fit its column or a phone screen, written `min(<the class's size>, <fit>)`, never larger than the
+  class. On a phone an item name (7vw) stays under a section opener (9.5vw), and a page's own sheet adds no
+  font-size on `rc-t-title`, `rc-t-name`, `rc-t-section` or `rc-t-display` beyond that form (a lede or a card's body that is not a name does not carry these classes if it needs its own size). Font-stretch only through `var(--rc-wdth-text|figure|display)`; weights are 400, 500, 560 and 600. The
+  Opening's line is the one exception to the scale.
 
 - **Height.** A panel runs the full height of the screen, under the top bar and the rail, so its ground shows
   through the glass. Its content must fit between the bars: `var(--rc-h)` less `--rc-pt` and the tick band
@@ -217,9 +302,31 @@ export function DealsChapter() {
   is scrolled into view. Check at 844x390 and 640x400. A panel that needs this at 1280x620 or 390x844 is a bug in
   the page.
 - **Stops.** Every panel with an `id` or `tick`, every stack item and the end panel are stops. A stop move goes at
-  most 80% of a screen, but never leaves a sliver: a remainder under a third of that is taken in the same move. A
+  most 80% of a screen, but never leaves a sliver: a remainder under a third of that is taken in the same move.
+  Stops closer than a quarter of a screen merge into one rest (the one that cuts nothing; of two clean ones, the one
+  that shows more boxes whole), but only where every box whole at the dropped stop is whole at the kept one, and a
+  pinned stack's stops are never merged away. A ticket's stop moves toward the inline start so the ticket rests a page
+  padding from the edge, unless that cuts text, loses a whole box or lands within a quarter screen of the stop before.
+  Snap points inside a box that scrolls sideways on its own (a row of tickets) are not the tape's own. A
   stop pulls back (by at most half the marker's offset, never past the panel's tick) when the screen's edge would
-  cut a reading column narrower than half a screen.
+  cut a reading column narrower than half a screen. The foot cut (hiding the next stack item while the window's foot
+  would cut it) applies only when the tape rests at a stop with no tween running.
+- **Stack run and hold.** A pinned stack's run is the column's travel plus half a screen of hold, not a screen per
+  item (`stackHold`, `stackKeeps` in tape-math). Where the column fits its window there is no run and the stack is not
+  pinned. The window pages through the items: each stop heads the first item the stop before it did not show whole,
+  so no press moves the column by one row. A stack with a stage (an svg, canvas, img, picture or `[data-rc-scene]`
+  in the aside, as History's drawing) keeps a screen per item and a stop per item. On touch the box pages the same
+  way, masked down to the item's top rule. The current item is in full ink and the others at 45%
+  (`rc-stack-item--plain` opts an item out). A native (phone) stack's Back arrives at its last rest, and Forward at
+  its first.
+- **Wheel settle.** After wheel input has been idle 150ms, the tape eases (jumps under reduced motion) so no strip of
+  one ground narrower than a third of a screen stays at either edge, whether it is the ground the reader left or the
+  one they are entering. It first carries the reader on (a boundary at the inline start when moving on, at the end
+  when moving back); only if that leaves a strip elsewhere, falls outside the tape or cuts more text does it take the
+  other whole place. A wheel idle with part of the end panel on screen settles to a whole rest either way (`endSettle`). A `data-rc-panel` with no width is a layer, not a place, and is ignored by the stops. It does nothing on a stop, at the tape's end, during a link's travel or on touch. Keyboard, rail and touch moves are untouched.
+- **Link travel on touch.** `travelTo` turns scroll snap off for the length of the travel, or around an instant
+  jump, so the snap points do not pull each write of the tween back; it restores snap on completion and in
+  `stopTween`.
 - **Phones.** At 390x844 a panel is one screen wide and the screen is tall. Use it from top to bottom: put two or
   three blocks in each screen-wide panel (heading at the top, the supporting block or the actions at the foot with
   `rc-end`, which sets `margin-block-start: auto`). No phone screen should be more than about a third empty, and none
@@ -241,10 +348,10 @@ export function DealsChapter() {
 The top bar and the rail are glass (`rc-glass rc-glass--bar`, refracting along their inner edge through
 `useGlass(ref, 'bar-top' | 'bar-bottom')`), tinted with `--rc-bar-ground` at 0.92 so their text keeps 4.5:1 over any
 ground. They take the ground under the middle of the screen (`.rc-rail[data-rc-ground]`, written by useTape): paper,
-or deep once a deep ground (the Deals chapter, a deep panel, the end panel) fills half the screen. Crossing into
-Deals, both bars turn deep at the halfway point and ease over 280ms; a deep bar over the paper still on one side
+or deep once a deep ground (the Transactions chapter, a deep panel, the end panel) fills half the screen. Crossing into
+Transactions, both bars turn deep at the halfway point and ease over 280ms; a deep bar over the paper still on one side
 reads as one dark bar. Under `prefers-reduced-transparency` and forced colours the bars are opaque. The Menu pill is
-line glass, the rail's Back and Forward round glass, its flag clear glass (preset `'flag'`; the rest `'control'`).
+line glass. The bottom bar is a capsule (see [The bottom bar](#the-bottom-bar)) with Back and Forward as round glass.
 Panel text stays out of the bars' bands (`--rc-bt`, `--rc-bb`).
 
 ## Glass
@@ -289,37 +396,29 @@ const loadHex = () => import('./hex/HexScene'); // module level: it keys a cache
   own lights and disposes what it creates. `useScene()` (scene/context.ts) returns `pointer` (-1 to 1, eased; read it
   in `useFrame`), `visible`, `tape()` (the store) and `invalidate()`. Pure helpers: `damp`, `pointerIn` and
   `easePointer` (scene/pointer.ts). Never draw text that is not in the DOM.
-- Ready to place: `ArcRibbon` (the six businesses on the company arc, riding a stack: `stackId`, `current`), `HexMark`
-  (the firm's mark: `tone`, decorative unless given `label`), `CoinColumns` (the deals as coin columns at their dollar
-  positions: `columns`, `active`, `compared`), `Globe` (`office` or `lon`, or `stackId` and `stops`) and `Tombstone`
+- Ready to place: `ArcRibbon` (the six businesses on the company arc, riding a pinned stack: `stackId`, `current`;
+  the Businesses chapter no longer uses it, the status page does), `HexMark` (the firm's mark: `tone`, decorative
+  unless given `label`), `Globe` (`office` or `lon`, or `stackId` and `stops`) and `Tombstone`
   (a deal page's acrylic deal toy; fine pointers 820px and wider only).
 
-## The minimap
+## The bottom bar
 
-`chrome/Minimap.tsx`, in the rail between the axis label and the count, from 480px wide (under that the count says
-enough): the whole tape to scale on one line. One block per panel, filled with the ground it shows (paper, tint,
-deep); a stack drawn taller; an axis break as a dotted gap; a tick under the line for every stop; on the journey each
-chapter's start marked and named. A glass window over it is the part on screen, its orange line the marker.
+`chrome/Rail.tsx`: a centred glass capsule (52px tall, `clamp(360px, 36vw, 560px)` wide) over the tape. Back and
+Forward are 44px buttons at its ends. Between them are the chapter (on the journey, in a quieter ink; on a phone the
+place alone) and the readout, which wraps and is never cut with an ellipsis, over a 2px track (`chrome/track.ts`).
+The track is cut into one segment per chapter on the journey (at least 32px each) and one per rest stop on any other
+page (at least 12px each), with an 8px signal dot at the reader's place; the travelled part is in the ink gradient
+and the rest in the muted line colour. A press on the track, or a release of the dot, ends on a rest stop, never
+between stops: `tapeStore.rests` is the sorted list of every rest and `controls.nearest(pos)` gives the one nearest a
+position; a chapter segment goes to the chapter's first rest. `.rc-rail` is only the band the bar sits in; it takes
+the ground under the middle of the screen (`data-rc-ground`).
 
-- **Moving.** Drag the window, or press anywhere on the line to bring the window there. The tape moves through the
-  engine (`controls.to(pos, instant?)`), and the window is drawn from the store, never from the pointer, so the two
-  never disagree.
-- **Assistive tech.** The window is the page's slider: `role="slider"`, `aria-label` "Page map", `aria-valuemin` 1,
-  `aria-valuemax` the stop count, `aria-valuenow` the stop, `aria-valuetext` the rail's readout. The arrows step a
-  stop (mirrored under RTL; up is forward), Home and End go to the ends; PageUp and PageDown keep the tape's meaning.
-  It is out of the tab order until the tape is measured.
-- **Built from the engine.** `tapeStore.get().map` is `TapeMap {length, viewport, mark, blocks[] {start, width, tone,
-  kind 'panel'|'stack'|'break'}, stops[]}` in logical px, re-measured with every resize and run change. A block's tone
-  is its panel's own, or its chapter's where the panel paints none. Page authors do nothing: a panel's `tone` and the
-  stops it already has are what the minimap draws.
-
-## The crosshair
-
-`chrome/Crosshair.tsx`, rendered by `<Tape>` over the scroller. On a fine pointer, a hairline at the pointer through
-the foot band (under the panels' content, so it never covers text) and a small flag on the axis reading the value
-there, as the rail's flag reads it at the marker: "$3.2 million" on Deals, a year on History, a longitude on Contact,
-else the name of the panel under the pointer. It reads `controls.valueAt(offset)`, the readout's own arithmetic.
-Keyboard focus on something in the tape shows the value at its start. One write per pointer event and per tape
-update, no frame loop and no motion; `pointer-events: none`; hidden on coarse pointers and in forced colours;
-`aria-hidden` (the minimap's slider carries the readout). A page gets a quantity by giving its panels `x` and its
-tape or chapter a `readout`; otherwise it names panels by their `tick`.
+- **Assistive tech.** The middle part is the page's one slider at every width: `role="slider"`, `aria-valuemin` 1,
+  `aria-valuemax` the stop count, `aria-valuenow` the stop, `aria-valuetext` "{readout}, n of m". The arrows step a
+  stop (mirrored under RTL; up is forward), Home and End go to the ends; PageUp and PageDown take the larger step (the previous or next chapter on the journey, three stops elsewhere).
+- **Hooks.** `[data-rc-readout]`, `[data-rc-count]` (hidden, the server's count), `[data-rc-back]`,
+  `[data-rc-forward]` and `[data-rc-mark]` (where the reading line is) stay for the engine; `tapeStore` carries
+  `stop`, `stopCount`, `rests`, `readout`, `chapter` and `chapters[]`.
+- **Counts.** The server prints one stop per panel and stack item; the client's count is the number of Forward
+  presses, after stops merge or share a place, so on a desktop it can be lower. The slider takes the client's number at
+  mount.

@@ -30,8 +30,12 @@ describe('the checked-in tables', () => {
       const b = getBusiness(t, id);
       expect(b.id).toBe(id);
       expect(b.name).toBe(businessName(t, id));
-      expect(b.body.length).toBeGreaterThanOrEqual(2);
-      expect(b.figures.length).toBeGreaterThan(0);
+      expect(b.short.split(' ').length).toBeLessThanOrEqual(12);
+      for (const c of b.capabilities) {
+        expect(c.name).not.toContain('&');
+        expect(c.name.split(' ').length).toBeLessThanOrEqual(8);
+        expect(c.line.split(' ').length).toBeLessThanOrEqual(15);
+      }
       expect(b.capabilities.length).toBeGreaterThan(0);
       expect(b.leader.name).not.toBe('');
       expect(b.leader.quote).not.toBe('');

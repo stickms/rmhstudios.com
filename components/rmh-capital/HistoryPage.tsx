@@ -3,8 +3,11 @@
  * to 2010, so those two dates sit exactly where they fall), and its ruler marks each of those years. A gap longer than
  * a panel is crossed by a drawn axis break that says how many years it skips; the rail's readout runs through the
  * skipped years across it. Then the firm's own four years, 2023 to 2026, as one pinned column with the year on its
- * y-axis and the firm's mark building itself, year by year, in the aside; the last entry carries what to read next.
+ * y-axis and the firm's mark building itself, year by year, in the aside; the last entry carries the link to Our
+ * platform. Where the column is not pinned (a phone, touch, a short screen) each year carries its own small mark, as
+ * built that year, so the drawing still grows with the years as the reader goes down.
  */
+import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from './chrome/axes';
@@ -81,16 +84,17 @@ const SPOKE_FROM = [2, 2, 2, 2, 2, 3];
  * The stack's one drawing: the firm's mark, built year by year. 2023, two businesses joined; 2024, five; 2025, the
  * single client record, a spoke from every business to the centre; 2026, the sixth business closes the ring and the
  * mark is whole. While the stack is pinned it follows the year on the reading line (`data-rc-current`); without the
- * script, natively, under reduced motion and under Still it is the finished mark (styles/history.css).
+ * script it is the finished mark (styles/history.css). With a `stage` (0 to 3) it is that year's mark, still: what an
+ * entry shows where the column is not pinned.
  */
-function OurMark() {
+function OurMark({ stage }: { stage?: number }) {
   const line = (k: number) => {
     const [x1, y1] = HEX[k]!;
     const [x2, y2] = HEX[(k + 1) % 6]!;
     return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`;
   };
   return (
-    <div className="rc-hist-mark">
+    <div className={stage === undefined ? 'rc-hist-mark' : 'rc-hist-mark rc-hist-mark--item'} data-stage={stage}>
       <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false">
         {HEX.map(([x, y], k) => (
           <path
@@ -126,14 +130,24 @@ function OurMark() {
 export default function HistoryPage() {
   const { t } = useTranslation('c-rmh-capital');
   const axes = useAxes();
+  // On a phone every date is a screen and a rest; beside each other (a desktop) two dates share a rest. The server renders a desktop.
+  const [phone, setPhone] = useState(false);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const q = window.matchMedia('(max-width: 819px)');
+    const on = () => setPhone(q.matches);
+    on();
+    q.addEventListener('change', on);
+    return () => q.removeEventListener('change', on);
+  }, []);
   const events: (HistoryEvent & { title: string; body: string; plate: PlateName; alt: string })[] = [
     {
       id: 'y1397',
       year: 1397,
       title: t('hb-hi-1397-title', { defaultValue: 'Florence: the Medici bank' }),
-      body: t('hb-hi-1397-body', {
+      body: t('hb-hi-1397-body-r3', {
         defaultValue:
-          'Giovanni di Bicci de’ Medici founds the bank that will finance popes and princes. Its branches, from London to Bruges to Geneva, are separate partnerships with their own capital and books, held together by the partners in Florence. A failing branch cannot sink the whole; no branch sees the whole client.',
+          'Giovanni di Bicci de’ Medici founds the bank that finances popes and princes. Each branch is its own partnership, so one failure cannot sink the bank.',
       }),
       plate: 'history-florence',
       alt: t('ax-history-alt-florence', {
@@ -144,9 +158,9 @@ export default function HistoryPage() {
       id: 'y1494',
       year: 1494,
       title: t('ax-history-1494-title', { defaultValue: 'Venice: double-entry bookkeeping' }),
-      body: t('ax-history-1494-body', {
+      body: t('ax-history-1494-body-r3', {
         defaultValue:
-          'Luca Pacioli prints the method Venetian merchants had used for a century in his Summa de arithmetica. Every debit has a matching credit, and the books must balance. Our client record is kept the same way.',
+          'Luca Pacioli prints the method of double-entry bookkeeping in his Summa de arithmetica. Every debit has a matching credit, and the books must balance.',
       }),
       plate: 'history-venice',
       alt: t('ax-history-alt-venice', {
@@ -157,9 +171,9 @@ export default function HistoryPage() {
       id: 'y1609',
       year: 1609,
       title: t('ax-history-1609-title', { defaultValue: 'Amsterdam: the Wisselbank' }),
-      body: t('ax-history-1609-body', {
+      body: t('ax-history-1609-body-r3', {
         defaultValue:
-          'The city founds the Wisselbank to end the chaos of debased coins. Merchants settle with each other on its books rather than in metal, and for most of two centuries its money is worth more than coin.',
+          'The city founds the Wisselbank to end the chaos of debased coins. Merchants settle on its books, and for most of two centuries its money is worth more than coin.',
       }),
       plate: 'history-amsterdam',
       alt: t('ax-history-alt-amsterdam', {
@@ -171,9 +185,9 @@ export default function HistoryPage() {
       id: 'y1933',
       year: 1933,
       title: t('ax-history-1933-title', { defaultValue: 'Washington: the Banking Act of 1933' }),
-      body: t('ax-history-1933-body', {
+      body: t('ax-history-1933-body-r3', {
         defaultValue:
-          'After the crash, the act known as Glass–Steagall divides commercial from investment banking in the United States. Deposits are protected from underwriting risk, and for sixty-six years no American firm can follow a client across both.',
+          'After the crash, Glass–Steagall separates commercial and investment banking in the United States. For sixty-six years no American firm can follow a client across both.',
       }),
       plate: 'history-washington',
       alt: t('ax-history-alt-washington', {
@@ -184,9 +198,9 @@ export default function HistoryPage() {
       id: 'y1999',
       year: 1999,
       title: t('ax-history-1999-title', { defaultValue: 'The Gramm–Leach–Bliley Act' }),
-      body: t('ax-history-1999-body', {
+      body: t('ax-history-1999-body-r3', {
         defaultValue:
-          'The act repeals the separation. The universal banks that follow combine every product under one roof and, too often, one set of incentives, with the conflicts that the 1933 law had been written to prevent.',
+          'The act repeals the separation. Universal banks return, with the conflicts the 1933 law was written to prevent.',
       }),
       plate: 'history-1999',
       alt: t('ax-history-alt-1999', {
@@ -197,9 +211,9 @@ export default function HistoryPage() {
       id: 'y2010',
       year: 2010,
       title: t('ax-history-2010-title-b', { defaultValue: 'Basel III and the Volcker Rule' }),
-      body: t('hb-hi-2010-body', {
+      body: t('hb-hi-2010-body-r3', {
         defaultValue:
-          'The Dodd–Frank Act, with the Volcker Rule, ends proprietary trading at deposit-taking banks, and the Basel Committee agrees Basel III. Each business must now hold capital for its own risk, which makes the old trade between integration and safety worth revisiting.',
+          'Dodd–Frank and the Volcker Rule end proprietary trading at deposit-taking banks. Basel III ties each business’s capital to its own risk.',
       }),
       plate: 'history-2010',
       alt: t('ax-history-alt-2010', {
@@ -210,30 +224,29 @@ export default function HistoryPage() {
   const ours = [
     {
       year: 2023,
-      text: t('hb-hi-2023', {
+      text: t('hb-hi-2023-r3', {
         defaultValue:
-          'RMH Capital opens in New York with two businesses: an advisory practice, RMHan Stanley, and Corporate Banking.',
+          'RMH Capital opens in New York. It starts with two businesses, RMHan Stanley and Corporate Banking.',
       }),
     },
     {
       year: 2024,
-      text: t('hb-hi-2024', {
+      text: t('hb-hi-2024-r3', {
         defaultValue:
-          'RMH Street opens its markets desks in New York and London. RMHCombinator runs its first batch. RMHcKinsey takes its first engagement. Singapore opens.',
+          'RMH Street opens its markets desks in New York and London, and RMHCombinator runs its first batch. RMHcKinsey takes its first engagement, and Singapore opens.',
       }),
     },
     {
       year: 2025,
-      text: t('hb-hi-2025', {
-        defaultValue:
-          'The single client record goes live in all businesses in March, after six weeks with onboarding frozen. Every leader is measured on the same three things.',
+      text: t('ax-history-2025-r5', {
+        defaultValue: 'One client record goes live across all six businesses in March.',
       }),
     },
     {
       year: 2026,
-      text: t('hb-hi-2026', {
+      text: t('hb-hi-2026-r3', {
         defaultValue:
-          'RMHstone raises its first long-dated fund. RMHCombinator moves to two batches a year. All six businesses act on one mandate for the first time, in the NvidiAMD combination.',
+          'RMHstone raises its first fund. All six businesses work on one transaction, NvidiAMD.',
       }),
     },
   ];
@@ -252,13 +265,12 @@ export default function HistoryPage() {
         labelledBy="rc-hist-title"
         tick={t('ax-history-tick-lead', { defaultValue: 'Overview' })}
       >
-        <Ink as="h1" id="rc-hist-title" className="rc-t-mega rc-hist-h1">
+        <Ink as="h1" id="rc-hist-title" className="rc-t-display rc-hist-h1">
           {t('ax-history-title', { defaultValue: 'History' })}
         </Ink>
-        <p className="rc-hist-lede rc-end">
-          {t('ax-history-lede-3', {
-            defaultValue:
-              'Banks have argued for six centuries over whether one house should serve a client in everything. These are the dates that decided it.',
+        <p className="rc-hist-lede">
+          {t('ax-history-lede-3-r3', {
+            defaultValue: 'Six centuries of debate over whether one bank should serve a client in everything.',
           })}
         </p>
       </Panel>
@@ -273,7 +285,11 @@ export default function HistoryPage() {
             as="article"
             x={e.year}
             tick={String(e.year)}
-            className="rc-hist-ev"
+            rest={phone ? (e.id === 'y1999' || e.id === 'y1933' ? 'edge' : undefined) : 'edge'}
+            // A desktop screen holds two dates: 1397 with 1494, 1609 with 1933, 1999 with 2010. The first of each pair is
+            // the rest (at the screen's edge), so every date shows on one rest only. A phone rests on every date.
+            stop={phone || i % 2 === 0}
+            className={i === 0 ? 'rc-hist-ev rc-hist-ev--first' : 'rc-hist-ev'}
             labelledBy={`${e.id}-h`}
             style={
               {
@@ -293,10 +309,10 @@ export default function HistoryPage() {
               />
             </div>
             <div className="rc-hist-text">
-              <h2 id={`${e.id}-h`} className="rc-t-head rc-hist-h">
+              <h2 id={`${e.id}-h`} className="rc-t-name rc-hist-h">
                 {e.title}
               </h2>
-              <p className="rc-hist-body">{e.body}</p>
+              <p className="rc-t-body rc-hist-body">{e.body}</p>
             </div>
             <Ruler from={e.year} to={s.shown} />
           </Panel>,
@@ -325,14 +341,14 @@ export default function HistoryPage() {
         axis={axes.history}
         aside={
           <>
-            <Ink as="h2" id="rc-hist-ours-h" className="rc-t-display">
+            <Ink as="h2" id="rc-hist-ours-h" className="rc-t-section">
               {t('ax-history-ours-title', { defaultValue: 'Our four years' })}
             </Ink>
             <OurMark />
           </>
         }
       >
-        {ours.map((o) => (
+        {ours.map((o, k) => (
           <StackItem
             key={o.year}
             id={`y${o.year}`}
@@ -344,18 +360,12 @@ export default function HistoryPage() {
             <Ink as="time" id={`y${o.year}-h`} className="rc-t-display rc-hist-own-year" dateTime={String(o.year)}>
               {o.year}
             </Ink>
-            <p className="rc-hist-own-text">{o.text}</p>
+            <OurMark stage={k} />
+            <p className="rc-t-body rc-hist-own-text">{o.text}</p>
             {o.year === lastOwn ? (
-              <nav className="rc-hist-next" aria-label={t('ax-history-read-title', { defaultValue: 'Read next' })}>
-                <div className="rc-actions">
-                  <Cta to="/rmh-capital/insights/integrated-platform">
-                    {t('hb-hi-close-cta', { defaultValue: 'The integrated platform' })}
-                  </Cta>
-                  <Cta to="/rmh-capital/strategy" variant="line">
-                    {t('nav-strategy', { defaultValue: 'Strategy' })}
-                  </Cta>
-                </div>
-              </nav>
+              <div className="rc-hist-next rc-actions">
+                <Cta to="/rmh-capital/platform">{t('nav-platform', { defaultValue: 'Our platform' })}</Cta>
+              </div>
             ) : null}
           </StackItem>
         ))}

@@ -7,10 +7,11 @@
  *
  * Kept from upstream: the vertex displacement `0.75 * cnoise(0.43 * position * density + time * speed)` along the
  * normal, and the colour mix `mix(mix(c1, c2, smoothstep(-3, 3, x)), c3, z)`. Changed: z is clamped to 0..1 and scaled
- * by `uZ`, so the colours never extrapolate past the palette (the unclamped mix drops to 3.9:1 on paper), and the
- * hero's glow lifts the colour toward white near the pointer (deep ground only: brighter is more contrast there).
+ * by `uZ`, so the colours never extrapolate past the palette (the unclamped mix drops to 3.9:1 on paper). The pointer
+ * pulls both mix positions toward a point of the palette (paper never leaves it), and the hero's glow lifts the colour toward white near the pointer (deep ground only: brighter is more contrast there).
  */
 import { CNOISE } from './glsl/noise';
+import { PULL } from './palette';
 
 export const INK_VERTEX = /* glsl */ `${CNOISE}
 uniform float uTime;
@@ -37,12 +38,25 @@ uniform float uZ;
 uniform float uGlow;
 uniform vec2 uGlowAt;
 uniform vec4 uRegion;
+uniform vec2 uPtr;
+uniform vec2 uPtrK;
+uniform float uPull;
+uniform float uLift;
 varying vec3 vPos;
 
 void main() {
-  vec3 c = mix(mix(uC1, uC2, smoothstep(-3.0, 3.0, vPos.x)), uC3, clamp(vPos.z * uZ, 0.0, 1.0)) * uLight;
+  vec2 uv = (gl_FragCoord.xy - uRegion.xy) / uRegion.zw;
+  float xs = smoothstep(-3.0, 3.0, vPos.x);
+  float zs = clamp(vPos.z * uZ, 0.0, 1.0);
+  float k = 0.0;
+  if (uPull > 0.0) {
+    k = (1.0 - smoothstep(0.0, 1.0, length((uv - uPtr) * uPtrK))) * uPull;
+    xs = mix(xs, ${PULL.x.toFixed(3)}, k);
+    zs = mix(zs, ${PULL.z.toFixed(3)}, k);
+  }
+  vec3 c = mix(mix(uC1, uC2, xs), uC3, zs) * uLight;
+  c = mix(c, vec3(1.0), uLift * k);
   if (uGlow > 0.0) {
-    vec2 uv = (gl_FragCoord.xy - uRegion.xy) / uRegion.zw;
     vec2 d = (uv - uGlowAt) * vec2(uRegion.z / uRegion.w, 1.0);
     c = mix(c, vec3(1.0), uGlow * (1.0 - smoothstep(0.0, 0.9, length(d))));
   }

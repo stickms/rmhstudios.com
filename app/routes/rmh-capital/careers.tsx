@@ -5,7 +5,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-capital/careers';
 const TITLE = 'Careers — RMH Capital';
 const DESC =
-  'Build a career across the full company arc. Analyst programs, experienced hires, engineering & technology, and campus recruiting at RMH Capital.';
+  'Start in one of six businesses and move to another when you are ready.';
 
 export const Route = createFileRoute('/rmh-capital/careers')({
   head: () => ({

@@ -6,7 +6,7 @@
  */
 import { useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
-import { BLOCK, FACE_H, TYPE, faceInsets, faceLayout } from './tombstone-math';
+import { BLOCK, FACE_H, FIGURE, TYPE, faceInsets, faceLayout } from './tombstone-math';
 import type { FaceText, Measure } from './tombstone-math';
 
 export interface TombstoneStillProps extends FaceText {
@@ -19,18 +19,20 @@ export interface TombstoneStillProps extends FaceText {
 
 const INSETS = faceInsets();
 
-/** Mona Sans's advance, roughly: figures are tabular, capitals wider, spaces narrow. Only for sizing the still. */
-export const estimateMeasure: Measure = (text, size, weight) => {
+/** Mona Sans's advance, roughly: capitals wider, spaces narrow. Only for sizing the still. `wide` is the figure width. */
+export const estimateMeasure: Measure = (text, size, weight, wide) => {
   let em = 0;
   for (const ch of text) {
     if (ch === ' ') em += 0.26;
-    else if (/[0-9$]/.test(ch)) em += 0.62;
+    else if (/[0-9$]/.test(ch)) em += 0.66;
     else if (/[A-Z]/.test(ch)) em += 0.66;
     else if (/[il.,'’:;|!]/.test(ch)) em += 0.27;
     else if (/[mwMW]/.test(ch)) em += 0.84;
     else em += 0.55;
   }
-  return em * size * (weight >= 600 ? 1.04 : 1);
+  // The figure width is 112.5% of the text width, tracked at -0.03em.
+  const k = wide ? 1.125 : 1;
+  return (em * k + (wide ? FIGURE.tracking * [...text].length : 0)) * size * (weight >= 600 ? 1.04 : 1);
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;

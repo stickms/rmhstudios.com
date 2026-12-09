@@ -110,6 +110,23 @@ describe('contact page', () => {
     expect(form).toContain('By submitting, you agree');
   });
 
+  it('offers an inquiry type for each of the six businesses, then careers, media and general', () => {
+    const form = page.slice(page.indexOf('<form'), page.indexOf('</form>'));
+    const select = form.slice(form.indexOf('<select'), form.indexOf('</select>'));
+    const options = [...select.matchAll(/<option[^>]*>([^<]*)<\/option>/g)].map((m) => m[1]);
+    expect(options).toEqual([
+      'Investment Banking',
+      'Markets',
+      'Corporate Banking',
+      'Venture Capital',
+      'Management Consulting',
+      'Private Equity',
+      'Careers',
+      'Media',
+      'General inquiry',
+    ]);
+  });
+
   it('describes what the office pictures show, and marks both optional fields', () => {
     expect(page).not.toMatch(/Colleagues at work/);
     for (const alt of ['The Manhattan skyline at dusk', 'Office towers in the City of London', "Singapore&#x27;s business district"])

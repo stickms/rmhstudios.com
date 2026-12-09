@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * The journey's first two chapters (journey/OpeningChapter.tsx, journey/FirmChapter.tsx), read from the server HTML of
- * the whole journey: what each holds, and what each must not repeat from the chapters and pages after it.
+ * The journey's first and last chapters (journey/OpeningChapter.tsx, journey/FirmChapter.tsx), read from the server HTML
+ * of the whole journey: what each holds, and what the journey says about risk.
  */
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
@@ -42,9 +42,9 @@ const { default: Layout } = await import('../Layout');
 const { default: Journey } = await import('../Journey');
 
 const out = renderToString(createElement(Layout, null, createElement(Journey, {})));
-const between = (from: string, to: string) => out.slice(out.indexOf(from), out.indexOf(to));
-const opening = between('data-rc-chapter="opening"', 'data-rc-chapter="firm"');
-const firm = between('data-rc-chapter="firm"', 'data-rc-chapter="businesses"');
+const opening = out.slice(out.indexOf('data-rc-chapter="opening"'), out.indexOf('data-rc-chapter="businesses"'));
+const endAt = out.lastIndexOf('<footer', out.indexOf('data-rc-end-panel'));
+const firm = out.slice(out.indexOf('data-rc-chapter="firm"'), endAt);
 /** Text a reader sees: tags out, entities decoded enough for the copy we check. */
 const text = (s: string) =>
   s
@@ -56,112 +56,142 @@ const text = (s: string) =>
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 const ticks = (s: string) => [...s.matchAll(/data-tick="([^"]*)"/g)].map((m) => m[1]);
 
+describe('the journey order', () => {
+  it('runs Opening, Businesses, Transactions, Our firm, then the end panel', () => {
+    const order = ['opening', 'businesses', 'deals', 'firm'].map((id) => out.indexOf(`data-rc-chapter="${id}"`));
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(out.indexOf('data-rc-end-panel')).toBeGreaterThan(order[3]!);
+  });
+});
+
 describe('the opening', () => {
-  it('is one screen: the only h1 in ink, one sentence, two ways in, a picture and one figure', () => {
+  it("is the first site's line over three screens: the only h1 in ink, one sentence, two ways in, a picture, three figures", () => {
     expect(opening.length).toBeGreaterThan(0);
     expect(count(out, /<h1[\s>]/g)).toBe(1);
+    // The old opening line, exactly, as one heading.
     expect(opening).toMatch(
-      /<h1 id="rc-home-title" class="rc-shift rc-ink[^"]*"[^>]*>Capital, advisory, and intelligence across the full company arc/,
+      /<h1 id="rc-home-title" class="rc-shift rc-ink rc-home-h1"[^>]*>Capital, advisory, and intelligence across the full company arc<\/h1>/,
     );
-    expect(count(opening, /data-rc-panel=""/g)).toBe(1);
-    expect(ticks(opening)).toEqual(['Overview']);
-    // The picture of people at work, loaded eagerly, with alt text and no caption.
+    // Three panels, each a rest of the tape (the sentence, the picture, the figures): Overview, At a glance, In numbers.
+    expect(count(opening, /data-rc-panel=""/g)).toBe(3);
+    expect(count(opening, /data-stop="1"/g)).toBe(3);
+    expect(ticks(opening)).toEqual(['Overview', 'At a glance', 'In numbers']);
     expect(opening).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-opening-1024.webp"/);
     expect(opening).toMatch(/alt="Two colleagues in silhouette at a tall office window[^"]*"[^>]*loading="eager"/);
     expect(opening).not.toMatch(/<figcaption/);
-    // The one firm-level figure: the deals' amounts are said once, in the Deals chapter.
-    expect(count(opening, /class="rc-home-fig"/g)).toBe(1);
+    // Figures the site itself proves: six businesses, three offices, the largest transaction.
+    expect(count(opening, /class="rc-home-fig"/g)).toBe(3);
     const s = text(opening);
-    expect(s).toContain('20+');
-    for (const f of ['$955 billion', '$35 million']) expect(s).not.toContain(f);
-    // Two ways in, along the tape: the firm and the deals.
-    expect(opening).toMatch(/href="\/rmh-capital\/firm"[^>]*>(?:(?!<\/a>)[\s\S])*Our firm/);
-    expect(opening).toMatch(/href="\/rmh-capital\/deals"[^>]*>(?:(?!<\/a>)[\s\S])*Our deals/);
+    expect(s).not.toContain('20+');
+    expect(s).toContain('$955');
+    expect(s).toContain('Largest transaction advised');
+    // Two ways in, along the tape: the businesses and the transactions.
+    expect(opening).toMatch(/href="\/rmh-capital\/businesses"[^>]*>(?:(?!<\/a>)[\s\S])*See our businesses/);
+    expect(opening).toMatch(/href="\/rmh-capital\/deals"[^>]*>(?:(?!<\/a>)[\s\S])*See transactions/);
     expect(count(opening, /<a /g)).toBe(2);
   });
 
+  it('keys its two buttons anew, so the catalog cannot keep their old text', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../journey/OpeningChapter.tsx', import.meta.url), 'utf8');
+    expect(src).toContain("'ax-home-cta-businesses-r3'");
+    expect(src).toContain("'ax-home-cta-transactions-r3'");
+    expect(src).not.toMatch(/'ax-home-cta-(businesses|transactions)'/);
+    expect(src).toContain("'ax-home-title-r4'");
+    expect(src).not.toContain("'ax-home-title-r3'");
+  });
+
   it('does not tease the chapters and pages that follow', () => {
-    const s = text(opening);
     expect(opening).not.toContain('rc-ticket');
     expect(opening).not.toContain('rc-notice');
     expect(opening).not.toContain('rc-arc');
-    expect(s).not.toMatch(/work of fiction|matter of record/i);
-    expect(s).not.toContain('Six businesses, from the first cheque to the last sale.');
-    expect(s).not.toContain('How the firm is run');
-    for (const page of ['strategy', 'history', 'governance', 'careers', 'insights', 'contact', 'businesses/'])
+    expect(text(opening)).not.toMatch(/work of fiction|matter of record|risk/i);
+    for (const page of ['platform', 'team', 'history', 'careers', 'insights', 'contact', 'firm'])
       expect(opening).not.toContain(`href="/rmh-capital/${page}`);
   });
 });
 
-describe('the firm', () => {
-  it('runs in four plainly named screens: the firm, the platform, the principles, how the firm is run', () => {
-    expect(firm).toMatch(/<h2 id="rc-firm-title" class="rc-shift rc-ink[^"]*"[^>]*>A firm built around the client\./);
-    // The lead, the stack's four items, the principles, people and further reading.
-    expect(ticks(firm)).toEqual([
-      'The firm',
-      'The platform',
-      'One client record',
-      'One risk framework',
-      'One incentive',
-      'The three together',
-      'Our principles',
-      'How the firm is run',
-    ]);
+describe('our firm', () => {
+  it('runs in three plainly named screens, the last in two panels, on paper, after the transactions', () => {
+    expect(firm).toMatch(/^data-rc-chapter="firm"/);
+    expect(out).toMatch(/<div class="rc-chapter rc-tone-paper rc-firm" data-rc-chapter="firm"/);
+    // The plain section name at the section-opener size, in ink.
+    expect(firm).toMatch(/<h2 id="rc-firm-title" class="rc-shift rc-ink rc-t-section"[^>]*>Who we are</);
+    expect(ticks(firm)).toEqual(['Who we are', 'Our principles', 'How the firm is run', 'Talk to us']);
     expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-firm-1024.webp"/);
-    expect(firm).toMatch(/alt="Three people in silhouette talking at a high table[^"]*"[^>]*loading="lazy"/);
-    const s = text(firm);
-    for (const h of ['The platform', 'Our principles', 'How the firm is run']) expect(s).toContain(h);
-    // The links to read next are names only: no heading above them.
-    expect(s).not.toContain('Further reading');
+    expect(count(firm, /<img /g)).toBe(1);
+    expect(text(firm)).toContain('Offices in New York, London and Singapore.');
+    expect(text(firm)).not.toMatch(/whole life|first funding/i);
+    // The chapter neither lists nor counts the businesses; the one mention is the plain line under Our platform.
+    expect(text(firm).match(/six businesses/gi)).toEqual(['six businesses']);
+    expect(text(firm)).toContain('How the six businesses work together.');
+    expect(text(firm)).toContain('The firm since 1397.');
+    expect(text(firm)).not.toMatch(/Six centuries|One firm, every stage/);
   });
 
-  it('says the lifecycle line and the platform claims once', () => {
-    const s = text(opening + firm);
-    expect(s).not.toMatch(/first (funding|venture) round|last sale/);
-    expect(count(s, /ethics walls/g)).toBe(1);
-    expect(s).not.toContain('guarding territory');
-    expect(s).not.toContain('over its lifetime');
+  it('has the careers band on the first panel: a heading, one line and one button, no second picture', () => {
+    const lead = firm.slice(0, firm.indexOf('rc-firm-values'));
+    const careers = lead.slice(lead.indexOf('class="rc-firm-careers"'));
+    expect(count(firm, /data-rc-panel=""/g)).toBe(4);
+    expect(text(careers)).toContain('Start in one business. Move to another later.');
+    expect(count(careers, /<a /g)).toBe(1);
+    expect(careers).toMatch(/href="\/rmh-capital\/careers"[^>]*>(?:(?!<\/a>)[\s\S])*Explore careers/);
+    expect(careers).not.toContain('<img');
+    expect(text(careers)).toContain('Careers');
   });
 
-  it('says the mission once, in one paragraph', () => {
-    const s = text(firm);
-    expect(count(s, /federation of product lines/g)).toBe(1);
-    expect(s).not.toContain('Our mission is');
-    expect(count(s, /the other way around/g)).toBe(1);
-    expect(s).not.toContain('Mission, continued');
-    expect(s).not.toContain('platform thesis');
-    expect(s).not.toContain('How the platform compounds');
-  });
-
-  it('ends the platform on the joined wires and one sentence, with no link and no count of the businesses', () => {
-    const sum = firm.slice(firm.indexOf('id="connector-sum"'), firm.indexOf('</section>', firm.indexOf('id="connector-sum"')));
-    // The one drawing lives in the stack's aside, not in the items: three wires, each joining the one line out.
-    const aside = firm.slice(firm.indexOf('rc-stack-aside'), firm.indexOf('rc-stack-window'));
-    expect(count(aside, /class="rc-firm-wire-join"/g)).toBe(3);
-    expect(count(aside, /class="rc-firm-wire-out"/g)).toBe(1);
-    expect(aside).toMatch(/<svg[^>]*aria-hidden="true"/);
-    expect(count(firm, /<svg/g)).toBe(1);
-    expect(firm).not.toContain('rc-cta-arrow');
-    expect(count(sum, /<p[\s>]/g)).toBe(1);
-    expect(sum).not.toContain('<a ');
-    expect(firm).not.toContain('href="/rmh-capital/businesses');
-    expect(text(firm)).not.toMatch(/\bsix businesses\b|one relationship\b/i);
-  });
-
-  it('lists the six principles on one screen', () => {
+  it('lists the six principles, each in fifteen words or fewer, with risk said once', () => {
     const values = firm.slice(firm.indexOf('class="rc-firm-vals"'));
-    for (const v of ['Clients first', 'Risk discipline', 'Intellectual rigor', 'Integrity', 'One firm', 'The long term'])
-      expect(values).toContain(`>${v}</h3>`);
-    expect(count(values.slice(0, values.indexOf('</ul>')), /<li /g)).toBe(6);
+    const list = values.slice(0, values.indexOf('</ul>'));
+    for (const v of [
+      'Clients first',
+      'Risk discipline',
+      'Intellectual rigor',
+      'Integrity',
+      'One firm',
+      'The long term',
+    ])
+      expect(list).toContain(`>${v}</h3>`);
+    expect(count(list, /<li /g)).toBe(6);
+    for (const m of list.matchAll(/<p class="rc-firm-para">([^<]*)<\/p>/g))
+      expect(text(m[1]!).trim().split(' ').length).toBeLessThanOrEqual(15);
+    expect(text(list)).toContain('We understand a risk before we take it.');
+    // The site's apostrophe is the curly one.
+    expect(text(list)).toContain('We measure ourselves by our clients’ results.');
+    expect(text(list)).toContain('We keep our clients’ confidences.');
+    expect(list).not.toContain("clients'");
+    expect(count(text(out), /\brisk/gi)).toBe(2);
   });
 
-  it('names each officer once and links each further page once, with no contact call', () => {
+  it('says how the firm is run in one paragraph, with four links and no machinery', () => {
+    const run = firm.slice(firm.indexOf('rc-firm-people-text'), firm.indexOf('class="rc-firm-close"'));
+    expect(text(run)).toContain('Adaeze Okpara chairs the Operating Committee.');
+    expect(text(run)).not.toContain('Each business has its own leader');
+    // Each row is one link: its name, underlined at rest, and one muted line of six words or fewer.
+    const lines = [...run.matchAll(/class="rc-firm-link-line">([^<]*)</g)].map((m) => text(m[1]!).trim());
+    expect(lines).toHaveLength(4);
+    for (const l of lines) expect(l.split(' ').length).toBeLessThanOrEqual(6);
+    for (const page of ['team', 'platform', 'history', 'insights'])
+      expect(count(run, new RegExp(`href="/rmh-capital/${page}"`, 'g'))).toBe(1);
+    expect(count(run, /<a /g)).toBe(4);
     const s = text(firm);
-    for (const name of ['Yusuf Barakat', 'Hana Iwasaki', 'Farid Rahimi', 'Adaeze Okpara']) expect(count(s, new RegExp(name, 'g'))).toBe(1);
-    const journeyTop = opening + firm;
-    for (const page of ['governance', 'history', 'strategy', 'careers', 'insights'])
-      expect(count(journeyTop, new RegExp(`href="/rmh-capital/${page}"`, 'g'))).toBe(1);
-    expect(firm).not.toContain('href="/rmh-capital/contact"');
+    expect(s).not.toMatch(/Legal|Compliance|incentive|overrule|ethics walls|Chief Risk|Executive Committee/);
+  });
+
+  it('has none of the platform stack, its wires or its officers', () => {
+    for (const gone of ['rc-firm-wire', 'rc-stack', '<svg', 'One client record', 'One risk framework', 'One incentive'])
+      expect(firm).not.toContain(gone);
+    for (const name of ['Yusuf Barakat', 'Hana Iwasaki', 'Farid Rahimi']) expect(text(firm)).not.toContain(name);
+  });
+
+  it('closes on the one contact call, and the platform and the strategy have no link to it from the opening', () => {
+    const close = firm.slice(firm.indexOf('class="rc-firm-close"'));
+    expect(text(close)).toContain('Talk to us.');
+    expect(text(close)).toContain('One call reaches every business.');
+    expect(close).toMatch(/href="\/rmh-capital\/contact"[^>]*>(?:(?!<\/a>)[\s\S])*Contact us/);
+    expect(count(out, /href="\/rmh-capital\/contact"/g)).toBeGreaterThanOrEqual(1);
+    expect(count(firm, /href="\/rmh-capital\/contact"/g)).toBe(1);
   });
 
   it('writes no em dash, middle dot or satire notice in either chapter', () => {

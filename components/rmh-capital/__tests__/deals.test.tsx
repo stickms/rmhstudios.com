@@ -1,16 +1,13 @@
 // @vitest-environment node
 /**
- * The Deals chapter (journey/DealsChapter.tsx and journey/deals/): the ratio sentence's maths, where the axis puts an
- * amount now that its empty decades are one break, the compare state, and what the chapter's server HTML holds.
+ * The Transactions chapter (journey/DealsChapter.tsx and journey/deals/): where the axis breaks, and what the
+ * chapter's server HTML holds.
  */
 import { createElement } from 'react';
 import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { DEAL_AMOUNT_USD } from '../content/amounts';
-import { AXIS_DECADES, BREAK_FROM, BREAK_TO, BREAK_WIDTH, axisFraction, axisUnits } from '../journey/deals/axis';
-import { nextPicks } from '../journey/deals/compare';
-import { ratioOf, ratioWords } from '../journey/deals/ratio';
+import { BREAK_FROM, BREAK_TO, seenAt } from '../journey/deals/axis';
 
 const t = (_k: string, o?: Record<string, unknown> & { defaultValue?: string }) => {
   let out = o?.defaultValue ?? _k;
@@ -39,63 +36,29 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn() } }));
 
-describe('the ratio of two amounts', () => {
-  it('is the larger over the smaller, whichever order they come in', () => {
-    expect(ratioOf(955e9, 50)).toEqual({ larger: 1, ratio: 1.91e10 });
-    expect(ratioOf(50, 955e9)).toEqual({ larger: -1, ratio: 1.91e10 });
-    expect(ratioOf(225e6, 35e6).ratio).toBeCloseTo(6.43, 2);
-  });
-
-  it('calls two close amounts the same size, and refuses an amount that is not above zero', () => {
-    expect(ratioOf(100, 103).larger).toBe(0);
-    expect(() => ratioOf(0, 5)).toThrow(RangeError);
-    expect(() => ratioOf(5, Number.NaN)).toThrow(RangeError);
-  });
-
-  it('says the ratio in words: a decimal under ten, whole numbers above, then the unit', () => {
-    expect(ratioWords(t, 1.91e10, 'en')).toBe('19 billion');
-    expect(ratioWords(t, 6.43, 'en')).toBe('6.4');
-    expect(ratioWords(t, 4.2e3, 'en')).toBe('4.2 thousand');
-    expect(ratioWords(t, 2.7e12, 'en')).toBe('2.7 trillion');
-  });
-
-  it('reads the four real pairs', () => {
-    const r = (a: keyof typeof DEAL_AMOUNT_USD, b: keyof typeof DEAL_AMOUNT_USD) =>
-      ratioWords(t, ratioOf(DEAL_AMOUNT_USD[a], DEAL_AMOUNT_USD[b]).ratio, 'en');
-    expect(r('nvidiamd', 'rmh-studios')).toBe('19 billion');
-    expect(r('nvidiamd', 'university-of-minnesota')).toBe('4.2 thousand');
-    expect(r('university-of-minnesota', 'tibetan-buddhism')).toBe('6.4');
+describe('where the axis breaks', () => {
+  it('skips the five empty decades from $100 to $10 million', () => {
+    expect(BREAK_FROM).toBe(2);
+    expect(BREAK_TO).toBe(7);
   });
 });
 
-describe('the compare state', () => {
-  it('toggles a deal, keeps at most two, and lets go of the first chosen when a third comes', () => {
-    expect(nextPicks([], 'a')).toEqual(['a']);
-    expect(nextPicks(['a'], 'b')).toEqual(['a', 'b']);
-    expect(nextPicks(['a', 'b'], 'c')).toEqual(['b', 'c']);
-    expect(nextPicks(['a', 'b'], 'a')).toEqual(['b']);
+describe('what the rail names at a ticket stop', () => {
+  const logs = { 'rmh-studios': Math.log10(50), 'tibetan-buddhism': Math.log10(35e6), 'university-of-minnesota': Math.log10(225e6), nvidiamd: Math.log10(955e9) };
+  it('names the one ticket on screen at the first and last stops', () => {
+    expect(seenAt(1, logs, true)).toEqual(['rmh-studios']);
+    expect(seenAt(11, logs, true)).toEqual(['nvidiamd']);
   });
-});
-
-describe('where the axis puts an amount', () => {
-  it('is the log value up to $100, then one break wide, then the log value again from $10 million', () => {
-    expect(AXIS_DECADES).toBe(9);
-    expect(axisUnits(0)).toBe(0);
-    expect(axisUnits(Math.log10(50))).toBeCloseTo(1.699, 3);
-    expect(axisUnits(BREAK_FROM)).toBe(2);
-    expect(axisUnits(BREAK_TO)).toBe(2 + BREAK_WIDTH);
-    expect(axisUnits(Math.log10(35e6))).toBeCloseTo(3.544, 3);
-    expect(axisUnits(13)).toBe(AXIS_DECADES);
+  it('names both tickets of the middle stop on a wide screen, whichever decade the stop is read at', () => {
+    for (const x of [7, 8]) expect(seenAt(x, logs, true)).toEqual(['tibetan-buddhism', 'university-of-minnesota']);
   });
-
-  it('runs linearly across the break, as the rail does, and never goes backwards', () => {
-    expect(axisUnits(4.5)).toBeCloseTo(2.5, 5);
-    let last = -1;
-    for (let x = 0; x <= 13; x += 0.25) {
-      expect(axisUnits(x)).toBeGreaterThan(last);
-      last = axisUnits(x);
-    }
-    expect(axisFraction(13)).toBe(1);
+  it('names the one nearest ticket on a phone, which shows one ticket per stop', () => {
+    expect(seenAt(7, logs, false)).toEqual(['tibetan-buddhism']);
+    expect(seenAt(8, logs, false)).toEqual(['university-of-minnesota']);
+  });
+  it('names nothing across the empty stretch, where the rail prints the amount at that place', () => {
+    expect(seenAt(4, logs, true)).toEqual([]);
+    expect(seenAt(4, logs, false)).toEqual([]);
   });
 });
 
@@ -103,7 +66,7 @@ const { default: Layout } = await import('../Layout');
 const { default: Journey } = await import('../Journey');
 const out = renderToString(createElement(Layout, null, createElement(Journey, {})));
 const start = out.indexOf('data-rc-chapter="deals"');
-const deals = out.slice(start, out.indexOf('data-rc-end-panel', start));
+const deals = out.slice(start, out.indexOf('data-rc-chapter="firm"', start));
 const text = (s: string) =>
   s
     .replace(/<[^>]+>/g, ' ')
@@ -112,46 +75,93 @@ const text = (s: string) =>
     .replace(/\s+/g, ' ');
 const count = (s: string, re: RegExp) => s.match(re)?.length ?? 0;
 
-describe('the deals chapter', () => {
-  it('opens with its heading in ink, one sentence on the scale, and the four amounts as links to their tickets', () => {
-    expect(deals).toMatch(/<h2 id="rc-deals-title" class="rc-shift rc-ink[^"]*"[^>]*>Transactions/);
-    expect(text(deals)).toContain('on a logarithmic scale');
-    for (const id of ['rmh-studios', 'nvidiamd', 'tibetan-buddhism', 'university-of-minnesota']) {
+const IDS = ['rmh-studios', 'nvidiamd', 'tibetan-buddhism', 'university-of-minnesota'];
+
+describe('the transactions chapter', () => {
+  it('opens with its word at the page title size in ink, no line explaining the figures, and the four amounts as links to their tickets', () => {
+    expect(deals).toMatch(/<h2 id="rc-deals-title" class="rc-shift rc-ink[^"]*rc-t-display[^"]*"[^>]*>Transactions/);
+    expect(text(deals)).not.toMatch(/Four transactions announced|from \$50 to/);
+    for (const id of IDS) {
       expect(deals).toContain(`href="#${id}"`);
       expect(deals).toMatch(new RegExp(`<div id="${id}" class="rc-deals-pin"`));
     }
   });
 
-  it('collapses the empty decades into one labelled break, and keeps the others', () => {
+  it('lists the four amounts largest first, in the DOM as well as on screen', () => {
+    const lead = deals.slice(0, deals.indexOf('rc-deals-decade'));
+    const order = ['nvidiamd', 'university-of-minnesota', 'tibetan-buddhism', 'rmh-studios'].map((id) => lead.indexOf(`href="#${id}"`));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it('collapses the empty decades into one break with no words, and keeps the others', () => {
     expect(count(deals, /role="separator"/g)).toBe(1);
-    expect(deals).toMatch(/role="separator" aria-label="No transactions from \$100 to \$10 million"/);
     expect(deals).toContain('data-x="2" data-x-end="7"');
-    // Nine stretches: $1, $10, then $10 million to $1 trillion, and the end at $10 trillion.
-    expect(count(deals, /class="[^"]*rc-deals-decade[ "]/g)).toBe(2 + 6 + 1);
-    expect(text(deals)).not.toContain('No transactions in this range');
+    expect(deals).not.toMatch(/role="separator" aria-label="[^"]/);
+    // Eight stretches: $10, then $10 million to $1 trillion, and the end at $10 trillion. The axis starts at $10: the
+    // overview shows no piece of it.
+    expect(count(deals, /class="[^"]*rc-deals-decade[ "]/g)).toBe(1 + 6 + 1);
+    expect(deals.slice(0, deals.indexOf('rc-deals-decade'))).not.toContain('$1<');
   });
 
-  it('carries the coin columns, one compare chip per ticket and a polite status line', () => {
-    expect(deals).toContain('rc-coins');
-    expect(count(deals, /class="rc-glass rc-glass--chip rc-deals-compare"/g)).toBe(4);
-    expect(deals).toMatch(/<button type="button" aria-pressed="false" aria-label="Compare AMD and Nvidia"/);
-    expect(deals).toMatch(/<p class="rc-t-small rc-deals-status" role="status" aria-live="polite"/);
+  it('hangs each published figure of a transaction off its staff, so none stands alone', () => {
+    const pin = (id: string) => {
+      const from = deals.indexOf(`<div id="${id}" class="rc-deals-pin"`);
+      const rest = deals.slice(from + 10);
+      const next = rest.search(/<div id="[a-z-]+" class="rc-deals-pin"|<div class="[^"]*rc-deals-decade/);
+      return deals.slice(from, from + 10 + (next < 0 ? rest.length : next));
+    };
+    // $6.4 trillion hangs off the $955 billion staff. The $5 billion note (RMH Studios) would hang off the $225 million
+    // one, 1.35 decades past it, where no desktop rest shows it: a desktop (the server's render) does not draw it, and a
+    // phone does. The $1 to $20 billion client-assets range is not one of the four transactions and is not on the axis.
+    expect(text(pin('university-of-minnesota'))).not.toContain('Market capitalization at pricing');
+    expect(text(pin('nvidiamd'))).toContain('Combined equity value');
+    expect(count(deals, /class="rc-deals-note"/g)).toBe(1);
+    expect(deals).not.toContain('aria-hidden="true" class="rc-deals-note"');
+    expect(deals).not.toContain('rc-deals-range');
+    expect(text(deals)).not.toMatch(/Client assets|RMH Street|\$1.20/);
+    // On a desktop the three smaller transactions share one stop and the largest has its own: two stretches are stops
+    // (the first holds the smallest, from its own place on the axis), and with the book three rest at the edge.
+    expect(count(deals, /data-rc-rest="edge"/g)).toBe(3);
+    expect(count(deals, /rc-deals-decade[^>]*data-stop="1"/g)).toBe(2);
+    expect(deals).toMatch(/rc-deals-decade[^>]*style="--rc-w:0\.30\d*"/);
   });
 
-  it('has the deal book, newest first, each row a link to its page', () => {
+  it('reads the shared stop as the range of its three amounts and the largest as its own amount', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(new URL('../journey/DealsChapter.tsx', import.meta.url), 'utf8');
+    expect(src).toContain("'ax-deals-range-r5'");
+    expect(src).toContain("defaultValue: '{{a}} to {{b}}'");
+    expect(src).toContain('const TOGETHER = 3;');
+    // The $5 billion note is a phone's: a desktop does not render it.
+    expect(src).toContain('if (capAtPricing && !desktop)');
+  });
+
+  it('has no coins, no compare tool, and nothing that explains the chart, the scale or the page', () => {
+    expect(deals).not.toMatch(/rc-coins|rc-deals-compare|rc-deals-status|rc-deals-rig|rc-deals-bracket/);
+    expect(deals).not.toContain('aria-live');
+    const words = text(deals.slice(deals.indexOf('>')));
+    expect(words).not.toMatch(/logarithmic|log scale|each step|ten times|times the size|Compare|No transactions (from|in)|Choose one more/i);
+  });
+
+  it('never says "deal" in what it shows, and calls the book All transactions', () => {
+    const visible = text(deals.slice(deals.indexOf('>')));
+    expect(visible).not.toMatch(/\bdeals?\b/i);
     const book = deals.slice(deals.indexOf('id="rc-deals-book-title"'));
-    expect(book).toMatch(/^id="rc-deals-book-title"[^>]*>The deal book<\/h2>/);
+    expect(book).toMatch(/^id="rc-deals-book-title"[^>]*>All transactions<\/h2>/);
+    expect(deals).toMatch(/<h2 id="rc-deals-book-title" class="rc-shift rc-ink[^"]*rc-t-section/);
+  });
+
+  it('has the book, newest first, each row a link to its page', () => {
+    const book = deals.slice(deals.indexOf('id="rc-deals-book-title"'));
     const order = ['November 19, 2026', 'November 13, 2026', 'November 7, 2026', 'September 24, 2026'].map((d) => book.indexOf(d));
     expect(order).toEqual([...order].sort((a, b) => a - b));
-    for (const id of ['rmh-studios', 'nvidiamd', 'tibetan-buddhism', 'university-of-minnesota'])
-      expect(book).toContain(`href="/rmh-capital/deals/${id}"`);
+    for (const id of IDS) expect(book).toContain(`href="/rmh-capital/deals/${id}"`);
   });
 
-  it('puts each deal view transition name once, and the one contact call at the close with no satire notice', () => {
-    for (const id of ['rmh-studios', 'nvidiamd', 'tibetan-buddhism', 'university-of-minnesota'])
-      expect(count(out, new RegExp(`rc-deal-${id}`, 'g'))).toBe(1);
-    expect(count(deals, /href="\/rmh-capital\/contact"/g)).toBe(1);
-    expect(deals).toMatch(/href="\/rmh-capital\/contact"[^>]*>(?:(?!<\/a>)[\s\S])*Discuss a transaction/);
+  it('puts each transaction view transition name once, and has no contact call and no satire notice', () => {
+    for (const id of IDS) expect(count(out, new RegExp(`rc-deal-${id}`, 'g'))).toBe(1);
+    expect(count(deals, /href="\/rmh-capital\/contact"/g)).toBe(0);
     expect(deals).not.toContain('rc-notice');
     expect(text(deals)).not.toMatch(/work of fiction|work of satire|matter of record/i);
   });

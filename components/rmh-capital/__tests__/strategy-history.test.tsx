@@ -22,62 +22,18 @@ vi.mock('@tanstack/react-router', () => ({
       return createElement(Comp, { ...attrs, href: to }, children);
     },
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
-    select({ location: { pathname: '/rmh-capital/strategy' } }),
+    select({ location: { pathname: '/rmh-capital/platform' } }),
   useRouter: () => ({ history: { location: { state: {} } }, subscribe: () => () => {}, navigate: () => {} }),
   useElementScrollRestoration: () => undefined,
   Outlet: () => null,
 }));
 vi.mock('../tape/gsap', () => ({ gsap: { context: vi.fn() } }));
 
-const { default: StrategyPage, ALLOCATION } = await import('../StrategyPage');
 const { default: HistoryPage, PANEL_YEARS, stretches } = await import('../HistoryPage');
 
 /** The page's body: everything before the end panel (which alone carries the satire notice). */
 const body = (s: string) => s.slice(0, s.indexOf('<footer'));
 const text = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, '&');
-
-describe('the strategy page', () => {
-  const out = renderToString(createElement(StrategyPage));
-
-  it('names its four parts plainly, one h1', () => {
-    expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
-    const tx = text(body(out));
-    for (const h of ['Strategy', 'Our five theses', 'How the firm’s capital is allocated', 'What we will not do']) {
-      expect(tx).toContain(h);
-    }
-    expect(tx).not.toMatch(/work of (fiction|satire)/i);
-  });
-
-  it('holds the five theses as one stack of cards, each with its claim, commitment and what would prove it wrong', () => {
-    expect(out.match(/data-rc-stack="/g)?.length).toBe(1);
-    expect(out).toContain('data-rc-stack="cards"');
-    expect(out.match(/class="rc-stack-item rc-st-card"/g)?.length).toBe(5);
-    expect(out.match(/class="rc-st-wrong rc-tone-deep"/g)?.length).toBe(5);
-    expect(out.match(/It commits us to/g)?.length).toBe(5);
-    // No deep panels of their own any more: the deep half lives inside each card.
-    expect(out).not.toMatch(/class="rc-panel[^"]*rc-tone-deep[^"]*rc-st/);
-  });
-
-  it('shows the six shares once, as one table with a bar to scale in each row, and links every business', () => {
-    const at = out.indexOf('id="capital"');
-    const end = out.indexOf('id="limits"');
-    const panel = out.slice(at, end);
-    expect(panel.match(/<table/g)?.length).toBe(1);
-    expect(panel).not.toContain('rc-st-map');
-    expect(panel.match(/class="rc-st-bar"/g)?.length).toBe(ALLOCATION.length);
-    expect(panel.match(/href="\/rmh-capital\/businesses\//g)?.length).toBe(ALLOCATION.length);
-    for (const a of ALLOCATION) expect(text(panel)).toMatch(new RegExp(`${a.pct}[ ]*%`));
-    expect(ALLOCATION.reduce((s, a) => s + a.pct, 0)).toBe(100);
-  });
-
-  it('opens with one group (name, one sentence) and keeps the theses free of small labels', () => {
-    const lead = out.slice(out.indexOf('rc-st-lead'), out.indexOf('id="theses"'));
-    expect(lead).toContain('Five beliefs the firm is built on, each with the evidence that would prove it wrong.');
-    expect(lead).not.toContain('After them');
-    expect(out.match(/<dt class="rc-visually-hidden">/g)?.length).toBe(10);
-    expect(out).not.toMatch(/<dt class="rc-t-small">/);
-  });
-});
 
 describe('the history page', () => {
   const out = renderToString(createElement(HistoryPage));
@@ -94,7 +50,7 @@ describe('the history page', () => {
 
   it('renders six events with their pictures and four labelled breaks whose readout spans the skipped years', () => {
     expect(out.match(/<h1[\s>]/g)?.length).toBe(1);
-    expect(out.match(/class="rc-panel rc-panel--auto rc-tone-paper rc-hist-ev"/g)?.length).toBe(6);
+    expect(out.match(/class="rc-panel rc-panel--auto rc-tone-paper rc-hist-ev( rc-hist-ev--first)?"/g)?.length).toBe(6);
     expect(out.match(/<img /g)?.length).toBe(6);
     expect(out).not.toMatch(/<img [^>]*alt=""/);
     expect(out).toMatch(/class="rc-panel rc-break[^"]*" data-rc-panel="" data-x="1620" data-x-end="1933" role="separator" aria-label="313 years"/);
@@ -108,8 +64,8 @@ describe('the history page', () => {
     expect(out.match(/class="rc-stack-item rc-hist-own"/g)?.length).toBe(4);
     expect(out.match(/class="rc-stack-item rc-hist-pair"/g)?.length ?? 0).toBe(0);
     const last = body(out).slice(out.indexOf('id="y2026"'));
-    expect(last).toContain('The integrated platform');
-    expect(last).toContain('href="/rmh-capital/strategy"');
+    expect(last).toContain('href="/rmh-capital/platform"');
+    expect(last.match(/<a /g)?.length ?? 0).toBe(1);
     const tx = text(body(out));
     expect(tx).toContain('Our four years');
     expect(tx).not.toContain('written down');

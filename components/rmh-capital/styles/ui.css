@@ -12,7 +12,7 @@
   background: none;
   color: var(--rc-ink);
   font-size: 0.9375rem;
-  font-stretch: 104%;
+  font-stretch: var(--rc-wdth-text);
   font-weight: 560;
   line-height: 1.2;
   letter-spacing: -0.005em;
@@ -87,7 +87,7 @@
 .rmhc-root .rc-figure-unit {
   margin-inline-start: 0.02em;
   font-size: 0.42em;
-  font-weight: 540;
+  font-weight: 500;
   letter-spacing: -0.01em;
 }
 .rmhc-root .rc-figure-k {
@@ -215,7 +215,7 @@
 .rmhc-root .rc-ticket-firm {
   color: var(--rc-ink);
   font-size: 0.9375rem;
-  font-stretch: 105%;
+  font-stretch: var(--rc-wdth-text);
   font-weight: 600;
 }
 .rmhc-root .rc-ticket-go {
@@ -229,10 +229,14 @@
 .rmhc-root .rc-ticket:hover {
   translate: 0 -2px;
 }
-.rmhc-root .rc-ticket:hover .rc-ticket-go span {
+.rmhc-root .rc-ticket-go span {
+  /* A text link rests underlined, as .rc-link does. */
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
+  text-underline-offset: 0.2em;
+}
+.rmhc-root .rc-ticket:hover .rc-ticket-go span {
+  text-decoration-thickness: 2px;
 }
 @media (forced-colors: active) {
   .rmhc-root .rc-ticket {
@@ -276,7 +280,7 @@
 }
 .rmhc-root .rc-quote-text p {
   font-size: clamp(1.5rem, calc(var(--rc-h) * 0.055), 2.375rem);
-  font-stretch: 108%;
+  font-stretch: var(--rc-wdth-figure);
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.02em;

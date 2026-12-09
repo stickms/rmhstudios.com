@@ -65,8 +65,11 @@ export function dotTravel(left: number): number {
 
 // ── The face ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Measures a string's advance at a size (face units) and weight. The scene passes the canvas's measureText. */
-export type Measure = (text: string, size: number, weight: number) => number;
+/**
+ * Measures a string's advance at a size (face units) and weight. The scene passes the canvas's measureText. `wide` is
+ * the site's figure width (112.5%, tracked at -0.03em): the amount and its unit are set in it, as every figure is.
+ */
+export type Measure = (text: string, size: number, weight: number, wide?: boolean) => number;
 
 /** Type on the face, in face units. The still's CSS uses the same numbers as `cqi`. */
 export const TYPE = {
@@ -152,6 +155,8 @@ export interface FaceRun {
   y: number;
   size: number;
   weight: number;
+  /** Set at the figure width (the amount and its unit). */
+  wide?: boolean;
   /** For scale labels at the end: aligned to the end edge instead. */
   alignEnd?: boolean;
 }
@@ -166,17 +171,20 @@ export interface FaceLayout {
   shrink: number;
 }
 
-/** The weights on the face. */
+/** The weights on the face: the site's four (400 text, 500 labels, 560 figures, 600 small heads). */
 export const WEIGHT = {
   title: 600,
-  amount: 650,
-  unit: 560,
-  what: 430,
+  amount: 560,
+  unit: 500,
+  what: 400,
   firm: 600,
-  role: 430,
-  date: 430,
-  label: 430,
+  role: 400,
+  date: 400,
+  label: 400,
 } as const;
+
+/** The figure token on the face: width 112.5% (`--rc-wdth-figure`), lining proportional figures, tracking in em. */
+export const FIGURE = { stretch: 'semi-expanded', tracking: -0.03 } as const;
 
 /** Decade ticks on the scale strip: $1 to $10 trillion. */
 export const SCALE_DECADES = 13;
@@ -226,19 +234,35 @@ function layoutAt(text: FaceText, measure: Measure, k: number): { layout: FaceLa
   // The amount: as large as fits, with the unit beside it on the same baseline when there is room, else under it.
   const unitSize = TYPE.unit * Math.max(k, 0.8);
   const amountMax = TYPE.amountMax * k;
-  const unitW = text.unit ? measure(text.unit, unitSize, WEIGHT.unit) : 0;
+  const unitW = text.unit ? measure(text.unit, unitSize, WEIGHT.unit, true) : 0;
   const gap = unitSize * 0.35;
-  const amountAt1 = Math.max(measure(text.amount, 1, WEIGHT.amount), 1e-6);
+  const amountAt1 = Math.max(measure(text.amount, 1, WEIGHT.amount, true), 1e-6);
   const beside = text.unit ? Math.min(amountMax, (inner - unitW - gap) / amountAt1) : 0;
   const alone = Math.min(amountMax, inner / amountAt1);
   const unitBeside = Boolean(text.unit) && beside >= alone * 0.8;
   const amountSize = text.unit && unitBeside ? beside : alone;
   const amountBase = y + amountSize * 0.95 + 2;
-  runs.push({ kind: 'amount', text: text.amount, x: pad, y: amountBase, size: amountSize, weight: WEIGHT.amount });
+  runs.push({
+    kind: 'amount',
+    text: text.amount,
+    x: pad,
+    y: amountBase,
+    size: amountSize,
+    weight: WEIGHT.amount,
+    wide: true,
+  });
   if (text.unit) {
     if (unitBeside) {
-      const ax = pad + measure(text.amount, amountSize, WEIGHT.amount) + gap;
-      runs.push({ kind: 'unit', text: text.unit, x: ax, y: amountBase, size: unitSize, weight: WEIGHT.unit });
+      const ax = pad + measure(text.amount, amountSize, WEIGHT.amount, true) + gap;
+      runs.push({
+        kind: 'unit',
+        text: text.unit,
+        x: ax,
+        y: amountBase,
+        size: unitSize,
+        weight: WEIGHT.unit,
+        wide: true,
+      });
     } else {
       runs.push({
         kind: 'unit',
@@ -247,6 +271,7 @@ function layoutAt(text: FaceText, measure: Measure, k: number): { layout: FaceLa
         y: amountBase + unitSize * 1.3,
         size: unitSize,
         weight: WEIGHT.unit,
+        wide: true,
       });
     }
   }

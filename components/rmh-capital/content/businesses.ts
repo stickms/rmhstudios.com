@@ -1,11 +1,12 @@
 /**
- * RMH Capital's six businesses: the one list the home arc, the businesses
- * rotunda, each business's own page (`/rmh-capital/businesses/$id`), the nav
- * menu and the footer all read. Every string is a literal `t()` call.
+ * RMH Capital's six businesses: the one list the journey's Businesses chapter, each business's own page
+ * (`/rmh-capital/businesses/$id`), the Team page and the transaction pages all read. Every string is a literal
+ * `t()` call. The ids are the allow-list in `lib/rmh-capital/ids.ts`. The leaders are the firm's fiction, as
+ * `docs/people.md` sets them out: titles exactly as written there.
  *
- * The ids are the allow-list in `lib/rmh-capital/ids.ts`. The leaders are the
- * firm's fiction, as `docs/people.md` sets them out: titles exactly as written
- * there, and nobody in the firm gives a market view.
+ * The words follow `VOICE.md`: one noun-phrase line per business (it carries the house brand as its subject, so no page
+ * prints the brand a second time), one line per capability, no machinery. No business carries figures: `figures` stays
+ * as an empty list for the code that still reads the type.
  */
 import type { BusinessId } from '@/lib/rmh-capital/ids';
 import type { CapT, Figure } from './t';
@@ -22,11 +23,8 @@ export interface Business {
   ordinal: number;
   name: string;
   alias?: string;
-  motto: string;
   /** The one-line description used on cards and in the menu. */
   short: string;
-  lede: string;
-  body: string[];
   capabilities: Capability[];
   figures: Figure[];
   /** Where the business hands a client on to the rest of the firm. */
@@ -61,98 +59,58 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         ordinal: 1,
         name,
         alias: 'RMHan Stanley',
-        motto: t('biz-ib-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Advise and raise.' }),
-        short: t('biz-ib-desc', {
+        short: t('biz-ib-desc-r3', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            'M&A advisory, equity and debt capital markets, and leveraged finance for companies at every scale.',
+          defaultValue: 'RMHan Stanley advises companies on mergers, acquisitions, listings and financings.',
         }),
-        lede: t('ib-desc', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            'We advise companies on the decisions that define them — mergers and acquisitions, public offerings, and complex financings. Sector teams pair deep industry knowledge with the full reach of the platform, so a single mandate can draw on markets, lending, and capital across the firm.',
-        }),
-        body: [
-          t('ax-biz-ib-body-1b', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'RMHan Stanley is organised by sector first and product second. The coverage banker brings in the product desks, never the other way round. A client meets one senior banker who answers for the whole mandate.',
-          }),
-          t('hb-ib-body-2', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Every mandate is staffed with a written conflict check before the first meeting and an ethics wall the day it is signed. When RMH Street research covers the client, its analysts are restricted for the life of the mandate, and the restriction is logged in the client record where the Chief Compliance Officer can see it.',
-          }),
-        ],
         capabilities: [
           {
-            name: t('ib-cap-1', { ns: 'c-rmh-capital', defaultValue: 'Mergers & acquisitions' }),
-            line: t('hb-ib-cap-1-line', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Buy-side and sell-side advice, fairness opinions, defence and activism response.',
-            }),
+            name: t('ib-cap-1-r3', { ns: 'c-rmh-capital', defaultValue: 'Mergers and acquisitions' }),
+            line: t('hb-ib-cap-1-line-r3', { ns: 'c-rmh-capital', defaultValue: 'Advice to buyers and sellers.' }),
           },
           {
             name: t('ib-cap-2', { ns: 'c-rmh-capital', defaultValue: 'Equity capital markets' }),
-            line: t('hb-ib-cap-2-line', {
+            line: t('hb-ib-cap-2-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'IPOs, direct listings, follow-ons, block trades and convertible bonds.',
+              defaultValue: 'Public offerings and direct listings.',
             }),
           },
           {
             name: t('ib-cap-3', { ns: 'c-rmh-capital', defaultValue: 'Debt capital markets' }),
-            line: t('hb-ib-cap-3-line', {
+            line: t('hb-ib-cap-3-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Investment-grade and high-yield bonds, liability management and ratings advice.',
+              defaultValue: 'Investment-grade and high-yield bonds.',
             }),
           },
           {
             name: t('ib-cap-4', { ns: 'c-rmh-capital', defaultValue: 'Leveraged finance' }),
-            line: t('hb-ib-cap-4-line', {
+            line: t('hb-ib-cap-4-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Acquisition financing, bridge facilities and sponsor-backed term loans.',
-            }),
-          },
-          {
-            name: t('ib-cap-5', { ns: 'c-rmh-capital', defaultValue: 'Industry coverage' }),
-            line: t('ax-biz-ib-cap-5-line', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'From semiconductors to higher education.',
+              defaultValue: 'Acquisition financing and bridge facilities.',
             }),
           },
         ],
-        figures: [
-          { value: '41', label: t('hb-ib-fig-1', { ns: 'c-rmh-capital', defaultValue: 'Mandates closed in 2026' }) },
-          {
-            value: '11',
-            label: t('hb-ib-fig-2', { ns: 'c-rmh-capital', defaultValue: 'Sector teams owning the relationship' }),
-          },
-          {
-            value: '1 in 3',
-            label: t('hb-ib-fig-3', { ns: 'c-rmh-capital', defaultValue: 'Mandates offered that we declined' }),
-          },
-        ],
+        figures: [],
         handoffs: [
-          t('hb-ib-hand-1', {
+          t('hb-ib-hand-1-r3', {
             ns: 'c-rmh-capital',
-            defaultValue:
-              'A bridge facility is arranged with Corporate Banking and refinanced by Debt Capital Markets.',
+            defaultValue: 'Corporate Banking provides bridge loans for our acquisition clients.',
           }),
-          t('hb-ib-hand-2', {
+          t('hb-ib-hand-2-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'RMHcKinsey plans the integration from the first board discussion, not after closing.',
+            defaultValue: 'RMHcKinsey provides integration planning for our merger clients.',
           }),
-          t('hb-ib-hand-3', {
+          t('hb-ib-hand-3-r4', {
             ns: 'c-rmh-capital',
-            defaultValue: 'A business divested to clear regulators can find its next owner in RMHstone.',
+            defaultValue: 'RMHstone buys the businesses our clients divest.',
           }),
         ],
         leader: {
           name: t('person-quintero', { ns: 'c-rmh-capital', defaultValue: 'Beatriz Quintero' }),
-          title: t('title-head-ib', { ns: 'c-rmh-capital', defaultValue: 'Head of Investment Banking' }),
-          quote: t('ax-biz-ib-quote-2', {
+          title: t('title-head-ib-r4', { ns: 'c-rmh-capital', defaultValue: 'Head of RMHan Stanley' }),
+          quote: t('ax-biz-ib-quote-2-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'We are paid to be right, not to be busy.',
+            defaultValue: 'Clients pay us for the right answer.',
           }),
         },
       };
@@ -162,34 +120,10 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         ordinal: 2,
         name,
         alias: 'RMH Street',
-        motto: t('biz-markets-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Execute and access.' }),
-        short: t('biz-markets-desc', {
+        short: t('biz-markets-desc-r3', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            'Sales, trading, research, and liquidity across equities, credit, and rates for institutional clients.',
+          defaultValue: 'RMH Street trades equities, credit and rates for institutional investors.',
         }),
-        lede: t('markets-desc', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            'Our markets business connects institutional clients to liquidity across equities, credit, and rates. Sales, trading, and research work as one team, delivering execution, market intelligence, and a clear read on conditions — built to serve the mid-market clients larger banks overlook.',
-        }),
-        body: [
-          t('ax-biz-mk-body-1', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'RMH Street was built for the institutions that sit below the bulge-bracket threshold: regional pension funds, endowments, family offices and asset managers. They trade often enough to need a real desk and seldom enough to be served last by everyone else.',
-          }),
-          t('ax-biz-mk-body-2', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Execution is measured against arrival price on every order. Research is paid for separately and published on a fixed calendar, so a note never appears the morning a desk needs to move a position.',
-          }),
-          t('hb-mk-body-3', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Market-making risk sits inside limits set by the Chief Risk Officer, not by the desk head, and the limits are visible to every trader in real time. The desk can say no to a trade; it cannot say yes beyond its line.',
-          }),
-        ],
         capabilities: [
           {
             name: t('markets-cap-1', { ns: 'c-rmh-capital', defaultValue: 'Equities' }),
@@ -199,10 +133,10 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
             }),
           },
           {
-            name: t('markets-cap-2', { ns: 'c-rmh-capital', defaultValue: 'Credit & rates' }),
-            line: t('hb-mk-cap-2-line', {
+            name: t('markets-cap-2-r3', { ns: 'c-rmh-capital', defaultValue: 'Credit and rates' }),
+            line: t('hb-mk-cap-2-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Corporate bonds, government securities, swaps and hedging.',
+              defaultValue: 'Bonds, government securities and swaps.',
             }),
           },
           {
@@ -214,9 +148,9 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
           },
           {
             name: t('markets-cap-4', { ns: 'c-rmh-capital', defaultValue: 'Research' }),
-            line: t('ax-biz-mk-cap-4-restricted', {
+            line: t('ax-biz-mk-cap-4-restricted-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Restricted under every mandate.',
+              defaultValue: 'Equity and credit research.',
             }),
           },
           {
@@ -227,44 +161,27 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
             }),
           },
         ],
-        figures: [
-          { value: '2,300', label: t('hb-mk-fig-1', { ns: 'c-rmh-capital', defaultValue: 'Institutional clients' }) },
-          {
-            value: '$1–20',
-            unit: t('tomb-unit-billion', { ns: 'c-rmh-capital', defaultValue: 'billion' }),
-            label: t('hb-mk-fig-2', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'The size of the managers we were built for',
-            }),
-          },
-          {
-            value: '12',
-            label: t('hb-mk-fig-3', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Monthly execution reports a year, good months and bad',
-            }),
-          },
-        ],
+        figures: [],
         handoffs: [
-          t('hb-mk-hand-1', {
+          t('hb-mk-hand-1-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Hedges the rate and currency exposure of financings arranged by RMHan Stanley.',
+            defaultValue: 'RMHan Stanley brings new share and bond issues to our trading desks.',
           }),
-          t('hb-mk-hand-2', {
+          t('hb-mk-hand-2-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Provides the liquidity index funds need when a combination changes an index.',
+            defaultValue: 'RMHstone brings portfolio company debt to our trading desks.',
           }),
-          t('hb-mk-hand-3', {
+          t('hb-mk-hand-3-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Gives RMHstone’s portfolio companies a desk when they first issue debt.',
+            defaultValue: 'Corporate Banking brings lending clients that need rate and currency hedges.',
           }),
         ],
         leader: {
           name: t('person-halvorsen', { ns: 'c-rmh-capital', defaultValue: 'Daniel Halvorsen' }),
-          title: t('title-head-markets', { ns: 'c-rmh-capital', defaultValue: 'Head of Markets' }),
-          quote: t('ax-biz-mk-quote', {
+          title: t('title-head-markets-r4', { ns: 'c-rmh-capital', defaultValue: 'Head of RMH Street' }),
+          quote: t('ax-biz-mk-quote-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Clients forgive a bad day. They do not forgive hearing about it from someone else.',
+            defaultValue: 'Our clients trade with one desk that knows their book.',
           }),
         },
       };
@@ -273,47 +190,21 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         id,
         ordinal: 3,
         name,
-        motto: t('biz-cb-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Fund and grow.' }),
-        short: t('biz-cb-desc', {
+        short: t('biz-cb-desc-r3', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            'Credit facilities, structured lending, and treasury solutions that scale with a growing company.',
+          defaultValue: 'Credit lines, term loans and treasury services for growing companies.',
         }),
-        lede: t('corp-desc', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            'As companies scale, they need credit that scales with them. We provide revolving facilities, term loans, and structured lending alongside treasury and cash-management solutions — a banking relationship designed to grow into capital markets and advisory as the company matures.',
-        }),
-        body: [
-          t('ax-biz-cb-body-1', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Corporate Banking lends from the firm’s own balance sheet. A first facility is small, short and fully secured.',
-          }),
-          t('hb-cb-body-2', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Treasury comes with the credit: operating accounts, payments, foreign exchange and the sweep that moves idle cash into short-dated government paper overnight. A company that banks its cash with us gives us the clearest view of its health there is, and we price its credit on that view.',
-          }),
-          t('ax-biz-cb-body-3', {
-            ns: 'c-rmh-capital',
-            defaultValue: 'Nobody inherits the client cold, and the first bond prices off a credit history we already hold.',
-          }),
-        ],
         capabilities: [
           {
             name: t('corp-cap-1', { ns: 'c-rmh-capital', defaultValue: 'Revolving credit' }),
-            line: t('hb-cb-cap-1-line', {
+            line: t('hb-cb-cap-1-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Working-capital lines that grow with reported revenue.',
+              defaultValue: 'Working-capital lines for growing companies.',
             }),
           },
           {
             name: t('corp-cap-2', { ns: 'c-rmh-capital', defaultValue: 'Term lending' }),
-            line: t('hb-cb-cap-2-line', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Secured and unsecured term loans, amortising on a written schedule.',
-            }),
+            line: t('hb-cb-cap-2-line-r3', { ns: 'c-rmh-capital', defaultValue: 'Secured and unsecured term loans.' }),
           },
           {
             name: t('corp-cap-3', { ns: 'c-rmh-capital', defaultValue: 'Structured finance' }),
@@ -337,49 +228,27 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
             }),
           },
         ],
-        figures: [
-          {
-            value: '4',
-            label: t('hb-cb-fig-1', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Quarters of reported numbers before a facility grows',
-            }),
-          },
-          {
-            value: '1',
-            label: t('hb-cb-fig-2', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Relationship manager per client, from first line to first bond',
-            }),
-          },
-          {
-            value: '0',
-            label: t('hb-cb-fig-3', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Covenants loosened at a banker’s discretion',
-            }),
-          },
-        ],
+        figures: [],
         handoffs: [
-          t('hb-cb-hand-1', {
+          t('hb-cb-hand-1-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Introduces Debt Capital Markets when a client outgrows a bank loan.',
+            defaultValue: 'RMHCombinator introduces new companies that need a first bank.',
           }),
-          t('hb-cb-hand-2', {
+          t('hb-cb-hand-2-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Funds the bridge facilities RMHan Stanley arranges for acquisitions.',
+            defaultValue: 'RMHan Stanley brings acquirers that need bridge financing.',
           }),
-          t('hb-cb-hand-3', {
+          t('hb-cb-hand-3-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Opens the first operating account for every RMHCombinator company.',
+            defaultValue: 'RMH Street provides rate and currency hedging for our lending clients.',
           }),
         ],
         leader: {
           name: t('person-bergstrom', { ns: 'c-rmh-capital', defaultValue: 'Ingrid Bergström' }),
           title: t('title-head-cb', { ns: 'c-rmh-capital', defaultValue: 'Head of Corporate Banking' }),
-          quote: t('hb-cb-quote', {
+          quote: t('hb-cb-quote-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'We lend slowly at the start so that we never have to call a loan in a hurry.',
+            defaultValue: 'We lend to companies we expect to bank for decades.',
           }),
         },
       };
@@ -389,47 +258,23 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         ordinal: 4,
         name,
         alias: 'RMHCombinator',
-        motto: t('biz-vc-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Back and build.' }),
-        short: t('biz-vc-desc', {
+        short: t('biz-vc-desc-r3', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            'Early-stage capital, an accelerator, and a venture studio backing founders from the very first round.',
+          defaultValue: 'RMHCombinator backs founders with an accelerator, seed fund and venture studio.',
         }),
-        lede: t('vc-desc', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            'We meet founders at the very beginning. Through an accelerator, an early-stage fund, and a venture studio, we provide first capital, hands-on support, and a network — the start of a relationship that can carry a company all the way to the public markets, with the whole firm behind it.',
-        }),
-        body: [
-          t('ax-biz-vc-body-1', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Every company in a batch gets the same terms, published on this site: weekly office hours with a partner and a demo day at the end.',
-          }),
-          t('ax-biz-vc-body-2', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'The seed fund follows on in about a third of the batch, and the venture studio starts two or three companies a year: treasury software, compliance tooling, the back office of a bank. The studio’s founders own the majority of what they build.',
-          }),
-          t('hb-vc-body-3', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Founders can leave the platform whenever they like. Nothing in our terms gives the firm a right to advise on a later round or a sale; we would rather earn the mandate. Most of them stay, and that is the only measure of the accelerator we take seriously.',
-          }),
-        ],
         capabilities: [
           {
             name: t('vc-cap-1', { ns: 'c-rmh-capital', defaultValue: 'Accelerator' }),
-            line: t('ax-biz-vc-cap-1-line', {
+            line: t('ax-biz-vc-cap-1-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'A twelve-week programme for founders at the very start.',
+              defaultValue: 'A twelve-week program for founders at the start.',
             }),
           },
           {
-            name: t('vc-cap-2', { ns: 'c-rmh-capital', defaultValue: 'Seed & early-stage fund' }),
-            line: t('ax-biz-vc-cap-2-follow-on', {
+            name: t('vc-cap-2-r3', { ns: 'c-rmh-capital', defaultValue: 'Seed and early-stage fund' }),
+            line: t('ax-biz-vc-cap-2-follow-on-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Follow-on cheques after the accelerator.',
+              defaultValue: 'Follow-on checks after the accelerator.',
             }),
           },
           {
@@ -441,44 +286,33 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
           },
           {
             name: t('vc-cap-4', { ns: 'c-rmh-capital', defaultValue: 'Founder services' }),
-            line: t('hb-vc-cap-4-line', {
+            line: t('hb-vc-cap-4-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Banking, legal templates, hiring help and a partner’s phone number.',
+              defaultValue: 'Banking, legal templates and hiring help.',
             }),
           },
         ],
-        figures: [
-          {
-            value: '2',
-            label: t('hb-vc-fig-1', { ns: 'c-rmh-capital', defaultValue: 'Batches a year, spring and autumn' }),
-          },
-          { value: '40', label: t('hb-vc-fig-2', { ns: 'c-rmh-capital', defaultValue: 'Companies a batch, at most' }) },
-          {
-            value: '$50',
-            label: t('hb-vc-fig-3', { ns: 'c-rmh-capital', defaultValue: 'Our largest public-equity cheque to date' }),
-          },
-        ],
+        figures: [],
         handoffs: [
-          t('hb-vc-hand-1', {
+          t('hb-vc-hand-1-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Corporate Banking opens every batch company’s operating account on day one.',
+            defaultValue: 'Corporate Banking opens operating accounts for every company in our batches.',
           }),
-          t('hb-vc-hand-2', {
+          t('hb-vc-hand-2-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'RMHan Stanley meets the founders whose companies reach a Series B.',
+            defaultValue: 'RMHan Stanley advises our portfolio companies on a sale or a listing.',
           }),
-          t('hb-vc-hand-3', {
+          t('hb-vc-hand-3-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'The studio builds around problems the other five businesses see from inside.',
+            defaultValue: 'RMHcKinsey advises our portfolio companies on strategy and operations.',
           }),
         ],
         leader: {
           name: t('person-said', { ns: 'c-rmh-capital', defaultValue: 'Mahmoud Said' }),
           title: t('title-gmp-vc', { ns: 'c-rmh-capital', defaultValue: 'General Managing Partner, RMHCombinator' }),
-          quote: t('ax-biz-vc-quote', {
+          quote: t('ax-biz-vc-quote-r3', {
             ns: 'c-rmh-capital',
-            defaultValue:
-              'The accelerator is the easy part. The hard part is being worth a founder’s call in year five.',
+            defaultValue: 'We aim to be worth a founder’s call in year five.',
           }),
         },
       };
@@ -488,107 +322,55 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         ordinal: 5,
         name,
         alias: 'RMHcKinsey',
-        motto: t('biz-mc-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Strategize and transform.' }),
-        short: t('biz-mc-desc', {
+        short: t('biz-mc-desc-r4', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            "Strategy, operations, and transformation advisory delivered alongside the firm's capital and markets reach.",
+          defaultValue: 'RMHcKinsey advises on strategy, operations and organization.',
         }),
-        lede: t('consulting-desc', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            "Strategy and execution advisory, delivered with the firm's capital and markets reach at hand. Our consultants work on the questions that change a company's trajectory — strategy, operations, organization, and digital transformation — and stay accountable for results, not slideware.",
-        }),
-        body: [
-          t('ax-biz-mc-body-1b', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'The outcome is written into the engagement letter: a cost line reduced, a plant opened, a system switched off.',
-          }),
-          t('ax-biz-mc-body-2', {
-            ns: 'c-rmh-capital',
-            defaultValue: 'Our teams stay through implementation, so a strategy never arrives without the means to pay for it.',
-          }),
-          t('ax-biz-mc-body-3', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Consulting is walled off from the deal businesses. What a consultant learns inside a client stays inside the engagement.',
-          }),
-        ],
         capabilities: [
           {
             name: t('consulting-cap-1', { ns: 'c-rmh-capital', defaultValue: 'Corporate strategy' }),
-            line: t('hb-mc-cap-1-line', {
+            line: t('hb-mc-cap-1-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Portfolio choices, market entry and exit, and the case for each.',
+              defaultValue: 'Portfolio choices and market entry.',
             }),
           },
           {
             name: t('consulting-cap-2', { ns: 'c-rmh-capital', defaultValue: 'Operations' }),
-            line: t('hb-mc-cap-2-line', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Cost diagnostics, supply chains and the plant floor.',
-            }),
+            line: t('hb-mc-cap-2-line-r3', { ns: 'c-rmh-capital', defaultValue: 'Cost reduction and supply chains.' }),
           },
           {
             name: t('consulting-cap-3', { ns: 'c-rmh-capital', defaultValue: 'Organization design' }),
-            line: t('hb-mc-cap-3-line', {
+            line: t('hb-mc-cap-3-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Spans, layers, decision rights and the integration of two companies.',
+              defaultValue: 'Reporting lines and company integration.',
             }),
           },
           {
             name: t('consulting-cap-4', { ns: 'c-rmh-capital', defaultValue: 'Digital transformation' }),
-            line: t('hb-mc-cap-4-line', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Systems retired as well as systems built, with a date for each.',
-            }),
+            line: t('hb-mc-cap-4-line-r3', { ns: 'c-rmh-capital', defaultValue: 'Systems built and systems retired.' }),
           },
         ],
-        figures: [
-          {
-            value: '1/5',
-            label: t('hb-mc-fig-1', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Of 2026 fees billed against a written outcome',
-            }),
-          },
-          {
-            value: '2',
-            label: t('hb-mc-fig-2', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Years before a consultant may join that client’s deal team',
-            }),
-          },
-          {
-            value: '$225',
-            unit: t('tomb-unit-million', { ns: 'c-rmh-capital', defaultValue: 'million' }),
-            label: t('hb-mc-fig-3', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'The largest budget reduction we advised on this year',
-            }),
-          },
-        ],
+        figures: [],
         handoffs: [
-          t('hb-mc-hand-1', {
+          t('hb-mc-hand-1-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Costs every recommendation that needs capital with Corporate Banking first.',
+            defaultValue: 'RMHan Stanley brings merger clients that need integration planning.',
           }),
-          t('hb-mc-hand-2', {
+          t('ax-business-mc-hand-2-r6', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Plans integrations for RMHan Stanley’s mergers from the first board meeting.',
+            defaultValue: 'RMHstone brings new portfolio companies that need a plan for their first 100 days.',
           }),
-          t('hb-mc-hand-3', {
+          t('hb-mc-hand-3-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Runs the first hundred days for RMHstone’s new portfolio companies.',
+            defaultValue: 'Corporate Banking brings clients whose strategies need financing.',
           }),
         ],
         leader: {
           name: t('person-achterberg', { ns: 'c-rmh-capital', defaultValue: 'Anouk Achterberg' }),
           title: t('title-mp-mc', { ns: 'c-rmh-capital', defaultValue: 'Managing Partner, RMHcKinsey' }),
-          quote: t('ax-biz-mc-quote', {
+          quote: t('ax-biz-mc-quote-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Slideware is cheap. We would rather be measured on what changed after we left.',
+            defaultValue: 'We are measured on what changed after we left.',
           }),
         },
       };
@@ -598,34 +380,10 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
         ordinal: 6,
         name,
         alias: 'RMHstone',
-        motto: t('biz-pe-catchphrase', { ns: 'c-rmh-capital', defaultValue: 'Own and compound.' }),
-        short: t('biz-pe-desc', {
+        short: t('biz-pe-desc-r3', {
           ns: 'c-rmh-capital',
-          defaultValue:
-            'Growth-equity and impact-housing strategies that let the firm own and build alongside its clients.',
+          defaultValue: 'RMHstone invests in growth equity and affordable housing.',
         }),
-        lede: t('pe-desc', {
-          ns: 'c-rmh-capital',
-          defaultValue:
-            'At the far end of the arc, we invest our own conviction. Through growth-equity and impact-housing strategies, RMH Capital takes ownership positions alongside the companies and communities we know best — closing the loop between advising a client and building value with them.',
-        }),
-        body: [
-          t('ax-biz-pe-body-1', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'RMHstone sells early only when an owner better placed to grow the business asks. The partners’ own money is the largest single commitment in each fund.',
-          }),
-          t('ax-biz-pe-body-2', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'Growth equity invests in companies the firm has usually banked for a decade. Impact housing owns affordable rental homes and keeps them affordable past the compliance period, which is where most owners sell.',
-          }),
-          t('ax-biz-pe-body-3', {
-            ns: 'c-rmh-capital',
-            defaultValue:
-              'RMHstone never buys a company another RMH business is advising on a sale. The conflicts committee signs off on the rule every year.',
-          }),
-        ],
         capabilities: [
           {
             name: t('pe-cap-1', { ns: 'c-rmh-capital', defaultValue: 'Growth equity' }),
@@ -635,17 +393,17 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
             }),
           },
           {
-            name: t('pe-cap-2', { ns: 'c-rmh-capital', defaultValue: 'Impact housing' }),
-            line: t('ax-biz-pe-cap-2-line', {
+            name: t('pe-cap-2-r4', { ns: 'c-rmh-capital', defaultValue: 'Affordable housing' }),
+            line: t('ax-biz-pe-cap-2-line-r4', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Rental homes under the federal tax-credit and HUD programmes.',
+              defaultValue: 'Rental homes under federal programs.',
             }),
           },
           {
             name: t('pe-cap-3', { ns: 'c-rmh-capital', defaultValue: 'Co-investment' }),
-            line: t('hb-pe-cap-3-line', {
+            line: t('hb-pe-cap-3-line-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'Our partners and clients alongside the fund, on the same terms.',
+              defaultValue: 'Partners and clients invest alongside the fund.',
             }),
           },
           {
@@ -656,43 +414,27 @@ export function getBusiness(t: CapT, id: BusinessId): Business {
             }),
           },
         ],
-        figures: [
-          { value: '10', label: t('hb-pe-fig-1', { ns: 'c-rmh-capital', defaultValue: 'Years: the default hold' }) },
-          {
-            value: '15+',
-            label: t('hb-pe-fig-2', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Years a home stays affordable under our ownership, at least',
-            }),
-          },
-          {
-            value: '2',
-            label: t('hb-pe-fig-3', {
-              ns: 'c-rmh-capital',
-              defaultValue: 'Fairness opinions on any sale run by RMHan Stanley',
-            }),
-          },
-        ],
+        figures: [],
         handoffs: [
-          t('hb-pe-hand-1', {
+          t('hb-pe-hand-1-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Buys the businesses a merger must divest, as it will in the NvidiAMD combination.',
+            defaultValue: 'RMHan Stanley brings businesses that merger clients must divest.',
           }),
-          t('hb-pe-hand-2', {
+          t('hb-pe-hand-2-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Brings RMHcKinsey in for a portfolio company’s first hundred days.',
+            defaultValue: 'RMHcKinsey provides operating plans for our portfolio companies.',
           }),
-          t('hb-pe-hand-3', {
+          t('hb-pe-hand-3-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Gives clients of the whole firm a way to own alongside it.',
+            defaultValue: 'RMH Street provides a trading desk for our portfolio companies’ first bond issue.',
           }),
         ],
         leader: {
           name: t('person-sandoval', { ns: 'c-rmh-capital', defaultValue: 'Marco Sandoval' }),
           title: t('title-mp-pe', { ns: 'c-rmh-capital', defaultValue: 'Managing Partner, RMHstone' }),
-          quote: t('ax-biz-pe-quote', {
+          quote: t('ax-biz-pe-quote-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'A company we own should never have to wonder whether we are about to leave.',
+            defaultValue: 'We invest in companies we have known for years.',
           }),
         },
       };

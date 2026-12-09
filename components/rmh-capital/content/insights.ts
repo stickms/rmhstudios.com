@@ -47,7 +47,7 @@ export function categoryLabel(t: CapT, c: InsightCategory): string {
     case 'strategy':
       return t('cat-strategy', { ns: 'c-rmh-capital', defaultValue: 'Strategy' });
     case 'risk':
-      return t('ax-cat-risk', { ns: 'c-rmh-capital', defaultValue: 'Risk & regulation' });
+      return t('ax-cat-risk-r3', { ns: 'c-rmh-capital', defaultValue: 'Risk and regulation' });
   }
 }
 
@@ -64,9 +64,13 @@ export interface Insight {
   iso: string;
   minutes: number;
   title: string;
+  /** Two or three words that name the article in the rail's readout (the title is too long for it). */
+  short: string;
   dek: string;
   author: { name: string; title: string };
   sections: InsightSection[];
+  /** The line that signs a letter, set apart after its last paragraph. */
+  signature?: string;
   pull?: string;
   /** A transaction or business this article is about. */
   related?: { kind: 'deal' | 'business'; id: string; label: string };
@@ -74,8 +78,14 @@ export interface Insight {
 
 const OKPARA = (t: CapT) => ({
   name: t('person-okpara', { ns: 'c-rmh-capital', defaultValue: 'Adaeze Okpara' }),
-  title: t('title-ceo', { ns: 'c-rmh-capital', defaultValue: 'Chair & Chief Executive Officer' }),
+  title: t('ax-title-ceo-r3', { ns: 'c-rmh-capital', defaultValue: 'Chair and CEO' }),
 });
+
+/** The line that signs a letter: the Chair's name and title. */
+const SIGNED = (t: CapT) => {
+  const o = OKPARA(t);
+  return t('ax-ins-sign-r4', { ns: 'c-rmh-capital', defaultValue: '{{name}}, {{title}}', name: o.name, title: o.title });
+};
 
 /** Words a careful reader gets through in a minute. */
 const WORDS_PER_MINUTE = 230;
@@ -89,13 +99,49 @@ export function readMinutes(sections: readonly InsightSection[]): number {
   return Math.max(1, Math.round(words / WORDS_PER_MINUTE));
 }
 
+/** The short name of an article, for the rail's readout. */
+function shortName(t: CapT, slug: InsightSlug): string {
+  switch (slug) {
+    case 'letter-to-partners-2026':
+      return t('ax-ins-l26-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Letter, 2026' });
+    case 'letter-to-partners-2025':
+      return t('ax-ins-l25-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Letter, 2025' });
+    case 'capital-cycle-2026':
+      return t('ax-ins-cc-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Capital cycle' });
+    case 'founder-led-targets':
+      return t('ax-ins-fl-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Founder-led targets' });
+    case 'single-client-view':
+      return t('ax-ins-sc-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Single client view' });
+    case 'integrated-platform':
+      return t('ax-ins-ip-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Integrated platform' });
+    case 'mid-market-liquidity':
+      return t('ax-ins-mm-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Mid-market liquidity' });
+    case 'accelerator-to-ipo':
+      return t('ax-ins-ai-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Accelerator to IPO' });
+    case 'affordable-housing-cycle':
+      return t('ax-ins-ah-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Affordable housing' });
+    case 'volcker-basel-nimble':
+      return t('ax-ins-vb-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Volcker and Basel' });
+    case 'real-time-risk':
+      return t('ax-ins-rt-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Real-time risk' });
+    case 'equity-window':
+      return t('ax-ins-ew-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Equity window' });
+    case 'relationship-not-transaction':
+      return t('ax-ins-rn-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Relationships' });
+    case 'patience-premium':
+      return t('ax-ins-pp-short-r5', { ns: 'c-rmh-capital', defaultValue: 'Patience premium' });
+    case 'founders-first-call':
+      return t('ax-ins-ff-short-r5', { ns: 'c-rmh-capital', defaultValue: 'First call' });
+  }
+}
+
 /** The article, with its read time worked out from its real length. */
 export function getInsight(t: CapT, slug: InsightSlug): Insight {
   const a = buildInsight(t, slug);
-  return { ...a, minutes: readMinutes(a.sections) };
+  return { ...a, short: shortName(t, slug), minutes: readMinutes(a.sections) };
 }
 
-function buildInsight(t: CapT, slug: InsightSlug): Insight {
+function buildInsight(t: CapT, slug: InsightSlug): Omit<Insight, 'short'> {
   switch (slug) {
     case 'letter-to-partners-2026':
       return {
@@ -103,63 +149,56 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'letters',
         date: t('ins-l26-date', { ns: 'c-rmh-capital', defaultValue: 'December 1, 2026' }),
         iso: '2026-12-01',
-        minutes: 9,
+        minutes: 1,
         title: t('ins-l26-title', { ns: 'c-rmh-capital', defaultValue: 'Letter to our partners, 2026' }),
-        dek: t('ins-l26-dek', {
+        dek: t('ax-ins-l26-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'What one firm across six businesses cost us this year, what it earned, and what we will not do next year.',
+            'The four transactions of 2026, and what the firm will do next.',
         }),
         author: OKPARA(t),
         sections: [
           {
             paras: [
-              t('ins-l26-p1', {
+              t('ax-ins-l26-p1-r4', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'To our partners. Every year I write down what the firm promised, and then whether it kept the promise. The promise has not changed since the first letter: one firm that follows a client across the whole arc of its life, from the first cheque to the last sale, instead of six businesses that happen to share a logo.',
-              }),
-              t('ins-l26-p2', {
-                ns: 'c-rmh-capital',
-                defaultValue:
-                  'This was the first year all six businesses acted on a single mandate. In the NvidiAMD combination, RMHan Stanley advised the boards, RMH Street hedged the financing and kept the index funds supplied, RMHcKinsey planned the integration from the first board discussion, and RMHstone agreed to buy the business the regulators will ask the combined company to sell. Nobody had to be introduced to anybody. That is what the client record is for.',
+                  'To our partners. This was the year all six businesses worked on one transaction.',
               }),
             ],
           },
           {
-            heading: t('ins-l26-h1', { ns: 'c-rmh-capital', defaultValue: 'What it cost' }),
+            heading: t('ax-ins-l26-h1-r3', { ns: 'c-rmh-capital', defaultValue: 'The year' }),
             paras: [
-              t('ins-l26-p3', {
+              t('ax-ins-l26-p2-r4', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Integration is not free. We declined about a third of the mandates we were offered, most because a second business already had a relationship that the mandate would have put at risk. We kept two ethics walls that cost us fees we could see, and research that was restricted for most of the autumn. A federation of product lines would have taken those fees. We did not.',
+                  'In the $955 billion NvidiAMD combination, RMHan Stanley advised both boards and RMHcKinsey planned the integration. RMH Street arranged the hedging, and RMHstone agreed to buy the business the regulators will ask the combined company to sell.',
               }),
-              t('ins-l26-p4', {
+              t('ax-ins-l26-p3-r4', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'We also paid our people on the value of the relationship rather than the size of their own deals, which meant paying some bankers more for work that showed up in another business’s revenue. Farid Rahimi and Miriam Castellanos rebuilt the compensation framework to make that arithmetic visible to everyone it touches. Several senior people left over it. The ones who stayed asked for it.',
+                  'RMHcKinsey advised the University of Minnesota on a $225 million reduction of its operating budget. RMH Capital was lead left bookrunner on the $35 million facility for Bain Capital’s acquisition of Tibetan Buddhism. RMHCombinator led a $50 private investment in RMH Studios.',
               }),
             ],
           },
           {
-            heading: t('ins-l26-h2', { ns: 'c-rmh-capital', defaultValue: 'What we will not do' }),
+            heading: t('ax-ins-l26-h2-r3', { ns: 'c-rmh-capital', defaultValue: 'The year ahead' }),
             paras: [
-              t('ins-l26-p5', {
+              t('ax-ins-l26-p4-r4', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'We will not open a seventh business next year, though we have been asked to. We will not add a regional chief executive before we know what the seat is for. And we will not let any business head win an argument against Risk, Legal or Compliance; Hana Iwasaki, Priya Bhattacharya and Nadia Haddad keep their direct line to the Board’s Audit & Risk Committee, and I will keep defending it.',
+                  'Next year we will take more clients through all six businesses. We will hire analysts in New York, London and Singapore.',
               }),
-              t('ax-insights-l26-p6', {
+              t('ax-ins-l26-p6-r3', {
                 ns: 'c-rmh-capital',
-                defaultValue: 'Thank you for the patience you have shown us, and for the trust behind it.',
+                defaultValue:
+                  'Thank you for your trust.',
               }),
             ],
           },
         ],
-        pull: t('ins-l26-pull', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'Patience is not a strategy on its own. It is the condition that lets a strategy work.',
-        }),
+        signature: SIGNED(t),
       };
     case 'letter-to-partners-2025':
       return {
@@ -167,55 +206,51 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'letters',
         date: t('ins-l25-date', { ns: 'c-rmh-capital', defaultValue: 'December 2, 2025' }),
         iso: '2025-12-02',
-        minutes: 7,
+        minutes: 1,
         title: t('ins-l25-title', { ns: 'c-rmh-capital', defaultValue: 'Letter to our partners, 2025' }),
-        dek: t('ins-l25-dek', {
+        dek: t('ax-ins-l25-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'The year the client record went live across every business, and why we turned down growth to do it.',
+            'The year the client record went live in all six businesses.',
         }),
         author: OKPARA(t),
         sections: [
           {
             paras: [
-              t('ins-l25-p1', {
+              t('ax-ins-l25-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'To our partners. In March the single client record went live in all six businesses. For the first time a banker in New York, a trader in London and a consultant in Singapore saw the same client, the same open mandates and the same restrictions, at the same moment.',
+                  'To our partners. In March the client record went live in all six businesses. For the first time a banker in New York, a trader in London and a consultant in Singapore saw the same client and the same open mandates at the same moment.',
               }),
-              t('ins-l25-p2', {
+              t('ax-ins-l25-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Samuel Mwangi’s team took nineteen months to build it and nine to migrate it. We froze new client onboarding for six weeks in the spring to finish the migration rather than run two records side by side. It was the right decision and an expensive one: six weeks of clients we did not take on.',
+                  'Samuel Mwangi’s team took nineteen months to build the record and nine to migrate it. We froze new client onboarding for six weeks in the spring to finish the migration.',
               }),
             ],
           },
           {
             heading: t('ins-l25-h1', { ns: 'c-rmh-capital', defaultValue: 'Why it mattered' }),
             paras: [
-              t('ins-l25-p3', {
+              t('ax-ins-l25-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'A firm that claims to be one relationship has to be able to see the relationship. Before March, Yusuf Barakat’s coverage teams kept the picture in their heads and in spreadsheets that disagreed with each other. Now a conflict check runs in minutes rather than days, and the Chief Compliance Officer sees every wall the moment it goes up.',
-              }),
-              t('ins-l25-p4', {
-                ns: 'c-rmh-capital',
-                defaultValue:
-                  'The record is not a sales tool. Nobody is paid for cross-selling, and the record will not tell a banker what to pitch. It tells them what the firm already knows, and what it is not allowed to use.',
+                  'A firm that serves one client in six ways has to see that client whole. Yusuf Barakat’s coverage teams now work from one picture, and a conflict check runs in minutes.',
               }),
             ],
           },
           {
             heading: t('ins-l25-h2', { ns: 'c-rmh-capital', defaultValue: 'Next year' }),
             paras: [
-              t('ins-l25-p5', {
+              t('ax-ins-l25-p5-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'RMHstone raises its first long-dated fund, with the partners as its largest investor. RMHCombinator moves to two batches a year. And we will measure every leader in the firm on the same three things, in equal measure: performance against plan, the strength of client relationships, and a compliance record without a blemish. Get one without the others, and you have not done the job.',
+                  'RMHstone raises its first long-dated fund, with the partners as its largest investors. RMHCombinator moves to two batches a year.',
               }),
             ],
           },
         ],
+        signature: SIGNED(t),
       };
     case 'capital-cycle-2026':
       return {
@@ -223,12 +258,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'markets',
         date: t('ins-cc-date', { ns: 'c-rmh-capital', defaultValue: 'November 24, 2026' }),
         iso: '2026-11-24',
-        minutes: 6,
+        minutes: 1,
         title: t('ax-ins-cc-title', { ns: 'c-rmh-capital', defaultValue: 'The 2026 capital cycle' }),
-        dek: t('ins-cc-dek', {
+        dek: t('ax-ins-cc-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'How issuance, M&A and private capital behaved this year, and the three questions our clients asked before acting.',
+            'The questions our clients asked this year before they raised, bought or waited.',
         }),
         author: {
           name: t('person-halvorsen', { ns: 'c-rmh-capital', defaultValue: 'Daniel Halvorsen' }),
@@ -237,53 +272,49 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-cc-p1', {
+              t('ax-ins-cc-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'We do not publish forecasts, and this is not one. It is a record of what our clients asked us this year when they were deciding whether to raise, buy or wait, because the questions were more consistent than the markets were.',
+                  'This is a record of what clients asked us this year as they decided whether to raise, buy or wait. The questions were more consistent than the markets.',
               }),
             ],
           },
           {
             heading: t('ins-cc-h1', { ns: 'c-rmh-capital', defaultValue: 'Can we do this twice?' }),
             paras: [
-              t('ins-cc-p2', {
+              t('ax-ins-cc-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Boards that raised capital this year wanted to know whether they could raise it again on similar terms in eighteen months if they had to. The issuers who moved were the ones whose answer did not depend on the window staying open: a credit history, a reporting record, and a lender who already knew them.',
+                  'Boards that raised capital wanted to know whether they could raise it again on similar terms in eighteen months. The issuers who moved had a credit history and a lender who already knew them.',
               }),
             ],
           },
           {
             heading: t('ins-cc-h2', { ns: 'c-rmh-capital', defaultValue: 'Who else is at the table?' }),
             paras: [
-              t('ins-cc-p3', {
+              t('ax-ins-cc-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'In M&A, the first question was not price but who else would bid, and whether a private buyer with patient money could outlast a strategic one. Several of our sell-side clients ran a narrower process than they could have, to keep the buyer they wanted.',
+                  'In M&A, the first question was who else would bid. Several sell-side clients ran a narrower process to keep the buyer they wanted.',
               }),
             ],
           },
           {
             heading: t('ins-cc-h3', { ns: 'c-rmh-capital', defaultValue: 'What happens if we are wrong?' }),
             paras: [
-              t('ins-cc-p4', {
+              t('ax-ins-cc-p4-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The best decisions we saw were made by clients who had written down, before acting, what they would do if the decision turned out badly. That is not caution. It is what lets conviction survive contact with a bad quarter.',
+                  'The best decisions came from clients who had written down, before acting, what they would do if the decision turned out badly.',
               }),
-              t('ins-cc-p5', {
+              t('ax-ins-cc-p5-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Our job is to make sure each of those questions has an answer before the client needs it. That is most of what we mean by discipline.',
+                  'Our job is to have an answer to each question before the client needs it.',
               }),
             ],
           },
         ],
-        pull: t('ins-cc-pull', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'Write down what you will do if you are wrong. Then act.',
-        }),
       };
     case 'founder-led-targets':
       return {
@@ -291,12 +322,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'investment-banking',
         date: t('ins-fl-date', { ns: 'c-rmh-capital', defaultValue: 'October 30, 2026' }),
         iso: '2026-10-30',
-        minutes: 6,
+        minutes: 1,
         title: t('ins-fl-title', { ns: 'c-rmh-capital', defaultValue: 'Why founder-led targets are reshaping M&A' }),
-        dek: t('ins-fl-dek', {
+        dek: t('ax-ins-fl-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'The fastest-growing targets are run by their founders. That changes who wins the mandate, and how a sale is run.',
+            'Founder-led targets change who wins the mandate and how a sale is run.',
         }),
         author: {
           name: t('person-quintero', { ns: 'c-rmh-capital', defaultValue: 'Beatriz Quintero' }),
@@ -305,30 +336,30 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-fl-p1', {
+              t('ax-ins-fl-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'A founder selling a company is selling something they built with their own hands, and usually the only company they have ever run. They do not want a beauty parade of banks. They want the person they already trust to tell them whether to sell at all.',
+                  'A founder selling a company is selling the only company they have ever run. They want the person they trust to tell them whether to sell at all.',
               }),
-              t('ins-fl-p2', {
+              t('ax-ins-fl-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'That person is often whoever wrote the first cheque or opened the first bank account. It is one reason we built the firm the way we did: the banker who advises on the sale is introduced by the partner who backed the seed round, and the founder has known both for years.',
+                  'That person is often whoever wrote the first check. The banker who advises on the sale is introduced by the partner who backed the seed round, and the founder has known both for years.',
               }),
             ],
           },
           {
             heading: t('ins-fl-h1', { ns: 'c-rmh-capital', defaultValue: 'How the sale changes' }),
             paras: [
-              t('ins-fl-p3', {
+              t('ax-ins-fl-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Founder-led sales run on terms other than price: what happens to the team, the name, the product the founder still cares about. We put those terms in the first draft of the process letter, not the last, so bidders compete on them from the start.',
+                  'Founder-led sales run on more than price: the team, the name and the product all matter. We put those terms in the first draft of the process letter, so bidders compete on them from the start.',
               }),
-              t('ins-fl-p4', {
+              t('ax-ins-fl-p4-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'And we tell founders when not to sell. About a third of the sale mandates we were offered this year we declined or deferred, most because the company would be worth more, to its founder and to a buyer, in two years.',
+                  'We also tell founders when to wait. Some companies will be worth more, to the founder and to a buyer, in two years.',
               }),
             ],
           },
@@ -340,14 +371,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'technology',
         date: t('ins-sc-date', { ns: 'c-rmh-capital', defaultValue: 'October 9, 2026' }),
         iso: '2026-10-09',
-        minutes: 5,
-        title: t('ins-sc-title', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'Building a single client view across six businesses',
-        }),
+        minutes: 1,
+        title: t('ins-sc-title', { ns: 'c-rmh-capital', defaultValue: 'Building a single client view across six businesses' }),
         dek: t('ax-ins-sc-dek', {
           ns: 'c-rmh-capital',
-          defaultValue: 'The engineering behind one shared client record.',
+          defaultValue:
+            'The engineering behind one shared client record.',
         }),
         author: {
           name: t('person-mwangi', { ns: 'c-rmh-capital', defaultValue: 'Samuel Mwangi' }),
@@ -356,42 +385,43 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-sc-p1', {
+              t('ax-ins-sc-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The client record is a ledger, not a database of contacts. Every fact in it is an entry with a date, a source and the business that wrote it, and nothing is ever overwritten; a correction is a new entry that points at the old one. That is how a bank has kept books since Venice, and it turns out to be how you keep six businesses honest with each other too.',
+                  'The client record is a ledger. Every fact is an entry with a date, a source and the business that wrote it. Banks have kept books this way since Venice.',
               }),
             ],
           },
           {
             heading: t('ins-sc-h1', { ns: 'c-rmh-capital', defaultValue: 'Walls in the schema' }),
             paras: [
-              t('ins-sc-p2', {
+              t('ax-ins-sc-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Ethics walls are enforced by the record itself. An entry made inside a walled mandate is visible to the mandate team and to Compliance, and to nobody else, whatever their seniority. A banker can see that a wall exists around a client; they cannot see what is behind it.',
+                  'Ethics walls are enforced by the record. An entry made inside a walled mandate is visible to the mandate team and to Compliance only. A banker can see that a wall exists around a client, and nothing behind it.',
               }),
-              t('ins-sc-p3', {
+              t('ax-ins-sc-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Conflict checks read the whole record in one query. Before March 2025 a check took two to four days of emails between businesses; it now takes under five minutes, and every one is logged.',
+                  'Conflict checks read the whole record in one query. A check that took days of email between businesses now takes minutes, and every one is logged.',
               }),
             ],
           },
           {
-            heading: t('ins-sc-h2', { ns: 'c-rmh-capital', defaultValue: 'What it will not do' }),
+            heading: t('ax-ins-sc-h2-r3', { ns: 'c-rmh-capital', defaultValue: 'Judgment stays with people' }),
             paras: [
-              t('ins-sc-p4', {
+              t('ax-ins-sc-p4-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The record makes no recommendations. We were asked many times to add a list of “next best products” for each client and declined every time. The record tells a banker what the firm knows. Judgement about what to do with it stays with people.',
+                  'The record tells a banker what the firm knows. Judgment about what to do with it stays with people.',
               }),
             ],
           },
         ],
         pull: t('ins-sc-pull', {
           ns: 'c-rmh-capital',
-          defaultValue: 'Nothing is ever overwritten. A correction is a new entry that points at the old one.',
+          defaultValue:
+            'Nothing is ever overwritten. A correction is a new entry that points at the old one.',
         }),
       };
     case 'integrated-platform':
@@ -400,15 +430,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'strategy',
         date: t('ins-ip-date', { ns: 'c-rmh-capital', defaultValue: 'September 18, 2026' }),
         iso: '2026-09-18',
-        minutes: 7,
-        title: t('ins-ip-title', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'The integrated platform: an old idea, finally workable',
-        }),
-        dek: t('ins-ip-dek', {
+        minutes: 1,
+        title: t('ax-ins-ip-title-r3', { ns: 'c-rmh-capital', defaultValue: 'The integrated platform' }),
+        dek: t('ax-ins-ip-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'From the Medici branch system to the universal bank: why the full-arc firm failed before and what changed.',
+            'Why a bank that serves a client in everything failed before, and what changed.',
         }),
         author: {
           name: t('person-marchetti', { ns: 'c-rmh-capital', defaultValue: 'Giulia Marchetti' }),
@@ -417,30 +444,30 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-ip-p1', {
+              t('ax-ins-ip-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The Medici bank of the fifteenth century was not one bank. It was a set of partnerships, one per branch, each with its own capital and its own books, held together by a controlling partner in Florence. The structure contained losses; when the London branch failed, Florence did not have to fail with it. It also meant no branch ever saw the whole client.',
+                  'The Medici bank of the fifteenth century was a set of partnerships, one per branch, each with its own capital and books, held together by a controlling partner in Florence. When the London branch failed, Florence did not fail with it. No branch saw the whole client.',
               }),
-              t('ins-ip-p2', {
+              t('ax-ins-ip-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Every attempt at a full-service bank since has run into the same trade. Integrate, and you see the client whole but concentrate the risk and the conflicts. Separate, and you contain both but serve the client in pieces.',
+                  'Every full-service bank since has faced the same trade. Integrate, and you see the client whole but concentrate the risk and the conflicts. Separate, and you contain both but serve the client in pieces.',
               }),
             ],
           },
           {
             heading: t('ins-ip-h1', { ns: 'c-rmh-capital', defaultValue: 'What changed' }),
             paras: [
-              t('ins-ip-p3', {
+              t('ax-ins-ip-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Two things. First, the record: a shared ledger of the client that enforces walls in software rather than in corridors, so integration no longer means everyone knowing everything. Second, capital rules that make each business hold capital for its own risk, so integration no longer means one business quietly funding another.',
+                  'A shared ledger of the client now enforces walls in software, so integration no longer means everyone knowing everything. Capital rules make each business hold capital for its own risk, so no business quietly funds another.',
               }),
-              t('ins-ip-p4', {
+              t('ax-ins-ip-p4-r4', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'What has not changed is incentives. A firm can share a record and still be six fiefdoms if each business head is paid for their own revenue. That is the part we spend most of our time on.',
+                  'A firm can share a record and still run as six fiefdoms if each business head is paid only on their own revenue. At RMH Capital each head is paid partly on the firm’s results, so each has a reason to bring in the other five.',
               }),
             ],
           },
@@ -452,12 +479,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'markets',
         date: t('ins-mm-date', { ns: 'c-rmh-capital', defaultValue: 'August 27, 2026' }),
         iso: '2026-08-27',
-        minutes: 5,
+        minutes: 1,
         title: t('ax-ins-mm-title', { ns: 'c-rmh-capital', defaultValue: 'Liquidity for the mid-market' }),
-        dek: t('ins-mm-dek', {
+        dek: t('ax-ins-mm-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'Below the bulge-bracket threshold, institutions trade in the dark. A case for serving them properly.',
+            'Mid-sized institutions are the core clients of RMH Street.',
         }),
         author: {
           name: t('person-halvorsen', { ns: 'c-rmh-capital', defaultValue: 'Daniel Halvorsen' }),
@@ -466,25 +493,25 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-mm-p1', {
+              t('ax-ins-mm-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'A regional pension fund with four billion under management trades often enough to need a real desk, and rarely enough that the largest banks route its calls to whoever is free. It gets research it did not ask for and execution nobody measures.',
+                  'A regional pension fund with four billion under management trades often enough to need a real desk. It should get research it asked for and execution that is measured.',
               }),
-              t('ins-mm-p2', {
+              t('ax-ins-mm-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'RMH Street was built for that client. Every order is measured against arrival price and reported back monthly, including the bad fills. Research is unbundled and published on a calendar. A senior trader takes the call.',
+                  'RMH Street was built for that client. Every order is measured against arrival price and reported monthly, and a senior trader takes the call.',
               }),
             ],
           },
           {
             heading: t('ins-mm-h1', { ns: 'c-rmh-capital', defaultValue: 'Why it pays' }),
             paras: [
-              t('ins-mm-p3', {
+              t('ax-ins-mm-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Mid-market institutions are loyal when they are served well, because so few are. They also sit next to the companies the rest of the firm banks: the endowment of the university we advise, the pension fund of the company we lend to. Serving them is part of serving the arc.',
+                  'Mid-sized institutions stay loyal when they are served well. They also sit next to the companies the rest of the firm banks, such as the endowment of a university we advise or the pension fund of a company we lend to.',
               }),
             ],
           },
@@ -496,14 +523,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'venture-capital',
         date: t('ins-ai-date', { ns: 'c-rmh-capital', defaultValue: 'July 22, 2026' }),
         iso: '2026-07-22',
-        minutes: 9,
-        title: t('ins-ai-title', {
+        minutes: 1,
+        title: t('ax-ins-ai-title-r3', { ns: 'c-rmh-capital', defaultValue: 'From accelerator to IPO' }),
+        dek: t('ax-ins-ai-dek-r3', {
           ns: 'c-rmh-capital',
-          defaultValue: 'From accelerator to IPO: anatomy of a ten-year relationship',
-        }),
-        dek: t('ax-ins-ai-dek', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'How a first cheque compounds into banking, advisory and capital-markets work over a decade.',
+          defaultValue:
+            'How a first check grows into banking and advisory work over a decade.',
         }),
         author: {
           name: t('person-said', { ns: 'c-rmh-capital', defaultValue: 'Mahmoud Said' }),
@@ -512,45 +537,45 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-ai-p1', {
+              t('ax-ins-ai-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'This is the arc as we hope it runs, year by year, for a company that joins an RMHCombinator batch. Few companies will follow it exactly. It is the shape we build the firm around.',
+                  'This is how a company that joins an RMHCombinator batch might move through the firm, year by year. Few will follow it exactly.',
               }),
             ],
           },
           {
             heading: t('ins-ai-h1', { ns: 'c-rmh-capital', defaultValue: 'Years one to three' }),
             paras: [
-              t('ins-ai-p2', {
+              t('ax-ins-ai-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The batch: twelve weeks, standard terms, a partner’s office hours. Corporate Banking opens the operating account on day one. The seed fund follows on if the company finds its first customers. The founders meet a coverage banker once a year, for coffee, with nothing to sell.',
+                  'The batch lasts twelve weeks, with standard terms and a partner’s office hours. Corporate Banking opens the operating account on day one, and the seed fund follows once the company finds its first customers.',
               }),
             ],
           },
           {
             heading: t('ins-ai-h2', { ns: 'c-rmh-capital', defaultValue: 'Years four to seven' }),
             paras: [
-              t('ins-ai-p3', {
+              t('ax-ins-ai-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'A first credit facility, small and secured, which grows as the company reports its numbers. RMH Street hedges its first foreign-currency contracts. RMHcKinsey may help it open a second market. If it buys a competitor, RMHan Stanley advises.',
+                  'A first credit facility, small and secured, grows as the company reports its numbers. RMH Street hedges its first foreign-currency contracts, and RMHcKinsey helps it open a second market. If it buys a competitor, RMHan Stanley advises.',
               }),
             ],
           },
           {
             heading: t('ins-ai-h3', { ns: 'c-rmh-capital', defaultValue: 'Years eight to ten' }),
             paras: [
-              t('ins-ai-p4', {
+              t('ax-ins-ai-p4-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'A listing, or a sale, or neither. If the founders want liquidity without giving up control, RMHstone can buy a minority stake. If they list, Equity Capital Markets runs the offering with a credit history the firm has watched for a decade.',
+                  'RMHstone can buy a minority stake if the founders want liquidity and wish to keep control. If they list, Equity Capital Markets runs the offering for a company whose credit history the firm has watched for a decade.',
               }),
-              t('ins-ai-p5', {
+              t('ax-ins-ai-p5-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'At no point is the company obliged to use us. Each step is a mandate we have to win. The advantage is only that we have been in the room for all the others.',
+                  'Each step is a mandate we have to win. The advantage is that we have been in the room for the others.',
               }),
             ],
           },
@@ -563,15 +588,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'private-equity',
         date: t('ins-ah-date', { ns: 'c-rmh-capital', defaultValue: 'June 12, 2026' }),
         iso: '2026-06-12',
-        minutes: 6,
-        title: t('ins-ah-title', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'Underwriting affordable housing through the cycle',
-        }),
-        dek: t('ins-ah-dek', {
+        minutes: 1,
+        title: t('ins-ah-title', { ns: 'c-rmh-capital', defaultValue: 'Underwriting affordable housing through the cycle' }),
+        dek: t('ax-ins-ah-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'What LIHTC and HUD structures look like when you hold them for fifteen years instead of flipping them in three.',
+            'What LIHTC and HUD structures look like when held for fifteen years.',
         }),
         author: {
           name: t('person-sandoval', { ns: 'c-rmh-capital', defaultValue: 'Marco Sandoval' }),
@@ -580,25 +602,25 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-ah-p1', {
+              t('ax-ins-ah-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The federal Low-Income Housing Tax Credit requires a property to stay affordable for a fifteen-year compliance period, and usually longer under an extended-use agreement. Many owners plan from the start to sell at year fifteen, when the credits are spent and the rents can be reset.',
+                  'The federal Low-Income Housing Tax Credit requires a property to stay affordable for a fifteen-year compliance period, and longer under an extended-use agreement. Many owners plan to sell at year fifteen, when the credits are spent and the rents can be reset.',
               }),
-              t('ins-ah-p2', {
+              t('ax-ins-ah-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'RMHstone underwrites to hold past that point. We price a property on its rents as affordable housing indefinitely, not on what it might fetch as market-rate housing later, and we commit to tenants in writing that the rents will not reset on our watch.',
+                  'RMHstone underwrites to hold past that point. We price a property on its rents as affordable housing indefinitely, and we commit to tenants in writing that rents stay affordable on our watch.',
               }),
             ],
           },
           {
             heading: t('ins-ah-h1', { ns: 'c-rmh-capital', defaultValue: 'What that changes' }),
             paras: [
-              t('ins-ah-p3', {
+              t('ax-ins-ah-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'It changes what we spend on maintenance, because we will own the roof when it needs replacing. It changes the financing, which is long, fixed and often insured under HUD programmes. And it changes who wants to invest alongside us: pension funds and endowments with obligations that run as long as ours.',
+                  'A long hold changes what we spend on maintenance, because we will own the roof when it needs replacing. It changes the financing, which is long, fixed and often insured under HUD programs, and it draws pension funds and endowments with obligations as long as ours.',
               }),
             ],
           },
@@ -610,11 +632,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'risk',
         date: t('ins-vb-date', { ns: 'c-rmh-capital', defaultValue: 'May 14, 2026' }),
         iso: '2026-05-14',
-        minutes: 8,
+        minutes: 1,
         title: t('ax-ins-vb-title', { ns: 'c-rmh-capital', defaultValue: 'Reading Volcker and Basel' }),
         dek: t('ax-ins-vb-dek', {
           ns: 'c-rmh-capital',
-          defaultValue: 'How a disciplined firm reads capital rules without overreacting to them.',
+          defaultValue:
+            'How a disciplined firm reads capital rules without overreacting to them.',
         }),
         author: {
           name: t('person-haddad', { ns: 'c-rmh-capital', defaultValue: 'Nadia Haddad' }),
@@ -623,35 +646,35 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-vb-p1', {
+              t('ax-ins-vb-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The Volcker Rule keeps a bank that takes insured deposits from trading for its own account. The Basel III framework, in its latest revision, changes how much capital a bank must hold against the risks it does take. Both are often described as costs. We find it more useful to read them as a specification.',
+                  'The Volcker Rule keeps a bank that takes insured deposits from trading for its own account. Basel III changes how much capital a bank must hold against the risks it takes. We read both as a specification.',
               }),
             ],
           },
           {
-            heading: t('ins-vb-h1', { ns: 'c-rmh-capital', defaultValue: 'Reading the rule, not the headline' }),
+            heading: t('ax-ins-vb-h1-r3', { ns: 'c-rmh-capital', defaultValue: 'Reading the rule' }),
             paras: [
-              t('ins-vb-p2', {
+              t('ax-ins-vb-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'When a proposal is published, Compliance and Risk write a single note for the Executive Committee: what the rule requires, what it would cost each business in capital, and what we would change. Nobody acts on the headline. Twice this year that note concluded that a widely reported change did not affect us at all.',
+                  'When a proposal is published, Compliance and Risk write one note for the Operating Committee on what the rule requires, what it would cost each business in capital and what we would change. Twice this year the note concluded that a widely reported change did not affect us.',
               }),
-              t('ins-vb-p3', {
+              t('ax-ins-vb-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Because each business holds capital for its own risk, a rule change shows up as a number in one business’s plan rather than a firm-wide scramble. That is what we mean by staying nimble.',
+                  'Each business holds capital for its own risk, so a rule change shows up as a number in one business’s plan. That is what we mean by staying nimble.',
               }),
             ],
           },
           {
             heading: t('ins-vb-h2', { ns: 'c-rmh-capital', defaultValue: 'Independence' }),
             paras: [
-              t('ins-vb-p4', {
+              t('ax-ins-vb-p4-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The Chief Compliance Officer reports to the Chief Executive and has a direct line to the Board’s Audit & Risk Committee. No business head can overrule her. That is written into the firm’s governance, and it is the single most valuable thing about it.',
+                  'The Chief Compliance Officer reports to the Chair and CEO and has a direct line to the Board’s Audit and Risk Committee. No business head can overrule her.',
               }),
             ],
           },
@@ -663,11 +686,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'technology',
         date: t('ins-rt-date', { ns: 'c-rmh-capital', defaultValue: 'April 2, 2026' }),
         iso: '2026-04-02',
-        minutes: 4,
-        title: t('ins-rt-title', { ns: 'c-rmh-capital', defaultValue: 'What real-time risk infrastructure changes' }),
-        dek: t('ins-rt-dek', {
+        minutes: 1,
+        title: t('ax-ins-rt-title-r4', { ns: 'c-rmh-capital', defaultValue: 'Real-time risk' }),
+        dek: t('ax-ins-rt-dek-r3', {
           ns: 'c-rmh-capital',
-          defaultValue: 'When the firm sees exposure as it forms, risk discipline stops being a quarterly exercise.',
+          defaultValue:
+            'Exposure is now computed as each commitment is entered.',
         }),
         author: {
           name: t('person-iwasaki', { ns: 'c-rmh-capital', defaultValue: 'Hana Iwasaki' }),
@@ -676,25 +700,25 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-rt-p1', {
+              t('ax-ins-rt-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Until last year the firm’s exposure to a single client was assembled once a day, overnight, from six systems. A loan, a hedge and an underwriting commitment to the same company could all be agreed on the same afternoon, and the total would be visible the next morning.',
+                  'Until last year the firm’s exposure to a single client was assembled overnight from six systems. A loan, a hedge and an underwriting commitment to the same company could be agreed in one afternoon and totaled the next morning.',
               }),
-              t('ins-rt-p2', {
+              t('ax-ins-rt-p2-r5', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Exposure is now computed as each commitment is entered, against limits that every banker and trader can see. A commitment that would breach a limit is stopped before it is made, not explained after.',
+                  'The limits are ones every banker and trader can see. A commitment that would breach a limit is stopped before it is made.',
               }),
             ],
           },
           {
             heading: t('ins-rt-h1', { ns: 'c-rmh-capital', defaultValue: 'The cultural part' }),
             paras: [
-              t('ins-rt-p3', {
+              t('ax-ins-rt-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The harder change was to stop treating risk as the function that says no at the end. When the limit is visible from the start, the conversation with Risk happens at the start too, and most deals are shaped to fit long before they reach a committee.',
+                  'Risk used to be the function that said no at the end. With the limit visible from the start, the conversation with Risk happens at the start, and most transactions are shaped to fit before they reach a committee.',
               }),
             ],
           },
@@ -706,11 +730,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'investment-banking',
         date: t('ins-ew-date', { ns: 'c-rmh-capital', defaultValue: 'March 5, 2026' }),
         iso: '2026-03-05',
-        minutes: 5,
+        minutes: 1,
         title: t('ax-ins-ew-title', { ns: 'c-rmh-capital', defaultValue: 'Equity markets reopen' }),
         dek: t('ax-ins-ew-dek', {
           ns: 'c-rmh-capital',
-          defaultValue: 'Issuers that prepared during the quiet are the ones moving first.',
+          defaultValue:
+            'Issuers that prepared during the quiet are the ones moving first.',
         }),
         author: {
           name: t('person-quintero', { ns: 'c-rmh-capital', defaultValue: 'Beatriz Quintero' }),
@@ -719,25 +744,25 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-ew-p1', {
+              t('ax-ins-ew-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'A listing takes months to prepare and days to price. The companies that list when conditions allow are the ones that did the months of work before anyone knew when that would be: audited accounts on a public-company timetable, a board with independent directors, and a story that does not depend on the market’s mood.',
+                  'A listing takes months to prepare and days to price. The companies that list when conditions allow did the months of work before anyone knew when that would be, with audited accounts on a public-company timetable and a board with independent directors.',
               }),
             ],
           },
           {
             heading: t('ins-ew-h1', { ns: 'c-rmh-capital', defaultValue: 'What readiness means' }),
             paras: [
-              t('ins-ew-p2', {
+              t('ax-ins-ew-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'We ask clients considering a listing to run as a public company for four quarters first: close the books in the same number of days, report to the board on the same calendar, and hold a mock earnings call. Most find something to fix. All of them are glad they found it in private.',
+                  'We ask clients considering a listing to run as a public company for four quarters first. They close the books on the same schedule and hold a mock earnings call. Most find something to fix, and all are glad they found it in private.',
               }),
-              t('ins-ew-p3', {
+              t('ax-ins-ew-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'We do not tell clients when to list. We tell them whether they are ready to, and we keep telling them until they are.',
+                  'We tell clients whether they are ready to list, and we keep telling them until they are.',
               }),
             ],
           },
@@ -749,12 +774,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'strategy',
         date: t('ins-rn-date', { ns: 'c-rmh-capital', defaultValue: 'February 10, 2026' }),
         iso: '2026-02-10',
-        minutes: 6,
+        minutes: 1,
         title: t('ax-ins-rn-title', { ns: 'c-rmh-capital', defaultValue: 'How we measure a relationship' }),
-        dek: t('ins-rn-dek', {
+        dek: t('ax-ins-rn-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'Lifetime client value sounds like a slogan. Here is how it changes pay, coverage and the deals we decline.',
+            'How we credit bankers for the whole of a client relationship.',
         }),
         author: {
           name: t('person-rahimi', { ns: 'c-rmh-capital', defaultValue: 'Farid Rahimi' }),
@@ -763,33 +788,29 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-rn-p1', {
+              t('ax-ins-rn-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Every banker at RMH Capital is credited with the revenue of the relationships they cover, across all six businesses, over a rolling five years. A coverage banker whose client takes a credit facility from Corporate Banking and then a hedge from RMH Street is credited with both, and so is the banker who arranged each.',
+                  'Every banker at RMH Capital is credited with the revenue of the relationships they cover, across all six businesses, over a rolling five years. A coverage banker whose client takes a credit facility from Corporate Banking and a hedge from RMH Street is credited with both.',
               }),
-              t('ins-rn-p2', {
+              t('ax-ins-rn-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Double-counting is deliberate. A federation of product lines splits the credit and then fights over the split; we count the relationship fully for everyone who served it and pay from a pool set by the firm’s result, not by the sum of the claims.',
+                  'Double-counting is deliberate. We count the relationship fully for everyone who served it, and we pay from a pool set by the firm’s result.',
               }),
             ],
           },
           {
             heading: t('ins-rn-h1', { ns: 'c-rmh-capital', defaultValue: 'The three measures' }),
             paras: [
-              t('ins-rn-p3', {
+              t('ax-ins-rn-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Performance against plan, the strength of client relationships, and an unblemished compliance record, weighed equally. A banker with an excellent year and a compliance breach has not had an excellent year. That rule applies to the Executive Committee too.',
+                  'Performance against plan, the strength of client relationships and a clean compliance record carry equal weight. A compliance breach outweighs an excellent year. The Operating Committee is measured the same way.',
               }),
             ],
           },
         ],
-        pull: t('ins-rn-pull', {
-          ns: 'c-rmh-capital',
-          defaultValue: 'Get one without the others, and you have not done the job.',
-        }),
       };
     case 'patience-premium':
       return {
@@ -797,12 +818,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'markets',
         date: t('ins-pp-date', { ns: 'c-rmh-capital', defaultValue: 'January 15, 2026' }),
         iso: '2026-01-15',
-        minutes: 7,
+        minutes: 1,
         title: t('ins-pp-title', { ns: 'c-rmh-capital', defaultValue: 'Credit and the patience premium' }),
-        dek: t('ins-pp-dek', {
+        dek: t('ax-ins-pp-dek-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'Why the investors willing to wait are paid for it, and how a firm builds the balance sheet to be one of them.',
+            'Investors who can wait are paid for it, and the balance sheet decides who can.',
         }),
         author: {
           name: t('person-castellanos', { ns: 'c-rmh-capital', defaultValue: 'Miriam Castellanos' }),
@@ -811,25 +832,25 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-pp-p1', {
+              t('ax-ins-pp-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'Most of the return on lending is paid for bearing time and illiquidity: lending money that cannot be called back early, to borrowers whose circumstances will change before it is repaid. The lenders who capture it are the ones who can afford not to sell at the wrong moment.',
+                  'Most of the return on lending pays for bearing time and illiquidity. The money cannot be called back early, and the borrower’s circumstances change before it is repaid. The lenders who capture the return can afford to hold.',
               }),
-              t('ins-pp-p2', {
+              t('ax-ins-pp-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'That is a property of the lender’s balance sheet, not of their judgement. A firm funded with short-term money must sell when its funding runs; a firm funded long can wait.',
+                  'That is a property of the lender’s balance sheet. A firm funded with short-term money must sell when its funding runs, and a firm funded long can wait.',
               }),
             ],
           },
           {
             heading: t('ins-pp-h1', { ns: 'c-rmh-capital', defaultValue: 'How we fund' }),
             paras: [
-              t('ins-pp-p3', {
+              t('ax-ins-pp-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'We match the term of our funding to the term of our lending, hold more liquidity than the rules require, and keep the firm’s own capital in the businesses that take the longest risks. None of this is clever. It is the old Venetian practice of never lending what you might need back tomorrow.',
+                  'We match the term of our funding to the term of our lending, hold more liquidity than the rules require and keep the firm’s own capital in the businesses that take the longest risks. It is the old Venetian practice of never lending what you might need back tomorrow.',
               }),
             ],
           },
@@ -841,11 +862,12 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         category: 'venture-capital',
         date: t('ins-ff-date', { ns: 'c-rmh-capital', defaultValue: 'December 3, 2025' }),
         iso: '2025-12-03',
-        minutes: 5,
+        minutes: 1,
         title: t('ins-ff-title', { ns: 'c-rmh-capital', defaultValue: 'The case for being a founder’s first call' }),
-        dek: t('ins-ff-dek', {
+        dek: t('ax-ins-ff-dek-r3', {
           ns: 'c-rmh-capital',
-          defaultValue: 'Pre-institutional relationships are the most exclusive, and the most durable, in finance.',
+          defaultValue:
+            'A founder calls first the person who is useful when almost nobody else is.',
         }),
         author: {
           name: t('person-said', { ns: 'c-rmh-capital', defaultValue: 'Mahmoud Said' }),
@@ -854,25 +876,25 @@ function buildInsight(t: CapT, slug: InsightSlug): Insight {
         sections: [
           {
             paras: [
-              t('ins-ff-p1', {
+              t('ax-ins-ff-p1-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'The first person a founder calls with bad news is the person they will call with good news too. Being that person is not a matter of the size of the cheque. It is being useful at a time when almost nobody else is.',
+                  'The first person a founder calls with bad news is the person they call with good news too. Being that person depends on being useful when almost nobody else is.',
               }),
-              t('ins-ff-p2', {
+              t('ax-ins-ff-p2-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'In practice that means answering the phone: payroll that will not clear on Friday, a customer contract that needs reading tonight, a co-founder leaving. RMHCombinator partners carry the numbers of a banker, a lawyer and a consultant in the firm for exactly these calls, and they use them.',
+                  'In practice that means answering the phone for payroll that will not clear on Friday or a contract that needs reading tonight. RMHCombinator partners carry the numbers of a banker and a consultant in the firm for these calls.',
               }),
             ],
           },
           {
             heading: t('ins-ff-h1', { ns: 'c-rmh-capital', defaultValue: 'Why it lasts' }),
             paras: [
-              t('ins-ff-p3', {
+              t('ax-ins-ff-p3-r3', {
                 ns: 'c-rmh-capital',
                 defaultValue:
-                  'A relationship formed before there was anything to sell is the hardest for a competitor to displace, because it was never about selling. We do not ask for anything in return for it, and we do not write rights to future mandates into our terms. The calls keep coming anyway.',
+                  'A relationship formed before there was anything to sell lasts, because it was never about selling. Our terms give the firm no right to a founder’s later rounds or sale, and the calls keep coming.',
               }),
             ],
           },

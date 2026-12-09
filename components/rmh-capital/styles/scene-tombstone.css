@@ -149,12 +149,19 @@
   background-clip: text;
   color: transparent;
   font-size: calc(var(--rc-tomb-amount) * 1cqi);
-  font-weight: 650;
-  font-variant-numeric: tabular-nums lining-nums;
+  /* The figure token, exactly as every other figure on the site: width, weight, lining proportional numerals. */
+  font-stretch: var(--rc-wdth-figure);
+  font-weight: 560;
+  font-variant-numeric: lining-nums proportional-nums;
+  font-feature-settings: normal;
+  letter-spacing: -0.03em;
 }
 .rmhc-root .rc-tomb-unit {
   font-size: calc(var(--rc-tomb-unit, 7.4) * 1cqi);
-  font-weight: 560;
+  font-stretch: var(--rc-wdth-figure);
+  font-weight: 500;
+  font-variant-numeric: lining-nums proportional-nums;
+  letter-spacing: -0.03em;
 }
 .rmhc-root .rc-tomb-amount[data-beside] .rc-tomb-unit {
   margin-inline-start: 0.12em;
@@ -167,7 +174,7 @@
   margin-block-start: calc(4.6cqi * var(--rc-tomb-k, 1));
   color: var(--rc-tomb-ink-2);
   font-size: calc(var(--rc-tomb-what) * 1cqi);
-  font-weight: 430;
+  font-weight: 400;
   line-height: 1.35;
 }
 .rmhc-root .rc-tomb-foot {
@@ -183,7 +190,7 @@
 .rmhc-root .rc-tomb-role,
 .rmhc-root .rc-tomb-date {
   color: var(--rc-tomb-ink-2);
-  font-weight: 430;
+  font-weight: 400;
 }
 .rmhc-root .rc-tomb-scale {
   margin-block-start: 5cqi;
@@ -239,7 +246,7 @@ html[data-jelly-motion='still'] .rmhc-root .rc-tomb-still[data-rc-armed] .rc-tom
   margin-block-start: 1.6cqi;
   color: var(--rc-tomb-ink-2);
   font-size: 3.4cqi;
-  font-weight: 430;
+  font-weight: 400;
 }
 
 @media (forced-colors: active) {

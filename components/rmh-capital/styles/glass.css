@@ -250,6 +250,30 @@
   outline: 2px solid var(--rc-gl-ring);
   outline-offset: 2px;
 }
+/* capsule: the bottom bar's floating pill (chrome/Rail.tsx). Clear glass held at 0.84 so the quiet ink (5.1:1) and the
+   track (3:1) hold over any ground that passes under it, the lit rim and sheen of a control, a full radius, and no
+   liquid squash: it holds still while the tape moves under it. Its Back and Forward are round glass controls. */
+.rmhc-root .rc-glass.rc-glass--capsule {
+  --rc-glass-a: 0.84;
+  --rc-glass-a-live: 0.8;
+  /* The rim: a 1px line in the ground's edge ink (3.4:1 on paper, 4.4:1 on deep) with a 1px halo of the other ground
+     outside it, so the outline reaches 3:1 over a picture or a dark card as well as over the page. */
+  --rc-cap-halo: rgb(255 255 255 / 0.7);
+  border-radius: 999px;
+  corner-shape: round;
+  color: var(--rc-gl-clear-ink);
+  box-shadow:
+    var(--rc-gl-lift),
+    0 0 0 1px var(--rc-gl-edge),
+    0 0 0 2px var(--rc-cap-halo);
+}
+.rmhc-root .rc-rail[data-rc-ground='deep'] .rc-glass.rc-glass--capsule {
+  --rc-cap-halo: rgb(10 31 26 / 0.7);
+}
+/* No sheen: on a wide pill its lit top third reads as a second, inner pill behind the text. */
+.rmhc-root .rc-glass.rc-glass--capsule::after {
+  display: none;
+}
 /* bar: the top bar and the rail. Tinted with the bar's ground (`--rc-bar-ground`: paper, or deep once a deep ground
    fills half the screen, chrome.css), frosted over whatever panel ground passes under, nearly opaque behind the text
    (0.92, above the 0.84 floor at which ink-2 on it is 5.1:1 over black or white: as the tape crosses from paper to a
@@ -297,14 +321,14 @@
 
 /* ── the liquid response: transform only, never under reduced motion or Still ──────────────────────────────────── */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--field) {
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--capsule, .rc-glass--field) {
     transition-property: transform, background-color, border-color;
     transition-duration: 420ms, 200ms, 200ms;
     transition-timing-function: cubic-bezier(0.3, 1.6, 0.4, 1), ease, ease;
   }
   html:not([data-jelly-motion='still'])
     .rmhc-root
-    .rc-glass:not(.rc-glass--bar, .rc-glass--field, [aria-disabled='true'], :disabled):active {
+    .rc-glass:not(.rc-glass--bar, .rc-glass--capsule, .rc-glass--field, [aria-disabled='true'], :disabled):active {
     transform: scale(0.96, 0.93);
     transition-duration: 90ms, 200ms, 200ms;
     /* The squash is the press feedback here: the site-wide tap dim (`a:active { opacity: 0.6 }` in the global sheet,
@@ -315,7 +339,7 @@
 @media (prefers-reduced-motion: no-preference) and (hover: hover) {
   html:not([data-jelly-motion='still'])
     .rmhc-root
-    .rc-glass:not(.rc-glass--bar, .rc-glass--field, [aria-disabled='true'], :disabled):hover:not(:active) {
+    .rc-glass:not(.rc-glass--bar, .rc-glass--capsule, .rc-glass--field, [aria-disabled='true'], :disabled):hover:not(:active) {
     transform: scale(1.04);
   }
 }

@@ -4,7 +4,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
 const PATH = '/rmh-capital/firm';
 const TITLE = 'Our firm — RMH Capital';
 const DESC =
-  'RMH Capital is built around the client, not the product: one integrated platform organized for judgment, risk discipline, and long-term partnership across the full company arc.';
+  'Offices in New York, London and Singapore, and the principles the firm works by.';
 
 export const Route = createFileRoute('/rmh-capital/firm')({
   head: () => ({

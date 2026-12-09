@@ -12,6 +12,12 @@
   inherits: true;
   initial-value: 0;
 }
+/* The native box at a rest that heads an item (useTape): the box is hidden down to the item's top rule. */
+@property --rc-head {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 /* The foot cut (useTape, on a pinned window): the top of the item the window's foot would cut, hidden whole. */
 @property --rc-cut {
   syntax: '<length-percentage>';
@@ -101,15 +107,15 @@
 .rmhc-root .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
   -webkit-mask-image: linear-gradient(
     to bottom,
-    transparent calc(var(--rc-bt) + 2px),
-    #000 calc(var(--rc-bt) + 24px),
+    transparent max(calc(var(--rc-bt) + 2px), var(--rc-head)),
+    #000 max(calc(var(--rc-bt) + 24px), calc(var(--rc-head) + 8px)),
     #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
     transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
   );
   mask-image: linear-gradient(
     to bottom,
-    transparent calc(var(--rc-bt) + 2px),
-    #000 calc(var(--rc-bt) + 24px),
+    transparent max(calc(var(--rc-bt) + 2px), var(--rc-head)),
+    #000 max(calc(var(--rc-bt) + 24px), calc(var(--rc-head) + 8px)),
     #000 min(calc(100% - var(--rc-bb) - var(--rc-foot) - 20px), calc(var(--rc-cut) - 16px)),
     transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
   );
@@ -117,6 +123,25 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
     transition: --rc-cut 320ms var(--rc-ease);
+  }
+}
+/* A native stack with a stage (a drawing, a picture or a scene in its head; useTape reads the same): the aside stays
+   pinned under the top bar while the items scroll up under it, one rest per item. It paints its stack's ground so the
+   items vanish behind it, and clears the 12px under it. The tick and the aside's index are not part of it. */
+@media not all and (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  .rmhc-root .rc-stack:has(.rc-stack-head :is(svg, canvas, img, picture, [data-rc-scene])) .rc-stack-aside {
+    position: sticky;
+    inset-block-start: var(--rc-bt);
+    z-index: 2;
+    margin-block-start: calc(var(--rc-pt) * -1);
+    padding-block: var(--rc-pt) 12px;
+    background: var(--rc-paper);
+  }
+  .rmhc-root .rc-stack.rc-tone-tint:has(.rc-stack-head :is(svg, canvas, img, picture, [data-rc-scene])) .rc-stack-aside {
+    background: var(--rc-paper-2);
+  }
+  .rmhc-root .rc-stack.rc-tone-deep:has(.rc-stack-head :is(svg, canvas, img, picture, [data-rc-scene])) .rc-stack-aside {
+    background: var(--rc-deep);
   }
 }
 /* The native stack scrolls down: its tick sits at the foot of its content rather than riding up over its text. */
@@ -172,8 +197,8 @@
     min-block-size: 36px;
     color: var(--rc-ink-3);
     font-size: 0.9375rem;
-    font-stretch: 100%;
-    font-weight: 520;
+    font-stretch: var(--rc-wdth-text);
+    font-weight: 500;
     line-height: 1.2;
   }
   .rmhc-root .rc-stack-link:hover {
@@ -181,7 +206,7 @@
   }
   .rmhc-root .rc-stack-link[aria-current='step'] {
     color: var(--rc-ink);
-    font-stretch: 118%;
+    font-stretch: var(--rc-wdth-display);
     font-weight: 600;
   }
   .rmhc-root .rc-stack-link[aria-current='step']::before {
@@ -241,24 +266,32 @@
       to bottom,
       transparent 0,
       #000 28px,
-      #000 min(calc(100% - 56px), calc(var(--rc-cut) - 16px)),
+      #000 min(calc(100% - 32px), calc(var(--rc-cut) - 16px)),
       transparent min(100%, var(--rc-cut))
     );
     mask-image: linear-gradient(
       to bottom,
       transparent 0,
       #000 28px,
-      #000 min(calc(100% - 56px), calc(var(--rc-cut) - 16px)),
+      #000 min(calc(100% - 32px), calc(var(--rc-cut) - 16px)),
       transparent min(100%, var(--rc-cut))
     );
   }
   .rmhc-root .rc-tape[data-live] .rc-stack-col {
     position: relative;
-    padding-block: 28px 56px;
+    padding-block: 28px 32px;
     translate: 0 calc(var(--rc-sp) * var(--rc-over, 0px) * -1);
   }
   .rmhc-root .rc-tape[data-live] .rc-stack-item {
-    transition: color 240ms var(--rc-ease);
+    transition:
+      color 240ms var(--rc-ease),
+      opacity 240ms var(--rc-ease);
+  }
+  /* The item on the reading line is in full ink, the others quieter (useTape: data-rc-current on the stack and on its
+     item). While the frame holds the screen after the column has stopped, the hold shows the current item moving on.
+     An item with `rc-stack-item--plain` stays in full ink (one of a set that is read together). */
+  .rmhc-root .rc-tape[data-live] .rc-stack:is(.rc-stack--column, .rc-stack--scenes)[data-rc-current] .rc-stack-item[data-rc-seen]:not([data-rc-current], .rc-stack-item--plain) {
+    opacity: 0.45;
   }
 
   /* cards: one at a time in one place, swapped at the midpoints between their stops */
@@ -303,7 +336,7 @@
 /* A frame under 760px tall: the aside's heading drops toward title size and the index rows tighten. */
 @media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (max-height: 760px) {
   .rmhc-root .rc-tape[data-live] .rc-stack-head .rc-t-display {
-    font-size: clamp(1.75rem, calc(var(--rc-h) * 0.09), 3.25rem);
+    font-size: min(clamp(2.5rem, calc(var(--rc-h) * 0.13), 6rem), clamp(1.75rem, calc(var(--rc-h) * 0.09), 3.25rem));
   }
   .rmhc-root .rc-tape[data-live] .rc-stack-link {
     min-block-size: 28px;

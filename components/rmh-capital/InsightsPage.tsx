@@ -1,7 +1,9 @@
 /**
- * RMH Capital, insights (`/rmh-capital/insights`). x is the date a piece was published, newest first. The lead holds
- * the heading, one sentence, a drawing of every piece on a line of dates, and a chip per subject; the newest piece follows, large, then the rest three to a column,
- * each column at the date of its first piece. The request for the Chair's letter takes the last column's free place.
+ * RMH Capital, insights (`/rmh-capital/insights`), newest first. The lead holds the heading, one sentence, a drawing
+ * of every piece on a line of dates (a link each, at the height of its subject), and a chip per subject; the newest
+ * piece follows, large, with the opening of its text, then the rest four to a column (three on a short screen or a
+ * phone), each column sized to its cards. The link to the Chair's letter takes the last column's free place. The
+ * rail names the panel on screen (the page, then the piece the panel opens with), never a date.
  *
  * A chip hides nothing. It travels the tape to the first piece in its subject (eased, instant under reduced motion),
  * marks every piece in that subject, says how many there are and moves focus to the first one. "All insights"
@@ -28,8 +30,12 @@ import { Cta } from './ui/Cta';
 const DAY = 86_400_000;
 /** The axis value of a date: whole days since 1970 (UTC). */
 const dayOf = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / DAY);
-/** Pieces to a column after the newest. */
-export const PER_COLUMN = 3;
+/** Pieces to a column after the newest on a tall desktop screen, and on a short screen or a phone. */
+export const PER_COLUMN = 4;
+export const SHORT_COLUMN = 3;
+/** Pieces to a phone screen: three on a tall one, two on a short one. */
+export const PHONE_ROWS = 3;
+export const PHONE_SHORT_ROWS = 2;
 
 type Shelf = InsightCategory | 'all';
 
@@ -124,12 +130,13 @@ function travelTo(el: HTMLElement | null, done: () => void) {
 }
 
 /**
- * The lead's one drawing: every piece as a stem on a line of dates, newest at the inline start like the tape, each
- * stem as tall as the piece's read time. Once the page is live the line draws on and the stems rise from it in date
- * order (CSS transitions keyed to `data-rc-drawn`, set a moment after mount); pointing at or focusing a chip, and
- * choosing it, raises its subject's stems in emerald and lets the others recede. Without script, under reduced motion and under Still it is whole.
+ * The lead's one drawing: every piece as a stem on a line of dates, oldest at the inline start and newest at the end, each
+ * stem as tall as its subject's place in the list of subjects, and a link to the piece (named by its title). Once
+ * the page is live the line draws on and the stems rise from it in date order (CSS transitions keyed to
+ * `data-rc-drawn`, set a moment after mount); pointing at or focusing a chip, and choosing it, raises its subject's
+ * stems in emerald and lets the others recede. Without script, under reduced motion and under Still it is whole.
  */
-function Timeline({ pieces, shelf }: { pieces: readonly Insight[]; shelf: Shelf }) {
+function Timeline({ pieces, shelf, label }: { pieces: readonly Insight[]; shelf: Shelf; label: string }) {
   const days = pieces.map((a) => dayOf(a.iso));
   const hi = Math.max(...days);
   const lo = Math.min(...days);
@@ -142,21 +149,25 @@ function Timeline({ pieces, shelf }: { pieces: readonly Insight[]; shelf: Shelf 
   }, []);
   return (
     <div ref={ref} className="rc-ins-time-draw">
-      <svg className="rc-ins-time-svg" viewBox="0 0 600 112" aria-hidden="true" focusable="false">
+      <svg className="rc-ins-time-svg" viewBox="0 0 600 112" role="group" aria-label={label} focusable="false">
         <path className="rc-ins-time-base" pathLength={1} d={`M0 ${base}H600`} />
         {pieces.map((a, i) => {
-          const x = 12 + ((hi - days[i]!) / span) * 576;
-          const top = base - 22 - a.minutes * 8;
+          const x = 12 + ((days[i]! - lo) / span) * 576;
+          const top = base - 18 - INSIGHT_CATEGORIES.indexOf(a.category) * 10;
           const state = shelf === 'all' ? undefined : a.category === shelf ? 'on' : 'off';
           return (
             <g
               key={a.slug}
               className="rc-ins-time-piece"
               data-rc-match={state}
-              style={{ '--rc-i': i } as CSSProperties}
+              style={{ '--rc-i': pieces.length - 1 - i } as CSSProperties}
             >
-              <path className="rc-ins-time-stem" d={`M${x} ${base}V${top}`} />
-              <circle className="rc-ins-time-dot" cx={x} cy={top} r="5" />
+              <CapLink to={`/rmh-capital/insights/${a.slug}`} className="rc-ins-time-link" aria-label={a.title}>
+                <title>{a.title}</title>
+                <path className="rc-ins-time-stem" d={`M${x} ${base}V${top}`} />
+                <circle className="rc-ins-time-dot" cx={x} cy={top} r="5" />
+                <circle className="rc-ins-time-hit" cx={x} cy={top} r="11" />
+              </CapLink>
             </g>
           );
         })}
@@ -208,23 +219,35 @@ export default function InsightsPage() {
   const previewOf = (c: Shelf) => (on: boolean) => setPreview((p) => (on ? c : p === c ? null : p));
   const [said, setSaid] = useState('');
   // On a phone the lead and the newest letter are two screens, so the letter is a stop; beside each other they are one.
+  // A tall desktop screen holds four cards to a column, a short one or a phone three; two columns fill a screen
+  // (three from 1800px, one on a phone), and a stop is every screen's worth of columns.
   const [apart, setApart] = useState(false);
+  const [rows, setRows] = useState(PER_COLUMN);
+  const [across, setAcross] = useState(2);
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
-    const q = window.matchMedia('(max-width: 819px)');
-    const on = () => setApart(q.matches);
+    const phone = window.matchMedia('(max-width: 819px)');
+    const tall = window.matchMedia('(min-width: 820px) and (min-height: 760px)');
+    const wide = window.matchMedia('(min-width: 1800px)');
+    const roomy = window.matchMedia('(min-height: 760px)');
+    const on = () => {
+      setApart(phone.matches);
+      // A phone shows whole rows: three to a screen on a tall one, two on a short one (375x667).
+      setRows(phone.matches ? (roomy.matches ? PHONE_ROWS : PHONE_SHORT_ROWS) : tall.matches ? PER_COLUMN : SHORT_COLUMN);
+      setAcross(phone.matches ? 1 : wide.matches ? 3 : 2);
+    };
     on();
-    q.addEventListener('change', on);
-    return () => q.removeEventListener('change', on);
+    for (const q of [phone, tall, wide, roomy]) q.addEventListener('change', on);
+    return () => {
+      for (const q of [phone, tall, wide, roomy]) q.removeEventListener('change', on);
+    };
   }, []);
   const all = INSIGHT_SLUGS.map((s) => getInsight(t, s)).sort((a, b) => b.iso.localeCompare(a.iso));
   const [newest, ...rest] = all as [Insight, ...Insight[]];
-  const columns = columnsOf(rest);
+  const columns = columnsOf(rest, rows);
   const countOf = (c: InsightCategory) => all.filter((a) => a.category === c).length;
 
   const lng = i18n?.language || 'en';
-  const readout = (x: number) =>
-    formatDate(Math.round(x) * DAY, lng, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
   const monthOf = (iso: string) =>
     formatDate(`${iso}T00:00:00Z`, lng, { year: 'numeric', month: 'long', timeZone: 'UTC' });
 
@@ -234,10 +257,10 @@ export default function InsightsPage() {
     if (next === 'all') {
       travelTo(chip.closest<HTMLElement>('[data-rc-panel]'), () =>
         setSaid(
-          t('ax-insights-found-all', {
+          t('ax-insights-found-all-r3', {
             count: all.length,
-            defaultValue_one: '{{count}} piece, at the start.',
-            defaultValue: '{{count}} pieces, at the start.',
+            defaultValue_one: '{{count}} article',
+            defaultValue: '{{count}} articles',
           }),
         ),
       );
@@ -249,11 +272,10 @@ export default function InsightsPage() {
     const n = countOf(next);
     travelTo(target, () => {
       setSaid(
-        t('ax-insights-found', {
+        t('ax-insights-found-r3', {
           count: n,
-          shelf: categoryLabel(t, next),
-          defaultValue_one: '{{count}} piece in {{shelf}}, at the first.',
-          defaultValue: '{{count}} pieces in {{shelf}}, at the first.',
+          defaultValue_one: '{{count}} article',
+          defaultValue: '{{count}} articles',
         }),
       );
       target?.querySelector<HTMLElement>('.rc-ins-link')?.focus({ preventScroll: true });
@@ -262,7 +284,6 @@ export default function InsightsPage() {
 
   /** A piece's state while a subject is chosen: marked when it is in it, quieter when not. */
   const markOf = (a: Insight) => (shelf === 'all' ? undefined : a.category === shelf ? 'on' : 'off');
-  const minutes = (a: Insight) => t('hb-ins-minutes', { defaultValue: '{{n}} min read', n: a.minutes });
 
   const card = (a: Insight) => (
     <article
@@ -272,11 +293,7 @@ export default function InsightsPage() {
       data-rc-match={markOf(a)}
       aria-labelledby={`rc-ins-${a.slug}-h`}
     >
-      <p className="rc-ins-meta rc-t-small">
-        <span className="rc-ins-cat">{categoryLabel(t, a.category)}</span>
-        <time dateTime={a.iso}>{a.date}</time>
-      </p>
-      <h2 id={`rc-ins-${a.slug}-h`} className="rc-ins-title">
+      <h2 id={`rc-ins-${a.slug}-h`} className="rc-t-name rc-ins-title">
         <CapLink to={`/rmh-capital/insights/${a.slug}`} className="rc-ins-link">
           {a.title}
         </CapLink>
@@ -284,38 +301,60 @@ export default function InsightsPage() {
       <p className="rc-ins-dek">{a.dek}</p>
       <p className="rc-ins-by rc-t-small">
         <span className="rc-ins-author">{a.author.name}</span>
-        <span className="rc-ins-min">{minutes(a)}</span>
+        <span className="rc-ins-cat">{categoryLabel(t, a.category)}</span>
+        <time dateTime={a.iso}>{a.date}</time>
       </p>
     </article>
   );
 
-  let lastMonth = newest.iso.slice(0, 7);
+  const letter = (
+    <section className="rc-ins-card rc-ins-letter" aria-labelledby="rc-ins-letter-h">
+      <h2 id="rc-ins-letter-h" className="rc-t-name rc-ins-title">
+        {t('ax-insights-letter-title', { defaultValue: 'The Chair’s letter' })}
+      </h2>
+      <p className="rc-ins-dek">
+        {t('ax-insights-letter-line-r3', {
+          defaultValue: 'Partners and clients receive it each December.',
+        })}
+      </p>
+      <div className="rc-actions rc-ins-letter-cta">
+        <Cta to="/rmh-capital/insights/letter-to-partners-2026" variant="line">
+          {t('ax-insights-letter-cta-r4', { defaultValue: 'Read the letter' })}
+        </Cta>
+      </div>
+    </section>
+  );
+  const [openFirst, openSecond] = newest.sections;
+  const subjects = t('ax-insights-chips', { defaultValue: 'Subjects' });
 
   return (
-    <Tape axis={{ label: axes.insights, readout }} className="rc-ins">
+    <Tape axis={{ label: axes.insights }} className="rc-ins">
       <Panel
         size="auto"
         className="rc-ins-lead"
         labelledBy="rc-ins-title"
-        tick={t('ax-insights-tick-lead', { defaultValue: 'Newest' })}
-        x={dayOf(newest.iso)}
+        tick={t('ax-insights-title', { defaultValue: 'Insights' })}
       >
         <Ink as="h1" id="rc-ins-title" className="rc-t-display rc-ins-h1">
           {t('ax-insights-title', { defaultValue: 'Insights' })}
         </Ink>
         <p className="rc-t-body rc-ins-lede">
-          {t('ax-insights-lede-2', {
-            defaultValue: 'The Chair’s letters to our partners and notes from the teams doing the work.',
+          {t('ax-insights-lede-2-r3', {
+            defaultValue: 'Letters from the Chair and views from our bankers.',
           })}
         </p>
         <div className="rc-ins-time">
-          <Timeline pieces={all} shelf={preview ?? shelf} />
+          <Timeline
+            pieces={all}
+            shelf={preview ?? shelf}
+            label={t('ax-insights-time-r4', { defaultValue: 'Every insight, by date' })}
+          />
           <p className="rc-ins-time-ends rc-t-small" aria-hidden="true">
-            <span>{monthOf(newest.iso)}</span>
             <span>{monthOf(all[all.length - 1]!.iso)}</span>
+            <span>{monthOf(newest.iso)}</span>
           </p>
         </div>
-        <div className="rc-ins-chips" role="group" aria-label={t('ax-insights-chips', { defaultValue: 'Subjects' })}>
+        <div className="rc-ins-chips" role="group" aria-label={subjects}>
           <Chip
             label={t('ax-insights-all', { defaultValue: 'All insights' })}
             count={all.length}
@@ -339,41 +378,42 @@ export default function InsightsPage() {
         </p>
       </Panel>
 
-      <Panel as="div" size="auto" className="rc-ins-feature" x={dayOf(newest.iso)} stop={apart}>
+      <Panel as="div" size="auto" className="rc-ins-feature" tick={newest.short} stop={apart}>
         <article
           id={`rc-ins-${newest.slug}`}
           className="rc-ins-card rc-ins-card--lead"
           data-rc-match={markOf(newest)}
           aria-labelledby={`rc-ins-${newest.slug}-h`}
         >
-          <p className="rc-ins-meta rc-t-small">
-            <span className="rc-ins-cat">{categoryLabel(t, newest.category)}</span>
-            <time dateTime={newest.iso}>{newest.date}</time>
-          </p>
-          <h2 id={`rc-ins-${newest.slug}-h`} className="rc-ins-title rc-t-title">
+          <h2 id={`rc-ins-${newest.slug}-h`} className="rc-t-title rc-ins-title">
             <CapLink to={`/rmh-capital/insights/${newest.slug}`} className="rc-ins-link">
               {newest.title}
             </CapLink>
           </h2>
           <p className="rc-ins-dek rc-t-body">{newest.dek}</p>
-          <div className="rc-ins-open rc-t-body">
-            {(newest.sections[0]?.paras ?? []).slice(0, 2).map((para, i) => (
-              <p key={i}>{para}</p>
-            ))}
-          </div>
-          <p className="rc-ins-by rc-t-small rc-end">
+          <p className="rc-ins-by rc-t-small">
             <span className="rc-ins-author">{newest.author.name}</span>
             <span className="rc-ins-role">{newest.author.title}</span>
-            <span className="rc-ins-min">{minutes(newest)}</span>
+            <span className="rc-ins-cat">{categoryLabel(t, newest.category)}</span>
+            <time dateTime={newest.iso}>{newest.date}</time>
           </p>
+          <div className="rc-ins-open rc-t-body">
+            {openFirst?.paras[0] ? <p>{openFirst.paras[0]}</p> : null}
+            {openSecond?.heading ? (
+              <div className="rc-ins-open-more">
+                <h3 className="rc-t-head">{openSecond.heading}</h3>
+                {openSecond.paras.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </article>
       </Panel>
 
       {columns.map((col, k) => {
         const head = col[0]!;
-        const month = head.iso.slice(0, 7);
-        const tick = month === lastMonth ? undefined : monthOf(head.iso);
-        lastMonth = col[col.length - 1]!.iso.slice(0, 7);
+        // The Chair's letter takes the last column's free place; when that column is full it gets one more row.
         const last = k === columns.length - 1;
         return (
           <Panel
@@ -381,29 +421,13 @@ export default function InsightsPage() {
             as="div"
             size="auto"
             className="rc-ins-col"
-            x={dayOf(head.iso)}
-            tick={tick}
-            stop
+            style={{ '--rc-rows': last && col.length >= rows ? rows + 1 : rows } as CSSProperties}
+            tick={head.short}
+            stop={k % across === 0}
             rest="edge"
           >
             {col.map(card)}
-            {last ? (
-              <section className="rc-ins-card rc-ins-letter" aria-labelledby="rc-ins-letter-h">
-                <h2 id="rc-ins-letter-h" className="rc-ins-title">
-                  {t('ax-insights-letter-title', { defaultValue: 'The Chair’s letter' })}
-                </h2>
-                <p className="rc-ins-dek">
-                  {t('ax-insights-letter-line', {
-                    defaultValue: 'Partners and clients receive it on the first of December.',
-                  })}
-                </p>
-                <div className="rc-actions rc-ins-letter-cta">
-                  <Cta to="/rmh-capital/contact" search={{ type: 'General Inquiry' }} variant="line">
-                    {t('hb-ins-close-cta', { defaultValue: 'Ask for the letter' })}
-                  </Cta>
-                </div>
-              </section>
-            ) : null}
+            {last ? letter : null}
           </Panel>
         );
       })}

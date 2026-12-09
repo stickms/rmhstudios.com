@@ -11,7 +11,7 @@
  *
  * `aria-current` is only ever the one the caller passes (the top bar and the menu pass `isCurrent(...)`). The
  * router's own active marking would put `aria-current="page"` on every link to an ancestor of the address (the
- * wordmark and "Home" on every page, "Deals" from inside a deal); the anchor drops it.
+ * wordmark and "Home" on every page, "Transactions" from inside a deal); the anchor drops it.
  */
 import type { AnchorHTMLAttributes, MouseEvent, Ref } from 'react';
 import { createLink } from '@tanstack/react-router';
@@ -21,9 +21,9 @@ import { chapterTravel } from '../tape/store';
 export type CapStaticTo =
   | '/rmh-capital'
   | '/rmh-capital/firm'
-  | '/rmh-capital/strategy'
+  | '/rmh-capital/platform'
   | '/rmh-capital/history'
-  | '/rmh-capital/governance'
+  | '/rmh-capital/team'
   | '/rmh-capital/businesses'
   | '/rmh-capital/deals'
   | '/rmh-capital/insights'
@@ -102,7 +102,7 @@ export function CapLink({ to, search, hash, 'aria-current': current, onClick, ..
 
 /**
  * The `aria-current` for a link in the top bar or the menu: `page` on the page it names, `true` (the section the
- * reader is in) on its children, such as Deals from a deal. Home is never a section, so it is current only on
+ * reader is in) on its children, such as Transactions from a deal. Home is never a section, so it is current only on
  * itself.
  */
 export function isCurrent(pathname: string, to: string): 'page' | 'true' | undefined {

@@ -26,7 +26,6 @@
 @import './styles/ink.css';
 @import './styles/glass.css';
 @import './styles/scene.css';
-@import './styles/scene-coins.css';
 @import './styles/scene-globe.css';
 @import './styles/scene-tombstone.css';
 @import './styles/home.css';
@@ -36,8 +35,8 @@
 @import './styles/businesses.css';
 @import './styles/business.css';
 @import './styles/firm.css';
-@import './styles/strategy.css';
-@import './styles/governance.css';
+@import './styles/platform.css';
+@import './styles/team.css';
 @import './styles/history.css';
 @import './styles/careers.css';
 @import './styles/insights.css';

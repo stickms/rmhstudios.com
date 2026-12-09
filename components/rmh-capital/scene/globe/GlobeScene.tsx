@@ -23,7 +23,6 @@ import {
   Float32BufferAttribute,
   Line,
   LineBasicMaterial,
-  LineSegments,
   MeshBasicMaterial,
   Points,
   Quaternion,
