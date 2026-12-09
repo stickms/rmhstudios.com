@@ -254,6 +254,7 @@ export async function watchMarketListing(listing: {
 async function communityWatchersToSkip(communityId: string, userIds: string[]): Promise<string[]> {
   const [community, bans] = await Promise.all([
     prisma.community.findUnique({ where: { id: communityId }, select: { isPrivate: true } }),
+    // bounded: active bans of the watchers in userIds, one or two rows per watcher at most
     prisma.communityBan.findMany({
       where: { communityId, userId: { in: userIds }, kind: 'ban', ...activeWhere(new Date()) },
       select: { userId: true },
@@ -261,6 +262,7 @@ async function communityWatchersToSkip(communityId: string, userIds: string[]): 
   ]);
   const dropped = new Set(bans.map((b) => b.userId));
   if (!community || community.isPrivate) {
+    // bounded: at most one membership row per watcher in userIds
     const members = community
       ? await prisma.communityMember.findMany({
           where: { communityId, userId: { in: userIds } },

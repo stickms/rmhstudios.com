@@ -66,6 +66,7 @@ async function inviteeRefusal(
 
   const inGroup = new Set<string>();
   if (sharedGroupChatId) {
+    // bounded: at most one membership row per id in requiredIds (the poll's invitees)
     const members = await prisma.chatMember.findMany({
       where: { chatId: sharedGroupChatId, userId: { in: [...requiredIds] } },
       select: { userId: true },
