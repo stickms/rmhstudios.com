@@ -54,6 +54,11 @@ export const P2P_LIMITS = {
   /** Hosted rooms the hub tracks at once (signaling only: cheap, but bounded). */
   MAX_ROOMS: 500,
   /**
+   * Rooms one account may host at once, a room in its host's grace window included. Without it one account on
+   * many sockets could take every `MAX_ROOMS` slot and refuse hosting to everyone else.
+   */
+  MAX_ROOMS_PER_ACCOUNT: 2,
+  /**
    * Host migration: a host whose hub connection drops is given this long to come back (a blip)
    * before its named successor takes the match over. A host that leaves on purpose hands over at once.
    */

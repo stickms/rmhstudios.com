@@ -96,6 +96,7 @@ const mediaQueue    = new MediaQueue(io, roomManager, syncEngine);
 syncEngine.setAdvanceHandler((room) => mediaQueue.advanceQueue(room));
 const chatHandler   = new ChatHandler(io, roomManager);
 const partyHandler  = new PartyHandler(io, roomManager);
+mediaQueue.setReactionTap((room, userId) => partyHandler.noteReaction(room, userId));
 const reconnection  = new ReconnectionHandler(io, roomManager);
 
 // ─── Connection handler ──────────────────────────────────────────

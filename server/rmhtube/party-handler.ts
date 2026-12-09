@@ -36,11 +36,21 @@ import { z } from 'zod';
 const FLUSH_MS = 20_000;
 const HEAT_FLUSH_CHUNK = 1000;
 const MAX_BUFFERED = 2_000;
+/** Distinct member-and-bucket taps remembered per playing item (a 10 h video has 3,600 buckets). */
+const MAX_TAPS_PER_ITEM = 20_000;
 const EmptySchema = z.object({}).optional();
 
 export class PartyHandler {
   private parties = new WeakMap<RmhTubeRoom, PartyState>();
   private heat = new Map<string, number>();
+  /** Per room, the taps already counted for the item playing now (reset when the item changes). */
+  private heatTaps = new WeakMap<
+    RmhTubeRoom,
+    {
+      itemId: string;
+      seen: Set<string>;
+    }
+  >();
   private flushTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(
@@ -71,9 +81,10 @@ export class PartyHandler {
     on(C2S.PARTY_BINGO_CLAIM, EmptySchema, (s) => this.onBingoClaim(s));
     on(C2S.PARTY_BINGO_END, EmptySchema, (s) => this.onBingoEnd(s));
 
-    // Heat taps: observe only — the owning handlers do the real work and the
-    // rate limit for these events, so no `validated()` (it would double-count).
-    socket.on(C2S.REACTION_SEND, () => this.onReaction(socket));
+    // Rewind tap: observe only, read before the sync engine applies the seek. A sibling listener runs
+    // for every packet, whatever the owning listener's rate limit decides, so `tally` counts a member at
+    // most once per bucket of the playing item. Reactions are not tapped here: MediaQueue calls
+    // `noteReaction` for the ones its rate limit accepted.
     socket.on(C2S.SYNC_SEEK, (raw: unknown) => this.onSeek(socket, raw));
   }
 
@@ -291,19 +302,33 @@ export class PartyHandler {
 
   // ─── T3 heat ────────────────────────────────────────────────
 
-  private tally(room: RmhTubeRoom, atSec: number): void {
+  /**
+   * One heat tap. Heat counts viewers, not packets: a member adds at most one to a bucket of the item
+   * playing in the room, however many reactions or rewinds they send there.
+   */
+  private tally(room: RmhTubeRoom, userId: string, atSec: number): void {
     const item = room.currentItem;
     if (!item || item.live || this.heat.size >= MAX_BUFFERED) return;
-    const key = `${Math.floor(Math.max(0, atSec) / HEAT_BUCKET_SEC)}|${mediaKey(item.url)}`;
+    const bucket = Math.floor(Math.max(0, atSec) / HEAT_BUCKET_SEC);
+    let taps = this.heatTaps.get(room);
+    if (!taps || taps.itemId !== item.id) {
+      taps = {
+        itemId: item.id,
+        seen: new Set(),
+      };
+      this.heatTaps.set(room, taps);
+    }
+    const tap = `${userId}|${bucket}`;
+    if (taps.seen.has(tap) || taps.seen.size >= MAX_TAPS_PER_ITEM) return;
+    taps.seen.add(tap);
+    const key = `${bucket}|${mediaKey(item.url)}`;
     this.heat.set(key, (this.heat.get(key) ?? 0) + 1);
   }
 
-  private onReaction(socket: Socket): void {
-    const c = this.ctx(socket);
-    if (c) {
-      this.tally(c.room, extrapolate(c.room.videoState, Date.now()));
-      statsRecorder.reactionUsed(c.userId);
-    }
+  /** A reaction MediaQueue accepted (validated, inside its rate limit): a heat tap and the sender's stat. */
+  noteReaction(room: RmhTubeRoom, userId: string): void {
+    this.tally(room, userId, extrapolate(room.videoState, Date.now()));
+    statsRecorder.reactionUsed(userId);
   }
 
   private onSeek(socket: Socket, raw: unknown): void {
@@ -311,7 +336,8 @@ export class PartyHandler {
     const parsed = SeekSchema.safeParse(raw);
     if (!c || !parsed.success || c.room.leaderUserId !== c.userId) return;
     // A rewind is a seek to somewhere meaningfully earlier than where we were.
-    if (parsed.data.time < extrapolate(c.room.videoState, Date.now()) - 2) this.tally(c.room, parsed.data.time);
+    if (parsed.data.time < extrapolate(c.room.videoState, Date.now()) - 2)
+      this.tally(c.room, c.userId, parsed.data.time);
   }
 
   async flush(): Promise<void> {

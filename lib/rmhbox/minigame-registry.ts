@@ -767,7 +767,17 @@ export const MINIGAME_REGISTRY: Record<string, MinigameDefinition> = {
   // },
 };
 
+// The registry is indexed with ids that arrive in client payloads. With Object.prototype behind it,
+// 'constructor', 'toString' or '__proto__' looked registered (a truthy value with no player limits, so every
+// player-count check passed). With no prototype, only the entries above exist.
+Object.setPrototypeOf(MINIGAME_REGISTRY, null);
+
 // ─── Helper ──────────────────────────────────────────────────────
+
+/** True only for an id listed in the registry above (an own key; nothing inherited). */
+export function isMinigameId(minigameId: string): boolean {
+  return typeof minigameId === 'string' && Object.hasOwn(MINIGAME_REGISTRY, minigameId);
+}
 
 /**
  * Returns all minigames eligible for the given player count.
@@ -790,7 +800,7 @@ export function getAllMinigames(): MinigameDefinition[] {
  * Checks whether a minigame can be played with the given player count.
  */
 export function isMinigamePlayable(minigameId: string, playerCount: number): boolean {
-  const game = MINIGAME_REGISTRY[minigameId];
+  const game = isMinigameId(minigameId) ? MINIGAME_REGISTRY[minigameId] : undefined;
   if (!game) return false;
   return playerCount >= game.minPlayers && playerCount <= game.maxPlayers;
 }

@@ -374,6 +374,44 @@ describe('hosting and the browser', () => {
   });
 });
 
+describe('rooms per account', () => {
+  it('lets one account host a few rooms, not the whole registry', () => {
+    const account = { userId: 'u-hoarder', userName: 'Hoarder' };
+    const sockets = Array.from({ length: P2P_LIMITS.MAX_ROOMS_PER_ACCOUNT + 3 }, (_, i) =>
+      world.connect(`hoard-${i}`, account),
+    );
+    const codes: string[] = [];
+    for (const s of sockets) {
+      world.send(s, TF2_C2S.P2P_HOST, HOST);
+      const hosted = last<P2pHostedPayload>(s, TF2_S2C.P2P_HOSTED);
+      if (hosted) codes.push(hosted.code);
+    }
+    expect(codes).toHaveLength(P2P_LIMITS.MAX_ROOMS_PER_ACCOUNT);
+    for (const s of sockets.slice(P2P_LIMITS.MAX_ROOMS_PER_ACCOUNT)) expect(errors(s)).toEqual(['capacity']);
+
+    // Re-hosting from a socket that already hosts replaces its room, so it is not refused.
+    const first = sockets[0]!;
+    world.send(first, TF2_C2S.P2P_HOST, { ...HOST, map: 'koth_viaduct' });
+    expect(last<P2pHostedPayload>(first, TF2_S2C.P2P_HOSTED)!.code).not.toBe(codes[0]);
+    expect(errors(first)).toEqual([]);
+
+    // A room in its host's grace window still counts.
+    vi.useFakeTimers();
+    handleTf2P2pDisconnect(world.io, first as never);
+    world.disconnect(first);
+    const late = world.connect('hoard-late', account);
+    world.send(late, TF2_C2S.P2P_HOST, HOST);
+    expect(errors(late)).toEqual(['capacity']);
+    // Once it has closed, the slot is free again.
+    vi.advanceTimersByTime(P2P_LIMITS.HOST_GRACE_MS + 10);
+    world.send(late, TF2_C2S.P2P_HOST, HOST);
+    expect(last<P2pHostedPayload>(late, TF2_S2C.P2P_HOSTED)).toBeDefined();
+
+    // Everyone else can still host.
+    expect(host(connect()).code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+  });
+});
+
 describe('joining and signaling', () => {
   it('relays offers, answers and candidates only between the host and its admitted member', () => {
     const h = connect();

@@ -73,7 +73,7 @@ export const SOCKET_RATE_LIMITS: Record<
     windowMs: 60_000,
   },
   'rmhbox:leaderboard:fetch': {
-    max: 5,
+    max: 10,
     windowMs: 60_000,
   },
 };

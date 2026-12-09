@@ -21,7 +21,7 @@ import { StateSyncService, TimerHandle } from './state-sync';
 import { LeaderboardService, type GameLog } from './leaderboard';
 import { logger } from './logger';
 import { S2C, C2S } from '../../lib/rmhbox/events';
-import { MINIGAME_REGISTRY } from '../../lib/rmhbox/minigame-registry';
+import { MINIGAME_REGISTRY, isMinigameId } from '../../lib/rmhbox/minigame-registry';
 import {
   COUNTDOWN_SECONDS,
   DEFAULT_INSTRUCTION_DURATION_SECONDS,
@@ -184,7 +184,7 @@ export class GameCoordinator {
     switch (lobby.state) {
       case 'GAME_SETTINGS': {
         const minigameId = lobby.currentGame?.minigameId;
-        const def = minigameId ? MINIGAME_REGISTRY[minigameId] : undefined;
+        const def = minigameId ? this.getMinigameDef(minigameId) : undefined;
         if (!minigameId || !def?.settingsSchema) return;
         socket.emit(S2C.GAME_SETTINGS_OPENED, {
           minigameId,
@@ -228,7 +228,7 @@ export class GameCoordinator {
   private onPreGameRosterChange(lobby: RMHboxLobby): void {
     if (!PRE_GAME_STATES.has(lobby.state)) return;
     const minigameId = lobby.currentGame?.minigameId;
-    const def = minigameId ? MINIGAME_REGISTRY[minigameId] : undefined;
+    const def = minigameId ? this.getMinigameDef(minigameId) : undefined;
     if (def && lobby.players.size < def.minPlayers) {
       this.cancelStartForPlayerCount(lobby, def.displayName, def.minPlayers);
       return;
@@ -391,7 +391,7 @@ export class GameCoordinator {
   /** Remaining connected players < minPlayers → start the deferred force-end. */
   private checkPlayerFloor(lobby: RMHboxLobby): void {
     if (!lobby.currentGame) return;
-    const def = MINIGAME_REGISTRY[lobby.currentGame.minigameId];
+    const def = this.getMinigameDef(lobby.currentGame.minigameId);
     if (def) {
       const connectedCount = Array.from(lobby.players.values()).filter((p) => p.isConnected).length;
       if (connectedCount < def.minPlayers && !this.disconnectGraceTimers.has(lobby.id)) {
@@ -409,7 +409,7 @@ export class GameCoordinator {
           const currentLobby = this.lobbyManager.getLobby(lobby.id);
           if (!currentLobby || currentLobby.state !== 'PLAYING' || !currentLobby.currentGame) return;
           const count = Array.from(currentLobby.players.values()).filter((p) => p.isConnected).length;
-          const currentDef = MINIGAME_REGISTRY[currentLobby.currentGame.minigameId];
+          const currentDef = this.getMinigameDef(currentLobby.currentGame.minigameId);
           if (currentDef && count < currentDef.minPlayers) {
             logger.info({
               event: 'force_end_insufficient_players',
@@ -447,7 +447,7 @@ export class GameCoordinator {
     if (!lobby || lobby.state !== 'PLAYING' || !lobby.currentGame) return;
 
     // Cancel grace timer if reconnected player brings count back above min
-    const def = MINIGAME_REGISTRY[lobby.currentGame.minigameId];
+    const def = this.getMinigameDef(lobby.currentGame.minigameId);
     if (def) {
       const connectedCount = Array.from(lobby.players.values()).filter((p) => p.isConnected).length;
       if (connectedCount >= def.minPlayers) {
@@ -544,8 +544,9 @@ export class GameCoordinator {
       return;
     }
 
-    const def = MINIGAME_REGISTRY[payload.minigameId];
-    if (!def) {
+    // A game needs its definition AND a server handler: without one there is nothing to play.
+    const def = this.getMinigameDef(payload.minigameId);
+    if (!def || !MINIGAME_SERVER_REGISTRY.has(payload.minigameId)) {
       socket.emit(S2C.ERROR, {
         code: 'INVALID_GAME',
         message: 'Unknown minigame.',
@@ -554,7 +555,7 @@ export class GameCoordinator {
     }
 
     const playerCount = lobby.players.size;
-    if (playerCount < def.minPlayers || playerCount > def.maxPlayers) {
+    if (!(playerCount >= def.minPlayers && playerCount <= def.maxPlayers)) {
       socket.emit(S2C.ERROR, {
         code: 'INSUFFICIENT_PLAYERS',
         message: `This game requires ${def.minPlayers}–${def.maxPlayers} players (current: ${playerCount}).`,
@@ -1072,7 +1073,7 @@ export class GameCoordinator {
    * @param mode - 'direct' (host picked) or 'post-vote' (vote result)
    */
   enterGameSettings(lobby: RMHboxLobby, minigameId: string, mode: 'direct' | 'post-vote'): void {
-    const def = MINIGAME_REGISTRY[minigameId];
+    const def = this.getMinigameDef(minigameId);
     const schema = def?.settingsSchema;
 
     // Store the intended minigame on the lobby as early as possible
@@ -1207,7 +1208,7 @@ export class GameCoordinator {
     const minigameId = lobby.state === 'WAITING' ? lobby.selectedGame?.minigameId : lobby.currentGame?.minigameId;
     if (!minigameId || minigameId === '__vote__') return;
 
-    const def = MINIGAME_REGISTRY[minigameId];
+    const def = this.getMinigameDef(minigameId);
     const schema = def?.settingsSchema;
     if (!schema) return;
 
@@ -1317,7 +1318,7 @@ export class GameCoordinator {
     const minigameId = lobby.state === 'WAITING' ? lobby.selectedGame?.minigameId : lobby.currentGame?.minigameId;
     if (!minigameId || minigameId === '__vote__') return;
 
-    const def = MINIGAME_REGISTRY[minigameId];
+    const def = this.getMinigameDef(minigameId);
     const schema = def?.settingsSchema;
     if (!schema) return;
 
@@ -1339,7 +1340,7 @@ export class GameCoordinator {
    * Resolve pending settings and start the game flow.
    */
   private resolveAndStartGame(lobby: RMHboxLobby, minigameId: string): void {
-    const def = MINIGAME_REGISTRY[minigameId];
+    const def = this.getMinigameDef(minigameId);
     const schema = def?.settingsSchema;
 
     if (schema && lobby.pendingGameSettings) {
@@ -1358,10 +1359,11 @@ export class GameCoordinator {
     const lobby = this.lobbyManager.getLobby(lobbyId);
     if (!lobby) return;
 
-    const def = MINIGAME_REGISTRY[minigameId];
+    const def = this.getMinigameDef(minigameId);
 
-    // Validate minigame exists in either client or server registry
-    if (!def && !MINIGAME_SERVER_REGISTRY.has(minigameId)) {
+    // Validate the minigame has both its definition and a server handler. Either alone is not a game: with
+    // no definition there are no player limits to check, and with no handler nothing would be played.
+    if (!def || !MINIGAME_SERVER_REGISTRY.has(minigameId)) {
       logger.warn({
         event: 'unknown_minigame',
         lobbyId,
@@ -1383,7 +1385,8 @@ export class GameCoordinator {
     // Validate player count
     if (def) {
       const playerCount = lobby.players.size;
-      if (playerCount < def.minPlayers || playerCount > def.maxPlayers) {
+      // Written to fail closed: a missing limit refuses the start instead of passing both comparisons.
+      if (!(playerCount >= def.minPlayers && playerCount <= def.maxPlayers)) {
         logger.warn({
           event: 'player_count_mismatch',
           lobbyId,
@@ -1650,9 +1653,25 @@ export class GameCoordinator {
 
     // Re-check the roster at the moment the handler is built: players can
     // leave during instructions, preloading or the countdown.
-    const startDef = MINIGAME_REGISTRY[minigameId];
+    const startDef = this.getMinigameDef(minigameId);
     if (startDef && lobby.players.size < startDef.minPlayers) {
       this.cancelStartForPlayerCount(lobby, startDef.displayName, startDef.minPlayers);
+      return;
+    }
+
+    // Look up the server-side handler class. startGameFlow refuses a game without one, so this is the
+    // backstop, and it records nothing: it used to "play" for 60 s and then persist placeholder results that
+    // ranked the players by join order, a recorded win with no game behind it.
+    const GameClass = MINIGAME_SERVER_REGISTRY.get(minigameId);
+    if (!GameClass) {
+      logger.warn({
+        event: 'no_server_handler',
+        lobbyId: lobby.id,
+        minigameId,
+      });
+      lobby.pendingGameSettings = null;
+      this.lobbyManager.addSystemChat(lobby.id, 'That game is not available — pick another one.');
+      this.returnToWaiting(lobby);
       return;
     }
 
@@ -1675,62 +1694,6 @@ export class GameCoordinator {
 
     // Send full state sync
     this.stateSync.broadcastFullSync(lobby.id);
-
-    // Look up server-side handler class
-    const GameClass = MINIGAME_SERVER_REGISTRY.get(minigameId);
-    if (!GameClass) {
-      // No server handler registered — auto-complete with empty results after game duration
-      logger.warn({
-        event: 'no_server_handler',
-        lobbyId: lobby.id,
-        minigameId,
-      });
-      lobby.currentGame = {
-        minigameId,
-        handler: null as unknown as BaseMinigame,
-        startedAt: Date.now(),
-      };
-
-      // Auto-complete after the estimated game duration or a fallback of 60s
-      const def = this.getMinigameDef(minigameId);
-      const fallbackDurationMs = (def?.estimatedDurationSeconds ?? 60) * 1000;
-      let lifecycle = this.lifecycles.get(lobby.id);
-      if (!lifecycle) {
-        lifecycle = {
-          phaseTimer: null,
-          timerHandle: null,
-          readyPlayers: new Set(),
-        };
-        this.lifecycles.set(lobby.id, lifecycle);
-      }
-      lifecycle.phaseTimer = setTimeout(() => {
-        const currentLobby = this.lobbyManager.getLobby(lobby.id);
-        if (!currentLobby || currentLobby.state !== 'PLAYING') return;
-
-        // Build placeholder results from current players
-        const players = Array.from(currentLobby.players.values());
-        const placeholderResults: MinigameResults = {
-          rankings: players.map((p, idx) => ({
-            userId: p.userId,
-            userName: p.userName,
-            score: 0,
-            rank: idx + 1,
-            deltas: {},
-          })),
-          awards: [],
-          gameSpecificData: {},
-          duration: fallbackDurationMs,
-        };
-        this.handleGameComplete(lobby.id, placeholderResults);
-      }, fallbackDurationMs);
-
-      // Start timer broadcast for the duration
-      lifecycle.timerHandle = this.stateSync.startTimerBroadcast(lobby.id, Math.ceil(fallbackDurationMs / 1000), () => {
-        /* timer expiry handled by phaseTimer above */
-      });
-
-      return;
-    }
 
     // Results/errors are accepted only from the handler that is still the
     // lobby's current game (not one torn down by force-end/session end).
@@ -2117,14 +2080,14 @@ export class GameCoordinator {
 
   // ─── Helpers ──────────────────────────────────────────────────
 
-  /** Check if a minigame ID exists in either the client or server registry */
+  /** Check if a minigame ID exists in either the client or server registry (own keys only) */
   private isRegisteredMinigame(minigameId: string): boolean {
-    return minigameId in MINIGAME_REGISTRY || MINIGAME_SERVER_REGISTRY.has(minigameId);
+    return isMinigameId(minigameId) || MINIGAME_SERVER_REGISTRY.has(minigameId);
   }
 
-  /** Get minigame definition from the client-side registry */
+  /** Get minigame definition from the client-side registry (own keys only) */
   private getMinigameDef(minigameId: string): MinigameDefinition | undefined {
-    return MINIGAME_REGISTRY[minigameId];
+    return isMinigameId(minigameId) ? MINIGAME_REGISTRY[minigameId] : undefined;
   }
 
   /** Build preload progress payload */

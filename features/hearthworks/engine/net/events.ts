@@ -40,6 +40,8 @@ export const HW_LIMITS = {
   /** With a successor, the hub waits only this long for a blip to heal before it hands the room over. */
   MIGRATE_GRACE_MS: 2_000,
   MAX_ROOMS: 500,
+  /** Rooms one account may host at once (so one account cannot take every `MAX_ROOMS` slot). */
+  MAX_ROOMS_PER_ACCOUNT: 2,
   /** Rooms in one `rooms` answer. */
   LIST_MAX: 50,
 } as const;
