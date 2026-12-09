@@ -379,8 +379,14 @@ reload_apache() {
 # Never flips to an old container that is not itself healthy: if both fail, the
 # cause is almost certainly shared (DB, Redis, disk), and moving traffic would
 # only add a second outage — so the new one stays live and a human is paged.
+# rollback <reason> [soft]: `soft` says only slow or unreachable answers called it
+# (BAKE_REASON_KIND), which an outage of a dependency both releases share explains as
+# well as the release: a Redis outage fails /api/ready on either while `/` still renders.
+# Then the old container must also pass its own /api/ready (ROLLBACK_READY_SECONDS to
+# warm up) before traffic moves.
+ROLLBACK_READY_SECONDS="${ROLLBACK_READY_SECONDS:-30}"
 rollback() {
-    local reason="$1" _i
+    local reason="$1" kind="${2:-hard}" _i
     log "ROLLBACK: ${reason}"
     progress_note "rolling back — ${reason}"
     "$DOCKER_BIN" logs --tail=50 "$new_container" 2>&1 | sed 's/^/[hotswap]   new> /' || true
@@ -397,6 +403,17 @@ rollback() {
         log "  ${old_container} did not become healthy on ${current_port} — NOT flipping back; ${target_color} stays live."
         "$DOCKER_BIN" stop "$old_container" >/dev/null 2>&1 || true
         exit "$EXIT_ROLLBACK_FAILED"
+    fi
+    if [ "$kind" = soft ]; then
+        for _i in $(seq 1 "$ROLLBACK_READY_SECONDS"); do
+            curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${current_port}/api/ready" && break
+            sleep 1
+        done
+        if ! curl -fsS -o /dev/null --max-time 3 "http://127.0.0.1:${current_port}/api/ready"; then
+            log "  ${old_container}'s /api/ready fails too: the slow or unreachable answers point at a dependency both releases share, not at ${target_color} — NOT flipping back; ${target_color} stays live."
+            "$DOCKER_BIN" stop "$old_container" >/dev/null 2>&1 || true
+            exit "$EXIT_ROLLBACK_FAILED"
+        fi
     fi
     write_active_conf "$current_port" || { diagnose_apache_perms; exit "$EXIT_ROLLBACK_FAILED"; }
     reload_apache
@@ -420,18 +437,24 @@ progress_note "smoke gate"
 # whose container has stopped does not wait for it (below).
 GATE_BUDGET_SECONDS="${GATE_BUDGET_SECONDS:-240}"
 gate_ok=false
+# `soft` while the gate's failures are only slow or unreachable answers from a running container (rollback above).
+gate_kind=hard
 gate_end=$(( $(date +%s) + GATE_BUDGET_SECONDS ))
 while :; do
-    if smoke; then gate_ok=true; break; fi
+    gate_rc=0
+    smoke || gate_rc=$?
+    if [ "$gate_rc" -eq 0 ]; then gate_ok=true; break; fi
+    if [ "$gate_rc" -eq 2 ]; then gate_kind=soft; else gate_kind=hard; fi
     [ "$(date +%s)" -lt "$gate_end" ] || break
     # Only a CONFIRMED stopped container ends the wait early (an unanswered inspect is not one).
     if [ "$("$DOCKER_BIN" inspect -f '{{.State.Running}}' "$new_container" 2>/dev/null || echo unknown)" = "false" ]; then
         log "  ${new_container} is not running; not waiting out the gate budget."
+        gate_kind=hard
         break
     fi
     sleep 5
 done
-[ "$gate_ok" = true ] || rollback "smoke test failed right after the flip (${GATE_BUDGET_SECONDS}s budget)"
+[ "$gate_ok" = true ] || rollback "smoke test failed right after the flip (${GATE_BUDGET_SECONDS}s budget)" "$gate_kind"
 log "Smoke gate passed."
 
 if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/null 2>&1; then
@@ -468,8 +491,14 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
             [ -n "$restarts0" ] || restarts0="$restarts"
             if bake_policy_container "$running" "$restarts" "$restarts0"; then
                 [ "$running" = "true" ] && [ "$restarts" = "$restarts0" ] || log "  ${new_container}: running=${running}, restarts ${restarts0}→${restarts} (within tolerance)"
+                # A restart the policy tolerates still lengthens the bake, so a crash loop slower than the
+                # bake shows its second restart while the old container can still take traffic back.
+                if bake_policy_restart_watch "$bake_end" "$(date +%s)"; then
+                    bake_end=$BAKE_WATCH_END
+                    log "  ${new_container} restarted during the bake: watching it ${BAKE_RESTART_WATCH_SECONDS}s more (bake now $(fmt_dur $(( bake_end - bake_start )))) before the old container is removed."
+                fi
             else
-                rollback "$BAKE_REASON"
+                rollback "$BAKE_REASON" "$BAKE_REASON_KIND"
             fi
         fi
         probes=$((probes + 1))
@@ -481,8 +510,8 @@ if [ "$BAKE_SECONDS" -gt 0 ] && "$DOCKER_BIN" inspect "$old_container" >/dev/nul
         else
             log "  bake probe failed ($([ "$smoke_rc" -eq 1 ] && echo broken || echo 'slow or unreachable')$([ "$state_unknown" = true ] && echo ', docker inspect did not answer')$([ "$elapsed" -lt "$BAKE_GRACE_SECONDS" ] && echo ", within the ${BAKE_GRACE_SECONDS}s startup grace, not counted"))"
         fi
-        bake_policy_probe "$smoke_rc" "$elapsed" || rollback "$BAKE_REASON"
-        progress_note "$(fmt_dur "$elapsed")/$(fmt_dur "$BAKE_SECONDS") · ${probes_ok}/${probes} probes ok"
+        bake_policy_probe "$smoke_rc" "$elapsed" || rollback "$BAKE_REASON" "$BAKE_REASON_KIND"
+        progress_note "$(fmt_dur "$elapsed")/$(fmt_dur $(( bake_end - bake_start ))) · ${probes_ok}/${probes} probes ok"
         # Look for a waiting release only once the policy could act on it: a file read and kill -0, plus
         # one ancestry check (and at most one fetch) per waiting request, which it caches.
         waiting=0

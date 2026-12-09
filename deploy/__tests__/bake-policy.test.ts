@@ -93,6 +93,35 @@ describe.skipIf(process.platform === 'win32')('bake policy: the container itself
     const r = run(`bake_policy_container true 5 "" && echo ok`);
     expect(r.out).toBe('ok');
   });
+
+  it('lengthens the bake once, from the round that first sees a tolerated restart', () => {
+    const watch = (script: string) => run(`${script}\nbake_policy_restart_watch 1120 "$now" && echo "until $BAKE_WATCH_END" || echo same`);
+    expect(watch('now=1050; bake_policy_container true 0 0').out).toBe('same'); // no restart: nothing to watch
+    expect(watch('now=1050; bake_policy_container true 1 0').out).toBe('until 1350'); // 300 s after the round that saw it
+    expect(watch('now=1050; bake_policy_container true 1 0; bake_policy_restart_watch 1120 1040 >/dev/null').out).toBe('same'); // once
+    expect(watch('now=800; bake_policy_container true 1 0').out).toBe('same'); // the bake already runs past 800 + 300
+    expect(watch('now=1050; bake_policy_container true 1 0').out).toBe('until 1350');
+    expect(run('echo "$BAKE_RESTART_WATCH_SECONDS"').out).toBe('300');
+  });
+});
+
+describe.skipIf(process.platform === 'win32')('bake policy: what kind of evidence called the rollback', () => {
+  const kind = (script: string) => run(`${script}\necho "$BAKE_REASON_KIND"`, { BAKE_GRACE_SECONDS: '0' }).out;
+
+  it('is soft when only slow or unreachable rounds called it, which a shared dependency explains too', () => {
+    expect(kind('for t in 1 2 3 4; do bake_policy_probe 2 $t; done')).toBe('soft');
+  });
+
+  it('is hard when a broken round is in the streak, or the broken threshold or the container called it', () => {
+    expect(kind('for rc in 2 1 2 2; do bake_policy_probe $rc 5; done')).toBe('hard');
+    expect(kind('for t in 1 2 3; do bake_policy_probe 1 $t; done')).toBe('hard');
+    expect(kind('bake_policy_container true 2 0')).toBe('hard');
+    expect(kind('bake_policy_container false 0 0; bake_policy_container false 0 0')).toBe('hard');
+  });
+
+  it('forgets a broken round once an OK one ends its streak', () => {
+    expect(kind('bake_policy_probe 1 1; bake_policy_probe 0 2; for t in 3 4 5 6; do bake_policy_probe 2 $t; done')).toBe('soft');
+  });
 });
 
 /**
@@ -353,6 +382,19 @@ describe.skipIf(process.platform === 'win32')('bake policy: the 2-minute default
 
   it('rolls back a release that stops answering, by 100 s', () => {
     expect(bake((t) => (t < 40 ? 0 : 2))).toBe('ROLLBACK at 100: 4 consecutive failed rounds (slow or unreachable) during the bake');
+  });
+
+  it('catches a crash loop slower than the bake: one restart every 90 s rolls back at the next round past 140 s', () => {
+    // Rounds every 20 s until the bake's end, which a tolerated restart moves out to 300 s after the round that saw it.
+    // Crashes at 45 s, 135 s, 225 s ...: the 120 s bake alone would see only the first.
+    const out = run(
+      `end=120; t=0\n` +
+        `while [ "$t" -lt "$end" ]; do t=$((t + 20)); n=$(( t < 45 ? 0 : (t - 45) / 90 + 1 ))\n` +
+        `  bake_policy_container true "$n" 0 || { echo "ROLLBACK at $t: $BAKE_REASON"; exit 0; }\n` +
+        `  bake_policy_restart_watch "$end" "$t" && end=$BAKE_WATCH_END\n` +
+        `done; echo "ok at $t"`,
+    ).out;
+    expect(out).toBe('ROLLBACK at 140: the new container restarted 2x during the bake (restarts 0→2, 1 tolerated)');
   });
 
   it('keeps a release that fails only inside the grace, or has a slow spell that ends', () => {

@@ -180,10 +180,15 @@ healthy release that is merely slow:
   `BAKE_INTERVAL`. Probes that time out make rounds longer, so a release that is only slow may outlast the bake; the
   post-deploy guard (below) watches latency and errors for 15 minutes;
 - up to `BAKE_RESTARTS_TOLERATED` (1) container restart is tolerated if it is running again, and a container seen down
-  once is retried a round before it counts.
+  once is retried a round before it counts. A restart also lengthens the bake: it then runs until
+  `BAKE_RESTART_WATCH_SECONDS` (300) after the round that saw it, so a crash loop slower than two minutes still shows its
+  second restart while the old container can take traffic back. A release that never restarts bakes for two minutes.
 
 It will not flip back to an old container that is not itself healthy (that points at a shared dependency, so the new
-one stays live and the deploy fails as "ROLLBACK FAILED"). The new container also gets `HEALTH_TIMEOUT` (120 s) to start
+one stays live and the deploy fails as "ROLLBACK FAILED"). When only slow or unreachable answers called the rollback
+(`BAKE_REASON_KIND=soft`, in the bake or the smoke gate), "healthy" also means the old container's own `/api/ready`
+answers within `ROLLBACK_READY_SECONDS` (30): a Redis outage fails `/api/ready` on both releases while `/` still
+renders on both, and flipping would blame a release that is fine. The new container also gets `HEALTH_TIMEOUT` (120 s) to start
 before the deploy gives up on it, which moves no traffic. It is web-only and runs after migrations: keep each release's
 schema change backward-compatible with the previous web (expand/contract). `BAKE_SECONDS=0` skips the bake.
 
@@ -219,7 +224,7 @@ lock wait is left, so it does not give up on the lock while this deploy runs its
 (`timeout 20 git fetch origin <sha>`, safe under the lock and touching no worktree), the verdict is cached per waiting
 PID and SHA, and any failure means a full bake. So a late push for an older commit, a duplicate for the same commit, an
 unrelated commit, a branch-tip run, any rollback and a waiter about to give up on the lock all get the full bake; the log says once why a waiting request did
-not count. The log, the Discord checklist line ("bake cut short at 1m 10s: a newer release is waiting") and the release
+not count. The log, the Discord checklist line ("bake cut short at 1m 32s: a newer release is waiting") and the release
 journal (phase `bake-cut-short`) say when a bake was cut. The waiting release then runs its own smoke gate and full
 bake. `BAKE_PREEMPT=0` always runs the full bake.
 

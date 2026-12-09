@@ -1546,15 +1546,15 @@ export HEALTH_RESULT_FILE=$(mktemp)
 # healthy, traffic is never moved and the old container keeps serving — so a
 # bad build degrades to "old version stays up", never to an outage.
 #
-# After the flip it smoke-tests the real user path and BAKES (default 5 min,
-# BAKE_SECONDS) with the old container stopped as a rollback target; sustained
+# After the flip it smoke-tests the real user path and BAKES (default 2 min,
+# BAKE_SECONDS, longer once the container restarts) with the old container stopped as a rollback target; sustained
 # failure flips traffic back automatically. Its exit code says which way it went
 # (see EXIT_* in hotswap-web.sh), so the report below names a rollback as one.
 # The deploy flock is held through the bake, so a newer push queues behind it; it
 # is given the queue file, this deploy's PID and the commit it shipped
 # (DEPLOY_HOLDER_SHA), and once a push of a commit that descends from that one
 # waits there, with at least BAKE_PREEMPT_WAITER_MIN_LOCK_SECONDS of its lock
-# wait left (line 4 of the queue file), and the bake has had BAKE_PREEMPT_MIN_SECONDS of clean rounds (130 s
+# wait left (line 4 of the queue file), and the bake has had BAKE_PREEMPT_MIN_SECONDS of clean rounds (70 s
 # by default) it ends the bake early as a pass (bake_newer_release_waiting and
 # bake_policy_preempt in deploy/bake-policy.sh, BAKE_PREEMPT=0 to turn off). The
 # checklist line and the journal (phase bake-cut-short) say so.
