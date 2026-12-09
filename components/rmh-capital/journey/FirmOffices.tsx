@@ -1,6 +1,6 @@
 /**
- * The offices on the journey's "Who we are" (FirmChapter.tsx): the globe beside the twelve cities, each with its local
- * time. Pointing at a city, focusing it or pressing it turns the globe to its meridian and lights its pin. The cities
+ * The offices on a phone's "Our offices" stop (FirmChapter.tsx; a desktop's "Who we are" is a stack instead): the globe over
+ * the twelve cities, each with its local time. Pointing at a city, focusing it or pressing it turns the globe to its meridian and lights its pin. The cities
  * are buttons, not links: the journey's one link to Contact is the close's.
  */
 import { useState } from 'react';

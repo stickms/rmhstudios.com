@@ -35,7 +35,7 @@ export function nearestOfficeIndex(lon: number): number {
   return best;
 }
 
-/** The offices with their city names in the reader's language. */
+/** The offices with their city names and roles in the reader's language. */
 export function useOffices() {
   const { t } = useTranslation('c-rmh-capital');
   const city: Record<OfficeId, string> = {
@@ -52,7 +52,21 @@ export function useOffices() {
     shanghai: t('ax-office-shanghai', { defaultValue: 'Shanghai' }),
     tokyo: t('ax-office-tokyo', { defaultValue: 'Tokyo' }),
   };
-  return OFFICE_AXIS.map((o) => ({ ...o, city: city[o.id] }));
+  const role: Record<OfficeId, string> = {
+    la: t('ax-office-la-role', { defaultValue: 'West Coast' }),
+    chicago: t('ax-office-chicago-role', { defaultValue: 'Midwest' }),
+    ny: t('ny-desc', { defaultValue: 'Global headquarters' }),
+    london: t('ax-office-london-role-r2', { defaultValue: 'United Kingdom' }),
+    zurich: t('ax-office-zurich-role', { defaultValue: 'Switzerland' }),
+    telaviv: t('ax-office-telaviv-role', { defaultValue: 'Israel' }),
+    riyadh: t('ax-office-riyadh-role', { defaultValue: 'Saudi Arabia' }),
+    dubai: t('ax-office-dubai-role', { defaultValue: 'Gulf' }),
+    sg: t('ax-office-sg-role-r2', { defaultValue: 'Southeast Asia' }),
+    hk: t('ax-office-hk-role', { defaultValue: 'Greater China' }),
+    shanghai: t('ax-office-shanghai-role', { defaultValue: 'Mainland China' }),
+    tokyo: t('ax-office-tokyo-role', { defaultValue: 'Japan' }),
+  };
+  return OFFICE_AXIS.map((o) => ({ ...o, city: city[o.id], role: role[o.id] }));
 }
 
 /** The time in a zone, formatted for the reader's language; empty until the page has mounted. */

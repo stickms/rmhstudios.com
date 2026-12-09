@@ -122,18 +122,43 @@ describe('our firm', () => {
     expect(out).toMatch(/<div class="rc-chapter rc-tone-paper rc-firm" data-rc-chapter="firm"/);
     // The plain section name at the section-opener size, in ink.
     expect(firm).toMatch(/<h2 id="rc-firm-title" class="rc-shift rc-ink rc-t-section"[^>]*>Who we are</);
-    expect(ticks(firm)).toEqual(['Who we are', 'Our principles', 'How the firm is run', 'Talk to us']);
+    // The stack's tick, then its twelve offices (west to east), then the three panels after it.
+    expect(ticks(firm)).toEqual([
+      'Who we are',
+      'Los Angeles',
+      'Chicago',
+      'New York',
+      'London',
+      'Zurich',
+      'Tel Aviv',
+      'Riyadh',
+      'Dubai',
+      'Singapore',
+      'Hong Kong',
+      'Shanghai',
+      'Tokyo',
+      'Our principles',
+      'How the firm is run',
+      'Talk to us',
+    ]);
     expect(firm).toMatch(/<img class="rc-plate"[^>]*src="\/rmh-capital\/plates\/photo-firm-1024.webp"/);
     expect(count(firm, /<img /g)).toBe(1);
-    // The offices stand beside the globe: twelve cities, each a button with its local time; none is told in a sentence.
+    // On a desktop (what the server renders) "Who we are" is a pinned stack of the twelve offices, west to east, each a
+    // row with its name, local time and role; none is told in a sentence, and the globe stands in the stack's head.
     expect(text(firm)).not.toContain('Offices in New York');
-    const offices = firm.slice(firm.indexOf('class="rc-firm-offices"'), firm.indexOf('rc-firm-values'));
-    expect(offices).toMatch(/role="group" aria-label="Our offices"/);
-    expect(count(offices, /<button /g)).toBe(12);
-    for (const city of ['Los Angeles', 'Chicago', 'New York', 'London', 'Zurich', 'Tel Aviv', 'Riyadh', 'Dubai', 'Singapore', 'Hong Kong', 'Shanghai', 'Tokyo'])
-      expect(offices).toMatch(new RegExp(`rc-firm-city-name">${city}<`));
-    expect(count(offices, /aria-pressed="true"/g)).toBe(1);
+    const offices = firm.slice(firm.indexOf('data-rc-stack="scenes"'), firm.indexOf('rc-firm-values'));
+    expect(firm).toContain('id="firm-offices"');
+    expect(count(offices, /data-rc-item=""/g)).toBe(12);
+    expect(count(offices, /<button /g)).toBe(0);
+    const cities = ['Los Angeles', 'Chicago', 'New York', 'London', 'Zurich', 'Tel Aviv', 'Riyadh', 'Dubai', 'Singapore', 'Hong Kong', 'Shanghai', 'Tokyo'];
+    const roles = ['West Coast', 'Midwest', 'Global headquarters', 'United Kingdom', 'Switzerland', 'Israel', 'Saudi Arabia', 'Gulf', 'Southeast Asia', 'Greater China', 'Mainland China', 'Japan'];
+    cities.forEach((city, i) => {
+      expect(offices).toMatch(new RegExp(`rc-firm-office-name">${city}<`));
+      expect(offices).toMatch(new RegExp(`rc-firm-office-role">${roles[i]}<`));
+    });
+    expect([...offices.matchAll(/rc-firm-office-name">([^<]*)</g)].map((m) => m[1])).toEqual(cities);
     expect(count(offices, /data-rc-scene="globe"/g)).toBe(1);
+    expect(offices.indexOf('data-rc-scene="globe"')).toBeLessThan(offices.indexOf('class="rc-stack-window"'));
     expect(text(firm)).not.toMatch(/whole life|first funding/i);
     // The chapter neither lists nor counts the businesses; the one mention is the plain line under Our platform.
     expect(text(firm).match(/six businesses/gi)).toEqual(['six businesses']);
@@ -145,9 +170,12 @@ describe('our firm', () => {
   it('has no careers band and no link to Careers on the first panel', () => {
     const lead = firm.slice(0, firm.indexOf('rc-firm-values'));
     expect(count(firm, /data-rc-panel=""/g)).toBe(4);
+    expect(count(firm, /data-rc-stack="scenes"/g)).toBe(1);
     expect(lead).not.toContain('rc-firm-careers');
     expect(text(lead)).not.toMatch(/Careers|Start in one business/);
-    expect(count(lead, /<a /g)).toBe(0);
+    // The only links are the stack's own index of the twelve offices (hidden in this stack; the rows are the list).
+    expect(count(lead, /<a /g)).toBe(12);
+    expect(lead).not.toMatch(/<a [^>]*href="(?!#firm-office-)/);
     expect(firm).not.toContain('href="/rmh-capital/careers"');
   });
 
@@ -192,9 +220,9 @@ describe('our firm', () => {
   it('has none of the platform stack, its wires or its officers', () => {
     // The one drawing is the globe's still, in the offices on the first screen.
     expect(count(firm, /<svg/g)).toBe(1);
-    expect(firm.indexOf('<svg')).toBeGreaterThan(firm.indexOf('class="rc-firm-offices"'));
+    expect(firm.indexOf('<svg')).toBeGreaterThan(firm.indexOf('data-rc-stack="scenes"'));
     expect(firm.indexOf('<svg')).toBeLessThan(firm.indexOf('rc-firm-values'));
-    for (const gone of ['rc-firm-wire', 'rc-stack', 'One client record', 'One risk framework', 'One incentive'])
+    for (const gone of ['rc-firm-wire', 'One client record', 'One risk framework', 'One incentive'])
       expect(firm).not.toContain(gone);
     for (const name of ['Yusuf Barakat', 'Hana Iwasaki', 'Farid Rahimi']) expect(text(firm)).not.toContain(name);
   });

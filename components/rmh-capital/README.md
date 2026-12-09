@@ -228,13 +228,13 @@ export function DealsChapter() {
   labels are small muted axis labels just above the line. The tickets rest as whole boxes: on a phone the slip's left
   edge is the page padding from the screen's left. There are no coins, no compare tool and no line explaining the
   scale; the chapter's rail label is "US dollars". The UI says "Transactions"; the address stays `/deals`.
-- **Our firm** (`journey/FirmChapter.tsx`). Who we are (offices, the picture, a Careers band), Our principles (a
+- **Our firm** (`journey/FirmChapter.tsx`). Who we are (on a desktop a pinned `scenes` stack, as Contact's offices are: the picture, the name and the globe stay while the twelve offices scroll up beside them, west to east, each a row of name, local time and role, and the globe turns to the current one; one stop per office, so the journey counts eleven more; on a phone the picture, then an "Our offices" stop with the globe and twelve buttons), Our principles (a
   desktop sets the six in three columns of two under the heading, rules aligned; a phone takes one stop for all six),
   and How the firm is run (each row has one short line and a link). Talk to us stands under the rows on a phone 800px
   tall and over; on a shorter phone (375x667) it has its own stop and takes the offices line with it (a
   `min-height: 800px` matchMedia hook). The offices stop is one rest on every phone: the globe, then the twelve cities in three columns of four on 375x667. On a desktop it shares the stop of the panel before and has its own tick. The
-  rows link to Team, Our platform, History and Insights. The journey is 13 stops on a desktop, 18 on a tall phone and
-  19 on a short one.
+  rows link to Team, Our platform, History and Insights. The journey is 24 stops on a desktop, 19 on a tall phone and
+  20 on a short one.
 
 ### Pages beside the journey
 

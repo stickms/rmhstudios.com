@@ -147,7 +147,7 @@ describe('server HTML', () => {
     expect(out).toContain('role="slider"');
     // The readout is the first panel's tick, so nothing flashes on hydration; the count starts at the first stop.
     expect(out).toMatch(/data-rc-readout="">Overview</);
-    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 13</);
+    expect(out).toMatch(/data-rc-count="" aria-hidden="true">1 \/ 24</);
     // The capsule prints no axis name; the slider carries the readout and the count for assistive tech.
     // The server's count is a guess the client changes (a phone has more stops): the slider prints none of it.
     expect(out).not.toContain('aria-valuemax');
@@ -166,10 +166,11 @@ describe('server HTML', () => {
 
   it.each([
     // [chapter, first readout, stop count]: the journey runs Opening, Businesses, Transactions, Our firm,
-    // then the end panel: 13 stops in all on the server (a desktop; a phone has more).
-    ['businesses', 'Venture Capital', '4 / 13'],
-    ['deals', 'Overview', '6 / 13'],
-    ['firm', 'Who we are', '10 / 13'],
+    // then the end panel: 24 stops in all on the server (a desktop: "Who we are" is a stack with a stop for each of the
+    // twelve offices, eleven more than one panel; a phone has one panel for it and one for the offices, 19 or 20 in all).
+    ['businesses', 'Venture Capital', '4 / 24'],
+    ['deals', 'Overview', '6 / 24'],
+    ['firm', 'Who we are', '10 / 24'],
   ] as const)('opens the journey at the %s chapter: its readout, the count so far', (id, readout, count) => {
     pathname.value = `/rmh-capital/${id}`;
     const out = journey(id);

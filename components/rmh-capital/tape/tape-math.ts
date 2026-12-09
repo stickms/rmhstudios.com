@@ -107,6 +107,8 @@ export const HOLD_SCREENS = 0.5;
  * current halfway, so it has half a screen with the frame still pinned, and the last such stop is the run's end.
  */
 export const TAIL_GAP_SCREENS = 1;
+/** The least tape distance between two such stops where the stack paces them by its rows (`pace="rows"`), px. */
+export const TAIL_ROW_MIN = 48;
 
 /** The tape px over which a stack's column moves: its run less the hold at the end. */
 export function stackTravel(s: Pick<StackMark, 'run' | 'hold'>): number {
@@ -129,10 +131,13 @@ export function stackTail(shifts: number[]): number {
  * the one before, the last at the run's end, and each is current for half the gap before its stop. Without a stage
  * those items are all whole at once, so they are current one after another inside the half screen (no stop, no
  * screens of wheel with nothing moving).
+ *
+ * `pitch` (px) is for a stage over a list of short rows (`<Stack pace="rows">`): the trailing rows' stops are one row
+ * apart, never a screen, so the wheel passes the last rows at the pace the column gave the ones before them.
  */
-export function stackHold(tail: number, viewport: number, stage = false): { hold: number; gap: number } {
+export function stackHold(tail: number, viewport: number, stage = false, pitch = 0): { hold: number; gap: number } {
   if (tail > 0 && stage) {
-    const gap = Math.round(viewport * TAIL_GAP_SCREENS);
+    const gap = pitch > 0 ? Math.max(TAIL_ROW_MIN, Math.round(pitch)) : Math.round(viewport * TAIL_GAP_SCREENS);
     return { hold: tail * gap, gap };
   }
   const half = Math.round(viewport * HOLD_SCREENS);

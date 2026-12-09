@@ -19,6 +19,8 @@
  *   after another; it never reserves a screen per item. A stack with a stage (a drawing in the aside) keeps a stop per
  *   item. The rail's readout names the item on the reading line (or interpolates the items' `x`), and the rail says y
  *   with the stack's `axis` label while pinned.
+ * - `pace="rows"`: for a stage over a list of short rows, the last rows (which fit the window together) stop one row
+ *   apart, not a screen apart.
  * - `variant`: `column` (default; the column moves one pixel per tape pixel), `cards` (one item at a time, swapped at
  *   the midpoints), `scenes` (a column, and the aside's visual follows `data-rc-current` on the stack).
  * - Pinned only for a fine pointer on a screen at least 820px wide and 31.25em tall, once the tape is live.
@@ -90,6 +92,11 @@ export interface StackProps {
   aside: ReactNode;
   /** What y is while the stack is pinned, printed on the rail. Default: the tick. */
   axis?: string;
+  /**
+   * `rows`: a stage over a list of short rows. The last rows, which fit the window together, stop one row apart
+   * instead of a screen apart, so the wheel passes every row at one pace. Default: a screen per trailing item.
+   */
+  pace?: 'rows';
   tone?: PanelTone;
   className?: string;
   children?: ReactNode;
@@ -115,6 +122,7 @@ export function Stack({
   labelledBy,
   aside,
   axis,
+  pace,
   tone = 'paper',
   className = '',
   children,
@@ -132,6 +140,7 @@ export function Stack({
       data-tick={tick}
       data-x={x === undefined ? undefined : String(x)}
       data-ylabel={axis ?? tick}
+      data-rc-pace={pace}
       aria-labelledby={labelledBy}
     >
       <div className="rc-stack-frame">
