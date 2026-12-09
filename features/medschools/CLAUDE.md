@@ -45,7 +45,8 @@ same public queries with explicit parameters, so the public cache keys and bodie
 (`medschools-private.test.ts` holds that a session changes no public byte). `me/ask` is the exception that is personal
 but not an aggregate of tracker rows: see "AI Q&A (phase 6)".
 
-**Placement (owner O1):** listed in the Services hub (`app/routes/_site/services/index.tsx`) and site search
+**Placement (owner O1):** listed in the Services hub (`SERVICES` in `components/hubs/identities.ts`, rendered by
+`app/routes/_site/services/index.tsx`) and site search
 (`lib/search/catalog.ts`), **not** in the games/apps catalog. There is no `catalog.ts`, no card art, no image manifest
 row; the manifest has `catalog` unset and `listed: false`; `ui/ui-rules.test.ts` pins this. `/med` and `/med/live` are
 `STATIC_ROUTES` in `lib/sitemap.ts`; school pages are the `medschools` sitemap chunk.

@@ -197,7 +197,8 @@ describe('medschools ui rules', () => {
     for (const r of manifest.routes) expect(existsSync(r), r).toBe(true);
     expect(manifest.listed).toBe(false);
     expect(manifest.catalog).toBeUndefined();
-    expect(read('app/routes/_site/services/index.tsx')).toContain("href: '/med'");
+    // The Services hub's listings live in components/hubs/identities.ts (SERVICES); the route renders them.
+    expect(read('components/hubs/identities.ts')).toContain("href: '/med'");
     expect(read('lib/search/catalog.ts')).toContain("'/med'");
     expect(existsSync('features/medschools/catalog.ts')).toBe(false);
     expect(read('lib/catalog/index.ts')).not.toContain('medschools');
