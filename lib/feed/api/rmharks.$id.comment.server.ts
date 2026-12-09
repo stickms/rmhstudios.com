@@ -1,6 +1,6 @@
 import { refusalBody } from '@/lib/errors/codes';
 import { restrictionResponse } from '@/lib/moderation/restrictions.server';
-import { REMOVED_REPLY_TEXT } from '@/lib/moderation/removed-text';
+import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { Prisma } from '@prisma/client';
@@ -93,13 +93,10 @@ export const route = apiRoute('/api/rmharks/$id/comment', {
 
     const resolveComment = (c: CommentRow) => {
       const isDeleted = !!c.deletedAt;
-      const deletedMessage = c.deletedByAdmin
-        ? REMOVED_REPLY_TEXT
-        : '[This reply was deleted by the user]';
 
       return {
         id: c.id,
-        content: isDeleted ? deletedMessage : c.content,
+        content: isDeleted ? deletedReplyText(c.deletedByAdmin) : c.content,
         createdAt: c.createdAt,
         updatedAt: c.updatedAt,
         rmheetId: c.rmheetId,

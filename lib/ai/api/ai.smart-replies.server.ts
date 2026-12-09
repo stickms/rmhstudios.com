@@ -40,6 +40,9 @@ export const route = apiRoute('/api/ai/smart-replies', {
       select: {
         id: true,
         messages: {
+          // Only what this viewer's own thread shows: an unsent or moderator-removed
+          // message keeps its text in the row, and an expired disappearing one waits
+          // for the sweep, but neither may reach the model or shape the chips.
           where: { deletedAt: null, AND: [liveMessages()] },
           orderBy: { createdAt: 'desc' },
           take: CONTEXT_MESSAGES,

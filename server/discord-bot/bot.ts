@@ -295,6 +295,18 @@ export class DiscordBot {
       }
       case 'MESSAGE_CREATE':
         return this.onMessageCreate(data as Message);
+      case 'MESSAGE_DELETE':
+      case 'MESSAGE_DELETE_BULK': {
+        // A deleted message leaves Alex's channel memory and the tracker's stored text, so
+        // nobody can get it repeated back (GuildMessages, always on, delivers both events).
+        const channelId = typeof data.channel_id === 'string' ? data.channel_id : '';
+        const raw: unknown[] = t === 'MESSAGE_DELETE' ? [data.id] : Array.isArray(data.ids) ? data.ids : [];
+        const ids = raw.filter((id): id is string => typeof id === 'string' && id !== '');
+        if (ids.length === 0) return;
+        if (channelId) this.task('memory_forget', () => this.chat.forgetChannelMessages(channelId, ids));
+        if (this.watch) this.task('watch_forget', () => this.watch!.handleMessageDelete(ids));
+        return;
+      }
       case 'INTERACTION_CREATE':
         this.task('interaction', () => this.onInteraction(data as Interaction));
         return;

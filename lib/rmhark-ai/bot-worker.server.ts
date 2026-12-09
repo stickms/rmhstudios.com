@@ -36,6 +36,7 @@
  * counters are structured log lines (`bot_worker.*`) instead of Prometheus.
  */
 import { isDeepseekPeak } from '@/lib/ai/deepseek-peak';
+import { deletedReplyText } from '@/lib/moderation/removed-text';
 import { prisma } from '@/lib/prisma.server';
 import { findDmByPair, upsertDm } from '@/lib/chat/chat.server';
 import { Prisma } from '@prisma/client';
@@ -468,27 +469,37 @@ export const prismaBotRepo: BotRepo = {
   },
   async buildReplyContext(commentId, maxDepth) {
     // Walk the ancestor chain (top -> bottom) and resolve the post and any post it quotes.
+    // A deleted or moderator-removed reply keeps its text in the row; the bot sees only the
+    // placeholder the thread shows, so a public bot reply can never repeat what it said. A
+    // deleted target, or a deleted post, gets no reply at all.
     const thread: string[] = [];
     let currentId: string | null = commentId;
     let rmheetId = '';
     for (let depth = 0; currentId && depth < maxDepth + 2; depth++) {
-      const node: { content: string; parentId: string | null; rmheetId: string } | null =
-        await prisma.rMHarkComment.findUnique({
-          where: { id: currentId },
-          select: { content: true, parentId: true, rmheetId: true },
-        });
+      const node: {
+        content: string;
+        parentId: string | null;
+        rmheetId: string;
+        deletedAt: Date | null;
+        deletedByAdmin: boolean;
+      } | null = await prisma.rMHarkComment.findUnique({
+        where: { id: currentId },
+        select: { content: true, parentId: true, rmheetId: true, deletedAt: true, deletedByAdmin: true },
+      });
       if (!node) break;
-      thread.unshift(node.content);
+      if (node.deletedAt && depth === 0) return null;
+      thread.unshift(node.deletedAt ? deletedReplyText(node.deletedByAdmin) : node.content);
       rmheetId = node.rmheetId;
       currentId = node.parentId;
     }
     if (!rmheetId) return null;
-    const post = await prisma.rMHark.findUnique({
-      where: { id: rmheetId },
-      select: { content: true, original: { select: { content: true } } },
+    const post = await prisma.rMHark.findFirst({
+      where: { id: rmheetId, deletedAt: null },
+      select: { content: true, original: { select: { content: true, deletedAt: true } } },
     });
     if (!post) return null;
-    return { postContent: post.content, quotedPostContent: post.original?.content ?? '', thread };
+    const quoted = post.original && !post.original.deletedAt ? post.original.content : '';
+    return { postContent: post.content, quotedPostContent: quoted, thread };
   },
   async insertComment(rmheetId, userId, content, parentId) {
     await prisma.$transaction([
