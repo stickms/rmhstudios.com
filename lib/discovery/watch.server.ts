@@ -5,8 +5,8 @@
  * whole cost. Notifications are created in one batch per event.
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
-import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import { activeWhere } from '@/lib/communities/sanction-read.server';
+import { activeMuteWhere } from '@/lib/moderation/mute-expiry';
 import { prisma } from '@/lib/prisma.server';
 import { createNotification } from '@/lib/notifications.server';
 import { notice, noticeFallbackText, type NoticePreview } from '@/lib/notifications/notice-keys';
@@ -306,3 +306,4 @@ export async function watchCommunityPost(post: {
     skip: (userIds) => communityWatchersToSkip(post.communityId, userIds),
   });
 }
+

@@ -6,6 +6,7 @@
  * blocks and mutes).
  */
 import { previewTextFor } from '@/lib/feed/content-warning';
+import { isLocked } from '@/lib/feed/map-feed-item.server';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { isDeletedAccount } from '@/lib/account-lifecycle';
@@ -271,6 +272,9 @@ export interface ListTimelinePost {
   content: string;
   createdAt: string;
   author: ResolvedUser;
+  /** A priced post the viewer has not unlocked: `content` is empty, as on every other feed (`applyLock`). */
+  locked?: boolean;
+  unlockPrice?: number;
 }
 
 const TIMELINE_PAGE = 30;
@@ -293,20 +297,36 @@ export async function listTimeline(
   if (!page.length) return { items: [], nextCursor: null };
   const rows = await prisma.rMHark.findMany({
     where: { id: { in: page.map((p) => p.id) } },
-    select: { id: true, content: true, contentWarning: true, createdAt: true, user: { select: userDisplaySelect } },
+    select: {
+      id: true,
+      userId: true,
+      content: true,
+      contentWarning: true,
+      createdAt: true,
+      unlockPrice: true,
+      // The paywall check (`isLocked`): with no viewer, nothing is unlocked.
+      ...(viewerId ? { unlocks: { where: { userId: viewerId }, select: { id: true } } } : {}),
+      user: { select: userDisplaySelect },
+    },
   });
   const byId = new Map(rows.map((r) => [r.id, r]));
   return {
     items: page
       .map((p) => byId.get(p.id))
       .filter((r): r is NonNullable<typeof r> => !!r)
-      .map((r) => ({
-        id: r.id,
+      .map((r): ListTimelinePost => {
+        const base = {
+          id: r.id,
+          createdAt: r.createdAt.toISOString(),
+          author: resolveUser(r.user),
+        };
+        // A priced post the viewer has not bought carries no text, as on every other feed.
+        if (isLocked(r, viewerId)) {
+          return { ...base, content: '', locked: true, unlockPrice: r.unlockPrice ?? 0 };
+        }
         // A list row cannot be revealed: a content warning reason stands in for the text (sprint 06 #16).
-        content: previewTextFor(r) ?? '',
-        createdAt: r.createdAt.toISOString(),
-        author: resolveUser(r.user),
-      })),
+        return { ...base, content: previewTextFor(r) ?? '' };
+      }),
     nextCursor,
   };
 }

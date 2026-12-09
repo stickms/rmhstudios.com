@@ -831,7 +831,7 @@ export const ENDPOINTS: ApiEndpoint[] = [
     scope: 'read:builds',
     summary: 'Get a build',
     description:
-      'A single public build, including its readme, its cover description (`thumbnailAlt`), its described `screenshots` in order (up to 8) and its latest releases (up to 20, newest first). `versions` is deprecated: it carries the same releases without `commitHash`; read `releases` instead.',
+      'A single public build, including its readme, its cover description (`thumbnailAlt`), its described `screenshots` in order (up to 8) and its latest releases (up to 20, newest first). A paid build (`price` above 0) that the key owner did not make and has not unlocked on RMH Studios comes back with `locked: true` and `readme`, `repoUrl` and `demoUrl` null; `unlocked` is true when they can read them. `versions` is deprecated: it carries the same releases without `commitHash`; read `releases` instead.',
     params: [
       {
         name: 'slug',
@@ -848,6 +848,8 @@ export const ENDPOINTS: ApiEndpoint[] = [
       readme: '# My Build',
       repoUrl: null,
       demoUrl: null,
+      locked: false,
+      unlocked: true,
       thumbnailAlt: null,
       screenshots: [
         {
