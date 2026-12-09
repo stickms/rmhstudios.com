@@ -470,7 +470,7 @@ RUN rm -rf .output \
     # into .output/public/islands, so it must exist before `vite build` starts.
     && pnpm exec vite build -c vite.islands.config.ts \
     && NODE_OPTIONS='--max-old-space-size=8192' pnpm exec vite build --sourcemap hidden \
-    && node scripts/fix-ssr-css-hash.mjs \
+    && node scripts/check-ssr-css-hash.mjs \
     && pnpm run check:bundle-budget \
     && pnpm exec tsx scripts/check-entry-composition.ts --strict \
     && find .output -type f \( -name '*.map' -o -name '*.map.gz' -o -name '*.map.br' -o -name '*.map.zst' \) -delete \

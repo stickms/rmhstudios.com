@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import babel from '@rolldown/plugin-babel';
@@ -43,6 +43,65 @@ function scopedReactCompiler() {
   return preset;
 }
 const logger = quietLogger();
+
+/**
+ * Tailwind runs in the client build only, and the server builds take the two entry sheets' URLs from it.
+ *
+ * The server code needs nothing from `app/site-tier.css` and `app/app-tier.css` but their hashed URL
+ * (`import siteTierCss from '@/app/site-tier.css?url'` in app/routes/__root.tsx and app/router.tsx), yet with
+ * `builder.sharedPlugins` Tailwind compiled both sheets again in the ssr and nitro builds: a full scan of the source
+ * tree and a full generate per sheet per environment, about 15 s of a 135 s `vite build` (measured locally on 4
+ * cores). The client build is the one that emits the sheets, so it is the one that compiles them. Each server
+ * build then resolves the `?url` import to the file the client build wrote, so the server references the client's
+ * hash by construction. (They used to be computed separately and could disagree; scripts/fix-ssr-css-hash.mjs
+ * patched that after the build and now only checks it.)
+ *
+ * A server build that asks before the client build has written the sheets fails, never guesses: TanStack Start
+ * builds the client environment first (start-plugin-core `buildStartViteEnvironments`).
+ */
+const TIER_SHEETS = ['site-tier', 'app-tier'] as const;
+const TIER_SHEET_URL_ID = /[\\/]app[\\/](site-tier|app-tier)\.css\?url$/;
+export function tierSheetUrlsFromClient(): Plugin {
+  const urls = new Map<string, string>();
+  let base = '/';
+  return {
+    name: 'rmh:tier-sheet-urls-from-client',
+    apply: 'build',
+    enforce: 'pre',
+    configResolved(config) {
+      base = config.base;
+    },
+    generateBundle(_options, bundle) {
+      if (this.environment.name !== 'client') return;
+      for (const name of TIER_SHEETS) {
+        const pattern = new RegExp(`^assets/${name}-[\\w-]+\\.css$`);
+        const files = Object.keys(bundle).filter((file) => pattern.test(file));
+        if (files.length !== 1) this.error(`expected one ${name} stylesheet in the client build, found ${files.length}`);
+        urls.set(name, base + files[0]);
+      }
+    },
+    load(id) {
+      if (this.environment.name === 'client') return null;
+      const name = TIER_SHEET_URL_ID.exec(id)?.[1];
+      if (!name) return null;
+      const url = urls.get(name);
+      if (!url) this.error(`${name}.css?url was imported in the ${this.environment.name} build before the client build emitted it`);
+      return `export default ${JSON.stringify(url)};`;
+    },
+  };
+}
+
+/**
+ * `tailwindcss()`, applied to the client environment only in a build (see tierSheetUrlsFromClient). The dev server
+ * keeps it everywhere: its SSR styles are collected through the server module graph.
+ */
+function tailwindClientOnly(): Plugin[] {
+  return tailwindcss().map((plugin) => ({
+    ...plugin,
+    applyToEnvironment: (environment) =>
+      environment.config.command === 'serve' || environment.name === 'client',
+  }));
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function onwarn(warning: any, warn: any) {
@@ -175,7 +234,8 @@ export default defineConfig({
   define: sharedDefine(),
   plugins: [
     stubServerFiles(),
-    tailwindcss(),
+    tierSheetUrlsFromClient(),
+    tailwindClientOnly(),
     tanstackStart({
       srcDirectory: 'app',
       // Short server-function ids (low-bandwidth audit, 2026-11-18). Start's default
@@ -394,14 +454,6 @@ export default defineConfig({
   builder: {
     sharedPlugins: true,
   },
-  // Drop noisy debug logging from production bundles. `pure` only removes calls
-  // whose return value is unused (all console.log/debug calls), and only during
-  // the minify pass — dev transforms keep them. console.warn/error/info are kept.
-  // The standalone server services are bundled by a separate esbuild command
-  // (see the `build` script), so this affects only the client + Nitro SSR output.
-  esbuild: {
-    pure: ['console.log', 'console.debug'],
-  },
   build: {
     target: 'esnext',
     chunkSizeWarningLimit: 4000,
@@ -430,9 +482,20 @@ export default defineConfig({
         // compress), for a face almost no page paints. As a file it is fetched
         // only when its `unicode-range` is needed. B5 / docs/plans/2026-11-09.
         assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+        // Maps for the CLIENT only, when the image build asks (CLIENT_SOURCEMAP=hidden, Dockerfile vite-builder):
+        // the entry-composition gate reads only client maps, and `--sourcemap hidden` on the command line made the
+        // ssr and nitro builds write maps too, about 3 s that nothing read. Unset, the command line decides as before
+        // (`pnpm run build:frontend:sourcemap`).
+        ...(process.env.CLIENT_SOURCEMAP === 'hidden' ? { sourcemap: 'hidden' as const } : {}),
         rolldownOptions: {
           onwarn,
           checks: rolldownChecks,
+          // Strip debug logging from the browser bundle (docs/opti/plan.md 1.4): a console.log or console.debug call
+          // whose result is unused is dropped; console.info/warn/error stay. This was `esbuild: { pure: [...] }`,
+          // which Vite 8 ignores (it builds with Oxc and Rolldown and logged "esbuild options will be ignored"), so
+          // 22 client chunks shipped their console.log calls. Client only, on purpose: the server bundles' console.log
+          // lines are the web container's log output.
+          treeshake: { manualPureFunctions: ['console.log', 'console.debug'] },
           output: {
             codeSplitting: { groups: clientChunkGroups },
           },
