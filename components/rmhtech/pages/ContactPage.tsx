@@ -8,6 +8,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { ACCESS_EMAIL, CAREERS_EMAIL } from '../shared';
 import './contact.css';
 
@@ -60,6 +61,7 @@ export default function ContactPage() {
         <header className="ct-head">
           <p className="ct-kicker">{t('contact.kicker', { defaultValue: 'Call slip' })}</p>
           <h1 className="ct-title">{t('contact.hero.title', { defaultValue: 'Request access' })}</h1>
+          <SpikeRule />
           <p className="ct-lede">
             {t('contact.hero.line', {
               defaultValue:
@@ -116,7 +118,7 @@ export default function ContactPage() {
                 defaultValue: 'Sending opens your mail app with the message written out. Nothing is sent from this page.',
               })}
             </p>
-            <button type="submit" className="ct-submit">
+            <button type="submit" className="ct-submit ai-btn">
               {t('contact.form.submit', { defaultValue: 'Write the email' })}
             </button>
             {opened ? (

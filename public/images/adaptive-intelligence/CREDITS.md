@@ -15,12 +15,6 @@ taken and what was changed. Shelf rules: `docs/design-sources.md`.
 | Fraunces (variable, opsz and weight, upright and italic) | `@fontsource-variable/fraunces` | OFL-1.1 | every page: titles and the wordmark |
 | Literata (variable, weight, upright and italic) | `@fontsource-variable/literata` | OFL-1.1 | every page: running text |
 | DM Mono 400 and 500 | `@fontsource/dm-mono` (already vendored) | OFL-1.1 | every page: data, labels, readouts |
-| Hanken Grotesk (variable, weight, Latin only) | `@fontsource-variable/hanken-grotesk` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/method` |
-| Krona One (400, Latin only) | `@fontsource/krona-one` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/neuromorphic` |
-| Faustina (variable, weight, upright and italic, Latin only) | `@fontsource-variable/faustina` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/ethics` |
-| Chonburi (400, Latin only) | `@fontsource/chonburi` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/open-problems` |
-| Red Hat Display (variable, weight, Latin only) | `@fontsource-variable/red-hat-display` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/careers` |
-| Xanh Mono (400, upright and italic, Latin only) | `@fontsource/xanh-mono` 5.3.1 | OFL-1.1 | `/adaptive-intelligence/contact` |
 
 ## Drawn in code (own work)
 

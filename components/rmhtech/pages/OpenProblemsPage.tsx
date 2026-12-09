@@ -8,6 +8,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { AiPage } from '../Shell';
+import { PlateFigure, SpikeRule } from '../SpikeRule';
 import { RefList } from '../Refs';
 import { REFERENCES, REF_IDS } from '../references';
 import type { RefId } from '../references';
@@ -178,29 +179,25 @@ export default function OpenProblemsPage() {
   return (
     <AiPage id="open" ground="paper" className="op">
       <header className="op-head">
-        <figure className="op-plate">
-          <img
-            src="/images/adaptive-intelligence/atkins-plate.webp"
-            alt={t('open.plate.alt', {
-              defaultValue:
-                'A cyanotype of a branching seaweed, white on Prussian blue, its fronds dividing again and again like a nerve cell’s dendrites.',
-            })}
-            width={1000}
-            height={1382}
-            fetchPriority="high"
-            decoding="async"
-            suppressHydrationWarning
-          />
-          <figcaption>
-            {t('open.plate.cap', {
-              defaultValue:
-                'Anna Atkins, Cystoseira granulata, cyanotype from Photographs of British Algae, 1843–53.',
-            })}
-          </figcaption>
-        </figure>
+        <PlateFigure
+          className="op-plate"
+          label={t('open.plate.label', { defaultValue: 'Fig. 1 · Cyanotype' })}
+          src="/images/adaptive-intelligence/atkins-plate.webp"
+          alt={t('open.plate.alt', {
+            defaultValue:
+              'A cyanotype of a branching seaweed, white on Prussian blue, its fronds dividing again and again like a nerve cell’s dendrites.',
+          })}
+          width={1000}
+          height={1382}
+          eager
+          source={t('open.plate.src', {
+            defaultValue: 'Anna Atkins, Cystoseira granulata, Photographs of British Algae, 1843–53. Public domain.',
+          })}
+        />
         <div className="op-head-text">
           <p className="op-kicker">{t('open.kicker', { defaultValue: 'Six problems, stated flatly' })}</p>
           <h1 className="op-title">{t('open.hero.title', { defaultValue: 'Open problems' })}</h1>
+          <SpikeRule />
           <p className="op-first">
             {t('open.first', { defaultValue: 'Whole-brain emulation of a human has not been achieved.' })}
           </p>

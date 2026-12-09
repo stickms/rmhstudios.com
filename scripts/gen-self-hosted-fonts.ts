@@ -131,51 +131,6 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/ai-method.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/method.tsx (Hanken Grotesk, the lowercase verdict word and numbered heads; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource-variable/hanken-grotesk', css: ['wght.css'], family: 'Hanken Grotesk', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-neuromorphic.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/neuromorphic.tsx (Krona One, the chip names; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/krona-one', css: ['400.css'], family: 'Krona One', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-ethics.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/ethics.tsx (Faustina, light italic statements and the upright rewrite; the Latin files are preloaded)',
-    sources: [
-      {
-        pkg: '@fontsource-variable/faustina',
-        css: ['wght.css', 'wght-italic.css'],
-        family: 'Faustina',
-        latinOnly: true,
-      },
-    ],
-  },
-  {
-    out: 'app/fonts/ai-open-problems.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/open-problems.tsx (Chonburi, the outlined numerals and the title; its Latin file is preloaded)',
-    sources: [{ pkg: '@fontsource/chonburi', css: ['400.css'], family: 'Chonburi', latinOnly: true }],
-  },
-  {
-    out: 'app/fonts/ai-careers.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/careers.tsx (Red Hat Display, the title and the terminal labels; its Latin file is preloaded)',
-    sources: [
-      { pkg: '@fontsource-variable/red-hat-display', css: ['wght.css'], family: 'Red Hat Display', latinOnly: true },
-    ],
-  },
-  {
-    out: 'app/fonts/ai-contact.css',
-    usedBy:
-      'app/routes/adaptive-intelligence/contact.tsx (Xanh Mono, roman and italic: the typed slip and the envelope window; the Latin files are preloaded)',
-    sources: [{ pkg: '@fontsource/xanh-mono', css: ['400.css', '400-italic.css'], family: 'Xanh Mono', latinOnly: true }],
-  },
-  {
     out: 'app/fonts/rmh-pmc.css',
     usedBy: 'app/routes/rmh-pmc.tsx (Archivo, width axis: the whole microsite; its Latin file is preloaded)',
     sources: [{ pkg: '@fontsource-variable/archivo', css: ['wdth.css'], family: 'Archivo' }],

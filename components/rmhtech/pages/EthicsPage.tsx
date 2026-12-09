@@ -1,7 +1,7 @@
 /**
  * Ethics: sentences the site may and may not say about minds, shown one at a time. Each rule of the claims discipline
  * is a pair: the claim we do not make, set large, and the sentence we do make. As the first passes through the middle
- * of the screen an amber line strikes it out and the second arrives beneath it (CSS scroll-driven animation, no
+ * of the screen a periwinkle line strikes it out and the second arrives beneath it (CSS scroll-driven animation, no
  * script). Where that is unsupported, or motion is reduced, the page shows the final state: struck, and replaced.
  * The open questions about simulated minds follow as a quiet numbered list, then further reading.
  * The site makes no claim that any simulation is conscious.
@@ -9,6 +9,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { RefList } from '../Refs';
 import './ethics.css';
 
@@ -100,6 +101,7 @@ export default function EthicsPage() {
       <header className="et-head">
         <p className="et-kicker">{t('ethics.kicker', { defaultValue: 'Five sentences, one at a time' })}</p>
         <h1 className="et-title">{t('ethics.hero.title', { defaultValue: 'Ethics' })}</h1>
+        <SpikeRule className="et-spike" />
         <p className="et-lede">
           {t('ethics.hero.line', {
             defaultValue:

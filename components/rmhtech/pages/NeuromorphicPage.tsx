@@ -1,7 +1,7 @@
 /**
  * Neuromorphic hardware: three published chips drawn at floorplan scale, one core per cell, with the papers' counts
  * beside each. On a wide screen the page is a pinned horizontal strip: the vertical scroll carries the strip along a
- * copper event bus (panel 1 "why a different machine", the three chips, then what changes in a port and what to
+ * phosphor event bus (panel 1 "why a different machine", the three chips, then what changes in a port and what to
  * measure). On a phone, or when stillness is wanted, it is an ordinary vertical page with every grid already lit.
  * No energy numbers are stated: they depend on activity and are not ours to claim.
  */
@@ -10,9 +10,9 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { SpikeRule } from '../SpikeRule';
 import { RefList } from '../Refs';
-import { PIN_QUERY, prefersReducedMotion } from '../motion/prefers';
-import { motionStill } from '@/lib/appearance/prefs';
+import { PIN_QUERY, useStill } from '../motion/prefers';
 import { formatNumber } from '@/lib/core/format';
 import { mulberry32 } from '@/lib/core/rng';
 import './neuromorphic.css';
@@ -70,16 +70,16 @@ function CoreSchematic({ labels }: { labels: { axons: string; neurons: string; m
         <path key={`n${k}`} className="nm-core-wire" d={`M${52 + k * 16} 142v16`} />
       ))}
       <rect className="nm-core-router" x="40" y="160" width="144" height="26" />
-      <text x="16" y="22" className="nm-core-t">
+      <text x="2" y="22" className="nm-core-t">
         {labels.axons}
       </text>
       <text x="40" y="177" dx="8" className="nm-core-t nm-core-t--in">
         {labels.router}
       </text>
-      <text x="48" y="130" className="nm-core-t nm-core-t--v">
+      <text x="36" y="130" className="nm-core-t nm-core-t--v">
         {labels.memory}
       </text>
-      <text x="184" y="22" textAnchor="end" className="nm-core-t">
+      <text x="218" y="22" textAnchor="end" className="nm-core-t">
         {labels.neurons}
       </text>
     </svg>
@@ -99,12 +99,12 @@ function SpinnakerField() {
     for (let y = 0; y < n; y++) {
       for (let x = 0; x < n; x++) {
         const o = (y * n + x) * 4;
-        // faint board lines every 100 cores, copper cores with a seeded brightness
+        // faint board lines every 100 cores, phosphor cores (#7be3b0, the site's pen 1 on screen) with a seeded brightness
         const board = x % 100 === 0 || y % 100 === 0;
         const v = board ? 0.55 : 0.22 + rand() * 0.55 * (rand() < 0.18 ? 1 : 0.35);
-        img.data[o] = 224 * v;
-        img.data[o + 1] = 154 * v;
-        img.data[o + 2] = 99 * v;
+        img.data[o] = 123 * v;
+        img.data[o + 1] = 227 * v;
+        img.data[o + 2] = 176 * v;
         img.data[o + 3] = 255;
       }
     }
@@ -145,12 +145,14 @@ export default function NeuromorphicPage() {
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const [pinned, setPinned] = useState(false);
+  const [wide, setWide] = useState(false);
+  const still = useStill();
+  const pinned = wide && !still;
 
   // Pin on a wide, tall screen when motion is allowed; otherwise the page is plain and vertical.
   useEffect(() => {
     const mq = window.matchMedia(PIN_QUERY);
-    const sync = () => setPinned(mq.matches && !prefersReducedMotion() && !motionStill());
+    const sync = () => setWide(mq.matches);
     sync();
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
@@ -218,7 +220,7 @@ export default function NeuromorphicPage() {
   // The grids power on once, in four steps, as their panel arrives. Armed only when motion is allowed.
   useEffect(() => {
     const el = root.current;
-    if (!el || prefersReducedMotion() || motionStill() || typeof IntersectionObserver === 'undefined') return;
+    if (!el || still || typeof IntersectionObserver === 'undefined') return;
     const cells = Array.from(el.querySelectorAll<HTMLElement>('.nm-cells'));
     const io = new IntersectionObserver(
       (entries) => {
@@ -234,8 +236,11 @@ export default function NeuromorphicPage() {
       c.classList.add('is-armed');
       io.observe(c);
     }
-    return () => io.disconnect();
-  }, []);
+    return () => {
+      io.disconnect();
+      for (const c of cells) c.classList.remove('is-armed', 'is-on');
+    };
+  }, [still]);
 
   const perNeuronTN = Math.round(TRUENORTH.synapses / TRUENORTH.neurons);
   const perNeuronLo = Math.round(LOIHI.synapses / LOIHI.neurons);
@@ -290,6 +295,7 @@ export default function NeuromorphicPage() {
                 <h1 className="nm-h1" id="nm-why-h">
                   {t('nm.why.title', { defaultValue: 'Why a different machine' })}
                 </h1>
+                <SpikeRule className="nm-spike" />
                 <p className="nm-lede">
                   {t('nm.why.lede', {
                     defaultValue:

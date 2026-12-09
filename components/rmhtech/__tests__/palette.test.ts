@@ -50,13 +50,31 @@ describe('the site scheme: every text pair meets its ratio (shell.css)', () => {
 describe('pages take their grounds and faces from the scheme', () => {
   const dir = new URL('../pages/', import.meta.url);
   const sheets = readdirSync(dir).filter((f) => f.endsWith('.css'));
-  const redrawn = ['home', 'models', 'datasheet', 'simulations', 'simulation', 'emulator', 'ledger', 'compute'];
+  const redrawn = [
+    'home',
+    'models',
+    'datasheet',
+    'simulations',
+    'simulation',
+    'emulator',
+    'ledger',
+    'compute',
+    'method',
+    'neuromorphic',
+    'ethics',
+    'open-problems',
+    'careers',
+    'contact',
+  ];
+  it('every page sheet is on the list', () => {
+    expect([...sheets].sort()).toEqual([...redrawn].map((n) => `${n}.css`).sort());
+  });
   it.each(redrawn)('%s.css sets no ground variable and no face that left the site', (name) => {
     expect(sheets).toContain(`${name}.css`);
     const css = readFileSync(new URL(`${name}.css`, dir), 'utf8');
     expect(css).not.toMatch(/\.ai-p-[\w-]+\s*\{[^}]*--p-(bg|ink|mute|accent|display)\s*:/);
     for (const m of css.matchAll(/font-family:\s*([^;]+);/g)) {
-      expect(m[1]).not.toMatch(/Piazzolla|Teko|Funnel|Goudy|PT Mono|Overpass|Radley|Syncopate|IBM Plex Mono/);
+      expect(m[1]).not.toMatch(/Piazzolla|Teko|Funnel|Goudy|PT Mono|Overpass|Radley|Syncopate|IBM Plex Mono|Hanken|Krona|Faustina|Chonburi|Red Hat|Xanh/);
     }
   });
 });

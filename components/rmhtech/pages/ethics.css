@@ -1,19 +1,11 @@
-/* /adaptive-intelligence/ethics: a slow statement stack on warm graphite. One claim per screen, struck out as it
-   crosses the middle, the true sentence beneath. Contrast on #24211f: text #efe9df 13.3, muted #b5ada0 7.2,
-   amber #e6b655 8.5. */
-.ai-p-ethics {
-  --p-bg: #24211f;
-  --p-ink: #efe9df;
-  --p-mute: #b5ada0;
-  --p-accent: #e6b655;
-  --p-rule: #5a534b;
-  --p-display: 'Faustina', 'Iowan Old Style', Georgia, serif;
-  color-scheme: dark;
-}
+/* /adaptive-intelligence/ethics: a slow statement stack on the scope screen (the site scheme: shell.css). One claim per
+   screen in Fraunces 300 italic at opsz 144, struck out in periwinkle (pen 2) as it crosses the middle, with its "not
+   claimed" label; the true sentence beneath in Fraunces 400 upright. The line counter is pen 2 too. */
 .tmc-root .ai-p-ethics :where(h1, h2, h3) {
   font-family: var(--p-display);
   font-weight: 300;
   font-style: italic;
+  font-variation-settings: 'opsz' 144;
 }
 .tmc-root .ai-p-ethics :where(h1, h2, h3):lang(ar),
 .tmc-root .ai-p-ethics .et-claim:lang(ar),
@@ -39,10 +31,10 @@
   text-transform: uppercase;
 }
 .et-kicker {
-  color: var(--p-accent);
+  color: var(--p-mute);
 }
 .tmc-root .ai-p-ethics .et-title {
-  font-size: clamp(56px, 9vw, 120px);
+  font-size: var(--ai-fs-display);
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -83,7 +75,7 @@
   align-self: start;
   position: sticky;
   inset-block-start: calc(var(--ai-bar-h) + 28px);
-  color: var(--p-accent);
+  color: var(--p-accent-2);
 }
 .et-count span:first-child {
   font-size: 22px;
@@ -100,13 +92,14 @@
 }
 .et-tag {
   display: block;
-  color: var(--p-accent);
+  color: var(--p-accent-2);
   padding-block-end: 8px;
 }
 .et-claim {
   font-family: var(--p-display);
   font-style: italic;
   font-weight: 300;
+  font-variation-settings: 'opsz' 144;
   font-size: clamp(32px, 5vw, 72px);
   line-height: 1.15;
   letter-spacing: -0.01em;
@@ -116,7 +109,7 @@
   text-decoration: none;
 }
 .et-struck {
-  background: linear-gradient(var(--p-accent), var(--p-accent)) no-repeat left 58% / 100% 0.06em;
+  background: linear-gradient(var(--p-accent-2), var(--p-accent-2)) no-repeat left 58% / 100% 0.06em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
   padding-inline: 0.04em;
@@ -126,8 +119,9 @@
 }
 .et-rule {
   margin-inline-start: clamp(0px, 8vw, 120px);
-  font-family: var(--ai-text);
+  font-family: var(--p-display);
   font-weight: 400;
+  font-variation-settings: 'opsz' 24;
   font-size: clamp(19px, 2.2vw, 24px);
   line-height: 1.5;
   max-inline-size: 40ch;
@@ -142,21 +136,21 @@
     .et-line {
       view-timeline: --et-line block;
     }
-    .et-struck {
+    html:not([data-jelly-motion='still']) .et-struck {
       animation-name: et-strike;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: --et-line;
       animation-range: cover 30% cover 44%;
     }
-    .et-claim {
+    html:not([data-jelly-motion='still']) .et-claim {
       animation-name: et-dim;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: --et-line;
       animation-range: cover 40% cover 52%;
     }
-    .et-rule {
+    html:not([data-jelly-motion='still']) .et-rule {
       animation-name: et-arrive;
       animation-timing-function: linear;
       animation-fill-mode: both;
@@ -355,4 +349,8 @@
   text-transform: uppercase;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+.et-spike {
+  max-inline-size: 36rem;
+  margin-block: -6px 0;
 }
