@@ -15,9 +15,11 @@
 export const BRAND = {
   name: 'RMH Studios',
   /**
-   * The site's mark (`public/favicon.svg`): a black six-petal line rosette on
-   * a white disc. PNG, because most email clients do not render SVG; 144px,
-   * shown at 36px so it is sharp on high-density screens. There is no other
+   * The site's mark: a black six-petal rosette on a white disc, in its small
+   * cut (`public/brand/rmh-studios-favicon.svg`, filled petals that hold at
+   * 36px; the line art in `public/favicon.svg` turns grey there). PNG,
+   * because most email clients do not render SVG; 144px, shown at 36px so it
+   * is sharp on high-density screens. There is no other
    * logo: the purple "R" tile the PWA icons use is not the brand.
    */
   logoPath: '/brand/rmh-studios-mark.png',
@@ -79,7 +81,7 @@ export function brandBrief(): string {
   const { light, dark } = BRAND.themes;
   return [
     `Brand: ${BRAND.name}, a website of browser games and apps with a social feed.`,
-    'Logo: a black six-petal line rosette on a white disc (the site favicon). The template draws it in the header; you only choose whether to show it. Never describe, recolour or replace it, and never mention a purple "R" tile: that is not our logo.',
+    'Logo: a black six-petal rosette on a white disc (the site favicon). The template draws it in the header; you only choose whether to show it. Never describe, recolour or replace it, and never mention a purple "R" tile: that is not our logo.',
     'Look ("Steel"): flat, neutral and quiet. One typeface (Geist). Content separated by thin rules and space, not boxes. No gradients, glows, shadows or translucency. There is no brand colour: the accent is the ink (black on light, white on dark). Corners are 8px.',
     `Light theme: page ${light.page}, card ${light.card}, ink ${light.ink}, muted ${light.muted}. Dark theme: page ${dark.page}, card ${dark.card}, ink ${dark.ink}, muted ${dark.muted}.`,
     'Accents: "ink" (default: black or white buttons), "success" (good news about the reader\'s account), "danger" (a security or breach notice). Nothing else; do not ask for purple, gradients or custom colours.',

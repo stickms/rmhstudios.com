@@ -77,7 +77,9 @@ export const ROOT_LINKS = [
   {
     rel: 'icon',
     type: 'image/svg+xml',
-    href: '/favicon.svg',
+    // The small cut of the mark (filled petals), which stays crisp at 16 and 32px. `/favicon.svg` keeps the full line
+    // art for large uses: the cards' brand row and the schema.org logo.
+    href: '/brand/rmh-studios-favicon.svg',
   },
   // iOS and iPadOS Safari ignore SVG favicons and the manifest's icons: tabs, bookmarks, Favorites and Add to Home
   // Screen read only an apple-touch-icon (180px, opaque: iOS paints transparency black and rounds the corners
