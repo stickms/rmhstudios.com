@@ -414,8 +414,15 @@
 .rmhc-root .rc-deals-pin {
   scroll-margin-inline: var(--rc-mark) calc(100vw - var(--rc-mark) - var(--rc-tw));
 }
+/* On a flag the business and its role run on as one line of text (the business first, in ink), not one above the other:
+   a role that names a second investor then takes two lines, not three, and the two flags that stand one above the
+   other keep their room between the top bar and the axis on a short screen. */
 .rmhc-root .rc-deals .rc-deals-ticket .rc-ticket-role {
+  display: block;
   padding-block-start: 8px;
+}
+.rmhc-root .rc-deals .rc-deals-ticket .rc-ticket-firm {
+  margin-inline-end: 0.4em;
 }
 /* A short screen keeps every line of the slip (the parties, the amount, what it was and the role) and only tightens the
    padding. */

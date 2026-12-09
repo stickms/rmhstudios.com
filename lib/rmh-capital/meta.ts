@@ -47,8 +47,8 @@ const BUSINESSES: Record<BusinessId, [string, string]> = {
 
 const DEALS: Record<DealId, [string, string]> = {
   'rmh-pmc': [
-    'RMHstone and Arasaka Corporation invest $300 million in RMH PMC',
-    'RMHstone and Arasaka Corporation invest $300 million in RMH PMC at a $1.2 billion equity value. RMHan Stanley is lead financial advisor.',
+    'RMHstone and the Arasaka Corporation invest $300 million in RMH PMC',
+    'RMHstone and the Arasaka Corporation invest $300 million in RMH PMC at a $1.2 billion equity value. RMHan Stanley is lead financial advisor.',
   ],
   'rmh-studios': [
     'RMHCombinator leads $50 PIPE in RMH Studios',

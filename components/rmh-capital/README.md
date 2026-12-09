@@ -230,7 +230,7 @@ export function DealsChapter() {
   transactions" at `rc-t-display` and shows three chosen transactions (`NOTABLE`: AMD and Nvidia, RMH PMC, Bain
   Capital's acquisition of Tibetan Buddhism), largest first (no lede, no "$1" decade); the chapter's name in the bars
   stays "Transactions". Then the log axis, a ticket per transaction (all five show the same four things: name,
-  amount, what it was, the RMH business with its role; the date and "Read the transaction" are hidden on the axis
+  amount, what it was, the RMH business with its role, run on as one line of text; the date and "Read the transaction" are hidden on the axis
   and kept in the DOM) and the book ("All transactions", largest first). The first axis stretch starts at the smallest ticket (the empty $10
   to $50 part is gone) and the one wordless break after it is 0.45 decade, so on a desktop the RMH Studios, Bain
   Capital and University of Minnesota tickets are whole on one stop. A desktop has four stops (Notable transactions, the four

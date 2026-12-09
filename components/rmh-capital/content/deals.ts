@@ -55,31 +55,31 @@ export function getDeal(t: CapT, id: DealId): Deal {
           date: t('tomb-pmc-date', { ns: 'c-rmh-capital', defaultValue: 'December 9, 2026' }),
           parties: t('tomb-pmc-parties', { ns: 'c-rmh-capital', defaultValue: 'RMH PMC' }),
           amount: { value: '$300', unit: million, label: '' },
-          what: t('tomb-pmc-terms-r2', {
+          what: t('tomb-pmc-terms-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Joint growth equity investment by RMHstone and Arasaka Corporation',
+            defaultValue: 'Joint growth equity investment by RMHstone and the Arasaka Corporation',
           }),
           firm: 'RMHstone',
-          role: t('tomb-pmc-role-r2', {
+          role: t('tomb-pmc-role-r3', {
             ns: 'c-rmh-capital',
-            defaultValue: 'Lead investor, with Arasaka Corporation',
+            defaultValue: 'Lead investor, with the Arasaka Corporation',
           }),
         },
         announced: t('deals-pmc-date', { ns: 'c-rmh-capital', defaultValue: 'Announced December 9, 2026' }),
-        heading: t('deals-pmc-heading-r2', {
+        heading: t('deals-pmc-heading-r3', {
           ns: 'c-rmh-capital',
-          defaultValue: 'RMHstone and Arasaka Corporation invest in RMH PMC',
+          defaultValue: 'RMHstone and the Arasaka Corporation invest in RMH PMC',
         }),
-        lede: t('deals-pmc-lede-r2', {
+        lede: t('deals-pmc-lede-r3', {
           ns: 'c-rmh-capital',
           defaultValue:
-            'RMHstone and Arasaka Corporation invest $300 million in RMH PMC. RMHan Stanley is lead financial advisor to the company.',
+            'RMHstone and the Arasaka Corporation invest $300 million in RMH PMC. RMHan Stanley is lead financial advisor to the company.',
         }),
         body: [
-          t('deals-pmc-body-r2', {
+          t('deals-pmc-body-r3', {
             ns: 'c-rmh-capital',
             defaultValue:
-              'RMHstone and Arasaka Corporation buy $300 million of new shares in RMH PMC, a private military company in Los Sueños with operations abroad that it does not disclose. The investment values RMH PMC at $1.2 billion. RMH PMC will spend the proceeds on its armoury.',
+              'RMHstone and the Arasaka Corporation buy $300 million of new shares in RMH PMC, a private military company in Los Sueños with operations abroad that it does not disclose. The investment values RMH PMC at $1.2 billion. RMH PMC will spend the proceeds on its armoury.',
           }),
         ],
         figures: [
@@ -152,9 +152,9 @@ export function getDeal(t: CapT, id: DealId): Deal {
         ownership: {
           heading: t('deals-pmc-own-heading', { ns: 'c-rmh-capital', defaultValue: 'Ownership on completion' }),
           a: { pct: 75, who: t('deals-pmc-own-existing', { ns: 'c-rmh-capital', defaultValue: 'Existing shareholders' }) },
-          b: { pct: 25, who: t('deals-pmc-own-investors-r2', {
+          b: { pct: 25, who: t('deals-pmc-own-investors-r3', {
               ns: 'c-rmh-capital',
-              defaultValue: 'RMHstone and Arasaka Corporation',
+              defaultValue: 'RMHstone and the Arasaka Corporation',
             }) },
         },
         terms: [
@@ -167,10 +167,10 @@ export function getDeal(t: CapT, id: DealId): Deal {
           },
           {
             k: t('deals-pmc-term-investors', { ns: 'c-rmh-capital', defaultValue: 'Investors' }),
-            v: t('deals-pmc-term-investors-v-r3', {
+            v: t('deals-pmc-term-investors-v-r4', {
               ns: 'c-rmh-capital',
               // Non-breaking spaces keep the investor's name, and its amount, on one line.
-              defaultValue: 'RMHstone $180 million, Arasaka\u00a0Corporation $120\u00a0million',
+              defaultValue: 'RMHstone $180 million, the\u00a0Arasaka\u00a0Corporation $120\u00a0million',
             }),
           },
           {

@@ -238,8 +238,8 @@ describe('the transactions chapter, in motion', () => {
     expect(css).toMatch(/\.rc-deals-ticket :is\(\.rc-ticket-date, \.rc-ticket-go\) \{\s*display: none;/);
     expect(css).not.toMatch(/data-tier\][^{]*:is\(\.rc-ticket-what, \.rc-ticket-role\) \{\s*display: none/);
     expect(css).not.toMatch(/--ln: (4|5);/);
-    // The firm's role on RMH PMC's flag names Arasaka Corporation.
-    expect(text(deals.slice(deals.indexOf('<div id="rmh-pmc" class="rc-deals-pin"'))).split('rc-tick')[0]).toContain('with Arasaka Corporation');
+    // The firm's role on RMH PMC's flag names the Arasaka Corporation.
+    expect(text(deals.slice(deals.indexOf('<div id="rmh-pmc" class="rc-deals-pin"'))).split('rc-tick')[0]).toContain('with the Arasaka Corporation');
   });
 
   it('keeps every amount readable once, as text, whatever rolls', () => {
