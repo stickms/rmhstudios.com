@@ -1,0 +1,18 @@
+/* The shop's kinds (ShopPanel): eight short choices under the store's own tabs. In the reading column (640px from 1280,
+   the one frame every page has, owner 2026-12-08) they do not fit one capsule, so from 1024px they wrap as a row of pool
+   chips, the chosen one the capsule's pearl droplet, rather than scroll half out of sight. Every chip keeps the 44px
+   target (components/ui/liquid.css). Phones keep the shared scrolling capsule. */
+@media (min-width: 1024px) {
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+    flex-wrap: wrap;
+    gap: 8px;
+    inline-size: auto;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    mask-image: none;
+  }
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-active='true']) {
+    background: var(--lq-pool);
+  }
+}

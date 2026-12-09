@@ -89,16 +89,16 @@ These are the patterns the shipped pages use. Follow the one a page already has 
 new page of the same family. They are not the only layouts allowed: a page that none fits, or that deserves better, is
 designed from references (SR1) and put to the owner in its pull request.
 
-| Page family                                            | Shipped pattern                                                                                                                              |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s (design-language.md §11)                                     |
-| Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`)       |
-| Messages and notifications                             | Conversation: 20px bubbles, yours in ink and theirs in pool. Notifications: day groups, a glyph badge per kind, unread as tint plus dot      |
-| Settings and forms                                     | Settings: a pool of 56px rows per group (name, one-line explanation, control at the end); a sticky page pool from 1024px (`SettingsSection`) |
-| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the margin rail as index (design-language.md §11)                |
-| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                         |
-| A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)                  |
-| A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)           |
+| Page family                                            | Shipped pattern                                                                                                                           |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Feed, replies, a person's history                      | Home, Post and replies, Profile: one dot per post on a `Spine` of `RMHarkCard`s (design-language.md §11)                                  |
+| Reading                                                | Article: the table of contents is the spine; each section heading is a station, paragraphs are dotless `t-prose` items (`ArticleBody`)    |
+| Messages and notifications                             | Conversation: 20px bubbles, yours in ink and theirs in pool. Notifications: day groups, a glyph badge per kind, unread as tint plus dot   |
+| Settings and forms                                     | Settings: a pool of 56px rows per group (name, one-line explanation, control at the end); the page list in the margin (`SettingsSection`) |
+| Search and discovery                                   | Explore: section heads with a quiet "See all", art tiles in a sideways row, the stem's sidebar as index (design-language.md §11)          |
+| Everything else (wallet, store, admin, library, tools) | A titled page of rows on rules, built from the dividers in `components/ui/rules.tsx`                                                      |
+| A group that stands apart (a profile's head, a card)   | A Meniscus pool: `var(--lq-pool)` on `var(--site-radius-pool)` (ink at 3.5%, no border, no shadow) (design-language.md §11)               |
+| A switcher, a field, an action                         | `<Tabs>` (a capsule on the site tier), `Input` (a pool pill), `Button` (ink droplet for the one primary, quiet pills for the rest)        |
 
 ## 3. The consistency checklist
 

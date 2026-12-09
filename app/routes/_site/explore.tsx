@@ -87,9 +87,12 @@ function ExplorePage() {
   // Not `wide`, and the margin stays (owner, 2026-12-08: "I don't like how the
   // explore and library pages are wider than normal"). Explore used to drop the
   // margin and fill a 1680px frame, so its column started and ended somewhere no
-  // other page did. It now takes the reading column every margin page has (592px
-  // at 1280, 640px from 1600, the same left edge as the feed), and the hero is
-  // laid out for that measure (explore-index.css).
+  // other page did. It now takes the reading column every page has (640px from
+  // 1280, the same edges as the feed), and the hero is
+  // laid out for that measure (explore-index.css). The margin is quiet here
+  // (QUIET_MARGIN_PATHS in components/shell/MarginColumn.tsx): the column has
+  // its own search field and Trending, and the stem's rail the index, so the
+  // margin keeps only the account and its dock rather than show them twice.
   return (
     <PageLayout
       title={t('explore-title', { defaultValue: 'Explore' })}
