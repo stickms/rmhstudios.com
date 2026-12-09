@@ -45,7 +45,34 @@ describe('reading the markers on the CDN', () => {
     const one = { [assetMarkerKey(hash('a'), 'music')]: both[assetMarkerKey(hash('a'), 'music')] };
     const result = await checkMarkers(cdn, versions, fakeCdn(one));
     expect(result.complete).toBe(false);
-    expect(result.lines.find((line) => line.startsWith('models:'))).toContain('not proven (HTTP 404)');
+    expect(result.lines.find((line) => line.startsWith('models:'))).toContain('missing (HTTP 404)');
+    expect(result.missing).toBe(true);
+  });
+
+  // release-promoted's recheck runs after the probe saw every marker, with the full sync no longer possible in the run:
+  // only a definite miss may fail the release there.
+  it.each([
+    ['a 404', 404, 'not found', true],
+    ['a 410', 410, 'gone', true],
+    ['a marker for another namespace', 200, JSON.stringify(assetMarkerBody(hash('b'), 'music', 1)), true],
+    ['a 403 challenge for the runner', 403, 'Just a moment…', false],
+    ['a 5xx', 503, 'unavailable', false],
+    ['an HTML page with a 200', 200, '<html>Just a moment…</html>', false],
+  ])('tells %s apart: missing=%s', async (_label, status, body, missing) => {
+    const fetchImpl = (async (url: string) =>
+      url.includes('/models.complete.json')
+        ? new Response(body, { status })
+        : new Response(JSON.stringify(both[assetMarkerKey(hash('a'), 'music')]), { status: 200 })) as typeof fetch;
+    const result = await checkMarkers(cdn, versions, fetchImpl);
+    expect(result.complete).toBe(false);
+    expect(result.missing).toBe(missing);
+  });
+
+  it('calls a timeout or a network error inconclusive, never missing', async () => {
+    const failing = (async () => {
+      throw new Error('The operation was aborted due to timeout');
+    }) as typeof fetch;
+    expect(await checkMarkers(cdn, versions, failing)).toMatchObject({ complete: false, missing: false });
   });
 
   it.each([
@@ -61,9 +88,9 @@ describe('reading the markers on the CDN', () => {
     const requests: string[] = [];
     const fetchImpl = fakeCdn(both, requests);
     for (const value of ['', '{}', '[]', 'nope', JSON.stringify({ library: hash('a') }), JSON.stringify({ music: 'short' })])
-      expect((await checkMarkers(cdn, value, fetchImpl)).complete, value).toBe(false);
+      expect(await checkMarkers(cdn, value, fetchImpl), value).toMatchObject({ complete: false, missing: true });
     for (const base of ['', 'cdn.example.test', 'file:///etc', undefined])
-      expect((await checkMarkers(base, versions, fetchImpl)).complete, String(base)).toBe(false);
+      expect(await checkMarkers(base, versions, fetchImpl), String(base)).toMatchObject({ complete: false, missing: true });
     expect(requests).toEqual([]);
     const failing = (async () => {
       throw new Error('getaddrinfo ENOTFOUND');
@@ -81,21 +108,27 @@ describe('reading the markers on the CDN', () => {
     expect(parseVersions(undefined)).toBeNull();
   });
 
-  it('probe never fails; require fails on anything unproven', () => {
-    const run = (mode: string) => {
+  it('probe never fails; recheck fails on a definite miss and only warns on an inconclusive answer', () => {
+    const run = (mode: string, cdnBase = '') => {
       const output = join(mkdtempSync(join(tmpdir(), 'markers-')), 'out');
       writeFileSync(output, '');
       const result = spawnSync(process.execPath, [resolve('.github/scripts/asset-markers.mjs'), mode], {
-        env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, CDN_BASE: '', STATIC_ASSET_VERSIONS: versions },
+        env: { PATH: process.env.PATH, GITHUB_OUTPUT: output, CDN_BASE: cdnBase, STATIC_ASSET_VERSIONS: versions },
         encoding: 'utf8',
+        timeout: 30_000,
       });
       return { status: result.status, output: readFileSync(output, 'utf8'), stdout: result.stdout };
     };
     expect(run('probe')).toMatchObject({ status: 0, output: 'published=false\n' });
-    const required = run('require');
-    expect(required).toMatchObject({ status: 1, output: 'published=false\n' });
-    expect(required.stdout).toContain('::error::');
-    expect(run('other').status).toBe(2);
+    // No usable CDN base: definite.
+    const missing = run('recheck');
+    expect(missing).toMatchObject({ status: 1, output: 'published=false\n' });
+    expect(missing.stdout).toContain('::error::');
+    // Nothing listens on port 9: a network error is inconclusive.
+    const unreachable = run('recheck', 'http://127.0.0.1:9');
+    expect(unreachable).toMatchObject({ status: 0, output: 'published=false\n' });
+    expect(unreachable.stdout).toContain('::warning::');
+    expect(run('require').status).toBe(2);
   });
 });
 

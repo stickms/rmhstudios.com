@@ -75,7 +75,8 @@ def dur:
 # A promoted push (deploy.yml) skips `ci`, so its matrix is that one unexpanded job: the row shows it skipped.
 | ([.jobs[].name | select(startswith("ci / test ("))] | first) as $anyShard
 # A promoted push ships the pull request'"'"'s tested images from release-promoted instead of building (build is skipped);
-# the Images row then follows that job'"'"'s verdict, which comes before its hand-off to the VPS.
+# the Images row then follows that job'"'"'s verdict step, which fails when the push is blocked (go-test, the assets or a
+# malformed digest) and comes before its hand-off to the VPS.
 | (.jobs | map(select(.name == "release-promoted" and .conclusion != "skipped")) | length > 0) as $promoted
 | [ row("Typecheck"; "ci / typecheck"; "Typecheck"; "step"),
   row("Lint"; "ci / lint"; "Lint"; "step"),

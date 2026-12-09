@@ -152,9 +152,10 @@ http
            release-prefetch-<run>-<attempt>          a merge's release (deploy.yml);
            release-prefetch-pr<n>-<run>-<attempt>    a pull request's tested candidate, before it merges
                                                      (candidate-image.yml), tagged in that pull request's own namespace;
-           release-prefetch-pr<n>-drop-<run>-<attempt> with `drop: true`: the pull request closed unmerged, so remove
-                                                     its prefetch tags (candidate-prefetch-drop.yml). It removes
-                                                     nothing else and pulls nothing. */
+           release-prefetch-pr<n>-drop-<run>-<attempt> with `drop: true`: the pull request closed unmerged
+                                                     (candidate-prefetch-drop.yml), or merged and its release ran
+                                                     (deploy.yml release-completion), so remove its prefetch tags.
+                                                     It removes nothing else and pulls nothing. */
       if (payload.action === 'prefetch') {
         const prMatch = /^release-prefetch-pr(\d{1,10})-(drop-)?(\d{1,18})-\d{1,6}$/.exec(releaseId);
         const runMatch = /^release-prefetch-(\d{1,18})-\d{1,6}$/.exec(releaseId);

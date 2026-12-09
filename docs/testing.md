@@ -595,10 +595,15 @@ run exists or is still going is never evidence, and a wait that runs out takes t
 after `assets` when that runs), releases the commit: it decides like the gate (`changes` and `go-test` passed, the
 assets synced or proven on the CDN, three well-formed digests), checks the deploy variables, posts the Discord embed,
 checks the static assets' completion markers on the CDN when `assets` was skipped, triggers the VPS with the promoted
-digests, and only then retags them as the commit SHA and `latest` (`docker buildx imagetools create`, registry side;
-a failure there only warns). It checks out `.github/scripts` alone and runs no dependency code, restores no cache and
+digests, and only then retags them as the commit SHA and `latest` (`docker buildx imagetools create`, registry side,
+three tries; a failure does not fail the run but is reported as an error annotation, in the summary and on Discord,
+because a digest-less `deploy.sh production <sha>` pulls `:<sha>`). Its decision step itself fails on a blocked push,
+so the Discord checklist's "Images promoted" row reads red. The markers recheck fails only on a definite miss (404, or
+a marker naming another namespace); a timeout, a 403 challenge or a 5xx only warns. It checks out `.github/scripts` alone and runs no dependency code, restores no cache and
 uses no local action, which `lib/__tests__/ci-promotion.test.ts` pins, since it holds the webhook secrets and a
-`packages: write` token. `release-completion` waits for whichever job triggered. The `assets` job runs for a promoted
+`packages: write` token. `release-completion` waits for whichever job triggered, when the listener accepted the
+release or its answer was lost (`delivery=unknown`), never for a release the listener refused; afterwards it asks the
+host to drop the merged pull request's pre-merge prefetch. The `assets` job runs for a promoted
 push only when `changes` could not read every namespace's completion marker on the public CDN
 (`.github/scripts/asset-markers.mjs probe`; `scripts/sync-static-assets-to-r2.mjs` writes `static/<hash>/<dir>.complete.json`
 after a full pass over that namespace); any doubt runs the full sync, as on an unpromoted push. `changes` also writes
@@ -640,7 +645,10 @@ while the rest of CI finishes: from `changes` the moment promotion says yes, or 
 Earlier still, candidate-image's final job asks for a pull request's tested images once they passed, when the pull
 request is approved or set to auto-merge (deploy/README.md, "Pre-merge prefetch"). **Go tests run only for Go
 changes**: `go-test` diffs the push against its `before` commit in a blobless clone first and skips the Bazel checkout
-and tests when no Go path changed; a missing or unfetchable `before`, or any diff error, runs them. `build-cache.yml` also saves the ARM
+and tests when nothing the Bazel test can read changed (`.github/scripts/go-changes.mjs`: `go-services/`, `bazel/`, the
+root BUILD/MODULE/WORKSPACE/`.bazel*` files with `.bazeliskrc`, `tools/bazel`, any BUILD or `.bzl` file,
+`scripts/preflight.sh` and `deploy.yml`; `ci-promotion.test.ts` pins the list and that every label under `go-services/`
+and `bazel/` stays inside it); a missing or unfetchable `before`, or any diff error, runs them. `build-cache.yml` also saves the ARM
 `node_modules` tree that candidate-image's `test` restores for its integration run.
 
 **Where enforcement lives.** web-ci's Test step is a hard gate on the PR, and the deploy's own `ci` matrix re-runs the

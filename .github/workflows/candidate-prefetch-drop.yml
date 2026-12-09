@@ -1,7 +1,8 @@
 # When a same-repository pull request closes WITHOUT merging, ask the VPS to remove the images candidate-image.yml
 # prefetched for it (deploy/prefetch-images.sh --drop-pr): they will never ship, and the host's disk is small. A
-# merged pull request's prefetch is left alone: its release is about to use those very images, and deploy.sh drops the
-# tags once it has (prune_prefetch_tags `consumed`). Whatever this misses, the host's own limits cover: at most a few
+# merged pull request's prefetch is left alone here: its release is about to use those very images. deploy.sh drops the
+# tags once it has (prune_prefetch_tags `consumed`), and deploy.yml's release-completion sends this same drop after the
+# release ran, for a release main rebuilt. Whatever these miss, the host's own limits cover: at most a few
 # pull requests' sets are kept, and every prefetch tag expires after two hours.
 #
 # Same trust as candidate-image's final job (deploy/README.md, "Pre-merge prefetch"): this job checks out nothing and

@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import YAML from 'yaml';
 import { recordRelease } from '../../deploy/release-state.mjs';
-import { requestPrefetch } from '../../.github/scripts/release-webhook.mjs';
+import { requestPrefetch, requestPrefetchDrop, triggerDelivery } from '../../.github/scripts/release-webhook.mjs';
 
 const secret = 'release-webhook-test-secret';
 const sha = 'b'.repeat(40);
@@ -557,6 +557,106 @@ describe('image prefetch', () => {
       });
       expect(result.status, result.stderr).toBe(0);
       expect(result.stdout).toContain('::warning::Image prefetch:');
+    });
+  });
+
+  // After the release ran (deploy.yml release-completion): the merged pull request's set goes, even when main rebuilt.
+  describe('dropping the merged pull request’s prefetch (release-webhook.mjs drop-prefetch)', () => {
+    const env = (extra: Record<string, string> = {}) => ({
+      DEPLOY_WEBHOOK_URL: url,
+      WEBHOOK_SECRET: secret,
+      PR_NUMBER: '88',
+      GITHUB_RUN_ID: '9100',
+      GITHUB_RUN_ATTEMPT: '2',
+      ...extra,
+    });
+
+    it('asks this listener to drop that pull request’s tags, and only that', async () => {
+      expect(await requestPrefetchDrop(env(), undefined, () => {})).toBe('accepted');
+      expect((await prefetches('--drop-pr 88')).filter((line) => line.includes('--drop-pr 88'))).toHaveLength(1);
+      const sent: unknown[] = [];
+      await requestPrefetchDrop(env(), async (payload: unknown) => (sent.push(payload), { status: 202, text: 'Dropping' }), () => {});
+      expect(sent).toEqual([{ action: 'prefetch', drop: true, release_id: 'release-prefetch-pr88-drop-9100-2' }]);
+    });
+
+    it('is a quiet no-op without a pull request or the secrets, and never throws', async () => {
+      const never = async () => {
+        throw new Error('must not be called');
+      };
+      const logs: string[] = [];
+      expect(await requestPrefetchDrop(env({ PR_NUMBER: '' }), never, (l: string) => logs.push(l))).toBe('skipped');
+      expect(await requestPrefetchDrop(env({ PR_NUMBER: '8; rm' }), never, (l: string) => logs.push(l))).toBe('skipped');
+      expect(await requestPrefetchDrop(env({ WEBHOOK_SECRET: '' }), never, (l: string) => logs.push(l))).toBe('skipped');
+      const unreachable = async () => {
+        throw new Error('connect ECONNREFUSED');
+      };
+      expect(await requestPrefetchDrop(env(), unreachable, (l: string) => logs.push(l))).toBe('error');
+      expect(await requestPrefetchDrop(env(), async () => ({ status: 503, text: 'no' }), (l: string) => logs.push(l))).toBe('refused');
+      expect(logs.every((line) => line.startsWith('Prefetch drop:'))).toBe(true);
+    });
+  });
+
+  // deploy.yml counts `unknown` as shipped (release-completion reads the journal) and `refused` as not.
+  describe('what a failed trigger means (triggerDelivery)', () => {
+    it.each([
+      [{ status: 202, text: 'Release accepted' }, 'accepted'],
+      [{ status: 400, text: 'An exact commit SHA is required' }, 'refused'],
+      [{ status: 401, text: 'Unauthorized' }, 'refused'],
+      [{ status: 403, text: 'Cloudflare: blocked' }, 'refused'],
+      [{ status: 404, text: '' }, 'refused'],
+      [{ status: 409, text: 'Release already accepted' }, 'refused'],
+      [{ status: 503, text: 'Release process failed to start' }, 'refused'],
+      [{ status: 503, text: 'Release journal unavailable' }, 'refused'],
+      [{ status: 502, text: 'Bad gateway' }, 'unknown'],
+      [{ status: 503, text: '<html>Service Unavailable</html>' }, 'unknown'],
+      [{ status: 524, text: 'A timeout occurred' }, 'unknown'],
+    ])('%o -> %s', (result, delivery) => {
+      expect(triggerDelivery(result)).toBe(delivery);
+    });
+
+    it('calls a timeout unknown and a connection never made refused', () => {
+      expect(triggerDelivery(null, Object.assign(new Error('timeout'), { name: 'TimeoutError' }))).toBe('unknown');
+      expect(triggerDelivery(null, new TypeError('fetch failed', { cause: { code: 'UND_ERR_SOCKET' } }))).toBe('unknown');
+      expect(triggerDelivery(null, new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } }))).toBe('refused');
+      expect(triggerDelivery(null, new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } }))).toBe('refused');
+    });
+
+    /** The trigger from the command line against a server that answers `status` and `text`. */
+    async function trigger(answer: { status: number; text: string }) {
+      const server = createServer((_req: IncomingMessage, res: ServerResponse) => {
+        res.writeHead(answer.status);
+        res.end(answer.text);
+      });
+      server.listen(0, '127.0.0.1');
+      await once(server, 'listening');
+      const port = (server.address() as { port: number }).port;
+      const output = join(directory, `trigger-out-${Math.random()}`);
+      writeFileSync(output, '');
+      const child = spawn(process.execPath, [resolve('.github/scripts/release-webhook.mjs'), 'trigger'], {
+        env: {
+          PATH: process.env.PATH,
+          DEPLOY_WEBHOOK_URL: `http://127.0.0.1:${port}/webhook`,
+          WEBHOOK_SECRET: secret,
+          GITHUB_RUN_ID: '1',
+          GITHUB_RUN_ATTEMPT: '1',
+          GITHUB_OUTPUT: output,
+          COMMIT_REF: 'refs/heads/main',
+          COMMIT_SHA: sha,
+          WEB_DIGEST: web,
+          FULL_DIGEST: web,
+        },
+      });
+      const [code] = (await once(child, 'exit')) as [number];
+      server.closeAllConnections();
+      server.close();
+      return { code, output: readFileSync(output, 'utf8') };
+    }
+
+    it('writes the delivery as a step output, and fails on anything but an accepted release', async () => {
+      expect(await trigger({ status: 202, text: 'ok' })).toEqual({ code: 0, output: 'delivery=accepted\n' });
+      expect(await trigger({ status: 409, text: 'Release already accepted' })).toEqual({ code: 1, output: 'delivery=refused\n' });
+      expect(await trigger({ status: 404, text: '' })).toEqual({ code: 1, output: 'delivery=refused\n' });
+      expect(await trigger({ status: 502, text: 'Bad gateway' })).toEqual({ code: 1, output: 'delivery=unknown\n' });
     });
   });
 });

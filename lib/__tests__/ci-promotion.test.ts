@@ -34,6 +34,7 @@ import {
   POLL_SECONDS,
   waitSeconds,
 } from '../../.github/scripts/promotion.mjs';
+import { changedPaths, goAnswer, goRelevant } from '../../.github/scripts/go-changes.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const read = (file: string) => readFileSync(resolve(root, file), 'utf8');
@@ -292,6 +293,15 @@ describe('counting promotion’s answers', () => {
     const no = outputLines({ ...decidePromotion(evidence({ pulls: [] })), tree });
     expect(no).toContain('code=no-pull');
     expect(no).toContain('static_asset_versions=');
+  });
+
+  // release-completion drops the merged pull request's pre-merge prefetch, also when main rebuilt its images.
+  it('names the merged pull request whatever the answer, once it is known', () => {
+    expect(outputLines({ ...decidePromotion(evidence()), tree })).toContain('pull_request=7');
+    expect(outputLines({ ...decidePromotion(evidence({ catalogsHead: 'e'.repeat(40) })), tree })).toContain('pull_request=7');
+    expect(outputLines({ ...decidePromotion(evidence({ statuses: [] })), tree })).toContain('pull_request=7');
+    expect(outputLines({ ...decidePromotion(evidence({ pulls: [] })), tree })).toContain('pull_request=');
+    expect(outputLines({ ...decidePromotion(evidence({ eventName: 'workflow_dispatch' })), tree })).toContain('pull_request=');
   });
 
   it('keeps the answer as a notice annotation dora-metrics can read back, and a summary row', () => {
@@ -1322,7 +1332,9 @@ describe('main ships promoted images through the same gate', () => {
     expect(deploy.jobs.build!.if).toContain("needs.changes.outputs.promoted != 'true'");
     expect(deploy.jobs['deploy-gate']!.if).toBe("always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted != 'true'");
     expect(deploy.jobs.build!.steps!.some((s) => s.id === 'promote')).toBe(false);
-    expect(raw.match(/imagetools create --prefer-index=false -t "\$\{IMAGE_WEB\}:\$\{GIT_SHA\}"/g)).toHaveLength(1);
+    expect(runs(deploy.jobs.build!)).not.toContain('imagetools create');
+    const retags = deploy.jobs['release-promoted']!.steps!.filter((s) => /^\s*docker buildx imagetools create/m.test(s.run ?? ''));
+    expect(retags.map((s) => s.id)).toEqual(['promote']);
     // The full asset sync runs for a promoted push only when the CDN lacks a namespace's completion marker.
     expect(deploy.jobs.assets!.if).toBe(
       "github.ref == 'refs/heads/main' && needs.changes.outputs.candidate == 'true' && " +
@@ -1334,6 +1346,18 @@ describe('main ships promoted images through the same gate', () => {
     expect(probe.env).toEqual({ CDN_BASE: '${{ vars.PROD_VITE_CDN_BASE_URL }}', STATIC_ASSET_VERSIONS: '${{ steps.promotion.outputs.static_asset_versions }}' });
     expect(deploy.jobs.changes!.outputs?.assets_published).toBe("${{ steps.assets.outputs.published == 'true' }}");
     expect(deploy.jobs.changes!.outputs?.static_asset_versions).toBe('${{ steps.promotion.outputs.static_asset_versions }}');
+    expect(deploy.jobs.changes!.outputs?.pull_request).toBe('${{ steps.promotion.outputs.pull_request }}');
+  });
+
+  // A trigger whose answer was lost may still have started the release, so release-completion must read the host's
+  // journal; one the listener refused started nothing, so nothing may wait 15 minutes for it. Both paths alike.
+  it('counts a release as shipped when the host took it or may have, never when it refused it', () => {
+    for (const name of ['deploy-gate', 'release-promoted']) {
+      const job = deploy.jobs[name]!;
+      expect(job.outputs?.shipped, name).toBe("${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}");
+      const trigger = job.steps!.find((s) => s.run === 'node .github/scripts/release-webhook.mjs trigger')!;
+      expect(trigger.id, name).toBe('trigger');
+    }
   });
 
   describe('release-promoted', () => {
@@ -1345,7 +1369,7 @@ describe('main ships promoted images through the same gate', () => {
       expect(job.needs).toEqual(['changes', 'go-test', 'assets']);
       expect(job.if).toBe("always() && github.ref == 'refs/heads/main' && needs.changes.outputs.promoted == 'true'");
       expect(job.permissions).toEqual({ contents: 'read', packages: 'write', actions: 'read' });
-      expect(job.outputs?.shipped).toBe("${{ steps.decide.outputs.state == 'ship' && steps.trigger.outcome == 'success' }}");
+      expect(job.outputs?.shipped).toBe("${{ steps.decide.outputs.state == 'ship' && (steps.trigger.outcome == 'success' || steps.trigger.outputs.delivery == 'unknown') }}");
       expect(job.outputs?.discord_msg_id).toBe('${{ steps.discord_out.outputs.id }}');
     });
 
@@ -1358,7 +1382,7 @@ describe('main ships promoted images through the same gate', () => {
       expect(checkout.uses).toMatch(/^actions\/checkout@/);
       expect(checkout.with).toMatchObject({ 'persist-credentials': false, filter: 'blob:none', 'sparse-checkout': '.github/scripts' });
       for (const step of steps.filter((s) => s.run?.startsWith('node ')))
-        expect(step.run, step.name).toMatch(/^node \.github\/scripts\/(release-webhook|asset-markers)\.mjs (trigger|require)$/);
+        expect(step.run, step.name).toMatch(/^node \.github\/scripts\/(release-webhook|asset-markers)\.mjs (trigger|recheck)$/);
     });
 
     it('checks the variables, posts to Discord, checks the assets, triggers, then retags, in that order', () => {
@@ -1374,12 +1398,17 @@ describe('main ships promoted images through the same gate', () => {
       expect([...order].sort((a, b) => a - b)).toEqual(order);
       expect(steps[at('Discord — release started')]!.run).toContain('discord-notify.sh post');
       expect(steps[at('Check the promoted assets on the CDN')]!.if).toBe("needs.assets.result == 'skipped'");
+      expect(steps[at('Check the promoted assets on the CDN')]!.run).toBe('node .github/scripts/asset-markers.mjs recheck');
       expect(steps[at('Check the promoted assets on the CDN')]!.env?.STATIC_ASSET_VERSIONS).toBe('${{ needs.changes.outputs.static_asset_versions }}');
       // Nothing after the gate step runs when the gate failed: no step between it and the trigger says always(),
-      // except the one that only exports the Discord message id.
-      for (const step of steps.slice(at('decide') + 1, at('trigger') + 1).filter((s) => s.if && s.id !== 'discord_out'))
+      // except the one that only exports the Discord message id and the one that reports the failed gate.
+      const gateFailed = 'Gate failed — CI or the assets blocked the deploy';
+      for (const step of steps.slice(at('decide') + 1, at('trigger') + 1).filter((s) => s.if && s.id !== 'discord_out' && s.name !== gateFailed))
         expect(step.if, step.name).not.toMatch(/always\(\)|failure\(\)|cancelled\(\)/);
       expect(steps[at('Export Discord message id')]!.if).toBe('always()');
+      // The decision step fails on a blocked push (the checklist's Images row follows it), and only then reports.
+      expect(steps[at(gateFailed)]!.if).toBe("failure() && steps.decide.outputs.state == 'fail'");
+      expect(steps[at('decide')]!.run!.trim().split('\n').at(-1)).toBe('[ "$state" = ship ]');
     });
 
     it('triggers the release with the promoted digests', () => {
@@ -1397,28 +1426,52 @@ describe('main ships promoted images through the same gate', () => {
       expect(Object.keys(trigger.env!).sort()).toEqual(Object.keys(gateTrigger.env!).sort());
     });
 
-    it('retags the digests promotion returned after the trigger, warning only, in a private Docker config', () => {
+    it('retags the digests promotion returned after the trigger, with retries, in a private Docker config', () => {
       const promote = steps[at('promote')]! as Step & { 'continue-on-error'?: boolean };
       expect(promote['continue-on-error']).toBe(true);
+      // Also after a trigger whose answer was lost: the host may be deploying this commit.
+      expect(promote.if).toBe("${{ !cancelled() && (success() || steps.trigger.outputs.delivery == 'unknown') }}");
       expect(promote.env).toMatchObject({
         WEB: '${{ needs.changes.outputs.promoted_web }}',
         FULL: '${{ needs.changes.outputs.promoted_full }}',
         EXCHANGE: '${{ needs.changes.outputs.promoted_exchange }}',
       });
       expect(promote.run).toContain('[[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]');
-      for (const image of ['WEB', 'FULL', 'EXCHANGE'])
-        expect(promote.run).toContain(`imagetools create --prefer-index=false -t "\${IMAGE_${image}}:\${GIT_SHA}" -t "\${IMAGE_${image}}:latest" "\${IMAGE_${image}}@\${${image}}"`);
+      expect(promote.run).toContain('docker buildx imagetools create --prefer-index=false -t "$1:${GIT_SHA}" -t "$1:latest" "$1@$2" && return 0');
+      expect(promote.run).toContain('for attempt in 1 2 3; do');
+      for (const image of ['WEB', 'FULL', 'EXCHANGE']) expect(promote.run).toContain(`retag "\${IMAGE_${image}}" "\${${image}}"`);
       expect(promote.run).toContain('trap \'rm -rf "$DOCKER_CONFIG"\' EXIT');
       expect(promote.run).not.toContain('tree-');
       expect(steps[at('Retain candidate image digests')]!.if).toBe("steps.promote.outcome == 'success'");
     });
 
+    // A failed retag does not fail the run (dora-metrics and the asset syncs read its conclusion as the deploy's), but
+    // a commit live without its :<sha> tag breaks deploy.sh's digest-less redeploy, so it is reported loudly.
+    it('reports a failed retag as an error annotation, in the summary and on Discord, with the fix', () => {
+      const report = steps[at('Report a failed retag')]!;
+      expect(at('Report a failed retag')).toBe(at('promote') + 1);
+      expect(report.if).toBe("${{ !cancelled() && steps.promote.outcome == 'failure' }}");
+      expect(report.run).toContain('::error title=Promoted images not tagged::');
+      expect(report.run).toContain('./deploy.sh production ${GIT_SHA}');
+      expect(report.run).toContain('GITHUB_STEP_SUMMARY');
+      expect(report.run).toContain('discord-notify.sh post');
+    });
+
     it('is waited on by release-completion and followed by the cache maintenance, as the gate is', () => {
       const completion = deploy.jobs['release-completion']!;
-      expect(completion.needs).toEqual(['deploy-gate', 'release-promoted']);
+      expect(completion.needs).toEqual(['changes', 'deploy-gate', 'release-promoted']);
       expect(completion.if).toContain("(needs.deploy-gate.outputs.shipped == 'true' || needs.release-promoted.outputs.shipped == 'true')");
       expect(completion.if).toContain("vars.DEPLOY_WAIT_FOR_RELEASE != 'false'");
       expect(completion.if).toMatch(/^!cancelled\(\)/);
+      // Once the release ran, the merged pull request's pre-merge prefetch goes, also when main rebuilt its images.
+      const drop = completion.steps!.find((s) => s.run === 'node .github/scripts/release-webhook.mjs drop-prefetch')! as Step & {
+        'continue-on-error'?: boolean;
+      };
+      expect(completion.steps!.indexOf(drop)).toBe(completion.steps!.length - 1);
+      expect(drop.if).toBe("${{ !cancelled() && steps.wait.outcome != 'skipped' && needs.changes.outputs.pull_request != '' }}");
+      expect(drop['continue-on-error']).toBe(true);
+      expect(drop.env?.PR_NUMBER).toBe('${{ needs.changes.outputs.pull_request }}');
+      expect(runs(completion)).not.toMatch(DEPENDENCY_CODE);
       const maintenance = deploy.jobs['cache-maintenance']!;
       expect(maintenance.needs).toEqual(['build', 'release-promoted']);
       expect(maintenance.if).toContain("(needs.build.result == 'success' || needs.release-promoted.result == 'success')");
@@ -1444,8 +1497,45 @@ function promotedGate(env: Record<string, string>) {
     },
     encoding: 'utf8',
   });
-  return /Gate state: (\w+)/.exec(result.stdout)?.[1];
+  const state = /Gate state: (\w+)/.exec(result.stdout)?.[1];
+  // The step itself fails exactly when the push is blocked: the Discord checklist's Images row follows it.
+  expect(result.status, state).toBe(state === 'ship' ? 0 : 1);
+  return state;
 }
+
+/** ci-checklist.sh `fields` against a run whose jobs are `jobs` (a fake gh answers the jobs API). */
+function checklist(jobs: unknown[]) {
+  const bin = mkdtempSync(resolve(tmpdir(), 'fake-gh-'));
+  writeFileSync(resolve(bin, 'jobs.json'), JSON.stringify({ jobs }));
+  writeFileSync(resolve(bin, 'gh'), `#!/bin/sh\ncat "${bin}/jobs.json"\n`, { mode: 0o755 });
+  const result = spawnSync('/bin/bash', [resolve(root, '.github/scripts/ci-checklist.sh'), 'fields'], {
+    env: { PATH: `${bin}:/usr/bin:/bin`, GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '1' },
+    encoding: 'utf8',
+  });
+  return JSON.parse(result.stdout) as { fields: Array<{ value: string }>; state: string };
+}
+
+describe('the Discord checklist on a promoted push', () => {
+  const job = (name: string, conclusion: string, steps: Array<[string, string]> = []) => ({
+    name,
+    status: 'completed',
+    conclusion,
+    steps: steps.map(([step, c]) => ({ name: step, status: 'completed', conclusion: c })),
+  });
+  it.skipIf(spawnSync('jq', ['--version']).error !== undefined)('shows the Images row red when release-promoted blocked the push', () => {
+    const blocked = checklist([
+      job('go-test', 'failure', [['build + test (bazel)', 'failure']]),
+      job('release-promoted', 'failure', [['Decide whether this push ships', 'failure']]),
+    ]);
+    expect(blocked.fields[0]!.value).toContain('❌ Images promoted (tested on the pull request)');
+    expect(blocked.state).toBe('failure');
+    const shipped = checklist([
+      job('go-test', 'success', [['build + test (bazel)', 'success']]),
+      job('release-promoted', 'success', [['Decide whether this push ships', 'success']]),
+    ]);
+    expect(shipped.fields[0]!.value).toContain('✅ Images promoted (tested on the pull request)');
+  });
+});
 
 describe('release-promoted’s gate', () => {
   it.each([
@@ -1496,14 +1586,34 @@ describe('go-test on a push that touches no Go', () => {
     );
     const output = resolve(bin, 'out');
     writeFileSync(output, '');
-    spawnSync('/bin/bash', ['-c', changed.run!], { cwd: repo, env: { PATH: `${bin}:/usr/bin:/bin`, BEFORE: before, GITHUB_OUTPUT: output }, encoding: 'utf8' });
-    return readFileSync(output, 'utf8').trim();
+    spawnSync('/bin/bash', ['-c', changed.run!], {
+      cwd: repo,
+      env: { PATH: `${bin}:${posix.dirname(process.execPath)}:/usr/bin:/bin`, BEFORE: before, GITHUB_OUTPUT: output },
+      encoding: 'utf8',
+    });
+    // The last answer wins, as in GITHUB_OUTPUT.
+    return readFileSync(output, 'utf8').trim().split('\n').at(-1);
   }
+  // The step runs the checked-out script, as the job's sparse checkout of .github/scripts has it.
+  mkdirSync(resolve(repo, '.github/scripts'), { recursive: true });
+  writeFileSync(resolve(repo, '.github/scripts/go-changes.mjs'), read('.github/scripts/go-changes.mjs'));
+  git('add', '.');
+  git('commit', '-qm', 'script');
+  const head = () => git('rev-parse', 'HEAD').stdout.trim();
 
   it('answers go=false only when the diff from before shows no Go path', () => {
-    expect(answer('README.md', base)).toBe('go=false');
-    expect(answer('go-services/main.go', git('rev-parse', 'HEAD').stdout.trim())).toBe('go=true');
+    expect(answer('README.md', head())).toBe('go=false');
+    expect(answer('go-services/main.go', head())).toBe('go=true');
   });
+
+  // Each is read by `bazelisk test //go-services/...`, or picks the Bazel that runs it.
+  it.each(['bazel/defs.bzl', 'BUILD.bazel', '.bazeliskrc', '.bazelversion', '.bazelrc', '.bazelignore', 'MODULE.bazel', 'scripts/preflight.sh'])(
+    'runs the tests when a push changes %s',
+    (file) => {
+      mkdirSync(resolve(repo, posix.dirname(file)), { recursive: true });
+      expect(answer(file, head())).toBe('go=true');
+    },
+  );
 
   it.each([
     ['no before', ''],
@@ -1515,6 +1625,58 @@ describe('go-test on a push that touches no Go', () => {
 
   it('runs the tests when the fetch of before fails', () => {
     expect(answer(null, base, true)).toBe('go=true');
+  });
+
+  it('pins what counts as Go-relevant', () => {
+    for (const path of [
+      'go-services/x/main.go',
+      'go-services/go.sum',
+      'bazel/defs.bzl',
+      'bazel/BUILD.bazel',
+      'BUILD.bazel',
+      'MODULE.bazel',
+      'MODULE.bazel.lock',
+      'WORKSPACE',
+      'WORKSPACE.bzlmod',
+      'REPO.bazel',
+      '.bazelrc',
+      '.bazelversion',
+      '.bazeliskrc',
+      '.bazelignore',
+      'tools/bazel',
+      'scripts/preflight.sh',
+      '.github/workflows/deploy.yml',
+      'public/BUILD',
+      'some/where/rules.bzl',
+    ])
+      expect(goRelevant(path), path).toBe(true);
+    for (const path of ['README.md', 'package.json', 'pnpm-lock.yaml', 'app/routes/index.tsx', 'docs/bazel.md', 'scripts/frontend-build.sh', 'lib/bazelish.ts'])
+      expect(goRelevant(path), path).toBe(false);
+    expect(goAnswer(null)).toBe(true);
+    expect(goAnswer([])).toBe(false);
+    expect(changedPaths('')).toBeNull();
+    expect(changedPaths('0'.repeat(40))).toBeNull();
+    expect(
+      changedPaths('a'.repeat(40), () => {
+        throw new Error('bad object');
+      }),
+    ).toBeNull();
+  });
+
+  // A package outside the list is read only if something in it names it: keep every label inside the list.
+  it('keeps every label the Go packages and their rules name inside what counts', () => {
+    const files = (dir: string): string[] =>
+      readdirSync(resolve(root, dir), { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? files(`${dir}/${e.name}`) : /^(BUILD(\.bazel)?|.*\.bzl)$/.test(e.name) ? [`${dir}/${e.name}`] : [],
+      );
+    const sources = [...files('go-services'), ...files('bazel')];
+    expect(sources).toContain('go-services/images/BUILD.bazel');
+    for (const file of sources)
+      for (const [, pkg] of read(file).matchAll(/"\/\/([^:"]*)[:"]/g)) {
+        if (pkg === 'visibility') continue; // //visibility:public is Bazel's own, not a package
+        const inside = pkg === 'go-services' || pkg === 'bazel' || pkg!.startsWith('go-services/') || pkg!.startsWith('bazel/');
+        expect(inside && goRelevant(`${pkg}/BUILD.bazel`), `${file} names //${pkg}`).toBe(true);
+      }
   });
 
   it('skips the checkout, the cache and Bazel only on go=false, and the job still succeeds either way', () => {

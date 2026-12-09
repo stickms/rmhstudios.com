@@ -111,20 +111,96 @@ export async function requestPrefetch(env = process.env, request = webhookReques
     return 'error';
   }
 }
+/**
+ * After the release ships, asks the host to drop the prefetch candidate-image.yml made for the pull request merged as
+ * this commit (`prefetch-images.sh --drop-pr`): when main rebuilt its images (promotion said no), deploy.sh's
+ * `consumed` rule never matches that pull request's digests, and the set would hold a slot of the host's few until it
+ * expired. A promoted release consumed it already, and this finds nothing. It only ever sends action=prefetch with
+ * `drop: true`, which removes that pull request's prefetch tags and nothing else, never while a deploy holds its lock.
+ * Best effort like requestPrefetch: it never throws. Returns accepted, skipped, refused or error.
+ */
+export async function requestPrefetchDrop(env = process.env, request = webhookRequest, log = console.log) {
+  const say = (message) => log(`Prefetch drop: ${message}`);
+  try {
+    if (!/^[0-9]{1,10}$/.test(env.PR_NUMBER || '')) {
+      say('no pull request merged as this commit; nothing to drop.');
+      return 'skipped';
+    }
+    if (!env.DEPLOY_WEBHOOK_URL || !env.WEBHOOK_SECRET) {
+      say('DEPLOY_WEBHOOK_URL or WEBHOOK_SECRET is not set; skipped.');
+      return 'skipped';
+    }
+    const id = `release-prefetch-pr${env.PR_NUMBER}-drop-${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT}`;
+    const result = await request({ action: 'prefetch', drop: true, release_id: id }, env, { anyStatus: true, timeoutMs: 15_000 });
+    say(`HTTP ${result.status} ${result.text.slice(0, 120)}`);
+    return result.status === 202 ? 'accepted' : 'refused';
+  } catch (error) {
+    say(`${error instanceof Error ? error.message : error}; skipped (the host's limits expire it).`);
+    return 'error';
+  }
+}
+
+/** What the listener answers itself when it refuses a release (webhook-server.cjs): it started no deploy for these. */
+const LISTENER_REFUSALS = new Set(['Release journal unavailable', 'Release process failed to start']);
+/**
+ * Whether the host can have taken a release the trigger did not see accepted.
+ *   accepted  an ok answer;
+ *   refused   certainly not started: any 4xx (the listener's own refusals, and an edge proxy's block, which never
+ *             reached it), the listener's own 503s, or a connection that was never made;
+ *   unknown   the answer was lost after the request may have reached the listener: a timeout, a dropped connection, an
+ *             edge proxy's 5xx (Cloudflare's 52x include "the origin took it and did not answer in time").
+ * deploy.yml counts `unknown` as shipped, so release-completion still reads the host's journal for the outcome (it
+ * waits through not-found answers), and `refused` as not shipped, so nothing waits for a release that was never sent.
+ * @param {{ status: number, text: string } | null} result
+ * @param {unknown} [error]
+ */
+export function triggerDelivery(result, error) {
+  if (result) {
+    if (result.status >= 200 && result.status < 300) return 'accepted';
+    if (result.status >= 400 && result.status < 500) return 'refused';
+    if (result.status === 503 && LISTENER_REFUSALS.has(result.text.trim())) return 'refused';
+    return 'unknown';
+  }
+  const code = /** @type {{ cause?: { code?: string } }} */ (error)?.cause?.code;
+  if (code && ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ENETUNREACH', 'EHOSTUNREACH'].includes(code)) return 'refused';
+  return 'unknown';
+}
+
 async function main(action) {
   if (action === 'prefetch') {
     await requestPrefetch();
     return;
   }
+  if (action === 'drop-prefetch') {
+    await requestPrefetchDrop();
+    return;
+  }
   const id = `release-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`;
   if (action === 'trigger') {
-    const result = await webhookRequest({
-      ref: process.env.COMMIT_REF,
-      after: process.env.COMMIT_SHA,
-      release_id: id,
-      images: { web: process.env.WEB_DIGEST, full: process.env.FULL_DIGEST, exchange: process.env.EXCHANGE_DIGEST || undefined },
-    });
+    let result = null;
+    let failure;
+    try {
+      result = await webhookRequest(
+        {
+          ref: process.env.COMMIT_REF,
+          after: process.env.COMMIT_SHA,
+          release_id: id,
+          images: { web: process.env.WEB_DIGEST, full: process.env.FULL_DIGEST, exchange: process.env.EXCHANGE_DIGEST || undefined },
+        },
+        process.env,
+        { anyStatus: true },
+      );
+    } catch (error) {
+      failure = error;
+    }
+    const delivery = triggerDelivery(result, failure);
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `delivery=${delivery}\n`);
+    if (failure) throw failure;
     if (result.status === 404) throw new Error('Deployment webhook was not found');
+    if (delivery !== 'accepted') {
+      const lost = delivery === 'unknown' ? ' The answer may have been lost after the host took it; release-completion reads its journal.' : '';
+      throw new Error(`Release webhook returned HTTP ${result.status}: ${result.text.slice(0, 300)}.${lost}`);
+    }
     console.log(`Release ${id} accepted. Host completion is reported separately.`);
     return;
   }
@@ -149,7 +225,7 @@ async function main(action) {
     return;
   }
   if (action !== 'wait' && action !== 'rollback')
-    throw new Error('Expected trigger, wait, rollback, status or prefetch');
+    throw new Error('Expected trigger, wait, rollback, status, prefetch or drop-prefetch');
   const state = await awaitRelease(id);
   publishPhase(state);
   if (action === 'wait') {

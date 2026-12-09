@@ -126,7 +126,11 @@ time. It is contained as follows, and it is still a wider exposure than before:
 `.github/workflows/candidate-prefetch-drop.yml` sends `release-prefetch-pr<n>-drop-<run>-<attempt>` with `drop: true`
 when a same-repository pull request closes unmerged, on the same terms (no permissions, no checkout, inline script).
 The listener runs `prefetch-images.sh --drop-pr <n>`, which removes that pull request's prefetch tags and nothing
-else. A merged pull request's prefetch is left for its release.
+else. A merged pull request's prefetch is left for its release, and dropped once that release has run: `deploy.yml`'s
+`release-completion` sends the same drop for the pull request merged as the commit (`promotion.mjs`'s `pull_request`
+output, known whether or not the push was promoted) after its wait, so a set main rebuilt over (promotion said no, and
+`consumed` never matches its digests) does not hold a slot until it expires. With `DEPLOY_WAIT_FOR_RELEASE=false` that
+job does not run, and the expiry removes it.
 
 **A speculative prefetch gives way.** A pull request's prefetch never pulls beside a release's pull: it does not start
 while a deploy holds its lock (`/tmp/autodeploy-*.lock`) or a merge's prefetch is waiting, asks again once it holds the
@@ -162,17 +166,23 @@ them to GHCR tagged with the commit SHA, then POSTs an HMAC-signed request to th
 VPS webhook listener (`webhook-server.cjs`). The listener runs
 `./deploy.sh production <sha>`, which **pulls** those images (no on-host build),
 migrates, and blue/green-swaps. The listener self-serializes via `deploy.sh`'s
-flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off).
+flock, and `deploy.sh` reports the outcome to Discord (it holds no GitHub token: the `release-completion` job in `deploy.yml` waits for the host's validated outcome and sets the `deploy/production` commit status with the built-in token, `pending` while deploying and `success`, `failure` or, if a newer push cancelled the run, `error`. It is on by default; set the repository variable `DEPLOY_WAIT_FOR_RELEASE` to `false` to turn it off). It runs when the trigger was accepted, or when its answer was lost after the request may have reached the listener (a timeout, a dropped connection, an edge proxy's 5xx: `release-webhook.mjs trigger` writes `delivery=unknown`), since the host may then be deploying; it does not run when the listener refused the release (a 4xx, its own 503s) or the connection was never made, since nothing was sent to wait for.
 
 A **promoted** push (the merged pull request's candidate images were tested for the same tree; `docs/testing.md`,
 "Promotion") builds nothing. Its `release-promoted` job runs after `changes` and `go-test` and, in order, checks the
 deploy variables, posts the Discord embed, checks the static assets, sends the same signed release request with the
-promoted digests, and only then retags them as the commit SHA and `latest`. The assets are checked through
+promoted digests, and only then retags them as the commit SHA and `latest` (three tries each). A retag that still
+fails does not fail the run, whose conclusion the delivery metrics and asset syncs read as the deploy's, but it is
+reported as an error annotation, in the run summary and on Discord with the command that fixes it: until the commit
+has its `:<sha>` tag, a digest-less `./deploy.sh production <sha>` of it cannot pull. The assets are checked through
 per-namespace completion markers: a full sync (`scripts/sync-static-assets-to-r2.mjs`) writes
 `static/<hash>/<dir>.complete.json` after every file of that namespace is in the bucket, and `changes` reads each
 marker the release needs from the public CDN (`.github/scripts/asset-markers.mjs`, no secret). Only when every one is
 there does the `assets` job skip; any doubt runs the full sync as on an unpromoted push, and `release-promoted`
-checks the markers once more before the trigger. A marker the CDN serves also proves the bucket the sync wrote is the
+checks the markers once more before the trigger (`asset-markers.mjs recheck`). That recheck fails the release only on a
+definite miss (a 404 or 410, or a marker naming another namespace): the keys never change, and with `assets` skipped
+there is no sync left to fall back to, so a timeout, a 403 challenge or a 5xx only warns, as the full path's CDN check
+treats them. A marker the CDN serves also proves the bucket the sync wrote is the
 one the CDN serves, which the full sync verifies with a sample file.
 
 Why the listener is triggered by CI (not by GitHub's raw push webhook): the image

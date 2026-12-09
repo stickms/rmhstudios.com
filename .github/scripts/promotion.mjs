@@ -176,10 +176,12 @@ export function vouchedFor(statuses, tree) {
  * `code` names the rule that decided, stable for counting (the `code` output and the run annotation below, which
  * dora-metrics.mjs tallies): `promoted`, or the first piece of evidence that was missing.
  * `certain` is true only for a no about the event, the ref, the commit or its pull request (see the header).
+ * `pull` is the one same-repository pull request merged as this commit, whatever the answer once it is known: the
+ * release drops that pull request's pre-merge prefetch from the host after it ships (deploy.yml release-completion),
+ * also when main rebuilt its images.
  */
 export function decidePromotion(evidence) {
   const no = (code, reason) => ({ promoted: false, certain: true, code, reason });
-  const unsure = (code, reason) => ({ promoted: false, certain: false, code, reason });
   if (evidence.eventName !== 'push') return no('event', `a ${evidence.eventName} run builds its own images`);
   if (evidence.ref !== 'refs/heads/main') return no('ref', `${evidence.ref} is not main`);
   if (!SHA.test(evidence.sha) || !SHA.test(evidence.tree)) return no('tree-unknown', 'the commit or its tree is unknown');
@@ -194,6 +196,7 @@ export function decidePromotion(evidence) {
   if (pulls.length !== 1)
     return no(pulls.length ? 'many-pulls' : 'no-pull', pulls.length ? 'more than one pull request claims this commit' : 'no same-repository pull request merged as this commit');
   const pull = pulls[0];
+  const unsure = (code, reason) => ({ promoted: false, certain: false, code, reason, pull: pull.number });
   // From here on a no is uncertain: a status can still be posted after the push (see the header).
   if (!vouchedFor(evidence.statuses, evidence.tree)) return unsure('not-vouched', `#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
   const candidate = candidateDigests(evidence.statuses, evidence.tree);
@@ -495,6 +498,7 @@ export function outputLines(result) {
   ];
   for (const name of IMAGE_NAMES) lines.push(`${name}=${result.digests?.[name] ?? ''}`);
   lines.push(`static_asset_versions=${line(result.staticAssetVersions)}`);
+  lines.push(`pull_request=${Number.isSafeInteger(result.pull) && result.pull > 0 ? result.pull : ''}`);
   return lines;
 }
 
