@@ -104,10 +104,15 @@ Three things keep merge-to-live short without weakening a gate:
   reachability proof whenever the live one is refused. `DEPLOY_POOL_PLAN_LIVE=0` turns it off.
   When the check runs it is one `migrate deploy` container (it used to be `migrate status`, then a second container for
   `deploy` when something was pending). Deploy applies what is pending and is a no-op when nothing is. A failure is
-  read from Prisma's output (`migrate_output_unreachable`): a connection error from before any migration started
-  (P1000-P1003, P1010, P1011, P1017, no `Applying migration`) is retried up to `MIGRATION_RETRIES` (10) times, 5 s apart,
-  and then fails the release as "database not reachable"; anything else fails it at once as "database migration
-  failed" and is never retried, because a failed migration can be partly applied.
+  read from its output (`migrate_failure_kind` in `deploy/migrate-policy.sh`). Two kinds are retried up to
+  `MIGRATION_RETRIES` (10) times, 5 s apart, as the old `migrate status` loop retried every failure that had not
+  reached the migrations: a container that never started (no output from Prisma at all, e.g. a daemon error while the
+  pull is still extracting), which then fails the release as "migration container did not start", and a database that
+  refused the connection before any migration started (P1000-P1003, P1010, P1011, P1017, Postgres starting up (57P03)
+  or out of slots (53300), a refused or reset connection; no `Applying migration`), which then fails it as "database
+  not reachable". Any sign a migration started, a migration-state error (P3xxx), a lock timeout and Prisma output
+  nobody has classified fail it at once as "database migration failed", never retried, because a failed migration can
+  be partly applied.
 - **Every step is timed in the release journal.** `step_done` writes `{ name, seconds, at }` to the release's `steps`
   list (`deploy/release-state.mjs step`), next to the phase events, so a slow stage can be attributed without
   webhook.log: `migration-check` and `pool-sizing` make up the migrate stage, `health-join` and friends the health stage.

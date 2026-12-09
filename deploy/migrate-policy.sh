@@ -95,16 +95,40 @@ migrate_check_skippable() {
     esac
 }
 
-# migrate_output_unreachable <output of `prisma migrate deploy`>
-# Returns 0 when a failed `migrate deploy` never got as far as the migrations: Prisma's connection
-# errors (P1000 authentication, P1001 cannot reach, P1002 timed out (also its advisory-lock wait),
-# P1003 no such database, P1010 access denied, P1011 TLS, P1017 connection closed) with no sign that
-# a migration started. deploy.sh retries only those, and reports them as "database not reachable".
-# Returns 1 for everything else, which deploy.sh fails at once as "database migration failed": a
-# migration that ran (`Applying migration`), Prisma's migration-state errors (P3xxx: P3009 a failed
-# migration on record, P3018 one that failed now), a lock_timeout, or output it does not recognise.
-# Retrying any of those could replay part of a migration; when in doubt the release stops.
+# migrate_failure_kind <output of a failed `dc run ... prisma migrate deploy`>
+# Prints what kind of failure it was. deploy.sh retries the first two (MIGRATION_RETRIES times) and
+# fails the release at once on the third:
+#   no-prisma    Prisma never printed anything: the container did not start (a dockerd or compose
+#                error while the host is still extracting the pull, e.g. "Error response from daemon:
+#                ... context deadline exceeded"), or printed nothing at all. Nothing can have run.
+#                Reported, once the retries run out, as "migration container did not start".
+#   unreachable  Prisma ran but never got as far as the migrations: its connection errors (P1000
+#                authentication, P1001 cannot reach, P1002 timed out (also its advisory-lock wait),
+#                P1003 no such database, P1010 access denied, P1011 TLS, P1017 connection closed),
+#                or Postgres refusing the connection while it starts, stops or recovers (57P03) or
+#                has no slot left (53300, "too many clients already"), or a refused or reset
+#                connection. Reported as "database not reachable", as the old `migrate status` loop did.
+#   failed       Everything else, as "database migration failed": any sign a migration started
+#                (`Applying migration`, "have been applied"), Prisma's migration-state errors (P3xxx:
+#                P3009 a failed migration on record, P3018 one that failed now), a lock_timeout, and
+#                Prisma output it does not recognise. Retrying a `migrate deploy` would not replay a
+#                failed migration (Prisma refuses with P3009), but an error nobody has classified
+#                stops the release and goes to the migration recovery runbook.
+# A sign that a migration started wins over everything else.
+migrate_failure_kind() {
+    local out="$1"
+    if printf '%s\n' "$out" | grep -qE 'Applying migration|migrations? (have|has) been applied|\bP3[0-9]{3}\b|lock timeout'; then
+        echo failed
+    elif ! printf '%s\n' "$out" | grep -qE 'Prisma schema loaded|Environment variables loaded|Datasource "|\bP[0-9]{4}\b|[Ss]chema engine|migrations? found|\bPrisma\b'; then
+        echo no-prisma
+    elif printf '%s\n' "$out" | grep -qE '\bP10(00|01|02|03|10|11|17)\b|Can.t reach database server|the database system is (starting up|shutting down|in recovery mode|not yet accepting connections)|\b57P03\b|too many clients already|remaining connection slots are reserved|\b53300\b|ECONNREFUSED|ECONNRESET|[Cc]onnection refused|[Cc]onnection reset by peer'; then
+        echo unreachable
+    else
+        echo failed
+    fi
+}
+
+# migrate_output_unreachable <output>: 0 when migrate_failure_kind says `unreachable` (kept for callers that ask only that).
 migrate_output_unreachable() {
-    printf '%s\n' "$1" | grep -qE '\bP10(00|01|02|03|10|11|17)\b|Can.t reach database server' || return 1
-    ! printf '%s\n' "$1" | grep -qE 'Applying migration|migrations? (have|has) been applied|\bP3[0-9]{3}\b'
+    [ "$(migrate_failure_kind "$1")" = unreachable ]
 }

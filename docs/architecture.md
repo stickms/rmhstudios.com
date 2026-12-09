@@ -239,7 +239,8 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      database settings differ from the env file's)
    - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
    - one `prisma migrate deploy` container (a no-op when current; skipped outright when no migration changed since the
-     last successful release, `deploy/migrate-policy.sh`); only a connection error from before any migration is retried
+     last successful release, `deploy/migrate-policy.sh`); a container that did not start and a connection refused
+     before any migration are retried, anything else fails the release at once
    - `docker compose up -d --scale web=0` — everything **except** web
    - **blue/green web hotswap** (`deploy/hotswap-web.sh`): start the new web container on the spare port (7005 ⇄ 7015),
      health-gate it, flip Apache's active-port include with a graceful reload, stop (not delete) the old container

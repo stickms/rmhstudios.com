@@ -200,6 +200,13 @@ case "$*" in
     [ "\${MOCK_NO_EXCHANGE_IMAGE:-0}" != 1 ] || exit 1 ;;
   *'builder prune -af'*) touch "$MOCK_ROOT/reclaimed" ;;
   *'migrate deploy'*)
+    # MOCK_MIGRATE_NOSTART=n: the first n containers never start (a daemon error, nothing from Prisma; n = always).
+    if [ -n "\${MOCK_MIGRATE_NOSTART:-}" ]; then
+      n=$(( $(cat "$MOCK_ROOT/migrate-nostart" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-nostart"
+      if [ "$MOCK_MIGRATE_NOSTART" = always ] || [ "$n" -le "$MOCK_MIGRATE_NOSTART" ]; then
+        echo 'Error response from daemon: failed to create task for container: context deadline exceeded' >&2; exit 1
+      fi
+    fi
     # MOCK_MIGRATE_UNREACHABLE=n: the first n attempts cannot reach the database (always, with n = always).
     if [ -n "\${MOCK_MIGRATE_UNREACHABLE:-}" ]; then
       n=$(( $(cat "$MOCK_ROOT/migrate-attempts" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/migrate-attempts"
@@ -977,6 +984,28 @@ describe('production deploy orchestration', () => {
     expect(result.status).not.toBe(0);
     expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
     expect(result.stdout).toContain('ERROR: Database not reachable after 3 attempts.');
+    expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
+    expect(existsSync(join(dir, 'swaps'))).toBe(false);
+  }, 25_000);
+  // A container that never started ran nothing: retried, as the old `migrate status` loop retried it, and reported
+  // as what it was, never as a migration failure that sends the operator to the recovery runbook.
+  it('retries a migrate deploy container that did not start, then migrates', () => {
+    const { result, docker } = fixture({ MOCK_MIGRATE_NOSTART: '2', MIGRATION_RETRY_DELAY_SECONDS: '0' });
+    expect(result.status, result.stdout + result.stderr).toBe(0);
+    expect(docker.split('\n').filter((l) => l.includes('migrate deploy'))).toHaveLength(3);
+    expect(result.stdout).toContain('The migration container did not start (no output from Prisma), retrying in 0s... (1/10)');
+    expect(result.stdout).toContain('context deadline exceeded');
+    expect(result.stdout).not.toContain('Database migration failed');
+  }, 25_000);
+  it('fails the release as "migration container did not start" when it never starts', () => {
+    const { dir, result, stateDir } = fixture({
+      MOCK_MIGRATE_NOSTART: 'always',
+      MIGRATION_RETRIES: '3',
+      MIGRATION_RETRY_DELAY_SECONDS: '0',
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('ERROR: The migration container did not start after 3 attempts');
+    expect(result.stdout).not.toContain('Database migration failed');
     expect(readState(stateDir, 'release-candidate')?.phase).toBe('fail');
     expect(existsSync(join(dir, 'swaps'))).toBe(false);
   }, 25_000);
