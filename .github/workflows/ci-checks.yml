@@ -1,6 +1,6 @@
 # The single definition of the check jobs shared by web-ci (PR / merge queue /
 # nightly) and deploy (push to main). Callers choose which half runs:
-#   checks:   typecheck + lint + ratchets + docs freshness, unit shards, production audit
+#   checks:   typecheck + lint + ratchets + docs freshness, unit shards, production audit, casino restart test
 #   frontend: build + integration suite against a throwaway Postgres
 # and two options for the integration job's build (web-ci sets both):
 #   bundle-checks: build with sourcemaps and run the bundle budget + entry-composition
@@ -211,6 +211,54 @@ jobs:
       - name: Production dependency audit
         run: pnpm audit --prod --audit-level=high
 
+  # testing/integration/casino-restart.test.ts: a deploy during an open blackjack round and a baccarat deal, the socket
+  # hub's casino tier run twice inside the test process on a migrated Postgres and the Redis table store. It never
+  # reaches the web app, so it needs no build and no image: it runs here, beside the unit tests, wherever the checks
+  # run (every pull request that is not docs-only, main, the nightly run and the full run after a promoted merge), and
+  # neither candidate-image.yml's integration run nor the `integration` job below waits on it
+  # (vitest.integration.config.ts leaves it out). Its tables run on a quarter of their real clocks
+  # (features/casino/server/clock.ts), about 20 s.
+  casino-restart:
+    if: inputs.checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/rmh
+      # The table store. Not REDIS_STATE_URL, which is the hub's own variable.
+      INTEGRATION_REDIS_STATE_URL: redis://127.0.0.1:6379
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: rmh
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Source, the schema and the migrations; not public/ or the book's images.
+        with:
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/public/
+            !/docs/indonesia-history/assets/img/
+      - uses: ./.github/actions/setup-deps
+      - name: Migrate database
+        run: pnpm exec prisma migrate deploy
+      - name: Casino restart test
+        run: pnpm exec vitest run --config vitest.casino-restart.config.ts
+
   integration:
     if: inputs.frontend
     runs-on: ubuntu-latest
@@ -229,9 +277,6 @@ jobs:
       # model-dependent cases are skipped without it, so CI sets it and they run. The app is pointed at the same port in
       # the "Start the built server" step, and only there: no other step or test sees a model key.
       INTEGRATION_AI_FAKE_PORT: '7798'
-      # The table store for testing/integration/casino-restart.test.ts. Not REDIS_STATE_URL:
-      # the web app under test must not read it.
-      INTEGRATION_REDIS_STATE_URL: redis://127.0.0.1:6379
       # Placeholders, not secrets: the Stripe webhook test signs events with this
       # secret and the server verifies them with it. No Stripe key is set, so
       # neither the app nor a test can reach api.stripe.com.
@@ -252,10 +297,6 @@ jobs:
           nohup sh -c 'docker run -d --name pg -p 127.0.0.1:5432:5432 \
             -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rmh \
             pgvector/pgvector:pg16' > "$RUNNER_TEMP/pg-start.log" 2>&1 &
-      - name: Start Redis (background)
-        run: |
-          nohup sh -c 'docker run -d --name redis-state -p 127.0.0.1:6379:6379 \
-            redis:7.4-alpine redis-server --appendonly yes --maxmemory-policy noeviction' > "$RUNNER_TEMP/redis-start.log" 2>&1 &
       - uses: ./.github/actions/setup-deps
       - name: Restore image variants
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -295,14 +336,6 @@ jobs:
           exit 1
       - name: Migrate database
         run: pnpm exec prisma migrate deploy
-      - name: Wait for Redis
-        run: |
-          for i in $(seq 1 60); do
-            if docker exec redis-state redis-cli ping 2>/dev/null | grep -q PONG; then echo "redis ready (${i}s into the wait)"; exit 0; fi
-            sleep 1
-          done
-          echo "redis never became ready"; cat "$RUNNER_TEMP/redis-start.log"; docker logs redis-state 2>&1 | tail -40 || true
-          exit 1
       - name: Start the built server
         env:
           # A placeholder, not a secret: it makes `isAiConfigured()` true, and the base URL sends every model call to the
@@ -329,7 +362,7 @@ jobs:
         run: kill "$(cat "$RUNNER_TEMP/server.pid")" 2>/dev/null || true
 
   verdict:
-    needs: [typecheck, lint, test, audit, integration]
+    needs: [typecheck, lint, test, audit, casino-restart, integration]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -343,7 +376,7 @@ jobs:
         run: |
           node --input-type=module <<'NODE'
           const needs = JSON.parse(process.env.RESULTS);
-          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', audit: 'AUDIT', integration: 'FRONTEND' };
+          const want = { typecheck: 'CHECKS', lint: 'CHECKS', test: 'CHECKS', audit: 'AUDIT', 'casino-restart': 'CHECKS', integration: 'FRONTEND' };
           for (const [name, flag] of Object.entries(want)) {
             const expected = process.env[flag] === 'true' ? 'success' : 'skipped';
             if (needs[name].result !== expected) throw new Error(name + ': ' + needs[name].result + ' (expected ' + expected + ')');

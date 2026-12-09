@@ -253,8 +253,9 @@ exit 0
   }, 45_000);
 
   it('rolls back a crash loop whose second restart comes after the bake would have ended', () => {
-    // Round 1 sees no restart, round 2 sees one (the bake would end after it), round 5 sees the second.
-    const r = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '10' }, undefined, { docker: restarting(5) });
+    // Round 1 sees no restart, round 2 sees one (the bake would end after it), round 5 sees the second. The watch is
+    // long enough to cover three rounds on a loaded machine; the rollback at round 5 ends the run either way.
+    const r = harness({ BAKE_SECONDS: '2', BAKE_RESTART_WATCH_SECONDS: '40' }, undefined, { docker: restarting(5) });
     expect(r.result.status, r.out).toBe(3);
     expect(r.out).toContain('restarted 2x during the bake');
     // Without the watch the same release passes: the 2 s bake ends before the second restart.
