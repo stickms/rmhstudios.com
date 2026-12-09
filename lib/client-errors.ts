@@ -1,4 +1,4 @@
-import { scrubErrorMessage } from '@/lib/feedback-scrub';
+import { scrubErrorMessage, scrubReportedUrl } from '@/lib/feedback-scrub';
 
 /**
  * Lightweight, dependency-free client-side error reporting.
@@ -73,7 +73,8 @@ export function reportClientError(error: unknown, context: ClientErrorContext = 
         ? context.componentStack.slice(0, 4000)
         : undefined,
       source: context.source ?? 'unknown',
-      url: window.location.href.slice(0, 500),
+      // No query string or fragment, and no credential path segment: a reset token or invite code must not be logged.
+      url: scrubReportedUrl(window.location.href).slice(0, 500),
       userAgent: navigator.userAgent.slice(0, 300),
       ts: new Date().toISOString(),
     });
