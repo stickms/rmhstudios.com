@@ -646,6 +646,26 @@ html[data-jelly-motion='still'] [data-motion='pop']:not([data-state='closed']) {
   }
 }
 
+/* Still (design.md section 1, a still path): a dialog, its scrim, a sheet and a menu appear and go at once. The fades
+   above, the compose sheet's rise (components/feed/compose-sheet.css) and the presence keyframes that hold a closing
+   node for Radix all stand down, so Radix unmounts on close at once (no animation to wait for), and `usePopPresence`
+   drops a menu in the same render. Unlayered, and `html[…] :is(…)` outranks each rule it stands down. */
+html[data-jelly-motion='still']
+  :is(
+    [data-slot='dialog-overlay'],
+    [data-slot='dialog-content'],
+    [data-slot='sheet-content'],
+    [data-motion='pop'],
+    [data-motion='rise'],
+    [data-motion='fade'],
+    .glass-scrim,
+    .surface-overlay,
+    .anchored-menu
+  ) {
+  transition: none;
+  animation: none;
+}
+
 /* Section 7.3 Eversion is reserved for globe navigation.
    Existing data-evert markers retain an opacity state layer for menus
    and selected navigation. The layer sits behind its host's content (z-index -1); the `over` variant

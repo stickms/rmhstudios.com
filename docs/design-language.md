@@ -139,7 +139,8 @@ Motion is a design's to choose. What it owes:
 - **Tokens.** `lib/motion.ts` carries the shared durations, curves and springs; a component names one
   (`local/no-inline-motion`), and a design that needs another adds it there. The shipped controls use 90 ms for hover
   and press fills, 140 ms for the toggle, 240 ms on the M4 ease-out for a tab strip's gliding marker, 160 ms opacity for
-  overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap.
+  overlays, 280 ms for chrome activation and 360 ms for the globe. These are the kit's values, not a cap. Under Still
+  a dialog, its scrim, a sheet and a menu appear and go at once (`app/globals/page-motion.css`).
 - **Tab strips glide.** A tab strip's marker travels from the old tab to the new one (M8, `DURATION.glide`,
   `EASE.glide`: 240 ms, `cubic-bezier(.2, 0, 0, 1)`), and the labels' ink moves with it. `Tabs` has one indicator per
   strip (`components/ui/tab-glide.ts`): the droplet in `.site-shell`, the 2px ink rule elsewhere, in tablist and link

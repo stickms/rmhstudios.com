@@ -40,4 +40,23 @@ describe('reversible floating surfaces', () => {
     expect(DIALOG).toContain('@starting-style');
     expect(DIALOG).not.toMatch(/scale:|transform:|translateY|rotate/);
   });
+  it('under Still a dialog, its scrim, a sheet and a menu appear and go at once', () => {
+    const rule = /html\[data-jelly-motion='still'\]\s*:is\(([^)]*(?:\([^)]*\)[^)]*)*)\)\s*\{\s*transition: none;\s*animation: none;\s*\}/.exec(CSS);
+    expect(rule).not.toBeNull();
+    for (const sel of [
+      "[data-slot='dialog-overlay']",
+      "[data-slot='dialog-content']",
+      "[data-motion='pop']",
+      "[data-motion='rise']",
+      "[data-motion='fade']",
+      '.glass-scrim',
+      '.surface-overlay',
+      '.anchored-menu',
+    ]) {
+      expect(rule![1]).toContain(sel);
+    }
+    // The menu's own presence timer stands down too, so the closed menu leaves in the same render.
+    const presence = readFileSync(join(__dirname, '../../hooks/usePopPresence.ts'), 'utf8');
+    expect(presence).toMatch(/if \(reduced \|\| motionStill\(\)\) \{\s*setGone\(true\);/);
+  });
 });
