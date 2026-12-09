@@ -5,7 +5,7 @@
  * `compact` is the library-page widget; the full panel is the library's My reading view (/library?view=reading).
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Target } from 'lucide-react';
@@ -14,8 +14,8 @@ import { useSession } from '@/components/Providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
-import { Skeleton, SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import { ChallengeSkeleton, rememberGoalShape } from './ChallengeSkeleton';
 import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
 import { daysLeftInYear, paceFor } from '@/lib/reading/goal';
 import { useGoal, useGoalMutations } from '@/lib/reading/client';
@@ -32,6 +32,11 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
   const [unit, setUnit] = useState<'books' | 'pages'>('books');
   const [target, setTarget] = useState('');
   const arrival = useArrival(!isPending);
+  const hasGoal = Boolean(data?.goal);
+  // Which shape the goal took, for the next visit's reserve (./ChallengeSkeleton.tsx).
+  useEffect(() => {
+    if (session && !isPending) rememberGoalShape(hasGoal ? 'progress' : 'form');
+  }, [session, isPending, hasGoal]);
 
   if (!session) {
     return compact ? null : (
@@ -53,10 +58,7 @@ export default function ChallengePanel({ compact = false }: { compact?: boolean 
         <h2 className="lib-challenge__title text-lg font-semibold text-site-text">
           {t('challenge-heading', { year, defaultValue: '{{year}} reading challenge' })}
         </h2>
-        <div aria-hidden className="mt-3 space-y-2">
-          <Skeleton className="h-2 w-full" />
-          <SkeletonText variant="t-meta" widths={['12rem']} />
-        </div>
+        <ChallengeSkeleton />
       </section>
     );
   }

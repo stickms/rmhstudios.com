@@ -18,6 +18,8 @@ import { describe, expect, it } from 'vitest';
 
 /** Files that only define a placeholder; the content that replaces it arrives in the named file. */
 const PLACEHOLDER_ONLY: Record<string, string> = {
+  'components/reading/ChallengeSkeleton.tsx':
+    "the reading challenge's placeholder; ChallengePanel's useArrival and LibraryReadingMount's ArrivalSuspense own the swap",
   'components/ui/skeletons/UserRowSkeleton.tsx': 'a person row placeholder for dialog lists; each caller owns the swap',
   'components/feed/SearchHitRowSkeleton.tsx': 'search result placeholders; components/feed/ExploreColumn.tsx swaps them',
   'components/follows/FollowRowSkeleton.tsx': 'follow row placeholders; components/follows/FollowManager.tsx swaps them (useArrival there)',
