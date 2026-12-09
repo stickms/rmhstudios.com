@@ -29,15 +29,27 @@
  *    bigger than that is a page switch, which the route's own entrance animation
  *    (`.page-root > *`) already covers — and route pending UI
  *    (`[data-route-pending]`) is skipped explicitly for the same reason.
- *  - **Respectful.** Nothing runs under reduced motion (the OS setting or the
- *    site's own), and any subtree can opt out with `data-no-reveal`.
+ *  - **Respectful.** Nothing runs under the site's Still setting
+ *    (`motionStill()`), and any subtree can opt out with `data-no-reveal`.
+ *  - **One arrival at a time.** Content that brings its own entrance (`.arrive`,
+ *    `.arrive-group`, the feed's `lq-arrive` rows) is left to it: a second
+ *    opacity fade on the parent multiplies with the children's and plays a
+ *    different duration and curve over the same pixels.
+ *    The same holds for a page arriving (`html[data-route-arrival]`,
+ *    components/ui/arrive.tsx): its content column takes the page's one fade,
+ *    so nothing inside it is revealed again during that window.
  */
 
-import { SMOOTH_EASE_CSS } from '@/lib/motion';
+import { DURATION } from '@/lib/motion';
+import { motionStill } from '@/lib/appearance/prefs';
+import { markRouteArrival } from '@/lib/route-arrival';
 
 const PLACEHOLDER = '[data-slot="skeleton"],.rad-loader,[data-skeleton],[aria-busy="true"]';
-const DURATION_MS = 260;
-const EASING = SMOOTH_EASE_CSS;
+/** M5: the overlay's 160 ms, on `ease`. */
+const DURATION_MS = DURATION.overlay * 1000;
+const EASING = 'ease';
+/** Content that animates its own arrival. */
+const OWN_ARRIVAL = '.arrive,.arrive-group';
 const MAX_PER_BATCH = 24;
 
 /** Was this removed node (or anything inside it) a loading placeholder? */
@@ -51,6 +63,7 @@ function heldPlaceholder(node: Node): boolean {
 function revealable(node: Node): node is HTMLElement | SVGElement {
   if (!(node instanceof HTMLElement || node instanceof SVGElement)) return false;
   if (node.closest('[data-no-reveal]')) return false;
+  if (node.matches(OWN_ARRIVAL) || node.querySelector(OWN_ARRIVAL) !== null) return false;
   // A placeholder replacing a placeholder (skeleton → spinner) is not content.
   return !node.matches(PLACEHOLDER) && node.querySelector(PLACEHOLDER) === null;
 }
@@ -68,7 +81,14 @@ export function installSwapReveal(): () => void {
         if (heldPlaceholder(removed)) (parents ??= new Set()).add(record.target);
       }
     }
-    if (!parents) return;
+    if (!parents || motionStill()) return;
+    // A page arriving takes one fade, on its content column (markRouteArrival): nothing in the column fades again.
+    const arrivingColumn =
+      document.documentElement.dataset.routeArrival === 'app'
+        ? document.body
+        : document.documentElement.dataset.routeArrival === 'site'
+          ? document.getElementById('main-content')
+          : null;
 
     let budget = MAX_PER_BATCH;
     for (const record of records) {
@@ -76,6 +96,13 @@ export function installSwapReveal(): () => void {
       for (const added of record.addedNodes) {
         if (budget === 0) return;
         if (!revealable(added) || !added.isConnected) continue;
+        if (arrivingColumn?.contains(added)) continue;
+        // A whole page column replacing its placeholder is a page arriving: the page's one fade, from 40% (never a
+        // blank frame), with the fades inside it stood down (lib/route-arrival.ts).
+        if (added.parentElement?.id === 'main-content') {
+          markRouteArrival('site');
+          continue;
+        }
         budget -= 1;
         added.animate(
           [

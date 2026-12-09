@@ -118,6 +118,10 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
       // Whether this member has library recents and follows anyone: the /games pending view's hints (steam/library-hints).
       'rmh-games-has-recents',
       'rmh-games-follows-anyone',
+      // Which loading shape /library reserves for this member: the reading goal's (form or progress) and whether the
+      // Continue reading row has books (components/reading/ChallengeSkeleton.tsx, components/library/ContinueReading.tsx).
+      'rmh-reading-goal-shape',
+      'rmh-continue-reading',
       'rmh-resume-hidden',
       'rmh:feed:seen-through:',
       'rmh-streak-last-checkin',

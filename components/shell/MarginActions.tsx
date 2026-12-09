@@ -20,16 +20,18 @@ const ComposeModal = LazyComposeModal;
  * a plain click opens the composer over the page they are on.
  *
  * "Back to top" is not there until the page is scrolled (`past`, from `MarginColumn`, which owns the sentinel). Then it
- * grows out of the compose icon, as it does on the phone: its slot widens from nothing in M3's 280 ms while its icon
- * fades in (M5), `.site-margin__to-top` in site-shell.css. Signed out there is no compose icon, so it is the row's only
- * icon: it holds its place, at the same left edge the pen has, and just fades in (`data-solo`), like the phone's pill
- * does when it is alone. Hidden, it is `inert`, so it takes no tab stop and no press.
+ * comes out of the compose icon, as it does on the phone: in its reserved slot it slides out from under the pill in M3's
+ * 280 ms while it fades in (M5), on transform and opacity only (`.site-margin__to-top` in site-shell.css). Signed out
+ * there is no compose icon, so it is the row's only icon: it holds its place, at the same left edge the pen has, and
+ * just fades in (`data-solo`), like the phone's pill does when it is alone. Hidden, it is `inert`, so it takes no tab stop and no press.
  */
 export function MarginActions({ past }: { past: boolean }) {
   const { t } = useTranslation('feed');
   const { t: tUi } = useTranslation('c-ui');
   const { data: session } = useSession();
   const [composeOpen, setComposeOpen] = useState(false);
+  // Latched: once opened, the dialog stays mounted, so closing it plays its M5 fade instead of unmounting in a frame.
+  const [composeLoaded, setComposeLoaded] = useState(false);
   // The dialog opens in the press's own frame: its chunk is warm before anyone reaches for it (./compose-modal-chunk).
   useWarmComposeModal(Boolean(session));
   const writeLabel = t('shell-write-post', {
@@ -48,6 +50,7 @@ export function MarginActions({ past }: { past: boolean }) {
           onClick={(e) => {
             if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
             e.preventDefault();
+            setComposeLoaded(true);
             setComposeOpen(true);
           }}
           className="site-margin__write"
@@ -69,9 +72,9 @@ export function MarginActions({ past }: { past: boolean }) {
       >
         <ArrowUp className="h-5 w-5 shrink-0" aria-hidden />
       </button>
-      {composeOpen && (
+      {composeLoaded && (
         <Suspense fallback={null}>
-          <ComposeModal open onClose={() => setComposeOpen(false)} />
+          <ComposeModal open={composeOpen} onClose={() => setComposeOpen(false)} />
         </Suspense>
       )}
     </div>

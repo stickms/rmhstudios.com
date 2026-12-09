@@ -13,7 +13,7 @@
  * server first so progress follows them across devices.
  */
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -47,6 +47,7 @@ import {
 } from '@/lib/lights-out/persistence';
 import { useClipboard } from '@/hooks/useClipboard';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
+import { motionStill } from '@/lib/appearance/prefs';
 import { useQuitGame } from '@/hooks/useQuitGame';
 import { useCelebration } from '@/hooks/useCelebration';
 import { AnimatedCount } from '@/components/ui/AnimatedCount';
@@ -164,6 +165,8 @@ function countAllTimeSolves(): number {
 
 type Filter = 'all' | 'todo' | 'done';
 
+const noSubscribe = () => () => undefined;
+
 export function DailyPuzzlesHub({
   sectionTabs,
   panelId,
@@ -177,7 +180,10 @@ export function DailyPuzzlesHub({
   const modeText = deskModeText(t);
   const navigate = useNavigate();
   const quit = useQuitGame();
-  const reduced = useReducedMotion();
+  // Under Still the heading, the counts and the puzzle cards are simply there (design.md section 1): a tab switch
+  // remounts this panel, and its entrances (a fade with an 8 to 12px rise) would otherwise play every time.
+  const still = useSyncExternalStore(noSubscribe, motionStill, () => false);
+  const reduced = useReducedMotion() || still;
   const celebrate = useCelebration();
   const session = useSession();
 

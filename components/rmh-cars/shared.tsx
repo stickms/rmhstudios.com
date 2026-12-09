@@ -94,18 +94,34 @@ export function Cta({ to, children, variant = 'gilt' }: { to: CarsTo; children: 
 /* ── page wipe ───────────────────────────────────────────────────────────── */
 
 /**
- * The coach door, how a Cars page arrives and how one page becomes the next. On arrival (a direct load, or entering
- * the site from elsewhere) the two leaves stand shut in the chrome colour and part from the centre on the door curve
- * (`rmhc-arrive`, 80ms held, then --c-t-door). On a navigation inside the site they close over the page and open on the
- * next (240ms). The leaves scale on the compositor (transform only), and their resting state is open, so a visit
- * without script or without animations is never covered. Under Still (the Globe setting, or the OS preference) neither
- * renders: the page is simply there. Each removes itself when its animation ends, and again on a timer.
+ * The coach door, how a Cars page arrives and how one page becomes the next. The leaves move on the compositor
+ * (transform only), and their resting state is open, so a visit without script or without animations is never covered.
+ * Under Still (the Globe setting, or the OS preference) neither renders: the page is simply there.
+ *
+ * On arrival (a direct load, or entering the site from elsewhere) the two leaves stand shut in the chrome colour, hold
+ * 80ms and part on the door curve (`rmhc-arrive`, --c-t-door). It removes itself when the leaves have parted, and again
+ * on a timer.
+ *
+ * A navigation inside the site runs in two halves so the doors always hide the swap. They close (110ms) the moment the
+ * URL moves, then stay shut until the new page has committed (the router's resolved location reaches the new path) and
+ * painted (two animation frames later), and only then open (130ms). A single 240ms keyframe ran on the compositor ahead
+ * of the route commit, so on a busy main thread the doors opened on the old page and the new one arrived as a cut after
+ * them. If the page takes longer than `WIPE_HOLD_MAX_MS` the doors open anyway, so a slow load never leaves them shut.
+ * The open removes the wipe when it ends (with a 600ms backstop counted from the open, not from the close).
  */
+export const WIPE_HOLD_MAX_MS = 2500;
+
 export function PageWipe() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const first = useRef(true);
+  const rendered = useRouterState({ select: (s) => (s.resolvedLocation ?? s.location).pathname });
+  // The path the doors last answered: compared, not a first-run flag, so a re-run of the effect on the same path
+  // (React's development double mount) never plays a wipe on load.
+  const shown = useRef(pathname);
   const [arrive, setArrive] = useState(true);
   const [key, setKey] = useState(0);
+  const [shut, setShut] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<string | null>(null);
 
   useEffect(() => {
     if (isStill()) {
@@ -117,23 +133,40 @@ export function PageWipe() {
   }, []);
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (shown.current === pathname) return;
+    shown.current = pathname;
     setArrive(false);
     if (isStill()) return;
     setKey((k) => k + 1);
-    const timer = window.setTimeout(() => setKey(0), 600);
-    return () => window.clearTimeout(timer);
+    setShut(false);
+    setOpen(false);
+    setTarget(pathname);
+    const force = window.setTimeout(() => setOpen(true), WIPE_HOLD_MAX_MS);
+    return () => window.clearTimeout(force);
   }, [pathname]);
+
+  // The open removes the wipe when it ends; this is the backstop if its animationend never comes.
+  useEffect(() => {
+    if (!open) return;
+    const done = window.setTimeout(() => setKey(0), 600);
+    return () => window.clearTimeout(done);
+  }, [open, key]);
+
+  // Open only once the doors are shut and the new page has committed and painted.
+  useEffect(() => {
+    if (!key || !shut || open || rendered !== target) return;
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => setOpen(true));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [key, shut, open, rendered, target]);
 
   if (arrive) {
     return (
       <div
         className="rmhc-wipe rmhc-arrive"
         aria-hidden="true"
-        onAnimationEnd={(e) => e.target === e.currentTarget && setArrive(false)}
+        onAnimationEnd={(e) => e.animationName === 'rmhc-wipe-open' && setArrive(false)}
       >
         <span className="rmhc-wipe-door rmhc-wipe-door-s" />
         <span className="rmhc-wipe-door rmhc-wipe-door-e" />
@@ -142,7 +175,16 @@ export function PageWipe() {
   }
   if (key === 0) return null;
   return (
-    <div key={key} className="rmhc-wipe" aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && setKey(0)}>
+    <div
+      key={key}
+      className="rmhc-wipe"
+      data-phase={open ? 'open' : 'close'}
+      aria-hidden="true"
+      onAnimationEnd={(e) => {
+        if (e.animationName === 'rmhc-wipe-close') setShut(true);
+        else if (e.animationName === 'rmhc-wipe-open') setKey(0);
+      }}
+    >
       <span className="rmhc-wipe-door rmhc-wipe-door-s" />
       <span className="rmhc-wipe-door rmhc-wipe-door-e" />
     </div>

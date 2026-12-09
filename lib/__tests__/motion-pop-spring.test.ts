@@ -8,13 +8,22 @@ const CSS = readCss(join(__dirname, '../../app/globals.css'));
 const DIALOG = readFileSync(join(__dirname, '../../components/ui/dialog.css'), 'utf8');
 
 describe('reversible floating surfaces', () => {
-  it('changes opacity alone (the shared overlay: no scale, no slide) and never replaces positioning transforms', () => {
+  it('fades, never slides, and never replaces positioning transforms', () => {
     const start = CSS.indexOf('/* Transitions retarget');
     const end = CSS.indexOf('@keyframes motion-presence', start);
-    const rules = CSS.slice(start, end);
+    const rules = CSS.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '');
     expect(rules).toContain('transition:');
     expect(rules).toContain('@starting-style');
-    expect(rules.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/scale:|transform:|rotate:|clip-path:/);
+    // A pop surface may unfold by the individual `scale` property (it composes with a positioning transform); no
+    // `transform`, `translate`, `rotate` or `clip-path` here, which would replace or fight one.
+    expect(rules).not.toMatch(/transform:|translate:|rotate:|clip-path:/);
+    expect(rules).not.toMatch(/(?<![\w-])scale:\s*0\.[0-8]/);
+  });
+  it('opens a pop surface in M1 and holds it still under Still', () => {
+    expect(CSS).toMatch(/\[data-motion='pop'\]:not\(\[data-state='closed'\]\) \{[^}]*opacity var\(--m1\)/);
+    expect(CSS).toMatch(
+      /html\[data-jelly-motion='still'\] \[data-motion='pop'\]:not\(\[data-state='closed'\]\) \{\s*transition: none;/,
+    );
   });
   it('lets Radix Presence wait for the transition without animating a second property', () => {
     expect(CSS).toMatch(/animation: motion-presence var\(--motion-collapse\)/);

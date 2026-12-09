@@ -1,5 +1,5 @@
 import { Suspense, lazy, memo, useEffect, useId, useRef, useState } from 'react';
-import { useTranslation } from 'react-i18next';
+import { getI18n, useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { BadgeCheck } from 'lucide-react';
 import { UserAvatar } from '@/components/ui/UserAvatar';
@@ -22,14 +22,39 @@ import { FeedRelease, type ReleaseDensity } from '@/components/feed/FeedRelease'
 import { usePostAction } from '@/components/feed/feed-nav';
 import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-link';
 import { LinkPreviewSkeleton } from '@/components/feed/LinkPreviewSkeleton';
+import { preloadable } from '@/components/ui/preloadable';
+import { whenIdle } from '@/lib/shared/platform';
+import { shouldSpeculate } from '@/lib/network-quality';
 
-/** The post menu's rows and dialogs: fetched the first time a row's three dots are used, never with the feed. */
-const loadFeedRowMenu = () => import('@/components/feed/FeedRowMenu');
+/**
+ * The post menu's rows and dialogs: never with the feed's first paint. The chunk is fetched once the page is idle, and
+ * sooner if the reader reaches for a row's three dots (pointer over, focus, press), so a press opens the menu on the
+ * next frame instead of starting a download.
+ */
+// Its mute rows read three namespaces of their own; fetched with the chunk, so the rows do not render their English
+// fallback and then re-render in the reader's language a moment after the menu opens.
+const FEED_ROW_MENU_NAMESPACES = ['conversation-controls', 'repost-mutes', 'timed-mutes'];
+const loadFeedRowMenu = () => {
+  void getI18n()?.loadNamespaces(FEED_ROW_MENU_NAMESPACES);
+  return import('@/components/feed/FeedRowMenu');
+};
 // The link card loads with the first row that has a link, not with the feed.
 const LinkPreview = lazy(() =>
   import('@/components/feed/LinkPreview').then((m) => ({ default: m.LinkPreview })),
 );
-const FeedRowMenu = lazy(loadFeedRowMenu);
+// `preloadable`, not `lazy`: once the chunk is in, the menu renders on the press. A plain `lazy()` suspends on its first
+// render anyway, and React holds a revealed boundary back for 300 ms (components/ui/preloadable.tsx).
+const FeedRowMenu = preloadable(loadFeedRowMenu);
+let feedRowMenuWarm = false;
+/**
+ * Fetches the menu's chunk once the first row is on screen and the page has gone idle, unless the visitor asked for less
+ * data or the connection is slow (then the approach and the press still fetch it).
+ */
+function warmFeedRowMenu() {
+  if (feedRowMenuWarm || !shouldSpeculate()) return;
+  feedRowMenuWarm = true;
+  whenIdle(() => void FeedRowMenu.preload());
+}
 
 const TAG_OR_MENTION = /([@#][A-Za-z0-9_]+)/;
 
@@ -133,6 +158,9 @@ export const FeedRow = memo(function FeedRow({
   // A translation is into the site's language: after a change of language it is no longer shown.
   const translation = made && made.locale === locale ? made.text : null;
   const hasMenu = isRmhark && !pending && !item.deletedAt;
+  useEffect(() => {
+    if (hasMenu) warmFeedRowMenu();
+  }, [hasMenu]);
 
   // The body hard-clamps at five lines, so a long post would end mid-word with nothing to say more existed. Measured
   // once the text is laid out, so short posts get no cue. It is a span, not a link: the body is already one.
@@ -289,12 +317,19 @@ export const FeedRow = memo(function FeedRow({
             ref={menuAnchor}
             label={t('post-actions', { defaultValue: 'Post actions' })}
             open={menuOpen}
-            // Warm the chunk on approach, so the first press opens the menu rather than starting a download.
-            onPointerEnter={() => void loadFeedRowMenu()}
-            onFocus={() => void loadFeedRowMenu()}
+            // Warm the chunk on approach (a touch has no hover, so the press itself counts), in case idle has not.
+            onPointerEnter={() => void FeedRowMenu.preload()}
+            onPointerDown={() => void FeedRowMenu.preload()}
+            onFocus={() => void FeedRowMenu.preload()}
             onClick={() => {
-              setMenuMounted(true);
-              setMenuOpen((open) => !open);
+              const toggle = () => {
+                setMenuMounted(true);
+                setMenuOpen((open) => !open);
+              };
+              // Pressed before the chunk arrived: open when it does. Mounting the lazy menu now would put it behind
+              // React's 300 ms reveal throttle on top of the download.
+              if (FeedRowMenu.isLoaded()) toggle();
+              else void FeedRowMenu.preload().then(toggle, toggle);
             }}
           />
           {menuMounted ? (
