@@ -429,6 +429,10 @@ describe('stacks', () => {
     expect(stackHold(0, 1600)).toEqual({ hold: 800, gap: 0 });
     expect(stackHold(0, 1600, true)).toEqual({ hold: 800, gap: 0 });
     expect(stackHold(4, 1600)).toEqual({ hold: 800, gap: 200 });
+    // A stage over a list of short rows: the trailing rows stop one row apart (never closer than 48px), not a screen.
+    expect(stackHold(4, 1600, true, 92)).toEqual({ hold: 368, gap: 92 });
+    expect(stackHold(4, 1600, true, 20)).toEqual({ hold: 192, gap: 48 });
+    expect(stackHold(4, 1600, false, 92)).toEqual({ hold: 800, gap: 200 });
     expect(stackHold(3, 1000).hold).toBeLessThanOrEqual(500);
     const s: StackMark = { start: 1000, run: over + hold, over, win: 662, items: geo, shifts: sh, hold, tail, gap };
     expect(stackTravel(s)).toBe(over);

@@ -2,9 +2,10 @@
  * The journey's last chapter (Journey.tsx), at /rmh-capital/firm: who the firm is, on paper ground. Three screens, each
  * composed on the content box's 12 columns.
  *
- * 1. Who we are: a picture of people at work, and beside it the section's plain name over the globe and the twelve
- *    offices with their local times (FirmOffices.tsx). On a phone the offices have a screen of their own, "Our
- *    offices", after the picture's.
+ * 1. Who we are: on a desktop a pinned stack (tape/Stack.tsx, the model is Contact's offices): the picture of people at
+ *    work, the section's plain name and the globe stay while the twelve offices, west to east, scroll up in the window
+ *    beside them, each a row of name, local time and role; the globe turns to the current row. On a phone the picture
+ *    has a screen, and the offices (FirmOffices.tsx: the globe and twelve buttons) a screen of their own, "Our offices".
  * 2. Our principles: the name at the top left, the six under it in three columns of two across the whole width (a
  *    phone: one column on one screen).
  * 3. How the firm is run: one sentence and the links to Team, Our platform, History and Insights on the left, each row
@@ -21,11 +22,15 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAxes } from '../chrome/axes';
 import { Ink } from '../ink/Ink';
+import { Globe } from '../scene/globe/Globe';
 import { Chapter } from '../tape/Chapter';
 import { Panel } from '../tape/Panel';
+import { Stack, StackItem } from '../tape/Stack';
+import { useTapeState } from '../tape/store';
 import { CapLink } from '../ui/CapLink';
 import type { CapStaticTo } from '../ui/CapLink';
 import { Cta } from '../ui/Cta';
+import { OFFICE_AXIS, OFFICE_IDS, useClocks, useOffices } from '../ui/offices';
 import { Plate } from '../ui/Plate';
 import { FirmOffices } from './FirmOffices';
 
@@ -53,11 +58,17 @@ const screenNow = (): Screen => {
 };
 const serverScreen = (): Screen => 'desktop';
 
+/** The stack of offices on a desktop's "Who we are". Its own id: Contact's stack is a different tape. */
+export const FIRM_OFFICES_STACK_ID = 'firm-offices';
+
 export function FirmChapter() {
   const { t } = useTranslation('c-rmh-capital');
   const axes = useAxes();
   const screen = useSyncExternalStore(subscribe, screenNow, serverScreen);
   const desktop = screen === 'desktop';
+  const offices = useOffices();
+  const clock = useClocks();
+  const current = useTapeState((s) => s.stacks[FIRM_OFFICES_STACK_ID]?.current ?? 0);
   /** Whether the close stands on its own panel (a desktop's, beside the run; a short phone's, a screen) or under the rows. */
   const closeApart = screen !== 'phone';
 
@@ -130,6 +141,17 @@ export function FirmChapter() {
   ];
 
   const officesName = t('ax-contact-offices', { defaultValue: 'Our offices' });
+  const whoName = t('ax-firm-h-who-r4', { defaultValue: 'Who we are' });
+  const whoPicture = (
+    <Plate
+      name="photo-firm"
+      sizes="(min-width: 820px) 46vw, 92vw"
+      alt={t('ax-firm-photo-alt', {
+        defaultValue:
+          'Three people in silhouette talking at a high table in front of a wall of windows, with a row of canal houses across the street.',
+      })}
+    />
+  );
 
   /** The close: Talk to us, one line and the journey's one Contact button. On a desktop it is the panel beside the run
    *  of the firm; on a phone it stands under the rows, on the same screen. */
@@ -154,32 +176,76 @@ export function FirmChapter() {
       tone="paper"
       className="rc-firm"
     >
-      {/* 1. Who we are: the name and one sentence, beside a picture */}
-      <Panel
-        size="screen"
-        className="rc-firm-lead"
-        labelledBy="rc-firm-title"
-        tick={t('ax-firm-tick-who-r3', { defaultValue: 'Who we are' })}
-      >
-        <div className="rc-firm-grid">
-          <div className="rc-firm-pic">
-            <Plate
-              name="photo-firm"
-              sizes="(min-width: 820px) 46vw, 92vw"
-              alt={t('ax-firm-photo-alt', {
-                defaultValue:
-                  'Three people in silhouette talking at a high table in front of a wall of windows, with a row of canal houses across the street.',
-              })}
-            />
+      {/* 1. Who we are. A desktop: a stack, the picture, the name and the globe pinned while the twelve offices scroll
+          up beside them, west to east, and the globe turns to each. A phone: the name and the picture, then a screen of
+          offices (below). */}
+      {desktop ? (
+        <Stack
+          id={FIRM_OFFICES_STACK_ID}
+          variant="scenes"
+          pace="rows"
+          className="rc-firm-stack"
+          labelledBy="rc-firm-title"
+          tick={t('ax-firm-tick-who-r3', { defaultValue: 'Who we are' })}
+          x={OFFICE_AXIS[0].lon}
+          aside={
+            <div className="rc-firm-grid">
+              <div className="rc-firm-pic">
+                {whoPicture}
+              </div>
+              <div className="rc-firm-text">
+                <Ink as="h2" id="rc-firm-title" className="rc-t-section">
+                  {whoName}
+                </Ink>
+                <div className="rc-firm-globe">
+                  {/* The globe faces the current row's meridian (not the run's progress: the last rows share one
+                      column place, so progress alone would leave the globe ahead of the row). */}
+                  <Globe
+                    office={OFFICE_IDS[current]}
+                    lon={OFFICE_AXIS[current]?.lon}
+                    className="rc-scene--fill"
+                  />
+                </div>
+              </div>
+            </div>
+          }
+        >
+          {offices.map((o) => (
+            <StackItem
+              key={o.id}
+              id={`firm-office-${o.id}`}
+              tick={o.city}
+              x={o.lon}
+              labelledBy={`rc-firm-city-${o.id}`}
+              className="rc-firm-office"
+            >
+              <div className="rc-firm-office-head">
+                <h3 id={`rc-firm-city-${o.id}`} className="rc-t-title rc-firm-office-name">
+                  {o.city}
+                </h3>
+                <p className="rc-t-figure rc-firm-office-time">{clock(o.zone)}</p>
+              </div>
+              <p className="rc-t-body rc-firm-office-role">{o.role}</p>
+            </StackItem>
+          ))}
+        </Stack>
+      ) : (
+        <Panel
+          size="screen"
+          className="rc-firm-lead"
+          labelledBy="rc-firm-title"
+          tick={t('ax-firm-tick-who-r3', { defaultValue: 'Who we are' })}
+        >
+          <div className="rc-firm-grid">
+            <div className="rc-firm-pic">{whoPicture}</div>
+            <div className="rc-firm-text">
+              <Ink as="h2" id="rc-firm-title" className="rc-t-section">
+                {whoName}
+              </Ink>
+            </div>
           </div>
-          <div className="rc-firm-text">
-            <Ink as="h2" id="rc-firm-title" className="rc-t-section">
-              {t('ax-firm-h-who-r4', { defaultValue: 'Who we are' })}
-            </Ink>
-            {desktop ? <FirmOffices label={officesName} /> : null}
-          </div>
-        </div>
-      </Panel>
+        </Panel>
+      )}
       {desktop ? null : (
         <Panel size="screen" className="rc-firm-officesp" labelledBy="rc-firm-offices-title" tick={officesName}>
           <div className="rc-firm-offices-col">

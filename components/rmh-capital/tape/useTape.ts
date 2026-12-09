@@ -389,7 +389,12 @@ export function useTape({ readout, count, chapters: registry, restore }: UseTape
           }
           // The frame stays pinned after the last item is current, so its stage finishes before the page moves on.
           if (run > 0) {
-            ({ hold, gap } = stackHold(tail, viewport, stage));
+            // A list of short rows under a stage (`pace="rows"`): the trailing rows stop one row apart.
+            const pitch =
+              el.dataset.rcPace === 'rows' && items.length > 1
+                ? (items[items.length - 1]!.offsetTop - items[0]!.offsetTop) / (items.length - 1)
+                : 0;
+            ({ hold, gap } = stackHold(tail, viewport, stage, pitch));
             run += hold;
           }
         }

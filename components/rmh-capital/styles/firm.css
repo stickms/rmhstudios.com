@@ -131,6 +131,141 @@
   white-space: nowrap;
 }
 
+/* The desktop's "Who we are" is a pinned stack (journey/FirmChapter.tsx, tape/Stack.tsx, the model is Contact's offices).
+   The pinned side holds the picture, the name and the globe; the twelve offices scroll up in the window at the end,
+   each a ruled row of name, local time and role, and the globe turns to the row on the reading line. The stack's own
+   index repeats the names, so it is not shown. Unpinned (a touch screen at least 820px wide, before the script runs)
+   the stack is one column that scrolls down: the name, the globe, the rows. */
+.rmhc-root .rc-firm-stack .rc-stack-head {
+  max-inline-size: none;
+  align-items: stretch;
+}
+.rmhc-root .rc-tape .rc-firm-stack .rc-stack-index {
+  display: none;
+}
+.rmhc-root .rc-firm-stack .rc-firm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+}
+.rmhc-root .rc-firm-stack .rc-firm-pic {
+  display: none;
+}
+.rmhc-root .rc-firm-stack .rc-firm-text {
+  grid-area: auto;
+  padding-inline-start: 0;
+  gap: var(--rc-step);
+}
+.rmhc-root .rc-firm-stack .rc-firm-globe {
+  inline-size: min(100%, 22rem);
+  aspect-ratio: 1;
+  flex: none;
+  align-self: flex-start;
+}
+.rmhc-root .rc-firm-stack .rc-stack-col {
+  gap: 0;
+}
+.rmhc-root .rc-firm-office {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  inline-size: 100%;
+  min-block-size: 88px;
+  padding-block: 10px;
+  padding-inline-start: 18px;
+  border-block-start: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-firm-office:last-child {
+  border-block-end: 1px solid var(--rc-line);
+}
+.rmhc-root .rc-firm-office-head {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--rc-gap);
+}
+/* The row the globe faces carries the lit pin's dot before its name. */
+.rmhc-root .rc-firm-office-name {
+  white-space: nowrap;
+}
+.rmhc-root .rc-firm-office-name::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -18px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--rc-signal);
+  opacity: 0;
+  transition: opacity 240ms var(--rc-ease);
+}
+.rmhc-root .rc-firm-office[data-rc-current] .rc-firm-office-name::before {
+  opacity: 1;
+}
+.rmhc-root .rc-firm-office-time {
+  flex: none;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+.rmhc-root .rc-firm-office-time:empty {
+  min-inline-size: 0;
+}
+.rmhc-root .rc-firm-office-role {
+  color: var(--rc-ink-2);
+}
+
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
+  /* The aside (picture, name, globe) takes seven of twelve, the rows five. */
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-stack-frame {
+    grid-template-columns: minmax(0, 7fr) 1px minmax(0, 5fr);
+  }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-stack-aside {
+    padding-block: 28px 56px;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-stack-head {
+    flex: 1 1 auto;
+    min-block-size: 0;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-grid {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: var(--rc-gap);
+    flex: 1 1 auto;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-pic {
+    display: block;
+    grid-area: 1 / 1;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-text {
+    grid-area: 1 / 2;
+    min-inline-size: 0;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-firm-globe {
+    flex: 1 1 0;
+    min-block-size: 0;
+    inline-size: 100%;
+    aspect-ratio: auto;
+    align-self: stretch;
+  }
+  .rmhc-root .rc-tape[data-live] .rc-firm-stack .rc-stack-window {
+    container-type: size;
+  }
+  /* Five rows show, so the column visibly travels under the frame. */
+  .rmhc-root .rc-tape[data-live] .rc-firm-office {
+    block-size: calc((100cqb - 60px) / 5);
+    min-block-size: 0;
+    padding-block: 0;
+    gap: 4px;
+  }
+}
+
 /* ── 2. Our principles: the name at the top left, the six under it in three columns of two across the whole width,
    each on a hairline, the two rows of equal height so the rules line up, the block filling the screen between the
    bars ───────────────────────────────────────────────────────────────────────────────────────────────────────── */
