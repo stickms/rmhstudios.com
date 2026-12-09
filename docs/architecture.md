@@ -267,15 +267,21 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
      the wiki from its image, checks the Demucs model and waits for the exchange's health (best-effort, never a gate; a
      rollback or an early exit asks it to stop instead of waiting for it)
    - Apache vhost sync, then **validated** — once the smoke gate and the health checks pass, even if the bake is still
-     running; then the success notifications (the Discord card and graph marker from a background job, the on-call
-     resolves inline, under the lock); after them the wiki rebuild when `deploy/mediawiki` changed (or weekly) and the
-     prunes of stale + rollback images, all of which give way to the post-deploy guard's rollback or a newer deploy as
-     soon as one waits for the lock. The deploy then waits for the bake: a bake that rolls web back after validated
-     records the post-validated terminal phase `bake-rolledback` in the release journal (`deploy/release-state.mjs`,
-     which restores the previous `last-successful` record), sets the deploy status to `rolledback`, pages as D02 does and
-     exits 1; a failed rollback records `bake-rollback-failed` and pages as D01.
-3. **Rollback:** _web_ rolls back automatically during the bake (above), even after the release was validated, and the deploy reports "auto-rolled back" to
-   Discord, and the commit status shows `failure` (set by Actions from the host's outcome). The rollback is web-only and runs after migrations, so a release must keep the old web
+     running (a bake that has already rolled back by then, or is rolling back, is reported as a web rollback instead,
+     never as a success); then the success notifications (the Discord card and graph marker from a background job, the
+     on-call resolves inline, under the lock).
+   - The deploy then waits for the bake, still under the lock: a bake that rolls web back after validated records the
+     post-validated terminal phase `bake-rolledback` in the release journal (`deploy/release-state.mjs`, which restores
+     the previous `last-successful` record), sets the deploy status to `rolledback`, pages as D02 does and exits 1; a
+     failed rollback records `bake-rollback-failed` and pages as D01. A bake that passes is journaled as ended
+     (`bake: passed`), which CI waits for before `Deployed` stands.
+   - Only after the bake: the wiki rebuild when `deploy/mediawiki` changed (or weekly) and the prunes of stale +
+     rollback images (which would remove the bake's stopped rollback target), all of which give way to the post-deploy
+     guard's rollback or a newer deploy as soon as one waits for the lock.
+3. **Rollback:** _web_ rolls back automatically during the bake (above), even after the release was validated, and the
+   deploy reports "auto-rolled back" to Discord. The commit status shows `failure`, set by Actions from the host's
+   outcome; after a rollback that came once the release was validated, the `release-completion` job, which waits for the
+   bake, turns its `Deployed` into `failure`. The rollback is web-only and runs after migrations, so a release must keep the old web
    compatible with its schema (expand/contract). Beyond the bake, previous SHA-tagged images are kept (one per env);
    replaced Node workers can be revived by restoring their compose command blocks (see
    `docs/runbooks/2026-06-22-go-runtime-cutover.md`).

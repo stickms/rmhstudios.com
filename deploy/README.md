@@ -91,17 +91,27 @@ Terraform DNS config.
 - **Validated at the smoke gate, baked after.** Once the smoke gate passes, `hotswap-web.sh` prints
   `::deploy-event::smoke-gate-passed` and bakes on; `deploy.sh` stops reading its output there, finishes the health
   checks and the vhost sync, and records the release `validated` and `success`, so CI's `deploy/production` status and
-  the success card no longer wait out the two-minute bake. The bake still runs under the deploy lock: nothing after the
+  the success card no longer wait out the two-minute bake. The hotswap writes to a spool file (`/tmp/deploy-hotswap.*`)
+  that `deploy.sh` reads, never to a pipe, so its output left unread during the health stage can never block it (a
+  rollback that wrote the new container's logs to a full pipe used to wait for the deploy to read again). Just before
+  `validated`, `deploy.sh` reads what the bake has written so far: a bake that has already rolled back, or one whose
+  rollback is under way (`::deploy-event::rollback-started`, which it waits out), is reported as a web rollback before
+  validation (`rolledback`, D02, never a success). Only a rollback that starts after that is a post-validated one. The bake still runs under the deploy lock: nothing after the
   success notifications (the best-effort tail's join, the wiki rebuild, the prunes, which would remove the stopped old
   container) runs until it ends, a waiting release still gets the lock only after it, and preemption (`bake_policy_preempt`)
   works as before. **A validated release can still roll back during its bake.** That is recorded as the post-validated
   journal phase `bake-rolledback` (terminal, and only allowed right after `success`; `last-successful` goes back to the
   release before, so the guard's rollback target and the migration policy never name it), reported rolled back
   (D02, and the Discord card, after the success card has gone out), and the deploy exits 1. A bake whose rollback could
-  not complete is `bake-rollback-failed` (D01). A health failure before `validated` waits for the bake to end first, so
-  the web and non-web outcomes are decided in the same order as before. CI's `deploy/production` status has already
-  been set to `Deployed` by then, and is not changed: the journal, the card and the page are the record.
-  `DEPLOY_ASYNC_BAKE=0` restores the bake before `validated`.
+  not complete is `bake-rollback-failed` (D01). A deploy stopped during that bake (a TERM, an error) still waits for it
+  in its exit trap and reports its outcome the same way. A health failure before `validated` waits for the bake to end
+  first, so the web and non-web outcomes are decided in the same order as before. A success whose bake still runs is
+  journaled with `bake: running`; the bake's end sets `bake: passed` (or `cut-short`, `release-state.mjs bake-end`) or
+  comes as the post-validated phase. CI's `release-completion` job sets `deploy/production` to `Deployed` at the
+  success, then waits for the bake (`release-webhook.mjs bake`, up to 10 minutes) and turns the status to `failure`
+  ("Rolled back during the bake, after validation") if it rolls back; a poll that sees the post-validated phase first
+  reports that directly. A run cancelled by a newer push before the bake ends leaves `Deployed`: the journal, the card
+  and the page are then the record. `DEPLOY_ASYNC_BAKE=0` restores the bake before `validated`.
 
 ### Faster releases: prefetch, the migration skip and a shorter bake
 
@@ -300,7 +310,7 @@ schema change backward-compatible with the previous web (expand/contract). `BAKE
 
 The release is reported validated once the smoke gate and the health checks pass, while the bake goes on (see *The
 swap* above), so a bake rollback can come after `validated`: it is the journal phase `bake-rolledback` (or
-`bake-rollback-failed`) and pages D02 (or D01) like one before.
+`bake-rollback-failed`), pages D02 (or D01) like one before, and turns CI's `deploy/production` status to `failure`.
 
 The deploy lock is held through the bake, so a release pushed meanwhile waits for it. A request that finds the lock
 held writes the deploy queue file (`/tmp/autodeploy-production.queue`) on arrival, replacing whatever was there, and

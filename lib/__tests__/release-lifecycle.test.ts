@@ -9,6 +9,7 @@ import {
   restoreRelease,
   recordStep,
   recordSteps,
+  recordBakeEnd,
 } from '../../deploy/release-state.mjs';
 import { staticAssetVersions, parseAssetVersions } from '../../scripts/static-asset-versions.mjs';
 import { classifyFiles } from '../../.github/scripts/classify-change.mjs';
@@ -173,6 +174,44 @@ describe('durable release fencing', () => {
     restoreRelease(empty, 'release-first');
     recordRelease(empty, 'release-first', first, 'bake-rolledback');
     expect(readState(empty, 'last-successful')).toBeNull();
+  });
+  it('journals a bake that outlives the success, so CI can wait for its end', () => {
+    const dir = temporary();
+    const withPending = (fn: () => void) => {
+      process.env.RELEASE_BAKE_PENDING = '1';
+      try {
+        fn();
+      } finally {
+        delete process.env.RELEASE_BAKE_PENDING;
+      }
+    };
+    recordRelease(dir, 'release-a', first, 'validated');
+    // Before the success, or for a success whose bake had ended (no RELEASE_BAKE_PENDING), there is nothing to end.
+    expect(() => recordBakeEnd(dir, 'release-a', first, 'passed')).toThrow('No bake is running after success');
+    withPending(() => recordRelease(dir, 'release-a', first, 'success'));
+    expect(readState(dir, 'release-a')?.bake).toBe('running');
+    expect(() => recordBakeEnd(dir, 'release-a', first, 'rolled')).toThrow('Invalid bake outcome');
+    expect(() => recordBakeEnd(dir, 'release-a', second, 'passed')).toThrow('Release SHA cannot change');
+    recordBakeEnd(dir, 'release-a', first, 'cut-short', 5000);
+    const state = readState(dir, 'release-a');
+    expect(state).toMatchObject({ phase: 'success', bake: 'cut-short', bakeEndedAt: 5000 });
+    // Not a phase, and once only: a passed bake cannot be reported again, and nothing can follow it.
+    expect(state?.events.map((e: { phase: string }) => e.phase)).toEqual(['validated', 'success']);
+    expect(() => recordBakeEnd(dir, 'release-a', first, 'passed')).toThrow('No bake is running after success');
+
+    recordRelease(dir, 'release-b', first, 'validated');
+    recordRelease(dir, 'release-b', first, 'success');
+    expect(readState(dir, 'release-b')?.bake).toBeUndefined();
+    expect(() => recordBakeEnd(dir, 'release-b', first, 'passed')).toThrow('bake none');
+
+    // A rollback in the bake ends it too, as the post-validated phase; the bake can then not be reported passed.
+    withPending(() => recordRelease(dir, 'release-c', first, 'success'));
+    recordRelease(dir, 'release-c', first, 'bake-rollback-failed', 7000);
+    expect(readState(dir, 'release-c')).toMatchObject({ bake: 'rollback-failed', bakeEndedAt: 7000 });
+    expect(() => recordBakeEnd(dir, 'release-c', first, 'passed')).toThrow('No bake is running after success');
+    withPending(() => recordRelease(dir, 'release-d', first, 'success'));
+    recordRelease(dir, 'release-d', first, 'bake-rolledback');
+    expect(readState(dir, 'release-d')?.bake).toBe('rolledback');
   });
   it('journals step timings beside the phases, without moving the phase, and not once the release has ended', () => {
     const dir = temporary();

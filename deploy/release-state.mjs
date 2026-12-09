@@ -72,6 +72,13 @@ export function recordRelease(dir, id, sha, phase, now = Date.now()) {
     const value = process.env[env];
     if (value && /^[a-zA-Z0-9/_.:@-]{1,256}$/.test(value)) state[key] = value;
   }
+  // The web bake still runs after this success (deploy.sh RELEASE_BAKE_PENDING=1): CI waits for its end, recordBakeEnd
+  // or a post-validated phase, before it leaves the commit's deploy status at Deployed.
+  if (phase === 'success' && process.env.RELEASE_BAKE_PENDING === '1') state.bake = 'running';
+  if (postValidated) {
+    state.bake = phase === 'bake-rolledback' ? 'rolledback' : 'rollback-failed';
+    state.bakeEndedAt = now;
+  }
   const live = phase === 'success' ? readState(dir, 'live') : null;
   // Kept so a post-validated bake rollback can put it back.
   if (live?.id === id) state.previousSuccessful = readState(dir, 'last-successful');
@@ -98,6 +105,26 @@ export function recordStep(dir, id, sha, name, seconds, now = Date.now()) {
   if (state.sha !== sha) throw new Error('Release SHA cannot change');
   if (TERMINAL_PHASES.has(state.phase)) throw new Error(`Release already ended (${state.phase}); refusing step ${name}`);
   state.steps = [...(state.steps ?? []), { name, seconds: Number(seconds), at: now }];
+  atomicWrite(dir, id, state);
+  return state;
+}
+/** How a bake that outlived `success` can pass: in full, or cut short by a waiting newer release. */
+export const BAKE_END_OUTCOMES = new Set(['passed', 'cut-short']);
+/**
+ * The end of a web bake that went on after the release's `success` (`bake: running`, above) without a rollback. It is
+ * not a phase (the release has already ended in `success`, and a rollback would be the post-validated phase instead):
+ * it sets `bake` and `bakeEndedAt`, which CI's release wait reads (.github/scripts/release-webhook.mjs awaitBake).
+ * Refused unless the release is a `success` whose bake is still running, so it cannot hide a later rollback.
+ */
+export function recordBakeEnd(dir, id, sha, outcome, now = Date.now()) {
+  if (!releaseIdPattern.test(id) || !id.startsWith('release-') || !shaPattern.test(sha)) throw new Error('Invalid release identity');
+  if (!BAKE_END_OUTCOMES.has(outcome)) throw new Error('Invalid bake outcome');
+  const state = readState(dir, id);
+  if (!state) throw new Error('Unknown release');
+  if (state.sha !== sha) throw new Error('Release SHA cannot change');
+  if (state.phase !== 'success' || state.bake !== 'running') throw new Error(`No bake is running after success (release is ${state.phase}, bake ${state.bake ?? 'none'})`);
+  state.bake = outcome;
+  state.bakeEndedAt = now;
   atomicWrite(dir, id, state);
   return state;
 }
@@ -143,7 +170,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
     const [action, dir, id, sha, phase] = process.argv.slice(2);
     if (action === 'record') recordRelease(dir, id, sha, phase);
     else if (action === 'step') recordStep(dir, id, sha, phase, process.argv[7]);
-    else if (action === 'steps') recordSteps(dir, id, sha, readFileSync(phase, 'utf8').split('\n').filter(Boolean));
+    else if (action === 'bake-end') recordBakeEnd(dir, id, sha, phase);
+    else if (action === 'steps')recordSteps(dir, id, sha, readFileSync(phase, 'utf8').split('\n').filter(Boolean));
     else if (action === 'promote') promoteRelease(dir, id, sha ?? '');
     else if (action === 'restore') restoreRelease(dir, id);
     else if (action === 'read') process.stdout.write(String(readState(dir, id)?.[sha] ?? ''));

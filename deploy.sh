@@ -670,11 +670,12 @@ total_disk_gb() {
 
 cleanup() {
     local rc=$?
-    # A web bake still running (DEPLOY_ASYNC_BAKE) ends before this script, and so before the deploy lock is released:
-    # a newer deploy would otherwise take the spare colour, which holds the bake's stopped rollback target. Its events
-    # are still journaled.
-    if [ "${HOTSWAP_BAKING:-0}" = 1 ] && declare -F pump_hotswap > /dev/null; then
-        log "Waiting for the web bake to end before exiting (exit ${rc})..."
+    # A web hotswap still running (its bake, under DEPLOY_ASYNC_BAKE, or a stop in the middle of the swap) ends before
+    # this script, and so before the deploy lock is released: a newer deploy would otherwise take the spare colour,
+    # which holds the bake's stopped rollback target. Its events are still journaled, and a bake that ends after the
+    # release's success is reported below.
+    if [ -n "${HOTSWAP_FD:-}" ] && [ "${HOTSWAP_DONE:-1}" = 0 ] && declare -F pump_hotswap > /dev/null; then
+        log "Waiting for the web hotswap to end before exiting (exit ${rc})..."
         pump_hotswap || true
     fi
     # A prepared web container that was never flipped to is removed (the live one is never touched).
@@ -696,6 +697,12 @@ cleanup() {
     if [ -n "${SUCCESS_AT:-}" ]; then
         [ "${SUCCESS_ONCALL_SENT:-0}" = 1 ] || oncall_deploy success "" || true
         [ "${SUCCESS_CARD_SENT:-0}" = 1 ] || STAGE_NOW="$SUCCESS_AT" notify_deploy_card success "" || true
+        # Stopped while the bake that outlived the success still ran (a TERM, an error after `success`): the bake has
+        # ended above, and how it ended is reported now, after the success notifications, as at the end of the
+        # script: its end journaled, or a rollback as the post-validated phase with its D02/D01 page and card.
+        if [ "${BAKE_PENDING_AT_SUCCESS:-0}" = 1 ] && [ "${HOTSWAP_DONE:-0}" = 1 ] && declare -F finish_late_bake > /dev/null; then
+            finish_late_bake || true
+        fi
     fi
     [ -z "${HEALTH_RESULT_FILE:-}" ] || rm -f "$HEALTH_RESULT_FILE" "${HEALTH_RESULT_FILE}.workers" "${HEALTH_RESULT_FILE}.second" "${HEALTH_RESULT_FILE}.second.tmp"
     # A deploy that announced itself but exits without a final status (an
@@ -709,6 +716,7 @@ cleanup() {
         discord_close 16711680 "deploy died (exit $rc) without a result — check webhook.log" || true
     fi
     [ -z "$STEP_DEFER_FILE" ] || rm -f "$STEP_DEFER_FILE"
+    [ -z "${HOTSWAP_SPOOL:-}" ] || rm -f "$HOTSWAP_SPOOL"
     rm -f "$DEPLOY_LOG"
 }
 trap cleanup EXIT
@@ -2199,28 +2207,63 @@ join_best_effort_tail() {
 # rollback after `validated` is still reported: the journal records the post-validated phase `bake-rolledback` (or
 # `bake-rollback-failed`) and the release is reported rolled back, paging D02 (or D01). A health failure before
 # `validated` waits for the bake to end first, so the web and non-web outcomes are decided in the order they were
-# before. DEPLOY_ASYNC_BAKE=0 restores the bake before `validated`.
+# before; and on the passing path a bake that has already rolled back, or is rolling back, by the time the release
+# would be validated is reported as a rollback before validation (the poll before `validated`), never as a success.
+# DEPLOY_ASYNC_BAKE=0 restores the bake before `validated`.
 stage swap
 step_start "Hotswapping web container (blue/green, smoke gate)..." swap
 # hotswap-web.sh reports progress as `::deploy-stage::<key>` / `::deploy-note::<text>`
 # lines on its stdout; pump_hotswap turns them into checklist edits and passes every
-# other line through to the deploy log. The script runs in a process substitution
-# opened on its own fd (HOTSWAP_FD), so the reading loop runs in THIS shell (its
-# stage state survives) and can stop at the smoke gate and resume later; fd 200 is
-# closed inside for the same flock reason as the log tee above. The exit code rides
-# out on the last line because a process substitution's status is not otherwise visible.
+# other line through to the deploy log. The script runs as a background job that writes
+# everything to a spool file (HOTSWAP_SPOOL), which this shell reads on its own fd
+# (HOTSWAP_FD), so the reading loop runs in THIS shell (its stage state survives) and can
+# stop at the smoke gate and resume later. A file, not a pipe: nothing reads the hotswap's
+# output for the whole health stage, and a full pipe (64 KiB) would block hotswap-web.sh in
+# the middle of a rollback, leaving the broken release serving until this script read again.
+# fd 200 is closed inside for the same flock reason as the log tee above. The exit code
+# rides out on the last line, `::deploy-rc::<rc>`.
 hotswap_rc=1
 HOTSWAP_FD=""
+HOTSWAP_PID=""
+HOTSWAP_SPOOL=""
+# 1 when no spool file could be made: the job writes to a process substitution, read without a stop at the gate.
+HOTSWAP_PIPE=0
+# A line the hotswap is still writing when the reader reaches the end of the spool.
+HOTSWAP_PARTIAL=""
 HOTSWAP_DONE=0
 HOTSWAP_BAKING=0
+# hotswap-web.sh said `rollback-started`: its outcome is a rollback (or a failed one) once it ends.
+HOTSWAP_ROLLING_BACK=0
 # The post-validated phase is recorded once, from the rolledback event or the exit code, whichever comes first.
 LATE_BAKE_PHASE_RECORDED=0
-# pump_hotswap [gate]: reads the hotswap's lines. With `gate`, returns 0 at its smoke-gate-passed event; otherwise,
-# and when the script ends first, reads to the end, closes the fd and returns 1.
+# finish_late_bake runs once: at the end of this script, or from cleanup when the script stopped during the bake.
+LATE_BAKE_DONE=0
+BAKE_PENDING_AT_SUCCESS=0
+# A bake cut short by a waiting release after `validated` (journaled as the bake's end, `cut-short`).
+LATE_BAKE_CUT_SHORT=0
+# pump_hotswap [gate|poll]: reads the hotswap's lines. With `gate`, returns 0 at its smoke-gate-passed event. With
+# `poll`, reads what has been written so far and returns 2 while the hotswap is still running and has not started a
+# rollback (a rollback under way is waited for). Otherwise, and whenever the hotswap ends first, reads to the end,
+# closes the fd and returns 1.
 pump_hotswap() {
-    local until="${1:-}" line
+    local mode="${1:-}" line ended=0
     [ "$HOTSWAP_DONE" = 0 ] && [ -n "$HOTSWAP_FD" ] || return 1
-    while IFS= read -r -u "$HOTSWAP_FD" line; do
+    while :; do
+        if IFS= read -r -u "$HOTSWAP_FD" line; then
+            line="${HOTSWAP_PARTIAL}${line}"
+            HOTSWAP_PARTIAL=""
+        else
+            # The end of what the hotswap has written so far; a half-written line waits for the rest of it.
+            HOTSWAP_PARTIAL+="$line"
+            # A pipe (the fallback below) is at its end only when the job has closed it.
+            [ "$HOTSWAP_PIPE" = 0 ] || break
+            # The job ended without its rc line (killed): one more pass took whatever it wrote before it ended.
+            [ "$ended" = 0 ] || break
+            if ! kill -0 "$HOTSWAP_PID" 2>/dev/null; then ended=1; continue; fi
+            if [ "$mode" = poll ] && [ "$HOTSWAP_ROLLING_BACK" = 0 ]; then return 2; fi
+            sleep 0.2
+            continue
+        fi
         case "$line" in
             # stage() writes the journal too (release_event), and must not abort the
             # loop either (see below). In a `||` list errexit is off inside stage, so
@@ -2237,10 +2280,13 @@ pump_hotswap() {
                     || log "WARNING: release journal promote failed for $DEPLOY_RELEASE_ID (traffic already moved; live record is stale)"
                 release_event traffic-moved || log "WARNING: release journal could not record traffic-moved" ;;
             ::deploy-event::smoke-gate-passed)
-                [ "$until" != gate ] || return 0 ;;
+                [ "$mode" != gate ] || return 0 ;;
+            ::deploy-event::rollback-started)
+                HOTSWAP_ROLLING_BACK=1 ;;
             ::deploy-event::bake-cut-short)
                 if [ "$DEPLOY_REPORTED" = 1 ]; then
-                    # The journal takes no phase after `success`; the log says it.
+                    # The journal takes no phase after `success`: the bake's end (record_bake_end) says it.
+                    LATE_BAKE_CUT_SHORT=1
                     log "The bake was cut short after the release was validated (${STAGE_NOTE:-a newer release is waiting})."
                 else
                     # Keep the note on the checklist line once the stage moves on (stage() clears STAGE_NOTE).
@@ -2257,13 +2303,19 @@ pump_hotswap() {
                 else
                     release_event rolledback || log "WARNING: release journal could not record rolledback"
                 fi ;;
-            ::deploy-rc::*)    hotswap_rc="${line#::deploy-rc::}" ;;
+            # The last line the job writes.
+            ::deploy-rc::*)    hotswap_rc="${line#::deploy-rc::}"; break ;;
             *)                 printf '%s\n' "$line" ;;
         esac
     done
+    [ -z "$HOTSWAP_PARTIAL" ] || printf '%s\n' "$HOTSWAP_PARTIAL"
+    HOTSWAP_PARTIAL=""
     exec {HOTSWAP_FD}<&-
+    [ -z "$HOTSWAP_PID" ] || wait "$HOTSWAP_PID" 2>/dev/null || true
+    [ -z "$HOTSWAP_SPOOL" ] || rm -f "$HOTSWAP_SPOOL"
     HOTSWAP_DONE=1
     HOTSWAP_BAKING=0
+    HOTSWAP_ROLLING_BACK=0
     return 1
 }
 # record_late_bake_phase <bake-rolledback|bake-rollback-failed>: the bake's outcome for a release already recorded as
@@ -2294,6 +2346,58 @@ report_hotswap_outcome() {
             ;;
     esac
 }
+# record_bake_end: the bake that went on after `success` passed, in full or cut short by a waiting release. The
+# journal's `bake` field says so (release-state.mjs recordBakeEnd); CI waits for it before it leaves
+# `deploy/production` at Deployed.
+record_bake_end() {
+    local sha="${GIT_SHA_FULL:-$DEPLOY_TARGET_SHA}" outcome=passed
+    [ "$LATE_BAKE_CUT_SHORT" = 0 ] || outcome=cut-short
+    [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || return 0
+    node "$REPO_DIR/deploy/release-state.mjs" bake-end "$DEPLOY_STATE_DIR" "$DEPLOY_RELEASE_ID" "$sha" "$outcome" \
+        || log "WARNING: release journal could not record the end of the bake"
+}
+# report_late_bake: a bake rollback after `success`. The journal gets the post-validated phase (`bake-rolledback`, or
+# `bake-rollback-failed` when the old container could not take traffic back), and the release is reported rolled back
+# like a bake rollback before validation (D02, or D01, and the Discord card), once the success card has gone out.
+report_late_bake() {
+    local status reason
+    case "$hotswap_rc" in
+        3)
+            record_late_bake_phase bake-rolledback
+            status=rolledback
+            reason="web failed its bake after the release was validated — previous release restored"
+            log "ERROR: new web failed its bake after the release was validated — AUTO-ROLLED BACK to the previous container." ;;
+        4)
+            record_late_bake_phase bake-rollback-failed
+            status=fail
+            reason="web failed its bake after the release was validated and ROLLBACK FAILED — needs a human"
+            log "ERROR: new web failed its bake after the release was validated and the rollback could not complete — NEW release still live. Investigate now." ;;
+        *)
+            record_late_bake_phase bake-rollback-failed
+            status=fail
+            reason="web bake ended abnormally (exit ${hotswap_rc}) after the release was validated — ROLLBACK FAILED or not attempted; needs a human"
+            log "ERROR: the web bake ended abnormally (exit ${hotswap_rc}) after the release was validated. Investigate now." ;;
+    esac
+    join_best_effort_tail "the web bake did not pass" || true
+    STAGE_NOTE="after validation: ${reason}"
+    # The success card first, so the rolled-back card is the one left standing.
+    [ -z "${SUCCESS_CARD_PID:-}" ] || wait "$SUCCESS_CARD_PID" 2>/dev/null || true
+    notify_deploy_status "$status" "$reason"
+}
+# finish_late_bake: waits for the bake still running after `success` and reports how it ended, once (the end of this
+# script, or cleanup when the script is stopping). Returns 1 after a rollback or a failed one, which it has reported.
+finish_late_bake() {
+    [ "$LATE_BAKE_DONE" = 0 ] || return 0
+    pump_hotswap || true
+    LATE_BAKE_DONE=1
+    if [ "$hotswap_rc" = 0 ]; then
+        log "Bake passed after validation."
+        record_bake_end
+        return 0
+    fi
+    report_late_bake
+    return 1
+}
 # Waits for a bake still running, before anything is reported, and reports a web rollback in it as before.
 finish_hotswap_unvalidated() {
     [ "$HOTSWAP_BAKING" = 1 ] || return 0
@@ -2316,13 +2420,29 @@ if [ -n "$WEB_PREP_PID" ] || [ -n "$WEB_PREP_LOG" ]; then
     hotswap_args=(flip)
 fi
 WEB_FLIP_STARTED=1
-exec {HOTSWAP_FD}< <(
-    exec 200>&-
-    rc=0  # `|| rc=$?` keeps errexit (inherited here) from eating the exit code
-    run_hotswap "${hotswap_args[@]}" 2>&1 || rc=$?
-    echo "::deploy-rc::$rc"
-)
-if [ "${DEPLOY_ASYNC_BAKE:-1}" != 0 ] && pump_hotswap gate; then
+if HOTSWAP_SPOOL=$(mktemp /tmp/deploy-hotswap.XXXXXX 2>/dev/null) && exec {HOTSWAP_FD}< "$HOTSWAP_SPOOL"; then
+    (
+        exec 200>&-
+        rc=0  # `|| rc=$?` keeps errexit (inherited here) from eating the exit code
+        run_hotswap "${hotswap_args[@]}" >> "$HOTSWAP_SPOOL" 2>&1 || rc=$?
+        echo "::deploy-rc::$rc" >> "$HOTSWAP_SPOOL"
+    ) < /dev/null &
+    HOTSWAP_PID=$!
+else
+    # No spool file: read the hotswap through a pipe, to its end, before the health checks (the bake before
+    # `validated`, as with DEPLOY_ASYNC_BAKE=0), so the pipe is never left unread.
+    log "WARNING: could not make the hotswap's spool file; the bake ends before the release is validated."
+    [ -z "$HOTSWAP_SPOOL" ] || rm -f "$HOTSWAP_SPOOL"
+    HOTSWAP_SPOOL=""
+    HOTSWAP_PIPE=1
+    exec {HOTSWAP_FD}< <(
+        exec 200>&-
+        rc=0
+        run_hotswap "${hotswap_args[@]}" 2>&1 || rc=$?
+        echo "::deploy-rc::$rc"
+    )
+fi
+if [ "${DEPLOY_ASYNC_BAKE:-1}" != 0 ] && [ "$HOTSWAP_PIPE" = 0 ] && pump_hotswap gate; then
     HOTSWAP_BAKING=1
     log "Smoke gate passed; the bake goes on while the health checks finish (the deploy lock is held until it ends)."
 else
@@ -2560,10 +2680,30 @@ post_validated_work() {
 }
 
 # ── Done ─────────────────────────────────────────────────────────────────────
+# A web bake still running beside the health checks (DEPLOY_ASYNC_BAKE) has written to its spool unread since the
+# smoke gate. It is read now, without waiting: a bake that has already ended in a rollback, or one whose rollback is
+# under way (`rollback-started`, which is waited for), is reported as a web rollback before validation, as if the bake
+# had ended before the health checks, and the release is never recorded validated. Only a rollback that starts after
+# this point is a post-validated one.
+if [ "$HOTSWAP_BAKING" = 1 ]; then
+    bake_poll=0
+    pump_hotswap poll || bake_poll=$?
+    if [ "$bake_poll" = 1 ]; then
+        if [ "$hotswap_rc" = 0 ]; then
+            log "The web bake has already passed."
+        else
+            log "The web bake ended before the release could be validated (exit ${hotswap_rc})."
+            report_hotswap_outcome
+        fi
+    fi
+fi
 # Every step timed so far reaches the journal in one write, before the result (the journal refuses steps after it).
 flush_deferred_steps
 release_event validated
-release_event success
+# A bake still running is journaled with the success (`bake: running`), so CI waits for its end (record_bake_end or a
+# post-validated phase) before it leaves `deploy/production` at Deployed.
+BAKE_PENDING_AT_SUCCESS="$HOTSWAP_BAKING"
+RELEASE_BAKE_PENDING="$BAKE_PENDING_AT_SUCCESS" release_event success
 DEPLOY_REPORTED=1
 SUCCESS_AT=$(date +%s)
 log "Release validated and recorded as a success; the notifications, the best-effort work and the cleanup follow."
@@ -2632,44 +2772,11 @@ SUCCESS_ONCALL_SENT=1
 # The release was validated at the smoke gate and the health checks; the bake goes on, under the deploy lock, with the
 # old container stopped as its rollback target. Nothing after this point runs until it ends: the prunes would remove
 # that stopped container, and a newer deploy (which waits for the lock) would take its colour. A rollback in it ends
-# the deploy here: the journal gets the post-validated phase (`bake-rolledback`, or `bake-rollback-failed` when the
-# old container could not take traffic back), and the release is reported rolled back like a bake rollback before
-# validation (D02, or D01, and the Discord card), once the success card has gone out. The post-deploy guard started
-# above stands down by itself: the journal's live release is the previous one again.
-report_late_bake() {
-    local status reason
-    case "$hotswap_rc" in
-        3)
-            record_late_bake_phase bake-rolledback
-            status=rolledback
-            reason="web failed its bake after the release was validated — previous release restored"
-            log "ERROR: new web failed its bake after the release was validated — AUTO-ROLLED BACK to the previous container." ;;
-        4)
-            record_late_bake_phase bake-rollback-failed
-            status=fail
-            reason="web failed its bake after the release was validated and ROLLBACK FAILED — needs a human"
-            log "ERROR: new web failed its bake after the release was validated and the rollback could not complete — NEW release still live. Investigate now." ;;
-        *)
-            record_late_bake_phase bake-rollback-failed
-            status=fail
-            reason="web bake ended abnormally (exit ${hotswap_rc}) after the release was validated — ROLLBACK FAILED or not attempted; needs a human"
-            log "ERROR: the web bake ended abnormally (exit ${hotswap_rc}) after the release was validated. Investigate now." ;;
-    esac
-    join_best_effort_tail "the web bake did not pass" || true
-    STAGE_NOTE="after validation: ${reason}"
-    # The success card first, so the rolled-back card is the one left standing.
-    [ -z "${SUCCESS_CARD_PID:-}" ] || wait "$SUCCESS_CARD_PID" 2>/dev/null || true
-    notify_deploy_status "$status" "$reason"
-}
+# the deploy here (finish_late_bake). The post-deploy guard started above stands down by itself after a rollback: the
+# journal's live release is the previous one again.
 if [ "$HOTSWAP_BAKING" = 1 ]; then
     log "Waiting for the web bake to end (the release is validated; the lock is held until the bake ends, and a rollback in it is still reported)..."
-    pump_hotswap || true
-    if [ "$hotswap_rc" = 0 ]; then
-        log "Bake passed after validation."
-    else
-        report_late_bake
-        exit 1
-    fi
+    finish_late_bake || exit 1
 fi
 
 post_validated_work || log "WARNING: the work after validation stopped early; the release stands."
