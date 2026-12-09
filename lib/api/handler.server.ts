@@ -42,6 +42,7 @@
  */
 
 import { isInternalRequest } from '@/lib/api/internal-request.server';
+import { limitRequestBody, RequestBodyTooLargeError } from '@/lib/http-body.server';
 import { createHash } from 'node:crypto';
 import type { z } from 'zod';
 import { auth } from '@/lib/auth';
@@ -402,7 +403,12 @@ export interface HandlerOptions<
   /**
    * Refuse a body larger than this many bytes with a 413. A declared `content-length`
    * over the cap is refused before the body is read at all; a chunked body (no length)
-   * is checked once read. Set it where the schema cannot bound the payload (`z.unknown()`).
+   * stops being read at the cap. That holds for the JSON `body` read here and for a
+   * handler that parses the body itself (`request.formData()` on a multipart upload,
+   * which otherwise buffers the whole body before any per-file size check can run):
+   * its `request` is a copy whose body errors past the cap, and the route answers 413
+   * whatever the handler made of the error. Set it where the schema cannot bound the
+   * payload (`z.unknown()`) and on every upload route.
    */
   maxBodyBytes?: number;
   /** Zod schema for `?query=params`, parsed from a flat string record. */
@@ -632,6 +638,8 @@ export function defineHandler<
     !options.cache.vary?.length;
 
   return async ({ request, params }) => {
+    // Set when a `maxBodyBytes` cap stops a body mid-read; see step 3.
+    let bodyOverflow = false;
     try {
       /* 1. Session ------------------------------------------------------- */
       let session: ApiSession = null;
@@ -709,9 +717,19 @@ export function defineHandler<
       ) {
         return apiError('Request body too large', 413);
       }
+      // With a cap, every read of the body (the JSON read below, or the handler's own
+      // `formData()`) goes through a stream that stops at it, so a chunked body with no
+      // length cannot be buffered past the cap either.
+      const bodyRequest =
+        options.maxBodyBytes && request.body
+          ? limitRequestBody(request, options.maxBodyBytes, () => {
+              bodyOverflow = true;
+            })
+          : request;
       const needsBody = Boolean(options.body) || (options.idempotent && userId);
       if (needsBody) {
-        rawBodyText = await request.text().catch(() => null);
+        rawBodyText = await bodyRequest.text().catch(() => null);
+        if (bodyOverflow) return apiError('Request body too large', 413);
         if (options.maxBodyBytes && rawBodyText && Buffer.byteLength(rawBodyText, 'utf8') > options.maxBodyBytes) {
           return apiError('Request body too large', 413);
         }
@@ -784,7 +802,8 @@ export function defineHandler<
 
       /* 4. Handler ------------------------------------------------------- */
       const ctx: ApiCtx<A, B, Q> = {
-        request,
+        // A handler that reads the body itself gets the capped copy.
+        request: needsBody ? request : bodyRequest,
         params: (params ?? {}) as Record<string, string>,
         session: session as SessionFor<A>,
         user: user as ApiCtx<A, B, Q>['user'],
@@ -812,6 +831,13 @@ export function defineHandler<
           await releaseIdempotency(userId, idemKey);
         }
         throw handlerError;
+      }
+
+      // The cap stopped the body while the handler was reading it. Whatever it answered
+      // (a 400 for the form it could not parse, say), the honest answer is a 413.
+      if (bodyOverflow) {
+        if (response.body) void response.body.cancel().catch(() => {});
+        return apiError('Request body too large', 413);
       }
 
       if (idemKey && userId) {
@@ -856,6 +882,11 @@ export function defineHandler<
       // strings and row contents.
       if (isAppError(error)) {
         return Response.json(error.toBody(), { status: error.status });
+      }
+      // A body cap (`maxBodyBytes`, or a handler's own `readRequestBodyLimited`) is a
+      // client error, not a server fault.
+      if (bodyOverflow || error instanceof RequestBodyTooLargeError) {
+        return apiError('Request body too large', 413);
       }
       const label = options.label ?? `${request.method} ${new URL(request.url).pathname}`;
       console.error(`[api] ${label} failed:`, error);

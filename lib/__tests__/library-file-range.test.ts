@@ -1,14 +1,20 @@
 import { gzipSync } from 'node:zlib';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const store = vi.hoisted(() => ({ objects: new Map<string, Buffer>(), getObject: vi.fn(), getObjectRange: vi.fn() }));
+const store = vi.hoisted(() => ({
+  objects: new Map<string, Buffer>(),
+  getObject: vi.fn(),
+  getObjectRange: vi.fn(),
+  getObjectStream: vi.fn(),
+}));
 
 vi.mock('@/lib/prisma.server', () => ({
-  prisma: { libraryDocument: { findUnique: async () => ({ format: 'pdf', pdfKey: 'library/x.pdf' }) } },
+  prisma: { libraryDocument: { findUnique: async () => ({ format: 'pdf', pdfKey: 'library/x.pdf', sizeBytes: 1000 }) } },
 }));
 vi.mock('@/lib/storage/s3.server', () => ({
   getObject: store.getObject,
   getObjectRange: store.getObjectRange,
+  getObjectStream: store.getObjectStream,
 }));
 
 import { Route } from '../../app/routes/api/library/file/$id';
@@ -24,6 +30,12 @@ beforeEach(() => {
   store.objects.clear();
   store.getObject.mockReset();
   store.getObjectRange.mockReset();
+  store.getObjectStream.mockReset();
+  store.getObjectStream.mockImplementation(async (key: string) => {
+    const body = store.objects.get(key);
+    if (!body) return null;
+    return { body: new Response(new Uint8Array(body)).body, contentType: 'application/pdf', contentLength: body.length };
+  });
   store.getObject.mockImplementation(async (key: string) => {
     const body = store.objects.get(key);
     return body ? { body, contentType: 'application/pdf' } : null;
@@ -72,5 +84,27 @@ describe('/api/library/file/$id ranges', () => {
   it('is a 404 when the book is missing', async () => {
     expect((await ask('gone', 'bytes=0-9')).status).toBe(404);
     expect((await ask('gone2')).status).toBe(404);
+  });
+});
+
+describe('/api/library/file/$id whole-file reads', () => {
+  it('streams a plain book on a plain GET instead of buffering the whole object', async () => {
+    store.objects.set('library/x.pdf', plain);
+    const res = await ask('stream1');
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-length')).toBe('1000');
+    expect(Buffer.from(await res.arrayBuffer()).equals(plain)).toBe(true);
+    expect(store.getObjectStream).toHaveBeenCalledWith('library/x.pdf');
+    expect(store.getObject).not.toHaveBeenCalled();
+  });
+
+  it('refuses a stored gzip that inflates past every legitimate size, and never serves its raw bytes', async () => {
+    // Inflates to 80 MB: past the row's sizeBytes (1000) and the 64 MB admin ceiling.
+    store.objects.set('library/x.pdf', gzipSync(Buffer.alloc(80 * 1024 * 1024)));
+    const res = await ask('bomb1');
+    expect(res.status).toBe(500);
+    expect(res.headers.get('cache-control')).toBeNull();
+    const again = await ask('bomb1', 'bytes=0-9');
+    expect(again.status).toBe(500);
   });
 });

@@ -38,6 +38,46 @@ export async function readRequestBodyLimited(request: Request, maxBytes: number)
   return combined;
 }
 
+/**
+ * A copy of `request` whose body stops at `maxBytes`: reading past the cap (with `formData()`, `text()`, or a reader)
+ * errors with {@link RequestBodyTooLargeError} instead of buffering the rest. Use it where a handler parses the body
+ * itself, which `formData()` otherwise does in full, for a chunked body with no `Content-Length` as much as for one
+ * that declares its size. A declared length over the cap throws at once. `onOverflow` runs when the cap is hit, for a
+ * caller that must notice even if the reader swallowed the error.
+ *
+ * The copy carries the original's URL, method, headers and signal; it is a different object, so anything keyed on
+ * the original request's identity does not see it.
+ */
+export function limitRequestBody(request: Request, maxBytes: number, onOverflow?: () => void): Request {
+  const declared = Number(request.headers.get('content-length') ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    onOverflow?.();
+    throw new RequestBodyTooLargeError(maxBytes);
+  }
+  if (!request.body) return request;
+
+  let total = 0;
+  const limiter = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, controller) {
+      total += chunk.byteLength;
+      if (total > maxBytes) {
+        onOverflow?.();
+        // Errors the readable side for the consumer and cancels the source, so the rest is never read.
+        controller.error(new RequestBodyTooLargeError(maxBytes));
+        return;
+      }
+      controller.enqueue(chunk);
+    },
+  });
+  return new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: request.body.pipeThrough(limiter),
+    signal: request.signal,
+    duplex: 'half',
+  } as RequestInit & { duplex: 'half' });
+}
+
 export async function readTextBodyLimited(request: Request, maxBytes: number): Promise<string> {
   return new TextDecoder().decode(await readRequestBodyLimited(request, maxBytes));
 }

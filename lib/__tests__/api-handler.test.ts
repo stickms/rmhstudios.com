@@ -254,6 +254,91 @@ describe('rate limiting', () => {
   });
 });
 
+/** A multipart upload streamed with no Content-Length (chunked), so only a streamed cap can stop it. */
+async function chunkedUpload(fileBytes: number): Promise<Request> {
+  const form = new FormData();
+  form.append('image', new Blob([new Uint8Array(fileBytes)]), 'a.png');
+  const encoded = new Request('https://rmhstudios.com/api/test', { method: 'POST', body: form });
+  const bytes = new Uint8Array(await encoded.arrayBuffer());
+  return new Request('https://rmhstudios.com/api/test', {
+    method: 'POST',
+    headers: {
+      'content-type': encoded.headers.get('content-type')!,
+      'cf-connecting-ip': `${Math.random()}`,
+      cookie: COOKIE,
+    },
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let i = 0; i < bytes.length; i += 16 * 1024) controller.enqueue(bytes.subarray(i, i + 16 * 1024));
+        controller.close();
+      },
+    }),
+    duplex: 'half',
+  } as RequestInit & { duplex: 'half' });
+}
+
+describe('maxBodyBytes on a handler that reads the body itself', () => {
+  it('413s a chunked multipart body past the cap instead of buffering it', async () => {
+    const h = defineHandler({ maxBodyBytes: 64 * 1024 }, async ({ request }) => {
+      const form = await request.formData();
+      return Response.json({ size: (form.get('image') as File).size });
+    });
+    const res = await h({ params: {}, request: await chunkedUpload(512 * 1024) });
+    expect(res.status).toBe(413);
+  });
+
+  it('413s even when the handler swallows the read error', async () => {
+    const h = defineHandler({ maxBodyBytes: 64 * 1024 }, async ({ request }) => {
+      const form = await request.formData().catch(() => null);
+      return form ? Response.json({ ok: true }) : Response.json({ error: 'No file provided' }, { status: 400 });
+    });
+    const res = await h({ params: {}, request: await chunkedUpload(512 * 1024) });
+    expect(res.status).toBe(413);
+  });
+
+  it('413s a declared Content-Length past the cap before the handler runs', async () => {
+    const handler = vi.fn(async () => Response.json({ ok: true }));
+    const h = defineHandler({ maxBodyBytes: 10 }, handler);
+    const request = new Request('https://rmhstudios.com/api/test', {
+      method: 'POST',
+      headers: { 'content-length': '5000', 'cf-connecting-ip': `${Math.random()}`, cookie: COOKIE },
+      body: 'x'.repeat(5000),
+    });
+    expect((await h({ params: {}, request })).status).toBe(413);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('hands an upload under the cap to the handler intact', async () => {
+    const h = defineHandler({ maxBodyBytes: 64 * 1024 }, async ({ request }) => {
+      const form = await request.formData();
+      return Response.json({ size: (form.get('image') as File).size });
+    });
+    const res = await h({ params: {}, request: await chunkedUpload(8 * 1024) });
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ size: 8 * 1024 });
+  });
+
+  it('stops a chunked JSON body at the cap too', async () => {
+    const h = defineHandler({ maxBodyBytes: 32, body: z.object({ s: z.string() }) }, async () =>
+      Response.json({ ok: true }),
+    );
+    const json = new TextEncoder().encode(JSON.stringify({ s: 'y'.repeat(500) }));
+    const request = new Request('https://rmhstudios.com/api/test', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': `${Math.random()}`, cookie: COOKIE },
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(json.subarray(0, 20));
+          controller.enqueue(json.subarray(20));
+          controller.close();
+        },
+      }),
+      duplex: 'half',
+    } as RequestInit & { duplex: 'half' });
+    expect((await h({ params: {}, request })).status).toBe(413);
+  });
+});
+
 describe('error containment', () => {
   it('turns a thrown exception into a bare 500 without leaking the message', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});

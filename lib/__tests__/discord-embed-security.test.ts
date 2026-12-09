@@ -32,10 +32,14 @@ const GUILD_ID = '345678901234567890';
 let ipCounter = 0;
 const nextIp = () => `198.51.100.${(ipCounter++ % 250) + 1}`;
 
-beforeAll(() => {
+beforeAll(async () => {
   vi.stubGlobal('fetch', h.fetch);
   process.env.DISCORD_BOT_TOKEN = 'bot-token';
-});
+  // The first import of the route graph takes seconds under a loaded runner; pay it here, under a hook timeout
+  // sized for it, rather than inside whichever test happens to run first.
+  await import('@/app/routes/api/discord/embed');
+  await import('@/app/routes/api/discord/activity-image');
+}, 60_000);
 afterAll(() => {
   vi.unstubAllGlobals();
 });
