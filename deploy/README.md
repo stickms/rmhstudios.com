@@ -128,16 +128,27 @@ when a same-repository pull request closes unmerged, on the same terms (no permi
 The listener runs `prefetch-images.sh --drop-pr <n>`, which removes that pull request's prefetch tags and nothing
 else. A merged pull request's prefetch is left for its release.
 
+**A speculative prefetch gives way.** A pull request's prefetch never pulls beside a release's pull: it does not start
+while a deploy holds its lock (`/tmp/autodeploy-*.lock`) or a merge's prefetch is waiting, asks again once it holds the
+prefetch lock, and keeps asking every 2 s (`PREFETCH_YIELD_POLL_SECONDS`) while it pulls; on either answer it stops its
+pulls (each `docker pull` is the script's direct child, so dockerd cancels it) and exits. So its pull and a deploy's
+never overlap, and neither free-disk check has to count the other's layers (the 2026-10-25 disk-full failure), and a
+merge's prefetch never waits behind it. A deploy-side prefetch (`deploy.sh`'s, which will not wait) that finds one
+holding the lock queues as a merge and waits up to `PREFETCH_PR_YIELD_WAIT_SECONDS` (30) for it to step aside instead of
+skipping. A TERM to the script (`deploy.sh`'s `stop_queued_prefetch`) stops every pull it started.
+
 **Disk hygiene.** A pull request's prefetch has its own tag namespace, `<repo>:prefetch-pr<n>-<epoch>-<digest 12 hex>`,
 which `deploy.sh`'s superseded-run rule never reads. After each one, `prefetch-images.sh` removes that pull request's
 older set (the newer candidate replaces it), sets older than `PREFETCH_TAG_TTL_SECONDS` (2 h), and every set beyond the
 newest `PREFETCH_PR_KEEP` pull requests (3), newest first. `deploy.sh` drops a set once a release used its digests
 (`consumed`) or it expired. A removal is an unforced `docker rmi` of the prefetch tag: it only untags an image that has
 other tags (`:latest`, `:rollback`, a SHA), and Docker refuses it while a container uses the image. An image a removal
-left with no tag at all is removed too, unforced. Nothing is removed while a deploy holds its lock
-(`/tmp/autodeploy-*.lock`): a release between its pull and its tags must not lose an image, and the next prefetch, the
-deploy or the expiry removes what was left. The free-disk skip applies as for any prefetch. A merge's prefetch never
-removes anything. Pull requests' prefetches queue apart from merges' (`<lockfile>.queue.pr`), so a speculative one never
+left with no tag at all is removed too, unforced. Each removal holds the deploy lock (`/tmp/autodeploy-*.lock`,
+taken without waiting and released right after its `docker rmi`), and none runs while a deploy holds it: a release
+between its on-disk check and its tags must not lose an image, and a deploy that arrives during a removal waits a moment
+on its `flock`. The next prefetch, the deploy or the expiry removes what was left. The expiry and cap removals run before
+the free-disk check, so a short disk still frees stale sets; the free-disk skip then applies as for any prefetch. A
+merge's prefetch never removes anything. Pull requests' prefetches queue apart from merges' (`<lockfile>.queue.pr`), so a speculative one never
 supersedes a merge's.
 
 `deploy.sh` takes `production` and an optional SHA (no SHA deploys

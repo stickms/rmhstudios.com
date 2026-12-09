@@ -730,8 +730,9 @@ cd "$REPO_DIR" || { echo "FATAL: Cannot cd to $REPO_DIR"; exit 1; }
 # deploy/prefetch-images.sh, so its pull stage finds them on disk. A running release holds the
 # lock through its 120 s bake, and the waiting one used to sleep through it. Only the pull runs
 # early: this release's tags, every prune and every container change still wait for the lock.
-# PREFETCH_LOCK_WAIT_SECONDS=0: when another prefetch is running it is most likely CI's for this
-# same release (sent when the images were pushed), so this one just skips. Fd 200 is closed in
+# PREFETCH_LOCK_WAIT_SECONDS=0: when another merge prefetch is running it is most likely CI's for
+# this same release (sent when the images were pushed), so this one just skips; a pull request's
+# speculative prefetch steps aside for it instead (the script waits for that). Fd 200 is closed in
 # the child, or it would hold the deploy lock once this shell takes it (see the log tee below).
 # DEPLOY_PREFETCH_WHILE_QUEUED=0 turns it off; a release without digests (a manual run) skips it.
 QUEUED_PREFETCH_PID=""

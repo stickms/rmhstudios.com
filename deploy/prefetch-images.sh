@@ -40,9 +40,12 @@
 #     while the image has other tags, and the image with its layers when it was the last
 #     one; Docker refuses either while a container uses the image, and this script never
 #     forces it. An image a removal left with no tag at all is removed too, unforced.
-#     None of it runs while a deploy holds its lock (PREFETCH_DEPLOY_LOCKS): a release
-#     between its pull and its tags must not lose an image; the next prefetch, deploy.sh
-#     or the expiry removes what was left;
+#     Each removal runs HOLDING the deploy lock (PREFETCH_DEPLOY_LOCKS, taken without
+#     waiting, released right after its `rmi`), and none runs while a deploy holds it: a
+#     release between its on-disk check and its tags must not lose an image. A deploy that
+#     arrives meanwhile waits a moment on its `flock`. The next prefetch, deploy.sh or the
+#     expiry removes what was left. A pull request's prefetch runs the expiry and cap
+#     removals before its free-disk check too, so a short disk never keeps a stale set;
 #   - checks free disk the way deploy.sh does before its pull (DEPLOY_HEADROOM_GB +
 #     DEPLOY_PULL_RESERVE_GB on the filesystem behind Docker's data root) and SKIPS when it
 #     is short. It never cleans anything up to make room: freeing space is deploy.sh's job,
@@ -53,13 +56,26 @@
 # Single flight: one prefetch pulls at a time (PREFETCH_LOCKFILE). A newer request WAITS for
 # the running one and then runs, and of several waiting only the newest runs (the older
 # ones exit "superseded"). Merges and pull requests queue apart (PREFETCH_QUEUE_FILE and its
-# `.pr` twin), so a pull request's speculative prefetch never supersedes a merge's. It does
-# not kill the running pull: consecutive releases share most layers (the base, Chromium,
-# node_modules), so the running pull's work is mostly work the newer one needs, and an
-# interrupted layer download is thrown away and fetched again. PREFETCH_LOCK_WAIT_SECONDS
-# bounds the wait (default 900); 0 skips at once when another prefetch is running
-# (deploy.sh's own call: the running one is most likely CI's for the same release). A drop
-# waits its turn too but never supersedes anything.
+# `.pr` twin), so a pull request's speculative prefetch never supersedes a merge's. A merge's
+# prefetch does not kill a running merge prefetch: consecutive releases share most layers
+# (the base, Chromium, node_modules), so the running pull's work is mostly work the newer
+# one needs, and an interrupted layer download is thrown away and fetched again.
+# PREFETCH_LOCK_WAIT_SECONDS bounds the wait (default 900); 0 skips at once when another
+# merge prefetch is running (deploy.sh's own call: the running one is most likely CI's for
+# the same release). A drop waits its turn too but never supersedes anything.
+#
+# A pull request's prefetch is speculative, so it always gives way to a release:
+#   - it does not start while a deploy holds its lock or a merge's prefetch waits, and asks
+#     again once it holds the prefetch lock, just before it pulls;
+#   - while it pulls it asks again every PREFETCH_YIELD_POLL_SECONDS (2); on either answer it
+#     stops its pulls (each docker CLI is its direct child; dockerd cancels a pull whose
+#     client is gone) and exits, which releases the lock. So its pull and a deploy's never
+#     overlap (neither free-disk check has to count the other's layers), and a merge's
+#     prefetch never waits behind it for more than a poll;
+#   - a merge-side call that will not wait (PREFETCH_LOCK_WAIT_SECONDS=0, deploy.sh's) and
+#     finds a pull request's prefetch holding the lock queues as a merge and waits up to
+#     PREFETCH_PR_YIELD_WAIT_SECONDS (30) for it to step aside, instead of skipping.
+# A TERM or INT (deploy.sh's stop_queued_prefetch) stops every pull this script started.
 #
 # Priority: the script runs under nice/ionice when its caller has them, but the layer
 # download and extraction happen inside dockerd, which neither reaches. It is cheap by
@@ -71,6 +87,7 @@
 #        merge) · PREFETCH_PR_KEEP (3) · PREFETCH_TAG_TTL_SECONDS (7200) · PREFETCH_REPOSITORIES
 #        (where pull requests' tags are looked for; the listener's three, default the refs')
 #        PREFETCH_LOCKFILE · PREFETCH_LOCK_WAIT_SECONDS · PREFETCH_DEPLOY_LOCKS
+#        PREFETCH_YIELD_POLL_SECONDS (2) · PREFETCH_PR_YIELD_WAIT_SECONDS (30)
 #        DEPLOY_HEADROOM_GB (2) · DEPLOY_PULL_RESERVE_GB (6) · DOCKER_BIN
 # Always exits 0 for a skip; 1 only for refused arguments or a failed pull.
 set -uo pipefail
@@ -91,6 +108,14 @@ PREFETCH_TAG_TTL_SECONDS="${PREFETCH_TAG_TTL_SECONDS:-7200}"
 PREFETCH_DEPLOY_LOCKS="${PREFETCH_DEPLOY_LOCKS:-/tmp/autodeploy-*.lock}"
 DEPLOY_HEADROOM_GB="${DEPLOY_HEADROOM_GB:-2}"
 DEPLOY_PULL_RESERVE_GB="${DEPLOY_PULL_RESERVE_GB:-6}"
+PREFETCH_YIELD_POLL_SECONDS="${PREFETCH_YIELD_POLL_SECONDS:-2}"
+[[ "$PREFETCH_YIELD_POLL_SECONDS" =~ ^[0-9]{1,3}(\.[0-9]{1,3})?$ ]] || PREFETCH_YIELD_POLL_SECONDS=2
+PREFETCH_PR_YIELD_WAIT_SECONDS="${PREFETCH_PR_YIELD_WAIT_SECONDS:-30}"
+[[ "$PREFETCH_PR_YIELD_WAIT_SECONDS" =~ ^[0-9]{1,4}$ ]] || PREFETCH_PR_YIELD_WAIT_SECONDS=30
+# A merge's waiting prefetch names itself in MERGE_QUEUE_FILE (a pull request's queues in its `.pr` twin); a pull
+# request's prefetch names itself in PR_HOLDER_FILE while it holds the prefetch lock.
+MERGE_QUEUE_FILE="${PREFETCH_QUEUE_FILE:-${PREFETCH_LOCKFILE}.queue}"
+PR_HOLDER_FILE="${PREFETCH_LOCKFILE}.pr-holder"
 
 log() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [prefetch] $*"; }
 
@@ -139,6 +164,46 @@ deploy_running() {
     return 1
 }
 
+# Run "$@" holding every deploy lock, each taken without waiting and released right after. Returns 75 without running
+# it when a deploy holds one (or a lock cannot be opened), so a removal can never land between a deploy's check that
+# its images are on disk and its pull: a deploy that arrives meanwhile waits on its `flock -w`.
+with_deploy_locks() {
+    local lock fd rc=0 busy=0
+    local -a fds=()
+    for lock in $PREFETCH_DEPLOY_LOCKS; do
+        [ -e "$lock" ] || continue
+        if ! exec {fd}>>"$lock"; then busy=1; break; fi
+        fds+=("$fd")
+        flock -n "$fd" || { busy=1; break; }
+    done 2>/dev/null
+    if [ "$busy" = 0 ]; then "$@"; rc=$?; else rc=75; fi
+    for fd in ${fds[@]+"${fds[@]}"}; do exec {fd}>&-; done
+    return "$rc"
+}
+
+# Whether a merge's prefetch is waiting for the prefetch lock (its queue file names a live process).
+merge_waiting() {
+    local pid=""
+    read -r pid 2>/dev/null < "$MERGE_QUEUE_FILE" || return 1
+    [[ "$pid" =~ ^[0-9]{1,10}$ ]] && kill -0 "$pid" 2>/dev/null
+}
+
+# Whether a pull request's prefetch holds the prefetch lock now.
+pr_prefetch_holds_lock() {
+    local pid=""
+    read -r pid 2>/dev/null < "$PR_HOLDER_FILE" || return 1
+    [[ "$pid" =~ ^[0-9]{1,10}$ ]] && kill -0 "$pid" 2>/dev/null
+}
+
+# Why a pull request's prefetch must give way now; empty when it need not.
+yield_reason() {
+    if deploy_running; then
+        echo "a deploy is running"
+    elif merge_waiting; then
+        echo "a merge's prefetch is waiting"
+    fi
+}
+
 # Every pull request prefetch tag: "<repository> <tag> <pull request> <epoch>" per line.
 pr_tags() {
     local repo tag
@@ -151,14 +216,22 @@ pr_tags() {
 }
 
 # Remove one pull request prefetch tag (why: $3), and the image when that left it with no tag at all. Never forced:
-# Docker refuses while a container uses the image. Returns 1 (and removes nothing) while a deploy holds its lock.
+# Docker refuses while a container uses the image. Returns 1 (and removes nothing) while a deploy holds its lock; holds
+# that lock itself while it removes (with_deploy_locks).
 remove_pr_tag() {
-    local repo="$1" tag="$2" why="$3" id tags
-    [[ "$tag" =~ ^prefetch-pr[0-9]{1,10}-[0-9]{1,12}-[0-9a-f]{12}$ ]] || return 0
-    if deploy_running; then
-        log "a deploy is running; leaving ${repo}:${tag} (${why}) to the next prefetch, the deploy or its expiry."
+    local rc
+    [[ "$2" =~ ^prefetch-pr[0-9]{1,10}-[0-9]{1,12}-[0-9a-f]{12}$ ]] || return 0
+    with_deploy_locks remove_pr_tag_locked "$1" "$2" "$3"
+    rc=$?
+    if [ "$rc" = 75 ]; then
+        log "a deploy is running; leaving ${1}:${2} (${3}) to the next prefetch, the deploy or its expiry."
         return 1
     fi
+    return 0
+}
+# shellcheck disable=SC2329 # called through with_deploy_locks
+remove_pr_tag_locked() {
+    local repo="$1" tag="$2" why="$3" id tags
     id=$("$DOCKER_BIN" image inspect -f '{{.Id}}' "${repo}:${tag}" 2>/dev/null || true)
     if ! "$DOCKER_BIN" rmi "${repo}:${tag}" > /dev/null 2>&1; then
         log "kept ${repo}:${tag} (${why}): Docker refused to remove it (a container uses it?)."
@@ -172,16 +245,18 @@ remove_pr_tag() {
     return 0
 }
 
-# After pull request $1's prefetch tagged at $2 (both empty for none): its older sets, expired sets, and every
-# pull request's set beyond the newest PREFETCH_PR_KEEP (pull request $1 counts as the newest).
+# After pull request $1's prefetch tagged at $2: its older sets, expired sets, and every pull request's set beyond the
+# newest PREFETCH_PR_KEEP (pull request $1 counts as the newest). With $2 empty (before the pull) pull request $1's sets
+# all stay, and only other pull requests' expired and over-cap sets go.
 tidy_pr_prefetches() {
     local current="$1" stamp="$2" now repo tag pr epoch keep=" "
     now=$(date +%s)
     while read -r repo tag pr epoch; do
         [ -n "$repo" ] || continue
-        if [ "$pr" = "$current" ] && [ "$epoch" != "$stamp" ]; then
+        if [ "$pr" = "$current" ]; then
+            [ -n "$stamp" ] && [ "$epoch" != "$stamp" ] || continue
             remove_pr_tag "$repo" "$tag" "replaced by pull request #${pr}'s newer prefetch" || return 0
-        elif [ "$pr" != "$current" ] && [ $((now - epoch)) -gt "$PREFETCH_TAG_TTL_SECONDS" ]; then
+        elif [ $((now - epoch)) -gt "$PREFETCH_TAG_TTL_SECONDS" ]; then
             remove_pr_tag "$repo" "$tag" "expired: prefetched $(( (now - epoch) / 60 )) min ago" || return 0
         fi
     done < <(pr_tags)
@@ -215,19 +290,32 @@ if [ -n "$DROP_PR" ]; then
     exit 0
 fi
 if [ -n "$PREFETCH_PR" ]; then
-    PREFETCH_QUEUE_FILE="${PREFETCH_QUEUE_FILE:-${PREFETCH_LOCKFILE}.queue}.pr"
-else
-    PREFETCH_QUEUE_FILE="${PREFETCH_QUEUE_FILE:-${PREFETCH_LOCKFILE}.queue}"
-fi
-if ! flock -n 9; then
-    if [ "$PREFETCH_LOCK_WAIT_SECONDS" -le 0 ]; then
-        log "another prefetch is running; skipping (it is most likely pulling the same release)."
+    PREFETCH_QUEUE_FILE="${MERGE_QUEUE_FILE}.pr"
+    # Speculative: never beside a release's pull (see "A pull request's prefetch ... gives way" above).
+    why=$(yield_reason)
+    if [ -n "$why" ]; then
+        log "${why}; skipping pull request #${PREFETCH_PR}'s speculative prefetch (the release pulls what it needs)."
         exit 0
     fi
+else
+    PREFETCH_QUEUE_FILE="$MERGE_QUEUE_FILE"
+fi
+lock_wait="$PREFETCH_LOCK_WAIT_SECONDS"
+if ! flock -n 9; then
+    if [ "$lock_wait" -le 0 ]; then
+        if [ -z "$PREFETCH_PR" ] && pr_prefetch_holds_lock; then
+            # A pull request's speculative pull, not this release's: it steps aside once this one has queued.
+            lock_wait="$PREFETCH_PR_YIELD_WAIT_SECONDS"
+            log "a pull request's speculative prefetch holds the lock; it gives way to this one."
+        else
+            log "another prefetch is running; skipping (it is most likely pulling the same release)."
+            exit 0
+        fi
+    fi
     printf '%s\n' "$$" > "${PREFETCH_QUEUE_FILE}.$$" && mv -f "${PREFETCH_QUEUE_FILE}.$$" "$PREFETCH_QUEUE_FILE"
-    log "another prefetch is running; waiting up to ${PREFETCH_LOCK_WAIT_SECONDS}s for it..."
-    if ! flock -w "$PREFETCH_LOCK_WAIT_SECONDS" 9; then
-        log "still running after ${PREFETCH_LOCK_WAIT_SECONDS}s; skipping (the deploy pulls what it needs)."
+    log "another prefetch is running; waiting up to ${lock_wait}s for it..."
+    if ! flock -w "$lock_wait" 9; then
+        log "still running after ${lock_wait}s; skipping (the deploy pulls what it needs)."
         exit 0
     fi
     if [ "$(cat "$PREFETCH_QUEUE_FILE" 2>/dev/null)" != "$$" ]; then
@@ -235,6 +323,29 @@ if ! flock -n 9; then
         exit 0
     fi
     rm -f "$PREFETCH_QUEUE_FILE"
+fi
+
+# From here on, a TERM or INT (deploy.sh's stop_queued_prefetch) stops every pull this script started too.
+pids=()
+stop_pulls() {
+    local pid
+    for pid in ${pids[@]+"${pids[@]}"}; do kill -TERM "$pid" 2>/dev/null || true; done
+    for pid in ${pids[@]+"${pids[@]}"}; do wait "$pid" 2>/dev/null || true; done
+}
+trap 'stop_pulls; log "stopped; its pulls were stopped with it."; exit 143' TERM INT
+
+# A pull request's prefetch holds the lock now. It names itself, so a merge-side call that will not wait queues for
+# it instead of skipping, and asks once more whether it must give way.
+if [ -n "$PREFETCH_PR" ]; then
+    printf '%s\n' "$$" > "$PR_HOLDER_FILE" 2>/dev/null || true
+    trap 'rm -f "$PR_HOLDER_FILE"' EXIT
+    why=$(yield_reason)
+    if [ -n "$why" ]; then
+        log "${why}; skipping pull request #${PREFETCH_PR}'s speculative prefetch (the release pulls what it needs)."
+        exit 0
+    fi
+    # Expired and over-cap sets go first, so a short disk below does not keep them (this pull request's own stay).
+    tidy_pr_prefetches "$PREFETCH_PR" ""
 fi
 
 # ── What is missing, and is there room for it? ─────────────────────────────
@@ -246,30 +357,47 @@ if [ "${#missing[@]}" -gt 0 ]; then
     need=$(( DEPLOY_HEADROOM_GB + DEPLOY_PULL_RESERVE_GB ))
     free=$(free_disk_gb)
     if [ "${free:-0}" -lt "$need" ]; then
-        log "only ${free:-0}G free (need >= ${need}G, as deploy.sh does before a pull); skipping. Nothing was removed: the deploy reclaims space under its lock."
+        log "only ${free:-0}G free (need >= ${need}G, as deploy.sh does before a pull); skipping. Nothing else is removed to make room: the deploy reclaims space under its lock."
         exit 0
     fi
 fi
 
 # ── Pull (side by side) ─────────────────────────────────────────────────────
-pull_one() {
-    local ref="$1" t0
-    t0=$(date +%s)
-    if "$DOCKER_BIN" pull -q "$ref" > /dev/null; then
-        log "pulled ${ref} in $(( $(date +%s) - t0 ))s."
-        return 0
-    fi
-    log "WARNING: pull of ${ref} failed; the deploy will pull it itself."
-    return 1
-}
-pids=()
+# Each docker CLI is this script's own child, not a subshell's, so stop_pulls and deploy.sh's `pkill -P` reach it. It
+# does not inherit the prefetch lock (fd 9): the lock is held exactly as long as this script runs.
+starts=()
 for ref in ${missing[@]+"${missing[@]}"}; do
-    pull_one "$ref" & pids+=("$!")
+    "$DOCKER_BIN" pull -q "$ref" > /dev/null 9>&- &
+    pids+=("$!")
+    starts+=("$(date +%s)")
 done
+# A pull request's prefetch keeps asking whether it must give way while its pulls run.
+if [ -n "$PREFETCH_PR" ]; then
+    while :; do
+        running=0
+        for pid in ${pids[@]+"${pids[@]}"}; do
+            if kill -0 "$pid" 2>/dev/null; then running=1; fi
+        done
+        [ "$running" = 1 ] || break
+        why=$(yield_reason)
+        if [ -n "$why" ]; then
+            stop_pulls
+            log "${why}; stopped pull request #${PREFETCH_PR}'s speculative pulls (the release pulls what it needs)."
+            exit 0
+        fi
+        sleep "$PREFETCH_YIELD_POLL_SECONDS"
+    done
+fi
 failed=" "
 for i in "${!pids[@]}"; do
-    wait "${pids[$i]}" || failed="${failed}${missing[$i]} "
+    if wait "${pids[$i]}"; then
+        log "pulled ${missing[$i]} in $(( $(date +%s) - starts[i] ))s."
+    else
+        log "WARNING: pull of ${missing[$i]} failed; the deploy will pull it itself."
+        failed="${failed}${missing[$i]} "
+    fi
 done
+pids=()
 
 # ── Tag ─────────────────────────────────────────────────────────────────────
 rc=0
