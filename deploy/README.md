@@ -93,9 +93,15 @@ Three things keep merge-to-live short without weakening a gate:
   stage it runs, in the background, inside the **live** web container (`docker exec`, the one `ACTIVE_CONF` routes to,
   as `hotswap-web.sh` finds it), with this release's script piped in and the pool variables set as compose would set
   them for the new container; the migrate stage joins it. It falls back to the old throwaway container from the new
-  image when there is no running live container, `.env.production` is newer than that container's start (it would
-  still hold the old `DATABASE_URL`), the exec fails or times out (`DEPLOY_POOL_PLAN_TIMEOUT_SECONDS`, 60), or the
-  answer has no `db-budget:` line or could not read `max_connections`. `DEPLOY_POOL_PLAN_LIVE=0` turns it off.
+  image when there is no running live container; when `.env.production`, `docker-compose.yml` or
+  `deploy/hotswap-web.sh` is newer than that container's **creation** (`.Created`: a container keeps the environment,
+  networks and extra hosts it was created with across a restart, a reboot or the hotswap's `docker start` of the old
+  container, so its start time proves nothing; git rewrites a checked-out file only when its content changes, so a
+  release that changes the compose file refuses it); when its own `DATABASE_URL` or `DATABASE_DIRECT_URL` differs from
+  `.env.production`'s (compared in the script, never logged); when the exec fails or times out
+  (`DEPLOY_POOL_PLAN_TIMEOUT_SECONDS`, 60); or when the answer has no `db-budget:` line or could not read
+  `max_connections`. The throwaway container uses the new image and the new compose file, so its answer is the
+  reachability proof whenever the live one is refused. `DEPLOY_POOL_PLAN_LIVE=0` turns it off.
   When the check runs it is one `migrate deploy` container (it used to be `migrate status`, then a second container for
   `deploy` when something was pending). Deploy applies what is pending and is a no-op when nothing is. A failure is
   read from Prisma's output (`migrate_output_unreachable`): a connection error from before any migration started

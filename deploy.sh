@@ -395,14 +395,16 @@ exchange_enabled() {
 # ── Helper: size the DB pools in the live web container ─────────────────────
 # Step 3b runs scripts/db-connection-budget.mjs, which reads the server's max_connections. It used to start a throwaway
 # container from the new web image for it: 2-4 s on an idle host, 33-36 s during a deploy while dockerd extracts the
-# pull, which was most of the migrate stage. The answer depends only on that server setting, the env file and the
-# script, so this asks the web container that is already serving instead (`docker exec`, about 1-2 s), in the
+# pull, which was most of the migrate stage. The answer depends only on that server setting, the database settings
+# the web service is created with (env file, docker-compose.yml) and the script, so while those are the same this
+# asks the web container that is already serving instead (`docker exec`, about 1-2 s), in the
 # background from the start of the pull stage, and step 3b joins it. The script is this release's copy from the
 # checkout, piped in on stdin (the container's own is the previous release's); `pg` resolves from /app/node_modules.
 # The pool variables are passed as compose would set them for a NEW web container (shell environment, then the env
 # file, then the script's defaults, which are compose's): the live one may run with pools an earlier plan shrank.
-# Every doubt falls back to the throwaway container, as before: no running live container, an env file changed since
-# that container started (it would still hold the old DATABASE_URL), an exec that fails or times out, or an answer
+# Every doubt falls back to the throwaway container, as before: no running live container, an env file,
+# docker-compose.yml or hotswap-web.sh changed since that container was created, database settings in it that differ
+# from the env file (live_web_pool_refusal), an exec that fails or times out, or an answer
 # without a `db-budget:` line or with "could not read max_connections". DEPLOY_POOL_PLAN_LIVE=0 turns it off.
 ACTIVE_CONF="${ACTIVE_CONF:-/home/rmhstudios/rmhstudios-web-active.conf}"
 POOL_PLAN_PID=""
@@ -418,14 +420,32 @@ live_web_container_name() {
     fi
     if [ "$port" = "$PORT_WEB" ]; then echo "${PROJECT_NAME}-web-blue"; else echo "${PROJECT_NAME}-web-green"; fi
 }
-# Why the live container cannot answer for a new one; nothing when it can.
+# Why the live container cannot answer for a new one; nothing when it can. A container's environment, networks and
+# extra hosts are fixed when it is CREATED (by hotswap-web.sh's `compose run` of docker-compose.yml's web service,
+# with the env file); a restart (a reboot, dockerd, the hotswap's `docker start` of the old container on a rollback)
+# keeps them, so the times are compared with `.Created`, never `.State.StartedAt`. The live answer is refused when
+# the env file, docker-compose.yml or deploy/hotswap-web.sh changed after the container was created (git rewrites a
+# checked-out file only when its content changes, so this release changing either file, or any release since that
+# container, refuses it), and when the container's own DATABASE_URL / DATABASE_DIRECT_URL, the two values
+# db-connection-budget.mjs reads, differ from the env file's. Those values are compared here and never printed.
 live_web_pool_refusal() {
-    local name="$1" running="" started="" started_s env_m
-    read -r running started < <("$DOCKER_BIN" inspect -f '{{.State.Running}} {{.State.StartedAt}}' "$name" 2>/dev/null || true) || true
+    local name="$1" running="" created="" created_s file file_m line live_url="" live_direct=""
+    read -r running created < <("$DOCKER_BIN" inspect -f '{{.State.Running}} {{.Created}}' "$name" 2>/dev/null || true) || true
     [ "$running" = true ] || { echo "no running live web container (${name})"; return 0; }
-    started_s=$(date -d "$started" +%s 2>/dev/null) || { echo "cannot read when ${name} started (${started:-?})"; return 0; }
-    env_m=$(stat -c %Y "$ENV_FILE" 2>/dev/null) || { echo "cannot read the time of ${ENV_FILE}"; return 0; }
-    [ "$env_m" -lt "$started_s" ] || echo "${ENV_FILE} changed after ${name} started"
+    created_s=$(date -d "$created" +%s 2>/dev/null) || { echo "cannot read when ${name} was created (${created:-?})"; return 0; }
+    for file in "$ENV_FILE" "$REPO_DIR/docker-compose.yml" "$REPO_DIR/deploy/hotswap-web.sh"; do
+        file_m=$(stat -c %Y "$file" 2>/dev/null) || { echo "cannot read the time of ${file#"$REPO_DIR"/}"; return 0; }
+        [ "$file_m" -lt "$created_s" ] || { echo "${file#"$REPO_DIR"/} changed after ${name} was created"; return 0; }
+    done
+    while IFS= read -r line; do
+        case "$line" in
+            DATABASE_URL=*) live_url="${line#DATABASE_URL=}" ;;
+            DATABASE_DIRECT_URL=*) live_direct="${line#DATABASE_DIRECT_URL=}" ;;
+        esac
+    done < <("$DOCKER_BIN" inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$name" 2>/dev/null || true)
+    if [ "$live_url" != "$(env_file_value DATABASE_URL)" ] || [ "$live_direct" != "$(env_file_value DATABASE_DIRECT_URL)" ]; then
+        echo "${name} holds database settings that differ from ${ENV_FILE}"
+    fi
     return 0
 }
 start_pool_plan_in_live_web() {

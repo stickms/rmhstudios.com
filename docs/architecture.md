@@ -234,7 +234,9 @@ build-time WebAssembly kernels and their `scripts/build-wasm.mjs` step were remo
    - **pull** the two GHCR images for `<sha>` and retag them to the local names compose expects (both also tagged with
      the git SHA for rollback); an image already on disk by its approved digest (prefetched) is not pulled again, and
      the routine disk cleanup runs before the pull only when free space is short. Meanwhile the live web container
-     sizes the DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container when it cannot)
+     sizes the DB pools (`docker exec` of `scripts/db-connection-budget.mjs`; a throwaway container from the new image
+     when it cannot, or when the env file, `docker-compose.yml` or `hotswap-web.sh` changed since it was created, or its
+     database settings differ from the env file's)
    - (the static assets were already published to R2 by the `assets` job in `deploy.yml`, before this script is triggered)
    - one `prisma migrate deploy` container (a no-op when current; skipped outright when no migration changed since the
      last successful release, `deploy/migrate-policy.sh`); only a connection error from before any migration is retried

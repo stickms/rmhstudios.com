@@ -81,6 +81,8 @@ exit 0
     join(dir, '.env.production'),
     'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\n' + (options.env ?? ''),
   );
+  // The live web container is compared with it (its time) before it may answer for the pool plan.
+  writeFileSync(join(dir, 'docker-compose.yml'), 'services: {}\n');
   writeFileSync(join(dir, 'head'), shaA);
   writeFileSync(
     join(dir, 'deploy/hotswap-web.sh'),
@@ -168,8 +170,10 @@ fi
 case "$*" in
   # The pool-sizing step: MOCK_DB_BUDGET is what scripts/db-connection-budget.mjs printed (empty = nothing).
   *db-connection-budget*) [ -z "\${MOCK_DB_BUDGET:-}" ] || echo "$MOCK_DB_BUDGET"; exit 0 ;;
-  # The live web container: MOCK_LIVE_WEB is its "<running> <StartedAt>" (empty = there is none).
-  *'{{.State.Running}} {{.State.StartedAt}}'*) [ -z "\${MOCK_LIVE_WEB:-}" ] || echo "$MOCK_LIVE_WEB"; exit 0 ;;
+  # The live web container: MOCK_LIVE_WEB is its "<running> <Created>" (empty = there is none).
+  *'{{.State.Running}} {{.Created}}'*) [ -z "\${MOCK_LIVE_WEB:-}" ] || echo "$MOCK_LIVE_WEB"; exit 0 ;;
+  # Its environment: MOCK_LIVE_ENV, by default the fixture's DATABASE_URL.
+  *'{{range .Config.Env}}'*) printf '%s\\n' "\${MOCK_LIVE_ENV-DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh}"; exit 0 ;;
   # The same script piped into it: MOCK_LIVE_BUDGET is its answer, MOCK_LIVE_EXIT its exit code.
   'exec -i '*'--input-type=module -')
     cat > "$MOCK_ROOT/live-budget-script"
@@ -1085,9 +1089,24 @@ describe('production deploy orchestration', () => {
     it.each([
       ['there is no live container', {}, 'no running live web container (rmhstudios-prod-web-blue)'],
       [
-        'the env file changed after it started',
+        'the env file changed after it was created',
         { MOCK_LIVE_WEB: 'true 2000-01-01T00:00:00Z' },
-        'changed after rmhstudios-prod-web-blue started',
+        '.env.production changed after rmhstudios-prod-web-blue was created',
+      ],
+      [
+        'its DATABASE_URL is not the env file\u2019s (an env edit, then a restart that kept the old environment)',
+        { MOCK_LIVE_WEB: live, MOCK_LIVE_BUDGET: reached, MOCK_LIVE_ENV: 'DATABASE_URL=postgresql://old:secret@olddb:5432/rmh' },
+        'rmhstudios-prod-web-blue holds database settings that differ from .env.production',
+      ],
+      [
+        'it still has a DATABASE_DIRECT_URL the env file dropped',
+        {
+          MOCK_LIVE_WEB: live,
+          MOCK_LIVE_BUDGET: reached,
+          MOCK_LIVE_ENV:
+            'DATABASE_URL=postgresql://fixture:fixture@db:5432/rmh\nDATABASE_DIRECT_URL=postgresql://old:secret@olddb:5432/rmh',
+        },
+        'holds database settings that differ',
       ],
       [
         'the exec fails',
@@ -1116,9 +1135,58 @@ describe('production deploy orchestration', () => {
         expect(throwaway(docker)).toBe(true);
         // The throwaway container's answer is the reachability proof, as before.
         expect(docker).not.toContain('migrate deploy');
+        // The database settings it compared are never printed.
+        expect(result.stdout).not.toContain('secret');
       },
       25_000,
     );
+
+    // A container's environment, networks and extra hosts are fixed when it is created by the web service of
+    // docker-compose.yml (hotswap-web.sh's `compose run`): a release that changes either file gets the throwaway
+    // container from the new image and the new compose file, which is then the reachability proof.
+    it.each(['docker-compose.yml', 'deploy/hotswap-web.sh'])(
+      'falls back to a throwaway container when %s changed after the live container was created',
+      (file) => {
+        const created = new Date('2020-01-01T00:00:00Z');
+        const older = new Date('2019-01-01T00:00:00Z');
+        const { result, docker } = fixture(
+          {
+            MOCK_LIVE_WEB: `true ${created.toISOString()}`,
+            MOCK_LIVE_BUDGET: reached,
+            MOCK_DB_BUDGET: reached,
+            MOCK_MIGRATIONS_DIFF: '0',
+          },
+          {
+            beforeRun: (dir) => {
+              for (const f of ['.env.production', 'docker-compose.yml', 'deploy/hotswap-web.sh'])
+                if (f !== file) utimesSync(join(dir, f), older, older);
+            },
+          },
+        );
+        expect(result.status, result.stdout + result.stderr).toBe(0);
+        expect(result.stdout).toContain(`${file} changed after rmhstudios-prod-web-blue was created`);
+        expect(throwaway(docker)).toBe(true);
+        expect(exec(docker)).toBe('');
+      },
+      25_000,
+    );
+
+    it('asks a live container created after every file it depends on, whenever it last started', () => {
+      const created = new Date('2020-01-01T00:00:00Z');
+      const older = new Date('2019-01-01T00:00:00Z');
+      const { result, docker } = fixture(
+        { MOCK_LIVE_WEB: `true ${created.toISOString()}`, MOCK_LIVE_BUDGET: reached, MOCK_MIGRATIONS_DIFF: '0' },
+        {
+          beforeRun: (dir) => {
+            for (const f of ['.env.production', 'docker-compose.yml', 'deploy/hotswap-web.sh'])
+              utimesSync(join(dir, f), older, older);
+          },
+        },
+      );
+      expect(result.status, result.stdout + result.stderr).toBe(0);
+      expect(throwaway(docker)).toBe(false);
+      expect(exec(docker)).toContain('rmhstudios-prod-web-blue');
+    }, 25_000);
   });
 
   describe('prefetched images', () => {
