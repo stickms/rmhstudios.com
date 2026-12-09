@@ -525,6 +525,11 @@
   gap: 12px;
   block-size: 48px;
 }
+/* A margin with no search field (a quiet page, or a section's own rail: MarginColumn.tsx) keeps the account where every
+   other page has it, at the row's end. */
+.site-margin__top--account {
+  justify-content: flex-end;
+}
 .site-margin__search {
   flex: 1 1 auto;
   min-inline-size: 0;

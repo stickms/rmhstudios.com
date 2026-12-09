@@ -195,11 +195,11 @@ function moveLinks(e: Entry, sim: WebSim): void {
     applied[2 * n] = dx;
     applied[2 * n + 1] = dy;
     written[n] = 1;
-    els[n]!.style.translate = `calc(-50% + ${dx}px) calc(-50% + ${dy}px)`;
+    els[n]!.style.translate = `${dx}px ${dy}px`;
   }
 }
 
-/** Takes every inline translate off, so the stylesheet's own `translate` places the links again. */
+/** Takes every inline translate off, so the stylesheet's `left`/`top` alone place the links again. */
 function clearLinks(e: Entry): void {
   const nodes = e.nodes;
   if (!nodes) return;

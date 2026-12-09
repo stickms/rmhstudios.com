@@ -15,9 +15,10 @@
  *    from the same attempt.
  *  - web-ci's required-checks, after typecheck, lint, the unit tests and the migration gate pass on the same merge
  *    ref, posts ci/verified-tree with the description `tree <tree>` on the same head commit.
- *  - The ruleset requires both checks with strict, up-to-date branches, so a pull request merges only when its
+ *  - The ruleset requires required-checks with strict, up-to-date branches, so a pull request merges only when its
  *    head contains main; the merge commit, squash or rebase that lands then has exactly the tested merge ref's tree.
- *    A tree is the content of every file, so the same tree is the same input to the image build.
+ *    A tree is the content of every file, so the same tree is the same input to the image build. The tree is also
+ *    compared below, so a merge that bypassed the ruleset still promotes only the tree that was tested.
  * Promotion ships the digests named in the three statuses, retagging `<image>@<digest>`. It fetches each digest's
  * manifest and config from GHCR and checks the bytes hash to that digest, so the image shipped is the image tested.
  * The `tree-<tree>` tags the final job also adds are for people reading the registry; nothing here reads them.
@@ -56,11 +57,24 @@
  *    compression main would build with, so setting the variable to gzip as a rollback also stops zstd promotions;
  *  - the month's Chromium refresh, which only selects the newest Alpine package and is not compared.
  *
+ * The candidate finishes after the required check: web-ci's required-checks posts ci/verified-tree within minutes of
+ * the push, while candidate-image's build, smoke and integration take about twice as long, so auto-merge (or a quick
+ * click) lands the commit before the candidate statuses exist. Building again from scratch takes as long as the
+ * candidate has left to run, so when the head commit's candidate-image run is still queued or running, this waits
+ * for it (polling, up to PROMOTION_WAIT_SECONDS: 1200 by default, 0 to never wait, at most MAX_WAIT_SECONDS so the
+ * job's 30-minute timeout never ends it) and decides on the statuses it posts. Only runs from this repository count:
+ * a fork's run can post nothing. Whether a run is still going only decides whether to wait; it is never evidence. A
+ * round whose requests fail is retried until the deadline.
+ *
  * Any doubt, error or missing piece answers `promoted=false`, which is the full path: build, smoke and check on
  * main. This script never fails the job. Each answer also says whether it is `certain`: a no that rests only on
- * evidence that does not change after the push (the event, the pull request, its statuses, the tree) is certain; a
- * no from an error, the registry, the catalogs or the variables is not, because deploy.yml may have read them
- * differently a moment earlier. ci-after-promotion.yml runs the full suite unless the answer is a certain no.
+ * what cannot change after the push (the event, the ref, the commit and its tree, the pull request merged as it) is
+ * certain. Every other no is not, because deploy.yml's `changes` and ci-after-promotion.yml's `decide` read the
+ * evidence separately, at moments that can be minutes apart: a status can still be posted after the push (a
+ * candidate run finishing or re-run by hand, a required-checks re-run after a bypass merge), and a request, the
+ * registry, the catalogs or the variables may answer differently. ci-after-promotion.yml runs the full suite unless
+ * the answer is a certain no, so a promoted tree never skips the suite on main; the price is a second suite run
+ * after the rare merge that has a pull request and is still not promoted.
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -74,6 +88,13 @@ export const IMAGE_NAMES = ['web', 'full', 'exchange'];
 /** The statuses candidate-image.yml's final job posts, one per image. */
 export const CANDIDATE_CONTEXTS = { web: 'ci/candidate-web', full: 'ci/candidate-full', exchange: 'ci/candidate-exchange' };
 export const COMPRESSIONS = ['zstd', 'gzip'];
+/** The workflow whose final job posts the candidate statuses, and the run states that mean it may still post them. */
+export const CANDIDATE_WORKFLOW = 'candidate-image.yml';
+const RUNNING = new Set(['queued', 'in_progress', 'waiting', 'pending', 'requested']);
+export const DEFAULT_WAIT_SECONDS = 1200;
+/** The longest wait: the decision jobs' 30-minute timeout less five minutes for everything else they do. */
+export const MAX_WAIT_SECONDS = 1500;
+export const POLL_SECONDS = 20;
 const DIGEST = /^sha256:[0-9a-f]{64}$/;
 const SHA = /^[0-9a-f]{40}$/;
 const CANDIDATE_DESCRIPTION = /^tree ([0-9a-f]{40}) (sha256:[0-9a-f]{64})$/;
@@ -114,6 +135,21 @@ export function candidateDigests(statuses, tree) {
 }
 
 /**
+ * Whether web-ci's required-checks vouched for `tree` on the head commit (ci/verified-tree).
+ * @param {Status[]} statuses
+ * @param {string} tree
+ */
+export function vouchedFor(statuses, tree) {
+  return statuses.some(
+    (status) =>
+      status.context === STATUS_CONTEXT &&
+      status.state === 'success' &&
+      status.description === `tree ${tree}` &&
+      status.creator?.login === STATUS_CREATOR,
+  );
+}
+
+/**
  * @typedef {{ digest?: string, catalogs?: string, configHash?: string, compression?: string }} ImageEvidence
  * @param {{
  *   eventName: string, ref: string, sha: string, tree: string, repository: string,
@@ -126,8 +162,7 @@ export function candidateDigests(statuses, tree) {
  *   expectedCompression?: string | null,
  * }} evidence `images` is what the registry holds at the digests the candidate statuses name.
  * @returns {{ promoted: boolean, certain: boolean, reason: string, pull?: number, digests?: Record<string, string> }}
- * `certain` is false for a no that rests on evidence read from the registry, the catalogs branch or the variables,
- * which may have read differently in deploy.yml's run (see the header).
+ * `certain` is true only for a no about the event, the ref, the commit or its pull request (see the header).
  */
 export function decidePromotion(evidence) {
   const no = (reason) => ({ promoted: false, certain: true, reason });
@@ -146,16 +181,10 @@ export function decidePromotion(evidence) {
   if (pulls.length !== 1)
     return no(pulls.length ? 'more than one pull request claims this commit' : 'no same-repository pull request merged as this commit');
   const pull = pulls[0];
-  const vouched = evidence.statuses.some(
-    (status) =>
-      status.context === STATUS_CONTEXT &&
-      status.state === 'success' &&
-      status.description === `tree ${evidence.tree}` &&
-      status.creator?.login === STATUS_CREATOR,
-  );
-  if (!vouched) return no(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
+  // From here on a no is uncertain: a status can still be posted after the push (see the header).
+  if (!vouchedFor(evidence.statuses, evidence.tree)) return unsure(`#${pull.number} has no ${STATUS_CONTEXT} success for tree ${evidence.tree}`);
   const candidate = candidateDigests(evidence.statuses, evidence.tree);
-  if (!('digests' in candidate)) return no(`#${pull.number}: ${candidate.reason}`);
+  if (!('digests' in candidate)) return unsure(`#${pull.number}: ${candidate.reason}`);
   const { digests } = candidate;
   for (const name of IMAGE_NAMES) {
     if (evidence.images[name]?.digest !== digests[name]) return unsure(`${name} ${digests[name]} is not in the registry`);
@@ -264,9 +293,19 @@ export function expectedConfigHash(staticAssetVersions, run = execFileSync) {
 }
 
 /**
- * Reads the evidence for this run and decides. `io` replaces the network, the bake and git in tests.
+ * PROMOTION_WAIT_SECONDS as a whole number of seconds: unset or empty is the default, anything else unreadable or
+ * negative is 0 (never wait), and nothing is longer than MAX_WAIT_SECONDS.
+ */
+export function waitSeconds(value) {
+  if (value === undefined || value === '') return DEFAULT_WAIT_SECONDS;
+  return /^[0-9]+$/.test(value) ? Math.min(Number(value), MAX_WAIT_SECONDS) : 0;
+}
+
+/**
+ * Reads the evidence for this run and decides. `io` replaces the network, the bake, git and the clock in tests.
  * @param {Record<string, string | undefined>} env
- * @param {{ fetch?: typeof fetch, tree?: () => string, configHash?: (staticAssetVersions: string) => string | null }} [io]
+ * @param {{ fetch?: typeof fetch, tree?: () => string, configHash?: (staticAssetVersions: string) => string | null,
+ *           now?: () => number, sleep?: (ms: number) => Promise<void>, log?: (line: string) => void }} [io]
  */
 export async function gatherAndDecide(env, io = {}) {
   const fetchImpl = io.fetch ?? fetch;
@@ -294,13 +333,58 @@ export async function gatherAndDecide(env, io = {}) {
   // A direct push (no pull request) stops here, before any registry request.
   if (!head || !SHA.test(head)) return { tree: base.tree, ...decidePromotion({ ...base, pulls, statuses: [], images: {} }) };
   // Every status on the head commit, re-runs included (candidateDigests takes the newest set of one run attempt).
-  const statuses = [];
-  for (let page = 1; page <= 10; page++) {
-    const batch = await api(`commits/${head}/statuses?per_page=100&page=${page}`);
-    statuses.push(...batch);
-    if (batch.length < 100) break;
+  const readStatuses = async () => {
+    const all = [];
+    for (let page = 1; page <= 10; page++) {
+      const batch = await api(`commits/${head}/statuses?per_page=100&page=${page}`);
+      all.push(...batch);
+      if (batch.length < 100) break;
+    }
+    return all;
+  };
+  // Whether one of the head commit's candidate-image runs from this repository (a fork's run posts nothing) is still
+  // queued or running. Only ever a reason to wait.
+  const candidateRunning = async () => {
+    const { workflow_runs: all = [] } = await api(
+      `actions/workflows/${CANDIDATE_WORKFLOW}/runs?head_sha=${head}&event=pull_request&per_page=100`,
+    );
+    return all.some((run) => run.head_repository?.full_name === base.repository && RUNNING.has(run.status));
+  };
+  let statuses = await readStatuses();
+  let candidate = candidateDigests(statuses, base.tree);
+  // Waiting is for a tree web-ci vouched for: without ci/verified-tree the answer is a certain no whatever the
+  // candidate posts (a merge that bypassed the required checks), so the deploy does not stall for it.
+  if (!('digests' in candidate) && vouchedFor(statuses, base.tree)) {
+    const now = io.now ?? Date.now;
+    const sleep = io.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
+    const log = io.log ?? ((line) => process.stdout.write(`${line}\n`));
+    const deadline = now() + waitSeconds(env.PROMOTION_WAIT_SECONDS) * 1000;
+    for (;;) {
+      // A round counts only when both its reads succeed. Whether the run is going is read before the statuses: a run
+      // attempt seen finished posted everything it will post before that read, so the statuses read after it are
+      // that attempt's final set.
+      let round = null;
+      try {
+        const running = await candidateRunning();
+        round = { running, statuses: await readStatuses() };
+      } catch (error) {
+        // A failed round does not throw the wait away: it polls again, and at the deadline it is an uncertain no.
+        if (now() >= deadline) throw error;
+        log(`Promotion: a request failed while waiting (${error instanceof Error ? error.message : error}); retrying`);
+      }
+      if (round) {
+        statuses = round.statuses;
+        candidate = candidateDigests(statuses, base.tree);
+        if ('digests' in candidate || !round.running) break;
+      }
+      if (now() >= deadline) {
+        log(`Promotion: stopped waiting for ${head}'s candidate run (${candidate.reason})`);
+        break;
+      }
+      log(`Promotion: ${head}'s candidate run is still going (${candidate.reason}); checking again in ${POLL_SECONDS} s`);
+      await sleep(Math.min(POLL_SECONDS * 1000, Math.max(0, deadline - now())));
+    }
   }
-  const candidate = candidateDigests(statuses, base.tree);
   const images = {};
   if ('digests' in candidate) {
     for (const name of IMAGE_NAMES)
@@ -320,7 +404,10 @@ export async function gatherAndDecide(env, io = {}) {
       /* unknown: decidePromotion refuses */
     }
   }
-  return { tree: base.tree, ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash }) };
+  return {
+    tree: base.tree,
+    ...decidePromotion({ ...base, pulls, statuses, images, catalogsHead, expectedConfigHash: configHash }),
+  };
 }
 
 /**
