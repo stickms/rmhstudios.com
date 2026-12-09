@@ -27,6 +27,8 @@ const ROOT = process.cwd();
 export const SANCTIONED: Record<string, string> = {
   // --- app/globals.css: site-wide ---------------------------------------------------------------
   arrive: 'content that arrives after the view has painted fades in, 160 ms opacity (components/ui/arrive.tsx)',
+  'route-arrive':
+    "a page arriving takes one fade, 160 ms opacity from 40% so the swap frame is never blank (components/ui/arrive.tsx, markRouteArrival)",
   'lq-arrive':
     'Meniscus feed arrivals: a row landing after paint rises 10px and fades in once, 340ms on the spring, staggered 24ms (components/feed/feed.css, spec decision 14)',
   'motion-presence': 'no-op presence animation so Radix keeps a [data-motion] node until its exit transition ends',

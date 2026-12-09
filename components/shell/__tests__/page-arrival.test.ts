@@ -27,4 +27,14 @@ describe('page arrival', () => {
     expect(css).toMatch(/html\[data-route-arrival='site'\] #main-content > \*/);
     expect(css).toMatch(/@keyframes arrive \{\s*from \{\s*opacity: 0;\s*\}\s*\}/);
   });
+
+  it('is one fade: from 40% (no blank frame), with the inner fades and the swap reveal stood down', () => {
+    const css = read('app/globals/components-reveal.css');
+    expect(css).toMatch(/@keyframes route-arrive \{\s*from \{\s*opacity: 0\.4;\s*\}\s*\}/);
+    expect(css).toMatch(/#main-content > \*,\s*html\[data-route-arrival='app'\] body > \* \{\s*animation: route-arrive/);
+    const swap = read('lib/swap-reveal.ts');
+    expect(swap).toMatch(/arrivingColumn\?\.contains\(added\)\) continue;/);
+    // A column replacing its own placeholder is a page arriving too: the page's fade, not a second one from 0.
+    expect(swap).toMatch(/added\.parentElement\?\.id === 'main-content'\) \{\s*markRouteArrival\('site'\);/);
+  });
 });

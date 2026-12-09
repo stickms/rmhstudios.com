@@ -35,10 +35,14 @@
  *    `.arrive-group`, the feed's `lq-arrive` rows) is left to it: a second
  *    opacity fade on the parent multiplies with the children's and plays a
  *    different duration and curve over the same pixels.
+ *    The same holds for a page arriving (`html[data-route-arrival]`,
+ *    components/ui/arrive.tsx): its content column takes the page's one fade,
+ *    so nothing inside it is revealed again during that window.
  */
 
 import { DURATION } from '@/lib/motion';
 import { motionStill } from '@/lib/appearance/prefs';
+import { markRouteArrival } from '@/lib/route-arrival';
 
 const PLACEHOLDER = '[data-slot="skeleton"],.rad-loader,[data-skeleton],[aria-busy="true"]';
 /** M5: the overlay's 160 ms, on `ease`. */
@@ -78,6 +82,13 @@ export function installSwapReveal(): () => void {
       }
     }
     if (!parents || motionStill()) return;
+    // A page arriving takes one fade, on its content column (markRouteArrival): nothing in the column fades again.
+    const arrivingColumn =
+      document.documentElement.dataset.routeArrival === 'app'
+        ? document.body
+        : document.documentElement.dataset.routeArrival === 'site'
+          ? document.getElementById('main-content')
+          : null;
 
     let budget = MAX_PER_BATCH;
     for (const record of records) {
@@ -85,6 +96,13 @@ export function installSwapReveal(): () => void {
       for (const added of record.addedNodes) {
         if (budget === 0) return;
         if (!revealable(added) || !added.isConnected) continue;
+        if (arrivingColumn?.contains(added)) continue;
+        // A whole page column replacing its placeholder is a page arriving: the page's one fade, from 40% (never a
+        // blank frame), with the fades inside it stood down (lib/route-arrival.ts).
+        if (added.parentElement?.id === 'main-content') {
+          markRouteArrival('site');
+          continue;
+        }
         budget -= 1;
         added.animate(
           [

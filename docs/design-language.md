@@ -157,7 +157,11 @@ Motion is a design's to choose. What it owes:
   framer-motion.
 - **Arrival.** Content that arrives after the view has painted fades in over 160 ms, opacity only (owner, 2026-11-14):
   `useArrival`, `ArrivalSuspense`, `useArrivingKeys` in `components/ui/arrive.tsx`, held by `arrival-coverage.test.ts`.
-  The loading state holds the content's shape so nothing shifts.
+  The loading state holds the content's shape so nothing shifts. A page arriving (a move to another place, or the router's
+  pending page giving way) takes ONE fade on its content column (`markRouteArrival`, `route-arrive`): it starts at 40%
+  so the frame that swaps the old page out is never blank, and the inner `arrive` fades and the swap reveal stand down
+  for that commit so two opacity fades never multiply. A block that mounts late (the library's reading strip) holds its
+  space from the first paint with a reserve of its own shape.
 - **Hover.** A hover effect written in the source ships as written; no build step rewrites it. Until 2026-12-07 the
   PostCSS plugin `lib/hover-css.ts` stripped a host's own `:hover` transform and any `:hover` shadow or filter from the
   built CSS on every tier, full-screen games and apps included. The owner chose to remove it and split what it had been

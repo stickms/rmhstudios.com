@@ -129,23 +129,8 @@ export function useSuspenseArrival(): string | undefined {
   return record?.shown ? ARRIVE : undefined;
 }
 
-let routeArrivalTimer: ReturnType<typeof setTimeout> | undefined;
-
 /**
- * The router's pending page (`RoutePending`) is giving way to the real one: fade the page in. Called from the pending
- * page's layout-effect cleanup, which runs in the same commit that inserts the page and before it paints. It stamps
- * `html[data-route-arrival]` for one window, during which the CSS runs the M9 fade on the content column of a `_site`
- * page (`'site'`) or on the whole document of a full-screen route (`'app'`), then removes it. Also called by the shell
- * when the page on screen moves to another place (components/shell/ShellEffects.tsx), so a fast navigation fades in M5
- * rather than cutting in one frame; never under Still.
+ * A page arriving takes one fade (`html[data-route-arrival]`): lib/route-arrival.ts, where the swap reveal can reach it
+ * too. Re-exported here beside the other M9 tools.
  */
-export function markRouteArrival(kind: 'site' | 'app') {
-  if (typeof document === 'undefined') return;
-  const root = document.documentElement;
-  root.dataset.routeArrival = kind;
-  clearTimeout(routeArrivalTimer);
-  // Longer than the 160 ms fade: removing the attribute mid-animation would cut it short.
-  routeArrivalTimer = setTimeout(() => {
-    delete root.dataset.routeArrival;
-  }, 320);
-}
+export { markRouteArrival } from '@/lib/route-arrival';
