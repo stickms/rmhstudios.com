@@ -34,7 +34,7 @@ import { Odometer } from '@/components/rideshare/Odometer';
 import { RideMap } from '@/components/rideshare/RideMap';
 import { RIDE_CLASSES, rideClassName, type RideClassId } from '@/lib/rideshare/classes';
 import { formatDistance, formatDuration, payoutBreakdown } from '@/lib/rideshare/geo';
-import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { CarsSignIn } from './StatusPage';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import {
@@ -117,10 +117,9 @@ export function DrivePage() {
 
   if (!session) {
     return (
-      <div className="rmhc-pg rmhc-site-tokens dv-bare" data-pg="drive">
-        <SignedOutPrompt
+      <div className="rmhc-pg rmhc-site-tokens" data-pg="drive">
+        <CarsSignIn
           className={arrival}
-          icon={Car}
           callbackURL="/rmh-cars/drive"
           title={t('sign-in-to-drive', { defaultValue: 'Sign in to drive' })}
           description={t('sign-in-required', {

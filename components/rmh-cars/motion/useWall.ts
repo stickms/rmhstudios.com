@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
-import { gsap, ScrollTrigger } from './gsap';
-import { useStill } from './still';
+import { isStill, useStill } from './still';
 
 /** Wide enough to pin, motion allowed. Below it, or under reduced motion, the wall is a strip you swipe along. */
 export const WALL_QUERY = '(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)';
@@ -17,6 +16,18 @@ export const WALL_QUERY = '(min-width: 900px) and (min-height: 560px) and (prefe
  *    focused door is always open, and scrolls the door into view (Tab is never hidden by the travel).
  *  - Elsewhere (touch, narrow, reduced motion) nothing closes and nothing is pinned.
  */
+/**
+ * Set once the wall switched ScrollTrigger off (module scope: the plugin is registered once). It resolves two frames
+ * later, when the plugin's frame loop has seen the switch and ended: enabling it before then would leave that loop
+ * running beside a new one.
+ */
+let switchedOff: Promise<void> | null = null;
+const switchOff = (st: { getAll(): unknown[]; disable(): void }) => {
+  if (st.getAll().length > 0) return;
+  st.disable();
+  switchedOff = new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
+};
+
 export function useWall(wall: RefObject<HTMLElement | null>) {
   // Under Still (the Globe motion setting, or the OS preference) the wall is the swiped strip and nothing is pinned.
   const still = useStill();
@@ -113,50 +124,84 @@ export function useWall(wall: RefObject<HTMLElement | null>) {
     root.addEventListener('focusin', lampToFocus);
 
     /* ── the sideways travel ── */
-    const mm = gsap.matchMedia();
-    if (!still) mm.add(WALL_QUERY, () => {
-      const dist = () => Math.max(0, track.scrollWidth - root.clientWidth + 48);
-      const sign = rtl ? 1 : -1;
-      const tween = gsap.to(track, {
-        x: () => sign * dist(),
-        ease: 'none',
-        scrollTrigger: {
-          trigger: root,
-          start: 'top top',
-          end: () => `+=${dist()}`,
-          pin: true,
-          scrub: 0.4,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            root.style.setProperty('--tx', `${sign * dist() * self.progress}px`);
-            schedule();
+    // GSAP and ScrollTrigger load only here, only when the wall can travel: ScrollTrigger runs a frame loop for as long
+    // as it is enabled, so it never loads on the other Cars pages, on a narrow screen or under Still, and it is
+    // switched off again when the wall goes away.
+    let cancelled = false;
+    let teardown: (() => void) | null = null;
+    const startTravel = async () => {
+      if (still || teardown || !motion.matches || isStill()) return;
+      const { gsap, ScrollTrigger } = await import('./gsap');
+      if (cancelled || teardown) {
+        // Still arrived while the module loaded (the setting is stamped on <html> after hydration): registering the
+        // plugin started its loop, so stop it again.
+        switchOff(ScrollTrigger);
+        return;
+      }
+      // Enable again only if this hook switched it off: enable() on a running ScrollTrigger starts a second loop.
+      if (switchedOff) {
+        const off = switchedOff;
+        await off;
+        if (cancelled || teardown) return;
+        if (switchedOff === off) {
+          switchedOff = null;
+          ScrollTrigger.enable();
+        }
+      }
+      const mm = gsap.matchMedia();
+      mm.add(WALL_QUERY, () => {
+        const dist = () => Math.max(0, track.scrollWidth - root.clientWidth + 48);
+        const sign = rtl ? 1 : -1;
+        const tween = gsap.to(track, {
+          x: () => sign * dist(),
+          ease: 'none',
+          scrollTrigger: {
+            trigger: root,
+            start: 'top top',
+            end: () => `+=${dist()}`,
+            pin: true,
+            scrub: 0.4,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              root.style.setProperty('--tx', `${sign * dist() * self.progress}px`);
+              schedule();
+            },
           },
-        },
+        });
+        const st = tween.scrollTrigger!;
+        const toFocus = (e: FocusEvent) => {
+          const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.mh-door');
+          if (!el) return;
+          const d = dist();
+          if (d <= 0) return;
+          // The door's resting position inside the track, whatever the current travel.
+          const left = rtl ? track.clientWidth - (el.offsetLeft + el.offsetWidth) : el.offsetLeft;
+          const want = Math.min(d, Math.max(0, left - (root.clientWidth - el.offsetWidth) / 2));
+          window.scrollTo({ top: st.start + (want / d) * (st.end - st.start) });
+        };
+        root.addEventListener('focusin', toFocus);
+        return () => {
+          root.removeEventListener('focusin', toFocus);
+          root.style.removeProperty('--tx');
+        };
       });
-      const st = tween.scrollTrigger!;
-      const toFocus = (e: FocusEvent) => {
-        const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.mh-door');
-        if (!el) return;
-        const d = dist();
-        if (d <= 0) return;
-        // The door's resting position inside the track, whatever the current travel.
-        const left = rtl ? track.clientWidth - (el.offsetLeft + el.offsetWidth) : el.offsetLeft;
-        const want = Math.min(d, Math.max(0, left - (root.clientWidth - el.offsetWidth) / 2));
-        window.scrollTo({ top: st.start + (want / d) * (st.end - st.start) });
+      // Late fonts and the brick change the track's width.
+      const refresh = () => ScrollTrigger.refresh();
+      window.addEventListener('load', refresh, { once: true });
+      teardown = () => {
+        window.removeEventListener('load', refresh);
+        mm.revert();
+        switchOff(ScrollTrigger);
       };
-      root.addEventListener('focusin', toFocus);
-      return () => {
-        root.removeEventListener('focusin', toFocus);
-        root.style.removeProperty('--tx');
-      };
-    });
-    // Late fonts and the brick change the track's width.
-    const refresh = () => ScrollTrigger.refresh();
-    window.addEventListener('load', refresh, { once: true });
+    };
+    void startTravel();
+    motion.addEventListener('change', startTravel);
 
     return () => {
-      window.removeEventListener('load', refresh);
+      cancelled = true;
+      motion.removeEventListener('change', startTravel);
+      teardown?.();
       if (queued) cancelAnimationFrame(queued);
       io.disconnect();
       document.removeEventListener('visibilitychange', attach);
@@ -165,7 +210,6 @@ export function useWall(wall: RefObject<HTMLElement | null>) {
       root.removeEventListener('focusin', lampToFocus);
       root.removeEventListener('pointermove', onMove);
       delete root.dataset.mode;
-      mm.revert();
     };
   }, [wall, still]);
 }

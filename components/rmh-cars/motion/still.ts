@@ -12,9 +12,12 @@ export function isStill(): boolean {
   return motionStill() || window.matchMedia(REDUCE).matches;
 }
 
-/** `isStill()` as state, updated when the setting or the preference changes. False on the server's first paint. */
+/**
+ * `isStill()` as state, updated when the setting or the preference changes. It drives effects only, never markup, so
+ * the client reads it on its first render (the server has no setting) and no effect starts motion it would then stop.
+ */
 export function useStill(): boolean {
-  const [still, setStill] = useState(false);
+  const [still, setStill] = useState(() => typeof window !== 'undefined' && isStill());
   useEffect(() => {
     const read = () => setStill(isStill());
     read();

@@ -61,11 +61,6 @@
   font-family: var(--c-font-text);
 }
 
-/* The sign-in link wraps the button; as a block it takes the button's 44px instead of a 22px line box. */
-.rmhc-root :is(.rd-bare, .dv-bare) a {
-  display: inline-flex;
-}
-
 /* ── the sheet ── */
 .rmhc-root .rd-sheet {
   grid-area: sheet;

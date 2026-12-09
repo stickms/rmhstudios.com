@@ -8,7 +8,6 @@ import { useTranslation } from 'react-i18next';
 import { m as motion } from 'framer-motion';
 import {
   Loader2,
-  Navigation,
   Route as RouteIcon,
   Car,
   CheckCircle2,
@@ -40,7 +39,7 @@ import { withinRideReportWindow } from '@/lib/rideshare/report-window';
 import { SavedPlaces } from '@/components/rideshare/SavedPlaces';
 import { fareBreakdown, formatDistance, type RidePlace } from '@/lib/rideshare/geo';
 import { RIDE_CLASSES, rideClassName, type RideClassId } from '@/lib/rideshare/classes';
-import { SignedOutPrompt } from '@/components/ui/signed-out-prompt';
+import { CarsSignIn } from './StatusPage';
 import { api } from '@/lib/contract/client';
 import { HttpError } from '@/lib/http';
 import {
@@ -311,10 +310,9 @@ export function RidePage() {
 
   if (!session) {
     return (
-      <div className="rmhc-pg rmhc-site-tokens rd-bare" data-pg="ride">
-        <SignedOutPrompt
+      <div className="rmhc-pg rmhc-site-tokens" data-pg="ride">
+        <CarsSignIn
           className={arrival}
-          icon={Navigation}
           callbackURL="/rmh-cars/ride"
           title={t('sign-in-heading', { defaultValue: 'Sign in to request a ride' })}
           description={t('sign-in-description', {
