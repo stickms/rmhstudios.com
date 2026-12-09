@@ -1,0 +1,279 @@
+/* /ventures: a drawer of seven folders on the site's own paper, in the page column. Linked from the route's head()
+   beside hubs.css (the chip registry, the swatch strip, the focus ring and the scroll mount).
+   Motion of this page: the folders stack as you scroll (sticky); a folder under the pointer lifts 6px out of the
+   drawer and its name rule thickens from 3px to 6px over 160ms on an ease-out quad, its arrow leans 8px over 120ms.
+   Timings measured on Linear's changelog index (REFERENCES.md); a whole row is the target and nothing moves at rest.
+   Cost: about 5 KB of CSS, 0 KB of script, the solidus (lazy WebP), seven wordmark outlines (about 40 KB of markup,
+   15 KB gzipped). No frame loop. The stack and the lift are scroll and transform (composited); the scene draw-in is
+   stroke-dashoffset, a paint (hubs.css states its measured cost). Still: nothing sticky, nothing lifts, every scene
+   drawn whole. */
+
+.hv {
+  /* The phone bar scrolls away and the desktop has none, so a folder sticks 12px under the window's top. */
+  --hv-top: 12px;
+  --hv-tab: 44px;
+  --hv-lift: 6px;
+  /* How many tabs stack above a stuck folder, chosen by the window's height so the stuck band (12px, the tabs, then
+     the stuck folder's own 44px tab) stays under a quarter of the window: 56 + 44 x cap px. Four tabs (232px) from a
+     928px window, three (188px) from 752px, two (144px) from 576px, one from 420px, and none below that. The folders past the cap stick on the
+     last row, each one covering the one before entirely (the tab row is opaque), so no two tabs ever show at once. */
+  --hv-cap: 1;
+  margin-block-start: 8px;
+}
+/* A window under 420px tall (a phone on its side) has no room for a stack: the folders scroll as plain cards. */
+@media (max-height: 419px) {
+  .hv .hv-folder {
+    position: static;
+  }
+}
+@media (min-height: 576px) {
+  .hv {
+    --hv-cap: 2;
+  }
+}
+@media (min-height: 752px) {
+  .hv {
+    --hv-cap: 3;
+  }
+}
+@media (min-height: 928px) {
+  .hv {
+    --hv-cap: 4;
+  }
+}
+
+.hv-drawer {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  container-type: inline-size;
+}
+
+.hv-folder {
+  position: sticky;
+  inset-block-start: calc(var(--hv-top) + min(var(--i), var(--hv-cap)) * var(--hv-tab));
+  scroll-margin-block-start: calc(var(--hv-top) + min(var(--i), var(--hv-cap)) * var(--hv-tab));
+  display: flex;
+  flex-direction: column;
+  color: var(--chip-ink);
+  /* The tab row is the page's own paper across the whole width, so a stuck folder hides the face of the one under it
+     and the stack reads as tabs on paper; below the tab row the folder is its face. */
+  background: linear-gradient(var(--site-bg) var(--hv-tab), transparent 0);
+  transition: translate var(--hub-dur) var(--hub-ease);
+}
+.hv-folder + .hv-folder {
+  margin-block-start: 28px;
+}
+
+/* The tab repeats the name; a stagger over four positions. It is a pointer-only duplicate of the name's link
+   (aria-hidden, out of the tab order). */
+.hv-tab {
+  align-self: flex-start;
+  margin-inline-start: calc(var(--s, 0) * 22%);
+  max-inline-size: calc(100% - var(--s, 0) * 22%);
+  display: flex;
+  align-items: center;
+  block-size: var(--hv-tab);
+  padding-inline: 16px;
+  background: var(--chip-bg);
+  color: var(--chip-ink);
+  font-size: 19px;
+  overflow: hidden;
+  text-decoration: none;
+  border: 1px solid var(--hub-edge);
+  border-block-end: 0;
+  border-start-start-radius: var(--site-radius);
+  border-start-end-radius: var(--site-radius);
+  /* Overlaps the face's keyline by 1px, so the tab and its face read as one piece of card. */
+  margin-block-end: -1px;
+  position: relative;
+  z-index: 1;
+}
+
+.hv-face {
+  position: relative;
+  background: var(--chip-bg);
+  border: 1px solid var(--hub-edge);
+  border-radius: var(--site-radius);
+  min-block-size: 380px;
+  padding: 28px 28px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.hv-folder[data-s='0'] .hv-face {
+  border-start-start-radius: 0;
+}
+
+.hv-copy {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.hv-name {
+  align-self: flex-start;
+  margin: 0;
+  max-inline-size: 100%;
+  padding-block-end: 6px;
+  font-weight: 400;
+  font-size: clamp(30px, 7.5cqi, 46px);
+  line-height: 1.15;
+  border-block-end: 3px solid var(--chip-mark);
+  transition: border-block-end-width var(--hub-dur) var(--hub-ease);
+}
+/* Elections' accent is a highlighter: a 6px band under the name, never text. */
+.hv-folder[data-chip='elections'] .hv-name {
+  border-block-end-width: 6px;
+}
+
+/* The stretched link covers the face; the shell's ring is drawn just outside the keyline (hubs.css). Where the next
+   folder's tab covers this face's lower edge, a second ring in the folder's own ink is drawn inside, 8px in, so the
+   focus stays visible on the part that shows. */
+.hv-link::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: calc(var(--site-radius) - 4px);
+  pointer-events: none;
+}
+.hv-link:focus-visible::before {
+  outline: 2px solid var(--chip-ink);
+}
+
+.hv-desc {
+  margin: 18px 0 12px;
+  max-inline-size: 44ch;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: var(--chip-ink);
+}
+.hv-fact {
+  margin: 0;
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  color: var(--chip-muted);
+}
+.hv-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-block-start: auto;
+  padding-block-start: 22px;
+}
+.hv-open {
+  margin: 0;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--chip-link);
+}
+.hv-arrow {
+  display: inline-block;
+  margin-inline-start: 8px;
+  transition: translate var(--hub-dur-arrow) var(--hub-ease);
+}
+.hv-face:dir(rtl) .hv-arrow {
+  scale: -1 1;
+}
+
+/* The pointer: the folder lifts out of the drawer, the rule thickens, the arrow leans toward the door. */
+@media (hover: hover) {
+  .hv-folder:has(.hv-face:hover) {
+    translate: 0 calc(var(--hv-lift) * -1);
+  }
+  .hv-face:hover .hv-arrow {
+    translate: 8px 0;
+  }
+  .hv-face:dir(rtl):hover .hv-arrow {
+    translate: -8px 0;
+  }
+}
+.hv-face:hover .hv-name,
+.hv-folder:target .hv-name {
+  border-block-end-width: 6px;
+}
+.hv-folder[data-chip='elections']:is(:has(.hv-face:hover), :target) .hv-name {
+  border-block-end-width: 10px;
+}
+.hv-face:active {
+  opacity: 0.92;
+}
+
+.hv-art {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  color: var(--chip-ink);
+}
+/* A scene is drawn at a known width (--hv-scene-w, in px), so its labels can be set at a true 11.5px whatever the
+   scene's own coordinates (--vb, the width of its viewBox): 280px in one column, the 240px art column beside the words. */
+.hv-scene {
+  --hv-scene-w: 280;
+  inline-size: calc(var(--hv-scene-w) * 1px);
+  max-inline-size: 100%;
+  block-size: auto;
+  overflow: hidden;
+}
+.hv-hair {
+  stroke: var(--chip-muted);
+  stroke-width: 1;
+  fill: none;
+  opacity: 0.55;
+}
+.hv-label {
+  fill: var(--chip-muted);
+  font-family: var(--site-font-mono, 'DM Mono'), ui-monospace, monospace;
+  font-size: calc(11.5px * var(--vb, 360) / var(--hv-scene-w));
+}
+.hv-coin {
+  inline-size: auto;
+  max-inline-size: 100%;
+  block-size: 180px;
+  aspect-ratio: 1;
+}
+
+/* Two columns once the folder is wide enough for the scene beside the words (the 640px column, a tablet). */
+@container (min-width: 520px) {
+  .hv-face {
+    grid-template-columns: minmax(0, 1fr) 240px;
+    gap: 24px;
+  }
+  .hv-scene {
+    --hv-scene-w: 240;
+  }
+  .hv-coin {
+    block-size: auto;
+    inline-size: 100%;
+  }
+}
+@container (max-width: 420px) {
+  .hv-tab {
+    margin-inline-start: calc(var(--s, 0) * 13%);
+    max-inline-size: calc(100% - var(--s, 0) * 13%);
+    font-size: 16px;
+    padding-inline: 12px;
+  }
+  .hv-face {
+    min-block-size: 0;
+    padding: 22px 18px 20px;
+    gap: 16px;
+  }
+  .hv-desc {
+    font-size: 16px;
+  }
+}
+
+/* The still path: plain cards, nothing sticky, nothing lifting. */
+html[data-jelly-motion='still'] .hv-folder {
+  position: static;
+  transition: none;
+  translate: none;
+}
+html[data-jelly-motion='still'] :is(.hv-name, .hv-arrow) {
+  transition: none;
+}

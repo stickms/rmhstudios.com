@@ -1,0 +1,45 @@
+/* The hubs' scoped variable group (/ventures, /services): the values a component stylesheet may not type. Linked only
+   from the two hub routes' head(), beside components/hubs/hubs.css, so nothing here enters the site-wide entry.
+
+   These colours are evidence, not a theme. Each chip is a destination's own ground, ink, accent and wordmark face, read
+   from that site's own scheme; a reader's theme must not retint another site's colours, which is why they are fixed
+   values here and not `--site-*`. The hub itself uses only the site tokens.
+   Cost: about 3 KB of CSS on the two hub pages. */
+
+/* The keyline that mounts every chip. A chip and the page can be the same colour (vellum, chart paper and newsprint on
+   Day; lacquer, steel and lapis on Night), so the keyline makes each chip an object: 4.05:1 on Day, 4.11:1 on Night. */
+[data-hub] {
+  --hub-edge: #737c87;
+  /* The hubs' timing, measured on Linear's changelog index (components/hubs/REFERENCES.md): a state change over 160ms
+     on an ease-out quad, a small glyph's move over 120ms. */
+  --hub-dur: 160ms;
+  --hub-dur-arrow: 120ms;
+  --hub-ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+.style-graphite [data-hub] {
+  --hub-edge: #6b7480;
+}
+
+/* THE CHIP REGISTRY. Each chip: the destination's page ground (its G1), its main ink, its accent, its muted ink, the
+   colour of the rule under its name (`--chip-mark`) and of its "Open" line (`--chip-link`). The wordmark itself is an
+   outline (components/hubs/wordmarks), drawn in `currentColor`.
+   components/hubs/__tests__/hubs.test.tsx reads this block: ink, link and muted at 4.5:1 on the ground, the mark at
+   3:1 (or the ink on it at 4.5:1, Elections' band), and each ground against that site's own stylesheet. */
+[data-chip] {
+  --chip-mark: var(--chip-accent);
+  --chip-link: var(--chip-accent);
+}
+[data-chip='capital'] { --chip-bg: #eef0eb; --chip-ink: #0b1411; --chip-accent: #0a6b4a; --chip-muted: #44504a; }
+[data-chip='adaptive'] { --chip-bg: #dbe9de; --chip-ink: #0f1a15; --chip-accent: #0b5e50; --chip-muted: #4c5e56; }
+[data-chip='datacenter'] { --chip-bg: #101214; --chip-ink: #eef1f3; --chip-accent: #ffb347; --chip-muted: #a3acb3; }
+[data-chip='research'] { --chip-bg: #f3ebdb; --chip-ink: #1d1712; --chip-accent: #8a1c1c; --chip-muted: #6a543e; }
+[data-chip='deeplink'] { --chip-bg: #0b1640; --chip-ink: #efe4c6; --chip-accent: #d9b65c; --chip-muted: #c9bf9f; }
+[data-chip='elections'] { --chip-bg: #ebebe6; --chip-ink: #16181b; --chip-accent: #f5c400; --chip-muted: #55565a; --chip-link: var(--chip-ink); }
+[data-chip='pmc'] { --chip-bg: #000000; --chip-ink: #ffffff; --chip-accent: #ffffff; --chip-muted: #b8b8b8; }
+[data-chip='homes'] { --chip-bg: #f1e5bc; --chip-ink: #1c2733; --chip-accent: #0b5f73; --chip-muted: #4f5a63; }
+[data-chip='ladder'] { --chip-bg: #f9dcc8; --chip-ink: #211a16; --chip-accent: #963505; --chip-muted: #5c4f46; }
+[data-chip='rideshare'] { --chip-bg: #180a0e; --chip-ink: #f2ead6; --chip-accent: #d4af5a; --chip-muted: #c2b39a; }
+[data-chip='rebar'] { --chip-bg: #161220; --chip-ink: #ece6da; --chip-accent: #c6a8ea; --chip-muted: #a89f92; }
+[data-chip='med'] { --chip-bg: #f6f1e7; --chip-ink: #0b0d10; --chip-accent: #2563eb; --chip-muted: #4b5058; --chip-link: var(--chip-ink); }
+[data-chip='cars'] { --chip-bg: #180a0e; --chip-ink: #f2ead6; --chip-accent: #d4af5a; --chip-muted: #c2b39a; }
+[data-chip='fashion'] { --chip-bg: #f6dfe3; --chip-ink: #22141c; --chip-accent: #9e2450; --chip-muted: #6b5059; }

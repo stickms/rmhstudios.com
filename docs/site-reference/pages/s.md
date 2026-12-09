@@ -21,7 +21,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/security` | Security | public | `app/routes/_site/security.tsx` |
 | `/series` | Series | public | `app/routes/_site/series.index.tsx` |
 | `/series/:id` | Series | public | `app/routes/_site/series.$id.tsx` |
-| `/services` | redirects to `/rmh-cars/models` | public | `app/routes/_site/services/index.tsx` |
+| `/services` | Services | public | `app/routes/_site/services/index.tsx` |
 | `/services/fashion` | redirects to `/rmh-fashion` | public | `app/routes/_site/services/fashion.tsx` |
 | `/settings` | Settings | public | `app/routes/_site/settings/index.tsx` |
 | `/settings/appearance` | Appearance | public | `app/routes/_site/settings/appearance.tsx` |
