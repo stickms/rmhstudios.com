@@ -1,0 +1,86 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# EXAMPLE ONLY: the Cloudflare → origin hop over TLS 1.3 with a post-quantum
+# hybrid key exchange. Nothing installs this file. rmh-apache-sync only ever
+# installs deploy/apache/rmhstudios.conf, which stays the plaintext :80 vhost
+# until the cutover below is done by hand. Plan, order and verification:
+# docs/security/post-quantum.md ("Cloudflare to origin").
+#
+# Why: today the main, wiki and status vhosts listen on :80 only, so the edge
+# to VPS leg of every request (session cookies, passwords, API keys, socket
+# tokens) crosses the internet in cleartext. Cloudflare already offers
+# X25519MLKEM768 to any origin that speaks TLS 1.3; this origin speaks none.
+#
+# Prerequisites (on the VPS, as root):
+#   1. OpenSSL >= 3.5 under Apache's mod_ssl, for X25519MLKEM768:
+#        openssl version
+#        ldd /usr/lib/apache2/modules/mod_ssl.so | grep libssl
+#      Ubuntu 24.04 ships OpenSSL 3.0, which has no ML-KEM: there, either use
+#      the cloudflared tunnel instead (the doc's option B) or drop the
+#      X25519MLKEM768 entry from `Groups` until the OS upgrade. An unknown group
+#      name stops mod_ssl from starting, so check BEFORE adding the line.
+#   2. sudo a2enmod ssl   (Debian's ports.conf already has `Listen 443` inside
+#      <IfModule ssl_module>; do not add a second Listen.)
+#   3. A Cloudflare Origin CA certificate for rmhstudios.com and
+#      *.rmhstudios.com (dashboard: SSL/TLS → Origin Server → Create
+#      certificate; ECDSA), saved root-owned:
+#        /etc/ssl/cloudflare/rmhstudios.com.origin.pem   (0644)
+#        /etc/ssl/cloudflare/rmhstudios.com.origin.key   (0600)
+#   4. The client CA for Authenticated Origin Pulls. Zone-level AOP uses
+#      Cloudflare's shared origin-pull CA (any Cloudflare zone can present it);
+#      per-hostname AOP with your own client certificate is stronger. Either
+#      way, the CA goes in /etc/ssl/cloudflare/origin-pull-ca.pem.
+#
+# Cutover:
+#   a. In the live vhost (a copy of rmhstudios.conf), change
+#      `<VirtualHost *:80>` to `<VirtualHost *:443>` and paste the TLS block
+#      below right after its `ServerName`. Everything else (remoteip, headers,
+#      CSP, ProxyPass) stays exactly as it is. Then append the :80 block from
+#      the end of this example to the same live file.
+#   b. sudo apache2ctl configtest && sudo systemctl reload apache2
+#   c. Cloudflare: SSL/TLS mode Full (strict), then Authenticated Origin Pulls.
+#      The mode is zone-wide: give the wiki and status vhosts their :443 block
+#      first, or set Full (strict) per hostname with a Configuration Rule.
+#      Strict before a host has its :443 vhost = 52x errors on that host.
+#   d. Firewall: allow :443 from Cloudflare's ranges only
+#      (https://www.cloudflare.com/ips/), close :80.
+#   e. Verify (docs/security/post-quantum.md, "Verify").
+#   f. Commit the same change to deploy/apache/rmhstudios.conf so the deploy's
+#      sync keeps installing what is live. The sync's content guard accepts
+#      SSL directives (they load no code and include no file).
+# The wiki and status vhosts get the same TLS block by hand (same certificate:
+# it covers *.rmhstudios.com).
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── TLS block: paste inside <VirtualHost *:443>, right after ServerName ──────
+    SSLEngine on
+    # TLS 1.3 only: the post-quantum groups exist only in 1.3, and Cloudflare
+    # speaks 1.3 to origins. If the edge reports 525 handshake failures, add
+    # +TLSv1.2 while you investigate.
+    SSLProtocol -all +TLSv1.3
+    # Hybrid ML-KEM-768 + X25519 first, classical X25519 and P-256 as fallbacks.
+    # Requires mod_ssl on OpenSSL >= 3.5 (prerequisite 1).
+    SSLOpenSSLConfCmd Groups X25519MLKEM768:X25519:secp256r1
+    SSLSessionTickets off
+    SSLCertificateFile    /etc/ssl/cloudflare/rmhstudios.com.origin.pem
+    SSLCertificateKeyFile /etc/ssl/cloudflare/rmhstudios.com.origin.key
+    # Authenticated Origin Pulls: only a client presenting Cloudflare's
+    # origin-pull certificate completes the handshake.
+    SSLVerifyClient require
+    SSLVerifyDepth 1
+    SSLCACertificateFile /etc/ssl/cloudflare/origin-pull-ca.pem
+    # Optional, now that the hop has ALPN: let Cloudflare use HTTP/2 to the
+    # origin (dashboard: Speed → Protocol Optimization → HTTP/2 to Origin).
+    # Protocols h2 http/1.1
+# ── end of TLS block ─────────────────────────────────────────────────────────
+
+# ── After the cutover: nothing is served in plaintext ────────────────────────
+# Keep this until :80 is closed at the firewall, so a stray plaintext request
+# never reaches the app (and never carries a cookie to it).
+# (No wildcard ServerAlias: it could capture the wiki/status :80 vhosts' names.)
+<VirtualHost *:80>
+    ServerName rmhstudios.com
+    <Location />
+        Require all denied
+    </Location>
+    ErrorLog ${APACHE_LOG_DIR}/rmhstudios-plain.log
+</VirtualHost>

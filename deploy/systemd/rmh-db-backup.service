@@ -20,6 +20,15 @@
 #      sudo systemctl enable --now rmh-db-backup.timer
 #   4. Test now:  sudo systemctl start rmh-db-backup.service
 #                 journalctl -u rmh-db-backup.service -n 50
+#   5. Post-quantum encryption of the dumps (deploy/backup/README.md, "Encrypt
+#      the dumps"): add
+#        BACKUP_AGE_RECIPIENTS_FILE=/etc/rmhstudios/backup-recipients.txt
+#        BACKUP_REQUIRE_ENCRYPTION=1
+#      to db-backup.env once age >= 1.3 and the recipients file are in place.
+#
+# This unit is copied by hand, not by the deploy: after a change to it, re-run
+# step 3 (cp + daemon-reload). The script itself runs from the checkout, so its
+# changes apply on the next nightly run.
 # ─────────────────────────────────────────────────────────────────────────────
 [Unit]
 Description=rmhstudios nightly Postgres backup to R2
@@ -35,11 +44,15 @@ Type=oneshot
 WorkingDirectory=/home/rmhstudios/rmhstudios.com
 EnvironmentFile=/etc/rmhstudios/db-backup.env
 ExecStart=/usr/bin/env bash deploy/backup/pg-backup.sh
-# The dump holds every user's data. A private /tmp and /var/tmp for this service
-# and owner-only files: no other local account can read it while it is written
-# and uploaded (pg-backup.sh also sets umask 077 and uses a 0700 mktemp -d).
-UMask=0077
-PrivateTmp=yes
 Nice=10
 IOSchedulingClass=best-effort
 IOSchedulingPriority=6
+# The dump holds every user's data and live credentials: files this run creates
+# are 0600, its /tmp and /var/tmp are private to the unit (another local account
+# cannot read the dump while it is written and uploaded; pg-backup.sh also sets
+# umask 077 and uses a 0700 mktemp -d), and it can neither gain privileges nor
+# write to /usr, /boot or /etc.
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectSystem=full

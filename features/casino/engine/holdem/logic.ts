@@ -3,6 +3,8 @@
  * Single-deck game — no duplicate cards.
  */
 
+import { randomInt } from '@/lib/toolbox/random';
+
 export type Suit = 'H' | 'D' | 'C' | 'S';
 export type Rank = '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K' | 'A';
 
@@ -85,9 +87,10 @@ export function createDeck(): Card[] {
     }
   }
 
-  // Fisher-Yates shuffle
+  // Fisher-Yates shuffle from a CSPRNG. Math.random is V8's xorshift128+: a player who records the
+  // face-up cards of one contiguous shuffle can recover its state and predict the rest of the deck.
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [deck[i], deck[j]] = [deck[j], deck[i]];
   }
 

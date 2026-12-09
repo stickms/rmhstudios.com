@@ -34,7 +34,13 @@
 #                           as it is written (`pg_dump | age`), no plaintext
 #                           touches disk, and the object is uploaded as
 #                           `.dump.age`. Fails closed if age or the file is
-#                           missing. Unset: plaintext, with a warning (README).
+#                           missing. Classical `age1…` recipients are refused:
+#                           one would make every dump only as strong as X25519
+#                           (docs/security/post-quantum.md). Unset: plaintext,
+#                           with a warning (README).
+#   BACKUP_REQUIRE_ENCRYPTION=1
+#                           fail instead of uploading a plaintext dump when no
+#                           recipients file is set (turn on once age is set up).
 #
 # Scratch files: `umask 077` and a private `mktemp -d` directory, so the dump is
 # never readable by another local account while it is written and uploaded.
@@ -78,10 +84,30 @@ fi
 : "${R2_BACKUP_BUCKET:?R2_BACKUP_BUCKET is required}"
 command -v pg_dump >/dev/null || fail "pg_dump not found (install postgresql-client)"
 command -v aws >/dev/null || fail "aws CLI not found (install awscli; used for the R2 S3 API)"
+
+# ── Optional client-side post-quantum encryption (checked before any dump) ───
 AGE_RECIPIENTS="${BACKUP_AGE_RECIPIENTS_FILE:-}"
+PQ_COUNT=0
 if [[ -n "$AGE_RECIPIENTS" ]]; then
   command -v age >/dev/null || fail "BACKUP_AGE_RECIPIENTS_FILE is set but age is not installed (age >= 1.3)"
   [[ -r "$AGE_RECIPIENTS" && -s "$AGE_RECIPIENTS" ]] || fail "BACKUP_AGE_RECIPIENTS_FILE ($AGE_RECIPIENTS) is not a readable, non-empty file"
+  AGE_VERSION="$(age --version 2>/dev/null | head -n1 || true)"
+  if [[ "$AGE_VERSION" =~ ^v?([0-9]+)\.([0-9]+) ]]; then
+    (( BASH_REMATCH[1] > 1 || (BASH_REMATCH[1] == 1 && BASH_REMATCH[2] >= 3) )) \
+      || fail "age ${AGE_VERSION} is too old: post-quantum (age1pq1…) recipients need age >= 1.3"
+  fi
+  # Same format age reads: one recipient per line, blank and `#` lines ignored.
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    [[ "$line" =~ ^age1pq1[0-9a-z]+$ ]] \
+      || fail "BACKUP_AGE_RECIPIENTS_FILE has a line that is not one post-quantum recipient (${line:0:10}…); list only age1pq1… keys from age-keygen -pq, one per line"
+    PQ_COUNT=$((PQ_COUNT + 1))
+  done < "$AGE_RECIPIENTS"
+  (( PQ_COUNT > 0 )) || fail "BACKUP_AGE_RECIPIENTS_FILE ($AGE_RECIPIENTS) lists no recipients"
+elif [[ "${BACKUP_REQUIRE_ENCRYPTION:-0}" == "1" ]]; then
+  fail "BACKUP_REQUIRE_ENCRYPTION=1 but BACKUP_AGE_RECIPIENTS_FILE is not set"
 fi
 
 RETAIN_DAILY="${BACKUP_RETAIN_DAILY:-30}"
@@ -113,7 +139,7 @@ dump_db() {
 }
 
 if [[ -n "$AGE_RECIPIENTS" ]]; then
-  echo "pg-backup: dumping (custom format, compressed, age-encrypted) → $DUMP"
+  echo "pg-backup: dumping (custom format, compressed, age-encrypted to ${PQ_COUNT} post-quantum recipient(s)) → $DUMP"
   # pipefail is on: a failed pg_dump fails the run even though age exits 0.
   dump_db | age --encrypt -R "$AGE_RECIPIENTS" -o "$DUMP"
 else

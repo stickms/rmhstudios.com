@@ -8,6 +8,8 @@
  * - Banker/Player drawing rules per tableau
  */
 
+import { randomInt } from '@/lib/toolbox/random';
+
 export type Suit = 'H' | 'D' | 'C' | 'S';
 export type Rank = '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '10' | 'J' | 'Q' | 'K' | 'A';
 
@@ -152,9 +154,10 @@ export function createShoe(deckCount = 8): Card[] {
     }
   }
 
-  // Fisher-Yates shuffle
+  // Fisher-Yates shuffle from a CSPRNG. Math.random is V8's xorshift128+: a player who records the
+  // face-up cards of one contiguous shuffle can recover its state and predict the rest of the shoe.
   for (let i = shoe.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = randomInt(i + 1);
     [shoe[i], shoe[j]] = [shoe[j], shoe[i]];
   }
 

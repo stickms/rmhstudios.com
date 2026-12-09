@@ -48,8 +48,13 @@ age-keygen -pq -o backup-identity.txt          # prints the public recipient, ag
 sudo install -m 600 /dev/null /etc/rmhstudios/backup-recipients.txt
 echo 'age1pq1...' | sudo tee /etc/rmhstudios/backup-recipients.txt >/dev/null
 echo 'BACKUP_AGE_RECIPIENTS_FILE=/etc/rmhstudios/backup-recipients.txt' | sudo tee -a /etc/rmhstudios/db-backup.env
+echo 'BACKUP_REQUIRE_ENCRYPTION=1' | sudo tee -a /etc/rmhstudios/db-backup.env   # never fall back to plaintext again
 sudo systemctl start rmh-db-backup.service && journalctl -u rmh-db-backup.service -n 20   # expect .dump.age
 ```
+
+`pg-backup.sh` accepts only post-quantum `age1pq1…` recipients (one per line; blank and `#` lines ignored) and refuses
+an age older than 1.3: a classical `age1…` recipient would make every dump only as strong as X25519. With
+`BACKUP_REQUIRE_ENCRYPTION=1` a missing recipients file fails the run (and pages) instead of uploading plaintext.
 
 Once an encrypted run has succeeded, delete the older plaintext `.dump` objects from the bucket (or let them age out:
 the monthlies keep them for a year). The restore drill needs `BACKUP_AGE_IDENTITY=<path to backup-identity.txt>`.

@@ -7,6 +7,8 @@
  * and outside bets (red/black, odd/even, high/low, dozens, columns).
  */
 
+import { randomInt } from '@/lib/toolbox/random';
+
 /** 00 is stored as -1 internally */
 export const DOUBLE_ZERO = -1;
 
@@ -185,9 +187,12 @@ export function getNumberColor(n: number): 'red' | 'black' | 'green' {
   return 'black';
 }
 
-/** Generate a random result (server-side). 38 pockets: 0, 00(-1), 1-36 */
+/**
+ * Generate a random result (server-side). 38 pockets: 0, 00(-1), 1-36.
+ * Drawn from a CSPRNG (unbiased rejection sampling), never Math.random, so past spins say nothing about the next.
+ */
 export function spin(): number {
-  const idx = Math.floor(Math.random() * 38);
+  const idx = randomInt(38);
   if (idx === 37) return DOUBLE_ZERO; // 00
   return idx; // 0-36
 }

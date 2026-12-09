@@ -342,6 +342,10 @@ export const auth = betterAuth({
       trustedProviders: [],
       allowDifferentEmails: true,
     },
+    // Provider access/refresh/id tokens are stored encrypted (XChaCha20-Poly1305 under a key derived from
+    // BETTER_AUTH_SECRET), so a database dump or backup holds no working provider credential. Nothing in the site
+    // reads them; rows written before this switch are re-encrypted on the user's next provider sign-in.
+    encryptOAuthTokens: true,
   },
   user: {
     // Changing the email: the new address only takes effect when the link sent
