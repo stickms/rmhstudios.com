@@ -14,7 +14,7 @@
 #                    hand the three pushed digests to the next jobs, as outputs and as the `candidate-digests`
 #                    artifact. This job can push packages, so it runs no dependency code on the runner: no setup-deps,
 #                    pnpm, npx or node_modules, only node builtins, git and docker, and it restores no cache. Its
-#                    registry login lives in a DOCKER_CONFIG under RUNNER_TEMP that only setup-buildx, the login and
+#                    registry login lives in a DOCKER_CONFIG under RUNNER_TEMP that only the builder, the login and
 #                    the image step read, deleted right after the image step. Dockerfile RUN steps run inside BuildKit
 #                    containers, which never see the runner's credentials. It starts with `seed`, not after it: it
 #                    waits for the seed (at most a minute, then builds cold) only once its own checkout, the BuildKit
@@ -24,7 +24,7 @@
 #                    it retags those images for this tree instead of building (scripts/ci/reuse-base-images.mjs);
 #                    anything uncertain builds.
 #                    Never on a pull request Dependabot opened: its action bumps change the SHAs of the very actions
-#                    this job runs (checkout, setup-buildx, download-artifact), and GitHub honours `packages: write`
+#                    this job runs (checkout, download-artifact), and GitHub honours `packages: write`
 #                    for a Dependabot run, so the new, unreviewed action code would run with a token that can move
 #                    the cache and `latest` refs main's next build imports. Those go to `build-local`.
 #   build-local      the same steps as `build` (a YAML anchor), for a fork's or Dependabot's pull request, with a token
@@ -157,6 +157,19 @@ jobs:
       exchange: ${{ steps.images.outputs.exchange }}
     # Shared with `build-local` (an anchor, not a copy), so the two can never drift apart.
     steps: &build-steps
+      # The registry credentials live only here, never in ~/.docker: the builder (whose records live under
+      # DOCKER_CONFIG too), the login and the image step set DOCKER_CONFIG to this directory, and the step after the
+      # image step deletes it whatever happened. Nothing is in it until the login.
+      # The BuildKit builder boots in the background before the checkout: it needs nothing from the repository or the
+      # credentials, and setup-buildx took 7-12 s after the 30 s checkout (docker info, the moby/buildkit pull, the
+      # boot). "Wait for the BuildKit builder" collects it. When no image can change it idles until the job ends.
+      - name: Make a private Docker config and start the BuildKit builder
+        env:
+          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
+        run: |
+          install -d -m 700 "$DOCKER_CONFIG"
+          nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap \
+            > "$RUNNER_TEMP/buildx.log" 2>&1; echo $? > "$RUNNER_TEMP/buildx.status"' > /dev/null 2>&1 &
       # Blobless, without what .dockerignore keeps out of the build context anyway: docs/ (272 MB, 232 MB of it
       # docs/indonesia-history), data/balatro (99 MB), testing/, deploy/ and the root *.md but README.md. A fork's
       # pull request tests here and checks those out again first (below). public/music and public/sprites stay:
@@ -196,31 +209,30 @@ jobs:
           [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::unexpected tree '$tree'"; exit 1; }
           echo "tree=${tree}" >> "$GITHUB_OUTPUT"
           if [ "$SAME_REPO" = true ]; then echo "push=true"; else echo "push=false"; fi >> "$GITHUB_OUTPUT"
-      # The catalogs fetch (a shallow git fetch and an archive, 10-20 s) runs behind the builder's start and the seed's
-      # wait; "Wait for the translation catalogs" collects it before anything reads locales/. After the base fetch, so
-      # the two never hold the shallow file at once.
+      # The catalogs fetch (a shallow git fetch and an archive, 10-20 s) runs behind the seed's wait; "Wait for the
+      # translation catalogs" collects it before anything reads locales/. After the base fetch, so the two never hold
+      # the shallow file at once.
       - name: Start pulling translation catalogs
         if: steps.classify.outputs.candidate == 'true'
         run: |
           nohup bash -c 'bash scripts/i18n-pull.sh > "$RUNNER_TEMP/i18n-pull.log" 2>&1; echo $? > "$RUNNER_TEMP/i18n-pull.status"' \
             > /dev/null 2>&1 &
-      # The registry credentials live only here, never in ~/.docker: setup-buildx (whose builder records live under
-      # DOCKER_CONFIG too), the login and the image step set DOCKER_CONFIG to this directory, and the step after the
-      # image step deletes it whatever happened. Nothing is in it until the login.
-      - name: Make a private Docker config for the build
+      # The builder the first step started: the runner's own buildx, the docker-container driver. Created here instead
+      # when the background start failed or has not finished in two minutes. Before the login, like the seed's fetch.
+      - name: Wait for the BuildKit builder
         if: steps.classify.outputs.candidate == 'true'
         env:
           DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
-        run: install -d -m 700 "$DOCKER_CONFIG"
-      # First, so the BuildKit container boots while the seed and the catalogs arrive.
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        if: steps.classify.outputs.candidate == 'true'
-        env:
-          DOCKER_CONFIG: ${{ runner.temp }}/candidate-docker-config
-        with:
-          cleanup: false
-          # The runner's own buildx; never one from the Actions cache.
-          cache-binary: false
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 120); do [ -s "$RUNNER_TEMP/buildx.status" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/buildx.log" 2>/dev/null || true
+          if [ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]; then
+            echo "::warning::The BuildKit builder did not start in the background; creating it now"
+            docker buildx rm --force candidate > /dev/null 2>&1 || true
+            docker buildx create --name candidate --driver docker-container --use --bootstrap
+          fi
+          docker buildx inspect candidate
       # `seed` runs beside this job. Its seed only saves encoding time, so the wait is short: a seed that is not
       # there after a minute (or a `seed` that ended without one) means a cold encode, never a failure. The wait reads
       # this run's jobs and artifacts (node builtins only), every 10 s: about a dozen of the API's shared requests.

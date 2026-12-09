@@ -807,16 +807,32 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     expect(fetchSeed.with).toEqual({ name: 'variants-seed', path: '.cache/variants-seed' });
     expect(fetchSeed.if).toBe("steps.classify.outputs.candidate == 'true' && steps.seed-wait.outputs.found == 'true'");
     expect(fetchSeed['continue-on-error' as keyof Step]).toBe(true);
-    // Fetched before any credential exists on the runner: the private config is empty, and setup-buildx boots the
-    // builder without one, until the login.
+    // Fetched before any credential exists on the runner: the private config is empty, and the builder boots
+    // without one, until the login.
     const steps = build.steps!;
     expect(steps.indexOf(wait)).toBeLessThan(steps.indexOf(fetchSeed));
     expect(steps.indexOf(fetchSeed)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
     expect(buildStep('images').env?.VARIANTS_SEED).toBe("${{ steps.variants-seed.outcome == 'success' && '.cache/variants-seed' || '' }}");
-    const buildx = steps.find((s) => s.uses?.startsWith('docker/setup-buildx-action@'))!;
-    expect(buildx.with?.['cache-binary']).toBe(false);
-    // The builder boots while the seed and the catalogs arrive.
-    expect(steps.indexOf(buildx)).toBeLessThan(steps.indexOf(wait));
+  });
+
+  /** setup-buildx took 7-12 s after the checkout; the builder needs neither the repository nor the credentials. */
+  it('boots the BuildKit builder in the background before the checkout, with the runner’s own buildx', () => {
+    const steps = build.steps!;
+    const start = buildStep('Make a private Docker config and start the BuildKit builder');
+    const collect = buildStep('Wait for the BuildKit builder');
+    expect(steps.indexOf(start)).toBe(0);
+    expect(start.if).toBeUndefined();
+    expect(start.run).toContain('install -d -m 700 "$DOCKER_CONFIG"');
+    expect(start.run).toMatch(/nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap/);
+    expect(steps.filter((s) => s.uses?.startsWith('docker/setup-buildx-action@'))).toEqual([]);
+    // Collected before the seed's wait and the login, with a foreground create when the background one failed.
+    expect(collect.if).toBe("steps.classify.outputs.candidate == 'true'");
+    expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('seed-wait')));
+    expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('Log in to GHCR')));
+    expect(collect.run).toContain('[ "$(cat "$RUNNER_TEMP/buildx.status" 2>/dev/null)" != 0 ]');
+    expect(collect.run).toContain('docker buildx create --name candidate --driver docker-container --use --bootstrap');
+    // No entitlement beyond the defaults: the Dockerfiles need neither network.host nor security.insecure.
+    expect(`${start.run}${collect.run}`).not.toContain('allow-insecure-entitlement');
   });
 
   it('fetches the catalogs in the background and waits for them before anything reads locales/', () => {
@@ -825,7 +841,7 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const collect = buildStep('Wait for the translation catalogs');
     expect(start.run).toContain('bash scripts/i18n-pull.sh');
     expect(steps.indexOf(buildStep('Fetch the base commit'))).toBeLessThan(steps.indexOf(start));
-    expect(steps.indexOf(start)).toBeLessThan(steps.indexOf(buildStep('Make a private Docker config for the build')));
+    expect(steps.indexOf(start)).toBeLessThan(steps.indexOf(buildStep('seed-wait')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('reuse')));
     expect(steps.indexOf(collect)).toBeLessThan(steps.indexOf(buildStep('images')));
     expect(collect.run).toContain('[ "$status" = 0 ] ||');
@@ -884,8 +900,8 @@ describe('candidate-image.yml: build, test, then the required check', () => {
     const scoped = build.steps!.filter((s) => s.env?.DOCKER_CONFIG);
     for (const step of scoped) expect(step.env!.DOCKER_CONFIG).toBe('${{ runner.temp }}/candidate-docker-config');
     expect(scoped.map((s) => s.name ?? s.uses?.split('@')[0])).toEqual([
-      'Make a private Docker config for the build',
-      'docker/setup-buildx-action',
+      'Make a private Docker config and start the BuildKit builder',
+      'Wait for the BuildKit builder',
       'Log in to GHCR',
       'Build the production images',
       'Remove the registry credentials',

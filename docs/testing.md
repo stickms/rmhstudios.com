@@ -541,10 +541,11 @@ Dependabot's images, which are never pushed, are tested inside `build-local`: th
 with a token that can only read, so a Dependabot action bump never runs new action code with `packages: write`
 (`.github/dependabot.yml` also holds every bump back for a 7-day cooldown). `build` can push packages, so it runs no
 dependency code on the runner (no setup-deps, pnpm or `node_modules`), and its registry login lives in a private
-`DOCKER_CONFIG` that only setup-buildx, the login and the image step read; the install and the suite run in `test`,
-whose token can only read.
-`build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder and fetches the catalogs in
-the background while it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
+`DOCKER_CONFIG` that only the BuildKit builder, the login and the image step read; the install and the suite run in
+`test`, whose token can only read.
+`build` and `test` both start with `seed`, not after it. `build` boots the BuildKit builder in the background before its
+checkout (`docker buildx create --bootstrap`, no setup-buildx-action), and fetches the catalogs in the background while
+it waits (at most a minute, then it encodes cold) for the seed; `test` starts the smoke's
 Postgres, pulls main's images (most of the candidate's layers) and installs, then waits for the `candidate-digests`
 artifact `build` uploads (`scripts/ci/await-run-artifact.mjs`, which polls the run's jobs and artifacts with
 `actions: read`). The run's API requests share the repository's 1,000 an hour with every other run, so the wait polls
