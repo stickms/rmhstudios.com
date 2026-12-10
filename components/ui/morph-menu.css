@@ -356,6 +356,7 @@
   block-size: 14px;
   border: 1px solid transparent;
   border-radius: 50%;
+  corner-shape: round;
   background:
     linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
     var(--lq-rim) border-box;
@@ -654,10 +655,12 @@
     transform: none;
   }
 }
-html[data-jelly-motion='still'] :is(.mm, .mm *, .mm-trigger),
-html[data-jelly-motion='still'] .mm::before,
-html[data-jelly-motion='still'] .mm::backdrop {
-  transition: none !important;
+/* :not(#mm-still) matches everything and lends the rule an id's weight, so it wins over every transition above
+   without !important (lib/__tests__/important-ratchet.test.ts). */
+html[data-jelly-motion='still'] :is(.mm, .mm *, .mm-trigger):not(#mm-still),
+html[data-jelly-motion='still'] .mm:not(#mm-still)::before,
+html[data-jelly-motion='still'] .mm:not(#mm-still)::backdrop {
+  transition: none;
 }
 html[data-jelly-motion='still'] .mm-row:active {
   transform: none;
