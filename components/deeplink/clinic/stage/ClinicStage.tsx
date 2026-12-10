@@ -9,7 +9,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Color, FogExp2, type Group, NeutralToneMapping, PMREMGenerator, type PerspectiveCamera, Vector3 } from 'three';
+import { ACESFilmicToneMapping, Color, FogExp2, type Group, PMREMGenerator, type PerspectiveCamera, SRGBColorSpace, Vector3 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import AdaptiveQuality from '@/components/render/AdaptiveQuality';
 import { governedDpr } from '@/lib/render/useRenderQuality';
@@ -21,7 +21,8 @@ import { buildFor } from './objects';
 import type { StageProps } from './frame';
 
 const D = ROOM_SPACING;
-const GROUND = '#eef2f4';
+/** The far end of the hall: fog and clear colour. A little cooler and darker than the lit walls, so distance reads as depth. */
+const GROUND = '#d6dde2';
 const smooth = (a: number, b: number, x: number) => {
   const k = clamp((x - a) / (b - a), 0, 1);
   return k * k * (3 - 2 * k);
@@ -37,7 +38,7 @@ function Environment() {
     const room = new RoomEnvironment();
     const target = pmrem.fromScene(room, 0.03);
     scene.environment = target.texture;
-    scene.environmentIntensity = 1;
+    scene.environmentIntensity = 0.8;
     return () => {
       scene.environment = null;
       target.dispose();
@@ -129,9 +130,9 @@ function Scene({ frame, mats }: { frame: StageProps['frame']; mats: Mats }) {
     <>
       <Environment />
       <Rig frame={frame} />
-      <hemisphereLight args={['#ffffff', '#c9d2d9', 0.5]} />
-      <directionalLight position={[1.5, 4, 3]} intensity={1.3} color="#ffffff" />
-      <directionalLight position={[-3, 2, -2]} intensity={0.45} color="#dff3ff" />
+      <hemisphereLight args={['#f4f8fb', '#aab4bc', 0.32]} />
+      <directionalLight position={[1.5, 4, 3]} intensity={1.0} color="#fff8f0" />
+      <directionalLight position={[-3, 2, -2]} intensity={0.35} color="#d6ecff" />
       <primitive object={corridor.group} />
       {shown.map((k) => (
         <Fixture key={k} k={k} mats={mats} frame={frame} />
@@ -162,11 +163,12 @@ export default function ClinicStage({ frame, live, onReady, onLost }: StageProps
       style={{ position: 'absolute', inset: 0 }}
       aria-hidden="true"
       onCreated={(state) => {
-        state.gl.toneMapping = NeutralToneMapping;
-        state.gl.toneMappingExposure = 1;
+        state.gl.toneMapping = ACESFilmicToneMapping;
+        state.gl.toneMappingExposure = 0.86;
+        state.gl.outputColorSpace = SRGBColorSpace;
         state.gl.transmissionResolutionScale = 0.8;
         state.gl.setClearColor(new Color(GROUND));
-        state.scene.fog = new FogExp2(GROUND, 0.034);
+        state.scene.fog = new FogExp2(GROUND, 0.022);
         state.gl.domElement.setAttribute('aria-hidden', 'true');
         state.gl.domElement.addEventListener('webglcontextlost', (e) => {
           if (leaving.current) return;

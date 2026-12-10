@@ -144,6 +144,12 @@ export function buildEye(m: Mats): Built {
   unit.add(lift(lathe(ringProfile(0.012, 0.02, 0.004), m.titanium, 40), 0.0225));
   unit.add(lift(cyl(0.011, 0.011, 0.002, m.dark, 0, 0, 0, 24), 0.0235));
 
+  // Depth behind the lens: three stepped baffle rings with a teal-lit lens coating between them, so the barrel reads as a tunnel.
+  unit.add(lift(lathe(ringProfile(0.036, 0.052, 0.004, 0.0008), m.graphite, 56), 0.066));
+  unit.add(lift(lathe(ringProfile(0.034, 0.04, 0.003, 0.0006), m.titanium, 56), 0.058));
+  unit.add(lift(lathe(ringProfile(0.026, 0.034, 0.003, 0.0006), m.aluminium, 48), 0.047));
+  unit.add(lift(torus(0.0385, 0.0011, m.tealDim, 64, 6).rotateX(Math.PI / 2), 0.0685));
+  unit.add(lift(torus(0.03, 0.0009, m.teal, 64, 6).rotateX(Math.PI / 2), 0.0495));
   // The iris: a ring and nine blades, each pivoting on a pin.
   unit.add(lift(lathe(ringProfile(0.044, 0.0505, 0.005), m.aluminium, 56), 0.076));
   const bladeGeo = blade();
@@ -155,7 +161,7 @@ export function buildEye(m: Mats): Built {
     holder.rotation.y = -az;
     const hinge = new Group();
     holder.add(hinge);
-    const b = new Mesh(bladeGeo, m.dark);
+    const b = new Mesh(bladeGeo, m.satin);
     hinge.add(b);
     const pin = cyl(0.0032, 0.0032, 0.0075 + k * 0.00062, m.titaniumBare, 0, 0.0025, 0, 10);
     hinge.add(pin);

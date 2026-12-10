@@ -9,6 +9,7 @@
  * everything that repeats.
  */
 import {
+  AdditiveBlending,
   BoxGeometry,
   BufferAttribute,
   BufferGeometry,
@@ -32,10 +33,12 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CLINIC_ROOMS, ROOM_SPACING } from '../rooms';
+import { buildFixtures } from './fixtures';
 import type { Mats } from './kit';
-import { floorMaps, shadowDisc, wallPanelMaps } from './textures';
+import { edgeSpill, floorMaps, glowTexture, shadowDisc, wallPanelMaps } from './textures';
 
 const HALF = 2.6;
+const TEAL_GLOW = '#19e6cf';
 const FLOOR = -1.2;
 const CEIL = 2.1;
 const OPEN_X = 1.55;
@@ -61,6 +64,18 @@ const smoothstep = (a: number, b: number, x: number) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);
 };
+
+/** Distance in metres from `z` to the nearest rib face (ribs every 3 m, 0.14 thick) and to the nearest portal face (every 9 m, 0.16 thick). */
+function ribGap(z: number) {
+  const r = ((z % 3) + 3) % 3;
+  const p = Math.abs((((z % 9) + 9) % 9) - 4.5);
+  return { rib: Math.max(0, Math.min(r, 3 - r) - 0.07), portal: Math.max(0, p - 0.08) };
+}
+/** Contact darkening where a surface meets a rib or a portal frame: 1 far away, down to `1 - depth` at the face. */
+function jointAO(z: number, ribDepth = 0.42, portalDepth = 0.3) {
+  const { rib, portal } = ribGap(z);
+  return (1 - ribDepth * Math.exp(-rib / 0.15)) * (1 - portalDepth * Math.exp(-portal / 0.15));
+}
 
 /** Bakes a soft light falloff into vertex colours: `f(x, y)` over the plane's own coordinates, 1 for full light. */
 function shade(g: BufferGeometry, f: (x: number, y: number) => number) {
@@ -109,7 +124,8 @@ export function buildCorridor(m: Mats, rooms: number): Corridor {
     return t;
   };
 
-  // Walls: satin paint over a normal-less bump of seams.
+  // Walls: satin paint, two panels to the tile, each its own grey, over a bump of reveals. Baked darkening where a wall
+  // meets the floor, the ceiling, a rib or a portal frame, so the hall has depth without a shadow pass.
   const wallTex = wallPanelMaps();
   tex(wallTex.map, wallTex.bump);
   const wallMat = keep(
@@ -118,17 +134,22 @@ export function buildCorridor(m: Mats, rooms: number): Corridor {
       map: wallTex.map,
       vertexColors: true,
       bumpMap: wallTex.bump,
-      bumpScale: 2.2,
-      roughness: 0.42,
+      bumpScale: 3,
+      roughness: 0.5,
       metalness: 0,
-      clearcoat: 0.25,
+      clearcoat: 0.2,
       clearcoatRoughness: 0.5,
-      envMapIntensity: 0.9,
     }),
   );
+  const H = CEIL - FLOOR;
   for (const sx of [-1, 1]) {
-    const g = scaleUV(new PlaneGeometry(LEN, CEIL - FLOOR, 1, 8), LEN / 1.5, (CEIL - FLOOR) / 1.65);
-    shade(g, (_x, y) => 0.8 + 0.2 * smoothstep(0, 0.35, (y + (CEIL - FLOOR) / 2) / (CEIL - FLOOR)) - 0.07 * smoothstep(0.8, 1, (y + (CEIL - FLOOR) / 2) / (CEIL - FLOOR)));
+    const g = scaleUV(new PlaneGeometry(LEN, H, 300, 6), LEN / 3, H / 1.65);
+    shade(g, (x, y) => {
+      const v = (y + H / 2) / H;
+      const z = ZC - sx * x;
+      const vertical = (0.62 + 0.38 * smoothstep(0, 0.3, v)) * (1 - 0.16 * smoothstep(0.78, 1, v)) * (0.9 + 0.1 * smoothstep(0.3, 0.7, v));
+      return vertical * jointAO(z);
+    });
     keep(g);
     const wall = new Mesh(g, wallMat);
     wall.rotation.y = sx * (Math.PI / 2);
@@ -136,15 +157,20 @@ export function buildCorridor(m: Mats, rooms: number): Corridor {
     group.add(wall);
   }
 
-  // Ceiling.
-  const ceilMat = keep(new MeshStandardMaterial({ color: '#f3f5f7', map: wallTex.map, bumpMap: wallTex.bump, bumpScale: 1.6, roughness: 0.7, envMapIntensity: 0.8 }));
-  const ceilG = keep(scaleUV(new PlaneGeometry(HALF * 2, LEN), (HALF * 2) / 1.5, LEN / 1.65));
+  // Ceiling: a touch greyer than the walls, darker at its edges and round every rib.
+  const ceilMat = keep(
+    new MeshStandardMaterial({ color: '#ffffff', map: wallTex.map, vertexColors: true, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.75 }),
+  );
+  const ceilG = scaleUV(new PlaneGeometry(HALF * 2, LEN, 8, 300), (HALF * 2) / 3, LEN / 1.65);
+  shade(ceilG, (x, y) => 0.9 * (0.72 + 0.28 * (1 - smoothstep(0.55, 1, Math.abs(x) / HALF))) * jointAO(ZC + y, 0.5, 0.35));
+  keep(ceilG);
   const ceil = new Mesh(ceilG, ceilMat);
   ceil.rotation.x = Math.PI / 2;
   ceil.position.set(0, CEIL, ZC);
   group.add(ceil);
 
-  // Floor: poured resin, a little glossy, joints every 3 m, mottled roughness.
+  // Floor: poured resin with a clear coat and a mottled roughness, joints every 3 m. It cannot see the ceiling lights, so
+  // soft additive glows under each light, and a teal spill along each edge light, stand in for their reflections.
   const fl = floorMaps();
   tex(fl.map, fl.rough);
   const floorMat = keep(
@@ -155,18 +181,52 @@ export function buildCorridor(m: Mats, rooms: number): Corridor {
       roughnessMap: fl.rough,
       roughness: 1,
       metalness: 0.05,
-      clearcoat: 0.8,
-      clearcoatRoughness: 0.14,
-      envMapIntensity: 1.25,
+      clearcoat: 1,
+      clearcoatRoughness: 0.1,
     }),
   );
-  const floorG = scaleUV(new PlaneGeometry(HALF * 2, LEN, 8, 1), (HALF * 2) / 3, LEN / 3);
-  shade(floorG, (x) => 0.84 + 0.16 * (1 - smoothstep(0.35, 1, Math.abs(x) / HALF)));
+  const floorG = scaleUV(new PlaneGeometry(HALF * 2, LEN, 8, 300), (HALF * 2) / 3, LEN / 3);
+  shade(floorG, (x, y) => {
+    const wallness = smoothstep(1.5, 2.6, Math.abs(x));
+    const ao = 1 - (1 - jointAO(ZC - y, 0.45, 0.35)) * smoothstep(1.4, 1.75, Math.abs(x));
+    return (0.86 + 0.14 * (1 - smoothstep(0.35, 1, Math.abs(x) / HALF))) * (1 - 0.3 * wallness) * ao;
+  });
   keep(floorG);
   const floor = new Mesh(floorG, floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(0, FLOOR, ZC);
   group.add(floor);
+
+  const glowTex = keep(glowTexture());
+  const spillTex = keep(edgeSpill());
+  const additive = (map: Texture, color: string, opacity: number) =>
+    keep(
+      new MeshBasicMaterial({
+        map,
+        color,
+        transparent: true,
+        opacity,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        side: DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      }),
+    );
+  const lightGlow = keep(new PlaneGeometry(1.5, 3.4));
+  lightGlow.rotateX(-Math.PI / 2);
+  const glowAt: Vector3[] = [];
+  for (let z = Math.ceil(Z_BACK / 3) * 3 + 1.5; z < Z_FRONT; z += 3) glowAt.push(new Vector3(0, FLOOR + 0.004, z));
+  group.add(instances(lightGlow, additive(glowTex, '#ffffff', 0.3), glowAt));
+  for (const sx of [-1, 1]) {
+    const spill = keep(new PlaneGeometry(0.7, LEN));
+    spill.rotateX(-Math.PI / 2);
+    if (sx > 0) spill.scale(-1, 1, 1);
+    const mesh = new Mesh(spill, additive(spillTex, TEAL_GLOW, 0.34));
+    mesh.position.set(sx * 2.47 - sx * 0.35 + sx * 0.02, FLOOR + 0.004, ZC);
+    group.add(mesh);
+  }
 
   // Floor edge lights and kick plates.
   for (const sx of [-1, 1]) {
@@ -228,14 +288,14 @@ export function buildCorridor(m: Mats, rooms: number): Corridor {
   edgeParts.forEach((p) => p.dispose());
   const portals: Vector3[] = [];
   for (let k = -1; k < rooms; k++) portals.push(new Vector3(0, 0, -(k * ROOM_SPACING + ROOM_SPACING / 2)));
-  const frameMat = keep(new MeshStandardMaterial({ color: '#f4f6f7', roughness: 0.45, envMapIntensity: 0.9 }));
+  const frameMat = keep(new MeshStandardMaterial({ color: '#c9d0d5', roughness: 0.5 }));
   group.add(instances(frameG, frameMat, portals));
   group.add(instances(edgeG, m.teal, portals));
 
   // Plinths: graphite body, brushed top, teal band, and soft contact shadows on the floor and on the top.
   const spots = Array.from({ length: rooms }, (_, k) => plinthAt(k));
   const plinthMat = keep(
-    new MeshPhysicalMaterial({ color: '#1a1f24', metalness: 0.35, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 1 }),
+    new MeshPhysicalMaterial({ color: '#1a1f24', metalness: 0.35, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.2 }),
   );
   const body = new CylinderGeometry(0.46, 0.46, 0.6, 72);
   keep(body);
@@ -257,6 +317,8 @@ export function buildCorridor(m: Mats, rooms: number): Corridor {
   const tg = keep(new CircleGeometry(0.42, 40));
   tg.rotateX(-Math.PI / 2);
   group.add(instances(tg, topShadowMat, spots.map((p) => new Vector3(p.x, PLINTH_TOP + 0.002, p.z))));
+
+  group.add(buildFixtures(m, rooms, HALF, (k) => (k % 2 === 0 ? 1 : -1), keep));
 
   return {
     group,

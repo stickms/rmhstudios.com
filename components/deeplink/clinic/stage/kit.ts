@@ -24,7 +24,7 @@ import {
   Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { brushedMap, carbonMaps } from './textures';
+import { bladeRough, blastFinish, brushedFinish, carbonMaps, scratchFinish } from './textures';
 
 export const TEAL = '#19e6cf';
 
@@ -55,50 +55,69 @@ export interface Mats {
 
 /** One set of materials for the whole stage; objects share it and never own a material of their own. */
 export function makeMats(): Mats {
-  const brushed = brushedMap();
+  const brushed = brushedFinish();
+  const blast = blastFinish();
+  const scratch = scratchFinish();
+  const bladeMap = bladeRough();
   const carbon = carbonMaps();
-  carbon.map.repeat.set(6, 6);
-  carbon.bump.repeat.set(6, 6);
+  carbon.map.repeat.set(3, 2);
+  carbon.bump.repeat.set(3, 2);
   const titanium = new MeshPhysicalMaterial({
-    color: '#aab0b6',
+    color: '#c6cbd0',
     metalness: 1,
-    roughness: 0.34,
-    roughnessMap: brushed,
-    anisotropy: 0.65,
-    envMapIntensity: 1.15,
+    roughness: 0.4,
+    roughnessMap: brushed.rough,
+    normalMap: brushed.normal,
+    normalScale: new Vector2(0.35, 0.35),
+    anisotropy: 0.7,
   });
   const steel = new MeshPhysicalMaterial({
     color: '#eef1f4',
     metalness: 1,
-    roughness: 0.14,
-    roughnessMap: brushed,
+    roughness: 0.2,
+    roughnessMap: brushed.rough,
+    normalMap: brushed.normal,
+    normalScale: new Vector2(0.25, 0.25),
     anisotropy: 0.5,
     anisotropyRotation: Math.PI / 2,
-    envMapIntensity: 1.25,
   });
+  // The blade's roughness map carries its finish by position across the blade: polished bevel, satin flats, dull fuller.
   const blade = new MeshPhysicalMaterial({
     color: '#ffffff',
     vertexColors: true,
     metalness: 1,
-    roughness: 0.2,
-    envMapIntensity: 1.3,
+    roughness: 1,
+    roughnessMap: bladeMap,
+    anisotropy: 0.5,
   });
-  const titaniumBare = new MeshStandardMaterial({ color: '#9aa1a8', metalness: 1, roughness: 0.28, envMapIntensity: 1.1 });
-  const chrome = new MeshStandardMaterial({ color: '#f4f6f8', metalness: 1, roughness: 0.04, envMapIntensity: 1.35 });
+  const titaniumBare = new MeshStandardMaterial({
+    color: '#b6bcc2',
+    metalness: 1,
+    roughness: 0.62,
+    roughnessMap: blast.rough,
+    normalMap: blast.normal,
+    normalScale: new Vector2(0.3, 0.3),
+  });
+  const chrome = new MeshStandardMaterial({ color: '#f4f6f8', metalness: 1, roughness: 0.04 });
   const aluminium = new MeshPhysicalMaterial({
-    color: '#2a3036',
+    color: '#2c3238',
     metalness: 0.92,
-    roughness: 0.42,
-    roughnessMap: brushed,
-    anisotropy: 0.35,
-    envMapIntensity: 1.1,
+    roughness: 0.62,
+    roughnessMap: blast.rough,
+    normalMap: blast.normal,
+    normalScale: new Vector2(0.22, 0.22),
+    clearcoat: 0.2,
+    clearcoatRoughness: 0.5,
   });
   const graphite = new MeshPhysicalMaterial({ color: '#171b1f', metalness: 0.2, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 });
   const polymer = new MeshPhysicalMaterial({
     color: '#f0f3f5',
     metalness: 0,
-    roughness: 0.4,
-    clearcoat: 0.35,
+    roughness: 0.6,
+    roughnessMap: scratch.rough,
+    normalMap: scratch.normal,
+    normalScale: new Vector2(0.18, 0.18),
+    clearcoat: 0.4,
     clearcoatRoughness: 0.3,
     sheen: 0.2,
     sheenColor: new Color('#ffffff'),
@@ -107,11 +126,12 @@ export function makeMats(): Mats {
     color: '#ffffff',
     map: carbon.map,
     bumpMap: carbon.bump,
-    bumpScale: 0.6,
-    metalness: 0.3,
-    roughness: 0.32,
+    bumpScale: 1.4,
+    metalness: 0.45,
+    roughness: 0.34,
+    anisotropy: 0.6,
     clearcoat: 1,
-    clearcoatRoughness: 0.12,
+    clearcoatRoughness: 0.08,
   });
   const rubber = new MeshStandardMaterial({ color: '#2b2f33', metalness: 0, roughness: 0.82 });
   // Transmission glass is the one costly material: three draws the opaque scene once more for it, so it is used only for
@@ -124,7 +144,6 @@ export function makeMats(): Mats {
     thickness: 0.06,
     ior: 1.5,
     specularIntensity: 1,
-    envMapIntensity: 1.6,
     attenuationColor: new Color('#dff7f4'),
     attenuationDistance: 0.6,
   });
@@ -136,14 +155,13 @@ export function makeMats(): Mats {
     opacity: 0.55,
     clearcoat: 1,
     clearcoatRoughness: 0.02,
-    envMapIntensity: 1.8,
   });
   const teal = new MeshStandardMaterial({ color: '#06322d', emissive: new Color(TEAL), emissiveIntensity: 2.4, roughness: 0.4 });
   const tealDim = new MeshStandardMaterial({ color: '#06322d', emissive: new Color(TEAL), emissiveIntensity: 0.9, roughness: 0.4 });
   const white = new MeshStandardMaterial({ color: '#ffffff', emissive: new Color('#ffffff'), emissiveIntensity: 1.6, roughness: 0.5 });
   const screen = new MeshStandardMaterial({ color: '#04100f', emissive: new Color('#0a8f82'), emissiveIntensity: 1.1, roughness: 0.25, metalness: 0 });
   const dark = new MeshStandardMaterial({ color: '#07090a', metalness: 0.1, roughness: 0.55 });
-  const satin = new MeshStandardMaterial({ color: '#39424a', metalness: 0.75, roughness: 0.58, envMapIntensity: 0.9 });
+  const satin = new MeshStandardMaterial({ color: '#39424a', metalness: 0.75, roughness: 0.7, roughnessMap: blast.rough, normalMap: blast.normal, normalScale: new Vector2(0.25, 0.25) });
   const all: Material[] = [blade, titanium, titaniumBare, steel, chrome, aluminium, graphite, polymer, carbonMat, rubber, glass, glassWindow, teal, tealDim, white, screen, dark, satin];
   return {
     titanium,
@@ -167,7 +185,11 @@ export function makeMats(): Mats {
     all,
     dispose() {
       for (const m of all) m.dispose();
-      brushed.dispose();
+      for (const f of [brushed, blast, scratch]) {
+        f.rough.dispose();
+        f.normal.dispose();
+      }
+      bladeMap.dispose();
       carbon.map.dispose();
       carbon.bump.dispose();
     },

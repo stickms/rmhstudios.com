@@ -80,6 +80,11 @@ export function buildForearm(m: Mats): Built {
   arm.add(lathe(shellPoints(0.108, 0.214, 0.0007), m.titanium, 20, -cut + 0.03, (cut - 0.03) * 2));
   arm.add(lathe(shellPoints(0.222, 0.328, 0.0007), m.titanium, 20, -cut + 0.03, (cut - 0.03) * 2));
   arm.add(lathe(shellPoints(0.214, 0.222, 0.0012), m.titaniumBare, 40));
+  // Machined rim strips down both cut edges of each carbon half, and a raised rib line along the back of the shell.
+  for (const [y0, y1] of [[0.108, 0.214], [0.222, 0.328]] as const) {
+    for (const a of [cut - 0.03, Math.PI * 2 - cut - 0.012]) arm.add(lathe(shellPoints(y0, y1, 0.0009), m.titaniumBare, 3, a, 0.042));
+    arm.add(lathe(shellPoints(y0 + 0.004, y1 - 0.004, 0.0013), m.titanium, 3, Math.PI - 0.025, 0.05));
+  }
   // Teal slot in the inlay.
   const slot = rbox(0.0045, 0.045, 0.0035, 0.0015, m.teal, 0, 0.268, 0.0295);
   root.add(slot);
@@ -105,8 +110,24 @@ export function buildForearm(m: Mats): Built {
   palm.scale.setScalar(1.25);
   root.add(palm);
   palm.add(rbox(0.076, 0.1, 0.03, 0.009, m.polymer, 0, 0, 0, 4));
-  palm.add(rbox(0.058, 0.076, 0.004, 0.0015, m.titanium, 0, 0.002, -0.0158));
-  palm.add(rbox(0.05, 0.05, 0.004, 0.002, m.satin, 0, -0.008, 0.0158));
+  // Articulated palm plates, front and back: overlapping lamellae on hinge pins, each a bevelled titanium blade with a dark
+  // gap beneath it, like the plates of a gauntlet.
+  for (const face of [-1, 1] as const) {
+    const n = face < 0 ? 5 : 4;
+    const span = face < 0 ? 0.078 : 0.066;
+    for (let i = 0; i < n; i++) {
+      const y = span / 2 - ((i + 0.5) * span) / n + (face < 0 ? 0.002 : -0.006);
+      const h = (span / n) * 1.12;
+      const plate = rbox(0.056 - 0.002 * Math.abs(i - (n - 1) / 2), h, 0.0036, 0.0016, i % 2 ? m.titaniumBare : m.titanium, 0, y, face * 0.0158, 3);
+      plate.rotation.x = face * -0.1;
+      palm.add(plate);
+      palm.add(rbox(0.058, h * 0.82, 0.0016, 0.0006, m.dark, 0, y - h * 0.08, face * 0.0146, 1));
+    }
+    const pin = cyl(0.0016, 0.0016, 0.064, m.titaniumBare, 0, face < 0 ? 0.04 : 0.028, face * 0.0178, 10);
+    pin.rotation.z = Math.PI / 2;
+    palm.add(pin);
+    palm.add(rbox(0.004, 0.036, 0.0018, 0.0008, m.tealDim, 0, -0.034, face * 0.0188, 1));
+  }
   palm.add(rbox(0.004, 0.02, 0.004, 0.0015, m.teal, 0.022, 0.034, -0.0178));
   palm.add(screws(m, 0.0022, [
     { p: new Vector3(-0.024, 0.032, -0.0175), n: new Vector3(0, 0, -1) },
