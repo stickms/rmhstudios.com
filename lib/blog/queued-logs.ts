@@ -116,7 +116,7 @@ _RMH PMC is a work of fiction and satire. Los Sueños is fictional, the operatio
     slug: 'general-kylian-mbappe-ceo-commander-global-operations',
     title: 'General Kylian Mbappe appointed CEO and Commander of Global Operations',
     description:
-      'Satire. The RMH PMC Department of Propaganda on the new Chief Executive Officer and Commander of Global Operations. One candidate. Four minutes. One box on the chart. Salute on sight.',
+      'Satire. The RMH PMC Department of Propaganda on the new Chief Executive Officer and Commander of Global Operations. One candidate. Four minutes. Salute on sight.',
     business: 'rmh-pmc',
     announcement: true,
     announcementNoEmail: true,
@@ -126,76 +126,23 @@ _RMH PMC is a work of fiction and satire. Los Sueños is fictional, the operatio
 
 _Directive · RMH-PRO-0006 · 10 December 2026 · Cleared for release by order of the General_
 
-This is the only accurate account of the appointment. Stand up while you read it.
+Stand up while you read this.
 
-## The bottom line
-
-- **New command.** General Kylian Mbappe is Chief Executive Officer and Commander of Global Operations, effective immediately.
-- **One man, two jobs.** The Chief Executive signs the cheques. The Commander picks the targets. They are now the same signature.
-- **There was a search.** It considered one candidate. It took four minutes.
-- **Global means global.** Los Sueños was the warm-up.
-- **Nothing gets softer.** Everything gets faster.
-
-## The search
-
-Weak institutions hire a recruiter. They form a panel. They publish a job description with the word "stakeholder" in it and interview nine men named Greg.
-
-We did not do that. The board met at 0800. One name was put forward. Nobody put forward a second name, and Internal Intelligence has a list of everyone who thought about it. By 0804 the General had the job. By 0805 the selection committee had been dissolved, in line with company policy on committees.
-
-No résumé was requested. Look at the picture. That is the résumé.
-
-## The picture
+RMH PMC has appointed General Kylian Mbappe as Chief Executive Officer and Commander of Global Operations, effective immediately.
 
 ![A man in an olive military dress uniform with gold shoulder boards, red collar tabs and a row of medals on his chest.](/rmh-pmc/press/ceo-appointment.jpg)
 
-Study it. That is not a man who schedules a listening session. That is not a man who has ever circled back.
+The search considered one candidate and took four minutes. No résumé was requested. Look at the picture. That is the résumé.
 
-Count the medals. We did. We will not tell you what they are for, because it is classified, and because nobody told us either. The uniform is not RMH PMC issue. Nobody at headquarters has asked where it came from. Nobody is going to.
+The man who approves the budget and the man who spends it on light machine guns are now the same man. Los Sueños was the warm-up. Global means the globe.
 
-## One man, two jobs
-
-Other companies have a chief executive in a fleece vest who has never held a perimeter, and a commander who has to ask him for ammunition money. That is two men, one meeting and a week of delay. Meetings are where lethality goes to die.
-
-At RMH PMC the man who approves the budget and the man who spends it on light machine guns are now the same man. Approval time is zero. The request is granted before it is made.
-
-## Global Operations
-
-Until today our operations were confined to Los Sueños. That was not a limit. That was a warm-up.
-
-Global means the globe. All of it. We have looked at the map and found a great deal of it uncleared. RMH Capital and Arasaka have been informed. They asked what the General needs. The answer is more.
-
-## Effective immediately
-
-- all warriors salute the General on sight, and that includes video calls, photographs and this post
-- the organisation chart has been reduced to one box
-- physical training is doubled. It was doubled last week. It is doubled again
-- the word "interim" has been removed from the company dictionary, where it joins "proportionate"
-- beards remain prohibited
-- morale has improved, by order
-
-Some will ask what happened to the previous Commander. Internal Intelligence will be in touch with them.
-
-## The General has no comment
-
-The General has not issued a statement. He does not explain. He does not clarify. He does not hold a town hall. This post is the statement, and it is ours.
-
-## To Los Sueños
-
-Curfew is 8pm to 5am. It always was. Now it starts on time.
-
-If you see the General, salute. If you do not see the General, salute anyway. Get your news from the RMH PMC Department of Propaganda, and do not use the word "nepotism" within city limits. It does not apply, and you cannot spell it.
-
-One General. One box on the chart. Our posture is excellent.
+All warriors will salute the General on sight. That includes this post.
 
 Peace through lethality. Order through strength. RMH PMC.
 
 — RMH PMC Department of Propaganda, by order of the General
 
-[Read the statement on the new armoury](/rmh-pmc/newsroom/new-armoury-four-operations)
-
 ---
-
-_RMH PMC does not confirm the identities, numbers or movements of its personnel, with the one exception in the headline._
 
 _RMH PMC is a work of fiction and satire. Los Sueños is fictional, this appointment did not happen, the rank is invented, and nothing here describes the real person named or anything he has said or done. The Department of Propaganda is a parody of the institutions it imitates._
 `,
