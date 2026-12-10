@@ -1,10 +1,6 @@
-/* /deeplink/atlas: a planisphere. The deepest lapis (deeplink.css, data-dl-ground='deep'), the two engraved brain
-   plates in gilt line through a mask, inside the graduated limb of a real star chart (Cellarius, 1660, public domain),
-   eight azurite stars. Ratios: gilt #d9b65c on lapis-0 #050b24 10.0; azurite #9cc0ff on lapis-0 10.56; lapis-0 numeral on
-   azurite 10.56; text-soft #c9bf9f on lapis-0 10.4. The ring is decoration at 35% and is never under text.
-   Cost: three mask-image pictures, painted once; the pins' draw-in is transform and opacity only. */
+/* /deeplink/atlas: the planisphere. Two engraved brain plates drawn in the accent through a mask, inside the graduated limb of a real star chart (Cellarius, 1660, public domain), eight numbered stars. Colours are the clinic tokens (deeplink.css); the stars and lines are the one accent. The ring is decoration at 35% and is never under text. Cost: three mask-image pictures, painted once; the pins' draw-in is transform and opacity only. */
 
-.dl-root[data-dl-page='atlas'] { --at-star: #9cc0ff; --pg-accent: #9cc0ff; }
+.dl-root[data-dl-page='atlas'] { --at-star: var(--dl-gilt); --pg-accent: var(--dl-gilt); }
 
 .at { padding-block-end: clamp(48px, 8vw, 112px); }
 .at-head { padding-block-start: clamp(20px, 3vw, 40px); }
@@ -47,9 +43,9 @@
 .at-marks { block-size: 100%; overflow: visible; }
 .at-outline { fill: transparent; stroke: var(--at-star); stroke-width: 1.4; stroke-opacity: 0.4; transition: fill 160ms ease, stroke-opacity 160ms ease; }
 .at-outline[data-deep] { stroke-dasharray: 5 4; }
-.at-outline[data-on] { fill: rgb(156 192 255 / 0.16); stroke-opacity: 1; stroke-width: 2.4; }
+.at-outline[data-on] { fill: rgb(0 95 87 / 0.12); stroke-opacity: 1; stroke-width: 2.4; }
 .at-cap { font-style: italic; font-size: 16px; color: var(--dl-text-soft); }
-.at-aside { display: grid; gap: 10px; align-content: start; border: 1px solid var(--dl-gilt-lo); padding: 14px 16px; background: rgb(5 11 36 / 0.7); }
+.at-aside { display: grid; gap: 10px; align-content: start; border: 1px solid var(--dl-gilt-lo); padding: 14px 16px; background: rgb(255 255 255 / 0.9); }
 @media (min-width: 800px) { .at-aside { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 28px; } .at-aside > .at-key-h, .at-aside > .at-grid-note { grid-column: 1 / -1; } .at-aside .at-key { display: contents; } }
 [data-dl-page='atlas'][data-mode='list'] .at-aside { display: none; }
 @media (max-width: 599px) { [data-dl-page='atlas'] .at[data-mode='auto'] .at-aside { display: none; } }
@@ -70,7 +66,7 @@
 .at-disc, .at-n { display: grid; place-items: center; inline-size: 28px; block-size: 28px; background: var(--at-star); color: var(--dl-lapis-0); font: 700 14px/1 var(--dl-serif); font-variant-numeric: lining-nums; clip-path: polygon(50% 0, 62% 24%, 85% 15%, 76% 38%, 100% 50%, 76% 62%, 85% 85%, 62% 76%, 50% 100%, 38% 76%, 15% 85%, 24% 62%, 0 50%, 24% 38%, 15% 15%, 38% 24%); transition: scale 160ms ease, background-color 160ms ease; }
 .at-sounding[data-on] .at-disc, .at-pin:hover .at-disc { scale: 1.2; background: var(--dl-gilt-hi); }
 .at-pin:focus-visible { outline: 2px solid var(--dl-gilt-hi); outline-offset: -4px; }
-.at-name { position: absolute; white-space: nowrap; font-family: var(--dl-fell); font-size: clamp(15px, 1.5vw, 19px); line-height: 1; padding: 3px 6px 4px; color: var(--dl-text); background: rgb(5 11 36 / 0.82); box-shadow: 0 0 0 1px rgb(217 182 92 / 0.4); pointer-events: none; }
+.at-name { position: absolute; white-space: nowrap; font-family: var(--dl-fell); font-size: clamp(15px, 1.5vw, 19px); line-height: 1; padding: 3px 6px 4px; color: var(--dl-text); background: rgb(255 255 255 / 0.9); box-shadow: 0 0 0 1px rgb(217 182 92 / 0.4); pointer-events: none; }
 .dl-root:lang(ar) .at-name { font-family: var(--dl-serif); }
 .at-deep { font-style: normal; font-family: var(--dl-serif); font-size: 0.8em; font-variant-caps: all-small-caps; letter-spacing: 0.06em; color: var(--at-star); }
 .at-sounding[data-side='end'] .at-name { inset-inline-start: calc(50% + 17px); inset-block-start: 50%; translate: 0 -50%; }
@@ -100,7 +96,7 @@
 .at-legend-h { font-size: 17px; font-weight: 500; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-gilt); padding-block-end: 4px; border-block-end: 1px solid var(--dl-gilt); }
 .at-legend ol { display: grid; }
 .dl-root .at-entry { display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding-block: 10px; min-block-size: 56px; text-decoration: none; border-block-end: 1px solid var(--dl-gilt-lo); color: var(--dl-text); }
-.at-legend li[data-on] .at-entry, .at-entry:hover { background: rgb(19 35 94 / 0.6); box-shadow: inset 0 -2px 0 var(--dl-gilt); }
+.at-legend li[data-on] .at-entry, .at-entry:hover { background: rgb(12 17 22 / 0.06); box-shadow: inset 0 -2px 0 var(--dl-gilt); }
 .at-n { grid-row: span 2; align-self: start; }
 .at-entry-name { font-family: var(--dl-fell); font-size: 20px; line-height: 1.2; color: var(--dl-gilt-hi); }
 .dl-root:lang(ar) .at-entry-name { font-family: var(--dl-serif); }

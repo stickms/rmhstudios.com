@@ -1,10 +1,6 @@
-/* /deeplink/charter: the illuminated leaf. A vellum column on the lapis, its border a lapis-2 band carrying a found gilt vine
-   (Geneva Latini, Cleveland, CC0) on all four sides with a gilt boss at each corner, the outer edge flat gilt.
-   Ratios on vellum: ink #2b1e10 13.04; ink-soft #5b4731 7.07; carmine #b3263a 5.19 (rubrics). Numerals: foil on lapis-1,
-   large text (over 24px), darkest texel #b8913e 4.6 on #0b1640; the flat gilt outline copy is 8.97. The leaf is one column
-   of 1100px at most; the band is 24px at 1280 and 12px at 390 (the canon's 1/12 would be 32px there, too heavy). */
+/* /deeplink/charter: the nine articles. One white card; each article sits beside a large outlined numeral on a panel. The border, vines and bosses of the earlier leaf are retired. Colours are the clinic tokens (deeplink.css). */
 
-.dl-root[data-dl-page='charter'] { --pg-accent: #b3263a; --ch-band: 24px; }
+.dl-root[data-dl-page='charter'] { --pg-accent: var(--dl-gilt); --ch-band: 24px; }
 @media (max-width: 599px) { .dl-root[data-dl-page='charter'] { --ch-band: 14px; } }
 @media (max-width: 360px) { .ch-num > span { font-size: 80px; } }
 
@@ -17,7 +13,7 @@
 @media (min-width: 1280px) {
   .ch-ruler { display: grid; gap: 10px; position: fixed; z-index: 10; inset-inline-start: clamp(10px, 1.6vw, 24px); top: 50%; translate: 0 -50%; pointer-events: none; }
 }
-.ch-tick { inline-size: 10px; block-size: 2px; background: rgb(246 227 161 / 0.4); transition: inline-size 300ms var(--dl-ease-draw), background-color 300ms; }
+.ch-tick { inline-size: 10px; block-size: 2px; background: rgb(12 17 22 / 0.25); transition: inline-size 300ms var(--dl-ease-draw), background-color 300ms; }
 .ch-tick[data-on='true'] { background: var(--dl-gilt); }
 .ch-tick[data-current='true'] { inline-size: 22px; block-size: 3px; background: var(--dl-gilt-hi); }
 
@@ -28,7 +24,7 @@
   --ch-pad: clamp(14px, 4vw, 64px);
   position: relative; inline-size: min(1100px, calc(100% - 2 * var(--dl-pad)));
   margin-inline: auto; padding-inline: var(--ch-pad); container-type: inline-size;
-  border: var(--ch-band) solid var(--dl-lapis-2); background-clip: padding-box; box-shadow: 0 0 0 1px var(--dl-gilt);
+  border: 1px solid var(--dlc-line); border-radius: 28px; background: #fff;
 }
 .dl-root .ch-vine { position: absolute; inset-block: 0; inline-size: var(--ch-band); inset-inline-start: calc(var(--ch-band) * -1); mask-repeat: repeat-y; mask-size: 100% auto; mask-position: center top; -webkit-mask-repeat: repeat-y; -webkit-mask-size: 100% auto; }
 .dl-root .ch-vine-end { inset-inline-start: auto; inset-inline-end: calc(var(--ch-band) * -1); transform: scaleX(-1); }
@@ -78,3 +74,5 @@
 @media (prefers-reduced-motion: reduce) {
   .ch-num-f, .ch-tick { transition: none; }
 }
+
+.dl-root .ch-boss { display: none; }

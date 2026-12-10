@@ -1,6 +1,6 @@
 # RMH Deeplink references
 
-The references behind the clinic walk (`/deeplink/clinic`), the bright preview scheme of the microsite (design.md section 8, SR1).
+The references behind the clinic walk (`/deeplink`, the front page) and the clinic frame of every Deeplink page, the bright scheme of the microsite (design.md section 8, SR1).
 Ideas and measurements only; none of their code, imagery, copy or assets is in this repository (SR2).
 
 - [Esper Bionics, brand and site, on Behance](https://www.behance.net/gallery/159138813/Esper): took the tone, technology with empathy, forward-looking but human. Left its imagery and copy.

@@ -1,7 +1,4 @@
-/* /deeplink/capabilities/$id: a folio of the book of receipts. A 720px vellum leaf in a double gilt frame on the lapis, the
-   steps numbered on squares of the capability's own pigment (--cp-pig, from lib/deeplink/palette.ts: azurite 6.04,
-   vermilion 4.81, murex 5.94, verdigris 5.04, lead-tin yellow 5.47, oxblood 9.73 on vellum). The pin-out is drawn in gilt on
-   the lapis: gilt 8.97 on lapis-1, text-soft 9.5. Critical steps carry a diamond and the words as well as the pigment. */
+/* /deeplink/capabilities/$id: a folio of the book of receipts. A 720px white leaf, the steps numbered on squares of the accent (--cp-pig, from lib/deeplink/palette.ts). The pin-out is drawn in the accent beside it. Critical steps carry a diamond and the words as well as the colour. */
 
 .dl-root[data-dl-page='cap'] { --pg-accent: var(--dl-gilt); }
 

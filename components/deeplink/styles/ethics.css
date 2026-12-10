@@ -1,6 +1,4 @@
-/* /deeplink/ethics: the deed. Lapis ground, the four sources set as lettered clauses between gilt rules, and the data-use
-   request laid on the page as a vellum plate (sticky from 1000px wide and 600px tall). Vellum #f1e6c8: ink 12.1, ink-soft 6.3,
-   malachite #1f5a31 6.9 (accepted), carmine-ink #a3202f 5.5 (refused). Verdicts say their word and carry an icon. */
+/* /deeplink/ethics: the deed. The four sources set as lettered clauses between hairlines, and the data-use request laid on the page as a white plate (sticky from 1000px wide and 600px tall). Verdicts say their word and carry an icon. */
 
 .dl-root[data-dl-page='ethics'] { --pg-accent: var(--dl-gilt); --et-top: calc(var(--dl-bar-h) + env(safe-area-inset-top, 0px) + 20px); }
 .dl-root .et-head { padding-inline: 0; padding-block-start: 8px; }

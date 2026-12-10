@@ -73,13 +73,16 @@ const ratio = (a: string, b: string) => {
 };
 
 describe('the per-page palettes', () => {
-  it('inks every capability in a pigment that reads on vellum at 4.5:1 or better', () => {
-    for (const id of CAPABILITY_IDS) expect(ratio(CAP_PIGMENT[id], '#f1e6c8'), id).toBeGreaterThanOrEqual(4.5);
+  it('inks every capability in a colour that reads on a white leaf, and carries white type, at 4.5:1 or better', () => {
+    for (const id of CAPABILITY_IDS) {
+      expect(ratio(CAP_PIGMENT[id], '#ffffff'), id).toBeGreaterThanOrEqual(4.5);
+      expect(ratio('#ffffff', CAP_PIGMENT[id]), id).toBeGreaterThanOrEqual(4.5);
+    }
   });
-  it('lights every atlas plate in an accent that reads on its own dark ground', () => {
+  it('inks every atlas plate in an accent that reads on the ground and on white', () => {
     for (const id of REGION_IDS) {
-      // The plate is lapis-1; the pigment is the lapis variant of the canonical table.
-      expect(ratio(REGION_ACCENT[id], '#0b1640'), id).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(REGION_ACCENT[id], '#eef1f3'), id).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(REGION_ACCENT[id], '#ffffff'), id).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

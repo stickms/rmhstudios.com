@@ -1,5 +1,4 @@
-/* /deeplink/open-problems: eight cards laid on the lapis, one material (vellum #f1e6c8: ink 13.0, ink-soft 7.1, vermilion #b5370a 4.8),
-   each under a lapis field with its foil numeral. Two per row from 1000px, plain blocks below; nothing sticks. */
+/* /deeplink/open-problems: eight white cards, two per row from 1000px, plain blocks below; nothing sticks. Each card has a panel at the top with its numeral and "n of 8", and its own word for its state ("Unsolved") in vermilion #b5370a, 6.0:1 on white, with a rule above: a word, never colour alone. */
 
 .dl-root[data-dl-page='open'] { --pg-accent: var(--dl-gilt); }
 .dl-root .op-head { max-inline-size: 1600px; }

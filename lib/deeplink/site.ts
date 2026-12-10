@@ -9,6 +9,7 @@
 
 /** The single pages under `/deeplink/<page>`, in menu order. */
 export const DEEPLINK_PAGES = [
+  'overview',
   'co-scientist',
   'capabilities',
   'instrument',
@@ -28,6 +29,7 @@ export type DeeplinkPage = (typeof DEEPLINK_PAGES)[number];
  * below leaves them out.
  */
 export const DEEPLINK_ROUTED_PAGES = [
+  'overview',
   'glossary',
   'bibliography',
   'charter',
@@ -69,7 +71,7 @@ export const isCapabilityId = (v: string): v is CapabilityId => (CAPABILITY_IDS 
 export const isRegionId = (v: string): v is RegionId => (REGION_IDS as readonly string[]).includes(v);
 
 /**
- * The raw-HTML site (a general AI lab, retired 2026-12-06) had these nine pages. None of their content was carried
+ * The raw-HTML site (a general AI lab, retired 2026-12-06) had these nine pages, and the clinic walk had a preview address. None of their content was carried
  * over; each old address answers 301 with the closest page of the new site, or the front page where nothing is close.
  */
 export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
@@ -82,6 +84,8 @@ export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
   alignment: '/deeplink/ethics',
   'life-sciences': '/deeplink',
   'energy-climate': '/deeplink',
+  // The clinic walk's preview address, before it became the front page.
+  clinic: '/deeplink',
 };
 
 interface Head {
@@ -89,13 +93,19 @@ interface Head {
   description: string;
 }
 
+/** The front page, the clinic walk. */
 export const HOME_HEAD: Head = {
-  title: 'RMH Deeplink: the future is neural',
+  title: 'RMH Deeplink: a walk through the clinic',
   description:
-    'An AI co-scientist for neural interfaces: it proposes decoders, runs closed-loop simulations, audits data and writes up results with their uncertainty.',
+    'Walk through a bright clinic, room by room, from the lobby to recovery, and read how RMH Deeplink designs and makes cyberware.',
 };
 
 export const PAGE_HEADS: Readonly<Record<DeeplinkPage, Head>> = {
+  overview: {
+    title: 'Overview',
+    description:
+      'An AI co-scientist for neural interfaces: it proposes decoders, runs closed-loop simulations, audits data and writes up results with their uncertainty.',
+  },
   'co-scientist': {
     title: 'The co-scientist',
     description: 'Hypothesis, protocol, simulation, analysis, report: how the co-scientist works, with a worked example.',

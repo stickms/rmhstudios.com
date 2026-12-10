@@ -32,8 +32,8 @@ export function Plate({
 }
 
 /**
- * The page's title band: open lapis above the object, holding the h1 in the display face, flat gilt. `align` and `size`
- * give each page its own silhouette (scheme 1.6).
+ * The page's title band: a white card holding the eyebrow, the h1 and the lede. The card is what the walk's room panel
+ * grows into (`.dl-band-card` carries the shared `view-transition-name`). `align` and `size` are kept for the page sheets.
  */
 export function TitleBand({
   title,
@@ -56,12 +56,14 @@ export function TitleBand({
 }) {
   return (
     <header className={`dl-band dl-band-${size} ${className}`} data-align={align}>
-      {eyebrow ? <p className="dl-band-eyebrow dl-sc">{eyebrow}</p> : null}
-      <h1 id={id} className="dl-band-title">
-        {title}
-      </h1>
-      {lede ? <p className="dl-band-lede">{lede}</p> : null}
-      {children}
+      <div className="dl-band-card">
+        {eyebrow ? <p className="dl-band-eyebrow dl-sc">{eyebrow}</p> : null}
+        <h1 id={id} className="dl-band-title">
+          {title}
+        </h1>
+        {lede ? <p className="dl-band-lede">{lede}</p> : null}
+        {children}
+      </div>
     </header>
   );
 }

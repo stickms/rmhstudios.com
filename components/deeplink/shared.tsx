@@ -25,6 +25,7 @@ export function DlLink({ to, hash, ...rest }: DlLinkProps) {
   const reg = /^\/deeplink\/atlas\/([^/]+)$/.exec(to);
   if (reg) return <Link to="/deeplink/atlas/$region" params={{ region: reg[1]! }} hash={hash} {...rest} />;
   // Every single page is a static route of its own; `$page` only answers the retired addresses.
+  if (to === '/deeplink/overview') return <Link to="/deeplink/overview" hash={hash} {...rest} />;
   if (to === '/deeplink/instrument') return <Link to="/deeplink/instrument" hash={hash} {...rest} />;
   if (to === '/deeplink/methods') return <Link to="/deeplink/methods" hash={hash} {...rest} />;
   if (to === '/deeplink/ethics') return <Link to="/deeplink/ethics" hash={hash} {...rest} />;

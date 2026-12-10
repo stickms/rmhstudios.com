@@ -1,10 +1,6 @@
-/* /deeplink: the frontispiece. Lapis ground (deeplink.css), the headline in foil (IM Fell French Canon) over a real
-   astrolabe, a vellum plate in the margin. Ratios: foil at its darkest texel #b8913e on the second bloom 4.33 (large text);
-   text #efe4c6 on lapis 12.2; ink #2b1e10 on vellum 13.04; carmine #b3263a on vellum 5.19; azurite #2d4fa8 on vellum 6.04.
-   Cost: the astrolabe is one mask-image (140 KB WebP at most) painted once; its turn is a scroll-driven animation on
-   the compositor (no script), only where the browser supports it and the reader allows motion. */
+/* /deeplink/overview: the former front page, kept whole: the claim in two columns with marginal counts, a decoder that is wrong by a known amount, the six capabilities as a ledger, a contents ruler of the site's pages and what the co-scientist will not do. Colours are the clinic tokens (deeplink.css). */
 
-.dl-root[data-dl-page='index'] { --ix-max: 1600px; --ix-pad: var(--dl-pad); --ix-tick: #5b4731; --ix-hot: #b3263a; }
+.dl-root[data-dl-page='index'] { --ix-max: 1600px; --ix-pad: var(--dl-pad); --ix-tick: #46505a; --ix-hot: #a3202f; }
 .ix { --ix-pad: var(--dl-pad); }
 .ix-h2 { font-size: 19px; line-height: 1.2; margin-block-end: 20px; color: var(--dl-gilt); font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.08em; font-weight: 500; }
 .dl-root:lang(ar) .ix-h2 { font-variant-caps: normal; letter-spacing: 0; font-size: 20px; }
@@ -37,7 +33,7 @@
 .ix-line { display: inline-block; }
 @media (min-width: 1100px) { .dl-root .ix-title { font-size: clamp(3.6rem, 9.4vw, 9rem); } }
 .ix-is { font-style: italic; display: block; }
-.ix-sub { font-family: var(--dl-fell); font-style: italic; color: var(--dl-vellum); font-size: clamp(22px, 2.4vw, 30px); line-height: 1.25; max-inline-size: 28em; }
+.ix-sub { font-family: var(--dl-fell); font-style: italic; color: var(--dl-ink-soft); font-size: clamp(20px, 2.2vw, 26px); line-height: 1.25; max-inline-size: 28em; }
 .dl-root:lang(ar) .ix-sub { font-family: var(--dl-serif); font-style: normal; }
 .ix-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
 @media (max-width: 599px) { .ix-ctas { display: grid; inline-size: 100%; gap: 12px; } .dl-root .ix-ctas .dl-btn { inline-size: 100%; } }
@@ -105,7 +101,7 @@
   grid-template-columns: 2.4em minmax(0, 1fr); color: var(--dl-text);
 }
 @media (min-width: 960px) { .dl-root .ix-row { grid-template-columns: 3em minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr); align-items: baseline; } }
-.ix-row:hover { background: rgb(19 35 94 / 0.55); }
+.ix-row:hover { background: rgb(12 17 22 / 0.06); }
 .ix-row-n { font-size: 15px; color: var(--dl-text-soft); font-variant-numeric: lining-nums tabular-nums; }
 .ix-row-name { font-family: var(--dl-fell); font-size: clamp(24px, 2.6vw, 34px); line-height: 1.12; grid-column: 2; color: var(--dl-gilt-hi); }
 .dl-root:lang(ar) .ix-row-name { font-family: var(--dl-serif); }
@@ -132,7 +128,7 @@
   .ix-tickslab::before { content: ''; position: absolute; inset-inline-start: -1px; inset-block-start: 0; block-size: 16px; border-inline-start: 3px solid var(--dl-gilt); }
   .ix-tick-name { writing-mode: vertical-rl; transform: rotate(180deg); align-self: end; font-size: 19px; white-space: nowrap; }
   .dl-root:lang(ar) .ix-tick-name { writing-mode: horizontal-tb; transform: none; white-space: normal; }
-  .ix-tickslab:hover { background: rgb(19 35 94 / 0.55); }
+  .ix-tickslab:hover { background: rgb(12 17 22 / 0.06); }
 }
 
 /* ── what it will not do: the deepest lapis ───────────────────────────── */

@@ -20,7 +20,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 
 const { ClinicPage } = await import('../clinic/ClinicPage');
-const { CLINIC_ROOMS, FORM } = await import('../clinic/rooms');
+const { CLINIC_ROOMS, FORM, roomOfPath } = await import('../clinic/rooms');
 const { CAPABILITY_IDS, DEEPLINK_PAGES, REGION_IDS } = await import('@/lib/deeplink/site');
 
 const addresses = new Set<string>([
@@ -106,5 +106,21 @@ describe('the clinic scheme contrast', () => {
     expect(readFileSync(css, 'utf8')).toContain(`#${fg.slice(1)}`);
     expect(ratio(fg, '#eef1f3')).toBeGreaterThanOrEqual(4.5);
     expect(ratio(fg, wash)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('the room of a page', () => {
+  it('is the room whose words link to it', () => {
+    expect(roomOfPath('/deeplink/capabilities/signal-quality').id).toBe('optics');
+    expect(roomOfPath('/deeplink/methods/').id).toBe('research');
+    expect(roomOfPath('/deeplink/overview').id).toBe('lobby');
+  });
+  it('is the room of its kind for a page no room names', () => {
+    expect(roomOfPath('/deeplink/capabilities/decoder-design').id).toBe('optics');
+    expect(roomOfPath('/deeplink/atlas/motor').id).toBe('neural');
+    expect(roomOfPath('/deeplink/nowhere').id).toBe('lobby');
+  });
+  it('gives every address a room', () => {
+    for (const a of addresses) expect(roomOfPath(a).id, a).toBeTruthy();
   });
 });

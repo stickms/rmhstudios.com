@@ -162,27 +162,10 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/deeplink.css',
-    usedBy:
-      'app/routes/deeplink.tsx (Deeplink Garamond for text and small capitals, IM Fell English for titles and the wordmark, JetBrains Mono for figures: the lapis thread of the whole microsite; the Latin Deeplink Garamond and IM Fell English roman files are preloaded)',
-    sources: [
-      { pkg: 'upstream/deeplink-garamond', css: ['wght.css', 'wght-italic.css'], family: 'Deeplink Garamond', latinOnly: true },
-      { pkg: '@fontsource/im-fell-english', css: ['400.css', '400-italic.css'], family: 'IM Fell English', latinOnly: true },
-      { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono' },
-    ],
-  },
-  {
     out: 'app/fonts/deeplink-math.css',
     usedBy:
       'app/routes/deeplink.tsx (STIX Two Math, the one face with an OpenType MATH table: every MathML formula on the Capability folios, the Instrument, Methods and Co-scientist pages; the file is preloaded on those routes)',
     sources: [{ pkg: 'upstream/stix-two-math', css: ['400.css'], family: 'STIX Two Math' }],
-  },
-  {
-    out: 'app/fonts/deeplink-hero.css',
-    usedBy: 'app/routes/deeplink/index.tsx (IM Fell French Canon, roman and italic: the hero, 57.6px and up; both Latin files are preloaded)',
-    sources: [
-      { pkg: '@fontsource/im-fell-french-canon', css: ['400.css', '400-italic.css'], family: 'IM Fell French Canon', latinOnly: true },
-    ],
   },
   {
     out: 'app/fonts/rmh-fashion.css',
@@ -234,7 +217,7 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/deeplink-clinic.css',
     usedBy:
-      'app/routes/deeplink/clinic.tsx (the clinic walk: Geist for every word and Geist Mono for the eyebrows, readout and rail; both Latin files are preloaded)',
+      'app/routes/deeplink.tsx (the whole microsite: Geist for every word and Geist Mono for the eyebrows, figures, readouts and the rail; both Latin files are preloaded)',
     // swap, over metric-matched local stand-ins, so a late arrival changes the letterforms and nothing else.
     sources: [
       { pkg: '@fontsource-variable/geist', css: ['wght.css'], family: 'Geist', display: 'swap' },

@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════════════
-   RMH Deeplink: the clinic walk (/deeplink/clinic). A bright clinical scheme (`data-dl-scheme='clinic'`) that shares
-   nothing with the lapis one: its colours are the `--dlc-*` group below, bound only here.
+   RMH Deeplink: the clinic walk (/deeplink, the front page). Its colours are the `--dlc-*` group and its header the
+   `.dlc-top` bar, both in deeplink.css, which every Deeplink page loads; this sheet is the walk's own.
 
    Ratios (WCAG 2), measured at the worst point: text sits on the wash (`--dlc-wash`, 95% of #f1f4f6 over whatever the
    canvas shows, at worst near black, which gives about #e5e8ea). ink #0c1116 on it 15.6; soft #46505a 6.7;
@@ -9,39 +9,6 @@
 
    Type: Geist for every word, Geist Mono for the eyebrows, the readout and the rail (app/fonts/deeplink-clinic.css).
    ════════════════════════════════════════════════════════════════════════ */
-
-.dl-root[data-dl-scheme='clinic'] {
-  color-scheme: light;
-  --dlc-bg: #eef1f3;
-  --dlc-ink: #0c1116;
-  --dlc-soft: #46505a;
-  --dlc-acc: #00776d;
-  --dlc-acc-ink: #005f57;
-  --dlc-on-ink: #ffffff;
-  --dlc-line: rgb(12 17 22 / 0.16);
-  --dlc-wash: rgb(241 244 246 / 0.95);
-  --dlc-label: rgb(255 255 255 / 0.88);
-  --dlc-ground-top: #f6f8f9;
-  --dlc-ground-bottom: #dfe4e8;
-  --dlc-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --dlc-sans: 'Geist', 'Geist Fallback', system-ui, sans-serif;
-  --dlc-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --dlc-dir: 1;
-  --pg-bg: var(--dlc-bg);
-  --pg-ink: var(--dlc-ink);
-  --pg-mute: var(--dlc-soft);
-  background-color: var(--dlc-bg);
-  background-image: none;
-  font-family: var(--dlc-sans);
-  font-size: 16px;
-  font-variant-numeric: normal;
-  line-height: 1.5;
-}
-.dl-root[data-dl-scheme='clinic']:dir(rtl) { --dlc-dir: -1; }
-html:has(.dl-root[data-dl-scheme='clinic']) { background: #eef1f3; scroll-snap-type: y proximity; }
-html:has(.dl-root[data-dl-scheme='clinic']) body { background: #eef1f3; }
-.dl-root[data-dl-scheme='clinic'] ::selection { background: var(--dlc-ink); color: var(--dlc-on-ink); }
-.dl-root[data-dl-scheme='clinic'] :is(a, button):focus-visible { outline: 2px solid var(--dlc-ink); outline-offset: 3px; }
 
 .dlc { position: relative; isolation: isolate; color: var(--dlc-ink); }
 
@@ -57,46 +24,6 @@ html:has(.dl-root[data-dl-scheme='clinic']) body { background: #eef1f3; }
 }
 .dlc:dir(rtl) .dlc-gl { transform: scaleX(-1); }
 .dlc-rooms { position: relative; z-index: 1; }
-
-/* ── the header ── */
-.dlc-top {
-  position: fixed;
-  z-index: 6;
-  inset-block-start: 0;
-  inset-inline: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) clamp(20px, 4vw, 44px) 16px;
-  pointer-events: none;
-}
-.dlc-top > * { pointer-events: auto; }
-.dlc-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  font-weight: 600;
-  font-size: 19px;
-  letter-spacing: -0.02em;
-  color: var(--dlc-ink);
-  text-decoration: none;
-}
-.dlc-brand i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--dlc-acc); }
-.dlc-book {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: 20px;
-  border-radius: 999px;
-  background: var(--dlc-ink);
-  color: var(--dlc-on-ink);
-  font-weight: 500;
-  font-size: 15px;
-  text-decoration: none;
-  transition: transform 0.3s var(--dlc-ease);
-}
-.dlc-book:hover { transform: scale(1.05); }
 
 /* ── the rooms ── one screen each; in server HTML (and without scripts) the words are in flow */
 .dlc-room { min-height: 100svh; scroll-snap-align: start; display: flex; }
@@ -236,7 +163,7 @@ html:has(.dl-root[data-dl-scheme='clinic']) body { background: #eef1f3; }
   white-space: nowrap;
   background: var(--dlc-label);
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 999px; corner-shape: round;
 }
 .dlc-node:hover span, .dlc-node:focus-visible span, .dlc-node[data-state='at'] span { opacity: 1; transform: none; }
 .dlc-node i { width: 44px; height: 44px; display: grid; place-items: center; }
@@ -244,7 +171,7 @@ html:has(.dl-root[data-dl-scheme='clinic']) body { background: #eef1f3; }
   content: '';
   width: 7px;
   height: 7px;
-  border-radius: 50%;
+  border-radius: 50%; corner-shape: round;
   background: var(--dlc-bg);
   box-shadow: 0 0 0 1px var(--dlc-ink);
   transition: transform 0.35s var(--dlc-ease), background-color 0.35s;

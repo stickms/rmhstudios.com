@@ -1,8 +1,6 @@
-/* /deeplink/atlas/$region: the specimen plate. Lapis-1 ground, the engraved hemisphere in gilt line inside a double gilt
-   frame, the region inked in its own pigment (components/deeplink/palette.ts; each 8.6 to 13.3 on lapis-1). The caveat is
-   lapis-2 with text 11.60 and a gilt start rule. Gilt #d9b65c 8.97 on lapis-1; text-soft #c9bf9f 9.5. */
+/* /deeplink/atlas/$region: the specimen plate. The engraved hemisphere in accent line inside a card, the region inked in the one accent, the notes beside it. The caveat is a panel with a start rule. Colours are the clinic tokens (deeplink.css). */
 
-.dl-root[data-dl-page='region'] { --pg-accent: #ffb35c; }
+.dl-root[data-dl-page='region'] { --pg-accent: var(--dl-gilt); }
 
 .rg { color: var(--dl-text); }
 .rg-split { max-inline-size: 1600px; margin-inline: auto; display: grid; }
@@ -16,7 +14,7 @@
 .rg-stage { padding: clamp(18px, 3vw, 48px) var(--dl-pad); display: grid; gap: 20px; align-content: start; min-inline-size: 0; }
 @media (min-width: 960px) and (min-height: 600px) { .rg-stage { position: sticky; inset-block-start: var(--dl-bar-h); min-block-size: calc(100svh - var(--dl-bar-h)); align-content: center; } }
 .rg-specimen { margin: 0; display: grid; gap: 12px; }
-.rg-frame { position: relative; padding: clamp(14px, 2.4vw, 32px); border: 4px double var(--dl-gilt); outline: 1px solid var(--dl-gilt-lo); outline-offset: -8px; background: rgb(5 11 36 / 0.45); }
+.rg-frame { position: relative; padding: clamp(14px, 2.4vw, 32px); border: 4px double var(--dl-gilt); outline: 1px solid var(--dl-gilt-lo); outline-offset: -8px; background: rgb(255 255 255 / 0.9); }
 .rg-frame > .dl-orn-corner { inset-block-start: 8px; inset-inline-start: 8px; }
 .rg-frame > .dl-orn-corner.dl-orn-end { inset-inline-start: auto; inset-inline-end: 8px; transform: scaleX(-1); }
 .rg-plate { inline-size: 100%; block-size: auto; overflow: visible; }

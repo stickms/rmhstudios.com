@@ -43,13 +43,13 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/deeplink/capabilities` | — | public | `app/routes/deeplink/capabilities/index.tsx` |
 | `/deeplink/capabilities/:id` | — | public | `app/routes/deeplink/capabilities/$id.tsx` |
 | `/deeplink/charter` | — | public | `app/routes/deeplink/charter.tsx` |
-| `/deeplink/clinic` | The clinic walk — RMH Deeplink | public | `app/routes/deeplink/clinic.tsx` |
 | `/deeplink/co-scientist` | — | public | `app/routes/deeplink/co-scientist.tsx` |
 | `/deeplink/ethics` | — | public | `app/routes/deeplink/ethics.tsx` |
 | `/deeplink/glossary` | — | public | `app/routes/deeplink/glossary.tsx` |
 | `/deeplink/instrument` | — | public | `app/routes/deeplink/instrument.tsx` |
 | `/deeplink/methods` | — | public | `app/routes/deeplink/methods.tsx` |
 | `/deeplink/open-problems` | — | public | `app/routes/deeplink/open-problems.tsx` |
+| `/deeplink/overview` | — | public | `app/routes/deeplink/overview.tsx` |
 | `/design` | Spatial Minimalism | public | `app/routes/design.tsx` |
 | `/discord` | RMHBox | public | `app/routes/discord/index.tsx` |
 | `/discord/lights-out` | — | public | `app/routes/discord/lights-out.tsx` |

@@ -218,11 +218,11 @@ function Capabilities() {
   );
 }
 
-const RULER: readonly DeeplinkPage[] = ['co-scientist', 'capabilities', 'atlas', 'instrument', 'methods', 'open-problems', 'bibliography', 'glossary', 'ethics', 'charter'];
+const RULER: readonly Exclude<DeeplinkPage, 'overview'>[] = ['co-scientist', 'capabilities', 'atlas', 'instrument', 'methods', 'open-problems', 'bibliography', 'glossary', 'ethics', 'charter'];
 
 function Ruler() {
   const { t } = useTranslation('c-deeplink');
-  const names: Record<DeeplinkPage, string> = {
+  const names: Record<Exclude<DeeplinkPage, 'overview'>, string> = {
     'co-scientist': t('nav.co-scientist', { defaultValue: 'The co-scientist' }),
     capabilities: t('nav.capabilities', { defaultValue: 'Capabilities' }),
     atlas: t('nav.atlas', { defaultValue: 'Atlas' }),

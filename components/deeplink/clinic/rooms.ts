@@ -31,7 +31,7 @@ export interface ClinicRoom {
 }
 
 export const CLINIC_ROOMS: readonly ClinicRoom[] = [
-  { id: 'lobby', form: FORM.forearm, words: 'start', links: ['/deeplink/charter'] },
+  { id: 'lobby', form: FORM.forearm, words: 'start', links: ['/deeplink/overview', '/deeplink/charter'] },
   {
     id: 'research',
     form: FORM.gimbal,
@@ -68,3 +68,19 @@ export const CLINIC_ROOMS: readonly ClinicRoom[] = [
 
 /** Metres of corridor between two rooms. */
 export const ROOM_SPACING = 9;
+
+/**
+ * The room a Deeplink address belongs to: the room whose words link to it. A capability or a plate that no room names
+ * belongs to the room of its kind (the Foundry, the Neural lab), and anything else to the Lobby. The frame on every
+ * subpage reads this to name the room and to lead back to it.
+ */
+export function roomOfPath(pathname: string): ClinicRoom {
+  const path = pathname.replace(/\/+$/, '') || '/deeplink';
+  const named = CLINIC_ROOMS.find((r) => (r.links as readonly string[]).includes(path));
+  if (named) return named;
+  const kind = path.startsWith('/deeplink/capabilities/') ? 'foundry' : path.startsWith('/deeplink/atlas/') ? 'neural' : 'lobby';
+  return CLINIC_ROOMS.find((r) => r.id === kind)!;
+}
+
+/** The hash of a room on the walk, as the walk's own sections write it. */
+export const roomAnchor = (id: string) => `clinic-${id}`;

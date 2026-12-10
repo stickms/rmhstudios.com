@@ -1,8 +1,6 @@
-/* /deeplink/co-scientist: the commonplace book. A wide two-page vellum spread open flat on the lapis (the widest light object on
-   the site), the loop drawn in gilt above it. Ink #2b1e10 on vellum 13.0, ink-soft 7.07; margin notes in orpiment #8a4a00 (5.5)
-   italic with their arrows; the ruling is azurite at 18% and the margin rules carmine at 40%, both decoration. */
+/* /deeplink/co-scientist: the commonplace book, a wide two-page white spread with the loop drawn in the accent above it. Margin notes are in the accent with their arrows. Colours are the clinic tokens (deeplink.css). */
 
-.dl-root[data-dl-page='cosci'] { --pg-accent: #8a4a00; }
+.dl-root[data-dl-page='cosci'] { --pg-accent: var(--dl-gilt); }
 
 .cs { padding-block-end: clamp(40px, 6vw, 88px); }
 .dl-root .cs-band { max-inline-size: 1164px; }
@@ -124,3 +122,7 @@
 .cs-next-v { font-style: italic; font-size: 17px; color: var(--dl-text-soft); }
 .cs-next-link:hover .cs-next-k { text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; color: var(--dl-gilt-hi); }
 @media (max-width: 759px) { .cs-next-link + .cs-next-link { border-block-start: 1px solid var(--dl-gilt-lo); } }
+
+/* The clinic frame: a white page, no ruling and no gutter shadow. */
+.dl-root .cs-spread { background: #fff; background-image: none; border: 1px solid var(--dlc-line); border-radius: 28px; }
+.dl-root .cs-opening::before { display: none; }

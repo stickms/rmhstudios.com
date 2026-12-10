@@ -1,11 +1,11 @@
 /**
- * The lapis scheme's contrast table, executable: every text pair of the first chunk's pages at 4.5:1 or better (large
- * text, foil numerals and non-text marks at 3:1), and the pigment table against the grounds it is allowed on. Also the
- * plate numerals and the retired faces. The ratios are the ones written beside the tokens in deeplink.css.
+ * The clinic scheme's contrast table, executable: every text pair of the Deeplink pages at 4.5:1 or better (focus rings
+ * and figure lines at 3:1), the series colours on their grounds, the plate numerals and the retired faces. The values
+ * in `palette.ts` are checked against the tokens in `deeplink.css`, so the two cannot drift.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CORE, PIGMENTS, SERIES, plateNumeral } from '../palette';
+import { CORE, SERIES, plateNumeral } from '../palette';
 
 const lum = (hex: string) => {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -15,60 +15,67 @@ const ratio = (a: string, b: string) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi! + 0.05) / (lo! + 0.05);
 };
-/** The brightest point of the lapis ground's second bloom, where text is also measured. */
-const BLOOM = '#182c74';
+const css = readFileSync(new URL('../deeplink.css', import.meta.url), 'utf8');
+const token = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`).exec(css)?.[1]?.toLowerCase();
 
-describe('text on lapis', () => {
+describe('the tokens in deeplink.css and the table in palette.ts', () => {
   it.each([
-    ['text', CORE.text],
-    ['text-soft', CORE.textSoft],
-    ['gilt', CORE.gilt],
-    ['gilt-hi', CORE.giltHi],
-  ] as const)('%s reads on lapis-1, lapis-0 and the bloom', (_n, fg) => {
-    for (const bg of [CORE.lapis1, CORE.lapis0, BLOOM]) expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
-  });
-  it('reads gilt and text-soft on the marbled band (lapis-2)', () => {
-    expect(ratio(CORE.gilt, CORE.lapis2)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(CORE.textSoft, CORE.lapis2)).toBeGreaterThanOrEqual(4.5);
-  });
-  it('keeps the foil numerals and the hero above 3:1 at their darkest texel (large text)', () => {
-    expect(ratio(CORE.foilDarkest, CORE.lapis1)).toBeGreaterThanOrEqual(3);
-    expect(ratio(CORE.foilDarkest, BLOOM)).toBeGreaterThanOrEqual(3);
-  });
-  it('prints the gilt button label (lapis-0) on gilt', () => {
-    expect(ratio(CORE.lapis0, CORE.gilt)).toBeGreaterThanOrEqual(4.5);
+    ['--dlc-bg', CORE.ground],
+    ['--dl-lapis-0', CORE.field],
+    ['--dl-lapis-2', CORE.panel],
+    ['--dl-lapis-3', CORE.hover],
+    ['--dl-vellum', CORE.leaf],
+    ['--dl-ink', CORE.ink],
+    ['--dl-text', CORE.ink],
+    ['--dl-gilt-hi', CORE.ink],
+    ['--dl-ink-soft', CORE.soft],
+    ['--dl-text-soft', CORE.soft],
+    ['--dl-gilt', CORE.accent],
+    ['--dlc-acc-ink', CORE.accent],
+    ['--dlc-acc', CORE.accentMark],
+    ['--dl-carmine', CORE.carmine],
+    ['--dl-enamel', CORE.graphite],
+  ] as const)('binds %s to %s', (name, value) => {
+    expect(token(name)).toBe(value);
   });
 });
 
-describe('text on vellum', () => {
+describe('text on the ground, a leaf, a panel and a hover', () => {
   it.each([
     ['ink', CORE.ink],
-    ['ink-soft', CORE.inkSoft],
-    ['gilt-ink', CORE.giltInk],
+    ['soft ink', CORE.soft],
+    ['accent', CORE.accent],
     ['carmine', CORE.carmine],
-  ] as const)('%s reads on vellum and the tooth', (_n, fg) => {
-    for (const bg of [CORE.vellum, CORE.vellumTooth]) expect(ratio(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  ] as const)('%s reads on every ground the pages set', (_n, fg) => {
+    for (const bg of [CORE.ground, CORE.leaf, CORE.field, CORE.panel, CORE.hover]) expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
   });
-  it('reads the glossary rose madder and the capitals of the gilt initial', () => {
-    expect(ratio(PIGMENTS.roseMadder.vellum, CORE.vellum)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(CORE.gilt, '#0b1640')).toBeGreaterThanOrEqual(4.5);
+  it('prints white on the accent and on the ink (the pill, the pressed toggle, a step number)', () => {
+    expect(ratio(CORE.leaf, CORE.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(CORE.leaf, CORE.ink)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('reads oxblood on a leaf', () => {
+    expect(ratio(CORE.oxblood, CORE.leaf)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('keeps the focus ring above 3:1 on the ground, a leaf and a panel, and white above 3:1 on graphite', () => {
+    for (const bg of [CORE.ground, CORE.leaf, CORE.panel]) expect(ratio(CORE.ink, bg)).toBeGreaterThanOrEqual(3);
+    expect(ratio('#ffffff', CORE.graphite)).toBeGreaterThanOrEqual(3);
   });
 });
 
-describe('the pigment table', () => {
-  it('reads every lapis variant on lapis-1, lapis-0 and the bloom', () => {
-    for (const [id, p] of Object.entries(PIGMENTS)) {
-      for (const bg of [CORE.lapis1, CORE.lapis0, BLOOM]) expect(ratio(p.lapis, bg), `${id} on ${bg}`).toBeGreaterThanOrEqual(4.5);
-    }
+describe('the graphite readouts', () => {
+  it('reads their ink, soft ink and accent on graphite', () => {
+    for (const fg of [CORE.graphiteInk, CORE.graphiteSoft, CORE.graphiteAccent]) expect(ratio(fg, CORE.graphite), fg).toBeGreaterThanOrEqual(4.5);
   });
-  it('reads every vellum variant on vellum', () => {
-    for (const [id, p] of Object.entries(PIGMENTS)) expect(ratio(p.vellum, CORE.vellum), id).toBeGreaterThanOrEqual(4.5);
-  });
+});
+
+describe('the series', () => {
   it('keeps every series line at 3:1 on its ground', () => {
-    const grounds = { vellum: CORE.vellum, buff: CORE.buff, lapis: CORE.lapis1, enamel: CORE.enamel } as const;
     for (const [g, s] of Object.entries(SERIES)) {
-      for (const k of ['s1', 's2', 's3'] as const) expect(ratio(s[k], grounds[g as keyof typeof grounds]), `${g} ${k}`).toBeGreaterThanOrEqual(3);
+      for (const k of ['s1', 's2', 's3'] as const) expect(ratio(s[k], s.ground), `${g} ${k}`).toBeGreaterThanOrEqual(3);
     }
+  });
+  it('keeps the series labels (soft ink) readable on their grounds', () => {
+    for (const [g, s] of Object.entries(SERIES)) expect(ratio(s.ref, s.ground), g).toBeGreaterThanOrEqual(4.5);
   });
 });
 
@@ -79,50 +86,22 @@ describe('numerals', () => {
   });
 });
 
-describe('the retired faces', () => {
-  it('leaves no page sheet naming a face the lapis thread retired', () => {
+describe('the type', () => {
+  it('names no face but Geist, Geist Mono and the math face in any page sheet', () => {
     const dir = new URL('../styles/', import.meta.url);
-    const chunk = ['index', 'atlas', 'region', 'bibliography', 'glossary', 'charter', 'capabilities', 'capability', 'cosci', 'instrument', 'methods', 'ethics', 'open'];
     for (const f of readdirSync(dir)) {
-      if (!chunk.some((c) => f === `${c}.css`)) continue;
-      const css = readFileSync(new URL(f, dir), 'utf8');
-      for (const face of ['DM Serif', 'Cardo', 'Old Standard', 'Bellefair', 'STIX', 'Brygada']) expect(css, `${f} ${face}`).not.toContain(face);
+      if (!f.endsWith('.css')) continue;
+      const sheet = readFileSync(new URL(f, dir), 'utf8');
+      for (const face of ['Garamond', 'IM Fell', 'JetBrains', 'DM Serif', 'Cardo', 'Old Standard', 'Bellefair', 'Brygada']) {
+        expect(sheet.replace(/\/\*[\s\S]*?\*\//g, ''), `${f} ${face}`).not.toContain(face);
+      }
     }
-  });
-  it('sets small capitals with the face’s own features, never a fake', () => {
-    const css = readFileSync(new URL('../deeplink.css', import.meta.url), 'utf8');
-    expect(css).toContain('font-synthesis-small-caps: none');
-    expect(css).not.toMatch(/font-variant:\s*small-caps/);
-  });
-});
-
-describe('chunk B: the instruments and the folios', () => {
-  it('reads oxblood on the brass patch, vellum and buff', () => {
-    for (const bg of [CORE.brassDarkest, '#f1e6c8', '#e5d5aa']) expect(ratio(CORE.oxblood, bg)).toBeGreaterThanOrEqual(4.5);
-  });
-  it('keeps the ink and soft ink readable on buff', () => {
-    expect(ratio(CORE.ink, '#e5d5aa')).toBeGreaterThanOrEqual(7);
-  });
-  it('reads the figure labels and the "Simulated data" stamp on every lapis ground they sit on (chunk B review 3)', () => {
-    for (const bg of [CORE.lapis1, CORE.lapis2, '#050b24']) {
-      expect(ratio(CORE.textSoft, bg), `figure label on ${bg}`).toBeGreaterThanOrEqual(4.5);
-      expect(ratio(PIGMENTS.vermilion.lapis, bg), `stamp on ${bg}`).toBeGreaterThanOrEqual(4.5);
-    }
-    // The vellum values stay on vellum and buff, where the leaf scope sets them.
-    for (const bg of [CORE.vellum, CORE.buff]) expect(ratio(CORE.carmineInk, bg)).toBeGreaterThanOrEqual(4.5);
-  });
-  it('reads the focus ring and the Unsolved stamp: gilt-hi on lapis and enamel, ink on vellum, buff and brass', () => {
-    for (const bg of [CORE.lapis1, CORE.lapis2, CORE.enamel]) expect(ratio(CORE.giltHi, bg)).toBeGreaterThanOrEqual(3);
-    for (const bg of [CORE.vellum, CORE.buff, CORE.brassDarkest]) expect(ratio(CORE.ink, bg)).toBeGreaterThanOrEqual(3);
-    expect(ratio('#b5370a', CORE.vellumHi)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio('#b5370a', CORE.vellum)).toBeGreaterThanOrEqual(4.5);
   });
   it('keeps the focus rule above the global one (a deeper selector than a:focus-visible)', () => {
-    const css = readFileSync(new URL('../deeplink.css', import.meta.url), 'utf8');
     expect(css).toMatch(/\.dl-root :is\(a, button, input, select, textarea, summary[^)]*\):focus-visible/);
   });
-  it('loads no page-only font file from the retired routes', () => {
-    for (const r of ['capabilities/index', 'capabilities/$id', 'co-scientist', 'instrument', 'methods', 'ethics', 'open-problems']) {
+  it('loads no page-only font file from the routes', () => {
+    for (const r of ['capabilities/index', 'capabilities/$id', 'co-scientist', 'instrument', 'methods', 'ethics', 'open-problems', 'index', 'overview']) {
       const src = readFileSync(new URL(`../../../app/routes/deeplink/${r}.tsx`, import.meta.url), 'utf8');
       expect(src, r).not.toContain('app/fonts/deeplink-');
     }

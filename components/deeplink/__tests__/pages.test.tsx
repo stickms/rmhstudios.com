@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
-const leafRoute = vi.hoisted(() => ({ id: '/deeplink/' }));
+const leafRoute = vi.hoisted(() => ({ id: '/deeplink/overview' }));
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -186,6 +186,11 @@ describe('the shell', () => {
     expect(body).not.toMatch(/fictional|does not exist/);
     expect(body).toContain('Nothing on this site is medical advice.');
   });
+  it('names the room a page belongs to and links back to it on the walk', () => {
+    expect(body).toContain('Back to the Lobby');
+    expect(body).toContain('Book a chair');
+    expect(renderToString(createElement(DeeplinkLayout, null, createElement('p', null, 'x')))).toContain('href="/deeplink#clinic-lobby"');
+  });
 });
 
 describe('the layout page key', () => {
@@ -195,7 +200,8 @@ describe('the layout page key', () => {
     return /data-dl-page="([a-z]+)"/.exec(html)?.[1];
   };
   it('maps every route to its own page key', () => {
-    expect(keyFor('/deeplink/')).toBe('index');
+    expect(keyFor('/deeplink/')).toBe('clinic');
+    expect(keyFor('/deeplink/overview')).toBe('index');
     expect(keyFor('/deeplink/glossary')).toBe('gloss');
     expect(keyFor('/deeplink/charter')).toBe('charter');
     expect(keyFor('/deeplink/bibliography')).toBe('bib');
