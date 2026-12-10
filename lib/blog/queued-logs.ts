@@ -2,7 +2,8 @@
  * Logs that publish themselves. The every-minute publish job (`./publication-jobs.server.ts`) creates each entry
  * as a Log scheduled for `publishAt`, or for the moment it runs, and then publishes it in the same run, the same
  * way as the editor's Schedule button: live, announced if `announcement` is set, caches refreshed, and the
- * announcement mailed to its list. Committing an entry and deploying is all it takes to post a Log.
+ * announcement mailed to its list unless `announcementNoEmail` is set. Committing an entry and deploying is all it
+ * takes to post a Log.
  *
  * - An entry is only ever created, never updated: once a Log with its slug exists, edit it in /admin/blog.
  * - From `until` on, the entry is ignored, so a Log an admin deletes stays deleted after that. To take one down
@@ -17,6 +18,8 @@ export interface QueuedLog {
   description: string;
   business: BusinessId;
   announcement: boolean;
+  /** Announce sitewide (popup and pin) without mailing the announcements list. Absent means the list is mailed. */
+  announcementNoEmail?: boolean;
   /** ISO instant with an offset, or null for the default lifetime of 30 days. */
   announcementExpiresAt: string | null;
   /** ISO instant with an offset; absent to publish on the first run after deploy. */
@@ -107,6 +110,46 @@ To the next group thinking about taking a building in this city: look at what ha
 _RMH PMC does not confirm the identities or numbers of its personnel, living or dead._
 
 _RMH PMC is a work of fiction and satire. Los Sueños is fictional, the operations described did not happen, and the Department of Propaganda is a parody of the institutions it imitates._
+`,
+  },
+  {
+    slug: 'general-kylian-mbappe-ceo-commander-global-operations',
+    title: 'RMH PMC appoints General Kylian Mbappe as CEO and Commander of Global Operations',
+    description:
+      'Satire. A fictional statement from a fictional company: RMH PMC names General Kylian Mbappe its Chief Executive Officer and Commander of Global Operations, effective immediately.',
+    business: 'rmh-pmc',
+    announcement: true,
+    announcementNoEmail: true,
+    announcementExpiresAt: null,
+    until: '2027-01-10T00:00:00-06:00',
+    content: `# RMH PMC appoints General Kylian Mbappe as CEO and Commander of Global Operations
+
+_Command statement · 10 December 2026 · Cleared for release_
+
+> **Satire notice.** This statement is fiction. RMH PMC is not a real company and no such appointment has taken place. The real Kylian Mbappé has no connection to RMH PMC, did not take part in this post and has not endorsed it. The picture is a doctored internet meme, not a real photograph.
+
+RMH PMC has appointed General Kylian Mbappe as Chief Executive Officer and Commander of Global Operations, effective immediately.
+
+![A man in an olive military dress uniform with gold shoulder boards, red collar tabs and a row of medals on his chest.](/rmh-pmc/media/news-ceo-appointment.jpg)
+
+The selection committee considered one candidate. The committee has since been dissolved, in line with company policy on committees.
+
+The two posts are held by one officer so that the Chief Executive never waits on the Commander for approval, and the Commander never waits on the Chief Executive for budget. Every unit, department and vehicle of RMH PMC now answers to the General. The General answers to no one.
+
+## Effective immediately
+
+- unity of command is no longer a principle, it is a person
+- the organisation chart has been reduced to one box
+- all personnel will salute on sight, including on video calls
+- morale has improved, by order
+
+The General has not issued a statement. He does not need to.
+
+[Read how RMH PMC is commanded](/rmh-pmc/command)
+
+---
+
+_RMH PMC is a work of fiction and satire. This appointment did not happen, the rank is invented, and nothing here describes the real person named or anything he has said or done._
 `,
   },
 ];
