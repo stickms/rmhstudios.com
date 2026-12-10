@@ -38,7 +38,8 @@
     color var(--hub-dur) var(--hub-ease),
     scale 90ms var(--lq-spring);
 }
-/* The closed box is about a folder tall on /ventures and an entry tall on /services. */
+/* Where the panel is centred for want of anchor positioning, its closed clip is about a folder tall on /ventures and an
+   entry tall on /services. */
 .hv-folder > .mp {
   --mp-from-size: 420px;
 }

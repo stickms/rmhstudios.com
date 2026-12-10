@@ -54,7 +54,9 @@ sampled after opening each menu. Ideas and measurements only (SR2).
   press: opacity, a 48px rise and a 48px `clip-path` inset, 400ms each on the ease-out cubic; a leaving card fades in
   300ms; a card's picture scales to 1.025 over 400ms under the pointer. Left: its photographs, its copy, its type, its
   yellow, and its phone layout (a bottom sheet with a drag handle; ours replaces the list and has a back button).
-  Ours starts the box on the folder's own colour (a tint layer that fades into the sheet) and its own corner.
+  Ours starts the box on the folder's own colour (a tint layer that fades into the sheet) and its own corner. Ours starts the box on the folder's own top and
+  bottom edges and ends it filling the window's height between its margins (16px, 8px on a phone), so the panel is fully
+  expanded whichever way the folder sat; the two edges move as insets, 40ms behind the corner radius.
 - [Porsche](https://www.porsche.com/international/): measured, a double drawer. The list is one drawer and the model
   pictures a second drawer beside it, each moving by `translate` over 400ms on `ease`; a tile's picture answers the
   pointer in 240ms. Taken: the second panel stands beside the list at the list's own height, and the list stays put

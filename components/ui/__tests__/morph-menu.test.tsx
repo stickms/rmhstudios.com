@@ -105,9 +105,24 @@ describe('morph-menu.css', () => {
 
   it('stretches the trigger over its host and positions the panel on the host', () => {
     expect(bare).toMatch(/\.mp-trigger::after\s*\{[^}]*position: absolute;[^}]*inset: 0;/);
-    expect(bare).toContain('inset-block-start: max(16px, anchor(top));');
     expect(bare).toContain('inline-size: min(anchor-size(width), calc(100vw - 32px));');
     expect(bare).toContain('inset-inline-start: anchor(start);');
+  });
+
+  it('starts the box on the folder and ends it filling the window between its margins', () => {
+    // Closed and in @starting-style: the folder's own edges, held inside the margin (16px; 8px on a phone).
+    for (const m of [16, 8]) {
+      expect(bare).toContain(`inset-block-start: max(${m}px, anchor(top));`);
+      expect(bare).toContain(`inset-block-end: max(${m}px, anchor(bottom));`);
+      // Open: both block insets are the margin, so the panel fills the window's height wherever the folder sat.
+      expect(bare).toMatch(new RegExp(`\\.mp:popover-open\\s*\\{\\s*inset(-block)?: ${m}px;`));
+      expect(bare).toMatch(new RegExp(`@starting-style\\s*\\{\\s*\\.mp:popover-open\\s*\\{\\s*inset-block-start: max\\(${m}px, anchor\\(top\\)\\);`));
+    }
+    // The phone keeps its 8px inline insets open, starting on the folder's inline edges.
+    expect(bare).toContain('inset-inline: max(8px, anchor(start)) max(8px, anchor(end));');
+    // The insets ride the morph curve behind the corner radius, and the pinned fallbacks are gone.
+    expect(bare).toMatch(/inset var\(--mp-t-morph\) var\(--mp-ease-in-out-power4\) var\(--mp-t-morph-lag\),/);
+    expect(bare).not.toContain('position-try');
   });
 
   it('has the Still rule', () => {

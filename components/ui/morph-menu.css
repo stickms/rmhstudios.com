@@ -3,11 +3,13 @@
 
    Mechanism: no script. The panel is a `popover="auto"` opened by a `popovertarget` button inside the folder; the
    button's ::after is stretched over the folder (the stretched link of hubs.css), so the whole folder is the target.
-   The panel is laid out at its FINAL size from the first frame and revealed by `clip-path`, driven by two registered
-   numbers (--mp-y, --mp-r) that `@starting-style` and `:popover-open` flip between 0 and 1. `display` and `overlay`
-   transition with allow-discrete, so the close plays the same motion in reverse. Position is CSS anchor positioning
-   (the folder's top start corner), with a pinned fallback where the panel would leave the window, and a centred box
-   where anchoring is missing.
+   Where anchor positioning exists, the panel's own box is the motion: closed (and in `@starting-style`) its top and
+   bottom edges are the folder's, open they are the window's margins (16px, 8px on a phone), so the panel always ends
+   up filling the window's height whichever way the folder sat, and its width and inline start stay the folder's. The
+   two insets transition with the corner radius (--mp-r, a registered number) on one curve, and `display` and `overlay`
+   transition with allow-discrete, so the close plays the same motion in reverse. Where anchoring is missing the panel
+   is a centred box laid out at its final size and revealed by `clip-path`, driven by --mp-y and --mp-r, which
+   `@starting-style` and `:popover-open` flip between 0 and 1.
 
    Material: the Meniscus parts of liquid.css only. The panel is `.surface-overlay` (sheet fill, 1px pearl rim, 20px
    corner, no shadow); the close button is `.lq-act`; picture cards are a pool with the picture matted 8px in; one ink
@@ -21,7 +23,9 @@
 
    Still (Globe motion Still): every transition here is off, so the panel opens and closes complete and at once.
 
-   Cost: no script; all motion is clip-path, transform and opacity. */
+   Cost: no script. The card and tint motion is transform, opacity and clip-path. The box's own morph transitions inset
+   on this one top-layer element, which is layout on every frame for 640ms (the panel's cards do not reflow, as only its
+   height changes). It measured smooth in Chromium; the centred fallback animates clip-path alone. */
 
 @property --mp-y {
   syntax: '<number>';
@@ -108,8 +112,8 @@
   color: var(--site-text);
   --mp-y: 0;
   --mp-r: 0;
-  /* Closed: the folder's box, the first 280px of the panel across its full width, on the folder's own corner. Open: the
-     whole panel on its 20px corner. */
+  /* The centred fallback. Closed: the first --mp-from-size px of the panel across its full width, on the folder's own
+     corner. Open: the whole panel on its 20px corner. Anchored panels replace this below. */
   clip-path: inset(0 0 calc((1 - var(--mp-y)) * (100% - var(--mp-from-size, 280px))) 0 round calc(var(--mp-from) - var(--mp-r) * (var(--mp-from) - 20px)));
   transition:
     --mp-r var(--mp-t-morph) var(--mp-ease-in-out-power4),
@@ -130,29 +134,47 @@
     --mp-r: 0;
   }
 }
+/* Where anchor positioning exists the panel is the folder grown, and its box is what moves. Closed (and in
+   @starting-style) its top and bottom edges are the folder's own, held 16px (8px on a phone) inside the window. Open,
+   both are that margin, so the box fills the window's height wherever the folder sat. The two insets transition
+   together on the morph's 600ms curve, 40ms behind the corner radius, so the box grows up and down out of the folder
+   and, on close, shrinks back onto it. Chromium interpolates between an anchor() expression and a length both ways, and
+   display and overlay still transition with allow-discrete. The clip is then only the corner (the --mp-from corner to
+   20px); the --mp-y reveal above serves the centred fallback. The panel is laid out at the size of its box on every
+   frame of the morph. */
+@supports (anchor-name: --a) {
+  .mp {
+    clip-path: inset(0 round calc(var(--mp-from) - var(--mp-r) * (var(--mp-from) - 20px)));
+    transition:
+      --mp-r var(--mp-t-morph) var(--mp-ease-in-out-power4),
+      inset var(--mp-t-morph) var(--mp-ease-in-out-power4) var(--mp-t-morph-lag),
+      display calc(var(--mp-t-morph) + var(--mp-t-morph-lag)) allow-discrete,
+      overlay calc(var(--mp-t-morph) + var(--mp-t-morph-lag)) allow-discrete;
+  }
+}
 @media (min-width: 768px) {
   @supports (anchor-name: --a) {
-    /* The panel is the folder grown: the folder's own width, its top edge on the folder's top edge (never above the
-       window's 16px margin), and down to 16px over the window's bottom. So the closed clip below is the folder's box. */
+    /* The folder's own width and inline start. Closed, the top and bottom are the folder's, inside the 16px margin. */
     .mp {
       inset: auto;
       margin: 0;
       inset-block-start: max(16px, anchor(top));
-      inset-block-end: 16px;
+      inset-block-end: max(16px, anchor(bottom));
       inset-inline-start: anchor(start);
       inline-size: min(anchor-size(width), calc(100vw - 32px));
       block-size: auto;
-      min-block-size: min(420px, calc(100dvh - 32px));
       max-block-size: none;
-      position-try-fallbacks: --mp-pin;
+    }
+    .mp:popover-open {
+      inset-block: 16px;
+    }
+    @starting-style {
+      .mp:popover-open {
+        inset-block-start: max(16px, anchor(top));
+        inset-block-end: max(16px, anchor(bottom));
+      }
     }
   }
-}
-/* Where the folder sits too low to leave the panel 420px: fill the window between its 16px margins (keeping the
-   inline anchor). */
-@position-try --mp-pin {
-  inset-block-start: 16px;
-  inset-block-end: 16px;
 }
 @media (max-width: 767.98px) {
   .mp {
@@ -164,22 +186,28 @@
     max-block-size: calc(100dvh - 16px);
   }
 }
-/* On a phone too the panel starts on the folder's top edge when that leaves it room; else it fills the window. */
+/* On a phone the panel is 8px off both sides when open; closed it has the folder's own inline edges, so the morph
+   starts on the folder's whole box. */
 @media (max-width: 767.98px) {
   @supports (anchor-name: --a) {
     .mp {
       inset-block-start: max(8px, anchor(top));
-      inset-block-end: 8px;
+      inset-block-end: max(8px, anchor(bottom));
+      inset-inline: max(8px, anchor(start)) max(8px, anchor(end));
       block-size: auto;
-      min-block-size: min(420px, calc(100dvh - 16px));
       max-block-size: none;
-      position-try-fallbacks: --mp-pin-phone;
+    }
+    .mp:popover-open {
+      inset: 8px;
+    }
+    @starting-style {
+      .mp:popover-open {
+        inset-block-start: max(8px, anchor(top));
+        inset-block-end: max(8px, anchor(bottom));
+        inset-inline: max(8px, anchor(start)) max(8px, anchor(end));
+      }
     }
   }
-}
-@position-try --mp-pin-phone {
-  inset-block-start: 8px;
-  inset-block-end: 8px;
 }
 
 /* The folder's colour cross-fades into the sheet as the box grows (and back on close). */
