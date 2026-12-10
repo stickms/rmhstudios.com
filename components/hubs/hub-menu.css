@@ -1,0 +1,146 @@
+/* The hub panels (components/hubs/HubMenu.tsx): what the hubs add on top of the morph panel primitive
+   (components/ui/morph-menu.css, linked before this sheet). The folder's host settings (corner, ring, the press's
+   transition), the panel's start corner, the card wordmark, the picture card's caption row and the info card's list.
+   Linked from each hub route's head(); nothing here enters the site-wide entry.
+
+   Type is the site body face. Colour is tokens only: the site's inks everywhere except the info card, which is the one
+   place a destination's chip shows (--chip-ink and --chip-muted, held to 4.5:1 on --chip-bg by the registry test).
+   Logical properties throughout, so Arabic mirrors. The only motion here is the folder's press (scale). */
+
+/* THE FOLDERS AS HOSTS. The ring is the shell's, drawn outside the folder. The folder's transition list names `scale`:
+   320ms out on the spring, 90ms in while the button is held. A /ventures folder's corner is the face's 8px; a
+   /services entry is a flat rule, so its panel starts square (.hm-panel--flat). */
+.hv-folder,
+.hs-entry {
+  --mp-ring: var(--focus-ring, var(--site-text));
+}
+.hv-folder {
+  --mp-host-radius: var(--site-radius);
+  transition:
+    translate var(--hub-dur) var(--hub-ease),
+    scale 320ms var(--lq-spring);
+}
+.hv-folder:has(.mp-trigger:active) {
+  transition:
+    translate var(--hub-dur) var(--hub-ease),
+    scale 90ms var(--lq-spring);
+}
+.hs-entry {
+  --mp-host-radius: 0px;
+  transition:
+    background-color var(--hub-dur) var(--hub-ease),
+    color var(--hub-dur) var(--hub-ease),
+    scale 320ms var(--lq-spring);
+}
+.hs-entry:has(.mp-trigger:active) {
+  transition:
+    background-color var(--hub-dur) var(--hub-ease),
+    color var(--hub-dur) var(--hub-ease),
+    scale 90ms var(--lq-spring);
+}
+/* The closed box is about a folder tall on /ventures and an entry tall on /services. */
+.hv-folder > .mp {
+  --mp-from-size: 420px;
+}
+.hm-panel--flat {
+  --mp-from: 0px;
+  --mp-from-size: 200px;
+}
+
+.hm-wm {
+  display: block;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  line-height: 0;
+  color: inherit;
+}
+.hm-wm--card {
+  font-size: 24px;
+}
+
+/* The picture sits as the mat's first child (the primitive rounds and clips it). */
+.hm-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* The caption row under a photo, inside the mat: wordmark at the start, arrow at the end. */
+.hm-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+}
+
+/* One link across the whole card (the stretched link of the hubs' .hub-link): its ::after covers the card, which is the
+   positioned ancestor, so the 44px target holds wherever the pointer lands. The ring sits inside the card, which clips. */
+.hm-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.hm-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--site-radius-pool);
+}
+.hm-link:focus-visible {
+  outline: none;
+}
+.hm-link:focus-visible::after {
+  outline: 2px solid var(--site-text);
+  outline-offset: -4px;
+}
+.hm-link--text {
+  color: var(--site-text);
+}
+
+.hm-meta {
+  margin: 0;
+  font: 400 13.6px/20px var(--site-font-body);
+}
+
+/* The info card: the one place the destination's colours appear. */
+.hm-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.hm-fact {
+  margin: 0 0 12px;
+  font: 600 15px/20px var(--site-font-body);
+  color: var(--chip-ink);
+}
+.hm-pages-heading {
+  color: var(--chip-muted);
+}
+.hm-pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hm-pages li + li {
+  border-block-start: 1px solid color-mix(in oklab, var(--chip-ink) 14%, transparent);
+}
+.hm-info .hm-pages a {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  color: var(--chip-ink);
+  font: 500 15px/20px var(--site-font-body);
+  text-decoration: none;
+}
+.hm-info .hm-pages a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hm-info .hm-pages a:focus-visible {
+  outline: 2px solid var(--chip-ink);
+  outline-offset: 2px;
+}

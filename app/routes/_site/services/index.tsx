@@ -2,6 +2,8 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { ServicesPage } from '@/components/hubs/ServicesPage';
 import { SERVICE_TABS, type ServiceTab } from '@/components/hubs/identities';
 import chipsCss from '@/app/styles/hub-chips.css?url';
+import menuCss from '@/components/ui/morph-menu.css?url';
+import hubMenuCss from '@/components/hubs/hub-menu.css?url';
 import hubsCss from '@/components/hubs/hubs.css?url';
 import servicesCss from '@/components/hubs/services.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
@@ -28,6 +30,8 @@ export const Route = createFileRoute('/_site/services/')({
       { rel: 'stylesheet', href: chipsCss },
       { rel: 'stylesheet', href: hubsCss },
       { rel: 'stylesheet', href: servicesCss },
+      { rel: 'stylesheet', href: menuCss },
+      { rel: 'stylesheet', href: hubMenuCss },
       buildCanonical('/services'),
     ],
   }),

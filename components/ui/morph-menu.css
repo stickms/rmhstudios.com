@@ -1,0 +1,364 @@
+/* Morph panel: a folder is the trigger, and a panel of cards grows out of its box (components/ui/morph-menu.tsx;
+   design.md section 4).
+
+   Mechanism: no script. The panel is a `popover="auto"` opened by a `popovertarget` button inside the folder; the
+   button's ::after is stretched over the folder (the stretched link of hubs.css), so the whole folder is the target.
+   The panel is laid out at its FINAL size from the first frame and revealed by `clip-path`, driven by two registered
+   numbers (--mp-y, --mp-r) that `@starting-style` and `:popover-open` flip between 0 and 1. `display` and `overlay`
+   transition with allow-discrete, so the close plays the same motion in reverse. Position is CSS anchor positioning
+   (the folder's top start corner), with a pinned fallback where the panel would leave the window, and a centred box
+   where anchoring is missing.
+
+   Material: the Meniscus parts of liquid.css only. The panel is `.surface-overlay` (sheet fill, 1px pearl rim, 20px
+   corner, no shadow); the close button is `.lq-act`; picture cards are a pool with the picture matted 8px in; one ink
+   droplet (`.mp-card__arrow`) is the primary of a panel. The folder's own colour (`.mp__tint`) cross-fades into the
+   sheet as the box grows.
+
+   Timings are measured on primeasialeather.com (2026-12-09, from its stylesheet and script); porsche.com and rivian.com
+   are the second references. They are named in lib/motion.ts (DURATION.morph*, EASE.inOutPower4, EASE.outCubic) and
+   repeated as the --mp-t-* and --mp-ease-* properties below; components/ui/__tests__/morph-menu.test.tsx fails if the
+   two drift.
+
+   Still (Globe motion Still): every transition here is off, so the panel opens and closes complete and at once.
+
+   Cost: no script; all motion is clip-path, transform and opacity. */
+
+@property --mp-y {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --mp-r {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.mp {
+  --mp-t-morph: 600ms;
+  --mp-t-morph-lag: 40ms;
+  --mp-t-morph-close: 400ms;
+  --mp-t-morph-close-start: 200ms;
+  --mp-t-morph-close-label-start: 600ms;
+  --mp-t-morph-backdrop: 400ms;
+  --mp-t-morph-card: 400ms;
+  --mp-t-morph-card-start: 400ms;
+  --mp-t-morph-card-stagger: 40ms;
+  --mp-t-morph-card-out: 300ms;
+  --mp-ease-in-out-power4: cubic-bezier(0.86, 0, 0.07, 1);
+  --mp-ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+/* ── The host and its trigger ──────────────────────────────────────────────────────────────────────────────────── */
+
+/* The press: the whole folder gives 1.5%. The host's own transition list names `scale` (320ms out, 90ms in). */
+[data-mp-host]:has(.mp-trigger:active) {
+  scale: 0.985;
+}
+
+.mp-trigger {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  cursor: pointer;
+}
+/* The button reset has no weight of its own, so a page's class (a folder's name, its "open" line) sets type and ink. */
+:where(.mp-trigger) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+/* The stretched link: covers the host, which is the positioned ancestor. The host's own corner shows in the ring. */
+.mp-trigger::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: var(--mp-host-radius, var(--site-radius));
+}
+.mp-trigger:focus-visible {
+  outline: none;
+}
+.mp-trigger:focus-visible::after {
+  outline: 2px solid var(--mp-ring, currentColor);
+  outline-offset: 2px;
+}
+
+/* ── The panel ─────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The UA popover rules (centred, fit-content, a border and padding) are reset; display stays the UA's (none) until
+   open. Without anchor positioning the panel is centred in the window. */
+.mp {
+  --mp-from: var(--site-radius);
+  position: fixed;
+  margin: auto;
+  /* Centred where anchor positioning is missing, 16px off every edge (never flush: iOS Safari's bars). */
+  inset: 16px;
+  box-sizing: border-box;
+  inline-size: min(560px, calc(100vw - 32px));
+  block-size: fit-content;
+  max-block-size: calc(100dvh - 32px);
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--site-text);
+  --mp-y: 0;
+  --mp-r: 0;
+  /* Closed: the folder's box, the first 280px of the panel across its full width, on the folder's own corner. Open: the
+     whole panel on its 20px corner. */
+  clip-path: inset(0 0 calc((1 - var(--mp-y)) * (100% - var(--mp-from-size, 280px))) 0 round calc(var(--mp-from) - var(--mp-r) * (var(--mp-from) - 20px)));
+  transition:
+    --mp-r var(--mp-t-morph) var(--mp-ease-in-out-power4),
+    --mp-y var(--mp-t-morph) var(--mp-ease-in-out-power4) var(--mp-t-morph-lag),
+    display calc(var(--mp-t-morph) + var(--mp-t-morph-lag)) allow-discrete,
+    overlay calc(var(--mp-t-morph) + var(--mp-t-morph-lag)) allow-discrete;
+}
+.mp:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  --mp-y: 1;
+  --mp-r: 1;
+}
+@starting-style {
+  .mp:popover-open {
+    --mp-y: 0;
+    --mp-r: 0;
+  }
+}
+@media (min-width: 768px) {
+  @supports (anchor-name: --a) {
+    /* The panel is the folder grown: the folder's own width, its top edge on the folder's top edge (never above the
+       window's 16px margin), and down to 16px over the window's bottom. So the closed clip below is the folder's box. */
+    .mp {
+      inset: auto;
+      margin: 0;
+      inset-block-start: max(16px, anchor(top));
+      inset-block-end: 16px;
+      inset-inline-start: anchor(start);
+      inline-size: min(anchor-size(width), calc(100vw - 32px));
+      block-size: auto;
+      min-block-size: min(420px, calc(100dvh - 32px));
+      max-block-size: none;
+      position-try-fallbacks: --mp-pin;
+    }
+  }
+}
+/* Where the folder sits too low to leave the panel 420px: fill the window between its 16px margins (keeping the
+   inline anchor). */
+@position-try --mp-pin {
+  inset-block-start: 16px;
+  inset-block-end: 16px;
+}
+@media (max-width: 767.98px) {
+  .mp {
+    inset: auto;
+    margin: 0;
+    inset-block-start: 8px;
+    inset-inline: 8px;
+    inline-size: auto;
+    max-block-size: calc(100dvh - 16px);
+  }
+}
+/* On a phone too the panel starts on the folder's top edge when that leaves it room; else it fills the window. */
+@media (max-width: 767.98px) {
+  @supports (anchor-name: --a) {
+    .mp {
+      inset-block-start: max(8px, anchor(top));
+      inset-block-end: 8px;
+      block-size: auto;
+      min-block-size: min(420px, calc(100dvh - 16px));
+      max-block-size: none;
+      position-try-fallbacks: --mp-pin-phone;
+    }
+  }
+}
+@position-try --mp-pin-phone {
+  inset-block-start: 8px;
+  inset-block-end: 8px;
+}
+
+/* The folder's colour cross-fades into the sheet as the box grows (and back on close). */
+.mp__tint {
+  position: absolute;
+  inset: 0;
+  background: var(--chip-bg, var(--lq-pool));
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--mp-t-morph) var(--mp-ease-in-out-power4);
+}
+.mp:popover-open .mp__tint {
+  opacity: 0;
+}
+@starting-style {
+  .mp:popover-open .mp__tint {
+    opacity: 1;
+  }
+}
+
+.mp::backdrop {
+  background: color-mix(in srgb, var(--site-bg) 80%, transparent);
+  opacity: 0;
+  transition:
+    opacity var(--mp-t-morph-backdrop) ease,
+    display var(--mp-t-morph-backdrop) allow-discrete,
+    overlay var(--mp-t-morph-backdrop) allow-discrete;
+}
+.mp:popover-open::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .mp:popover-open::backdrop {
+    opacity: 0;
+  }
+}
+
+/* The close button: the first control and the autofocus target. Its glyph scales in from 0, its word follows. */
+.mp .mp-close.lq-act {
+  align-self: flex-end;
+  flex: none;
+  padding-inline: 10px 16px;
+  scale: 0;
+  transition:
+    scale 0s var(--mp-t-morph-card-out),
+    background-color 90ms ease,
+    color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+.mp:popover-open .mp-close.lq-act {
+  scale: 1;
+  transition:
+    scale var(--mp-t-morph-close) var(--mp-ease-out-cubic) var(--mp-t-morph-close-start),
+    background-color 90ms ease,
+    color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+@starting-style {
+  .mp:popover-open .mp-close.lq-act {
+    scale: 0;
+  }
+}
+.mp-close:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+.mp-close__label {
+  opacity: 0;
+  transition: opacity var(--mp-t-morph-card-out) linear;
+}
+.mp:popover-open .mp-close__label {
+  opacity: 1;
+  transition: opacity var(--mp-t-morph-close) var(--mp-ease-out-cubic) var(--mp-t-morph-close-label-start);
+}
+@starting-style {
+  .mp:popover-open .mp-close__label {
+    opacity: 0;
+  }
+}
+
+/* ── Cards ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.mp-card {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  color: var(--site-text);
+  opacity: 0;
+  translate: 0 48px;
+  clip-path: inset(48px round var(--site-radius-pool));
+  transition:
+    opacity var(--mp-t-morph-card-out) linear,
+    translate 0s var(--mp-t-morph-card-out),
+    clip-path 0s var(--mp-t-morph-card-out);
+}
+.mp:popover-open .mp-card {
+  opacity: 1;
+  translate: 0 0;
+  clip-path: inset(0 round var(--site-radius-pool));
+  transition:
+    opacity var(--mp-t-morph-card) var(--mp-ease-out-cubic) calc(var(--mp-t-morph-card-start) + var(--mp-card-i, 0) * var(--mp-t-morph-card-stagger)),
+    translate var(--mp-t-morph-card) var(--mp-ease-out-cubic) calc(var(--mp-t-morph-card-start) + var(--mp-card-i, 0) * var(--mp-t-morph-card-stagger)),
+    clip-path var(--mp-t-morph-card) var(--mp-ease-out-cubic) calc(var(--mp-t-morph-card-start) + var(--mp-card-i, 0) * var(--mp-t-morph-card-stagger));
+}
+@starting-style {
+  .mp:popover-open .mp-card {
+    opacity: 0;
+    translate: 0 48px;
+    clip-path: inset(48px round var(--site-radius-pool));
+  }
+}
+.mp-card[data-variant='picture'] {
+  padding: 8px;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-pool);
+}
+.mp-card[data-variant='picture'] > :is(img, picture, .mp-card__media) {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--lq-media-radius);
+  overflow: hidden;
+}
+.mp-card[data-variant='info'] {
+  padding: 20px;
+  border-radius: var(--site-radius-pool);
+  background: var(--chip-bg, var(--lq-pool));
+  color: var(--chip-ink, var(--site-text));
+}
+.mp-card :is(a, button):focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+/* The picture inside a wrapper (picture or .mp-card__media, which clips) eases up 2.5% under the pointer. */
+.mp-card :is(picture, .mp-card__media) img {
+  transition: scale 400ms var(--mp-ease-out-cubic);
+}
+.mp-card:hover :is(picture, .mp-card__media) img {
+  scale: 1.025;
+}
+/* The one primary of a panel: a 44px ink droplet. */
+.mp-card__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--site-radius-pill);
+  corner-shape: round;
+  background: var(--site-text);
+  color: var(--site-bg);
+}
+.mp-card__arrow svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+/* ── Fallbacks and the still path ──────────────────────────────────────────────────────────────────────────────── */
+
+/* A browser without `popover` would print every panel inline: hide them. */
+@supports not selector(:popover-open) {
+  .mp {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .mp {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Still: no transition anywhere, so the panel opens and closes complete and at once, and the press does not scale.
+   :not(#mp-still) matches everything and lends the rule an id's weight, so it wins over every transition above
+   without !important (lib/__tests__/important-ratchet.test.ts). */
+html[data-jelly-motion='still'] :is(.mp, .mp *, .mp-trigger):not(#mp-still),
+html[data-jelly-motion='still'] .mp:not(#mp-still)::backdrop {
+  transition: none;
+}
+html[data-jelly-motion='still'] [data-mp-host]:not(#mp-still):has(.mp-trigger:active) {
+  scale: none;
+  transition: none;
+}

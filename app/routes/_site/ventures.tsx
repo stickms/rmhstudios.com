@@ -2,6 +2,8 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { VenturesPage } from '@/components/hubs/VenturesPage';
 import { VENTURE_TABS, type VentureTab } from '@/components/hubs/identities';
 import chipsCss from '@/app/styles/hub-chips.css?url';
+import menuCss from '@/components/ui/morph-menu.css?url';
+import hubMenuCss from '@/components/hubs/hub-menu.css?url';
 import hubsCss from '@/components/hubs/hubs.css?url';
 import venturesCss from '@/components/hubs/ventures.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
@@ -29,6 +31,8 @@ export const Route = createFileRoute('/_site/ventures')({
       { rel: 'stylesheet', href: chipsCss },
       { rel: 'stylesheet', href: hubsCss },
       { rel: 'stylesheet', href: venturesCss },
+      { rel: 'stylesheet', href: menuCss },
+      { rel: 'stylesheet', href: hubMenuCss },
       buildCanonical('/ventures'),
     ],
   }),

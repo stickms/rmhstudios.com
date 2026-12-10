@@ -523,6 +523,8 @@ const SITE_CSS = collectCss('components').filter((f) => {
  */
 const CUBIC_BEZIER_BASELINE: Record<string, number> = {
   'app/globals.css': 14,
+  // The morph menu's two measured curves, as --mm-ease-* twins of EASE.inOutPower4 and EASE.outCubic (lib/motion.ts).
+  'components/ui/morph-menu.css': 2,
 };
 
 describe('one motion source in CSS (E7)', () => {

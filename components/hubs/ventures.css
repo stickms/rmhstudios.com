@@ -65,8 +65,8 @@
   margin-block-start: 28px;
 }
 
-/* The tab repeats the name; a stagger over four positions. It is a pointer-only duplicate of the name's link
-   (aria-hidden, out of the tab order). */
+/* The tab repeats the name; a stagger over four positions. A picture of the name only: the folder's one button
+   (.hv-open, stretched over the whole folder) takes the press. */
 .hv-tab {
   align-self: flex-start;
   margin-inline-start: calc(var(--s, 0) * 22%);
@@ -84,6 +84,8 @@
   border-block-end: 0;
   border-start-start-radius: var(--site-radius);
   border-start-end-radius: var(--site-radius);
+  /* Not a link: the press goes to the folder's button underneath. */
+  pointer-events: none;
   /* Overlaps the face's keyline by 1px, so the tab and its face read as one piece of card. */
   margin-block-end: -1px;
   position: relative;
@@ -91,7 +93,6 @@
 }
 
 .hv-face {
-  position: relative;
   background: var(--chip-bg);
   border: 1px solid var(--hub-edge);
   border-radius: var(--site-radius);
@@ -127,13 +128,13 @@
   border-block-end-width: 6px;
 }
 
-/* The stretched link covers the face; the shell's ring is drawn just outside the keyline (hubs.css). Where the next
-   folder's tab covers this face's lower edge, a second ring in the folder's own ink is drawn inside, 8px in, so the
-   focus stays visible on the part that shows. */
+/* The folder's button is stretched over the whole folder (morph-menu.css; the folder is the positioned box), and its
+   ring is drawn just outside the keyline. Where the next folder's tab covers this face's lower edge, a second ring in
+   the folder's own ink is drawn inside, 8px in under the tab, so the focus stays visible on the part that shows. */
 .hv-link::before {
   content: '';
   position: absolute;
-  inset: 8px;
+  inset: calc(var(--hv-tab) + 8px) 8px 8px;
   border-radius: calc(var(--site-radius) - 4px);
   pointer-events: none;
 }
