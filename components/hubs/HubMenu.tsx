@@ -1,20 +1,25 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { MorphMenu, MorphMenuCard, type MorphMenuGroup } from '@/components/ui/morph-menu';
+import { MorphMenuCard, MorphPanel, MorphPanelTrigger, type MorphPanelTriggerProps } from '@/components/ui/morph-menu';
 import { SERVICES, VENTURES, type ChipId } from './identities';
 import { MENU_DESTINATIONS } from './menu-data';
 import { Wordmark } from './Swatches';
 
 /**
- * The menu both hubs wear in their header: every venture and every service in two groups (the hub you are on first),
- * each row opening a panel of three cards, the photo of the place, its main pages in its own colours, a second photo.
- * It is MorphMenu (components/ui/morph-menu.tsx): markup and CSS only, so it works in a static document that ships no
- * script. The page defines every wordmark symbol once (WordmarkSprite), and the rows point at them.
+ * The picture panel of a folder on /ventures and /services: pressing the folder (anywhere on it) morphs it into three
+ * cards, the photo of the place with its wordmark and one arrow to the destination, its main pages in its own colours,
+ * a second photo. It is MorphPanel (components/ui/morph-menu.tsx): markup and CSS only, so it works in a static
+ * document that ships no script. Each hub defines its own wordmark symbols once (WordmarkSprite); the panel points at
+ * them.
  *
- * A row carries no chip colours: its wordmark is drawn in the sheet's ink. The destination's colours appear in one
- * place, the info card (`data-chip`). Brand names are not translated.
+ * The folder's trigger is `HubPanelTrigger`; its panel, `HubPanel`, is rendered right after the folder. The ids and the
+ * anchor ident come from the chip, so the pair needs nothing else. Brand names are not translated.
  */
+
+/** The panel's id and the dashed ident that ties it to its folder. */
+export const hubPanelId = (chip: ChipId) => `hub-panel-${chip}`;
+export const hubAnchor = (chip: ChipId) => `--mp-${chip}`;
 
 /** The card pictures: shelf outputs at their final sizes (public/images/hubs-menu, 480px and a larger file). */
 const SHAPE = { a: 3 / 4, b: 2 / 3 } as const;
@@ -35,7 +40,7 @@ function Photo({ chip, shot }: { chip: ChipId; shot: 'a' | 'b' }) {
   const wide = NARROW[`${chip}-${shot}`] ?? 960;
   const file = (w: number) => `/images/hubs-menu/${chip}-${shot}-${w}.webp`;
   return (
-    <span className="hm-pic mm-card__media">
+    <span className="hm-pic mp-card__media">
       <img
         src={file(wide)}
         srcSet={`${file(480)} 480w, ${file(wide)} ${wide}w`}
@@ -50,8 +55,17 @@ function Photo({ chip, shot }: { chip: ChipId; shot: 'a' | 'b' }) {
   );
 }
 
-export function HubMenu({ hub }: { hub: 'ventures' | 'services' }) {
+/** The folder's button: its text is what the folder already shows, and its `::after` covers the whole folder. */
+export function HubPanelTrigger({ chip, ...rest }: Omit<MorphPanelTriggerProps, 'panelId' | 'anchor'> & { chip: ChipId }) {
+  return <MorphPanelTrigger panelId={hubPanelId(chip)} anchor={hubAnchor(chip)} {...rest} />;
+}
+
+const ENTRIES = [...VENTURES, ...SERVICES] as ReadonlyArray<{ chip: ChipId; href: string; name: string }>;
+
+export function HubPanel({ chip }: { chip: ChipId }) {
   const { t } = useTranslation(['site', 'feed']);
+  const entry = ENTRIES.find((e) => e.chip === chip)!;
+  const { href, name } = entry;
 
   // Spelled out per destination: i18next-cli cannot see through a computed key, and a key it never sees is never
   // translated. The facts and verbs are the hubs' own strings, under their own keys.
@@ -143,90 +157,57 @@ export function HubMenu({ hub }: { hub: 'ventures' | 'services' }) {
     'fashion/lookbook': t('hub-menu-fashion-lookbook', { defaultValue: 'Lookbook' }),
   };
 
-  const ventures = t('nav-ventures', { ns: 'feed', defaultValue: 'RMH Ventures' });
-  const services = t('nav-services', { ns: 'feed', defaultValue: 'Services' });
-
-  const toGroup = (id: string, label: string, list: ReadonlyArray<{ chip: ChipId; href: string; name: string }>): MorphMenuGroup => ({
-    id,
-    label,
-    items: list.map(({ chip, href, name }) => {
-      const pages = MENU_DESTINATIONS[chip].pages;
-      const first = pages[0]!;
-      const firstLabel = page[`${chip}/${first.id}`] ?? first.id;
-      const pagesId = `hm-pages-${chip}`;
-      return {
-        id: chip,
-        name,
-        label: (
-          <span className="hm-wm">
-            <Wordmark chip={chip} name={name} />
-          </span>
-        ),
-        panel: (
-          <>
-            <MorphMenuCard index={0} variant="picture">
-              <Photo chip={chip} shot="a" />
-              <div className="hm-cap">
-                <span className="hm-wm hm-wm--card" aria-hidden="true">
-                  <Wordmark chip={chip} name={name} />
-                </span>
-                <Link
-                  to={href}
-                  className="hm-link"
-                  aria-label={t('hub-menu-open', { defaultValue: 'Open {{name}}', name })}
-                >
-                  <span className="mm-card__arrow">
-                    <ArrowRight aria-hidden className="rtl-flip" />
-                  </span>
-                </Link>
-              </div>
-            </MorphMenuCard>
-            <MorphMenuCard index={1} variant="info" data-chip={chip} className="hm-info">
-              <p className="hm-fact">
-                <bdi>{fact[chip]}</bdi>
-              </p>
-              <p id={pagesId} className="hm-meta hm-pages-heading">
-                {t('hub-menu-pages', { defaultValue: 'Main pages' })}
-              </p>
-              <ul className="hm-pages" aria-labelledby={pagesId}>
-                {pages.map((p) => (
-                  <li key={p.id}>
-                    <Link to={p.href}>{page[`${chip}/${p.id}`] ?? p.id}</Link>
-                  </li>
-                ))}
-              </ul>
-            </MorphMenuCard>
-            <MorphMenuCard index={2} variant="picture">
-              <Photo chip={chip} shot="b" />
-              <div className="hm-cap">
-                <Link to={first.href} className="hm-link hm-link--text hm-meta">
-                  {firstLabel}
-                </Link>
-              </div>
-            </MorphMenuCard>
-          </>
-        ),
-      };
-    }),
-  });
-
-  const venturesGroup = toGroup('ventures', ventures, VENTURES);
-  const servicesGroup = toGroup('services', services, SERVICES);
-  const onVentures = hub === 'ventures';
+  const pages = MENU_DESTINATIONS[chip].pages;
+  const first = pages[0]!;
+  const firstLabel = page[`${chip}/${first.id}`] ?? first.id;
+  const pagesId = `hm-pages-${chip}`;
+  const isVenture = VENTURES.some((v) => v.chip === chip);
 
   return (
-    <MorphMenu
-      id="hub-menu"
-      label={t('hub-menu-label', { defaultValue: 'Ventures and services' })}
+    <MorphPanel
+      id={hubPanelId(chip)}
+      label={name}
       closeLabel={t('hub-menu-close', { defaultValue: 'Close' })}
-      backLabel={t('hub-menu-back', { defaultValue: 'Back' })}
-      groups={onVentures ? [venturesGroup, servicesGroup] : [servicesGroup, venturesGroup]}
-      footer={
-        <Link to={onVentures ? '/services' : '/ventures'} className="lq-quiet hm-footer-link">
-          {onVentures ? services : ventures}
-          <ArrowRight aria-hidden className="rtl-flip" />
-        </Link>
-      }
-    />
+      anchor={hubAnchor(chip)}
+      tint={isVenture ? chip : undefined}
+      className={isVenture ? 'hm-panel' : 'hm-panel hm-panel--flat'}
+    >
+      <MorphMenuCard index={0} variant="picture">
+        <Photo chip={chip} shot="a" />
+        <div className="hm-cap">
+          <span className="hm-wm hm-wm--card" aria-hidden="true">
+            <Wordmark chip={chip} name={name} />
+          </span>
+          <Link to={href} className="hm-link" aria-label={t('hub-menu-open', { defaultValue: 'Open {{name}}', name })}>
+            <span className="mp-card__arrow">
+              <ArrowRight aria-hidden className="rtl-flip" />
+            </span>
+          </Link>
+        </div>
+      </MorphMenuCard>
+      <MorphMenuCard index={1} variant="info" data-chip={chip} className="hm-info">
+        <p className="hm-fact">
+          <bdi>{fact[chip]}</bdi>
+        </p>
+        <p id={pagesId} className="hm-meta hm-pages-heading">
+          {t('hub-menu-pages', { defaultValue: 'Main pages' })}
+        </p>
+        <ul className="hm-pages" aria-labelledby={pagesId}>
+          {pages.map((p) => (
+            <li key={p.id}>
+              <Link to={p.href}>{page[`${chip}/${p.id}`] ?? p.id}</Link>
+            </li>
+          ))}
+        </ul>
+      </MorphMenuCard>
+      <MorphMenuCard index={2} variant="picture">
+        <Photo chip={chip} shot="b" />
+        <div className="hm-cap">
+          <Link to={first.href} className="hm-link hm-link--text hm-meta">
+            {firstLabel}
+          </Link>
+        </div>
+      </MorphMenuCard>
+    </MorphPanel>
   );
 }

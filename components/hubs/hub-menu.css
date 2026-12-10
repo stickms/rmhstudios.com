@@ -1,18 +1,57 @@
-/* The hub menu (components/hubs/HubMenu.tsx): what the hubs add on top of the morph menu primitive
-   (components/ui/morph-menu.css, linked before this sheet). Only the row wordmark, the picture card's caption row and
-   the info card's list. Linked from each hub route's head(); nothing here enters the site-wide entry.
+/* The hub panels (components/hubs/HubMenu.tsx): what the hubs add on top of the morph panel primitive
+   (components/ui/morph-menu.css, linked before this sheet). The folder's host settings (corner, ring, the press's
+   transition), the panel's start corner, the card wordmark, the picture card's caption row and the info card's list.
+   Linked from each hub route's head(); nothing here enters the site-wide entry.
 
    Type is the site body face. Colour is tokens only: the site's inks everywhere except the info card, which is the one
    place a destination's chip shows (--chip-ink and --chip-muted, held to 4.5:1 on --chip-bg by the registry test).
-   Logical properties throughout, so Arabic mirrors. Nothing here transitions or animates. */
+   Logical properties throughout, so Arabic mirrors. The only motion here is the folder's press (scale). */
 
-/* A row's label: the wordmark outline at 20px in the sheet's ink, one line, scaled down when wider than the row. */
+/* THE FOLDERS AS HOSTS. The ring is the shell's, drawn outside the folder. The folder's transition list names `scale`:
+   320ms out on the spring, 90ms in while the button is held. A /ventures folder's corner is the face's 8px; a
+   /services entry is a flat rule, so its panel starts square (.hm-panel--flat). */
+.hv-folder,
+.hs-entry {
+  --mp-ring: var(--focus-ring, var(--site-text));
+}
+.hv-folder {
+  --mp-host-radius: var(--site-radius);
+  transition:
+    translate var(--hub-dur) var(--hub-ease),
+    scale 320ms var(--lq-spring);
+}
+.hv-folder:has(.mp-trigger:active) {
+  transition:
+    translate var(--hub-dur) var(--hub-ease),
+    scale 90ms var(--lq-spring);
+}
+.hs-entry {
+  --mp-host-radius: 0px;
+  transition:
+    background-color var(--hub-dur) var(--hub-ease),
+    color var(--hub-dur) var(--hub-ease),
+    scale 320ms var(--lq-spring);
+}
+.hs-entry:has(.mp-trigger:active) {
+  transition:
+    background-color var(--hub-dur) var(--hub-ease),
+    color var(--hub-dur) var(--hub-ease),
+    scale 90ms var(--lq-spring);
+}
+/* The closed box is about a folder tall on /ventures and an entry tall on /services. */
+.hv-folder > .mp {
+  --mp-from-size: 420px;
+}
+.hm-panel--flat {
+  --mp-from: 0px;
+  --mp-from-size: 200px;
+}
+
 .hm-wm {
   display: block;
   flex: 0 1 auto;
   min-inline-size: 0;
   max-inline-size: 100%;
-  font-size: 20px;
   line-height: 0;
   color: inherit;
 }
@@ -104,10 +143,4 @@
 .hm-info .hm-pages a:focus-visible {
   outline: 2px solid var(--chip-ink);
   outline-offset: 2px;
-}
-
-/* The footer: one quiet link to the other hub, its arrow at the end. */
-.hm-footer-link {
-  inline-size: 100%;
-  justify-content: space-between;
 }

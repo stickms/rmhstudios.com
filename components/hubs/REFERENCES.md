@@ -38,25 +38,23 @@ measured another way: a Playwright census of the computed `transition` of every 
 
 ## The picture menu (2026-12-09)
 
-One menu serves both hubs (`HubMenu.tsx`, on the `components/ui/morph-menu` primitive): a round button grows into the
-list of the fourteen destinations, and a chosen row grows a second panel of picture cards out of a round marker. The
+A folder on either hub is the trigger (`HubMenu.tsx`, on the `components/ui/morph-menu` primitive): pressing it anywhere
+morphs the folder into a panel of three picture cards (the owner's correction, 2026-12-09: the header button with a list
+of fourteen rows was dropped). The
 Awwwards MCP connected on 2026-12-09, but its site and element indexes returned no menu of this kind ("mega menu",
 "navigation image preview hover" and the navigation category were empty), so the three below were found by browsing and
 measured in a browser: the stylesheet and script read as text, and `getComputedStyle` and `document.getAnimations()`
 sampled after opening each menu. Ideas and measurements only (SR2).
 
 - [PrimeAsia Leather, Highlights](https://www.primeasialeather.com/highlights): measured and taken, the menu and its
-  timing (the owner's choice, 2026-12-09). The box grows from the button in 600ms on `cubic-bezier(.86,0,.07,1)`, its
-  height 40ms behind its width; row n starts at 400 + 80(n − 1)ms, its opacity over 500ms and its 16px rise over 600ms
-  on `cubic-bezier(.215,.61,.355,1)`; the footer card arrives from 800ms over 600ms; the close button scales in over
+  timing (the owner's choice, 2026-12-09). The box grows from the folder in 600ms on `cubic-bezier(.86,0,.07,1)`, its
+  height 40ms behind its corner radius; the close button scales in over
   400ms after 200ms and its label at 600ms; the backdrop fades over 400ms; closing reverses the box over 600ms while
-  the rows fade together in 400ms. A round marker slides level with the hovered row in 400ms and fades in over 300ms;
-  the second panel grows from it by `clip-path` in 600ms. Each picture card arrives 400 + 40 × index ms after the
+  the cards fade together in 300ms. Its rows, footer card and round marker belonged to the list and are not used. Each picture card arrives 400 + 40 × index ms after the
   press: opacity, a 48px rise and a 48px `clip-path` inset, 400ms each on the ease-out cubic; a leaving card fades in
   300ms; a card's picture scales to 1.025 over 400ms under the pointer. Left: its photographs, its copy, its type, its
   yellow, and its phone layout (a bottom sheet with a drag handle; ours replaces the list and has a back button).
-  With fourteen rows the 80ms stagger would run to 2 s, so the hub's own seven rows keep it and the other group
-  arrives as one block at 960ms.
+  Ours starts the box on the folder's own colour (a tint layer that fades into the sheet) and its own corner.
 - [Porsche](https://www.porsche.com/international/): measured, a double drawer. The list is one drawer and the model
   pictures a second drawer beside it, each moving by `translate` over 400ms on `ease`; a tile's picture answers the
   pointer in 240ms. Taken: the second panel stands beside the list at the list's own height, and the list stays put

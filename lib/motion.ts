@@ -11,7 +11,7 @@
  * | M4 | Globe open and close        | 360 ms, cubic-bezier(.2,0,0,1)   | `DURATION.globe`, `EASE.globe` |
  * | M5 | Overlay in and out          | 160 ms opacity, no slide         | `DURATION.overlay`, `fade` |
  * | M8 | Tab marker glide            | 240 ms, cubic-bezier(.2,0,0,1)   | `DURATION.glide`, `EASE.glide` |
- * | -- | Morph menu (ui/morph-menu.css) | 600 ms clip-path, rows from 400 ms, 80 ms stagger | `DURATION.morph*`, `EASE.inOutPower4`, `EASE.outCubic` |
+ * | -- | Morph menu (ui/morph-menu.css) | 600 ms clip-path, cards from 400 ms, 40 ms stagger | `DURATION.morph*`, `EASE.inOutPower4`, `EASE.outCubic` |
  *
  * The CSS twins are `--m1` to `--m5` in `app/styles/steel-chrome.css`. M7: `prefers-reduced-motion` turns M3 and M4
  * into instant changes; the site's `<MotionConfig reducedMotion="never">` stays, so a consumer that animates M1, M2
@@ -45,22 +45,10 @@ export const DURATION = {
    * curve below, about four fifths of the distance is covered in the first 100 ms and the rest settles.
    */
   glide: 0.24,
-  /** Morph menu: the panel growing out of its trigger (clip-path x and radius). Measured on primeasialeather.com, 2026-12-09. */
+  /** Morph menu: the panel growing out of its folder (clip-path height and corner radius). Measured on primeasialeather.com, 2026-12-09. */
   morph: 0.6,
-  /** Morph menu: the y clip trails x by this. Measured on primeasialeather.com, 2026-12-09. */
+  /** Morph menu: the height clip trails the corner radius by this. Measured on primeasialeather.com, 2026-12-09. */
   morphLag: 0.04,
-  /** Morph menu: rows and headings start arriving this long after open. Measured on primeasialeather.com, 2026-12-09. */
-  morphRowsStart: 0.4,
-  /** Morph menu: delay between one row step and the next. Measured on primeasialeather.com, 2026-12-09. */
-  morphRowStagger: 0.08,
-  /** Morph menu: a row's opacity fade in. Measured on primeasialeather.com, 2026-12-09. */
-  morphRowFade: 0.5,
-  /** Morph menu: a row's 16px rise. Measured on primeasialeather.com, 2026-12-09. */
-  morphRowRise: 0.6,
-  /** Morph menu: the footer slot's reveal. Measured on primeasialeather.com, 2026-12-09. */
-  morphFooter: 0.6,
-  /** Morph menu: the footer starts this long after open. Measured on primeasialeather.com, 2026-12-09. */
-  morphFooterStart: 0.8,
   /** Morph menu: the close button's scale in. Measured on primeasialeather.com, 2026-12-09. */
   morphClose: 0.4,
   /** Morph menu: the close button starts this long after open. Measured on primeasialeather.com, 2026-12-09. */
@@ -69,12 +57,6 @@ export const DURATION = {
   morphCloseLabelStart: 0.6,
   /** Morph menu: the scrim behind it, in and out. Measured on primeasialeather.com, 2026-12-09. */
   morphBackdrop: 0.4,
-  /** Morph menu: the marker gliding to a row. Measured on primeasialeather.com, 2026-12-09. */
-  morphMarker: 0.4,
-  /** Morph menu: the marker's opacity. Measured on primeasialeather.com, 2026-12-09. */
-  morphMarkerFade: 0.3,
-  /** Morph menu: every row fading together on close. Measured on primeasialeather.com, 2026-12-09. */
-  morphRowsOut: 0.4,
   /** Morph menu: a card's rise and clip reveal. Measured on primeasialeather.com, 2026-12-09. */
   morphCard: 0.4,
   /** Morph menu: cards start this long after their panel opens. Measured on primeasialeather.com, 2026-12-09. */
@@ -100,9 +82,9 @@ export const EASE = {
    * (its SMIL pen head reads it as `keySplines`; components/rmhcalculator/motion.ts, pinned by motion-tokens.test.ts).
    */
   outExpo: [0.16, 1, 0.3, 1] as Bezier,
-  /** Morph menu: the panel's clip-path growth and the second panel's circle. Measured on primeasialeather.com, 2026-12-09. */
+  /** Morph menu: the panel's clip-path growth and the folder tint's fade. Measured on primeasialeather.com, 2026-12-09. */
   inOutPower4: [0.86, 0, 0.07, 1] as Bezier,
-  /** Morph menu: rows, footer, cards, marker and the close button. Measured on primeasialeather.com, 2026-12-09. */
+  /** Morph menu: cards and the close button. Measured on primeasialeather.com, 2026-12-09. */
   outCubic: [0.215, 0.61, 0.355, 1] as Bezier,
 } as const;
 
