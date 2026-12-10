@@ -22,7 +22,9 @@ import { cn } from '@/lib/utils';
  *   link), so the host is the 44px target and a keyboard user has one stop per folder. Other links inside the host
  *   sit above it with `position: relative; z-index: 1`.
  * - `MorphPanel`: the popover, rendered right AFTER the host in the DOM, so when it closes the focus order continues
- *   from the folder. `anchor` is the same dashed ident as the host's.
+ *   from the folder. `anchor` is the same dashed ident as the host's. Closed, its box is the folder's top and bottom
+ *   edges and the folder's width; open, it fills the window's height between its margins, so it grows out of the
+ *   folder wherever the folder sits.
  *
  * Keyboard: the trigger opens the panel and focus lands on its close button (`autofocus`); Escape or the close button
  * closes it and focus returns to the trigger.

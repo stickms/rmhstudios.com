@@ -33,8 +33,9 @@ tier's scheme and look native to the Meniscus site in its one centred 640px colu
   (greyscale, levels 2 to 98%, `#1a0f0a` / `#7a5a3c` / `#ebdfc4`), the velvet in full colour as published.
 - **Motion.** Each chip mounts on `view()` (swatches fill, then strokes draw), Ventures folders stack and lift 6px,
   Services entries invert, over 160ms on an ease-out quad with the arrow at 120ms (measured on Linear's changelog,
-  REFERENCES.md). The folder stack keeps under a quarter of the window: one to four tabs by window height, each tab row
-  opaque so a stuck folder shows only its tab. 0 KB of script, no frame loop; the measured paint cost is in `hubs.css`.
+  REFERENCES.md). The folder stack keeps under 40% of the window: one to six tabs by window height (all seven rows from 800px
+  tall), each tab row opaque so a stuck folder shows only its tab, and the drawer keeps blank room after the last folder
+  so the page can scroll until every earlier folder is folded to its tab. 0 KB of script, no frame loop; the measured paint cost is in `hubs.css`.
   Under Globe motion Still everything is drawn whole, nothing is sticky and nothing transitions.
 - **Focus.** The shell's ring, 2px `--site-text` at 3px offset, on the stretched link's box; on a stacked folder a second
   ring in the chip's ink sits 8px inside.
