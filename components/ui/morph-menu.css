@@ -1,0 +1,664 @@
+/* Morph menu: a round button that grows into a tall panel of destinations, and a second panel that grows out of a round
+   marker beside the chosen row (components/ui/morph-menu.tsx; design.md section 4).
+
+   Mechanism: no script. The list is a `popover="auto"` panel opened by a `popovertarget` button; each row opens its own
+   nested `popover="auto"` panel (the next sibling, so it stays inside the menu and does not light-dismiss it, and opening
+   one closes the other). The panel is laid out at its FINAL size from the first frame and revealed by `clip-path`, driven
+   by three registered numbers (--mm-x, --mm-y, --mm-r) that `@starting-style` and `:popover-open` flip between 0 and 1.
+   `display` and `overlay` transition with allow-discrete, so the close plays the same motion in reverse. Position is CSS
+   anchor positioning (trigger, then menu), with fixed fallbacks where it is missing. The marker follows the hovered,
+   focused or chosen row by `translate` from each row's centre (--mm-y-<k>, set inline by the component), because an
+   inset that resolves from anchor() does not transition when its anchor changes.
+
+   Material: the Meniscus parts of liquid.css only. Panels are `.surface-overlay` (sheet fill, 1px pearl rim, 20px corner,
+   no shadow); trigger, close and back are `.lq-act`; the chosen row and the marker are the pearl droplet; picture cards
+   are a pool with the picture matted 8px in; one ink droplet (`.mm-card__arrow`) is the primary of a panel.
+
+   Timings are measured on primeasialeather.com (2026-12-09, from its stylesheet and script); porsche.com and rivian.com
+   are the second references. They are named in lib/motion.ts (DURATION.morph*, EASE.inOutPower4, EASE.outCubic) and
+   repeated as the --mm-t-* and --mm-ease-* properties below; components/ui/__tests__/morph-menu.test.tsx fails if the
+   two drift.
+
+   Still (Globe motion Still): every transition here is off, so the menu opens and closes complete and at once.
+
+   Cost: no script; all motion is clip-path, transform and opacity. */
+
+@property --mm-x {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --mm-y {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --mm-r {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --mm-p {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.mm,
+.mm-trigger {
+  --mm-t-morph: 600ms;
+  --mm-t-morph-lag: 40ms;
+  --mm-t-morph-rows-start: 400ms;
+  --mm-t-morph-row-stagger: 80ms;
+  --mm-t-morph-row-fade: 500ms;
+  --mm-t-morph-row-rise: 600ms;
+  --mm-t-morph-footer: 600ms;
+  --mm-t-morph-footer-start: 800ms;
+  --mm-t-morph-close: 400ms;
+  --mm-t-morph-close-start: 200ms;
+  --mm-t-morph-close-label-start: 600ms;
+  --mm-t-morph-backdrop: 400ms;
+  --mm-t-morph-marker: 400ms;
+  --mm-t-morph-marker-fade: 300ms;
+  --mm-t-morph-rows-out: 400ms;
+  --mm-t-morph-card: 400ms;
+  --mm-t-morph-card-start: 400ms;
+  --mm-t-morph-card-stagger: 40ms;
+  --mm-t-morph-card-out: 300ms;
+  --mm-ease-in-out-power4: cubic-bezier(0.86, 0, 0.07, 1);
+  --mm-ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+
+/* ── The trigger ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.mm-trigger.lq-act {
+  anchor-name: --mm-trigger;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool);
+}
+.mm-trigger:hover {
+  background: var(--lq-pool-2);
+}
+.mm-trigger:focus-visible,
+.mm :is(.mm-close, .mm-back):focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+
+/* ── The list panel ────────────────────────────────────────────────────────────────────────────────────────────── */
+
+/* The UA popover rules (centred, fit-content, a border and padding) are reset; display stays the UA's (none) until open. */
+.mm {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  inset-block-start: 72px;
+  inset-inline-end: 16px;
+  box-sizing: border-box;
+  inline-size: 360px;
+  max-block-size: calc(100dvh - 32px);
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--site-text);
+  anchor-name: --mm-menu;
+  --mm-x: 0;
+  --mm-y: 0;
+  --mm-r: 0;
+  /* Closed: the 44px trigger box at the top inline-end corner, round. Open: the whole panel on its 20px corner. */
+  clip-path: inset(0 0 calc((1 - var(--mm-y)) * (100% - 44px)) calc((1 - var(--mm-x)) * (100% - 44px)) round calc(22px - var(--mm-r) * 2px));
+  transition:
+    --mm-x var(--mm-t-morph) var(--mm-ease-in-out-power4),
+    --mm-r var(--mm-t-morph) var(--mm-ease-in-out-power4),
+    --mm-y var(--mm-t-morph) var(--mm-ease-in-out-power4) var(--mm-t-morph-lag),
+    display calc(var(--mm-t-morph) + var(--mm-t-morph-lag)) allow-discrete,
+    overlay calc(var(--mm-t-morph) + var(--mm-t-morph-lag)) allow-discrete;
+}
+.mm:dir(rtl) {
+  clip-path: inset(0 calc((1 - var(--mm-x)) * (100% - 44px)) calc((1 - var(--mm-y)) * (100% - 44px)) 0 round calc(22px - var(--mm-r) * 2px));
+}
+.mm:popover-open {
+  display: flex;
+  flex-direction: column;
+  --mm-x: 1;
+  --mm-y: 1;
+  --mm-r: 1;
+}
+@starting-style {
+  .mm:popover-open {
+    --mm-x: 0;
+    --mm-y: 0;
+    --mm-r: 0;
+  }
+}
+@media (min-width: 768px) {
+  @supports (anchor-name: --a) {
+    .mm {
+      position-anchor: --mm-trigger;
+      inset-block-start: anchor(--mm-trigger start);
+      inset-inline-end: anchor(--mm-trigger end);
+      position-try-fallbacks: --mm-pin;
+    }
+  }
+}
+@position-try --mm-pin {
+  inset-block-start: 16px;
+}
+@media (max-width: 767.98px) {
+  .mm {
+    inset-block-start: 8px;
+    inset-inline: 8px;
+    inline-size: auto;
+    max-block-size: calc(100dvh - 16px);
+  }
+}
+
+/* The trigger's pool fill cross-fades into the sheet as the box grows. */
+.mm::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--lq-pool);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--mm-t-morph) var(--mm-ease-in-out-power4);
+}
+.mm:popover-open::before {
+  opacity: 0;
+}
+@starting-style {
+  .mm:popover-open::before {
+    opacity: 1;
+  }
+}
+
+.mm::backdrop {
+  background: color-mix(in srgb, var(--site-bg) 80%, transparent);
+  opacity: 0;
+  transition:
+    opacity var(--mm-t-morph-backdrop) ease,
+    display var(--mm-t-morph-backdrop) allow-discrete,
+    overlay var(--mm-t-morph-backdrop) allow-discrete;
+}
+.mm:popover-open::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  .mm:popover-open::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Close row: 44px. The button's glyph is where the trigger was; its word follows. */
+.mm .mm-close.lq-act {
+  align-self: flex-end;
+  flex: none;
+  padding-inline: 10px 16px;
+  scale: 0;
+  transition:
+    scale 0s var(--mm-t-morph-rows-out),
+    background-color 90ms ease,
+    color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+.mm:popover-open .mm-close.lq-act {
+  scale: 1;
+  transition:
+    scale var(--mm-t-morph-close) var(--mm-ease-out-cubic) var(--mm-t-morph-close-start),
+    background-color 90ms ease,
+    color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+@starting-style {
+  .mm:popover-open .mm-close.lq-act {
+    scale: 0;
+  }
+}
+.mm-close__label {
+  opacity: 0;
+  transition: opacity var(--mm-t-morph-rows-out) linear;
+}
+.mm:popover-open .mm-close__label {
+  opacity: 1;
+  transition: opacity var(--mm-t-morph-close) var(--mm-ease-out-cubic) var(--mm-t-morph-close-label-start);
+}
+@starting-style {
+  .mm:popover-open .mm-close__label {
+    opacity: 0;
+  }
+}
+
+/* Groups, headings, rows. Heights are the constants in morph-menu.tsx (MORPH_MENU). */
+.mm-group {
+  display: flex;
+  flex-direction: column;
+}
+.mm-group + .mm-group {
+  margin-block-start: 8px;
+}
+.mm-heading {
+  margin: 0;
+  box-sizing: border-box;
+  block-size: 36px;
+  padding-block-start: 8px;
+  padding-inline: 12px;
+  color: var(--site-text-muted);
+}
+.mm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 52px;
+  padding-inline: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--site-radius-pill);
+  background: transparent;
+  color: var(--site-text);
+  font: 500 15px/20px var(--site-font-body);
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.mm-row:hover,
+.mm-row:focus-visible {
+  background: var(--lq-pool-2);
+}
+.mm-row:focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+/* The chosen row: the pearl droplet. The transparent border is reserved at rest, so nothing shifts. */
+.mm-row:has(+ .mm-panel:popover-open) {
+  background:
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
+    var(--lq-rim) border-box;
+  font-weight: 600;
+}
+
+/* Arrival: closed, rows and headings sit 16px low and clear; open, they rise in on a step-by-step delay. Closing, they all fade together. */
+.mm-heading,
+.mm-row {
+  opacity: 0;
+  translate: 0 16px;
+  transition:
+    opacity var(--mm-t-morph-rows-out) linear,
+    translate 0s var(--mm-t-morph-rows-out),
+    background-color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+.mm:popover-open :is(.mm-heading, .mm-row) {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--mm-t-morph-row-fade) var(--mm-ease-out-cubic) calc(var(--mm-t-morph-rows-start) + var(--mm-step, 0) * var(--mm-t-morph-row-stagger)),
+    translate var(--mm-t-morph-row-rise) var(--mm-ease-out-cubic) calc(var(--mm-t-morph-rows-start) + var(--mm-step, 0) * var(--mm-t-morph-row-stagger)),
+    background-color 90ms ease,
+    transform 320ms var(--lq-spring);
+}
+@starting-style {
+  .mm:popover-open :is(.mm-heading, .mm-row) {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+.mm:popover-open .mm-row:active {
+  background: var(--lq-pool-3);
+  transform: scale(0.97);
+  transition:
+    opacity var(--mm-t-morph-row-fade) var(--mm-ease-out-cubic) calc(var(--mm-t-morph-rows-start) + var(--mm-step, 0) * var(--mm-t-morph-row-stagger)),
+    translate var(--mm-t-morph-row-rise) var(--mm-ease-out-cubic) calc(var(--mm-t-morph-rows-start) + var(--mm-step, 0) * var(--mm-t-morph-row-stagger)),
+    background-color 90ms ease,
+    transform 90ms var(--lq-out);
+}
+
+.mm-footer {
+  flex: none;
+  margin-block-start: 12px;
+  opacity: 0;
+  translate: 0 16px;
+  clip-path: inset(16px round var(--site-radius-pool));
+  transition:
+    opacity var(--mm-t-morph-rows-out) linear,
+    translate 0s var(--mm-t-morph-rows-out),
+    clip-path 0s var(--mm-t-morph-rows-out);
+}
+.mm:popover-open .mm-footer {
+  opacity: 1;
+  translate: 0 0;
+  clip-path: inset(0 round var(--site-radius-pool));
+  transition:
+    opacity var(--mm-t-morph-footer) var(--mm-ease-out-cubic) var(--mm-t-morph-footer-start),
+    translate var(--mm-t-morph-footer) var(--mm-ease-out-cubic) var(--mm-t-morph-footer-start),
+    clip-path var(--mm-t-morph-footer) var(--mm-ease-out-cubic) var(--mm-t-morph-footer-start);
+}
+@starting-style {
+  .mm:popover-open .mm-footer {
+    opacity: 0;
+    translate: 0 16px;
+    clip-path: inset(16px round var(--site-radius-pool));
+  }
+}
+
+/* ── The marker: a 14px pearl droplet on the list's inline-start edge, level with the hovered, focused or chosen row.
+   Kept 6px inside the edge so the panel's clip never cuts it. --mm-y-<k> is each row's centre from the panel's outer
+   top (set inline); the 1px border is taken off and so is half the marker. No marker where no row is in play. */
+
+.mm-marker {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 6px;
+  box-sizing: border-box;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background:
+    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
+    var(--lq-rim) border-box;
+  pointer-events: none;
+  opacity: var(--mm-marker-on, 0);
+  translate: 0 calc(var(--mm-marker-y, 0px) - 8px);
+  transition:
+    translate var(--mm-t-morph-marker) var(--mm-ease-out-cubic),
+    opacity var(--mm-t-morph-marker-fade) linear;
+}
+/* The chosen row first, then focus, then hover, so the nearest intent wins. */
+.mm:has(.mm-row[data-mm-k='0'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-0); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='1'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-1); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='2'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-2); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='3'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-3); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='4'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-4); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='5'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-5); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='6'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-6); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='7'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-7); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='8'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-8); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='9'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-9); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='10'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-10); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='11'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-11); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='12'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-12); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='13'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-13); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='14'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-14); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='15'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-15); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='16'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-16); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='17'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-17); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='18'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-18); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='19'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-19); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='20'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-20); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='21'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-21); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='22'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-22); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='23'] + .mm-panel:popover-open) { --mm-marker-y: var(--mm-y-23); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='0']:focus-visible) { --mm-marker-y: var(--mm-y-0); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='1']:focus-visible) { --mm-marker-y: var(--mm-y-1); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='2']:focus-visible) { --mm-marker-y: var(--mm-y-2); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='3']:focus-visible) { --mm-marker-y: var(--mm-y-3); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='4']:focus-visible) { --mm-marker-y: var(--mm-y-4); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='5']:focus-visible) { --mm-marker-y: var(--mm-y-5); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='6']:focus-visible) { --mm-marker-y: var(--mm-y-6); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='7']:focus-visible) { --mm-marker-y: var(--mm-y-7); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='8']:focus-visible) { --mm-marker-y: var(--mm-y-8); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='9']:focus-visible) { --mm-marker-y: var(--mm-y-9); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='10']:focus-visible) { --mm-marker-y: var(--mm-y-10); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='11']:focus-visible) { --mm-marker-y: var(--mm-y-11); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='12']:focus-visible) { --mm-marker-y: var(--mm-y-12); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='13']:focus-visible) { --mm-marker-y: var(--mm-y-13); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='14']:focus-visible) { --mm-marker-y: var(--mm-y-14); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='15']:focus-visible) { --mm-marker-y: var(--mm-y-15); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='16']:focus-visible) { --mm-marker-y: var(--mm-y-16); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='17']:focus-visible) { --mm-marker-y: var(--mm-y-17); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='18']:focus-visible) { --mm-marker-y: var(--mm-y-18); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='19']:focus-visible) { --mm-marker-y: var(--mm-y-19); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='20']:focus-visible) { --mm-marker-y: var(--mm-y-20); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='21']:focus-visible) { --mm-marker-y: var(--mm-y-21); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='22']:focus-visible) { --mm-marker-y: var(--mm-y-22); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='23']:focus-visible) { --mm-marker-y: var(--mm-y-23); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='0']:hover) { --mm-marker-y: var(--mm-y-0); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='1']:hover) { --mm-marker-y: var(--mm-y-1); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='2']:hover) { --mm-marker-y: var(--mm-y-2); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='3']:hover) { --mm-marker-y: var(--mm-y-3); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='4']:hover) { --mm-marker-y: var(--mm-y-4); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='5']:hover) { --mm-marker-y: var(--mm-y-5); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='6']:hover) { --mm-marker-y: var(--mm-y-6); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='7']:hover) { --mm-marker-y: var(--mm-y-7); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='8']:hover) { --mm-marker-y: var(--mm-y-8); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='9']:hover) { --mm-marker-y: var(--mm-y-9); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='10']:hover) { --mm-marker-y: var(--mm-y-10); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='11']:hover) { --mm-marker-y: var(--mm-y-11); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='12']:hover) { --mm-marker-y: var(--mm-y-12); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='13']:hover) { --mm-marker-y: var(--mm-y-13); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='14']:hover) { --mm-marker-y: var(--mm-y-14); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='15']:hover) { --mm-marker-y: var(--mm-y-15); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='16']:hover) { --mm-marker-y: var(--mm-y-16); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='17']:hover) { --mm-marker-y: var(--mm-y-17); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='18']:hover) { --mm-marker-y: var(--mm-y-18); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='19']:hover) { --mm-marker-y: var(--mm-y-19); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='20']:hover) { --mm-marker-y: var(--mm-y-20); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='21']:hover) { --mm-marker-y: var(--mm-y-21); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='22']:hover) { --mm-marker-y: var(--mm-y-22); --mm-marker-on: 1; }
+.mm:has(.mm-row[data-mm-k='23']:hover) { --mm-marker-y: var(--mm-y-23); --mm-marker-on: 1; }
+
+/* ── The second panel ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+.mm-panel {
+  position: fixed;
+  margin: 0;
+  inset: auto;
+  inset-block-start: 72px;
+  inset-inline-end: 384px;
+  box-sizing: border-box;
+  inline-size: min(560px, calc(100vw - 360px - 48px));
+  max-block-size: calc(100dvh - 88px);
+  padding: 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--site-text);
+  --mm-p: 0;
+  clip-path: circle(calc(var(--mm-p) * 150%) at 100% var(--mm-origin-y, 50%));
+  transition:
+    --mm-p var(--mm-t-morph) var(--mm-ease-in-out-power4),
+    display var(--mm-t-morph) allow-discrete,
+    overlay var(--mm-t-morph) allow-discrete;
+}
+.mm-panel:dir(rtl) {
+  clip-path: circle(calc(var(--mm-p) * 150%) at 0% var(--mm-origin-y, 50%));
+}
+.mm-panel:popover-open {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  --mm-p: 1;
+}
+@starting-style {
+  .mm-panel:popover-open {
+    --mm-p: 0;
+  }
+}
+@media (min-width: 768px) {
+  @supports (anchor-name: --a) {
+    .mm-panel {
+      position-anchor: --mm-menu;
+      inset-block-start: anchor(--mm-menu start);
+      inset-inline-end: calc(anchor(--mm-menu start) + 8px);
+      block-size: anchor-size(--mm-menu block);
+      max-block-size: none;
+    }
+  }
+}
+
+/* Phone: the panel takes the menu's box, covers the list and slides in; the marker has nowhere to be. */
+@media (max-width: 767.98px) {
+  .mm-marker {
+    display: none;
+  }
+  .mm-panel {
+    inset-block-start: 8px;
+    inset-inline: 8px;
+    inline-size: auto;
+    max-block-size: calc(100dvh - 16px);
+    clip-path: none;
+    translate: 100% 0;
+    transition:
+      translate var(--mm-t-morph) var(--mm-ease-in-out-power4),
+      display var(--mm-t-morph) allow-discrete,
+      overlay var(--mm-t-morph) allow-discrete;
+  }
+  .mm-panel:dir(rtl) {
+    clip-path: none;
+    translate: -100% 0;
+  }
+  .mm-panel:popover-open,
+  .mm-panel:popover-open:dir(rtl) {
+    translate: 0 0;
+  }
+  @supports (anchor-name: --a) {
+    .mm-panel {
+      position-anchor: --mm-menu;
+      inset-block-start: anchor(--mm-menu start);
+      inset-inline: anchor(--mm-menu start) anchor(--mm-menu end);
+      block-size: anchor-size(--mm-menu block);
+      max-block-size: none;
+    }
+  }
+}
+@starting-style {
+  @media (max-width: 767.98px) {
+    .mm-panel:popover-open {
+      translate: 100% 0;
+    }
+    .mm-panel:popover-open:dir(rtl) {
+      translate: -100% 0;
+    }
+  }
+}
+
+/* The back button: always the panel's first control and its autofocus target, so focus lands inside on both layouts
+   (a display:none autofocus target would not be focusable and a popover has no further fallback). On a phone it goes back
+   to the list; beside the list it is the same control, its arrow turned toward the list. */
+.mm .mm-back.lq-act {
+  align-self: flex-start;
+  flex: none;
+  padding-inline: 10px 16px;
+}
+@media (min-width: 768px) {
+  .mm .mm-back svg {
+    scale: -1 1;
+  }
+  .mm .mm-back:dir(rtl) svg {
+    scale: 1;
+  }
+}
+@media (max-width: 767.98px) {
+  .mm .mm-back:dir(rtl) svg {
+    scale: -1 1;
+  }
+}
+
+/* ── Cards ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.mm-card {
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  color: var(--site-text);
+  opacity: 0;
+  translate: 0 48px;
+  clip-path: inset(48px round var(--site-radius-pool));
+  transition:
+    opacity var(--mm-t-morph-card-out) linear,
+    translate 0s var(--mm-t-morph-card-out),
+    clip-path 0s var(--mm-t-morph-card-out);
+}
+.mm-panel:popover-open .mm-card {
+  opacity: 1;
+  translate: 0 0;
+  clip-path: inset(0 round var(--site-radius-pool));
+  transition:
+    opacity var(--mm-t-morph-card) var(--mm-ease-out-cubic) calc(var(--mm-t-morph-card-start) + var(--mm-card-i, 0) * var(--mm-t-morph-card-stagger)),
+    translate var(--mm-t-morph-card) var(--mm-ease-out-cubic) calc(var(--mm-t-morph-card-start) + var(--mm-card-i, 0) * var(--mm-t-morph-card-stagger)),
+    clip-path var(--mm-t-morph-card) var(--mm-ease-out-cubic) calc(var(--mm-t-morph-card-start) + var(--mm-card-i, 0) * var(--mm-t-morph-card-stagger));
+}
+@starting-style {
+  .mm-panel:popover-open .mm-card {
+    opacity: 0;
+    translate: 0 48px;
+    clip-path: inset(48px round var(--site-radius-pool));
+  }
+}
+.mm-card[data-variant='picture'] {
+  padding: 8px;
+  border-radius: var(--site-radius-pool);
+  background: var(--lq-pool);
+}
+.mm-card[data-variant='picture'] > :is(img, picture, .mm-card__media) {
+  display: block;
+  inline-size: 100%;
+  border-radius: var(--lq-media-radius);
+  overflow: hidden;
+}
+.mm-card[data-variant='info'] {
+  padding: 20px;
+  border-radius: var(--site-radius-pool);
+  background: var(--chip-bg, var(--lq-pool));
+  color: var(--chip-ink, var(--site-text));
+}
+.mm-card :is(a, button):focus-visible {
+  outline: 2px solid var(--site-text);
+  outline-offset: 2px;
+}
+/* The picture inside a wrapper (picture or .mm-card__media, which clips) eases up 2.5% under the pointer. */
+.mm-card :is(picture, .mm-card__media) img {
+  transition: scale 400ms var(--mm-ease-out-cubic);
+}
+.mm-card:hover :is(picture, .mm-card__media) img {
+  scale: 1.025;
+}
+/* The one primary of a panel: a 44px ink droplet. */
+.mm-card__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-text);
+  color: var(--site-bg);
+}
+.mm-card__arrow svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+/* ── Fallbacks and the still path ──────────────────────────────────────────────────────────────────────────────── */
+
+/* A browser without `popover` would print both panels inline: hide them. */
+@supports not selector(:popover-open) {
+  .mm,
+  .mm-panel {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .mm,
+  .mm-panel {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Still, and the reduced-motion press: no transition anywhere, so the menu opens and closes complete and at once. */
+@media (prefers-reduced-motion: reduce) {
+  .mm-row:active {
+    transform: none;
+  }
+}
+html[data-jelly-motion='still'] :is(.mm, .mm *, .mm-trigger),
+html[data-jelly-motion='still'] .mm::before,
+html[data-jelly-motion='still'] .mm::backdrop {
+  transition: none !important;
+}
+html[data-jelly-motion='still'] .mm-row:active {
+  transform: none;
+}

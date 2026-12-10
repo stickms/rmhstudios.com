@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { SERVICES, type ServiceId } from './identities';
+import { HubMenu } from './HubMenu';
+import { SERVICES, VENTURES, type ServiceId } from './identities';
 import { Motif } from './motifs';
 import { Swatches, Wordmark, WordmarkSprite } from './Swatches';
 
@@ -72,9 +73,10 @@ export function ServicesPage() {
       description={t('services-subtitle-v2', {
         defaultValue: 'Housing, jobs, rides, a restaurant, med school cycles, cars and clothes, each run by RMH Studios.',
       })}
+      headerRight={<HubMenu hub="services" />}
     >
       <div className="hs" data-hub="services">
-        <WordmarkSprite chips={SERVICES.map((s) => s.chip)} />
+        <WordmarkSprite chips={[...VENTURES, ...SERVICES].map((e) => e.chip)} />
         {/* First in the document, so Tab reaches the index before the entries on a phone, where it sits on top. */}
         <nav className="hs-thumbs" aria-label={t('services-thumbs', { defaultValue: 'Jump to a listing' })}>
           <ol>

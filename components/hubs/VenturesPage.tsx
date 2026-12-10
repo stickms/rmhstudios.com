@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { VENTURES, type VentureTab } from './identities';
+import { HubMenu } from './HubMenu';
+import { SERVICES, VENTURES, type VentureTab } from './identities';
 import { Scene } from './scenes';
 import { Swatches, Wordmark, WordmarkSprite } from './Swatches';
 
@@ -71,9 +72,10 @@ export function VenturesPage() {
     <PageLayout
       title={t('nav-ventures', { ns: 'feed', defaultValue: 'RMH Ventures' })}
       description={t('ventures-subtitle', { defaultValue: 'The brands and programmes built around RMH Studios.' })}
+      headerRight={<HubMenu hub="ventures" />}
     >
       <div className="hv" data-hub="ventures">
-        <WordmarkSprite chips={VENTURES.map((v) => v.chip)} />
+        <WordmarkSprite chips={[...VENTURES, ...SERVICES].map((e) => e.chip)} />
         <ol className="hv-drawer">
           {VENTURES.map((v, i) => (
             <li

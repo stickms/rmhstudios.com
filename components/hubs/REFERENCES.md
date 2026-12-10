@@ -35,3 +35,34 @@ measured another way: a Playwright census of the computed `transition` of every 
 - [CSS scroll-driven animations, Chrome for Developers](https://developer.chrome.com/docs/css-ui/scroll-driven-animations):
   taken, the `view()` timeline and its ranges. The chip mount uses `entry 10% cover 35%` for strokes and three
   overlapping `entry` ranges for the swatches, so the motion is tied to the scroll and costs no script.
+
+## The picture menu (2026-12-09)
+
+One menu serves both hubs (`HubMenu.tsx`, on the `components/ui/morph-menu` primitive): a round button grows into the
+list of the fourteen destinations, and a chosen row grows a second panel of picture cards out of a round marker. The
+Awwwards MCP connected on 2026-12-09, but its site and element indexes returned no menu of this kind ("mega menu",
+"navigation image preview hover" and the navigation category were empty), so the three below were found by browsing and
+measured in a browser: the stylesheet and script read as text, and `getComputedStyle` and `document.getAnimations()`
+sampled after opening each menu. Ideas and measurements only (SR2).
+
+- [PrimeAsia Leather, Highlights](https://www.primeasialeather.com/highlights): measured and taken, the menu and its
+  timing (the owner's choice, 2026-12-09). The box grows from the button in 600ms on `cubic-bezier(.86,0,.07,1)`, its
+  height 40ms behind its width; row n starts at 400 + 80(n − 1)ms, its opacity over 500ms and its 16px rise over 600ms
+  on `cubic-bezier(.215,.61,.355,1)`; the footer card arrives from 800ms over 600ms; the close button scales in over
+  400ms after 200ms and its label at 600ms; the backdrop fades over 400ms; closing reverses the box over 600ms while
+  the rows fade together in 400ms. A round marker slides level with the hovered row in 400ms and fades in over 300ms;
+  the second panel grows from it by `clip-path` in 600ms. Each picture card arrives 400 + 40 × index ms after the
+  press: opacity, a 48px rise and a 48px `clip-path` inset, 400ms each on the ease-out cubic; a leaving card fades in
+  300ms; a card's picture scales to 1.025 over 400ms under the pointer. Left: its photographs, its copy, its type, its
+  yellow, and its phone layout (a bottom sheet with a drag handle; ours replaces the list and has a back button).
+  With fourteen rows the 80ms stagger would run to 2 s, so the hub's own seven rows keep it and the other group
+  arrives as one block at 960ms.
+- [Porsche](https://www.porsche.com/international/): measured, a double drawer. The list is one drawer and the model
+  pictures a second drawer beside it, each moving by `translate` over 400ms on `ease`; a tile's picture answers the
+  pointer in 240ms. Taken: the second panel stands beside the list at the list's own height, and the list stays put
+  while the pictures change. Left its slide-in from the window edge and its car cut-outs.
+- [Rivian](https://rivian.com/): measured, a header pill that opens into a panel of picture cards. The pill's lower
+  corners change radius over 300ms on `cubic-bezier(.83,0,.17,1)` as the panel opens under it, and four cards arrive on
+  a spring curve over 400ms, 50ms apart. Taken: the corner radius is part of the morph (ours runs from the button's
+  pill to the sheet's 20px), and cards arrive in order rather than at once. Left its hover trigger (ours opens on a
+  press, so a keyboard and a touch reach it the same way) and its spring on the cards.
