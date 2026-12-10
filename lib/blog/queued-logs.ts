@@ -126,8 +126,6 @@ _RMH PMC is a work of fiction and satire. Los Sueños is fictional, the operatio
 
 _Directive · RMH-PRO-0006 · 10 December 2026 · Cleared for release by order of the General_
 
-> **Satire notice.** This is fiction. RMH PMC is not a real company and no such appointment has taken place. The real Kylian Mbappé has no connection to RMH PMC, did not take part in this post and has not endorsed it. The picture is a doctored internet meme, not a real photograph.
-
 This is the only accurate account of the appointment. Stand up while you read it.
 
 ## The bottom line
