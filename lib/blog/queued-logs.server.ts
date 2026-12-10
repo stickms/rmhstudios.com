@@ -45,6 +45,7 @@ export async function createQueuedLogs(now: Date = new Date(), logs: readonly Qu
             publishAt: log.publishAt ? new Date(log.publishAt) : now,
             publishedAt: null,
             announcement: log.announcement,
+            announcementNoEmail: log.announcementNoEmail === true,
             business: log.business,
             // Stamped by `publishDueLogs` when the Log goes live, as for a scheduled Log.
             announcedAt: null,
