@@ -97,7 +97,7 @@ interface Head {
 export const HOME_HEAD: Head = {
   title: 'RMH Deeplink: a walk through the clinic',
   description:
-    'Walk through a bright clinic, room by room, from the lobby to recovery, and read how RMH Deeplink designs and makes cyberware.',
+    'RMH Deeplink designs and builds neural links, optical implants and replacement limbs. Walk through the clinic to see each one.',
 };
 
 export const PAGE_HEADS: Readonly<Record<DeeplinkPage, Head>> = {

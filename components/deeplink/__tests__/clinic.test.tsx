@@ -58,14 +58,14 @@ describe('the clinic page', () => {
     expect(html.match(/<h2[ >]/g)).toHaveLength(7);
     const labels = [...html.matchAll(/<h[12][^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
     expect(labels).toEqual([
-      'Cyberware, designed and built in one building.',
-      'Four studies are running now.',
-      'The implant load scan comes first.',
-      'The Deeplink optic shows its confidence.',
-      'The neural link logs its own drift.',
-      'Every part is machined and tested here.',
-      'One surgeon signs every chart.',
-      'Calibration at thirty days.',
+      'Cyberware for sight, thought and strength.',
+      'Our research drives every product.',
+      'Diagnostics that map your nervous system.',
+      'Optics that see past human range.',
+      'Neural links that read intent directly.',
+      'Limbs and blades machined in house.',
+      'Built-in monitoring with Trauma Team response.',
+      'Firmware that keeps every implant tuned.',
     ]);
     for (const label of labels) expect(label!.split(' ').length, label).toBeLessThanOrEqual(8);
   });

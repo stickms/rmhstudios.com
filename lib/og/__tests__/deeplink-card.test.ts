@@ -8,7 +8,7 @@ describe('the RMH Deeplink card', () => {
 
   it('says what the front page says, with the eyebrow in capitals', () => {
     const m = deeplinkCardModel(card);
-    expect(m.title).toBe('Cyberware, designed and built in one building.');
+    expect(m.title).toBe('Cyberware for sight, thought and strength.');
     expect(m.eyebrow).toBe('RMH DEEPLINK');
   });
 
