@@ -116,7 +116,7 @@ _RMH PMC is a work of fiction and satire. Los Sueños is fictional, the operatio
     slug: 'general-kylian-mbappe-ceo-commander-global-operations',
     title: 'General Kylian Mbappe appointed CEO and Commander of Global Operations',
     description:
-      'Satire. The RMH PMC Department of Propaganda on the new Chief Executive Officer and Commander of Global Operations. One candidate. Four minutes. Salute on sight.',
+      'Satire. The RMH PMC Department of Propaganda on the new Chief Executive Officer and Commander of Global Operations. No corruption. No favouritism. No committees. Just pure talent and unity of command.',
     business: 'rmh-pmc',
     announcement: true,
     announcementNoEmail: true,
@@ -132,11 +132,11 @@ RMH PMC has appointed General Kylian Mbappe as Chief Executive Officer and Comma
 
 ![A man in an olive military dress uniform with gold shoulder boards, red collar tabs and a row of medals on his chest.](/rmh-pmc/press/ceo-appointment.jpg)
 
-The search considered one candidate and took four minutes. No résumé was requested. Look at the picture. That is the résumé.
+Our first doctrine is unity of command: one commander owns the task, start to finish. We went looking for the man who owns all of them.
 
-The man who approves the budget and the man who spends it on light machine guns are now the same man. Los Sueños was the warm-up. Global means the globe.
+Internal Intelligence opened a file. It says he picks the team. It says he picks the manager, and then the manager's replacement. It says the armband comes to him when he asks for it, and that a president takes his calls. We could not confirm a word of it. We did not need to. When the whole world believes one man is in charge, he is.
 
-All warriors will salute the General on sight. That includes this post.
+No corruption. No favouritism. No committees. Just pure talent and unity of command. The internet has a shorter word for it. We gave it a rank.
 
 Peace through lethality. Order through strength. RMH PMC.
 
