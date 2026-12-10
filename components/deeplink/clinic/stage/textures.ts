@@ -34,6 +34,144 @@ function paint(size: number, draw: (g: CanvasRenderingContext2D, w: number, h: n
   return tex;
 }
 
+/** A tangent-space normal map from a greyscale canvas (white is high), wrapping at the edges so it tiles. */
+function normalFrom(src: HTMLCanvasElement, strength: number) {
+  const w = src.width;
+  const h = src.height;
+  const d = src.getContext('2d')!.getImageData(0, 0, w, h).data;
+  const hgt = (x: number, y: number) => d[(((y + h) % h) * w + ((x + w) % w)) * 4]! / 255;
+  const out = document.createElement('canvas');
+  out.width = w;
+  out.height = h;
+  const g = out.getContext('2d')!;
+  const img = g.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const dx = (hgt(x + 1, y) - hgt(x - 1, y)) * strength;
+      const dy = (hgt(x, y + 1) - hgt(x, y - 1)) * strength;
+      const l = Math.hypot(dx, dy, 1);
+      const i = (y * w + x) * 4;
+      img.data[i] = ((-dx / l) * 0.5 + 0.5) * 255;
+      img.data[i + 1] = ((dy / l) * 0.5 + 0.5) * 255;
+      img.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255;
+      img.data[i + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return out;
+}
+
+function toTexture(canvas: HTMLCanvasElement, srgb: boolean) {
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.anisotropy = 4;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.magFilter = LinearFilter;
+  return tex;
+}
+
+function canvasOf(size: number, draw: (g: CanvasRenderingContext2D, w: number, h: number) => void) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d')!, size, size);
+  return c;
+}
+
+/** A surface finish as a pair of maps drawn from one height field: roughness and normal. */
+function finish(size: number, height: (g: CanvasRenderingContext2D, w: number, h: number, r: () => number) => void, strength: number, seed: number, base = 128) {
+  const hc = canvasOf(size, (g, w, h) => {
+    g.fillStyle = `rgb(${base},${base},${base})`;
+    g.fillRect(0, 0, w, h);
+    height(g, w, h, rng(seed));
+  });
+  return { rough: toTexture(hc, false), normal: toTexture(normalFrom(hc, strength), false) };
+}
+
+/** Brushed metal with a long grain: streaks along one axis at three scales. Rough where the streak is pale. */
+export function brushedFinish(seed = 3) {
+  return finish(
+    256,
+    (g, w, h, r) => {
+      for (let y = 0; y < h; y++) {
+        const v = 128 + Math.floor((r() - 0.5) * 110);
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(0, y, w, 1);
+      }
+      for (let i = 0; i < 700; i++) {
+        const v = 70 + Math.floor(r() * 150);
+        g.fillStyle = `rgba(${v},${v},${v},0.45)`;
+        g.fillRect(r() * w, r() * h, 30 + r() * 140, 1);
+      }
+    },
+    2.2,
+    seed,
+  );
+}
+
+/** Bead-blast: a fine, even stipple, no direction. */
+export function blastFinish(seed = 5) {
+  return finish(
+    256,
+    (g, w, h, r) => {
+      for (let i = 0; i < 16000; i++) {
+        const v = 70 + Math.floor(r() * 130);
+        g.fillStyle = `rgba(${v},${v},${v},0.7)`;
+        const s = 1 + (r() > 0.85 ? 1 : 0);
+        g.fillRect(r() * w, r() * h, s, s);
+      }
+    },
+    1.6,
+    seed,
+  );
+}
+
+/** Polymer with micro-scratches: sparse hairlines at every angle over a smooth skin. */
+export function scratchFinish(seed = 7) {
+  return finish(
+    256,
+    (g, w, h, r) => {
+      g.lineCap = 'round';
+      for (let i = 0; i < 260; i++) {
+        const v = r() > 0.5 ? 235 : 40;
+        g.strokeStyle = `rgba(${v},${v},${v},${0.25 + r() * 0.4})`;
+        g.lineWidth = 0.6 + r() * 0.5;
+        const x = r() * w;
+        const y = r() * h;
+        const a = r() * Math.PI;
+        const l = 6 + r() * 38;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+        g.stroke();
+      }
+    },
+    1.1,
+    seed,
+  );
+}
+
+/** The blade's roughness: u runs across the canvas bottom to top (edge to spine). A polished bevel, a satin ground face with a fine grain along the blade, a dull fuller and a satin spine, with a bright line where the grind starts. */
+export function bladeRough() {
+  const c = canvasOf(256, (g, w, h) => {
+    const r = rng(41);
+    const row = (u0: number, u1: number, base: number, grain: number) => {
+      for (let y = Math.floor((1 - u1) * h); y < Math.ceil((1 - u0) * h); y++) {
+        const v = Math.max(0, Math.min(255, base + (r() - 0.5) * grain));
+        g.fillStyle = `rgb(${v},${v},${v})`;
+        g.fillRect(0, y, w, 1);
+      }
+    };
+    row(0, 0.15, 36, 18);
+    row(0.15, 0.17, 200, 0);
+    row(0.17, 0.46, 96, 60);
+    row(0.46, 0.74, 150, 70);
+    row(0.74, 0.88, 100, 60);
+    row(0.88, 1, 120, 50);
+  });
+  return toTexture(c, false);
+}
+
 /** Fine lines along one axis: a brushed finish. Used as roughness (and a whisper of bump). */
 export function brushedMap(seed = 3) {
   return paint(
@@ -57,39 +195,156 @@ export function brushedMap(seed = 3) {
   );
 }
 
-/** Wall: painted panels 1.5 m wide and 1.65 m tall with a recessed seam round each. Returns colour and bump, one tile. */
+/**
+ * Wall: painted panels, two across (3 m by 1.65 m one tile), each a slightly different warm or cool grey, with a recessed
+ * reveal round each, a soft shadow under its top lip and fastener dots. Returns colour and bump, one tile.
+ */
 export function wallPanelMaps() {
+  const W = 1024;
+  const H = 512;
+  const tones = ['#d9dddd', '#d3d9dd'];
   const draw = (colour: boolean) => (g: CanvasRenderingContext2D, w: number, h: number) => {
     const r = rng(11);
-    g.fillStyle = colour ? '#f4f6f7' : '#b4b4b4';
+    g.fillStyle = colour ? '#d6dbdd' : '#b4b4b4';
     g.fillRect(0, 0, w, h);
-    // faint paint orange-peel
-    for (let i = 0; i < 9000; i++) {
-      const v = colour ? 238 + Math.floor(r() * 14) : 160 + Math.floor(r() * 50);
-      g.fillStyle = `rgba(${v},${v},${v},0.5)`;
+    const pw = w / 2;
+    for (let p = 0; p < 2; p++) {
+      const x0 = p * pw;
+      if (colour) {
+        g.fillStyle = tones[p]!;
+        g.fillRect(x0, 0, pw, h);
+        // a slow tonal drift across the panel: lighter at the top, a faint cast at one side
+        const grad = g.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, 'rgba(255,255,255,0.16)');
+        grad.addColorStop(0.55, 'rgba(255,255,255,0)');
+        grad.addColorStop(1, 'rgba(60,72,84,0.1)');
+        g.fillStyle = grad;
+        g.fillRect(x0, 0, pw, h);
+        const side = g.createLinearGradient(x0, 0, x0 + pw, 0);
+        side.addColorStop(0, p ? 'rgba(120,150,170,0.06)' : 'rgba(190,170,140,0.06)');
+        side.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = side;
+        g.fillRect(x0, 0, pw, h);
+      }
+    }
+    for (let i = 0; i < 14000; i++) {
+      const v = colour ? 226 + Math.floor(r() * 24) : 160 + Math.floor(r() * 50);
+      g.fillStyle = `rgba(${v},${v},${v},0.4)`;
       g.fillRect(r() * w, r() * h, 2, 2);
     }
-    // seams: a dark groove with a light lip beside it
-    const seam = (x: number, y: number, sw: number, sh: number) => {
-      g.fillStyle = colour ? 'rgba(54,62,70,0.85)' : '#000';
+    // the reveal: a dark groove, a light lip on its lower edge, a shadow falling below the top joint
+    const groove = 7;
+    const joint = (x: number, y: number, sw: number, sh: number, horizontal: boolean) => {
+      if (colour) {
+        const sh2 = horizontal ? g.createLinearGradient(0, y + sh, 0, y + sh + 16) : g.createLinearGradient(x + sw, 0, x + sw + 14, 0);
+        sh2.addColorStop(0, 'rgba(40,50,60,0.3)');
+        sh2.addColorStop(1, 'rgba(40,50,60,0)');
+        g.fillStyle = sh2;
+        if (horizontal) g.fillRect(x, y + sh, sw, 16);
+        else g.fillRect(x + sw, y, 14, sh);
+      }
+      g.fillStyle = colour ? 'rgba(38,46,54,0.92)' : '#000';
       g.fillRect(x, y, sw, sh);
-      g.fillStyle = colour ? 'rgba(255,255,255,0.9)' : '#fff';
-      if (sw > sh) g.fillRect(x, y + sh, sw, 1);
-      else g.fillRect(x + sw, y, 1, sh);
+      g.fillStyle = colour ? 'rgba(255,255,255,0.95)' : '#fff';
+      if (horizontal) g.fillRect(x, y + sh, sw, 2);
+      else g.fillRect(x + sw, y, 2, sh);
     };
-    seam(0, 0, w, 3);
-    seam(0, 0, 3, h);
+    joint(0, 0, w, groove, true);
+    joint(0, 0, groove, h, false);
+    joint(pw, 0, groove, h, false);
     if (colour) {
-      // fastener dots at the corners of each panel
-      g.fillStyle = 'rgba(70,80,90,0.7)';
-      for (const [x, y] of [[18, 18], [w - 18, 18], [18, h - 18], [w - 18, h - 18]] as const) {
-        g.beginPath();
-        g.arc(x, y, 3, 0, Math.PI * 2);
-        g.fill();
+      g.fillStyle = 'rgba(70,80,90,0.75)';
+      for (const px of [0, 1]) {
+        for (const [x, y] of [[26, 26], [pw - 26, 26], [26, h - 26], [pw - 26, h - 26]] as const) {
+          g.beginPath();
+          g.arc(px * pw + x, y, 3.2, 0, Math.PI * 2);
+          g.fill();
+        }
       }
     }
   };
-  return { map: paint(512, draw(true), true), bump: paint(512, draw(false), false) };
+  return { map: paint(W, draw(true), true, true, H), bump: paint(W, draw(false), false, true, H) };
+}
+
+/** A soft elongated glow, white at the centre: a floor reflection of a ceiling light, or the lamp on a trace. Alpha is the shape. */
+export function glowTexture() {
+  return paint(
+    128,
+    (g, w, h) => {
+      const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.4, 'rgba(255,255,255,0.45)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+    },
+    false,
+    false,
+  );
+}
+
+/** A band that is brightest on its left edge and fades to the right: the teal edge light's spill across the floor. */
+export function edgeSpill() {
+  return paint(
+    128,
+    (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.25, 'rgba(255,255,255,0.35)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+    },
+    false,
+    false,
+  );
+}
+
+/** A monitor face: a dim teal trace and gridlines on near-black, drawn once. The trace is the colour; it is used as an emissive map. */
+export function monitorFace() {
+  return paint(
+    256,
+    (g, w, h) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(25,230,207,0.16)';
+      g.lineWidth = 1;
+      for (let x = 0; x <= w; x += 32) {
+        g.beginPath();
+        g.moveTo(x, 0);
+        g.lineTo(x, h);
+        g.stroke();
+      }
+      for (let y = 0; y <= h; y += 32) {
+        g.beginPath();
+        g.moveTo(0, y);
+        g.lineTo(w, y);
+        g.stroke();
+      }
+      g.strokeStyle = 'rgb(25,230,207)';
+      g.lineWidth = 2.5;
+      g.lineJoin = 'round';
+      g.beginPath();
+      let x = 0;
+      g.moveTo(0, h * 0.55);
+      while (x < w) {
+        g.lineTo(x + 12, h * 0.55);
+        g.lineTo(x + 18, h * 0.4);
+        g.lineTo(x + 24, h * 0.72);
+        g.lineTo(x + 30, h * 0.2);
+        g.lineTo(x + 38, h * 0.62);
+        g.lineTo(x + 46, h * 0.55);
+        g.lineTo(x + 90, h * 0.55);
+        x += 90;
+      }
+      g.stroke();
+      g.fillStyle = 'rgb(25,230,207)';
+      g.fillRect(14, h - 26, 56, 4);
+      g.fillRect(14, h - 14, 34, 4);
+    },
+    true,
+    false,
+  );
 }
 
 /** Floor: poured resin. Colour mottling, a speckle of aggregate, and a saw-cut joint on the tile edge. */
@@ -156,7 +411,7 @@ export function floorMaps() {
 /** A 2x2 carbon twill, for the forearm shell. */
 export function carbonMaps() {
   const draw = (colour: boolean) => (g: CanvasRenderingContext2D, w: number, h: number) => {
-    g.fillStyle = colour ? '#101316' : '#777';
+    g.fillStyle = colour ? '#0c0e10' : '#777';
     g.fillRect(0, 0, w, h);
     const cell = w / 8;
     for (let y = 0; y < 8; y++) {
@@ -164,9 +419,9 @@ export function carbonMaps() {
         const over = (x + y) % 4 < 2;
         const grad = over ? g.createLinearGradient(x * cell, 0, (x + 1) * cell, 0) : g.createLinearGradient(0, y * cell, 0, (y + 1) * cell);
         if (colour) {
-          grad.addColorStop(0, '#0b0d0f');
-          grad.addColorStop(0.5, '#262b30');
-          grad.addColorStop(1, '#0b0d0f');
+          grad.addColorStop(0, '#15191d');
+          grad.addColorStop(0.5, '#5a646d');
+          grad.addColorStop(1, '#15191d');
         } else {
           grad.addColorStop(0, '#555');
           grad.addColorStop(0.5, '#ddd');

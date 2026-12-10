@@ -7,7 +7,7 @@
 import { BoxGeometry, Group, TorusGeometry, Vector3, Mesh } from 'three';
 import { cyl, lathe, mesh, put, rbox, ringProfile, scatter, screws, torus, type Built, type Mats } from '../kit';
 
-const SCALE = 1.4;
+const SCALE = 1.5;
 const CY = 0.37;
 
 type P = [number, number][];
@@ -118,6 +118,25 @@ export function buildScanner(m: Mats): Built {
   root.add(rbox(0.1, 0.012, 0.04, 0.005, m.rubber, 0, 0.27, -0.21, 2));
   root.add(rbox(0.2, 0.19, 0.14, 0.012, m.aluminium, 0, 0.14, -0.25, 3));
   root.add(rbox(0.14, 0.012, 0.004, 0.002, m.teal, 0, 0.19, -0.178));
+
+  // Surface detail: a graphite split band round the shell, laser alignment ticks at the bore, a grille on the pedestal, a
+  // serial plate and three status lamps on the base, foot pads and rails on the bed.
+  ring.add(lathe(ringProfile(0.2615, 0.2665, 0.005, 0.001), m.graphite, 80));
+  ring.add(lathe(ringProfile(0.2, 0.2035, 0.171, 0.0008), m.dark, 80));
+  for (const a of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    root.add(put(rbox(0.0024, 0.02, 0.0016, 0.0008, m.teal, 0, 0, 0), Math.sin(a) * 0.155, CY + Math.cos(a) * 0.155, 0.0885));
+  }
+  root.add(
+    scatter(
+      new BoxGeometry(0.15, 0.006, 0.004),
+      m.dark,
+      Array.from({ length: 9 }, (_, i) => ({ p: new Vector3(0, 0.07 + i * 0.016, -0.1795) })),
+    ),
+  );
+  root.add(rbox(0.1, 0.018, 0.002, 0.0008, m.titanium, 0.17, 0.03, 0.1905, 1));
+  for (let i = 0; i < 3; i++) root.add(rbox(0.01, 0.006, 0.002, 0.001, i < 2 ? m.teal : m.tealDim, -0.2 + i * 0.022, 0.03, 0.1905, 1));
+  for (const x of [-0.26, 0.26]) for (const z of [-0.15, 0.15]) root.add(put(cyl(0.022, 0.026, 0.01, m.rubber, 0, 0, 0, 20), x, 0.0, z));
+  for (const x of [-0.07, 0.07]) root.add(rbox(0.006, 0.006, 0.44, 0.002, m.titaniumBare, x, 0.2705, 0.02, 1));
 
   const update = (t: number) => {
     rotor.rotation.z = t * 0.5;
