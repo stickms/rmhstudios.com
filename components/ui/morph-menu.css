@@ -96,7 +96,8 @@
   --mp-from: var(--site-radius);
   position: fixed;
   margin: auto;
-  inset: 0;
+  /* Centred where anchor positioning is missing, 16px off every edge (never flush: iOS Safari's bars). */
+  inset: 16px;
   box-sizing: border-box;
   inline-size: min(560px, calc(100vw - 32px));
   block-size: fit-content;
