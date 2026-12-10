@@ -601,7 +601,10 @@ describe('FOUC contract: fonts', () => {
     // behind a reserved line (docs/superpowers/specs/2026-12-09-rmhcalculator-redesign.md section 4.2, design.md
     // section 3: a calculator's digits are its content, and `optional` would set them in another face for the visit);
     // the test after RMH Capital's holds that contract.
-    const exempt = new Set(['choice-rules.css', 'rmh-capital.css', 'rmhcalculator.css']);
+    // `deeplink-clinic.css` is `swap` too (the clinic walk, brief of 2026-12-10): Geist and Geist Mono behind metric-matched
+    // 'Geist Fallback' and 'Geist Mono Fallback' faces, so a late arrival changes the letterforms and nothing else; the
+    // last test below holds that contract.
+    const exempt = new Set(['choice-rules.css', 'rmh-capital.css', 'rmhcalculator.css', 'deeplink-clinic.css']);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.css') && !exempt.has(f))) {
       const css = readFileSync(join(dir, file), 'utf8');
       const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
@@ -642,6 +645,23 @@ describe('FOUC contract: RMH Calculator swaps behind a metric-matched fallback',
     expect(fallback).toMatch(/size-adjust:/);
     expect(fallback).toMatch(/ascent-override:/);
     expect(fallback).toMatch(/descent-override:/);
+  });
+});
+
+describe('FOUC contract: the clinic walk swaps behind metric-matched fallbacks', () => {
+  it('Geist and Geist Mono are swap, and each has a Fallback face with size and metric overrides', () => {
+    const css = readFileSync(join(REPO, 'app/fonts/deeplink-clinic.css'), 'utf8');
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    for (const family of ['Geist', 'Geist Mono']) {
+      const own = faces.filter((f) => f.includes(`font-family: '${family}';`));
+      expect(own.length, family).toBeGreaterThan(0);
+      for (const face of own) expect(face).toMatch(/font-display:\s*swap;/);
+      const fallback = faces.find((f) => f.includes(`font-family: '${family} Fallback';`));
+      expect(fallback, `missing the ${family} Fallback face`).toBeDefined();
+      expect(fallback).toMatch(/size-adjust:/);
+      expect(fallback).toMatch(/ascent-override:/);
+      expect(fallback).toMatch(/descent-override:/);
+    }
   });
 });
 

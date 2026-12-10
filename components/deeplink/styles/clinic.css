@@ -1,0 +1,288 @@
+/* ════════════════════════════════════════════════════════════════════════
+   RMH Deeplink: the clinic walk (/deeplink/clinic). A bright clinical scheme (`data-dl-scheme='clinic'`) that shares
+   nothing with the lapis one: its colours are the `--dlc-*` group below, bound only here.
+
+   Ratios (WCAG 2), measured at the worst point: text sits on the wash (`--dlc-wash`, 95% of #f1f4f6 over whatever the
+   canvas shows, at worst near black, which gives about #e5e8ea). ink #0c1116 on it 15.6; soft #46505a 6.7;
+   acc-ink #005f57 6.6; on the plain ground #eef1f3: ink 16.9, soft 7.5, acc-ink 7.2. The test in
+   components/deeplink/__tests__/clinic.test.tsx recomputes them.
+
+   Type: Geist for every word, Geist Mono for the eyebrows, the readout and the rail (app/fonts/deeplink-clinic.css).
+   ════════════════════════════════════════════════════════════════════════ */
+
+.dl-root[data-dl-scheme='clinic'] {
+  color-scheme: light;
+  --dlc-bg: #eef1f3;
+  --dlc-ink: #0c1116;
+  --dlc-soft: #46505a;
+  --dlc-acc: #00776d;
+  --dlc-acc-ink: #005f57;
+  --dlc-on-ink: #ffffff;
+  --dlc-line: rgb(12 17 22 / 0.16);
+  --dlc-wash: rgb(241 244 246 / 0.95);
+  --dlc-label: rgb(255 255 255 / 0.88);
+  --dlc-ground-top: #f6f8f9;
+  --dlc-ground-bottom: #dfe4e8;
+  --dlc-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --dlc-sans: 'Geist', 'Geist Fallback', system-ui, sans-serif;
+  --dlc-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --dlc-dir: 1;
+  --pg-bg: var(--dlc-bg);
+  --pg-ink: var(--dlc-ink);
+  --pg-mute: var(--dlc-soft);
+  background-color: var(--dlc-bg);
+  background-image: none;
+  font-family: var(--dlc-sans);
+  font-size: 16px;
+  font-variant-numeric: normal;
+  line-height: 1.5;
+}
+.dl-root[data-dl-scheme='clinic']:dir(rtl) { --dlc-dir: -1; }
+html:has(.dl-root[data-dl-scheme='clinic']) { background: #eef1f3; scroll-snap-type: y proximity; }
+html:has(.dl-root[data-dl-scheme='clinic']) body { background: #eef1f3; }
+.dl-root[data-dl-scheme='clinic'] ::selection { background: var(--dlc-ink); color: var(--dlc-on-ink); }
+.dl-root[data-dl-scheme='clinic'] :is(a, button):focus-visible { outline: 2px solid var(--dlc-ink); outline-offset: 3px; }
+
+.dlc { position: relative; isolation: isolate; color: var(--dlc-ink); }
+
+/* The picture: a fixed canvas behind everything. Without WebGL it is this gradient, and nothing else changes. */
+.dlc-gl {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: linear-gradient(var(--dlc-ground-top), var(--dlc-ground-bottom));
+}
+.dlc:dir(rtl) .dlc-gl { transform: scaleX(-1); }
+.dlc-rooms { position: relative; z-index: 1; }
+
+/* ── the header ── */
+.dlc-top {
+  position: fixed;
+  z-index: 6;
+  inset-block-start: 0;
+  inset-inline: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) clamp(20px, 4vw, 44px) 16px;
+  pointer-events: none;
+}
+.dlc-top > * { pointer-events: auto; }
+.dlc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  color: var(--dlc-ink);
+  text-decoration: none;
+}
+.dlc-brand i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--dlc-acc); }
+.dlc-book {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 20px;
+  border-radius: 999px;
+  background: var(--dlc-ink);
+  color: var(--dlc-on-ink);
+  font-weight: 500;
+  font-size: 15px;
+  text-decoration: none;
+  transition: transform 0.3s var(--dlc-ease);
+}
+.dlc-book:hover { transform: scale(1.05); }
+
+/* ── the rooms ── one screen each; in server HTML (and without scripts) the words are in flow */
+.dlc-room { min-height: 100svh; scroll-snap-align: start; display: flex; }
+.dlc-in { display: flex; align-items: center; width: 100%; padding: 96px clamp(20px, 7vw, 112px); }
+.dlc-room[data-words='end'] .dlc-in { justify-content: flex-end; }
+/* Leaves room for the rail's open label (about 155px) beside its dots. */
+.dlc-room[data-words='end'] .dlc-txt { margin-inline-end: 190px; }
+.dlc-txt { position: relative; display: flex; flex-direction: column; gap: 20px; max-width: min(40vw, 540px); }
+/* A soft white wash behind the words, solid under the text itself, so the type keeps its contrast over the canvas. */
+.dlc-txt::before {
+  content: '';
+  position: absolute;
+  inset: -24px -32px;
+  z-index: -1;
+  border-radius: 40px;
+  background: var(--dlc-wash);
+  box-shadow: 0 0 56px 44px var(--dlc-wash);
+  pointer-events: none;
+}
+
+/* Armed (scripts have run): each room's words are a fixed layer the walk scales and fades past. */
+.dlc[data-armed] .dlc-room { height: 100svh; min-height: 0; }
+.dlc[data-armed] .dlc-in {
+  position: fixed;
+  z-index: 3;
+  inset: 0;
+  width: auto;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.dlc[data-armed] .dlc-in[data-live] .dlc-txt { pointer-events: auto; }
+
+.dlc-k {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--dlc-acc-ink);
+  font-family: var(--dlc-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+.dlc-k::before { content: ''; flex: none; width: 24px; height: 1px; background: var(--dlc-acc-ink); }
+.dlc-h { margin: 0; font-weight: 600; font-size: clamp(42px, 5.4vw, 88px); line-height: 0.98; letter-spacing: -0.045em; }
+.dlc-lt { font-weight: 300; color: var(--dlc-soft); }
+.dlc-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+.dlc-c { display: inline-block; }
+.dlc[data-armed] .dlc-c {
+  transform: translateY(118%);
+  transition: transform 0.9s var(--dlc-ease);
+  transition-delay: calc(var(--i) * 14ms + 80ms);
+}
+.dlc[data-armed] .dlc-in[data-on] .dlc-c { transform: none; }
+.dlc-lede { margin: 0; max-width: 27em; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; color: var(--dlc-ink); }
+.dlc-links { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 0; padding: 0; list-style: none; }
+.dl-root .dlc-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--dlc-ink);
+  font-weight: 500;
+  font-size: 16px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.dl-root .dlc-link:hover { color: var(--dlc-acc-ink); text-decoration-thickness: 2px; }
+
+/* ── the hint ── */
+.dlc-hint {
+  position: fixed;
+  z-index: 4;
+  inset-inline: 0;
+  inset-block-end: calc(28px + var(--vv-follow, 0px));
+  width: max-content;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: var(--dlc-soft);
+  font-family: var(--dlc-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.dlc-hint[data-show] { opacity: 1; }
+.dlc-hint i { display: block; width: 1px; height: 40px; background: var(--dlc-ink); transform-origin: top; animation: dlc-drop 2s cubic-bezier(0.7, 0, 0.3, 1) infinite; }
+@keyframes dlc-drop {
+  0% { transform: scaleY(0); }
+  55% { transform: scaleY(1); }
+  100% { transform: scaleY(1) translateY(40px); opacity: 0; }
+}
+
+/* ── the floor plan: one line into the building, a node per room, and you ── */
+.dlc-plan {
+  position: fixed;
+  z-index: 6;
+  inset-inline-end: clamp(8px, 2.4vw, 32px);
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.dlc-plan::before { content: ''; position: absolute; inset-inline-end: 21.5px; inset-block: 22px; width: 1px; background: var(--dlc-line); }
+.dlc-node {
+  position: relative;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  padding-inline-start: 12px;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  cursor: pointer;
+  color: var(--dlc-ink);
+  font-family: var(--dlc-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dlc-node span {
+  opacity: 0;
+  transform: translateX(calc(8px * var(--dlc-dir)));
+  transition: opacity 0.35s, transform 0.35s var(--dlc-ease);
+  white-space: nowrap;
+  background: var(--dlc-label);
+  padding: 6px 12px;
+  border-radius: 999px;
+}
+.dlc-node:hover span, .dlc-node:focus-visible span, .dlc-node[data-state='at'] span { opacity: 1; transform: none; }
+.dlc-node i { width: 44px; height: 44px; display: grid; place-items: center; }
+.dlc-node i::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--dlc-bg);
+  box-shadow: 0 0 0 1px var(--dlc-ink);
+  transition: transform 0.35s var(--dlc-ease), background-color 0.35s;
+}
+.dlc-node[data-state='past'] i::after { background: var(--dlc-ink); }
+.dlc-node[data-state='at'] i::after { background: var(--dlc-acc); box-shadow: 0 0 0 1px var(--dlc-acc), 0 0 0 6px rgb(0 119 109 / 0.18); transform: scale(1.5); }
+
+/* ── the readout ── */
+.dlc-depth {
+  position: fixed;
+  z-index: 6;
+  inset-inline-start: clamp(20px, 4vw, 44px);
+  inset-block-end: calc(24px + var(--vv-follow, 0px));
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  color: var(--dlc-ink);
+  font-family: var(--dlc-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.dlc-depth b { font-family: var(--dlc-sans); font-weight: 500; font-size: 28px; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 760px) {
+  .dlc-in { align-items: flex-end; padding-block-end: 104px; }
+  .dlc-room[data-words='end'] .dlc-in { justify-content: flex-start; }
+  .dlc-room[data-words='end'] .dlc-txt { margin-inline-end: 0; }
+  .dlc-txt { max-width: none; padding-inline-end: 44px; }
+  .dlc-node span { display: none; }
+  .dlc-hint { display: none; }
+}
+
+/* Arabic: letters join, so the headline moves by whole words, and capitals and tracking are dropped. */
+.dlc:lang(ar) .dlc-h, .dlc:lang(ar) .dlc-k, .dlc:lang(ar) .dlc-node, .dlc:lang(ar) .dlc-depth, .dlc:lang(ar) .dlc-hint { letter-spacing: 0; text-transform: none; }
+
+/* Still: the page is whole and nothing moves. The scene draws one frame at each room and the words switch as they are. */
+html[data-jelly-motion='still'] .dlc .dlc-c, html[data-jelly-motion='still'] .dlc[data-armed] .dlc-c { transform: none; transition: none; }
+html[data-jelly-motion='still'] .dlc .dlc-hint i { animation: none; }
+html[data-jelly-motion='still'] .dlc :is(.dlc-book, .dlc-node span, .dlc-node i::after, .dlc-hint) { transition: none; }

@@ -23,6 +23,7 @@ const PAGE_KEYS: Readonly<Record<string, string>> = {
   '/deeplink/methods': 'methods',
   '/deeplink/ethics': 'ethics',
   '/deeplink/open-problems': 'open',
+  '/deeplink/clinic': 'clinic',
 };
 
 /** Lapis-0, no bloom: the Atlas sky and the 404. */
@@ -32,14 +33,16 @@ export default function DeeplinkLayout({ children, status = false }: { children?
   const { t } = useTranslation('c-deeplink');
   const leaf = useRouterState({ select: (s) => s.matches.at(-1)?.routeId });
   const key = status ? 'status' : (PAGE_KEYS[leaf ?? ''] ?? 'status');
+  // The clinic walk is its own scheme with its own header: no lapis chrome, but the skip link and `<main id="main">` stay.
+  const clinic = key === 'clinic';
   return (
-    <div className="dl-root" data-dl-page={key} data-dl-scheme="lapis" data-dl-ground={DEEP_PAGES.has(key) ? 'deep' : undefined}>
+    <div className="dl-root" data-dl-page={key} data-dl-scheme={clinic ? 'clinic' : 'lapis'} data-dl-ground={DEEP_PAGES.has(key) ? 'deep' : undefined}>
       <a className="dl-skip" href="#main">
         {t('skip', { defaultValue: 'Skip to content' })}
       </a>
-      <Nav />
+      {clinic ? null : <Nav />}
       <main id="main">{children ?? <Outlet />}</main>
-      <Footer />
+      {clinic ? null : <Footer />}
     </div>
   );
 }

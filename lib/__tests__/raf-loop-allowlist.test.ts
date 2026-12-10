@@ -345,6 +345,9 @@ const ALLOW = new Set<string>([
   // painted frame); pointer input wakes a short redraw. Cost stated in the design record. GlossaryPage: one rAF per
   // scroll/IntersectionObserver batch to update the running head, never self-rescheduling.
   'components/deeplink/HeroRaster.tsx',
+  // IDLE-WHEN-UNSEEN: the clinic walk's one scene loop (/deeplink/clinic) runs only while its canvas is on screen, the tab is
+  // visible and motion is not Still; under Still, with no WebGL or on a weak device there is no loop, one frame per settle.
+  'components/deeplink/clinic/ClinicScene.tsx',
   'components/deeplink/pages/GlossaryPage.tsx',
   // RMH Ladder front (2026-12-07): three bounded tweens, none a loop. The board shuffle (flap.tsx) runs once for
   // about 1.6 s when the board first scrolls into view; the route marker (RouteDrawing.tsx) tweens 600 ms to the

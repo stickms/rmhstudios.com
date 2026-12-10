@@ -73,15 +73,17 @@ interface Group {
    * so a late swap changes the letterforms and nothing else. Numbers from scripts/gen-font-metrics.ts against Arial,
    * or against the face named in `against` (Liberation Mono for a monospaced face).
    */
-  fallback?: {
-    family: string;
-    local: string[];
-    sizeAdjust: string;
-    ascent: string;
-    descent: string;
-    lineGap: string;
-    against?: string;
-  };
+  fallback?: Fallback | Fallback[];
+}
+
+interface Fallback {
+  family: string;
+  local: string[];
+  sizeAdjust: string;
+  ascent: string;
+  descent: string;
+  lineGap: string;
+  against?: string;
 }
 
 const GROUPS: Group[] = [
@@ -228,6 +230,35 @@ const GROUPS: Group[] = [
       lineGap: '0.00%',
       against: 'Liberation Mono',
     },
+  },
+  {
+    out: 'app/fonts/deeplink-clinic.css',
+    usedBy:
+      'app/routes/deeplink/clinic.tsx (the clinic walk: Geist for every word and Geist Mono for the eyebrows, readout and rail; both Latin files are preloaded)',
+    // swap, over metric-matched local stand-ins, so a late arrival changes the letterforms and nothing else.
+    sources: [
+      { pkg: '@fontsource-variable/geist', css: ['wght.css'], family: 'Geist', display: 'swap' },
+      { pkg: '@fontsource-variable/geist-mono', css: ['wght.css'], family: 'Geist Mono', display: 'swap' },
+    ],
+    fallback: [
+      {
+        family: 'Geist Fallback',
+        local: ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans', 'Roboto'],
+        sizeAdjust: '105.50%',
+        ascent: '95.26%',
+        descent: '27.96%',
+        lineGap: '0.00%',
+      },
+      {
+        family: 'Geist Mono Fallback',
+        local: ['Courier New', 'Liberation Mono', 'Cousine'],
+        sizeAdjust: '99.98%',
+        ascent: '100.52%',
+        descent: '29.50%',
+        lineGap: '0.00%',
+        against: 'Liberation Mono',
+      },
+    ],
   },
   {
     out: 'app/fonts/elections.css',
@@ -417,8 +448,7 @@ function render(group: Group): string {
     const choice = FONT_CATALOGUE.find((f) => group.out === `app/fonts/choice/${f.id}.css`);
     if (choice && choice.kind !== 'mono') faces.push(fallbackFace(choice.id, choice.family));
   }
-  if (group.fallback) {
-    const f = group.fallback;
+  for (const f of [group.fallback ?? []].flat()) {
     faces.push(
       [
         `/* ${f.family}: metric-matched local fallback (scripts/gen-font-metrics.ts against ${f.against ?? 'Arial'}) */`,
