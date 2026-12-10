@@ -1,15 +1,24 @@
 /**
  * The clinic walk's rooms: one per screen of scroll, in walking order. Words live in `ClinicPage.tsx` (every string goes
- * through `t()` with a literal key); this file holds what is not text: the room's anchor, the shape the shader draws in
- * it (`form`, the id `form()` in `shader.ts` switches on) and the Deeplink pages its links open.
+ * through `t()` with a literal key); this file holds what is not text: the room's anchor, the object that stands in it
+ * (`form`, built in `stage/objects/`) and the Deeplink pages its links open.
  *
- * The side the form stands on alternates right, left, right (`sd()` in the shader), and the words take the other side:
- * the odd rooms (`words: 'end'`) set their words on the inline-end side.
+ * The object stands on the right, then the left, then the right (`plinthAt()` in `stage/corridor.ts`), and the words take
+ * the other side: the odd rooms (`words: 'end'`) set their words on the inline-end side.
  */
 import type { DlTo } from '../shared';
 
-/** Form ids, as `form()` in `shader.ts` reads them. */
-export const FORM = { blob: 0, gyroscope: 1, orb: 2, eye: 3, spine: 4, blade: 5, lamp: 6, ball: 7 } as const;
+/** The object in each room: a cybernetic forearm, a gimbal test rig, a scanner ring, an ocular implant, the chrome spine, a blade, a surgical light and a calibration injector. */
+export const FORM = {
+  forearm: 'forearm',
+  gimbal: 'gimbal',
+  scanner: 'scanner',
+  eye: 'eye',
+  spine: 'spine',
+  blade: 'blade',
+  lamp: 'lamp',
+  injector: 'injector',
+} as const;
 
 export interface ClinicRoom {
   /** The section's id, and the hash a link to the room uses. */
@@ -22,14 +31,14 @@ export interface ClinicRoom {
 }
 
 export const CLINIC_ROOMS: readonly ClinicRoom[] = [
-  { id: 'lobby', form: FORM.blob, words: 'start', links: ['/deeplink/charter'] },
+  { id: 'lobby', form: FORM.forearm, words: 'start', links: ['/deeplink/charter'] },
   {
     id: 'research',
-    form: FORM.gyroscope,
+    form: FORM.gimbal,
     words: 'end',
     links: ['/deeplink/co-scientist', '/deeplink/methods', '/deeplink/open-problems', '/deeplink/bibliography'],
   },
-  { id: 'scan', form: FORM.orb, words: 'start', links: ['/deeplink/instrument'] },
+  { id: 'scan', form: FORM.scanner, words: 'start', links: ['/deeplink/instrument'] },
   {
     id: 'optics',
     form: FORM.eye,
@@ -51,11 +60,11 @@ export const CLINIC_ROOMS: readonly ClinicRoom[] = [
   { id: 'theatre', form: FORM.lamp, words: 'start', links: ['/deeplink/ethics'] },
   {
     id: 'recovery',
-    form: FORM.ball,
+    form: FORM.injector,
     words: 'end',
     links: ['/deeplink/capabilities/write-up', '/deeplink/glossary'],
   },
 ];
 
-/** Metres of corridor between two rooms; the shader's `D`. */
+/** Metres of corridor between two rooms. */
 export const ROOM_SPACING = 9;

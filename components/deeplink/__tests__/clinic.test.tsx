@@ -35,7 +35,8 @@ describe('the clinic rooms', () => {
     expect(CLINIC_ROOMS).toHaveLength(8);
     expect(new Set(CLINIC_ROOMS.map((r) => r.id)).size).toBe(8);
     expect(new Set(CLINIC_ROOMS.map((r) => r.form)).size).toBe(8);
-    expect(CLINIC_ROOMS[1]!.form).toBe(FORM.gyroscope);
+    expect(CLINIC_ROOMS[1]!.form).toBe(FORM.gimbal);
+    expect(CLINIC_ROOMS[4]!.form).toBe(FORM.spine);
   });
   it('puts the words on the side opposite the form: right form, left words first, then alternating', () => {
     CLINIC_ROOMS.forEach((r, i) => expect(r.words).toBe(i % 2 === 0 ? 'start' : 'end'));

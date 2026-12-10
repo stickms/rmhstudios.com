@@ -1,27 +1,34 @@
 /**
- * The clinic walk's canvas and its frame loop. One full-screen WebGL triangle raymarches the corridor (`shader.ts`); the
- * document scroll is the walk (`uP`); the words of each room are fixed layers (`[data-layer]`, written in
- * `ClinicPage.tsx`) that this file scales, fades and blurs as the walk passes them. The React tree owns every node here:
- * the loop only writes styles, `data-on` and `data-live` on the layers, and tells the page when the room or the metres
- * change (a few dozen times for the whole walk), so nothing is rendered per frame.
+ * The clinic walk's frame loop and its lazy three.js stage. The document scroll is the walk; the words of each room are
+ * fixed layers (`[data-layer]`, written in `ClinicPage.tsx`) that this file scales, fades and blurs as the walk passes them.
+ * The React tree owns every node here: the loop only writes styles, `data-on` and `data-live` on the layers, tells the page
+ * when the room or the metres change (a few dozen times for the whole walk) and hands the stage the walk, the pointer and
+ * the time (`stage/frame.ts`), so nothing is rendered by React per frame.
  *
- * Cost: while the loop runs a frame is one full-screen march of up to 96 steps per pixel at `devicePixelRatio` capped at
- * 1.5 and a starting scale of 0.85; when more than 20 frames run over 30 ms the scale drops by 0.12 (to 0.4 at the
- * lowest), so a weak GPU gets a softer picture, not a slower page. The text layers move by transform, opacity and a
+ * The picture is `stage/ClinicStage.tsx`, loaded with `lazy()` after the page has armed itself, so three.js and
+ * react-three-fiber are in no other route's bundle and the words work before, and without, it. Its canvas is
+ * `frameloop="demand"`: it draws when this loop calls `invalidate`, nothing else wakes it.
+ *
+ * Cost: while the loop runs, one scene render a frame (the stage's header says what that holds); its pixel ratio is
+ * capped at 1.5 and steps down when frames run slow (`AdaptiveQuality`). The text layers move by transform, opacity and a
  * blur that is on only while a layer is crossing.
  *
- * One `requestAnimationFrame` loop, started and stopped by `sync()`: it runs only while the canvas is on screen, the tab
- * is visible and the Globe motion setting is not Still (`motionStill()`). Under
- * Still there is no loop: one frame is drawn whenever the scroll settles, and the words switch without scale or blur.
- * Without a WebGL context, or on a weak device (`lib/low-end.ts`), the canvas stays a plain gradient and the words work
- * the same way as under Still.
+ * One `requestAnimationFrame` loop, started and stopped by `sync()`: it runs only while the host is on screen, the tab is
+ * visible and the Globe motion setting is not Still (`motionStill()`). Under Still there is no loop: one frame is drawn
+ * whenever the scroll settles, and the words switch without scale or blur. Without WebGL, or on a weak device
+ * (`lib/low-end.ts`), the stage is never loaded, the host stays a plain gradient and the words work the same way as under
+ * Still.
  */
-import { useEffect, useRef } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { motionStill } from '@/lib/appearance/prefs';
 import { clamp, lerp } from '@/lib/core/math';
 import { isLowEndCapability } from '@/lib/low-end';
 import { ROOM_SPACING } from './rooms';
-import { CLINIC_FRAGMENT, CLINIC_VERTEX } from './shader';
+import type { StageFrame } from './stage/frame';
+
+// The only import of the stage: a separate chunk, fetched once the page is armed and a WebGL context is possible.
+const ClinicStage = lazy(() => import('./stage/ClinicStage'));
 
 export interface ClinicProgress {
   /** The room the walk is nearest to. */
@@ -32,14 +39,9 @@ export interface ClinicProgress {
   start: boolean;
 }
 
-/** `pending` before the effect has run (server HTML), then `gl` for a picture or `flat` for the gradient ground. */
+/** `pending` before the stage has drawn (server HTML, chunk loading), then `gl` for a picture or `flat` for the gradient ground. */
 export type ClinicMode = 'pending' | 'gl' | 'flat';
 
-const MAX_DPR = 1.5;
-const START_SCALE = 0.85;
-const MIN_SCALE = 0.4;
-const SLOW_FRAME_MS = 30;
-const SLOW_FRAMES = 20;
 const SETTLE_MS = 90;
 const WIDE_PX = 760;
 
@@ -53,58 +55,31 @@ function stillWanted(): boolean {
   return motionStill();
 }
 
-interface Gpu {
-  gl: WebGLRenderingContext;
-  program: WebGLProgram;
-  buffer: WebGLBuffer;
-  u: Record<'uR' | 'uT' | 'uP' | 'uN' | 'uSh' | 'uUp' | 'uM', WebGLUniformLocation | null>;
+/** True when a WebGL context can be made here. The probe is released at once so it does not count against the page's limit. */
+function webglPossible(): boolean {
+  try {
+    const probe = document.createElement('canvas');
+    const gl = (probe.getContext('webgl2') || probe.getContext('webgl')) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
-  const shader = gl.createShader(type);
-  if (!shader) return null;
-  gl.shaderSource(shader, source);
-  gl.compileShader(shader);
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    gl.deleteShader(shader);
-    return null;
+/** A chunk that fails to load, or a scene that throws, leaves the gradient ground and the words; it never takes the page down. */
+class StageBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
   }
-  return shader;
-}
-
-function build(canvas: HTMLCanvasElement): Gpu | null {
-  const gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
-  if (!gl) return null;
-  const vs = compile(gl, gl.VERTEX_SHADER, CLINIC_VERTEX);
-  const fs = compile(gl, gl.FRAGMENT_SHADER, CLINIC_FRAGMENT);
-  const program = gl.createProgram();
-  const buffer = gl.createBuffer();
-  if (!vs || !fs || !program || !buffer) return null;
-  gl.attachShader(program, vs);
-  gl.attachShader(program, fs);
-  gl.linkProgram(program);
-  gl.deleteShader(vs);
-  gl.deleteShader(fs);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    gl.deleteProgram(program);
-    return null;
+  componentDidCatch() {
+    this.props.onError();
   }
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const loc = gl.getAttribLocation(program, 'a');
-  gl.enableVertexAttribArray(loc);
-  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-  const u = {
-    uR: gl.getUniformLocation(program, 'uR'),
-    uT: gl.getUniformLocation(program, 'uT'),
-    uP: gl.getUniformLocation(program, 'uP'),
-    uN: gl.getUniformLocation(program, 'uN'),
-    uSh: gl.getUniformLocation(program, 'uSh'),
-    uUp: gl.getUniformLocation(program, 'uUp'),
-    uM: gl.getUniformLocation(program, 'uM'),
-  };
-  return { gl, program, buffer, u };
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
 }
 
 export function ClinicScene({
@@ -116,25 +91,29 @@ export function ClinicScene({
   onProgress: (p: ClinicProgress) => void;
   onMode: (m: ClinicMode) => void;
 }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const [mount, setMount] = useState(false);
+  const [live, setLive] = useState(false);
   // The latest callbacks, so the effect below runs once and the loop never restarts for a re-render.
   const callbacks = useRef({ onProgress, onMode });
   callbacks.current = { onProgress, onMode };
+  const frameRef = useRef<StageFrame>({ walk: 0, lookX: 0, lookY: 0, shift: 0, up: 0, seconds: 0, rooms: 0 });
+  const invalidateRef = useRef<(() => void) | null>(null);
+  const control = useRef({ ready: () => {}, lost: () => {} });
 
   useEffect(() => {
     const root = rootRef.current;
-    const canvas = canvasRef.current;
-    if (!root || !canvas) return;
+    const host = hostRef.current;
+    if (!root || !host) return;
     const layers = Array.from(root.querySelectorAll<HTMLElement>('[data-layer]'));
     const rooms = layers.length;
     if (rooms === 0) return;
+    frameRef.current.rooms = rooms;
 
-    let gpu = isLowEndCapability() ? null : build(canvas);
+    let flat = isLowEndCapability() || !webglPossible();
     let still = stillWanted();
     let rtl = false;
     let roomPx = window.innerHeight;
-    let scale = START_SCALE;
-    let slow = 0;
     let target = 0;
     let walk = 0;
     let lookX = 0;
@@ -142,29 +121,22 @@ export function ClinicScene({
     let smoothX = 0;
     let smoothY = 0;
     let frame = 0;
-    let prev = 0;
     let started = 0;
     let inView = true;
     let disposed = false;
     let settleTimer = 0;
+    let liveNow = false;
     let last: ClinicProgress = { at: -1, metres: -1, start: true };
     const lastLayer: string[] = layers.map(() => '');
 
-    callbacks.current.onMode(gpu ? 'gl' : 'flat');
+    if (flat) callbacks.current.onMode('flat');
+    else setMount(true);
 
-    const animated = () => gpu !== null && !still;
+    const animated = () => !flat && !still;
 
     const measure = () => {
-      rtl = getComputedStyle(canvas).direction === 'rtl';
+      rtl = getComputedStyle(host).direction === 'rtl';
       roomPx = Math.max(1, root.querySelector<HTMLElement>('[data-room]')?.offsetHeight ?? window.innerHeight);
-      const d = Math.min(window.devicePixelRatio || 1, MAX_DPR) * scale;
-      const w = Math.max(2, Math.round(window.innerWidth * d));
-      const h = Math.max(2, Math.round(window.innerHeight * d));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-        gpu?.gl.viewport(0, 0, w, h);
-      }
     };
     const read = () => {
       target = clamp(window.scrollY / roomPx, 0, rooms - 1);
@@ -213,22 +185,20 @@ export function ClinicScene({
       }
     };
 
+    /** Hands the stage this frame's walk, look and time, and asks it to draw. */
     const draw = (seconds: number) => {
-      if (!gpu) return;
-      const { gl, u } = gpu;
       const wide = window.innerWidth > WIDE_PX;
       const i = Math.min(Math.floor(walk), rooms - 1);
       const f = walk - i;
       const j = Math.min(i + 1, rooms - 1);
-      const shift = lerp(side(i), side(j), smooth(0.18, 0.7, f)) * (wide ? 0.36 : 0);
-      gl.uniform2f(u.uR, canvas.width, canvas.height);
-      gl.uniform1f(u.uT, seconds);
-      gl.uniform1f(u.uP, walk);
-      gl.uniform1f(u.uN, rooms);
-      gl.uniform1f(u.uSh, shift);
-      gl.uniform1f(u.uUp, wide ? 0 : 0.3);
-      gl.uniform2f(u.uM, rtl ? -smoothX : smoothX, smoothY);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const to = frameRef.current;
+      to.walk = walk;
+      to.seconds = seconds;
+      to.shift = lerp(side(i), side(j), smooth(0.18, 0.7, f)) * (wide ? 0.36 : 0);
+      to.up = wide ? 0 : 0.3;
+      to.lookX = rtl ? -smoothX : smoothX;
+      to.lookY = smoothY;
+      invalidateRef.current?.();
     };
 
     /** One frame at the settled position: what Still and the no-WebGL ground use. */
@@ -245,20 +215,11 @@ export function ClinicScene({
     const tick = (now: number) => {
       frame = 0;
       if (disposed || !animated() || !inView || document.hidden) return;
-      const dt = now - prev;
-      prev = now;
       walk = Math.abs(target - walk) < 0.0005 ? target : lerp(walk, target, 0.075);
       smoothX = lerp(smoothX, lookX, 0.05);
       smoothY = lerp(smoothY, lookY, 0.05);
       place(walk);
       draw((now - started) / 1000);
-      if (dt > SLOW_FRAME_MS) slow++;
-      else slow = Math.max(0, slow - 1);
-      if (slow > SLOW_FRAMES && scale > MIN_SCALE) {
-        scale = Math.max(MIN_SCALE, scale - 0.12);
-        slow = 0;
-        measure();
-      }
       frame = requestAnimationFrame(tick);
     };
 
@@ -266,12 +227,15 @@ export function ClinicScene({
     const sync = () => {
       const run = !disposed && animated() && inView && !document.hidden;
       if (run && !frame) {
-        prev = performance.now();
-        if (!started) started = prev;
+        if (!started) started = performance.now();
         frame = requestAnimationFrame(tick);
       } else if (!run && frame) {
         cancelAnimationFrame(frame);
         frame = 0;
+      }
+      if (run !== liveNow) {
+        liveNow = run;
+        setLive(run);
       }
     };
 
@@ -306,36 +270,49 @@ export function ClinicScene({
         paintOnce();
       }
     };
-    const onLost = (e: Event) => {
-      e.preventDefault();
-      gpu = null;
-      sync();
-      callbacks.current.onMode('flat');
-      paintOnce();
+
+    control.current = {
+      // The stage can draw: show it, and give it its first frame.
+      ready: () => {
+        if (disposed) return;
+        callbacks.current.onMode('gl');
+        if (animated()) sync();
+        paintOnce();
+      },
+      // The context was lost: drop the stage, keep the gradient and the words.
+      lost: () => {
+        if (disposed) return;
+        flat = true;
+        invalidateRef.current = null;
+        setMount(false);
+        sync();
+        callbacks.current.onMode('flat');
+        paintOnce();
+      },
     };
 
     measure();
     read();
     walk = target;
     place(walk);
-    draw(0);
     sync();
 
     const io = new IntersectionObserver((entries) => {
       inView = entries[entries.length - 1]?.isIntersecting ?? true;
       sync();
     });
-    io.observe(canvas);
+    io.observe(host);
     const motionWatch = new MutationObserver(onMotion);
     motionWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion'] });
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onResize);
     window.addEventListener('pointermove', onPointer, { passive: true });
     document.addEventListener('visibilitychange', onVisibility);
-    canvas.addEventListener('webglcontextlost', onLost);
 
     return () => {
       disposed = true;
+      control.current = { ready: () => {}, lost: () => {} };
+      invalidateRef.current = null;
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
       window.clearTimeout(settleTimer);
@@ -345,13 +322,26 @@ export function ClinicScene({
       window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('visibilitychange', onVisibility);
-      canvas.removeEventListener('webglcontextlost', onLost);
-      if (gpu) {
-        gpu.gl.deleteProgram(gpu.program);
-        gpu.gl.deleteBuffer(gpu.buffer);
-      }
     };
   }, [rootRef]);
 
-  return <canvas ref={canvasRef} className="dlc-gl" aria-hidden="true" />;
+  return (
+    <div ref={hostRef} className="dlc-gl" aria-hidden="true">
+      {mount ? (
+        <StageBoundary onError={() => control.current.lost()}>
+          <Suspense fallback={null}>
+            <ClinicStage
+              frame={frameRef}
+              live={live}
+              onReady={(invalidate) => {
+                invalidateRef.current = invalidate;
+                control.current.ready();
+              }}
+              onLost={() => control.current.lost()}
+            />
+          </Suspense>
+        </StageBoundary>
+      ) : null}
+    </div>
+  );
 }
