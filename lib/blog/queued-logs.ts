@@ -148,7 +148,7 @@ No résumé was requested. Look at the picture. That is the résumé.
 
 ## The picture
 
-![A man in an olive military dress uniform with gold shoulder boards, red collar tabs and a row of medals on his chest.](/rmh-pmc/media/news-ceo-appointment.jpg)
+![A man in an olive military dress uniform with gold shoulder boards, red collar tabs and a row of medals on his chest.](/rmh-pmc/press/ceo-appointment.jpg)
 
 Study it. That is not a man who schedules a listening session. That is not a man who has ever circled back.
 

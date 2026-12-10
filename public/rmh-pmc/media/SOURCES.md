@@ -52,9 +52,3 @@ From Pexels (Pexels License: free to use, no attribution required). One clip per
 | influence.mp4 | um-influence | https://www.pexels.com/video/38826405/ | somogrobangladesh | Pexels License |
 | protective-services.mp4 | um-protective-services | https://www.pexels.com/video/37293700/ | aj33-449362239 | Pexels License |
 | sovereign.mp4 | um-sovereign-solutions | https://www.pexels.com/video/31070836/ | djimmer-koster-909614619 | Pexels License |
-
-## Newsroom pictures
-
-| File | Source | Licence |
-| --- | --- | --- |
-| news-ceo-appointment.jpg | Internet meme picture supplied by the site owner (2026-12-10) for the satire statement `general-kylian-mbappe-ceo-commander-global-operations`. Original author unknown; a doctored picture, not a real photograph. | Unknown. Not owned by RMH Studios; used as parody in a post labelled as satire. Remove on request. |
