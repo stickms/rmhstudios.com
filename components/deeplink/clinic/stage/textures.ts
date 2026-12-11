@@ -300,6 +300,23 @@ export function edgeSpill() {
   );
 }
 
+/** A band that is brightest along its middle and fades to both edges: the soft spill round a guide line or a strip light. */
+export function stripGlow() {
+  return paint(
+    128,
+    (g, w, h) => {
+      const grad = g.createLinearGradient(0, 0, w, 0);
+      grad.addColorStop(0, 'rgba(255,255,255,0)');
+      grad.addColorStop(0.5, 'rgba(255,255,255,1)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, w, h);
+    },
+    false,
+    false,
+  );
+}
+
 /** Floor: poured resin. Colour mottling, a speckle of aggregate, and a saw-cut joint on the tile edge. */
 export function floorMaps() {
   const colour = paint(

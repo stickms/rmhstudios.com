@@ -3,8 +3,9 @@
  * through `t()` with a literal key); this file holds what is not text: the room's anchor, the object that stands in it
  * (`form`, built in `stage/objects/`) and the Deeplink pages its links open.
  *
- * The object stands on the right, then the left, then the right (`plinthAt()` in `stage/corridor.ts`), and the words take
- * the other side: the odd rooms (`words: 'end'`) set their words on the inline-end side.
+ * The object stands on the right, then the left, then the right (`plinthAt()` in `stage/building.ts`, from the floor plan in
+ * `stage/route.ts`, which also says where each room is and how the walk gets from one to the next), and the words take the
+ * other side: the odd rooms (`words: 'end'`) set their words on the inline-end side.
  */
 import type { DlTo } from '../shared';
 
@@ -65,9 +66,6 @@ export const CLINIC_ROOMS: readonly ClinicRoom[] = [
     links: ['/deeplink/capabilities/write-up', '/deeplink/glossary'],
   },
 ];
-
-/** Metres of corridor between two rooms. */
-export const ROOM_SPACING = 9;
 
 /**
  * The room a Deeplink address belongs to: the room whose words link to it. A capability or a plate that no room names
