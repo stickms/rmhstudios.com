@@ -3,7 +3,7 @@
  * bundle. The page's own loop owns time and the walk; this draws what it is told (`frame`) and only when asked: the canvas
  * is `frameloop="demand"` and the page calls `invalidate` once per frame while it runs, or once per settled room under Still.
  *
- * Cost: a 90 m hall of about forty draw calls, 61 to 250 triangles per fixture and at most three objects (the current room
+ * Cost: a 90 m hall of a few dozen draw calls (the hall is boxes and instanced meshes, the fixtures merged per material, one cabinet or dispenser per room), 61 to 250 triangles per fixture and at most three objects (the current room
  * and its neighbours) of up to ten thousand triangles each; one transmission pass while a glass lens is in view; no shadow
  * maps. Pixel ratio is capped at 1.5 (1.25 on a narrow screen) and steps down when `AdaptiveQuality` sees slow frames.
  */
@@ -15,7 +15,7 @@ import AdaptiveQuality from '@/components/render/AdaptiveQuality';
 import { governedDpr } from '@/lib/render/useRenderQuality';
 import { clamp, lerp } from '@/lib/core/math';
 import { ROOM_SPACING } from '../rooms';
-import { buildCorridor, plinthAt } from './corridor';
+import { buildCorridor, PRODUCT_SCALE, plinthAt } from './corridor';
 import { disposeGeometry, makeMats, type Built, type Mats } from './kit';
 import { buildFor } from './objects';
 import type { StageProps } from './frame';
@@ -27,6 +27,8 @@ const smooth = (a: number, b: number, x: number) => {
   const k = clamp((x - a) / (b - a), 0, 1);
   return k * k * (3 - 2 * k);
 };
+/** How far before its plinth the camera rests, in metres: the hall's start is this far before the first room. */
+const REST = 3.8;
 const side = (i: number) => (i % 2 === 0 ? 1 : -1);
 
 /** The image-based light: three's own room, made into a prefiltered map at start. Nothing is downloaded. */
@@ -63,13 +65,15 @@ function Rig({ frame }: { frame: StageProps['frame'] }) {
     // Positions in the corridor's own frame (forward is +Z), mirrored into three's at the end (forward is -Z).
     const rx = lerp(-side(i), -side(j), smooth(0.12, 0.88, fr)) * 0.75;
     const ry = 0.22 + 0.025 * Math.sin(walk * D * 2.4);
-    const rz = walk * D - 4.5;
+    const rz = walk * D - REST;
     const k = smooth(0.18, 0.7, fr);
     const tx = lerp(side(i) * 1.25, side(j) * 1.25, k);
     const tz = lerp(i * D, j * D, k);
     let dx = tx - rx;
     let dz = tz - rz;
-    const dy0 = 0.3 - ry;
+    // On a tall, narrow screen the product sits above the words card: look a little lower and a little closer.
+    const tall = clamp((size.height / size.width - 1) / 0.6, 0, 1);
+    const dy0 = 0.3 - 0.45 * tall - ry;
     const len = Math.hypot(dx, dy0, dz);
     dx /= len;
     dz /= len;
@@ -83,7 +87,7 @@ function Rig({ frame }: { frame: StageProps['frame'] }) {
     const h = size.height;
     const m = Math.min(w, h);
     camera.aspect = w / h;
-    camera.fov = (2 * Math.atan((0.5 * Math.max(1, h / w)) / 1.45) * 180) / Math.PI;
+    camera.fov = (2 * Math.atan(((0.5 * Math.max(1, h / w)) / 1.45) * (1 - 0.15 * tall)) * 180) / Math.PI;
     camera.setViewOffset(w, h, -f.shift * m, f.up * m, w, h);
     camera.near = 0.1;
     camera.far = 95;
@@ -104,7 +108,7 @@ function Fixture({ k, mats, frame }: { k: number; mats: Mats; frame: StageProps[
     built.update?.(t);
   });
   return (
-    <group position={at}>
+    <group position={at} scale={PRODUCT_SCALE}>
       <group ref={turn}>
         <primitive object={built.group} />
       </group>
@@ -158,7 +162,7 @@ export default function ClinicStage({ frame, live, onReady, onLost }: StageProps
     <Canvas
       frameloop="demand"
       dpr={dpr}
-      camera={{ fov: 38, near: 0.1, far: 95, position: [0, 0.22, 4.5] }}
+      camera={{ fov: 38, near: 0.1, far: 95, position: [0, 0.22, REST] }}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       style={{ position: 'absolute', inset: 0 }}
       aria-hidden="true"

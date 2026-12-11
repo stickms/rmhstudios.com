@@ -8,10 +8,10 @@
  */
 import type { DlTo } from '../shared';
 
-/** The object in each room: a cybernetic forearm, a gimbal test rig, a scanner ring, an ocular implant, the chrome spine, a blade, a surgical light and a calibration injector. */
+/** The object in each room: a cybernetic forearm, the Co-scientist chip in its dock, a scanner ring, an ocular implant, the chrome spine, a blade, a surgical light and a calibration injector. */
 export const FORM = {
   forearm: 'forearm',
-  gimbal: 'gimbal',
+  chip: 'chip',
   scanner: 'scanner',
   eye: 'eye',
   spine: 'spine',
@@ -34,7 +34,7 @@ export const CLINIC_ROOMS: readonly ClinicRoom[] = [
   { id: 'lobby', form: FORM.forearm, words: 'start', links: ['/deeplink/overview', '/deeplink/charter'] },
   {
     id: 'research',
-    form: FORM.gimbal,
+    form: FORM.chip,
     words: 'end',
     links: ['/deeplink/co-scientist', '/deeplink/methods', '/deeplink/open-problems', '/deeplink/bibliography'],
   },

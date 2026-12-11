@@ -5,8 +5,7 @@
  * between the rooms, and a plinth in each room with its contact shadow. Rooms are `ROOM_SPACING` apart along -Z; the camera
  * starts 4.5 m before the first.
  *
- * Everything here is static, so the whole hall is about forty draw calls: long boxes for the planes and instanced meshes for
- * everything that repeats.
+ * Everything here is static: long boxes for the planes and instanced meshes for everything that repeats.
  */
 import {
   AdditiveBlending,
@@ -51,7 +50,13 @@ const ZC = (Z_FRONT + Z_BACK) / 2;
 /** Plinth top, in world Y: objects stand on it. */
 export const PLINTH_TOP = -0.6;
 /** Where room `k`'s plinth stands: alternately to the right and the left of the walk. */
-export const plinthAt = (k: number) => new Vector3((k % 2 === 0 ? 1 : -1) * 1.25, PLINTH_TOP, -k * ROOM_SPACING);
+export const plinthAt = (k: number) => new Vector3((k % 2 === 0 ? 1 : -1) * 1.4, plinthY(PLINTH_TOP), -k * ROOM_SPACING);
+/** The plinth and its object are drawn this much larger than life, about the point where the plinth meets the floor, so the products lead the picture. */
+export const PRODUCT_SCALE = 1.2;
+/** A height on an unscaled plinth, moved to where it stands once the group is scaled up from the floor. */
+function plinthY(y: number) {
+  return FLOOR + (y - FLOOR) * PRODUCT_SCALE;
+}
 
 function scaleUV(g: BufferGeometry, u: number, v: number) {
   const uv = g.attributes.uv!;
@@ -299,24 +304,25 @@ export function buildCorridor(m: Mats, rooms: number): Corridor {
   );
   const body = new CylinderGeometry(0.46, 0.46, 0.6, 72);
   keep(body);
-  group.add(instances(body, plinthMat, spots.map((p) => new Vector3(p.x, FLOOR + 0.3, p.z))));
+  const S = PRODUCT_SCALE;
+  group.add(instances(body, plinthMat, spots.map((p) => new Vector3(p.x, plinthY(FLOOR + 0.3), p.z)), 0, S));
   const top = keep(new CylinderGeometry(0.455, 0.455, 0.012, 72));
-  group.add(instances(top, m.satin, spots.map((p) => new Vector3(p.x, PLINTH_TOP - 0.006, p.z))));
+  group.add(instances(top, m.satin, spots.map((p) => new Vector3(p.x, plinthY(PLINTH_TOP - 0.006), p.z)), 0, S));
   const band = keep(new TorusGeometry(0.4615, 0.0045, 8, 96));
   band.rotateX(Math.PI / 2);
-  group.add(instances(band, m.teal, spots.map((p) => new Vector3(p.x, PLINTH_TOP - 0.03, p.z))));
+  group.add(instances(band, m.teal, spots.map((p) => new Vector3(p.x, plinthY(PLINTH_TOP - 0.03), p.z)), 0, S));
   const foot = keep(new CylinderGeometry(0.435, 0.435, 0.05, 72));
-  group.add(instances(foot, m.dark, spots.map((p) => new Vector3(p.x, FLOOR + 0.025, p.z))));
+  group.add(instances(foot, m.dark, spots.map((p) => new Vector3(p.x, plinthY(FLOOR + 0.025), p.z)), 0, S));
   const disc = shadowDisc();
   keep(disc);
   const shadowMat = keep(new MeshBasicMaterial({ map: disc, color: '#0b1218', transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide }));
   const sg = keep(new CircleGeometry(0.95, 48));
   sg.rotateX(-Math.PI / 2);
-  group.add(instances(sg, shadowMat, spots.map((p) => new Vector3(p.x, FLOOR + 0.002, p.z))));
+  group.add(instances(sg, shadowMat, spots.map((p) => new Vector3(p.x, FLOOR + 0.002, p.z)), 0, S));
   const topShadowMat = keep(new MeshBasicMaterial({ map: disc, color: '#0b1218', transparent: true, opacity: 0.55, depthWrite: false }));
   const tg = keep(new CircleGeometry(0.42, 40));
   tg.rotateX(-Math.PI / 2);
-  group.add(instances(tg, topShadowMat, spots.map((p) => new Vector3(p.x, PLINTH_TOP + 0.002, p.z))));
+  group.add(instances(tg, topShadowMat, spots.map((p) => new Vector3(p.x, plinthY(PLINTH_TOP + 0.002), p.z)), 0, S));
 
   group.add(buildFixtures(m, rooms, HALF, (k) => (k % 2 === 0 ? 1 : -1), keep));
 

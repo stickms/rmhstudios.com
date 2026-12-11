@@ -24,7 +24,7 @@ import {
   Vector3,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { bladeRough, blastFinish, brushedFinish, carbonMaps, scratchFinish } from './textures';
+import { bladeRough, blastFinish, brushedFinish, carbonMaps, chipDieMaps, chipEtch, scratchFinish } from './textures';
 
 export const TEAL = '#19e6cf';
 
@@ -49,6 +49,13 @@ export interface Mats {
   dark: MeshStandardMaterial;
   /** Dark satin metal for large flat tops, rough enough that the reflected room cannot show a seam. */
   satin: MeshStandardMaterial;
+  /** Gold for contacts and traces. */
+  gold: MeshStandardMaterial;
+  /** Sapphire window glass: clear, faintly blue, plain alpha (no transmission pass). */
+  sapphire: MeshPhysicalMaterial;
+  /** The Co-scientist chip's die window (colour and emissive maps) and the laser-etched marks on its frame. */
+  chipDie: MeshStandardMaterial;
+  chipEtch: MeshStandardMaterial;
   all: Material[];
   dispose(): void;
 }
@@ -162,7 +169,22 @@ export function makeMats(): Mats {
   const screen = new MeshStandardMaterial({ color: '#04100f', emissive: new Color('#0a8f82'), emissiveIntensity: 1.1, roughness: 0.25, metalness: 0 });
   const dark = new MeshStandardMaterial({ color: '#07090a', metalness: 0.1, roughness: 0.55 });
   const satin = new MeshStandardMaterial({ color: '#39424a', metalness: 0.75, roughness: 0.7, roughnessMap: blast.rough, normalMap: blast.normal, normalScale: new Vector2(0.25, 0.25) });
-  const all: Material[] = [blade, titanium, titaniumBare, steel, chrome, aluminium, graphite, polymer, carbonMat, rubber, glass, glassWindow, teal, tealDim, white, screen, dark, satin];
+  const gold = new MeshStandardMaterial({ color: '#f2c866', metalness: 0.9, roughness: 0.28, emissive: new Color('#5a3d08'), emissiveIntensity: 0.5 });
+  const sapphire = new MeshPhysicalMaterial({
+    color: '#cfeaf2',
+    metalness: 0,
+    roughness: 0.02,
+    transparent: true,
+    opacity: 0.08,
+    clearcoat: 1,
+    clearcoatRoughness: 0.02,
+    depthWrite: false,
+  });
+  const die = chipDieMaps();
+  const chipDie = new MeshStandardMaterial({ color: '#ffffff', map: die.map, emissive: new Color('#ffffff'), emissiveMap: die.glow, emissiveIntensity: 1.3, metalness: 0.3, roughness: 0.35 });
+  const etch = chipEtch();
+  const chipEtchMat = new MeshStandardMaterial({ color: '#ffffff', map: etch, transparent: true, roughness: 0.6, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const all: Material[] = [gold, sapphire, chipDie, chipEtchMat, blade, titanium, titaniumBare, steel, chrome, aluminium, graphite, polymer, carbonMat, rubber, glass, glassWindow, teal, tealDim, white, screen, dark, satin];
   return {
     titanium,
     titaniumBare,
@@ -182,6 +204,10 @@ export function makeMats(): Mats {
     screen,
     dark,
     satin,
+    gold,
+    sapphire,
+    chipDie,
+    chipEtch: chipEtchMat,
     all,
     dispose() {
       for (const m of all) m.dispose();
@@ -190,6 +216,9 @@ export function makeMats(): Mats {
         f.normal.dispose();
       }
       bladeMap.dispose();
+      die.map.dispose();
+      die.glow.dispose();
+      etch.dispose();
       carbon.map.dispose();
       carbon.bump.dispose();
     },

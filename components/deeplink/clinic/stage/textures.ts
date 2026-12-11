@@ -300,53 +300,6 @@ export function edgeSpill() {
   );
 }
 
-/** A monitor face: a dim teal trace and gridlines on near-black, drawn once. The trace is the colour; it is used as an emissive map. */
-export function monitorFace() {
-  return paint(
-    256,
-    (g, w, h) => {
-      g.fillStyle = '#000';
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(25,230,207,0.16)';
-      g.lineWidth = 1;
-      for (let x = 0; x <= w; x += 32) {
-        g.beginPath();
-        g.moveTo(x, 0);
-        g.lineTo(x, h);
-        g.stroke();
-      }
-      for (let y = 0; y <= h; y += 32) {
-        g.beginPath();
-        g.moveTo(0, y);
-        g.lineTo(w, y);
-        g.stroke();
-      }
-      g.strokeStyle = 'rgb(25,230,207)';
-      g.lineWidth = 2.5;
-      g.lineJoin = 'round';
-      g.beginPath();
-      let x = 0;
-      g.moveTo(0, h * 0.55);
-      while (x < w) {
-        g.lineTo(x + 12, h * 0.55);
-        g.lineTo(x + 18, h * 0.4);
-        g.lineTo(x + 24, h * 0.72);
-        g.lineTo(x + 30, h * 0.2);
-        g.lineTo(x + 38, h * 0.62);
-        g.lineTo(x + 46, h * 0.55);
-        g.lineTo(x + 90, h * 0.55);
-        x += 90;
-      }
-      g.stroke();
-      g.fillStyle = 'rgb(25,230,207)';
-      g.fillRect(14, h - 26, 56, 4);
-      g.fillRect(14, h - 14, 34, 4);
-    },
-    true,
-    false,
-  );
-}
-
 /** Floor: poured resin. Colour mottling, a speckle of aggregate, and a saw-cut joint on the tile edge. */
 export function floorMaps() {
   const colour = paint(
@@ -450,4 +403,191 @@ export function shadowDisc() {
     false,
     false,
   );
+}
+
+/** The Co-scientist chip's die window: a dark ceramic substrate, gold routing out to the edge, a tiled silicon die and a status bar. `glow` carries only the lit teal parts, for the emissive map. */
+export function chipDieMaps() {
+  const S = 1024;
+  const routes = (g: CanvasRenderingContext2D) => {
+    const r = rng(41);
+    g.lineJoin = 'round';
+    g.lineCap = 'round';
+    for (let side = 0; side < 4; side++) {
+      g.save();
+      g.translate(S / 2, S / 2);
+      g.rotate((side * Math.PI) / 2);
+      g.translate(-S / 2, -S / 2);
+      for (let i = 0; i < 22; i++) {
+        const x = 262 + 12 + i * 22.2;
+        const reach = 70 + r() * 60;
+        const bend = (i - 10.5) * 14;
+        g.strokeStyle = i % 5 === 0 ? 'rgba(232,196,110,0.95)' : 'rgba(196,158,76,0.8)';
+        g.lineWidth = i % 5 === 0 ? 4 : 2.6;
+        g.beginPath();
+        g.moveTo(x, 262);
+        g.lineTo(x, 262 - 24);
+        g.lineTo(x + bend * 0.5, 262 - 24 - Math.abs(bend) * 0.5 - 6);
+        g.lineTo(x + bend, 262 - reach - 24);
+        g.lineTo(x + bend, 56 + r() * 30);
+        g.stroke();
+        g.fillStyle = 'rgba(232,196,110,0.95)';
+        g.beginPath();
+        g.arc(x + bend, 76, 5, 0, Math.PI * 2);
+        g.fill();
+      }
+      g.restore();
+    }
+  };
+  const die = (g: CanvasRenderingContext2D, lit: boolean) => {
+    const x0 = 262;
+    const n = 10;
+    const cell = 500 / n;
+    if (!lit) {
+      const gr = g.createLinearGradient(x0, x0, x0 + 500, x0 + 500);
+      gr.addColorStop(0, '#22343b');
+      gr.addColorStop(1, '#101c21');
+      g.fillStyle = gr;
+      g.fillRect(x0, x0, 500, 500);
+    }
+    g.strokeStyle = lit ? 'rgba(25,230,207,0.22)' : 'rgba(120,170,176,0.35)';
+    g.lineWidth = 1.5;
+    for (let i = 0; i <= n; i++) {
+      g.beginPath();
+      g.moveTo(x0 + i * cell, x0);
+      g.lineTo(x0 + i * cell, x0 + 500);
+      g.moveTo(x0, x0 + i * cell);
+      g.lineTo(x0 + 500, x0 + i * cell);
+      g.stroke();
+    }
+    const r = rng(77);
+    // Four cores and a cache block, outlined; a few cells lit.
+    const blocks: [number, number, number, number][] = [
+      [1, 1, 3, 3],
+      [6, 1, 3, 3],
+      [1, 6, 3, 3],
+      [6, 6, 3, 3],
+      [4, 4, 2, 2],
+    ];
+    for (const [bx, by, bw, bh] of blocks) {
+      g.strokeStyle = lit ? 'rgba(25,230,207,0.55)' : 'rgba(200,215,218,0.5)';
+      g.lineWidth = 3;
+      g.strokeRect(x0 + bx * cell + 6, x0 + by * cell + 6, bw * cell - 12, bh * cell - 12);
+      if (!lit) {
+        g.fillStyle = 'rgba(6,14,17,0.55)';
+        g.fillRect(x0 + bx * cell + 9, x0 + by * cell + 9, bw * cell - 18, bh * cell - 18);
+      }
+    }
+    for (let i = 0; i < 26; i++) {
+      const cx = Math.floor(r() * n);
+      const cy = Math.floor(r() * n);
+      g.fillStyle = lit ? 'rgba(25,230,207,0.8)' : 'rgba(25,230,207,0.12)';
+      g.fillRect(x0 + cx * cell + 15, y0(x0, cy, cell) + 15, cell - 30, cell - 30);
+    }
+    g.fillStyle = lit ? 'rgba(25,230,207,0.9)' : 'rgba(232,196,110,0.95)';
+    for (let i = 0; i < 24; i++) {
+      const p = x0 + 10 + i * 20.5;
+      for (const [px, py] of [
+        [p, x0 + 5],
+        [p, x0 + 489],
+        [x0 + 5, p],
+        [x0 + 489, p],
+      ] as const) {
+        if (!lit) g.fillRect(px - 3, py - 3, 6, 6);
+      }
+    }
+  };
+  const y0 = (base: number, i: number, cell: number) => base + i * cell;
+  const map = paint(
+    S,
+    (g, w, h) => {
+      g.fillStyle = '#081114';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(70,100,108,0.18)';
+      g.lineWidth = 1;
+      for (let i = 0; i <= w; i += 16) {
+        g.beginPath();
+        g.moveTo(i, 0);
+        g.lineTo(i, h);
+        g.moveTo(0, i);
+        g.lineTo(w, i);
+        g.stroke();
+      }
+      routes(g);
+      die(g, false);
+      g.fillStyle = 'rgba(25,230,207,0.25)';
+      g.fillRect(262, 930, 500, 14);
+      for (const [x, y] of [[40, 40], [984, 40], [40, 984], [984, 984]] as const) {
+        g.strokeStyle = 'rgba(232,196,110,0.9)';
+        g.lineWidth = 3;
+        g.beginPath();
+        g.arc(x, y, 12, 0, Math.PI * 2);
+        g.stroke();
+      }
+    },
+    true,
+    false,
+  );
+  const glow = paint(
+    S,
+    (g, w, h) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, w, h);
+      die(g, true);
+      g.fillStyle = 'rgb(25,230,207)';
+      g.fillRect(262, 930, 330, 14);
+      g.fillRect(612, 930, 60, 14);
+      g.fillRect(692, 930, 20, 14);
+    },
+    true,
+    false,
+  );
+  return { map, glow };
+}
+
+/** Laser-etched marks for the chip's front frame, on a transparent canvas: a name, a code, a ruler, insert chevrons and a data block. */
+export function chipEtch() {
+  const w = 512;
+  const h = 781;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const g = canvas.getContext('2d')!;
+  const ink = 'rgba(206,216,222,0.9)';
+  g.fillStyle = ink;
+  g.strokeStyle = ink;
+  g.textBaseline = 'alphabetic';
+  g.font = '700 26px ui-monospace, Menlo, Consolas, monospace';
+  g.fillText('CO-SCIENTIST', 52, 66);
+  g.font = '500 17px ui-monospace, Menlo, Consolas, monospace';
+  g.fillText('NEURAL COPROCESSOR', 52, 92);
+  g.font = '800 86px ui-monospace, Menlo, Consolas, monospace';
+  g.fillText('DL-CS1', 50, 650);
+  g.lineWidth = 2;
+  for (let i = 0; i <= 40; i++) {
+    const x = 52 + i * 10.25;
+    g.beginPath();
+    g.moveTo(x, 676);
+    g.lineTo(x, i % 5 === 0 ? 704 : 692);
+    g.stroke();
+  }
+  g.font = '500 20px ui-monospace, Menlo, Consolas, monospace';
+  g.fillText('SN 0001-7A4C   REV B', 52, 742);
+  g.lineWidth = 4;
+  for (let i = 0; i < 3; i++) {
+    const x = 392 + i * 24;
+    g.beginPath();
+    g.moveTo(x, 568);
+    g.lineTo(x + 18, 584);
+    g.lineTo(x, 600);
+    g.stroke();
+  }
+  const r = rng(9);
+  for (let yy = 0; yy < 9; yy++) for (let xx = 0; xx < 9; xx++) if (r() > 0.5 || xx === 0 || yy === 8) g.fillRect(398 + xx * 6, 706 + yy * 4.2, 5, 3.4);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 8;
+  tex.generateMipmaps = true;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.magFilter = LinearFilter;
+  return tex;
 }

@@ -1,9 +1,9 @@
 import { CLINIC_ROOMS } from '../../rooms';
 import type { Built, Mats } from '../kit';
 import { buildBlade } from './blade';
+import { buildChip } from './chip';
 import { buildEye } from './eye';
 import { buildForearm } from './forearm';
-import { buildGimbal } from './gimbal';
 import { buildInjector } from './injector';
 import { buildLamp } from './lamp';
 import { buildScanner } from './scanner';
@@ -11,7 +11,7 @@ import { buildSpine } from './spine';
 
 const BUILD = {
   forearm: buildForearm,
-  gimbal: buildGimbal,
+  chip: buildChip,
   scanner: buildScanner,
   eye: buildEye,
   spine: buildSpine,

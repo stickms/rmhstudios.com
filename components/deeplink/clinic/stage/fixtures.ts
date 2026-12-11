@@ -1,13 +1,12 @@
 /**
- * The clinic's wall fixtures: a tray rail, a glazed cabinet, a monitor on an arm and a dispenser with a sign. Each room gets
- * two, on the plinth's wall and away from the words, in the gaps between ribs. All of it is built in a wall-local frame
+ * The clinic's wall fixtures: a glazed cabinet and a dispenser with a sign. Each room gets one, on the plinth's wall and away
+ * from the words, and the wall behind the plinth stays plain. All of it is built in a wall-local frame
  * (x out from the wall, y up, z along it), moved into place, and merged per material, so the whole set is a handful of
  * draw calls however many rooms there are.
  */
 import {
   BoxGeometry,
   BufferGeometry,
-  Color,
   CylinderGeometry,
   DoubleSide,
   Group,
@@ -21,7 +20,6 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROOM_SPACING } from '../rooms';
 import type { Mats } from './kit';
-import { monitorFace } from './textures';
 
 type Parts = Map<Material, BufferGeometry[]>;
 type Add = (material: Material, g: BufferGeometry) => void;
@@ -31,47 +29,11 @@ const rbox = (w: number, h: number, d: number, r: number, x: number, y: number, 
   new RoundedBoxGeometry(d, h, w, 2, Math.min(r, w / 2 - 1e-4, h / 2 - 1e-4, d / 2 - 1e-4)).translate(x, y, z);
 /** A cylinder standing along y, at depth x. */
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 14) => new CylinderGeometry(r, r, h, seg).translate(x, y, z);
-/** A cylinder lying along the wall (z). */
-const cylZ = (r: number, len: number, x: number, y: number, z: number, seg = 14) => new CylinderGeometry(r, r, len, seg).rotateX(Math.PI / 2).translate(x, y, z);
 
 interface Set {
   casework: MeshStandardMaterial;
   glass: MeshPhysicalMaterial;
-  screen: MeshStandardMaterial;
   m: Mats;
-}
-
-/** A rail of instrument trays: a slotted rail, hangers, and a shelf with three open trays and what is in them. */
-function trayRail(a: Add, s: Set, zc: number) {
-  const { m, casework } = s;
-  a(m.aluminium, box(2.1, 0.05, 0.02, 0.012, 0.7, zc));
-  for (const dz of [-0.9, -0.3, 0.3, 0.9]) a(m.titanium, box(0.03, 0.2, 0.014, 0.02, 0.62, zc + dz));
-  for (let i = 0; i < 6; i++) {
-    const dz = -0.8 + i * 0.32;
-    a(m.titanium, box(0.012, 0.22 - (i % 3) * 0.05, 0.012, 0.045, 0.58 - (i % 3) * 0.025, zc + dz));
-    a(m.graphite, box(0.026, 0.05, 0.02, 0.045, 0.45 - (i % 3) * 0.05, zc + dz));
-  }
-  // shelf
-  a(m.satin, box(2.0, 0.025, 0.24, 0.12, 0.12, zc));
-  a(m.aluminium, box(2.0, 0.08, 0.012, 0.012, 0.14, zc));
-  for (const dz of [-0.95, 0, 0.95]) a(m.aluminium, box(0.03, 0.1, 0.2, 0.11, 0.07, zc + dz));
-  for (let t = 0; t < 3; t++) {
-    const z0 = zc - 0.66 + t * 0.66;
-    a(casework, box(0.58, 0.012, 0.2, 0.12, 0.1375, z0));
-    a(casework, box(0.58, 0.045, 0.01, 0.025, 0.16, z0));
-    a(casework, box(0.58, 0.045, 0.01, 0.215, 0.16, z0));
-    a(casework, box(0.012, 0.045, 0.2, 0.12, 0.16, z0 - 0.29));
-    a(casework, box(0.012, 0.045, 0.2, 0.12, 0.16, z0 + 0.29));
-    if (t === 0) {
-      for (let v = 0; v < 6; v++) a(m.tealDim, cylZ(0.011, 0.07, 0.12, 0.17, z0 - 0.22 + v * 0.085));
-      for (let v = 0; v < 3; v++) a(m.graphite, box(0.05, 0.02, 0.05, 0.06, 0.18, z0 - 0.2 + v * 0.2));
-    } else if (t === 1) {
-      a(m.graphite, rbox(0.36, 0.03, 0.12, 0.006, 0.12, 0.17, z0));
-      a(m.titanium, cylZ(0.006, 0.34, 0.12, 0.196, z0));
-    } else {
-      for (let v = 0; v < 4; v++) a(m.polymer, rbox(0.1, 0.04, 0.08, 0.008, 0.12, 0.18, z0 - 0.19 + v * 0.125));
-    }
-  }
 }
 
 /** A glazed cabinet: a carcass, a back panel, three shelves of bottles and cases, a glass door and a handle. */
@@ -109,19 +71,6 @@ function cabinet(a: Add, s: Set, zc: number) {
   for (const sy of [-1, 1]) a(m.titanium, box(0.03, 0.02, 0.018, D + 0.002, yc + sy * (Ht / 2 - 0.07), zc + W / 2 - 0.07));
 }
 
-/** A monitor on a wall arm, its face a dim teal trace. */
-function monitor(a: Add, s: Set, zc: number) {
-  const { m, screen } = s;
-  a(m.aluminium, rbox(0.14, 0.24, 0.02, 0.006, 0.01, 0.62, zc));
-  a(m.titanium, cylZ(0.014, 0.04, 0.04, 0.62, zc, 18));
-  a(m.titanium, box(0.03, 0.03, 0.12, 0.08, 0.62, zc));
-  a(m.graphite, cylY(0.022, 0.05, 0.14, 0.62, zc, 18));
-  a(m.graphite, rbox(0.82, 0.52, 0.045, 0.012, 0.19, 0.62, zc));
-  a(screen, box(0.75, 0.45, 0.003, 0.2145, 0.62, zc));
-  a(m.titanium, box(0.82, 0.008, 0.012, 0.19, 0.345, zc));
-  a(m.teal, box(0.02, 0.006, 0.004, 0.2145, 0.375, zc + 0.36));
-}
-
 /** A hand-hygiene dispenser with its drip tray, a glove-box rack, and a backlit sign. */
 function dispenser(a: Add, s: Set, zc: number) {
   const { m, casework } = s;
@@ -141,7 +90,10 @@ function dispenser(a: Add, s: Set, zc: number) {
   for (let i = 0; i < 3; i++) a(m.teal, box(0.02, 0.02, 0.004, 0.026, 0.95, zc + 0.2 + i * 0.035));
 }
 
-const TYPES = [trayRail, cabinet, monitor, dispenser] as const;
+/** Only the quiet two are used: a glazed cabinet and the dispenser with its sign. */
+const TYPES = [cabinet, dispenser] as const;
+/** Where the room's fixture stands along the hall, in metres from the plinth (negative is further on). */
+const ZW = 0.9;
 
 /** Builds every room's fixtures as a few merged meshes. `side(k)` is the side of room k's plinth: 1 is +x. */
 export function buildFixtures(m: Mats, rooms: number, half: number, side: (k: number) => number, keep: <T extends { dispose(): void }>(x: T) => T): Group {
@@ -160,9 +112,6 @@ export function buildFixtures(m: Mats, rooms: number, half: number, side: (k: nu
         side: DoubleSide,
       }),
     ),
-    screen: keep(
-      new MeshStandardMaterial({ color: '#000000', emissive: new Color('#ffffff'), emissiveMap: keep(monitorFace()), emissiveIntensity: 0.5, roughness: 0.3 }),
-    ),
     m,
   };
   const parts: Parts = new Map();
@@ -180,9 +129,8 @@ export function buildFixtures(m: Mats, rooms: number, half: number, side: (k: nu
       list.push(g);
       parts.set(material, list);
     };
-    // Two per room, one nearer the viewer and one beyond the plinth, in the mid-gaps between ribs.
-    TYPES[k % 4]!(add, set, 1.5);
-    TYPES[(k + 2 + (k % 2)) % 4]!(add, set, -1.5);
+    // One calm fixture per room, a metre past the plinth's own span of wall. The wall behind each plinth, as the rest camera sees it, stays plain.
+    TYPES[k % 2]!(add, set, -s * ZW);
   }
   const group = new Group();
   for (const [material, list] of parts) {
