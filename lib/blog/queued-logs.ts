@@ -1,9 +1,8 @@
 /**
  * Logs that publish themselves. The every-minute publish job (`./publication-jobs.server.ts`) creates each entry
  * as a Log scheduled for `publishAt`, or for the moment it runs, and then publishes it in the same run, the same
- * way as the editor's Schedule button: live, announced if `announcement` is set, caches refreshed, and the
- * announcement mailed to its list unless `announcementNoEmail` is set. Committing an entry and deploying is all it
- * takes to post a Log.
+ * way as the editor's Schedule button: live, announced if `announcement` is set, and caches refreshed.
+ * Committing an entry and deploying is all it takes to post a Log.
  *
  * - An entry is only ever created, never updated: once a Log with its slug exists, edit it in /admin/blog.
  * - From `until` on, the entry is ignored, so a Log an admin deletes stays deleted after that. To take one down
@@ -18,8 +17,6 @@ export interface QueuedLog {
   description: string;
   business: BusinessId;
   announcement: boolean;
-  /** Announce sitewide (popup and pin) without mailing the announcements list. Absent means the list is mailed. */
-  announcementNoEmail?: boolean;
   /** ISO instant with an offset, or null for the default lifetime of 30 days. */
   announcementExpiresAt: string | null;
   /** ISO instant with an offset; absent to publish on the first run after deploy. */
@@ -119,7 +116,6 @@ _RMH PMC is a work of fiction and satire. Los Sueños is fictional, the operatio
       'Satire. The RMH PMC Department of Propaganda on the new Chief Executive Officer and Commander of Global Operations. No corruption. No favouritism. No committees. Just pure talent and unity of command.',
     business: 'rmh-pmc',
     announcement: true,
-    announcementNoEmail: true,
     announcementExpiresAt: null,
     until: '2027-01-10T00:00:00-06:00',
     content: `# General Kylian Mbappe appointed CEO and Commander of Global Operations

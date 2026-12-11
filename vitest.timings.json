@@ -1294,7 +1294,6 @@
     "lib/auth/steam-openid.test.ts": 12,
     "lib/awards/__tests__/review-award.test.ts": 9,
     "lib/battlepass/__tests__/season.test.ts": 62,
-    "lib/blog/__tests__/announcement-email.test.ts": 29,
     "lib/blog/__tests__/blog-comment-hidden.test.ts": 110,
     "lib/blog/__tests__/blog-comments.test.ts": 56,
     "lib/blog/__tests__/log-publication-digest.test.ts": 7,
