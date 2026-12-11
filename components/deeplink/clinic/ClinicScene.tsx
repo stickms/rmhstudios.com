@@ -9,9 +9,12 @@
  * react-three-fiber are in no other route's bundle and the words work before, and without, it. Its canvas is
  * `frameloop="demand"`: it draws when this loop calls `invalidate`, nothing else wakes it.
  *
- * Cost: while the loop runs, one scene render a frame (the stage's header says what that holds); its pixel ratio is
- * capped at 1.5 and steps down when frames run slow (`AdaptiveQuality`). The text layers move by transform, opacity and a
- * blur that is on only while a layer is crossing.
+ * Cost: while the walk is moving, one scene render a frame (the stage's header says what that holds); its pixel ratio and
+ * quality tier follow the frame times (`stage/quality.ts`). Once the walk and the look have settled the loop draws only at the
+ * stage's idle rate (the products turning: 30 frames a second on the top tier, 20 on the middle one) and on the lowest tier it
+ * stops altogether until the next scroll or pointer move. The loop reads no layout (the room height, the text direction and the
+ * screen width are measured on resize), allocates nothing per frame and sets React state only when the room or the metres
+ * change. The text layers move by transform, opacity and a blur that is on only while a layer is crossing.
  *
  * One `requestAnimationFrame` loop, started and stopped by `sync()`: it runs only while the host is on screen, the tab is
  * visible and the Globe motion setting is not Still (`motionStill()`). Under Still there is no loop: one frame is drawn
@@ -97,7 +100,7 @@ export function ClinicScene({
   // The latest callbacks, so the effect below runs once and the loop never restarts for a re-render.
   const callbacks = useRef({ onProgress, onMode });
   callbacks.current = { onProgress, onMode };
-  const frameRef = useRef<StageFrame>({ walk: 0, lookX: 0, lookY: 0, shift: 0, up: 0, seconds: 0, rooms: 0 });
+  const frameRef = useRef<StageFrame>({ walk: 0, lookX: 0, lookY: 0, shift: 0, up: 0, seconds: 0, rooms: 0, moving: true, idleFps: 30 });
   const invalidateRef = useRef<(() => void) | null>(null);
   const control = useRef({ ready: () => {}, lost: () => {} });
 
@@ -114,6 +117,9 @@ export function ClinicScene({
     let still = stillWanted();
     let rtl = false;
     let roomPx = window.innerHeight;
+    let wide = window.innerWidth > WIDE_PX;
+    let wasMoving = true;
+    let lastDraw = 0;
     let target = 0;
     let walk = 0;
     let lookX = 0;
@@ -137,6 +143,7 @@ export function ClinicScene({
     const measure = () => {
       rtl = getComputedStyle(host).direction === 'rtl';
       roomPx = Math.max(1, root.querySelector<HTMLElement>('[data-room]')?.offsetHeight ?? window.innerHeight);
+      wide = window.innerWidth > WIDE_PX;
     };
     const read = () => {
       target = clamp(window.scrollY / roomPx, 0, rooms - 1);
@@ -187,7 +194,6 @@ export function ClinicScene({
 
     /** Hands the stage this frame's walk, look and time, and asks it to draw. */
     const draw = (seconds: number) => {
-      const wide = window.innerWidth > WIDE_PX;
       const i = Math.min(Math.floor(walk), rooms - 1);
       const f = walk - i;
       const j = Math.min(i + 1, rooms - 1);
@@ -215,11 +221,30 @@ export function ClinicScene({
     const tick = (now: number) => {
       frame = 0;
       if (disposed || !animated() || !inView || document.hidden) return;
-      walk = Math.abs(target - walk) < 0.0005 ? target : lerp(walk, target, 0.075);
-      smoothX = lerp(smoothX, lookX, 0.05);
-      smoothY = lerp(smoothY, lookY, 0.05);
-      place(walk);
-      draw((now - started) / 1000);
+      const to = frameRef.current;
+      const walkDone = Math.abs(target - walk) < 0.0005;
+      walk = walkDone ? target : lerp(walk, target, 0.075);
+      smoothX = Math.abs(lookX - smoothX) < 0.0005 ? lookX : lerp(smoothX, lookX, 0.05);
+      smoothY = Math.abs(lookY - smoothY) < 0.0005 ? lookY : lerp(smoothY, lookY, 0.05);
+      const moving = !walkDone || smoothX !== lookX || smoothY !== lookY;
+      to.moving = moving;
+      if (moving || wasMoving) {
+        // The walk or the look is easing (or has just stopped): the words and the picture follow every frame.
+        wasMoving = moving;
+        place(walk);
+        draw((now - started) / 1000);
+        lastDraw = now;
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      // Settled: the products turn at the stage's idle rate (none for the lowest tier, which then stops this loop until the
+      // next scroll or pointer move), and nothing else changes.
+      const fps = to.idleFps;
+      if (fps <= 0) return;
+      if (now - lastDraw >= 1000 / fps - 3) {
+        draw((now - started) / 1000);
+        lastDraw = now;
+      }
       frame = requestAnimationFrame(tick);
     };
 
@@ -241,6 +266,7 @@ export function ClinicScene({
 
     const onScroll = () => {
       read();
+      wasMoving = true;
       if (animated()) {
         sync();
         return;
@@ -257,6 +283,8 @@ export function ClinicScene({
       if (e.pointerType === 'touch' || !animated()) return;
       lookX = (e.clientX / window.innerWidth) * 2 - 1;
       lookY = -((e.clientY / window.innerHeight) * 2 - 1);
+      wasMoving = true;
+      sync();
     };
     const onVisibility = () => {
       sync();

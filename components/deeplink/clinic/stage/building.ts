@@ -16,7 +16,9 @@ import {
   DoubleSide,
   Group,
   Matrix4,
+  Mesh,
   MeshBasicMaterial,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   RepeatWrapping,
@@ -28,7 +30,8 @@ import {
 import { Builder, ceilingPlane, edgePoints, edgeSpans, floorPlane, Plan, polyBoxes, portalFrame, ribbon, slopedFloor, walls, type Opening, type RGB } from './arch';
 import { fixtureSet, type FixtureSet } from './fixtures';
 import type { Mats } from './kit';
-import { FLOOR, localSamples, PIECES, PLINTH_AHEAD, PLINTH_SIDE, rampDrop, sideOf, STATIONS, type Placed } from './route';
+import { FLOOR, localSamples, PIECES, PLINTH_AHEAD, PLINTH_SIDE, rampDrop, sideOf, STATIONS, visiblePieces, type Placed } from './route';
+import type { TierSpec } from './quality';
 import { floorMaps, glowTexture, shadowDisc, stripGlow, wallPanelMap } from './textures';
 
 /** Plinth top, in world Y on the first floor: objects stand on it. */
@@ -48,8 +51,6 @@ export const plinthAt = (k: number) => {
 export const plinthHeading = (k: number) => STATIONS[k]!.plinth.h;
 
 const TEAL_GLOW = '#19e6cf';
-/** How far from the camera, along the route, a piece is still drawn: past it the fog has taken it. */
-const SHOW_RANGE = 36;
 
 interface Arch {
   wall: MeshStandardMaterial;
@@ -72,8 +73,14 @@ interface Arch {
 
 export interface Building {
   group: Group;
-  /** Shows the pieces within range of path distance `s`, hides the rest. */
-  show(s: number): void;
+  /** How many pieces the floor plan has, and whether piece `i` has been built yet. */
+  count: number;
+  isBuilt(i: number): boolean;
+  /** Builds piece `i` now (a no-op when it is built). The stage builds them in idle time; this is the fallback for a walk that gets there first. */
+  ensure(i: number): void;
+  /** Shows the pieces that can be seen from path distance `s`, hides the rest, and returns their indices. */
+  show(s: number): number[];
+  setTier(spec: TierSpec): void;
   dispose(): void;
 }
 
@@ -148,20 +155,65 @@ export function buildBuilding(m: Mats): Building {
     fix: fixtureSet(m, keep),
   };
 
+  // The cheap twins of the big surfaces, for the lowest tier: Lambert has no specular and no image-based light, so they are
+  // drawn only there (a material swap on the merged meshes, no rebuild).
+  const lam = (m: MeshStandardMaterial) =>
+    keep(new MeshLambertMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors }));
+  const twins = new Map<Material, Material>([
+    [a.wall, lam(a.wall)],
+    [a.ceil, lam(a.ceil)],
+    [a.floor, lam(a.floor)],
+    [a.floorDark, lam(a.floorDark)],
+    [a.frame, lam(a.frame)],
+    [a.plinth, lam(a.plinth)],
+  ]);
+  const glowLevel = new Map<Material, number>([
+    [a.glow, 2],
+    [a.glowWarm, 2],
+    [a.glowTeal, 1],
+    [a.guide, 1],
+  ]);
+
   const group = new Group();
-  const pieces: { group: Group; s0: number; s1: number }[] = [];
-  for (const placed of PIECES) {
-    const g = buildPiece(m, a, placed, keep);
-    group.add(g);
-    pieces.push({ group: g, s0: placed.s0, s1: placed.s1 });
-  }
-  const show = (s: number) => {
-    for (const p of pieces) p.group.visible = p.s1 >= s - SHOW_RANGE && p.s0 <= s + SHOW_RANGE;
+  const pieces: ({ group: Group; meshes: { mesh: Mesh; std: Material }[] } | null)[] = PIECES.map(() => null);
+  let spec: TierSpec | null = null;
+  const apply = (p: NonNullable<(typeof pieces)[number]>) => {
+    for (const { mesh, std } of p.meshes) {
+      const twin = twins.get(std);
+      if (twin) mesh.material = spec?.lambert ? twin : std;
+      const level = glowLevel.get(std);
+      if (level !== undefined) mesh.visible = (spec?.glows ?? 2) >= level;
+    }
   };
-  show(0);
+  const ensure = (i: number) => {
+    if (pieces[i]) return;
+    const g = buildPiece(m, a, PIECES[i]!, keep);
+    g.visible = false;
+    const meshes = g.children.map((c) => ({ mesh: c as Mesh, std: (c as Mesh).material as Material }));
+    const p = { group: g, meshes };
+    pieces[i] = p;
+    group.add(g);
+    apply(p);
+  };
+  ensure(0);
+  pieces[0]!.group.visible = true;
   return {
     group,
-    show,
+    count: PIECES.length,
+    isBuilt: (i) => !!pieces[i],
+    ensure,
+    show(s) {
+      const seen = visiblePieces(s);
+      for (const i of seen) ensure(i);
+      pieces.forEach((p, i) => {
+        if (p) p.group.visible = seen.includes(i);
+      });
+      return seen;
+    },
+    setTier(next) {
+      spec = next;
+      for (const p of pieces) if (p) apply(p);
+    },
     dispose() {
       for (const o of owned) o.dispose();
     },

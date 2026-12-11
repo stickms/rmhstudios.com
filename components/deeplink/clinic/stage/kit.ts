@@ -59,6 +59,8 @@ export interface Mats {
   chipDie: MeshStandardMaterial;
   chipEtch: MeshStandardMaterial;
   all: Material[];
+  /** Switches the hero materials' clearcoat, anisotropy and sheen on or off (each is a branch of the physical shader). */
+  setFinish(on: boolean): void;
   dispose(): void;
 }
 
@@ -153,7 +155,7 @@ export function makeMats(): Mats {
     roughness: 0.03,
     envMapIntensity: 2.6,
     emissive: new Color('#19e6cf'),
-    emissiveIntensity: 0.16,
+    emissiveIntensity: 0.035,
     transparent: true,
     blending: AdditiveBlending,
     depthWrite: false,
@@ -172,6 +174,11 @@ export function makeMats(): Mats {
   const etch = chipEtch();
   const chipEtchMat = new MeshStandardMaterial({ color: '#ffffff', map: etch, transparent: true, roughness: 0.6, metalness: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const all: Material[] = [gold, sapphire, chipDie, chipEtchMat, blade, titanium, titaniumBare, steel, chrome, aluminium, graphite, polymer, carbonMat, rubber, glass, glassWindow, teal, tealDim, white, screen, dark, satin];
+  // What the finish is worth on each hero material, so it can be taken off (medium and low tiers) and put back.
+  const finish = new Map<MeshPhysicalMaterial, { clearcoat: number; anisotropy: number; sheen: number }>(
+    [titanium, steel, blade, aluminium, graphite, polymer, carbonMat].map((m) => [m, { clearcoat: m.clearcoat, anisotropy: m.anisotropy, sheen: m.sheen }]),
+  );
+  let finishOn = true;
   return {
     titanium,
     titaniumBare,
@@ -196,6 +203,16 @@ export function makeMats(): Mats {
     chipDie,
     chipEtch: chipEtchMat,
     all,
+    setFinish(on) {
+      if (on === finishOn) return;
+      finishOn = on;
+      for (const [m, v] of finish) {
+        m.clearcoat = on ? v.clearcoat : 0;
+        m.anisotropy = on ? v.anisotropy : 0;
+        m.sheen = on ? v.sheen : 0;
+        m.needsUpdate = true;
+      }
+    },
     dispose() {
       for (const m of all) m.dispose();
       for (const f of [brushed, blast, scratch]) {

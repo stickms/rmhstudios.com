@@ -412,3 +412,32 @@ export function yawAt(walk: number, pointer = 0): number {
   const lean = sideOf(c.i) * (1 - smoothstep(0, 0.5, c.fr)) + sideOf(c.j) * smoothstep(0.5, 1, c.fr);
   return c.h - lean * LEAN - pointer * 0.2;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// What can be seen from where: the potentially visible set.
+
+/** How far along the route a piece can still show through the doorways: past it the fog has taken it. */
+export const SIGHT = 36;
+/** How far into a piece the one behind it is still kept: its door frame and wall are at the edge of the view. */
+const BEHIND = 2.5;
+
+const straight = (def: PieceDef) => def.path.length === 1 && 'line' in def.path[0]!;
+
+/**
+ * The pieces that can be in view from path distance `s`, by index: the piece the camera is in, the one before it for the first
+ * metres of the piece, and those ahead that a line of sight reaches through the doorways. The next piece is always in view; each
+ * one beyond it only when every piece in between runs straight (a bend hides what is past it), and none past `SIGHT` metres.
+ */
+export function visiblePieces(s: number): number[] {
+  const here = pieceAt(s);
+  const out = [here.index];
+  if (here.index > 0 && s - here.s0 < BEHIND) out.push(here.index - 1);
+  let reach = here.s1 - s;
+  for (let q = here.index + 1; q < PIECES.length && reach <= SIGHT; q++) {
+    out.push(q);
+    const piece = PIECES[q]!;
+    if (!straight(piece.def)) break;
+    reach += piece.s1 - piece.s0;
+  }
+  return out;
+}
