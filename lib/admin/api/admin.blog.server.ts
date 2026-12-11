@@ -102,7 +102,6 @@ export const route = apiRoute('/api/admin/blog', {
           tags,
           content,
           newsroomOnly,
-          announcementNoEmail: body.announcementNoEmail,
           // An empty date becomes the publish day when the Log goes live (FR-7).
           date: body.date || (transition.columns.status === 'published' ? publishDay(now) : ''),
           ...transition.columns,
