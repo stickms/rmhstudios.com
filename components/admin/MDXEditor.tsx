@@ -73,8 +73,6 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
     isBusinessId(initialData?.business) ? initialData.business : DEFAULT_BUSINESS_ID,
   );
   const [expiresLocal, setExpiresLocal] = useState(isoToLocalInput(initialData?.announcementExpiresAt));
-  // Announce sitewide without mailing the announcements list.
-  const [noEmail, setNoEmail] = useState(initialData?.announcementNoEmail === true);
   // An RMH PMC newsroom release: never on the main site, so never a sitewide announcement either.
   const [newsroomOnly, setNewsroomOnly] = useState(initialData?.newsroomOnly === true);
   const setNewsroomOnlyAndBusiness = (on: boolean) => {
@@ -212,7 +210,6 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
         announcement: announcement && !newsroomOnly,
         business: newsroomOnly ? 'rmh-pmc' : business,
         newsroomOnly,
-        announcementNoEmail: noEmail,
         announcementExpiresAt: announcement && !newsroomOnly && expiresLocal ? new Date(expiresLocal).toISOString() : null,
       };
       try {
@@ -590,30 +587,6 @@ export function MDXEditor({ initialData, isEdit = false }: { initialData?: Initi
                             })}
                           </p>
                         </div>
-                      </div>
-                    )}
-                    {announcement && (
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="space-y-1">
-                          <Label id="announcement-no-email-label" htmlFor="announcement-no-email-switch">
-                            {t('announcement-no-email-label', {
-                              defaultValue: "Don't email this announcement",
-                            })}
-                          </Label>
-                          <p id="announcement-no-email-help" className="t-body text-site-text-muted">
-                            {t('announcement-no-email-help', {
-                              defaultValue:
-                                'It still pops up and is pinned on the site, but nobody on the announcements mailing list is emailed.',
-                            })}
-                          </p>
-                        </div>
-                        <Switch
-                          id="announcement-no-email-switch"
-                          checked={noEmail}
-                          onCheckedChange={setNoEmail}
-                          aria-labelledby="announcement-no-email-label"
-                          aria-describedby="announcement-no-email-help"
-                        />
                       </div>
                     )}
                     {announcement && wasAnnouncement && (

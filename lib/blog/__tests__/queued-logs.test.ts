@@ -76,12 +76,6 @@ describe('createQueuedLogs', () => {
     expect(m.saveRevision).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ postId: 'p1', authorId: null }));
   });
 
-  it('mails the list unless the entry says not to', async () => {
-    await createQueuedLogs(NOW, [entry(), entry({ slug: 'quiet', announcementNoEmail: true })]);
-    expect(m.create.mock.calls[0]![0].data.announcementNoEmail).toBe(false);
-    expect(m.create.mock.calls[1]![0].data.announcementNoEmail).toBe(true);
-  });
-
   it('honours a later publishAt', async () => {
     await createQueuedLogs(NOW, [entry({ publishAt: '2026-12-08T09:00:00-08:00' })]);
     expect(m.create.mock.calls[0]![0].data.publishAt).toEqual(new Date('2026-12-08T17:00:00Z'));
