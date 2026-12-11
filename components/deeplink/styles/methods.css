@@ -1,7 +1,4 @@
-/* /deeplink/methods: the engraved plate. The stages run down the lapis under their numerals on a gilt rail; a sticky buff plate
-   (a plate from an eighteenth-century encyclopaedia: ink linework, the plain plate-mark of the inset gilt-lo line) shows the one
-   trace at the stage being read. Buff #e5d5aa: ink 11.3, ink-soft 5.9, malachite #2a6436 4.85, carmine-ink #a3202f 5.0.
-   The current stage is gilt-hi with a 2px bar at its start and aria-current="step": marked by position, not colour alone. */
+/* /deeplink/methods: the plate. The stages run down the page under their numerals on a rail; a sticky white plate shows the one trace at the stage being read. The current stage is ink with a 2px bar at its start and aria-current="step": marked by position, not colour alone. */
 
 .dl-root[data-dl-page='methods'] { --pg-accent: var(--dl-gilt); --mt-top: calc(var(--dl-bar-h) + env(safe-area-inset-top, 0px) + 20px); }
 
@@ -42,7 +39,7 @@
 .mt-limits li::before { content: 'R' counter(lim); position: absolute; inset-inline-start: 0; font-family: var(--dl-mono); font-size: 13px; color: var(--dl-gilt); padding-block-start: 0.4em; }
 .dl-root[data-dl-page='methods'] .dl-cite { color: var(--dl-gilt-hi); }
 .dl-root[data-dl-page='methods'] .dl-figure { border-color: var(--dl-gilt-lo); }
-.dl-root[data-dl-page='methods'] .dl-stamp { color: #ff9d7a; }
+.dl-root[data-dl-page='methods'] .dl-stamp { color: var(--dl-carmine); }
 
 /* the plate */
 .mt-sheet-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-inline-size: 0; }
@@ -68,7 +65,7 @@
 .mt-sh-note { fill: var(--dl-ink-soft); font-size: 14.5px; }
 .mt-sh-rep { font-size: 15px; }
 .mt-sheet-cap { font-style: italic; font-size: 16px; line-height: 1.45; color: var(--dl-text-soft); max-inline-size: 62ch; }
-.mt-stamp { font-style: normal; font-size: 14px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; border: 1px solid #ff9d7a; color: #ff9d7a; padding: 0 6px; }
+.mt-stamp { font-style: normal; font-size: 14px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; border: 1px solid var(--dl-carmine); color: var(--dl-carmine); padding: 0 6px; }
 .mt-ly { transition: opacity 360ms var(--dl-ease-draw); }
 /* Every layer is engraved faintly at rest; the stage you are reading brightens the layers it adds. */
 .mt-board[data-armed][data-stage='1'] .mt-ly:is([data-from='2'], [data-from='3'], [data-from='5'], [data-from='6']),

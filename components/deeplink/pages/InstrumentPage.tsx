@@ -135,7 +135,7 @@ function paintScope(c: HTMLCanvasElement, scene: Scene) {
   };
   if (scene.ref) line(scene.ref, second, 1.5, [6, 4]);
   line(scene.main, trace, 2, []);
-  g.font = '12px "JetBrains Mono", ui-monospace, monospace';
+  g.font = '12px "Geist Mono", ui-monospace, monospace';
   g.textBaseline = 'alphabetic';
   g.fillStyle = ink;
   for (const t of scene.xTicks) {

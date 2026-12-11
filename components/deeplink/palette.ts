@@ -1,61 +1,43 @@
 /**
- * RMH Deeplink's canonical colours, the one table every page reads (client-safe, no imports). Pigments come in two
- * variants: `lapis` for text and marks on the lapis grounds, `vellum` for text and marks on vellum. The core tokens are
- * mirrored in `deeplink.css`; `__tests__/contrast.test.ts` checks every pair that carries text.
+ * RMH Deeplink's canonical colours, the one table every page reads (client-safe, no imports). The clinic scheme: cool
+ * white, graphite and one teal accent. The names are the ones the page sheets use (they began as lapis, gilt and
+ * vellum); `deeplink.css` binds each to the clinic role beside it here, and `__tests__/contrast.test.ts` checks that
+ * the two agree and that every pair that carries text reaches 4.5:1.
  */
 export const CORE = {
-  lapis0: '#050b24',
-  lapis1: '#0b1640',
-  lapis2: '#13235e',
-  lapis3: '#1d3384',
-  enamel: '#08101f',
-  gilt: '#d9b65c',
-  giltHi: '#f6e3a1',
-  giltLo: '#8f6d27',
-  giltInk: '#7a5a1c',
-  vellum: '#f1e6c8',
-  vellumHi: '#f3ebd5',
-  vellumTooth: '#ebdfc0',
-  buff: '#e5d5aa',
-  ink: '#2b1e10',
-  inkSoft: '#5b4731',
-  text: '#efe4c6',
-  textSoft: '#c9bf9f',
-  carmine: '#b3263a',
-  carmineInk: '#a3202f',
-  carmineHi: '#e0566a',
-  /** The darkest texel of the gold-leaf picture: what foil text is measured at. */
-  foilDarkest: '#b8913e',
-  /** The darkest texel of the brass faceplate picture (a measured patch of the Zaman astrolabe). */
-  brassDarkest: '#c09c48',
+  /** The page ground, `--dlc-bg` and `--dl-lapis-1`. */
+  ground: '#eef1f3',
+  /** Input fields, `--dl-lapis-0`. */
+  field: '#e6eaed',
+  /** Bands and panels, `--dl-lapis-2`. */
+  panel: '#e2e7ea',
+  /** The deepest hover on the ground, `--dl-lapis-3`. */
+  hover: '#d3dae0',
+  /** A leaf: a card, a plate, the title band (`--dl-vellum`). */
+  leaf: '#ffffff',
+  /** The ink on the ground and on a leaf (`--dl-text`, `--dl-ink`, `--dl-gilt-hi`). */
+  ink: '#0c1116',
+  /** The soft ink (`--dl-text-soft`, `--dl-ink-soft`). */
+  soft: '#46505a',
+  /** The one accent, for text, rules and fills (`--dl-gilt`, `--dlc-acc-ink`). */
+  accent: '#005f57',
+  /** The accent as the walk draws it: marks and dots, never text (`--dlc-acc`). */
+  accentMark: '#00776d',
+  /** Danger and refusal, always with a word and a glyph (`--dl-carmine`). */
+  carmine: '#a3202f',
   oxblood: '#641c26',
+  /** The graphite of a dark readout (`--dl-enamel`) and the ink, soft ink and accent re-bound inside it. */
+  graphite: '#121920',
+  graphiteInk: '#eef1f3',
+  graphiteSoft: '#b9c4cc',
+  graphiteAccent: '#7fd8cc',
 } as const;
 
-export type PigmentId = 'vermilion' | 'orpiment' | 'leadTinYellow' | 'verdigris' | 'malachite' | 'azurite' | 'murex' | 'roseMadder' | 'oxblood';
-
-export interface Pigment {
-  lapis: string;
-  vellum: string;
-}
-
-export const PIGMENTS: Readonly<Record<PigmentId, Pigment>> = {
-  vermilion: { lapis: '#ff9d7a', vellum: '#b5370a' },
-  orpiment: { lapis: '#ffb35c', vellum: '#8a4a00' },
-  leadTinYellow: { lapis: '#f2e27a', vellum: '#6b5a00' },
-  verdigris: { lapis: '#6fd3c8', vellum: '#1e6b66' },
-  malachite: { lapis: '#8fdc8a', vellum: '#2a6436' },
-  azurite: { lapis: '#9cc0ff', vellum: '#2d4fa8' },
-  murex: { lapis: '#d0a8ff', vellum: '#6b3fa0' },
-  roseMadder: { lapis: '#ff9fc0', vellum: '#9b2d4a' },
-  oxblood: { lapis: '#ff9a9a', vellum: '#641c26' },
-};
-
-/** Figure series per ground (1.4): s1 solid, s2 dashed, s3 dotted, ref a long dash, always labelled. */
+/** Figure series per ground (`figures.css`, `instrument.css`): s1 solid, s2 dashed, s3 dotted, always labelled. */
 export const SERIES = {
-  vellum: { s1: PIGMENTS.azurite.vellum, s2: CORE.carmine, s3: PIGMENTS.orpiment.vellum, ref: CORE.inkSoft },
-  buff: { s1: CORE.ink, s2: PIGMENTS.malachite.vellum, s3: CORE.carmineInk, ref: CORE.inkSoft },
-  lapis: { s1: CORE.gilt, s2: PIGMENTS.azurite.lapis, s3: CORE.carmineHi, ref: CORE.textSoft },
-  enamel: { s1: PIGMENTS.verdigris.lapis, s2: CORE.giltHi, s3: PIGMENTS.murex.lapis, ref: CORE.textSoft },
+  leaf: { ground: CORE.leaf, s1: '#2d4fa8', s2: CORE.carmine, s3: '#8a4a00', ref: CORE.soft },
+  buff: { ground: '#f7f9fa', s1: CORE.ink, s2: '#2a6436', s3: CORE.carmine, ref: CORE.soft },
+  panel: { ground: CORE.panel, s1: '#1e6b66', s2: CORE.ink, s3: '#6b3fa0', ref: CORE.soft },
 } as const;
 
 /** Roman numerals for plates and articles; Arabic readers get their own digits (`plateNumeral`). */

@@ -8,16 +8,16 @@ describe('the RMH Deeplink card', () => {
 
   it('says what the front page says, with the eyebrow in capitals', () => {
     const m = deeplinkCardModel(card);
-    expect(m.title).toBe('The future is neural.');
+    expect(m.title).toBe('Cyberware for sight, thought and strength.');
     expect(m.eyebrow).toBe('RMH DEEPLINK');
   });
 
   it('holds the palette equal to deeplink.css', () => {
     const css = readFileSync('components/deeplink/deeplink.css', 'utf8');
     for (const [name, hex] of Object.entries({
-      lapis1: DEEPLINK_PALETTE.lapis1,
-      gilt: DEEPLINK_PALETTE.gilt,
-      vellum: DEEPLINK_PALETTE.vellum,
+      ground: DEEPLINK_PALETTE.ground,
+      accent: DEEPLINK_PALETTE.accent,
+      ink: DEEPLINK_PALETTE.ink,
     })) {
       expect(css.toLowerCase(), name).toContain(hex);
     }

@@ -1,14 +1,7 @@
-/* /deeplink/instrument: the astrolabe bench. A black enamel glass (#08101f) in the mater's limb (360 gilt ticks, scale read inward;
-   proportions from the Regiomontanus astrolabe, Met 923639), the calculators as lapis-2 panels with a 1px gilt edge. Enamel series:
-   the trace gilt-hi #f6e3a1 14.9, the second series verdigris #6fd3c8 10.7 dashed, gilt-lo hairlines at the 25% stops, axis text-soft 10.4.
-   The pressed module says "On screen" and carries a filled mark and a start bar, not colour alone. No picture. */
+/* /deeplink/instrument: the bench. A graphite glass in a graduated limb (360 ticks, scale read inward), the calculators as panels beside it. The graphite scope re-binds light ink in deeplink.css; the trace and grid colours are read by the canvas from --in-trace, --in-trace-2 and --in-grid. The pressed module says "On screen" and carries a filled mark and a start bar, not colour alone. No picture. */
 
 .dl-root[data-dl-page='instrument'] {
-  --pg-accent: #6fd3c8;
-  --in-screen: #08101f;
-  --in-trace: var(--dl-gilt-hi);
-  --in-trace-2: #6fd3c8;
-  --in-grid: var(--dl-gilt-lo);
+  --pg-accent: var(--dl-gilt);
   --in-top: calc(var(--dl-bar-h) + env(safe-area-inset-top, 0px) + 16px);
 }
 
@@ -42,6 +35,7 @@
   position: absolute; inset-block-start: 50%; left: 50%; inline-size: var(--glass); aspect-ratio: 4 / 3; translate: -50% -50%;
   display: grid; grid-template-rows: minmax(0, 1fr) 24%; gap: 5px; padding: 6px; background: var(--in-screen); border: 1px solid var(--dl-gilt); direction: ltr;
   --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft);
+  --in-screen: #121920; --in-trace: #d6f4f0; --in-trace-2: #7fd8cc; --in-grid: #3d4a54;
 }
 .in-scope, .in-waterfall { display: block; inline-size: 100%; block-size: 100%; background: var(--in-screen); min-block-size: 0; }
 .in-scope { border: 1px solid var(--dl-gilt-lo); }
@@ -58,7 +52,7 @@
 }
 
 /* The calculators: lapis-2 panels. */
-.in-panel { display: grid; gap: 14px; --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); --pg-bg: var(--dl-lapis-2); --pg-accent: var(--dl-gilt); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-2); --dl-s1: #6fd3c8; --dl-s2: var(--dl-gilt-hi); --dl-s3: #d0a8ff; }
+.in-panel { display: grid; gap: 14px; --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); --pg-bg: var(--dl-lapis-2); --pg-accent: var(--dl-gilt); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-2); --dl-s1: #1e6b66; --dl-s2: #0c1116; --dl-s3: #6b3fa0; }
 .in-module { display: grid; gap: 14px; padding: clamp(16px, 2.2vw, 26px); background: var(--dl-lapis-2); border: 1px solid var(--dl-gilt); }
 .in-module[data-active] { box-shadow: inset 4px 0 0 var(--dl-gilt-hi); }
 .dl-root:dir(rtl) .in-module[data-active] { box-shadow: inset -4px 0 0 var(--dl-gilt-hi); }
@@ -84,7 +78,7 @@
 .in-dial-value { unicode-bidi: isolate; font-family: var(--dl-mono); font-size: 16px; color: var(--dl-gilt-hi); font-variant-numeric: tabular-nums; }
 .in-dial-unit { font-size: 13px; color: var(--dl-text-soft); }
 .in-dial-input { grid-column: 1 / -1; inline-size: 100%; block-size: 44px; margin: 0; background: transparent; accent-color: var(--dl-gilt); cursor: pointer; }
-.in-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-block-start: 1px solid var(--dl-gilt-lo); border-inline-start: 1px solid var(--dl-gilt-lo); background: var(--in-screen); }
+.in-readout { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-block-start: 1px solid var(--dl-gilt-lo); border-inline-start: 1px solid var(--dl-gilt-lo); background: var(--dl-enamel); }
 .in-readout > div { padding: 10px 12px; display: grid; gap: 4px; align-content: start; border-block-end: 1px solid var(--dl-gilt-lo); border-inline-end: 1px solid var(--dl-gilt-lo); }
 .in-readout dt { font-size: 15px; color: var(--dl-gilt-hi); line-height: 1.25; }
 .in-readout dd { margin: 0; font-family: var(--dl-mono); font-size: 24px; line-height: 1; color: #f1e6c8; font-variant-numeric: tabular-nums; }
@@ -97,7 +91,7 @@
 .in-curves { --dl-scroll-bg: var(--dl-lapis-1); }
 .in-module .dl-figure { border-color: var(--dl-gilt-lo); margin-block: 8px 0; }
 
-.in-curves { max-inline-size: 1600px; margin-inline: auto; padding: clamp(24px, 3vw, 40px) var(--dl-pad) 0; display: grid; gap: 12px; --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); --pg-bg: var(--dl-lapis-1); --pg-accent: var(--dl-gilt); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-1); --dl-s1: #6fd3c8; --dl-s2: var(--dl-gilt-hi); --dl-s3: #d0a8ff; }
+.in-curves { max-inline-size: 1600px; margin-inline: auto; padding: clamp(24px, 3vw, 40px) var(--dl-pad) 0; display: grid; gap: 12px; --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); --pg-bg: var(--dl-lapis-1); --pg-accent: var(--dl-gilt); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-1); --dl-s1: #1e6b66; --dl-s2: #0c1116; --dl-s3: #6b3fa0; }
 .in-curves > * { max-inline-size: 980px; }
 .in-next { font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; }
 .in-next a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--dl-gilt-hi); text-underline-offset: 5px; }

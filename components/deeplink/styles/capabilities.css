@@ -1,8 +1,4 @@
-/* /deeplink/capabilities: the brass cabinet. Six faceplates cut from a real patch of astrolabe brass (Met 451699, CC0), laid
-   on the lapis and joined by oxblood silk cords in the order of the research loop. Brass is the page's one light object
-   and the only surface that carries the foil-grade picture (scheme 1.8).
-   Ratios on the brass's darkest texel #c09c48: ink #2b1e10 5.7, oxblood #641c26 4.6; vellum mono #f1e6c8 on the enamel
-   window #08101f 15.3, gilt-hi units 14.9. "Simulated" and "Active" are words with a glyph; the cord thickens too. */
+/* /deeplink/capabilities: the cabinet. Six faceplates on the ground, joined by oxblood cords in the order of the research loop. Each carries a graphite readout (light ink re-bound in deeplink.css). "Simulated" and "Active" are words with a glyph; the cord thickens too. */
 
 .dl-root[data-dl-page='caps'] { --pg-accent: var(--dl-oxblood); }
 
@@ -113,3 +109,5 @@
 .cb-foot { display: grid; gap: 14px; padding-inline: var(--dl-pad); max-inline-size: 1600px; margin-inline: auto; inline-size: 100%; padding-block-start: 24px; }
 .cb-onward { display: flex; flex-wrap: wrap; gap: 0 28px; }
 .cb-more { display: inline-flex; align-items: center; min-block-size: 44px; font-style: italic; font-size: 18px; text-decoration-line: underline; text-underline-offset: 5px; text-decoration-color: var(--dl-gilt); text-decoration-thickness: 1px; }
+
+.dl-root .cb-jack i { color: var(--dlc-ink); }
