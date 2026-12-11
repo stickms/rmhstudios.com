@@ -191,7 +191,11 @@ function Scene({ frame, mats, spec }: { frame: StageProps['frame']; mats: Mats; 
         run: () => {
           products.ensure(k, true);
           warm();
-          queue.push({ order: st.piece.index + 0.6, piece: st.piece.index, bias: 0.6, cost: 25, run: () => products.merge(k) });
+          queue.push({ order: st.piece.index + 0.6, piece: st.piece.index, bias: 0.6, cost: 25, run: () => {
+              products.merge(k);
+              warm();
+            },
+          });
         },
       });
     });

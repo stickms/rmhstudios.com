@@ -418,8 +418,8 @@ export function yawAt(walk: number, pointer = 0): number {
 
 /** How far along the route a piece can still show through the doorways: past it the fog has taken it. */
 export const SIGHT = 36;
-/** How far into a piece the one behind it is still kept: its door frame and wall are at the edge of the view. */
-const BEHIND = 2.5;
+/** How far into a piece the one behind it is still kept: the camera has only just come through the door. */
+const BEHIND = 0.8;
 
 const straight = (def: PieceDef) => def.path.length === 1 && 'line' in def.path[0]!;
 
