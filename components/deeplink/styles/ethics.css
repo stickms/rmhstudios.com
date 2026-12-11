@@ -35,7 +35,6 @@
 .et-rules-list { display: grid; gap: 12px; counter-reset: r; }
 .et-rules-list li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; max-inline-size: 62ch; scroll-margin-block-start: var(--et-top); }
 .et-rule-no { font-family: var(--dl-fell); font-size: 28px; line-height: 1.1; color: var(--dl-gilt); text-align: center; }
-.et-next a, .et-next .dl-link { min-block-size: 44px; display: inline-flex; align-items: center; }
 
 /* the request, on vellum */
 .et-form { padding: 30px 28px 24px; display: grid; gap: 14px; }

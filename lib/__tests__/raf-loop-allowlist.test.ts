@@ -347,7 +347,9 @@ const ALLOW = new Set<string>([
   'components/deeplink/HeroRaster.tsx',
   // IDLE-WHEN-UNSEEN: the clinic walk's one loop (/deeplink/clinic) moves the words and asks its lazy three.js stage for a frame
   // (react-three-fiber, frameloop="demand", so the stage has no loop of its own). It runs only while the host is on screen, the
-  // tab is visible and motion is not Still; under Still, with no WebGL or on a weak device there is no loop, one frame per settle.
+  // tab is visible and motion is not Still; once the walk settles it redraws only at the stage's capped idle rate (30 fps at
+  // most, none on the lowest tier, where the loop stops until the next scroll); under Still, with no WebGL or on a weak device
+  // there is no loop, one frame per settle.
   'components/deeplink/clinic/ClinicScene.tsx',
   'components/deeplink/pages/GlossaryPage.tsx',
   // RMH Ladder front (2026-12-07): three bounded tweens, none a loop. The board shuffle (flap.tsx) runs once for

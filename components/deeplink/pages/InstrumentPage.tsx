@@ -14,7 +14,7 @@ import type { ModuleId, Params, Scene } from '../math/scene';
 import { aliasFrequency, quantisationSnrDb, satisfiesNyquist, thermalNoiseVrms } from '../math/signal';
 import { chanceThreshold } from '../math/stats';
 import { AliasFold, ChanceThreshold, ChanceThresholdNarrow, ItrRate, MathBlock, Nyquist, QuantisationSnr, ThermalNoise, WolpawItr, WolpawItrNarrow } from '../MathBlock';
-import { DlLink, Sources } from '../shared';
+import { Sources } from '../shared';
 import { TitleBand } from '../pieces';
 
 const HISTORY = 40;
@@ -522,11 +522,6 @@ export function InstrumentPage() {
 
       <section className="in-curves" aria-label={t('inst.figs-title', { defaultValue: 'What the dials trace out' })}>
         <ItrFigure n="IV.1" />
-        <p className="in-next">
-          <DlLink to="/deeplink/methods">{t('inst.next-methods', { defaultValue: 'Methods' })}</DlLink>
-          {' · '}
-          <DlLink to="/deeplink/capabilities/closed-loop-simulation">{t('inst.next-cl', { defaultValue: 'Closed-loop simulation' })}</DlLink>
-        </p>
       </section>
     </div>
   );

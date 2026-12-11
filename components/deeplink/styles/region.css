@@ -56,11 +56,3 @@
 .rg-caveat-h { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 500; color: var(--dl-gilt); }
 .rg-caveat-h svg { fill: none; stroke: var(--dl-gilt); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; flex: none; }
 .rg-refs { padding-block-start: 8px; }
-.rg-pn { display: grid; border-block: 1px solid var(--dl-gilt); }
-@media (min-width: 640px) { .rg-pn { grid-template-columns: 1fr 1fr 1fr; } .rg-pn-link + .rg-pn-link { border-inline-start: 1px solid var(--dl-gilt-lo); padding-inline-start: 16px; } }
-.dl-root .rg-pn-link { display: grid; gap: 2px; align-content: center; min-block-size: 80px; padding-block: 12px; text-decoration: none; }
-.rg-pn-k { font-size: 15px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-text-soft); }
-.rg-pn-v { font-family: var(--dl-fell); font-size: 22px; line-height: 1.15; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; text-decoration-color: var(--nb, var(--dl-gilt)); color: var(--dl-gilt-hi); }
-.dl-root:lang(ar) .rg-pn-v { font-family: var(--dl-serif); }
-.rg-pn-all .rg-pn-v { text-decoration-color: var(--dl-gilt); }
-@media (max-width: 639px) { .rg-pn-link + .rg-pn-link { border-block-start: 1px solid var(--dl-gilt-lo); } }

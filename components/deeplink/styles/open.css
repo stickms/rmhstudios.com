@@ -32,6 +32,4 @@
 .op-papers-label { font-size: 16px; color: var(--dl-ink-soft); }
 .op-sheet .dl-cite { color: var(--dl-ink); text-decoration-color: var(--dl-carmine-ink); }
 .op-h3 { color: var(--dl-ink-soft); text-wrap: balance; }
-.op-foot { display: flex; flex-wrap: wrap; gap: 8px 28px; max-inline-size: 1600px; margin-inline: auto; padding: 0 var(--dl-pad) clamp(40px, 6vw, 88px); }
-.op-foot a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--dl-gilt-hi); font-variant-caps: all-small-caps; letter-spacing: 0.08em; font-size: 17px; text-underline-offset: 5px; }
 @media (max-width: 599px) { .op-body { padding-inline: 16px; } .op-strip { padding-inline: 16px; } }

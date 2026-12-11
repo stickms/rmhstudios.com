@@ -3,7 +3,7 @@
  * the wall, y up, z along it) and moved onto a wall of a piece by `placeFixture`, which hands it to the piece's builder, so
  * a fixture costs no draw call of its own: it merges into the piece's meshes by material.
  */
-import { BoxGeometry, type BufferGeometry, CylinderGeometry, DoubleSide, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, type Material } from 'three';
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, Matrix4, MeshStandardMaterial, Vector3, type Material } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Builder } from './arch';
 import type { Mats } from './kit';
@@ -18,7 +18,7 @@ const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 14) =
 
 export interface FixtureSet {
   casework: MeshStandardMaterial;
-  glass: MeshPhysicalMaterial;
+  glass: MeshStandardMaterial;
   m: Mats;
 }
 
@@ -82,19 +82,7 @@ export type FixtureKind = 'cabinet' | 'dispenser';
 export function fixtureSet(m: Mats, keep: <T extends { dispose(): void }>(x: T) => T): FixtureSet {
   return {
     casework: keep(new MeshStandardMaterial({ color: '#e6eaec', roughness: 0.5 })),
-    glass: keep(
-      new MeshPhysicalMaterial({
-        color: '#dbeef0',
-        metalness: 0,
-        roughness: 0.04,
-        transparent: true,
-        opacity: 0.16,
-        clearcoat: 1,
-        clearcoatRoughness: 0.02,
-        depthWrite: false,
-        side: DoubleSide,
-      }),
-    ),
+    glass: keep(new MeshStandardMaterial({ color: '#dbeef0', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false })),
     m,
   };
 }

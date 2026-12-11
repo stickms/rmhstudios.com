@@ -103,7 +103,7 @@ export function CharterPage() {
           aria-label={t('charter.what-title', { defaultValue: 'What this is' })}
         >
           <div className="ch-text">
-            <h2 className="ch-label dl-sc">{t('charter.what-title', { defaultValue: 'What this is' })}</h2>
+            <h2 id="ch-what" className="ch-label dl-sc">{t('charter.what-title', { defaultValue: 'What this is' })}</h2>
             <p className="ch-prose">
               {t('charter.what-v2', {
                 defaultValue:

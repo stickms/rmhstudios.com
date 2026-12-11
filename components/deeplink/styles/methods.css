@@ -77,8 +77,6 @@
 /* the foot */
 .mt-foot { max-inline-size: 1600px; margin-inline: auto; padding: 32px var(--dl-pad) clamp(40px, 6vw, 88px); display: grid; gap: 20px; border-block-start: 1px solid var(--dl-gilt-lo); --pg-bg: var(--dl-lapis-1); --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); }
 .mt-refs { max-inline-size: 70ch; }
-.mt-next { font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; }
-.mt-next a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--dl-gilt-hi); text-underline-offset: 5px; }
 
 @media (max-width: 899px) {
   .mt-stage { grid-template-columns: 52px minmax(0, 1fr); }

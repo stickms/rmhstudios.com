@@ -31,6 +31,7 @@ describe('the morph types', () => {
     expect(go('/deeplink', '/rmh-capital')).toBe(false);
     expect(go('/ventures', '/deeplink')).toBe(false);
     expect(go('/deeplink/charter', '/deeplink/charter', false)).toBe(false);
+    expect(go('/deeplink/charter', '/deeplink/methods')).toBe(false);
   });
   it('cuts under Still and on WebKit', () => {
     vi.stubGlobal('navigator', { userAgent: chrome });
