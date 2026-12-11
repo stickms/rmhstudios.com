@@ -96,12 +96,12 @@ describe('the clinic scheme contrast', () => {
   const mix = (top: string, bottom: string, alpha: number) =>
     `#${[1, 3, 5].map((i) => Math.round(parseInt(top.slice(i, i + 2), 16) * alpha + parseInt(bottom.slice(i, i + 2), 16) * (1 - alpha)).toString(16).padStart(2, '0')).join('')}`;
   const css = new URL('../styles/clinic.css', import.meta.url);
-  const wash = mix('#f1f4f6', '#000000', 0.95);
+  const wash = mix('#ffffff', '#000000', 0.92);
   it.each([
     ['ink', '#0c1116'],
     ['soft', '#46505a'],
     ['acc-ink', '#005f57'],
-  ])('%s holds 4.5:1 on the ground and on the wash over black', async (_n, fg) => {
+  ])('%s holds 4.5:1 on the ground and on the words card over black', async (_n, fg) => {
     const { readFileSync } = await import('node:fs');
     expect(readFileSync(css, 'utf8')).toContain(`#${fg.slice(1)}`);
     expect(ratio(fg, '#eef1f3')).toBeGreaterThanOrEqual(4.5);

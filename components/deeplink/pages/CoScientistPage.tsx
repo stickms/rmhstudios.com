@@ -14,6 +14,7 @@ import { CosineTuning, KalmanModel, KalmanModelNarrow, KalmanSteps, MathBlock } 
 import { RefList } from '../RefList';
 import { DlLink, Sources } from '../shared';
 import { Plate, TitleBand } from '../pieces';
+import { CoScientistChip } from './CoScientistChip';
 
 const ci = (v: { mean: number; lo: number; hi: number }) =>
   `${v.mean.toFixed(2)} [${v.lo.toFixed(2)}, ${v.hi.toFixed(2)}]`;
@@ -155,6 +156,7 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
 
   return (
     <div className="cs">
+      <CoScientistChip />
       <TitleBand
         className="cs-band"
         size="lg"
