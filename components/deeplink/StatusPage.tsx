@@ -119,9 +119,8 @@ export function DeeplinkErrorPage({ error, reset }: { error: unknown; reset?: ()
           {t('status.error.title-plot', { defaultValue: 'The page failed to load.' })}
         </h1>
         <p className="dl-status-line">
-          {t('status.error.line-plot', {
-            defaultValue:
-              'One whisker is cut: something went wrong on our side. Try again, or go back to the front page.',
+          {t('status.error.line-plot-2', {
+            defaultValue: 'Something went wrong on our side. Try again, or go back to the front page.',
           })}
         </p>
         <button ref={retryBtn} type="button" className="dl-btn dl-btn-gilt dl-status-retry" onClick={retry}>
@@ -153,9 +152,8 @@ export function DeeplinkNotFoundPage() {
           {t('status.not-found.title-plot', { defaultValue: 'No data at this address.' })}
         </h1>
         <p className="dl-status-line">
-          {t('status.not-found.line-links', {
-            defaultValue:
-              'The point is missing from the plot. The page may have moved when the site was rebuilt. These links reach every section.',
+          {t('status.not-found.line-links-2', {
+            defaultValue: 'The page may have moved when the site was rebuilt. These links reach every section.',
           })}
         </p>
         <nav className="dl-status-links" aria-label={t('footer.nav-label', { defaultValue: 'All pages' })}>

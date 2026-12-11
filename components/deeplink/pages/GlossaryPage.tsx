@@ -84,7 +84,6 @@ export function GlossaryPage() {
         align="end"
         className="gl-title"
         title={<span className="gl-h1">{t('gl.title', { defaultValue: 'Glossary' })}</span>}
-        eyebrow={t('gl.eyebrow', { defaultValue: 'A dictionary of neural-interface engineering' })}
         lede={t('gl.lede', { defaultValue: 'The words this site uses, defined as narrowly as the methods need them.' })}
       >
         <p className="gl-count dl-fig" dir="auto">

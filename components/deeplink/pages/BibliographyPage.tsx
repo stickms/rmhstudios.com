@@ -199,7 +199,6 @@ export function BibliographyPage() {
         <TitleBand
           size="md"
           className="bb-title"
-          eyebrow={t('bib.eyebrow', { defaultValue: 'References' })}
           title={<span className="bb-h1">{t('bib.title', { defaultValue: 'Annotated bibliography' })}</span>}
           lede={t('bib.lede-v2', {
             defaultValue:
@@ -331,7 +330,7 @@ export function BibliographyPage() {
                 setQuery('');
               }}
             >
-              {t('bib.clear', { defaultValue: 'Clear (Esc clears the years)' })}
+              {t('bib.clear-2', { defaultValue: 'Clear' })}
             </button>
           ) : null}
         </p>

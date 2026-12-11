@@ -109,10 +109,9 @@
 /* Remarks */
 .at-notes { padding-block-start: clamp(32px, 5vw, 64px); display: grid; gap: 18px; }
 .at-notes-h { font-size: 17px; font-weight: 500; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.1em; color: var(--dl-gilt); padding-block-end: 4px; border-block-end: 1px solid var(--dl-gilt); }
-.at-notes ol { display: grid; gap: 22px 40px; counter-reset: rem; }
+.at-notes ol { display: grid; gap: 22px 40px; }
 @media (min-width: 900px) { .at-notes ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.at-notes li { counter-increment: rem; display: grid; gap: 4px; align-content: start; }
-.at-notes li::before { content: counter(rem, upper-roman) '.'; font-family: var(--dl-fell); color: var(--dl-gilt); font-size: 20px; }
+.at-notes li { display: grid; gap: 4px; align-content: start; }
 .at-notes h3 { font-family: var(--dl-fell); font-weight: 400; font-size: 22px; line-height: 1.2; text-wrap: balance; color: var(--dl-gilt-hi); }
 .dl-root:lang(ar) .at-notes h3 { font-family: var(--dl-serif); }
 .at-notes p { font-size: 18px; line-height: 1.5; text-wrap: pretty; max-inline-size: 36em; color: var(--dl-text); }

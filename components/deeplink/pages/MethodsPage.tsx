@@ -101,12 +101,6 @@ function TestSheet() {
               <path className="mt-sh-axis" d={`M${L0} 104H${L0 + LW}`} />
               <rect className="mt-sh-band" x={L0} y={py(d.rmsUv)} width={LW} height={py(-d.rmsUv) - py(d.rmsUv)} />
               <path className="mt-sh-trace" d={path(d.pts, px, py)} />
-              <text className="mt-sh-key" x={L0 + 4} y="64">
-                a
-              </text>
-              <text className="mt-sh-key" x={L0 + 4} y="132">
-                b
-              </text>
               <text className="mt-sh-note" x={L0 + LW} y={py(d.rmsUv) - 4} textAnchor="end">
                 {t('methods.sheet.rms', { defaultValue: 'rms {{v}} µV', v: d.rmsUv.toFixed(1) })}
               </text>
@@ -114,9 +108,6 @@ function TestSheet() {
             {/* layer 2: Fig. II the threshold and its crossings; Fig. III the counts */}
             <g className="mt-ly" data-from="2">
               <path className="mt-sh-thr" d={`M${L0} ${py(d.thr)}H${L0 + LW}`} />
-              <text className="mt-sh-key" x={L0 + 4} y={py(d.thr) - 5}>
-                c
-              </text>
               <text className="mt-sh-note" x={L0 + LW} y={py(d.thr) + 15} textAnchor="end">
                 {t('methods.sheet.thr', { defaultValue: '−4.5 × median(|x|)/0.6745 = {{v}} µV', v: d.thr.toFixed(0) })}
               </text>
@@ -125,9 +116,6 @@ function TestSheet() {
               ))}
               <text className="mt-sh-fig" x={L0} y="226">
                 {fig('II')}
-              </text>
-              <text className="mt-sh-key" x={L0 + 44} y="226">
-                d
               </text>
               <text className="mt-sh-tag" x={L0 + 60} y="226">
                 {t('methods.sheet.crossings', { defaultValue: 'crossings, marked' })}
@@ -161,9 +149,6 @@ function TestSheet() {
               <path className="mt-sh-axis" d={`M${R0} ${dy(0)}H${R0 + RW}`} />
               <path className="mt-sh-truth" d={path(d.demo.truth.subarray(0, n), dx, dy)} />
               <path className="mt-sh-trace" d={path(d.demo.decoded.subarray(0, n), dx, dy)} />
-              <text className="mt-sh-key" x={R0 + 4} y="170">
-                e
-              </text>
             </g>
             <g className="mt-ly" data-from="5">
               <rect className="mt-sh-held" x={dx(held0)} y="30" width={R0 + RW - dx(held0)} height="134" />
@@ -175,9 +160,6 @@ function TestSheet() {
               </text>
               <text className="mt-sh-fig" x={R0} y="226">
                 {fig('V')}
-              </text>
-              <text className="mt-sh-key" x={R0 + 40} y="226">
-                f
               </text>
               <text className="mt-sh-tag" x={R0 + 56} y="226">
                 {t('methods.sheet.prec-head', { defaultValue: 'precision' })}
@@ -216,11 +198,7 @@ function TestSheet() {
       </div>
       <figcaption className="mt-sheet-cap">
         <span className="mt-stamp">{t('figure.simulated', { defaultValue: 'Simulated data' })}</span>{' '}
-        <span className="mt-seed">{t('methods.tb.data-v', { defaultValue: 'simulated, seed 3' })}.</span>{' '}
-        {t('methods.sheet.cap', {
-          defaultValue:
-            'One synthetic trace, 0.25 s at 30 kHz, two units. The stage you are reading lights the layers it adds.',
-        })}
+        {t('methods.sheet.cap-2', { defaultValue: 'One synthetic trace, 0.25 s at 30 kHz, two units.' })}
       </figcaption>
     </figure>
   );
@@ -229,14 +207,12 @@ function TestSheet() {
 function Stage({
   n,
   id,
-  label,
   title,
   children,
   cites,
 }: {
   n: number;
   id: string;
-  label: string;
   title: string;
   children: ReactNode;
   cites: CitationId[];
@@ -248,7 +224,6 @@ function Stage({
         <span className="mt-numeral">{plateNumeral(n, i18n.language)}</span>
       </div>
       <div className="mt-body">
-        <p className="mt-kicker dl-sc">{label}</p>
         <h2 id={id} className="mt-h2">
           {title}
         </h2>
@@ -313,7 +288,6 @@ export function MethodsPage() {
         className="mt-head"
         size="xl"
         title={t('methods.title', { defaultValue: 'Methods' })}
-        eyebrow={t('methods.subtitle', { defaultValue: 'The signal path, from the electrode to the error bar' })}
         lede={t('methods.lede', {
           defaultValue:
             'The computational pipeline of an intracortical interface, stage by stage, with the formula each stage rests on and the mistakes the co-scientist checks for. It describes signals and software only.',
@@ -325,7 +299,6 @@ export function MethodsPage() {
           <Stage
             n={1}
             id="dl-m-acq"
-            label={t('methods.acq.label', { defaultValue: 'Acquisition' })}
             title={t('methods.acq.title', { defaultValue: 'What the amplifier sees' })}
             cites={['buzsaki2012', 'ludwig2009', 'shannon1949', 'jun2017']}
           >
@@ -352,7 +325,6 @@ export function MethodsPage() {
           <Stage
             n={2}
             id="dl-m-detect"
-            label={t('methods.detect.label', { defaultValue: 'Detection and sorting' })}
             title={t('methods.detect.title', { defaultValue: 'From voltage to events' })}
             cites={['quiroga2004', 'rey2015', 'pachitariu2016', 'buccino2020', 'stevenson2011']}
           >
@@ -377,7 +349,6 @@ export function MethodsPage() {
           <Stage
             n={3}
             id="dl-m-decode"
-            label={t('methods.decode.label', { defaultValue: 'Decoding' })}
             title={t('methods.decode.title', { defaultValue: 'From events to intent' })}
             cites={['serruya2002', 'wu2006', 'gilja2012', 'sussillo2012', 'pandarinath2018', 'glaser2020']}
           >
@@ -401,7 +372,6 @@ export function MethodsPage() {
           <Stage
             n={4}
             id="dl-m-loop"
-            label={t('methods.loop.label', { defaultValue: 'Closed loop' })}
             title={t('methods.loop.title', { defaultValue: 'When the user sees the output' })}
             cites={['taylor2002', 'carmena2003', 'cunningham2011', 'orsborn2014', 'shenoy2014']}
           >
@@ -412,17 +382,13 @@ export function MethodsPage() {
               })}
             </p>
             <p className="mt-aside">
-              {t('methods.loop.sheet', {
-                defaultValue:
-                  'The test sheet is offline: nothing on it feeds back. That is the gap this stage is about.',
-              })}
+              {t('methods.loop.sheet-2', { defaultValue: 'The test sheet is offline. Nothing on it feeds back.' })}
             </p>
           </Stage>
 
           <Stage
             n={5}
             id="dl-m-eval"
-            label={t('methods.eval.label', { defaultValue: 'Evaluation hygiene' })}
             title={t('methods.eval.title', { defaultValue: 'How results go wrong' })}
             cites={['kriegeskorte2009', 'combrisson2015', 'varoquaux2018', 'thompson2014', 'yuan2013']}
           >
@@ -468,7 +434,6 @@ export function MethodsPage() {
           <Stage
             n={6}
             id="dl-m-report"
-            label={t('methods.report.label', { defaultValue: 'Reporting' })}
             title={t('methods.report.title', { defaultValue: 'What travels with the result' })}
             cites={['gebru2021', 'mitchell2019']}
           >

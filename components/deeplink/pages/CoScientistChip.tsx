@@ -53,7 +53,6 @@ export function CoScientistChip() {
   const specs: [string, string][] = [
     [t('cc.spec.form', { defaultValue: 'Form factor' }), t('cc.spec.form-v', { defaultValue: 'Slim module in a machined metal frame, gold edge contacts' })],
     [t('cc.spec.port', { defaultValue: 'Interface' }), t('cc.spec.port-v', { defaultValue: 'Neural port. One cut corner, so it seats only one way' })],
-    [t('cc.spec.runs', { defaultValue: 'Runs' }), t('cc.spec.runs-v', { defaultValue: 'The five-step loop, from hypothesis to report' })],
     [t('cc.spec.data', { defaultValue: 'Works on' }), t('cc.spec.data-v', { defaultValue: 'Simulated data, and the recordings a lab chooses to release' })],
     [t('cc.spec.limits', { defaultValue: 'Will not' }), t('cc.spec.limits-v', { defaultValue: 'Give medical advice, claim to read thoughts or sign a paper' })],
     [t('cc.spec.update', { defaultValue: 'Updates' }), t('cc.spec.update-v', { defaultValue: 'Loaded through a wired port only' })],
@@ -67,14 +66,13 @@ export function CoScientistChip() {
     <section className="cs-chip" aria-labelledby="cs-chip-h">
       <div className="cs-chip-card">
         <div className="cs-chip-words">
-          <p className="cs-chip-eyebrow">{t('cc.eyebrow', { defaultValue: 'The co-scientist / cyberdeck chip' })}</p>
           <h2 id="cs-chip-h" className="cs-chip-title">
             {t('cc.title', { defaultValue: 'The DL-CS1 chip' })}
           </h2>
           <p className="cs-chip-lede">
-            {t('cc.lede', {
+            {t('cc.lede-2', {
               defaultValue:
-                'A cyberdeck co-processor on a chip. It slots into a neural port and runs the co-scientist, which takes a question through hypothesis, protocol, simulation, analysis and report. A person chooses the question, approves the protocol and signs the report.',
+                'A cyberdeck co-processor on a chip. It slots into a neural port and runs the co-scientist, which takes a question through hypothesis, protocol, simulation, analysis and report.',
             })}
           </p>
           <dl className="cs-chip-specs">

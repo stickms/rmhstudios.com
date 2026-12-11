@@ -60,7 +60,7 @@ describe('the clinic page', () => {
     const labels = [...html.matchAll(/<h[12][^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
     expect(labels).toEqual([
       'Cyberware for sight, thought and strength.',
-      'The Co-scientist, a research partner on a chip.',
+      'The co-scientist, a research partner on a chip.',
       'Diagnostics that map your nervous system.',
       'Optics that see past human range.',
       'Neural links that read intent directly.',

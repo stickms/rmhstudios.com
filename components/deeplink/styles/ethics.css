@@ -1,10 +1,9 @@
-/* /deeplink/ethics: the deed. The four sources set as lettered clauses between hairlines, and the data-use request laid on the page as a white plate (sticky from 1000px wide and 600px tall). Verdicts say their word and carry an icon. */
+/* /deeplink/ethics: the deed. The four sources set between hairlines, and the data-use request laid on the page as a white plate (sticky from 1000px wide and 600px tall). Verdicts say their word and carry an icon. */
 
 .dl-root[data-dl-page='ethics'] { --pg-accent: var(--dl-gilt); --et-top: calc(var(--dl-bar-h) + env(safe-area-inset-top, 0px) + 20px); }
 .dl-root .et-head { padding-inline: 0; padding-block-start: 8px; }
 .dl-root .et-head .dl-band-title { font-size: clamp(1.9rem, 5vw, 2.4rem); font-style: italic; line-height: 1.15; text-wrap: balance; hyphens: none; max-inline-size: 22ch; }
 .dl-root:lang(ar) .et-head .dl-band-title { font-style: normal; }
-.et-head .dl-band-eyebrow { font-variant-caps: all-small-caps; }
 
 .et-grid { display: grid; gap: clamp(28px, 4vw, 56px); max-inline-size: 1600px; margin-inline: auto; padding: clamp(8px, 2vw, 24px) var(--dl-pad) clamp(40px, 6vw, 88px); }
 /* The deed at the start under the title (760px), the rules in the end column; one column, deed first, under 1000px. */
@@ -20,8 +19,6 @@
 .et-sec { display: grid; gap: 14px; border-block-start: 1px solid var(--dl-gilt-lo); padding-block-start: 16px; }
 .et-h2 { display: flex; align-items: center; gap: 14px; font-family: var(--dl-fell); font-weight: 400; font-size: clamp(26px, 2.8vw, 36px); line-height: 1.1; color: var(--dl-text); }
 .dl-root:lang(ar) .et-h2 { font-family: var(--dl-serif); }
-.et-sec-no { display: inline-grid; place-items: center; inline-size: 38px; block-size: 38px; border: 1px solid var(--dl-gilt); color: var(--dl-gilt); font-family: var(--dl-fell); font-size: 22px; flex: none; }
-.et-source { font-size: 16px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; color: var(--dl-gilt); }
 .dl-root[data-dl-page='ethics'] .dl-cite { color: var(--dl-gilt-hi); }
 
 .et-fields { display: grid; gap: 0; border-block-start: 1px solid var(--dl-gilt-lo); }
@@ -29,7 +26,6 @@
 @media (max-width: 599px) { .et-field { grid-template-columns: 1fr; } }
 .et-field-label { font-family: var(--dl-fell); font-size: 20px; color: var(--dl-text); }
 .dl-root:lang(ar) .et-field-label { font-family: var(--dl-serif); }
-.et-field-no { font-family: var(--dl-mono); font-size: 13px; color: var(--dl-gilt); margin-inline-end: 6px; }
 .et-field-value { color: var(--dl-text-soft); }
 
 .et-rules-list { display: grid; gap: 12px; counter-reset: r; }
@@ -38,10 +34,6 @@
 
 /* the request, on vellum */
 .et-form { padding: 30px 28px 24px; display: grid; gap: 14px; }
-.et-deed-open { font-size: 19px; line-height: 1.45; color: var(--dl-ink); max-inline-size: 52ch; }
-.et-deed-open::first-letter { font-family: var(--dl-fell); float: inline-start; font-size: 3.6em; line-height: 0.82; padding-inline-end: 8px; padding-block-start: 4px; color: var(--dl-gilt-ink); }
-.dl-root:lang(ar) .et-deed-open::first-letter { font-family: inherit; float: none; font-size: inherit; padding: 0; }
-.et-form .et-form-no { font-size: 15px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; color: var(--dl-ink-soft); }
 .et-req-title { font-family: var(--dl-fell); font-weight: 400; font-size: clamp(28px, 3vw, 38px); line-height: 1.05; color: var(--dl-ink); }
 .dl-root:lang(ar) .et-req-title { font-family: var(--dl-serif); }
 .et-req-lede { font-size: 17px; color: var(--dl-ink-soft); }

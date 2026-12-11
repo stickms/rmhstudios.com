@@ -23,12 +23,10 @@ const VERDICT: Record<ReleaseId, { v: Verdict; rules: number[] }> = {
   times: { v: 'aggregate', rules: [3] },
 };
 
-function Field({ no, label, children }: { no: string; label: string; children: ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="et-field">
-      <p className="et-field-label">
-        <span className="et-field-no">{no}</span> {label}
-      </p>
+      <p className="et-field-label">{label}</p>
       <div className="et-field-value">{children}</div>
     </div>
   );
@@ -128,7 +126,7 @@ export function EthicsPage() {
   ];
   const reasons: Record<ReleaseId, string> = {
     raw: t('eth.why.raw', { defaultValue: 'It never holds raw recordings.' }),
-    derived: t('eth.why.derived', { defaultValue: 'Accepted for a stated question, as features and labels.' }),
+    derived: t('eth.why.derived-2', { defaultValue: 'For a stated question, as features and labels.' }),
     ids: t('eth.why.ids', { defaultValue: 'It asks for the minimum, and identifiers are not needed.' }),
     times: t('eth.why.times', { defaultValue: 'Per-trial timestamps come only as aggregates.' }),
   };
@@ -142,21 +140,18 @@ export function EthicsPage() {
             className="et-head"
             size="lg"
             title={t('eth.title', { defaultValue: 'Ethics, neuro-rights and data governance' })}
-            eyebrow={t('eth.form-no', { defaultValue: 'Form DL-7 · Neural data and conduct' })}
-            lede={t('eth.lede', {
+            lede={t('eth.lede-2', {
               defaultValue:
-                'Neural data are unlike other data: they are recorded from the organ that makes the person. The literature proposes new rights and priorities; the co-scientist adds rules for its own conduct.',
+                'Neural data are unlike other data. They are recorded from the organ that makes the person. The literature proposes new rights and priorities; the co-scientist adds rules for its own conduct.',
             })}
           />
 
           <div className="et-deed-wrap">
             <form className="et-form dl-plate" data-dl-leaf="vellum" aria-labelledby="et-req" onSubmit={(e) => e.preventDefault()}>
-              <p className="et-form-no">{t('eth.req-no', { defaultValue: 'Form DL-7A' })}</p>
               <h2 id="et-req" className="et-req-title">
                 {t('eth.req-title', { defaultValue: 'Data use request' })}
               </h2>
-              <p className="et-deed-open">{t('eth.deed-open', { defaultValue: 'This deed records what the lab would release and what the co-scientist would do with it.' })}</p>
-              <p className="et-req-lede">{t('eth.req-lede', { defaultValue: 'A lab asks the co-scientist to work on its data. Tick what the lab would release. The rules answer at once. Nothing is sent or stored.' })}</p>
+              <p className="et-req-lede">{t('eth.req-lede-2', { defaultValue: 'A lab asks the co-scientist to work on its data. Nothing is sent or stored.' })}</p>
               <p className="et-req-q">{t('eth.req-q', { defaultValue: 'What the lab would release' })}</p>
               <ul className="et-releases" aria-live="polite">
                 <Release id="raw" label={t('eth.rel.raw', { defaultValue: 'Raw recording' })} on={offer.raw} onChange={set('raw')} reason={reasons.raw} />
@@ -172,9 +167,8 @@ export function EthicsPage() {
           <div className="et-doc">
           <section className="et-sec" aria-labelledby="dl-eth-rights">
             <h2 id="dl-eth-rights" className="et-h2">
-              <span className="et-sec-no">A</span> {t('eth.rights-title', { defaultValue: 'Four proposed rights' })}
+              {t('eth.rights-title', { defaultValue: 'Four proposed rights' })}
             </h2>
-            <p className="et-source">{t('eth.rights-label', { defaultValue: 'Ienca and Andorno, 2017' })}</p>
             <p>
               {t('eth.rights-intro', {
                 defaultValue:
@@ -182,8 +176,8 @@ export function EthicsPage() {
               })}
             </p>
             <div className="et-fields">
-              {rights.map((r, i) => (
-                <Field key={r.name} no={`A${i + 1}`} label={r.name}>
+              {rights.map((r) => (
+                <Field key={r.name} label={r.name}>
                   {r.def}
                 </Field>
               ))}
@@ -193,12 +187,11 @@ export function EthicsPage() {
 
           <section className="et-sec" aria-labelledby="dl-eth-prio">
             <h2 id="dl-eth-prio" className="et-h2">
-              <span className="et-sec-no">B</span> {t('eth.prio-title', { defaultValue: 'Four priorities' })}
+              {t('eth.prio-title', { defaultValue: 'Four priorities' })}
             </h2>
-            <p className="et-source">{t('eth.prio-label', { defaultValue: 'Yuste et al., 2017' })}</p>
             <div className="et-fields">
-              {priorities.map((p, i) => (
-                <Field key={p.name} no={`B${i + 1}`} label={p.name}>
+              {priorities.map((p) => (
+                <Field key={p.name} label={p.name}>
                   {p.def}
                 </Field>
               ))}
@@ -208,9 +201,8 @@ export function EthicsPage() {
 
           <section className="et-sec" aria-labelledby="dl-eth-oecd">
             <h2 id="dl-eth-oecd" className="et-h2">
-              <span className="et-sec-no">C</span> {t('eth.oecd-title', { defaultValue: 'An intergovernmental standard' })}
+              {t('eth.oecd-title', { defaultValue: 'An intergovernmental standard' })}
             </h2>
-            <p className="et-source">{t('eth.oecd-label', { defaultValue: 'OECD, 2019' })}</p>
             <p>
               {t('eth.oecd', {
                 defaultValue:
@@ -227,7 +219,7 @@ export function EthicsPage() {
         <aside className="et-side" aria-label={t('eth.rules-title', { defaultValue: 'The co-scientist’s data rules' })}>
           <section className="et-sec et-rules-sec" aria-labelledby="dl-eth-rules">
             <h2 id="dl-eth-rules" className="et-h2">
-              <span className="et-sec-no">D</span> {t('eth.rules-title', { defaultValue: 'The co-scientist’s data rules' })}
+              {t('eth.rules-title', { defaultValue: 'The co-scientist’s data rules' })}
             </h2>
             <ol className="et-rules-list">
               {rules.map((r, i) => (

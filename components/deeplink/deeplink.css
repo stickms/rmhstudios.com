@@ -231,8 +231,6 @@ html:has(.dl-root[data-dl-page='clinic']) { scroll-snap-type: y proximity; }
 .dl-room { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; max-inline-size: 1600px; margin-inline: auto; padding: 6px var(--dl-pad) 0; inline-size: 100%; }
 .dl-root .dl-room-back { display: inline-flex; align-items: center; gap: 10px; min-block-size: 44px; font-weight: 500; font-size: 15px; color: var(--dlc-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .dl-root .dl-room-back:hover { color: var(--dlc-acc-ink); text-decoration-thickness: 2px; }
-.dl-room-arrow { inline-size: 9px; block-size: 9px; border-block-start: 2px solid currentColor; border-inline-start: 2px solid currentColor; rotate: -45deg; flex: none; }
-.dl-root:dir(rtl) .dl-room-arrow { rotate: 45deg; }
 
 /* ── navigation: the section list, its panels, the Menu, the breadcrumb, the page's neighbours ─────────────────
    One short fade on a panel; under the Still motion setting it is a cut. Targets are 44px. The current page is marked by
@@ -372,8 +370,6 @@ html[data-jelly-motion='still'] .dl-root dialog.dlc-menu { animation: none; }
 .dl-pager-k { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: var(--dlc-soft); }
 .dl-pager-link[data-dir='next'] .dl-pager-k { justify-content: flex-end; }
 .dl-pager-v { font-size: clamp(17px, 2vw, 22px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; text-wrap: balance; }
-.dl-root .dl-arrow-next { rotate: 135deg; }
-.dl-root:dir(rtl) .dl-arrow-next { rotate: -135deg; }
 @media (max-width: 560px) { .dl-pager { grid-template-columns: 1fr; } .dl-root .dl-pager-link[data-dir='next'] { grid-column: auto; } }
 
 /* On this page. Under 1180px a collapsible list above the page; from 1180px a sticky list in the start column. */
@@ -423,7 +419,7 @@ html[data-jelly-motion='still'] .dl-root dialog.dlc-menu { animation: none; }
 .dl-root .dlc-top { view-transition-name: dl-top; }
 .dl-root .dl-band-card, .dl-root .ix-hero-inner, .dl-root .rg-head { view-transition-name: dl-panel; }
 .dl-root .dl-band-title, .dl-root .ix-title, .dl-root .rg-h1 { view-transition-name: dl-title; }
-.dl-root .dl-band-eyebrow, .dl-root .ix-eyebrow, .dl-root .rg-plate-no { view-transition-name: dl-eyebrow; }
+.dl-root .dl-band-eyebrow, .dl-root .rg-plate-no { view-transition-name: dl-eyebrow; }
 html[data-dl-room='lobby'] #clinic-lobby .dlc-txt,
 html[data-dl-room='research'] #clinic-research .dlc-txt,
 html[data-dl-room='scan'] #clinic-scan .dlc-txt,

@@ -50,7 +50,7 @@
 .bb-readout-n { font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
 .dl-root .bb-clear { margin-inline-start: 14px; min-block-size: 44px; padding-inline: 6px; background: none; border: 0; cursor: pointer; font: inherit; color: var(--dl-gilt-hi); text-decoration: underline; text-underline-offset: 3px; }
 
-/* The list: reference at the start, annotation at the end, topic as a 4px gilt rule plus its word. */
+/* The list: reference at the start, annotation at the end, topic as its heading. */
 .bb-topic { padding-block-start: clamp(28px, 4vw, 56px); }
 .bb-topic-head { display: grid; gap: 4px; border-block-end: 1px solid var(--dl-gilt); padding-block-end: 10px; }
 @media (min-width: 900px) { .bb-topic-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; column-gap: 48px; } }
@@ -60,7 +60,7 @@
 .bb-row { padding-block: 14px; border-block-end: 1px solid var(--dl-gilt-lo); scroll-margin-block-start: calc(var(--dl-bar-h) + 24px); counter-increment: bb; display: grid; gap: 6px 48px; }
 @media (min-width: 900px) { .bb-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .bb-row:target { background: rgb(12 17 22 / 0.06); box-shadow: -8px 0 0 rgb(12 17 22 / 0.06), 8px 0 0 rgb(12 17 22 / 0.06); }
-.bb-ref { font-size: 18px; line-height: 1.45; border-inline-start: 4px solid var(--dl-gilt); padding-inline-start: 12px; text-wrap: pretty; overflow-wrap: anywhere; }
+.bb-ref { font-size: 18px; line-height: 1.45; text-wrap: pretty; overflow-wrap: anywhere; }
 .bb-authors { font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; font-synthesis-small-caps: none; letter-spacing: 0.06em; font-weight: 500; }
 .dl-root:lang(ar) .bb-authors { font-variant-caps: normal; letter-spacing: 0; }
 .bb-year-n { font-variant-numeric: oldstyle-nums; }

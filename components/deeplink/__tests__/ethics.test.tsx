@@ -85,7 +85,7 @@ describe('the deed on the Ethics page', () => {
   it('words each verdict, and says timestamps are accepted only as aggregates', () => {
     const body = text(render({ raw: true, derived: true, ids: true, times: true }));
     expect(body).toContain('Refused. It never holds raw recordings.');
-    expect(body).toContain('Accepted. Accepted for a stated question');
+    expect(body).toContain('Accepted. For a stated question');
     expect(body).toContain('Accepted as aggregates only. Per-trial timestamps come only as aggregates.');
   });
 });

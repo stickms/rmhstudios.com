@@ -101,20 +101,14 @@ function useProblems(): Problem[] {
 export function OpenProblemsPage() {
   const { t, i18n } = useTranslation('c-deeplink');
   const problems = useProblems();
-  const total = problems.length;
   return (
     <div className="op">
       <TitleBand
         className="op-head"
         size="xl"
         title={t('open.title', { defaultValue: 'Open problems' })}
-        eyebrow={t('open.kicker-cards', { defaultValue: 'Eight cards, none of them closed' })}
-        lede={t('open.lede-cards', {
-          defaultValue: 'None of these is solved, by the co-scientist or anyone else. Each card says why it is hard and what the co-scientist can usefully do in the meantime.',
-        })}
-      >
-        <p className="op-stamp dl-sc">{t('open.stamp', { defaultValue: 'Unsolved' })}</p>
-      </TitleBand>
+        lede={t('open.lede-cards-2', { defaultValue: 'None of these is solved, by the co-scientist or anyone else.' })}
+      />
 
       <ol className="op-deck">
         {problems.map((p, i) => (
@@ -127,10 +121,8 @@ export function OpenProblemsPage() {
               <span className="op-num dl-foil-text" aria-hidden="true">
                 {plateNumeral(i + 1, i18n.language)}
               </span>
-              <span className="op-count">{t('open.count', { defaultValue: '{{n}} of {{total}}', n: i + 1, total })}</span>
             </a>
             <div className="op-body">
-              <p className="op-unsolved dl-sc">{t('open.stamp', { defaultValue: 'Unsolved' })}</p>
               <div className="op-text">
                 <h2 id={`p-${p.id}-h`} className="op-h2">
                   {p.title}
@@ -145,22 +137,15 @@ export function OpenProblemsPage() {
                     <p>{p.co}</p>
                   </section>
                 </div>
-                <div className="op-papers">
-                  <span className="op-dots" aria-hidden="true">
-                    {p.cites.map((c) => (
-                      <i key={c} />
-                    ))}
-                  </span>
-                  <p className="op-papers-label">
-                    {t('open.papers', { defaultValue: '{{n}} papers bear on this', n: p.cites.length })}:{' '}
-                    {p.cites.map((c, k) => (
-                      <span key={c}>
-                        {k ? ' · ' : ''}
-                        <Cite id={c} />
-                      </span>
-                    ))}
-                  </p>
-                </div>
+                <p className="op-papers">
+                  {t('open.papers', { defaultValue: '{{n}} papers bear on this', n: p.cites.length })}:{' '}
+                  {p.cites.map((c, k) => (
+                    <span key={c}>
+                      {k ? ' · ' : ''}
+                      <Cite id={c} />
+                    </span>
+                  ))}
+                </p>
               </div>
             </div>
           </li>

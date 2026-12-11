@@ -60,10 +60,8 @@ describe('the index', () => {
   const html = renderToString(createElement(HomePage));
   const body = text(html);
 
-  it('opens with the heritage line and the statement', () => {
-    expect(body).toContain('The future');
-    expect(body).toContain('is neural.');
-    expect(body).toContain('One instrument. Every experiment. Honest error bars.');
+  it('opens with a title that names the product', () => {
+    expect(body).toContain('A co-scientist for neural interfaces');
   });
   it('says what the recording is: synthetic, with its seed', () => {
     expect(body).toMatch(/64 channels, synthetic, seed 7\. Not a recording of a person\./);

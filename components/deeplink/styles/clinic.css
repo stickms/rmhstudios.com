@@ -100,7 +100,7 @@
   text-underline-offset: 5px;
 }
 .dl-root .dlc-link:hover { color: var(--dlc-acc-ink); text-decoration-thickness: 2px; }
-/* The first link of a room is its one primary action: a graphite pill with an arrow that turns round in RTL. */
+/* The first link of a room is its one primary action: a graphite pill. */
 .dl-root .dlc-link.dlc-go {
   gap: 10px;
   padding-inline: 22px;
@@ -111,8 +111,6 @@
   transition: background-color 0.25s;
 }
 .dl-root .dlc-link.dlc-go:hover { background: var(--dlc-acc-ink); color: var(--dlc-on-ink); }
-.dlc-go svg { flex: none; width: 16px; height: 16px; transform: scaleX(var(--dlc-dir)); }
-.dlc-go svg path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ── the hint ── */
 .dlc-hint {
