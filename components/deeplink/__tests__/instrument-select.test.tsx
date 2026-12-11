@@ -38,7 +38,7 @@ describe('the Instrument module selector', () => {
   });
 
   it('a module reports aria-pressed from its active flag, with the matching label', () => {
-    const render = (active: boolean) => buttons(renderToString(createElement(Module, { id: 'nyq', num: '02', title: 'Sampling', active, onSelect: () => {} })));
+    const render = (active: boolean) => buttons(renderToString(createElement(Module, { id: 'nyq', title: 'Sampling', active, onSelect: () => {} })));
     expect(render(true)).toEqual([{ pressed: 'true', label: 'On screen' }]);
     expect(render(false)).toEqual([{ pressed: 'false', label: 'Show on screen' }]);
   });

@@ -58,7 +58,6 @@ export function ItrFigure({ n }: { n: number | string }) {
           </g>
         ))}
       </svg>
-      <Legend items={targets.map((N, i) => ({ label: `N = ${N}`, color: SERIES[i]! }))} />
     </Figure>
   );
 }
@@ -267,7 +266,6 @@ export function DriftFigure({ n, result }: { n: number | string; result: DriftRe
           </g>
         ))}
       </svg>
-      <Legend items={series.map((s) => ({ label: s.label, color: s.color }))} />
     </Figure>
   );
 }
@@ -316,9 +314,6 @@ export function ChanceFigure({ n }: { n: number | string }) {
           </g>
         ))}
       </svg>
-      <Legend
-        items={classes.map((c, i) => ({ label: t('fig.chance.classes', { defaultValue: '{{c}} classes', c }), color: SERIES[i]! }))}
-      />
     </Figure>
   );
 }
@@ -336,7 +331,7 @@ export function IntervalFigure({ n }: { n: number | string }) {
   return (
     <Figure
       n={n}
-      title={t('fig.interval.title', { defaultValue: 'How sure is “80% accurate”?' })}
+      title={t('fig.interval.title-2', { defaultValue: 'Wilson interval around 80% accuracy' })}
       caption={t('fig.interval.caption', {
         defaultValue:
           'The 95% Wilson interval around an observed accuracy of 80%, by number of test trials. At 20 trials the data are consistent with anything from {{lo20}} to {{hi20}}; it takes hundreds of trials to pin the number to a few points (Varoquaux 2018 makes the same point for cross-validation).',
@@ -348,7 +343,7 @@ export function IntervalFigure({ n }: { n: number | string }) {
         rows: ns.map((k, i) => [k, `${pct(lo[i]!)} – ${pct(hi[i]!)}`]),
       }}
     >
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('fig.interval.title', { defaultValue: 'How sure is “80% accurate”?' })}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t('fig.interval.title-2', { defaultValue: 'Wilson interval around 80% accuracy' })}>
         <Axes
           x={x}
           y={y}

@@ -15,7 +15,6 @@ import { PLATES, REGION_MARKS } from '../data/chart';
 import type { PlateView } from '../data/chart';
 import { useRegionList } from '../data/regions';
 import type { RegionCopy } from '../data/regions';
-import { plateNumeral } from '../palette';
 import { TitleBand } from '../pieces';
 import { DlLink } from '../shared';
 
@@ -129,8 +128,7 @@ function Projection({
 }
 
 export function AtlasPage() {
-  const { t, i18n } = useTranslation('c-deeplink');
-  const lang = i18n.language;
+  const { t } = useTranslation('c-deeplink');
   const regions = useRegionList();
   const [active, setActive] = useState<RegionId | null>(null);
   const [view, setView] = useState<PlateView>('lateral');
@@ -155,11 +153,10 @@ export function AtlasPage() {
       <TitleBand
         size="sm"
         className="at-head"
-        eyebrow={t('atlas.eyebrow', { defaultValue: 'Eight soundings on two projections · orientation only' })}
         title={<span className="at-h1">{t('atlas.index-title', { defaultValue: 'The atlas' })}</span>}
-        lede={t('atlas.index-lede', {
+        lede={t('atlas.index-lede-2', {
           defaultValue:
-            'Each plate describes what is recorded in a region, what decoding work there targets, what published studies show, and the caveats a careful reader should carry. It is an engineer’s atlas: signals and models, not anatomy lessons or medical claims.',
+            'Each plate describes what is recorded in a region, what decoding work there targets, what published studies show, and its caveats. It is an engineer’s atlas: signals and models, not anatomy lessons or medical claims.',
         })}
       >
         <div className="at-toggle" role="group" aria-label={t('atlas.view-label', { defaultValue: 'View' })}>
@@ -231,9 +228,9 @@ export function AtlasPage() {
             </li>
           </ul>
           <p className="at-grid-note">
-            {t('atlas.ring-note', {
+            {t('atlas.ring-note-2', {
               defaultValue:
-                'The ring is Cellarius’ planisphere, a frame for orientation, not a coordinate system. Not stereotaxic.',
+                'The ring is Cellarius’ planisphere, a frame for orientation, not a coordinate system.',
             })}
           </p>
         </div>
@@ -255,7 +252,7 @@ export function AtlasPage() {
                   <span className="at-entry-name">{r.name}</span>
                   <span className="at-entry-theme">
                     {r.theme}
-                    {REGION_MARKS[r.id].deep ? ` · ${deepWord}` : ''} · {plateNumeral(i + 1, lang)}
+                    {REGION_MARKS[r.id].deep ? ` · ${deepWord}` : ''}
                   </span>
                 </DlLink>
               </li>

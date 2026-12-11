@@ -186,5 +186,5 @@ export const REGION_HEADS: Readonly<Record<RegionId, Head>> = {
   cerebellum: { title: 'Cerebellum', description: 'Timing, prediction and internal models as ideas for decoders.' },
 };
 
-/** `<Title> — RMH Deeplink` for every page but the front page. */
-export const deeplinkTitle = (title: string) => `${title} — RMH Deeplink`;
+/** `<Title> | RMH Deeplink` for every page but the front page. */
+export const deeplinkTitle = (title: string) => `${title} | RMH Deeplink`;

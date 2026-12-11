@@ -161,7 +161,6 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
         className="cs-band"
         size="lg"
         align="center"
-        eyebrow={t('cs.eyebrow-2', { defaultValue: 'Commonplace book · one worked example · all simulated' })}
         title={t('co.title', { defaultValue: 'The co-scientist' })}
         lede={t('co.lede', {
           defaultValue:
@@ -190,7 +189,6 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
                     >
                       <p className="cs-loop-n">{ROMAN[k]}</p>
                       <h3 className="cs-loop-name">{s.name}</h3>
-                      <p className="cs-loop-line">{s.line}</p>
                       <p className="cs-p">{s.detail}</p>
                     </Row>
                   </li>
@@ -225,7 +223,6 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
               <h2 id="example" className="cs-h2">
                 {t('co.example-title', { defaultValue: 'Does a decoder survive ten days of drift?' })}
               </h2>
-              <p className="cs-label">{t('co.example-label', { defaultValue: 'A worked example' })}</p>
               <p className="cs-lede cs-lede-2">
                 {t('co.example-lede', {
                   defaultValue:
@@ -258,14 +255,6 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
                       })}
                     </p>
                   </blockquote>
-                </Row>
-                <Row>
-                  <p className="cs-p">
-                    {t('co.s1.why', {
-                      defaultValue:
-                        'The threshold is chosen before the simulation runs and written into the protocol. Without it, any difference could be called a win after the fact.',
-                    })}
-                  </p>
                 </Row>
               </Movement>
             </section>
@@ -321,12 +310,7 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
           </Page>
           <Page>
             <Continued>
-              <Row
-                note={t('cs.n.seeds', {
-                  defaultValue: 'n = {{n}} seeds. Five populations are not five people.',
-                  n: p.seeds,
-                })}
-              >
+              <Row>
                 <div className="dl-table-wrap">
                   <table className="dl-table cs-table">
                     <caption>{t('co.proto.caption', { defaultValue: 'The frozen protocol' })}</caption>
@@ -407,13 +391,7 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
               title={t('co.s4.title', { defaultValue: 'Analysis' })}
               days={t('cs.day.last', { defaultValue: 'Simulated day {{days}}', days: p.days })}
             >
-              <Row
-                note={t('cs.n.gain', {
-                  defaultValue: 'gain on day {{days}} = {{gain}}',
-                  days: p.days,
-                  gain: ci(drift.lastDayGain),
-                })}
-              >
+              <Row>
                 <dl className="cs-results">
                   <div>
                     <dt>{t('co.s4.day1', { defaultValue: 'Day 1, both decoders (identical by construction)' })}</dt>
@@ -489,7 +467,7 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
               </Row>
               <Row>
                 <h4 className="cs-label cs-label-h">
-                  {t('co.s5.limits-title', { defaultValue: 'Limitations it writes in, unprompted' })}
+                  {t('co.s5.limits-title-2', { defaultValue: 'Limitations' })}
                 </h4>
                 <ul className="cs-limits">
                   <li>
@@ -556,21 +534,12 @@ export function CoScientistPage({ drift }: { drift: DriftResult }) {
         <nav className="cs-next" aria-label={t('cs.next-label', { defaultValue: 'Where to go next' })}>
           <DlLink to="/deeplink/capabilities/calibration-drift" className="cs-next-link">
             <span className="cs-next-k">{t('co.next-drift', { defaultValue: 'Calibration and drift' })}</span>
-            <span className="cs-next-v">
-              {t('co.next-drift-line', { defaultValue: 'The capability this example exercises.' })}
-            </span>
           </DlLink>
           <DlLink to="/deeplink/methods" className="cs-next-link">
             <span className="cs-next-k">{t('co.next-methods', { defaultValue: 'Methods' })}</span>
-            <span className="cs-next-v">
-              {t('co.next-methods-line', { defaultValue: 'Splits, chance levels and intervals, in general.' })}
-            </span>
           </DlLink>
           <DlLink to="/deeplink/instrument" className="cs-next-link">
             <span className="cs-next-k">{t('co.next-instrument', { defaultValue: 'The instrument' })}</span>
-            <span className="cs-next-v">
-              {t('co.next-instrument-line', { defaultValue: 'Compute transfer rates and noise floors yourself.' })}
-            </span>
           </DlLink>
         </nav>
       </div>

@@ -160,13 +160,7 @@ export function CapabilityPage({ id }: { id: CapabilityId }) {
         <TitleBand
           className="cp-band"
           size="md"
-          eyebrow={
-            <>
-              <span>{t('cp.protocol', { defaultValue: 'Protocol {{n}} of {{total}}', n: i + 1, total: CAPABILITY_IDS.length })}</span>
-              <span aria-hidden="true"> · </span>
-              <span className="dl-fig">{code}</span>
-            </>
-          }
+          eyebrow={t('cp.protocol', { defaultValue: 'Protocol {{n}} of {{total}}', n: i + 1, total: CAPABILITY_IDS.length })}
           title={c.name}
           lede={c.motto}
         >
@@ -177,7 +171,7 @@ export function CapabilityPage({ id }: { id: CapabilityId }) {
             </div>
             <div>
               <dd>{critical}</dd>
-              <dt>{crit}</dt>
+              <dt>{t('cp.count.critical', { defaultValue: 'Critical steps' })}</dt>
             </div>
             <div>
               <dd>{p.equipment.length}</dd>
@@ -314,13 +308,9 @@ export function CapabilityPage({ id }: { id: CapabilityId }) {
               <h2 id="cp-limits" className="cp-h cp-limits-h">
                 {t('cp.h.limits', { defaultValue: 'Limitations' })}
               </h2>
-              <p className="cp-limits-lead">{t('cp.limits-lead', { defaultValue: 'Where this protocol fails, and what it will say about it.' })}</p>
               <ul className="cp-limit-list">
-                {c.limits.map((l, k) => (
+                {c.limits.map((l) => (
                   <li key={l}>
-                    <span className="cp-limit-code dl-fig" aria-hidden="true">
-                      L{k + 1}
-                    </span>
                     {l}
                   </li>
                 ))}

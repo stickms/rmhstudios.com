@@ -99,10 +99,8 @@
 
 .cp-limits { border: 1px solid var(--dl-gilt-lo); padding: clamp(16px, 3vw, 28px); display: grid; gap: 10px; background: var(--dl-vellum-hi); }
 .cp-limits-h { border-block-end-width: 0; margin-block-end: 0; padding-block-end: 0; }
-.cp-limits-lead { font-style: italic; color: var(--dl-ink-soft); }
 .cp-limit-list { display: grid; gap: 12px; margin-block-start: 4px; }
-.cp-limit-list li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr); font-size: 18px; line-height: 1.5; text-wrap: pretty; }
-.cp-limit-code { font-size: 12px; font-weight: 500; color: var(--cp-pig); padding-block-start: 0.55em; }
+.cp-limit-list li { font-size: 18px; line-height: 1.5; text-wrap: pretty; }
 .cp-refs { margin-block-start: clamp(28px, 4vw, 44px); padding-block-start: 16px; border-block-start: 1px solid var(--dl-gilt-lo); }
 
 /* The neighbours, on the lapis under the folio. */

@@ -42,7 +42,7 @@ export function useClinicCopy(): RoomCopy[] {
       name: t('clinic.research-name', { defaultValue: 'Research wing' }),
       eyebrow: t('clinic.research-eyebrow', { defaultValue: 'Room 02 / Research / the Co-scientist' }),
       head: [
-        { text: t('clinic.research-h1', { defaultValue: 'The Co-scientist,' }) },
+        { text: t('clinic.research-h1-2', { defaultValue: 'The co-scientist,' }) },
         { text: t('clinic.research-h2', { defaultValue: 'a research partner on a chip.' }), light: true },
       ],
       lede: t('clinic.research-lede', {
@@ -81,7 +81,7 @@ export function useClinicCopy(): RoomCopy[] {
           'The Deeplink optic is a full retinal implant with Kiroshi lenses. It gives twenty times zoom, low-light and thermal vision, and a display that labels what you are looking at.',
       }),
       links: [
-        t('clinic.link-signal-quality', { defaultValue: 'Signal quality' }),
+        t('clinic.link-signal-quality-2', { defaultValue: 'Signal-quality audit' }),
         t('clinic.link-decoder-design', { defaultValue: 'Decoder design' }),
       ],
     },
@@ -98,7 +98,7 @@ export function useClinicCopy(): RoomCopy[] {
       }),
       links: [
         t('clinic.link-atlas', { defaultValue: 'Atlas' }),
-        t('clinic.link-calibration-drift', { defaultValue: 'Calibration drift' }),
+        t('clinic.link-calibration-drift-2', { defaultValue: 'Calibration and drift' }),
       ],
     },
     {
@@ -115,7 +115,7 @@ export function useClinicCopy(): RoomCopy[] {
       links: [
         t('clinic.link-capabilities', { defaultValue: 'Capabilities' }),
         t('clinic.link-closed-loop', { defaultValue: 'Closed-loop simulation' }),
-        t('clinic.link-dataset-audit', { defaultValue: 'Dataset audit' }),
+        t('clinic.link-dataset-audit-2', { defaultValue: 'Dataset and metric audit' }),
       ],
     },
     {
@@ -129,7 +129,7 @@ export function useClinicCopy(): RoomCopy[] {
         defaultValue:
           'It tracks heart rate, blood chemistry and the health of each implant. It warns you before a fault develops and can shut a failing part down safely.',
       }),
-      links: [t('clinic.link-ethics', { defaultValue: 'Ethics' })],
+      links: [t('clinic.link-ethics-2', { defaultValue: 'Ethics and neuro-rights' })],
     },
     {
       name: t('clinic.recovery-name', { defaultValue: 'Recovery' }),
@@ -143,7 +143,7 @@ export function useClinicCopy(): RoomCopy[] {
           'Deeplink firmware recalibrates each implant as your body changes and reports its own accuracy. Updates load through a wired port only, so nothing reaches it over the air.',
       }),
       links: [
-        t('clinic.link-write-up', { defaultValue: 'Write-up' }),
+        t('clinic.link-write-up-2', { defaultValue: 'Experiment write-up' }),
         t('clinic.link-glossary', { defaultValue: 'Glossary' }),
       ],
     },

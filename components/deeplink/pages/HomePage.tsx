@@ -28,16 +28,9 @@ function Hero() {
     <header ref={hero} className="ix-hero">
       <Ornament kind="astrolabe" className="ix-astro" />
       <div className="ix-hero-inner">
-        <p className="ix-eyebrow dl-sc">{t('home.eyebrow-plain', { defaultValue: 'RMH Deeplink, a co-scientist for neural interfaces' })}</p>
         <h1 className="ix-title dl-foil-text">
-          <span className="ix-line">
-            <span>{t('home.t-the', { defaultValue: 'The' })}</span> <span>{t('home.t-future', { defaultValue: 'future' })}</span>
-          </span>{' '}
-          <span className="ix-line ix-is">
-            <span>{t('home.t-is', { defaultValue: 'is' })}</span> <span>{t('home.t-neural', { defaultValue: 'neural.' })}</span>
-          </span>
+          {t('home.title-product', { defaultValue: 'A co-scientist for neural interfaces' })}
         </h1>
-        <p className="ix-sub">{t('home.statement', { defaultValue: 'One instrument. Every experiment. Honest error bars.' })}</p>
         <div className="ix-ctas">
           <DlLink to="/deeplink/co-scientist" className="dl-btn dl-btn-gilt">
             {t('home.cta-primary', { defaultValue: 'Meet the co-scientist' })}
@@ -69,7 +62,7 @@ function Claim() {
     <section className="ix-claim" aria-labelledby="ix-claim-title">
       <div className="ix-claim-main">
         <h2 id="ix-claim-title" className="ix-h2 ix-h2-big">
-          {t('home.statement-title', { defaultValue: 'A partner for the experiment, not a promise about the brain' })}
+          {t('home.statement-title-2', { defaultValue: 'A partner for the experiment' })}
         </h2>
         <div className="ix-cols">
           <p>

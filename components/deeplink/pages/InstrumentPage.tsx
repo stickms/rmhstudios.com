@@ -233,7 +233,7 @@ function Screen({ scene, rows, label, value, unit }: { scene: Scene; rows: Float
         {t('inst.bezel', { defaultValue: 'RMH Deeplink, 0 to 20 kHz' })}
       </p>
       <p className="in-axes">
-        {t('inst.axes', { defaultValue: 'x: {{x}} · y: {{y}} · below: the last {{n}} settings, newest on top, opening with a run-in of P', x: scene.xUnit, y: scene.yUnit, n: HISTORY })}
+        {t('inst.axes-2', { defaultValue: 'x: {{x}} · y: {{y}}', x: scene.xUnit, y: scene.yUnit })}
       </p>
     </figure>
   );
@@ -295,14 +295,12 @@ function Readout({ items }: { items: { label: string; value: string; note?: stri
 
 export function Module({
   id,
-  num,
   title,
   active,
   onSelect,
   children,
 }: {
   id: ModuleId;
-  num: string;
   title: string;
   active: boolean;
   onSelect: (id: ModuleId) => void;
@@ -313,7 +311,6 @@ export function Module({
   return (
     <section className="in-module" data-active={active || undefined} aria-labelledby={hid} onFocusCapture={() => onSelect(id)}>
       <header className="in-module-head">
-        <span className="in-module-num">{num}</span>
         <h3 id={hid} className="in-module-title">
           {title}
         </h3>
@@ -399,7 +396,7 @@ export function InstrumentPage() {
         </div>
 
         <div className="in-panel">
-          <Module id="itr" num="01" title={t('inst.itr.title', { defaultValue: 'Information transfer rate' })} active={active === 'itr'} onSelect={setActive}>
+          <Module id="itr" title={t('inst.itr.title', { defaultValue: 'Information transfer rate' })} active={active === 'itr'} onSelect={setActive}>
             <MathBlock label={t('inst.itr.eq', { defaultValue: 'Wolpaw bits per selection' })} narrow={<WolpawItrNarrow />}>
               <WolpawItr />
             </MathBlock>
@@ -431,7 +428,7 @@ export function InstrumentPage() {
             <Sources ids={['wolpaw2002', 'yuan2013']} />
           </Module>
 
-          <Module id="nyq" num="02" title={t('inst.nyq.title', { defaultValue: 'Sampling and aliasing' })} active={active === 'nyq'} onSelect={setActive}>
+          <Module id="nyq" title={t('inst.nyq.title', { defaultValue: 'Sampling and aliasing' })} active={active === 'nyq'} onSelect={setActive}>
             <MathBlock label={t('inst.nyq.eq', { defaultValue: 'Nyquist condition' })}>
               <Nyquist />
             </MathBlock>
@@ -461,7 +458,7 @@ export function InstrumentPage() {
             <Sources ids={['shannon1949']} />
           </Module>
 
-          <Module id="noise" num="03" title={t('inst.noise.title', { defaultValue: 'Thermal noise floor' })} active={active === 'noise'} onSelect={setActive}>
+          <Module id="noise" title={t('inst.noise.title', { defaultValue: 'Thermal noise floor' })} active={active === 'noise'} onSelect={setActive}>
             <MathBlock label={t('inst.noise.eq', { defaultValue: 'Johnson–Nyquist noise' })}>
               <ThermalNoise />
             </MathBlock>
@@ -482,7 +479,7 @@ export function InstrumentPage() {
             </p>
           </Module>
 
-          <Module id="chance" num="04" title={t('inst.chance.title', { defaultValue: 'Chance level for a finite test set' })} active={active === 'chance'} onSelect={setActive}>
+          <Module id="chance" title={t('inst.chance.title', { defaultValue: 'Chance level for a finite test set' })} active={active === 'chance'} onSelect={setActive}>
             <MathBlock label={t('inst.chance.eq', { defaultValue: 'Binomial chance threshold' })} narrow={<ChanceThresholdNarrow />}>
               <ChanceThreshold />
             </MathBlock>
@@ -505,7 +502,7 @@ export function InstrumentPage() {
             <Sources ids={['combrisson2015']} />
           </Module>
 
-          <Module id="dec" num="05" title={t('inst.explorer.title', { defaultValue: 'Decoder explorer' })} active={active === 'dec'} onSelect={setActive}>
+          <Module id="dec" title={t('inst.explorer.title', { defaultValue: 'Decoder explorer' })} active={active === 'dec'} onSelect={setActive}>
             <p className="in-note">
               {t('inst.explorer.lede', {
                 defaultValue:

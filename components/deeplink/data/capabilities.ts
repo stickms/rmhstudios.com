@@ -129,7 +129,7 @@ export function useCapabilityCopy(): Record<CapabilityId, CapabilityCopy> {
     'signal-quality': {
       id: 'signal-quality',
       name: t('cap.signal-quality.name', { defaultValue: 'Signal-quality audit' }),
-      motto: t('cap.signal-quality.motto', { defaultValue: 'The physics sets the ceiling. Measure it first.' }),
+      motto: t('cap.signal-quality.motto-2', { defaultValue: 'Check the acquisition chain against the physics first.' }),
       summary: t('cap.signal-quality.summary', {
         defaultValue:
           'Checks an acquisition chain against the physics: sampling and filtering, noise floor, referencing, and the spike-detection threshold.',
@@ -162,7 +162,7 @@ export function useCapabilityCopy(): Record<CapabilityId, CapabilityCopy> {
     'dataset-audit': {
       id: 'dataset-audit',
       name: t('cap.dataset-audit.name', { defaultValue: 'Dataset and metric audit' }),
-      motto: t('cap.dataset-audit.motto', { defaultValue: 'Most impressive numbers die in the train–test split.' }),
+      motto: t('cap.dataset-audit.motto-2', { defaultValue: 'Check the train–test split before trusting a number.' }),
       summary: t('cap.dataset-audit.summary', {
         defaultValue:
           'Reads an analysis before anyone trusts it: leakage between training and test data, circular selection, chance levels, and how the headline metric was computed.',
@@ -195,7 +195,7 @@ export function useCapabilityCopy(): Record<CapabilityId, CapabilityCopy> {
     'write-up': {
       id: 'write-up',
       name: t('cap.write-up.name', { defaultValue: 'Experiment write-up' }),
-      motto: t('cap.write-up.motto', { defaultValue: 'Every number travels with its interval.' }),
+      motto: t('cap.write-up.motto-2', { defaultValue: 'Report every number with its interval.' }),
       summary: t('cap.write-up.summary', {
         defaultValue:
           'Drafts the report of an experiment with its uncertainty, its assumptions, the analyses that were planned and the ones that were not.',

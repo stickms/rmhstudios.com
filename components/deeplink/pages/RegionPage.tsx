@@ -86,7 +86,6 @@ export function RegionPage({ id }: { id: RegionId }) {
     { key: 'shown', label: t('atlas.h.shown', { defaultValue: 'What the literature shows' }), body: r.shown },
   ];
   const vars = { '--pg-accent': REGION_ACCENT[id] } as CSSProperties;
-  const numeral = plateNumeral(i + 1, lang);
   return (
     <article className="rg" data-side={i % 2 === 0 ? 'start' : 'end'} style={vars} data-region={id}>
       <div className="rg-split">
@@ -149,9 +148,6 @@ export function RegionPage({ id }: { id: RegionId }) {
 
         <div className="rg-text">
           <header className="rg-head">
-            <span className="rg-bignum" aria-hidden="true">
-              {numeral}
-            </span>
             <p className="rg-plate-no dl-sc">
               {t('rg.plate-of', {
                 defaultValue: 'Plate {{n}} of {{total}}',
@@ -165,11 +161,8 @@ export function RegionPage({ id }: { id: RegionId }) {
           </header>
 
           <ol className="rg-notes">
-            {sections.map((s, k) => (
+            {sections.map((s) => (
               <li key={s.key} className="rg-note">
-                <span className="rg-note-n" aria-hidden="true">
-                  {plateNumeral(k + 1, lang)}
-                </span>
                 <section aria-labelledby={`rg-${s.key}`}>
                   <h2 id={`rg-${s.key}`} className="rg-note-h">
                     {s.label}
@@ -179,24 +172,17 @@ export function RegionPage({ id }: { id: RegionId }) {
               </li>
             ))}
             <li className="rg-note rg-caveat-wrap">
-              <span className="rg-note-n" aria-hidden="true" />
               <section className="rg-caveat" aria-labelledby="rg-caveats">
                 <h2 id="rg-caveats" className="rg-caveat-h dl-sc">
-                  <svg viewBox="0 0 20 18" width="20" height="18" aria-hidden="true" focusable="false">
-                    <path d="M10 1.5 19 17H1Z M10 7v5 M10 14.2v.6" />
-                  </svg>
                   {t('mark.caveat', { defaultValue: 'Caveat' })}
                 </h2>
                 <p className="rg-p">{r.caveats}</p>
               </section>
             </li>
             <li className="rg-note">
-              <span className="rg-note-n" aria-hidden="true">
-                {plateNumeral(4, lang)}
-              </span>
               <section aria-labelledby="rg-co">
                 <h2 id="rg-co" className="rg-note-h">
-                  {t('atlas.h.co', { defaultValue: 'What the co-scientist does with claims about it' })}
+                  {t('atlas.h.co-2', { defaultValue: 'What the co-scientist does' })}
                 </h2>
                 <p className="rg-p">{r.coScientist}</p>
               </section>

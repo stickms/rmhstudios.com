@@ -138,9 +138,6 @@ export function CharterPage() {
               {t('charter.sign', { defaultValue: 'A human author edits, signs and answers for every report.' })}
             </h2>
             <p className="ch-label">{t('charter.sign-label', { defaultValue: 'Signature of the human author' })}</p>
-            <p className="ch-mono">
-              {t('charter.sign-note', { defaultValue: 'The line is left empty. This page does not sign for anyone.' })}
-            </p>
           </div>
         </section>
 

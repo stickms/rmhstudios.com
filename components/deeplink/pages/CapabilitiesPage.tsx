@@ -142,9 +142,9 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
         size="sm"
         className="cb-head"
         title={<span className="cb-h1">{t('caps.title', { defaultValue: 'Capabilities' })}</span>}
-        lede={t('caps.lede', {
+        lede={t('caps.lede-2', {
           defaultValue:
-            'Each capability is a piece of the research loop with a method, an evaluation and stated limits. None of them touches a person directly: they work on designs, simulations, datasets and drafts.',
+            'Each capability is a piece of the research loop with a method, an evaluation and stated limits. None of them touches a person directly. They work on designs, simulations, datasets and drafts.',
         })}
       >
         <ViewToggle
@@ -193,11 +193,8 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
                   >
                     <span className="cb-screw cb-screw-a" aria-hidden="true" />
                     <span className="cb-screw cb-screw-b" aria-hidden="true" />
-                    <p className="cb-code">
-                      <span className="dl-fig">{`DL-${String(i + 1).padStart(2, '0')}`}</span>
-                      <span aria-hidden="true" className="dl-sc">
-                        {t('caps.stage', { defaultValue: 'Stage {{n}} of {{total}}', n: i + 1, total: caps.length })}
-                      </span>
+                    <p className="cb-code dl-sc" aria-hidden="true">
+                      {t('caps.stage', { defaultValue: 'Stage {{n}} of {{total}}', n: i + 1, total: caps.length })}
                     </p>
                     <h2 className="cb-name dl-sc">
                       <DlLink to={`/deeplink/capabilities/${c.id}`} className="cb-link">
@@ -218,7 +215,6 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
                       </span>
                     </div>
                     <p className="cb-sim dl-sc" aria-hidden="true">
-                      <span className="cb-glyph" />
                       {t('caps.simulated', { defaultValue: 'Simulated' })}
                     </p>
                     <span className="cb-jack cb-jack-in" data-jack={`${i}-in`} aria-hidden="true">
@@ -256,7 +252,7 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
       </section>
 
       <section className="cb-rows-wrap" aria-label={t('caps.view-list', { defaultValue: 'List' })}>
-        <p className="cb-caption">{t('caps.list-caption', { defaultValue: 'In the order of the loop: each capability hands its result to the next.' })}</p>
+        <p className="cb-caption">{t('caps.list-caption-2', { defaultValue: 'Each capability hands its result to the next.' })}</p>
         <ol className="cb-rows">
           {caps.map((c, i) => {
             const r = readouts[c.id];

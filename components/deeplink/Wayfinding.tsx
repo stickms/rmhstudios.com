@@ -53,7 +53,6 @@ export function Breadcrumb({ room }: { room: ClinicRoom }) {
         </ol>
       </nav>
       <Link to="/deeplink" hash={roomAnchor(room.id)} className="dl-room-back">
-        <span aria-hidden="true" className="dl-room-arrow" />
         {t('clinic.back-to-room', { defaultValue: 'Back to the {{room}}', room: name })}
       </Link>
     </div>
@@ -122,7 +121,6 @@ export function PageEnd() {
         {prev ? (
           <DlLink to={prev} rel="prev" className="dl-pager-link" data-dir="prev">
             <span className="dl-pager-k">
-              <span aria-hidden="true" className="dl-room-arrow" />
               {t('nav.prev-page', { defaultValue: 'Previous page' })}
             </span>
             <span className="dl-pager-v">{labels.page(prev)}</span>
@@ -134,7 +132,6 @@ export function PageEnd() {
           <DlLink to={next} rel="next" className="dl-pager-link" data-dir="next">
             <span className="dl-pager-k">
               {t('nav.next-page', { defaultValue: 'Next page' })}
-              <span aria-hidden="true" className="dl-room-arrow dl-arrow-next" />
             </span>
             <span className="dl-pager-v">{labels.page(next)}</span>
           </DlLink>

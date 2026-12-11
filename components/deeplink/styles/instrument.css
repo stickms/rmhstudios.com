@@ -56,14 +56,13 @@
 .in-module { display: grid; gap: 14px; padding: clamp(16px, 2.2vw, 26px); background: var(--dl-lapis-2); border: 1px solid var(--dl-gilt); }
 .in-module[data-active] { box-shadow: inset 4px 0 0 var(--dl-gilt-hi); }
 .dl-root:dir(rtl) .in-module[data-active] { box-shadow: inset -4px 0 0 var(--dl-gilt-hi); }
-.in-module-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.in-module-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 @media (max-width: 599px) {
   /* The button gets its own row under the title; the title stops tracking out into three and four lines of capitals. */
-  .in-module-head { grid-template-columns: auto minmax(0, 1fr); row-gap: 8px; }
+  .in-module-head { grid-template-columns: minmax(0, 1fr); row-gap: 8px; }
   .in-module-head .in-select { grid-column: 1 / -1; justify-self: start; }
   .in-module-title { letter-spacing: 0.04em; }
 }
-.in-module-num { font-family: var(--dl-mono); font-size: 13px; color: var(--dl-text-soft); }
 .in-module-title { font-weight: 500; font-size: 19px; line-height: 1.25; color: var(--dl-gilt); font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; text-wrap: balance; }
 .dl-root:lang(ar) .in-module-title { font-variant-caps: normal; letter-spacing: 0; }
 .in-select { min-block-size: 44px; padding-inline: 14px; cursor: pointer; background: transparent; color: var(--dl-gilt-hi); border: 1px solid var(--dl-gilt); font-family: var(--dl-serif); font-size: 16px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; }

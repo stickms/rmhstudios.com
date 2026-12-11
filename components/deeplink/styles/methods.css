@@ -5,8 +5,6 @@
 .mt { position: relative; padding-block-end: 8px; }
 .dl-root .mt-head { max-inline-size: 1600px; }
 .mt-head .dl-band-title { font-size: clamp(3.4rem, 14vw, 6rem); line-height: 0.95; }
-.mt-head .dl-band-eyebrow { order: 2; font-family: var(--dl-fell); font-style: italic; font-size: 22px; font-variant-caps: normal; font-feature-settings: normal; letter-spacing: 0; color: var(--dl-text-soft); text-transform: none; }
-.dl-root:lang(ar) .mt-head .dl-band-eyebrow { font-family: var(--dl-serif); font-style: normal; }
 .mt-head .dl-band-lede { order: 3; }
 
 /* the board: stages at the start, the plate at the end */
@@ -30,13 +28,11 @@
 
 .mt-body { min-inline-size: 0; display: grid; gap: 16px; align-content: start; }
 .mt-body p { max-inline-size: 62ch; text-wrap: pretty; }
-.mt-kicker { font-size: 17px; color: var(--dl-gilt); }
 .mt-h2 { font-family: var(--dl-fell); font-weight: 400; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.05; text-wrap: balance; color: var(--dl-text); }
 .dl-root:lang(ar) .mt-h2 { font-family: var(--dl-serif); line-height: 1.3; }
-.mt-aside { font-style: italic; color: var(--dl-text-soft); border-inline-start: 2px solid var(--dl-gilt-lo); padding-inline-start: 14px; }
-.mt-limits { display: grid; gap: 10px; counter-reset: lim; }
-.mt-limits li { counter-increment: lim; position: relative; padding-inline-start: 2.6em; max-inline-size: 62ch; text-wrap: pretty; }
-.mt-limits li::before { content: 'R' counter(lim); position: absolute; inset-inline-start: 0; font-family: var(--dl-mono); font-size: 13px; color: var(--dl-gilt); padding-block-start: 0.4em; }
+.mt-aside { font-style: italic; color: var(--dl-text-soft); }
+.mt-limits { display: grid; gap: 10px; }
+.mt-limits li { max-inline-size: 62ch; text-wrap: pretty; }
 .dl-root[data-dl-page='methods'] .dl-cite { color: var(--dl-gilt-hi); }
 .dl-root[data-dl-page='methods'] .dl-figure { border-color: var(--dl-gilt-lo); }
 .dl-root[data-dl-page='methods'] .dl-stamp { color: var(--dl-carmine); }
@@ -60,7 +56,6 @@
 .mt-sh-dot { fill: #2a6436; }
 .mt-sh-report { fill: none; stroke: var(--dl-ink); stroke-width: 1.5; }
 .mt-sh-fig { font-family: var(--dl-fell); font-style: normal; fill: var(--dl-ink); font-size: 15px; paint-order: stroke; stroke: var(--dl-buff); stroke-width: 4px; }
-.mt-sh-key { font-family: var(--dl-fell); font-style: italic; fill: #2a6436; font-size: 16px; }
 .mt-sh-tag, .mt-sh-note, .mt-sh-rep { font-family: var(--dl-fell); font-style: italic; fill: var(--dl-ink); font-size: 15px; paint-order: stroke; stroke: var(--dl-buff); stroke-width: 4px; stroke-linejoin: round; }
 .mt-sh-note { fill: var(--dl-ink-soft); font-size: 14.5px; }
 .mt-sh-rep { font-size: 15px; }

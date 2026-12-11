@@ -87,7 +87,7 @@ export function Footer() {
           <div>
             <p className="dl-footer-head">{t('footer.elsewhere', { defaultValue: 'Elsewhere' })}</p>
             <DlLink to="/deeplink">{t('footer.front', { defaultValue: 'Front page' })}</DlLink>
-            <a href="/">{t('nav.back', { defaultValue: '← RMH Studios' })}</a>
+            <a href="/">{t('nav.back-2', { defaultValue: 'RMH Studios' })}</a>
           </div>
         </nav>
       </div>
