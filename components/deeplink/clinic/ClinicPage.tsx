@@ -114,8 +114,13 @@ export function ClinicPage() {
                   <ul className="dlc-links">
                     {room.links.map((to, li) => (
                       <li key={to}>
-                        <DlLink to={to} className="dlc-link">
+                        <DlLink to={to} className={li === 0 ? 'dlc-link dlc-go' : 'dlc-link'}>
                           {c.links[li]}
+                          {li === 0 ? (
+                            <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                              <path d="M2.5 8h11M9 3.5 13.5 8 9 12.5" />
+                            </svg>
+                          ) : null}
                         </DlLink>
                       </li>
                     ))}

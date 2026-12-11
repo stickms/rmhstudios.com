@@ -126,3 +126,63 @@
 /* The clinic frame: a white page, no ruling and no gutter shadow. */
 .dl-root .cs-spread { background: #fff; background-image: none; border: 1px solid var(--dlc-line); border-radius: 28px; }
 .dl-root .cs-opening::before { display: none; }
+
+/* ── the product: the DL-CS1 chip above the page's own title band ─────────────────────────────────── */
+.cs-chip { max-inline-size: 1164px; margin-inline: auto; padding: clamp(16px, 3vw, 32px) var(--dl-pad) 0; }
+.cs-chip-card {
+  display: grid; gap: clamp(24px, 4vw, 48px); padding: clamp(20px, 4vw, 48px);
+  background: #ffffff; border: 1px solid var(--dlc-line); border-radius: 28px;
+}
+@media (min-width: 900px) { .cs-chip-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; } }
+.cs-chip-words { display: grid; gap: 14px; align-content: start; min-inline-size: 0; }
+.cs-chip-eyebrow {
+  display: flex; align-items: center; gap: 10px; margin: 0; color: var(--dlc-acc-ink); font-family: var(--dlc-mono); font-size: 12px;
+  letter-spacing: 0.08em; line-height: 1.4; text-transform: uppercase;
+}
+.cs-chip-eyebrow::before { content: ''; flex: none; inline-size: 24px; block-size: 1px; background: var(--dlc-acc-ink); }
+.cs-chip-title { margin: 0; font-family: var(--dlc-sans); font-weight: 600; font-size: clamp(1.9rem, 3.6vw, 2.9rem); line-height: 1.05; letter-spacing: -0.035em; color: var(--dlc-ink); text-wrap: balance; }
+.cs-chip-lede { margin: 0; max-inline-size: 36em; font-size: 16px; line-height: 1.55; color: var(--dlc-soft); text-wrap: pretty; }
+.cs-chip-specs { margin: 6px 0 0; border-block-start: 1px solid var(--dlc-line); }
+.cs-chip-specs > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 4px 16px; padding-block: 10px; border-block-end: 1px solid var(--dlc-line); }
+.cs-chip-specs dt { margin: 0; font-family: var(--dlc-mono); font-size: 12px; letter-spacing: 0.08em; line-height: 1.6; text-transform: uppercase; color: var(--dlc-soft); }
+.cs-chip-specs dd { margin: 0; font-size: 15px; line-height: 1.45; color: var(--dlc-ink); }
+@media (max-width: 420px) { .cs-chip-specs > div { grid-template-columns: minmax(0, 1fr); } }
+
+.cs-chip-fig {
+  margin: 0; display: grid; gap: 14px; padding: clamp(12px, 2vw, 22px); border: 1px solid var(--dlc-line); border-radius: 20px;
+  background-color: #f6f8f9;
+  background-image: linear-gradient(var(--dlc-line) 1px, transparent 1px), linear-gradient(90deg, var(--dlc-line) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: -1px -1px;
+}
+.cs-chip-svg { inline-size: 100%; block-size: auto; display: block; overflow: visible; }
+.cs-chip-shadow { fill: var(--dlc-ink); opacity: 0.12; filter: blur(6px); }
+.cs-chip-frame { fill: var(--dlc-ink); }
+.cs-chip-sheen { fill: url(#cs-chip-sheen); }
+.cs-chip-bevel { fill: none; stroke: #fff; stroke-opacity: 0.22; stroke-width: 1; }
+.cs-chip-screw { fill: #2a323a; stroke: #fff; stroke-opacity: 0.35; }
+.cs-chip-win { fill: #0a1f21; stroke: #fff; stroke-opacity: 0.4; stroke-width: 1.5; }
+.cs-chip-glass { fill: url(#cs-chip-glass); }
+.cs-chip-traces path { fill: none; stroke: var(--dlc-acc); stroke-opacity: 0.8; stroke-width: 1; stroke-linejoin: round; }
+.cs-chip-traces rect { fill: url(#cs-chip-gold); }
+.cs-chip-die { fill: #1d2a2c; stroke: #8fa6a4; stroke-opacity: 0.7; }
+.cs-chip-die-in { fill: #0e1a1c; stroke: var(--dlc-acc); stroke-opacity: 0.9; }
+.cs-chip-die-x { stroke: var(--dlc-acc); stroke-opacity: 0.5; stroke-width: 0.8; }
+.cs-chip-etch { fill: #d6dde3; font-family: var(--dlc-mono); font-size: 19px; letter-spacing: 0.1em; }
+.cs-chip-led { fill: var(--dlc-acc); }
+.cs-chip-led-glow { fill: var(--dlc-acc); opacity: 0.28; filter: blur(3px); }
+.cs-chip-bed { fill: #fff; fill-opacity: 0.08; stroke: #fff; stroke-opacity: 0.18; }
+.cs-chip-pad { fill: url(#cs-chip-gold); stroke: #7a5a1a; stroke-opacity: 0.6; stroke-width: 0.6; }
+.cs-chip-lead path { stroke: var(--dlc-ink); stroke-width: 1; fill: none; }
+.cs-chip-lead circle { fill: var(--dlc-ink); }
+.cs-chip-mk circle { fill: #fff; stroke: var(--dlc-ink); stroke-width: 1.2; }
+.cs-chip-mk text { font-family: var(--dlc-mono); font-size: 17px; font-weight: 500; fill: var(--dlc-ink); }
+.cs-chip-parts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding: 0; list-style: none; counter-reset: part; font-size: 14px; color: var(--dlc-ink); }
+.cs-chip-parts li { display: flex; align-items: center; gap: 8px; counter-increment: part; }
+.cs-chip-parts li::before {
+  content: counter(part); flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border: 1px solid var(--dlc-ink); border-radius: 50%;
+  background: #fff; font-family: var(--dlc-mono); font-size: 12px; line-height: 1;
+}
+.dl-root:lang(ar) .cs-chip-eyebrow, .dl-root:lang(ar) .cs-chip-specs dt { letter-spacing: 0; text-transform: none; }
+.dl-root:lang(ar) .cs-chip-title { letter-spacing: 0; line-height: 1.3; }
+/* Under 900px the product comes first and its words follow. */
+@media (max-width: 899px) { .cs-chip-fig { order: -1; } }
