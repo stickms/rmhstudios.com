@@ -3,9 +3,18 @@
  * bundle. The page's own loop owns time and the walk; this draws what it is told (`frame`) and only when asked: the canvas
  * is `frameloop="demand"` and the page calls `invalidate` once per frame while it runs, or once per settled room under Still.
  *
- * Cost: a 90 m hall of a few dozen draw calls (the hall is boxes and instanced meshes, the fixtures merged per material, one cabinet or dispenser per room), 61 to 250 triangles per fixture and at most three objects (the current room
- * and its neighbours) of up to ten thousand triangles each; one transmission pass while a glass lens is in view; no shadow
- * maps. Pixel ratio is capped at 1.5 (1.25 on a narrow screen) and steps down when `AdaptiveQuality` sees slow frames.
+ * The walk is a route through a building, not a hall: `route.ts` is the floor plan (fourteen pieces: a lobby, a doorway into a
+ * low vestibule, the research bay, a T-junction, a round scan room, a glazed airlock, the dark optics lab, a curved corridor,
+ * the neural gallery, a ramp down into the foundry, a roller-door passage, the round theatre and the recovery suite; five
+ * turns, three to the right and two to the left) and `building.ts` builds it. The camera rides the route's centre line, its
+ * heading is the line's tangent averaged over ten metres (five either side) so each corner turns gently, and it leans toward the room's plinth at
+ * rest and looks along the way in between. One scroll screen takes it from one room's rest to the next.
+ *
+ * Cost: a few merged meshes per piece (walls, floor, ceiling, trim, decor, each material once), and only the pieces within
+ * 36 m of the camera along the route are drawn (three to six of fourteen); about 100 to 150 draw calls and under 150k triangles in
+ * view with the products. At most three objects (the current room and its neighbours) of up to ten thousand triangles each;
+ * one transmission pass while a glass lens is in view; no shadow maps. Pixel ratio is capped at 1.5 (1.25 on a narrow screen)
+ * and steps down when `AdaptiveQuality` sees slow frames.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -13,23 +22,17 @@ import { ACESFilmicToneMapping, Color, FogExp2, type Group, PMREMGenerator, type
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import AdaptiveQuality from '@/components/render/AdaptiveQuality';
 import { governedDpr } from '@/lib/render/useRenderQuality';
-import { clamp, lerp } from '@/lib/core/math';
-import { ROOM_SPACING } from '../rooms';
-import { buildCorridor, PRODUCT_SCALE, plinthAt } from './corridor';
+import { clamp } from '@/lib/core/math';
+import { buildBuilding, plinthAt, plinthHeading, PRODUCT_SCALE } from './building';
 import { disposeGeometry, makeMats, type Built, type Mats } from './kit';
 import { buildFor } from './objects';
 import type { StageProps } from './frame';
+import { cameraAt, PLINTH_AHEAD, STATIONS, walkToS, yawAt } from './route';
 
-const D = ROOM_SPACING;
 /** The far end of the hall: fog and clear colour. A little cooler and darker than the lit walls, so distance reads as depth. */
 const GROUND = '#d6dde2';
-const smooth = (a: number, b: number, x: number) => {
-  const k = clamp((x - a) / (b - a), 0, 1);
-  return k * k * (3 - 2 * k);
-};
-/** How far before its plinth the camera rests, in metres: the hall's start is this far before the first room. */
-const REST = 3.8;
-const side = (i: number) => (i % 2 === 0 ? 1 : -1);
+/** The look's reach, horizontally: the camera looks at a point 2 m across the walk and 3.8 m on (`LEAN` is that angle). */
+const LOOK_REACH = Math.hypot(2, PLINTH_AHEAD);
 
 /** The image-based light: three's own room, made into a prefiltered map at start. Nothing is downloaded. */
 function Environment() {
@@ -51,7 +54,7 @@ function Environment() {
   return null;
 }
 
-/** The walk's camera: the path, the pointer look and the sideways shift, from `frame`. */
+/** The walk's camera: the route, the pointer look and the sideways shift, from `frame`. */
 function Rig({ frame }: { frame: StageProps['frame'] }) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
@@ -59,30 +62,20 @@ function Rig({ frame }: { frame: StageProps['frame'] }) {
   useFrame(() => {
     const f = frame.current;
     const walk = clamp(f.walk, 0, f.rooms - 1);
-    const i = Math.min(Math.floor(walk), f.rooms - 1);
-    const fr = walk - i;
-    const j = Math.min(i + 1, f.rooms - 1);
-    // Positions in the corridor's own frame (forward is +Z), mirrored into three's at the end (forward is -Z).
-    const rx = lerp(-side(i), -side(j), smooth(0.12, 0.88, fr)) * 0.75;
-    const ry = 0.22 + 0.025 * Math.sin(walk * D * 2.4);
-    const rz = walk * D - REST;
-    const k = smooth(0.18, 0.7, fr);
-    const tx = lerp(side(i) * 1.25, side(j) * 1.25, k);
-    const tz = lerp(i * D, j * D, k);
-    let dx = tx - rx;
-    let dz = tz - rz;
+    // On the route, to the side opposite the plinth, crossing over between rooms.
+    const { x, z, level, s, fr } = cameraAt(walk);
+    // A faint bob of the eye while moving, none at rest; the eye rides the floor down the ramp.
+    const bob = 0.025 * Math.sin(s * 2.4) * Math.sin(Math.PI * fr);
+    const y = 0.22 + level + bob;
+    // The heading is the route's, leaned toward the plinth's side at rest, plus the pointer.
+    const yaw = yawAt(walk, f.lookX);
     // On a tall, narrow screen the product sits above the words card: look a little lower and a little closer.
     const tall = clamp((size.height / size.width - 1) / 0.6, 0, 1);
-    const dy0 = 0.3 - 0.45 * tall - ry;
-    const len = Math.hypot(dx, dy0, dz);
-    dx /= len;
-    dz /= len;
-    const a = -f.lookX * 0.2;
-    const c = Math.cos(a);
-    const s = Math.sin(a);
-    fw.set(dx * c - dz * s, dy0 / len + f.lookY * 0.09, dx * s + dz * c).normalize();
-    camera.position.set(rx, ry, -rz);
-    camera.lookAt(rx + fw.x, ry + fw.y, -(rz + fw.z));
+    const dy0 = 0.3 - 0.45 * tall - (0.22 + bob);
+    const len = Math.hypot(LOOK_REACH, dy0);
+    fw.set((-Math.sin(yaw) * LOOK_REACH) / len, dy0 / len + f.lookY * 0.09, (-Math.cos(yaw) * LOOK_REACH) / len).normalize();
+    camera.position.set(x, y, z);
+    camera.lookAt(x + fw.x, y + fw.y, z + fw.z);
     const w = size.width;
     const h = size.height;
     const m = Math.min(w, h);
@@ -100,6 +93,7 @@ function Rig({ frame }: { frame: StageProps['frame'] }) {
 function Fixture({ k, mats, frame }: { k: number; mats: Mats; frame: StageProps['frame'] }) {
   const built = useMemo<Built>(() => buildFor(k, mats), [k, mats]);
   const at = useMemo(() => plinthAt(k), [k]);
+  const heading = plinthHeading(k);
   const turn = useRef<Group>(null);
   useEffect(() => () => disposeGeometry(built.group), [built]);
   useFrame(() => {
@@ -108,7 +102,7 @@ function Fixture({ k, mats, frame }: { k: number; mats: Mats; frame: StageProps[
     built.update?.(t);
   });
   return (
-    <group position={at} scale={PRODUCT_SCALE}>
+    <group position={at} rotation-y={heading} scale={PRODUCT_SCALE}>
       <group ref={turn}>
         <primitive object={built.group} />
       </group>
@@ -118,11 +112,12 @@ function Fixture({ k, mats, frame }: { k: number; mats: Mats; frame: StageProps[
 
 function Scene({ frame, mats }: { frame: StageProps['frame']; mats: Mats }) {
   const rooms = frame.current.rooms;
-  const corridor = useMemo(() => buildCorridor(mats, rooms), [mats, rooms]);
-  useEffect(() => () => corridor.dispose(), [corridor]);
+  const building = useMemo(() => buildBuilding(mats), [mats]);
+  useEffect(() => () => building.dispose(), [building]);
   const [near, setNear] = useState(() => Math.round(frame.current.walk));
   const last = useRef(near);
   useFrame(() => {
+    building.show(walkToS(clamp(frame.current.walk, 0, rooms - 1)));
     const at = Math.round(clamp(frame.current.walk, 0, rooms - 1));
     if (at !== last.current) {
       last.current = at;
@@ -137,7 +132,7 @@ function Scene({ frame, mats }: { frame: StageProps['frame']; mats: Mats }) {
       <hemisphereLight args={['#f4f8fb', '#aab4bc', 0.32]} />
       <directionalLight position={[1.5, 4, 3]} intensity={1.0} color="#fff8f0" />
       <directionalLight position={[-3, 2, -2]} intensity={0.35} color="#d6ecff" />
-      <primitive object={corridor.group} />
+      <primitive object={building.group} />
       {shown.map((k) => (
         <Fixture key={k} k={k} mats={mats} frame={frame} />
       ))}
@@ -162,7 +157,7 @@ export default function ClinicStage({ frame, live, onReady, onLost }: StageProps
     <Canvas
       frameloop="demand"
       dpr={dpr}
-      camera={{ fov: 38, near: 0.1, far: 95, position: [0, 0.22, REST] }}
+      camera={{ fov: 38, near: 0.1, far: 95, position: [STATIONS[0]!.rest.x, 0.22, STATIONS[0]!.rest.z] }}
       gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
       style={{ position: 'absolute', inset: 0 }}
       aria-hidden="true"

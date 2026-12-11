@@ -24,8 +24,8 @@ import type { ReactNode } from 'react';
 import { motionStill } from '@/lib/appearance/prefs';
 import { clamp, lerp } from '@/lib/core/math';
 import { isLowEndCapability } from '@/lib/low-end';
-import { ROOM_SPACING } from './rooms';
 import type { StageFrame } from './stage/frame';
+import { metresAt } from './stage/route';
 
 // The only import of the stage: a separate chunk, fetched once the page is armed and a WebGL context is possible.
 const ClinicStage = lazy(() => import('./stage/ClinicStage'));
@@ -33,7 +33,7 @@ const ClinicStage = lazy(() => import('./stage/ClinicStage'));
 export interface ClinicProgress {
   /** The room the walk is nearest to. */
   at: number;
-  /** Whole metres walked from the lobby. */
+  /** Whole metres walked from the lobby, counted along the route (it turns corners). */
   metres: number;
   /** True until the first sliver of the walk, while the hint is shown. */
   start: boolean;
@@ -178,7 +178,7 @@ export function ClinicScene({
           layer.toggleAttribute('data-live', current);
         }
       }
-      const next: ClinicProgress = { at: here, metres: Math.round(p * ROOM_SPACING), start: p < 0.15 };
+      const next: ClinicProgress = { at: here, metres: metresAt(p), start: p < 0.15 };
       if (next.at !== last.at || next.metres !== last.metres || next.start !== last.start) {
         last = next;
         callbacks.current.onProgress(next);

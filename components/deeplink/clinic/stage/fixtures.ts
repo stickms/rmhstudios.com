@@ -1,27 +1,13 @@
 /**
- * The clinic's wall fixtures: a glazed cabinet and a dispenser with a sign. Each room gets one, on the plinth's wall and away
- * from the words, and the wall behind the plinth stays plain. All of it is built in a wall-local frame
- * (x out from the wall, y up, z along it), moved into place, and merged per material, so the whole set is a handful of
- * draw calls however many rooms there are.
+ * The clinic's wall fixtures: a glazed cabinet and a dispenser with a sign. Each is built in a wall-local frame (x out from
+ * the wall, y up, z along it) and moved onto a wall of a piece by `placeFixture`, which hands it to the piece's builder, so
+ * a fixture costs no draw call of its own: it merges into the piece's meshes by material.
  */
-import {
-  BoxGeometry,
-  BufferGeometry,
-  CylinderGeometry,
-  DoubleSide,
-  Group,
-  Matrix4,
-  Mesh,
-  MeshPhysicalMaterial,
-  MeshStandardMaterial,
-  type Material,
-} from 'three';
+import { BoxGeometry, type BufferGeometry, CylinderGeometry, DoubleSide, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Vector3, type Material } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { ROOM_SPACING } from '../rooms';
+import type { Builder } from './arch';
 import type { Mats } from './kit';
 
-type Parts = Map<Material, BufferGeometry[]>;
 type Add = (material: Material, g: BufferGeometry) => void;
 
 const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new BoxGeometry(d, h, w).translate(x, y, z);
@@ -30,14 +16,14 @@ const rbox = (w: number, h: number, d: number, r: number, x: number, y: number, 
 /** A cylinder standing along y, at depth x. */
 const cylY = (r: number, h: number, x: number, y: number, z: number, seg = 14) => new CylinderGeometry(r, r, h, seg).translate(x, y, z);
 
-interface Set {
+export interface FixtureSet {
   casework: MeshStandardMaterial;
   glass: MeshPhysicalMaterial;
   m: Mats;
 }
 
 /** A glazed cabinet: a carcass, a back panel, three shelves of bottles and cases, a glass door and a handle. */
-function cabinet(a: Add, s: Set, zc: number) {
+function cabinet(a: Add, s: FixtureSet, zc: number) {
   const { m, casework, glass } = s;
   const W = 1.1;
   const Ht = 1.4;
@@ -72,7 +58,7 @@ function cabinet(a: Add, s: Set, zc: number) {
 }
 
 /** A hand-hygiene dispenser with its drip tray, a glove-box rack, and a backlit sign. */
-function dispenser(a: Add, s: Set, zc: number) {
+function dispenser(a: Add, s: FixtureSet, zc: number) {
   const { m, casework } = s;
   a(casework, rbox(0.2, 0.3, 0.1, 0.02, 0.05, 0.2, zc - 0.5));
   a(m.titanium, rbox(0.1, 0.03, 0.05, 0.01, 0.11, 0.1, zc - 0.5));
@@ -90,14 +76,11 @@ function dispenser(a: Add, s: Set, zc: number) {
   for (let i = 0; i < 3; i++) a(m.teal, box(0.02, 0.02, 0.004, 0.026, 0.95, zc + 0.2 + i * 0.035));
 }
 
-/** Only the quiet two are used: a glazed cabinet and the dispenser with its sign. */
-const TYPES = [cabinet, dispenser] as const;
-/** Where the room's fixture stands along the hall, in metres from the plinth (negative is further on). */
-const ZW = 0.9;
+export type FixtureKind = 'cabinet' | 'dispenser';
 
-/** Builds every room's fixtures as a few merged meshes. `side(k)` is the side of room k's plinth: 1 is +x. */
-export function buildFixtures(m: Mats, rooms: number, half: number, side: (k: number) => number, keep: <T extends { dispose(): void }>(x: T) => T): Group {
-  const set: Set = {
+/** The shared materials of the fixtures. `keep` registers them for disposal. */
+export function fixtureSet(m: Mats, keep: <T extends { dispose(): void }>(x: T) => T): FixtureSet {
+  return {
     casework: keep(new MeshStandardMaterial({ color: '#e6eaec', roughness: 0.5 })),
     glass: keep(
       new MeshPhysicalMaterial({
@@ -114,33 +97,15 @@ export function buildFixtures(m: Mats, rooms: number, half: number, side: (k: nu
     ),
     m,
   };
-  const parts: Parts = new Map();
-  const place = new Matrix4();
-  for (let k = 0; k < rooms; k++) {
-    const s = side(k);
-    const centre = -k * ROOM_SPACING;
-    place.makeRotationY(s > 0 ? Math.PI : 0).setPosition(s * half, 0, centre);
-    const add: Add = (material, g) => {
-      const flat = g.index ? g.toNonIndexed() : g;
-      if (flat !== g) g.dispose();
-      g = flat;
-      g.applyMatrix4(place);
-      const list = parts.get(material) ?? [];
-      list.push(g);
-      parts.set(material, list);
-    };
-    // One calm fixture per room, a metre past the plinth's own span of wall. The wall behind each plinth, as the rest camera sees it, stays plain.
-    TYPES[k % 2]!(add, set, -s * ZW);
-  }
-  const group = new Group();
-  for (const [material, list] of parts) {
-    const merged = mergeGeometries(list, false);
-    list.forEach((g) => g.dispose());
-    if (!merged) continue;
-    keep(merged);
-    const mesh = new Mesh(merged, material);
-    if (material === set.glass) mesh.renderOrder = 2;
-    group.add(mesh);
-  }
-  return group;
+}
+
+/**
+ * Puts a fixture on a wall: at `(x, z)` in the piece's frame (z = -f), facing along `(nx, nz)`, the wall's inward normal,
+ * `along` metres along the wall from that point. The fixture merges into the piece's builder.
+ */
+export function placeFixture(b: Builder, set: FixtureSet, kind: FixtureKind, x: number, z: number, nx: number, nz: number, along = 0, dy = 0) {
+  // wall-local x is the inward normal, y is up, z = x cross y
+  const place = new Matrix4().makeBasis(new Vector3(nx, 0, nz), new Vector3(0, 1, 0), new Vector3(-nz, 0, nx)).setPosition(x, dy, z);
+  const add: Add = (material, g) => b.add(material, g, place, material === set.glass ? 2 : 0);
+  (kind === 'cabinet' ? cabinet : dispenser)(add, set, along);
 }
