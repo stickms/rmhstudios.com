@@ -148,8 +148,6 @@ export function CapabilityPage({ id }: { id: CapabilityId }) {
   const c = all[id];
   const p = protocols[id];
   const i = CAPABILITY_IDS.indexOf(id);
-  const prev = all[CAPABILITY_IDS[(i + CAPABILITY_IDS.length - 1) % CAPABILITY_IDS.length]!];
-  const next = all[CAPABILITY_IDS[(i + 1) % CAPABILITY_IDS.length]!];
   const code = `DL-${String(i + 1).padStart(2, '0')}`;
   const critical = p.steps.filter((s) => s.critical).length;
   const through = Math.max(...c.cites.map((k) => citation(k).year));
@@ -333,21 +331,6 @@ export function CapabilityPage({ id }: { id: CapabilityId }) {
           <RefList className="cp-refs" title={t('cp.refs', { defaultValue: 'References for this protocol' })} ids={c.cites} />
         </Plate>
       </div>
-
-      <nav className="cp-next" aria-label={t('cp.next-label', { defaultValue: 'Other protocols' })}>
-        <DlLink to={`/deeplink/capabilities/${prev.id}`} className="cp-next-link" rel="prev">
-          <span className="cp-next-k dl-sc">{t('cp.prev', { defaultValue: 'Previous protocol' })}</span>
-          <span className="cp-next-v">{prev.name}</span>
-        </DlLink>
-        <DlLink to="/deeplink/capabilities" className="cp-next-link">
-          <span className="cp-next-k dl-sc">{t('cp.all', { defaultValue: 'The rack' })}</span>
-          <span className="cp-next-v">{t('cp.all-line', { defaultValue: 'All six capabilities' })}</span>
-        </DlLink>
-        <DlLink to={`/deeplink/capabilities/${next.id}`} className="cp-next-link" rel="next">
-          <span className="cp-next-k dl-sc">{t('cp.next', { defaultValue: 'Next protocol' })}</span>
-          <span className="cp-next-v">{next.name}</span>
-        </DlLink>
-      </nav>
     </article>
   );
 }

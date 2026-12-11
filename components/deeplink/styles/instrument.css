@@ -93,5 +93,3 @@
 
 .in-curves { max-inline-size: 1600px; margin-inline: auto; padding: clamp(24px, 3vw, 40px) var(--dl-pad) 0; display: grid; gap: 12px; --pg-ink: var(--dl-text); --pg-mute: var(--dl-text-soft); --pg-bg: var(--dl-lapis-1); --pg-accent: var(--dl-gilt); --dl-ink: var(--dl-text); --dl-vellum: var(--dl-lapis-1); --dl-s1: #1e6b66; --dl-s2: #0c1116; --dl-s3: #6b3fa0; }
 .in-curves > * { max-inline-size: 980px; }
-.in-next { font-size: 17px; font-variant-caps: all-small-caps; font-feature-settings: 'smcp', 'c2sc'; letter-spacing: 0.08em; }
-.in-next a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--dl-gilt-hi); text-underline-offset: 5px; }

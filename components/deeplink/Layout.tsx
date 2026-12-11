@@ -1,16 +1,20 @@
 /**
  * RMH Deeplink's shell. The front page is the clinic walk, which brings its own header; every other page sits in the
- * clinic frame: the header, a strip that names the room the page belongs to and leads back to it, the page, and the
- * footer. The layout writes the leaf route's key on `.dl-root` (`data-dl-page`) and the page's sheet binds to it.
+ * clinic frame: the header with the section list, the breadcrumb (which also leads back to the room the page belongs to
+ * on the walk), the page, its previous and next links, and the footer. A long page also gets "On this page". The layout writes the leaf route's key on `.dl-root` (`data-dl-page`) and the page's sheet binds to it.
  * `children` is the page (the route's `<Outlet />`, or its error or not-found page, which also pass `status`).
  */
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { Footer, ClinicHeader, RoomStrip } from './Chrome';
+import { Footer, ClinicHeader } from './Chrome';
+import { Breadcrumb, OnThisPage, PageEnd, SiblingStrip } from './Wayfinding';
 import { roomOfPath } from './clinic/rooms';
 import { useDeeplinkMorph } from './clinic/morph';
+
+/** The pages with several headed sections, which get the "On this page" list. */
+const LONG_PAGES: ReadonlySet<string> = new Set(['charter', 'cosci', 'methods', 'ethics', 'open', 'bib']);
 
 /** Leaf route id to page key. Anything else is an error or not-found page. */
 const PAGE_KEYS: Readonly<Record<string, string>> = {
@@ -36,6 +40,7 @@ export default function DeeplinkLayout({ children, status = false }: { children?
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const key = status ? 'status' : (PAGE_KEYS[leaf ?? ''] ?? 'status');
   const walk = key === 'clinic';
+  const long = !status && LONG_PAGES.has(key);
   const room = roomOfPath(pathname);
   useDeeplinkMorph();
   // The room a subpage belongs to is the room whose panel the morph grows from and shrinks back to (see `morph.ts`).
@@ -48,8 +53,13 @@ export default function DeeplinkLayout({ children, status = false }: { children?
         {t('skip', { defaultValue: 'Skip to content' })}
       </a>
       {walk ? null : <ClinicHeader />}
-      {walk || status ? null : <RoomStrip room={room} />}
-      <main id="main">{children ?? <Outlet />}</main>
+      {walk || status ? null : <Breadcrumb room={room} />}
+      {walk || status ? null : <SiblingStrip />}
+      <main id="main" data-toc={long || undefined}>
+        {long ? <OnThisPage /> : null}
+        <div className="dl-main-body">{children ?? <Outlet />}</div>
+        {walk || status ? null : <PageEnd />}
+      </main>
       {walk ? null : <Footer />}
     </div>
   );

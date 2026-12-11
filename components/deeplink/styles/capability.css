@@ -106,13 +106,3 @@
 .cp-refs { margin-block-start: clamp(28px, 4vw, 44px); padding-block-start: 16px; border-block-start: 1px solid var(--dl-gilt-lo); }
 
 /* The neighbours, on the lapis under the folio. */
-.cp-next { display: grid; max-inline-size: 720px; margin: clamp(24px, 4vw, 48px) auto 0; padding-inline: var(--dl-pad); inline-size: 100%; border-block: 1px solid var(--dl-gilt-lo); }
-@media (min-width: 760px) { .cp-next { grid-template-columns: repeat(3, minmax(0, 1fr)); max-inline-size: calc(720px + 2 * var(--dl-pad)); } .cp-next-link + .cp-next-link { border-inline-start: 1px solid var(--dl-gilt-lo); } }
-.cp-next-link { display: grid; gap: 2px; align-content: center; min-block-size: 84px; padding: 14px clamp(10px, 1.6vw, 20px); text-decoration: none; }
-.cp-next-link:first-child { padding-inline-start: 0; }
-.cp-next-link:last-child { text-align: end; padding-inline-end: 0; }
-.cp-next-link:hover .cp-next-v { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 1px; color: var(--dl-gilt-hi); }
-.cp-next-k { font-size: 15px; color: var(--dl-text-soft); }
-.cp-next-v { font-family: var(--dl-fell); font-size: clamp(20px, 2.4vw, 26px); line-height: 1.15; color: var(--dl-gilt); }
-.dl-root:lang(ar) .cp-next-v { font-family: var(--dl-serif); }
-@media (max-width: 759px) { .cp-next-link + .cp-next-link { border-block-start: 1px solid var(--dl-gilt-lo); } .cp-next-link:last-child { text-align: start; } .cp-next-link { padding-inline: 0; } }

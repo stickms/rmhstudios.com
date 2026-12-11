@@ -14,7 +14,7 @@ import { medianNoise, rms, syntheticTrace, thresholdCrossings } from '../math/si
 import { wilson } from '../math/stats';
 import { MathBlock, MedianNoise, QuantisationSnr, RSquared, SnrDb, SnrDbNarrow, WilsonInterval } from '../MathBlock';
 import { RefList } from '../RefList';
-import { DlLink, Sources } from '../shared';
+import { Sources } from '../shared';
 import { TitleBand } from '../pieces';
 import { plateNumeral } from '../palette';
 
@@ -502,11 +502,6 @@ export function MethodsPage() {
             'mitchell2019',
           ]}
         />
-        <p className="mt-next">
-          <DlLink to="/deeplink/instrument">{t('methods.next-inst', { defaultValue: 'The instrument' })}</DlLink>
-          {' · '}
-          <DlLink to="/deeplink/glossary">{t('methods.next-glossary', { defaultValue: 'Glossary' })}</DlLink>
-        </p>
       </div>
     </div>
   );
