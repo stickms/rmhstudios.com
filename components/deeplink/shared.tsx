@@ -16,7 +16,12 @@ export type DlTo =
   | `/deeplink/capabilities/${CapabilityId}`
   | `/deeplink/atlas/${RegionId}`;
 
-type DlLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: DlTo; hash?: string };
+type DlLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+  to: DlTo;
+  hash?: string;
+  /** `exact` keeps a link from counting as the current page on the pages beneath it (the navigation sets it). */
+  activeOptions?: { exact?: boolean; includeHash?: boolean };
+};
 
 /** A router `Link` for any Deeplink path; the parameterised ones become their `$param` route. */
 export function DlLink({ to, hash, ...rest }: DlLinkProps) {

@@ -5,6 +5,12 @@
  */
 import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, NoColorSpace, RepeatWrapping, SRGBColorSpace } from 'three';
 
+/** The anisotropic filtering level of every texture drawn after this call (the stage sets it from its tier before it makes any). */
+let aniso = 4;
+export function setAnisotropy(n: number) {
+  aniso = n;
+}
+
 /** Deterministic noise, so every visit and every screenshot draws the same surfaces. */
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -27,7 +33,7 @@ function paint(size: number, draw: (g: CanvasRenderingContext2D, w: number, h: n
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   if (repeat) tex.wrapS = tex.wrapT = RepeatWrapping;
-  tex.anisotropy = 4;
+  tex.anisotropy = aniso;
   tex.generateMipmaps = true;
   tex.minFilter = LinearMipmapLinearFilter;
   tex.magFilter = LinearFilter;
@@ -65,7 +71,7 @@ function toTexture(canvas: HTMLCanvasElement, srgb: boolean) {
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = srgb ? SRGBColorSpace : NoColorSpace;
   tex.wrapS = tex.wrapT = RepeatWrapping;
-  tex.anisotropy = 4;
+  tex.anisotropy = aniso;
   tex.minFilter = LinearMipmapLinearFilter;
   tex.magFilter = LinearFilter;
   return tex;
@@ -197,9 +203,10 @@ export function brushedMap(seed = 3) {
 
 /**
  * Wall: painted panels, two across (3 m by 1.65 m one tile), each a slightly different warm or cool grey, with a recessed
- * reveal round each, a soft shadow under its top lip and fastener dots. Returns colour and bump, one tile.
+ * reveal round each, a soft shadow under its top lip and fastener dots. One colour map with the relief baked in: a bump map
+ * on top of it cost two more texture reads and derivatives on every wall pixel for a seam the colour already draws.
  */
-export function wallPanelMaps() {
+export function wallPanelMap() {
   const W = 1024;
   const H = 512;
   const tones = ['#d9dddd', '#d3d9dd'];
@@ -263,7 +270,7 @@ export function wallPanelMaps() {
       }
     }
   };
-  return { map: paint(W, draw(true), true, true, H), bump: paint(W, draw(false), false, true, H) };
+  return paint(W, draw(true), true, true, H);
 }
 
 /** A soft elongated glow, white at the centre: a floor reflection of a ceiling light, or the lamp on a trace. Alpha is the shape. */
@@ -602,7 +609,7 @@ export function chipEtch() {
   for (let yy = 0; yy < 9; yy++) for (let xx = 0; xx < 9; xx++) if (r() > 0.5 || xx === 0 || yy === 8) g.fillRect(398 + xx * 6, 706 + yy * 4.2, 5, 3.4);
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.anisotropy = aniso * 2;
   tex.generateMipmaps = true;
   tex.minFilter = LinearMipmapLinearFilter;
   tex.magFilter = LinearFilter;

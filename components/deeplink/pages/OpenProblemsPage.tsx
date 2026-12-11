@@ -5,7 +5,7 @@
  */
 import { useTranslation } from 'react-i18next';
 import type { CitationId } from '../data/citations';
-import { Cite, DlLink } from '../shared';
+import { Cite } from '../shared';
 import { TitleBand } from '../pieces';
 import { plateNumeral } from '../palette';
 
@@ -132,7 +132,9 @@ export function OpenProblemsPage() {
             <div className="op-body">
               <p className="op-unsolved dl-sc">{t('open.stamp', { defaultValue: 'Unsolved' })}</p>
               <div className="op-text">
-                <h2 className="op-h2">{p.title}</h2>
+                <h2 id={`p-${p.id}-h`} className="op-h2">
+                  {p.title}
+                </h2>
                 <div className="op-cols">
                   <section>
                     <h3 className="op-h3">{t('open.why-label', { defaultValue: 'Why it is hard' })}</h3>
@@ -164,11 +166,6 @@ export function OpenProblemsPage() {
           </li>
         ))}
       </ol>
-
-      <nav className="op-foot" aria-label={t('next.label', { defaultValue: 'Where to go next' })}>
-        <DlLink to="/deeplink/ethics">{t('open.next-ethics', { defaultValue: 'Ethics and neuro-rights' })}</DlLink>
-        <DlLink to="/deeplink/charter">{t('open.next-charter', { defaultValue: 'Charter' })}</DlLink>
-      </nav>
     </div>
   );
 }

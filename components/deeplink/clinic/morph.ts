@@ -7,7 +7,7 @@
  *
  * The router runs the transition (`defaultViewTransition`), so the browser's Back and Forward buttons morph too. Types
  * `dl-open` (into a subpage) and `dl-back` (onto the walk) pick the direction in CSS. Where the browser has no View
- * Transitions with types, and under the Still motion setting, a navigation is a plain cut.
+ * Transitions with types, under the Still motion setting, and between two subpages, a navigation is a plain cut.
  */
 import { useEffect } from 'react';
 import { useRouter } from '@tanstack/react-router';
@@ -30,6 +30,8 @@ export function morphTypes({ fromLocation, toLocation, pathChanged }: Change): s
   const from = norm(fromLocation.pathname);
   const to = norm(toLocation.pathname);
   if (!inDeeplink(from) || !inDeeplink(to)) return false;
+  // Between two subpages there is nothing to grow from: a plain, quick transition.
+  if (from !== '/deeplink' && to !== '/deeplink') return false;
   return [to === '/deeplink' ? 'dl-back' : 'dl-open'];
 }
 

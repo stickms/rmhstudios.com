@@ -11,6 +11,8 @@ import { reportClientError } from '@/lib/client-errors';
 import { mulberry32 } from '@/lib/core/rng';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
+import { NAV_SECTIONS } from '@/lib/deeplink/nav';
+import { useNavLabels } from './nav-labels';
 import { DlLink } from './shared';
 
 const W = 640;
@@ -143,6 +145,7 @@ export function DeeplinkErrorPage({ error, reset }: { error: unknown; reset?: ()
 
 export function DeeplinkNotFoundPage() {
   const { t } = useTranslation('c-deeplink');
+  const labels = useNavLabels();
   return (
     <section className="dl-status">
       <div className="dl-status-copy">
@@ -150,22 +153,21 @@ export function DeeplinkNotFoundPage() {
           {t('status.not-found.title-plot', { defaultValue: 'No data at this address.' })}
         </h1>
         <p className="dl-status-line">
-          {t('status.not-found.line-plot', {
+          {t('status.not-found.line-links', {
             defaultValue:
-              'The point is missing from the plot. The page may have moved when the site was rebuilt; the index lists every page.',
+              'The point is missing from the plot. The page may have moved when the site was rebuilt. These links reach every section.',
           })}
         </p>
-        <div className="dl-status-links">
-          <DlLink to="/deeplink" className="dl-btn">
+        <nav className="dl-status-links" aria-label={t('footer.nav-label', { defaultValue: 'All pages' })}>
+          <DlLink to="/deeplink" className="dl-btn dl-btn-gilt">
             {t('status.home', { defaultValue: 'Front page' })}
           </DlLink>
-          <DlLink to="/deeplink/atlas" className="dl-btn">
-            {t('nav.atlas', { defaultValue: 'Atlas' })}
-          </DlLink>
-          <DlLink to="/deeplink/capabilities" className="dl-btn">
-            {t('nav.capabilities', { defaultValue: 'Capabilities' })}
-          </DlLink>
-        </div>
+          {NAV_SECTIONS.map((s) => (
+            <DlLink key={s.id} to={s.to ?? s.items[0]!} className="dl-btn">
+              {s.to ? labels.section(s.id) : labels.page(s.items[0]!)}
+            </DlLink>
+          ))}
+        </nav>
       </div>
       <Scatter
         label={t('status.not-found.plot-alt', {

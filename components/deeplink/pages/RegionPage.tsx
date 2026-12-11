@@ -15,7 +15,6 @@ import { plateNumeral } from '../palette';
 import { useRegionCopy } from '../data/regions';
 import { RefList } from '../RefList';
 import { Ornament } from '../pieces';
-import { DlLink } from '../shared';
 
 function Specimen({ id, caption }: { id: RegionId; caption: string }) {
   const { t } = useTranslation('c-deeplink');
@@ -80,8 +79,6 @@ export function RegionPage({ id }: { id: RegionId }) {
   const all = useRegionCopy();
   const r = all[id];
   const i = REGION_IDS.indexOf(id);
-  const prev = all[REGION_IDS[(i + REGION_IDS.length - 1) % REGION_IDS.length]!];
-  const next = all[REGION_IDS[(i + 1) % REGION_IDS.length]!];
   const view = REGION_MARKS[id].view;
   const sections = [
     { key: 'signals', label: t('atlas.h.signals', { defaultValue: 'What is recorded' }), body: r.signals },
@@ -211,31 +208,6 @@ export function RegionPage({ id }: { id: RegionId }) {
             ids={r.cites}
             className="rg-refs"
           />
-
-          <nav className="rg-pn" aria-label={t('rg.neighbours', { defaultValue: 'Neighbouring plates' })}>
-            <DlLink
-              to={`/deeplink/atlas/${prev.id}`}
-              rel="prev"
-              className="rg-pn-link"
-              style={{ '--nb': REGION_ACCENT[prev.id] } as CSSProperties}
-            >
-              <span className="rg-pn-k">{t('rg.prev', { defaultValue: 'Previous plate' })}</span>
-              <span className="rg-pn-v">{prev.name}</span>
-            </DlLink>
-            <DlLink to="/deeplink/atlas" className="rg-pn-link rg-pn-all">
-              <span className="rg-pn-k">{t('atlas.all', { defaultValue: 'The whole atlas' })}</span>
-              <span className="rg-pn-v">{t('atlas.all-line', { defaultValue: 'All eight plates.' })}</span>
-            </DlLink>
-            <DlLink
-              to={`/deeplink/atlas/${next.id}`}
-              rel="next"
-              className="rg-pn-link"
-              style={{ '--nb': REGION_ACCENT[next.id] } as CSSProperties}
-            >
-              <span className="rg-pn-k">{t('rg.next', { defaultValue: 'Next plate' })}</span>
-              <span className="rg-pn-v">{next.name}</span>
-            </DlLink>
-          </nav>
         </div>
       </div>
     </article>

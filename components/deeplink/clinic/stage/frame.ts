@@ -11,6 +11,10 @@ export interface StageFrame {
   /** Seconds of motion; held at 0 under Still. */
   seconds: number;
   rooms: number;
+  /** True while the walk or the look is still easing toward its target: the frames that say something about the GPU. */
+  moving: boolean;
+  /** Written by the stage from its tier: frames a second to redraw at while nothing moves (the products turning); 0 stops the redraws. */
+  idleFps: number;
 }
 
 export interface StageProps {

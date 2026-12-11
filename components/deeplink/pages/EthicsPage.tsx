@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, X } from 'lucide-react';
-import { DlLink, Sources } from '../shared';
+import { Sources } from '../shared';
 import { RefList } from '../RefList';
 import { TitleBand } from '../pieces';
 
@@ -221,11 +221,6 @@ export function EthicsPage() {
           </section>
 
           <RefList className="et-refs" title={t('eth.refs', { defaultValue: 'References' })} ids={['ienca2017', 'yuste2017', 'oecd2019', 'dwork2014', 'gebru2021']} />
-          <p className="et-next">
-            <DlLink to="/deeplink/charter">{t('eth.next-charter', { defaultValue: 'Charter' })}</DlLink>
-            {' · '}
-            <DlLink to="/deeplink/open-problems">{t('eth.next-open', { defaultValue: 'Open problems' })}</DlLink>
-          </p>
           </div>
         </div>
 

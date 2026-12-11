@@ -16,8 +16,9 @@ import {
   DoubleSide,
   Group,
   Matrix4,
+  Mesh,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
+  MeshLambertMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   RepeatWrapping,
@@ -29,8 +30,9 @@ import {
 import { Builder, ceilingPlane, edgePoints, edgeSpans, floorPlane, Plan, polyBoxes, portalFrame, ribbon, slopedFloor, walls, type Opening, type RGB } from './arch';
 import { fixtureSet, type FixtureSet } from './fixtures';
 import type { Mats } from './kit';
-import { FLOOR, localSamples, PIECES, PLINTH_AHEAD, PLINTH_SIDE, rampDrop, sideOf, STATIONS, type Placed } from './route';
-import { floorMaps, glowTexture, shadowDisc, stripGlow, wallPanelMaps } from './textures';
+import { FLOOR, localSamples, PIECES, PLINTH_AHEAD, PLINTH_SIDE, rampDrop, sideOf, STATIONS, visiblePieces, type Placed } from './route';
+import type { TierSpec } from './quality';
+import { floorMaps, glowTexture, shadowDisc, stripGlow, wallPanelMap } from './textures';
 
 /** Plinth top, in world Y on the first floor: objects stand on it. */
 export const PLINTH_TOP = -0.6;
@@ -49,23 +51,21 @@ export const plinthAt = (k: number) => {
 export const plinthHeading = (k: number) => STATIONS[k]!.plinth.h;
 
 const TEAL_GLOW = '#19e6cf';
-/** How far from the camera, along the route, a piece is still drawn: past it the fog has taken it. */
-const SHOW_RANGE = 36;
 
 interface Arch {
-  wall: MeshPhysicalMaterial;
+  wall: MeshStandardMaterial;
   ceil: MeshStandardMaterial;
-  floor: MeshPhysicalMaterial;
-  floorDark: MeshPhysicalMaterial;
+  floor: MeshStandardMaterial;
+  floorDark: MeshStandardMaterial;
   frame: MeshStandardMaterial;
   panel: MeshStandardMaterial;
   warm: MeshStandardMaterial;
-  glass: MeshPhysicalMaterial;
+  glass: MeshStandardMaterial;
   glow: MeshBasicMaterial;
   glowWarm: MeshBasicMaterial;
   glowTeal: MeshBasicMaterial;
   guide: MeshBasicMaterial;
-  plinth: MeshPhysicalMaterial;
+  plinth: MeshStandardMaterial;
   shadow: MeshBasicMaterial;
   topShadow: MeshBasicMaterial;
   fix: FixtureSet;
@@ -73,8 +73,14 @@ interface Arch {
 
 export interface Building {
   group: Group;
-  /** Shows the pieces within range of path distance `s`, hides the rest. */
-  show(s: number): void;
+  /** How many pieces the floor plan has, and whether piece `i` has been built yet. */
+  count: number;
+  isBuilt(i: number): boolean;
+  /** Builds piece `i` now (a no-op when it is built). The stage builds them in idle time; this is the fallback for a walk that gets there first. */
+  ensure(i: number): void;
+  /** Shows the pieces that can be seen from path distance `s`, hides the rest, and returns their indices. */
+  show(s: number): number[];
+  setTier(spec: TierSpec): void;
   dispose(): void;
 }
 
@@ -107,8 +113,7 @@ export function buildBuilding(m: Mats): Building {
     return t;
   };
 
-  const wallTex = wallPanelMaps();
-  tex(wallTex.map, wallTex.bump);
+  const wallMap = tex(wallPanelMap());
   const fl = floorMaps();
   tex(fl.map, fl.rough);
   const glowTex = keep(glowTexture());
@@ -130,84 +135,85 @@ export function buildBuilding(m: Mats): Building {
       }),
     );
   const a: Arch = {
-    wall: keep(
-      new MeshPhysicalMaterial({
-        color: '#ffffff',
-        map: wallTex.map,
-        vertexColors: true,
-        bumpMap: wallTex.bump,
-        bumpScale: 3,
-        roughness: 0.5,
-        metalness: 0,
-        clearcoat: 0.2,
-        clearcoatRoughness: 0.5,
-      }),
-    ),
-    ceil: keep(new MeshStandardMaterial({ color: '#ffffff', map: wallTex.map, vertexColors: true, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.75 })),
-    floor: keep(
-      new MeshPhysicalMaterial({
-        color: '#ffffff',
-        map: fl.map,
-        vertexColors: true,
-        roughnessMap: fl.rough,
-        roughness: 1,
-        metalness: 0.05,
-        clearcoat: 1,
-        clearcoatRoughness: 0.1,
-      }),
-    ),
-    floorDark: keep(
-      new MeshPhysicalMaterial({
-        color: '#262c31',
-        map: fl.map,
-        vertexColors: true,
-        roughnessMap: fl.rough,
-        roughness: 1,
-        metalness: 0.25,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.3,
-      }),
-    ),
+    // Plain standard materials on the big surfaces: the walls, ceiling and floor fill the screen, so every term in their
+    // shader is paid per pixel. No clearcoat, no bump (the panel relief is in the map); the floor's gloss is a low roughness.
+    wall: keep(new MeshStandardMaterial({ color: '#ffffff', map: wallMap, vertexColors: true, roughness: 0.5, metalness: 0 })),
+    ceil: keep(new MeshStandardMaterial({ color: '#ffffff', map: wallMap, vertexColors: true, roughness: 0.75 })),
+    floor: keep(new MeshStandardMaterial({ color: '#ffffff', map: fl.map, vertexColors: true, roughnessMap: fl.rough, roughness: 0.6, metalness: 0.05 })),
+    floorDark: keep(new MeshStandardMaterial({ color: '#262c31', map: fl.map, vertexColors: true, roughnessMap: fl.rough, roughness: 0.7, metalness: 0.25 })),
     frame: keep(new MeshStandardMaterial({ color: '#c9d0d5', roughness: 0.5 })),
     panel: keep(new MeshStandardMaterial({ color: '#ffffff', emissive: new Color('#ffffff'), emissiveIntensity: 2.2, roughness: 0.6 })),
     warm: keep(new MeshStandardMaterial({ color: '#fff4e4', emissive: new Color('#ffe9cf'), emissiveIntensity: 3.0, roughness: 0.6 })),
-    glass: keep(
-      new MeshPhysicalMaterial({
-        color: '#dbeef0',
-        metalness: 0,
-        roughness: 0.04,
-        transparent: true,
-        opacity: 0.16,
-        clearcoat: 1,
-        clearcoatRoughness: 0.02,
-        depthWrite: false,
-        side: DoubleSide,
-      }),
-    ),
+    glass: keep(new MeshStandardMaterial({ color: '#dbeef0', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false })),
     glow: additive(glowTex, '#ffffff', 0.3),
     glowWarm: additive(glowTex, '#ffe2b8', 0.34),
     glowTeal: additive(stripTex, TEAL_GLOW, 0.3),
     guide: additive(stripTex, TEAL_GLOW, 0.4),
-    plinth: keep(new MeshPhysicalMaterial({ color: '#1a1f24', metalness: 0.35, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.2 })),
+    plinth: keep(new MeshStandardMaterial({ color: '#1a1f24', metalness: 0.35, roughness: 0.3 })),
     shadow: keep(new MeshBasicMaterial({ map: disc, color: '#0b1218', transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide })),
     topShadow: keep(new MeshBasicMaterial({ map: disc, color: '#0b1218', transparent: true, opacity: 0.55, depthWrite: false })),
     fix: fixtureSet(m, keep),
   };
 
+  // The cheap twins of the big surfaces, for the lowest tier: Lambert has no specular and no image-based light, so they are
+  // drawn only there (a material swap on the merged meshes, no rebuild).
+  const lam = (m: MeshStandardMaterial) =>
+    keep(new MeshLambertMaterial({ color: m.color, map: m.map, vertexColors: m.vertexColors }));
+  const twins = new Map<Material, Material>([
+    [a.wall, lam(a.wall)],
+    [a.ceil, lam(a.ceil)],
+    [a.floor, lam(a.floor)],
+    [a.floorDark, lam(a.floorDark)],
+    [a.frame, lam(a.frame)],
+    [a.plinth, lam(a.plinth)],
+  ]);
+  const glowLevel = new Map<Material, number>([
+    [a.glow, 2],
+    [a.glowWarm, 2],
+    [a.glowTeal, 1],
+    [a.guide, 1],
+  ]);
+
   const group = new Group();
-  const pieces: { group: Group; s0: number; s1: number }[] = [];
-  for (const placed of PIECES) {
-    const g = buildPiece(m, a, placed, keep);
-    group.add(g);
-    pieces.push({ group: g, s0: placed.s0, s1: placed.s1 });
-  }
-  const show = (s: number) => {
-    for (const p of pieces) p.group.visible = p.s1 >= s - SHOW_RANGE && p.s0 <= s + SHOW_RANGE;
+  const pieces: ({ group: Group; meshes: { mesh: Mesh; std: Material }[] } | null)[] = PIECES.map(() => null);
+  let spec: TierSpec | null = null;
+  const apply = (p: NonNullable<(typeof pieces)[number]>) => {
+    for (const { mesh, std } of p.meshes) {
+      const twin = twins.get(std);
+      if (twin) mesh.material = spec?.lambert ? twin : std;
+      const level = glowLevel.get(std);
+      if (level !== undefined) mesh.visible = (spec?.glows ?? 2) >= level;
+    }
   };
-  show(0);
+  const ensure = (i: number) => {
+    if (pieces[i]) return;
+    const g = buildPiece(m, a, PIECES[i]!, keep);
+    g.visible = false;
+    const meshes = g.children.map((c) => ({ mesh: c as Mesh, std: (c as Mesh).material as Material }));
+    const p = { group: g, meshes };
+    pieces[i] = p;
+    group.add(g);
+    apply(p);
+  };
+  ensure(0);
+  pieces[0]!.group.visible = true;
   return {
     group,
-    show,
+    count: PIECES.length,
+    isBuilt: (i) => !!pieces[i],
+    ensure,
+    show(s) {
+      const seen = visiblePieces(s);
+      for (const i of seen) ensure(i);
+      pieces.forEach((p, i) => {
+        if (p) p.group.visible = seen.includes(i);
+      });
+      return seen;
+    },
+    setTier(next) {
+      spec = next;
+      for (const p of pieces) if (p) apply(p);
+    },
     dispose() {
       for (const o of owned) o.dispose();
     },
