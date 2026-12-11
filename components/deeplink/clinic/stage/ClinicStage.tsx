@@ -7,7 +7,7 @@
  * low vestibule, the research bay, a T-junction, a round scan room, a glazed airlock, the dark optics lab, a curved corridor,
  * the neural gallery, a ramp down into the foundry, a roller-door passage, the round theatre and the recovery suite; five
  * turns, three to the right and two to the left) and `building.ts` builds it. The camera rides the route's centre line, its
- * heading is the line's tangent averaged over four metres so each corner turns gently, and it leans toward the room's plinth at
+ * heading is the line's tangent averaged over ten metres (five either side) so each corner turns gently, and it leans toward the room's plinth at
  * rest and looks along the way in between. One scroll screen takes it from one room's rest to the next.
  *
  * Cost: a few merged meshes per piece (walls, floor, ceiling, trim, decor, each material once), and only the pieces within
@@ -22,7 +22,7 @@ import { ACESFilmicToneMapping, Color, FogExp2, type Group, PMREMGenerator, type
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import AdaptiveQuality from '@/components/render/AdaptiveQuality';
 import { governedDpr } from '@/lib/render/useRenderQuality';
-import { clamp, lerp } from '@/lib/core/math';
+import { clamp } from '@/lib/core/math';
 import { buildBuilding, plinthAt, plinthHeading, PRODUCT_SCALE } from './building';
 import { disposeGeometry, makeMats, type Built, type Mats } from './kit';
 import { buildFor } from './objects';
@@ -31,10 +31,6 @@ import { cameraAt, PLINTH_AHEAD, STATIONS, walkToS, yawAt } from './route';
 
 /** The far end of the hall: fog and clear colour. A little cooler and darker than the lit walls, so distance reads as depth. */
 const GROUND = '#d6dde2';
-const smooth = (a: number, b: number, x: number) => {
-  const k = clamp((x - a) / (b - a), 0, 1);
-  return k * k * (3 - 2 * k);
-};
 /** The look's reach, horizontally: the camera looks at a point 2 m across the walk and 3.8 m on (`LEAN` is that angle). */
 const LOOK_REACH = Math.hypot(2, PLINTH_AHEAD);
 

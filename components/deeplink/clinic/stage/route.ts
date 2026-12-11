@@ -155,7 +155,7 @@ export const PIECES_DEF: readonly PieceDef[] = [
     entry: DOOR,
     ceil: 2.4,
   },
-  { id: 'recovery', kind: 'suite', poly: rect(-3.8, 3.8, 0, 14), path: [{ line: 3.8 }], room: 7, rest: 3.8, entry: DOOR, ceil: 2.3 },
+  { id: 'recovery', kind: 'suite', poly: rect(-3.8, 3.8, 0, 14), path: [{ line: 5 }], room: 7, rest: 3.8, entry: DOOR, ceil: 2.3 },
 ];
 
 // ---------------------------------------------------------------------------------------------------------------------

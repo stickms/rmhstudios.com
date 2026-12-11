@@ -379,7 +379,7 @@ function glassWall(c: Ctx, x0: number, f0: number, x1: number, f1: number, y0: n
 const DECOR: Record<Placed['def']['kind'], (c: Ctx) => void> = {
   /** The lobby: a wide, tall hall; a long slot of light in the end wall, a clerestory down the west wall, two lines of light overhead. */
   hall(c) {
-    const { b, m, a } = c;
+    const { b, a } = c;
     trim(c, { rail: false });
     lights(c, [
       [-2.5, 7.5, 0.6, 12.5],
@@ -432,7 +432,7 @@ const DECOR: Record<Placed['def']['kind'], (c: Ctx) => void> = {
 
   /** The T-junction: you come out of the stem into a cross hall. Left, a light wall; right, the door on. */
   junction(c) {
-    const { b, m, a } = c;
+    const { b, a } = c;
     trim(c, { rail: false });
     lights(c, [
       [0, 1.1, 0.6, 1.2],
