@@ -59,12 +59,12 @@ describe('the clinic page', () => {
     const labels = [...html.matchAll(/<h[12][^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
     expect(labels).toEqual([
       'Cyberware for sight, thought and strength.',
-      'The Co-scientist, a research lab on a chip.',
+      'The Co-scientist, a research partner on a chip.',
       'Diagnostics that map your nervous system.',
       'Optics that see past human range.',
       'Neural links that read intent directly.',
       'Limbs and blades machined in house.',
-      'Built-in monitoring with Trauma Team response.',
+      'A biomonitor in every system.',
       'Firmware that keeps every implant tuned.',
     ]);
     for (const label of labels) expect(label!.split(' ').length, label).toBeLessThanOrEqual(8);

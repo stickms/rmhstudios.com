@@ -224,7 +224,7 @@ export const STATIC_CARDS: StaticCard[] = [
     file: 'deeplink',
     eyebrow: 'RMH Deeplink',
     title: 'Cyberware for sight, thought and strength.',
-    subtitle: 'Neural links, optical implants and replacement limbs, designed and built in Night City.',
+    subtitle: 'Neural links, optical implants and replacement limbs.',
   },
   {
     path: '/ventures',

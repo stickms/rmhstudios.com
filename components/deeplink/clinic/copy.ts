@@ -24,14 +24,14 @@ export function useClinicCopy(): RoomCopy[] {
   return [
     {
       name: t('clinic.lobby-name', { defaultValue: 'Lobby' }),
-      eyebrow: t('clinic.lobby-eyebrow', { defaultValue: 'RMH Deeplink / Night City' }),
+      eyebrow: t('clinic.lobby-eyebrow', { defaultValue: 'RMH Deeplink / Cyberware' }),
       head: [
         { text: t('clinic.lobby-h1', { defaultValue: 'Cyberware for sight,' }) },
         { text: t('clinic.lobby-h2', { defaultValue: 'thought and strength.' }), light: true },
       ],
       lede: t('clinic.lobby-lede', {
         defaultValue:
-          'RMH Deeplink designs and builds neural links, optical implants and replacement limbs in Night City. Each one is developed, machined and tested by our own engineers.',
+          'Neural links that read intent, optics that see in the dark and limbs stronger than the ones they replace. Walk through to see each one.',
       }),
       links: [
         t('clinic.link-overview', { defaultValue: 'Overview' }),
@@ -43,11 +43,11 @@ export function useClinicCopy(): RoomCopy[] {
       eyebrow: t('clinic.research-eyebrow', { defaultValue: 'Room 02 / Research / the Co-scientist' }),
       head: [
         { text: t('clinic.research-h1', { defaultValue: 'The Co-scientist,' }) },
-        { text: t('clinic.research-h2', { defaultValue: 'a research lab on a chip.' }), light: true },
+        { text: t('clinic.research-h2', { defaultValue: 'a research partner on a chip.' }), light: true },
       ],
       lede: t('clinic.research-lede', {
         defaultValue:
-          'The DL-CS1 is a cyberdeck chip that slots into a neural port. It takes a research question through hypothesis, protocol, simulation, analysis and report, and it shows its error bars.',
+          'A cyberdeck chip that designs experiments, runs the simulations, analyses the results and writes the report. It states how sure it is of every finding.',
       }),
       links: [
         t('clinic.link-co-scientist', { defaultValue: 'The co-scientist' }),
@@ -120,14 +120,14 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.theatre-name', { defaultValue: 'Theatre' }),
-      eyebrow: t('clinic.theatre-eyebrow', { defaultValue: 'Room 07 / Theatre / cover by Trauma Team International' }),
+      eyebrow: t('clinic.theatre-eyebrow', { defaultValue: 'Room 07 / Theatre / biomonitor' }),
       head: [
-        { text: t('clinic.theatre-h1', { defaultValue: 'Built-in monitoring' }) },
-        { text: t('clinic.theatre-h2', { defaultValue: 'with Trauma Team response.' }), light: true },
+        { text: t('clinic.theatre-h1', { defaultValue: 'A biomonitor' }) },
+        { text: t('clinic.theatre-h2', { defaultValue: 'in every system.' }), light: true },
       ],
       lede: t('clinic.theatre-lede', {
         defaultValue:
-          'Every Deeplink system carries a biomonitor that tracks vital signs and implant health. If either fails, it sends your location to Trauma Team International.',
+          'It tracks heart rate, blood chemistry and the health of each implant. It warns you before a fault develops and can shut a failing part down safely.',
       }),
       links: [t('clinic.link-ethics', { defaultValue: 'Ethics' })],
     },
