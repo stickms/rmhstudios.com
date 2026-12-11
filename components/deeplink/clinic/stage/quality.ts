@@ -5,7 +5,7 @@
  * whether the architecture is lit by the cheap Lambert model, how many products are drawn, and whether (and how fast) the
  * products turn while the visitor is not scrolling.
  *
- * Testing override: `?clinicTier=high|medium|low` in the URL, or `localStorage['rmh-clinic-tier']`. The override fixes the tier
+ * Testing override: `?clinicTier=high|medium|low` in the URL. The override fixes the tier
  * (the governor then only moves the pixel ratio inside it).
  */
 import { clamp } from '@/lib/core/math';
@@ -39,13 +39,12 @@ export const TIERS: Record<Tier, TierSpec> = {
   low: { tier: 'low', maxDpr: 1, maxDprNarrow: 1, maxPixels: 0.9e6, finish: false, glows: 0, lambert: true, ahead: false, env: 0.75, idleFps: 0 },
 };
 
-export const TIER_KEY = 'rmh-clinic-tier';
 const ORDER: Tier[] = ['high', 'medium', 'low'];
 
-/** A tier fixed by the URL or by storage, for testing; null when none is set. */
+/** A tier fixed by the URL, for testing; null when none is set. */
 export function tierOverride(): Tier | null {
   try {
-    const q = new URLSearchParams(window.location.search).get('clinicTier') ?? window.localStorage.getItem(TIER_KEY);
+    const q = new URLSearchParams(window.location.search).get('clinicTier');
     return q === 'high' || q === 'medium' || q === 'low' ? q : null;
   } catch {
     return null;
