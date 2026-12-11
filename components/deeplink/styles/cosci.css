@@ -179,7 +179,7 @@
 .cs-chip-parts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding: 0; list-style: none; counter-reset: part; font-size: 14px; color: var(--dlc-ink); }
 .cs-chip-parts li { display: flex; align-items: center; gap: 8px; counter-increment: part; }
 .cs-chip-parts li::before {
-  content: counter(part); flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border: 1px solid var(--dlc-ink); border-radius: 50%;
+  content: counter(part); flex: none; display: grid; place-items: center; inline-size: 22px; block-size: 22px; border: 1px solid var(--dlc-ink); border-radius: 50%; corner-shape: round;
   background: #fff; font-family: var(--dlc-mono); font-size: 12px; line-height: 1;
 }
 .dl-root:lang(ar) .cs-chip-eyebrow, .dl-root:lang(ar) .cs-chip-specs dt { letter-spacing: 0; text-transform: none; }
