@@ -14,7 +14,8 @@
  * stage's idle rate (the products turning: 30 frames a second on the top tier, 20 on the middle one) and on the lowest tier it
  * stops altogether until the next scroll or pointer move. The loop reads no layout (the room height, the text direction and the
  * screen width are measured on resize), allocates nothing per frame and sets React state only when the room or the metres
- * change. The text layers move by transform, opacity and a blur that is on only while a layer is crossing.
+ * change. The text layers move by transform, opacity and a blur that is on only while a layer is crossing; for about
+ * half of each room the words are held sharp.
  *
  * One `requestAnimationFrame` loop, started and stopped by `sync()`: it runs only while the host is on screen, the tab is
  * visible and the Globe motion setting is not Still (`motionStill()`). Under Still there is no loop: one frame is drawn
@@ -149,6 +150,9 @@ export function ClinicScene({
       target = clamp(window.scrollY / roomPx, 0, rooms - 1);
     };
 
+    /** How far either side of a room's stop, in rooms, its words stay sharp and unmoved. */
+    const HOLD = 0.24;
+
     /** The words: up out of the distance, held, and passed behind you. Under Still, only the current room, flat. */
     const place = (p: number) => {
       const here = Math.round(p);
@@ -158,14 +162,17 @@ export function ClinicScene({
         let key: string;
         let opacity: number;
         if (animated()) {
-          opacity = clamp(1 - Math.abs(d) * 2.6, 0, 1);
-          const blur = Math.abs(d) > 0.02 ? `blur(${(Math.abs(d) * 14).toFixed(1)}px)` : 'none';
-          key = `${opacity.toFixed(3)}|${d.toFixed(4)}|${blur}`;
+          // Held sharp and still for HOLD of a room either side of its stop (close to half the scroll), then it leaves
+          // quickly: the owner asked for more time with the text unblurred.
+          const e = Math.sign(d) * Math.max(0, Math.abs(d) - HOLD);
+          opacity = clamp(1 - Math.abs(e) * 5, 0, 1);
+          const blur = e !== 0 ? `blur(${(Math.abs(e) * 18).toFixed(1)}px)` : 'none';
+          key = `${opacity.toFixed(3)}|${e.toFixed(4)}|${blur}`;
           if (key !== lastLayer[k]) {
             lastLayer[k] = key;
             layer.style.opacity = opacity.toFixed(3);
             layer.style.visibility = opacity <= 0 ? 'hidden' : 'visible';
-            layer.style.transform = `scale(${(1 + d * 0.7).toFixed(4)}) translate3d(0,${(-d * 5).toFixed(2)}vh,0)`;
+            layer.style.transform = `scale(${(1 + e * 1.2).toFixed(4)}) translate3d(0,${(-e * 9).toFixed(2)}vh,0)`;
             layer.style.filter = blur;
           }
           layer.toggleAttribute('data-on', Math.abs(d) < 0.3);
