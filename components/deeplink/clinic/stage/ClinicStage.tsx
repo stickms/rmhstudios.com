@@ -48,6 +48,7 @@ import { IdleQueue } from './idle';
 import { makeMats, type Mats } from './kit';
 import { Products } from './products';
 import { dprFor, LEVELS, levelOf, QualityGovernor, startTier, TIERS, tierOverride, wantsAntialias, type TierSpec } from './quality';
+import { orFallback } from '@/lib/errors/settle';
 import type { StageProps } from './frame';
 import { cameraAt, PIECES, PLINTH_AHEAD, STATIONS, walkToS, yawAt } from './route';
 import { setAnisotropy } from './textures';
@@ -161,7 +162,7 @@ function Scene({ frame, mats, spec }: { frame: StageProps['frame']; mats: Mats; 
   useEffect(() => {
     const prepared = new Set<Texture>();
     const warm = () => {
-      void gl.compileAsync(scene, camera).catch(() => {});
+      void orFallback(() => gl.compileAsync(scene, camera), undefined, { source: 'deeplink:clinic-warm' });
       const found = new Set<Texture>();
       texturesOf(scene, found);
       for (const t of found) {
