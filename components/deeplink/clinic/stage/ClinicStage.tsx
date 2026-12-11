@@ -165,7 +165,6 @@ export default function ClinicStage({ frame, live, onReady, onLost }: StageProps
         state.gl.toneMapping = ACESFilmicToneMapping;
         state.gl.toneMappingExposure = 0.86;
         state.gl.outputColorSpace = SRGBColorSpace;
-        state.gl.transmissionResolutionScale = 0.8;
         state.gl.setClearColor(new Color(GROUND));
         state.scene.fog = new FogExp2(GROUND, 0.022);
         state.gl.domElement.setAttribute('aria-hidden', 'true');

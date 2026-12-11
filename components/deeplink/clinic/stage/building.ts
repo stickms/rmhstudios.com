@@ -17,7 +17,6 @@ import {
   Group,
   Matrix4,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   RepeatWrapping,
@@ -30,7 +29,7 @@ import { Builder, ceilingPlane, edgePoints, edgeSpans, floorPlane, Plan, polyBox
 import { fixtureSet, type FixtureSet } from './fixtures';
 import type { Mats } from './kit';
 import { FLOOR, localSamples, PIECES, PLINTH_AHEAD, PLINTH_SIDE, rampDrop, sideOf, STATIONS, type Placed } from './route';
-import { floorMaps, glowTexture, shadowDisc, stripGlow, wallPanelMaps } from './textures';
+import { floorMaps, glowTexture, shadowDisc, stripGlow, wallPanelMap } from './textures';
 
 /** Plinth top, in world Y on the first floor: objects stand on it. */
 export const PLINTH_TOP = -0.6;
@@ -53,19 +52,19 @@ const TEAL_GLOW = '#19e6cf';
 const SHOW_RANGE = 36;
 
 interface Arch {
-  wall: MeshPhysicalMaterial;
+  wall: MeshStandardMaterial;
   ceil: MeshStandardMaterial;
-  floor: MeshPhysicalMaterial;
-  floorDark: MeshPhysicalMaterial;
+  floor: MeshStandardMaterial;
+  floorDark: MeshStandardMaterial;
   frame: MeshStandardMaterial;
   panel: MeshStandardMaterial;
   warm: MeshStandardMaterial;
-  glass: MeshPhysicalMaterial;
+  glass: MeshStandardMaterial;
   glow: MeshBasicMaterial;
   glowWarm: MeshBasicMaterial;
   glowTeal: MeshBasicMaterial;
   guide: MeshBasicMaterial;
-  plinth: MeshPhysicalMaterial;
+  plinth: MeshStandardMaterial;
   shadow: MeshBasicMaterial;
   topShadow: MeshBasicMaterial;
   fix: FixtureSet;
@@ -107,8 +106,7 @@ export function buildBuilding(m: Mats): Building {
     return t;
   };
 
-  const wallTex = wallPanelMaps();
-  tex(wallTex.map, wallTex.bump);
+  const wallMap = tex(wallPanelMap());
   const fl = floorMaps();
   tex(fl.map, fl.rough);
   const glowTex = keep(glowTexture());
@@ -130,65 +128,21 @@ export function buildBuilding(m: Mats): Building {
       }),
     );
   const a: Arch = {
-    wall: keep(
-      new MeshPhysicalMaterial({
-        color: '#ffffff',
-        map: wallTex.map,
-        vertexColors: true,
-        bumpMap: wallTex.bump,
-        bumpScale: 3,
-        roughness: 0.5,
-        metalness: 0,
-        clearcoat: 0.2,
-        clearcoatRoughness: 0.5,
-      }),
-    ),
-    ceil: keep(new MeshStandardMaterial({ color: '#ffffff', map: wallTex.map, vertexColors: true, bumpMap: wallTex.bump, bumpScale: 2, roughness: 0.75 })),
-    floor: keep(
-      new MeshPhysicalMaterial({
-        color: '#ffffff',
-        map: fl.map,
-        vertexColors: true,
-        roughnessMap: fl.rough,
-        roughness: 1,
-        metalness: 0.05,
-        clearcoat: 1,
-        clearcoatRoughness: 0.1,
-      }),
-    ),
-    floorDark: keep(
-      new MeshPhysicalMaterial({
-        color: '#262c31',
-        map: fl.map,
-        vertexColors: true,
-        roughnessMap: fl.rough,
-        roughness: 1,
-        metalness: 0.25,
-        clearcoat: 0.55,
-        clearcoatRoughness: 0.3,
-      }),
-    ),
+    // Plain standard materials on the big surfaces: the walls, ceiling and floor fill the screen, so every term in their
+    // shader is paid per pixel. No clearcoat, no bump (the panel relief is in the map); the floor's gloss is a low roughness.
+    wall: keep(new MeshStandardMaterial({ color: '#ffffff', map: wallMap, vertexColors: true, roughness: 0.5, metalness: 0 })),
+    ceil: keep(new MeshStandardMaterial({ color: '#ffffff', map: wallMap, vertexColors: true, roughness: 0.75 })),
+    floor: keep(new MeshStandardMaterial({ color: '#ffffff', map: fl.map, vertexColors: true, roughnessMap: fl.rough, roughness: 0.6, metalness: 0.05 })),
+    floorDark: keep(new MeshStandardMaterial({ color: '#262c31', map: fl.map, vertexColors: true, roughnessMap: fl.rough, roughness: 0.7, metalness: 0.25 })),
     frame: keep(new MeshStandardMaterial({ color: '#c9d0d5', roughness: 0.5 })),
     panel: keep(new MeshStandardMaterial({ color: '#ffffff', emissive: new Color('#ffffff'), emissiveIntensity: 2.2, roughness: 0.6 })),
     warm: keep(new MeshStandardMaterial({ color: '#fff4e4', emissive: new Color('#ffe9cf'), emissiveIntensity: 3.0, roughness: 0.6 })),
-    glass: keep(
-      new MeshPhysicalMaterial({
-        color: '#dbeef0',
-        metalness: 0,
-        roughness: 0.04,
-        transparent: true,
-        opacity: 0.16,
-        clearcoat: 1,
-        clearcoatRoughness: 0.02,
-        depthWrite: false,
-        side: DoubleSide,
-      }),
-    ),
+    glass: keep(new MeshStandardMaterial({ color: '#dbeef0', metalness: 0, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false })),
     glow: additive(glowTex, '#ffffff', 0.3),
     glowWarm: additive(glowTex, '#ffe2b8', 0.34),
     glowTeal: additive(stripTex, TEAL_GLOW, 0.3),
     guide: additive(stripTex, TEAL_GLOW, 0.4),
-    plinth: keep(new MeshPhysicalMaterial({ color: '#1a1f24', metalness: 0.35, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.2 })),
+    plinth: keep(new MeshStandardMaterial({ color: '#1a1f24', metalness: 0.35, roughness: 0.3 })),
     shadow: keep(new MeshBasicMaterial({ map: disc, color: '#0b1218', transparent: true, opacity: 0.5, depthWrite: false, side: DoubleSide })),
     topShadow: keep(new MeshBasicMaterial({ map: disc, color: '#0b1218', transparent: true, opacity: 0.55, depthWrite: false })),
     fix: fixtureSet(m, keep),

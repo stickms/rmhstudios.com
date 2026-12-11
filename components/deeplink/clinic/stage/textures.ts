@@ -197,9 +197,10 @@ export function brushedMap(seed = 3) {
 
 /**
  * Wall: painted panels, two across (3 m by 1.65 m one tile), each a slightly different warm or cool grey, with a recessed
- * reveal round each, a soft shadow under its top lip and fastener dots. Returns colour and bump, one tile.
+ * reveal round each, a soft shadow under its top lip and fastener dots. One colour map with the relief baked in: a bump map
+ * on top of it cost two more texture reads and derivatives on every wall pixel for a seam the colour already draws.
  */
-export function wallPanelMaps() {
+export function wallPanelMap() {
   const W = 1024;
   const H = 512;
   const tones = ['#d9dddd', '#d3d9dd'];
@@ -263,7 +264,7 @@ export function wallPanelMaps() {
       }
     }
   };
-  return { map: paint(W, draw(true), true, true, H), bump: paint(W, draw(false), false, true, H) };
+  return paint(W, draw(true), true, true, H);
 }
 
 /** A soft elongated glow, white at the centre: a floor reflection of a ceiling light, or the lamp on a trace. Alpha is the shape. */

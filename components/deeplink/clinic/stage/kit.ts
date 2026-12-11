@@ -4,6 +4,7 @@
  * Dimensions are metres. Each object builds at its natural size and is scaled up as a whole to fill its plinth.
  */
 import {
+  AdditiveBlending,
   BufferGeometry,
   CapsuleGeometry,
   Color,
@@ -40,8 +41,9 @@ export interface Mats {
   polymer: MeshPhysicalMaterial;
   carbon: MeshPhysicalMaterial;
   rubber: MeshStandardMaterial;
-  glass: MeshPhysicalMaterial;
-  glassWindow: MeshPhysicalMaterial;
+  /** The ocular lens: a clear dielectric drawn additively, so only its reflection of the room is painted (no transmission pass). */
+  glass: MeshStandardMaterial;
+  glassWindow: MeshStandardMaterial;
   teal: MeshStandardMaterial;
   tealDim: MeshStandardMaterial;
   white: MeshStandardMaterial;
@@ -52,7 +54,7 @@ export interface Mats {
   /** Gold for contacts and traces. */
   gold: MeshStandardMaterial;
   /** Sapphire window glass: clear, faintly blue, plain alpha (no transmission pass). */
-  sapphire: MeshPhysicalMaterial;
+  sapphire: MeshStandardMaterial;
   /** The Co-scientist chip's die window (colour and emissive maps) and the laser-etched marks on its frame. */
   chipDie: MeshStandardMaterial;
   chipEtch: MeshStandardMaterial;
@@ -141,28 +143,22 @@ export function makeMats(): Mats {
     clearcoatRoughness: 0.08,
   });
   const rubber = new MeshStandardMaterial({ color: '#2b2f33', metalness: 0, roughness: 0.82 });
-  // Transmission glass is the one costly material: three draws the opaque scene once more for it, so it is used only for
-  // the lenses that need to refract (the optic, the lamp). Windows are plain tinted glass.
-  const glass = new MeshPhysicalMaterial({
-    color: '#ffffff',
+  // Glass is faked, not refracted: a transmissive material makes three draw the whole opaque scene a second time into a
+  // mip-mapped target every frame it is in view. The lens is a black dielectric added over what is behind it, so what it
+  // paints is the room's reflection with a Fresnel rim for free (clear in the middle, bright at the edge), plus a faint
+  // teal haze. The windows are plain alpha. None of them needs the physical shader.
+  const glass = new MeshStandardMaterial({
+    color: '#000000',
     metalness: 0,
-    roughness: 0.02,
-    transmission: 1,
-    thickness: 0.06,
-    ior: 1.5,
-    specularIntensity: 1,
-    attenuationColor: new Color('#dff7f4'),
-    attenuationDistance: 0.6,
-  });
-  const glassWindow = new MeshPhysicalMaterial({
-    color: '#0e1a1d',
-    metalness: 0,
-    roughness: 0.04,
+    roughness: 0.03,
+    envMapIntensity: 2.6,
+    emissive: new Color('#19e6cf'),
+    emissiveIntensity: 0.16,
     transparent: true,
-    opacity: 0.55,
-    clearcoat: 1,
-    clearcoatRoughness: 0.02,
+    blending: AdditiveBlending,
+    depthWrite: false,
   });
+  const glassWindow = new MeshStandardMaterial({ color: '#0e1a1d', metalness: 0, roughness: 0.06, transparent: true, opacity: 0.55, envMapIntensity: 1.4 });
   const teal = new MeshStandardMaterial({ color: '#06322d', emissive: new Color(TEAL), emissiveIntensity: 2.4, roughness: 0.4 });
   const tealDim = new MeshStandardMaterial({ color: '#06322d', emissive: new Color(TEAL), emissiveIntensity: 0.9, roughness: 0.4 });
   const white = new MeshStandardMaterial({ color: '#ffffff', emissive: new Color('#ffffff'), emissiveIntensity: 1.6, roughness: 0.5 });
@@ -170,16 +166,7 @@ export function makeMats(): Mats {
   const dark = new MeshStandardMaterial({ color: '#07090a', metalness: 0.1, roughness: 0.55 });
   const satin = new MeshStandardMaterial({ color: '#39424a', metalness: 0.75, roughness: 0.7, roughnessMap: blast.rough, normalMap: blast.normal, normalScale: new Vector2(0.25, 0.25) });
   const gold = new MeshStandardMaterial({ color: '#f2c866', metalness: 0.9, roughness: 0.28, emissive: new Color('#5a3d08'), emissiveIntensity: 0.5 });
-  const sapphire = new MeshPhysicalMaterial({
-    color: '#cfeaf2',
-    metalness: 0,
-    roughness: 0.02,
-    transparent: true,
-    opacity: 0.08,
-    clearcoat: 1,
-    clearcoatRoughness: 0.02,
-    depthWrite: false,
-  });
+  const sapphire = new MeshStandardMaterial({ color: '#cfeaf2', metalness: 0, roughness: 0.04, transparent: true, opacity: 0.1, envMapIntensity: 1.6, depthWrite: false });
   const die = chipDieMaps();
   const chipDie = new MeshStandardMaterial({ color: '#ffffff', map: die.map, emissive: new Color('#ffffff'), emissiveMap: die.glow, emissiveIntensity: 1.3, metalness: 0.3, roughness: 0.35 });
   const etch = chipEtch();
