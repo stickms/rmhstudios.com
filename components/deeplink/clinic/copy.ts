@@ -40,14 +40,14 @@ export function useClinicCopy(): RoomCopy[] {
     },
     {
       name: t('clinic.research-name', { defaultValue: 'Research wing' }),
-      eyebrow: t('clinic.research-eyebrow', { defaultValue: 'Room 02 / Research' }),
+      eyebrow: t('clinic.research-eyebrow', { defaultValue: 'Room 02 / Research / the Co-scientist' }),
       head: [
-        { text: t('clinic.research-h1', { defaultValue: 'Our research' }) },
-        { text: t('clinic.research-h2', { defaultValue: 'drives every product.' }), light: true },
+        { text: t('clinic.research-h1', { defaultValue: 'The Co-scientist,' }) },
+        { text: t('clinic.research-h2', { defaultValue: 'a research lab on a chip.' }), light: true },
       ],
       lede: t('clinic.research-lede', {
         defaultValue:
-          'The lab studies how an implant reads the nervous system. It works on decoding intent from neural signals, keeping that decoding accurate for years, and simulating a device before it is built.',
+          'The DL-CS1 is a cyberdeck chip that slots into a neural port. It takes a research question through hypothesis, protocol, simulation, analysis and report, and it shows its error bars.',
       }),
       links: [
         t('clinic.link-co-scientist', { defaultValue: 'The co-scientist' }),

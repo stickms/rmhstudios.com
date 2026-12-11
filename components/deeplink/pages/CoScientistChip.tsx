@@ -56,7 +56,7 @@ export function CoScientistChip() {
     [t('cc.spec.runs', { defaultValue: 'Runs' }), t('cc.spec.runs-v', { defaultValue: 'The five-step loop, from hypothesis to report' })],
     [t('cc.spec.data', { defaultValue: 'Works on' }), t('cc.spec.data-v', { defaultValue: 'Simulated data, and the recordings a lab chooses to release' })],
     [t('cc.spec.limits', { defaultValue: 'Will not' }), t('cc.spec.limits-v', { defaultValue: 'Give medical advice, claim to read thoughts or sign a paper' })],
-    [t('cc.spec.update', { defaultValue: 'Updates' }), t('cc.spec.update-v', { defaultValue: 'Loaded at your thirty-day calibration visit' })],
+    [t('cc.spec.update', { defaultValue: 'Updates' }), t('cc.spec.update-v', { defaultValue: 'Loaded through a wired port only' })],
   ];
   const parts = [
     t('cc.part.window', { defaultValue: 'Glass window over the die' }),
