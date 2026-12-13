@@ -93,9 +93,9 @@ async function cmdSearch(argv: string[]) {
 const EXT = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 
 async function cmdFetch(argv: string[]) {
-  const { values } = parseArgs({ args: argv, options: { source: { type: 'string' }, id: { type: 'string' }, as: { type: 'string' } } });
+  const { values } = parseArgs({ args: argv, options: { source: { type: 'string' }, id: { type: 'string' }, as: { type: 'string' }, 'owner-approved': { type: 'string' } } });
   if (!values.source || !isSource(values.source) || !values.id || !values.as) {
-    throw new Error(`usage: pnpm shelf:fetch --source ${SOURCES.join('|')} --id <id> --as <public/...path/name.jpg>`);
+    throw new Error(`usage: pnpm shelf:fetch --source ${SOURCES.join('|')} --id <id> --as <public/...path/name.jpg> [--owner-approved "<who, when>"]`);
   }
   const as = values.as.replace(/^\.\//, '');
   if (!/^(public|features)\/[\w./-]+$/.test(as) || !EXT.has(extname(as).toLowerCase())) {
@@ -103,7 +103,10 @@ async function cmdFetch(argv: string[]) {
   }
   // The licence is read again from the item's own record: a search result or a remembered id is not evidence.
   const item: Candidate = await record(values.source, values.id);
-  const verdict = classifyLicence(item.licence, item.source);
+  // SR5: `--owner-approved` records the owner's decision on a share-alike (`ask`) item; nothing else is opened by it.
+  const approval = values['owner-approved']?.trim();
+  if (values['owner-approved'] !== undefined && !approval) throw new Error('--owner-approved needs the approval: who decided, and when');
+  const verdict = classifyLicence(item.licence, item.source, { ownerApprovedShareAlike: Boolean(approval) });
   if (!verdict.ok) {
     console.error(`REFUSED ${item.source}:${item.id}\n  licence as stated: ${item.licence || '(none)'}\n  ${verdict.reason}\n  page: ${item.pageUrl}`);
     process.exitCode = 2;
@@ -146,7 +149,7 @@ async function cmdFetch(argv: string[]) {
     file: `\`${basename(as)}\` (source, not committed)`,
     source: `${item.sourceLabel}, ${item.id}`,
     author: item.author,
-    licence: `${verdict.name} (as stated: ${item.licence})`,
+    licence: `${verdict.name} (as stated: ${item.licence})${approval && /SA/.test(verdict.name) ? `; share-alike approved by ${approval}` : ''}`,
     link: item.pageUrl,
     taken: entry.taken,
     changes: 'None yet: the original is kept in .cache/shelf-images only; `pnpm shelf:build` records the treated files.',

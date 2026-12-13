@@ -2,8 +2,9 @@
  * Adaptive Intelligence: the index. One axis of neuron counts, from a single cell to a human brain, that the reader
  * scrolls down while an odometer reads the number of neurons in view. The axis is a decade ruler hung at the inline-start
  * edge; the seven rungs sit along it, each indented by the log of its neuron count; the compute each rung needs is
- * computed from lib/adaptive-intelligence/compute.ts with the assumptions shown. The first screen is Cajal's plate
- * of two Purkinje cells and the number 1.
+ * computed from lib/adaptive-intelligence/compute.ts with the assumptions shown. The page opens in memory of Steve Jobs
+ * (keynote/Memorial); the lab's first screen is Cajal's plate of two Purkinje cells and the number 1; it closes on the
+ * keynote hall (keynote/KeynoteHall).
  *
  * Still path (reduced motion, or the Globe motion setting): the ruler and number are static, the number is the human
  * figure, all seven readouts are on the page at rest, nothing is armed or pinned.
@@ -23,6 +24,8 @@ import { useReveal } from '../motion/useReveal';
 import { useStill } from '../motion/prefers';
 import { useRungText } from '../rungs';
 import { useSimulations } from '../simulations';
+import { Memorial } from '../keynote/Memorial';
+import { KeynoteHall } from '../keynote/KeynoteHall';
 import './home.css';
 
 const SORTED = [...RUNGS].sort((a, b) => a.neurons - b.neurons);
@@ -44,7 +47,12 @@ function Ruler() {
     <aside className="ai-ruler" aria-hidden="true">
       <div className="ai-ruler-track">
         {decades.map((k) => (
-          <span key={k} className="ai-tick" data-major={k % 3 === 0 ? '' : undefined} style={{ '--f': fr(k / ODO_WHEELS) } as never}>
+          <span
+            key={k}
+            className="ai-tick"
+            data-major={k % 3 === 0 ? '' : undefined}
+            style={{ '--f': fr(k / ODO_WHEELS) } as never}
+          >
             <span className="ai-tick-label">
               10<sup>{k}</sup>
             </span>
@@ -117,7 +125,9 @@ function Hero() {
       <div className="ai-hero-count">
         <Odometer className="ai-odo--hero" />
         <p className="ai-hero-unit">
-          <span className="ai-hero-unit-n ai-live-only">{t('home.count.label', { defaultValue: 'neurons in view' })}</span>
+          <span className="ai-hero-unit-n ai-live-only">
+            {t('home.count.label', { defaultValue: 'neurons in view' })}
+          </span>
           <span className="ai-hero-unit-n ai-still-only">
             {t('home.count.still', { defaultValue: 'neurons in a human brain, the last rung below' })}
           </span>
@@ -146,7 +156,9 @@ function Ladder() {
         </h2>
         <Odometer className="ai-odo--bar" />
         <span className="ai-sr">
-          {t('home.count.sr', { defaultValue: 'The count runs from 1 neuron to 86 billion as you read down the page.' })}
+          {t('home.count.sr', {
+            defaultValue: 'The count runs from 1 neuron to 86 billion as you read down the page.',
+          })}
         </span>
       </div>
       <ol className="ai-rungs">
@@ -154,13 +166,7 @@ function Ladder() {
           const e = rungEstimate(r);
           const k = Math.round(Math.log10(r.neurons));
           return (
-            <li
-              key={r.id}
-              className="ai-rung"
-              data-rung={r.id}
-              data-rise=""
-              style={{ '--f': fOf(r.neurons) } as never}
-            >
+            <li key={r.id} className="ai-rung" data-rung={r.id} data-rise="" style={{ '--f': fOf(r.neurons) } as never}>
               <p className="ai-rung-scale">
                 <span>
                   10<sup>{k}</sup>
@@ -322,7 +328,11 @@ function LiveFigures() {
               defaultValue: 'A single neuron. The squid-axon equations, stepped on this page: {{n}} spikes in 40 ms.',
               n: hh.spikes.length,
             })}{' '}
-            <Link to="/adaptive-intelligence/models/$model" params={{ model: 'hodgkin-huxley' }} className="ai-textlink">
+            <Link
+              to="/adaptive-intelligence/models/$model"
+              params={{ model: 'hodgkin-huxley' }}
+              className="ai-textlink"
+            >
               {t('home.hh.link', { defaultValue: 'The datasheet' })}
             </Link>
           </figcaption>
@@ -340,7 +350,11 @@ function LiveFigures() {
               defaultValue:
                 'A small network. 1,000 leaky integrate-and-fire neurons, the last 200 ms of a seeded run, every third neuron drawn.',
             })}{' '}
-            <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: 'brunel-2000' }} className="ai-textlink">
+            <Link
+              to="/adaptive-intelligence/simulations/$simulation"
+              params={{ simulation: 'brunel-2000' }}
+              className="ai-textlink"
+            >
               {t('home.raster.link', { defaultValue: 'The study' })}
             </Link>
           </figcaption>
@@ -472,7 +486,11 @@ function Studies() {
       <ol className="ai-study-list">
         {sims.map((c) => (
           <li key={c.id} data-rise="">
-            <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: c.id }} className="ai-study">
+            <Link
+              to="/adaptive-intelligence/simulations/$simulation"
+              params={{ simulation: c.id }}
+              className="ai-study"
+            >
               <span className="ai-study-field">{c.field}</span>
               <span className="ai-study-title">{c.title}</span>
               <span className="ai-study-go" aria-hidden="true">
@@ -491,11 +509,14 @@ function Close() {
   return (
     <section className="ai-close" data-rise="">
       <p className="ai-close-line">
-        {t('home.close.line', { defaultValue: 'A brain on a computer is a claim. A Ledger entry is how it gets checked.' })}
+        {t('home.close.line', {
+          defaultValue: 'A brain on a computer is a claim. A Ledger entry is how it gets checked.',
+        })}
       </p>
       <p className="ai-body">
         {t('home.close.body', {
-          defaultValue: 'Request early access to the Emulator, or write to us about the simulation you would run first.',
+          defaultValue:
+            'Request early access to the Emulator, or write to us about the simulation you would run first.',
         })}
       </p>
       <p className="ai-hero-links">
@@ -563,20 +584,24 @@ export default function HomePage() {
   }, [still]);
 
   return (
-    <AiPage id="index" ground="paper">
-      <div ref={ref} className="ai-idx" data-still={still ? '' : undefined}>
-        <Ruler />
-        <div className="ai-idx-main">
-          <Hero />
-          <Ladder />
-          <Constants />
-          <LiveFigures />
-          <Loop />
-          <LedgerLine />
-          <Studies />
-          <Close />
+    <>
+      <Memorial />
+      <AiPage id="index" ground="paper">
+        <div ref={ref} className="ai-idx" data-still={still ? '' : undefined}>
+          <Ruler />
+          <div className="ai-idx-main">
+            <Hero />
+            <Ladder />
+            <Constants />
+            <LiveFigures />
+            <Loop />
+            <LedgerLine />
+            <Studies />
+            <Close />
+          </div>
         </div>
-      </div>
-    </AiPage>
+      </AiPage>
+      <KeynoteHall />
+    </>
   );
 }

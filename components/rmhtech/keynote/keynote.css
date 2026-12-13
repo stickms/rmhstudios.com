@@ -1,0 +1,430 @@
+/* ════════════════════════════════════════════════════════════════════════
+   The keynote pieces (shell.css is the scheme): the in-memoriam opening of the index, the "One more thing" hall and
+   the band at the foot of every other page. Black and white, the scheme's two grounds at their extremes: the opening is
+   a white page, the hall and the band stand on the black stage. Inks: on #ffffff the ink #1d1d1f is 16.8, the grey
+   #6e6e73 5.07 and the link blue #0066cc 5.57; on #000000 the white #f5f5f7 is 19.3, #a1a1a6 8.2 and the orange #ff9f0a
+   10.2.
+   ════════════════════════════════════════════════════════════════════════ */
+
+/* ── the opening, in memoriam ──────────────────────────────────────────────
+   Set as Apple set its own tribute in October 2011: a white page, the portrait centred, the name and the years under
+   it, and nothing else on the first screen. The portrait's own ground is white, so it has no frame: it is the page. */
+.kn-memorial {
+  --kn-ink: #1d1d1f;
+  --kn-ink-2: #424245;
+  --kn-grey: #6e6e73;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(24px, 4vw, 48px) 20px clamp(48px, 8vw, 96px);
+  background: #ffffff;
+  color: var(--kn-ink);
+  font-family: var(--ai-font-text);
+  text-align: center;
+}
+.kn-memorial :focus-visible {
+  outline: 2px solid #0066cc;
+  outline-offset: 3px;
+}
+.kn-mem-portrait {
+  position: relative;
+  margin: 0;
+  /* the portrait, the name and the years fit the first screen: the picture gives way to the viewport's height */
+  inline-size: max(260px, min(520px, 86vw, calc((100svh - 360px) * 0.75)));
+}
+.kn-mem-frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: #ffffff;
+}
+.kn-mem-photo {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* The print develops under the neurons: once the canvas says the portrait is gathered it fades up over 900ms. With no
+   script, or a slow one, it develops by itself after 4.5s (the same animation), so the photograph never waits on JS. */
+@media (prefers-reduced-motion: no-preference) {
+  .kn-mem-photo {
+    animation: kn-develop 900ms var(--ai-stage-ease) 4.5s both;
+  }
+  .kn-memorial[data-developed] .kn-mem-photo {
+    animation-name: kn-develop-now;
+    animation-delay: 0s;
+  }
+}
+@keyframes kn-develop-now {
+  from {
+    opacity: 0;
+    filter: contrast(1.4) brightness(1.2);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes kn-develop {
+  from {
+    opacity: 0;
+    filter: contrast(1.4) brightness(1.2);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+.kn-neurons {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  background: transparent;
+  pointer-events: none;
+}
+.kn-mem-credit {
+  margin-block-start: 10px;
+  color: var(--kn-grey);
+  font: 400 12px/1.4 var(--ai-font-text);
+}
+.kn-mem-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-block-start: clamp(20px, 3vw, 32px);
+  max-inline-size: 640px;
+}
+.kn-mem-kicker {
+  margin: 0;
+  font: 600 12px/1.4 var(--ai-font-text);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--kn-grey);
+}
+.kn-mem-name {
+  margin: 0;
+  font: 600 clamp(44px, 7vw, 80px) / 1.05 var(--ai-font-display);
+  letter-spacing: -0.03em;
+  color: var(--kn-ink);
+}
+.kn-mem-years {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.14em;
+  margin: 0;
+  font: 400 clamp(24px, 3vw, 32px) / 1.1 var(--ai-font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  color: var(--kn-grey);
+}
+/* the years read 1955 to 2011 in every language: the row keeps its own order */
+[dir='rtl'] .kn-mem-years {
+  direction: ltr;
+}
+.kn-mem-dash {
+  display: inline-block;
+  inline-size: 0.5em;
+  block-size: 2px;
+  background: currentColor;
+}
+.kn-mem-quote {
+  margin: 20px 0 0;
+  max-inline-size: 34ch;
+}
+.kn-mem-quote p {
+  margin: 0;
+  font: 600 clamp(21px, 2.2vw, 28px) / 1.25 var(--ai-font-text);
+  letter-spacing: -0.02em;
+  color: var(--kn-ink);
+}
+.kn-mem-quote footer {
+  margin-block-start: 8px;
+  font: 400 12px/1.5 var(--ai-font-text);
+  color: var(--kn-grey);
+}
+.kn-mem-quote cite {
+  font-style: normal;
+}
+.kn-mem-dedication {
+  margin: 0;
+  max-inline-size: 42ch;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--kn-ink-2);
+}
+.kn-mem-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  color: #0066cc;
+  font: 400 17px/1 var(--ai-font-text);
+  text-decoration: none;
+}
+.kn-mem-cue:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.kn-mem-cue-arrow {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kn-mem-cue:hover .kn-mem-cue-arrow {
+    animation: kn-nudge 900ms var(--ai-stage-ease) both;
+  }
+}
+@keyframes kn-nudge {
+  50% {
+    transform: translateY(4px);
+  }
+}
+.kn-memorial :where(h2, p, blockquote):lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
+}
+
+/* ── the hall: Cover Flow on the stage ─────────────────────────────────── */
+.kn-hall {
+  position: relative;
+  padding: clamp(56px, 9vw, 120px) clamp(16px, 4vw, 48px) clamp(48px, 7vw, 96px);
+  background: #000000;
+  color: #f5f5f7;
+  font-family: var(--ai-font-text);
+  overflow: hidden;
+}
+.kn-hall :focus-visible {
+  outline: 2px solid #f5f5f7;
+  outline-offset: 3px;
+}
+.kn-hall-head {
+  max-inline-size: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+.kn-hall-kicker {
+  margin: 0 0 10px;
+  font: 600 clamp(19px, 2vw, 24px) / 1.2 var(--ai-font-text);
+  letter-spacing: -0.015em;
+  color: #ff9f0a;
+}
+.kn-hall-title {
+  margin: 0;
+  font: 600 clamp(40px, 5.6vw, 80px) / 1.05 var(--ai-font-display);
+  letter-spacing: -0.03em;
+  color: #f5f5f7;
+}
+.kn-hall-lede {
+  margin: 18px auto 0;
+  max-inline-size: 52ch;
+  color: #a1a1a6;
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+.kn-flow {
+  --kn-w: clamp(150px, 40vw, 300px);
+  position: relative;
+  block-size: calc(var(--kn-w) * 1.25 + 120px);
+  margin-block-start: clamp(28px, 5vw, 56px);
+  perspective: 1100px;
+  perspective-origin: 50% 40%;
+  touch-action: pan-y;
+  user-select: none;
+}
+.kn-flow-stage {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform-style: preserve-3d;
+}
+.kn-flow-item {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  inline-size: var(--kn-w);
+  transition: transform 600ms var(--ai-stage-ease);
+  will-change: transform;
+}
+[dir='rtl'] .kn-flow-item {
+  inset-inline-start: auto;
+  left: 50%;
+}
+.kn-flow-print {
+  display: block;
+  inline-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: #1d1d1f;
+  cursor: pointer;
+  /* each print stands on its reflection, as the shelf of album covers did */
+  -webkit-box-reflect: below 2px linear-gradient(to bottom, transparent 66%, rgba(255, 255, 255, 0.18));
+}
+.kn-flow-print img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 14px;
+  pointer-events: none;
+}
+.kn-flow-item:not([data-front]) .kn-flow-print img {
+  filter: brightness(0.55);
+  transition: filter 600ms var(--ai-stage-ease);
+}
+.kn-flow-bar {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 16px;
+  max-inline-size: 720px;
+  margin: 0 auto;
+}
+.kn-flow-caption {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin: 0;
+  min-block-size: 88px;
+  text-align: center;
+}
+.kn-flow-year {
+  font: 600 28px/1.1 var(--ai-font-display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.kn-flow-place {
+  font-size: 17px;
+  letter-spacing: -0.015em;
+  color: #f5f5f7;
+}
+.kn-flow-credit {
+  font: 400 12px/1.4 var(--ai-font-text);
+  color: #a1a1a6;
+}
+/* the hall's controls: plain round buttons, a chevron on a soft grey disc */
+.kn-round {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: rgba(210, 210, 215, 0.16);
+  color: #f5f5f7;
+  font: 400 20px/1 var(--ai-font-text);
+  cursor: pointer;
+  transition:
+    background-color var(--ai-pen-dur) var(--ai-pen-ease),
+    opacity var(--ai-pen-dur) var(--ai-pen-ease);
+}
+.kn-round:hover:not(:disabled) {
+  background: rgba(210, 210, 215, 0.28);
+}
+.kn-round:disabled {
+  opacity: 0.36;
+  cursor: default;
+}
+
+/* ── the band at the foot of a page ────────────────────────────────────── */
+.kn-band {
+  position: relative;
+  background: #000000;
+  color: #f5f5f7;
+  font-family: var(--ai-font-text);
+}
+.kn-band-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 72px);
+  align-items: center;
+  max-inline-size: 1180px;
+  margin-inline: auto;
+  padding: clamp(48px, 8vw, 104px) clamp(16px, 4vw, 48px);
+}
+@media (min-width: 900px) {
+  .kn-band-in {
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  }
+  .kn-band[data-wide] .kn-band-in {
+    grid-template-columns: minmax(0, 560px) minmax(0, 1fr);
+  }
+}
+.kn-band-fig {
+  margin: 0;
+  justify-self: center;
+  inline-size: min(100%, 360px);
+}
+.kn-band[data-wide] .kn-band-fig {
+  inline-size: min(100%, 560px);
+}
+.kn-band-frame {
+  --kn-rx: 0deg;
+  --kn-ry: 0deg;
+  --kn-gx: 50%;
+  perspective: 900px;
+}
+.kn-band-print {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--ai-radius);
+  transform: rotateX(var(--kn-rx)) rotateY(var(--kn-ry));
+  transition: transform 240ms var(--ai-pen-ease);
+}
+/* the glass over the print: a soft glare that follows the lean */
+.kn-band-print::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--kn-gx) 0%, rgba(255, 255, 255, 0.14), transparent 55%);
+  pointer-events: none;
+}
+.kn-band-print img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.kn-band-credit {
+  margin-block-start: 12px;
+  font: 400 12px/1.4 var(--ai-font-text);
+  color: #a1a1a6;
+}
+.kn-band-quote {
+  margin: 0;
+}
+.kn-band-quote p {
+  margin: 0;
+  max-inline-size: 24ch;
+  font: 600 clamp(28px, 3.6vw, 48px) / 1.1 var(--ai-font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.kn-band-quote footer {
+  margin-block-start: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font: 400 14px/1.5 var(--ai-font-text);
+  color: #a1a1a6;
+}
+.kn-band-who {
+  color: #f5f5f7;
+  font-weight: 600;
+}
+.kn-band-quote cite {
+  font-style: normal;
+}
+.kn-band :where(p, blockquote):lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
+}

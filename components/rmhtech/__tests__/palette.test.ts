@@ -37,13 +37,30 @@ describe('the site scheme: every text pair meets its ratio (shell.css)', () => {
     expect(ratio(token('ai-edge'), paper)).toBeGreaterThanOrEqual(3);
     expect(ratio(token('ai-edge-s'), screen)).toBeGreaterThanOrEqual(3);
   });
-  it('the buttons: sheet on verdigris and screen on phosphor', () => {
+  it('selections: sheet on the blue and the stage on the stage blue', () => {
     expect(ratio(sheet, token('ai-verdigris'))).toBeGreaterThanOrEqual(4.5);
     expect(ratio(screen, token('ai-phosphor'))).toBeGreaterThanOrEqual(4.5);
   });
-  it('ink and meta stay legible on the darkest pixel the printed grid can make (#c2d8cd)', () => {
-    expect(ratio(token('ai-meta'), '#c2d8cd')).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(token('ai-ink'), '#c2d8cd')).toBeGreaterThanOrEqual(4.5);
+  it('the pill: white on the blue pill at rest and on hover', () => {
+    expect(ratio('#ffffff', token('ai-pill'))).toBeGreaterThanOrEqual(4.5);
+    expect(ratio('#ffffff', token('ai-pill-hover'))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('the keynote pieces: every text pair meets its ratio (keynote.css)', () => {
+  const css = readFileSync(new URL('../keynote/keynote.css', import.meta.url), 'utf8');
+  it('the memorial: ink, grey and the link blue on white', () => {
+    expect(css).toMatch(/\.kn-memorial \{[^}]*background: #ffffff/);
+    for (const ink of ['#1d1d1f', '#424245', '#6e6e73', '#0066cc']) {
+      expect(css).toContain(ink);
+      expect(ratio(ink, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+  it('the hall and the band: white, grey and orange on the black stage', () => {
+    for (const ink of ['#f5f5f7', '#a1a1a6', '#ff9f0a']) {
+      expect(css).toContain(ink);
+      expect(ratio(ink, '#000000')).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 
@@ -80,7 +97,7 @@ describe('pages take their grounds and faces from the scheme', () => {
   });
 });
 
-describe('the unit names three faces and no others', () => {
+describe('the unit names two faces and no others', () => {
   const files = [
     ...readdirSync(new URL('../pages/', import.meta.url))
       .filter((f) => f.endsWith('.css'))
@@ -88,15 +105,15 @@ describe('the unit names three faces and no others', () => {
     new URL('../shell.css', import.meta.url),
     new URL('../status.css', import.meta.url),
     new URL('../rmhtech.css', import.meta.url),
+    new URL('../keynote/keynote.css', import.meta.url),
   ];
-  // The faces a declaration may name in quotes: the three vendored ones, the local stand-ins in their stacks and the
+  // The faces a declaration may name in quotes: the two vendored ones, the local stand-in in the mono stack and the
   // Arabic faces each Arabic letter falls through to.
   const allowed = new Set([
-    'Fraunces',
-    'Literata',
+    'Inter',
     'DM Mono',
-    'Iowan Old Style',
     'SFMono-Regular',
+    'Segoe UI',
     'IBM Plex Sans Arabic',
     'Noto Naskh Arabic',
   ]);

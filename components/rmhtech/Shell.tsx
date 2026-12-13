@@ -12,7 +12,6 @@ import type { AiFigure, AiGround, AiPageId } from './registry';
 import { ACCESS_EMAIL } from './shared';
 import './shell.css';
 
-
 /** The wrapper every page renders inside `<main>`: `ground` binds the site's tokens (shell.css): paper, sheet or screen. */
 export function AiPage({
   id,
@@ -158,9 +157,8 @@ function IndexMenu({
     <div id="ai-index" ref={menu} className="ai-index" hidden={!open}>
       <nav className="ai-index-in" aria-label={t('nav.index-label', { defaultValue: 'Index of pages' })}>
         <p className="ai-index-lede">
-          {t('dir.lede-2', {
-            defaultValue:
-              'Fourteen pages, one recording, on chart paper or on the instrument’s screen.',
+          {t('dir.lede-4', {
+            defaultValue: 'Fourteen pages, on a light ground or on the black keynote stage.',
           })}
         </p>
         <ol className="ai-index-list">
@@ -211,7 +209,14 @@ export function Bar() {
             to="/adaptive-intelligence"
             aria-label={t('ai-home', { defaultValue: 'Adaptive Intelligence home' })}
           >
-            <img className="ai-brand-mark" src="/brand/adaptive-intelligence-mark.svg" alt="" width={28} height={28} suppressHydrationWarning />
+            <img
+              className="ai-brand-mark"
+              src="/brand/adaptive-intelligence-mark.svg"
+              alt=""
+              width={28}
+              height={28}
+              suppressHydrationWarning
+            />
             <span className="ai-brand-name">Adaptive Intelligence</span>
           </Link>
           <nav className="ai-bar-nav" aria-label={t('nav.primary-label', { defaultValue: 'Primary' })}>
@@ -294,10 +299,13 @@ export function Footer() {
             </a>
           </nav>
         </div>
+        <p className="ai-foot-memorial">
+          {t('footer.memorial', { defaultValue: 'In memory of Steve Jobs, 1955–2011.' })}
+        </p>
         <p className="ai-foot-set">
-          {t('footer.set-2', {
+          {t('footer.set-4', {
             defaultValue:
-              'Set in Fraunces, Literata and DM Mono.',
+              'Set in Inter and DM Mono. Photographs of Steve Jobs are used with the consent of his estate, under each photographer’s licence or permission, and credited to them.',
           })}
         </p>
         <div className="ai-foot-base">

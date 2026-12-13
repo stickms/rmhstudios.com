@@ -2,7 +2,7 @@
    ruled rows and a double rule at the margin. What no longer matches is marked indigo (the second pen) with the word
    "altered" and a glyph. Fraunces 400 italic for the title and entries, DM Mono for cells, Literata for footnote rows. */
 .ai-p-ledger {
-  --p-tint: rgba(59, 58, 152, 0.14);
+  --p-tint: rgba(163, 64, 0, 0.14);
 }
 .tmc-root .ai-p-ledger :where(h1, h2) {
   font-family: var(--p-display);

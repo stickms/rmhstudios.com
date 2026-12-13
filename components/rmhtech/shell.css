@@ -1,57 +1,66 @@
 /* ════════════════════════════════════════════════════════════════════════
-   Adaptive Intelligence: the one scheme, "the recording".
-   The site is a laboratory that records neurons. Every page is either a sheet of instrument chart paper with a printed
-   grid, or the screen of the instrument that draws on it, written in the same two pens. Three grounds, nothing else:
-     paper   #dbe9de  chart paper (the main ground), carries the printed grid
-     sheet   #f5f7f3  a plain sheet laid on the paper, always with a 1px rule at its edge
-     screen  #08100c  the scope screen: bar, Index, footer, the dark pages
-   Pen 1 is verdigris on paper (phosphor on screen); pen 2 is indigo on paper (periwinkle on screen). Fraunces sets every
-   title, Literata every paragraph, DM Mono every figure, label and readout.
-   Every text pair (WCAG 2.x): on paper ink 14.18, ink-2 7.47, meta 5.50, verdigris 6.12, indigo 7.45; on sheet ink 16.52,
-   ink-2 8.70, meta 6.40, verdigris 7.13, indigo 8.68; on screen text 16.33, muted 8.85, phosphor 12.35, periwinkle 9.99;
-   on screen-2 14.28, 7.74, 10.80, 8.74. On the darkest pixel the printed grid can make (#c2d8cd, where a major and a
-   minor line cross) ink is 11.87, ink-2 6.25, meta 4.60, verdigris 5.13, indigo 6.24.
+   Adaptive Intelligence: the one scheme, "the keynote".
+   In memory of Steve Jobs (1955–2011). A modern take on Apple: a few flat grounds and a great deal of air, a quiet
+   bar, semibold titles in two tones, blue pill buttons, large radii, and the older desktop's ideas kept where they
+   carry meaning (a print stands on its reflection, a photograph leans toward the pointer under glass). Depth comes from
+   the canvas and CSS 3D, not from textures. Three grounds, nothing else:
+     paper   #f5f5f7  the light ground (the main one)
+     sheet   #ffffff  a card laid on it, 18px radius, no border
+     screen  #000000  the stage: the hall, the bands, the dark pages
+   Pen 1 is blue (#0066cc on light, #2997ff on the stage); pen 2 is a burnt orange (#a34000, #ff9f0a). Inter sets every
+   title and paragraph, DM Mono every figure, label and readout. Two families.
+   Every text pair (WCAG 2.x): on paper ink 15.46, ink-2 9.20, meta 4.66, blue 5.11, orange 5.86; on sheet 16.83, 10.01,
+   5.07, 5.57, 6.38; on the stage text 19.29, muted 8.16, blue 6.96, orange 10.22; on stage-2 (#1d1d1f) 15.46, 6.54, 5.58,
+   8.19. The pill: white on #0071e3 4.70, on its hover #0062c3 5.95.
    Logical properties only, so Arabic mirrors. No page sets a colour or a face of its own: pages read the --p-* names
-   that `data-ground` binds below.
+   that `data-ground` binds below. The token names (--ai-verdigris, --ai-phosphor ...) are the older scheme's; the
+   values are the keynote's, so every page sheet keeps working.
    ════════════════════════════════════════════════════════════════════════ */
 
 .tmc-root {
-  --ai-paper: #dbe9de;
-  --ai-sheet: #f5f7f3;
-  --ai-screen: #08100c;
-  --ai-screen-2: #122019;
+  --ai-paper: #f5f5f7;
+  --ai-sheet: #ffffff;
+  --ai-screen: #000000;
+  --ai-screen-2: #1d1d1f;
 
-  --ai-ink: #0f1a15;
-  --ai-ink-2: #3a4a42;
-  --ai-meta: #4c5e56;
-  --ai-verdigris: #0b5e50;
-  --ai-indigo: #3b3a98;
-  --ai-edge: #6c8076;
+  --ai-ink: #1d1d1f;
+  --ai-ink-2: #424245;
+  --ai-meta: #6e6e73;
+  --ai-verdigris: #0066cc; /* blue */
+  --ai-indigo: #a34000; /* burnt orange */
+  --ai-edge: #86868b;
 
-  --ai-on-screen: #e4efe7;
-  --ai-muted: #9fb5a8;
-  --ai-phosphor: #7be3b0;
-  --ai-peri: #b3b4ff;
-  --ai-edge-s: #56786a;
+  --ai-on-screen: #f5f5f7;
+  --ai-muted: #a1a1a6;
+  --ai-phosphor: #2997ff; /* blue on the stage */
+  --ai-peri: #ff9f0a; /* orange on the stage */
+  --ai-edge-s: #86868b;
 
-  --ai-font-text: 'Literata', 'Iowan Old Style', Georgia, serif;
+  --ai-pill: #0071e3;
+  --ai-pill-hover: #0062c3;
+  --ai-hairline: #d2d2d7;
+  --ai-hairline-s: #424245;
+
+  --ai-font-text: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --ai-font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
-  --ai-font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
-  /* Arabic: Literata stays first and has no Arabic glyphs, so each Arabic letter falls through to a naskh or Plex
-     face the reader has (none is vendored). Latin words inside Arabic keep the site's text face; three families. */
-  --ai-font-arabic: 'Literata', 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', 'Iowan Old Style', Georgia, serif;
-  --ai-bar-h: 56px;
+  --ai-font-display: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Arabic: Inter stays first and has no Arabic glyphs, so each Arabic letter falls through to a naskh or Plex face the
+     reader has (none is vendored). */
+  --ai-font-arabic: 'Inter', 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', system-ui, sans-serif;
+  --ai-bar-h: 52px;
+  --ai-radius: 18px;
 
-  /* the motion, declared once (section 5 of the scheme; numbers in REFERENCES.md) */
-  --ai-pen-dur: 400ms; /* the pointer: aifordevs.org's controls, hover census */
+  /* the motion, declared once (numbers in REFERENCES.md) */
+  --ai-pen-dur: 300ms; /* the pointer */
   --ai-pen-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --ai-plot-dur: 720ms; /* the scroll: a figure plotted in once, Never Just a Building's curve family */
+  --ai-plot-dur: 720ms; /* the scroll: a block arrives once */
   --ai-plot-ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --ai-stage-ease: cubic-bezier(0.25, 0.1, 0.25, 1); /* the keynote's dissolve */
 
   /* the scale, declared once */
-  --ai-fs-display: clamp(48px, 9vw, 144px);
-  --ai-fs-h2: clamp(28px, 3.2vw, 40px);
-  --ai-fs-h3: 20px;
+  --ai-fs-display: clamp(48px, 8vw, 96px);
+  --ai-fs-h2: clamp(32px, 4vw, 56px);
+  --ai-fs-h3: 21px;
   --ai-fs-body: 17px;
   --ai-fs-data: 14px;
   --ai-fs-label: 12px;
@@ -62,19 +71,21 @@
   inset-block-start: 8px;
   inset-inline-start: 8px;
   z-index: 200;
-  padding: 12px 16px;
+  padding: 12px 20px;
   min-block-size: 44px;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
-  background: var(--ai-phosphor);
-  color: var(--ai-screen);
-  font: 500 14px/1 var(--ai-font-mono);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--ai-pill);
+  color: #ffffff;
+  font: 500 14px/1 var(--ai-font-text);
   transform: translateY(-200%);
 }
 .tmc-root .ai-skip:focus-visible {
   transform: none;
-  outline: 2px solid var(--ai-phosphor);
+  outline: 2px solid var(--ai-ink);
   outline-offset: 2px;
 }
 
@@ -88,7 +99,7 @@
   --p-accent-2: var(--ai-indigo);
   --p-on-accent: var(--ai-sheet);
   --p-edge: var(--ai-edge);
-  --p-rule: rgba(15, 26, 21, 0.3);
+  --p-rule: var(--ai-hairline);
   --p-sheet: var(--ai-sheet);
   --p-well: var(--ai-sheet);
   --p-display: var(--ai-font-display);
@@ -97,9 +108,9 @@
   --plot-c: var(--ai-ink);
   --plot-axis: var(--ai-ink);
   --plot-text: var(--ai-meta);
-  --plot-grid: rgba(15, 26, 21, 0.12);
+  --plot-grid: rgba(29, 29, 31, 0.08);
   --ai-focus: var(--ai-verdigris);
-  --ai-sheet-shadow: 0 1px 0 #0f1a1522, 0 8px 18px -10px #0f1a1555;
+  --ai-sheet-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
   color-scheme: light;
 }
 :where(.ai-page[data-ground='sheet']) {
@@ -115,7 +126,7 @@
   --p-accent-2: var(--ai-peri);
   --p-on-accent: var(--ai-screen);
   --p-edge: var(--ai-edge-s);
-  --p-rule: var(--ai-edge-s);
+  --p-rule: var(--ai-hairline-s);
   --p-sheet: var(--ai-screen-2);
   --p-well: var(--ai-screen-2);
   --p-display: var(--ai-font-display);
@@ -124,7 +135,7 @@
   --plot-c: var(--ai-on-screen);
   --plot-axis: var(--ai-muted);
   --plot-text: var(--ai-muted);
-  --plot-grid: rgba(86, 120, 106, 0.55);
+  --plot-grid: rgba(161, 161, 166, 0.22);
   --ai-focus: var(--ai-phosphor);
   --ai-sheet-shadow: none;
   color-scheme: dark;
@@ -137,31 +148,10 @@
   color: var(--p-ink);
   font-family: var(--ai-font-text);
   font-size: var(--ai-fs-body);
-  line-height: 1.6;
+  line-height: 1.5;
+  letter-spacing: -0.011em;
   min-block-size: calc(100svh - var(--ai-bar-h));
   overflow-x: clip;
-}
-/* The printed grid: minor lines every 8px at 4% verdigris, major every 40px at 8%, painted once. Off in print, for
-   prefers-contrast: more and under forced colours. */
-.ai-page[data-ground='paper'] {
-  background-image:
-    repeating-linear-gradient(to right, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(to right, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px),
-    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px);
-}
-[dir='rtl'] .ai-page[data-ground='paper'] {
-  background-image:
-    repeating-linear-gradient(to left, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.08) 0 1px, transparent 1px 40px),
-    repeating-linear-gradient(to left, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px),
-    repeating-linear-gradient(to bottom, rgba(11, 94, 80, 0.04) 0 1px, transparent 1px 8px);
-}
-@media print, (prefers-contrast: more), (forced-colors: active) {
-  .ai-page[data-ground='paper'],
-  [dir='rtl'] .ai-page[data-ground='paper'] {
-    background-image: none;
-  }
 }
 .tmc-root .ai-page a {
   color: inherit;
@@ -200,20 +190,47 @@
   white-space: nowrap;
 }
 
-/* ── the head recipe: kicker, title, spike rule ────────────────────────── */
+/* ── titles: semibold, tight, in two tones ────────────────────────────────
+   Every page's own sheet still sizes its title; the scheme sets how a title is cut. `!important` on weight, tracking
+   and style only: it is the scheme's one cut, and it outranks the weights the older page sheets wrote for a serif. The
+   turn of a title (its `em`) is the second tone, grey, upright, as a product page writes its headline. */
+.tmc-root .ai-page h1 {
+  font-family: var(--ai-font-display);
+  font-weight: 600 !important;
+  font-style: normal !important;
+  letter-spacing: -0.028em !important;
+  line-height: 1.05;
+  font-variation-settings: normal !important;
+}
+.tmc-root .ai-page h2 {
+  font-family: var(--ai-font-display);
+  font-weight: 600 !important;
+  font-style: normal !important;
+  letter-spacing: -0.022em !important;
+  font-variation-settings: normal !important;
+}
+.tmc-root .ai-page :is(h1, h2) :where(em, i) {
+  font-family: inherit;
+  font-style: normal;
+  font-weight: inherit;
+  color: var(--p-mute);
+}
+
+/* ── the head recipe: eyebrow, title, spike rule ───────────────────────── */
 .tmc-root .ai-page .ai-kicker {
-  margin: 0 0 10px;
-  font: 400 var(--ai-fs-label) / 1.4 var(--ai-font-mono);
-  letter-spacing: 0.08em;
+  margin: 0 0 12px;
+  font: 600 var(--ai-fs-label) / 1.4 var(--ai-font-text);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-mute);
 }
 .tmc-root .ai-page :where(h1, h2, h3):lang(ar) {
   font-family: var(--ai-font-arabic);
+  letter-spacing: 0 !important;
 }
 
-/* The spike rule: a 1px line with one action potential drawn near its inline start. On first paint a second spike runs
-   once along the rule, 560ms, one transform on one element; it never loops. Still path: the rule at rest. */
+/* The spike rule: a hairline with one action potential near its inline start, the lab's one mark. On first paint a
+   second spike runs once along it, 560ms, one transform on one element; it never loops. Still path: at rest. */
 .ai-spike {
   --spike-w: 40px;
   --spike-h: 14px;
@@ -221,11 +238,11 @@
   position: relative;
   container-type: inline-size;
   block-size: calc(var(--spike-h) + 1px);
-  margin-block: 14px 20px;
+  margin-block: 16px 24px;
   color: var(--p-ink);
 }
 .ai-page[data-ground='screen'] .ai-spike {
-  color: var(--ai-phosphor);
+  color: var(--ai-on-screen);
 }
 [dir='rtl'] .ai-spike {
   --dir: -1;
@@ -236,7 +253,7 @@
   inset-inline: 0;
   inset-block-end: 0;
   block-size: 1px;
-  background: currentColor;
+  background: var(--p-rule);
 }
 .ai-spike-rest,
 .ai-spike-run {
@@ -275,13 +292,12 @@
 [dir='rtl'] .tmc-root .ai-page .ai-spike svg {
   direction: rtl;
 }
-/* a rule between sections: the same line without the spike */
+/* a rule between sections: a hairline */
 .ai-rule {
   block-size: 1px;
-  margin-block: 32px;
+  margin-block: 40px;
   border: 0;
-  background: var(--p-ink);
-  opacity: 0.55;
+  background: var(--p-rule);
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-spike-run {
@@ -331,7 +347,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
     repeating-linear-gradient(to left, var(--tick) 0 1px, transparent 1px 8px) 100% 0 / 100% 5px no-repeat;
 }
 
-/* ── a framed picture: label above, print on a 1px rule, ticks on two edges, one source line below ── */
+/* ── a framed picture: label above, the print in a rounded card, ticks on two edges, one source line below ── */
 .ai-fig {
   display: grid;
   grid-template-columns: 9px minmax(0, 1fr);
@@ -341,9 +357,9 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 }
 .ai-fig-label {
   grid-area: label;
-  padding-block-end: 6px;
+  padding-block-end: 8px;
   font: 400 var(--ai-fs-label) / 1.4 var(--ai-font-mono);
-  letter-spacing: 0.08em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--p-mute);
 }
@@ -351,7 +367,8 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   grid-area: print;
   display: block;
   line-height: 0;
-  border: 1px solid var(--p-mute);
+  overflow: hidden;
+  border-radius: var(--ai-radius);
   background: var(--ai-sheet);
 }
 .ai-fig-print img {
@@ -368,101 +385,58 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 }
 .ai-fig-src {
   grid-area: src;
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font: 400 var(--ai-fs-label) / 1.5 var(--ai-font-mono);
   color: var(--p-mute);
 }
 
-/* ── buttons: one per ground ───────────────────────────────────────────── */
+/* ── buttons: the blue pill ────────────────────────────────────────────── */
 .tmc-root .ai-page .ai-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-block-size: 44px;
-  padding-inline: 20px;
-  border: 1px solid var(--p-accent);
-  border-radius: 0;
-  background: var(--p-accent);
-  color: var(--p-on-accent);
-  font: 500 13px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding-inline: 22px;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--ai-pill);
+  color: #ffffff;
+  font: 400 17px/1.2 var(--ai-font-text);
+  letter-spacing: -0.011em;
+  text-transform: none;
   text-decoration: none;
   cursor: pointer;
 }
 .tmc-root .ai-page .ai-btn:hover {
-  background: transparent;
-  color: var(--p-accent);
+  background: var(--ai-pill-hover);
+  color: #ffffff;
 }
-/* How the site answers the pointer: a pen lifting off the paper. Fills and inks change over 400ms on the curve measured
-   on aifordevs.org's controls (Awwwards MCP hover census: 400ms, cubic-bezier(0.22, 1, 0.36, 1)); nothing moves. */
 .tmc-root .ai-page .ai-btn,
 .ai-bar-link,
 .ai-bar-btn,
 .ai-index-name,
 .ai-foot-link {
-  transition-property: background-color, color, border-color, text-decoration-color;
+  transition-property: background-color, color, border-color, text-decoration-color, box-shadow;
   transition-duration: var(--ai-pen-dur);
   transition-timing-function: var(--ai-pen-ease);
 }
-
-/* ...and the spike answers it: on hover or keyboard focus one action potential runs once along the control's foot, in
-   its own ink, over the same 400ms. A 7px strip masked to the spike glyph; only its mask moves (a small repaint for
-   0.4s, nothing at rest). Inline-start to inline-end, so it runs the other way right to left. */
-.ai-bar-link,
-.ai-bar-btn,
-.ai-foot-link,
 .ai-index-row,
 .tmc-root .ai-page .ai-btn,
 .tmc-root .ai-page .lp-link,
 .tmc-root .ai-page .ai-ds-back {
   position: relative;
 }
-@media (prefers-reduced-motion: no-preference) {
-  :is(.ai-bar-link, .ai-bar-btn, .ai-foot-link, .ai-index-row, .ai-btn, .lp-link, .ai-ds-back)::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: 2px;
-    block-size: 7px;
-    background: currentColor;
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7'%3E%3Cpath d='M0 6H4L7 .8 10 6H16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
-      no-repeat -16px 0 / 16px 7px;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 7'%3E%3Cpath d='M0 6H4L7 .8 10 6H16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
-      no-repeat -16px 0 / 16px 7px;
-    opacity: 0;
-    pointer-events: none;
-  }
-  :is(.ai-bar-link, .ai-bar-btn, .ai-foot-link, .ai-index-row, .ai-btn, .lp-link, .ai-ds-back):is(:hover, :focus-visible)::after {
-    animation: ai-pen-pulse var(--ai-pen-dur) var(--ai-pen-ease) both;
-  }
-  [dir='rtl'] :is(.ai-bar-link, .ai-bar-btn, .ai-foot-link, .ai-index-row, .ai-btn, .lp-link, .ai-ds-back):is(:hover, :focus-visible)::after {
-    animation-direction: reverse;
-  }
-}
-@keyframes ai-pen-pulse {
-  0% {
-    opacity: 1;
-    -webkit-mask-position: -16px 0;
-    mask-position: -16px 0;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    -webkit-mask-position: calc(100% + 16px) 0;
-    mask-position: calc(100% + 16px) 0;
-  }
-}
 
-/* ── the bar ───────────────────────────────────────────────────────────── */
+/* ── the bar: one light strip ──────────────────────────────────────────────
+   The light ground with a hairline under it, 52px, small quiet links: the bar of a product page. It scrolls with the
+   page (nothing new is pinned to the top edge), so it is solid, not glass. */
 .ai-bar {
   position: relative;
   z-index: 60;
-  background: var(--ai-screen);
-  color: var(--ai-on-screen);
-  font-family: var(--ai-font-mono);
+  background: var(--ai-paper);
+  color: var(--ai-ink);
+  font-family: var(--ai-font-text);
 }
 /* With the Index open the bar is pinned above it, wherever the page was scrolled, so Close is always under the finger. */
 .ai-bar[data-open] {
@@ -470,13 +444,16 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   inset-block-start: 0;
   inset-inline: 0;
   z-index: 80;
+  background: var(--ai-sheet);
 }
 .ai-bar-in {
   block-size: var(--ai-bar-h);
-  padding-inline: clamp(16px, 3vw, 36px);
+  max-inline-size: 1180px;
+  margin-inline: auto;
+  padding-inline: clamp(16px, 3vw, 24px);
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 20px;
 }
 .tmc-root .ai-bar a,
 .tmc-root .ai-index a,
@@ -487,91 +464,99 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-brand {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-block-size: 44px;
   margin-inline-end: auto;
-  font-family: var(--ai-font-display);
-  font-style: italic;
-  font-weight: 900;
-  font-size: 20px;
-  letter-spacing: -0.01em;
+  font: 600 15px/1 var(--ai-font-text);
+  letter-spacing: -0.015em;
   white-space: nowrap;
 }
+/* The mark is drawn in near-white, so it sits on a small black tile. */
 .ai-brand-mark {
-  inline-size: 28px;
-  block-size: 28px;
+  box-sizing: border-box;
+  inline-size: 26px;
+  block-size: 26px;
+  padding: 3px;
+  border-radius: 6px;
+  background: #000;
 }
 .ai-bar-nav {
   display: none;
-  gap: clamp(10px, 1.3vw, 22px);
 }
+/* A link is quiet: ink-2 at rest (9.20 on the bar), ink on hover; the current page is ink, semibold and
+   underlined, so it never rests on colour alone. */
 .ai-bar-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 8px;
   font-size: 12px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ai-muted);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--ai-ink-2);
   white-space: nowrap;
 }
 .ai-bar-no {
-  color: var(--ai-muted);
-  margin-inline-end: 0.5ch;
+  display: none;
 }
-.ai-bar-link:hover,
-.ai-bar-link[aria-current='page'] {
-  color: var(--ai-on-screen);
+.ai-bar-link:hover {
+  color: var(--ai-ink);
 }
 .ai-bar-link[aria-current='page'] {
+  color: var(--ai-ink);
+  font-weight: 600;
   text-decoration: underline !important;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 8px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
 }
 .ai-bar-btn {
-  min-inline-size: 72px;
+  min-inline-size: 64px;
   min-block-size: 44px;
-  padding-inline: 16px;
-  border: 1px solid var(--ai-edge-s);
-  border-radius: 0;
+  padding-inline: 14px;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
   background: transparent;
-  color: var(--ai-on-screen);
-  font: 500 12px/1 var(--ai-font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ai-ink);
+  font: 500 12px/1 var(--ai-font-text);
+  letter-spacing: -0.01em;
   cursor: pointer;
 }
 .ai-bar-btn:hover,
 .ai-bar-btn[aria-expanded='true'] {
-  background: var(--ai-phosphor);
-  color: var(--ai-screen);
-  border-color: var(--ai-phosphor);
+  background: rgba(0, 0, 0, 0.06);
 }
 .ai-bar :focus-visible,
-.ai-index :focus-visible,
-.ai-foot :focus-visible {
-  outline: 2px solid var(--ai-phosphor);
+.ai-index :focus-visible {
+  outline: 2px solid var(--ai-verdigris);
   outline-offset: 2px;
 }
+.ai-foot :focus-visible {
+  outline: 2px solid var(--ai-ink);
+  outline-offset: 2px;
+}
+/* the hairline under the bar */
 .ai-bar-rule {
   position: relative;
   overflow: hidden;
-  block-size: 3px;
-  background: var(--ai-phosphor);
+  block-size: 1px;
+  background: rgba(0, 0, 0, 0.1);
 }
-/* How one view becomes the next: on every navigation one pulse runs the length of the bar's rule (the page's own spike
-   rule fires as it lands). The pulse is remounted per path; one composited transform for 560ms, then gone. */
+/* How one view becomes the next: on every navigation one glint runs the length of the hairline (the page's own spike
+   rule fires as it lands). The glint is remounted per path; one composited transform for 560ms, then gone. */
 .ai-bar-pulse {
   position: absolute;
   inset-block: 0;
   inset-inline-start: 0;
-  inline-size: 120px;
-  background: linear-gradient(to right, transparent, var(--ai-on-screen) 70%, #fff);
+  inline-size: 160px;
+  background: linear-gradient(to right, transparent, var(--ai-verdigris));
   opacity: 0;
 }
 [dir='rtl'] .ai-bar-pulse {
   --dir: -1;
-  background: linear-gradient(to left, transparent, var(--ai-on-screen) 70%, #fff);
+  background: linear-gradient(to left, transparent, var(--ai-verdigris));
 }
 @media (prefers-reduced-motion: no-preference) {
   .ai-bar-pulse {
@@ -581,7 +566,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 @keyframes ai-bar-pulse {
   0% {
     opacity: 1;
-    transform: translateX(calc(var(--dir, 1) * -120px));
+    transform: translateX(calc(var(--dir, 1) * -160px));
   }
   85% {
     opacity: 1;
@@ -597,81 +582,44 @@ html[data-jelly-motion='still'] .tmc-root .ai-bar-pulse {
 @media (min-width: 1160px) {
   .ai-bar-nav {
     display: flex;
-    gap: 16px;
-  }
-  .ai-bar-no {
-    display: none;
-  }
-  .ai-bar-link {
-    /* The shortest labels (Models, Ledger, Ethics) still give a 44px target. */
-    justify-content: center;
-    min-inline-size: 44px;
-    font-size: 11px;
-    letter-spacing: 0.02em;
+    gap: 6px;
+    margin-inline-start: auto;
   }
   .ai-brand {
     margin-inline-end: 0;
   }
-  .ai-bar-nav {
-    margin-inline-start: auto;
-  }
-}
-/* From a 1280 laptop the ten items carry their numbers, on a tighter gap. */
-@media (min-width: 1260px) {
-  .ai-bar-nav {
-    gap: 10px;
-  }
-  .ai-bar-no {
-    display: inline;
-  }
-  .ai-bar-link {
-    letter-spacing: 0;
-  }
-}
-@media (min-width: 1400px) {
-  .ai-bar-nav {
-    gap: clamp(14px, 1.3vw, 22px);
-  }
-  .ai-bar-no {
-    display: inline;
-  }
-  .ai-bar-link {
-    font-size: 12px;
-    letter-spacing: 0.04em;
-  }
 }
 
-/* ── the Index ─────────────────────────────────────────────────────────── */
+/* ── the Index: a full white sheet, the pages as large semibold rows ───── */
 .ai-index {
   position: fixed;
   inset: 0;
   z-index: 70;
-  padding-block-start: calc(var(--ai-bar-h) + 3px);
-  background: var(--ai-screen);
-  color: var(--ai-on-screen);
+  padding-block-start: calc(var(--ai-bar-h) + 1px);
+  background: var(--ai-sheet);
+  color: var(--ai-ink);
   overflow-y: auto;
-  font-family: var(--ai-font-mono);
+  font-family: var(--ai-font-text);
 }
 .ai-index[hidden] {
   display: none;
 }
 .ai-index-in {
-  max-inline-size: 1180px;
+  max-inline-size: 980px;
   margin-inline: auto;
-  padding: clamp(20px, 4vw, 48px) clamp(16px, 3vw, 36px) 64px;
+  padding: clamp(24px, 5vw, 56px) clamp(16px, 3vw, 24px) 72px;
 }
 .ai-index-lede {
   max-inline-size: 52ch;
   margin: 0 0 24px;
-  color: var(--ai-muted);
-  font-size: 13px;
-  line-height: 1.6;
+  color: var(--ai-meta);
+  font-size: 14px;
+  line-height: 1.5;
 }
 .ai-index-list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-block-start: 1px solid var(--ai-edge-s);
 }
 .ai-index-row {
   display: grid;
@@ -680,64 +628,64 @@ html[data-jelly-motion='still'] .tmc-root .ai-bar-pulse {
   align-items: baseline;
   column-gap: 16px;
   min-block-size: 44px;
-  padding-block: 12px;
-  border-block-end: 1px solid var(--ai-edge-s);
+  padding-block: 10px;
+  border-block-end: 1px solid var(--ai-hairline);
 }
 .ai-index-no {
   grid-area: no;
-  color: var(--ai-muted);
-  font-size: 12px;
+  color: var(--ai-meta);
+  font: 400 12px/1 var(--ai-font-mono);
 }
 .ai-index-name {
   grid-area: name;
   font-family: var(--ai-font-display);
   font-weight: 600;
-  font-size: clamp(22px, 3vw, 34px);
-  line-height: 1.1;
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -0.022em;
+  line-height: 1.15;
 }
 .ai-index-figure {
   grid-area: figure;
-  color: var(--ai-muted);
-  font-size: 12px;
-  letter-spacing: 0.04em;
+  color: var(--ai-meta);
+  font: 400 12px/1.4 var(--ai-font-mono);
 }
-/* the glyph of the ground: a grid square for paper, a filled square for the screen, a plain one for a sheet */
+/* the glyph of the ground: a light square, a white one with a hairline, a black one */
 .ai-index-sw {
   grid-area: sw;
   display: inline-block;
   align-self: center;
-  inline-size: 20px;
-  block-size: 20px;
-  border: 1px solid var(--ai-muted);
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--ai-edge);
+  background: var(--ai-sheet);
 }
 .ai-index-sw[data-ground='paper'] {
-  background:
-    linear-gradient(to right, transparent 9px, var(--ai-muted) 9px 10px, transparent 10px),
-    linear-gradient(to bottom, transparent 9px, var(--ai-muted) 9px 10px, transparent 10px);
+  background: var(--ai-paper);
 }
 .ai-index-sw[data-ground='screen'] {
-  background: var(--ai-phosphor);
-  border-color: var(--ai-phosphor);
+  background: #000;
+  border-color: #000;
 }
 .ai-index-state {
   grid-area: state;
-  color: var(--ai-muted);
-  font-size: 12px;
+  color: var(--ai-meta);
+  font: 400 12px/1.4 var(--ai-font-mono);
   text-align: end;
 }
 .ai-index-row:hover .ai-index-name,
 .ai-index-row[aria-current='page'] .ai-index-name {
+  color: var(--ai-verdigris);
   text-decoration: underline;
-  text-decoration-color: var(--ai-phosphor);
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
 .ai-index-row[aria-current='page'] .ai-index-state {
-  color: var(--ai-phosphor);
+  color: var(--ai-ink);
 }
 @media (min-width: 900px) {
   .ai-index-row {
-    grid-template-columns: 3ch minmax(0, 1fr) 20ch 40px 16ch;
+    grid-template-columns: 3ch minmax(0, 1fr) 20ch 32px 16ch;
     grid-template-areas: 'no name figure sw state';
     align-items: center;
   }
@@ -747,34 +695,41 @@ html[data-jelly-motion='still'] .tmc-root .ai-bar-pulse {
   align-items: center;
   min-block-size: 44px;
   margin-block-start: 32px;
-  padding-inline: 20px;
-  background: var(--ai-phosphor);
-  color: var(--ai-screen) !important;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding-inline: 22px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--ai-pill);
+  color: #ffffff !important;
+  font: 400 17px/1 var(--ai-font-text);
+  transition: background-color var(--ai-pen-dur) var(--ai-pen-ease);
+}
+.ai-index-cta:hover {
+  background: var(--ai-pill-hover);
 }
 .ai-index-cta:focus-visible {
   outline-offset: 3px;
 }
 
-/* ── footer: a colophon ────────────────────────────────────────────────── */
+/* ── footer: small print on the light ground, and the memorial line ───── */
 .ai-foot {
-  background: var(--ai-screen);
-  color: var(--ai-muted);
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-  line-height: 1.6;
+  background: var(--ai-paper);
+  color: var(--ai-meta);
+  font-family: var(--ai-font-text);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
 }
 .ai-foot-in {
-  max-inline-size: 1280px;
+  max-inline-size: 980px;
   margin-inline: auto;
-  padding: clamp(40px, 6vw, 72px) clamp(16px, 3vw, 36px) 32px;
+  padding: 24px clamp(16px, 3vw, 24px) 24px;
+  border-block-start: 1px solid var(--ai-hairline);
 }
 .ai-foot-cols {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 32px 24px;
+  gap: 24px;
+  padding-block-start: 16px;
 }
 @media (min-width: 900px) {
   .ai-foot-cols {
@@ -782,47 +737,48 @@ html[data-jelly-motion='still'] .tmc-root .ai-bar-pulse {
   }
 }
 .ai-foot-name {
-  margin: 0 0 8px;
-  color: var(--ai-on-screen);
-  font-family: var(--ai-font-display);
-  font-style: italic;
-  font-weight: 900;
-  font-size: 22px;
+  margin: 0 0 6px;
+  color: var(--ai-ink);
+  font: 600 14px/1.3 var(--ai-font-text);
 }
 .ai-foot-tag {
   margin: 0;
   max-inline-size: 30ch;
 }
 .ai-foot-h {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ai-muted);
+  margin: 0 0 4px;
+  font: 600 12px/1.4 var(--ai-font-text);
+  color: var(--ai-ink);
 }
 .ai-foot-link {
   display: flex;
   align-items: center;
   min-block-size: 44px;
-  color: var(--ai-on-screen);
+  color: var(--ai-ink-2);
   overflow-wrap: anywhere;
 }
 .ai-foot-link:hover {
+  color: var(--ai-ink);
   text-decoration: underline !important;
+}
+/* In memory: the line the whole site is set under, on every page */
+.ai-foot-memorial {
+  margin: 24px 0 0;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--ai-hairline);
+  color: var(--ai-ink);
+  font: 600 14px/1.4 var(--ai-font-text);
 }
 .ai-foot-set {
   max-inline-size: 78ch;
-  margin: 40px 0 0;
-  padding-block-start: 20px;
-  border-block-start: 1px solid var(--ai-edge-s);
+  margin: 8px 0 0;
 }
 .ai-foot-base {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 28px;
-  margin-block-start: 12px;
+  gap: 0 24px;
+  margin-block-start: 8px;
 }
 .ai-foot-arrow {
   display: inline-block;
@@ -832,6 +788,5 @@ html[data-jelly-motion='still'] .tmc-root .ai-bar-pulse {
 }
 .ai-foot-note {
   max-inline-size: 78ch;
-  margin: 12px 0 0;
-  font-size: 12px;
+  margin: 8px 0 0;
 }
