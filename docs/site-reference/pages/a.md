@@ -82,6 +82,8 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/adaptive-intelligence/contact` | — | public | `app/routes/adaptive-intelligence/contact.tsx` |
 | `/adaptive-intelligence/emulator` | — | public | `app/routes/adaptive-intelligence/emulator.tsx` |
 | `/adaptive-intelligence/ethics` | — | public | `app/routes/adaptive-intelligence/ethics.tsx` |
+| `/adaptive-intelligence/fly` | — | public | `app/routes/adaptive-intelligence/fly.tsx` |
+| `/adaptive-intelligence/lab` | — | public | `app/routes/adaptive-intelligence/lab.tsx` |
 | `/adaptive-intelligence/ledger` | — | public | `app/routes/adaptive-intelligence/ledger.tsx` |
 | `/adaptive-intelligence/method` | — | public | `app/routes/adaptive-intelligence/method.tsx` |
 | `/adaptive-intelligence/models` | — | public | `app/routes/adaptive-intelligence/models/index.tsx` |
