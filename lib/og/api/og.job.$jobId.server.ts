@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { prisma } from '@/lib/prisma.server';
 import { getJobDetail, type QueriesPrisma } from '@/lib/rmhladder/server/queries';
 import { catalogJobWhere } from '@/lib/rmhladder/own-jobs';
@@ -42,7 +43,7 @@ function payLabel(job: Record<string, unknown>): string | null {
  * non-early-career posting 404s here exactly as it does on the page.
  */
 export const route = apiRoute('/api/og/job/$jobId', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     // The card is unauthenticated: a member's own job is a 404 whoever asks (`catalogJobWhere`), as is a missing one.
     const job = (await getJobDetail(queriesPrisma, null, params.jobId, {
       where: catalogJobWhere(),

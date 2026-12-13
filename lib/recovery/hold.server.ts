@@ -21,7 +21,10 @@
  * without a transfer is held where it leaves the balance: `debitCoinsOn` for a
  * `GIFT` debit (gifted membership, scheduled gift) or one marked `toMember`
  * (a hold'em buy-in), and `debitStake` (`lib/wager/escrow.server.ts`) for wager
- * and tournament stakes, plus the tournament seed prize. The tip, gift and
+ * and tournament stakes, plus the tournament seed prize. Trading cards are value
+ * too, sold for coins on the card market: a card trade in which the held account
+ * gives cards (`lib/cards/trades.server.ts`, at propose and at accept) and a card
+ * listing (`listCard` in `lib/listings/card.server.ts`) are held. The tip, gift and
  * redeem routes also check up front with `const held = await
  * assertNoRecoveryHold(userId); if (held) return held;`, and redeem has no
  * transfer to catch it otherwise.

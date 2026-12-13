@@ -339,6 +339,7 @@ describe('clearSocketIdentity', () => {
       sessionToken: 'revoked',
       discordId: 'd1',
       discordGuest: { name: 'g' },
+      discordLinkedUserId: 'u1',
       roomId: 'kept',
     };
     clearSocketIdentity(data);

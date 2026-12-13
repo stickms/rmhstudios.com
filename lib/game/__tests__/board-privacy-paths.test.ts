@@ -16,7 +16,7 @@ const ROOT = join(__dirname, '..', '..', '..');
 /** Names that mark a board: leaderboard, standings, board (which also catches onboarding), pickem, contributors, tricks. */
 const BOARD_NAME = /leaderboard|standings|board|pickem|contributors|tricks/i;
 /** A ranked read: `findMany` ordered by a score-like column and cut with `take`. */
-const SCORE_COLUMN = /\b(score|rating|totalXp|wpm|bestWpm|timeMs)\b/;
+const SCORE_COLUMN = /\b(score|rating|totalXp|wpm|bestWpm|timeMs|totalSeconds)\b/;
 
 function walk(dir: string, out: string[] = []): string[] {
   if (!existsSync(dir)) return out;

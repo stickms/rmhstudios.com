@@ -15,6 +15,7 @@ import { cached, invalidateCached } from '@/lib/cached.server';
 import { games } from '@/lib/catalog';
 import { isOffSite } from '@/lib/games/library';
 import { adjustNotifUnread } from '@/lib/notifications.server';
+import { reachableRecipients } from '@/lib/games/thread-notices.server';
 import {
   decodeUpdatesCursor,
   FANOUT_BATCH,
@@ -388,7 +389,18 @@ export async function fanOutGameUpdate(job: FanoutJob): Promise<number> {
     });
     if (followers.length === 0) break;
     after = followers[followers.length - 1]!.userId;
-    const ids = followers.map((f) => f.userId).filter((id) => id !== what.exceptUserId);
+    // A member's guide reaches only the followers that member may reach: not blocked either way, not muting the
+    // author, not banned or leaving. Patch notes come from the team and go to every follower.
+    const ids = what.exceptUserId
+      ? await reachableRecipients(
+          what.exceptUserId,
+          followers.map((f) => f.userId),
+        )
+      : followers.map((f) => f.userId);
+    if (ids.length === 0) {
+      if (followers.length < FANOUT_BATCH) break;
+      continue;
+    }
 
     const [muted, already] = await Promise.all([
       prisma.notificationPreference.findMany({
@@ -422,6 +434,8 @@ export async function fanOutGameUpdate(job: FanoutJob): Promise<number> {
       await prisma.notification.createMany({
         data: recipients.map((userId) => ({
           userId,
+          // The guide's author, so the inbox can name them and a later block can find the row.
+          actorId: what.exceptUserId,
           type: 'SYSTEM' as const,
           entityType: what.entityType,
           entityId: what.entityId,

@@ -56,6 +56,7 @@ vi.mock('@/lib/prisma.server', () => {
       }),
     },
     watch: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    eventCohost: { deleteMany: vi.fn(async () => ({ count: 0 })) },
   };
   return {
     prisma: {

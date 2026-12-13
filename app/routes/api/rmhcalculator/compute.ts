@@ -9,7 +9,7 @@
  */
 
 import { createFileRoute } from '@tanstack/react-router';
-import { defineHandler } from '@/lib/api/handler.server';
+import { defineHandler, refuseIfBanned } from '@/lib/api/handler.server';
 import { auth } from '@/lib/auth';
 import { withRateLimit } from '@/lib/rate-limit';
 import { assertAiBudget } from '@/lib/ai/budget.server';
@@ -36,6 +36,8 @@ export const Route = createFileRoute('/api/rmhcalculator/compute')({
 
           const session = await auth.api.getSession({ headers: request.headers });
           if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
 
           const limited = withRateLimit(request, 'ai', {
             scope: session.user.id,

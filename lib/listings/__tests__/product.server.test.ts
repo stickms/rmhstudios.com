@@ -57,14 +57,38 @@ const tx = {
   },
 };
 
+// The storefront read (`listStorefront`): the creator, whether the viewer is an admin, and the products.
+const users = new Map<string, { id: string; handle: string | null; isAdmin: boolean; deletionScheduledAt: Date | null }>();
+const reads = {
+  user: {
+    findFirst: vi.fn(async ({ where }: { where: { OR: [{ id: string }, { handle: string }] } }) => {
+      const [{ id }, { handle }] = where.OR;
+      return [...users.values()].find((u) => u.id === id || u.handle === handle) ?? null;
+    }),
+    findUnique: vi.fn(async ({ where }: { where: { id: string } }) => users.get(where.id) ?? null),
+  },
+  listing: {
+    findMany: vi.fn(async ({ where }: { where: { sellerId: string } }) =>
+      [...state.listings.values()]
+        .filter((r) => r.kind === 'PRODUCT' && r.sellerId === where.sellerId)
+        .map((r) => ({ ...r, title: 'A product', description: null, createdAt: new Date('2026-12-01T00:00:00Z') })),
+    ),
+  },
+  listingPurchase: { findMany: vi.fn(async () => []) },
+};
+
 vi.mock('@/lib/prisma.server', () => ({
-  prisma: { $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx) },
+  prisma: { $transaction: (fn: (t: typeof tx) => Promise<unknown>) => fn(tx), ...reads },
 }));
 
-const { buyProduct, StorefrontError } = await import('@/lib/listings/product.server');
+const { buyProduct, listStorefront, StorefrontError } = await import('@/lib/listings/product.server');
 
 beforeEach(() => {
   vi.clearAllMocks();
+  users.clear();
+  users.set('creator', { id: 'creator', handle: 'maker', isAdmin: false, deletionScheduledAt: null });
+  users.set('buyer', { id: 'buyer', handle: 'buyer', isAdmin: false, deletionScheduledAt: null });
+  users.set('admin', { id: 'admin', handle: 'admin', isAdmin: true, deletionScheduledAt: null });
   state.listings.clear();
   state.purchases = [];
   state.coins = new Map([
@@ -148,5 +172,26 @@ describe('buyProduct (PRODUCT listings)', () => {
     state.coins.set('buyer', 10);
     await expect(buyProduct('prod-1', 'buyer')).rejects.toThrow('INSUFFICIENT_COINS');
     expect(state.purchases).toEqual([]);
+  });
+});
+
+describe('listStorefront', () => {
+  it('shows a creator’s storefront by handle', async () => {
+    const res = await listStorefront('maker', 'buyer');
+    expect(res?.creator.id).toBe('creator');
+    expect(res?.products.map((p) => p.id)).toEqual(['prod-1']);
+  });
+
+  it('hides a creator in their deletion grace period from other members and signed-out visitors', async () => {
+    users.get('creator')!.deletionScheduledAt = new Date('2026-12-08T00:00:00Z');
+    expect(await listStorefront('maker', 'buyer')).toBeNull();
+    expect(await listStorefront('creator', null)).toBeNull();
+    expect(reads.listing.findMany).not.toHaveBeenCalled();
+  });
+
+  it('still shows that storefront to its owner and to an admin', async () => {
+    users.get('creator')!.deletionScheduledAt = new Date('2026-12-08T00:00:00Z');
+    expect((await listStorefront('maker', 'creator'))?.isOwner).toBe(true);
+    expect((await listStorefront('maker', 'admin'))?.creator.id).toBe('creator');
   });
 });

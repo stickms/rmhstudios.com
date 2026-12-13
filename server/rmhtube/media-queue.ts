@@ -39,11 +39,18 @@ const EmptySchema = z.object({}).optional();
 const HISTORY_LIMIT = 50;
 
 export class MediaQueue {
+  /** Told of every reaction this handler accepts (the party heat tap); set at boot in index.ts. */
+  private reactionTap: ((room: RmhTubeRoom, userId: string) => void) | null = null;
+
   constructor(
     private io: Server,
     private roomManager: RoomManager,
     private syncEngine: SyncEngine,
   ) {}
+
+  setReactionTap(tap: (room: RmhTubeRoom, userId: string) => void): void {
+    this.reactionTap = tap;
+  }
 
   handleConnection(socket: Socket): void {
     socket.on(
@@ -755,6 +762,9 @@ export class MediaQueue {
     const userName = socket.data.userName as string;
     const room = this.roomManager.getRoomForUser(userId);
     if (!room) return;
+
+    // Only here, past validated()'s rate limit and schema: heat and the reaction stat count what was accepted.
+    this.reactionTap?.(room, userId);
 
     socket.to(room.id).emit(S2C.REACTION_BROADCAST, {
       userId,

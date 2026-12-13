@@ -1,3 +1,4 @@
+import { refusalBody } from '@/lib/errors/codes';
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { joinCreatorTierApi } from '@/lib/creator/join.contract';
@@ -15,7 +16,7 @@ export const route = apiRoute('/api/creators/$id/join', {
     },
     async ({ session, params, body }) => {
       try {
-        const result = await joinTier(session.user.id, params.id, body.tierId);
+        const result = await joinTier(session.user.id, params.id, body.tierId, body.expectedPrice);
         return {
           success: true as const,
           expiresAt: result.expiresAt.toISOString(),
@@ -24,7 +25,11 @@ export const route = apiRoute('/api/creators/$id/join', {
         };
       } catch (error) {
         if (error instanceof TierError) {
-          const map: Record<TierError['code'], [string, number]> = {
+          // The creator repriced the tier after the supporter saw it: nothing was charged.
+          if (error.code === 'PRICE_CHANGED') {
+            return Response.json({ ...refusalBody('PRICE_CHANGED'), price: error.price }, { status: 409 });
+          }
+          const map: Record<Exclude<TierError['code'], 'PRICE_CHANGED'>, [string, number]> = {
             SELF: ['You cannot support yourself', 400],
             NOT_FOUND: ['That tier is not available', 404],
             INSUFFICIENT_COINS: ['Not enough coins', 400],

@@ -11,6 +11,7 @@
  */
 import { grantAchievement } from '@/lib/achievements/engine.server';
 import { awardXp } from '@/lib/xp/engine.server';
+import { claimSocialXp, type SocialXpTarget } from '@/lib/xp/social-xp.server';
 import { progressQuests } from '@/lib/quests/engine.server';
 import { emitWebhookEvent } from '@/lib/webhooks/emit.server';
 import { getBoss, PROGRESSION_QUEUE } from '@/lib/jobs/boss.server';
@@ -20,8 +21,13 @@ export interface ProgressionJob {
   actorId: string;
   /** Achievement id to grant (idempotent). */
   achievement?: string;
-  /** XP to award. */
+  /** XP to award, through the social XP gate (`claimSocialXp`: a daily cap per member). */
   xp?: number;
+  /**
+   * The target the XP is for, when undoing and redoing the action must not pay again (a like of a post, a follow of
+   * a member). Without it the grant is still under the daily cap.
+   */
+  xpOnce?: SocialXpTarget;
   /** Quest type to progress. Typed from progressQuests so payloads stay valid. */
   questKey?: Parameters<typeof progressQuests>[1];
   /** Developer-API webhook to emit. */
@@ -34,9 +40,12 @@ export interface ProgressionJob {
  * semantics — one failing leg never blocks the others.
  */
 export async function runProgression(job: ProgressionJob): Promise<void> {
-  const { actorId, achievement, xp, questKey, webhook } = job;
+  const { actorId, achievement, xp, xpOnce, questKey, webhook } = job;
   if (achievement) await grantAchievement(actorId, achievement).catch(() => {});
-  if (xp) await awardXp(actorId, xp).catch(() => {});
+  // A gate that cannot answer pays nothing: a missed 5 XP is cheaper than an open faucet.
+  if (xp && (await claimSocialXp(actorId, xpOnce).catch(() => false))) {
+    await awardXp(actorId, xp).catch(() => {});
+  }
   if (questKey) await progressQuests(actorId, questKey).catch(() => {});
   if (webhook) {
     try {

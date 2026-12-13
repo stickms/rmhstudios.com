@@ -431,12 +431,14 @@ export function calculateScore(timeMs: number, attempts: number, difficulty: num
   // Base score from difficulty (100-500)
   const baseScore = difficulty * 100;
 
-  // Time bonus: faster = more points (max 500 for < 10 seconds)
-  const timeSeconds = timeMs / 1000;
+  // Time bonus: faster = more points (max 500 for an instant answer). A time below zero is clamped to zero and a
+  // non-finite one earns nothing, so no input scores above `difficulty * 100 + 500`.
+  const timeSeconds = Number.isFinite(timeMs) ? Math.max(0, timeMs) / 1000 : Infinity;
   const timeBonus = Math.max(0, Math.floor(500 - timeSeconds * 5));
 
   // Attempt penalty: -50 per extra attempt
-  const attemptPenalty = Math.max(0, (attempts - 1) * 50);
+  const tries = Number.isFinite(attempts) ? Math.max(1, Math.floor(attempts)) : 1;
+  const attemptPenalty = (tries - 1) * 50;
 
   return Math.max(0, baseScore + timeBonus - attemptPenalty);
 }

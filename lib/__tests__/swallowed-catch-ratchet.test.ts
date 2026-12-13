@@ -18,7 +18,7 @@ import * as ts from './ts-ast';
 import { describe, expect, it } from 'vitest';
 
 /** Lower this when you convert call sites. Never raise it. */
-const BASELINE = 627;
+const BASELINE = 626;
 
 function isEmptyValue(body: ts.ConciseBody): boolean {
   if (ts.isBlock(body)) return body.statements.length === 0;

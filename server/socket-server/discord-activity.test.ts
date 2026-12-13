@@ -95,6 +95,38 @@ describe('hub Discord Activity token verification', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves a token whose linked account is under a site ban anonymous: no user id, no guest', async () => {
+    fetchMock.mockResolvedValue(info());
+    const banned: DiscordActivityDeps = {
+      ...deps,
+      getPool: () => ({
+        query: async () => ({
+          rows: [{ userId: 'site-user', name: 'Site', image: null, bannedUntil: new Date(Date.now() + 3600_000) }],
+        }),
+      }),
+    };
+    const s = socketAt('1.1.1.5');
+    expect(await applyDiscordActivityToken(s, 'banned-tok', banned)).toBe(false);
+    expect((s as { data: Record<string, unknown> }).data).toEqual({});
+  });
+
+  it('marks a linked account so the open socket can be re-checked', async () => {
+    fetchMock.mockResolvedValue(info());
+    const linkedDeps: DiscordActivityDeps = {
+      ...deps,
+      getPool: () => ({
+        query: async () => ({ rows: [{ userId: 'site-user', name: 'Site', image: null, bannedUntil: null }] }),
+      }),
+    };
+    const s = socketAt('1.1.1.6');
+    expect(await applyDiscordActivityToken(s, 'linked-tok', linkedDeps)).toBe(true);
+    expect((s as { data: Record<string, unknown> }).data).toMatchObject({
+      userId: 'site-user',
+      discordId: '555',
+      discordLinkedUserId: 'site-user',
+    });
+  });
+
   it('limits unseen-token verifications per IP before calling Discord, logging once', async () => {
     fetchMock.mockResolvedValue({
       ok: false,

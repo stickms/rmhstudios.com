@@ -77,6 +77,50 @@ const parties = new Map<string, Party>();
 const userToParty = new Map<string, string>(); // userId -> partyId
 
 /**
+ * Invites one account may send in a sliding hour, across every socket and party it has. The per-event limiter is
+ * keyed by socket id, which a reconnect or a second tab resets; this one is keyed by the account.
+ */
+export const PARTY_INVITES_PER_HOUR = 30;
+/** How long one inviter's toast and inbox row about one target stand before another may go out. */
+export const PARTY_INVITE_NOTIFY_COOLDOWN_MS = 10 * 60_000;
+const HOUR_MS = 60 * 60_000;
+const invitesSent = new Map<string, number[]>(); // inviterId -> send times inside the last hour
+const lastNotified = new Map<string, number>(); // `${inviterId}\n${targetId}` -> when the target was last told
+
+/** Take one invite from `inviterId`'s hourly budget; false when it is spent. */
+function takeInviteBudget(inviterId: string, now: number): boolean {
+  const recent = (invitesSent.get(inviterId) ?? []).filter((t) => now - t < HOUR_MS);
+  if (recent.length >= PARTY_INVITES_PER_HOUR) {
+    invitesSent.set(inviterId, recent);
+    return false;
+  }
+  recent.push(now);
+  invitesSent.set(inviterId, recent);
+  if (invitesSent.size > 4_096) {
+    for (const [id, times] of invitesSent) if (times.every((t) => now - t >= HOUR_MS)) invitesSent.delete(id);
+  }
+  return true;
+}
+
+/** May `targetId` be told about an invite from `inviterId` now (and record it)? */
+function takeInviteNotice(inviterId: string, targetId: string, now: number): boolean {
+  const key = `${inviterId}\n${targetId}`;
+  const last = lastNotified.get(key);
+  if (last !== undefined && now - last < PARTY_INVITE_NOTIFY_COOLDOWN_MS) return false;
+  lastNotified.set(key, now);
+  if (lastNotified.size > 4_096) {
+    for (const [k, t] of lastNotified) if (now - t >= PARTY_INVITE_NOTIFY_COOLDOWN_MS) lastNotified.delete(k);
+  }
+  return true;
+}
+
+/** Test seam: forget the invite budgets and notice cooldowns. */
+export function resetPartyInviteThrottles(): void {
+  invitesSent.clear();
+  lastNotified.clear();
+}
+
+/**
  * Hand matchmaking (P2) a read-only view of who is in a party with whom.
  *
  * Injection rather than an import so the two modules do not become mutually
@@ -277,30 +321,33 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
       return;
     }
 
-    // Only invite followers / mutuals (anti-spam). The hub has DB access.
+    // A target already holding a live invite to this party has been told: no second toast or inbox row.
+    const live = party.invites.get(targetId);
+    if (live !== undefined && live > Date.now()) return;
+
+    // Anti-spam: the permission comes from the invitee, as for calls. Only someone who follows the inviter can be
+    // invited (following someone is not consent to their invites), and a block either way bars it. A failed lookup
+    // refuses. The hub has DB access.
     const prisma = getPrismaClient();
-    const rel = await prisma.follow
-      .findFirst({
-        where: {
-          OR: [
-            {
-              followerId: inviterId,
-              followingId: targetId,
-            },
-            {
-              followerId: targetId,
-              followingId: inviterId,
-            },
-          ],
-        },
-        select: {
-          id: true,
-        },
-      })
-      .catch(() => null);
-    if (!rel) {
+    const [follows, block] = await Promise.all([
+      prisma.follow
+        .findFirst({ where: { followerId: targetId, followingId: inviterId }, select: { id: true } })
+        .catch(() => null),
+      prisma.userBlock
+        .findFirst({
+          where: {
+            OR: [
+              { blockerId: inviterId, blockedId: targetId },
+              { blockerId: targetId, blockedId: inviterId },
+            ],
+          },
+          select: { blockerId: true },
+        })
+        .catch(() => ({ blockerId: 'unknown' })),
+    ]);
+    if (!follows || block) {
       socket.emit(PARTY_S2C.ERROR, {
-        message: 'You can only invite people you follow or who follow you',
+        message: 'You can only invite people who follow you',
       });
       return;
     }
@@ -318,7 +365,17 @@ export function registerPartyHandlers(io: Server, socket: Socket, _ctx?: unknown
       }
       party.kicked.delete(targetId);
     }
-    party.invites.set(targetId, Date.now() + PARTY_INVITE_LIFETIME_MS);
+    const now = Date.now();
+    if (!takeInviteBudget(inviterId, now)) {
+      socket.emit(PARTY_S2C.ERROR, {
+        message: 'You have sent a lot of invites. Try again later',
+      });
+      return;
+    }
+    party.invites.set(targetId, now + PARTY_INVITE_LIFETIME_MS);
+    // The invite stands either way; the target is told about one inviter at most once per cooldown, so leaving and
+    // starting new parties cannot turn into a toast and an inbox row per party.
+    if (!takeInviteNotice(inviterId, targetId, now)) return;
 
     const invite = {
       partyId: party.id,

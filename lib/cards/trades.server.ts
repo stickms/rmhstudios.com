@@ -8,6 +8,10 @@
  *  2. An offer resolves once: the claim is a conditional `updateMany` on PENDING.
  *  3. Only the recipient accepts or declines; only the proposer cancels.
  *  4. An expired offer cannot be accepted.
+ *  5. The post-recovery hold (`RECOVERY_HOLD`, 72 hours after a password reset) covers cards
+ *     too: a held account cannot offer cards away, and a trade in which a held account would
+ *     give cards cannot be accepted. A give-only offer to an alt is a transfer of value like a
+ *     tip, and the alt can sell the cards on the market (`lib/recovery/hold.server.ts`).
  */
 
 import { prisma } from '@/lib/prisma.server';
@@ -15,6 +19,7 @@ import { listCuratedBuilds } from '@/lib/builds/curated';
 import { userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
 import { isTrackableTitle } from '@/lib/games/route-match';
 import { lockCards } from '@/lib/cards/cards.server';
+import { assertNoRecoveryHoldOn } from '@/lib/economy/recovery-hold-core';
 import { notifyTradeOffered, notifyTradeResolved } from '@/lib/cards/notify.server';
 import {
   MAX_PENDING_PER_PROPOSER,
@@ -86,6 +91,9 @@ export async function proposeTrade(input: {
     throw new TradeError('BAD_OFFER', 'That offer is not valid');
   }
 
+  // Throws AppError('RECOVERY_HOLD') (403, with `until`) inside the hold; nothing is created.
+  if (give.length > 0) await assertNoRecoveryHoldOn(prisma, fromId);
+
   const people = await prisma.user.findMany({ where: { id: { in: [fromId, toId] } }, select: { id: true } });
   if (people.length !== 2) throw new TradeError('NOT_FOUND', 'That member does not exist', 404);
   if (!(await areFriends(fromId, toId))) {
@@ -148,6 +156,11 @@ export async function acceptTrade({ userId, tradeId }: { userId: string; tradeId
       throw new TradeError('NOT_AVAILABLE', 'This offer is no longer available', 409);
     }
     if (isExpired(fresh.expiresAt, new Date())) throw new TradeError('EXPIRED', 'This offer has expired', 409);
+
+    // The recovery hold, for whichever side gives cards: the proposer of a give-only offer made (or still pending from
+    // before) the reset, and a held recipient accepting an ask-only one. Checked before the claim, so nothing changes.
+    if (fresh.items.some((i) => i.fromGives)) await assertNoRecoveryHoldOn(tx, fresh.fromId);
+    if (fresh.items.some((i) => !i.fromGives)) await assertNoRecoveryHoldOn(tx, fresh.toId);
 
     const claim = await tx.cardTrade.updateMany({
       where: { id: tradeId, status: 'PENDING', toId: userId },

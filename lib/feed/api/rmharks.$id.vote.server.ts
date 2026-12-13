@@ -4,6 +4,7 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { canReadPostThread } from '@/lib/feed/audience.server';
 import { awardXp } from '@/lib/xp/engine.server';
+import { claimSocialXp } from '@/lib/xp/social-xp.server';
 import { progressQuests } from '@/lib/quests/engine.server';
 import { lockOpenPoll, PollLifecycleError, pollClosedError } from '@/lib/feed/poll-lifecycle.server';
 import { isPollEnded } from '@/lib/feed/poll-lifecycle';
@@ -47,7 +48,8 @@ async function castRankedBallot(postId: string, userId: string, body: unknown): 
   }
   try {
     const outcome = await submitBallot({ pollId: poll.id, userId, ranking: parsed.data.ranking });
-    await awardXp(userId, 3);
+    // A replaced ballot is not a second vote: the poll pays once (`claimSocialXp`).
+    if (await claimSocialXp(userId, { kind: 'poll', targetId: poll.id })) await awardXp(userId, 3);
     await progressQuests(userId, 'vote');
     return Response.json({ success: true, ...outcome });
   } catch (err) {
@@ -231,8 +233,10 @@ export const route = apiRoute('/api/rmharks/$id/vote', {
       const totalVotes = updatedOptions.reduce((sum, o) => sum + o.voteCount, 0);
 
       // Progression: XP + quests only when a vote was actually cast (not toggled off).
+      // XP is paid once per poll, not per option: toggling an option off and on, or switching a single-select vote
+      // between two options, would otherwise pay on every flip (`claimSocialXp`).
       if (castVote) {
-        await awardXp(userId, 3);
+        if (await claimSocialXp(userId, { kind: 'poll', targetId: pollId })) await awardXp(userId, 3);
         await progressQuests(userId, 'vote');
       }
 

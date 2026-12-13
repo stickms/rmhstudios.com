@@ -57,6 +57,7 @@ import type { RateLimitPolicy, WithRateLimitOptions } from '@/lib/rate-limit';
 import { withRateLimitAsync } from '@/lib/rate-limit.server';
 import { canUse, upgradeRequiredBody, type MemberFeature } from '@/lib/entitlements/features';
 import { isAppError, refusalBody } from '@/lib/errors/codes';
+import { busyResponse, CpuGateFullError } from '@/lib/images/cpu-gate.server';
 import { currentTraceId } from '@/lib/otel/trace';
 import { recordCounter, recordError } from '@/lib/perf/process-metrics';
 import { normalizeRoute } from '@/lib/perf/route-label';
@@ -100,6 +101,23 @@ export function isBanActive(bannedUntil: unknown, now: number = Date.now()): boo
 
 /** Methods that only read; the site-ban gate never refuses them. */
 const READ_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+/**
+ * The site-ban gate (step 1a of `defineHandler`) as one call: the 403 `ACCOUNT_SUSPENDED` for a
+ * write from a signed-in, non-admin member whose ban is in force, else null. For a handler that
+ * reads the session itself (a legacy route file, or `auth: 'none'` with its own `getSession`), which
+ * the wrapper's gate never sees: call it right after the session check.
+ * `lib/__tests__/api-ban-gate.test.ts` fails a write handler that reads the session and skips it.
+ */
+export function refuseIfBanned(
+  request: Request,
+  user: { id: string; isAdmin?: unknown; bannedUntil?: unknown } | null | undefined,
+): Response | null {
+  if (!user || Boolean(user.isAdmin)) return null;
+  if (READ_METHODS.has(request.method.toUpperCase())) return null;
+  if (!isBanActive(user.bannedUntil)) return null;
+  return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+}
 
 /** How a route treats an unauthenticated caller. */
 export type AuthMode =
@@ -772,14 +790,18 @@ export function defineHandler<
       // writes here rather than by each feature remembering to. A write's getSession
       // skips the cookie cache (lib/auth.ts), so `bannedUntil` is the row's current value.
       // Admins cannot be banned; `allowBanned` opts a route out (see its doc).
-      if (
-        user &&
-        !isAdmin &&
-        !options.allowBanned &&
-        !READ_METHODS.has(request.method.toUpperCase()) &&
-        isBanActive(user.bannedUntil)
-      ) {
-        return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+      if (!options.allowBanned) {
+        const suspended = refuseIfBanned(request, user);
+        if (suspended) return suspended;
+      }
+      // The same for a caller `alternateAuth` identified (an rmhcode CLI token, a Discord Activity token): there is
+      // no session user to read `bannedUntil` from, so the row is read. Imported lazily for the reason given at the
+      // membership gate below (no Prisma in this module's import graph).
+      if (!user && userId && !options.allowBanned && !READ_METHODS.has(request.method.toUpperCase())) {
+        const { getActiveBan } = await import('@/lib/admin-audit.server');
+        if (await getActiveBan(userId)) {
+          return Response.json(refusalBody('ACCOUNT_SUSPENDED'), { status: 403 });
+        }
       }
 
       /* 1b. Membership gate ---------------------------------------------- */
@@ -1017,6 +1039,8 @@ export function defineHandler<
       if (isAppError(error)) {
         return Response.json(error.toBody(), { status: error.status });
       }
+      // The CPU gate's queue is full (OG cards, image encodes): a moment of load, answered 503 + Retry-After.
+      if (error instanceof CpuGateFullError) return busyResponse();
       // A body cap (`maxBodyBytes`, or a handler's own `readRequestBodyLimited`) is a
       // client error, not a server fault.
       if (bodyOverflow || error instanceof RequestBodyTooLargeError) {

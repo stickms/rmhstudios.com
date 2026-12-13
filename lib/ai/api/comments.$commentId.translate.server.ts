@@ -2,48 +2,9 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { translateCommentApi } from '@/lib/ai/ai.contract';
 import { prisma } from '@/lib/prisma.server';
-import { rateLimit, getClientIp } from '@/lib/rate-limit';
-import { translateText, isAITextConfigured } from '@/lib/ai/text.server';
+import { isAITextConfigured } from '@/lib/ai/text.server';
+import { TRANSLATE_LANGS, TRANSLATE_RATE_LIMIT, translateShared } from '@/lib/ai/translate.server';
 import { canReadThread } from '@/lib/feed/audience.server';
-import { createHash } from 'node:crypto';
-
-const cache = new Map<string, { text: string; at: number }>();
-const TTL_MS = 60 * 60 * 1000;
-const MAX_MEMO = 2000;
-const ALLOWED_LANGS = new Set([
-  'English',
-  'Spanish',
-  'French',
-  'German',
-  'Portuguese',
-  'Italian',
-  'Dutch',
-  'Japanese',
-  'Korean',
-  'Chinese',
-  'Russian',
-  'Arabic',
-  'Hindi',
-  'Turkish',
-  'Polish',
-  'Indonesian',
-  'Vietnamese',
-  'Urdu',
-  'Bengali',
-  'Punjabi',
-  'Tamil',
-  'Telugu',
-  'Marathi',
-  'Persian',
-  'Thai',
-  'Ukrainian',
-  'Filipino',
-  'Malay',
-  'Romanian',
-  'Greek',
-  'Czech',
-  'Swedish',
-]);
 
 /** GET /api/comments/$commentId/translate?to=<lang> — AI translation of a comment. */
 export const route = apiRoute('/api/comments/$commentId/translate', {
@@ -56,19 +17,12 @@ export const route = apiRoute('/api/comments/$commentId/translate', {
   // it. The expensive part is the AI round trip, and that stays memoized below;
   // what is checked fresh on EVERY request is the one indexed row that decides
   // whether the answer may be shown at all.
-  GET: implement(translateCommentApi, { auth: 'optional' }, async ({ request, params, userId }) => {
+  GET: implement(translateCommentApi, { auth: 'optional', rateLimit: TRANSLATE_RATE_LIMIT }, async ({ request, params, userId }) => {
     if (!isAITextConfigured())
       return Response.json({ error: 'Translation unavailable' }, { status: 503 });
-    const ip = getClientIp(request);
-    const { allowed } = rateLimit(ip, {
-      limit: 30,
-      windowMs: 60_000,
-      prefix: 'translate-comment',
-    });
-    if (!allowed) return Response.json({ error: 'Too many requests' }, { status: 429 });
 
     const to = new URL(request.url).searchParams.get('to') || 'English';
-    if (!ALLOWED_LANGS.has(to))
+    if (!TRANSLATE_LANGS.has(to))
       return Response.json({ error: 'Unsupported language' }, { status: 400 });
 
     // Fresh on every request: the comment must exist, be undeleted, and sit on a
@@ -86,20 +40,15 @@ export const route = apiRoute('/api/comments/$commentId/translate', {
     if (!(await canReadThread(comment.rmhark, userId)))
       return Response.json({ error: 'Comment not found' }, { status: 404 });
 
-    // Keyed by a hash of the text as well: an edited comment must not be served
-    // its old translation.
-    const key = `${params.commentId}:${to}:${createHash('sha1').update(comment.content).digest('base64url')}`;
-    const cached = cache.get(key);
-    if (cached && Date.now() - cached.at < TTL_MS) {
-      return Response.json({ text: cached.text, language: to, cached: true });
+    // Only reached after the per-viewer check above, so it cannot serve restricted text. Shared across processes and
+    // keyed by the text itself, so an edit is a new entry and identical text is paid for once (lib/ai/translate.server).
+    const outcome = await translateShared(comment.content, to, userId);
+    if (outcome.kind === 'busy') {
+      return Response.json(
+        { error: 'Too many requests' },
+        { status: 429, headers: { 'Retry-After': String(outcome.retryAfter) } },
+      );
     }
-
-    const text = await translateText(comment.content, to);
-    if (text) {
-      // Bounded: the memo used to grow for the life of the process.
-      if (cache.size >= MAX_MEMO) cache.delete(cache.keys().next().value as string);
-      cache.set(key, { text, at: Date.now() });
-    }
-    return Response.json({ text, language: to });
+    return Response.json({ text: outcome.text, language: to, ...(outcome.cached ? { cached: true } : {}) });
   }),
 });

@@ -212,3 +212,33 @@ describe("the reason of a verdict is the runner's own", () => {
     expect(runs[0]?.rejectReason).toBe('Suspected tool-assisted input.');
   });
 });
+
+describe('the public board ranks verified runs only', () => {
+  it('asks the database for verified runs, so queued or refused entries cannot fill the cut', async () => {
+    const category = { id: 'c1', game: 'lights-out', slug: 'any', name: 'Any%', version: '1', metric: 'time', active: true };
+    const prismaCategory = (await import('@/lib/prisma.server')).prisma as unknown as Record<string, unknown>;
+    prismaCategory.speedrunCategory = { findMany: vi.fn(async () => [category]) };
+    h.entry.findMany.mockResolvedValueOnce([winnerRow]);
+    await getBoard({ game: 'lights-out', slug: 'any' });
+    const [args] = h.entry.findMany.mock.calls.at(-1) as [{ where: Record<string, unknown> }];
+    expect(args.where.status).toBe('verified');
+  });
+});
+
+describe('a Lights Out run is reviewed before it is ranked', () => {
+  it('a solved replay with a claimed time is pending, never verified on its own say-so', async () => {
+    const { verifySpeedrun } = await vi.importActual<typeof import('../verifier')>('../verifier');
+    const { lightsOutInitialGrid, LIGHTS_OUT_VERSION } = await import('@/lib/game/replay');
+    const { solvePuzzle } = await import('@/lib/lights-out/lights-out');
+    const seed = 20261209;
+    const { grid, shape } = lightsOutInitialGrid(seed);
+    const inputs = solvePuzzle(grid, shape)!;
+    expect(inputs.length).toBeGreaterThan(0);
+    const base = { game: 'lights-out', version: LIGHTS_OUT_VERSION, data: { seed, inputs } };
+    const verdict = verifySpeedrun({ ...base, claim: { timeMs: 60_000, score: null, metric: 'time' } });
+    expect(verdict).toMatchObject({ status: 'pending', reason: 'NEEDS_REVIEW' });
+    // A time no hand can click at is still refused outright.
+    const fast = verifySpeedrun({ ...base, claim: { timeMs: 40 * inputs.length, score: null, metric: 'time' } });
+    expect(fast).toMatchObject({ status: 'rejected', reason: 'TIME_IMPLAUSIBLE' });
+  });
+});

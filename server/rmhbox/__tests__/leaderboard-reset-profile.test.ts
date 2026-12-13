@@ -25,16 +25,18 @@ import { LeaderboardService } from '../leaderboard';
 
 describe('RMHBox leaderboard fetch', () => {
   it('asks only for profiles with games played', async () => {
-    const handlers = new Map<string, (p: unknown) => Promise<void>>();
+    const handlers = new Map<string, (p: unknown) => void>();
     const socket = {
-      on: (e: string, fn: (p: unknown) => Promise<void>) => handlers.set(e, fn),
+      id: 'sock-reset-profile',
+      data: {},
+      on: (e: string, fn: (p: unknown) => void) => handlers.set(e, fn),
       emit: vi.fn(),
     };
     new LeaderboardService().handleConnection(socket as never);
-    await handlers.get('rmhbox:leaderboard:fetch')!({
+    handlers.get('rmhbox:leaderboard:fetch')!({
       metric: 'wins',
     });
-    expect(findMany).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(findMany).toHaveBeenCalledTimes(1));
     const args = findMany.mock.calls[0] as unknown as [
       {
         where: unknown;

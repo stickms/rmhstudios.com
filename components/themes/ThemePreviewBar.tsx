@@ -12,11 +12,13 @@ import { toast } from '@/lib/toast';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useThemeStore } from '@/stores/themeStore';
-import { api } from '@/lib/contract/client';
+import { api, errorField } from '@/lib/contract/client';
+import { useRefusalText } from '@/components/errors/useRefusalText';
 import { buyThemeApi } from '@/lib/themes/themes.contract';
 
 export function ThemePreviewBar() {
   const { t } = useTranslation('theme-studio');
+  const refusalText = useRefusalText();
   const preview = useThemeStore((s) => s.userThemePreview);
   const setPreview = useThemeStore((s) => s.setUserThemePreview);
   const setUserTheme = useThemeStore((s) => s.setUserTheme);
@@ -28,11 +30,18 @@ export function ThemePreviewBar() {
     if (!preview) return;
     setBusy(true);
     try {
-      await api(buyThemeApi, { params: { id: preview.id } });
+      // The price on the capsule: the server charges it or nothing (409 PRICE_CHANGED with the current price).
+      await api(buyThemeApi, { params: { id: preview.id }, body: { expectedPrice: preview.priceCoins ?? 0 } });
       // Commit the previewed theme as the applied one (drops the transient preview).
       setUserTheme({ id: preview.id, bg: preview.bg, vars: preview.vars, dv: preview.dv });
       toast.success(t('bought', { defaultValue: 'Theme purchased — it is in your inventory' }));
     } catch (e) {
+      // The author changed the price: show the new one on the capsule, nothing was charged.
+      if (errorField<string>(e, 'code') === 'PRICE_CHANGED') {
+        setPreview({ ...preview, priceCoins: errorField<number | null>(e, 'price') ?? null });
+        toast.error(refusalText(e));
+        return;
+      }
       toast.error(
         e instanceof Error && e.message === 'INSUFFICIENT_COINS'
           ? t('insufficient', { defaultValue: "You don't have enough coins" })

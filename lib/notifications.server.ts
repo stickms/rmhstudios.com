@@ -11,7 +11,8 @@ import { pageSize } from '@/lib/pagination';
 import { prisma } from '@/lib/prisma.server';
 import { sendPushToUser, pushTitleFor, pushActionsFor } from '@/lib/push/send.server';
 import { userDisplaySelect, resolveUser } from '@/lib/user-display';
-import { redisEnabled, redisGetJSON, redisSetJSON, redisIncrBy } from '@/lib/redis.server';
+import { redisEnabled, redisGetJSON, redisSetJSON, redisIncrBy, redisRateLimit } from '@/lib/redis.server';
+import { rateLimit } from '@/lib/rate-limit';
 import { cachedNullable, invalidateCached } from '@/lib/cached.server';
 import {
   inQuietHours,
@@ -320,6 +321,33 @@ function pushDecision(
     : 'send';
 }
 
+/**
+ * The notification types whose action can be undone (unlike, unfollow, un-repost). The undo deletes the unread row
+ * (`removeNotification`), so a redo finds nothing for `dedupeUnread` to refresh and writes a fresh row. Without a
+ * second key that row pushed again, and a script toggling one like or follow sent the target a push per cycle.
+ */
+const RETRACTABLE_TYPES: ReadonlySet<NotificationType> = new Set<NotificationType>(['LIKE', 'FOLLOW', 'REPOST']);
+/** How long one actor's push about one entity stays sent: a redo inside it writes the row but does not push. */
+export const REPUSH_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Is this the first push for (recipient, actor, type, entity) in {@link REPUSH_WINDOW_MS}? Only retractable,
+ * deduped notices are counted; everything else answers true. Shared across processes through Redis, with the
+ * in-process limiter as the fallback, so a Redis outage still throttles each process.
+ */
+async function firstPushInWindow(input: CreateNotificationInput): Promise<boolean> {
+  if (!input.dedupeUnread || !input.actorId || !RETRACTABLE_TYPES.has(input.type)) return true;
+  const subject = `${input.userId}:${input.actorId}:${input.type}:${input.entityType ?? ''}:${input.entityId ?? ''}`;
+  try {
+    const shared = await redisRateLimit(`notif-repush:${subject}`, 1, REPUSH_WINDOW_MS);
+    if (shared) return shared.allowed;
+  } catch (err) {
+    console.warn('[notifications] repush throttle lookup failed; using the in-process limiter:', err);
+  }
+  return rateLimit(subject, { limit: 1, windowMs: REPUSH_WINDOW_MS, prefix: 'notif-repush', applyMultiplier: false })
+    .allowed;
+}
+
 /** Drop the cached mute preferences — call after ANY write to notificationPreference. */
 export function invalidateNotificationPrefs(userId: string): void {
   void invalidateCached(prefKey(userId));
@@ -421,6 +449,8 @@ export async function deliverNotification(input: CreateNotificationInput): Promi
     // VAPID keys are configured). Fire-and-forget: never delays the caller.
     const push = pushDecision(input, prefs);
     if (push === 'drop') return true;
+    // A like, follow or repost redone after an undo is in the inbox again, but the device was already told.
+    if (!(await firstPushInWindow(input))) return true;
     const tag = input.entityType && input.entityId ? `${input.entityType}:${input.entityId}` : undefined;
     if (push === 'hold') {
       void holdNotification({

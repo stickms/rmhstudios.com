@@ -15,6 +15,7 @@ import { getBlockedAuthorIds } from '@/lib/moderation.server';
 import { partyPath } from '@/lib/rmhtube/parties';
 import { createNotification } from '@/lib/notifications.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
+import { isLocked } from '@/lib/feed/map-feed-item.server';
 import type { ReportEntityType, ReportReason } from '@/lib/moderation/report-schema';
 import {
   MY_REPORTS_LINK,
@@ -50,13 +51,20 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     const visible = await viewerVisiblePostWhere(viewerId);
     const posts = await prisma.rMHark.findMany({
       where: { id: { in: postIds }, ...visible },
-      select: { id: true, content: true },
+      select: {
+        id: true,
+        content: true,
+        userId: true,
+        unlockPrice: true,
+        unlocks: { where: { userId: viewerId }, select: { id: true } },
+      },
     });
     for (const p of posts) {
       set('rmhark', p.id, {
         kind: 'rmhark',
         available: true,
-        name: snippet(p.content) || null,
+        // A paid post the reporter has not unlocked keeps its link (to its paywall), never the start of its text.
+        name: isLocked(p, viewerId) ? null : snippet(p.content) || null,
         href: `/thread/${p.id}`,
       });
     }

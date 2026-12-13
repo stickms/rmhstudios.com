@@ -7,6 +7,7 @@ import * as C from '@/lib/user-builds.contract';
  */
 
 import { auth } from '@/lib/auth';
+import { refuseIfBanned } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 
@@ -19,6 +20,8 @@ export const route = apiRoute('/api/user-builds/$id/like', {
     if (!session) {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    const suspended = refuseIfBanned(request, session.user);
+    if (suspended) return suspended;
 
     // Rate limit: 100 likes per minute
     const ip = getClientIp(request);

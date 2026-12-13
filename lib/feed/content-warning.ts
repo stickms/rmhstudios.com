@@ -223,8 +223,6 @@ export const CONTENT_WARNING_READ_PATHS: readonly string[] = [
  * The source scan fails a file that selects a post's `content` and is in neither list.
  */
 export const CONTENT_WARNING_EXEMPT_PATHS: Readonly<Record<string, string>> = {
-  'app/routes/api/rmharks/$id/similar.ts':
-    'reads one post to find similar ones, and returns them through the feed mapper, which carries the reason',
   'app/routes/api/rmharks/$id/unlock.ts':
     'returns the text to the member who just paid; the card already carries the reason and the client covers it',
   'app/routes/api/v1/posts/$id/comments.ts': 'comments, which have no warnings; it reads the post only to check access',
@@ -243,6 +241,8 @@ export const CONTENT_WARNING_EXEMPT_PATHS: Readonly<Record<string, string>> = {
   'lib/feed/api/ai.ask-feed.server.ts': 'a viewer-requested summary of posts the viewer can open',
   'lib/feed/api/rmharks.$id.comment.server.ts': 'comments, which have no warnings',
   'lib/feed/api/rmharks.$id.history.server.ts': 'the edit history dialog, opened on a post the viewer has revealed',
+  'lib/feed/api/rmharks.$id.similar.server.ts':
+    'reads one post to find similar ones, and returns them through the feed mapper, which carries the reason',
   'lib/feed/api/rmharks.$id.summary.server.ts':
     'a viewer-requested summary of a post the viewer has opened and revealed',
   'lib/feed/api/rmharks.ai-generate.server.ts': 'the author’s own drafting assistant',

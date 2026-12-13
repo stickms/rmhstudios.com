@@ -45,7 +45,6 @@ const FORMERLY_DEAD_SESSION = [
   '/api/canvas/log',
   '/api/canvas/state',
   '/api/slice-it/replay',
-  '/api/slice-it/replay/$id',
   '/api/handles/history',
 ];
 

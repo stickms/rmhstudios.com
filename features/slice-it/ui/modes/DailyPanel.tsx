@@ -104,6 +104,10 @@ export function DailyPanel({ engine, onPlay, onBack }: DailyPanelProps) { const 
           accuracy: Math.max(0, Math.min(100, stats.accuracy)),
           maxCombo: Math.max(0, Math.round(stats.maxCombo)),
           cleared: !stats.failed,
+          // The receipt the song read minted for this run; the server checks the
+          // numbers above against it and against today's chart.
+          runToken: useSliceItStore.getState().runToken ?? '',
+          notesResolved: Math.max(0, Math.round(stats.notesResolved)),
         },
       }).catch(() => {});
     });

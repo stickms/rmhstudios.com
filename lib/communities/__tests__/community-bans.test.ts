@@ -122,6 +122,14 @@ vi.mock('@/lib/prisma.server', () => {
         };
       },
     },
+    eventCohost: {
+      deleteMany: async (a: { where: { userId: string; event: { communityId: string } } }) => {
+        h.calls.push(`cohost.deleteMany:${a.where.userId}:${a.where.event.communityId}`);
+        return {
+          count: 0,
+        };
+      },
+    },
     $transaction: async (cb: (tx: unknown) => unknown) => cb(prisma),
   };
   return {
@@ -341,6 +349,7 @@ describe('sanction', () => {
       'markRemoved',
       'event:removed',
       'watch.deleteMany',
+      'cohost.deleteMany:u1:c1',
       'log:member_banned',
     ]) {
       expect(h.calls).toContain(c);
@@ -356,6 +365,7 @@ describe('sanction', () => {
     expect(res.ok).toBe(true);
     expect(h.calls).not.toContain('member.delete');
     expect(h.calls).not.toContain('watch.deleteMany');
+    expect(h.calls).not.toContain('cohost.deleteMany:u1:c1');
     expect(h.calls).toContain('log:member_timed_out');
   });
 

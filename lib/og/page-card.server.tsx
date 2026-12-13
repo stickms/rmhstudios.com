@@ -440,8 +440,8 @@ async function renderPageCardUncached(data: PageCardData): Promise<Buffer> {
   });
   const png = await svgToPng(svg, size.width);
 
-  // A gallery is a random pick, so its renders are not kept: hundreds of combinations would push out every other card.
-  if (gallerySources.length > 0) return png;
+  // A gallery is kept like any other card: its caller picks one combination per time bucket (`pickGallery` in
+  // og.section.$file), so the key repeats instead of changing on every request.
   if (pngCache.size >= PNG_MAX) {
     const oldest = pngCache.keys().next().value;
     if (oldest !== undefined) pngCache.delete(oldest);

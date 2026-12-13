@@ -80,7 +80,11 @@ if (!config.CORS_ORIGIN) {
 // ─── Auth middleware (soft — authenticates if token present) ─────
 
 import { clearSocketIdentity, createSessionAuth, watchSocketSession } from '../shared/session-auth';
-import { applyDiscordActivityToken as applyDiscordToken } from './discord-activity';
+import {
+  applyDiscordActivityToken as applyDiscordToken,
+  watchDiscordLinkedSocket,
+  type DiscordActivityDeps,
+} from './discord-activity';
 
 // The Better Auth session check (token -> session JOIN user, expiry, bounded
 // 60 s positive cache, pool) is shared by every hub: server/shared/session-auth.ts.
@@ -109,12 +113,15 @@ async function applySessionToken(socket: import('socket.io').Socket): Promise<bo
   return true;
 }
 
+/** Discord Activity verification: also what `watchDiscordLinkedSocket` re-checks a linked account with. */
+const discordDeps: DiscordActivityDeps = {
+  appId: config.DISCORD_ACTIVITY_CLIENT_ID,
+  getPool: getAuthPool,
+  logger,
+};
+
 const applyDiscordActivityToken = (socket: import('socket.io').Socket, token: string) =>
-  applyDiscordToken(socket, token, {
-    appId: config.DISCORD_ACTIVITY_CLIENT_ID,
-    getPool: getAuthPool,
-    logger,
-  });
+  applyDiscordToken(socket, token, discordDeps);
 
 /**
  * Soft auth: a connection is always allowed; a credential, if present and
@@ -241,6 +248,11 @@ io.on('connection', (socket) => {
   // socket is disconnected rather than demoted to anonymous in place.
   watchSocketSession(socket, sessionAuth, (status) => {
     logger.warn({ event: 'session_revoked_disconnect', userId, status, socketId: socket.id });
+    socket.disconnect(true);
+  });
+  // The same for a site account reached through a Discord Activity token (no session token to watch).
+  watchDiscordLinkedSocket(socket, discordDeps, (status) => {
+    logger.warn({ event: 'discord_link_revoked_disconnect', userId, status, socketId: socket.id });
     socket.disconnect(true);
   });
 

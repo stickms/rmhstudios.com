@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { albumCount } from '@/lib/albums';
 import { getAlbumBySlug } from '@/lib/albums.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
@@ -11,7 +12,7 @@ import { renderPageCard } from '@/lib/og/page-card.server';
  * the cover with the album's name, its blurb and how much is in it.
  */
 export const route = apiRoute('/api/og/album/$albumId', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const album = await getAlbumBySlug(params.albumId);
     if (!album) return new Response('Not found', { status: 404 });
 

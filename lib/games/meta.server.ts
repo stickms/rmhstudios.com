@@ -14,6 +14,25 @@ import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import type { RatingAgg, ReviewView, GuideSummary } from '@/lib/games/reviews';
 import { canViewPlaytime, isPlaytimePrivacy } from '@/lib/playtime/privacy';
 import { GAME_CONTENT_REMOVED } from '@/lib/games/moderation';
+import { redisRateLimit } from '@/lib/redis.server';
+import { rateLimit } from '@/lib/rate-limit';
+
+/**
+ * Guide fan-outs one author may start in a rolling day. Any member can write a guide for any game and each guide
+ * tells every follower of that game, so publishing is a broadcast; past this the guide still goes live but its
+ * followers are not notified. Shared across processes through Redis, the in-process limiter as the fallback.
+ */
+export const GUIDE_FANOUTS_PER_DAY = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+async function takeGuideFanout(authorId: string): Promise<boolean> {
+  // `redisRateLimit` answers null on its own failure, which falls back to the in-process limiter.
+  const shared = await redisRateLimit(`guide-fanout:${authorId}`, GUIDE_FANOUTS_PER_DAY, DAY_MS);
+  return (
+    shared ??
+    rateLimit(authorId, { limit: GUIDE_FANOUTS_PER_DAY, windowMs: DAY_MS, prefix: 'guide-fanout', applyMultiplier: false })
+  ).allowed;
+}
 
 export class GameMetaError extends Error {}
 
@@ -376,8 +395,9 @@ export async function publishGuide(
   const res = await prisma.gameGuide.updateMany({ where: { id, authorId, moderatedAt: null }, data: { published } });
   if (res.count === 0 || !before) throw new GameMetaError('NOT_FOUND');
   // A guide becoming public is news to the game's followers (its author is left out by the fan-out). Only the
-  // change from draft to published counts, and the fan-out never notifies one guide twice.
-  if (published && !before.published) {
+  // change from draft to published counts, and the fan-out never notifies one guide twice. An author past the daily
+  // fan-out budget publishes silently.
+  if (published && !before.published && (await takeGuideFanout(authorId))) {
     await enqueueGameUpdateFanout({ kind: 'guide', gameId: before.gameId, guideId: id });
   }
 }

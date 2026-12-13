@@ -3,7 +3,11 @@ import { logger } from './logger';
 import { readVoiceClaim } from './discord-voice';
 import { TRANSIENT_DISCORD_ID_PREFIX } from '../../lib/rmhbox/utils';
 import { createSessionAuth, watchSocketSession } from '../shared/session-auth';
-import { createDiscordTokenResolver, type DiscordActivityDeps } from '../shared/discord-activity-auth';
+import {
+  createDiscordTokenResolver,
+  watchDiscordLinkedSocket,
+  type DiscordActivityDeps,
+} from '../shared/discord-activity-auth';
 import type { Socket } from 'socket.io';
 import type { ExtendedError } from 'socket.io';
 
@@ -73,6 +77,8 @@ export async function authMiddleware(socket: Socket, next: (err?: ExtendedError)
         throw new TransientAuthError(`discord_verify_failed: ${String(err)}`);
       }
       if (verdict.kind === 'rate_limited') throw new TransientAuthError('discord_verify_rate_limited');
+      // `banned`: the linked site account is under a site ban. Refused like its session would be, and never
+      // seated as the transient `discord:<id>` identity instead.
       if (verdict.kind !== 'ok') return next(new Error('AUTH_FAILED'));
 
       const identity = verdict.identity;
@@ -80,6 +86,9 @@ export async function authMiddleware(socket: Socket, next: (err?: ExtendedError)
       // in `user`, so anything persisting per-user data must skip it
       // (`isTransientDiscordIdentity` in lib/rmhbox/utils).
       socket.data.userId = identity.userId ?? `${TRANSIENT_DISCORD_ID_PREFIX}${identity.discordId}`;
+      // A linked site account is re-checked while the socket is open (`watchSession`).
+      if (identity.userId) socket.data.discordLinkedUserId = identity.userId;
+      else delete socket.data.discordLinkedUserId;
       socket.data.userName = identity.name;
       socket.data.avatarUrl = identity.avatarUrl;
       // Verified by Discord, never client-supplied.
@@ -97,6 +106,8 @@ export async function authMiddleware(socket: Socket, next: (err?: ExtendedError)
     if (result.status === 'expired') return next(new Error('SESSION_EXPIRED'));
     if (result.status !== 'ok') return next(new Error('AUTH_FAILED'));
 
+    // A socket recovered after a Discord login keeps its old data; this one is a session login.
+    delete socket.data.discordLinkedUserId;
     socket.data.userId = result.session.userId;
     socket.data.userName = result.session.name;
     socket.data.avatarUrl = result.session.image;
@@ -119,23 +130,28 @@ export async function authMiddleware(socket: Socket, next: (err?: ExtendedError)
 
 /**
  * Disconnect this socket once its session stops being valid (ban, sign-out
- * everywhere, account deletion). Checked lazily on the socket's own events, at
- * most once per auth-cache TTL: server/shared/session-auth.ts `watchSocketSession`.
+ * everywhere, account deletion), or once the site account its Discord Activity
+ * token resolved to is banned or unlinked. Checked lazily on the socket's own
+ * events, at most once per auth-cache TTL: server/shared/session-auth.ts
+ * `watchSocketSession`, server/shared/discord-activity-auth.ts `watchDiscordLinkedSocket`.
  */
 export function watchSession(socket: Socket): void {
-  watchSocketSession(socket, sessionAuth, (status) => {
+  const revoked = (event: string) => (status: string) => {
     console.warn(
       JSON.stringify({
         level: 'warn',
         service: 'rmhbox',
         timestamp: new Date().toISOString(),
-        event: 'session_revoked_disconnect',
+        event,
         userId: socket.data.userId,
         status,
       }),
     );
     socket.disconnect(true);
-  });
+  };
+  watchSocketSession(socket, sessionAuth, revoked('session_revoked_disconnect'));
+  // A site account reached through a Discord Activity token has no session to watch: its link and ban are.
+  watchDiscordLinkedSocket(socket, discordDeps, revoked('discord_link_revoked_disconnect'));
 }
 
 // ─── Cleanup ─────────────────────────────────────────────────────

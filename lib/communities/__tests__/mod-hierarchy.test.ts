@@ -10,6 +10,7 @@ const h = vi.hoisted(() => ({
   actorRole: 'MOD' as 'MEMBER' | 'MOD' | 'ADMIN' | null,
   target: null as null | { id: string; role: string },
   update: vi.fn(async (_a: unknown) => ({})),
+  cohostDelete: vi.fn(async (_a: unknown) => ({ count: 1 })),
   log: vi.fn(async (_tx: unknown, _a: unknown) => {}),
 }));
 
@@ -24,7 +25,12 @@ vi.mock('@/lib/communities/modlog.server', () => ({ logModAction: h.log }));
 vi.mock('@/lib/communities/join-requests.server', () => ({ markRemoved: vi.fn() }));
 vi.mock('@/lib/communities/member-events.server', () => ({ recordMemberEvent: vi.fn() }));
 vi.mock('@/lib/prisma.server', () => {
-  const tx = { communityMember: { update: h.update } };
+  const tx = {
+    communityMember: { update: h.update, delete: async () => ({}) },
+    community: { update: async () => ({}) },
+    watch: { deleteMany: async () => ({ count: 0 }) },
+    eventCohost: { deleteMany: h.cohostDelete },
+  };
   return {
     prisma: {
       communityMember: { findUnique: async () => h.target },
@@ -34,7 +40,7 @@ vi.mock('@/lib/prisma.server', () => {
 });
 
 const { route } = (await import('@/lib/communities/api/communities.$slug.members.$userId.server')) as unknown as {
-  route: { PATCH: (ctx: unknown) => Promise<Response> };
+  route: { PATCH: (ctx: unknown) => Promise<Response>; DELETE: (ctx: unknown) => Promise<Response> };
 };
 
 const patch = (role: 'MEMBER' | 'MOD', actor = 'mod1') =>
@@ -46,7 +52,18 @@ const patch = (role: 'MEMBER' | 'MOD', actor = 'mod1') =>
 
 beforeEach(() => {
   h.update.mockClear();
+  h.cohostDelete.mockClear();
   h.log.mockClear();
+});
+
+describe('removing a member', () => {
+  it("takes away their co-hosting of the community's events in the same transaction", async () => {
+    h.actorRole = 'MOD';
+    h.target = { id: 'm9', role: 'MEMBER' };
+    const res = await route.DELETE({ params: { slug: 'club', userId: 'u9' }, session: { user: { id: 'mod1' } } });
+    expect(res.status).toBe(200);
+    expect(h.cohostDelete).toHaveBeenCalledWith({ where: { userId: 'u9', event: { communityId: 'c1' } } });
+  });
 });
 
 describe('changing a member’s role', () => {

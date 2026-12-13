@@ -110,10 +110,13 @@ export async function getChallenge(id: string, viewerId: string): Promise<Challe
   if (!found) return null;
   const c = await finalizeIfDue(found);
   const phase = phaseOf(c);
-  const [entries, myVote] = await Promise.all([
+  const showCounts = phase === 'finished';
+  const [entries, entryCount, myVote] = await Promise.all([
     prisma.studioChallengeEntry.findMany({
       where: { challengeId: id },
-      orderBy: [{ voteCount: 'desc' }, { createdAt: 'asc' }],
+      // Votes order the list only once the result is in. Before that a vote-ordered list is the
+      // live ranking the zeroed counts below hide, so it is in submission order instead.
+      orderBy: showCounts ? [{ voteCount: 'desc' }, { createdAt: 'asc' }] : [{ createdAt: 'asc' }, { id: 'asc' }],
       take: MAX_ENTRIES_SHOWN,
       select: {
         id: true,
@@ -125,14 +128,15 @@ export async function getChallenge(id: string, viewerId: string): Promise<Challe
         user: { select: userChipSelect },
       },
     }),
+    // The real total: the list above stops at MAX_ENTRIES_SHOWN.
+    prisma.studioChallengeEntry.count({ where: { challengeId: id } }),
     prisma.studioChallengeVote.findUnique({
       where: { challengeId_voterId: { challengeId: id, voterId: viewerId } },
       select: { entryId: true },
     }),
   ]);
-  const showCounts = phase === 'finished';
   return {
-    ...toView(c, entries.length),
+    ...toView(c, entryCount),
     entries: entries.map((e) => ({
       id: e.id,
       title: e.title,

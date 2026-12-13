@@ -22,6 +22,8 @@ const db = vi.hoisted(() => ({
   blocks: [] as { blockerId: string; blockedId: string }[],
   mutes: [] as { muterId: string; mutedId: string }[],
   notifications: [] as { userId: string; preview: string; entityType: string; entityId: string }[],
+  /** Users under a site ban (the wrapper reads the row for a CLI-token caller). */
+  banned: [] as string[],
   seq: 0,
 }));
 const created = vi.hoisted(
@@ -30,6 +32,12 @@ const created = vi.hoisted(
 
 vi.mock('@/lib/prisma.server', () => ({
   prisma: {
+    user: {
+      findUnique: async ({ where }: { where: { id: string } }) => ({
+        bannedUntil: db.banned.includes(where.id) ? new Date(Date.now() + 3_600_000) : null,
+        banReason: null,
+      }),
+    },
     userBuild: {
       findUnique: async ({ where }: { where: { id?: string; slug?: string } }) =>
         db.builds.find((b) => (where.id ? b.id === where.id : b.slug === where.slug)) ?? null,
@@ -150,6 +158,7 @@ beforeEach(() => {
   db.blocks = [];
   db.mutes = [];
   db.notifications = [];
+  db.banned = [];
   db.seq = 0;
   created.length = 0;
   emitted.release.mockClear();
@@ -177,6 +186,19 @@ describe('publishing a release', () => {
     const { release } = await byToken.json();
     expect(release).toMatchObject({ version: '1.1', changelog: 'Faster', commitHash: 'abcdef1' });
     expect(db.versions.map((v) => v.version)).toEqual(['1.0', '1.1']);
+  });
+
+  it('refuses a banned owner publishing by CLI token, as it refuses their session', async () => {
+    db.banned = ['owner'];
+    const res = await call(
+      collection.handlers.POST!,
+      { id: 'b1' },
+      { method: 'POST', token: 'owner-token', body: { version: '1.0', changelog: 'spam' } },
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
+    expect(db.versions).toHaveLength(0);
+    expect(created).toHaveLength(0);
   });
 
   it('refuses a signed-out caller with 401 and creates nothing', async () => {

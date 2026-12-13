@@ -150,7 +150,6 @@ const KNOWN_UNWRAPPED: readonly string[] = [
   'app/routes/api/profile/banner/$filename.ts',
   'app/routes/api/pulse.ts',
   'app/routes/api/ready.ts',
-  'app/routes/api/rmharks/$id/similar.ts',
   'app/routes/api/rmharks/$id/unlock.ts',
   'app/routes/api/rmharks/$id/view.ts',
   'app/routes/api/rmhbox/leaderboard.ts',
@@ -191,9 +190,6 @@ const KNOWN_BYPASSES_WRAPPER: readonly string[] = [
   'lib/api/routes/user-builds.$id.like.server.ts',
   'lib/api/routes/user-builds.$id.server.ts',
   'lib/api/routes/user-builds.server.ts',
-  'lib/library/api/library.collection.$id.items.server.ts',
-  'lib/library/api/library.collection.$id.server.ts',
-  'lib/library/api/library.collections.server.ts',
 ];
 
 const POINTER =

@@ -10,6 +10,7 @@ import type { Server, Socket } from 'socket.io';
 import { sanitizeUserName } from '../../../server/socket-server/utils';
 import { getPrismaClient } from '../../../server/socket-server/prisma-client';
 import { logger } from '../../../server/socket-server/logger';
+import { checkVersusReport } from '../engine/versus-score';
 
 // ─── Interfaces ───
 
@@ -50,8 +51,7 @@ interface SSLobbyInMemory {
 // ─── Constants ───
 
 const MAX_SS_PLAYERS = 8;
-const SCORE_RATE_LIMIT = 5000; // max score increase per 5 seconds
-const SCORE_UPDATE_INTERVAL = 5000; // ms between server-side rate checks
+// The score growth bound lives in `../engine/versus-score.ts` (`checkVersusReport`).
 
 // ─── In-Memory State ───
 
@@ -717,43 +717,29 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
       const mp = lobby.matchPlayers.get(userId);
       if (!mp || mp.finished) return;
 
-      const newScore = typeof payload?.score === 'number' ? payload.score : mp.score;
-
-      // Anti-cheat: score cannot decrease
-      if (newScore < mp.score) return;
-
-      // Anti-cheat: rate limit score growth
+      // Anti-cheat: integers only, never down, growth bounded by the time since the last accepted report and the
+      // whole score by the time since the match started (`checkVersusReport`).
       const now = Date.now();
-      const elapsed = Math.max(1, now - mp.lastUpdateAt);
-      const scoreDelta = newScore - mp.lastScore;
-      if (elapsed < SCORE_UPDATE_INTERVAL && scoreDelta > SCORE_RATE_LIMIT) {
-        logger.warn({
-          event: 'ss_score_rate_limit',
-          userId,
-          scoreDelta,
-          elapsed,
-        });
+      const verdict = checkVersusReport(mp, payload, lobby.currentMatchStartAt, now);
+      if (!verdict.ok) {
+        if (verdict.reason !== 'decrease') {
+          logger.warn({
+            event: verdict.reason === 'puzzle_jump' ? 'ss_puzzle_jump_too_high' : 'ss_score_rate_limit',
+            userId,
+            reason: verdict.reason,
+          });
+        }
         return;
       }
+      const scoreDelta = verdict.score - mp.lastScore;
+      const solvedDelta = verdict.puzzlesSolved - mp.puzzlesSolved;
 
-      // Anti-cheat: puzzle delta validation
-      const newSolved = typeof payload?.puzzlesSolved === 'number' ? payload.puzzlesSolved : mp.puzzlesSolved;
-      const solvedDelta = newSolved - mp.puzzlesSolved;
-      if (solvedDelta > 10) {
-        logger.warn({
-          event: 'ss_puzzle_jump_too_high',
-          userId,
-          solvedDelta,
-        });
-        return;
-      }
-
-      mp.score = newScore;
-      mp.maxCombo = Math.max(mp.maxCombo, typeof payload?.maxCombo === 'number' ? payload.maxCombo : 0);
-      mp.puzzlesSolved = newSolved;
-      mp.puzzlesMissed = typeof payload?.puzzlesMissed === 'number' ? payload.puzzlesMissed : mp.puzzlesMissed;
+      mp.score = verdict.score;
+      mp.maxCombo = verdict.maxCombo;
+      mp.puzzlesSolved = verdict.puzzlesSolved;
+      mp.puzzlesMissed = verdict.puzzlesMissed;
       mp.lastUpdateAt = now;
-      mp.lastScore = newScore;
+      mp.lastScore = verdict.score;
 
       ssBroadcastLeaderboard(io, lobby);
 
@@ -814,13 +800,24 @@ export function registerSynapseStormHandlers(io: Server, socket: Socket): void {
       if (!lobby || lobby.status !== 'IN_MATCH') return;
 
       const mp = lobby.matchPlayers.get(userId);
-      if (!mp) return;
+      // A finish is final: a second one cannot rewrite the first.
+      if (!mp || mp.finished) return;
 
+      // The final numbers pass the same check as every running report. A finish that fails it is still a finish, at
+      // the last numbers the server accepted, so a forged final score cannot win the match or reach SSPlayerMatch.
+      const now = Date.now();
+      const verdict = checkVersusReport(mp, payload, lobby.currentMatchStartAt, now);
+      if (verdict.ok) {
+        mp.score = verdict.score;
+        mp.maxCombo = verdict.maxCombo;
+        mp.puzzlesSolved = verdict.puzzlesSolved;
+        mp.puzzlesMissed = verdict.puzzlesMissed;
+        mp.lastUpdateAt = now;
+        mp.lastScore = verdict.score;
+      } else if (verdict.reason !== 'decrease') {
+        logger.warn({ event: 'ss_finish_rejected', userId, reason: verdict.reason });
+      }
       mp.finished = true;
-      mp.score = typeof payload?.score === 'number' ? Math.max(mp.score, payload.score) : mp.score;
-      mp.maxCombo = Math.max(mp.maxCombo, typeof payload?.maxCombo === 'number' ? payload.maxCombo : 0);
-      mp.puzzlesSolved = typeof payload?.puzzlesSolved === 'number' ? payload.puzzlesSolved : mp.puzzlesSolved;
-      mp.puzzlesMissed = typeof payload?.puzzlesMissed === 'number' ? payload.puzzlesMissed : mp.puzzlesMissed;
 
       ssBroadcastLeaderboard(io, lobby);
 

@@ -122,6 +122,12 @@ export function SpeedrunsSection() {
     for (const run of myRuns.data?.runs ?? []) if (run.rejectReason) out[run.id] = run.rejectReason;
     return out;
   }, [myRuns.data]);
+  // The public board carries verified runs only; what is still queued or was refused is the viewer's own, read from
+  // their own runs and narrowed to the board on screen.
+  const myQueued = useMemo(() => {
+    const ids = new Set((board?.categories ?? []).map((c) => c.id));
+    return (myRuns.data?.runs ?? []).filter((run) => ids.has(run.categoryId));
+  }, [board, myRuns.data]);
 
   const loadBoard = useCallback(async () => {
     if (!game || !slug) return;
@@ -288,12 +294,20 @@ export function SpeedrunsSection() {
                 version={version}
                 viewerId={viewer?.id ?? null}
               />
-              <SpeedrunQueue entries={board.entries} tier={selected?.tier ?? 'manual'} ownReasons={ownReasons} />
+              <SpeedrunQueue entries={myQueued} tier={selected?.tier ?? 'manual'} ownReasons={ownReasons} />
             </div>
           )}
 
           {viewer && game && slug && (
-            <SubmitRunPanel game={game} slug={slug} openVersions={openVersions} onSubmitted={loadBoard} />
+            <SubmitRunPanel
+              game={game}
+              slug={slug}
+              openVersions={openVersions}
+              onSubmitted={() => {
+                void loadBoard();
+                void myRuns.refetch();
+              }}
+            />
           )}
         </div>
       )}

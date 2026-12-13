@@ -163,6 +163,14 @@ export function scoreFor(correct: boolean, combo: number): number {
   return Math.round(SCORE.correct * comboMultiplier(combo));
 }
 
+/**
+ * The most a run of `sorted` correct garments could possibly be worth: every one at the full combo multiplier. The
+ * one ceiling the solo score route and the versus socket both hold a report to.
+ */
+export function scoreCeiling(sorted: number): number {
+  return Math.round(sorted * SCORE.correct * comboMultiplier(SCORE.maxComboSteps));
+}
+
 // ─── Match shape ────────────────────────────────────────────────────────────
 
 export const MATCH_DURATIONS = [60, 90, 120] as const;
@@ -203,6 +211,22 @@ export const DIFFICULTY_TUNING: Record<Difficulty, DifficultyTuning> = {
     endBatch: 3.2,
   },
 };
+
+/**
+ * An upper bound on how many garments a match of this shape has dropped `elapsedSec` simulated seconds in.
+ *
+ * The drop schedule (`match.ts` `buildDropSchedule`) steps at least `min(startInterval, endInterval)` apart and drops
+ * at most `floor(max batch) + 1` garments per step, and it ends before `durationSec`. A versus report cannot have
+ * sorted, binned wrongly or missed more garments than this, whatever the seed: the server bounds a report with it
+ * without building the schedule. Generous by construction; it only has to be an upper bound.
+ */
+export function maxDropsBy(elapsedSec: number, durationSec: number, difficulty: Difficulty): number {
+  const tuning = DIFFICULTY_TUNING[difficulty];
+  const t = Math.max(0, Math.min(Number.isFinite(elapsedSec) ? elapsedSec : 0, durationSec));
+  const steps = Math.floor(t / Math.min(tuning.startInterval, tuning.endInterval)) + 1;
+  const maxBatch = Math.floor(Math.max(tuning.startBatch, tuning.endBatch)) + 1;
+  return steps * maxBatch;
+}
 
 /**
  * Hard cap on simultaneous garments. Reached only in `frantic`; the spawn

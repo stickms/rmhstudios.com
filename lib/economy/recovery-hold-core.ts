@@ -11,7 +11,9 @@
  * Escrow and sinks that end with another member were a second road: wager and
  * tournament stakes (`debitStake` in `lib/wager/escrow.server.ts`), the
  * tournament seed, and `GIFT` or `toMember` debits in `debitCoinsOn` (gifted
- * memberships, scheduled gifts, hold'em buy-ins). Each calls it too.
+ * memberships, scheduled gifts, hold'em buy-ins). Each calls it too, and so
+ * do card trades and card listings, which move tradable cards with no coin
+ * debit (`lib/cards/trades.server.ts`, `lib/listings/card.server.ts`).
  *
  * Same split as `spend-budget-core.ts`: the socket tier bundles `ledger-core.ts`,
  * so this module takes the client to use and imports no `.server` module, and

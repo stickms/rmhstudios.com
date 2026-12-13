@@ -21,6 +21,7 @@ import {
 } from '../shared/discord-activity-auth';
 
 export type { DiscordActivityDeps, LinkedAccountRow } from '../shared/discord-activity-auth';
+export { watchDiscordLinkedSocket } from '../shared/discord-activity-auth';
 
 // ─── Discord Activity identity (X10) ─────────────────────────────
 //
@@ -47,7 +48,9 @@ export async function applyDiscordActivityToken(
   token: string,
   deps: DiscordActivityDeps,
 ): Promise<boolean> {
-  // Throws on a transient failure (soft auth leaves the socket anonymous).
+  // Throws on a transient failure (soft auth leaves the socket anonymous). A refused or rate-limited token,
+  // and a token whose linked site account is under a site ban (`banned`), leave it anonymous too: no user id,
+  // no guest identity, exactly what the session check gives that account.
   const verdict = await resolver.resolve(socket, token, deps);
   if (verdict.kind !== 'ok') return false;
   attachDiscordIdentity(socket, verdict.identity);
@@ -63,6 +66,8 @@ function attachDiscordIdentity(socket: import('socket.io').Socket, identity: Dis
     socket.data.userId = identity.userId;
     socket.data.userName = identity.name;
     socket.data.avatarUrl = identity.avatarUrl;
+    // What `watchDiscordLinkedSocket` re-checks while the socket is open (a ban, or the link removed).
+    socket.data.discordLinkedUserId = identity.userId;
   } else {
     // The ONLY place a guest identity exists. `socket.data.userId` stays unset,
     // which is what keeps every persistence path (leaderboards, runs, the

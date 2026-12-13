@@ -62,6 +62,17 @@ describe('eventToICS', () => {
     expect(lines).toContain('URL:https://example.com/a?b=1&c=2');
   });
 
+  it('never lets a URL or a stray CR inject its own lines', () => {
+    const ics = eventToICS({
+      ...BASE,
+      title: 'a\rb',
+      url: 'https://a\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:x\r\nSUMMARY:Reset your password',
+    });
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    expect(ics.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
+    expect(unfold(eventToICS({ ...BASE, url: 'javascript:alert(1)' })).some((l) => l.startsWith('URL:'))).toBe(false);
+  });
+
   it('marks a cancelled event so subscribers drop it', () => {
     const lines = unfold(
       eventToICS({

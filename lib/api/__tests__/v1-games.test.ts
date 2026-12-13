@@ -365,6 +365,18 @@ describe('GET /api/v1/users/{handle}/games', () => {
     ).toBe(404);
   });
 
+  it('answers 404 for an owner whose account is scheduled for deletion', async () => {
+    db.block.mockResolvedValue(null);
+    db.user.mockResolvedValue({
+      id: OTHER,
+      playtimePrivacy: 'public',
+      bannedUntil: null,
+      deletionScheduledAt: new Date(),
+    });
+    expect((await get(userGames.GET, '/api/v1/users/ada/games', { handle: 'ada' })).status).toBe(404);
+    expect(db.user.mock.calls.at(-1)?.[0]).toMatchObject({ select: { deletionScheduledAt: true } });
+  });
+
   it('resolves the handle case-insensitively, without the @', async () => {
     await view('public', false);
     expect(db.user.mock.calls[0]?.[0]).toMatchObject({

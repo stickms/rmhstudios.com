@@ -46,6 +46,16 @@ import { reportGameResult } from '@/lib/game/results.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import { DEFAULT_MODIFIERS } from './modifiers';
 import { poolOf } from './pools';
+import { verifyRunToken } from './run-token.server';
+import { maxPlausibleCombo, maxPlausibleScore } from './scoring';
+import {
+  chartNoteCount,
+  checkConsistency,
+  checkElapsed,
+  judgedEvents,
+  mergeVerdicts,
+  type IntegrityVerdict,
+} from './integrity';
 import type { Difficulty } from './constants';
 import type { ModPool } from './pools';
 import type { Modifiers } from './types';
@@ -310,11 +320,71 @@ export interface DailySubmission {
   accuracy: number;
   maxCombo: number;
   cleared: boolean;
+  /** The signed receipt the song read minted for this run (`run-token.server.ts`). Required here. */
+  runToken: string;
+  /** Notes the engine resolved, cross-checked against the chart. */
+  notesResolved: number;
 }
 
 export type DailySubmitResult =
   | { ok: true; rank: number; entry: DailyBoardRow }
-  | { ok: false; reason: 'no-daily' | 'wrong-song' | 'already-played' };
+  | { ok: false; reason: 'no-daily' | 'wrong-song' | 'already-played' | 'rejected' };
+
+/**
+ * The checks `/api/slice-it/score` runs, applied to the day's one attempt.
+ *
+ * The daily board is a second copy of the run's numbers, and it used to take
+ * them as sent: a `fetch` with `{score: 50000000}` was first place for the day
+ * and a completed Arcade challenge. The same four numbers now have to describe
+ * one run on THIS chart (the selection the server computed, never the client's),
+ * under the song's ceilings, and the run token has to prove the song had time to
+ * play. Unlike the score route, a missing or expired token is not tolerated: the
+ * daily is one attempt, and a refused one is not burned, so the player can play
+ * it again with a fresh token.
+ */
+async function checkDailyRun(
+  userId: string,
+  selection: DailySelection,
+  submission: DailySubmission,
+): Promise<IntegrityVerdict> {
+  const token = verifyRunToken(submission.runToken, userId, selection.songId);
+  if (!token.ok) return { reject: true, suspicions: ['finished_too_fast'] };
+
+  const { modifiers, duration } = selection;
+  if (
+    submission.score > maxPlausibleScore(duration, modifiers) ||
+    submission.maxCombo > maxPlausibleCombo(duration)
+  ) {
+    return { reject: true, suspicions: ['accuracy_score_mismatch'] };
+  }
+
+  // The run may have played the selection's chart or the song's generated tier
+  // of the same difficulty; the larger of the two is the bound, so neither
+  // honest path can trip it.
+  const [chart, song] = await Promise.all([
+    selection.chartId
+      ? prisma.chart.findUnique({ where: { id: selection.chartId }, select: { notes: true } })
+      : Promise.resolve(null),
+    prisma.song.findUnique({ where: { id: selection.songId }, select: { analysisData: true } }),
+  ]);
+  const counts = [
+    chart && Array.isArray(chart.notes) ? judgedEvents(chart.notes) : undefined,
+    chartNoteCount(song?.analysisData, selection.difficulty),
+  ].filter((n): n is number => n !== undefined);
+
+  return mergeVerdicts(
+    checkElapsed({ elapsedMs: token.elapsedMs, durationSeconds: duration, speed: modifiers.speed }),
+    checkConsistency({
+      score: submission.score,
+      accuracy: submission.accuracy,
+      maxCombo: submission.maxCombo,
+      notesResolved: submission.notesResolved,
+      chartNotes: counts.length > 0 ? Math.max(...counts) : undefined,
+      durationSeconds: duration,
+      modifiers,
+    }),
+  );
+}
 
 /**
  * Record the day's one ranked attempt.
@@ -341,6 +411,18 @@ export async function submitDailyEntry(
   // tab that was open across midnight, not an attack — but it must not consume
   // today's attempt with yesterday's song.
   if (selection.songId !== submission.songId) return { ok: false, reason: 'wrong-song' };
+
+  // Before the row and before the Arcade: a refused attempt files nothing and spends nothing.
+  const verdict = await checkDailyRun(userId, selection, submission);
+  if (verdict.reject) {
+    console.warn('[slice-it] daily attempt rejected', {
+      userId,
+      dayKey,
+      songId: selection.songId,
+      suspicions: verdict.suspicions,
+    });
+    return { ok: false, reason: 'rejected' };
+  }
 
   try {
     await prisma.sliceDailyEntry.create({
