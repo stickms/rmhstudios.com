@@ -1,20 +1,24 @@
 /**
- * Open problems: six unsolved problems on a cyanotype, each with what would count as solved, then the annotated
- * bibliography the site rests on. Whole-brain emulation of a human has not been achieved, and the page says so first.
- * Choosing a numeral sets the works that bear on that problem first and quietens the rest; without script the list is
- * complete in its own order.
+ * Open problems, composed from the page kit (kit.tsx): the title beside Atkins's cyanotype, then one sentence alone on the
+ * stage (whole-brain emulation of a human has not been achieved), then the six problems as a bento of tiles, each with
+ * what would count as solved, then the annotated bibliography as ruled rows, and the close. Choosing a numeral turns
+ * its tile to the stage, marks it "Selected", sets the works that bear on that problem first and quietens the rest;
+ * without script the list is complete in its own order. Still path: the reorder is instant and the sentence is ink.
  */
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { AiPage } from '../Shell';
-import { PlateFigure, SpikeRule } from '../SpikeRule';
+import { Band, Chevron, Cta, Fill, Hero, SectionHead, Tile } from '../kit';
 import { RefList } from '../Refs';
 import { REFERENCES, REF_IDS } from '../references';
 import type { RefId } from '../references';
 import { motionStill } from '@/lib/appearance/prefs';
 import { prefersReducedMotion } from '../motion/prefers';
 import './open-problems.css';
+
+/** The bento: six tiles in three rows, the wide one swapping sides each row. */
+const SPANS = [7, 5, 5, 7, 7, 5] as const;
 
 function useReferenceNotes(): Record<RefId, string> {
   const { t } = useTranslation('c-rmhtech');
@@ -178,99 +182,133 @@ export default function OpenProblemsPage() {
 
   return (
     <AiPage id="open" ground="paper" className="op">
-      <header className="op-head">
-        <PlateFigure
-          className="op-plate"
-          label={t('open.plate.label', { defaultValue: 'Fig. 1 · Cyanotype' })}
-          src="/images/adaptive-intelligence/atkins-plate.webp"
-          alt={t('open.plate.alt', {
+      <Band ground="paper" width="wide" className="op-open" labelledBy="ai-h1">
+        <Hero
+          align="start"
+          eyebrow={t('open.kicker', { defaultValue: 'Six problems, stated flatly' })}
+          title={t('open.hero.title', { defaultValue: 'Open problems' })}
+          lede={t('open.hero.line', {
             defaultValue:
-              'A cyanotype of a branching seaweed, white on Prussian blue, its fronds dividing again and again like a nerve cell’s dendrites.',
+              'What is not known, what has not been done, and what we would want settled before believing a bigger simulation.',
           })}
-          width={1000}
-          height={1382}
-          eager
-          source={t('open.plate.src', {
-            defaultValue: 'Anna Atkins, Cystoseira granulata, Photographs of British Algae, 1843–53. Public domain.',
-          })}
+          actions={
+            <>
+              <a href="#problems-h" className="ai-btn">
+                {t('open.hero.read', { defaultValue: 'Read the six' })}
+              </a>
+              <a href="#bib-h" className="ai-more">
+                {t('open.bib.title', { defaultValue: 'Annotated bibliography' })}
+                <Chevron />
+              </a>
+            </>
+          }
+          media={
+            <figure className="op-plate">
+              <div className="op-plate-frame">
+                <img
+                  src="/images/adaptive-intelligence/atkins-plate.webp"
+                  alt={t('open.plate.alt', {
+                    defaultValue:
+                      'A cyanotype of a branching seaweed, white on Prussian blue, its fronds dividing again and again like a nerve cell’s dendrites.',
+                  })}
+                  width={1000}
+                  height={1382}
+                  fetchPriority="high"
+                  decoding="async"
+                  suppressHydrationWarning
+                />
+              </div>
+              <figcaption className="ai-caption">
+                {t('open.plate.src', {
+                  defaultValue: 'Anna Atkins, Cystoseira granulata, Photographs of British Algae, 1843–53. Public domain.',
+                })}
+              </figcaption>
+            </figure>
+          }
         />
-        <div className="op-head-text">
-          <p className="op-kicker">{t('open.kicker', { defaultValue: 'Six problems, stated flatly' })}</p>
-          <h1 className="op-title">{t('open.hero.title', { defaultValue: 'Open problems' })}</h1>
-          <SpikeRule />
-          <p className="op-first">
-            {t('open.first', { defaultValue: 'Whole-brain emulation of a human has not been achieved.' })}
-          </p>
-          <p className="op-lede">
-            {t('open.hero.line', {
-              defaultValue:
-                'What is not known, what has not been done, and what we would want settled before believing a bigger simulation.',
-            })}
-          </p>
-        </div>
-      </header>
+      </Band>
 
-      <section className="op-sheet" aria-labelledby="problems-h">
-        <h2 className="op-h2" id="problems-h">
-          {t('open.list.title', { defaultValue: 'Six things we do not know' })}
-        </h2>
-        <p className="op-hint">
-          {t('open.hint', { defaultValue: 'Choose a numeral to see the works that bear on that problem.' })}
-        </p>
-        <ol className="op-list">
+      <Band ground="screen" width="base" className="op-first-band">
+        <Fill className="op-first">
+          {t('open.first', { defaultValue: 'Whole-brain emulation of a human has not been achieved.' })}
+        </Fill>
+      </Band>
+
+      <Band ground="paper" width="wide" className="op-problems" labelledBy="problems-h">
+        <SectionHead
+          id="problems-h"
+          title={t('open.list.title', { defaultValue: 'Six things we do not know' })}
+          lede={t('open.hint', { defaultValue: 'Choose a numeral to see the works that bear on that problem.' })}
+        />
+        <ol className="ai-tiles op-list">
           {problems.map((p, i) => {
             const n = i + 1;
             const on = sel === n;
             return (
-              <li key={p.id} className={`op-problem${on ? ' is-on' : ''}`}>
-                <button
-                  type="button"
-                  className="op-num"
-                  aria-pressed={on}
-                  aria-label={t('open.pick', {
-                    defaultValue: 'Problem {{n}}: {{title}}. Show the works that bear on it.',
-                    n,
-                    title: p.title,
-                  })}
-                  onClick={() => choose(n)}
-                >
-                  <span aria-hidden="true">{n}</span>
-                  {on ? <span className="op-num-tag">{t('open.selected', { defaultValue: 'selected' })}</span> : null}
-                </button>
-                <div className="op-body">
-                  <h3>{p.title}</h3>
-                  <p>{p.body}</p>
-                  <p className="op-solved">
-                    <span>{t('open.solved.label', { defaultValue: 'What would count as solved' })}</span>
-                    {p.solved}
+              <Tile
+                key={p.id}
+                as="li"
+                span={SPANS[i]!}
+                tone={on ? 'stage' : undefined}
+                className={`op-problem${on ? ' is-on' : ''}`}
+                eyebrow={
+                  <>
+                    {/* ui-handrolled-ok: a numeral toggle in the keynote scheme; the site Button follows the site theme */}
+                    <button
+                      type="button"
+                      className="op-num"
+                      aria-pressed={on}
+                      aria-label={t('open.pick', {
+                        defaultValue: 'Problem {{n}}: {{title}}. Show the works that bear on it.',
+                        n,
+                        title: p.title,
+                      })}
+                      onClick={() => choose(n)}
+                    >
+                      <span aria-hidden="true">{String(n).padStart(2, '0')}</span>
+                    </button>
+                    {on ? (
+                      <span className="op-num-tag">{t('open.selected-2', { defaultValue: 'Selected' })}</span>
+                    ) : null}
+                  </>
+                }
+                title={p.title}
+                body={<p>{p.body}</p>}
+              >
+                <div className="op-solved">
+                  <p className="op-solved-label">
+                    {t('open.solved.label', { defaultValue: 'What would count as solved' })}
                   </p>
+                  <p>{p.solved}</p>
                 </div>
-              </li>
+              </Tile>
             );
           })}
         </ol>
-      </section>
+      </Band>
 
-      <section className="op-bib" aria-labelledby="bib-h">
-        <h2 className="op-h2" id="bib-h">
-          {t('open.bib.title', { defaultValue: 'Annotated bibliography' })}
-        </h2>
-        <p className="op-bib-lede">
-          {t('open.bib.lede-v2', {
+      <Band ground="sheet" width="base" className="op-bib" labelledBy="bib-h">
+        <SectionHead
+          id="bib-h"
+          title={t('open.bib.title', { defaultValue: 'Annotated bibliography' })}
+          lede={t('open.bib.lede-v2', {
             defaultValue:
               'Every paper the site cites, with what it is cited for. The authors are not affiliated with us.',
           })}
-        </p>
+        />
         <p className="op-status" role="status">
           {sel === null ? (
             ''
           ) : (
             <>
-              {t('open.filter.status', {
-                defaultValue: 'Problem {{p}} selected: the {{n}} works that bear on it come first.',
-                p: sel,
-                n: hits.size,
-              })}{' '}
+              <span>
+                {t('open.filter.status', {
+                  defaultValue: 'Problem {{p}} selected: the {{n}} works that bear on it come first.',
+                  p: sel,
+                  n: hits.size,
+                })}
+              </span>
+              {/* ui-handrolled-ok: a text action in the keynote scheme; the site Button follows the site theme */}
               <button type="button" className="op-clear" onClick={clear}>
                 {t('open.filter.all', { defaultValue: 'Show every work in order' })}
               </button>
@@ -280,21 +318,24 @@ export default function OpenProblemsPage() {
         <div ref={bib}>
           <RefList ids={order} notes={notes} dimmed={dimmed} marks={marks} className="op-refs" />
         </div>
-      </section>
+      </Band>
 
-      <footer className="op-foot">
-        <p className="op-foot-line">
-          {t('open.close.line', { defaultValue: 'Say what is unknown before saying what is possible.' })}
-        </p>
-        <p className="op-foot-links">
-          <Link to="/adaptive-intelligence/ethics" className="op-link">
-            {t('open.close.ethics', { defaultValue: 'The ethics questions' })}
-          </Link>
-          <Link to="/adaptive-intelligence/method" className="op-link">
-            {t('open.close.method', { defaultValue: 'How we validate' })}
-          </Link>
-        </p>
-      </footer>
+      <Band ground="paper" width="base" className="op-close" labelledBy="op-close-h">
+        <Cta
+          id="op-close-h"
+          title={t('open.close.line', { defaultValue: 'Say what is unknown before saying what is possible.' })}
+          actions={
+            <>
+              <Link to="/adaptive-intelligence/ethics" className="ai-btn">
+                {t('open.close.ethics', { defaultValue: 'The ethics questions' })}
+              </Link>
+              <Link to="/adaptive-intelligence/method" className="ai-btn ai-btn--ghost">
+                {t('open.close.method', { defaultValue: 'How we validate' })}
+              </Link>
+            </>
+          }
+        />
+      </Band>
     </AiPage>
   );
 }

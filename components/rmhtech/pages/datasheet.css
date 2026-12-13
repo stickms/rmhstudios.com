@@ -1,129 +1,249 @@
-/* /adaptive-intelligence/models/$model: a datasheet, a plain sheet laid on the chart paper (the site scheme: shell.css).
-   One scheme for all five models: part number and links verdigris, plots pen 1 verdigris, pen 2 indigo, pen 3 ink dashed.
-   A model is told apart by its part number and name, not by a colour. Fraunces 650 for the title and section heads. */
-.tmc-root .ai-p-model :where(h1, h2, h3) {
-  font-family: var(--p-display);
-  font-weight: 650;
-  font-variation-settings: 'opsz' 72;
-  line-height: 1.05;
-}
-.ai-ds-main {
-  --p-bg: var(--ai-sheet);
-  min-inline-size: 0;
-  padding: clamp(16px, 3vw, 36px);
-  background: var(--ai-sheet);
-  border: 1px solid var(--p-mute);
-  box-shadow: var(--ai-sheet-shadow);
-}
-.ai-ds {
-  max-inline-size: 1360px;
-  margin-inline: auto;
-  padding: clamp(32px, 5vw, 64px) clamp(16px, 4vw, 48px) 96px;
-}
-.ai-ds-head {
-  display: grid;
-  gap: 12px;
-  padding-block-end: 28px;
-  border-block-end: 2px solid var(--p-ink);
-}
-.ai-ds-part {
-  display: flex;
-  gap: 16px;
-  align-items: baseline;
-  font-family: var(--ai-font-mono);
-  font-size: 14px;
-  letter-spacing: 0.08em;
-  color: var(--p-accent);
-}
-.tmc-root .ai-p-model .ai-ds-title {
-  font-size: clamp(44px, 8vw, 104px);
-  letter-spacing: -0.02em;
-  max-inline-size: 16ch;
-}
-.ai-ds-tag {
-  font-size: clamp(18px, 2vw, 24px);
-  max-inline-size: 40ch;
-}
-.ai-ds-spec {
-  display: grid;
-  gap: 16px 40px;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  margin-block-start: 8px;
-  font-size: 14px;
-}
-.ai-ds-spec dt {
-  font-family: var(--ai-font-mono);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--p-mute);
-}
-.tmc-root .ai-p-model .ai-ds-back {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  inline-size: fit-content;
-  color: var(--p-accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence/models/$model: a datasheet as a product page, composed from the kit (kit.css). What is only
+   the datasheet's is here: the floating local bar (01 to 05), the chapter heads, the equations print and the schematic,
+   the reading list (and the cable tree beside it), the live Characteristics on the stage (slider, figures, keys), the
+   lists, the cost tiles and the sources. One scheme for all five models: a model is told apart by its part number and
+   name, not by a colour. DM Mono for the part number and the equation numbers only.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.ai-p-model {
+  --ds-stick: 12px;
 }
 
-.ai-ds-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 32px 48px;
-  padding-block-start: 32px;
+/* ── the opening ───────────────────────────────────────────────────────── */
+.ai-ds-open {
+  padding-block-end: clamp(56px, 8vw, 104px);
 }
-@media (min-width: 1000px) {
-  .ai-ds-grid {
-    grid-template-columns: 13rem minmax(0, 1fr);
-  }
+.tmc-root .ai-p-model .ai-ds-part {
+  font: 500 0.92em/1.2 var(--ai-font-mono);
+  letter-spacing: 0;
+}
+.tmc-root .ai-p-model .ai-ds-open .ai-hero2-text {
+  max-inline-size: 1040px;
+}
+.tmc-root .ai-p-model .ai-ds-open .ai-hero2-title {
+  font-size: clamp(44px, 6.6vw, 92px);
+}
+.tmc-root .ai-p-model .ai-ds-open .ai-turn {
+  display: block;
+  margin-block-start: 0.12em;
+  font-size: 0.56em;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.tmc-root .ai-p-model .ai-ds-open .ai-hero2-lede {
+  max-inline-size: 54ch;
+  font-size: clamp(18px, 1.8vw, 23px);
+}
+
+/* ── the local bar: the five chapters, floating over the bands ─────────── */
+.ai-ds-body {
+  position: relative;
 }
 .ai-ds-index {
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-}
-@media (min-width: 1000px) {
-  .ai-ds-index {
-    position: sticky;
-    inset-block-start: 76px;
-    align-self: start;
-  }
+  position: relative;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  padding-inline: var(--ai-gutter);
+  margin-block-end: -64px;
+  pointer-events: none;
 }
 .ai-ds-index ol {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 20px;
-}
-@media (min-width: 1000px) {
-  .ai-ds-index ol {
-    display: grid;
-    border-inline-start: 1px solid var(--p-rule);
-  }
+  gap: 2px;
+  max-inline-size: 100%;
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-sheet);
+  box-shadow:
+    0 0 0 1px var(--p-rule),
+    0 12px 32px -12px rgb(0 0 0 / 0.28);
+  pointer-events: auto;
 }
 .tmc-root .ai-p-model .ai-ds-index a {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   align-items: center;
   min-block-size: 44px;
-  padding-inline: 12px;
+  padding-inline: 14px 16px;
+  border-radius: 999px;
+  corner-shape: round;
+  color: var(--p-ink-2);
+  font: 400 15px/1.2 var(--ai-font-text);
+  white-space: nowrap;
   text-decoration: none;
+  transition:
+    background-color var(--ai-pen-dur) var(--ai-pen-ease),
+    color var(--ai-pen-dur) var(--ai-pen-ease);
+}
+.ai-ds-index-n {
   color: var(--p-mute);
+  font-variant-numeric: tabular-nums;
 }
+.tmc-root .ai-p-model .ai-ds-index a:hover {
+  color: var(--p-ink);
+}
+/* the chapter in view is a filled pill (and aria-current): the state is the fill, not a hue */
 .tmc-root .ai-p-model .ai-ds-index a[aria-current] {
-  color: var(--p-accent);
-  box-shadow: inset 3px 0 0 var(--p-accent);
+  background: var(--p-ink);
+  color: var(--p-bg);
 }
-.ai-tree {
-  display: none;
+.tmc-root .ai-p-model .ai-ds-index a[aria-current] .ai-ds-index-n {
+  color: inherit;
+}
+.tmc-root .ai-p-model .ai-ds-index a:focus-visible {
+  outline-offset: -2px;
+}
+@media (min-width: 760px) {
+  .ai-p-model {
+    --ds-stick: 80px;
+  }
+  .ai-ds-index {
+    position: sticky;
+    inset-block-start: 12px;
+  }
+}
+@media (max-width: 759px) {
+  .ai-ds-index {
+    justify-content: flex-start;
+    margin-block-end: 0;
+    padding-block-end: 28px;
+  }
+}
+
+/* ── chapters ──────────────────────────────────────────────────────────── */
+.ai-ds-sec {
+  scroll-margin-block-start: 0;
+}
+.ai-ds-chapter {
+  max-inline-size: 760px;
+  margin-block-end: clamp(36px, 5vw, 64px);
+}
+.ai-ds-split {
+  display: grid;
+  gap: 24px clamp(32px, 5vw, 72px);
+  align-items: end;
+  margin-block-end: clamp(36px, 5vw, 64px);
+}
+.ai-ds-split .ai-ds-chapter {
+  margin-block-end: 0;
+}
+@media (min-width: 900px) {
+  .ai-ds-split {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}
+.tmc-root .ai-p-model .ai-ds-note {
+  max-inline-size: 40ch;
+  color: var(--p-ink-2);
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.45;
+  letter-spacing: -0.014em;
+}
+
+/* ── 01: the schematic, the equations, the reading ─────────────────────── */
+.ai-ds-sch {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: clamp(20px, 3vw, 36px);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+  color: var(--p-ink);
+}
+.ai-sch {
+  display: block;
   inline-size: 100%;
-  max-inline-size: 11rem;
-  margin-block-start: 24px;
+  max-inline-size: 300px;
+  color: var(--p-ink);
+}
+.ai-sch text {
+  font: 400 13px var(--ai-font-mono);
+  fill: var(--p-accent);
+}
+.ai-eqs {
+  display: grid;
+  gap: 4px;
+  padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 56px);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+}
+.ai-eq {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+  font-size: clamp(19px, 2.2vw, 28px);
+}
+.ai-eq-m {
+  min-inline-size: 0;
+  overflow-x: auto;
+  padding-block: 6px;
+  border-radius: 12px;
+}
+.ai-eq-m math {
+  margin-inline: auto;
+}
+.ai-eq-n {
+  color: var(--p-mute);
+  font: 400 15px var(--ai-font-mono);
+}
+.tmc-root .ai-p-model .ai-eq-m:focus-visible {
+  outline: 2px solid var(--ai-focus);
+  outline-offset: 2px;
+}
+.ai-ds-reading {
+  display: grid;
+  gap: 32px;
+  margin-block-start: clamp(36px, 5vw, 56px);
 }
 @media (min-width: 1000px) {
-  .ai-tree {
-    display: block;
+  .ai-ds-reading[data-tree] {
+    grid-template-columns: minmax(0, 1fr) 14rem;
+    align-items: start;
   }
+}
+.ai-reading {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px clamp(24px, 3vw, 40px);
+}
+.ai-reading li {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--p-rule);
+  color: var(--p-ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.ai-reading-n {
+  color: var(--p-ink);
+  font: 600 21px/1 var(--ai-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.ai-ds-tree {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .ai-ds-tree {
+    display: block;
+    position: sticky;
+    inset-block-start: calc(var(--ds-stick) + 24px);
+    padding: 20px;
+    border-radius: var(--ai-tile-r);
+    background: var(--p-sheet);
+  }
+}
+.ai-tree {
+  display: block;
+  inline-size: 100%;
 }
 .ai-tree-edge {
   stroke: var(--p-mute);
@@ -131,7 +251,7 @@
   fill: none;
 }
 .ai-tree-node {
-  fill: var(--p-bg);
+  fill: var(--p-sheet);
   stroke: var(--p-ink);
   stroke-width: 1.5;
   transition: fill var(--ai-pen-dur) var(--ai-pen-ease);
@@ -141,146 +261,44 @@
   stroke: var(--p-accent);
 }
 
-.ai-ds-main {
-  min-inline-size: 0;
-  max-inline-size: 62rem;
-}
-.ai-ds-sec {
-  scroll-margin-block-start: 72px;
-  padding-block: 8px 48px;
-}
-.tmc-root .ai-p-model .ai-ds-sec > h2 {
-  display: flex;
-  gap: 14px;
-  align-items: baseline;
-  font-size: clamp(26px, 3vw, 36px);
-  margin-block-end: 20px;
-  padding-block-start: 16px;
-  border-block-start: 1px solid var(--p-ink);
-}
-.ai-ds-sec > h2 span {
-  font-family: var(--ai-font-mono);
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--p-accent);
-}
-.tmc-root .ai-p-model .ai-ds-sec > h3 {
-  font-size: 22px;
-  margin-block: 28px 12px;
-}
-.ai-row {
+/* ── 02: the Characteristics, on the stage ─────────────────────────────── */
+.ai-chars {
   display: grid;
-  gap: 20px 40px;
-  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(12px, 1.6vw, 20px);
 }
-@media (min-width: 1240px) {
-  .ai-row {
-    grid-template-columns: minmax(0, 66ch) minmax(0, 15rem);
-  }
-}
-.ai-lede {
-  font-size: 19px;
-  line-height: 1.55;
-  max-inline-size: 66ch;
-}
-.ai-margin {
-  color: var(--p-accent);
-}
-.ai-sch {
-  display: block;
-  inline-size: 100%;
-  max-inline-size: 15rem;
-  color: var(--p-ink);
-}
-.ai-sch text {
-  font: 400 13px var(--ai-font-mono);
-  fill: var(--p-accent);
-}
-.ai-eqs {
-  margin-block: 24px;
-  display: grid;
-  gap: 8px;
-}
-.ai-eq {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding-block: 8px;
-  font-size: 22px;
-}
-.ai-eq-m {
-  min-inline-size: 0;
-  overflow-x: auto;
-  padding-block: 6px;
-}
-.ai-eq-m math {
-  margin-inline: auto;
-}
-.ai-eq-n {
-  font: 400 15px var(--ai-font-mono);
-  color: var(--p-accent);
-}
-@media (max-width: 640px) {
-  .ai-eq {
-    font-size: 18px;
-  }
-}
-.tmc-root .ai-p-model .ai-eq-m:focus-visible {
-  outline: 2px solid var(--p-accent);
-  outline-offset: 2px;
-}
-.ai-reading {
-  display: grid;
-  gap: 14px;
-  max-inline-size: 66ch;
-}
-.ai-reading li {
-  display: grid;
-  grid-template-columns: 2.5rem 1fr;
-}
-.ai-reading-n {
-  font: 400 14px var(--ai-font-mono);
-  color: var(--p-accent);
-  padding-block-start: 3px;
-}
-.ai-note {
-  max-inline-size: 66ch;
-  color: var(--p-mute);
-  margin-block-end: 16px;
-}
-
-/* characteristics */
 .ai-slider {
-  display: grid;
-  gap: 4px 20px;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  padding-block: 12px;
-  border-block: 1px solid var(--p-rule);
   position: sticky;
-  inset-block-start: 68px;
+  inset-block-start: var(--ds-stick);
   z-index: 2;
-  background: var(--p-bg);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 24px;
+  padding: 10px 28px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-sheet);
+  box-shadow: 0 0 0 1px var(--p-rule);
 }
 @media (max-width: 640px) {
   .ai-slider {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 12px 20px 6px;
+    border-radius: 24px;
   }
   .ai-slider input {
     grid-column: 1 / -1;
     grid-row: 2;
   }
 }
-.ai-slider label {
-  font: 400 13px var(--ai-font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--p-mute);
+.tmc-root .ai-p-model .ai-slider label {
+  color: var(--p-ink);
+  font: 600 16px/1.3 var(--ai-font-text);
 }
 .ai-slider output {
-  font: 500 15px var(--ai-font-mono);
   min-inline-size: 7ch;
+  color: var(--p-ink);
+  font: 500 16px var(--ai-font-mono);
   text-align: end;
 }
 .ai-slider input {
@@ -291,73 +309,70 @@
 }
 .ai-fig-grid {
   display: grid;
-  gap: 28px 32px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  padding-block-start: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+  gap: clamp(12px, 1.6vw, 20px);
 }
-.ai-fig {
-  display: grid;
-  gap: 8px;
-  align-content: start;
+/* the shell's framed-picture grid (.ai-fig) is a different figure: this one is a stage tile */
+.tmc-root .ai-p-model .ai-chars .ai-fig {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 18px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: clamp(22px, 2.6vw, 36px);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+}
+.ai-fig-plot {
   min-inline-size: 0;
 }
-.ai-fig figcaption {
-  font-size: 14px;
-  color: var(--p-mute);
-  line-height: 1.4;
+.ai-chars .ai-fig figcaption {
+  color: var(--p-ink);
+  font: 600 clamp(19px, 1.8vw, 22px) / 1.25 var(--ai-font-display);
+  letter-spacing: -0.018em;
 }
 .ai-fig-n {
-  font: 500 13px var(--ai-font-mono);
-  color: var(--p-accent);
+  color: var(--p-accent-2);
+  font: 600 15px/1.3 var(--ai-font-text);
+  letter-spacing: -0.005em;
 }
-.ai-fig-note {
+.tmc-root .ai-p-model .ai-fig-note {
   display: block;
-  color: var(--p-mute);
-}
-.ai-p-model .ai-plot {
-  display: block;
-  inline-size: 100%;
-  block-size: auto;
-  overflow: visible;
+  margin-block-start: 6px;
+  color: var(--p-ink-2);
+  font: 400 15px/1.45 var(--ai-font-text);
+  letter-spacing: -0.008em;
 }
 .ai-p-model .ai-plot text {
-  font: 400 13px var(--ai-font-mono);
+  font: 400 12px var(--ai-font-text);
   fill: var(--plot-text);
 }
 @media (max-width: 640px) {
   .ai-p-model .ai-plot text {
-    font-size: 16px;
+    font-size: 15px;
   }
-}
-.ai-p-model .ai-plot-axis line {
-  stroke: var(--plot-axis);
-}
-.ai-p-model .ai-plot-grid line {
-  stroke: var(--plot-grid);
 }
 .ai-p-model .ai-plot-guide line {
   stroke: var(--p-mute);
 }
-.ai-p-model .ai-plot-line {
-  fill: none;
-  stroke-linejoin: round;
-}
 .ai-p-model .ai-plot-mark circle {
   fill: var(--p-accent);
-  stroke: var(--p-bg);
+  stroke: var(--p-sheet);
   stroke-width: 1.5;
 }
 .ai-p-model .ai-plot-mark circle.is-hollow {
-  fill: var(--p-bg);
+  fill: var(--p-sheet);
   stroke: var(--p-accent);
   stroke-width: 2;
 }
 .ai-key {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px 14px;
   align-items: center;
-  font: 400 12px var(--ai-font-mono);
-  color: var(--p-mute);
+  color: var(--p-ink-2);
+  font: 400 13px/1.4 var(--ai-font-text);
 }
 .ai-key i {
   display: inline-block;
@@ -367,7 +382,8 @@
 .ai-key i.is-dot {
   inline-size: 10px;
   block-size: 10px;
-  border-radius: 50%; corner-shape: round;
+  border-radius: 50%;
+  corner-shape: round;
   background: var(--p-accent);
 }
 .ai-key i.is-hollow {
@@ -375,110 +391,112 @@
   border: 2px solid var(--p-accent);
 }
 .ai-big {
-  font: 600 64px/1 var(--p-display);
-  color: var(--p-accent);
+  color: var(--p-ink);
+  font: 600 clamp(48px, 6vw, 72px) / 1 var(--ai-font-display);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
 }
 .ai-big span {
-  font-size: 22px;
   color: var(--p-mute);
+  font-size: 22px;
+  letter-spacing: -0.01em;
 }
 
+/* ── 03 and 04: tiles ──────────────────────────────────────────────────── */
 .ai-list {
   display: grid;
-  gap: 10px;
-  max-inline-size: 66ch;
-  padding-inline-start: 1.2rem;
-  list-style: square;
+  gap: 14px;
+  padding-inline-start: 1.1rem;
+  list-style: disc;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.tmc-root .ai-p-model .ai-list {
+  list-style: disc;
+}
+.ai-list li {
+  padding-inline-start: 4px;
 }
 .ai-list li::marker {
   color: var(--p-accent);
 }
-.ai-ratings {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-size: 15px;
+/* where it breaks: a warning glyph, so the list is told apart by its mark and its title, not by a colour */
+.tmc-root .ai-p-model .ai-list--warn {
+  padding-inline-start: 1.9rem;
+  list-style: '⚠\00a0\00a0';
 }
-.ai-ratings caption {
-  text-align: start;
-  font: 400 12px var(--ai-font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--p-mute);
-  padding-block-end: 8px;
+.ai-list--warn li::marker {
+  color: var(--p-accent-2);
 }
-.ai-ratings th,
-.ai-ratings td {
-  text-align: start;
-  vertical-align: top;
-  padding: 12px 16px 12px 0;
+.tmc-root .ai-p-model .ai-ds-tiles .ai-tile-body {
+  color: var(--p-ink);
+  font-size: clamp(18px, 1.7vw, 21px);
+  line-height: 1.4;
+  letter-spacing: -0.016em;
+}
+.tmc-root .ai-p-model .ai-ds-tiles .ai-list {
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: -0.012em;
+}
+.tmc-root .ai-p-model .ai-ds-use {
+  max-inline-size: 52ch;
+  font-size: clamp(21px, 2.2vw, 28px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.024em;
+}
+
+/* ── 05: the sources, as ruled entries ─────────────────────────────────── */
+.tmc-root .ai-p-model .ai-ds-refs {
+  display: grid;
   border-block-start: 1px solid var(--p-rule);
+  counter-reset: ref;
 }
-.ai-ratings th {
-  inline-size: 34%;
+.ai-ds-refs li {
+  position: relative;
+  padding-block: clamp(18px, 2.4vw, 26px);
+  padding-inline-start: 3rem;
+  border-block-end: 1px solid var(--p-rule);
+  color: var(--p-ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+  counter-increment: ref;
+}
+.ai-ds-refs li::before {
+  content: counter(ref, decimal-leading-zero);
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--p-mute);
+  font: 600 17px/1.5 var(--ai-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.ai-ds-refs [data-part='authors'] {
+  color: var(--p-ink);
   font-weight: 600;
 }
-.ai-ratings tr:last-child th,
-.ai-ratings tr:last-child td {
-  border-block-end: 1px solid var(--p-ink);
-}
-.tmc-root .ai-p-model .k-refs {
-  display: grid;
-  gap: 12px;
-  padding-inline-start: 1.4rem;
-  list-style: decimal;
-  font-size: 15px;
-  max-inline-size: 66ch;
-}
-.tmc-root .ai-p-model .k-ref {
-  padding-inline-start: 6px;
-  border-inline-start: 0;
-  color: var(--p-ink);
-}
-.tmc-root .ai-p-model .k-ref-authors,
-.tmc-root .ai-p-model .k-ref-venue {
-  color: var(--p-mute);
-}
-.tmc-root .ai-p-model .k-ref a {
+.tmc-root .ai-p-model .ai-ds-refs [data-part='title'] {
   color: var(--p-accent);
+  text-decoration: underline;
   text-underline-offset: 3px;
 }
-.ai-pager {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: 1fr 1fr;
-  margin-block-start: 8px;
-}
-.tmc-root .ai-p-model .ai-pager a {
-  display: grid;
-  gap: 4px;
-  padding: 16px 0;
-  border-block: 1px solid var(--p-ink);
-  text-decoration: none;
-  min-block-size: 44px;
-}
-.ai-pager a.is-next {
-  text-align: end;
-}
-.ai-pager a span {
-  font: 400 12px var(--ai-font-mono);
-  text-transform: uppercase;
+.ai-ds-refs [data-part='venue'] {
   color: var(--p-mute);
 }
-.ai-pager a b {
-  font: 600 22px var(--p-display);
+
+/* ── the close ─────────────────────────────────────────────────────────── */
+.ai-ds-pager {
+  margin-block-start: clamp(64px, 9vw, 120px);
 }
-.tmc-root .ai-p-model .ai-pager a:hover b {
-  color: var(--p-accent);
-}
-.ai-ds-close {
-  margin-block-start: 32px;
-}
-.tmc-root .ai-p-model .ai-ds-close a {
-  color: var(--p-accent);
-  text-underline-offset: 3px;
-}
+
 @media (prefers-reduced-motion: reduce) {
   .ai-tree-node {
     transition: none;
   }
+}
+
+/* ── Arabic: Inter has no Arabic glyphs ─────────────────────────────── */
+.ai-p-model :is(.ai-fig figcaption, .ai-slider label, .ai-reading-n, .ai-ds-use):lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
 }

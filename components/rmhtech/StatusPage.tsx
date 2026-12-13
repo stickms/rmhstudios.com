@@ -1,8 +1,10 @@
 /**
- * The 404 and the error page: a neuron at rest with nothing to fire it. A flat trace at -70 mV across the chrome ink
- * and one action potential, the real Hodgkin-Huxley spike from `lib/adaptive-intelligence/neuro.ts`, that is drawn
- * left to right when the reader presses "Go to the front page" (the spike travels, then the page navigates). The error
- * variant keeps the flat line and offers "Try again".
+ * The 404 and the error page, composed from the page kit (kit.tsx) on the stage: a neuron at rest, with nothing to fire
+ * it, over a centred launch line (the readout as its eyebrow, the title, one sentence, the blue pill). A flat trace at
+ * -70 mV runs the width of the band, and one action potential, the real Hodgkin-Huxley spike from
+ * `lib/adaptive-intelligence/neuro.ts`, is drawn left to right when the reader presses "Go to the front page" (the spike
+ * travels, then the page navigates). Under Still the link navigates at once. The error variant keeps the flat line and
+ * offers "Try again".
  *
  * "Try again" reloads the route before resetting the boundary: a loader error stays on the match, so a bare reset would
  * only re-throw it.
@@ -17,6 +19,7 @@ import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
 import { hhRun } from '@/lib/adaptive-intelligence/neuro';
 import { motionStill } from '@/lib/appearance/prefs';
 import { AiPage } from './Shell';
+import { Band, Hero } from './kit';
 import './status.css';
 
 const W = 1000;
@@ -74,7 +77,6 @@ function Trace({ firing, onDone }: { firing: boolean; onDone?: () => void }) {
       <path
         className={firing ? 'ai-status-fire is-firing' : 'ai-status-fire'}
         d={d}
-        pathLength={1}
         onAnimationEnd={onDone}
       />
     </svg>
@@ -94,21 +96,23 @@ export function AiNotFoundPage() {
   };
   return (
     <AiPage id="status" ground="screen">
-      <section className="ai-status">
-        <Trace firing={firing} onDone={firing ? go : undefined} />
-        <div className="ai-status-copy">
-          <h1 className="ai-status-title">{t('status.not-found.title-2', { defaultValue: 'No such page.' })}</h1>
-          <p className="ai-status-read">{t('status.read', { defaultValue: 'V = −70 mV. No spike.' })}</p>
-          <p className="ai-status-line">
-            {t('status.not-found.line', {
+      <Band ground="screen" width="wide" className="ai-status-band" labelledBy="ai-h1">
+        <section className="ai-status">
+          <Trace firing={firing} onDone={firing ? go : undefined} />
+          <Hero
+            eyebrow={<span className="ai-status-read">{t('status.read', { defaultValue: 'V = −70 mV. No spike.' })}</span>}
+            title={t('status.not-found.title-2', { defaultValue: 'No such page.' })}
+            lede={t('status.not-found.line', {
               defaultValue: 'Nothing lives at this address. The page may have moved, or the link may be mistyped.',
             })}
-          </p>
-          <Link to="/adaptive-intelligence" className="ai-status-btn" onClick={onClick}>
-            {t('status.home', { defaultValue: 'Go to the front page' })}
-          </Link>
-        </div>
-      </section>
+            actions={
+              <Link to="/adaptive-intelligence" className="ai-btn" onClick={onClick}>
+                {t('status.home', { defaultValue: 'Go to the front page' })}
+              </Link>
+            }
+          />
+        </section>
+      </Band>
     </AiPage>
   );
 }
@@ -132,27 +136,31 @@ export function AiErrorPage({ error, reset }: { error: unknown; reset?: () => vo
 
   return (
     <AiPage id="status" ground="screen">
-      <section className="ai-status" role="alert">
-        <Trace firing={false} />
-        <div className="ai-status-copy">
-          <h1 className="ai-status-title">{t('status.error.title-2', { defaultValue: 'The run stopped.' })}</h1>
-          <p className="ai-status-read">{t('status.read-error', { defaultValue: 'V = −70 mV. Nothing arrived.' })}</p>
-          <p className="ai-status-line">
-            {t('status.error.line', {
+      <Band ground="screen" width="wide" className="ai-status-band" labelledBy="ai-h1">
+        <section className="ai-status" role="alert">
+          <Trace firing={false} />
+          <Hero
+            eyebrow={
+              <span className="ai-status-read">{t('status.read-error', { defaultValue: 'V = −70 mV. Nothing arrived.' })}</span>
+            }
+            title={t('status.error.title-2', { defaultValue: 'The run stopped.' })}
+            lede={t('status.error.line', {
               defaultValue: 'This page failed to load. Try again, or go back to the front page.',
             })}
-          </p>
-          <div className="ai-status-actions">
-            {/* ui-handrolled-ok: the status page is chrome-coloured; the kit's Button follows the site theme */}
-            <button type="button" className="ai-status-btn" onClick={retry}>
-              {t('status.error.retry', { defaultValue: 'Try again' })}
-            </button>
-            <Link to="/adaptive-intelligence" className="ai-status-btn ai-status-btn--line">
-              {t('status.home', { defaultValue: 'Go to the front page' })}
-            </Link>
-          </div>
-        </div>
-      </section>
+            actions={
+              <>
+                {/* ui-handrolled-ok: the status page is the keynote scheme's blue pill; the kit's Button follows the site theme */}
+                <button type="button" className="ai-btn" onClick={retry}>
+                  {t('status.error.retry', { defaultValue: 'Try again' })}
+                </button>
+                <Link to="/adaptive-intelligence" className="ai-btn ai-btn--ghost">
+                  {t('status.home', { defaultValue: 'Go to the front page' })}
+                </Link>
+              </>
+            }
+          />
+        </section>
+      </Band>
     </AiPage>
   );
 }

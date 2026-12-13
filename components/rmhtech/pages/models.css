@@ -1,74 +1,36 @@
-/* /adaptive-intelligence/models: a rack of oscilloscope channels on the scope screen (the site scheme: shell.css).
-   Phosphor is pen 1, periwinkle the second trace; graticules are the control-edge colour. Fraunces for the title, DM Mono
-   for channel names and readouts. */
-.ai-p-models {
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-}
-.tmc-root .ai-p-models :where(h1, h2) {
-  font-family: var(--p-display);
-  line-height: 0.95;
-}
-.tmc-root .ai-p-models :where(h1, h2):lang(ar) {
-  text-transform: none;
-}
-.ai-rack-page {
-  max-inline-size: 1280px;
-  margin-inline: auto;
-  padding: clamp(40px, 7vw, 88px) clamp(16px, 4vw, 48px) 96px;
-}
-.ai-rack-head {
-  display: grid;
-  gap: 24px;
-  grid-template-columns: 1fr;
-  padding-block-end: 32px;
-}
-@media (min-width: 900px) {
-  .ai-rack-head {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 34rem);
-    align-items: end;
-  }
-}
-.tmc-root .ai-p-models .ai-rack-title {
-  font-size: clamp(56px, 10vw, 140px);
-  font-weight: 800;
-  font-variation-settings: 'opsz' 144;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--p-accent);
-  margin: 0;
-}
-.ai-rack-intro {
-  display: grid;
-  gap: 12px;
-  color: var(--p-ink);
-  max-inline-size: 34rem;
-}
-.ai-rack-how {
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-  color: var(--p-mute);
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence/models: a product page composed from the kit (kit.css). What is only this page's is here: the
+   sort control (three pills), the rack (five rounded channels on the stage, each one link) and the scope each channel
+   draws. Blue is pen 1, orange the second trace; graticules are the stage's control edge. DM Mono for the part number and
+   the scale readout only, which are data.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.ai-models-open {
+  padding-block-end: clamp(48px, 7vw, 96px);
 }
 
+/* ── the sort control: three pills on the stage ────────────────────────── */
 .ai-sort {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
   align-items: center;
+  gap: 12px 20px;
+  margin: 0 0 clamp(28px, 4vw, 44px);
+  padding: 0;
   border: 0;
-  padding: 16px 0;
-  margin: 0;
-  border-block: 1px solid var(--p-rule);
 }
 .ai-sort legend {
   float: inline-start;
-  margin-inline-end: 16px;
+  margin-inline-end: 20px;
   padding: 0;
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--p-mute);
-  line-height: 44px;
+  color: var(--p-ink-2);
+  font: 600 17px/44px var(--ai-font-text);
+  letter-spacing: -0.012em;
+}
+.ai-sort-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .ai-sort-opt {
   position: relative;
@@ -76,10 +38,16 @@
   align-items: center;
   gap: 10px;
   min-block-size: 44px;
-  padding-inline: 14px;
-  border: 1px solid var(--p-rule);
-  font-size: 15px;
+  padding-inline: 18px 20px;
+  border-radius: 999px;
+  corner-shape: round;
+  box-shadow: inset 0 0 0 1px var(--p-edge);
+  color: var(--p-ink);
+  font: 400 16px/1.2 var(--ai-font-text);
   cursor: pointer;
+  transition:
+    background-color var(--ai-pen-dur) var(--ai-pen-ease),
+    color var(--ai-pen-dur) var(--ai-pen-ease);
 }
 .ai-sort-opt input {
   position: absolute;
@@ -93,120 +61,167 @@
 .ai-sort-mark {
   inline-size: 12px;
   block-size: 12px;
-  border: 2px solid var(--p-mute);
-  border-radius: 50%; corner-shape: round;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  corner-shape: round;
 }
+/* the chosen pill is filled, and its mark is a filled dot: the state is the fill and the mark, not a hue */
 .ai-sort-opt[data-on] {
-  border-color: var(--p-accent);
-  color: var(--p-accent);
+  background: var(--p-ink);
+  color: var(--p-bg);
+  box-shadow: none;
 }
 .ai-sort-opt[data-on] .ai-sort-mark {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
-  box-shadow: inset 0 0 0 2px var(--p-bg);
+  background: currentColor;
+}
+.ai-sort-opt:not([data-on]):hover {
+  background: var(--p-sheet);
 }
 .tmc-root .ai-p-models .ai-sort-opt:has(input:focus-visible) {
-  outline: 2px solid var(--p-accent);
+  outline: 2px solid var(--ai-focus);
   outline-offset: 3px;
 }
 
+/* ── the rack: one rounded channel per model ───────────────────────────── */
 .ai-rack {
   display: grid;
-}
-.ai-rack-item {
-  border-block-end: 1px solid var(--p-rule);
+  gap: clamp(12px, 1.6vw, 20px);
 }
 .tmc-root .ai-p-models .ai-ch {
-  display: grid;
-  gap: 16px 28px;
-  padding-block: 28px;
-  text-decoration: none;
-  grid-template-columns: 1fr;
+  --pad: clamp(24px, 3vw, 44px);
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'id' 'scope' 'read' 'go';
+  gap: 24px clamp(28px, 4vw, 56px);
+  padding: var(--pad);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+  color: var(--p-ink);
+  text-decoration: none;
+  transition: background-color var(--ai-pen-dur) var(--ai-pen-ease);
 }
 @media (min-width: 900px) {
   .tmc-root .ai-p-models .ai-ch {
-    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr) 13rem;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-areas: 'id scope' 'read scope' 'go scope';
+    grid-template-rows: auto 1fr auto;
     align-items: start;
   }
 }
 .tmc-root .ai-p-models .ai-ch:focus-visible {
-  outline: 2px solid var(--p-accent);
-  outline-offset: -2px;
+  outline: 2px solid var(--ai-focus);
+  outline-offset: 3px;
 }
-.ai-ch-no {
+.ai-ch-id {
+  grid-area: id;
+  display: grid;
+  gap: 10px;
+}
+.ai-ch-scope {
+  grid-area: scope;
+  min-inline-size: 0;
+}
+.ai-ch-read {
+  grid-area: read;
+}
+.ai-ch-go {
+  grid-area: go;
+  align-self: end;
+}
+.tmc-root .ai-p-models .ai-ch-no {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   align-items: baseline;
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--p-mute);
+  color: var(--p-accent-2);
+  font: 600 15px/1.3 var(--ai-font-text);
+  letter-spacing: -0.005em;
 }
 .ai-ch-plate {
-  color: var(--p-accent);
+  color: var(--p-mute);
+  font: 400 14px/1.3 var(--ai-font-mono);
+  letter-spacing: 0;
 }
 .tmc-root .ai-p-models .ai-ch-name {
-  font-family: var(--ai-font-mono);
-  font-weight: 500;
-  font-size: 22px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  line-height: 1.2;
-  margin-block: 6px 6px;
+  margin: 0;
+  font-family: var(--ai-font-display);
+  font-size: clamp(30px, 3.6vw, 48px);
+  line-height: 1.06;
+  letter-spacing: -0.034em !important;
+  text-wrap: balance;
 }
-.ai-ch:hover .ai-ch-name,
-.ai-ch:focus-visible .ai-ch-name {
-  color: var(--p-accent);
+.ai-ch:hover .ai-ch-name {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
-.ai-ch-tag {
+.tmc-root .ai-p-models .ai-ch-tag {
   color: var(--p-ink);
+  font-size: clamp(19px, 1.8vw, 22px);
+  line-height: 1.3;
+  letter-spacing: -0.016em;
+}
+.tmc-root .ai-p-models .ai-ch-more {
+  max-inline-size: 46ch;
+  margin-block-start: 4px;
+  color: var(--p-ink-2);
   font-size: 16px;
-}
-.ai-ch-more {
-  color: var(--p-mute);
-  font-size: 14px;
-  line-height: 1.55;
-  margin-block-start: 10px;
-}
-@media (hover: hover) and (min-width: 900px) {
-  .ai-ch-more {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-      grid-template-rows var(--ai-pen-dur) var(--ai-pen-ease),
-      opacity var(--ai-pen-dur) var(--ai-pen-ease);
-  }
-  .ai-ch-more > p {
-    overflow: hidden;
-    min-block-size: 0;
-  }
-  .ai-ch:hover .ai-ch-more,
-  .ai-ch:focus-visible .ai-ch-more {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
+  line-height: 1.5;
 }
 
+/* what a step costs, three readouts under the words */
+.ai-ch-read {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 16px 24px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--p-rule);
+}
+.ai-ch-read dt {
+  color: var(--p-mute);
+  font: 400 14px/1.35 var(--ai-font-text);
+}
+.ai-ch-read dd {
+  margin: 4px 0 0;
+  color: var(--p-ink);
+  font: 600 15px/1.4 var(--ai-font-text);
+  letter-spacing: -0.008em;
+}
+.ai-detail {
+  display: inline-flex;
+  gap: 3px;
+  margin-inline-end: 8px;
+  vertical-align: middle;
+}
+.ai-detail i {
+  inline-size: 14px;
+  block-size: 8px;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px var(--p-edge);
+}
+.ai-detail i[data-on] {
+  background: var(--p-accent);
+  box-shadow: none;
+}
+
+/* ── the scope each channel draws ──────────────────────────────────────── */
 .ai-scope {
+  display: block;
   inline-size: 100%;
   block-size: auto;
-  display: block;
-  max-inline-size: 640px;
 }
 .ai-scope-screen {
-  fill: var(--ai-screen-2);
-  stroke: var(--ai-edge-s);
+  fill: var(--p-bg);
 }
 .ai-grat line {
-  stroke: var(--ai-edge-s);
+  stroke: var(--p-edge);
   stroke-width: 1;
-  opacity: 0.55;
+  opacity: 0.4;
   vector-effect: non-scaling-stroke;
 }
 .ai-grat--fine line {
-  opacity: 0.8;
+  opacity: 0.7;
 }
 .ai-trace {
   fill: none;
@@ -218,7 +233,6 @@
   stroke: var(--p-accent-2);
   stroke-width: 1.3;
   stroke-dasharray: 5 3;
-  opacity: 1;
 }
 .ai-scope-spike {
   stroke: var(--p-accent);
@@ -229,9 +243,10 @@
 .ai-scope-read {
   fill: var(--p-mute);
   font-family: var(--ai-font-mono);
-  font-size: 14px;
+  font-size: 13px;
 }
-/* Draw-in, once, staggered by channel. */
+/* The trace draws in once as its channel arrives (the kit's arrival, kit.css), staggered by place in the rack. Under
+   Still nothing is armed, so every trace is whole from the start. */
 .ai-rack-item.is-armed:not(.is-in) .ai-trace:not(.ai-trace--aux) {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -239,93 +254,25 @@
 .ai-rack-item.is-in .ai-trace:not(.ai-trace--aux) {
   stroke-dasharray: 1;
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 1100ms var(--ease) calc(var(--i, 0) * 80ms);
-}
-.ai-p-models .is-armed:not(.is-in) {
-  opacity: 0;
-}
-.ai-p-models .is-armed {
-  transition: opacity 400ms var(--ease);
+  transition: stroke-dashoffset 1100ms var(--ai-arrive-ease) calc(var(--i, 0) * 80ms + 200ms);
 }
 
-.ai-ch-read {
-  display: grid;
-  gap: 12px;
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-}
-.ai-ch-read dt {
-  color: var(--p-mute);
-  font-size: 12px;
-}
-.ai-ch-read dd {
-  color: var(--p-ink);
-}
-.ai-detail {
-  display: inline-flex;
-  gap: 3px;
-  margin-inline-end: 8px;
-  vertical-align: middle;
-}
-.ai-detail i {
-  inline-size: 14px;
-  block-size: 8px;
-  border: 1px solid var(--p-mute);
-}
-.ai-detail i[data-on] {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
+/* ── the choice and the close ──────────────────────────────────────────── */
+.ai-models-choose .ai-fill {
+  max-inline-size: 26ch;
 }
 
-.ai-rack-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px 40px;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-block-start: 40px;
-}
-.tmc-root .ai-p-models .ai-rack-close {
-  font-family: var(--p-display);
-  font-size: clamp(28px, 4vw, 44px);
-  font-weight: 800;
-  font-variation-settings: 'opsz' 144;
-  text-transform: uppercase;
-  line-height: 1;
-}
-.ai-rack-links {
-  display: flex;
-  gap: 12px;
-}
-.tmc-root .ai-p-models .ai-rack-link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  padding-inline: 18px;
-  border: 1px solid var(--p-accent);
-  background: var(--p-accent);
-  color: var(--p-on-accent);
-  font: 500 13px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-.tmc-root .ai-p-models .ai-rack-link:hover {
-  background: transparent;
-  color: var(--p-accent);
-}
 @media (prefers-reduced-motion: reduce) {
-  .ai-p-models .is-armed,
-  .ai-rack-item.is-in .ai-trace {
+  .ai-rack-item .ai-trace {
     transition: none;
-  }
-  .ai-p-models .is-armed:not(.is-in) {
-    opacity: 1;
   }
   .ai-rack-item.is-armed:not(.is-in) .ai-trace {
     stroke-dashoffset: 0;
   }
-  .ai-ch-more {
-    transition: none;
-  }
+}
+
+/* ── Arabic: Inter has no Arabic glyphs ─────────────────────────────── */
+.ai-p-models :is(.ai-ch-name, .ai-ch-no, .ai-sort legend):lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0 !important;
 }

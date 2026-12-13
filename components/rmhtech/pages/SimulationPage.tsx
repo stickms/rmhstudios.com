@@ -1,16 +1,17 @@
 /**
- * One simulation study as a line-printer job listing on green-bar fanfold paper: tractor-feed holes down both edges,
- * bands of three lines in a tint that belongs to the study, a block-letter banner of the job name, the parameters as a
- * printed list, the study's own figure set into the listing as a plot, the steps, the (illustrative) Ledger record, how
- * the answer is checked, where it can be wrong and its sources. The study varies the band tint, the job number, the
- * banner and the figure. Every vertical measure is a multiple of the line height, so the bands sit under the lines.
+ * One simulation study, composed from the page kit (kit.tsx) as a product page. The launch line is the study's question,
+ * over the job's block-letter banner (the listing it used to be printed as, kept as the one mark of the job). Then the
+ * summary as a Fill, the parameters as a ruled spec list, the study's own figure on the stage, the Emulator's four steps
+ * as numbered tiles, the (illustrative) Ledger record, how the answer is checked and where it can be wrong as two tiles,
+ * the sources, and the close with the neighbouring studies as ruled rows.
  *
- * Still path: the banner and the listing are printed in full; the optional 'print' animation of the banner rows is CSS only.
+ * Still path: the banner is drawn in full (its row-by-row print is CSS only), nothing is armed, the Fill is ink.
  */
 import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
+import { Band, Chevron, Cta, Fill, Hero, RowInner, Rows, SectionHead, Tile } from '../kit';
 import { REFERENCES } from '../references';
 import { useSimulations } from '../simulations';
 import { FigureCaption, StudyFigure } from '../SimulationFigures';
@@ -89,168 +90,206 @@ export default function SimulationPage({ id }: { id: SimulationId }) {
   const idx = SIMULATION_IDS.indexOf(id);
   const prev = idx > 0 ? all[idx - 1]! : null;
   const next = idx < all.length - 1 ? all[idx + 1]! : null;
+  const stepSpan = s.steps.length % 4 === 0 ? 3 : s.steps.length % 3 === 0 ? 4 : 6;
   return (
-    <AiPage id="simulation" ground="screen">
-      <div className="lp">
-        <div className="lp-sheet">
-          <div className="lp-feed lp-feed--a" aria-hidden="true" />
-          <div className="lp-feed lp-feed--b" aria-hidden="true" />
-          <article className="lp-page">
+    <AiPage id="simulation" ground="paper">
+      <Band ground="paper" width="wide" className="ai-sim-open" labelledBy="lp-q">
+        <Hero
+          id="lp-q"
+          align="start"
+          eyebrow={t('sim.eyebrow', { defaultValue: 'Study {{n}} of {{total}}', n: idx + 1, total: all.length })}
+          title={s.title}
+          lede={s.question}
+          actions={
+            <Link to="/adaptive-intelligence/simulations" className="ai-btn ai-btn--ghost">
+              {t('sim.back', { defaultValue: 'All simulations' })}
+            </Link>
+          }
+          meta={
+            <>
+              {s.field}
+              <span aria-hidden="true"> · </span>
+              <span className="lp-job">{t('sim.job', { defaultValue: 'Job {{job}}, {{name}}', job: job.job, name: job.name })}</span>
+            </>
+          }
+          media={
             <div className="lp-banner">
               <Banner text={job.banner} />
             </div>
-            <p className="lp-line lp-fold">
-              <span>
-                {t('sim.lp.job', { defaultValue: 'JOB {{job}}  {{name}}', job: job.job, name: job.name })}
-              </span>
-              <span>
-                {t('sim.lp.of', {
-                  defaultValue: 'STUDY {{n}} OF {{total}}',
-                  n: idx + 1,
-                  total: all.length,
-                })}
-              </span>
-            </p>
-            <p className="lp-line">
-              <Link to="/adaptive-intelligence/simulations" className="lp-link">
-                {t('sim.back', { defaultValue: 'All simulations' })}
-              </Link>
-            </p>
+          }
+        />
+      </Band>
 
-            <section className="lp-sec" aria-labelledby="lp-q">
-              <p className="lp-tag">{t('sim.lp.s1', { defaultValue: '1  QUESTION' })}</p>
-              <h1 className="lp-h1" id="lp-q">
-                {s.title}
-              </h1>
-              <p className="lp-r">{s.field}</p>
-              <p className="lp-r lp-q-text">{s.question}</p>
-              <p className="lp-r">{s.summary}</p>
-            </section>
+      <Band ground="sheet" width="text" className="ai-sim-summary">
+        <p className="ai-eyebrow" data-rise="">
+          {t('sim.summary.eyebrow', { defaultValue: 'The study' })}
+        </p>
+        <Fill>{s.summary}</Fill>
+      </Band>
 
-            <section className="lp-sec" aria-labelledby="lp-p">
-              <p className="lp-tag" id="lp-p">
-                {t('sim.lp.s2', { defaultValue: '2  PARAMETERS' })}
-              </p>
-              <dl className="lp-dl">
-                {s.facts.map((f) => (
-                  <div key={f.label} className="lp-r lp-fact">
-                    <dt>{f.label}</dt>
-                    <dd>{f.value}</dd>
-                  </div>
-                ))}
-                <div className="lp-r lp-fact">
-                  <dt>{t('sim.lp.year', { defaultValue: 'Year' })}</dt>
-                  <dd>{job.year}</dd>
-                </div>
-              </dl>
-            </section>
+      <Band ground="paper" width="base" className="ai-sim-params" labelledBy="lp-p">
+        <SectionHead
+          id="lp-p"
+          eyebrow={t('sim.params.eyebrow', { defaultValue: 'The setup' })}
+          title={t('sim.params.title', { defaultValue: 'Parameters' })}
+        />
+        <dl className="lp-dl">
+          {s.facts.map((f) => (
+            <div key={f.label} className="lp-fact" data-rise="">
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
+          <div className="lp-fact" data-rise="">
+            <dt>{t('sim.lp.year', { defaultValue: 'Year' })}</dt>
+            <dd>{job.year}</dd>
+          </div>
+        </dl>
+      </Band>
 
-            <section className="lp-sec" aria-label={t('sim.figure', { defaultValue: 'Figure' })}>
-              <p className="lp-tag">{t('sim.lp.s3', { defaultValue: '3  FIGURE 1' })}</p>
-              <div className="lp-plot">
-                <StudyFigure id={id} />
-              </div>
-              <p className="lp-r lp-cap">
-                <FigureCaption id={id} />
-              </p>
-            </section>
+      <Band ground="screen" width="wide" className="ai-sim-figure" labelledBy="lp-fig-h">
+        <SectionHead
+          id="lp-fig-h"
+          align="center"
+          eyebrow={t('sim.figure', { defaultValue: 'Figure' })}
+          title={t('sim.fig.title', { defaultValue: 'What the study shows' })}
+        />
+        <figure className="lp-figure" data-rise="">
+          <div className="lp-plot">
+            <StudyFigure id={id} />
+          </div>
+          <figcaption className="lp-cap">
+            <FigureCaption id={id} />
+          </figcaption>
+        </figure>
+      </Band>
 
-            <section className="lp-sec" aria-labelledby="lp-steps">
-              <p className="lp-tag" id="lp-steps">
-                {t('sim.lp.s4', { defaultValue: '4  WHAT THE EMULATOR DOES' })}
-              </p>
-              <ol className="lp-steps">
-                {s.steps.map((st, i) => (
-                  <li key={st.name} className="lp-r lp-step">
-                    <span className="lp-step-n">{t('sim.lp.step', { defaultValue: 'STEP {{n}}', n: String(i + 1).padStart(2, '0') })}</span>
-                    <span>
-                      <strong>{st.name}.</strong> {st.detail}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </section>
+      <Band ground="paper" width="wide" className="ai-sim-steps" labelledBy="lp-steps">
+        <SectionHead
+          id="lp-steps"
+          eyebrow={t('sim.steps.eyebrow', { defaultValue: 'The Emulator' })}
+          title={t('sim.steps.title', { defaultValue: 'What the Emulator does' })}
+        />
+        <ol className="ai-tiles lp-steps">
+          {s.steps.map((st, i) => (
+            <Tile
+              key={st.name}
+              as="li"
+              span={stepSpan}
+              eyebrow={
+                <span className="lp-step-n">
+                  {t('sim.step-n', { defaultValue: 'Step {{n}}', n: String(i + 1).padStart(2, '0') })}
+                </span>
+              }
+              title={st.name}
+              body={<p>{st.detail}</p>}
+            />
+          ))}
+        </ol>
+      </Band>
 
-            <section className="lp-sec" aria-labelledby="lp-led">
-              <p className="lp-tag" id="lp-led">
-                {t('sim.lp.s5', { defaultValue: '5  LEDGER RECORD' })}
-              </p>
-              <p className="lp-r lp-note">
-                {t('sim.ledger.caption', { defaultValue: 'An illustrative entry (hashes shortened and invented)' })}
-              </p>
-              <pre className="lp-pre">{s.ledger}</pre>
-            </section>
+      <Band ground="screen" width="base" className="ai-sim-ledger" labelledBy="lp-led">
+        <SectionHead
+          id="lp-led"
+          align="center"
+          eyebrow={t('sim.ledger.eyebrow', { defaultValue: 'The Ledger' })}
+          title={t('sim.ledger.title-2', { defaultValue: 'One run, one record' })}
+          lede={t('sim.ledger.caption', { defaultValue: 'An illustrative entry (hashes shortened and invented)' })}
+        />
+        <pre className="lp-pre" data-rise="" dir="ltr">
+          {s.ledger}
+        </pre>
+        <p className="lp-more" data-rise="">
+          <Link to="/adaptive-intelligence/ledger" className="ai-more">
+            {t('sim.close.ledger', { defaultValue: 'How runs are recorded' })}
+            <Chevron />
+          </Link>
+        </p>
+      </Band>
 
-            <section className="lp-sec" aria-labelledby="lp-chk">
-              <p className="lp-tag" id="lp-chk">
-                {t('sim.lp.s6', { defaultValue: '6  CHECKS' })}
-              </p>
-              <h2 className="lp-h2">{t('sim.checks.title', { defaultValue: 'How it is checked' })}</h2>
-              <p className="lp-r">{s.checks}</p>
-              <h2 className="lp-h2">{t('sim.limits.title', { defaultValue: 'Where it can be wrong' })}</h2>
+      <Band ground="sheet" width="wide" className="ai-sim-checks" labelledBy="lp-chk">
+        <SectionHead
+          id="lp-chk"
+          eyebrow={t('sim.checks.eyebrow', { defaultValue: 'Checks' })}
+          title={t('sim.checks.head', { defaultValue: 'How far to trust it' })}
+        />
+        <div className="ai-tiles">
+          <Tile
+            span={6}
+            title={t('sim.checks.title', { defaultValue: 'How it is checked' })}
+            body={<p>{s.checks}</p>}
+          />
+          <Tile
+            span={6}
+            tone="stage"
+            title={t('sim.limits.title', { defaultValue: 'Where it can be wrong' })}
+            body={
               <ul className="lp-list">
                 {s.limits.map((l) => (
-                  <li key={l} className="lp-r">
-                    {l}
-                  </li>
+                  <li key={l}>{l}</li>
                 ))}
               </ul>
-            </section>
-
-            <section className="lp-sec" aria-labelledby="lp-refs">
-              <p className="lp-tag" id="lp-refs">
-                {t('sim.lp.s7', { defaultValue: '7  SOURCES' })}
-              </p>
-              <h2 className="lp-h2">{t('sim.refs.title', { defaultValue: 'Sources' })}</h2>
-              <ol className="lp-refs">
-                {s.refs.map((rid) => {
-                  const r = REFERENCES[rid];
-                  return (
-                    <li key={rid} className="lp-r" id={`ref-${rid}`}>
-                      {r.authors} ({r.year}).{' '}
-                      <a className="lp-link" href={r.url} rel="noopener noreferrer" target="_blank">
-                        {r.title}
-                      </a>
-                      . {r.venue}.
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-
-            <p className="lp-r lp-note">
-              {t('sim.close.line', { defaultValue: 'A result you cannot re-run is an anecdote.' })}
-            </p>
-            <p className="lp-line lp-fold lp-end">
-              {t('sim.lp.end', { defaultValue: '*** END OF JOB {{job}} ***', job: job.job })}
-            </p>
-            <nav className="lp-pager" aria-label={t('sim.pager', { defaultValue: 'More simulations' })}>
-              {prev ? (
-                <Link
-                  to="/adaptive-intelligence/simulations/$simulation"
-                  params={{ simulation: prev.id }}
-                  className="lp-link"
-                >
-                  <span className="lp-pager-k">{t('pager.prev', { defaultValue: 'Previous' })}</span> {prev.title}
-                </Link>
-              ) : null}
-              {next ? (
-                <Link
-                  to="/adaptive-intelligence/simulations/$simulation"
-                  params={{ simulation: next.id }}
-                  className="lp-link"
-                >
-                  <span className="lp-pager-k">{t('pager.next', { defaultValue: 'Next' })}</span> {next.title}
-                </Link>
-              ) : null}
-              <Link to="/adaptive-intelligence/ledger" className="lp-link">
-                <span className="lp-pager-k">{t('sim.lp.ledger', { defaultValue: 'See' })}</span>{' '}
-                {t('sim.close.ledger', { defaultValue: 'How runs are recorded' })}
-              </Link>
-            </nav>
-          </article>
+            }
+          />
         </div>
-      </div>
+      </Band>
+
+      <Band ground="paper" width="base" className="ai-sim-refs" labelledBy="lp-refs">
+        <SectionHead
+          id="lp-refs"
+          eyebrow={t('sim.refs.eyebrow', { defaultValue: 'Read further' })}
+          title={t('sim.refs.title', { defaultValue: 'Sources' })}
+        />
+        <ol className="lp-refs">
+          {s.refs.map((rid) => {
+            const r = REFERENCES[rid];
+            return (
+              <li key={rid} id={`ref-${rid}`} data-rise="">
+                <span className="lp-ref-authors">{r.authors}</span> ({r.year}).{' '}
+                <a className="lp-link" href={r.url} rel="noopener noreferrer" target="_blank">
+                  {r.title}
+                </a>
+                . <span className="lp-ref-venue">{r.venue}</span>.
+              </li>
+            );
+          })}
+        </ol>
+      </Band>
+
+      <Band ground="screen" width="wide" className="ai-sim-close" labelledBy="sim-close-h">
+        <Cta
+          id="sim-close-h"
+          title={t('sim.close.line', { defaultValue: 'A result you cannot re-run is an anecdote.' })}
+          actions={
+            <>
+              <Link to="/adaptive-intelligence/ledger" className="ai-btn">
+                {t('sims.close.ledger', { defaultValue: 'Open the Ledger' })}
+              </Link>
+              <Link to="/adaptive-intelligence/simulations" className="ai-btn ai-btn--ghost">
+                {t('sim.back', { defaultValue: 'All simulations' })}
+              </Link>
+            </>
+          }
+        />
+        <nav className="lp-pager" aria-label={t('sim.pager', { defaultValue: 'More simulations' })}>
+          <Rows>
+            {prev ? (
+              <li data-rise="">
+                <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: prev.id }} rel="prev" className="ai-row">
+                  <RowInner title={prev.title} meta={t('pager.prev', { defaultValue: 'Previous' })} />
+                </Link>
+              </li>
+            ) : null}
+            {next ? (
+              <li data-rise="">
+                <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: next.id }} rel="next" className="ai-row">
+                  <RowInner title={next.title} meta={t('pager.next', { defaultValue: 'Next' })} />
+                </Link>
+              </li>
+            ) : null}
+          </Rows>
+        </nav>
+      </Band>
     </AiPage>
   );
 }

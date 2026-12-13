@@ -1,77 +1,35 @@
-/* /adaptive-intelligence/careers: the department as one neuron, grown once on chart paper (the site scheme: shell.css).
-   The arbor is drawn in ink; its six terminals are verdigris discs (pen 1) and the chosen one turns indigo (pen 2) with
-   its label underlined and set heavier. Role notes are sheets laid on the paper. Fraunces 800 for the title, 600 for
-   the terminal labels; Literata reads. */
-.tmc-root .ai-p-careers :where(h1, h2) {
-  font-family: var(--p-display);
-}
-.tmc-root .ai-p-careers :where(h1, h2):lang(ar) {
-  font-family: var(--ai-font-arabic);
-}
+/* /adaptive-intelligence/careers, composed from the kit (kit.css). What is only this page's is here: the department as one
+   neuron on the stage, grown once as it arrives, its six terminals blue discs (the chosen one orange, ringed, its label
+   heavier and underlined), and the text of the chosen terminal in a stage tile beside it. */
+
+/* ── the neuron and its tile ───────────────────────────────────────────── */
 .cr-stage {
   display: grid;
-  gap: 28px 56px;
-  max-inline-size: 1360px;
-  margin-inline: auto;
-  box-sizing: border-box;
-  padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 48px) 80px;
+  gap: clamp(28px, 4vw, 56px);
 }
 @media (min-width: 960px) {
   .cr-stage {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     align-items: start;
   }
-  .cr-right {
-    position: sticky;
-    inset-block-start: calc(var(--ai-bar-h) + 16px);
-  }
 }
-.cr-left {
+.cr-details {
   min-inline-size: 0;
-  display: grid;
-  gap: 28px;
-  align-content: start;
 }
-.cr-head {
-  display: grid;
-  gap: 14px;
-}
-.cr-kicker {
-  font: 500 12px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-}
-.tmc-root .ai-p-careers .cr-title {
-  font-weight: 800;
-  font-variation-settings: 'opsz' 144;
-  font-size: clamp(56px, 8vw, 120px);
-  line-height: 0.9;
-  letter-spacing: -0.03em;
-  margin-inline-start: -0.04em;
-}
-.cr-head .ai-spike {
-  margin-block: 0 4px;
-}
-.cr-lede {
-  font-size: 19px;
-  line-height: 1.55;
-  max-inline-size: 40ch;
-}
-.cr-cta-wrap {
-  margin: 0;
-}
-
-/* the opened text */
 .cr-detail {
   display: none;
-  background: var(--ai-sheet);
-  border: 1px solid var(--p-mute);
-  box-shadow: var(--ai-sheet-shadow);
-  padding: 22px clamp(18px, 3vw, 30px) 24px;
+  padding: clamp(26px, 3vw, 44px);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+  color: var(--p-ink);
 }
 .cr-detail[data-active] {
   display: block;
+}
+@media (min-width: 960px) {
+  .cr-detail {
+    min-block-size: 420px;
+  }
 }
 @media (scripting: none) {
   .cr-detail {
@@ -79,75 +37,78 @@
     margin-block-end: 16px;
   }
 }
-.cr-detail-kind {
-  font: 400 12px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-  padding-block-end: 8px;
+.tmc-root .ai-p-careers .cr-detail-kind {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-block-end: 10px;
+  color: var(--p-accent-2);
+  font: 600 14px/1.3 var(--ai-font-text);
 }
-.tmc-root .ai-p-careers .cr-detail h2 {
-  font-weight: 600;
-  font-size: clamp(24px, 2.6vw, 32px);
-  line-height: 1.1;
-  letter-spacing: -0.015em;
-  padding-block-end: 14px;
+.cr-detail-n {
+  color: var(--p-mute);
+  font-variant-numeric: tabular-nums;
+}
+.tmc-root .ai-p-careers .cr-detail h3 {
+  margin-block-end: 22px;
+  font: 600 clamp(26px, 2.6vw, 34px) / 1.12 var(--ai-font-display);
+  letter-spacing: -0.026em;
+  color: var(--p-ink);
+}
+.tmc-root .ai-p-careers .cr-detail h3:lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
 }
 .cr-detail dl {
   display: grid;
-  gap: 14px;
+  gap: 18px;
+}
+.cr-detail dl > div {
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--p-rule);
 }
 .cr-detail dt {
-  font: 400 12px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-  padding-block-end: 3px;
+  margin-block-end: 4px;
+  color: var(--p-ink);
+  font: 600 15px/1.3 var(--ai-font-text);
 }
 .cr-detail dd {
+  margin: 0;
+  color: var(--p-ink-2);
   font-size: 17px;
-  line-height: 1.5;
+  line-height: 1.47;
+  letter-spacing: -0.012em;
 }
 .tmc-root .ai-p-careers .cr-apply {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  margin-block-start: 12px;
-  color: var(--p-accent);
-  font: 500 13px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
+  margin-block-start: 14px;
 }
 .cr-steps {
-  display: grid;
-  gap: 0;
   counter-reset: crs;
-  border-block-start: 1px solid var(--p-ink);
+  border-block-start: 1px solid var(--p-rule);
 }
 .cr-steps li {
   counter-increment: crs;
   position: relative;
-  padding-block: 10px;
-  padding-inline-start: 2.2em;
-  border-block-end: 1px solid var(--p-ink);
+  padding-block: 14px;
+  padding-inline-start: 2.4em;
+  border-block-end: 1px solid var(--p-rule);
+  color: var(--p-ink-2);
   font-size: 17px;
-  line-height: 1.45;
+  line-height: 1.47;
 }
 .cr-steps li::before {
-  content: counter(crs);
+  content: counter(crs, decimal-leading-zero);
   position: absolute;
   inset-inline-start: 0;
-  font: 500 14px/1.9 var(--ai-font-mono);
-  color: var(--p-accent);
+  color: var(--p-mute);
+  font: 600 15px/1.65 var(--ai-font-text);
+  font-variant-numeric: tabular-nums;
 }
 .cr-steps--dots li::before {
   content: '';
-  inset-block-start: 1.05em;
-  inline-size: 9px;
-  block-size: 9px;
+  inset-block-start: 1.35em;
+  inline-size: 8px;
+  block-size: 8px;
   background: var(--p-accent);
   border-radius: 50%;
   corner-shape: round;
@@ -203,20 +164,21 @@
   stroke-dasharray: 4 3;
 }
 .cr-n {
-  font: 500 16px var(--ai-font-mono);
-  fill: var(--ai-sheet);
+  font: 600 16px var(--ai-font-text);
+  fill: var(--p-on-accent);
 }
 .cr-bulb.is-on .cr-dot {
   fill: var(--p-accent-2);
   stroke: var(--p-accent-2);
 }
+/* grown once when it arrives (the kit's arrival marks it .is-in); not armed under Still or without script, so drawn */
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .cr-edge,
-  html:not([data-jelly-motion='still']) .cr-twig {
+  html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-edge,
+  html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-twig {
     animation: cr-grow 1.5s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
     animation-delay: calc(var(--d, 0) * 240ms);
   }
-  html:not([data-jelly-motion='still']) .cr-bulb {
+  html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-bulb {
     animation: cr-appear 400ms var(--ai-pen-ease) 1.5s backwards;
   }
 }
@@ -240,16 +202,12 @@
 }
 
 /* terminals: labels laid over the arbor on wide screens, a numbered list on narrow ones */
-.cr-terms {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
 .cr-terms a {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
   min-block-size: 48px;
+  border-radius: 12px;
   color: var(--p-ink);
   text-decoration: none;
 }
@@ -259,40 +217,43 @@
   place-items: center;
   inline-size: 34px;
   block-size: 34px;
-  border: 0;
   background: var(--p-accent);
-  color: var(--ai-sheet);
+  color: var(--p-on-accent);
   border-radius: 50%;
   corner-shape: round;
-  font: 500 14px/1 var(--ai-font-mono);
+  font: 600 15px/1 var(--ai-font-text);
 }
 .cr-terms .is-on .cr-term-n {
   background: var(--p-accent-2);
 }
 .cr-term-l {
   display: grid;
-  gap: 1px;
-  font: 600 16px/1.2 var(--p-display);
+  gap: 2px;
+  font: 500 17px/1.2 var(--ai-font-text);
+  letter-spacing: -0.012em;
 }
 .cr-term-k {
-  font: 500 12px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--p-mute);
+  font: 400 14px/1.2 var(--ai-font-text);
 }
 .cr-terms .is-on .cr-term-l {
-  font-weight: 800;
+  font-weight: 700;
+}
+.cr-terms .is-on .cr-term-k {
   color: var(--p-accent-2);
+  font-weight: 600;
 }
 .cr-terms .is-on .cr-term-l > span:last-child {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
+.cr-terms a:hover .cr-term-l > span:last-child {
+  color: var(--p-accent);
+}
 .cr-terms a:focus-visible {
   outline: 2px solid var(--ai-focus);
-  outline-offset: 2px;
-  background: var(--ai-sheet);
+  outline-offset: 4px;
 }
 @media (min-width: 720px) {
   .cr-terms li {
@@ -307,45 +268,24 @@
   }
 }
 @media (max-width: 719px) {
+  /* the right third of the drawing holds the wide screen's labels; on a phone the list below names the terminals, so
+     the drawing is set half as large again and that empty third runs off the edge */
+  .cr-arbor {
+    overflow-x: clip;
+    overflow-clip-margin: 8px;
+  }
+  .cr-arbor svg {
+    inline-size: 150%;
+    max-inline-size: none;
+  }
   .cr-terms {
     display: grid;
-    gap: 4px;
-    margin-block-start: 8px;
+    margin-block-start: 16px;
+    border-block-start: 1px solid var(--p-rule);
   }
   .cr-terms li {
-    border-block-start: 1px solid var(--p-ink);
+    padding-block: 4px;
+    border-block-end: 1px solid var(--p-rule);
   }
 }
 
-.cr-foot {
-  display: grid;
-  gap: 6px;
-  margin-block-start: 8px;
-  padding-block-start: 18px;
-  border-block-start: 1px solid var(--p-ink);
-}
-.cr-foot-line {
-  font: italic 400 clamp(24px, 2.8vw, 34px) / 1.1 var(--p-display);
-  letter-spacing: -0.01em;
-  max-inline-size: 22ch;
-}
-.cr-foot-note {
-  color: var(--p-mute);
-}
-.cr-foot-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 28px;
-}
-.tmc-root .ai-p-careers .cr-mail,
-.tmc-root .ai-p-careers .cr-link {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.04em;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}

@@ -1,244 +1,162 @@
-/* /adaptive-intelligence/open-problems: a problem set on chart paper (the site scheme: shell.css). Fraunces 900 numerals at
-   opsz 144, outlined in ink; the selected problem is pen 2 (indigo) with an underline and the word "selected". The
-   Atkins cyanotype sits in the site's tick frame, upper inline-end: its Prussian blue is the site's one stated
-   exception to the verdigris print, and it never leaves the frame. */
-.tmc-root .ai-p-open :where(h1, h2) {
-  font-family: var(--p-display);
-  font-weight: 600;
-}
-.tmc-root .ai-p-open :where(h1, h2):lang(ar),
-.tmc-root .ai-p-open :where(h1, h2):lang(zh),
-.tmc-root .ai-p-open :where(h1, h2):lang(ja),
-.tmc-root .ai-p-open .op-num:lang(ar) {
-  font-family: var(--ai-font-arabic);
-  font-weight: 700;
-}
-.op-head {
-  display: grid;
-  gap: 24px 48px;
-  padding: clamp(24px, 4vw, 56px) clamp(16px, 4vw, 48px) clamp(32px, 5vw, 64px);
-  max-inline-size: 1360px;
-  margin-inline: auto;
-  box-sizing: border-box;
-  align-items: center;
-}
-/* The title comes first; beside it on a wide screen, under it on a phone, where the plate is at most 45% of the screen
-   tall so the title and the first lines share the first screen. */
-.op-plate {
-  order: 2;
-}
-@media (max-width: 899.98px) {
-  .op-head .op-plate img {
-    max-block-size: 45svh;
-  }
+/* /adaptive-intelligence/open-problems, composed from the kit (kit.css). What is only this page's is here: the title set
+   beside Atkins's cyanotype, the one sentence on the stage, the numeral toggle at the head of each problem tile and its
+   "Selected" tag, the solved note at a tile's foot, and the bibliography as ruled rows. The cyanotype's Prussian blue is
+   the print's own and never leaves its frame. */
+
+/* ── the opening: title and lede beside the cyanotype ─────────────────── */
+.op-open {
+  padding-block: clamp(56px, 8vw, 112px) clamp(64px, 9vw, 128px);
 }
 @media (min-width: 900px) {
-  .op-head {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
-    min-block-size: min(760px, calc(100svh - var(--ai-bar-h)));
+  .op-open .ai-hero2 {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(40px, 6vw, 96px);
+    align-items: center;
+  }
+  .op-open .ai-hero2-media {
+    margin-block-start: 0;
   }
 }
-.op-kicker {
-  font: 400 12px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-}
-.tmc-root .ai-p-open .op-title {
-  font-weight: 700;
-  font-variation-settings: 'opsz' 144;
-  font-size: clamp(48px, 7.4vw, 100px);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  padding-block: 16px 0;
-}
-.op-first {
-  font-family: var(--p-display);
-  font-weight: 400;
-  font-style: italic;
-  font-size: clamp(21px, 2.2vw, 28px);
-  line-height: 1.3;
-  max-inline-size: 26ch;
-  padding-block-end: 16px;
-}
-.op-lede {
-  font-size: 19px;
-  color: var(--p-ink-2);
-  max-inline-size: 44ch;
-}
 .op-plate {
-  max-inline-size: 480px;
+  display: grid;
+  gap: 12px;
+  max-inline-size: 460px;
+  margin: 0;
 }
-.op-plate img {
-  max-block-size: min(68svh, 620px);
+.op-plate-frame {
+  aspect-ratio: 1000 / 1382;
+  overflow: hidden;
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.25);
+}
+.op-plate-frame img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
   object-fit: cover;
   object-position: 50% 30%;
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* the plate is exposed once: the print comes up out of the sheet, 1.2s, then holds */
-  html:not([data-jelly-motion='still']) .op-plate img {
-    animation: op-expose 1.2s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+@media (max-width: 899.98px) {
+  /* on a phone the print is at most half the screen tall, so the title and its lede keep the first screen */
+  .op-plate {
+    max-inline-size: min(100%, 360px);
   }
-}
-@keyframes op-expose {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
+  .op-plate-frame {
+    max-block-size: 50svh;
+    aspect-ratio: auto;
   }
 }
 
-.op-sheet,
-.op-bib,
-.op-foot {
-  max-inline-size: 1360px;
-  margin-inline: auto;
-  box-sizing: border-box;
-  padding-inline: clamp(16px, 4vw, 48px);
-}
-.tmc-root .ai-p-open .op-h2 {
-  font-size: clamp(28px, 3.6vw, 44px);
-  line-height: 1.1;
-  padding-block-end: 8px;
-}
-.op-hint {
-  font: 500 12px/1.4 var(--ai-font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-  padding-block-end: 20px;
-}
-.op-list {
-  border-block-end: 1px solid var(--p-rule);
-}
-.op-problem {
+/* ── one sentence on the stage ─────────────────────────────────────────── */
+.op-first-band .ai-band-in {
   display: grid;
-  grid-template-columns: clamp(104px, 18vw, 240px) minmax(0, 1fr);
-  gap: 0 clamp(16px, 3vw, 40px);
-  padding-block: 28px;
-  border-block-start: 1px solid var(--p-rule);
-  align-items: start;
+  justify-items: center;
+}
+.tmc-root .ai-p-open .op-first {
+  max-inline-size: 18ch;
+  font-size: clamp(40px, 6.4vw, 88px);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  text-align: center;
+  text-wrap: balance;
+}
+.tmc-root .ai-p-open .op-first:lang(ar) {
+  letter-spacing: 0;
+}
+
+/* ── the six problems: a numeral toggle at the head of each tile ───────── */
+.op-problem .ai-tile-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-end: 8px;
 }
 .tmc-root .ai-p-open .op-num {
   all: unset;
-  font-weight: 900;
-  font-variation-settings: 'opsz' 144;
   box-sizing: border-box;
-  display: grid;
-  gap: 4px;
-  justify-items: start;
+  display: inline-flex;
+  align-items: center;
   min-inline-size: 44px;
   min-block-size: 44px;
+  padding-inline-end: 4px;
+  border-radius: 12px;
   cursor: pointer;
-  font-family: var(--p-display);
-  font-size: clamp(96px, 16vw, 200px);
-  line-height: 0.85;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  -webkit-text-stroke: 2px var(--p-ink);
-  padding-inline-end: 8px;
+  color: var(--p-mute);
+  font: 600 clamp(56px, 6.4vw, 88px) / 1 var(--ai-font-display);
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  transition: color var(--ai-pen-dur) var(--ai-pen-ease);
 }
 .tmc-root .ai-p-open .op-num:hover {
-  -webkit-text-stroke-color: var(--p-accent);
+  color: var(--p-accent);
 }
 .tmc-root .ai-p-open .op-num:focus-visible {
   outline: 2px solid var(--ai-focus);
   outline-offset: 4px;
 }
 .tmc-root .ai-p-open .is-on .op-num {
-  -webkit-text-stroke-color: var(--p-accent-2);
-}
-@media (forced-colors: active) {
-  .tmc-root .ai-p-open .op-num {
-    color: CanvasText;
-    -webkit-text-fill-color: CanvasText;
-  }
-}
-.op-num-tag {
-  font: 700 12px/1 var(--ai-font-mono);
-  -webkit-text-fill-color: var(--p-accent-2);
-  color: var(--p-accent-2);
-  -webkit-text-stroke: 0;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-}
-@media (min-width: 1100px) {
-  .op-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 0 clamp(24px, 4vw, 56px);
-    align-items: start;
-  }
-  .op-body h3 {
-    grid-column: 1 / -1;
-  }
-  .op-solved {
-    margin-block-start: 0 !important;
-  }
-}
-.op-body h3 {
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: clamp(21px, 2.2vw, 26px);
-  line-height: 1.2;
-  max-inline-size: 30ch;
-  padding-block-end: 10px;
-}
-.op-body > p {
-  font-size: 19px;
-  line-height: 1.6;
-  max-inline-size: 62ch;
-}
-.op-solved {
-  margin-block-start: 16px !important;
-  padding: 12px 16px;
-  background: var(--ai-sheet);
-  border-inline-start: 2px solid var(--p-mute);
   color: var(--p-ink);
 }
-.is-on .op-solved {
-  border-inline-start-color: var(--p-accent-2);
+.op-num-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-accent-2);
+  color: var(--p-on-accent);
+  font: 600 14px/1.2 var(--ai-font-text);
+  letter-spacing: -0.005em;
 }
-.op-solved span {
-  display: block;
-  font: 500 12px/1.4 var(--ai-font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-  padding-block-end: 4px;
+.op-num-tag::before {
+  content: '✓';
+  font-weight: 600;
 }
-.op-bib {
-  padding-block: clamp(48px, 7vw, 88px) 24px;
-  display: grid;
-  gap: 8px;
+.op-problem .ai-tile-body {
+  max-inline-size: 52ch;
 }
-.op-bib-lede {
-  max-inline-size: 60ch;
-  color: var(--p-mute);
-  padding-block-end: 8px;
+.op-solved {
+  margin-block-start: 18px;
+  padding-block-start: 18px;
+  border-block-start: 1px solid var(--p-rule);
+  max-inline-size: 52ch;
+  color: var(--p-ink);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.012em;
 }
-.op-status {
-  min-block-size: 44px;
-  font: 500 13px/1.5 var(--ai-font-mono);
+.tmc-root .ai-p-open .op-solved-label {
+  margin-block-end: 6px;
   color: var(--p-accent-2);
+  font: 600 14px/1.3 var(--ai-font-text);
+}
+
+/* ── the bibliography: ruled rows ──────────────────────────────────────── */
+.tmc-root .ai-p-open .op-status {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
   align-items: center;
+  gap: 4px 20px;
+  min-block-size: 44px;
+  margin-block-end: 16px;
+  color: var(--p-accent-2);
+  font: 600 17px/1.4 var(--ai-font-text);
+  letter-spacing: -0.012em;
 }
 .tmc-root .ai-p-open .op-clear {
   all: unset;
   box-sizing: border-box;
-  min-block-size: 44px;
   display: inline-flex;
   align-items: center;
+  min-block-size: 44px;
   cursor: pointer;
-  color: var(--p-ink);
-  font: 500 13px/1.2 var(--ai-font-mono);
+  color: var(--p-accent);
+  font: 400 17px/1.3 var(--ai-font-text);
+  letter-spacing: -0.012em;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -247,93 +165,52 @@
   outline-offset: 2px;
 }
 .op-refs {
-  display: grid;
-  gap: 0;
-  font-size: 16px;
-  line-height: 1.55;
-  max-inline-size: 80ch;
   border-block-start: 1px solid var(--p-rule);
 }
 .op-refs li {
-  padding-block: 12px;
-  padding-inline-start: 2.4em;
-  text-indent: -2.4em;
+  display: block;
+  padding-block: clamp(18px, 2.2vw, 26px);
   border-block-end: 1px solid var(--p-rule);
+  color: var(--p-ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+  letter-spacing: -0.012em;
 }
-.op-refs li > * {
-  text-indent: 0;
-}
-.op-refs li[data-dim] {
-  opacity: 0.7;
+/* a work that does not bear on the chosen problem: set back in the grey, which still holds 5:1 on the sheet; the works
+   that do bear on it carry the words "Bears on problem n", so the state never rests on the grey */
+.op-refs li[data-dim],
+.op-refs li[data-dim] [data-part] {
+  color: var(--p-mute);
 }
 .op-refs [data-part='mark'] {
   display: block;
-  text-indent: 0;
-  font: 700 11px/1.4 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin-block-end: 6px;
   color: var(--p-accent-2);
-  padding-inline-start: 2.4em;
+  font: 600 14px/1.3 var(--ai-font-text);
 }
 .op-refs [data-part='authors'] {
+  color: var(--p-ink);
   font-weight: 600;
 }
 .op-refs [data-part='title'] {
   color: var(--p-ink);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--p-rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.op-refs [data-part='title']:hover {
+  color: var(--p-accent);
+  text-decoration-color: currentColor;
 }
 .op-refs [data-part='venue'] {
   font-style: italic;
 }
 .op-refs [data-part='note'] {
   display: block;
+  margin-block-start: 6px;
+  max-inline-size: 62ch;
   color: var(--p-mute);
   font-size: 15px;
-  text-indent: 0;
-  padding-block-start: 4px;
-}
-.op-foot {
-  padding-block: 32px 96px;
-  display: grid;
-  gap: 8px;
-}
-.op-foot-line {
-  font-family: var(--p-display);
-  font-style: italic;
-  font-weight: 400;
-  font-size: clamp(22px, 2.6vw, 32px);
-  line-height: 1.2;
-  max-inline-size: 26ch;
-  border-block-start: 1px solid var(--p-ink);
-  padding-block-start: 20px;
-}
-.op-foot-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 28px;
-}
-.tmc-root .ai-p-open .op-link {
-  display: inline-block;
-  padding-block: 12px;
-  min-block-size: 44px;
-  box-sizing: border-box;
-  color: var(--p-accent);
-  font: 500 14px/1.2 var(--ai-font-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-@media (max-width: 640px) {
-  .op-problem {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .tmc-root .ai-p-open .op-num {
-    font-size: 88px;
-    grid-auto-flow: column;
-    align-items: end;
-    justify-content: start;
-    gap: 16px;
-  }
+  line-height: 1.45;
 }

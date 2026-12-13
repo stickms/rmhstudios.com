@@ -1,120 +1,83 @@
-/* /adaptive-intelligence/compute: a calculator with a nomogram on chart paper (the site scheme: shell.css). The key panel and the
-   readout are scope-screen panels (screen-2 wells, phosphor numerals, DM Mono units); the nomogram is drawn on a sheet in
-   ink with the reading line in verdigris. Fraunces 800 for the title, DM Mono caps for key labels. On screen-2 text is
-   14.28, phosphor 10.80; on the sheet ink is 16.52. */
-.ai-p-compute {
-  --p-card: var(--ai-sheet);
-}
-.tmc-root .ai-p-compute :where(h1) {
-  font-family: var(--p-display);
-  font-weight: 800;
-  text-transform: none;
-}
-.tmc-root .ai-p-compute :where(h2),
-.cp-group legend {
-  font-family: var(--ai-font-mono);
-  font-weight: 500;
-  text-transform: uppercase;
-}
-.cp-key {
-  font-family: var(--ai-font-mono);
-  text-transform: uppercase;
-}
-.tmc-root .ai-p-compute :where(h2):lang(ar),
-.cp-group legend:lang(ar) {
-  font-family: var(--ai-font-arabic);
-  text-transform: none;
-}
-.cp {
-  max-inline-size: 1360px;
-  margin-inline: auto;
-  padding: clamp(28px, 4vw, 56px) clamp(16px, 4vw, 48px) 96px;
-}
-.cp-head {
-  display: grid;
-  gap: 20px 56px;
-  padding-block-end: 36px;
-}
-@media (min-width: 960px) {
-  .cp-head {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
-    align-items: end;
-  }
-}
-.tmc-root .ai-p-compute .cp-title {
-  font-weight: 700;
-  font-size: clamp(30px, 6.2vw, 92px);
-  line-height: 0.98;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-.cp-lede {
-  font-size: 18px;
-  line-height: 1.5;
-}
-.tmc-root .ai-p-compute .cp-h2 {
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  line-height: 1.5;
-}
-.cp-sub {
-  max-inline-size: 62ch;
-  font-size: 16px;
-}
-.cp-sub--small {
-  font-size: 13px;
-  font-family: var(--ai-font-mono);
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence/compute: the calculator as a product page on the kit (kit.css). What is only this page's is
+   here: the stage that holds the calculator (the keys tile, the nomogram tile, the readout tile), the fields and log
+   sliders, the nomogram's pens, the ladder as a ruled table on a rounded sheet, the equation tiles and the numbered
+   limits. Colours are the ground's --p-* names (shell.css); on the stage tiles they are the stage's. Mono is kept for
+   the numbers a reader types and the nomogram's figures.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.cp-open {
+  padding-block: clamp(72px, 10vw, 128px) clamp(56px, 8vw, 104px);
 }
 
-.cp-grid {
+/* ── the stage: keys beside the nomogram and the readout ───────────────── */
+.cp-stage {
   display: grid;
-  gap: 32px;
   grid-template-columns: minmax(0, 1fr);
-  border-block-start: 4px solid var(--p-ink);
-  padding-block-start: 24px;
+  gap: clamp(12px, 1.6vw, 20px);
+  align-items: start;
 }
 @media (min-width: 1100px) {
-  .cp-grid {
-    grid-template-columns: 22rem minmax(0, 1fr);
-    gap: 40px;
+  .cp-stage {
+    grid-template-columns: minmax(0, 23rem) minmax(0, 1fr);
   }
 }
-/* the key panel */
-.cp-keys {
-  display: grid;
-  gap: 16px;
-  align-content: start;
-  padding: clamp(16px, 2.4vw, 24px);
-  background: var(--ai-screen);
-  color: var(--ai-on-screen);
-  --ai-focus: var(--ai-phosphor);
-  --p-ink: var(--ai-on-screen);
-  --p-mute: var(--ai-muted);
+.cp-stage .ai-tile {
+  grid-column: auto;
+  justify-content: flex-start;
 }
-.cp-keys :focus-visible {
-  outline: 2px solid var(--ai-phosphor);
-  outline-offset: 2px;
+.cp-main {
+  display: grid;
+  gap: clamp(12px, 1.6vw, 20px);
+  min-inline-size: 0;
+  align-content: start;
+}
+.tmc-root .ai-p-compute .cp-h {
+  margin: 0;
+  color: var(--p-ink);
+  font: 600 clamp(22px, 2.2vw, 28px) / 1.15 var(--ai-font-display);
+  letter-spacing: -0.022em;
+}
+.tmc-root .ai-p-compute .cp-h:lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
+}
+.tmc-root .ai-p-compute .cp-sub {
+  max-inline-size: 62ch;
+  color: var(--p-ink-2);
+  font-size: 17px;
+  line-height: 1.47;
+}
+.tmc-root .ai-p-compute .cp-foot,
+.tmc-root .ai-p-compute .cp-note {
+  color: var(--p-mute);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* ── the keys tile ─────────────────────────────────────────────────────── */
+.cp-keys {
+  gap: 20px;
 }
 .cp-group {
-  margin: 0;
-  padding: 14px 0 6px;
-  border: 0;
-  border-block-start: 1px solid var(--ai-edge-s);
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-inline-size: 0;
+  margin: 0;
+  padding: 18px 0 4px;
+  border: 0;
+  border-block-start: 1px solid var(--p-rule);
 }
 .cp-group legend {
-  padding: 0;
-  margin-block-end: -4px;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--ai-phosphor);
   float: none;
+  padding: 0;
+  margin-block-end: -2px;
+  color: var(--p-accent-2);
+  font: 600 15px/1.3 var(--ai-font-text);
+  letter-spacing: -0.008em;
 }
 .cp-group--two {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .cp-group--two legend {
   grid-column: 1 / -1;
@@ -125,87 +88,83 @@
   min-inline-size: 0;
 }
 .cp-field label {
-  font-family: var(--ai-font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  line-height: 1.3;
+  color: var(--p-ink-2);
+  font: 500 14px/1.3 var(--ai-font-text);
+  letter-spacing: -0.006em;
 }
 .cp-field input[type='number'] {
+  box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: 44px;
-  padding: 0 12px;
-  font: 500 17px/1 var(--ai-font-mono);
+  min-block-size: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--p-edge);
+  border-radius: 12px;
+  background: var(--ai-screen);
+  color: var(--p-ink);
+  font: 400 17px/1 var(--ai-font-mono);
   font-variant-numeric: tabular-nums;
-  color: var(--ai-on-screen);
-  background: var(--ai-screen-2);
-  border: 1px solid var(--ai-edge-s);
-  border-radius: 0;
 }
-.cp-field input[type='number']:focus-visible {
-  outline: 2px solid var(--ai-phosphor);
-  outline-offset: 2px;
+.cp-field input[type='number']:hover {
+  border-color: var(--p-ink-2);
 }
 .cp-range {
   appearance: none;
   inline-size: 100%;
   min-block-size: 44px;
+  margin: 0;
   background: transparent;
   cursor: pointer;
-  margin: 0;
 }
 .cp-range::-webkit-slider-runnable-track {
   block-size: 4px;
-  background: var(--ai-edge-s);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-edge);
 }
 .cp-range::-moz-range-track {
   block-size: 4px;
-  background: var(--ai-edge-s);
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-edge);
 }
 .cp-range::-webkit-slider-thumb {
   appearance: none;
-  inline-size: 22px;
-  block-size: 30px;
-  margin-block-start: -13px;
-  background: var(--ai-phosphor);
+  inline-size: 24px;
+  block-size: 24px;
+  margin-block-start: -10px;
   border: 3px solid var(--ai-screen-2);
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--p-accent);
 }
 .cp-range::-moz-range-thumb {
   inline-size: 18px;
-  block-size: 26px;
-  background: var(--ai-phosphor);
+  block-size: 18px;
   border: 3px solid var(--ai-screen-2);
-  border-radius: 0;
-}
-.cp-note {
-  font-size: 13px;
-  font-family: var(--ai-font-mono);
-  line-height: 1.5;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--p-accent);
 }
 
-/* the centre: nomogram card and readout */
-.cp-main {
-  display: grid;
-  gap: 24px;
-  min-inline-size: 0;
-  align-content: start;
-}
+/* ── the nomogram tile ─────────────────────────────────────────────────── */
 .cp-card {
+  --cp-card: var(--ai-screen-2);
+  gap: 20px;
+}
+.cp-card-words {
   display: grid;
   gap: 10px;
-  padding: clamp(16px, 2.4vw, 28px);
-  background: var(--p-card);
-  border: 1px solid var(--p-mute);
-  box-shadow: var(--ai-sheet-shadow);
+}
+.cp-nomo-box {
   min-inline-size: 0;
 }
 .cp-nomo {
   display: block;
   inline-size: 100%;
   block-size: auto;
+  overflow: visible;
   touch-action: pan-y;
   user-select: none;
-  overflow: visible;
 }
 .cp-nomo--tall {
   display: none;
@@ -226,26 +185,26 @@
   stroke-width: 1;
 }
 .cp-gl--major {
-  stroke-opacity: 0.28;
+  stroke-opacity: 0.26;
 }
 .cp-lab {
-  font: 500 12px/1 var(--ai-font-mono);
+  font: 500 12px/1 var(--ai-font-text);
   fill: var(--p-ink);
 }
 .cp-tick,
 .cp-part {
-  font: 500 11px/1 var(--ai-font-mono);
+  font: 400 11px/1 var(--ai-font-mono);
   fill: var(--p-ink);
 }
 .cp-part,
 .cp-lab {
   paint-order: stroke;
-  stroke: var(--p-card);
+  stroke: var(--cp-card);
   stroke-width: 4px;
   stroke-linejoin: round;
 }
 .cp-total-t {
-  font: 700 13px/1 var(--ai-font-mono);
+  font: 500 13px/1 var(--ai-font-mono);
   fill: var(--p-accent);
 }
 .cp-bar {
@@ -253,12 +212,12 @@
 }
 .cp-bar--k,
 .cp-bar--u {
-  fill: var(--ai-ink-2);
+  fill: var(--p-mute);
 }
 .cp-bar--r,
 .cp-bar--fs,
 .cp-bar--fn {
-  fill: var(--p-card);
+  fill: var(--cp-card);
   stroke: var(--p-ink);
   stroke-width: 2;
 }
@@ -285,53 +244,75 @@
   fill: transparent;
 }
 .cp-knob {
-  fill: var(--ai-sheet);
+  fill: var(--cp-card);
   stroke: var(--p-accent);
   stroke-width: 3;
 }
-.cp-handle:hover .cp-knob,
-.cp-handle:focus-visible .cp-knob {
+.cp-handle:hover .cp-knob {
   fill: var(--p-accent);
 }
+
+/* ── the readout tile: seven large figures ─────────────────────────────── */
 .cp-readout {
-  display: grid;
-  gap: 14px;
-  padding: clamp(16px, 2.4vw, 28px);
-  color: var(--ai-on-screen);
-  background: var(--ai-screen);
+  gap: 24px;
 }
-.tmc-root .ai-p-compute .cp-readout .cp-h2 {
-  color: var(--ai-phosphor);
-}
-.cp-readout dl {
+.cp-outs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
-  gap: 18px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 28px 24px;
   margin: 0;
 }
-.cp-readout dt {
-  font: 500 12px/1.3 var(--ai-font-mono);
-  letter-spacing: 0.04em;
-  color: var(--ai-muted);
+.cp-out {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--p-rule);
 }
-.cp-readout dd {
-  margin: 4px 0 0;
-  font: 500 28px/1.1 var(--ai-font-mono);
+.cp-out dt {
+  order: 2;
+  color: var(--p-ink-2);
+  font: 500 15px/1.3 var(--ai-font-text);
+}
+.tmc-root .ai-p-compute .cp-out dd {
+  order: 1;
+  margin: 0;
+  color: var(--p-ink);
+  font: 600 clamp(26px, 2.6vw, 34px) / 1.1 var(--ai-font-display);
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
-  color: var(--ai-phosphor);
+  overflow-wrap: anywhere;
+}
+/* the two answers most readers came for, set larger, each the width of two figures */
+.cp-out:is([data-out='f'], [data-out='m']) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 599px) {
+  .cp-outs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 600px) {
+  .cp-out:is([data-out='f'], [data-out='m']) {
+    grid-column: span 2;
+  }
+  .tmc-root .ai-p-compute .cp-out:is([data-out='f'], [data-out='m']) dd {
+    font-size: clamp(40px, 4.4vw, 60px);
+    letter-spacing: -0.04em;
+  }
+}
+.cp-invalid {
+  color: var(--p-ink);
+  font-size: 17px;
 }
 
-/* ladder */
-.cp-ladder,
-.cp-formula {
-  margin-block-start: 72px;
-  display: grid;
-  gap: 10px;
-  border-block-start: 4px solid var(--p-ink);
-  padding-block-start: 20px;
-}
+/* ── the ladder: a ruled table on a rounded sheet ──────────────────────── */
 .cp-scroll {
   overflow-x: auto;
+  padding: clamp(8px, 2vw, 24px) clamp(20px, 3vw, 40px);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
 }
 .cp-table {
   inline-size: 100%;
@@ -340,101 +321,121 @@
 }
 .cp-table th,
 .cp-table td {
+  padding: 22px 20px 22px 0;
+  border-block-end: 1px solid var(--p-rule);
   text-align: start;
-  vertical-align: top;
-  padding: 12px 16px 12px 0;
-  border-block-end: 1.5px solid var(--p-ink);
+  vertical-align: baseline;
   font-weight: 400;
 }
+.cp-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
 .cp-table thead th {
-  font: 700 11px/1.3 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  border-block-end: 3px solid var(--p-ink);
+  padding-block: 16px;
+  color: var(--p-mute);
+  font: 600 14px/1.3 var(--ai-font-text);
 }
 .cp-table tbody th {
-  font: 700 15px/1.3 var(--ai-font-text);
   min-inline-size: 16rem;
   max-inline-size: 34rem;
 }
-.cp-table td {
-  font: 500 14px/1.4 var(--ai-font-mono);
-  white-space: nowrap;
+.cp-rung {
+  display: block;
+  color: var(--p-ink);
+  font: 600 clamp(20px, 1.9vw, 24px) / 1.2 var(--ai-font-display);
+  letter-spacing: -0.02em;
+}
+.cp-rung:lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
 }
 .cp-today {
   display: block;
-  margin-block-start: 4px;
-  font-weight: 400;
-  font-size: 14px;
+  margin-block-start: 6px;
+  max-inline-size: 46ch;
+  color: var(--p-mute);
+  font-size: 15px;
   line-height: 1.45;
 }
-.cp-key {
-  min-block-size: 44px;
-  padding: 0 14px;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  color: var(--p-on-accent);
-  background: var(--p-accent);
-  border: 1px solid var(--p-accent);
-  border-radius: 0;
-  cursor: pointer;
+.cp-table td {
+  color: var(--p-ink);
+  font: 600 17px/1.4 var(--ai-font-text);
+  letter-spacing: -0.012em;
   white-space: nowrap;
 }
-.cp-key:hover {
+.cp-table td:last-child {
+  padding-inline-end: 0;
+  text-align: end;
+}
+.tmc-root .ai-p-compute .cp-key {
+  padding-inline: 18px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+/* ── the formula: equation tiles and the numbered limits ───────────────── */
+.cp-eq-tile {
+  justify-content: flex-start;
+}
+.tmc-root .ai-p-compute .cp-eq-tile .k-eq {
+  padding: 8px 0 0;
+  border: 0;
   background: transparent;
-  color: var(--p-accent);
-}
-.cp-eqs {
-  display: grid;
-  gap: 8px;
-  padding-block: 12px;
-}
-.cp-eqs .k-eq {
-  font-size: clamp(22px, 3.4vw, 40px);
-  padding-block: 10px;
-  border-block-end: 1.5px solid var(--p-ink);
+  color: var(--p-ink);
+  font-size: clamp(24px, 3.4vw, 44px);
   overflow-x: auto;
 }
-.cp-eqs .k-eq math {
+/* the equations are set in the text face; math-auto would swap single letters for Mathematical Italic code points the
+   face lacks, so the letters are kept and italicised in the same face */
+.tmc-root .ai-p-compute .cp-eq-tile .k-eq math {
+  direction: ltr;
+  text-align: start;
   color: var(--p-ink);
-}
-/* The site-wide .k-eq is a dark datasheet panel with nacre ink; on the orange budget sheet the equations are set
-   straight on the page in the page ink (the panel left them dark on dark), in the running-text serif so the
-   variables and the figures come from one face. */
-.tmc-root .ai-p-compute .cp-eqs .k-eq {
-  background: transparent;
-  color: var(--p-ink);
-  border-inline-start: 0;
-  padding-inline: 0;
-}
-.tmc-root .ai-p-compute .cp-eqs .k-eq math {
   font-family: var(--ai-font-text);
 }
-/* math-auto would swap single-letter identifiers for the Mathematical Italic code points, which the text face lacks
-   (they fell back to a sans); keep the letters and italicise them in the same face. */
-.tmc-root .ai-p-compute .cp-eqs .k-eq mi {
+.tmc-root .ai-p-compute .cp-eq-tile .k-eq mi {
   text-transform: none;
   font-style: italic;
 }
-.tmc-root .ai-p-compute .cp-eqs .k-eq mi[mathvariant='normal'] {
+.tmc-root .ai-p-compute .cp-eq-tile .k-eq mi[mathvariant='normal'] {
   font-style: normal;
 }
-.cp-why {
-  display: grid;
-  gap: 10px;
-  max-inline-size: 66ch;
-  padding-inline-start: 20px;
-  list-style: square;
+.cp-limits {
+  margin-block-start: clamp(72px, 10vw, 128px);
+}
+.cp-limits .ai-head {
+  margin-block-end: clamp(24px, 3vw, 40px);
 }
 .tmc-root .ai-p-compute .cp-why {
-  list-style: square;
-  padding-inline-start: 20px;
+  counter-reset: cp-why;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--p-rule);
+}
+.tmc-root .ai-p-compute .cp-why > li {
+  counter-increment: cp-why;
+  display: grid;
+  grid-template-columns: clamp(48px, 7vw, 96px) minmax(0, 52ch);
+  gap: 0 clamp(12px, 2vw, 24px);
+  padding-block: clamp(24px, 3vw, 36px);
+  border-block-end: 1px solid var(--p-rule);
+  color: var(--p-ink);
+  font-size: clamp(19px, 1.8vw, 24px);
+  line-height: 1.42;
+  letter-spacing: -0.016em;
+}
+.cp-why > li::before {
+  content: counter(cp-why, decimal-leading-zero);
+  color: var(--p-mute);
+  font: 600 clamp(19px, 1.8vw, 24px) / 1.42 var(--ai-font-display);
+  font-variant-numeric: tabular-nums;
 }
 
+/* ── phones: the table becomes one block per rung ──────────────────────── */
 @media (max-width: 720px) {
   .cp-group--two {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .cp-table,
   .cp-table tbody,
@@ -451,26 +452,33 @@
     clip-path: inset(50%);
   }
   .cp-table tr {
-    padding-block: 12px;
-    border-block-end: 3px solid var(--p-ink);
+    padding-block: 20px;
+    border-block-end: 1px solid var(--p-rule);
+  }
+  .cp-table tbody tr:last-child {
+    border-block-end: 0;
   }
   .cp-table th,
   .cp-table td {
-    border: 0;
-    padding: 2px 0;
     min-inline-size: 0;
+    padding: 2px 0;
+    border: 0;
+  }
+  .cp-table tbody th {
+    padding-block-end: 10px;
   }
   .cp-table td[data-label]::before {
     content: attr(data-label) ' ';
+    color: var(--p-mute);
     font-weight: 400;
-    letter-spacing: 0.04em;
   }
   .cp-table td:last-child {
-    padding-block-start: 8px;
+    padding-block-start: 12px;
+    text-align: start;
   }
 }
 
 /* figures are numeric and read left to right in every language: keeps SVG text anchors from mirroring */
-.ai-page svg {
+.ai-p-compute svg {
   direction: ltr;
 }

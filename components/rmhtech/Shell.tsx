@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { AI_PAGES, pageFor } from './registry';
 import type { AiFigure, AiGround, AiPageId } from './registry';
 import { ACCESS_EMAIL } from './shared';
+import { useReveal } from './motion/useReveal';
 import './shell.css';
 
 /** The wrapper every page renders inside `<main>`: `ground` binds the site's tokens (shell.css): paper, sheet or screen. */
@@ -26,8 +27,17 @@ export function AiPage({
   style?: CSSProperties;
   children: ReactNode;
 }) {
+  // Every page's `[data-rise]` blocks arrive once as they come into view (the kit's arrival, kit.css); none under Still.
+  const root = useRef<HTMLDivElement>(null);
+  useReveal(root);
   return (
-    <div className={`ai-page ai-p-${id} ${className}`.trim()} data-ai-page={id} data-ground={ground} style={style}>
+    <div
+      ref={root}
+      className={`ai-page ai-p-${id} ${className}`.trim()}
+      data-ai-page={id}
+      data-ground={ground}
+      style={style}
+    >
       {children}
     </div>
   );

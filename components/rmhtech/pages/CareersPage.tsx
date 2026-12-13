@@ -1,15 +1,16 @@
 /**
- * Careers: the department drawn as one neuron. The arbor is grown once from a seeded branching rule (arbor.ts) and its
- * six terminals carry the four founding roles and two notes on how we work. Choosing a terminal (focus, hover, click or
- * a link to its address) opens its text beside the neuron. Without script the first role is open and every terminal is
- * a link to its own text; applying is by email, as before.
+ * Careers, composed from the page kit (kit.tsx): a centred launch line with the hiring pill, then the department drawn as
+ * one neuron on the stage. The arbor is grown once from a seeded branching rule (arbor.ts) and its six terminals carry
+ * the four founding roles and two notes on how we work. Choosing a terminal (focus, hover, click or a link to its
+ * address) opens its text in the tile beside the neuron. Without script every text is shown and every terminal is a link
+ * to its own text; applying is by email. The close is a centred call with the address. Still path: the arbor is drawn.
  */
 import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
-import { SpikeRule } from '../SpikeRule';
+import { Band, Chevron, Cta, Hero, SectionHead } from '../kit';
 import { CAREERS_EMAIL } from '../shared';
 import { growArbor } from '@/lib/adaptive-intelligence/arbor';
 import './careers.css';
@@ -111,77 +112,40 @@ export default function CareersPage() {
 
   return (
     <AiPage id="careers" ground="paper" className="cr">
-      <div className="cr-stage">
-        <div className="cr-left">
-          <header className="cr-head">
-            <p className="cr-kicker">{t('careers.kicker', { defaultValue: 'Six places to join' })}</p>
-            <h1 className="cr-title">{t('careers.hero.title', { defaultValue: 'Careers' })}</h1>
-            <SpikeRule />
-            <p className="cr-lede">
-              {t('careers.hero.line', {
-                defaultValue:
-                  'We are hiring founding engineers and scientists to build the simulator, the record and the validation behind a brain on a computer.',
-              })}
-            </p>
-            <p className="cr-cta-wrap">
+      <Band ground="paper" width="wide" className="cr-open" labelledBy="ai-h1">
+        <Hero
+          eyebrow={t('careers.kicker', { defaultValue: 'Six places to join' })}
+          title={t('careers.hero.title', { defaultValue: 'Careers' })}
+          lede={t('careers.hero.line', {
+            defaultValue:
+              'We are hiring founding engineers and scientists to build the simulator, the record and the validation behind a brain on a computer.',
+          })}
+          actions={
+            <>
               <a className="ai-btn" href={HIRING}>
                 {t('were-hiring', { defaultValue: "We're hiring" })}
               </a>
-            </p>
-          </header>
+              <a className="ai-more" href="#roles-h">
+                {t('careers.hero.roles', { defaultValue: 'See the roles' })}
+                <Chevron />
+              </a>
+            </>
+          }
+        />
+      </Band>
 
-          <div className="cr-details" aria-live="polite">
-            {roles.map((r) => (
-              <article
-                key={r.id}
-                id={`cr-${r.id}`}
-                className="cr-detail"
-                data-active={active === r.id ? '' : undefined}
-              >
-                <p className="cr-detail-kind">{t('careers.kind.role', { defaultValue: 'Role' })}</p>
-                <h2>{r.title}</h2>
-                <dl>
-                  <div>
-                    <dt>{t('careers.role.work', { defaultValue: 'The work' })}</dt>
-                    <dd>{r.work}</dd>
-                  </div>
-                  <div>
-                    <dt>{t('careers.role.bring', { defaultValue: 'You bring' })}</dt>
-                    <dd>{r.bring}</dd>
-                  </div>
-                </dl>
-                <a className="cr-apply" href={APPLY(r.title)}>
-                  {t('careers.role.apply', { defaultValue: 'Write to us about this role' })}
-                </a>
-              </article>
-            ))}
-            <article
-              id="cr-hire"
-              className="cr-detail"
-              data-active={active === 'hire' ? '' : undefined}
-            >
-              <p className="cr-detail-kind">{t('careers.kind.note', { defaultValue: 'Note' })}</p>
-              <h2>{hireTitle}</h2>
-              <ol className="cr-steps">
-                {hire.map((h) => (
-                  <li key={h}>{h}</li>
-                ))}
-              </ol>
-            </article>
-            <article id="cr-work" className="cr-detail" data-active={active === 'work' ? '' : undefined}>
-              <p className="cr-detail-kind">{t('careers.kind.note', { defaultValue: 'Note' })}</p>
-              <h2>{workTitle}</h2>
-              <ul className="cr-steps cr-steps--dots">
-                {work.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            </article>
-          </div>
-        </div>
-
-        <div className="cr-right">
-          <div className="cr-arbor" data-active={active}>
+      <Band ground="screen" width="wide" className="cr-band" labelledBy="roles-h">
+        <SectionHead
+          id="roles-h"
+          eyebrow={t('careers.arbor.eyebrow', { defaultValue: 'The department' })}
+          title={t('careers.arbor.title', { defaultValue: 'One neuron.' })}
+          turn={t('careers.arbor.turn', { defaultValue: 'Six terminals.' })}
+          lede={t('careers.arbor.lede', {
+            defaultValue: 'Four founding roles and two notes on how we hire and how we work.',
+          })}
+        />
+        <div className="cr-stage">
+          <div className="cr-arbor" data-active={active} data-rise="">
             <svg viewBox={`0 0 ${VB.w} ${VB.h}`} aria-hidden="true" focusable="false">
               <g className="cr-axon">
                 <path d={`M${SOMA.x} ${SOMA.y + SOMA.r - 4}V${VB.h - 26}`} className="cr-axon-line" />
@@ -255,20 +219,88 @@ export default function CareersPage() {
               })}
             </ol>
           </div>
-          <footer className="cr-foot">
-            <p className="cr-foot-line">{t('careers.close.line', { defaultValue: 'Help build a brain you can check.' })}</p>
-            <p className="cr-foot-note">{t('hiring-note', { defaultValue: 'Hiring founding engineers.' })}</p>
-            <p className="cr-foot-links">
-              <a className="cr-mail" href={HIRING}>
+
+          <div className="cr-details" aria-live="polite">
+            {roles.map((r, i) => (
+              <article
+                key={r.id}
+                id={`cr-${r.id}`}
+                className="cr-detail"
+                data-active={active === r.id ? '' : undefined}
+              >
+                <p className="cr-detail-kind">
+                  <span className="cr-detail-n" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  {t('careers.kind.role', { defaultValue: 'Role' })}
+                </p>
+                <h3>{r.title}</h3>
+                <dl>
+                  <div>
+                    <dt>{t('careers.role.work', { defaultValue: 'The work' })}</dt>
+                    <dd>{r.work}</dd>
+                  </div>
+                  <div>
+                    <dt>{t('careers.role.bring', { defaultValue: 'You bring' })}</dt>
+                    <dd>{r.bring}</dd>
+                  </div>
+                </dl>
+                <a className="ai-more cr-apply" href={APPLY(r.title)}>
+                  {t('careers.role.apply', { defaultValue: 'Write to us about this role' })}
+                  <Chevron />
+                </a>
+              </article>
+            ))}
+            <article id="cr-hire" className="cr-detail" data-active={active === 'hire' ? '' : undefined}>
+              <p className="cr-detail-kind">
+                <span className="cr-detail-n" aria-hidden="true">
+                  05
+                </span>
+                {t('careers.kind.note', { defaultValue: 'Note' })}
+              </p>
+              <h3>{hireTitle}</h3>
+              <ol className="cr-steps">
+                {hire.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ol>
+            </article>
+            <article id="cr-work" className="cr-detail" data-active={active === 'work' ? '' : undefined}>
+              <p className="cr-detail-kind">
+                <span className="cr-detail-n" aria-hidden="true">
+                  06
+                </span>
+                {t('careers.kind.note', { defaultValue: 'Note' })}
+              </p>
+              <h3>{workTitle}</h3>
+              <ul className="cr-steps cr-steps--dots">
+                {work.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </article>
+          </div>
+        </div>
+      </Band>
+
+      <Band ground="sheet" width="base" className="cr-close" labelledBy="cr-close-h">
+        <Cta
+          id="cr-close-h"
+          title={t('careers.close.line', { defaultValue: 'Help build a brain you can check.' })}
+          body={t('hiring-note', { defaultValue: 'Hiring founding engineers.' })}
+          actions={
+            <>
+              <a className="ai-btn cr-mail" href={HIRING} dir="ltr">
                 {CAREERS_EMAIL}
               </a>
-              <Link to="/adaptive-intelligence/method" className="cr-link">
+              <Link to="/adaptive-intelligence/method" className="ai-more">
                 {t('careers.close.method', { defaultValue: 'Read how we validate' })}
+                <Chevron />
               </Link>
-            </p>
-          </footer>
-        </div>
-      </div>
+            </>
+          }
+        />
+      </Band>
     </AiPage>
   );
 }

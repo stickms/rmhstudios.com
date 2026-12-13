@@ -1,122 +1,59 @@
-/* /adaptive-intelligence/ledger: a bound account book on chart paper (the site scheme: shell.css). The register is a sheet with
-   ruled rows and a double rule at the margin. What no longer matches is marked indigo (the second pen) with the word
-   "altered" and a glyph. Fraunces 400 italic for the title and entries, DM Mono for cells, Literata for footnote rows. */
-.ai-p-ledger {
-  --p-tint: rgba(163, 64, 0, 0.14);
-}
-.tmc-root .ai-p-ledger :where(h1, h2) {
-  font-family: var(--p-display);
-  font-weight: 400;
-}
-.tmc-root .ai-p-ledger :where(h1, h2):lang(ar) {
-  font-family: var(--ai-font-arabic);
-}
-.lg {
-  max-inline-size: 1360px;
-  margin-inline: auto;
-  padding: clamp(28px, 4vw, 56px) clamp(16px, 4vw, 48px) 80px;
-}
-.lg-head {
-  display: grid;
-  gap: 8px 48px;
-  grid-template-columns: 1fr;
-  align-items: end;
-  padding-block-end: 24px;
-}
-@media (min-width: 900px) {
-  .lg-head {
-    grid-template-columns: auto minmax(0, 40rem);
-  }
-  .lg-kicker {
-    grid-column: 1 / -1;
-  }
-}
-.lg-kicker {
-  font-family: var(--ai-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-}
-.tmc-root .ai-p-ledger .lg-title {
-  font-style: italic;
-  font-weight: 400;
-  font-variation-settings: 'opsz' 144;
-  font-size: clamp(60px, 9vw, 124px);
-  line-height: 0.95;
-  letter-spacing: -0.01em;
-}
-.lg-lede {
-  font-size: 17px;
-  max-inline-size: 60ch;
-  padding-block-end: 10px;
-}
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence/ledger: a product page composed from the kit (kit.css). What is only the Ledger's is here: the
+   register on the stage (a rounded print holding eight ruled lines in DM Mono, a chain of knots down its margin, the
+   toggle and the status above it), the large numerals of the four guarantees, and the ruled list of what the Ledger
+   does not do. What no longer matches is the ground's orange with the word "altered" or "edited", a cross and the old
+   hash struck, so it never rests on colour.
+   ════════════════════════════════════════════════════════════════════════ */
 
+/* ── the toggle and the status ─────────────────────────────────────────── */
 .lg-bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 32px;
   align-items: center;
   justify-content: space-between;
-  padding-block: 14px;
-  border-block: 3px double var(--p-ink);
-}
-.lg-try {
-  font-size: 15px;
-  max-inline-size: 62ch;
+  gap: 16px 32px;
+  margin-block-end: clamp(16px, 2vw, 24px);
 }
 .lg-buttons {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
-.lg-btn {
-  min-block-size: 44px;
-  padding-inline: 18px;
-  font: 500 13px/1 var(--ai-font-mono);
-  letter-spacing: 0.04em;
-  color: var(--p-ink);
+.tmc-root .ai-p-ledger .lg-btn[aria-pressed='true'] {
+  background: var(--p-ink);
+  color: var(--p-bg);
+  font-weight: 600;
+}
+.tmc-root .ai-p-ledger .lg-btn:disabled,
+.tmc-root .ai-p-ledger .lg-btn:disabled:hover {
   background: transparent;
-  border: 1.5px solid var(--p-ink);
-  cursor: pointer;
-  transition: background-color var(--ai-pen-dur) var(--ai-pen-ease), color var(--ai-pen-dur) var(--ai-pen-ease);
-}
-.lg-btn:hover:not(:disabled) {
-  background: var(--p-ink);
-  color: var(--p-bg);
-}
-.lg-btn[aria-pressed='true'] {
-  background: var(--p-ink);
-  color: var(--p-bg);
-  box-shadow: inset 0 -3px 0 var(--p-accent);
-}
-.lg-btn:disabled {
   color: var(--p-mute);
-  border-color: var(--p-rule);
+  box-shadow: inset 0 0 0 1px var(--p-rule);
   cursor: default;
 }
-.lg-status {
+.tmc-root .ai-p-ledger .lg-status {
   display: flex;
-  gap: 10px;
   align-items: baseline;
-  padding-block: 10px 14px;
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-  min-block-size: 3.2em;
+  gap: 10px;
+  min-block-size: 1.5em;
+  max-inline-size: 60ch;
+  color: var(--p-ink-2);
+  font: 400 15px/1.45 var(--ai-font-text);
 }
 .lg-status-mark {
+  color: var(--p-accent);
   font-weight: 700;
-  color: var(--p-ink);
 }
 .lg-status[data-broken] .lg-status-mark {
   color: var(--p-accent-2);
 }
 
-/* the register */
+/* ── the register ──────────────────────────────────────────────────────── */
 .lg-scroll {
   overflow-x: auto;
-  background: var(--ai-sheet);
-  border: 1px solid var(--p-mute);
-  box-shadow: var(--ai-sheet-shadow);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
 }
 .lg-reg {
   inline-size: 100%;
@@ -126,53 +63,59 @@
 }
 .lg-reg th,
 .lg-reg td {
-  text-align: start;
-  vertical-align: top;
-  padding: 11px 14px;
+  padding: 14px 16px;
   border-block-end: 1px solid var(--p-rule);
   font-weight: 400;
+  text-align: start;
+  vertical-align: top;
+}
+.lg-reg tbody tr:last-child > * {
+  border-block-end: 0;
 }
 .lg-reg thead th {
-  font-family: var(--ai-font-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  padding-block: 20px 14px;
   color: var(--p-mute);
-  border-block-end: 2px solid var(--p-ink);
+  font: 400 13px/1.3 var(--ai-font-text);
   white-space: nowrap;
+}
+.lg-reg thead th:first-child,
+.lg-reg .lg-row > :first-child {
+  padding-inline-start: 48px;
 }
 .lg-reg .lg-c-hash {
   min-inline-size: 15rem;
 }
 .lg-row td,
 .lg-row th {
+  color: var(--p-ink);
   font-family: var(--ai-font-mono);
+  line-height: 1.5;
 }
 .lg-row .lg-c-no {
   position: relative;
-  padding-inline-start: 40px;
   inline-size: 4.5rem;
-  border-inline-end: 3px double var(--p-accent-2);
   font-weight: 500;
 }
+/* the chain: a line down the margin with a knot at each entry */
 .lg-knot {
   position: absolute;
-  inset-inline-start: 16px;
   inset-block: 0;
+  inset-inline-start: 24px;
   inline-size: 2px;
-  background: var(--p-ink);
+  background: var(--p-rule);
 }
 .lg-knot::after {
   content: '';
   position: absolute;
-  inset-block-start: 17px;
+  inset-block-start: 19px;
   inset-inline-start: -4px;
+  box-sizing: border-box;
   inline-size: 10px;
   block-size: 10px;
-  background: var(--p-bg);
   border: 2px solid var(--p-ink);
   border-radius: 50%;
   corner-shape: round;
+  background: var(--p-sheet);
 }
 .lg-row[data-state='edited'] .lg-knot,
 .lg-row[data-state='altered'] .lg-knot {
@@ -180,13 +123,10 @@
 }
 .lg-row[data-state='edited'] .lg-knot::after,
 .lg-row[data-state='altered'] .lg-knot::after {
-  background: var(--p-accent-2);
   border-color: var(--p-accent-2);
+  background: var(--p-accent-2);
 }
-.lg-row[data-state='edited'] .lg-c-run,
-.lg-row[data-state='edited'] .lg-c-model,
-.lg-row[data-state='edited'] .lg-c-params,
-.lg-row[data-state='edited'] .lg-c-outputs {
+.lg-row[data-state='edited'] :is(.lg-c-run, .lg-c-model, .lg-c-params, .lg-c-outputs) {
   color: var(--p-accent-2);
 }
 .lg-c-run {
@@ -202,6 +142,9 @@
   display: block;
   letter-spacing: 0.02em;
 }
+.lg-hash {
+  color: var(--p-accent);
+}
 .lg-old {
   display: block;
   color: var(--p-mute);
@@ -215,7 +158,7 @@
 }
 @keyframes lg-flash {
   from {
-    background: var(--p-tint);
+    background: color-mix(in srgb, var(--p-accent-2) 24%, transparent);
   }
   to {
     background: transparent;
@@ -223,128 +166,31 @@
 }
 .lg-flag {
   display: block;
-  margin-block-start: 2px;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  margin-block-start: 4px;
   color: var(--p-accent-2);
-  font-weight: 500;
+  font: 600 13px/1.3 var(--ai-font-text);
 }
 .lg-flag--ok {
   color: var(--p-mute);
   font-weight: 400;
 }
 .lg-in {
+  box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 9rem;
   min-block-size: 44px;
-  padding: 0 8px;
-  font: inherit;
+  padding: 0 10px;
+  border: 1px solid var(--p-edge);
+  border-radius: 10px;
+  background: var(--p-bg);
   color: var(--p-ink);
-  background: var(--ai-sheet);
-  border: 1.5px solid var(--p-ink);
+  font: inherit;
+}
+.lg-in:focus-visible {
+  border-color: var(--p-accent);
 }
 .lg-c-params .lg-in {
   min-inline-size: 16rem;
-}
-
-/* footnote rows */
-.lg-notes .lg-group {
-  padding-block: 28px 8px;
-  font-family: var(--p-display);
-  font-size: 22px;
-  font-style: italic;
-  color: var(--p-ink);
-  border-block-end: 2px solid var(--p-ink);
-  letter-spacing: 0;
-  text-transform: none;
-}
-.lg-note th,
-.lg-note td {
-  font-family: var(--ai-font-text);
-  font-size: 15px;
-  line-height: 1.55;
-}
-.lg-note .lg-mark {
-  font-family: var(--p-display);
-  font-style: italic;
-  font-size: 20px;
-  color: var(--p-accent-2);
-  text-align: center;
-  padding-inline: 14px;
-  inline-size: 4.5rem;
-  border-inline-end: 3px double var(--p-accent-2);
-}
-.lg-note td strong {
-  font-weight: 700;
-}
-.lg-note td {
-  max-inline-size: 78ch;
-}
-
-/* the second, small register */
-.lg-rerun {
-  margin-block-start: 56px;
-  display: grid;
-  gap: 6px;
-  max-inline-size: 60rem;
-}
-.tmc-root .ai-p-ledger .lg-h2 {
-  font-size: 34px;
-  font-style: italic;
-  line-height: 1.1;
-}
-.lg-sub {
-  color: var(--p-mute);
-  padding-block-end: 12px;
-}
-.lg-reg--small th[scope='row'] {
-  font-family: var(--p-display);
-  font-style: italic;
-  font-size: 18px;
-  inline-size: 11rem;
-  white-space: nowrap;
-}
-.lg-reg--small td {
-  font-family: var(--ai-font-text);
-  font-size: 15px;
-}
-
-.lg-foot {
-  margin-block-start: 72px;
-  padding-block-start: 20px;
-  border-block-start: 3px double var(--p-ink);
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px 40px;
-  justify-content: space-between;
-  align-items: baseline;
-}
-.lg-close {
-  font-family: var(--p-display);
-  font-style: italic;
-  font-size: clamp(22px, 2.4vw, 30px);
-  max-inline-size: 30ch;
-  line-height: 1.2;
-}
-.lg-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 28px;
-}
-.lg-links a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  font-family: var(--ai-font-mono);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1.5px;
-}
-.lg-links a:hover {
-  color: var(--p-accent-2);
 }
 
 /* phone: each line is a small block with its cells labelled */
@@ -365,42 +211,38 @@
   }
   .lg-row {
     position: relative;
-    padding-block: 10px;
-    padding-inline-start: 36px;
-    border-block-end: 2px solid var(--p-ink);
-    border-inline-start: 3px double var(--p-accent-2);
+    padding-block: 18px;
+    padding-inline: 48px 20px;
+    border-block-end: 1px solid var(--p-rule);
+  }
+  .lg-reg tbody .lg-row:last-child {
+    border-block-end: 0;
   }
   .lg-reg .lg-row th,
   .lg-reg .lg-row td {
-    border: 0;
-    padding: 3px 0;
     inline-size: auto;
     min-inline-size: 0;
+    padding: 3px 0;
+    border: 0;
     overflow-wrap: anywhere;
     white-space: normal;
   }
-  .lg-row .lg-c-no {
+  .lg-reg .lg-row > .lg-c-no {
+    position: static;
     padding-inline-start: 0;
     font-size: 15px;
   }
   .lg-knot {
-    inset-inline-start: -29px;
+    inset-inline-start: 22px;
   }
   .lg-knot::after {
-    inset-block-start: 14px;
+    inset-block-start: 22px;
   }
-  .lg-reg td[data-label]::before,
-  .lg-reg--small th[data-label]::before {
+  .lg-reg td[data-label]::before {
     content: attr(data-label);
     display: block;
-    font-family: var(--p-display);
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
     color: var(--p-mute);
-  }
-  .lg-row .lg-c-no::before {
-    content: none;
+    font: 400 12px/1.4 var(--ai-font-text);
   }
   .lg-reg .lg-c-hash {
     min-inline-size: 0;
@@ -410,37 +252,63 @@
   .lg-c-params .lg-in {
     min-inline-size: 0;
   }
-  .lg-note,
-  .lg-reg--small tr {
-    padding-block: 10px;
-    border-block-end: 1px solid var(--p-rule);
-  }
-  .lg-reg .lg-note th,
-  .lg-reg .lg-note td,
-  .lg-reg--small th,
-  .lg-reg--small td {
-    border: 0;
-    padding: 2px 0;
-  }
-  .lg-note .lg-mark {
-    text-align: start;
-    border: 0;
-    padding-inline: 0;
-    inline-size: auto;
-  }
-  .lg-reg--small th[scope='row'] {
-    white-space: normal;
-    inline-size: auto;
-  }
-  .lg-reg--small td::before {
-    content: none;
+}
+
+/* ── the four guarantees: a large numeral over each ────────────────────── */
+.lg-g-n {
+  display: block;
+  color: var(--p-accent);
+  font: 600 clamp(56px, 6vw, 80px) / 1 var(--ai-font-display);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── what the Ledger does not do: a ruled list in two columns ─────────── */
+.lg-limit-list {
+  display: grid;
+  column-gap: clamp(32px, 5vw, 72px);
+}
+@media (min-width: 900px) {
+  .lg-limit-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.lg-limit {
+  display: grid;
+  grid-template-columns: 2.4em minmax(0, 1fr);
+  gap: 0 12px;
+  align-items: baseline;
+  padding-block: clamp(24px, 3vw, 36px);
+  border-block-start: 1px solid var(--p-rule);
+}
+.lg-mark {
+  color: var(--p-accent-2);
+  font: 600 clamp(24px, 2.4vw, 30px) / 1 var(--ai-font-display);
+}
+.tmc-root .ai-p-ledger .lg-limit-title {
+  margin: 0 0 8px;
+  color: var(--p-ink);
+  font: 600 clamp(21px, 2.1vw, 26px) / 1.2 var(--ai-font-display);
+  letter-spacing: -0.022em;
+}
+.tmc-root .ai-p-ledger .lg-limit-body {
+  max-inline-size: 52ch;
+  color: var(--p-ink-2);
+  font-size: 17px;
+  line-height: 1.47;
+}
+:lang(ar) .ai-p-ledger :is(.lg-limit-title, .lg-g-n) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lg-new {
     animation: none;
   }
-  .lg-btn {
-    transition: none;
-  }
+}
+
+/* the launch line: the title, then its turn on a line of its own */
+.lg-open .ai-hero2-title .ai-turn {
+  display: block;
 }

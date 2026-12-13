@@ -1,235 +1,143 @@
-/* /adaptive-intelligence/emulator: a strip-chart recorder (the site scheme: shell.css). The housing is the chart paper; the
-   chart is a sheet with a denser grid, 4px minor and 48px major in verdigris; stage keys are screen with phosphor for the
-   active stage (its number stays). Pen 1 verdigris draws the budget, pen 2 indigo the marked population of the raster.
-   Fraunces 800 for the title, DM Mono for annotations and the typed Ledger line. */
-.ai-p-emulator {
-  --p-paper: var(--ai-sheet);
-  --p-pmute: var(--ai-meta);
-}
-.tmc-root .ai-p-emulator :where(h1, h2) {
-  font-family: var(--p-display);
-  font-weight: 800;
-}
-.em-tick-chip,
-.em-keys a {
-  font-family: var(--ai-font-mono);
-}
-.tmc-root .ai-p-emulator :where(h1, h2):lang(ar) {
-  font-family: var(--ai-font-arabic);
-}
-.em {
-  max-inline-size: 1180px;
-  margin-inline: auto;
-  padding: clamp(24px, 4vw, 48px) clamp(12px, 3vw, 36px) 96px;
-}
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence/emulator: a product page composed from the kit (kit.css). What is only the Emulator's is here:
+   the facts under the launch line, the pill of six step links that follows the run, the typed record lines in each
+   chapter, the figures (pens) on the stage, and the run record. Pen 1 is the ground's blue (the budget, the rate, the
+   first seed), pen 2 its orange (the inhibitory cells, the second seed, dashed so it never rests on colour).
+   ════════════════════════════════════════════════════════════════════════ */
 
-/* the front plate */
-.em-plate {
+/* ── the facts under the launch line ───────────────────────────────────── */
+.ai-p-emulator .em-facts {
   display: grid;
-  gap: 24px 48px;
-  padding-block-end: 22px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 24px clamp(20px, 3vw, 40px);
+  max-inline-size: 980px;
+  margin: clamp(56px, 8vw, 96px) auto 0;
+  padding-block-start: 28px;
+  border-block-start: 1px solid var(--p-rule);
 }
-@media (min-width: 960px) {
-  .em-plate {
-    grid-template-columns: minmax(0, 1fr) 21rem;
-    align-items: end;
-  }
+.em-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.em-kicker {
-  font: 500 12px/1.4 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+.em-facts dt {
   color: var(--p-mute);
-  padding-block-end: 10px;
+  font: 400 14px/1.4 var(--ai-font-text);
 }
-.tmc-root .ai-p-emulator .em-title {
-  font-weight: 800;
-  font-size: clamp(40px, 7.4vw, 100px);
-  line-height: 0.98;
-  text-transform: none;
-  letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-.em-lede {
-  font-size: 17px;
-  max-inline-size: 58ch;
-  padding-block-start: 14px;
-}
-.em-spec {
-  display: grid;
+.em-facts dd {
   margin: 0;
-  border-block-start: 2px solid var(--p-ink);
-  font-family: var(--ai-font-mono);
-}
-.em-spec > div {
-  display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr);
-  gap: 12px;
-  padding-block: 8px;
-  border-block-end: 1px solid var(--p-rule);
-}
-.em-spec dt {
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--p-mute);
-  line-height: 1.5;
-}
-.em-spec dd {
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
+  color: var(--p-ink);
+  font: 600 clamp(17px, 1.6vw, 21px) / 1.3 var(--ai-font-text);
+  letter-spacing: -0.015em;
 }
 
-/* the event keys */
+/* ── the six step links: a pill that holds above the run while it is read ── */
 .em-keys {
   position: sticky;
-  inset-block-start: 8px;
+  inset-block-start: 12px;
   z-index: 20;
-  margin-block: 8px 14px;
-  background: var(--ai-screen);
-  color: var(--ai-on-screen);
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0 auto clamp(24px, 4vw, 48px);
+  padding: 4px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-sheet);
+  box-shadow: inset 0 0 0 1px var(--p-rule);
 }
 .em-keys ol {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  display: flex;
+  gap: 2px;
 }
-.em-keys a {
+.tmc-root .ai-p-emulator .em-keys a {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 2px;
   min-block-size: 44px;
-  padding-inline: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding-inline: 16px;
+  border-radius: 999px;
+  corner-shape: round;
+  color: var(--p-ink-2);
+  font: 400 15px/1 var(--ai-font-text);
+  letter-spacing: -0.01em;
   text-decoration: none;
-  color: var(--ai-on-screen);
-  box-shadow: inset -1px 0 0 var(--ai-edge-s);
-}
-.em-keys li:last-child a {
-  box-shadow: none;
-}
-.em-keys a[aria-current='step'] {
-  background: var(--ai-phosphor);
-  font-weight: 500;
-}
-.tmc-root .ai-p-emulator .em-keys a {
-  color: var(--ai-on-screen);
-}
-.tmc-root .ai-p-emulator .em-keys a[aria-current='step'] {
-  color: var(--ai-screen);
+  white-space: nowrap;
+  transition:
+    background-color var(--ai-pen-dur) var(--ai-pen-ease),
+    color var(--ai-pen-dur) var(--ai-pen-ease);
 }
 .tmc-root .ai-p-emulator .em-keys a:hover:not([aria-current]) {
-  background: var(--ai-screen-2);
+  color: var(--p-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
-.tmc-root .ai-p-emulator .em-keys :focus-visible {
-  outline-color: var(--ai-phosphor);
-  outline-offset: -3px;
+/* the step in view: filled, semibold and marked with an arrow, so it never rests on colour */
+.tmc-root .ai-p-emulator .em-keys a[aria-current='step'] {
+  background: var(--p-ink);
+  color: var(--p-bg);
+  font-weight: 600;
+}
+.tmc-root .ai-p-emulator .em-keys a:focus-visible {
+  outline-offset: -2px;
 }
 .em-key-arrow {
   inline-size: 1ch;
   white-space: pre;
 }
-@media (max-width: 560px) {
-  .em-keys a {
-    font-size: 11px;
-    letter-spacing: 0;
-    flex-direction: column;
-    gap: 0;
+.em-key-n {
+  color: inherit;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+[dir='rtl'] .em-key-arrow {
+  display: inline-block;
+  transform: scaleX(-1);
+}
+@media (max-width: 640px) {
+  .em-keys {
+    inline-size: 100%;
+    box-sizing: border-box;
   }
-  .em-key-arrow {
+  .em-keys ol {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .tmc-root .ai-p-emulator .em-keys a {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .em-key-arrow,
+  .em-key-n {
     display: none;
   }
 }
 
-/* the chart */
-.em-slot {
-  block-size: 16px;
-  background: var(--ai-screen);
-  box-shadow: inset 0 -5px 0 var(--ai-edge-s);
-  margin-inline: -4px;
+/* ── the chapters of the run ───────────────────────────────────────────── */
+.em-step {
+  scroll-margin-block-start: 88px;
 }
-.em-chart {
-  position: relative;
-  background-color: var(--p-paper);
-  background-image:
-    linear-gradient(rgba(0, 102, 204, 0.22) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 102, 204, 0.22) 1px, transparent 1px),
-    linear-gradient(rgba(0, 102, 204, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 102, 204, 0.08) 1px, transparent 1px);
-  background-size:
-    48px 48px,
-    48px 48px,
-    4px 4px,
-    4px 4px;
-  box-shadow: inset 0 0 0 1px var(--p-mute), var(--ai-sheet-shadow);
-  padding: 0 clamp(14px, 3vw, 32px) 24px;
+.tmc-root .ai-p-emulator .ai-chapter-title {
+  font-size: clamp(28px, 3.4vw, 44px);
 }
-.em-sec {
+.ai-p-emulator .ai-chapter {
+  align-items: start;
+}
+.ai-p-emulator .ai-chapter-body p {
+  margin: 0;
+}
+
+/* the record lines a step writes, typed as the chapter arrives */
+.tmc-root .ai-p-emulator .em-typed {
   display: grid;
-  gap: 8px 40px;
-  grid-template-columns: minmax(0, 1fr);
-  padding-block-end: 56px;
-}
-@media (min-width: 900px) {
-  .em-sec {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: start;
-  }
-  .em-tick {
-    grid-column: 1 / -1;
-  }
-}
-.em-tick {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  padding-block: 28px 18px;
-}
-.em-tick-chip {
-  flex: none;
-  padding: 6px 12px;
-  background: var(--p-accent);
-  color: var(--p-on-accent);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.em-tick-line {
-  flex: 1;
-  block-size: 14px;
-  border-block-start: 2px solid var(--p-ink);
-  border-inline-end: 2px solid var(--p-ink);
-  background:
-    repeating-linear-gradient(90deg, var(--p-ink) 0 1px, transparent 1px 8px) 0 0 / 100% 6px no-repeat;
-  transform: translateY(0);
-}
-.em-note {
-  display: grid;
-  gap: 10px;
-  align-content: start;
-}
-.tmc-root .ai-p-emulator .em-h {
-  font-size: 21px;
-  font-weight: 700;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-.em-body {
-  font-size: 16px;
-  line-height: 1.6;
-  max-inline-size: 52ch;
-}
-.em-typed {
-  display: grid;
-  margin-block-start: 6px;
-  padding-inline-start: 12px;
-  border-inline-start: 3px solid var(--p-accent);
-  font: 500 13px/1.7 var(--ai-font-mono);
+  margin-block-start: clamp(20px, 2.4vw, 28px);
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--p-sheet);
+  color: var(--p-ink);
+  font: 400 13px/1.75 var(--ai-font-mono);
+  text-align: start;
+  overflow-x: auto;
 }
 .em-typed-line {
   display: block;
@@ -239,24 +147,31 @@
   max-inline-size: 100%;
 }
 .em-typed-k {
-  color: var(--p-pmute);
+  color: var(--p-mute);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .em-sec.is-armed .em-typed-line {
+  .ai-p-emulator [data-rise].is-armed:not(.is-in) .em-typed-line {
     inline-size: 0;
   }
-  .em-sec.is-in .em-typed-line {
-    animation: em-type calc(var(--n) * 14ms) steps(var(--n)) 100ms both;
-  }
-  @keyframes em-type {
-    from {
-      inline-size: 0;
-    }
+  .ai-p-emulator [data-rise].is-in .em-typed-line {
+    animation: em-type calc(var(--n) * 14ms) steps(var(--n)) 320ms both;
   }
 }
-.em-pen,
-.em-pen-wrap {
+@keyframes em-type {
+  from {
+    inline-size: 0;
+  }
+}
+
+/* ── a figure on the stage: a rounded print ────────────────────────────── */
+.em-print {
+  display: grid;
+  gap: 14px;
+  align-content: start;
   min-inline-size: 0;
+  padding: clamp(20px, 2.6vw, 32px);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
 }
 .em-pen {
   display: block;
@@ -265,21 +180,10 @@
   max-inline-size: 560px;
   overflow: visible;
 }
-.em-pen-wrap {
-  display: grid;
-  gap: 10px;
-  align-content: start;
-}
-.em-pen-wrap .em-pen {
-  inline-size: 100%;
-}
-.em-cap {
-  font-size: 14px;
-  line-height: 1.55;
+.tmc-root .ai-p-emulator .em-cap {
   max-inline-size: 60ch;
-  color: var(--p-ink);
-  background: var(--p-paper);
-  box-shadow: 0 0 0 6px var(--p-paper);
+  color: var(--p-ink-2);
+  font: 400 14px/1.55 var(--ai-font-text);
 }
 .em-ax text,
 .em-lab,
@@ -287,11 +191,12 @@
 .em-val {
   font-family: var(--ai-font-mono);
   font-size: 11px;
-  fill: var(--p-ink);
+  fill: var(--p-ink-2);
 }
 .em-lab {
   font-size: 12px;
   font-weight: 500;
+  fill: var(--p-ink);
 }
 .em-val {
   font-weight: 500;
@@ -313,39 +218,38 @@
 }
 .em-ax line,
 .em-lane {
-  stroke: var(--p-ink);
-  stroke-width: 1.2;
+  stroke: var(--p-mute);
+  stroke-width: 1;
 }
 .em-box {
-  fill: var(--p-paper);
-  fill-opacity: 0.85;
-  stroke: var(--p-ink);
-  stroke-width: 1.2;
+  fill: none;
+  stroke: var(--p-mute);
+  stroke-width: 1;
 }
 .em-gl {
   stroke: var(--p-ink);
-  stroke-opacity: 0.15;
+  stroke-opacity: 0.12;
 }
 .em-gl--major {
-  stroke-opacity: 0.4;
+  stroke-opacity: 0.32;
 }
 .em-guide {
-  stroke: var(--p-ink);
+  stroke: var(--p-mute);
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
 .em-nib {
   fill: var(--p-accent);
-  stroke: var(--p-paper);
+  stroke: var(--p-sheet);
   stroke-width: 2;
 }
 .em-nib-shape {
   fill: var(--p-accent);
 }
 .em-cell {
-  fill: var(--p-paper);
-  stroke: var(--p-ink);
-  stroke-width: 1.2;
+  fill: var(--p-bg);
+  stroke: var(--p-mute);
+  stroke-width: 1;
 }
 .em-brace {
   fill: none;
@@ -369,104 +273,49 @@
   stroke-dasharray: 7 4;
   stroke-width: 2;
 }
-.em-card {
+
+/* the run record */
+.tmc-root .ai-p-emulator .em-card {
   display: block;
-  padding: 14px 16px;
-  background: var(--p-paper);
-  box-shadow: inset 0 0 0 1.5px var(--p-ink);
-  font: 500 13px/1.7 var(--ai-font-mono);
+  max-inline-size: 100%;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font: 400 13px/1.75 var(--ai-font-mono);
   white-space: pre;
   overflow-x: auto;
-  max-inline-size: 100%;
-}
-.em-link,
-.em-btn {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  font: 500 13px/1 var(--ai-font-mono);
-  letter-spacing: 0.04em;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.em-link:hover {
-  color: var(--p-accent);
-}
-.tmc-root .ai-p-emulator a.em-btn {
-  padding-inline: 22px;
-  background: var(--p-accent);
-  color: var(--p-on-accent);
-  text-decoration: none;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.tmc-root .ai-p-emulator a.em-btn:hover {
-  background: var(--p-ink);
-}
-.em-sec--last {
-  padding-block-end: 16px;
-}
-.em-record {
-  max-inline-size: 560px;
-}
-.em-tear {
-  block-size: 18px;
-  background:
-    linear-gradient(135deg, var(--p-bg) 50%, transparent 50%) 0 0 / 14px 14px repeat-x,
-    linear-gradient(225deg, var(--p-bg) 50%, transparent 50%) 0 0 / 14px 14px repeat-x;
-  background-color: var(--p-paper);
-  border-block-end: 1px solid transparent;
-  margin-block-start: -1px;
-  box-shadow: 0 -1px 0 var(--p-ink);
+  text-align: start;
 }
 
-/* errata, on the housing */
-.em-errata {
-  margin-block-start: 48px;
-  display: grid;
-  gap: 18px;
-  border-block-start: 2px solid var(--p-ink);
-  padding-block-start: 18px;
-}
-.tmc-root .ai-p-emulator .em-h2 {
-  font-size: 18px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.em-errata ul {
-  display: grid;
-  gap: 18px 48px;
-  grid-template-columns: minmax(0, 1fr);
-}
-@media (min-width: 900px) {
-  .em-errata ul {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-.em-errata li {
-  font-size: 16px;
-  line-height: 1.6;
-  padding-inline-start: 14px;
-  border-inline-start: 3px solid var(--p-ink);
-}
-.em-errata li strong {
-  font-weight: 700;
-}
-.em-close {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 28px;
-  align-items: center;
-  padding-block-start: 12px;
-}
-.em-close p {
-  font: 500 18px/1.3 var(--ai-font-mono);
-  margin-inline-end: auto;
+/* ── what it does not decide ───────────────────────────────────────────── */
+.ai-p-emulator .ai-tile-title {
+  font-size: clamp(22px, 2.2vw, 28px);
 }
 
 /* figures are numeric and read left to right in every language: keeps SVG text anchors from mirroring */
 .ai-page svg {
   direction: ltr;
+}
+
+/* the launch line: the title, then its turn on a line of its own */
+.em-open .ai-hero2-title .ai-turn {
+  display: block;
+}
+
+/* a phone: record lines wrap rather than scroll, so they are set at once, not typed */
+@media (max-width: 640px) {
+  .em-typed-line,
+  .tmc-root .ai-p-emulator .em-card {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .em-typed-line {
+    inline-size: auto;
+  }
+  .ai-p-emulator [data-rise].is-armed:not(.is-in) .em-typed-line,
+  .ai-p-emulator [data-rise].is-in .em-typed-line {
+    inline-size: auto;
+    animation: none;
+  }
 }

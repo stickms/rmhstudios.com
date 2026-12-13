@@ -90,7 +90,8 @@
 }
 
 /* ── the three grounds: the names every page reads ─────────────────────── */
-:where(.ai-page[data-ground='paper'], .ai-page[data-ground='sheet']) {
+:where(.ai-page, .ai-band)[data-ground='paper'],
+:where(.ai-page, .ai-band)[data-ground='sheet'] {
   --p-bg: var(--ai-paper);
   --p-ink: var(--ai-ink);
   --p-ink-2: var(--ai-ink-2);
@@ -113,11 +114,11 @@
   --ai-sheet-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
   color-scheme: light;
 }
-:where(.ai-page[data-ground='sheet']) {
+:where(.ai-page, .ai-band)[data-ground='sheet'] {
   --p-bg: var(--ai-sheet);
   --p-sheet: var(--ai-paper);
 }
-:where(.ai-page[data-ground='screen']) {
+:where(.ai-page, .ai-band)[data-ground='screen'] {
   --p-bg: var(--ai-screen);
   --p-ink: var(--ai-on-screen);
   --p-ink-2: var(--ai-muted);
@@ -164,7 +165,7 @@
   background: var(--ai-verdigris);
   color: var(--ai-sheet);
 }
-.tmc-root .ai-page[data-ground='screen'] ::selection {
+.tmc-root :is(.ai-page, .ai-band)[data-ground='screen'] ::selection {
   background: var(--ai-phosphor);
   color: var(--ai-screen);
 }
@@ -241,7 +242,7 @@
   margin-block: 16px 24px;
   color: var(--p-ink);
 }
-.ai-page[data-ground='screen'] .ai-spike {
+:is(.ai-page, .ai-band)[data-ground='screen'] .ai-spike {
   color: var(--ai-on-screen);
 }
 [dir='rtl'] .ai-spike {
