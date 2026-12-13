@@ -92,6 +92,21 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/requests/:id` | `GET` `PATCH` | `lib/requests/api/requests.$id.server.ts` |
 | `/api/requests/:id/vote` | `POST` | `lib/requests/api/requests.$id.vote.server.ts` |
 
+## `/api/research`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/research/field` | `GET` | `lib/rmh-research/api/research.field.server.ts` |
+| `/api/research/pulse` | `GET` | `lib/rmh-research/api/research.pulse.server.ts` |
+| `/api/research/r-index` | `GET` `POST` | `lib/rmh-research/api/research.r-index.server.ts` |
+| `/api/research/register` | `GET` | `lib/rmh-research/api/research.register.server.ts` |
+| `/api/research/researcher` | `GET` | `lib/rmh-research/api/research.researcher.server.ts` |
+| `/api/research/researcher/works` | `GET` | `lib/rmh-research/api/research.researcher.works.server.ts` |
+| `/api/research/search` | `GET` | `lib/rmh-research/api/research.search.server.ts` |
+| `/api/research/suggest` | `GET` | `lib/rmh-research/api/research.suggest.server.ts` |
+| `/api/research/work` | `GET` | `lib/rmh-research/api/research.work.server.ts` |
+| `/api/research/work/citations` | `GET` | `lib/rmh-research/api/research.work.citations.server.ts` |
+
 ## `/api/reviews`
 
 | Route | Methods | Source |

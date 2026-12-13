@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { CAMPUS_COORDS as SOURCE_COORDS } from '@/lib/datacenter/network';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
-import { FIELDS } from '@/lib/rmh-research/fields';
+import { FIELDS } from '@/lib/rmh-research/scholar/fields';
 import { VERTICALS } from '@/lib/verticals';
 import { SERVICES, SERVICE_TABS, VENTURES, VENTURE_TABS, type ChipId } from '../identities';
 import { WORDMARK_OUTLINES } from '../wordmarks/outlines.gen';
@@ -78,7 +78,7 @@ describe('hub identity registry', () => {
     capital: { file: 'components/rmh-capital/styles/core.css', token: '--rc-paper' },
     adaptive: { file: 'components/rmhtech/shell.css', token: '--ai-paper' },
     datacenter: { file: 'components/rmh-datacenter/theme.css', token: '--dc-graphite' },
-    research: { file: 'components/rmh-research/rmh-research.css', token: '--vellum' },
+    research: { file: 'components/rmh-research/rmh-research.css', token: '--rr-ground' },
     // The clinic's page ground is light, and so are both of its neighbours on the hub. Its folder takes the graphite of
     // the clinic's dark readouts, which is the site's own second ground, so the folders still alternate.
     deeplink: { file: 'components/deeplink/deeplink.css', token: '--dl-enamel' },
@@ -150,8 +150,10 @@ describe('scene data is the brand facts', () => {
   it('shows the nine courses at their real diameters', () => {
     expect([...REBAR_DIAMETERS_MM]).toEqual(COURSES.map((c) => c.diameterMm));
   });
-  it('has twelve fields to draw', () => {
-    expect([...FIELD_CODES]).toEqual(FIELDS.map((f) => f.code));
+  it('draws twelve real OpenAlex fields', () => {
+    expect(FIELD_CODES).toHaveLength(12);
+    const codes = new Set(FIELDS.map((f) => f.code));
+    for (const code of FIELD_CODES) expect(codes.has(code), code).toBe(true);
   });
 });
 

@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { CovidPage } from '@/components/covid/CovidPage';
 import leakCss from '@/components/rmh-research/pages/leak.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import legacyCss from '@/components/rmh-research/legacy.css?url';
 
 /**
  * /rmh-research/reports/feature-leak — "Feature Leak: The True Origins of X",
@@ -25,7 +26,7 @@ export const Route = createFileRoute('/rmh-research/reports/feature-leak')({
       description: DESC,
       path: PATH,
     }),
-    links: [buildCanonical(PATH), { rel: 'stylesheet', href: leakCss }],
+    links: [buildCanonical(PATH), { rel: 'stylesheet', href: legacyCss }, { rel: 'stylesheet', href: leakCss }],
   }),
   component: CovidPage,
 });

@@ -1,0 +1,30 @@
+// RMH Research: what the co-scientist microsite keeps (components/rmh-research, lib/rmh-research).
+
+/// The r-index of a real researcher, measured from OpenAlex by the `research.r-index` job
+/// (lib/rmh-research/r-index-jobs.server.ts). Keyed by the OpenAlex author id and holding nothing about a member,
+/// so it is a public cache outside account erasure. `state` is the whole `RIndexState` (core papers, reach), the
+/// columns beside it are what the register sorts and filters on.
+model ResearchAuthorMetric {
+  authorId      String    @id @db.VarChar(24)
+  name          String    @db.VarChar(300)
+  institution   String?   @db.VarChar(300)
+  /// The OpenAlex field the researcher publishes in most (11 to 36).
+  fieldId       Int?
+  works         Int       @default(0)
+  citations     Int       @default(0)
+  h             Int?
+  r             Int       @default(0)
+  /// queued, running, done or failed.
+  status        String    @db.VarChar(12)
+  progressDone  Int       @default(0)
+  progressTotal Int       @default(0)
+  state         Json?
+  error         String?   @db.VarChar(300)
+  requestedAt   DateTime  @default(now())
+  computedAt    DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status, r(sort: Desc)])
+  @@index([fieldId, r(sort: Desc)])
+  @@map("research_author_metric")
+}

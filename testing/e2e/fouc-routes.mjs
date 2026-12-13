@@ -43,29 +43,19 @@ const ROUTE_TREE = join(REPO_ROOT, 'app/routeTree.gen.ts');
  */
 export const DYNAMIC_ROUTE_FIXTURES = {
   '/rmh-research/fields/$fieldId': {
-    path: '/rmh-research/fields/physics',
-    fidelity: 'full',
-    why: 'The RMH Research catalogue is checked-in data, so any field id renders the real page with no database.',
+    path: '/rmh-research/fields/medicine',
+    fidelity: 'shell',
+    why: 'The field head (name, code, domain band) is checked-in data; its ledger reads OpenAlex, which the audit does not reach, so it paints the band and the source-error row.',
   },
   '/rmh-research/authors/$authorId': {
-    path: '/rmh-research/authors/kofi-mensah-boateng',
-    fidelity: 'full',
-    why: 'A catalogue author (lib/rmh-research/data/physical.ts): the real page, no database.',
+    path: '/rmh-research/authors/A5067184382',
+    fidelity: 'shell',
+    why: 'A real OpenAlex author id (Jennifer Doudna). The profile comes from OpenAlex, which the audit does not reach, so it paints the bench shell and the source-error state.',
   },
   '/rmh-research/paper/$paperId': {
-    path: '/rmh-research/paper/two-phase-immersion-cooling-transport',
-    fidelity: 'full',
-    why: 'A catalogue paper (lib/rmh-research/data/physical.ts): the real page, no database.',
-  },
-  '/rmh-research/$section': {
-    path: '/rmh-research/academy',
-    fidelity: 'full',
-    why: 'An academy section page (lib/rmh-research/params.ts SECTION_IDS): built from the checked-in catalogue, no database.',
-  },
-  '/rmh-research/cabinet/$fieldId': {
-    path: '/rmh-research/cabinet/physics',
-    fidelity: 'full',
-    why: 'A cabinet plate: one engraving per catalogue field, no database.',
+    path: '/rmh-research/paper/W2919115771',
+    fidelity: 'shell',
+    why: 'A real OpenAlex work id ("Deep learning", 2015). The paper comes from OpenAlex, which the audit does not reach, so it paints the bench shell and the source-error state.',
   },
   '/marathon/$shareId': {
     path: '/marathon/fouc-audit',

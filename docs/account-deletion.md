@@ -474,7 +474,7 @@ Not handled yet, each with the reason it was deferred. Each is a later, reviewab
 
 ## Plain member columns
 
-A model with a column that holds a member's id and no relation to `User` is invisible to the registry above, and no foreign key cascades or nulls it. `PLAIN_MEMBER_COLUMNS` classifies each one with the same decisions plus `not-member` (the column holds something other than a site member's id, such as a Discord id or a worker id); `MEMBER_COLUMN_PATTERN` is the one list of column names that puts a model in this table. `lib/account/__tests__/erasure-plain-columns.test.ts` fails for a model with such a column that is not listed, for an `erase` or `deidentify` entry that `anonymizeAccount` does not carry out, and for a column the entry names that the model does not have. There is no `todo` here. 43 models.
+A model with a column that holds a member's id and no relation to `User` is invisible to the registry above, and no foreign key cascades or nulls it. `PLAIN_MEMBER_COLUMNS` classifies each one with the same decisions plus `not-member` (the column holds something other than a site member's id, such as a Discord id or a worker id); `MEMBER_COLUMN_PATTERN` is the one list of column names that puts a model in this table. `lib/account/__tests__/erasure-plain-columns.test.ts` fails for a model with such a column that is not listed, for an `erase` or `deidentify` entry that `anonymizeAccount` does not carry out, and for a column the entry names that the model does not have. There is no `todo` here. 44 models.
 
 | Model | Columns | Decision | Reason |
 | --- | --- | --- | --- |
@@ -507,6 +507,7 @@ A model with a column that holds a member's id and no relation to `User` is invi
 | `PostLifecycle` | `userId` | keep | The row stays with its post, which stays under "Deleted user" (`RMHark`: deidentify); its expiry still applies to the post. |
 | `ReadingHighlightPassage` | `userId` | cascade | Goes with a private highlight when `ReadingHighlight` is erased (`onDelete: Cascade`); the rows of a public highlight stay with it, as published content. Parent: `ReadingHighlight`. |
 | `ReleaseNote` | `authorId` | keep | Rules 2 and 3: published content stays under "Deleted user" (as posts do); the column points at the anonymised account, which names nobody. |
+| `ResearchAuthorMetric` | `authorId` | not-member | An OpenAlex author id (`A…`, a researcher in the scholarly record), not a site account: the row is the r-index RMH Research measured from public citation data, and holds nothing about who asked for it. |
 | `RMHboxMatch` | `winnerUserId` | deidentify | The match stays for its other players; the winner id is nulled (`winnerUserId` is optional; the player rows already say "Deleted user" and the snapshots are renamed by `scrubMatchSnapshots`). |
 | `RMHboxMatchPlayer` | `userId` | deidentify | A row in a shared match: the copied name becomes "Deleted user" and the row stays (`userId` is required and part of a unique key with the match). |
 | `RmhStudySession` | `userId` | cascade | Goes with the profile (`onDelete: Cascade`); the RMHStudy boards read the profile, so the member leaves them. Parent: `RmhStudyProfile`. |

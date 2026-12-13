@@ -3,7 +3,7 @@ import { analyseCitations, CARRIED_WEIGHT, classifyCitation, indexCut, isIndepen
 import type { Paper } from '../types';
 
 function paper(id: string, year: number, authors: string[], refs: string[] = [], field: Paper['field'] = 'physics'): Paper {
-  return { id, title: id, authors, year, field, venue: 'v', abstract: '', keywords: [], refs };
+  return { id, authors, year, field, refs };
 }
 
 describe('indexCut', () => {

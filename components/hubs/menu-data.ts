@@ -51,8 +51,8 @@ export const MENU_DESTINATIONS: Readonly<Record<ChipId, MenuDestination>> = {
     ['methods', '/deeplink/methods'],
   ]),
   research: pages('/rmh-research', [
+    ['search', '/rmh-research/search'],
     ['fields', '/rmh-research/fields'],
-    ['archive', '/rmh-research/archive'],
     ['authors', '/rmh-research/authors'],
     ['r-index', '/rmh-research/r-index'],
     ['psychology', '/rmh-research/psychology'],

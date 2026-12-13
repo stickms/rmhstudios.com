@@ -13,18 +13,21 @@ export const CAMPUS_COORDS: Record<string, { lon: number; lat: number }> = {
   'GRU-01': { lon: -46.63, lat: -23.55 },
 };
 
-/** The twelve fields of RMH Research by code, in display order (`lib/rmh-research/fields.ts`). */
+/**
+ * Twelve of the 26 OpenAlex fields RMH Research files work under, by code, in display order. Each is a code in
+ * `lib/rmh-research/scholar/fields.ts`; the ring shows a dozen so its labels stay legible at the chip's size.
+ */
 export const FIELD_CODES = [
   'MATH',
-  'CS',
-  'ENG',
+  'COMP',
+  'ENGI',
   'PHYS',
   'CHEM',
-  'ASTRO',
-  'EARTH',
-  'BIO',
-  'MED',
-  'NEURO',
-  'PSY',
-  'SOC',
+  'EART',
+  'BIOC',
+  'MEDI',
+  'NEUR',
+  'PSYC',
+  'SOCI',
+  'ECON',
 ] as const;

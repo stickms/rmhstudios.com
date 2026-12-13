@@ -1,0 +1,44 @@
+/* Search: the instrument at the top, then a filter rail beside the ledger of results.
+   On a phone the rail folds into a "Filters" disclosure above the results (the page opens it at
+   desktop widths, where the rail is its own column). */
+
+.rr .sr-head { gap: 14px; }
+.rr .sr-head .rr-h1 { max-width: 22ch; overflow-wrap: anywhere; }
+.rr .sr-head .rr-search { max-width: 880px; margin-top: 8px; }
+
+.rr .sr-body { align-items: start; padding-bottom: clamp(24px, 4vw, 48px); }
+.rr .sr-rail { display: grid; gap: 22px; min-width: 0; }
+
+.rr .sr-details > summary { list-style: none; width: max-content; }
+.rr .sr-details > summary::-webkit-details-marker { display: none; }
+.rr .sr-details > summary::after {
+  content: ''; width: 7px; height: 7px; margin-inline-start: 4px; border-inline-end: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--rr-t-1) var(--rr-ease);
+}
+.rr .sr-details[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.rr .sr-details[open] > .sr-filters { margin-top: 18px; }
+
+.rr .sr-filters { display: grid; gap: 22px; }
+.rr .sr-filter { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.rr .sr-filter .rr-tabs { max-width: 100%; }
+.rr .sr-filter > .rr-field { width: 100%; }
+.rr .sr-filter .rr-select { width: 100%; }
+.rr .sr-years { justify-items: stretch; }
+.rr .sr-years > .rr-btn { justify-self: start; }
+.rr .sr-years-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rr .sr-years-row .rr-input { width: 100%; font-family: var(--rr-mono); }
+
+.rr .sr-count { padding-bottom: 10px; }
+
+.rr .sr-intro { display: grid; gap: 18px; padding-top: 6px; max-width: 620px; }
+.rr .sr-intro .rr-kv { row-gap: 4px; border-top: 1px solid var(--rr-ink); padding-top: 10px; }
+.rr .sr-intro-row { display: contents; }
+.rr .sr-intro-row dt { padding-top: 12px; }
+.rr .sr-intro-row dd { display: flex; align-items: center; min-height: 40px; }
+.rr .sr-intro-row dd a { display: inline-flex; align-items: center; min-height: 40px; }
+@media (pointer: coarse) { .rr .sr-intro-row dd a { min-height: 44px; } }
+
+@media (min-width: 980px) {
+  .rr .sr-details > summary { display: none; }
+  .rr .sr-details[open] > .sr-filters { margin-top: 0; }
+}

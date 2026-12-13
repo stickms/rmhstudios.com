@@ -1,0 +1,36 @@
+/* A paper: its head (field, title, byline, venue, the read buttons), then the abstract and the
+   literature around it on the left and a rail on the right with the citation count drawn as a
+   year ruler and every identifier with a copy button. */
+
+.rr .wk-head { gap: 16px; max-width: 1040px; }
+.rr .wk-title { font-size: clamp(30px, 4.4vw, 58px); overflow-wrap: anywhere; hyphens: auto; }
+.rr .wk-byline { font-size: 16px; line-height: 1.5; color: var(--rr-ink-2); max-width: 80ch; }
+.rr .wk-byline a { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 3px; }
+.rr .wk-byline a:hover { text-decoration-color: currentColor; }
+.rr .wk-venue { font-size: 13px; }
+
+.rr .wk-body { padding-bottom: clamp(24px, 4vw, 56px); border-top: 1px solid var(--rr-rule); padding-top: clamp(24px, 4vw, 48px); }
+.rr .wk-main { display: grid; gap: clamp(32px, 5vw, 56px); min-width: 0; }
+.rr .wk-section { display: grid; gap: 14px; }
+.rr .wk-abstract { font-size: clamp(17px, 1.3vw, 18.5px); }
+.rr .wk-abstract p:first-child::first-letter {
+  font-family: var(--rr-display); font-weight: 380; float: inline-start; font-size: 3.3em; line-height: 0.8;
+  margin-inline-end: 0.08em; margin-top: 0.08em;
+}
+.rr:lang(ar) .wk-abstract p:first-child::first-letter { float: none; font-size: inherit; margin: 0; font-family: inherit; }
+
+.rr .wk-cites { display: grid; gap: 18px; }
+.rr .wk-none { padding-block: 18px; border-top: 1px solid var(--rr-ink); }
+
+.rr .wk-rail { display: grid; gap: 16px; min-width: 0; }
+.rr .wk-count { display: grid; gap: 12px; }
+.rr .wk-ids { display: grid; gap: 10px; }
+.rr .wk-id-list { display: grid; }
+.rr .wk-id-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px;
+  padding-block: 8px; border-top: 1px solid var(--rr-rule);
+}
+.rr .wk-id-row:first-child { border-top: 0; }
+.rr .wk-id-row dt { grid-column: 1 / -1; }
+.rr .wk-id-row dd { display: contents; }
+.rr .wk-id-row .rr-link { min-width: 0; padding-block: 4px; }

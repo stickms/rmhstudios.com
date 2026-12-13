@@ -313,9 +313,6 @@ const ALLOW = new Set<string>([
   // visible, stops on either change, never starts under reduced motion or without WebGL, and on unmount cancels
   // the frame, disposes every GPU resource and calls forceContextLoss().
   'components/rmh-pmc/motion/webgl/mount.ts',
-  // SETTLES: the RMH Research reveals hook polls once per frame, for at most 300 frames, until the page's lazily loaded
-  // markup has hydrated (so it never styles server HTML React still owns), then stops; unmount cancels the frame.
-  'components/rmh-research/motion/reveals.ts',
   // SETTLES (no loop): RMH Datacenter's Index and Power pages read the scroll position once per frame, and only when a
   // scroll event asked (`if (!raf) raf = requestAnimationFrame(read)`); the read never reschedules itself, and unmount
   // removes the listener and cancels the pending frame. Nothing runs at rest. (2026-12-07)
@@ -325,13 +322,6 @@ const ALLOW = new Set<string>([
   // resize), then stops on a still frame; it also stops while the canvas is off screen or the tab is hidden, never loops
   // under reduced motion (one frame per change), and on unmount cancels the frame and loses the context. (2026-12-07)
   'components/rmh-datacenter/cooling/thermal-effect.ts',
-  // IDLE-AT-REST: the RMH Research field page's strip schedules one frame per scroll event to move the minimap window
-  // (cancelling the pending one first), so nothing runs while the strip is still; unmount leaves no loop.
-  'components/rmh-research/FieldPage.tsx',
-  // IDLE-AT-REST: the RMH Research colophon schedules one frame per pointer move to set the width axis of its title
-  // (cancelling the pending one first), only on fine-pointer devices without reduced motion; nothing runs while the pointer
-  // is still, and unmount cancels the frame.
-  'components/rmh-research/ColophonPage.tsx',
   // IDLE-WHEN-UNSEEN, and idle at rest where the effect allows it: the venture microsites' effects kit
   // (components/venture-fx, 2026-12-06), a copy of the RMH PMC mount above for the ten venture sites, under the same
   // owner request (award-level motion on full-screen microsites). The loop starts only when the effect's host is within
