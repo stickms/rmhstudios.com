@@ -17,7 +17,7 @@ html[lang]:root:has(.tmc-root) {
   background-color: var(--ai-doc-bg) !important;
   scrollbar-color: #86868b var(--ai-doc-bg);
 }
-html[lang]:root:has(.tmc-root .ai-page[data-ground='screen']) {
+html[lang]:root:has(> body .tmc-root[data-ai-ground='screen']) {
   --ai-doc-bg: #000000;
 }
 html[lang]:root:has(.tmc-root) body,
@@ -43,7 +43,7 @@ html[lang]:root:has(.tmc-root) body::before {
   min-height: 100vh;
   min-height: 100svh;
 }
-.tmc-root:has(.ai-page[data-ground='screen']) {
+.tmc-root[data-ai-ground='screen'] {
   --ai-root-bg: #000000;
   color: #f5f5f7;
 }

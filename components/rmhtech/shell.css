@@ -467,7 +467,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   transition-duration: var(--ai-pen-dur);
   transition-timing-function: var(--ai-pen-ease);
 }
-.tmc-root:has(.ai-page[data-ground='screen']) .ai-bar:not([data-open]) .ai-bar-in {
+.tmc-root[data-ai-ground='screen'] .ai-bar:not([data-open]) .ai-bar-in {
   border-color: rgba(255, 255, 255, 0.12);
   background: rgba(29, 29, 31, 0.86);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
@@ -537,11 +537,11 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   corner-shape: round;
   background: currentColor;
 }
-.tmc-root:has(.ai-page[data-ground='screen']) .ai-bar:not([data-open]) .ai-bar-link {
+.tmc-root[data-ai-ground='screen'] .ai-bar:not([data-open]) .ai-bar-link {
   color: #d2d2d7;
 }
-.tmc-root:has(.ai-page[data-ground='screen']) .ai-bar:not([data-open]) .ai-bar-link:hover,
-.tmc-root:has(.ai-page[data-ground='screen']) .ai-bar:not([data-open]) .ai-bar-link[aria-current='page'] {
+.tmc-root[data-ai-ground='screen'] .ai-bar:not([data-open]) .ai-bar-link:hover,
+.tmc-root[data-ai-ground='screen'] .ai-bar:not([data-open]) .ai-bar-link[aria-current='page'] {
   color: #ffffff;
 }
 /* the menu button: a 44px circle with the three-line glyph, a cross while the menu is open */
@@ -563,7 +563,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-bar-btn[aria-expanded='true'] {
   background: rgba(0, 0, 0, 0.06);
 }
-.tmc-root:has(.ai-page[data-ground='screen']) .ai-bar:not([data-open]) .ai-bar-btn:hover {
+.tmc-root[data-ai-ground='screen'] .ai-bar:not([data-open]) .ai-bar-btn:hover {
   background: rgba(255, 255, 255, 0.12);
 }
 .ai-bar-btn svg {
@@ -575,7 +575,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   outline: 2px solid var(--ai-verdigris);
   outline-offset: 2px;
 }
-.tmc-root:has(.ai-page[data-ground='screen']) .ai-bar:not([data-open]) :focus-visible {
+.tmc-root[data-ai-ground='screen'] .ai-bar:not([data-open]) :focus-visible {
   outline-color: var(--ai-phosphor);
 }
 .ai-foot :focus-visible {

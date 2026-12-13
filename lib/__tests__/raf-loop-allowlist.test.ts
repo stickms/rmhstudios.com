@@ -448,6 +448,19 @@ const ALLOW = new Set<string>([
   // gameSurfaceDpr(), allocating nothing. At rest a new pose, view or size requests ONE settling frame and no successor.
   // `dispose()` cancels both handles on unmount. Under Still nothing starts until the reader presses Start.
   'components/rmhtech/fly/arena.ts',
+  // Adaptive Intelligence brain lab, Compose: the spike raster, rate and membrane plots (lab/scope.ts) and the live
+  // readouts. Not a loop: each frame message from the engine worker requests ONE frame if none is pending, and the frame
+  // paints the queued engine frames and requests no successor. The worker posts at most one frame every 16 ms and only
+  // while it runs; it is paused off screen (IntersectionObserver), while the tab is hidden and when the reader pauses, so
+  // at rest nothing is requested. Canvases are sized per resize at gameSurfaceDpr() and nothing is allocated per frame.
+  // Cleanup cancels the pending frame and terminates the worker. Under Still nothing runs until Run.
+  'components/rmhtech/lab/Compose.tsx',
+  // Adaptive Intelligence brain lab, Evolve: the world canvas and the chosen brain's firing. Not a loop: each frame
+  // message from the engine worker (about 60 a second watching, 10 in fast mode) requests ONE frame if none is pending;
+  // the frame draws the latest snapshot and requests no successor. The worker is paused off screen, while the tab is
+  // hidden and when the reader pauses. Up to 600 triangles a frame at a DPR clamped by gameSurfaceDpr(), allocating
+  // nothing. Cleanup cancels the pending frame and terminates the worker. Under Still nothing runs until Run.
+  'components/rmhtech/lab/Evolve.tsx',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { IZHIKEVICH_KINDS } from '@/lib/adaptive-intelligence/neuro';
 import {
@@ -79,5 +81,17 @@ describe('model ids and the registry', () => {
     expect(pageFor('/adaptive-intelligence/models')?.page.id).toBe('models');
     expect(pageFor('/adaptive-intelligence/nowhere')).toBeNull();
     expect(AI_PAGES.length).toBe(16);
+  });
+  it('each page draws on the ground the registry gives it (Layout stamps that ground on the root)', () => {
+    // The bar, the root and the document behind Safari's bars take their colour from the registry's ground, so it has
+    // to equal the ground each page passes to AiPage. Two pages use a shorter id in AiPage.
+    const alias: Record<string, string> = { neuro: 'neuromorphic', open: 'open-problems' };
+    const dir = join(__dirname, '..', 'pages');
+    const found: Record<string, string> = {};
+    for (const f of readdirSync(dir).filter((n) => n.endsWith('.tsx'))) {
+      const m = /<AiPage\s+id="([^"]+)"\s+ground="([^"]+)"/.exec(readFileSync(join(dir, f), 'utf8'));
+      if (m) found[alias[m[1]!] ?? m[1]!] = m[2]!;
+    }
+    for (const p of AI_PAGES) expect([p.id, found[p.id]]).toEqual([p.id, p.ground]);
   });
 });

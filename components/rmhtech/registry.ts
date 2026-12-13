@@ -45,7 +45,8 @@ export interface AiPageInfo {
   id: AiPageId;
   /** A concrete address (a sample one for the two templates with a parameter). */
   to: string;
-  /** The ground the page is written on: chart paper, a plain sheet laid on it, or the scope screen. */
+  /** The ground the page's `AiPage` is written on. Layout stamps it on the root (`data-ai-ground`), so the bar, the root
+   * and the document around it take the page's colour without a `:has()` rule; keep it equal to the page's own prop. */
   ground: AiGround;
   /** What the page is, in the instrument's vocabulary: the Index names it beside the page. */
   figure: AiFigure;
@@ -65,8 +66,8 @@ export const AI_PAGES: readonly AiPageInfo[] = [
   { id: 'method', to: `${BASE}/method`, ground: 'paper', figure: 'verdict' },
   { id: 'ledger', to: `${BASE}/ledger`, ground: 'paper', figure: 'register' },
   { id: 'compute', to: `${BASE}/compute`, ground: 'paper', figure: 'nomogram' },
-  { id: 'neuromorphic', to: `${BASE}/neuromorphic`, ground: 'screen', figure: 'floorplan' },
-  { id: 'ethics', to: `${BASE}/ethics`, ground: 'screen', figure: 'statements' },
+  { id: 'neuromorphic', to: `${BASE}/neuromorphic`, ground: 'paper', figure: 'floorplan' },
+  { id: 'ethics', to: `${BASE}/ethics`, ground: 'paper', figure: 'statements' },
   { id: 'open-problems', to: `${BASE}/open-problems`, ground: 'paper', figure: 'problems' },
   { id: 'careers', to: `${BASE}/careers`, ground: 'paper', figure: 'arbor' },
   { id: 'contact', to: `${BASE}/contact`, ground: 'paper', figure: 'slip' },

@@ -150,3 +150,23 @@ assets were taken.
 - **Strike Drive**, https://strikedrive.xyz/. Taken: the raised three-quarter camera on a low-poly diorama and a round
   pad ringed by a glowing line, which became the circular arena with its blue rim. Left: the driving game, the green
   palette and every asset.
+
+## The brain lab (2026-12-13)
+
+Three references for `/adaptive-intelligence/lab`. The Awwwards MCP had no node-editor or evolution sites, so these come
+from the open web. Ideas only; no code or assets were taken.
+
+- **TensorFlow Playground**, https://playground.tensorflow.org/ (Smilkov and Carter). Taken: Play, Pause, Step and
+  Reset side by side, and an edge's thickness for its weight. Sign is drawn with a dash and a different end mark as well
+  as colour, so it never rests on colour alone. Left: its palette, layout and code.
+- **cables.gl**, https://cables.gl/. Taken: connecting two operators by dragging a cable from port to port, and
+  select-to-edit in a side panel. Left: its interface and code.
+- **HTML5 Genetic Cars**, https://rednuht.org/genetic_cars_2/ (after BoxCar2D). Taken: a generation counter, best and
+  mean fitness per generation, a mutation-rate control, elite clones and a fast mode that stops drawing. Left: its
+  graphics, physics and code.
+
+## The floating bar and the menu (2026-12-13)
+
+After the global navigation of a product site: a translucent bar kept at the top, and a menu that unfolds as a sheet
+from under it, rows following it down a beat late. The curves are the system sheet's (`cubic-bezier(0.32, 0.72, 0, 1)`
+going in, `(0.4, 0, 1, 1)` going out) and the numbers are in shell.css.
