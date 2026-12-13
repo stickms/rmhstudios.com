@@ -34,7 +34,7 @@
 /* ── the six step links: a pill that holds above the run while it is read ── */
 .em-keys {
   position: sticky;
-  inset-block-start: 12px;
+  inset-block-start: calc(var(--ai-bar-clear) + 4px);
   z-index: 20;
   inline-size: fit-content;
   max-inline-size: 100%;

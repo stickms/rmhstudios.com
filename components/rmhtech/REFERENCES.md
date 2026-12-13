@@ -136,3 +136,37 @@ What the site does with them (scheme section 5): every control's fill and ink ch
 `cubic-bezier(0.22, 1, 0.36, 1)` and one spike runs along its foot in the same time; the bar's rule carries one pulse
 per navigation and the page's spike rule fires as it lands, 560ms on the plot curve; blocks on the index are plotted in
 from the inline start over 720ms on the same curve.
+
+## The fly arena (2026-12-13)
+
+Three references for `/adaptive-intelligence/fly`, found with the Awwwards MCP. Ideas and measurements only; no code or
+assets were taken.
+
+- **Window to Mars**, https://windowtomars.com/ (nominee). Taken: the framed stage with corner brackets, ruled live
+  readout cells with the label above the value, and a live status chip. Left: the photography, the planet imagery and
+  the orange palette.
+- **Never Just a Building**, https://neverjustabuilding.org. Taken: a dataset drawn as points of light on black, which
+  became the brain map (one point per neuron, lit by its rate). Left: the serif type and the scroll story.
+- **Strike Drive**, https://strikedrive.xyz/. Taken: the raised three-quarter camera on a low-poly diorama and a round
+  pad ringed by a glowing line, which became the circular arena with its blue rim. Left: the driving game, the green
+  palette and every asset.
+
+## The brain lab (2026-12-13)
+
+Three references for `/adaptive-intelligence/lab`. The Awwwards MCP had no node-editor or evolution sites, so these come
+from the open web. Ideas only; no code or assets were taken.
+
+- **TensorFlow Playground**, https://playground.tensorflow.org/ (Smilkov and Carter). Taken: Play, Pause, Step and
+  Reset side by side, and an edge's thickness for its weight. Sign is drawn with a dash and a different end mark as well
+  as colour, so it never rests on colour alone. Left: its palette, layout and code.
+- **cables.gl**, https://cables.gl/. Taken: connecting two operators by dragging a cable from port to port, and
+  select-to-edit in a side panel. Left: its interface and code.
+- **HTML5 Genetic Cars**, https://rednuht.org/genetic_cars_2/ (after BoxCar2D). Taken: a generation counter, best and
+  mean fitness per generation, a mutation-rate control, elite clones and a fast mode that stops drawing. Left: its
+  graphics, physics and code.
+
+## The floating bar and the menu (2026-12-13)
+
+After the global navigation of a product site: a translucent bar kept at the top, and a menu that unfolds as a sheet
+from under it, rows following it down a beat late. The curves are the system sheet's (`cubic-bezier(0.32, 0.72, 0, 1)`
+going in, `(0.4, 0, 1, 1)` going out) and the numbers are in shell.css.

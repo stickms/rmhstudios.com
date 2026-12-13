@@ -210,10 +210,10 @@
 @media (min-width: 900px) and (min-height: 640px) {
   .nm-track.is-pinned .nm-stage {
     position: sticky;
-    inset-block-start: var(--ai-bar-h);
+    inset-block-start: var(--ai-bar-clear);
     display: flex;
     flex-direction: column;
-    block-size: calc(100svh - var(--ai-bar-h));
+    block-size: calc(100svh - var(--ai-bar-clear));
     overflow: clip;
   }
   .nm-track.is-pinned .nm-strip {

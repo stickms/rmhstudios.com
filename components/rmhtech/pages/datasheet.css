@@ -100,11 +100,11 @@
 }
 @media (min-width: 760px) {
   .ai-p-model {
-    --ds-stick: 80px;
+    --ds-stick: calc(var(--ai-bar-clear) + 76px);
   }
   .ai-ds-index {
     position: sticky;
-    inset-block-start: 12px;
+    inset-block-start: calc(var(--ai-bar-clear) + 4px);
   }
 }
 @media (max-width: 759px) {

@@ -1,0 +1,694 @@
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence/fly: the page sheet (kit.css carries the recipes). What is only this page's is the simulator
+   on the stage: a row of ruled live readouts (label above value, after Window to Mars), the framed arena with corner
+   brackets, the brain map beside it, the controls as pills and segmented pills (the pattern of method.css), and the
+   scope (a spike raster and seven descending-neuron lanes). The fly's state is a word and a glyph, never a colour alone;
+   the readout rows of the raster are the ground's orange above a rule, the rest blue below it, and the key says so.
+   Cost: the arena's canvas paints at most once per display frame while a run is on screen (arena.ts), the panels once
+   per worker frame (about 15 a second); nothing in this sheet animates.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.fly-hero .ai-hero2-meta {
+  font-variant-numeric: tabular-nums;
+}
+
+.fly-sim {
+  display: grid;
+  gap: clamp(18px, 2.4vw, 28px);
+  scroll-margin-block-start: calc(var(--ai-bar-h, 52px) + 24px);
+}
+
+/* ── live readouts: ruled cells, label above value ─────────────────────── */
+.fly-readouts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-block: 1px solid var(--p-rule);
+}
+.fly-readouts > div {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-block-end: 1px solid var(--p-rule);
+}
+.fly-readouts > div:nth-child(odd) {
+  border-inline-end: 1px solid var(--p-rule);
+}
+.fly-readouts > div:last-child {
+  grid-column: span 2;
+  border-inline-end: 0;
+  border-block-end: 0;
+}
+@media (min-width: 760px) {
+  .fly-readouts {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .fly-readouts > div,
+  .fly-readouts > div:nth-child(odd) {
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--p-rule);
+  }
+  .fly-readouts > div:last-child {
+    grid-column: auto;
+    border-inline-end: 0;
+  }
+}
+.fly-readouts dt {
+  color: var(--p-ink-2);
+  font: 400 13px/1.3 var(--ai-font-text);
+}
+.fly-readouts dd {
+  margin: 0;
+  color: var(--p-ink);
+  font: 500 clamp(20px, 2.2vw, 26px) / 1.1 var(--ai-font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* ── the rig: arena and brain map ──────────────────────────────────────── */
+.fly-rig {
+  display: grid;
+  gap: clamp(18px, 2.4vw, 28px);
+}
+@media (min-width: 1000px) {
+  .fly-rig {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    align-items: start;
+  }
+}
+/* narrower, the controls follow the arena straight away and the brain map moves down beside the scope */
+@media (max-width: 999px) {
+  .fly-rig {
+    display: contents;
+  }
+  .fly-side {
+    order: 1;
+  }
+  .fly-scope {
+    order: 2;
+  }
+}
+
+.fly-stage {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: var(--ai-tile-r, 28px);
+  corner-shape: round;
+  background: var(--p-sheet);
+  box-shadow: inset 0 0 0 1px var(--p-rule);
+}
+@media (max-width: 599px) {
+  .fly-stage {
+    aspect-ratio: 4 / 5;
+  }
+}
+.fly-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+.fly-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+
+/* corner brackets: decoration on the frame */
+.fly-corner {
+  position: absolute;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 0 solid var(--p-ink-2);
+  pointer-events: none;
+}
+.fly-corner[data-c='ss'] {
+  inset-block-start: 14px;
+  inset-inline-start: 14px;
+  border-block-start-width: 1px;
+  border-inline-start-width: 1px;
+}
+.fly-corner[data-c='se'] {
+  inset-block-start: 14px;
+  inset-inline-end: 14px;
+  border-block-start-width: 1px;
+  border-inline-end-width: 1px;
+}
+.fly-corner[data-c='es'] {
+  inset-block-end: 14px;
+  inset-inline-start: 14px;
+  border-block-end-width: 1px;
+  border-inline-start-width: 1px;
+}
+.fly-corner[data-c='ee'] {
+  inset-block-end: 14px;
+  inset-inline-end: 14px;
+  border-block-end-width: 1px;
+  border-inline-end-width: 1px;
+}
+
+/* what the fly is doing: a glyph and a word on a dark chip */
+.fly-doing {
+  position: absolute;
+  inset-block-start: 22px;
+  inset-inline-start: 26px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  max-inline-size: calc(100% - 52px);
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: rgba(0, 0, 0, 0.72);
+  color: var(--ai-on-screen, #f5f5f7);
+  font: 600 15px/1.2 var(--ai-font-text);
+  pointer-events: none;
+}
+.fly-doing-glyph {
+  color: var(--p-accent-2);
+  font-size: 12px;
+}
+.fly-doing-note {
+  color: var(--ai-muted, #a1a1a6);
+  font-weight: 400;
+  font-size: 13px;
+}
+
+/* the gate before a run: Start, the size, the progress */
+.fly-gate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 55%, transparent 0 22%, var(--p-rule) 22.2% 22.4%, transparent 22.6%),
+    radial-gradient(circle at 50% 55%, transparent 0 38%, var(--p-rule) 38.2% 38.4%, transparent 38.6%),
+    var(--p-sheet);
+}
+.fly-gate > * {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+.fly-gate-line {
+  max-inline-size: 34ch;
+  margin: 0;
+  color: var(--p-ink);
+  font: 500 clamp(17px, 1.8vw, 21px) / 1.35 var(--ai-font-text);
+  letter-spacing: -0.015em;
+}
+.fly-gate-meta {
+  max-inline-size: 40ch;
+  margin: 0;
+  color: var(--p-ink-2);
+  font: 400 14px/1.4 var(--ai-font-text);
+  font-variant-numeric: tabular-nums;
+}
+.fly-progress {
+  inline-size: min(320px, 70vw);
+  block-size: 6px;
+  border: 0;
+  border-radius: 999px;
+  corner-shape: round;
+  overflow: hidden;
+  background: var(--p-rule);
+  accent-color: var(--p-accent);
+  appearance: none;
+}
+.fly-progress::-webkit-progress-bar {
+  background: var(--p-rule);
+}
+.fly-progress::-webkit-progress-value {
+  background: var(--p-accent);
+}
+.fly-progress::-moz-progress-bar {
+  background: var(--p-accent);
+}
+
+/* ── beside the arena ──────────────────────────────────────────────────── */
+.fly-side {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.fly-panel-h {
+  margin: 0;
+  color: var(--p-ink);
+  font: 600 15px/1.3 var(--ai-font-text);
+  letter-spacing: -0.01em;
+}
+.fly-map {
+  position: relative;
+  aspect-ratio: 2.08;
+  border-radius: 16px;
+  corner-shape: round;
+  background: var(--p-sheet);
+  overflow: hidden;
+}
+.fly-map canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.fly-map-side {
+  position: absolute;
+  inset-block-end: 6px;
+  color: var(--p-ink-2);
+  font: 500 12px/1 var(--ai-font-mono);
+}
+/* the brain's own left and right, so these stay put in Arabic */
+.fly-map-side[data-side='l'] {
+  left: 10px;
+}
+.fly-map-side[data-side='r'] {
+  right: 10px;
+}
+
+.fly-classes {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fly-classes li {
+  display: grid;
+  grid-template-columns: minmax(0, 9em) minmax(0, 1fr) 8.5ch;
+  gap: 10px;
+  align-items: center;
+  min-block-size: 24px;
+  font: 400 13px/1.3 var(--ai-font-text);
+  color: var(--p-ink-2);
+}
+.fly-classes li.fly-note {
+  display: block;
+}
+.fly-class-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fly-class-bar {
+  block-size: 6px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-rule);
+  overflow: hidden;
+}
+.fly-class-bar > span {
+  display: block;
+  block-size: 100%;
+  background: var(--p-accent);
+}
+.fly-class-hz {
+  color: var(--p-ink);
+  font: 500 12px/1 var(--ai-font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.fly-note {
+  margin: 0;
+  color: var(--p-ink-2);
+  font: 400 13px/1.45 var(--ai-font-text);
+}
+
+/* ── controls ──────────────────────────────────────────────────────────── */
+.fly-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 18px 28px;
+}
+.fly-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tmc-root .ai-page .fly-sim .ai-btn {
+  font-size: 15px;
+  padding-inline: 18px;
+}
+.tmc-root .ai-page .fly-sim .ai-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tmc-root .ai-page .fly-sim .ai-btn--ghost:disabled:hover {
+  background: transparent;
+  color: var(--p-accent);
+}
+.tmc-root .ai-page .fly-sim .fly-main {
+  min-inline-size: 7.5em;
+}
+.fly-stim {
+  gap: 8px;
+}
+.fly-stim-state {
+  font: 500 12px/1 var(--ai-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.fly-stim-state:empty {
+  display: none;
+}
+.fly-stim-state::before {
+  content: '● ';
+}
+
+.fly-legend {
+  display: block;
+  margin-block-end: 6px;
+  padding: 0;
+  color: var(--p-ink-2);
+  font: 400 13px/1.3 var(--ai-font-text);
+}
+.fly-seg {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fly-seg-in {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  corner-shape: round;
+  background: var(--p-bg);
+  box-shadow: inset 0 0 0 1px var(--p-rule);
+}
+.fly-seg-opt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  corner-shape: round;
+  color: var(--p-ink-2);
+  font: 400 15px/1.2 var(--ai-font-text);
+  white-space: nowrap;
+  cursor: pointer;
+  isolation: isolate;
+}
+/* the fill of the choice sits on its own layer, so changing the choice cross-fades it (motion below) */
+.fly-seg-opt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: var(--p-ink);
+  opacity: 0;
+}
+.fly-seg-opt input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.fly-seg-opt:hover:not(:has(input:checked)) {
+  color: var(--p-ink);
+}
+/* the choice: filled and semibold */
+.fly-seg-opt:has(input:checked) {
+  color: var(--p-bg);
+  font-weight: 600;
+}
+.fly-seg-opt:has(input:checked)::before {
+  opacity: 1;
+}
+.fly-seg-opt:has(input:focus-visible) {
+  outline: 2px solid var(--ai-focus);
+  outline-offset: 2px;
+  z-index: 1;
+}
+
+.fly-range {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'l v' 's s';
+  gap: 0 12px;
+  align-items: center;
+  inline-size: min(100%, 280px);
+}
+.fly-range .fly-legend {
+  grid-area: l;
+  margin: 0;
+}
+.fly-range-v {
+  grid-area: v;
+  color: var(--p-ink);
+  font: 500 13px/1 var(--ai-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.fly-range input[type='range'] {
+  grid-area: s;
+  inline-size: 100%;
+  min-block-size: 44px;
+  margin: 0;
+  accent-color: var(--p-accent);
+  cursor: pointer;
+}
+.fly-range input[type='range']:focus-visible,
+.fly-check input:focus-visible {
+  outline: 2px solid var(--ai-focus);
+  outline-offset: 2px;
+}
+.fly-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  color: var(--p-ink);
+  font: 400 15px/1.3 var(--ai-font-text);
+  cursor: pointer;
+}
+.fly-check input {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  accent-color: var(--p-accent);
+}
+:is(.fly-range, .fly-check):has(input:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ── the scope ─────────────────────────────────────────────────────────── */
+.fly-scope {
+  display: grid;
+  gap: clamp(18px, 2.4vw, 28px);
+}
+@media (min-width: 1000px) {
+  .fly-scope {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
+.fly-raster,
+.fly-lanes {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: clamp(16px, 2vw, 22px);
+  border-radius: 20px;
+  corner-shape: round;
+  background: var(--p-sheet);
+}
+.fly-raster-canvas {
+  display: block;
+  inline-size: 100%;
+  block-size: clamp(220px, 28vw, 300px);
+}
+.fly-key {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 3px;
+  margin-inline-end: 6px;
+  vertical-align: middle;
+  background: var(--p-accent);
+}
+.fly-key[data-k='fixed'] {
+  background: var(--p-accent-2);
+  block-size: 6px;
+}
+.fly-lanes ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fly-lane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'n v' 'c c';
+  gap: 2px 10px;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--p-rule);
+}
+.fly-lane:last-child {
+  border-block-end: 0;
+}
+.fly-lane-name {
+  grid-area: n;
+  color: var(--p-ink-2);
+  font: 400 13px/1.3 var(--ai-font-text);
+}
+.fly-lane-v {
+  grid-area: v;
+  color: var(--p-ink);
+  font: 500 13px/1.3 var(--ai-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.fly-lane-canvas {
+  grid-area: c;
+  display: block;
+  inline-size: 100%;
+  block-size: 26px;
+}
+
+/* ── the page below the simulator ──────────────────────────────────────── */
+.fly-cells {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fly-cells li + li {
+  margin-block-start: 6px;
+}
+.ai-tile-body .fly-cells {
+  margin-block: 14px;
+  padding-inline-start: 1.1em;
+  list-style: disc;
+}
+.ai-tile-body .fly-cells li::marker {
+  color: var(--p-accent);
+}
+.fly-type {
+  color: var(--p-ink);
+  font-family: var(--ai-font-mono);
+  font-size: 0.92em;
+}
+.fly-cite {
+  display: block;
+  margin-block-start: 10px;
+  color: var(--p-ink-2);
+  font-size: 14px;
+}
+.fly-dropped {
+  max-inline-size: 70ch;
+  margin-block-start: clamp(20px, 2.4vw, 28px);
+}
+
+:lang(ar) :is(.fly-sim, .fly-cells) {
+  --ai-font-text: var(--ai-font-arabic);
+}
+
+/* ── motion ────────────────────────────────────────────────────────────────
+   The shell's rules (shell.css): only transform, opacity and clip-path move; going in is 460ms on the sheet's ease-out,
+   going out 300ms ease-in; a press gives to 0.96 in 120ms and springs back on the pen's ease. The gate folds away when
+   the network is built (it stays in the tree, inert, until its animation ends; Simulator.tsx), the behaviour chip and its
+   word cross-fade as the fly changes what it does, the fill of a segmented choice cross-fades. Under Still or reduced
+   motion every change is a cut. */
+.fly-gate[data-state='closing'] {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .fly-seg-opt::before {
+    transform: scale(0.92);
+    transition-property: opacity, transform;
+    transition-duration: 300ms, 460ms;
+    transition-timing-function: ease, var(--ai-menu-ease);
+  }
+  html:not([data-jelly-motion='still']) .fly-seg-opt:has(input:checked)::before {
+    transform: none;
+  }
+  html:not([data-jelly-motion='still']) .fly-seg-opt {
+    transition-property: transform;
+    transition-duration: var(--ai-pen-dur);
+    transition-timing-function: var(--ai-pen-ease);
+  }
+  html:not([data-jelly-motion='still']) .fly-seg-opt:active {
+    transform: scale(0.96);
+    transition-duration: 120ms;
+  }
+  html:not([data-jelly-motion='still']) .fly-gate[data-state='closing'] {
+    animation-name: fly-gate-out;
+    animation-duration: 300ms;
+    animation-timing-function: var(--ai-menu-ease-in);
+    animation-fill-mode: both;
+  }
+  html:not([data-jelly-motion='still']) .fly-doing {
+    animation-name: fly-rise-in;
+    animation-duration: 460ms;
+    animation-timing-function: var(--ai-menu-ease);
+    animation-fill-mode: both;
+  }
+  html:not([data-jelly-motion='still']) .fly-doing-word {
+    animation-name: fly-word-in;
+    animation-duration: 460ms;
+    animation-timing-function: var(--ai-menu-ease);
+    animation-fill-mode: both;
+  }
+  html:not([data-jelly-motion='still']) .fly-stim-state:not(:empty) {
+    animation-name: fly-word-in;
+    animation-duration: 300ms;
+    animation-timing-function: var(--ai-menu-ease);
+    animation-fill-mode: both;
+  }
+}
+@keyframes fly-gate-out {
+  to {
+    opacity: 0;
+    transform: scale(1.02);
+  }
+}
+@keyframes fly-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes fly-word-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* a stimulus: what it drives and what is read, as label and value */
+.fly-io {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.fly-io dt {
+  color: var(--p-ink-2);
+  font: 500 12px/1.3 var(--ai-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.fly-io dt:not(:first-child) {
+  margin-block-start: 10px;
+}
+.fly-io dd {
+  margin: 0;
+  color: var(--p-ink);
+  font: 400 16px/1.45 var(--ai-font-text);
+}
+:lang(ar) .fly-io {
+  --ai-font-text: var(--ai-font-arabic);
+}
+:lang(ar) .fly-io dt {
+  text-transform: none;
+  letter-spacing: 0;
+}

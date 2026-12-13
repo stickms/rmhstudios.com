@@ -27,7 +27,7 @@
 }
 .et-count {
   position: sticky;
-  inset-block-start: calc(var(--ai-bar-h) + 28px);
+  inset-block-start: calc(var(--ai-bar-clear) + 20px);
   align-self: start;
   display: grid;
   gap: 6px;

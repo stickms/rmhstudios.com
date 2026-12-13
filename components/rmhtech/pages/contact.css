@@ -12,7 +12,7 @@
 @media (min-width: 960px) {
   .ct-env {
     position: sticky;
-    inset-block-start: calc(var(--ai-bar-h) + 24px);
+    inset-block-start: calc(var(--ai-bar-clear) + 16px);
   }
 }
 @media (min-width: 760px) and (max-width: 959.98px) {
