@@ -540,8 +540,9 @@ services:
     container_name: ${COMPOSE_PROJECT_NAME:-rmhstudios}-jobs
     # 768m, not 512m: on 2026-11-09 a deploy was rolled back because this container restarted once, three minutes
     # into the web bake, with no `jobs.stopping`, no `[jobs] fatal` and no stack in its log — the signature of a
-    # SIGKILL (cgroup OOM), at a minute where several cron ticks coincide. deploy.sh counts ANY change in a worker's
-    # RestartCount as a failed release (`check_workers`), so one transient kill rolled back the whole non-web fleet.
+    # SIGKILL (cgroup OOM), at a minute where several cron ticks coincide. deploy.sh then counted ANY change in a worker's
+    # RestartCount as a failed release (`check_workers`; it now waits for the worker to run steadily instead), so one
+    # transient kill rolled back the whole non-web fleet.
     # 768m matches the other workers that carry ~37 queues' worth of Prisma + pg-boss; it is a ceiling, the
     # reservation below is what the scheduler counts on.
     # 1280m (was 768m, D3): the vibe thumbnail cron launches headless Chromium here (PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,

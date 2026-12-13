@@ -618,7 +618,9 @@ shard whatever the timings say (`lib/__tests__/vitest-sequencer.test.ts`), so st
 coverage. Refresh them from a whole-suite run (main, nightly or ci-after-promotion): `gh run view <id> --log > run.log`,
 then `node scripts/ci/vitest-timings.mjs run.log --source "<id>"`. Both files match select-tests' global `vitest*` rule,
 so a change to either runs the whole suite. A test file that alone takes most of a shard (as
-`deploy-orchestration.test.ts` did, 174 s) is split into files instead: a file runs on one worker.
+`deploy-orchestration.test.ts` did, 174 s) is split into files instead: a file runs on one worker. For the same reason
+the `deploy.sh` and `hotswap-web.sh` files under `lib/__tests__/deploy-orchestration/` and `deploy/__tests__/` stay
+near 30 s each on CI or less (the 41-84 s files were split again on 2026-12-13).
 
 **Promotion: main ships what the pull request tested.** For a same-repository pull request, candidate-image's `build`
 pushes its images as `candidate-<tree>` (the merge ref's `git rev-parse HEAD^{tree}`). Only after `test` passes against

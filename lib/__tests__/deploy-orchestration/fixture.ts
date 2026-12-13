@@ -287,9 +287,14 @@ case "$*" in
   *'--profile exchange up'*)
     if [ "\${MOCK_EXCHANGE_UP_FAIL:-0}" = 1 ]; then echo 'no such image: rmhstudios-prod-exchange:latest' >&2; exit 1; fi ;;
   *'{{.State.Running}} {{.RestartCount}}'*)
+    # MOCK_FLAP_FIRST_WAVE=1: every look sees one more restart until the first wave has reported, then none: the
+    # first wave never sees a worker steady and fails it, the second look finds it settled.
+    if [ "\${MOCK_FLAP_FIRST_WAVE:-0}" = 1 ] && [ ! -s "$HEALTH_RESULT_FILE" ]; then
+      n=$(( $(cat "$MOCK_ROOT/flaps" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/flaps"; echo "true $n"
+    elif [ "\${MOCK_FLAP_FIRST_WAVE:-0}" = 1 ]; then echo "true $(cat "$MOCK_ROOT/flaps" 2>/dev/null || echo 0)"
     # MOCK_FLAP_UNTIL=k: the workers restart from the first look on, one restart per look, until k restarts (then
-    # they are stable). With k >= 6 the first wave (3 baseline looks, 3 more after) fails every worker.
-    if [ -n "\${MOCK_FLAP_UNTIL:-}" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
+    # they are stable).
+    elif [ -n "\${MOCK_FLAP_UNTIL:-}" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
       n=$(( $(cat "$MOCK_ROOT/flaps" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$MOCK_ROOT/flaps"
       echo "true $(( n < MOCK_FLAP_UNTIL ? n : MOCK_FLAP_UNTIL ))"
     elif [ -f "$MOCK_ROOT/late-failure" ] && [ ! -f "$MOCK_ROOT/restored" ]; then
@@ -399,6 +404,8 @@ case "$*" in *--output=size*) printf 'Size\\n100G\\n' ;; *) printf 'Avail\\n%sG\
     DEPLOY_PULL_RESERVE_GB: '0',
     DEPLOY_HEADROOM_GB: '0',
     WORKER_SETTLE_SECONDS: '0',
+    WORKER_POLL_SECONDS: '0.1',
+    WORKER_HEALTH_DEADLINE_SECONDS: '2',
     POST_DEPLOY_GUARD: '0',
     GUARD_LOG: posix(join(dir, 'guard.log')),
     APACHE_SITES_DIR: posix(join(dir, 'sites')),
