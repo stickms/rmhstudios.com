@@ -597,7 +597,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 
 /* ── the menu: a full sheet under the bar, the pages in four groups ──────
    Small grey group names and large semibold rows, as on a product site's menu. The current page carries a dot, ink
-   instead of ink-2 and aria-current. Rows rise in once, 24ms apart (opacity and a transform, 360ms); none under Still. */
+   instead of ink-2 and aria-current. Its motion is below. */
 .ai-index {
   position: fixed;
   inset: 0;
@@ -696,19 +696,114 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-index-cta:focus-visible {
   outline-offset: 3px;
 }
+/* ── the menu's motion, after a product site's menu ──────────────────────
+   Opening, the sheet unfolds downward from under the bar (a clip-path inset from the bottom edge, 460ms on Apple's
+   ease-out), and the headings and rows follow it down, 70ms late and 18ms apart (opacity and a 12px rise, 520ms). Closing,
+   the rows fade out at once (160ms) and the sheet folds back up under the bar (300ms, ease-in). Every frame is clip-path,
+   opacity and transform on one layer: composited, nothing laid out. Under Still or reduced motion the sheet appears and
+   goes with no motion. */
+.tmc-root {
+  --ai-menu-ease: cubic-bezier(0.32, 0.72, 0, 1); /* the system sheet's ease-out */
+  --ai-menu-ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+.ai-index[data-state='closing'] {
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .ai-index:not([hidden]) :is(.ai-index-h, .ai-index-row, .ai-index-cta) {
-    animation-name: ai-index-in;
-    animation-duration: 360ms;
-    animation-timing-function: var(--ai-pen-ease);
+  html:not([data-jelly-motion='still']) .ai-index[data-state='open'] {
+    animation-name: ai-sheet-down;
+    animation-duration: 460ms;
+    animation-timing-function: var(--ai-menu-ease);
     animation-fill-mode: both;
-    animation-delay: calc(var(--i, 0) * 24ms);
+  }
+  html:not([data-jelly-motion='still']) .ai-index[data-state='closing'] {
+    animation-name: ai-sheet-up;
+    animation-duration: 300ms;
+    animation-timing-function: var(--ai-menu-ease-in);
+    animation-fill-mode: both;
+  }
+  html:not([data-jelly-motion='still']) .ai-index[data-state='open'] :is(.ai-index-h, .ai-index-row, .ai-index-cta) {
+    animation-name: ai-index-in;
+    animation-duration: 520ms;
+    animation-timing-function: var(--ai-menu-ease);
+    animation-fill-mode: both;
+    animation-delay: calc(70ms + var(--i, 0) * 18ms);
+  }
+  html:not([data-jelly-motion='still']) .ai-index[data-state='closing'] :is(.ai-index-h, .ai-index-row, .ai-index-cta) {
+    animation-name: ai-index-out;
+    animation-duration: 160ms;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+  }
+}
+@keyframes ai-sheet-down {
+  from {
+    clip-path: inset(0 0 calc(100% - var(--ai-bar-clear)) 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes ai-sheet-up {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 calc(100% - var(--ai-bar-clear)) 0);
   }
 }
 @keyframes ai-index-in {
   from {
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-12px);
+  }
+}
+@keyframes ai-index-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* the menu button: the three lines turn a quarter and fade as the cross turns in after them (opacity and transform,
+   360ms); under Still the glyphs swap */
+.ai-bar-btn > svg {
+  grid-area: 1 / 1;
+}
+.ai-burger-x,
+.ai-bar-btn[aria-expanded='true'] .ai-burger-menu {
+  opacity: 0;
+}
+.ai-bar-btn[aria-expanded='true'] .ai-burger-x {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .ai-bar-btn > svg {
+    transition-property: opacity, transform;
+    transition-duration: 240ms, 360ms;
+    transition-timing-function: ease, var(--ai-menu-ease);
+  }
+  html:not([data-jelly-motion='still']) .ai-burger-x {
+    transform: rotate(-90deg) scale(0.6);
+  }
+  html:not([data-jelly-motion='still']) .ai-bar-btn[aria-expanded='true'] .ai-burger-menu {
+    transform: rotate(90deg) scale(0.6);
+  }
+  html:not([data-jelly-motion='still']) .ai-bar-btn[aria-expanded='true'] .ai-burger-x {
+    transform: none;
+  }
+}
+
+/* a press: buttons and pills give a little under the finger, then spring back (transform, 120ms down and the pen's
+   300ms back) */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .tmc-root :is(.ai-btn, .ai-bar-btn, .ai-index-cta, .ai-brand) {
+    transition-property: background-color, color, border-color, box-shadow, transform;
+    transition-duration: var(--ai-pen-dur);
+    transition-timing-function: var(--ai-pen-ease);
+  }
+  html:not([data-jelly-motion='still']) .tmc-root :is(.ai-btn, .ai-bar-btn, .ai-index-cta, .ai-brand):active {
+    transform: scale(0.96);
+    transition-duration: 120ms;
   }
 }
 

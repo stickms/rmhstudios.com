@@ -11,6 +11,7 @@ import { Menu, X } from 'lucide-react';
 import type { AiGround, AiPageId } from './registry';
 import { ACCESS_EMAIL } from './shared';
 import { useReveal } from './motion/useReveal';
+import { useStill } from './motion/prefers';
 import './shell.css';
 
 /** The wrapper every page renders inside `<main>`: `ground` binds the site's tokens (shell.css): paper, sheet or screen. */
@@ -149,6 +150,21 @@ function IndexMenu({
   const current = (to: string) =>
     to === '/adaptive-intelligence' ? (clean === to ? 'page' : undefined) : isCurrent(pathname, to);
   const menu = useRef<HTMLDivElement>(null);
+  const still = useStill();
+  // The sheet stays shown while it closes, so it can fold back up under the bar (shell.css, the menu's motion): 'open'
+  // on the way down, 'closing' for 300ms on the way up, then hidden. Under Still it simply appears and goes.
+  const [closing, setClosing] = useState(false);
+  const wasOpen = useRef(open);
+  useEffect(() => {
+    if (wasOpen.current && !open && !still) {
+      setClosing(true);
+      const id = window.setTimeout(() => setClosing(false), 300);
+      wasOpen.current = open;
+      return () => window.clearTimeout(id);
+    }
+    wasOpen.current = open;
+    setClosing(false);
+  }, [open, still]);
 
   // Focus moves in, the page behind is inert, Tab stays inside, Escape closes and focus returns to the button.
   useEffect(() => {
@@ -161,7 +177,8 @@ function IndexMenu({
         ...Array.from(menu.current?.querySelectorAll<HTMLElement>('a[href], button') ?? []),
         ...(toggleRef.current ? [toggleRef.current] : []),
       ].filter((el) => !el.hidden);
-    (menu.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? focusables()[0])?.focus();
+    // preventScroll: focusing never moves the page under the sheet (a sticky element pulls the scroll toward itself).
+    (menu.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? focusables()[0])?.focus({ preventScroll: true });
     const toggle = toggleRef.current;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -185,7 +202,7 @@ function IndexMenu({
       behind.forEach((el) => el.removeAttribute('inert'));
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
-      toggle?.focus();
+      toggle?.focus({ preventScroll: true });
     };
   }, [open, onClose, toggleRef]);
 
@@ -193,7 +210,14 @@ function IndexMenu({
   let step = 0;
   const at = () => ({ '--i': step++ }) as CSSProperties;
   return (
-    <div id="ai-index" ref={menu} className="ai-index" hidden={!open}>
+    <div
+      id="ai-index"
+      ref={menu}
+      className="ai-index"
+      hidden={!open && !closing}
+      data-state={open ? 'open' : closing ? 'closing' : 'closed'}
+      inert={closing || undefined}
+    >
       <nav className="ai-index-in" aria-label={t('nav.index-label', { defaultValue: 'Index of pages' })}>
         <div className="ai-index-groups">
           {groups.map((g) => (
@@ -288,7 +312,9 @@ export function Bar() {
             }
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? <X aria-hidden="true" strokeWidth={1.75} /> : <Menu aria-hidden="true" strokeWidth={1.75} />}
+            {/* Both glyphs are drawn in one cell; the three lines turn into the cross (shell.css, the menu button). */}
+            <Menu className="ai-burger-menu" aria-hidden="true" strokeWidth={1.75} />
+            <X className="ai-burger-x" aria-hidden="true" strokeWidth={1.75} />
           </button>
         </div>
       </header>
