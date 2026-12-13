@@ -213,7 +213,9 @@ describe('the TypeScript projects', () => {
     // A leak is an import of a project this one builds before. Move the imported module down, or register it from
     // above (lib/route/route-query.ts is registered by app/router.tsx), rather than move this file up.
     expect(found).toEqual(Object.fromEntries(NAMES.map((name) => [name, []])));
-  });
+    // It reads and parses every source file (~10k) synchronously: 0.8 s alone, but past vitest's 5 s default in a CI
+    // shard whose other workers share the runner's disk and CPU (main's ci-after-promotion 48735224380, 48726842105).
+  }, 60_000);
 
   it('gives the tests the route tree the app registers', () => {
     // The site's declarations carry app/router.tsx's `Register` only into a program that loads app/router; without

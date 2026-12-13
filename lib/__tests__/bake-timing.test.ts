@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseBakeLog, parseCriticalChain, renderBakeTiming, renderCriticalChain } from '../../.github/scripts/bake-timing.mjs';
+import { parseBakeLog, parseCriticalChain, renderBakeTiming, renderCriticalChain, renderRunner } from '../../.github/scripts/bake-timing.mjs';
 
 const log = [
   '#1 [internal] load build definition from Dockerfile',
@@ -87,5 +87,13 @@ describe('the web critical chain', () => {
   it('says nothing for a log without the web chain (a reuse, or the exchange alone)', () => {
     const exchange = ['#5 [exchange deps 2/4] RUN cargo build --release', '#5 CACHED', '#9 exporting to image', '#9 DONE 3.1s'].join('\n');
     expect(renderCriticalChain(parseCriticalChain(exchange))).toBe('');
+  });
+
+  it('names the runner the bake ran on, even when the CPU reports no model', () => {
+    const neoverse = { model: 'Neoverse-N2' } as never;
+    expect(renderRunner([neoverse, neoverse, neoverse, neoverse], 16 * 2 ** 30)).toBe('- runner: 4 CPUs (Neoverse-N2), 16 GB memory\n\n');
+    expect(renderRunner([{ model: '' } as never, { model: '' } as never], 8 * 2 ** 30)).toBe(
+      '- runner: 2 CPUs (model not reported), 8 GB memory\n\n',
+    );
   });
 });

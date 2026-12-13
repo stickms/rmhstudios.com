@@ -1285,6 +1285,7 @@ describe('no pull_request job that runs dependency code can write packages or st
       'candidate-image.yml:build',
       'candidate-image.yml:candidate-image',
       'candidate-image.yml:tree-tags',
+      'web-ci.yml:go-credit',
       'web-ci.yml:required-checks',
     ]);
   });
@@ -1768,16 +1769,34 @@ describe('go-test on a push that touches no Go', () => {
 
   it('is defined in go-test.yml, which deploy.yml calls with the remote-cache secret', () => {
     const go = workflow('.github/workflows/go-test.yml');
-    expect(go.on).toEqual({ workflow_call: { secrets: { BAZEL_REMOTE_CACHE: { required: false } } } });
+    expect(go.on).toEqual({
+      workflow_call: {
+        inputs: { base: { type: 'string', required: false, default: '' } },
+        secrets: { BAZEL_REMOTE_CACHE: { required: false } },
+      },
+    });
     expect(go.permissions).toEqual({ contents: 'read' });
     expect(Object.keys(go.jobs)).toEqual(['go-test']);
     const caller = workflow('.github/workflows/deploy.yml').jobs['go-test']! as Job & { secrets?: unknown };
     expect(caller.uses).toBe('./.github/workflows/go-test.yml');
     expect(caller.needs).toBeUndefined();
     expect(caller.if).toBeUndefined();
-    expect(caller.permissions).toEqual({ contents: 'read' });
+    expect(caller.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', statuses: 'read' });
     expect(caller.secrets).toEqual({ BAZEL_REMOTE_CACHE: '${{ secrets.BAZEL_REMOTE_CACHE }}' });
-    expect(changed.env).toEqual({ BEFORE: '${{ github.event.before }}' });
+    expect(changed.env).toEqual({ BEFORE: '${{ inputs.base || github.event.before }}', GH_TOKEN: '${{ github.token }}' });
+  });
+
+  // The second checkout is what Bazel reads, the same set go-changes.mjs counts (root files, go-services/, bazel/,
+  // tools/, any BUILD or .bzl file), and nothing of the web app's directories.
+  it('checks out for Bazel only the files go-changes.mjs counts as Go-relevant', () => {
+    const checkout = steps.filter((s) => s.uses?.startsWith('actions/checkout@'))[1]!;
+    const sparse = String(checkout.with?.['sparse-checkout']).trim().split('\n');
+    expect(checkout.with?.['sparse-checkout-cone-mode']).toBe(false);
+    expect(sparse).toEqual(['/*', '!/*/', '/go-services/', '/bazel/', '/tools/', 'BUILD', 'BUILD.bazel', '*.bzl']);
+    for (const path of ['go-services/cmd/status/main.go', 'bazel/defs.bzl', 'MODULE.bazel', '.bazelversion', 'tools/bazel', 'x/y/BUILD.bazel'])
+      expect(goRelevant(path), path).toBe(true);
+    expect(steps.some((s) => s.run?.includes('./scripts/preflight.sh'))).toBe(false);
+    expect(steps.find((s) => s.name === 'bootstrap bazelisk')!.run).toBe('command -v bazelisk > /dev/null || npm install -g @bazel/bazelisk');
   });
 
   it('skips the checkout, the cache and Bazel only on go=false, and the job still succeeds either way', () => {

@@ -156,7 +156,7 @@ pnpm build              # Vite/Nitro build + esbuild bundles the WS servers
   health-gated Apache port flip (7005 ⇄ 7015). Apache (behind Cloudflare TLS) is the only front door and sets security
   headers; a Nitro `security-headers` plugin adds defense-in-depth response headers. (The Helm/Traefik path was removed
   in the rewrite.)
-- **Go tier:** Bazel unit-test gate in `.github/workflows/go-microservices.yml`
+- **Go tier:** Bazel unit-test gate in `.github/workflows/go-test.yml`
   (`bazelisk test --build_tests_only //go-services/...`); the old e2e + `helm lint` jobs were removed. Production
   binaries build via the root `Dockerfile`.
 - **CI overall:** `web-ci.yml` gates the frontend (typecheck, lint, vitest, `build:frontend`, prod dependency audit);

@@ -17,6 +17,7 @@
 import { readFileSync, appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { cpus, totalmem } from 'node:os';
 
 /** A line without its optional leading epoch stamp, and the stamp in seconds (null without one). */
 function unstamp(line) {
@@ -99,6 +100,17 @@ export function renderCriticalChain({ chain, generated, viteAfter }) {
   ].join('\n');
 }
 
+/**
+ * The machine the bake ran on. The same Vite build took 61-68 s on some arm64 runners and 97-108 s on others with the
+ * same modules (2026-12-09), so a build's timing says little without its CPU: this line lets the summaries be grouped
+ * by runner before trialling a larger ARM64_BUILD_RUNNER.
+ */
+export function renderRunner(cpus, totalBytes) {
+  const models = [...new Set(cpus.map((cpu) => (cpu.model || '').trim()).filter(Boolean))];
+  const model = models.length ? models.join(', ') : 'model not reported';
+  return `- runner: ${cpus.length} CPUs (${model}), ${(totalBytes / 2 ** 30).toFixed(0)} GB memory\n\n`;
+}
+
 export function renderBakeTiming(steps, top = 15) {
   const timed = steps.filter((step) => !step.cached).sort((a, b) => b.seconds - a.seconds);
   const cached = steps.length - timed.length;
@@ -120,7 +132,8 @@ if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.m
   const file = process.argv[2];
   if (!file) throw new Error('usage: bake-timing.mjs <bake-progress.log>');
   const text = readFileSync(file, 'utf8');
-  const markdown = renderCriticalChain(parseCriticalChain(text)) + renderBakeTiming(parseBakeLog(text));
+  const markdown =
+    renderCriticalChain(parseCriticalChain(text)) + renderRunner(cpus(), totalmem()) + renderBakeTiming(parseBakeLog(text));
   console.log(markdown);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, markdown);
 }

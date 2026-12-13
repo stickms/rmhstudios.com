@@ -53,9 +53,9 @@ make test       # bazel test //go-services/... (+ vitest)
 make images     # build + load every service image into Docker
 ```
 
-- **CI:** `.github/workflows/go-microservices.yml` runs the Bazel unit gate only
-  (`bazelisk test --build_tests_only //go-services/...`), path-filtered to
-  `go-services/**`.
+- **CI:** `.github/workflows/go-test.yml` runs the Bazel unit gate only, on every pull request (web-ci) and push to main (deploy)
+  (`bazelisk test --build_tests_only //go-services/...`), skipping Bazel when no
+  Go-relevant file changed (`.github/scripts/go-changes.mjs`).
 - **Production build:** the binaries that ship are compiled by the **root
   `Dockerfile`'s `go-builder` stage** (`go build ./cmd/...`) into the
   `rmhstudios-app-full` image — Bazel is only the CI test gate and a local image
