@@ -1793,61 +1793,94 @@ check_http() {
     return 1
 }
 
-# The cron/queue workers have no port: healthy = still running, and not crash-looping, after a settle window.
-# A crash-loop shows up as RestartCount moving, but ONE restart that left the worker running is a transient kill (an
-# OOM at a cron-tick minute, a host blip), not a bad release: it used to roll back the whole non-web fleet
-# (2026-11-09, `jobs`). Up to WORKER_RESTARTS_TOLERATED restarts since the baseline are logged as a warning;
-# more than that, or a worker that is not running, fails the release. 1 is the default; 0 restores the strict rule.
-# (A worker that flaps and then settles is forgiven separately, by the second look before a rollback below.)
+# The cron/queue workers have no port. Healthy = running, and the same container on the same start (no restart) across
+# looks spanning WORKER_SETTLE_SECONDS (30), reached within WORKER_HEALTH_DEADLINE_SECONDS (300: the hubs' 5-minute
+# budget). How many times a worker restarted on the way there does not count: only whether it settles.
+# Why: this used to take a baseline about a second after `compose up` and fail a worker that restarted more than once in
+# the 30 s that followed. The fleet, the new web container and the migrations all open their pools in that minute, so
+# a worker restarting while it boots is ordinary: the first wave failed in 6 of the 14 releases of 2026-12-09..13, and
+# twice (2026-12-10, 2026-12-13) the second look caught one still settling and rolled back a good release whose
+# workers were steady minutes later. A worker that never stays up for the settle window inside the deadline is a crash
+# loop, and still fails. The deadline costs wall-clock only when a worker is genuinely down.
+# WORKER_RESTARTS_TOLERATED applies to the 0 s re-probe after the bake: a worker proven steady that restarted at most
+# that many times since, and is running again, is logged and passes there (a transient kill, 2026-11-09 `jobs`).
 WORKER_RESTARTS_TOLERATED="${WORKER_RESTARTS_TOLERATED:-1}"
 WORKER_SERVICES="jobs ladder-worker medschools-worker"
-worker_state() { # → "<running> <restartCount>" or "missing"
-    local id
-    id=$(dc ps -q "$1" 2>/dev/null | head -n1)
+worker_state() { # → "<container> <running> <restartCount>" or "missing"
+    local id st
+    id=$(dc ps -q "$1" 2>/dev/null | head -n1) || true
     [ -n "$id" ] || { echo missing; return; }
-    "$DOCKER_BIN" inspect -f '{{.State.Running}} {{.RestartCount}}' "$id" 2>/dev/null || echo missing
+    st=$("$DOCKER_BIN" inspect -f '{{.State.Running}} {{.RestartCount}}' "$id" 2>/dev/null) || { echo missing; return; }
+    echo "${id:0:12} ${st}"
 }
+health_note() { echo "[$(date '+%Y-%m-%d %H:%M:%S')] [$ENVIRONMENT] $*" >&2; } # stderr: stdout is the failed list
+# Names each failing service in the release journal (`<prefix>-<service>`), which CI can read (release-status) while the
+# deploy log, with the reasons above, stays on the host.
+journal_failed() { local svc; for svc in $2; do journal_step "$1-$svc" 0; done; }
+# check_workers <settle seconds> <deadline seconds>. Prints the failing workers. Records the state each worker was proven
+# steady in (HEALTH_RESULT_FILE.workers), which a deadline of 0 (the re-probe: one look, no wait) compares against.
 check_workers() {
-    local svc before after failed="" base="" a b
-    if [ -f "${HEALTH_RESULT_FILE}.workers" ]; then
-        base=$(cat "${HEALTH_RESULT_FILE}.workers")
-    else
-        for svc in $WORKER_SERVICES; do base="${base}${svc}|$(worker_state "$svc")"$'\n'; done
-        printf '%s' "$base" > "${HEALTH_RESULT_FILE}.workers"
+    local settle="${1:-${WORKER_SETTLE_SECONDS:-30}}" deadline="${2:-${WORKER_HEALTH_DEADLINE_SECONDS:-300}}"
+    local rec="${HEALTH_RESULT_FILE}.workers" svc st want failed="" left t0=$SECONDS next a b
+    if [ "$deadline" = 0 ]; then
+        for svc in $WORKER_SERVICES; do
+            st=$(worker_state "$svc"); want=$(grep -s "^${svc}|" "$rec" | cut -d'|' -f2-) || true
+            if [[ "$st" != *" true "* ]]; then
+                failed="$failed $svc"; health_note "health: ${svc} failed: steady as '${want:-unrecorded}', now '${st}'"
+            elif [ -n "$want" ] && [ "$st" != "$want" ]; then
+                a="${st##* }"; b="${want##* }"
+                if [ "${st%% *}" = "${want%% *}" ] && [[ "$a" =~ ^[0-9]+$ && "$b" =~ ^[0-9]+$ ]] && [ $((a - b)) -le "$WORKER_RESTARTS_TOLERATED" ]; then
+                    health_note "WARNING: ${svc} restarted $((a - b))x during the deploy window but is running; not treated as a failed release (WORKER_RESTARTS_TOLERATED=${WORKER_RESTARTS_TOLERATED})"
+                else
+                    failed="$failed $svc"; health_note "health: ${svc} failed: steady as '${want}', now '${st}' (WORKER_RESTARTS_TOLERATED=${WORKER_RESTARTS_TOLERATED})"
+                fi
+            fi
+        done
+        [ -z "$failed" ] || { echo "$failed"; return 1; }
+        return 0
     fi
-    sleep "${1:-${WORKER_SETTLE_SECONDS:-30}}"
-    for svc in $WORKER_SERVICES; do
-        before=$(printf '%s' "$base" | grep "^${svc}|" | cut -d'|' -f2-); after=$(worker_state "$svc")
-        case "$after" in
-            "true "*)
-                if [ "$after" != "$before" ]; then
-                    a="${after#true }"; b=""
-                    case "$before" in "true "*) b="${before#true }" ;; esac
-                    if [[ "$a" =~ ^[0-9]+$ && "$b" =~ ^[0-9]+$ ]] && [ $((a - b)) -le "$WORKER_RESTARTS_TOLERATED" ]; then
-                        # stderr: stdout of this function is the failed-service list
-                        echo "[$(date '+%Y-%m-%d %H:%M:%S')] [$ENVIRONMENT] WARNING: ${svc} restarted $((a - b))x during the deploy window but is running; not treated as a failed release (WORKER_RESTARTS_TOLERATED=${WORKER_RESTARTS_TOLERATED})" >&2
-                    else
-                        failed="$failed $svc"
-                    fi
-                fi ;;
-            *) failed="$failed $svc" ;;
-        esac
-        # Why a worker failed, in the log: "<running> <restartCount>" at the baseline and now. A baseline that is not
-        # "true N" (the container was not up yet when it was taken) fails the a-b test above as surely as a crash loop.
-        [[ " $failed " != *" $svc "* ]] || \
-            echo "[$(date '+%Y-%m-%d %H:%M:%S')] [$ENVIRONMENT] health: ${svc} failed: baseline '${before:-none}', now '${after}' (WORKER_RESTARTS_TOLERATED=${WORKER_RESTARTS_TOLERATED})" >&2
+    [ "$deadline" -ge "$settle" ] || deadline=$settle
+    local -A last=() since=() looks=() first=() changes=()
+    : > "${rec}.tmp"
+    left="$WORKER_SERVICES"
+    while :; do
+        next=""
+        for svc in $left; do
+            st=$(worker_state "$svc")
+            [ -n "${first[$svc]+x}" ] || first[$svc]=$st
+            if [ "$st" != "${last[$svc]-}" ]; then
+                [ -z "${last[$svc]+x}" ] || changes[$svc]=$(( ${changes[$svc]:-0} + 1 ))
+                last[$svc]=$st; since[$svc]=$SECONDS; looks[$svc]=0
+            fi
+            looks[$svc]=$(( looks[$svc] + 1 ))
+            # Two looks at least, so a settle of 0 still compares the worker with itself a moment later.
+            if [[ "$st" == *" true "* ]] && [ "${looks[$svc]}" -ge 2 ] && [ $(( SECONDS - since[$svc] )) -ge "$settle" ]; then
+                printf '%s|%s\n' "$svc" "$st" >> "${rec}.tmp"
+                [ -z "${changes[$svc]:-}" ] || health_note "health: ${svc} settled after ${changes[$svc]} change(s) (first '${first[$svc]}', now '${st}')"
+            else
+                next="$next $svc"
+            fi
+        done
+        left="${next# }"
+        [ -n "$left" ] && [ $(( SECONDS - t0 )) -lt "$deadline" ] || break
+        sleep "${WORKER_POLL_SECONDS:-5}"
     done
-    [ -z "$failed" ] || { echo "$failed"; return 1; }
+    mv -f "${rec}.tmp" "$rec"
+    for svc in $left; do
+        health_note "health: ${svc} failed: not running steadily for ${settle}s within ${deadline}s (first '${first[$svc]}', now '${last[$svc]}', ${changes[$svc]:-0} change(s))"
+    done
+    [ -z "$left" ] || { echo "$left"; return 1; }
 }
 
 # Runs every check in one parallel wave; prints the failing service names.
+# run_health_checks [worker settle seconds] [worker deadline seconds; 0 = one look against the last steady state]
 run_health_checks() {
     local failed="" job wf
     check_http "$PORT_SOCKET"  & local p_socket=$!
     check_http "$PORT_RMHBOX"  & local p_rmhbox=$!
     check_http "$PORT_RMHTUBE" & local p_rmhtube=$!
     check_http "$PORT_STATUS"  & local p_status=$!
-    wf=$(mktemp); check_workers "${1:-${WORKER_SETTLE_SECONDS:-30}}" > "$wf" & local p_workers=$!
+    wf=$(mktemp); check_workers "${1:-${WORKER_SETTLE_SECONDS:-30}}" "${2:-${WORKER_HEALTH_DEADLINE_SECONDS:-300}}" > "$wf" & local p_workers=$!
     for job in "socket:$p_socket" "rmhbox:$p_rmhbox" "rmhtube:$p_rmhtube" "status:$p_status"; do
         wait "${job#*:}" || failed="$failed ${job%%:*}"
     done
@@ -1879,8 +1912,9 @@ rollback_non_web() {
 # Do not roll back on the first failed wave: the release has shipped and is passing its smoke gate and bake, and a
 # hub that was slow to answer, or a worker that restarted once under load, is far more often a busy host than a bad
 # release, while rolling the whole non-web fleet back is itself an outage-shaped event. So when the first wave fails,
-# this job takes a fresh worker baseline at once and watches HEALTH_RECHECK_SECONDS (90) more, so a worker that
-# flapped and then settled passes while one still restarting (a crash loop) or a hub still not answering does not.
+# this job looks again at once: each worker must run steadily for HEALTH_RECHECK_SECONDS (90) within twice that, so a
+# worker that flapped and then settled passes while one still restarting (a crash loop) or a hub still not answering
+# does not.
 # That second look used to start only after the bake, and added its 90 s to every release whose first wave failed;
 # started here it ends inside the bake, and step 5 then only re-probes. Results: the first wave in HEALTH_RESULT_FILE,
 # the second look in HEALTH_RESULT_FILE.second (only when it ran). HEALTH_RECHECK_SECONDS=0 skips the second look.
@@ -1890,13 +1924,15 @@ background_health_wave() {
     first=$(run_health_checks)
     printf '%s\n' "$first" > "$HEALTH_RESULT_FILE"
     journal_step health-first-wave $(( $(date +%s) - t0 ))
+    journal_failed first-wave-failed "$first"
     [ -n "$first" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ] || return 0
     log "WARNING: health checks failed for: ${first}; watching ${HEALTH_RECHECK_SECONDS:-90}s more, during the web bake, before deciding on a rollback..."
     rm -f "${HEALTH_RESULT_FILE}.workers"
     t0=$(date +%s)
-    second=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
+    second=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}" $(( ${HEALTH_RECHECK_SECONDS:-90} * 2 )))
     printf '%s\n' "$second" > "${HEALTH_RESULT_FILE}.second.tmp" && mv -f "${HEALTH_RESULT_FILE}.second.tmp" "${HEALTH_RESULT_FILE}.second"
     journal_step health-second-look $(( $(date +%s) - t0 ))
+    journal_failed second-look-failed "$second"
     if [ -n "$second" ]; then log "Second look (during the bake): still failing: ${second}"; else log "Second look (during the bake): ${first} recovered."; fi
 }
 export HEALTH_RESULT_FILE=$(mktemp)
@@ -2553,7 +2589,7 @@ if [ -n "$TAIL_PID" ] && ! kill -0 "$TAIL_PID" 2>/dev/null; then join_best_effor
 first_wave=$(xargs < "$HEALTH_RESULT_FILE")
 # Re-probe readiness, and compare the workers against the newest baseline (the first wave's, or the second look's when
 # it ran): this catches a failure anywhere in the rest of the window without another sleep.
-late_failures=$(run_health_checks 0)
+late_failures=$(run_health_checks 0 0)
 failed_services=""
 # Failures no second look has watched yet.
 pending=""
@@ -2575,7 +2611,7 @@ fi
 if [ -n "$pending" ] && [ "${HEALTH_RECHECK_SECONDS:-90}" -gt 0 ]; then
     log "WARNING: health checks failed for: ${pending}; watching ${HEALTH_RECHECK_SECONDS:-90}s more before deciding on a rollback..."
     rm -f "${HEALTH_RESULT_FILE}.workers"
-    still_failed=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}")
+    still_failed=$(run_health_checks "${HEALTH_RECHECK_SECONDS:-90}" $(( ${HEALTH_RECHECK_SECONDS:-90} * 2 )))
     if [ -z "$still_failed" ]; then
         log "Recovered: ${pending} answered the second look (workers stable for ${HEALTH_RECHECK_SECONDS:-90}s). Not rolling back."
     else
@@ -2587,6 +2623,7 @@ elif [ -n "$pending" ]; then
 fi
 if [ -n "$failed_services" ]; then
     log "ERROR: health checks failed for: ${failed_services}"
+    journal_failed unhealthy "$failed_services"
     log "--- Container logs (${failed_services}) ---"
     # shellcheck disable=SC2086
     dc logs --tail=50 $failed_services 2>&1 || true
