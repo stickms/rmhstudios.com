@@ -128,7 +128,7 @@ export function SearchBox({ compact = false, initial = '', keep, onDone, autoFoc
         <input
           ref={inputRef}
           id={`${id}-q`}
-          className="rr-search-input"
+          className="rr-search-input field-bare"
           type="search"
           name="q"
           value={value}

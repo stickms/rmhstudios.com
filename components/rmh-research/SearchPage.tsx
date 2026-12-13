@@ -14,6 +14,7 @@ import { Trail } from './chrome';
 import { ArrowIcon } from './icons';
 import { useFieldNames } from './labels';
 import { LedgerSkeleton, Pager, ResearcherRow, SourceError, WorkRow, YearRuler } from './rows';
+import { useArrival } from './arrive';
 import { SearchBox } from './SearchBox';
 import { useNumber } from './shared';
 
@@ -199,6 +200,7 @@ export default function SearchPage() {
   const num = useNumber();
   const q = s.q ?? '';
   const res = useQuery({ ...searchQueryOptions({ ...s, q }), enabled: !!q });
+  const arrive = useArrival(!res.isPending);
   const resolved = res.data?.resolved;
   const details = useRef<HTMLDetailsElement>(null);
 
@@ -270,7 +272,7 @@ export default function SearchPage() {
                 {t('rr-sr-count', { defaultValue: '{{n}} results', n: num(data.total) })}
                 {data.source === 'pubmed' ? ` · PubMed` : ' · OpenAlex'}
               </p>
-              <ol className="rr-ledger" start={(page - 1) * data.perPage + 1}>
+              <ol className={`rr-ledger ${arrive}`} start={(page - 1) * data.perPage + 1}>
                 {data.kind === 'works'
                   ? data.results.map((w, i) => <WorkRow key={w.id} work={w} n={(page - 1) * data.perPage + i + 1} max={max} i={i} />)
                   : data.results.map((p, i) => <ResearcherRow key={p.id} person={p} n={(page - 1) * data.perPage + i + 1} max={max} i={i} />)}

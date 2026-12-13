@@ -14,6 +14,7 @@ import { Trail } from './chrome';
 import { ArrowIcon, ExternalIcon } from './icons';
 import { RIndexPanel } from './RIndexPanel';
 import { FieldChip, LedgerSkeleton, Pager, SourceError, WorkRow, YearRuler } from './rows';
+import { useArrival } from './arrive';
 import { useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/authors/$authorId');
@@ -23,6 +24,7 @@ function Works({ person }: { person: Researcher }) {
   const [sort, setSort] = useState<'cited' | 'newest'>('cited');
   const [page, setPage] = useState(1);
   const list = useQuery({ ...researcherWorksQueryOptions(person.id, page, sort), placeholderData: keepPreviousData });
+  const arrive = useArrival(!list.isPending);
   const pages = list.data ? Math.min(50, Math.ceil(list.data.total / list.data.perPage)) : 0;
   const max = Math.max(1, ...(list.data?.results ?? []).map((w) => w.citedBy));
   return (
@@ -52,7 +54,7 @@ function Works({ person }: { person: Researcher }) {
         <SourceError onRetry={() => void list.refetch()} />
       ) : (
         <>
-          <ol className="rr-ledger" aria-busy={list.isFetching}>
+          <ol className={`rr-ledger ${arrive}`} aria-busy={list.isFetching}>
             {list.data.results.map((w, i) => (
               <WorkRow key={w.id} work={w} n={(page - 1) * list.data.perPage + i + 1} max={max} i={i} />
             ))}

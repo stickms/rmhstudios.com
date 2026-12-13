@@ -13,6 +13,7 @@ import { HttpError } from '@/lib/http';
 import { Trail } from './chrome';
 import { AlertIcon, ArrowIcon, CheckIcon, CopyIcon, ExternalIcon, PdfIcon } from './icons';
 import { Byline, FieldChip, LedgerSkeleton, OaMark, Pager, SourceError, WorkRow, YearRuler } from './rows';
+import { useArrival } from './arrive';
 import { useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/paper/$paperId');
@@ -74,6 +75,7 @@ function Citations({ work }: { work: Work }) {
   const [dir, setDir] = useState<'cited-by' | 'references'>(work.citedBy > 0 ? 'cited-by' : 'references');
   const [page, setPage] = useState(1);
   const list = useQuery({ ...citationsQueryOptions(work.id, dir, page), placeholderData: keepPreviousData, enabled: work.source === 'openalex' });
+  const arrive = useArrival(!list.isPending);
   if (work.source !== 'openalex') return null;
   const pages = list.data ? Math.min(50, Math.ceil(list.data.total / list.data.perPage)) : 0;
   const max = Math.max(1, ...(list.data?.results ?? []).map((w) => w.citedBy));
@@ -120,7 +122,7 @@ function Citations({ work }: { work: Work }) {
         </p>
       ) : (
         <>
-          <ol className="rr-ledger" aria-busy={list.isFetching}>
+          <ol className={`rr-ledger ${arrive}`} aria-busy={list.isFetching}>
             {list.data.results.map((w, i) => (
               <WorkRow key={w.id} work={w} n={(page - 1) * list.data.perPage + i + 1} max={max} i={i} />
             ))}

@@ -10,6 +10,7 @@ import { pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { Folders } from './Folders';
 import { ArrowIcon } from './icons';
 import { LedgerSkeleton, SourceError, WorkRow } from './rows';
+import { useArrival } from './arrive';
 import { SearchBox } from './SearchBox';
 import { useNumber } from './shared';
 
@@ -29,6 +30,7 @@ export default function HomePage() {
   const { t, i18n } = useTranslation('c-rmh-research');
   const num = useNumber();
   const pulse = useQuery(pulseQueryOptions());
+  const arrive = useArrival(!pulse.isPending);
   const counts = new Map((pulse.data?.fields ?? []).map((f) => [f.id, f.count]));
   const max = Math.max(...(pulse.data?.results ?? []).map((w) => w.citedBy), 1);
   const since = pulse.data?.since
@@ -86,7 +88,7 @@ export default function HomePage() {
           ) : pulse.isError ? (
             <SourceError onRetry={() => void pulse.refetch()} />
           ) : (
-            <ol className="rr-ledger">
+            <ol className={`rr-ledger ${arrive}`}>
               {pulse.data.results.map((w, i) => (
                 <WorkRow key={w.id} work={w} n={i + 1} max={max} i={i} />
               ))}

@@ -11,6 +11,7 @@ import { Trail } from './chrome';
 import { ArrowIcon } from './icons';
 import { useFieldNames } from './labels';
 import { FieldChip, LedgerSkeleton, Pager, SourceError } from './rows';
+import { useArrival } from './arrive';
 import { SearchBox } from './SearchBox';
 import { useNumber } from './shared';
 
@@ -24,6 +25,7 @@ export default function RegisterPage() {
   const num = useNumber();
   const page = s.page ?? 1;
   const reg = useQuery(registerQueryOptions(s.field, page));
+  const arrive = useArrival(!reg.isPending);
   const pages = reg.data ? Math.min(50, Math.ceil(reg.data.total / reg.data.perPage)) : 0;
 
   return (
@@ -90,7 +92,7 @@ export default function RegisterPage() {
           </div>
         ) : (
           <>
-            <div className="rr-table-wrap" role="region" tabIndex={0} aria-label={t('rr-rg-title', { defaultValue: 'Researchers' })}>
+            <div className={`rr-table-wrap ${arrive}`} role="region" tabIndex={0} aria-label={t('rr-rg-title', { defaultValue: 'Researchers' })}>
               <table className="rg-table">
                 <thead>
                   <tr>

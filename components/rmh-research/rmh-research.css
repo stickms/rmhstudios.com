@@ -302,7 +302,7 @@ html.style-graphite:has(> body .rr) { background: #0c0e12; }
 }
 .rr .rr-account--in { padding: 0; }
 .rr .rr-account-avatar {
-  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; corner-shape: round;
   background: var(--rr-cobalt); color: var(--rr-on-cobalt); font-size: 13px; font-weight: 700; text-transform: uppercase;
 }
 /* A 390px phone holds the wordmark, find, account and menu on one line. */
@@ -474,7 +474,7 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 }
 .rr .rr-search-box > svg { width: 22px; height: 22px; flex: none; color: var(--rr-muted); }
 .rr .rr-search-input {
-  flex: 1; min-width: 0; height: 60px; border: 0; background: transparent; outline: 0;
+  flex: 1; min-width: 0; height: 60px; border: 0; background: transparent;
   font-family: var(--rr-text); font-size: clamp(17px, 1.6vw, 20px); color: var(--rr-ink);
 }
 .rr .rr-search-input::placeholder { color: var(--rr-muted); opacity: 1; }
@@ -582,6 +582,10 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 .rr .rr-status { min-height: 1.4em; font-size: 13px; color: var(--rr-muted); }
 .rr .rr-lock { display: grid; gap: 14px; justify-items: start; padding: clamp(20px, 3vw, 32px); border: 1px dashed var(--rr-line); border-radius: var(--rr-r-lg); background: color-mix(in srgb, var(--rr-cobalt-wash) 45%, var(--rr-surface)); }
 .rr .rr-lock-glyph { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+
+/* Content that replaced a skeleton fades in (arrive.ts); the Still setting stops it with every other animation. */
+.rr .rr-arrive { animation: rr-arrive var(--rr-t-2) var(--rr-ease) both; }
+@keyframes rr-arrive { from { opacity: 0; transform: translateY(6px); } }
 
 /* ════ OVERLAYS ════ */
 .rr .rr-scrim { position: fixed; inset: 0; z-index: 280; background: color-mix(in srgb, var(--rr-ink) 42%, transparent); animation: rr-fade var(--rr-t-1) linear both; }

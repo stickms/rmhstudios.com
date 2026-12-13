@@ -11,6 +11,7 @@ import { Trail } from './chrome';
 import { ArrowIcon } from './icons';
 import { domainKey, useFieldNames } from './labels';
 import { LedgerSkeleton, SourceError, WorkRow } from './rows';
+import { useArrival } from './arrive';
 import { SearchBox } from './SearchBox';
 import { useCompact, useNumber } from './shared';
 
@@ -24,6 +25,7 @@ export default function FieldPage() {
   const compact = useCompact();
   const field = fieldBySlug(fieldId);
   const feed = useQuery(fieldFeedQueryOptions(fieldId));
+  const arrive = useArrival(!feed.isPending);
   if (!field) return null;
   const name = names.field(field.id);
   const max = Math.max(1, ...(feed.data?.results ?? []).map((w) => w.citedBy));
@@ -67,7 +69,7 @@ export default function FieldPage() {
           ) : feed.isError ? (
             <SourceError onRetry={() => void feed.refetch()} />
           ) : (
-            <ol className="rr-ledger">
+            <ol className={`rr-ledger ${arrive}`}>
               {feed.data.results.map((w, i) => (
                 <WorkRow key={w.id} work={w} n={i + 1} max={max} i={i} />
               ))}
