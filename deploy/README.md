@@ -459,14 +459,21 @@ nothing replaces the release whose bake was cut, and only the post-deploy guard 
 have been its bake.
 
 **Automatic (everything else):** `deploy.sh` health-checks the hubs (`/health`, `HTTP_HEALTH_TRIES` x 5 s, 5 minutes)
-and watches the workers for a crash loop. A failed wave is not final: it watches `HEALTH_RECHECK_SECONDS` (90) more
-with a fresh worker baseline and only then restores the non-web services to the previous release, so a hub that was slow
-or a worker that flapped and settled is not rolled back. `HEALTH_RECHECK_SECONDS=0` restores the old first-failure rule.
-The first wave runs in the background from the start of the swap, and when it fails its second look starts at once, in
-the same job, so it ends inside the web bake; after the bake only a 0 s re-probe runs (against the second look's
-baseline) and the decision is made. A failure first seen in that re-probe still gets its own second look before any
-rollback, as before. Each failing worker's baseline and current `<running> <restarts>` are logged
-(`health: jobs failed: baseline 'true 0', now 'true 3'`), so the cause of a failed wave is in the deploy log.
+and waits for each worker to run steadily: the same container on the same start across looks spanning
+`WORKER_SETTLE_SECONDS` (30), reached within `WORKER_HEALTH_DEADLINE_SECONDS` (300, the hubs' budget). Restarts on the
+way there do not count: a worker restarting while the fleet, the new web container and the migrations open their pools
+is ordinary, and counting them (a baseline a second after `compose up`, more than one restart in the next 30 s failed)
+failed the first wave in 6 of 14 releases and rolled back two good ones (2026-12-10, 2026-12-13). A worker that never
+stays up for the settle window inside the deadline is a crash loop and fails. A failed wave is not final: it looks
+again, the workers needing to stay steady for `HEALTH_RECHECK_SECONDS` (90) within twice that, and only then restores
+the non-web services to the previous release. `HEALTH_RECHECK_SECONDS=0` restores the old first-failure rule. The first
+wave runs in the background from the start of the swap, and when it fails its second look starts at once, in the same
+job, so it ends inside the web bake; after the bake only a 0 s re-probe runs, comparing each worker with the state it
+was proven steady in (up to `WORKER_RESTARTS_TOLERATED`, 1, restarts since are logged and pass), and the decision is
+made. A failure first seen in that re-probe still gets its own second look before any rollback. Each failing worker's
+first and last `<container> <running> <restarts>` are logged (`health: jobs failed: not running steadily for 30s within
+300s (first '…', now '…', 9 change(s))`), and each failing service is journaled (`first-wave-failed-<svc>`,
+`second-look-failed-<svc>`, `unhealthy-<svc>`), so the release-status workflow shows from CI which service failed.
 
 **Manual:** `deploy.sh` keeps the previous SHA-tagged images (one per env). To roll back,
 re-run `./deploy.sh <env> <previous-sha>` on the VPS — it pulls (or reuses) that
