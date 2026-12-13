@@ -536,7 +536,9 @@
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .ai-oversize-line {
-      animation: ai-drift linear both;
+      animation-name: ai-drift;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: cover 0% cover 100%;
     }
@@ -611,7 +613,9 @@
       -webkit-background-clip: text;
       background-clip: text;
       color: transparent;
-      animation: ai-fill linear both;
+      animation-name: ai-fill;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 40% cover 55%;
     }
