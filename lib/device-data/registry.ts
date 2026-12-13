@@ -356,6 +356,14 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
     names: ['rmexchange.drawings.'],
     personal: true,
   },
+  // RMH Research's reader: the page reached in each paper (one key per paper, which is reading history, so personal),
+  // the citation style last chosen and whether pages are dimmed at night.
+  {
+    id: 'research-reader',
+    kind: 'localstorage-prefix',
+    names: ['rr-read:', 'rr-cite-style', 'rr-reader-dim'],
+    personal: true,
+  },
 ];
 
 /** The Web Storage key every sign-out path reads: "clear this device when I sign out". A per-device choice. */

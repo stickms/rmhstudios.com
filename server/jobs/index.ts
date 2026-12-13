@@ -49,6 +49,7 @@ import {
 } from '@/lib/sohumtracker/alerts.server';
 import { AFTER_ERASURE_QUEUE, registerAfterErasureWorker } from '@/lib/account/after-erasure-jobs.server';
 import { R_INDEX_QUEUE, registerRIndexWorker } from '@/lib/rmh-research/r-index-jobs.server';
+import { PDF_PRUNE_QUEUE, registerPdfPruneCron } from '@/lib/rmh-research/pdf-prune-jobs.server';
 import {
   BILLING_RECONCILE_QUEUE,
   registerBillingReconcileCron,
@@ -342,6 +343,9 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   // s09-16: a work queue fed by account deletion when an after-erasure step failed (one job per member); retried with backoff, idempotent.
   { queue: AFTER_ERASURE_QUEUE, register: registerAfterErasureWorker },
   { queue: R_INDEX_QUEUE, register: registerRIndexWorker },
+  // RMH Research reader: daily at 04:37 UTC, delete stored open-access PDFs older than 30 days (at most 30,000 objects a
+  // run); a paper opened after its copy went is fetched again.
+  { queue: PDF_PRUNE_QUEUE, register: registerPdfPruneCron },
 
   // Sprint 10 (docs/autonomous/sprint-10/plan.md §Anchors)
   // s10-16 speedrun-queue

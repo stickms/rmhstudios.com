@@ -13,6 +13,8 @@ export type PageKey =
   | 'fields'
   | 'field'
   | 'rindex'
+  | 'reader'
+  | 'library'
   | 'psychology'
   | 'leak'
   | 'optimization'
@@ -38,6 +40,11 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
       return 'field';
     case '/rmh-research/r-index':
       return 'rindex';
+    case '/rmh-research/read/$paperId':
+    case '/rmh-research/read/':
+      return 'reader';
+    case '/rmh-research/library':
+      return 'library';
     case '/rmh-research/psychology':
       return 'psychology';
     case '/rmh-research/reports/feature-leak':
@@ -53,7 +60,7 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
 export const LEGACY_KEYS: ReadonlySet<PageKey> = new Set(['psychology', 'leak', 'optimization']);
 
 /** The bar's sections, and the page keys each one lights up for. */
-export const SECTION_OF: Readonly<Partial<Record<PageKey, 'search' | 'fields' | 'authors' | 'rindex'>>> = {
+export const SECTION_OF: Readonly<Partial<Record<PageKey, 'search' | 'fields' | 'authors' | 'rindex' | 'library'>>> = {
   search: 'search',
   paper: 'search',
   fields: 'fields',
@@ -61,4 +68,6 @@ export const SECTION_OF: Readonly<Partial<Record<PageKey, 'search' | 'fields' | 
   authors: 'authors',
   author: 'authors',
   rindex: 'rindex',
+  library: 'library',
+  reader: 'library',
 };

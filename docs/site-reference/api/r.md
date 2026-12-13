@@ -97,6 +97,11 @@ See the [API inventory](../api.md) for how to read the tables.
 | Route | Methods | Source |
 | ----- | ------- | ------ |
 | `/api/research/field` | `GET` | `lib/rmh-research/api/research.field.server.ts` |
+| `/api/research/library` | `GET` `POST` | `lib/rmh-research/api/research.library.server.ts` |
+| `/api/research/library/export` | `GET` | `lib/rmh-research/api/research.library.export.server.ts` |
+| `/api/research/library/item` | `DELETE` `GET` `PATCH` | `lib/rmh-research/api/research.library.item.server.ts` |
+| `/api/research/pdf` | `GET` | `lib/rmh-research/api/research.pdf.server.ts` |
+| `/api/research/pdf/prepare` | `POST` | `lib/rmh-research/api/research.pdf.prepare.server.ts` |
 | `/api/research/pulse` | `GET` | `lib/rmh-research/api/research.pulse.server.ts` |
 | `/api/research/r-index` | `GET` `POST` | `lib/rmh-research/api/research.r-index.server.ts` |
 | `/api/research/register` | `GET` | `lib/rmh-research/api/research.register.server.ts` |

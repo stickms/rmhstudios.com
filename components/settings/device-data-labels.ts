@@ -168,5 +168,12 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
         defaultValue: 'The lines, shapes and notes you drew on each symbol’s chart',
       }),
     },
+    'research-reader': {
+      label: t('store-research-reader', { ns: 'device-data', defaultValue: 'RMH Research reader' }),
+      hint: t('store-research-reader-hint', {
+        ns: 'device-data',
+        defaultValue: 'The page you reached in each paper, your citation style and whether pages are dimmed',
+      }),
+    },
   };
 }

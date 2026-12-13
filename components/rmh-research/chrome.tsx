@@ -10,7 +10,7 @@ import { CloseIcon, MenuIcon, SearchIcon } from './icons';
 import { SECTION_OF, type PageKey } from './page-keys';
 import { SearchBox } from './SearchBox';
 
-type SectionId = 'search' | 'fields' | 'authors' | 'rindex';
+type SectionId = 'search' | 'fields' | 'authors' | 'rindex' | 'library';
 
 function useSections() {
   const { t } = useTranslation('c-rmh-research');
@@ -24,6 +24,7 @@ function useSections() {
       code: '03',
     },
     { id: 'rindex' as const, to: '/rmh-research/r-index' as const, label: t('rr-nav-r-index', { defaultValue: 'The r‑index' }), code: '04' },
+    { id: 'library' as const, to: '/rmh-research/library' as const, label: t('rr-nav-library', { defaultValue: 'Library' }), code: '05' },
   ];
 }
 
@@ -133,7 +134,7 @@ function Menu({ onClose, current }: { onClose: () => void; current: SectionId | 
             </Link>
           ))}
           <Link to="/rmh-research/psychology" className="rr-menu-row" onClick={onClose}>
-            <span className="rr-label">05</span>
+            <span className="rr-label">06</span>
             <span className="rr-menu-row-name">{t('rr-nav-psychology', { defaultValue: 'Psychology' })}</span>
             <span aria-hidden="true">→</span>
           </Link>

@@ -541,6 +541,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/follows': 'personal',
   '/study/stats': 'personal', // the member's own review statistics
   '/med/tracker': 'personal', // the member's private application tracker (noindex)
+  '/rmh-research/library': 'auth-gated', // the member's own saved papers; signed out, a crawler sees only the sign-in panel (noindex)
   '/med/ask': 'personal', // signed-in Q&A (noindex)
   '/med/practice': 'noindex', // interview practice (noindex)
   '/med/lists': 'personal', // the member's private saved lists and preferences (noindex)
@@ -902,6 +903,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/fields/$fieldId': 'pages', // the 26 OpenAlex fields (lib/rmh-research/sitemap.ts), not the DB
   '/rmh-research/authors/$authorId': null, // any of OpenAlex's ~100M author records, looked up live; too many to list
   '/rmh-research/paper/$paperId': null, // any of OpenAlex's ~250M works, looked up live; too many to list
+  '/rmh-research/read/$paperId': null, // the reader for any of those works; noindex, canonical to its paper page
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
   '/deeplink/$page': 'pages', // RMH Deeplink's single pages, from DEEPLINK_PAGES (lib/deeplink/sitemap.ts)
   '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS

@@ -1,0 +1,165 @@
+/* ════ THE READER ════
+   One PDF on the bench. A desk bar sits under the site bar (contents, the page counter, zoom, find, dimming, the
+   download); the pages are white sheets with an ink offset, read by scrolling the document; the contents and the
+   paper card take the two rails on wide screens and sheets on narrow ones.
+   References (REFERENCES.md): The Fold (a sheet as an object on a darker ground, boxed marginalia), Archivio
+   Garonzi (hairlines and parenthetical labels: the page counter reads "( 3 / 14 )"), Coping With Capitalism (quiet
+   pill controls and one cobalt line, here the progress line under the desk).
+   Cost: nothing paints every frame. The progress line moves when a page crosses the middle of the screen. Dimmed
+   pages are a static CSS filter on each drawn canvas, composited once. */
+
+.rr .rd { --rd-desk-h: 57px; --scale-round-x: 1px; --scale-round-y: 1px; background: var(--rr-ground-2); min-height: 70svh; }
+
+/* ── the head: which paper this is ── */
+.rr .rd-head { padding-block: 18px 16px; background: var(--rr-ground); border-bottom: 1px solid var(--rr-rule); }
+.rr .rd-head .rr-crumbs { margin-bottom: 10px; }
+.rr .rd-title {
+  font-family: var(--rr-display); font-size: clamp(21px, 2.4vw, 30px); line-height: 1.14; letter-spacing: -0.015em;
+  max-width: 62ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.rr .rd-meta { margin-top: 6px; font-size: 14px; color: var(--rr-muted); }
+.rr .rd-head-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+
+/* ── the desk bar ── */
+.rr .rd-desk { position: sticky; top: var(--rr-bar-h); z-index: 40; background: var(--rr-ground); border-bottom: 1px solid var(--rr-rule); }
+.rr .rd-desk-in { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 56px; }
+.rr .rd-desk-group { display: flex; align-items: center; gap: 4px; }
+.rr .rd-pager { display: inline-flex; align-items: baseline; gap: 6px; margin-inline-start: 6px; font-family: var(--rr-mono); font-size: 14px; color: var(--rr-ink-2); }
+.rr .rd-pager-input {
+  min-width: 2.5ch; min-height: 36px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--rr-ink); border-radius: 0;
+  background: transparent; color: var(--rr-ink); font: inherit; font-weight: 600; text-align: center;
+}
+.rr .rd-pager-input:focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
+.rr .rd-pager-total { white-space: nowrap; }
+.rr .rd-zoom-level {
+  min-width: 64px; min-height: 36px; padding-inline: 10px; border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill);
+  background: var(--rr-surface); color: var(--rr-ink); font-family: var(--rr-mono); font-size: 13px; cursor: pointer;
+}
+.rr .rd-zoom-level:hover { border-color: var(--rr-ink); }
+.rr .rd-zoom-level[aria-pressed='true'] { border-color: var(--rr-ink); }
+.rr .rd-zoom .rr-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (pointer: coarse) { .rr .rd-zoom-level, .rr .rd-pager-input { min-height: 44px; } }
+@media (max-width: 519px) { .rr .rd-zoom { display: none; } }
+
+/* The progress line: one cobalt hairline under the desk, as far along as the page being read. */
+.rr .rd-progress { position: absolute; inset-inline: 0; bottom: -1px; height: 2px; overflow: hidden; }
+.rr .rd-progress span { display: block; height: 100%; background: var(--rr-cobalt); transform-origin: left center; transition: transform var(--rr-t-2) var(--rr-ease); }
+.rr:dir(rtl) .rd-progress span { transform-origin: right center; }
+
+/* ── find ── */
+.rr .rd-find { padding-bottom: 10px; }
+.rr .rd-find-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rr .rd-find-row > svg { width: 18px; height: 18px; color: var(--rr-muted); }
+.rr .rd-find-input {
+  flex: 1 1 200px; min-width: 0; min-height: 40px; padding: 0 14px; border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill);
+  background: var(--rr-surface); color: var(--rr-ink); font: inherit; font-size: 15px;
+}
+.rr .rd-find-input:focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 1px; }
+.rr .rd-find-count { min-width: 9ch; font-family: var(--rr-mono); font-size: 12.5px; color: var(--rr-muted); }
+.rr .rd-find-snippet { margin-top: 8px; font-size: 13.5px; color: var(--rr-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr .rd-find-where { font-family: var(--rr-mono); font-size: 12px; color: var(--rr-cobalt); }
+::highlight(rr-find) { background-color: rgb(255 225 77 / 0.55); color: transparent; }
+::highlight(rr-find-now) { background-color: rgb(31 59 214 / 0.42); color: transparent; }
+
+/* ── the bench: rails and the column of sheets ── */
+.rr .rd-body { position: relative; }
+.rr .rd-rail { display: none; }
+.rr .rd-column { min-width: 0; padding-block: 28px 72px; overflow-x: auto; }
+.rr .rd-pages { display: flex; flex-direction: column; align-items: safe center; gap: 34px; width: max-content; min-width: 100%; }
+.rr .rd-sheet {
+  position: relative; flex: none; background: #ffffff; color-scheme: only light;
+  box-shadow: 0 0 0 1px var(--rr-ink), 3px 3px 0 var(--rr-ink);
+  scroll-margin-top: calc(var(--rr-bar-h) + var(--rd-desk-h) + 16px);
+}
+@media (min-width: 760px) { .rr .rd-sheet { box-shadow: 0 0 0 1px var(--rr-ink), 6px 6px 0 var(--rr-ink); } }
+html.style-graphite .rr .rd-sheet { box-shadow: 0 0 0 1px var(--rr-line), 6px 6px 0 var(--rr-rule); }
+.rr .rd-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.rr .rd-sheet-no { position: absolute; top: calc(100% + 9px); inset-inline-end: 0; font-family: var(--rr-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--rr-muted); }
+.rr .rd[data-dim] .rd-sheet { background: #1c1e22; }
+.rr .rd[data-dim] .rd-canvas { filter: invert(0.9) hue-rotate(180deg); }
+
+.rr .rd-loading { display: grid; justify-items: center; gap: 18px; padding-block: 12px 40px; }
+.rr .rd-sheet--ghost { display: block; width: min(100%, 620px); aspect-ratio: 1 / 1.294; background: var(--rr-surface); animation: rr-fade var(--rr-t-3) linear both; }
+
+@media (min-width: 1180px) {
+  .rr .rd-body { display: grid; grid-template-columns: 210px minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+  /* A file from the device has no paper card: the contents rail is mirrored by empty space, so the sheets stay centred. */
+  .rr .rd-body:not(:has(> .rd-rail--paper)) { grid-template-columns: 210px minmax(0, 1fr) 210px; }
+  .rr .rd-rail {
+    display: block; position: sticky; top: calc(var(--rr-bar-h) + var(--rd-desk-h)); max-height: calc(100svh - var(--rr-bar-h) - var(--rd-desk-h));
+    overflow-y: auto; overscroll-behavior: contain; padding-block: 28px; scrollbar-width: thin;
+  }
+  .rr .rd-rail--contents > .rr-label { margin-bottom: 10px; }
+  .rr .rd-contents-toggle, .rr .rd-paper-toggle { display: none; }
+}
+
+/* ── the contents ── */
+.rr .rd-contents { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.rr .rd-contents button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; width: 100%; min-height: 36px;
+  padding: 6px 8px; border: 0; border-inline-start: 2px solid transparent; background: transparent; color: var(--rr-ink-2);
+  font: inherit; font-size: 13.5px; line-height: 1.3; text-align: start; cursor: pointer;
+}
+.rr .rd-contents li[data-depth='1'] button { padding-inline-start: 20px; font-size: 13px; }
+.rr .rd-contents li[data-depth='2'] button { padding-inline-start: 32px; font-size: 12.5px; color: var(--rr-muted); }
+.rr .rd-contents button:hover { background: var(--rr-ground); color: var(--rr-ink); }
+.rr .rd-contents button[aria-current='location'] { border-inline-start-color: var(--rr-cobalt); color: var(--rr-ink); font-weight: 600; }
+.rr .rd-contents-page { font-family: var(--rr-mono); font-size: 11.5px; color: var(--rr-muted); }
+.rr .rd-contents-none { font-size: 13.5px; }
+@media (pointer: coarse) { .rr .rd-contents button { min-height: 44px; } }
+.rr .rd-sheet-dialog .rd-contents button { font-size: 15px; }
+
+/* ── the paper card in the right rail ── */
+.rr .rd-card { display: grid; gap: 18px; }
+.rr .rd-card-block { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--rr-rule); }
+.rr .rd-card-block:first-child { padding-top: 0; border-top: 0; }
+.rr .rd-card-title { font-family: var(--rr-display); font-size: 19px; line-height: 1.2; letter-spacing: -0.01em; }
+.rr .rd-card .rr-actions { gap: 8px; }
+
+/* ── a selected passage, copied as a quote ── */
+.rr .rd-quote {
+  position: fixed; z-index: 60; translate: -50% -100%; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 40px; padding-inline: 14px; border: 0; border-radius: var(--rr-r-pill); background: var(--rr-ink); color: var(--rr-ground);
+  font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; animation: rr-pop-in var(--rr-t-1) var(--rr-ease) both;
+}
+.rr .rd-quote[data-below] { translate: -50% 0; min-height: 44px; }
+.rr .rd-quote svg { width: 16px; height: 16px; }
+.rr .rd-quote:focus-visible { outline: 2px solid var(--rr-cobalt); outline-offset: 2px; }
+
+/* ── no copy we can open, and the reader's own file ── */
+.rr .rd-gone { display: grid; gap: 16px; justify-items: start; max-width: 62ch; padding-block: clamp(32px, 6vw, 72px); }
+.rr .rd-gone .rr-actions { margin-top: 6px; }
+.rr .rd-drop {
+  position: relative; display: grid; justify-items: center; gap: 14px; margin-block: clamp(24px, 5vw, 56px); padding: clamp(32px, 7vw, 88px) 24px;
+  border: 1.5px dashed var(--rr-line); border-radius: var(--rr-r-lg); background: var(--rr-surface); text-align: center;
+  transition: border-color var(--rr-t-1) var(--rr-ease), background-color var(--rr-t-1) linear;
+}
+.rr .rd-drop[data-over] { border-color: var(--rr-cobalt); background: var(--rr-cobalt-wash); }
+.rr .rd-drop-mark { font-family: var(--rr-display); font-style: italic; font-size: clamp(64px, 10vw, 120px); line-height: 0.9; color: var(--rr-cobalt); }
+.rr .rd-drop-title { font-family: var(--rr-display); font-size: clamp(22px, 2.6vw, 32px); letter-spacing: -0.015em; }
+.rr .rd-drop-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.rr .rd-drop-input:focus-visible + .rr-btn { outline: 2px solid var(--rr-ink); outline-offset: 3px; }
+
+:root[data-jelly-motion='still'] .rr .rd-progress span,
+:root[data-jelly-motion='still'] .rr .rd-quote,
+:root[data-jelly-motion='still'] .rr .rd-sheet--ghost { transition: none; animation: none; }
+
+/* ── pdf.js's text layer, the part this reader uses (pdfjs-dist web/pdf_viewer.css, Apache-2.0): transparent words
+   laid over the canvas so they can be selected and found. It sizes itself from --total-scale-factor on the sheet. ── */
+.rr .rd .textLayer {
+  color-scheme: only light; position: absolute; inset: 0; z-index: 0; overflow: clip; opacity: 1; text-align: initial;
+  line-height: 1; letter-spacing: normal; word-spacing: normal; -webkit-text-size-adjust: none; text-size-adjust: none;
+  forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText;
+  --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.rr .rd .textLayer :is(span, br) { position: absolute; color: transparent; white-space: pre; cursor: text; transform-origin: 0% 0%; -webkit-user-select: text; user-select: text; }
+.rr .rd .textLayer > :not(.markedContent),
+.rr .rd .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height));
+  --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.rr .rd .textLayer .markedContent { display: contents; }
+.rr .rd .textLayer span[role='img'] { -webkit-user-select: none; user-select: none; cursor: default; }
+.rr .rd .textLayer ::selection { background: rgb(31 59 214 / 0.3); color: transparent; }
+.rr .rd .textLayer br::selection { background: transparent; }
+.rr .rd .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; -webkit-user-select: none; user-select: none; }

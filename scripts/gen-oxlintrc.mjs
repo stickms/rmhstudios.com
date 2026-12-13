@@ -50,6 +50,8 @@ const IGNORE_PATTERNS = [
   'vendor/vibe-packages/**',
   // Vendored Emscripten output (love.js, scripts/balatro/vendor-lovejs.sh)
   'public/balatro/engine/**',
+  // pdfjs-dist's files copied unchanged (public/vendor/pdfjs/README.md), its Emscripten decoders among them
+  'public/vendor/pdfjs/**',
   // Plain JS server files: CommonJS require() is intentional
   'webhook-server.cjs',
   'check_db.js',

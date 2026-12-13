@@ -34,13 +34,18 @@ export interface AuthorRef {
 
 /** Where a copy of the paper can be read. */
 export interface Locations {
-  /** A PDF that may be fetched and read on the site. */
+  /** The best free PDF at its host, to link to. Not every one may be copied: see `readable`. */
   pdfUrl: string | null;
   /** The publisher's or repository's landing page. */
   landingUrl: string | null;
   isOpenAccess: boolean;
   /** OpenAlex's open-access status: gold, green, hybrid, bronze, diamond, closed. */
   oaStatus: string | null;
+  /**
+   * True when a free copy is under a licence that lets the site keep and serve it, so the paper opens in the site's
+   * reader (`REDISTRIBUTABLE_LICENCES` in `openalex.server.ts`). Otherwise the reader links to the copy at its host.
+   */
+  readable: boolean;
 }
 
 export interface WorkIds {

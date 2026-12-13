@@ -29,5 +29,8 @@ export async function exportSprint15(userId: string): Promise<Record<string, unk
 
     // s15-16 removal-appeals
     contentRemovals: await (await import('@/lib/moderation/removal-export.server')).exportContentRemovals(userId),
+
+    // RMH Research: the saved library (tags, private notes, reading status, last page)
+    researchLibrary: await (await import('@/lib/rmh-research/library/library.server')).exportLibraryForAccount(userId),
   };
 }

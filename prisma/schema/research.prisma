@@ -28,3 +28,44 @@ model ResearchAuthorMetric {
   @@index([fieldId, r(sort: Desc)])
   @@map("research_author_metric")
 }
+
+/// Where a member is with a saved paper.
+enum ResearchReadStatus {
+  to_read
+  reading
+  done
+}
+
+/// A paper in a member's library. Keyed by the site's paper address, not a foreign key: the paper lives in OpenAlex or
+/// PubMed. The byline, venue and `citation` are a snapshot taken by the server when the paper was saved (and refreshed
+/// when it is saved again), so the library lists and exports without asking the sources. Private to the member and
+/// erased with the account (lib/account/erasure-research.server.ts).
+model ResearchSavedWork {
+  id        String             @id @default(cuid())
+  userId    String
+  /// The site's paper address: OpenAlex `W…`, or `pmid:…` for a paper only PubMed knows.
+  workId    String             @db.VarChar(40)
+  title     String             @db.VarChar(600)
+  /// The byline as the library lists it, such as `J. Doudna, E. Charpentier et al.`.
+  authors   String             @db.VarChar(600)
+  year      Int?
+  venue     String?            @db.VarChar(300)
+  doi       String?            @db.VarChar(200)
+  /// The OpenAlex field (11 to 36).
+  fieldId   Int?
+  /// A `CiteRecord` (lib/rmh-research/cite-record.ts).
+  citation  Json
+  tags      String[]           @default([])
+  note      String             @default("") @db.VarChar(4000)
+  status    ResearchReadStatus @default(to_read)
+  /// The PDF page the member last read, for the reader to reopen at.
+  lastPage  Int?
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, workId])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("research_saved_work")
+}
