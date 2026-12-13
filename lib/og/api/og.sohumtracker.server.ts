@@ -1,6 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { z } from 'zod';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
 import {
   buildDayCard,
@@ -31,6 +32,7 @@ export const route = apiRoute('/api/og/sohumtracker', {
   GET: defineHandler(
     {
       auth: 'none',
+      rateLimit: OG_RATE_LIMIT,
       query: z.object({
         date: z.string().max(10).optional(),
         week: z.string().max(8).optional(),

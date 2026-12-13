@@ -10,7 +10,8 @@ export const route = apiRoute('/api/guides', {
   POST: implement(
     createGuideApi,
     {
-      rateLimit: { limit: 10, windowMs: 3_600_000, prefix: 'guides' },
+      // Per member, so changing address does not lift it.
+      rateLimit: { limit: 10, windowMs: 3_600_000, prefix: 'guides', scope: 'user' },
       body: guideCreateSchema,
     },
     async ({ session, body }) => {

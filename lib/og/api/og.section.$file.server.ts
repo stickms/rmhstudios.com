@@ -1,12 +1,14 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { STATIC_CARDS } from '@/lib/og/static-cards';
 import { liveStatsFor } from '@/lib/og/live-stats.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
 import { renderMedSectionCard } from '@/lib/og/med-card.server';
 import { renderDeeplinkCard } from '@/lib/og/deeplink-card.server';
 import { apps } from '@/lib/catalog';
-import { shuffle } from '@/lib/core/rng';
+import { CpuGateFullError } from '@/lib/images/cpu-gate.server';
+import { mulberry32, shuffle } from '@/lib/core/rng';
 
 /** The section cards drawn in the RMH Med Schools design (`lib/og/med-card.server.tsx`). */
 const MED_SECTION_KIND: Record<string, 'index' | 'live'> = { med: 'index', 'med-live': 'live' };
@@ -14,10 +16,21 @@ const MED_SECTION_KIND: Record<string, 'index' | 'live'> = { med: 'index', 'med-
 /** How many of the catalog's cards a gallery card draws (the 2×2 the post card uses for four photos). */
 const GALLERY_SIZE = 4;
 
-/** Four apps with art, in a new order on every render: the card shows what is there, not the same four forever. */
-function pickGallery(kind: 'apps'): string[] {
+/** How long one gallery pick stands. Inside it every request draws the same four, so the render is cached. */
+const GALLERY_BUCKET_MS = 10 * 60 * 1000;
+
+/**
+ * Four apps with art, in a new order every ten minutes: the card shows what is there, not the same four forever.
+ * The order is seeded by the time bucket rather than random per request: a fresh pick on every request was a fresh
+ * four-tile encode and render on every request, which nothing could cache.
+ */
+function pickGallery(kind: 'apps', now: number = Date.now()): string[] {
   const pool = kind === 'apps' ? apps.filter((a) => a.imagePath && !a.hidden && !a.unlisted) : [];
-  return shuffle(pool.map((a) => a.imagePath as string)).slice(0, GALLERY_SIZE);
+  const rand = mulberry32(Math.floor(now / GALLERY_BUCKET_MS));
+  return shuffle(
+    pool.map((a) => a.imagePath as string),
+    rand,
+  ).slice(0, GALLERY_SIZE);
 }
 
 /**
@@ -36,7 +49,7 @@ function pickGallery(kind: 'apps'): string[] {
  * unfurl with no image is a broken one.
  */
 export const route = apiRoute('/api/og/section/$file', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const card = STATIC_CARDS.find((c) => c.file === params.file);
     if (!card || card.file === 'default') return new Response('Not found', { status: 404 });
 
@@ -79,16 +92,18 @@ export const route = apiRoute('/api/og/section/$file', {
       return new Response(new Uint8Array(png), {
         headers: {
           'Content-Type': 'image/png',
-          // A gallery is drawn fresh on each render, so the CDN keeps it ten minutes rather than a day.
+          // A gallery changes every ten minutes, so the CDN keeps it ten minutes rather than a day.
           'Cache-Control': gallery
             ? 'public, max-age=600, s-maxage=600'
             : 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
         },
       });
-    } catch {
+    } catch (err) {
+      // A full CPU gate is a moment, not a fault: the generic card stands in, and the redirect is not kept for long.
+      const busy = err instanceof CpuGateFullError;
       return new Response(null, {
         status: 302,
-        headers: { Location: '/images/og/default.png', 'Cache-Control': 'public, max-age=300' },
+        headers: { Location: '/images/og/default.png', 'Cache-Control': busy ? 'no-store' : 'public, max-age=300' },
       });
     }
   }),

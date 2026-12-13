@@ -57,6 +57,7 @@ import type { RateLimitPolicy, WithRateLimitOptions } from '@/lib/rate-limit';
 import { withRateLimitAsync } from '@/lib/rate-limit.server';
 import { canUse, upgradeRequiredBody, type MemberFeature } from '@/lib/entitlements/features';
 import { isAppError, refusalBody } from '@/lib/errors/codes';
+import { busyResponse, CpuGateFullError } from '@/lib/images/cpu-gate.server';
 import { currentTraceId } from '@/lib/otel/trace';
 import { recordCounter, recordError } from '@/lib/perf/process-metrics';
 import { normalizeRoute } from '@/lib/perf/route-label';
@@ -1038,6 +1039,8 @@ export function defineHandler<
       if (isAppError(error)) {
         return Response.json(error.toBody(), { status: error.status });
       }
+      // The CPU gate's queue is full (OG cards, image encodes): a moment of load, answered 503 + Retry-After.
+      if (error instanceof CpuGateFullError) return busyResponse();
       // A body cap (`maxBodyBytes`, or a handler's own `readRequestBodyLimited`) is a
       // client error, not a server fault.
       if (bodyOverflow || error instanceof RequestBodyTooLargeError) {

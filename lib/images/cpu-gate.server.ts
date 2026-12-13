@@ -25,6 +25,14 @@ export class CpuGateFullError extends Error {
   }
 }
 
+/** The 503 a route answers when the gate's queue is full. */
+export function busyResponse(): Response {
+  return Response.json(
+    { error: 'Image service busy, retry shortly' },
+    { status: 503, headers: { 'Retry-After': '2', 'Cache-Control': 'no-store' } },
+  );
+}
+
 export interface CpuGate {
   run<T>(job: () => Promise<T>): Promise<T>;
   readonly stats: { active: number; queued: number };

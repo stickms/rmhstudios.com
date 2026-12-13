@@ -757,6 +757,11 @@ export const ERROR_CODES = {
     i18n: 'errors:followSelf',
     text: 'Cannot follow yourself',
   },
+  FOLLOW_BLOCKED: {
+    http: 403,
+    i18n: 'errors:followBlocked',
+    text: 'You cannot follow this member',
+  },
 
   // --- posts and comments ---------------------------------------------------
   POST_NOT_FOUND: {
@@ -1288,7 +1293,6 @@ export const ERROR_CODES = {
     i18n: 'errors:erasureInProgress',
     text: "This account's deletion is already running",
   },
-
 
   // s12-16 member-reports
   CONTENT_REMOVED_BY_MODERATOR: {

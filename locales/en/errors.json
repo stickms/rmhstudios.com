@@ -75,6 +75,7 @@
   "featureRestricted": "This is restricted on your account. See Settings, Account status",
   "featureRestrictedUntil": "This is restricted on your account until {{endsAt}}. See Settings, Account status",
   "fileMissing": "No file provided",
+  "followBlocked": "You cannot follow this member",
   "followSelf": "Cannot follow yourself",
   "forbidden": "You don't have access to this",
   "forwardKindBlocked": "This kind of message can't be forwarded",

@@ -420,6 +420,8 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
       return t('accountNotFound', { ns: 'errors', defaultValue: 'Account not found', ...p });
     case 'FOLLOW_SELF':
       return t('followSelf', { ns: 'errors', defaultValue: 'Cannot follow yourself', ...p });
+    case 'FOLLOW_BLOCKED':
+      return t('followBlocked', { ns: 'errors', defaultValue: 'You cannot follow this member', ...p });
     case 'POST_NOT_FOUND':
       return t('postNotFound', { ns: 'errors', defaultValue: 'Post not found', ...p });
     case 'POST_LOCKED':

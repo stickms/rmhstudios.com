@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { games } from '@/lib/catalog';
 import { countPublishedGuides, getRatingAgg } from '@/lib/games/meta.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
@@ -16,7 +17,7 @@ import { renderPageCard } from '@/lib/og/page-card.server';
  * figures in the site's design language, beside the game's own key art.
  */
 export const route = apiRoute('/api/og/game/$gameId', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const game = games.find((g) => g.id === params.gameId);
     if (!game) return new Response('Not found', { status: 404 });
 
