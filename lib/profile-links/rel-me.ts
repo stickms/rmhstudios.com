@@ -158,7 +158,12 @@ export interface RelMeLink {
  * throwing.
  */
 export function findRelMeLinks(html: string, pageUrl?: string): RelMeLink[] {
-  const source = stripInertMarkup(html);
+  const stripped = stripInertMarkup(html);
+  // Cut at the last `>`: every `<a`/`<link` left then has a `>` ahead of it, so
+  // `[^>]*>` never runs to the end of the input and backtracks. Without this, a
+  // page of unclosed `<a ` is quadratic and blocks the event loop for minutes.
+  const lastGt = stripped.lastIndexOf('>');
+  const source = lastGt < 0 ? '' : stripped.slice(0, lastGt + 1);
   const tagRe = /<(a|link)\b([^>]*)>/gi;
   const found: RelMeLink[] = [];
   let m: RegExpExecArray | null;

@@ -258,3 +258,32 @@ describe('siteIconUrl (link card picture without og:image)', () => {
     );
   });
 });
+
+describe('parser stays linear on hostile pages', () => {
+  const hostile = [
+    ['unclosed <meta', '<meta '.repeat(90_000)],
+    ['unclosed <link', '<link '.repeat(90_000)],
+    ['unclosed <title', '<title'.repeat(90_000)],
+    ['<title> with no close', '<title>'.repeat(75_000)],
+    ['one huge meta tag', '<meta ' + 'a'.repeat(500_000) + '>'],
+    ['many long attribute names', ('<meta ' + 'a'.repeat(4000) + '>').repeat(120)],
+  ] as const;
+
+  for (const [label, html] of hostile) {
+    it(`parses ${label} quickly`, async () => {
+      const { siteIconUrl } = await import('@/lib/unfurl/parse');
+      const started = performance.now();
+      parseOpenGraph(html);
+      siteIconUrl(html, 'https://evil.test/');
+      expect(performance.now() - started).toBeLessThan(250);
+    });
+  }
+
+  it('still reads tags around a non-meta lookalike and a bare attribute', () => {
+    const meta = parseOpenGraph(
+      '<metadata foo><meta charset=utf-8><meta data-x property=og:title content=Unquoted><TITLE>T</TITLE>',
+    );
+    expect(meta.title).toBe('Unquoted');
+    expect(parseOpenGraph('<head><Title lang="en">Doc</tItle></head>').title).toBe('Doc');
+  });
+});

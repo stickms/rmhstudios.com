@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import { UPDATE_MAX } from '@/lib/events/updates';
+import { singleLineText } from '@/lib/url-schema';
 
 export const WINDOW_MAX_DAYS = 31;
 export const WINDOW_MAX_MS = WINDOW_MAX_DAYS * 86_400_000;
@@ -180,7 +181,7 @@ export const createEventBody = z
     starts_at: eventInstant,
     ends_at: eventInstant.optional(),
     venue_kind: z.enum(VENUE_KINDS),
-    venue: z.string().trim().max(191).optional(),
+    venue: singleLineText(191).optional(),
     capacity: z.number().int().min(1).max(1_000_000).optional(),
     community: z.string().trim().min(1).max(ID_MAX).optional(),
     visibility: z.enum(['public', 'private']).optional(),
@@ -198,7 +199,7 @@ export const updateEventBody = z
     starts_at: eventInstant.optional(),
     ends_at: eventInstant.nullable().optional(),
     venue_kind: z.enum(VENUE_KINDS).optional(),
-    venue: z.string().trim().max(191).nullable().optional(),
+    venue: singleLineText(191).nullable().optional(),
     capacity: z.number().int().min(1).max(1_000_000).nullable().optional(),
     repeat: z.enum(['W', 'M']).nullable().optional(),
     ...repeatFields,

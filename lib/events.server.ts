@@ -785,6 +785,7 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
       id: true,
       hostId: true,
       venueKind: true,
+      venueRef: true,
       startsAt: true,
       endsAt: true,
       communityId: true,
@@ -836,6 +837,11 @@ export async function updateEvent(input: UpdateEventInput): Promise<EventDTO> {
       ref = assertSafeVenueUrl(ref);
     }
     data.venueRef = ref;
+  } else if (input.venueKind !== undefined && nextKind === 'URL') {
+    // A kind-only switch to URL: the stored venueRef was written under another kind and never URL-checked (it may
+    // hold CR/LF that would land raw in the .ics URL line), so it is validated and normalised here too.
+    if (!event.venueRef) throw new EventError('INVALID_VENUE_URL');
+    data.venueRef = assertSafeVenueUrl(event.venueRef.trim());
   }
   if (input.capacity !== undefined) data.capacity = input.capacity ?? null;
 

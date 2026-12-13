@@ -509,3 +509,28 @@ describe('removing and listing', () => {
     expect(await listCohosts('e1', 'stranger')).toEqual({ ok: false, code: 'not-found' });
   });
 });
+
+describe('a kind-only switch to URL validates the stored venue', () => {
+  it('refuses a stored IRL venue carrying CR/LF instead of writing it under kind URL', async () => {
+    setupEvent({ venueKind: 'IRL', venueRef: 'https://a\r\nEND:VEVENT\r\nBEGIN:VEVENT' });
+    await expect(updateEvent({ id: 'e1', hostId: 'host', venueKind: 'URL' })).rejects.toMatchObject({
+      code: 'INVALID_VENUE_URL',
+    });
+    expect(h.event!.venueKind).toBe('IRL');
+  });
+
+  it('refuses a switch to URL over a stored non-URL venue', async () => {
+    setupEvent({ venueKind: 'IRL', venueRef: 'Main hall, room 2' });
+    await expect(updateEvent({ id: 'e1', hostId: 'host', venueKind: 'URL' })).rejects.toMatchObject({
+      code: 'INVALID_VENUE_URL',
+    });
+    expect(h.event!.venueKind).toBe('IRL');
+  });
+
+  it('normalises a stored URL-shaped venue when the kind switches to URL', async () => {
+    setupEvent({ venueKind: 'IRL', venueRef: 'https://Example.com' });
+    await updateEvent({ id: 'e1', hostId: 'host', venueKind: 'URL' });
+    expect(h.event!.venueKind).toBe('URL');
+    expect(h.event!.venueRef).toBe('https://example.com/');
+  });
+});

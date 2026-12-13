@@ -29,3 +29,16 @@ export function httpUrl(max = 500) {
 export function httpUrlOrEmpty(max = 500) {
   return httpUrl(max).or(z.literal(''));
 }
+
+/**
+ * A trimmed one-line string up to `max` chars with no control characters. For a value such as an event venue that
+ * can become a URL later (a kind switch) and is written into an `.ics` file, where a CR/LF would start a new line.
+ */
+export function singleLineText(max = 191) {
+  return z
+    .string()
+    .trim()
+    .max(max)
+    // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
+    .refine((v) => !/[\u0000-\u001f\u007f]/.test(v), { message: 'Control characters are not allowed' });
+}

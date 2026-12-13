@@ -134,8 +134,100 @@ function clean(value: string | null | undefined): string | null {
   return text.length > 0 ? text : null;
 }
 
-const META_TAG = /<meta\b([^>]*)>/gi;
-const ATTR = /([a-z0-9:_.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+/**
+ * Longest tag body we will look at. Real `<meta>`/`<link>` tags are a few hundred
+ * bytes; anything longer is skipped rather than parsed.
+ */
+const MAX_TAG_BODY = 4096;
+
+/** Whether `html` has `needle` (lowercase, starting with `<`) at `at`, ignoring case. */
+function startsWithCI(html: string, at: number, needle: string): boolean {
+  return html.slice(at, at + needle.length).toLowerCase() === needle;
+}
+
+/** First case-insensitive index of `needle` (lowercase, starting with `<`) at or after `from`, or -1. */
+function indexOfCI(html: string, needle: string, from: number): number {
+  let at = html.indexOf('<', from);
+  while (at !== -1) {
+    if (startsWithCI(html, at, needle)) return at;
+    at = html.indexOf('<', at + 1);
+  }
+  return -1;
+}
+
+/**
+ * The attribute text of every `<name ...>` tag, in document order.
+ *
+ * A forward-only `indexOf` scan, not a regex: `/<meta\b([^>]*)>/g` re-scans to the
+ * end of the input for every unclosed `<meta`, which is quadratic on a hostile
+ * page. Here each byte is visited a bounded number of times, and the scan stops
+ * as soon as no `>` remains.
+ */
+function tagBodies(html: string, name: string): string[] {
+  const open = `<${name}`;
+  const out: string[] = [];
+  let from = 0;
+  for (;;) {
+    const at = indexOfCI(html, open, from);
+    if (at === -1) break;
+    const after = at + open.length;
+    // `\b` after the name: `<metadata>` is not a `<meta>`.
+    if (after < html.length && /\w/.test(html[after])) {
+      from = after;
+      continue;
+    }
+    const gt = html.indexOf('>', after);
+    if (gt === -1) break;
+    from = gt + 1;
+    if (gt - after > MAX_TAG_BODY) continue;
+    out.push(html.slice(after, gt));
+  }
+  return out;
+}
+
+function isSpace(ch: string): boolean {
+  return ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r' || ch === '\f';
+}
+
+/**
+ * Parse `name="value"`, `name='value'`, `name=value` and bare `name` attributes
+ * in one forward pass. Names are lowercased; the first occurrence wins.
+ */
+function parseAttrs(body: string): Map<string, string> {
+  const attrs = new Map<string, string>();
+  const n = body.length;
+  let i = 0;
+  while (i < n) {
+    while (i < n && (isSpace(body[i]) || body[i] === '/')) i++;
+    const nameStart = i;
+    while (i < n && !isSpace(body[i]) && body[i] !== '=' && body[i] !== '/' && body[i] !== '>') i++;
+    const name = body.slice(nameStart, i).toLowerCase();
+    if (!name) {
+      // A stray `=`: skip it so the loop always advances.
+      i++;
+      continue;
+    }
+    while (i < n && isSpace(body[i])) i++;
+    let value = '';
+    if (body[i] === '=') {
+      i++;
+      while (i < n && isSpace(body[i])) i++;
+      const quote = body[i];
+      if (quote === '"' || quote === "'") {
+        const end = body.indexOf(quote, i + 1);
+        if (end === -1) break; // unterminated quote: the regex never matched these either
+        value = body.slice(i + 1, end);
+        i = end + 1;
+      } else {
+        const valueStart = i;
+        while (i < n && !isSpace(body[i]) && body[i] !== '"' && body[i] !== "'" && body[i] !== '>') i++;
+        value = body.slice(valueStart, i);
+      }
+    }
+    if (!attrs.has(name)) attrs.set(name, value);
+  }
+  return attrs;
+}
 
 /**
  * All `<meta>` tags in the document, keyed by their lowercased `property`/`name`.
@@ -143,15 +235,8 @@ const ATTR = /([a-z0-9:_.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
  */
 function metaMap(html: string): Map<string, string> {
   const out = new Map<string, string>();
-  META_TAG.lastIndex = 0;
-  let tag: RegExpExecArray | null;
-  while ((tag = META_TAG.exec(html))) {
-    const attrs = new Map<string, string>();
-    ATTR.lastIndex = 0;
-    let attr: RegExpExecArray | null;
-    while ((attr = ATTR.exec(tag[1]))) {
-      attrs.set(attr[1].toLowerCase(), attr[2] ?? attr[3] ?? attr[4] ?? '');
-    }
+  for (const body of tagBodies(html, 'meta')) {
+    const attrs = parseAttrs(body);
     const key = (attrs.get('property') ?? attrs.get('name') ?? attrs.get('itemprop') ?? '').trim().toLowerCase();
     const content = attrs.get('content');
     if (!key || content === undefined) continue;
@@ -160,10 +245,15 @@ function metaMap(html: string): Map<string, string> {
   return out;
 }
 
-/** The document `<title>`, if any. */
+/** The document `<title>`, if any. Linear: three `indexOf` scans, no lazy regex. */
 function documentTitle(html: string): string | null {
-  const match = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  return match ? match[1] : null;
+  const open = indexOfCI(html, '<title', 0);
+  if (open === -1) return null;
+  const gt = html.indexOf('>', open + 6);
+  if (gt === -1) return null;
+  const close = indexOfCI(html, '</title>', gt + 1);
+  if (close === -1) return null;
+  return html.slice(gt + 1, close);
 }
 
 /**
@@ -189,8 +279,6 @@ export function parseOpenGraph(html: string): ParsedMeta {
   };
 }
 
-const LINK_TAG = /<link\b([^>]*)>/gi;
-
 /**
  * The best icon a page declares, as an absolute URL, for a link card with no `og:image`.
  *
@@ -208,15 +296,8 @@ export function siteIconUrl(html: string, pageUrl: string): string | null {
   }
   let touch: string | null = null;
   let icon: string | null = null;
-  LINK_TAG.lastIndex = 0;
-  let tag: RegExpExecArray | null;
-  while ((tag = LINK_TAG.exec(html))) {
-    const attrs = new Map<string, string>();
-    ATTR.lastIndex = 0;
-    let attr: RegExpExecArray | null;
-    while ((attr = ATTR.exec(tag[1]))) {
-      attrs.set(attr[1].toLowerCase(), attr[2] ?? attr[3] ?? attr[4] ?? '');
-    }
+  for (const body of tagBodies(html, 'link')) {
+    const attrs = parseAttrs(body);
     const rel = (attrs.get('rel') ?? '').toLowerCase().split(/\s+/);
     const href = clean(attrs.get('href'));
     if (!href) continue;
