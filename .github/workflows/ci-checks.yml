@@ -133,8 +133,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # oxlint lints public/**/*.js, so public/ stays; only the 228 MB of book images nothing here reads is dropped.
+        # A full shallow fetch, not a blobless one: with public/ kept, checkout has to ask for 24k blobs it lacks
+        # (36-46 s), where one depth-1 pack takes about 20 s (lib/__tests__/ci-checkouts.test.ts).
         with:
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -179,8 +180,9 @@ jobs:
         # ls-files; scroll-timeline-minify reads every tracked .css outside public/, docs/indonesia-history/assets/doc.css
         # included), so only the book's images go: no test, helper or script the suite runs names that directory or
         # lists *.jpg/*.png/*.svg across docs/ (rg over every *.test.* and scripts/, 2026-12-08).
+        # A full shallow fetch, not a blobless one: with public/ kept, checkout has to ask for 24k blobs it lacks
+        # (36-46 s), where one depth-1 pack takes about 20 s (lib/__tests__/ci-checkouts.test.ts).
         with:
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -306,8 +308,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         # The frontend build reads public/; nothing in it reads the book's images.
+        # A full shallow fetch, not a blobless one: with public/ kept, checkout has to ask for 24k blobs it lacks
+        # (36-46 s), where one depth-1 pack takes about 20 s (lib/__tests__/ci-checkouts.test.ts).
         with:
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*

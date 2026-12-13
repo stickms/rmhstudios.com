@@ -173,7 +173,8 @@ jobs:
           nohup bash -c 'docker buildx create --name candidate --driver docker-container --use --bootstrap \
             > "$RUNNER_TEMP/buildx.log" 2>&1; echo $? > "$RUNNER_TEMP/buildx.status"' > /dev/null 2>&1 &
           echo "$!" > "$RUNNER_TEMP/buildx.pid"
-      # Blobless, without what .dockerignore keeps out of the build context anyway: docs/ (272 MB, 232 MB of it
+      # A full shallow fetch (public/ stays, so a blobless one is slower: lib/__tests__/ci-checkouts.test.ts),
+      # without what .dockerignore keeps out of the build context anyway: docs/ (272 MB, 232 MB of it
       # docs/indonesia-history), data/balatro (99 MB), testing/, deploy/ and the root *.md but README.md. A fork's
       # pull request tests here and checks those out again first (below). public/music and public/sprites stay:
       # scripts/static-asset-versions.mjs reads them. No credentials are left in .git/config: this job runs no git
@@ -181,7 +182,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*

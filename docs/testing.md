@@ -667,8 +667,10 @@ tree; a fork's read-only token can neither push an image nor post a status, so a
 takes the full build path. The trust model, including which jobs can write the evidence, is in the header of
 `promotion.mjs`.
 
-**Lighter checkouts.** Jobs fetch trees without blobs (`filter: blob:none`) and check out only what they read
-(non-cone sparse patterns): typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it) and the book
+**Lighter checkouts.** Jobs check out only what they read (non-cone sparse patterns). A job that drops `public/` or
+keeps only a few paths fetches trees without blobs (`filter: blob:none`); a job that keeps `public/` makes a full
+depth-1 fetch instead, because a partial clone asks for its 24k blobs at checkout (36-46 s) where one ready pack takes
+about 20 s (`lib/__tests__/ci-checkouts.test.ts`). Typecheck and audit drop `public/` (357 MB; no tsconfig includes or imports it) and the book
 images under `docs/indonesia-history/assets/img/` (228 MB); lint, the unit shards and the x64 integration build drop only
 those book images (the suite reads `public/` and `docs/` as data); the image builds drop what `.dockerignore` excludes
 anyway, `docs/` (except the workspace manifests pnpm needs), `data/balatro`, `testing/`, `deploy/` and the root `*.md`
