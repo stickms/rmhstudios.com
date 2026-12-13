@@ -1780,6 +1780,19 @@ describe('go-test on a push that touches no Go', () => {
     expect(changed.env).toEqual({ BEFORE: '${{ github.event.before }}' });
   });
 
+  // The second checkout is what Bazel reads, the same set go-changes.mjs counts (root files, go-services/, bazel/,
+  // tools/, any BUILD or .bzl file), and nothing of the web app's directories.
+  it('checks out for Bazel only the files go-changes.mjs counts as Go-relevant', () => {
+    const checkout = steps.filter((s) => s.uses?.startsWith('actions/checkout@'))[1]!;
+    const sparse = String(checkout.with?.['sparse-checkout']).trim().split('\n');
+    expect(checkout.with?.['sparse-checkout-cone-mode']).toBe(false);
+    expect(sparse).toEqual(['/*', '!/*/', '/go-services/', '/bazel/', '/tools/', 'BUILD', 'BUILD.bazel', '*.bzl']);
+    for (const path of ['go-services/cmd/status/main.go', 'bazel/defs.bzl', 'MODULE.bazel', '.bazelversion', 'tools/bazel', 'x/y/BUILD.bazel'])
+      expect(goRelevant(path), path).toBe(true);
+    expect(steps.some((s) => s.run?.includes('./scripts/preflight.sh'))).toBe(false);
+    expect(steps.find((s) => s.name === 'bootstrap bazelisk')!.run).toBe('command -v bazelisk > /dev/null || npm install -g @bazel/bazelisk');
+  });
+
   it('skips the checkout, the cache and Bazel only on go=false, and the job still succeeds either way', () => {
     const after = steps.slice(steps.indexOf(changed) + 1);
     expect(after.length).toBeGreaterThanOrEqual(5);

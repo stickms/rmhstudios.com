@@ -48,8 +48,10 @@ jobs:
           # .bazeliskrc, tools/bazel, any BUILD or .bzl file, scripts/preflight.sh and this workflow) is listed and
           # pinned in go-changes.mjs. Any doubt, a failed diff included, answers go=true; so does a failing script.
           node .github/scripts/go-changes.mjs "$BEFORE" || echo "go=true" >> "$GITHUB_OUTPUT"
-      # Bazel reads //go-services/..., what its BUILD files load (//bazel:defs.bzl; go:embed cannot leave a package),
-      # the root workspace files and scripts/preflight.sh: public/ (357 MB) and docs/ (272 MB) are never read.
+      # Bazel reads //go-services/..., what its BUILD files load (//bazel:defs.bzl; go:embed cannot leave a package)
+      # and the root workspace files: the root's files, go-services/, bazel/, tools/ (tools/bazel, if one is added)
+      # and, as go-changes.mjs counts them, any BUILD or .bzl file. About 2.4 MB, where every directory but public/
+      # and docs/ took ~14 s to fetch. ci-promotion.test.ts keeps every label the Go packages name inside this set.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.changed.outputs.go != 'false'
         with:
@@ -58,17 +60,25 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/public/
-            !/docs/
+            !/*/
+            /go-services/
+            /bazel/
+            /tools/
+            BUILD
+            BUILD.bazel
+            *.bzl
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.changed.outputs.go != 'false'
         with:
           path: ~/.cache/bazel-disk
           key: bazel-disk-${{ runner.os }}-${{ hashFiles('go-services/go.sum', 'MODULE.bazel') }}
           restore-keys: bazel-disk-${{ runner.os }}-
-      - name: bootstrap toolchain
+      # Bazel needs only bazelisk (it pins Bazel through .bazelversion; rules_go brings a hermetic Go). The runner
+      # image has it; scripts/preflight.sh --guard also installed pnpm and asked the Docker daemon, ~9 s the test never
+      # used. go-changes.mjs still counts preflight.sh, which costs nothing when it does not change.
+      - name: bootstrap bazelisk
         if: steps.changed.outputs.go != 'false'
-        run: ./scripts/preflight.sh --guard
+        run: command -v bazelisk > /dev/null || npm install -g @bazel/bazelisk
       - name: configure remote cache (opt-in)
         if: steps.changed.outputs.go != 'false' && env.BAZEL_REMOTE_CACHE != ''
         run: echo "build --remote_cache=${BAZEL_REMOTE_CACHE}" >> .bazelrc
