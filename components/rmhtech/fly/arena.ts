@@ -15,6 +15,7 @@ import { gameSurfaceDpr } from '@/lib/display-scale';
 import { isLowEndCapability } from '@/lib/low-end';
 import { CONTROLLER, LEG_HIPS, footTarget, knee, loomProgress } from '@/lib/adaptive-intelligence/fly/body';
 import type { FlyState, Vec3, World } from '@/lib/adaptive-intelligence/fly/body';
+import type { BufferGeometry, Material } from 'three';
 
 export type ArenaView = 'follow' | 'arena';
 
@@ -112,7 +113,7 @@ async function threePainter(canvas: HTMLCanvasElement): Promise<Painter> {
   scene.add(fly);
   const flat = (color: number, extra: Record<string, unknown> = {}) =>
     new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.7, ...extra });
-  const body = (geo: InstanceType<typeof THREE.BufferGeometry>, mat: InstanceType<typeof THREE.Material>, p: Vec3, s: Vec3) => {
+  const body = (geo: BufferGeometry, mat: Material, p: Vec3, s: Vec3) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(p[0], p[2], -p[1]);
     m.scale.set(s[0], s[2], s[1]);
