@@ -4,8 +4,8 @@ import { cleanup, PARENT, CHILD, harness, queuedDeploy, shipped } from './hotswa
 /**
  * The real deploy/hotswap-web.sh through a flip and a bake (./hotswap-harness.ts): the bake ends early as a PASS only
  * while a push of a commit that descends from the one this deploy shipped waits in deploy.sh's queue file, and runs
- * in full otherwise. The rollback, restart, flip and prepare cases are in hotswap-flip-rollback.test.ts, so the two
- * files run side by side.
+ * in full otherwise. The rollback and restart cases are in hotswap-rollback.test.ts, the flip in
+ * hotswap-flip-header.test.ts and prepare in hotswap-prepare.test.ts, so the files run side by side.
  */
 afterEach(cleanup);
 
