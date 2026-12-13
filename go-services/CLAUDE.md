@@ -37,7 +37,7 @@ Production is a **hybrid** (see `docker-compose.yml` at repo root):
 - In production the Go binaries are built by the **root `Dockerfile`'s
   `go-builder` stage** (plain `go build ./cmd/...` into `/app/bin/`, copied
   into the `runner-full` image) — not by Bazel. Bazel is only the CI unit-test
-  gate (`go-microservices.yml`).
+  gate (`go-test.yml`).
 
 ## Layout
 
@@ -129,9 +129,9 @@ make build          # bazel build //go-services/cmd/... + frontend bundle
 make images         # build + load every service image into Docker (Bazel)
 ```
 
-- CI: `.github/workflows/go-microservices.yml` — Bazel unit gate only
-  (`bazelisk test --build_tests_only //go-services/...`), path-filtered to
-  `go-services/**`. The old Postgres e2e job and the `helm lint`/`template` job
+- CI: `.github/workflows/go-test.yml` (web-ci on pull requests, deploy on main) — Bazel unit gate only
+  (`bazelisk test --build_tests_only //go-services/...`), skipping Bazel when no
+  Go-relevant file changed (`.github/scripts/go-changes.mjs`). The old Postgres e2e job and the `helm lint`/`template` job
   were removed with the Go realtime/Helm topology (design §5.2).
 - Images: `bazel/defs.bzl#go_service_image` → `<svc>_image/_load/_push`
   targets in `images/BUILD.bazel` (`status`, `assets`); distroless base. The git

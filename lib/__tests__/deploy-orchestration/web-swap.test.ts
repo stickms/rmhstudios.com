@@ -56,10 +56,11 @@ describe('production deploy orchestration', () => {
       const { dir, result } = fixture({ MOCK_PREPARE_INFLIGHT: '1', MOCK_UP_FAIL: '1' });
       expect(result.status).not.toBe(0);
       expect(lines(dir, 'discards')).toEqual(['discard']);
-      // The prepare handled the TERM (after its command returned, as a \`compose run\` would) before the discard ran.
+      // The prepare handled the TERM (after its command returned, as a \`compose run\` would), and had ended before the
+      // discard began: the discard never races a prepare that could still create the container. Checked from inside
+      // the discard rather than by comparing two processes' clock readings.
       expect(existsSync(join(dir, 'prepare-stopped')), result.stdout).toBe(true);
-      const stopped = Number(readFileSync(join(dir, 'prepare-stopped'), 'utf8'));
-      expect(stopped).toBeLessThanOrEqual(Number(readFileSync(join(dir, 'discard-at'), 'utf8')));
+      expect(readFileSync(join(dir, 'discard-saw'), 'utf8').trim(), result.stdout).toBe('ended');
     }, 25_000);
 
     it('reports a flip whose revert Apache did not confirm as a failed rollback, paging D01', () => {

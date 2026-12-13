@@ -9,7 +9,8 @@
  *   - the workspace's own files at the root: MODULE.bazel (and its lock), BUILD.bazel, WORKSPACE*, REPO.bazel and every
  *     .bazel* file (.bazelrc, .bazelversion, and .bazeliskrc, whose USE_BAZEL_VERSION picks the Bazel that runs);
  *   - tools/bazel*: bazelisk runs a tools/bazel wrapper when there is one;
- *   - scripts/preflight.sh (the job's toolchain bootstrap) and go-test.yml, the workflow that defines the job. Not
+ *   - scripts/preflight.sh (the job's toolchain bootstrap until it only needed bazelisk; still counted, which costs a
+ *     run only when it changes) and go-test.yml, the workflow that defines the job. Not
  *     deploy.yml: it only calls go-test.yml, and its other jobs are not the test (a push that edited only those used to
  *     hold a promoted release for the whole Bazel run);
  *   - any BUILD, BUILD.bazel or .bzl file anywhere: a load or a label can reach it.

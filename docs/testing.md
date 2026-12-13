@@ -114,9 +114,14 @@ rechecks most of the site (a global `.d.ts` or `declare module` augmentation, a 
 can exhaust the runner, which then stops answering until GitHub ends the job about 25 minutes later. The CI typecheck
 therefore runs under `.github/scripts/tsc-memory-guard.mjs`. It stops tsc while the machine or its cgroup still has
 1 GB free, which fails the job in minutes with an annotation, and it logs every run's peak memory. The job restores
-the newest build info (`.cache/tsc`, keyed on the lockfile, `.npmrc` and the tsconfigs) and every passing run saves its
-own: a pull request's first push starts from main's, and each later push from its own previous passing push, in the
-pull request's cache scope, which no other pull request reads. An entry is about 7 MB. A pull request holds one at a
+the newest build info (`.cache/tsc`) and every passing run saves its own: a pull request's first push starts from
+main's, and each later push from its own previous passing push, in the pull request's cache scope, which no other pull
+request reads. The key has a dependency segment (the lockfile and `.npmrc`) and a config segment (`tsconfig*.json`). A
+dependency change starts cold, because a build info from another dependency layout can keep an import resolution that
+no longer holds. A config change falls back to the newest entry with the same dependencies and the log says so: a new
+tsc process re-resolves every import and `tsc -b` rebuilds a project whose root files or options changed (one line
+added to a tsconfig's `files` ran cold at 489 s and 11.0 GB before the split, and rebuilds in under 30 s warm). An
+entry is about 7 MB. A pull request holds one at a
 time (web-ci's `prune-typecheck-cache` job deletes the entries a passing push supersedes) and none once it closes
 (`pr-cache-cleanup.yml`), so the typecheck adds about 7 MB per open pull request to the 10 GB repository cache, beside
 the `setup-deps` entries that only main saves.
@@ -516,7 +521,7 @@ a cache keyed on the lockfile + Prisma schema + runner OS/arch and only installs
 | `deploy.yml` (`ci`, `integration`)                   | the same `ci-checks.yml` on the merged commit (skipped when the commit's images are promoted, below)                         | **block the deployment** (`deploy-gate`)                                                  |
 | `ci-after-promotion.yml` (`checks`)                  | the whole of `ci-checks.yml`'s checks after a promoted push, beside the release, in its own run that nothing cancels         | turns main red; does not hold, fail or roll back the release                              |
 | `epic-tests.yml`                                     | `playwright install chromium` → `pnpm test:epic`                                                                             | blocks; **path-filtered** to `scripts/epic/**`                                            |
-| `go-microservices.yml`                               | `bazelisk test --build_tests_only //go-services/...`, path-filtered to `go-services/**`                                      | blocks                                                                                    |
+| `web-ci.yml` (`go-test`)                             | `go-test.yml` on every pull request (seconds without a Go change); `go-credit` then posts `ci/go-verified-tree`              | non-blocking; a pass lets the merge skip Bazel on main                                    |
 | `toolbox-tests.yml`                                  | `pnpm test:toolbox` (vitest.toolbox.config.ts), path-filtered to `lib/toolbox/**`                                            | blocks                                                                                    |
 | `product-tests.yml`                                  | `pnpm test:product` (vitest.product.config.ts), on any TypeScript change                                                     | blocks                                                                                    |
 
