@@ -101,7 +101,7 @@ const finders = {
 };
 
 vi.mock('@/lib/prisma.server', () => ({ prisma: fakePrisma.prisma }));
-vi.mock('@/lib/redis.server', () => ({ redisEnabled: () => false }));
+vi.mock('@/lib/redis.server', () => ({ redisEnabled: () => false, redisRateLimit: async () => null }));
 vi.mock('@tanstack/react-router', () => ({
   createFileRoute: () => (config: unknown) => ({ options: config }),
 }));
