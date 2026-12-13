@@ -194,6 +194,44 @@ jobs:
       - name: New migrations must stay rollback-compatible (expand/contract)
         run: node .github/scripts/check-migrations-additive.mjs
 
+  # The Go tests (go-test.yml, the job that gates a push's release), on every pull request: seconds when nothing Go
+  # changed against the base, the Bazel test otherwise. Not a required check, as go-microservices.yml was not; its
+  # pass is what go-credit vouches for, so the merge's own push to main need not run Bazel again.
+  go-test:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/go-test.yml
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: read
+    with:
+      base: ${{ github.event.pull_request.base.sha }}
+    secrets:
+      BAZEL_REMOTE_CACHE: ${{ secrets.BAZEL_REMOTE_CACHE }}
+
+  # "The Go tests passed on this tree": ci/go-verified-tree, `tree <tree>`, on the head commit, read by go-credit.mjs
+  # when the merge lands on main. Same rules as ci/verified-tree: only after go-test succeeded, only a
+  # same-repository pull request, and this job checks out nothing and runs no repository code. Best effort: a status
+  # that fails to post only means main runs Bazel itself.
+  go-credit:
+    needs: [changes, go-test]
+    if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tree != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: Vouch for the Go-tested tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TREE: ${{ needs.changes.outputs.tree }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
+            -f state=success -f context=ci/go-verified-tree -f description="tree ${TREE}" -f target_url="$TARGET_URL" \
+            > /dev/null || echo "::warning::Could not post ci/go-verified-tree; main will run the Go tests itself."
+
   required-checks:
     needs: [changes, checks, migrations]
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')

@@ -4,10 +4,20 @@
 # deploy.yml job then skips Bazel, instead of holding a promoted release for the ~70 s of the test (deploy run
 # 48273414318). A change to the caller's `uses` or `needs` only decides whether the job runs, which the release's own
 # `needs` show. Its check run is named `go-test / go-test` (ci-checklist.sh matches it by that name).
+# web-ci calls it on every pull request too (diffing against the pull request's base), and its `go-credit` job then
+# posts ci/go-verified-tree for the merge ref's tree. A push to main whose pull request carries that status for the
+# push's own tree skips Bazel (go-credit.mjs): a Go change's promoted release no longer waits ~60 s for a second run.
 name: go-test
 
 on:
   workflow_call:
+    inputs:
+      # The commit to diff against: web-ci passes the pull request's base. Empty on a push, which diffs against the
+      # push's `before`.
+      base:
+        type: string
+        required: false
+        default: ''
     secrets:
       BAZEL_REMOTE_CACHE:
         required: false
@@ -25,6 +35,9 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: read
+      # go-credit.mjs: the pull request merged as this push, and its head commit's ci/go-verified-tree status.
+      pull-requests: read
+      statuses: read
     env:
       BAZEL_REMOTE_CACHE: ${{ secrets.BAZEL_REMOTE_CACHE }}
     steps:
@@ -37,9 +50,17 @@ jobs:
       - name: Did this push touch Go?
         id: changed
         env:
-          BEFORE: ${{ github.event.before }}
+          BEFORE: ${{ inputs.base || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
+          # A push whose pull request passed this job on exactly this tree (web-ci's go-credit posts
+          # ci/go-verified-tree) needs no second run: the test reads only files. Any doubt runs it (go-credit.mjs).
+          if [ "${GITHUB_EVENT_NAME:-}" = push ]; then
+            credit=$(node .github/scripts/go-credit.mjs 2>&1 || true)
+            echo "Go credit: ${credit}"
+            if [ "$credit" = credited ]; then echo "go=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          fi
           if [ -z "${BEFORE:-}" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
              || ! git fetch --quiet --depth=1 --filter=blob:none origin "$BEFORE"; then
             echo "go=true" >> "$GITHUB_OUTPUT"; exit 0

@@ -1285,6 +1285,7 @@ describe('no pull_request job that runs dependency code can write packages or st
       'candidate-image.yml:build',
       'candidate-image.yml:candidate-image',
       'candidate-image.yml:tree-tags',
+      'web-ci.yml:go-credit',
       'web-ci.yml:required-checks',
     ]);
   });
@@ -1768,16 +1769,21 @@ describe('go-test on a push that touches no Go', () => {
 
   it('is defined in go-test.yml, which deploy.yml calls with the remote-cache secret', () => {
     const go = workflow('.github/workflows/go-test.yml');
-    expect(go.on).toEqual({ workflow_call: { secrets: { BAZEL_REMOTE_CACHE: { required: false } } } });
+    expect(go.on).toEqual({
+      workflow_call: {
+        inputs: { base: { type: 'string', required: false, default: '' } },
+        secrets: { BAZEL_REMOTE_CACHE: { required: false } },
+      },
+    });
     expect(go.permissions).toEqual({ contents: 'read' });
     expect(Object.keys(go.jobs)).toEqual(['go-test']);
     const caller = workflow('.github/workflows/deploy.yml').jobs['go-test']! as Job & { secrets?: unknown };
     expect(caller.uses).toBe('./.github/workflows/go-test.yml');
     expect(caller.needs).toBeUndefined();
     expect(caller.if).toBeUndefined();
-    expect(caller.permissions).toEqual({ contents: 'read' });
+    expect(caller.permissions).toEqual({ contents: 'read', 'pull-requests': 'read', statuses: 'read' });
     expect(caller.secrets).toEqual({ BAZEL_REMOTE_CACHE: '${{ secrets.BAZEL_REMOTE_CACHE }}' });
-    expect(changed.env).toEqual({ BEFORE: '${{ github.event.before }}' });
+    expect(changed.env).toEqual({ BEFORE: '${{ inputs.base || github.event.before }}', GH_TOKEN: '${{ github.token }}' });
   });
 
   // The second checkout is what Bazel reads, the same set go-changes.mjs counts (root files, go-services/, bazel/,
