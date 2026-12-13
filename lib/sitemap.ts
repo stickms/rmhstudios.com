@@ -794,6 +794,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   // have names people use — but each is a `beforeLoad` redirect into a tab of
   // another page. Nothing about the route file's name says so.
   '/psychology': 'redirect', // → /rmh-research/psychology
+  '/rmh-research/archive': 'redirect', // → /rmh-research/search (the fictional archive was retired in the 2026-12 bench redesign)
   '/search': 'redirect', // → /explore (the two pages were merged)
   '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/capabilities/intelligence
   '/rmh-pmc/operators': 'redirect', // → /rmh-pmc/careers (the 2026-12 redesign)
@@ -898,11 +899,9 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/library/$slug': 'content',
   '/library/albums/$albumId': 'content',
   '/games/$gameId': 'pages', // from the catalog, not the DB
-  '/rmh-research/fields/$fieldId': 'pages', // the RMH Research catalogue (lib/rmh-research/sitemap.ts), not the DB
-  '/rmh-research/authors/$authorId': 'pages',
-  '/rmh-research/paper/$paperId': 'pages',
-  '/rmh-research/$section': 'pages',
-  '/rmh-research/cabinet/$fieldId': 'pages',
+  '/rmh-research/fields/$fieldId': 'pages', // the 26 OpenAlex fields (lib/rmh-research/sitemap.ts), not the DB
+  '/rmh-research/authors/$authorId': null, // any of OpenAlex's ~100M author records, looked up live; too many to list
+  '/rmh-research/paper/$paperId': null, // any of OpenAlex's ~250M works, looked up live; too many to list
   '/rmh-pmc/capabilities/$id': 'pages', // the five umbrellas, from UMBRELLA_IDS (lib/rmh-pmc/sitemap.ts)
   '/deeplink/$page': 'pages', // RMH Deeplink's single pages, from DEEPLINK_PAGES (lib/deeplink/sitemap.ts)
   '/deeplink/capabilities/$id': 'pages', // its six capabilities, from CAPABILITY_IDS

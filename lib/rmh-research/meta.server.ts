@@ -1,17 +1,17 @@
 /**
- * The `head()` data of the paper, author and field pages, computed on the server.
+ * The `head()` data of the paper and researcher pages, computed on the server.
  *
- * The field page's too. A route module's `loader` and `head` stay in the client entry, so a route
- * that imported the catalogue to write its own title put the whole archive on
- * every page's critical path. These run inside each route's server function
- * instead (`*.server.ts` is stubbed out of the client bundle), and the route
- * reads the result as `loaderData`.
+ * A route module's `loader` and `head` stay in the client entry, so these run inside each route's server function
+ * (`*.server.ts` is stubbed out of the client bundle) and the route reads the result as `loaderData`. A source that
+ * does not answer gives `null`, and the page keeps its generic title; only an id no index knows is a 404.
  */
-import { authorMetrics, authorsOf, getAuthor, getPaper } from './catalog';
-import { authorLine } from './cite';
-import { getField, isFieldId } from './fields';
+import { fieldById, fieldBySlug, LEGACY_FIELD_SLUGS, parseFieldId } from './scholar/fields';
+import { getResearcher } from './scholar/openalex.server';
+import { fullWork } from './scholar/service.server';
 
 export interface ResearchPageMeta {
+  /** The id the page is canonical at (`W…`, `A…`, `pmid:…`): a DOI or ORCID address redirects there. */
+  id: string;
   title: string;
   description: string;
   /** For a paper's JSON-LD. */
@@ -19,35 +19,75 @@ export interface ResearchPageMeta {
   section: string;
 }
 
-export function paperMeta(id: string): ResearchPageMeta | null {
-  const paper = getPaper(id);
-  if (!paper) return null;
-  return {
-    title: paper.title,
-    description: `${authorLine(paper, authorsOf(paper))} (${paper.year}). ${paper.abstract}`.slice(0, 300),
-    year: paper.year,
-    section: getField(paper.field).name,
-  };
+export type MetaResult = { found: true; meta: ResearchPageMeta } | { found: false } | null;
+
+function clip(s: string, n: number): string {
+  return s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s;
 }
 
-export function fieldMeta(id: string): ResearchPageMeta | null {
-  if (!isFieldId(id)) return null;
-  const name = getField(id).name;
-  return {
-    title: name,
-    description: `${name} at RMH Research: the papers, the people and the field's most resonant work.`,
-    section: name,
-  };
+export async function paperMeta(id: string): Promise<MetaResult> {
+  try {
+    const work = await fullWork(id);
+    if (!work) return { found: false };
+    const names = work.authors.map((a) => a.name);
+    const byline = names.length > 3 || work.moreAuthors ? `${names[0] ?? ''} et al.` : names.join(', ');
+    const lead = [byline, work.year ? `(${work.year})` : '', work.venue ?? ''].filter(Boolean).join(' ');
+    return {
+      found: true,
+      meta: {
+        id: work.id,
+        title: work.title,
+        description: clip(`${lead}. ${work.abstract ?? `Cited by ${work.citedBy}.`}`, 300),
+        ...(work.year ? { year: work.year } : {}),
+        section: work.field?.name ?? 'Research',
+      },
+    };
+  } catch {
+    return null;
+  }
 }
 
-export function authorMeta(id: string): ResearchPageMeta | null {
-  const author = getAuthor(id);
-  if (!author) return null;
-  const m = authorMetrics(author.id);
-  const field = getField(author.field).name;
-  return {
-    title: author.name,
-    description: `${author.name}, ${author.role}, ${author.lab} (${field}). r-index ${m?.r ?? 0}, h-index ${m?.h ?? 0}, ${m?.papers ?? 0} papers in the RMH Research archive.`,
-    section: field,
-  };
+export async function authorMeta(id: string): Promise<MetaResult> {
+  try {
+    const r = await getResearcher(id);
+    if (!r) return { found: false };
+    const where = r.institution?.name ? `, ${r.institution.name}` : '';
+    const field = r.fields[0]?.name ?? 'Research';
+    return {
+      found: true,
+      meta: {
+        id: r.id,
+        title: r.name,
+        description: clip(
+          `${r.name}${where}. ${r.works} papers, ${r.citations} citations, h-index ${r.h ?? 0}. Measure their r-index, read and cite their work on RMH Research.`,
+          300,
+        ),
+        section: field,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
+export type FieldMetaResult = { kind: 'page'; meta: ResearchPageMeta } | { kind: 'redirect'; slug: string } | { kind: 'missing' };
+
+/** A field page's head data, or where an old field address now lives (`LEGACY_FIELD_SLUGS`, a bare OpenAlex id). */
+export function fieldMeta(slug: string): FieldMetaResult {
+  const field = fieldBySlug(slug);
+  if (field) {
+    return {
+      kind: 'page',
+      meta: {
+        id: field.slug,
+        title: field.name,
+        description: `${field.name} on RMH Research: what the field has cited most this year, its busiest topics, and a search across its papers.`,
+        section: field.name,
+      },
+    };
+  }
+  const legacy = LEGACY_FIELD_SLUGS[slug];
+  if (legacy) return { kind: 'redirect', slug: legacy };
+  const byId = fieldById(parseFieldId(/^\d+$/.test(slug) ? slug : null));
+  return byId ? { kind: 'redirect', slug: byId.slug } : { kind: 'missing' };
 }

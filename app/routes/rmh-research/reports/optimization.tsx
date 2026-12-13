@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { OptimizationPage } from '@/components/optimization/OptimizationPage';
 import optimizationCss from '@/components/rmh-research/pages/optimization.css?url';
 import { buildMeta, buildCanonical } from '@/lib/seo';
+import legacyCss from '@/components/rmh-research/legacy.css?url';
 
 /**
  * /rmh-research/reports/optimization — "Speed & Optimization", an RMH Research
@@ -19,7 +20,7 @@ export const Route = createFileRoute('/rmh-research/reports/optimization')({
         'How RMH Studios stays fast — from a server-seeded first paint, intent prefetching, and optimistic writes at runtime to a parallel, cache-warm build and deploy pipeline. With the measured before/after numbers.',
       path: PATH,
     }),
-    links: [buildCanonical(PATH), { rel: 'stylesheet', href: optimizationCss }],
+    links: [buildCanonical(PATH), { rel: 'stylesheet', href: legacyCss }, { rel: 'stylesheet', href: optimizationCss }],
   }),
   component: OptimizationPage,
 });

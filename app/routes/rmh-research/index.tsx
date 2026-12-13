@@ -1,20 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router';
-import IndexPage from '@/components/rmh-research/IndexPage';
-import indexCss from '@/components/rmh-research/pages/index.css?url';
+import HomePage from '@/components/rmh-research/HomePage';
+import homeCss from '@/components/rmh-research/pages/home.css?url';
+import { pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
 const PATH = '/rmh-research';
-const TITLE = 'RMH Research — Twelve Fields, One Archive';
+const TITLE = 'RMH Research | A co-scientist for any field';
 const DESC =
-  'RMH Research is the research institute of RMH Studios: work across every major scientific field, an open archive of its papers, and the r-index, a measure of how far a result travelled.';
+  'Look up any paper or researcher across 250 million works in every field, read and cite it, and measure how far a result travelled with the r-index.';
 
 export const Route = createFileRoute('/rmh-research/')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [
-      buildCanonical(PATH),
-      { rel: 'stylesheet', href: indexCss },
-    ],
+    links: [buildCanonical(PATH), { rel: 'stylesheet', href: homeCss }],
   }),
-  component: IndexPage,
+  loader: ({ context }) => prefetchRouteQuery(context.queryClient, pulseQueryOptions()),
+  component: HomePage,
 });

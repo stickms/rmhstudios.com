@@ -1,36 +1,35 @@
-import { createFileRoute, notFound } from '@tanstack/react-router';
+import { createFileRoute, notFound, redirect } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import FieldPage from '@/components/rmh-research/FieldPage';
+import fieldsCss from '@/components/rmh-research/pages/fields.css?url';
 import { fieldMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
 import { buildMeta, buildCanonical } from '@/lib/seo';
-import fieldCss from '@/components/rmh-research/pages/field.css?url';
 
-// The field's name comes from the server: the field table would otherwise sit in
-// the client entry for every page (lib/rmh-research/meta.server.ts).
+// The field table stays on the server: it would otherwise sit in the client entry for every page.
 const fetchFieldMeta = createServerFn({ method: 'GET' })
   .validator(stringParam)
-  .handler(({ data }) => {
-    const meta = fieldMeta(data);
-    if (!meta) throw notFound();
-    return meta;
-  });
+  .handler(({ data }) => fieldMeta(data));
 
 export const Route = createFileRoute('/rmh-research/fields/$fieldId')({
-  // `loader` before `head`, so `head` sees its type.
-  loader: ({ params }) => fetchFieldMeta({ data: params.fieldId }),
+  loader: async ({ params }) => {
+    const res = await fetchFieldMeta({ data: params.fieldId });
+    // The twelve fields of the retired archive, and bare OpenAlex ids, redirect to their field.
+    if (res.kind === 'redirect') throw redirect({ to: '/rmh-research/fields/$fieldId', params: { fieldId: res.slug } });
+    if (res.kind === 'missing') throw notFound();
+    return res.meta;
+  },
   head: ({ params, loaderData }) => {
-    if (!loaderData) return { meta: [{ title: 'Fields — RMH Research' }] };
     const path = `/rmh-research/fields/${params.fieldId}`;
     return {
       meta: buildMeta({
-        title: `${loaderData.title} — RMH Research`,
-        description: loaderData.description,
+        title: loaderData ? `${loaderData.title} | RMH Research` : 'Field | RMH Research',
+        description: loaderData?.description ?? 'A field of science on RMH Research.',
         path,
         image: researchCardPath('field', params.fieldId),
       }),
-      links: [buildCanonical(path), { rel: 'stylesheet', href: fieldCss }],
+      links: [buildCanonical(path), { rel: 'stylesheet', href: fieldsCss }],
     };
   },
   component: FieldPage,

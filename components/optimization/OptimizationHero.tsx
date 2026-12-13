@@ -12,7 +12,7 @@ export function OptimizationHero() {
   return (
     <>
       <header className="op-head" aria-labelledby="opt-title">
-        <Crumbs items={[{ label: 'Archive', to: '/rmh-research/archive' }, { label: 'Speed' }]} />
+        <Crumbs items={[{ label: 'RMH Research', to: '/rmh-research' }, { label: 'Speed' }]} />
         <p className="kicker op-kicker">Speed &amp; optimization</p>
         <h1 className="op-h1 settle-title" id="opt-title">
           Speed you can <em>feel.</em>

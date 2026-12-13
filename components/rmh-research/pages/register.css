@@ -1,0 +1,29 @@
+/* Researchers: the look-up instrument, then the register of everyone measured here, ranked by
+   r-index. The table keeps its columns; on a phone the field column folds away (the field is on
+   each researcher's page) and anything still too wide scrolls inside its own frame. */
+
+.rr .rg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 20px; }
+.rr .rg-filter { min-width: min(100%, 260px); }
+.rr .rg-filter .rr-select { width: 100%; }
+
+.rr .rg-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.rr .rg-table thead th {
+  font-family: var(--rr-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--rr-muted); text-align: start; padding: 0 10px 10px; border-bottom: 1px solid var(--rr-ink); white-space: nowrap;
+}
+.rr .rg-table tbody :is(th, td) { padding: 14px 10px; border-bottom: 1px solid var(--rr-rule); vertical-align: middle; }
+.rr .rg-table tbody th { font-weight: 400; text-align: start; display: grid; gap: 2px; min-width: 180px; }
+.rr .rg-table tbody tr { transition: background-color var(--rr-t-hover) linear; }
+.rr .rg-table tbody tr:hover { background: color-mix(in srgb, var(--rr-ground-2) 70%, transparent); }
+.rr .rg-table tbody th .rr-meta { font-family: var(--rr-text); font-size: 13px; line-height: 1.35; }
+.rr .rg-rank { width: 3.5ch; color: var(--rr-muted); font-size: 12.5px; }
+.rr .rg-name { font-family: var(--rr-display); font-size: 18px; line-height: 1.25; letter-spacing: -0.01em; display: inline-flex; align-items: center; min-height: 32px; }
+.rr .rg-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.rr .rg-n { text-align: end !important; font-family: var(--rr-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rr .rg-r { font-family: var(--rr-display); font-size: 24px; font-weight: 420; color: var(--rr-cobalt); }
+.rr .rg-cites { color: var(--rr-ink-2); }
+@media (max-width: 640px) {
+  .rr .rg-field { display: none; }
+  .rr .rg-table tbody th { min-width: 150px; }
+}
+@media (pointer: coarse) { .rr .rg-name { min-height: 44px; } }

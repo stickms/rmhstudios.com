@@ -265,24 +265,25 @@ export const VERTICALS: readonly Vertical[] = [
     hub: 'ventures',
     base: '/rmh-research',
     name: 'RMH Research',
-    // The field, paper and author pages are parameterised; the sitemap lists
-    // them from the catalogue (`DYNAMIC_ROUTES` in lib/sitemap.ts).
+    // The field pages are parameterised and listed from the 26 OpenAlex fields
+    // (`DYNAMIC_ROUTES` in lib/sitemap.ts). Papers and researchers are live
+    // lookups across the whole index, so they are not listed.
     pages: [
       {
         segment: '',
         cadence: 'weekly',
       },
       {
-        segment: 'archive',
+        segment: 'search',
         cadence: 'weekly',
       },
       {
         segment: 'authors',
-        cadence: 'monthly',
+        cadence: 'weekly',
       },
       {
         segment: 'fields',
-        cadence: 'monthly',
+        cadence: 'weekly',
       },
       {
         segment: 'psychology',

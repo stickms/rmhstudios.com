@@ -1,9 +1,12 @@
 /**
- * RMH Research is its own microsite: the Royal Academy of Sciences, with its own
- * layout, faces, palette and ornament. This holds it apart from the main site:
- * none of the main site's tokens, chrome, toaster or scene helpers, and the two
- * page-level contracts its pinned scenes depend on (the root never becomes a
- * scroll container; the fixed bar clears the notch).
+ * RMH Research is its own microsite: a research co-scientist with its own layout, faces, palette and icons. This
+ * holds it apart from the main site: none of the main site's tokens, chrome, toaster or scene helpers, and the two
+ * page-level contracts its sticky bar depends on (the root never becomes a scroll container; the bar clears the
+ * notch).
+ *
+ * One main-site name is read on purpose. The Still motion setting is the reader's, and design.md section 1 says
+ * every page owes them a still path, so the stylesheets may select `[data-jelly-motion='still']`. Components may
+ * not write it: the setting belongs to the main site's controls.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,9 +32,11 @@ const FORBIDDEN: [string, RegExp][] = [
   ['the main site toaster', /@\/lib\/toast|from ['"]sonner['"]/],
   ['the main site UI primitives', /@\/components\/(ui|shell|feed|shared)\//],
   ['the main site scene hooks', /useSceneFocus|useVerticalNav|scroll-scene/],
-  ['the main site motion setting', /data-jelly-motion/],
-  ['lucide icons (the academy engraves its own)', /from ['"]lucide-react['"]/],
+  ['lucide icons (the microsite draws its own)', /from ['"]lucide-react['"]/],
 ];
+
+/** Components may read nothing of the motion setting but its CSS selector, which only the stylesheets use. */
+const TSX_ONLY: [string, RegExp][] = [['the main site motion setting', /data-jelly-motion/]];
 
 describe('RMH Research uses none of the main UI', () => {
   it('has files to check', () => {
@@ -40,6 +45,12 @@ describe('RMH Research uses none of the main UI', () => {
   for (const [rule, re] of FORBIDDEN) {
     it(`uses no ${rule}`, () => {
       const hits = FILES.filter(({ src }) => re.test(code(src))).map(({ file }) => file);
+      expect(hits).toEqual([]);
+    });
+  }
+  for (const [rule, re] of TSX_ONLY) {
+    it(`writes no ${rule} from a component`, () => {
+      const hits = FILES.filter(({ file, src }) => /\.tsx?$/.test(file) && re.test(code(src))).map(({ file }) => file);
       expect(hits).toEqual([]);
     });
   }
@@ -54,9 +65,19 @@ describe('the foundation sheet', () => {
   it('clears the safe area at the top', () => {
     expect(code(css)).toMatch(/env\(safe-area-inset-top/);
   });
+  it('honours the Still motion setting', () => {
+    expect(code(css)).toMatch(/:root\[data-jelly-motion='still'\] \.rr \*/);
+  });
+});
+
+describe('the legacy sheet (the psychology hub and the two reports)', () => {
+  const css = readFileSync(join(ROOT, 'legacy.css'), 'utf8');
   it('gives scene progress its end state before scripts run', () => {
     expect(css).toMatch(/@property --p \{[^}]*initial-value: 1/);
   });
+});
+
+describe('every RMH Research sheet', () => {
   it('keeps every pinned or hidden state behind .is-armed', () => {
     for (const { file, src } of FILES.filter((f) => f.file.endsWith('.css'))) {
       expect(code(src), file).not.toMatch(/animation-timeline|view-timeline/);

@@ -250,17 +250,17 @@ function Elections() {
 }
 
 const CHORDS: [string, string][] = [
-  ['MATH', 'CS'],
-  ['CS', 'NEURO'],
-  ['PHYS', 'ENG'],
-  ['ASTRO', 'PHYS'],
-  ['CHEM', 'BIO'],
-  ['BIO', 'MED'],
-  ['MED', 'PSY'],
-  ['PSY', 'SOC'],
-  ['NEURO', 'PSY'],
-  ['EARTH', 'SOC'],
-  ['CS', 'SOC'],
+  ['MATH', 'COMP'],
+  ['COMP', 'NEUR'],
+  ['PHYS', 'ENGI'],
+  ['EART', 'PHYS'],
+  ['CHEM', 'BIOC'],
+  ['BIOC', 'MEDI'],
+  ['MEDI', 'PSYC'],
+  ['PSYC', 'SOCI'],
+  ['NEUR', 'PSYC'],
+  ['EART', 'SOCI'],
+  ['ECON', 'SOCI'],
 ];
 
 function Research() {

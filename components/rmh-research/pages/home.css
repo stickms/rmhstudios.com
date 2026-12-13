@@ -1,0 +1,47 @@
+/* RMH Research home: the bench's front door.
+   A large three-line headline (the last line in muted italic) sits over the search instrument,
+   then three figures on 1px rules: the index lately, the four domain folders, the r-index.
+   Tokens and shared parts are in ../rmh-research.css; this sheet only lays the page out. */
+
+.rr .hm-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 32px);
+  padding-block: clamp(36px, 7vw, 104px) clamp(40px, 6vw, 88px);
+}
+.rr .hm-kicker { display: inline-flex; align-items: center; gap: 10px; }
+.rr .hm-kicker::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: var(--rr-cobalt); flex: none; }
+.rr .hm-hero .rr-display { max-width: 12ch; }
+.rr .hm-hero-side .rr-lede { max-width: 42ch; }
+.rr .hm-search { max-width: 920px; }
+.rr .hm-stats { border-top: 1px solid var(--rr-ink); padding-top: 18px; max-width: 920px; }
+.rr .hm-stats .rr-stat-n { font-size: clamp(30px, 3.4vw, 48px); }
+
+@media (min-width: 980px) {
+  .rr .hm-hero {
+    grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr);
+    column-gap: clamp(32px, 5vw, 80px);
+    align-items: end;
+  }
+  .rr .hm-kicker, .rr .hm-search, .rr .hm-stats { grid-column: 1 / -1; }
+  .rr .hm-hero-side { grid-column: 2; grid-row: 2; padding-bottom: 0.9em; }
+}
+
+.rr .hm-r { display: grid; gap: clamp(16px, 3vw, 40px); align-items: center; }
+.rr .hm-r-mark {
+  font-family: var(--rr-display);
+  font-style: italic;
+  font-weight: 280;
+  font-size: clamp(150px, 26vw, 340px);
+  line-height: 0.72;
+  letter-spacing: -0.06em;
+  color: var(--rr-cobalt);
+  text-align: center;
+  user-select: none;
+  padding-block: 0.08em;
+}
+.rr .hm-r-copy { display: grid; gap: 16px; justify-items: start; }
+.rr .hm-r-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+@media (min-width: 860px) {
+  .rr .hm-r { grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.2fr); }
+}
