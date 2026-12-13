@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { getMoment } from '@/lib/moments.server';
 import { renderStatCard, type StatCardVariant } from '@/lib/og/stat-card.server';
 
@@ -12,7 +13,7 @@ import { renderStatCard, type StatCardVariant } from '@/lib/og/stat-card.server'
  * default and deleting a moment kills its card.
  */
 export const route = apiRoute('/api/og/moment/$id', {
-  GET: defineHandler({ auth: 'none' }, async ({ request, params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ request, params }) => {
     const moment = await getMoment(params.id);
     if (!moment) return new Response('Not found', { status: 404 });
 

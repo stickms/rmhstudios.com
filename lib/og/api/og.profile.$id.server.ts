@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { prisma } from '@/lib/prisma.server';
 import { resolveUserDisplay } from '@/lib/user-display';
 import { renderProfileOgImage } from '@/lib/og/profile-image.server';
@@ -9,7 +10,7 @@ import { renderProfileOgImage } from '@/lib/og/profile-image.server';
  * $id may be a handle or a user id (matching the /u/$userid route).
  */
 export const route = apiRoute('/api/og/profile/$id', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const id = params.id.replace(/^@/, '');
     const select = {
       id: true,

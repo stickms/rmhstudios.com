@@ -141,6 +141,24 @@ function foldLine(line: string): string {
   return physical.map((l, i) => (i === 0 ? l : ` ${l}`)).join('\r\n');
 }
 
+/** An http(s) URL as its normalised serialisation, or null. */
+function safeIcsUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Control characters (all but tab) dropped from every logical line before folding. TEXT values are already escaped,
+ * so nothing legitimate is lost; this is what keeps a raw CR/LF in any value from injecting its own properties.
+ */
+// eslint-disable-next-line no-control-regex -- stripping control characters is the point
+const LINE_CONTROL_CHARS = /[\u0000-\u0008\u000a-\u001f\u007f]/g;
+
 /** Build the unfolded property lines for one VEVENT. */
 function veventLines(event: ICSEvent, dtstamp: string): string[] {
   const lines: string[] = [
@@ -156,8 +174,10 @@ function veventLines(event: ICSEvent, dtstamp: string): string[] {
   lines.push(`SUMMARY:${escapeText(event.title)}`);
   if (event.description) lines.push(`DESCRIPTION:${escapeText(event.description)}`);
   if (event.location) lines.push(`LOCATION:${escapeText(event.location)}`);
-  // URL is a URI value type (not TEXT), so it is not TEXT-escaped.
-  if (event.url) lines.push(`URL:${event.url}`);
+  // URL is a URI value type (not TEXT), so it is not TEXT-escaped. It is re-parsed instead: only http(s), written
+  // as the WHATWG serialisation, which cannot carry CR/LF, so a stored value can never start a new property line.
+  const url = safeIcsUrl(event.url);
+  if (url) lines.push(`URL:${url}`);
   lines.push(`STATUS:${event.canceledAt ? 'CANCELLED' : 'CONFIRMED'}`);
   if (event.sequence) lines.push(`SEQUENCE:${Math.max(0, Math.floor(event.sequence))}`);
   if (event.categories?.length) {
@@ -204,7 +224,7 @@ function buildCalendar(events: ICSEvent[], options: ICSCalendarOptions = {}): st
   }
   for (const event of events) lines.push(...veventLines(event, dtstamp));
   lines.push('END:VCALENDAR');
-  return lines.map(foldLine).join('\r\n') + '\r\n';
+  return lines.map((line) => foldLine(line.replace(LINE_CONTROL_CHARS, ''))).join('\r\n') + '\r\n';
 }
 
 /** A single-event calendar (one VEVENT) — for `GET /api/events/:id/ics`. */

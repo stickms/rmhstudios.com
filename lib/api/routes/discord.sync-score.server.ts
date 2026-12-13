@@ -3,6 +3,7 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { getClientIp } from '@/lib/rate-limit';
 import { verifyDiscordActivityToken } from '@/lib/discord/verify-activity-token.server';
+import { lightsOutMinimumMoves, scoreDayRefusal } from '@/lib/daily-puzzles/score-bounds';
 
 /**
  * Discord Activity score sync endpoint.
@@ -22,6 +23,11 @@ export const route = apiRoute('/api/discord/sync-score', {
         }
         if (typeof dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
           return Response.json({ error: 'Invalid date' }, { status: 400 });
+        }
+        // The Activity sends the player's local day, which can run one ahead of New York; never further, and never
+        // older than the window the site's own score route takes.
+        if (scoreDayRefusal(dateKey, Date.now(), 1) !== null) {
+          return Response.json({ error: 'Date out of range' }, { status: 400 });
         }
 
         // Verify the Discord token and get the Discord user ID. The token must be
@@ -54,6 +60,10 @@ export const route = apiRoute('/api/discord/sync-score', {
         const moveCount = isDnf ? 0 : typeof moves === 'number' ? moves : parseInt(moves, 10);
 
         if (!isDnf && (Number.isNaN(moveCount) || moveCount < 1 || moveCount > 999)) {
+          return Response.json({ error: 'Invalid moves' }, { status: 400 });
+        }
+        // Fewer presses than that day's board needs is not a solve.
+        if (!isDnf && moveCount < (lightsOutMinimumMoves(dateKey) ?? 1)) {
           return Response.json({ error: 'Invalid moves' }, { status: 400 });
         }
 

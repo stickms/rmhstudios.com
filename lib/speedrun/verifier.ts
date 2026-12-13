@@ -312,11 +312,15 @@ function simulateLaundrySort(data: unknown): SimulationResult {
 export const SPEEDRUN_VERIFIERS: readonly SpeedrunVerifier[] = [
   {
     game: 'lights-out',
-    tier: 'deterministic',
+    // `consistency`, not `deterministic`: the re-simulation proves the board
+    // ends solved, but the TIME is the replay's `durationMs`, which the client
+    // reports and the server never measured, on a seed the client chose. A run
+    // that passes is queued for a human, not ranked on its own say-so.
+    tier: 'consistency',
     versions: [LIGHTS_OUT_VERSION],
-    // A cell toggle is a click. Below ~40ms apart a run is a script, not a
-    // person — generous next to the ~150ms a fast human actually manages.
-    minMsPerInput: 40,
+    // A cell toggle is a click. Below ~120ms apart a run is a script, not a
+    // person — still under the ~150ms a fast human actually manages.
+    minMsPerInput: 120,
     simulate: simulateLightsOut,
   },
   {

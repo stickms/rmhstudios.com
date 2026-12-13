@@ -11,6 +11,7 @@ import { PARTY_C2S, PARTY_S2C } from '../../../../lib/party/events';
 const mocks = vi.hoisted(() => ({
   prisma: {
     follow: { findFirst: vi.fn() },
+    userBlock: { findFirst: vi.fn() },
     notification: { create: vi.fn() },
   },
 }));
@@ -20,7 +21,14 @@ vi.mock('../../logger', () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: 
 vi.mock('../../rate-limit', () => ({ checkRateLimit: () => true }));
 vi.mock('../matchmaking', () => ({ setPartyLookup: vi.fn() }));
 
-import { PARTY_INVITE_LIFETIME_MS, handlePartyDisconnect, isPartyMember, registerPartyHandlers } from '../party';
+import {
+  PARTY_INVITE_LIFETIME_MS,
+  PARTY_INVITES_PER_HOUR,
+  handlePartyDisconnect,
+  isPartyMember,
+  registerPartyHandlers,
+  resetPartyInviteThrottles,
+} from '../party';
 
 type Handler = (payload?: unknown) => unknown;
 interface FakeSocket {
@@ -74,6 +82,8 @@ beforeEach(() => {
   sockets.clear();
   roomEmits.length = 0;
   mocks.prisma.follow.findFirst.mockReset().mockResolvedValue({ id: 'follow' });
+  mocks.prisma.userBlock.findFirst.mockReset().mockResolvedValue(null);
+  resetPartyInviteThrottles();
   mocks.prisma.notification.create.mockReset().mockResolvedValue({});
 });
 afterEach(() => vi.useRealTimers());
@@ -151,5 +161,65 @@ describe('party:accept', () => {
     // The old tab closing no longer drops the member: the seat follows tab B.
     handlePartyDisconnect(io, tabA as unknown as Socket);
     expect(isPartyMember(partyId, 'member-5')).toBe(true);
+  });
+});
+
+describe('party:invite', () => {
+  const invited = (s: FakeSocket) => s.emitted.filter((e) => e.event === PARTY_S2C.INVITED).length;
+
+  it('needs the target to follow the inviter', async () => {
+    const leader = connect('leader-6');
+    await partyOf(leader);
+    const target = connect('target-6');
+    mocks.prisma.follow.findFirst.mockResolvedValue(null);
+    await call(leader, PARTY_C2S.INVITE, { userId: 'target-6' });
+    expect(invited(target)).toBe(0);
+    expect(mocks.prisma.notification.create).not.toHaveBeenCalled();
+    expect(mocks.prisma.follow.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { followerId: 'target-6', followingId: 'leader-6' } }),
+    );
+  });
+
+  it('refuses when either member has blocked the other, even with a follow edge', async () => {
+    const leader = connect('leader-7');
+    await partyOf(leader);
+    const target = connect('target-7');
+    mocks.prisma.userBlock.findFirst.mockResolvedValue({ blockerId: 'target-7' });
+    await call(leader, PARTY_C2S.INVITE, { userId: 'target-7' });
+    expect(invited(target)).toBe(0);
+    expect(mocks.prisma.notification.create).not.toHaveBeenCalled();
+    expect(errors(leader)).toContain('You can only invite people who follow you');
+  });
+
+  it('a repeated invite to a target holding a live one sends no second toast or row', async () => {
+    const leader = connect('leader-8');
+    await partyOf(leader);
+    const target = connect('target-8');
+    for (let i = 0; i < 5; i++) await call(leader, PARTY_C2S.INVITE, { userId: 'target-8' });
+    expect(invited(target)).toBe(1);
+    expect(mocks.prisma.notification.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('new parties do not re-notify the same target inside the cooldown, from any socket', async () => {
+    const target = connect('target-9');
+    for (let i = 0; i < 4; i++) {
+      const tab = connect('leader-9');
+      await partyOf(tab);
+      await call(tab, PARTY_C2S.INVITE, { userId: 'target-9' });
+      await call(tab, PARTY_C2S.LEAVE);
+    }
+    expect(invited(target)).toBe(1);
+    expect(mocks.prisma.notification.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('caps invites per account per hour', async () => {
+    const leader = connect('leader-10');
+    await partyOf(leader);
+    for (let i = 0; i < PARTY_INVITES_PER_HOUR + 3; i++) {
+      // A fresh target each time, so neither the live-invite nor the notice rule applies.
+      await call(leader, PARTY_C2S.INVITE, { userId: `t10-${i}` });
+    }
+    expect(mocks.prisma.notification.create).toHaveBeenCalledTimes(PARTY_INVITES_PER_HOUR);
+    expect(errors(leader)).toContain('You have sent a lot of invites. Try again later');
   });
 });

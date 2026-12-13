@@ -12,6 +12,7 @@ import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
 import { lockKey } from '@/lib/db/advisory-lock.server';
 import { getRole } from '@/lib/communities/access.server';
+import { activeSanction } from '@/lib/communities/sanction-read.server';
 import { createNotification } from '@/lib/notifications.server';
 import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 import {
@@ -56,24 +57,46 @@ function readEvent(db: Pick<Prisma.TransactionClient, 'event'>, eventId: string)
   });
 }
 
-/** The role of `actorId` on an event: host, accepted co-host, invited, or nothing. One read unless they are the host. */
-export async function roleOn(event: { id: string; hostId: string | null }, actorId: string): Promise<EventViewerRole> {
+/** The event as the role check reads it. Pass `communityId` when the caller has it; left out, it is read. */
+type RoleEvent = { id: string; hostId: string | null; communityId?: string | null };
+
+/**
+ * Whether an accepted co-host still stands in the event's community: a member there, and not banned or timed
+ * out. Removal, a ban and leaving delete the co-host rows too, but a timeout keeps both rows, and this is the
+ * check every manager decision reads, so a co-host the moderators sent away holds no rights on the event.
+ */
+async function standsInCommunity(event: RoleEvent, actorId: string): Promise<boolean> {
+  const communityId =
+    event.communityId !== undefined
+      ? event.communityId
+      : ((await prisma.event.findUnique({ where: { id: event.id }, select: { communityId: true } }))?.communityId ??
+        null);
+  if (!communityId) return true;
+  const [role, sanction] = await Promise.all([getRole(communityId, actorId), activeSanction(communityId, actorId)]);
+  return !!role && !sanction;
+}
+
+/**
+ * The role of `actorId` on an event: host, accepted co-host, invited, or nothing. One read unless they are the
+ * host; an accepted co-host of a community event must also still stand in that community.
+ */
+export async function roleOn(event: RoleEvent, actorId: string): Promise<EventViewerRole> {
   if (event.hostId === actorId) return 'host';
   const row = await prisma.eventCohost.findUnique({
     where: { eventId_userId: { eventId: event.id, userId: actorId } },
     select: { status: true },
   });
-  return resolveRole(event.hostId, actorId, row?.status);
+  const role = resolveRole(event.hostId, actorId, row?.status);
+  if (role !== 'cohost') return role;
+  return (await standsInCommunity(event, actorId)) ? role : null;
 }
 
 /**
  * `'host'`, `'cohost'` (accepted) or `null`. An invited member has no rights until they accept, and a
- * member who stepped down or was removed has none at all.
+ * member who stepped down or was removed has none at all; nor has a co-host who was removed, banned or
+ * timed out in the event's community.
  */
-export async function canManageEvent(
-  event: { id: string; hostId: string | null },
-  actorId: string,
-): Promise<ManagerRole | null> {
+export async function canManageEvent(event: RoleEvent, actorId: string): Promise<ManagerRole | null> {
   const role = await roleOn(event, actorId);
   return canManage(role) ? role : null;
 }

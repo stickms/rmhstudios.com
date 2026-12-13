@@ -23,6 +23,7 @@ export const route = apiRoute('/api/profile/$id/follow', {
       if (result.selfFollow)
         return Response.json({ ...refusalBody('FOLLOW_SELF') }, { status: 400 });
       if (!result.found) return Response.json({ ...refusalBody('MESSAGE_USER_NOT_FOUND') }, { status: 404 });
+      if (result.blocked) return Response.json({ ...refusalBody('FOLLOW_BLOCKED') }, { status: 403 });
       return { success: true as const, following: result.following };
     },
   ),

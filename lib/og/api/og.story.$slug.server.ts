@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { getStoryPage } from '@/lib/reading/stories.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
 
@@ -11,7 +12,7 @@ import { renderPageCard } from '@/lib/og/page-card.server';
  * page lists.
  */
 export const route = apiRoute('/api/og/story/$slug', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const story = await getStoryPage(params.slug);
     if (!story) return new Response('Not found', { status: 404 });
 

@@ -80,6 +80,8 @@ export const actOnRankedChallengeApi = endpoint<{
   body: RankedChallengeAction;
   res: {
     success: true;
+    /** On a report: false when the pair's daily cap of rated results was reached (resolved, no rating change). */
+    rated?: boolean;
   };
 }>()({
   method: 'POST',

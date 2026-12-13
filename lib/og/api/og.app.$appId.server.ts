@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { apps } from '@/lib/catalog';
 import { renderPageCard } from '@/lib/og/page-card.server';
 
@@ -18,7 +19,7 @@ import { renderPageCard } from '@/lib/og/page-card.server';
  * catalog data, which is why it caches for a day rather than an hour.
  */
 export const route = apiRoute('/api/og/app/$appId', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const app = apps.find((a) => a.id === params.appId);
     if (!app) return new Response('Not found', { status: 404 });
     // An app with its own link-preview image answers this URL with it, so a

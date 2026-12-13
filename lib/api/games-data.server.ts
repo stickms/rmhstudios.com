@@ -86,13 +86,16 @@ export async function resolveVisiblePlaytimeOwner(handle: string, viewerId: stri
       id: true,
       playtimePrivacy: true,
       bannedUntil: true,
+      deletionScheduledAt: true,
     },
   });
   if (!owner) return null;
   if (owner.id !== viewerId) {
-    // A banned member reads as gone, and a block in either direction reads as
-    // not found (the same answer as an unknown handle).
+    // A banned member, or one in their deletion grace period, reads as gone, and
+    // a block in either direction reads as not found (the same answer as an
+    // unknown handle).
     if (owner.bannedUntil && owner.bannedUntil.getTime() > Date.now()) return null;
+    if (owner.deletionScheduledAt) return null;
     const blocked = await prisma.userBlock.findFirst({
       where: {
         OR: [

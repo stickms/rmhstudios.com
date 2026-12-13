@@ -61,8 +61,14 @@ export const themeShopApi = endpoint<{
   path: '/api/themes/shop',
 });
 
-/** Buy a published theme with coins. */
+/**
+ * Buy a published theme with coins. `expectedPrice` is the price the buyer was shown; a different current price
+ * charges nothing and answers 409 with `code: 'PRICE_CHANGED'` and the current `price`.
+ */
 export const buyThemeApi = endpoint<{
+  body: {
+    expectedPrice: number;
+  };
   res: {
     ok: true;
     balance: number;

@@ -13,6 +13,9 @@ const db = vi.hoisted(() => ({
   vibePage: {
     findUnique: vi.fn(),
   },
+  user: {
+    findUnique: vi.fn(),
+  },
 }));
 const getSession = vi.hoisted(() => vi.fn());
 const verify = vi.hoisted(() => vi.fn());
@@ -128,6 +131,28 @@ describe('vibe kv with a Discord Activity bearer token', () => {
     expect(opts).not.toHaveProperty('scope');
     verify.mockRejectedValue(new Error('boom'));
     expect((await get('key=a&scope=page', bearer)).status).toBe(200);
+  });
+
+  it('refuses a write from a linked account under a site ban (the wrapper reads the ban for a token caller)', async () => {
+    verify.mockResolvedValue({
+      discordId: '555',
+      expiresAt: Date.now() + 60_000,
+    });
+    findLinked.mockResolvedValue('u1');
+    db.user.findUnique.mockResolvedValue({ bannedUntil: new Date(Date.now() + 3_600_000), banReason: null });
+    const res = await handlers.POST!({
+      params: {
+        slug: 'neon',
+      },
+      request: new Request('https://x.test/api/vibe/kv/neon', {
+        method: 'POST',
+        headers: { ...bearer, 'content-type': 'application/json' },
+        body: JSON.stringify({ op: 'set', scope: 'user', key: 'a', value: 1 }),
+      }),
+    });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toMatchObject({ code: 'ACCOUNT_SUSPENDED' });
+    expect(db.vibePage.findUnique).not.toHaveBeenCalled();
   });
 
   it('lets a site session win over the bearer token', async () => {

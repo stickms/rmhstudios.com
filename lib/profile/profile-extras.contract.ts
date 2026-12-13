@@ -163,8 +163,14 @@ export const getProfileStampsApi = endpoint<{
   path: '/api/profile/$id/stamps',
 });
 
-/** Become or renew a coin-funded member (`$id` is the creator's handle or id). */
+/**
+ * Become or renew a coin-funded member (`$id` is the creator's handle or id). `expectedPrice` is the monthly price the
+ * member was shown; a different current price charges nothing and answers 409 `PRICE_CHANGED` with the current `price`.
+ */
 export const joinProfileMembershipApi = endpoint<{
+  body: {
+    expectedPrice: number;
+  };
   res: {
     success: true;
     expiresAt: string;

@@ -54,6 +54,8 @@ export const RESTRICTION_ENFORCEMENT_PATHS: readonly RestrictionPath[] = [
   { path: 'lib/games/api/games.$id.review.server.ts', feature: 'comment' },
   { path: 'lib/games/api/guides.server.ts', feature: 'comment' },
   { path: 'lib/games/api/guides.$id.server.ts', feature: 'comment' },
+  // Publishing a guide fans it out to the game's followers, so a member timed out of commenting cannot publish.
+  { path: 'lib/games/api/guides.$id.publish.server.ts', feature: 'comment' },
   { path: 'lib/cards/api/games.hub.thread.server.ts', feature: 'comment' },
   { path: 'lib/games/api/games.hub.post.server.ts', feature: 'comment' },
   { path: 'lib/arcade/api/arcade.tips.server.ts', feature: 'comment' },
@@ -239,12 +241,14 @@ export const RESTRICTION_WRITERS: readonly RestrictionWriter[] = [
   {
     path: 'lib/games/meta.server.ts',
     models: ['gameReview', 'gameGuide'],
-    // Reviews are written by `games.$id.review`, guides by `guides` (and edited by `guides.$id`).
+    // Reviews are written by `games.$id.review`, guides by `guides` (edited by `guides.$id`, published by
+    // `guides.$id.publish`).
     enforcedBy: {
       paths: [
         'lib/games/api/games.$id.review.server.ts',
         'lib/games/api/guides.server.ts',
         'lib/games/api/guides.$id.server.ts',
+        'lib/games/api/guides.$id.publish.server.ts',
       ],
     },
   },

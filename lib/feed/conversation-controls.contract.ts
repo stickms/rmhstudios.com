@@ -25,7 +25,10 @@ export interface MutedConversation extends MuteState {
   rootId: string;
   /** Null when the post is gone or the member can no longer read it: the row stays so it can be unmuted. */
   post: {
+    /** Empty for a paid post the member has not unlocked. */
     text: string;
+    /** Set for a paid post the member has not unlocked: its text is withheld. */
+    locked?: true;
     author: string;
     /** Where the post lives, for the row's link. */
     link: string;

@@ -145,6 +145,17 @@ export const FetchLeaderboardSchema = z.object({
   limit: z.number().int().min(1).max(100).optional(),
 });
 
+/**
+ * `rmhbox:leaderboard:fetch`, the hub's live board. The lobby panel emits it with no payload (it arrives as
+ * `undefined` or `null`), so the whole object is optional.
+ */
+export const LeaderboardFetchSchema = z
+  .object({
+    metric: z.enum(['score', 'wins', 'games']).optional(),
+    limit: z.number().int().min(1).max(50).optional(),
+  })
+  .nullish();
+
 export const SpectatorSelectPlayerSchema = z.object({
   lobbyId: z.string(),
   targetPlayerId: z.string(),

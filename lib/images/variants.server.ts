@@ -41,6 +41,7 @@ import {
 import { cpuGate, CpuGateFullError, type CpuGate } from '@/lib/images/cpu-gate.server';
 
 export { CpuGateFullError };
+export { busyResponse } from '@/lib/images/cpu-gate.server';
 
 /** What a loader returns: the source bytes, or a response to relay to the caller. */
 export type VariantSource =
@@ -120,10 +121,3 @@ export async function getOrEncodeVariant(req: VariantRequest): Promise<VariantRe
   }
 }
 
-/** The 503 a route answers when the gate's queue is full. */
-export function busyResponse(): Response {
-  return Response.json(
-    { error: 'Image service busy, retry shortly' },
-    { status: 503, headers: { 'Retry-After': '2', 'Cache-Control': 'no-store' } },
-  );
-}

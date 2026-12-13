@@ -85,6 +85,8 @@ export const route = apiRoute('/api/communities/$slug/join', {
             data: { memberCount: { decrement: 1 } },
           }),
           recordMemberEvent(prisma, community.id, userId, 'leave'),
+          // So does co-hosting the community's events (canManageEvent re-checks membership too).
+          prisma.eventCohost.deleteMany({ where: { userId, event: { communityId: community.id } } }),
           // A private community's watch was granted for membership: it goes with it.
           ...(community.isPrivate
             ? [prisma.watch.deleteMany({ where: { userId, kind: 'community', targetId: community.id } })]

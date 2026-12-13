@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { prisma } from '@/lib/prisma.server';
 import { renderPostOgImage } from '@/lib/og/post-image.server';
 import { postCardCommunityName, postCardContentWarning, postCardShowsContent } from '@/lib/og/post-visibility';
@@ -8,7 +9,7 @@ import { resolveUser, userDisplaySelect } from '@/lib/user-display';
 
 /** GET /api/og/post/$id — dynamic Open Graph card image (PNG) for a post. */
 export const route = apiRoute('/api/og/post/$id', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const post = await prisma.rMHark.findUnique({
       where: { id: params.id },
       select: {
@@ -71,7 +72,9 @@ export const route = apiRoute('/api/og/post/$id', {
     const communityName = postCardCommunityName(post);
 
     const png = await renderPostOgImage({
-      id: params.id,
+      // A missing post draws the generic card under one key: an id that names nothing must not be a fresh cache
+      // entry and a fresh render each time.
+      id: post ? params.id : 'missing',
       // Re-render on edit (and the moment a content warning is applied)
       // rather than when the ten-minute PNG cache happens to expire.
       // The quote is part of the card, so its state is part of the key: a quoted

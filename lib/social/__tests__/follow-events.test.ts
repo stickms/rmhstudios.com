@@ -311,6 +311,13 @@ vi.mock('@/lib/prisma.server', () => {
     },
     userBlock: {
       findUnique: () => lazy(() => null),
+      findFirst: ({ where }: { where: { OR: { blockerId: string; blockedId: string }[] } }) =>
+        lazy(
+          () =>
+            state.blocks.find((b) =>
+              where.OR.some((pair) => pair.blockerId === b.blockerId && pair.blockedId === b.blockedId),
+            ) ?? null,
+        ),
       create: ({
         data,
       }: {
@@ -601,5 +608,17 @@ describe('account deletion', () => {
       'x>y',
     ]);
     expect(h.state.events.some((e) => e.followerId === 'fan' || e.followingId === 'fan')).toBe(false);
+  });
+});
+
+describe('a block keeps the follow edge down', () => {
+  it('refuses a follow in either direction while a block stands', async () => {
+    h.state.blocks.push({ id: 'b-x', blockerId: 'creator', blockedId: 'fan' });
+    const result = await followUser({ followerId: 'fan', followingId: 'creator' });
+    expect(result).toMatchObject({ ok: false, following: false, blocked: true });
+    const reverse = await followUser({ followerId: 'creator', followingId: 'fan' });
+    expect(reverse).toMatchObject({ ok: false, blocked: true });
+    expect(h.state.follows).toHaveLength(0);
+    expect(h.state.events).toHaveLength(0);
   });
 });

@@ -3,6 +3,7 @@ import { notice } from '@/lib/notifications/notice-keys';
 import { createFileRoute } from '@tanstack/react-router';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
+import { refuseIfBanned } from '@/lib/api/handler.server';
 import { prisma } from '@/lib/prisma.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import { transferCoins } from '@/lib/economy/ledger.server';
@@ -52,6 +53,8 @@ export const Route = createFileRoute('/api/user-builds/$id/unlock')({
         try {
           const session = await auth.api.getSession({ headers: request.headers });
           if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
 
           const ip = getClientIp(request);
           const { allowed } = rateLimit(ip, { limit: 20, windowMs: 60_000, prefix: 'build-unlock' });

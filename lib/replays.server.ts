@@ -14,7 +14,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
 import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
-import { getReplayable, REPLAY_SIZE_CAP, type ReplayData } from '@/lib/game/replay';
+import { getReplayable, REPLAY_SIZE_CAP, replayScoreIsTrusted, type ReplayData } from '@/lib/game/replay';
 import { verifyDailyPuzzle } from '@/lib/daily-puzzles/replay.server';
 import { getGameAdapter } from '@/lib/game/adapters.server';
 import { userChipSelect, userDisplaySelect, resolveUserDisplay } from '@/lib/user-display';
@@ -120,7 +120,10 @@ export async function saveReplay(input: SaveReplayInput): Promise<SavedReplay> {
   }
 
   const durationMs = Math.max(0, Math.min(Math.trunc(input.durationMs) || 0, MAX_DURATION_MS));
-  const visibility = input.visibility === 'unlisted' ? 'unlisted' : 'public';
+  // A race ghost is always unlisted (`visibilityChangeRefusal` refuses making one public later), whatever a caller
+  // asks for here: its score is the client's, and a public row would sit on the replay board.
+  const visibility =
+    input.visibility === 'unlisted' || GHOST_GAME_IDS.includes(def.game) ? 'unlisted' : 'public';
 
   const replay = await prisma.gameReplay.create({
     data: {
@@ -329,6 +332,9 @@ export async function listReplaysForGame(
   const def = getReplayable(game);
   const version = def?.version;
   if (!version) return [];
+  // A board ranks by the stored score, so only a game whose score the server re-derives has one. A keyframe game's
+  // score is whatever the client sent (`replayScoreIsTrusted`).
+  if (!replayScoreIsTrusted(def)) return [];
   // A seed names a puzzle; only Lights Out has them.
   if (seed !== undefined && game !== 'lights-out') return [];
   const take = Math.min(Math.max(Math.trunc(limit) || 20, 1), 100);
@@ -375,9 +381,13 @@ export async function listReplaysForGame(
   });
 }
 
-/** The rows of a game's board, or null when the game records no replays (it then has no Replays section). */
+/**
+ * The rows of a game's board, or null when the game records no replays or the server cannot re-derive their score (it
+ * then has no Replays section).
+ */
 export async function boardForGame(game: string, viewerId: string | null): Promise<BoardReplay[] | null> {
-  return getReplayable(game) ? listReplaysForGame(game, BOARD_SIZE, viewerId) : null;
+  // An untrusted score is no ranking: such a game has no Replays board at all.
+  return replayScoreIsTrusted(getReplayable(game)) ? listReplaysForGame(game, BOARD_SIZE, viewerId) : null;
 }
 
 /**

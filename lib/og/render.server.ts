@@ -1,4 +1,5 @@
 import { renderAsync } from '@resvg/resvg-js';
+import { cpuGate } from '@/lib/images/cpu-gate.server';
 
 /**
  * perf: shared PNG-render plumbing for the OG card renderers.
@@ -16,13 +17,16 @@ import { renderAsync } from '@resvg/resvg-js';
  *    real satori output (scripts/perf-ws6/svgtopng-fonts-bench.mts, interleaved
  *    runs, median of 13): 1200x630 144 -> 56 ms, 1080x1920 141 -> 91 ms, PNG
  *    bytes identical. If a card ever needs `<text>`, drop the option.
+ * 4. Every render runs through the process-wide {@link cpuGate}: satori, the sharp tile and art encodes and resvg
+ *    share the libuv threadpool with DNS, fs and crypto, and the image-variant routes were the only ones gated. A
+ *    full queue rejects with `CpuGateFullError`, which `defineHandler` answers as 503 + Retry-After.
  */
 const inflight = new Map<string, Promise<Buffer>>();
 
 export function dedupeOgRender(key: string, render: () => Promise<Buffer>): Promise<Buffer> {
   const existing = inflight.get(key);
   if (existing) return existing;
-  const p = render().finally(() => {
+  const p = cpuGate.run(render).finally(() => {
     if (inflight.get(key) === p) inflight.delete(key);
   });
   inflight.set(key, p);

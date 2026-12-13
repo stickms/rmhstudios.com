@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { prisma } from '@/lib/prisma.server';
 import { renderPostStoryImage } from '@/lib/og/post-story.server';
 import { postCardContentWarning, postCardShowsContent } from '@/lib/og/post-visibility';
@@ -12,7 +13,7 @@ import { resolveUser, userDisplaySelect } from '@/lib/user-display';
  * gets a generic branded card so private/paid content never leaks.
  */
 export const route = apiRoute('/api/og/post/$id/story', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const post = await prisma.rMHark.findUnique({
       where: { id: params.id },
       select: {
@@ -35,7 +36,8 @@ export const route = apiRoute('/api/og/post/$id/story', {
     const author = post?.user ? resolveUser(post.user) : null;
 
     const png = await renderPostStoryImage({
-      id: params.id,
+      // A missing post draws the generic card under one key, not one per made-up id.
+      id: post ? params.id : 'missing',
       content: showContent ? (post?.content ?? '') : warning ? contentWarningNotice(warning) : '',
       authorName: author?.name ?? 'RMH Studios',
       authorHandle: author?.handle ?? null,

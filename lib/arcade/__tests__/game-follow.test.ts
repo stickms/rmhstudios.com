@@ -28,6 +28,7 @@ interface Guide {
 }
 interface Notif {
   userId: string;
+  actorId?: string | null;
   type: string;
   entityType: string;
   entityId: string;
@@ -41,6 +42,9 @@ const h = vi.hoisted(() => ({
   guides: [] as Guide[],
   notifs: [] as Notif[],
   systemOff: new Set<string>(),
+  /** [blockerId, blockedId] pairs and [muterId, mutedId] pairs, for the guide fan-out's reach rule. */
+  blocks: [] as [string, string][],
+  mutes: [] as [string, string][],
   session: null as {
     user: {
       id: string;
@@ -102,6 +106,15 @@ vi.mock('@/lib/jobs/boss.server', () => ({
 }));
 vi.mock('@/lib/prisma.server', () => {
   const prisma = {
+    userBlock: {
+      findMany: vi.fn(async () => h.blocks.map(([blockerId, blockedId]) => ({ blockerId, blockedId }))),
+    },
+    userMute: {
+      findMany: vi.fn(async ({ where }: { where: { mutedId: string } }) =>
+        h.mutes.filter(([, muted]) => muted === where.mutedId).map(([muterId]) => ({ muterId })),
+      ),
+    },
+    user: { findMany: vi.fn(async () => []) },
     gameFollow: {
       count: vi.fn(
         async ({
@@ -321,7 +334,7 @@ vi.mock('@/lib/prisma.server', () => {
 });
 
 import { followGame, unfollowGame, fanOutGameUpdate, getFollowState } from '@/lib/arcade/updates.server';
-import { publishGuide } from '@/lib/games/meta.server';
+import { GUIDE_FANOUTS_PER_DAY, publishGuide } from '@/lib/games/meta.server';
 import { route as followRoute } from '@/lib/arcade/api/games.$gameId.follow.server';
 import { route as noteRoute } from '@/lib/arcade/api/arcade.patch-notes.$id.server';
 
@@ -342,6 +355,8 @@ beforeEach(() => {
   h.guides = [];
   h.notifs = [];
   h.systemOff = new Set();
+  h.blocks = [];
+  h.mutes = [];
   h.session = null;
   h.audits = [];
   h.upserts = [];
@@ -519,6 +534,16 @@ describe('fanOutGameUpdate', () => {
       link: `/games/${GAME}/guides/g1`,
     });
     expect(h.notifs[0]!.preview).toMatch(/^New guide for .+: Boss tips$/);
+  });
+
+  it("leaves out followers who blocked or muted a guide's author, and names the author on the row", async () => {
+    h.guides = [{ id: 'g1', gameId: GAME, title: 'Boss tips', published: true, authorId: 'author' }];
+    for (const id of ['blocker', 'muter', 'reader']) await followGame(id, GAME);
+    h.blocks = [['blocker', 'author']];
+    h.mutes = [['muter', 'author']];
+    await fanOutGameUpdate({ kind: 'guide', gameId: GAME, guideId: 'g1' });
+    expect(h.notifs.map((n) => n.userId)).toEqual(['reader']);
+    expect(h.notifs[0]).toMatchObject({ actorId: 'author' });
   });
 
   it('writes nothing for a note deleted or a guide unpublished before the job ran', async () => {
@@ -704,5 +729,19 @@ describe('publishing a guide', () => {
     expect(h.sends).toHaveLength(1);
     await expect(publishGuide('someone-else', 'g1', true)).rejects.toThrow();
     expect(h.sends).toHaveLength(1);
+  });
+
+  it('an author past the daily fan-out budget publishes without telling followers', async () => {
+    const author = 'prolific-author';
+    h.guides = Array.from({ length: GUIDE_FANOUTS_PER_DAY + 2 }, (_, i) => ({
+      id: `pg${i}`,
+      gameId: GAME,
+      title: `Guide ${i}`,
+      published: false,
+      authorId: author,
+    }));
+    for (const g of h.guides) await publishGuide(author, g.id, true);
+    expect(h.guides.every((g) => g.published)).toBe(true);
+    expect(h.sends).toHaveLength(GUIDE_FANOUTS_PER_DAY);
   });
 });

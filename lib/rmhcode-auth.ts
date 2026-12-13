@@ -18,7 +18,11 @@ export function hashRmhCodeToken(token: string): string {
 }
 
 /**
- * Validate an rmhcode CLI token and return the user
+ * Validate an rmhcode CLI token and return the user.
+ *
+ * Null for an account under a site ban, as for a revoked token: a ban refuses the member's session writes
+ * (`defineHandler`), and a CLI token minted before the ban must not keep publishing for them. A lifted or expired
+ * ban lets the same token work again.
  */
 export async function validateRmhCodeToken(token: string) {
   const tokenRecord = await prisma.rmhCodeToken.findUnique({
@@ -33,6 +37,7 @@ export async function validateRmhCodeToken(token: string) {
           username: true,
           email: true,
           image: true,
+          bannedUntil: true,
         },
       },
     },
@@ -52,6 +57,12 @@ export async function validateRmhCodeToken(token: string) {
     return null;
   }
 
+  // A banned account's token does not authenticate.
+  const { bannedUntil, ...user } = tokenRecord.user;
+  if (bannedUntil && bannedUntil.getTime() > Date.now()) {
+    return null;
+  }
+
   // Update last used timestamp
   await prisma.rmhCodeToken
     .update({
@@ -66,7 +77,7 @@ export async function validateRmhCodeToken(token: string) {
       // Non-critical, ignore errors
     });
 
-  return tokenRecord.user;
+  return user;
 }
 
 /**

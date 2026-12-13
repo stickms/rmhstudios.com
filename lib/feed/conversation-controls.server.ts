@@ -8,6 +8,7 @@
  */
 import { prisma } from '@/lib/prisma.server';
 import { viewerVisiblePostWhere } from '@/lib/feed/audience.server';
+import { isLocked } from '@/lib/feed/map-feed-item.server';
 import {
   conversationRootId,
   firstLine,
@@ -121,7 +122,8 @@ export async function clearConversationMute(viewerId: string, postId: string): P
 
 /**
  * The member's muted conversations (a live timed mute, an open-ended one, or Mentions only), newest change first. A post the
- * member can no longer read comes back without its text so the row can still be unmuted.
+ * member can no longer read comes back without its text so the row can still be unmuted. A paid post the member has not
+ * unlocked keeps its link but never its text: muting it must not read past the paywall.
  */
 export async function listMutedConversations(
   viewerId: string,
@@ -191,6 +193,17 @@ export async function listMutedConversations(
         select: {
           id: true,
           content: true,
+          userId: true,
+          // The paywall: a paid post the viewer has not unlocked keeps its row and link, never its text.
+          unlockPrice: true,
+          unlocks: {
+            where: {
+              userId: viewerId,
+            },
+            select: {
+              id: true,
+            },
+          },
           user: {
             select: userDisplaySelect,
           },
@@ -203,12 +216,14 @@ export async function listMutedConversations(
     const rootId = rootIds[i] as string;
     const post = byId.get(rootId);
     const author = post ? resolveUser(post.user) : null;
+    const locked = post ? isLocked(post, viewerId) : false;
     return {
       rootId,
       ...stateOf(r, now),
       post: post
         ? {
-            text: firstLine(post.content),
+            text: locked ? '' : firstLine(post.content),
+            ...(locked ? { locked: true as const } : {}),
             author: author?.name ?? author?.handle ?? '',
             link: `/u/${author?.handle ?? post.user.id}/post/${rootId}`,
           }

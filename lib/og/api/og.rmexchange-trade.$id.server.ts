@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { readTradeCard } from '@/lib/exchange/trade-share.server';
 import { renderTradeCard } from '@/lib/og/trade-card.server';
 
@@ -12,7 +13,7 @@ import { renderTradeCard } from '@/lib/og/trade-card.server';
  * not immutable, for the same reason.
  */
 export const route = apiRoute('/api/og/rmexchange-trade/$id', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const card = await readTradeCard({ id: params.id }, null);
     if (!card || card.post.isSensitive) return new Response('Not found', { status: 404 });
     const png = await renderTradeCard(card);

@@ -4,6 +4,7 @@ import { encodeFollowCursor, followCursorWhere, parseFollowCursor, FOLLOW_ORDER_
 import { withDeveloperApi, apiOptions } from '@/lib/api/with-developer-api.server';
 import { canSeeFollowLists, filterBlocked } from '@/lib/social/follow-list-privacy.server';
 import { apiAuthorSelect, serializeAuthor, parsePage } from '@/lib/api/serializers.server';
+import { isHiddenAccount } from '@/lib/api/v1/feeds.server';
 
 /** GET /api/v1/users/{handle}/following — users this user follows. */
 export const Route = createFileRoute('/api/v1/users/$handle/following')({
@@ -16,8 +17,12 @@ export const Route = createFileRoute('/api/v1/users/$handle/following')({
           request,
           async ({ json, error, userId: viewerId }) => {
             const handle = params.handle.replace(/^@/, '');
-            const user = await prisma.user.findUnique({ where: { handle }, select: { id: true } });
-            if (!user) return error('not_found', 'User not found.', 404);
+            const user = await prisma.user.findUnique({
+              where: { handle },
+              select: { id: true, banReason: true, bannedUntil: true, deletionScheduledAt: true },
+            });
+            // A banned or deleted account, or one in its deletion grace period, is gone here as on its profile.
+            if (!user || isHiddenAccount(user)) return error('not_found', 'User not found.', 404);
             if (!(await canSeeFollowLists(viewerId, user.id))) {
               return error('list_private', 'This member keeps this list private.', 403);
             }

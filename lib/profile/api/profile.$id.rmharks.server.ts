@@ -104,11 +104,21 @@ export async function readProfilePosts(args: {
   limit: number;
 }): Promise<ProfilePostsPage> {
   const { idOrHandle, viewerId, cursor, limit } = args;
-  const resolvedUser = await prisma.user.findUnique({
-    where: { handle: idOrHandle },
-    select: { id: true },
-  });
+  const resolvedUser =
+    (await prisma.user.findUnique({
+      where: { handle: idOrHandle },
+      select: { id: true, deletionScheduledAt: true },
+    })) ??
+    (await prisma.user.findUnique({
+      where: { id: idOrHandle },
+      select: { id: true, deletionScheduledAt: true },
+    }));
   const userId = resolvedUser?.id ?? idOrHandle;
+  // An account in its deletion grace period is hidden at once, as its profile is (getProfile in lib/profile.server.ts):
+  // only the member themselves still sees their posts.
+  if (resolvedUser?.deletionScheduledAt && viewerId !== userId) {
+    return { items: [], nextCursor: null, hasMore: false };
+  }
 
   const cursorDate = cursor ? new Date(cursor) : undefined;
 

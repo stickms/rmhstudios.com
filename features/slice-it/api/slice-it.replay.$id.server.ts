@@ -12,19 +12,25 @@
  * logic that would render it has changed, which is precisely what bumping the
  * version means. Better a "recorded on an older version" notice than a
  * confidently wrong playback.
+ *
+ * Visibility is `canViewReplay`'s, as on `/api/replays/$id`: an unlisted replay is the owner's alone, and a blocked
+ * pair cannot open each other's public replays. Either answers the same 404 as a missing replay.
  */
 
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
-import { getReplay } from '@/lib/replays.server';
+import { canViewReplay, getReplay } from '@/lib/replays.server';
 
 export const route = apiRoute('/api/slice-it/replay/$id', {
-  GET: defineHandler({ auth: 'none', rateLimit: 'read' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'optional', rateLimit: 'read' }, async ({ params, userId }) => {
     const id = typeof params.id === 'string' ? params.id : '';
     if (!id) return Response.json({ error: 'Not found' }, { status: 404 });
 
     const replay = await getReplay(id);
     if (!replay || replay.game !== 'slice-it') {
+      return Response.json({ error: 'Not found' }, { status: 404 });
+    }
+    if (!(await canViewReplay(replay, userId))) {
       return Response.json({ error: 'Not found' }, { status: 404 });
     }
 

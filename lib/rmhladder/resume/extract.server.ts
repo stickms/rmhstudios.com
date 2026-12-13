@@ -44,6 +44,64 @@ const DOCX_PART_MAX_BYTES = 2 * 1024 * 1024;
 const PDF_DEADLINE_MS = 15_000;
 
 /**
+ * Turn WordprocessingML into plain text in one forward pass: `<w:tab/>` is a tab, `<w:br/>` and `</w:p>` a newline,
+ * and with `tableCells` `</w:tc>` a tab (absorbing a paragraph end just before it) and `</w:tr>` a newline. Every other
+ * tag is dropped. An `indexOf` scan, not `.replace(/<[^>]+>/g, '')`: those regexes re-scan to the end of the input for
+ * every unclosed `<`, which is quadratic, and a few-KB upload that inflates to 2 MB of `<` would block the event loop
+ * for an hour. An unclosed tag at the end carries no text and is dropped.
+ */
+function docxBodyText(xml: string, tableCells: boolean): string {
+  const out: string[] = [];
+  // Index in `out` of the newline the last `</w:p>` pushed, while only whitespace text has followed it.
+  let paragraphEnd = -1;
+  let i = 0;
+  for (;;) {
+    const lt = xml.indexOf('<', i);
+    if (lt === -1) {
+      out.push(xml.slice(i));
+      break;
+    }
+    if (lt > i) {
+      const text = xml.slice(i, lt);
+      out.push(text);
+      if (paragraphEnd !== -1 && text.trim() !== '') paragraphEnd = -1;
+    }
+    const gt = xml.indexOf('>', lt + 1);
+    if (gt === -1) break;
+    if (gt === lt + 1) {
+      // `<>` is not a tag; keep it as text, as the old `<[^>]+>` did.
+      out.push('<>');
+      paragraphEnd = -1;
+      i = gt + 1;
+      continue;
+    }
+    const body = xml.slice(lt + 1, gt);
+    i = gt + 1;
+    let end = 1;
+    while (end < body.length && !/[\s/>]/.test(body[end])) end++;
+    const name = body.slice(0, end);
+    const selfClosing = body.endsWith('/');
+    if (body === '/w:p') {
+      out.push('\n');
+      paragraphEnd = out.length - 1;
+      continue;
+    }
+    if (tableCells && body === '/w:tc') {
+      if (paragraphEnd !== -1) out.length = paragraphEnd;
+      out.push('\t');
+    } else if (tableCells && body === '/w:tr') {
+      out.push('\n');
+    } else if (selfClosing && name === 'w:tab') {
+      out.push('\t');
+    } else if (selfClosing && name === 'w:br') {
+      out.push('\n');
+    }
+    paragraphEnd = -1;
+  }
+  return out.join('');
+}
+
+/**
  * The text of a DOCX body, paragraph by paragraph. Throws when the part is missing or inflates past 2 MB. The limit is
  * counted on the bytes really inflated (`lib/zip/bounded-zip.server.ts`), never on the size the archive declares.
  */
@@ -58,17 +116,7 @@ export async function extractDocxText(buffer: Buffer, opts: ExtractOptions = {})
     throw err;
   }
   if (!bytes) throw new Error('DOCX document body is missing');
-  const xml = bytes.toString('utf8');
-  return (opts.tableCells
-    ? xml
-        .replace(/<\/w:p>\s*<\/w:tc>/g, '</w:tc>')
-        .replace(/<\/w:tc>/g, '\t')
-        .replace(/<\/w:tr>/g, '\n')
-    : xml)
-    .replace(/<w:tab\b[^>]*\/>/g, '\t')
-    .replace(/<\/w:p>/g, '\n')
-    .replace(/<w:br\b[^>]*\/>/g, '\n')
-    .replace(/<[^>]+>/g, '')
+  return docxBodyText(bytes.toString('utf8'), opts.tableCells === true)
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')

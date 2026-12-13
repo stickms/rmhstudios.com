@@ -130,11 +130,19 @@ async function applyPostLike(
       dedupeUnread: true,
       conversationKey: postConversationKey({ id: postId, threadRootId: post.threadRootId }),
     });
+    // Liking your own post earns nothing: it would be an XP and quest faucet nobody else has to take part in.
+    const selfLike = post.userId === userId;
     void enqueueProgression({
       actorId: userId,
       achievement: 'social.first_like_given',
-      xp: 5,
-      questKey: 'like_given',
+      ...(selfLike
+        ? {}
+        : {
+            xp: 5,
+            // An unlike and a re-like must not pay twice (`claimSocialXp`).
+            xpOnce: { kind: 'like' as const, targetId: postId },
+            questKey: 'like_given' as const,
+          }),
       webhook: { event: 'like.created', data: { postId } },
     });
     return { ok: true, found: true, liked: true, likeCount: shownCount(updated.likeCount) };
@@ -407,6 +415,8 @@ export interface FollowResult {
   found: boolean;
   following: boolean;
   selfFollow?: boolean;
+  /** A block, in either direction, stands between the two members: no new follow edge. */
+  blocked?: boolean;
 }
 
 async function applyFollow(args: {
@@ -433,6 +443,19 @@ async function applyFollow(args: {
   if (!following && !existing) return { ok: true, found: true, following: false };
 
   if (following) {
+    // Blocking removes the follows both ways; a follow request must not put the edge back. Every gate that reads a
+    // follow edge as consent (party invites, presence, followers-only posts) relies on that.
+    const block = await prisma.userBlock.findFirst({
+      where: {
+        OR: [
+          { blockerId: followerId, blockedId: followingId },
+          { blockerId: followingId, blockedId: followerId },
+        ],
+      },
+      select: { blockerId: true },
+    });
+    if (block) return { ok: false, found: true, following: false, blocked: true };
+
     // One transaction keeps all four writes atomic: the edge, the followed
     // user's follower count, the follower's own following count, and the follow-log
     // event (so the audience view can never disagree with the graph). Reuse the
@@ -490,6 +513,8 @@ async function applyFollow(args: {
     void enqueueProgression({
       actorId: followerId,
       xp: 5,
+      // An unfollow and a re-follow must not pay twice (`claimSocialXp`).
+      xpOnce: { kind: 'follow', targetId: followingId },
       questKey: 'follow',
       webhook: { event: 'follow.created', data: { followingId } },
     });

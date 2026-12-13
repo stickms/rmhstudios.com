@@ -2,14 +2,17 @@
  * Leaderboard privacy — the server half (sprint 05 #01).
  *
  * One helper answers "who is left off a public board": members who turned
- * `UserProfile.hideFromLeaderboards` on, and members whose `bannedUntil` is still in the future
- * (their rows are kept, so an unban puts them back). Every board reads it: the unified boards in
+ * `UserProfile.hideFromLeaderboards` on, members whose `bannedUntil` is still in the future
+ * (their rows are kept, so an unban puts them back), and members in their account-deletion grace
+ * period (`deletionScheduledAt` set: "hidden immediately"; signing back in cancels the deletion and
+ * puts them back). Every board reads it: the unified boards in
  * `adapters.server.ts` and `generic-adapter.server.ts`, the friends and community scopes, the
  * per-game top-ten routes, the developer API and the site XP board.
  *
  * The set is the same for every caller, so the routes that declare `cache: { visibility: 'public' }`
  * stay anonymous-invariant. It is cached in-process for 60 s, so a switch takes effect on the next
- * board read in this process and within a minute everywhere else.
+ * board read in this process and within a minute everywhere else. Scheduling and cancelling a
+ * deletion (`lib/account/deletion.server.ts`) drop the cached set as the switch does.
  */
 
 import { prisma } from '@/lib/prisma.server';
@@ -26,19 +29,19 @@ export async function leaderboardHiddenUserIds(): Promise<ReadonlySet<string>> {
     LEADERBOARD_HIDDEN_CACHE_KEY,
     LEADERBOARD_HIDDEN_TTL_MS,
     async () => {
-      const [optedOut, banned] = await Promise.all([
+      const [optedOut, hiddenAccounts] = await Promise.all([
         prisma.userProfile.findMany({
           where: { hideFromLeaderboards: true },
           select: { userId: true },
           take: HIDDEN_ID_CAP,
         }),
         prisma.user.findMany({
-          where: { bannedUntil: { gt: new Date() } },
+          where: { OR: [{ bannedUntil: { gt: new Date() } }, { deletionScheduledAt: { not: null } }] },
           select: { id: true },
           take: HIDDEN_ID_CAP,
         }),
       ]);
-      const all = new Set<string>([...optedOut.map((r) => r.userId), ...banned.map((r) => r.id)]);
+      const all = new Set<string>([...optedOut.map((r) => r.userId), ...hiddenAccounts.map((r) => r.id)]);
       return [...all].slice(0, HIDDEN_ID_CAP);
     },
     { l2: false },

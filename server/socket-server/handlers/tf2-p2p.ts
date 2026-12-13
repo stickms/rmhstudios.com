@@ -584,6 +584,17 @@ export function registerTf2P2pHandlers(io: Server, socket: Socket): void {
       fail(socket, 'capacity', TF2_C2S.P2P_HOST);
       return;
     }
+    // One account cannot hold the registry: count the rooms it hosts on any socket (a room in its host's
+    // grace window still holds a slot), leaving out the one this socket is about to replace.
+    const replacing = hosting.get(socket.id);
+    let hostedByAccount = 0;
+    for (const r of p2pRooms.values()) {
+      if (!r.closed && r.hostUserId === account.userId && r.code !== replacing) hostedByAccount += 1;
+    }
+    if (hostedByAccount >= P2P_LIMITS.MAX_ROOMS_PER_ACCOUNT) {
+      fail(socket, 'capacity', TF2_C2S.P2P_HOST);
+      return;
+    }
     stopHosting(io, socket, 'host-closed');
     leaveMembership(io, socket);
     const code = claimTf2RoomCode();

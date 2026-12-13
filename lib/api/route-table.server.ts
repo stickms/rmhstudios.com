@@ -890,6 +890,7 @@ import { route as r_lib_feed_api_rmharks_id_poll_extend } from '@/lib/feed/api/r
 import { route as r_lib_feed_api_rmharks_id_quotes } from '@/lib/feed/api/rmharks.$id.quotes.server';
 import { route as r_lib_feed_api_rmharks_id_react } from '@/lib/feed/api/rmharks.$id.react.server';
 import { route as r_lib_feed_api_rmharks_id_repost } from '@/lib/feed/api/rmharks.$id.repost.server';
+import { route as r_lib_feed_api_rmharks_id_similar } from '@/lib/feed/api/rmharks.$id.similar.server';
 import { route as r_lib_feed_api_rmharks_id_summary } from '@/lib/feed/api/rmharks.$id.summary.server';
 import { route as r_lib_feed_api_rmharks_id_take } from '@/lib/feed/api/rmharks.$id.take.server';
 import { route as r_lib_feed_api_rmharks_id_trade } from '@/lib/feed/api/rmharks.$id.trade.server';
@@ -2218,6 +2219,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_feed_api_rmharks_id_quotes, // /api/rmharks/$id/quotes
   r_lib_feed_api_rmharks_id_react, // /api/rmharks/$id/react
   r_lib_feed_api_rmharks_id_repost, // /api/rmharks/$id/repost
+  r_lib_feed_api_rmharks_id_similar, // /api/rmharks/$id/similar
   r_lib_feed_api_rmharks_id_summary, // /api/rmharks/$id/summary
   r_lib_feed_api_rmharks_id_take, // /api/rmharks/$id/take
   r_lib_feed_api_rmharks_id_trade, // /api/rmharks/$id/trade

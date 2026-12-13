@@ -4,7 +4,7 @@
  * route; a save no longer touches the high score (the rework closed that path, a save was client-controlled).
  */
 import { apiRoute } from '@/lib/api/route.server';
-import { defineHandler } from '@/lib/api/handler.server';
+import { defineHandler, refuseIfBanned } from '@/lib/api/handler.server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
 import { auth } from '@/lib/auth';
@@ -27,6 +27,8 @@ export const route = apiRoute('/api/signal-forge/save', {
       try {
         const session = await auth.api.getSession({ headers: request.headers });
         if (!session) return Response.json({ error: 'Unauthorized' }, { status: 401 });
+        const suspended = refuseIfBanned(request, session.user);
+        if (suspended) return suspended;
 
         const parsed = signalForgeSaveBody.safeParse(await request.json().catch(() => null));
         if (!parsed.success) return Response.json({ error: 'Invalid run state' }, { status: 400 });

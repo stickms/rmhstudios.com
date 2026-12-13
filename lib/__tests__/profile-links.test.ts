@@ -150,6 +150,18 @@ describe('rel="me" — hostile input', () => {
       },
     ]);
   });
+
+  it('stays linear on a page of unclosed tags (no event-loop stall)', () => {
+    for (const html of ['<a '.repeat(175_000), '<link '.repeat(90_000), '<a '.repeat(175_000) + '>']) {
+      const started = performance.now();
+      findRelMeLinks(html);
+      expect(performance.now() - started).toBeLessThan(500);
+    }
+  });
+
+  it('still finds a back-link after a trailing unclosed tag', () => {
+    expect(htmlVerifiesHandle('<a rel="me" href="https://rmhstudios.com/u/alice">me</a><a ', 'alice')).toBe(true);
+  });
 });
 
 describe('stripInertMarkup', () => {

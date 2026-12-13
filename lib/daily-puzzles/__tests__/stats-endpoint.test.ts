@@ -46,6 +46,7 @@ vi.mock('@/lib/quests/engine.server', () => ({
 import { route as statsRoute } from '@/lib/daily-puzzles/api/daily-puzzles.stats.server';
 import { route as scoreRoute } from '@/lib/daily-puzzles/api/daily-puzzles.score.server';
 import { dailyStatsKey } from '@/lib/daily-puzzles/stats.server';
+import { puzzleDayOf } from '@/lib/daily-puzzles/reports';
 
 let n = 0;
 const ip = () => ({
@@ -140,8 +141,8 @@ describe('POST /api/daily-puzzles/score', () => {
     h.create.mockResolvedValue({});
     const res = await postScore({
       gameMode: 'alibi',
-      dateKey: '2026-03-06',
-      score: 400,
+      dateKey: puzzleDayOf(Date.now()),
+      score: 140,
     });
     expect(res.status).toBe(200);
     expect(h.create).toHaveBeenCalledTimes(1);
@@ -165,11 +166,11 @@ describe('POST /api/daily-puzzles/score', () => {
       vi.setSystemTime(new Date('2026-12-11T04:30:00Z'));
       h.findUnique.mockResolvedValue(null);
       h.create.mockResolvedValue({});
-      const ahead = await postScore({ gameMode: 'alibi', dateKey: '2026-12-11', score: 400 });
+      const ahead = await postScore({ gameMode: 'alibi', dateKey: '2026-12-11', score: 140 });
       expect(ahead.status).toBe(400);
       expect(h.findUnique).not.toHaveBeenCalled();
       expect(h.create).not.toHaveBeenCalled();
-      const today = await postScore({ gameMode: 'alibi', dateKey: '2026-12-10', score: 400 });
+      const today = await postScore({ gameMode: 'alibi', dateKey: '2026-12-10', score: 140 });
       expect(today.status).toBe(200);
       expect(h.create).toHaveBeenCalledTimes(1);
     } finally {

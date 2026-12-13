@@ -15,7 +15,7 @@ const acct = (userId: string): HubAccount => ({
   avatarUrl: null,
 });
 
-function makeHub(maxRooms = 3) {
+function makeHub(maxRooms = 3, maxRoomsPerAccount?: number) {
   let now = 0;
   const timers: Array<{
     at: number;
@@ -34,6 +34,7 @@ function makeHub(maxRooms = 3) {
       PEER_ID_LENGTH: 12,
       TOKEN_LENGTH: 24,
       MAX_ROOMS: maxRooms,
+      ...(maxRoomsPerAccount === undefined ? {} : { MAX_ROOMS_PER_ACCOUNT: maxRoomsPerAccount }),
     },
     relay: {
       MAX_PEERS_PER_ROOM: 2,
@@ -126,6 +127,22 @@ describe('SignalHub', () => {
         tag: '3',
       }),
     ).toBe('room-limit');
+  });
+
+  it('caps the rooms one account hosts when the app asks, closed rooms not counted', () => {
+    const { hub } = makeHub(10, 2);
+    const r1 = hub.host('s1', acct('a'), { tag: '1' });
+    expect(typeof hub.host('s2', acct('a'), { tag: '2' })).toBe('object');
+    expect(hub.host('s3', acct('a'), { tag: '3' })).toBe('room-limit');
+    // A reclaim is a new room too.
+    expect(hub.host('s3', acct('a'), { tag: '3' }, { code: 'QQQQQQ', token: 't'.repeat(24) })).toBe('room-limit');
+    // Another account is unaffected.
+    expect(typeof hub.host('s4', acct('b'), { tag: '4' })).toBe('object');
+    hub.close(r1 as Exclude<typeof r1, string>);
+    expect(typeof hub.host('s3', acct('a'), { tag: '3' })).toBe('object');
+    // Unset: no per-account cap.
+    const open = makeHub(10).hub;
+    for (let i = 0; i < 5; i += 1) expect(typeof open.host(`s${i}`, acct('a'), { tag: '' })).toBe('object');
   });
 
   it('issues peer ids carrying distinct slots and reuses freed ones', () => {

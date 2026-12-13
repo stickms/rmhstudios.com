@@ -13,8 +13,10 @@
 
 import { Socket } from 'socket.io';
 import { logger } from './logger';
-import { S2C } from '../../lib/rmhbox/events';
+import { C2S, S2C } from '../../lib/rmhbox/events';
+import { isMinigameId } from '../../lib/rmhbox/minigame-registry';
 import { isTransientDiscordIdentity } from '../../lib/rmhbox/utils';
+import { validated, LeaderboardFetchSchema } from './schemas';
 import { HIDDEN_ID_CAP, userNotHiddenWhere } from '../../lib/game/leaderboard-privacy';
 import { getPrismaClient } from './prisma-client';
 import type { RMHboxPlayer } from './types';
@@ -61,67 +63,122 @@ async function leaderboardHiddenUserIds(prisma: ReturnType<typeof getPrismaClien
   return ids;
 }
 
+// ─── The boards ──────────────────────────────────────────────────
+
+type BoardMetric = 'score' | 'wins' | 'games';
+
+interface BoardEntry {
+  rank: number;
+  userId: string;
+  userName: string;
+  avatarUrl: string | null;
+  value: number;
+  gamesPlayed: number;
+  wins: number;
+}
+
+/** How long one database read serves every fetch of that board. */
+const BOARD_TTL_MS = 30_000;
+/** Each board is read at the longest length a fetch may ask for and cut per request: one read per metric. */
+const BOARD_READ_LIMIT = 50;
+const BOARD_DEFAULT_LIMIT = 20;
+
+/**
+ * The last read of each board, kept as its promise so concurrent misses share one query (single-flight). Three
+ * fixed keys, one per metric, so it cannot grow: before this every `rmhbox:leaderboard:fetch` packet ran its own
+ * sorted query on the hub's small pool, which match persistence shares.
+ */
+const boardMemo: Partial<Record<BoardMetric, { at: number; rows: Promise<BoardEntry[]> }>> = {};
+
+/** Forget the cached boards (after a match is recorded, and in tests). */
+export function invalidateLeaderboardBoards(): void {
+  delete boardMemo.score;
+  delete boardMemo.wins;
+  delete boardMemo.games;
+}
+
+async function queryBoard(metric: BoardMetric): Promise<BoardEntry[]> {
+  const prisma = getPrismaClient();
+
+  const orderBy =
+    metric === 'wins'
+      ? {
+          totalWins: 'desc' as const,
+        }
+      : metric === 'games'
+        ? {
+            totalGamesPlayed: 'desc' as const,
+          }
+        : {
+            totalScore: 'desc' as const,
+          };
+
+  // Hidden members are left out before the cut, so the next member moves up.
+  const hidden = await leaderboardHiddenUserIds(prisma);
+  const profiles = await prisma.rMHboxProfile.findMany({
+    // A profile reset by account deletion (zero games) is never listed.
+    where: { totalGamesPlayed: { gt: 0 }, ...userNotHiddenWhere(hidden) },
+    orderBy,
+    take: BOARD_READ_LIMIT,
+    include: {
+      user: {
+        select: {
+          name: true,
+          image: true,
+        },
+      },
+    },
+  });
+
+  return profiles.map((p, idx) => ({
+    rank: idx + 1,
+    userId: p.userId,
+    userName: p.user?.name ?? 'Unknown',
+    avatarUrl: p.user?.image ?? null,
+    value: metric === 'wins' ? p.totalWins : metric === 'games' ? p.totalGamesPlayed : p.totalScore,
+    gamesPlayed: p.totalGamesPlayed,
+    wins: p.totalWins,
+  }));
+}
+
+function readBoard(metric: BoardMetric): Promise<BoardEntry[]> {
+  const now = Date.now();
+  const memo = boardMemo[metric];
+  if (memo && now - memo.at < BOARD_TTL_MS) return memo.rows;
+  const rows = queryBoard(metric);
+  boardMemo[metric] = { at: now, rows };
+  // A failed read is not remembered (the caller logs it): the next fetch asks the database again.
+  rows.catch(() => {
+    if (boardMemo[metric]?.rows === rows) delete boardMemo[metric];
+  });
+  return rows;
+}
+
 // ─── LeaderboardService ──────────────────────────────────────────
 
 export class LeaderboardService {
   /**
-   * Register WebSocket listeners for leaderboard data fetching.
+   * Register WebSocket listeners for leaderboard data fetching. Through `validated()`, so the
+   * `rmhbox:leaderboard:fetch` rule in `config.ts` applies and the payload is checked.
    */
   handleConnection(socket: Socket): void {
-    socket.on('rmhbox:leaderboard:fetch', (payload) => this.onFetch(socket, payload));
+    socket.on(
+      C2S.LEADERBOARD_FETCH,
+      validated(socket, C2S.LEADERBOARD_FETCH, LeaderboardFetchSchema, (s, p) => {
+        void this.onFetch(s, p ?? {});
+      }),
+    );
   }
 
   /**
    * Handle a leaderboard fetch request via WebSocket.
-   * Queries the database for top profiles and returns them to the requester.
+   * Serves the board from the shared 30 s read and returns it to the requester.
    */
-  private async onFetch(socket: Socket, payload: unknown): Promise<void> {
+  private async onFetch(socket: Socket, payload: { metric?: BoardMetric; limit?: number }): Promise<void> {
+    const metric = payload.metric ?? 'score';
+    const limit = payload.limit ?? BOARD_DEFAULT_LIMIT;
     try {
-      const params = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : {};
-      const metric = (params.metric as string) || 'score';
-      const limit = Math.min(Math.max(Number(params.limit) || 20, 1), 50);
-
-      const prisma = getPrismaClient();
-
-      const orderBy =
-        metric === 'wins'
-          ? {
-              totalWins: 'desc' as const,
-            }
-          : metric === 'games'
-            ? {
-                totalGamesPlayed: 'desc' as const,
-              }
-            : {
-                totalScore: 'desc' as const,
-              };
-
-      // Hidden members are left out before the cut, so the next member moves up.
-      const hidden = await leaderboardHiddenUserIds(prisma);
-      const profiles = await prisma.rMHboxProfile.findMany({
-        // A profile reset by account deletion (zero games) is never listed.
-        where: { totalGamesPlayed: { gt: 0 }, ...userNotHiddenWhere(hidden) },
-        orderBy,
-        take: limit,
-        include: {
-          user: {
-            select: {
-              name: true,
-              image: true,
-            },
-          },
-        },
-      });
-
-      const entries = profiles.map((p, idx) => ({
-        rank: idx + 1,
-        userId: p.userId,
-        userName: p.user?.name ?? 'Unknown',
-        avatarUrl: p.user?.image ?? null,
-        value: metric === 'wins' ? p.totalWins : metric === 'games' ? p.totalGamesPlayed : p.totalScore,
-        gamesPlayed: p.totalGamesPlayed,
-        wins: p.totalWins,
-      }));
+      const entries = (await readBoard(metric)).slice(0, limit);
 
       socket.emit(S2C.LEADERBOARD_DATA, {
         entries,
@@ -157,6 +214,16 @@ export class LeaderboardService {
     players: Map<string, RMHboxPlayer>,
     gameLog: GameLog | null,
   ): Promise<void> {
+    // Only a registered minigame is recorded. The id is also a key into each profile's `minigameStats`, where an
+    // inherited name ('__proto__', 'constructor') would read Object.prototype and write the stats onto it.
+    if (!isMinigameId(minigameId)) {
+      logger.warn({
+        event: 'match_persist_unknown_minigame',
+        lobbyId,
+        minigameId: String(minigameId).slice(0, 64),
+      });
+      return;
+    }
     try {
       const prisma = getPrismaClient();
 
@@ -225,8 +292,13 @@ export class LeaderboardService {
 
           if (existingProfile) {
             // Read-modify-write for minigameStats JSON field
-            const currentStats = (existingProfile.minigameStats as unknown as Record<string, MinigameStatEntry>) ?? {};
-            const gameStat: MinigameStatEntry = currentStats[minigameId] ?? {
+            // Read by own key only, so a name never resolves to Object.prototype (the id is checked above too).
+            const currentStats: Record<string, MinigameStatEntry> = {
+              ...((existingProfile.minigameStats as unknown as Record<string, MinigameStatEntry>) ?? {}),
+            };
+            const gameStat: MinigameStatEntry = (Object.hasOwn(currentStats, minigameId)
+              ? currentStats[minigameId]
+              : undefined) ?? {
               gamesPlayed: 0,
               wins: 0,
               bestScore: 0,
@@ -327,6 +399,9 @@ export class LeaderboardService {
           });
         }
       }
+
+      // The boards read before this match are stale now.
+      invalidateLeaderboardBoards();
 
       logger.info({
         event: 'match_persisted',

@@ -74,6 +74,7 @@ const hub = new SignalHub<RoomMeta, MemberMeta>({
     PEER_ID_LENGTH: HW_LIMITS.PEER_ID_LENGTH,
     TOKEN_LENGTH: HW_LIMITS.TOKEN_LENGTH,
     MAX_ROOMS: HW_LIMITS.MAX_ROOMS,
+    MAX_ROOMS_PER_ACCOUNT: HW_LIMITS.MAX_ROOMS_PER_ACCOUNT,
   },
   relay: HW_RELAY_LIMITS,
   generateCode: () => generateRoomCode(),

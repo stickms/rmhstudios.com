@@ -5,7 +5,11 @@ import { prisma } from '@/lib/prisma.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { invalidateCached } from '@/lib/cached.server';
 import { dailyStatsKey } from '@/lib/daily-puzzles/stats.server';
-import { puzzleDayOf } from '@/lib/daily-puzzles/reports';
+import {
+  DAILY_MODE_MAX_SCORE,
+  lightsOutMinimumMoves,
+  scoreDayRefusal,
+} from '@/lib/daily-puzzles/score-bounds';
 
 const VALID_MODES = [
   'lights-out',
@@ -48,8 +52,13 @@ async function saveScore(
     }
 
     // Never a day that has not started in New York: its puzzle is not released (the puzzle read refuses it), and an
-    // admin may still replace it (s14-06), which must never happen to a day somebody has a score for.
-    if (dateKey > puzzleDayOf(Date.now())) {
+    // admin may still replace it (s14-06), which must never happen to a day somebody has a score for. Nor a day older
+    // than the window the puzzle read serves: a year of past boards is not there to be back-filled.
+    const dayRefusal = scoreDayRefusal(dateKey, Date.now());
+    if (dayRefusal === 'invalid') {
+      return Response.json({ error: 'Invalid date' }, { status: 400 });
+    }
+    if (dayRefusal) {
       return Response.json({ error: 'Date out of range' }, { status: 400 });
     }
 
@@ -71,6 +80,10 @@ async function saveScore(
       const hintUsed = body.hintUsed === true;
 
       if (!dnf && (Number.isNaN(moves) || moves < 1 || moves > 999)) {
+        return Response.json({ error: 'Invalid moves' }, { status: 400 });
+      }
+      // The day's board is rebuilt from its date: a solve in fewer presses than it needs was never played.
+      if (!dnf && moves < (lightsOutMinimumMoves(dateKey) ?? 1)) {
         return Response.json({ error: 'Invalid moves' }, { status: 400 });
       }
 
@@ -209,10 +222,10 @@ async function saveScore(
       return Response.json({ success: true, created: true });
     }
 
-    // Score-based games
+    // Score-based games: never more than the mode can award.
     const { score } = body;
 
-    if (typeof score !== 'number' || score < 0 || score > 999) {
+    if (typeof score !== 'number' || score < 0 || score > (DAILY_MODE_MAX_SCORE[gameMode] ?? 999)) {
       return Response.json({ error: 'Invalid score' }, { status: 400 });
     }
 

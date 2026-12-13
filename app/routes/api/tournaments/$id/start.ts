@@ -1,6 +1,7 @@
 import { tournamentRefusal } from '@/lib/tournaments/tournament-error';
 import { createFileRoute } from '@tanstack/react-router';
 import { auth } from '@/lib/auth';
+import { refuseIfBanned } from '@/lib/api/handler.server';
 import { rateLimit, getClientIp } from '@/lib/rate-limit';
 import {
   startTournament,
@@ -18,6 +19,8 @@ export const Route = createFileRoute('/api/tournaments/$id/start')({
           if (!session?.user?.id) {
             return Response.json({ error: 'Unauthorized' }, { status: 401 });
           }
+          const suspended = refuseIfBanned(request, session.user);
+          if (suspended) return suspended;
           const { allowed } = rateLimit(getClientIp(request), {
             limit: 10,
             windowMs: 60_000,

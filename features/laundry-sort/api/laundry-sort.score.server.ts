@@ -5,7 +5,7 @@ import { laundryScoreBody } from '@features/laundry-sort/engine/score-schema';
 import { prisma } from '@/lib/prisma.server';
 import { recordGamePlay } from '@/lib/quests/engine.server';
 import { reportGameResult } from '@/lib/game/results.server';
-import { SCORE, comboMultiplier } from '@features/laundry-sort/engine/constants';
+import { scoreCeiling } from '@features/laundry-sort/engine/constants';
 import { consumeAssistRun } from '@/lib/game/assist-run.server';
 
 /**
@@ -22,10 +22,6 @@ import { consumeAssistRun } from '@/lib/game/assist-run.server';
  * to be an authoritative simulation.
  */
 
-/** The most a run of `sorted` correct garments could possibly be worth. */
-function scoreCeiling(sorted: number): number {
-  return Math.round(sorted * SCORE.correct * comboMultiplier(SCORE.maxComboSteps));
-}
 
 export const route = apiRoute('/api/laundry-sort/score', {
   POST: implement(

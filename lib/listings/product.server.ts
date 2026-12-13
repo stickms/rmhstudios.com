@@ -212,20 +212,29 @@ export async function buyProduct(
 /**
  * A creator's storefront, resolved by handle or id and scoped to `viewerId`
  * (deliverables only for the owner or buyers). Returns `null` when the creator
- * doesn't exist so callers can 404.
+ * doesn't exist so callers can 404. An account in its deletion grace period is
+ * hidden at once, as its profile is (`getProfile`): `null` to everyone but the
+ * owner and an admin.
  *
  * Shared by the `/api/storefront/creator/$userid` GET handler and the
  * `/store/$userid` route loader so the storefront is server-rendered /
  * prefetched instead of fetched client-side on mount.
  */
 export async function listStorefront(userid: string, viewerId: string | null): Promise<StorefrontResult | null> {
-  const creator = await prisma.user.findFirst({
+  const row = await prisma.user.findFirst({
     where: { OR: [{ id: userid }, { handle: userid }] },
-    select: userDisplaySelect,
+    select: { ...userDisplaySelect, deletionScheduledAt: true },
   });
-  if (!creator) return null;
+  if (!row) return null;
+  const { deletionScheduledAt, ...creator } = row;
 
   const isOwner = viewerId === creator.id;
+  if (deletionScheduledAt && !isOwner) {
+    const viewer = viewerId
+      ? await prisma.user.findUnique({ where: { id: viewerId }, select: { isAdmin: true } })
+      : null;
+    if (!viewer?.isAdmin) return null;
+  }
   const products = await prisma.listing.findMany({
     where: {
       kind: 'PRODUCT',

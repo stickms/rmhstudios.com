@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { getPublicBuildDetail } from '@/lib/user-builds-detail.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
 
@@ -23,7 +24,7 @@ function clip(text: string, max: number): string {
  * description, thumbnail — never its readme, repository or demo.
  */
 export const route = apiRoute('/api/og/build/$slug', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const build = await getPublicBuildDetail(params.slug);
     if (!build) return new Response('Not found', { status: 404 });
 

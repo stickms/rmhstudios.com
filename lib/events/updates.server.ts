@@ -95,7 +95,11 @@ async function loadEvent(eventId: string) {
   return event;
 }
 
-async function assertManager(event: { id: string; hostId: string | null }, actorId: string, isAdmin: boolean) {
+async function assertManager(
+  event: { id: string; hostId: string | null; communityId: string | null },
+  actorId: string,
+  isAdmin: boolean,
+) {
   if (!isAdmin && !(await canManageEvent(event, actorId))) throw new UpdateError('FORBIDDEN');
 }
 

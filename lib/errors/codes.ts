@@ -566,6 +566,11 @@ export const ERROR_CODES = {
     i18n: 'errors:coinsNotEnough',
     text: 'Not enough coins',
   },
+  PRICE_CHANGED: {
+    http: 409,
+    i18n: 'errors:priceChanged',
+    text: 'The price changed. Check the new price and try again',
+  },
 
   // --- builds ---------------------------------------------------
   BUILD_NOT_FOUND: {
@@ -751,6 +756,11 @@ export const ERROR_CODES = {
     http: 400,
     i18n: 'errors:followSelf',
     text: 'Cannot follow yourself',
+  },
+  FOLLOW_BLOCKED: {
+    http: 403,
+    i18n: 'errors:followBlocked',
+    text: 'You cannot follow this member',
   },
 
   // --- posts and comments ---------------------------------------------------
@@ -1283,7 +1293,6 @@ export const ERROR_CODES = {
     i18n: 'errors:erasureInProgress',
     text: "This account's deletion is already running",
   },
-
 
   // s12-16 member-reports
   CONTENT_REMOVED_BY_MODERATOR: {

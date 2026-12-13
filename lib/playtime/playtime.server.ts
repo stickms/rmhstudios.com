@@ -17,6 +17,8 @@ import { resolveUserDisplay, userDisplaySelect } from '@/lib/user-display';
 import { creditSeconds } from '@/lib/playtime/credit';
 import type { PlayerView, PlaytimeActivity } from '@/lib/playtime/types';
 import { canViewPlaytime, isPlaytimePrivacy, type PlaytimePrivacy } from '@/lib/playtime/privacy';
+import { leaderboardHiddenUserIds } from '@/lib/game/leaderboard-privacy.server';
+import { getBlockedAuthorIds } from '@/lib/moderation.server';
 
 export type { PlayerView, PlaytimeActivity };
 
@@ -196,7 +198,11 @@ async function visiblePlayers(
     }));
 }
 
-/** People the viewer follows who have played the title and let the viewer see it. */
+/**
+ * People the viewer follows who have played the title and let the viewer see it. Like the friend activity feed
+ * (`getFriendActivity`), an account awaiting deletion or banned right now, and one in a blocked pair with the viewer,
+ * is left out; a member's leaderboard switch is not applied here (this is not a ranking).
+ */
 export async function listFriendsWhoPlay(
   viewerId: string | null,
   gameId: string,
@@ -204,12 +210,16 @@ export async function listFriendsWhoPlay(
   now: Date = new Date(),
 ): Promise<PlayerView[]> {
   if (!viewerId) return [];
+  const blocked = (await getBlockedAuthorIds(viewerId)).filter((id) => id !== viewerId);
   const candidates = await prisma.gamePlaytime.findMany({
     where: {
       gameId,
+      ...(blocked.length ? { userId: { notIn: blocked } } : {}),
       user: {
         followers: { some: { followerId: viewerId } },
         playtimePrivacy: { in: ['public', 'followers'] },
+        deletionScheduledAt: null,
+        OR: [{ bannedUntil: null }, { bannedUntil: { lte: now } }],
       },
     },
     orderBy: { totalSeconds: 'desc' },
@@ -219,7 +229,12 @@ export async function listFriendsWhoPlay(
   return visiblePlayers(viewerId, gameId, candidates as Candidate[], now);
 }
 
-/** Most-played-first, among players whose setting lets the viewer see them. */
+/**
+ * Most-played-first, among players whose setting lets the viewer see them. A ranking, so it follows the game boards'
+ * rules (`BOARD_PRIVACY_READ_PATHS`): members on `leaderboardHiddenUserIds()` (the switch turned off, banned, awaiting
+ * deletion) and members in a blocked pair with the viewer are left out in the query, so the next player moves up; the
+ * viewer's own row stays.
+ */
 export async function listTopPlayers(
   viewerId: string | null,
   gameId: string,
@@ -227,6 +242,8 @@ export async function listTopPlayers(
   now: Date = new Date(),
 ): Promise<PlayerView[]> {
   if (!viewerId) return [];
+  const [hidden, blocked] = await Promise.all([leaderboardHiddenUserIds(), getBlockedAuthorIds(viewerId)]);
+  const excluded = [...new Set([...hidden, ...blocked])].filter((id) => id !== viewerId);
   const candidates = await prisma.gamePlaytime.findMany({
     where: {
       gameId,
@@ -238,6 +255,18 @@ export async function listTopPlayers(
             playtimePrivacy: 'followers',
             followers: { some: { followerId: viewerId } },
           },
+        },
+      ],
+      AND: [
+        {
+          OR: [
+            { userId: viewerId },
+            {
+              // The hidden set is capped and cached for a minute; the deletion stamp is also checked here directly.
+              ...(excluded.length ? { userId: { notIn: excluded } } : {}),
+              user: { deletionScheduledAt: null },
+            },
+          ],
         },
       ],
     },

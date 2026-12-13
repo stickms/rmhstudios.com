@@ -68,7 +68,9 @@ export const config = {
     'rmhbox:game:input': { max: 100, windowMs: 10_000 },
     'rmhbox:game:cast_vote': { max: 10, windowMs: 60_000 },
     'rmhbox:game:sync_request': { max: 20, windowMs: 60_000 },
-    'rmhbox:leaderboard:fetch': { max: 5, windowMs: 60_000 },
+    // Enforced through validated() (server/rmhbox/leaderboard.ts). Reads come from a shared 30 s board, so this
+    // only has to bound packets; 10 leaves room for the lobby panel, which fetches on every mount.
+    'rmhbox:leaderboard:fetch': { max: 10, windowMs: 60_000 },
   } as Record<string, { max: number; windowMs: number }>,
 
   // ─── Shutdown ───

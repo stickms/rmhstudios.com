@@ -1,5 +1,6 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
+import { OG_RATE_LIMIT } from '@/lib/og/rate-limit.server';
 import { createHash } from 'node:crypto';
 import { getReplay } from '@/lib/replays.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
@@ -26,7 +27,7 @@ function replaySubtitle(game: string, data: unknown): string | null {
 
 /** GET /api/og/replay/$id — dynamic Open Graph card image (PNG) for a replay. */
 export const route = apiRoute('/api/og/replay/$id', {
-  GET: defineHandler({ auth: 'none' }, async ({ params }) => {
+  GET: defineHandler({ auth: 'none', rateLimit: OG_RATE_LIMIT }, async ({ params }) => {
     const replay = await getReplay(params.id);
     // Only public replays get a content card; anything else → 404 so
     // unlisted replays don't leak a preview.

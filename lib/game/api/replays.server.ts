@@ -4,6 +4,15 @@ import { submitReplayApi } from '@/lib/game/replay.contract';
 import { submitReplayBody } from '@/lib/game/replay-schema';
 import { saveReplay, ReplayError, type ReplayErrorCode } from '@/lib/replays.server';
 import { REPLAYABLE_GAME_IDS } from '@/lib/game/replay';
+import { GHOST_GAME_IDS } from '@/lib/game/replay-library';
+
+/**
+ * Games whose replays have their own intake and never come through here. A race ghost is saved by
+ * `/api/replays/ghost` (always unlisted, its score bounded); a Slice It replay by `/api/slice-it/replay`, which only
+ * accepts one for a board where the caller holds a stored best. Through this route both skipped their gate: a ghost
+ * went public with any score the client typed, and a Slice It log topped the replay board without a score ever posted.
+ */
+const OWN_INTAKE: readonly string[] = [...GHOST_GAME_IDS, 'slice-it'];
 
 /** Map a ReplayError code to an HTTP status + message. */
 const ERROR_MAP: Record<ReplayErrorCode, [string, number]> = {
@@ -30,6 +39,9 @@ export const route = apiRoute('/api/replays', {
     async ({ userId, body }) => {
       if (!REPLAYABLE_GAME_IDS.includes(body.game)) {
         return Response.json({ error: 'Unknown or non-replayable game' }, { status: 400 });
+      }
+      if (OWN_INTAKE.includes(body.game)) {
+        return Response.json({ error: 'This game saves its replays through its own route' }, { status: 400 });
       }
 
       try {

@@ -194,6 +194,12 @@ describe('who may post', () => {
     expect(h.updates).toHaveLength(3);
   });
 
+  it("hands the manager check the event's community, so a co-host sent away from it cannot post", async () => {
+    const { canManageEvent } = await import('@/lib/events/cohosts.server');
+    await postUpdate('ev1', 'host', false, { body: 'a' }, NOW);
+    expect(vi.mocked(canManageEvent).mock.calls[0]![0]).toHaveProperty('communityId', null);
+  });
+
   it('queues the fan-out once per update, keyed by the update', async () => {
     const u = await postUpdate('ev1', 'host', false, { body: 'x' }, NOW);
     expect(h.sent).toHaveLength(1);

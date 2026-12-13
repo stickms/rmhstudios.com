@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { defineHandler } from '@/lib/api/handler.server';
 import { z } from 'zod';
-import { httpUrl } from '@/lib/url-schema';
+import { httpUrl, singleLineText } from '@/lib/url-schema';
 import { createEvent, listEvents, EventError, type EventScope } from '@/lib/events.server';
 import { checkRateLimit } from '@/lib/rate-limit.server';
 import { eventRecurrenceSchema } from '@/lib/calendar/schema';
@@ -16,7 +16,7 @@ const createSchema = z
     startsAt: z.coerce.date(),
     endsAt: z.coerce.date().optional(),
     venueKind: venueKindSchema,
-    venueRef: z.string().trim().max(191).optional(),
+    venueRef: singleLineText(191).optional(),
     capacity: z.coerce.number().int().min(1).max(1_000_000).optional(),
     recurrence: eventRecurrenceSchema.optional(),
   })

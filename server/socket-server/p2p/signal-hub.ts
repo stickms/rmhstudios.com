@@ -43,6 +43,12 @@ export interface SignalHubLimits {
   PEER_ID_LENGTH: number;
   TOKEN_LENGTH: number;
   MAX_ROOMS: number;
+  /**
+   * Live rooms one account may host at once (a room in its host's grace window included), so one account on
+   * many sockets cannot take every `MAX_ROOMS` slot. Unset: no per-account cap (an app that already holds an
+   * account to one seat, as Balatro does, needs none).
+   */
+  MAX_ROOMS_PER_ACCOUNT?: number;
 }
 
 export interface SignalHubRelayLimits {
@@ -235,6 +241,12 @@ export class SignalHub<R, M> {
     },
   ): HubRoom<R, M> | 'room-limit' | 'code-taken' {
     if (this.rooms.size >= this.opts.limits.MAX_ROOMS) return 'room-limit';
+    const perAccount = this.opts.limits.MAX_ROOMS_PER_ACCOUNT;
+    if (perAccount !== undefined) {
+      let hosted = 0;
+      for (const r of this.rooms.values()) if (!r.closed && r.host.userId === account.userId) hosted += 1;
+      if (hosted >= perAccount) return 'room-limit';
+    }
     let code: string | null;
     if (reclaim) {
       if (this.rooms.has(reclaim.code)) return 'code-taken';

@@ -24,6 +24,7 @@ import {
   type UpdateEventInput,
 } from '@/lib/events.server';
 import { UpdateError, listUpdates, postUpdate } from '@/lib/events/updates.server';
+import { canManageEvent } from '@/lib/events/cohosts.server';
 import { EVENT_KIND, WHOLE_EVENT, durationMs, seriesOf, startsBetween } from '@/lib/calendar/event-model';
 import { attendanceBetween } from '@/lib/calendar/feed-entries';
 import { effectiveAttendance, hostFor, occurrenceIndexOf } from '@/lib/calendar/recurrence';
@@ -720,22 +721,8 @@ export async function listAttendeesForKey(
 ): Promise<Page<ApiAttendee> | 'not_found' | 'forbidden' | 'invalid_cursor' | 'bad_occurrence'> {
   const row = await loadVisible(id, ownerId);
   if (!row) return 'not_found';
-  let manager = row.hostId === ownerId;
-  if (!manager) {
-    const co = await prisma.eventCohost.findUnique({
-      where: {
-        eventId_userId: {
-          eventId: id,
-          userId: ownerId,
-        },
-      },
-      select: {
-        status: true,
-      },
-    });
-    manager = co?.status === 'accepted';
-  }
-  if (!manager) return 'forbidden';
+  // The site's own manager check: the host, or an accepted co-host who still stands in the event's community.
+  if (!(await canManageEvent(row, ownerId))) return 'forbidden';
   const series = seriesOf(row);
   let attending: Map<string, 'going' | 'maybe'>;
   if (series) {

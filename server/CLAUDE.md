@@ -468,8 +468,12 @@ the old Node source from git history if a rollback ever needs it.
    anonymous), rmhbox/rmhtube hard (`AUTH_REQUIRED` / `AUTH_FAILED` / `SESSION_EXPIRED`). Discord Activity OAuth (rmhbox
    `discordToken`, socket-server `discordToken`) is a different credential, verified by
    `shared/discord-activity-auth.ts` (token audience must be `DISCORD_ACTIVITY_CLIENT_ID`, unset = every Discord token
-   refused). Connected sockets re-check their session at most once per cache TTL (`watchSocketSession`) and are
-   disconnected when it is revoked, expired or banned.
+   refused). A Discord account linked to a site account under a site ban resolves to `banned`: socket-server leaves
+   the socket anonymous, rmhbox refuses it (no transient `discord:<id>` seat either). Unseen Discord tokens spend the
+   egress address's Discord invalid-request budget, so they are limited per address (IPv6 per /64) and stop while the
+   site-wide refusal cap in `lib/discord/verify-budget.server.ts` (shared with the web tier) is spent. Connected sockets
+   re-check their session at most once per cache TTL (`watchSocketSession`), or their Discord-linked account
+   (`watchDiscordLinkedSocket`), and are disconnected when it is revoked, expired, unlinked or banned.
 3. rmhtube persists rooms; rmhbox persists lobbies only with `RMHBOX_DURABLE_LOBBIES=1` + `REDIS_STATE_URL` (off by
    default), and never a round in progress. socket-server persists blackjack, roulette and baccarat tables, round in
    progress included, only with `CASINO_DURABLE_TABLES=1` + `REDIS_STATE_URL` (off by default); Hold'em and every other

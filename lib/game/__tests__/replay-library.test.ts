@@ -23,6 +23,7 @@ const db = vi.hoisted(() => ({
   proofs: [] as string[],
   boardArgs: undefined as unknown,
   blocked: [] as string[],
+  created: [] as Record<string, unknown>[],
 }));
 
 vi.mock('@/lib/prisma.server', () => ({
@@ -41,6 +42,10 @@ vi.mock('@/lib/prisma.server', () => ({
         return [];
       },
       groupBy: async () => [],
+      create: async ({ data }: { data: Record<string, unknown> }) => {
+        db.created.push(data);
+        return { id: 'new' };
+      },
       updateMany: async ({ where, data }: { where: { id: string; userId: string }; data: { visibility: string } }) => {
         for (const r of db.replays) if (r.id === where.id && r.userId === where.userId) r.visibility = data.visibility;
         return { count: 1 };
@@ -65,11 +70,13 @@ vi.mock('@/lib/game/adapters.server', () => ({ getGameAdapter: () => undefined }
 vi.mock('@/lib/daily-puzzles/replay.server', () => ({ verifyDailyPuzzle: async () => null }));
 
 import {
+  boardForGame,
   canViewReplay,
   deleteReplay,
   listMyReplays,
   listReplaysForGame,
   ReplayError,
+  saveReplay,
   setReplayVisibility,
 } from '@/lib/replays.server';
 import { getReplayable } from '@/lib/game/replay';
@@ -167,6 +174,30 @@ describe('the game board query', () => {
   it('answers nothing for a game that records no replays', async () => {
     expect(await listReplaysForGame('tetris', 10, null)).toEqual([]);
     expect(db.boardArgs).toBeUndefined();
+  });
+
+  it('has no board for a game whose stored score is the client\'s (a race ghost)', async () => {
+    db.boardArgs = undefined;
+    expect(await listReplaysForGame('neon-driftway', 10, null)).toEqual([]);
+    expect(db.boardArgs).toBeUndefined();
+    expect(await boardForGame('neon-driftway', null)).toBeNull();
+    expect(await boardForGame('lights-out', null)).toEqual([]);
+  });
+});
+
+describe('saving a race ghost', () => {
+  it('stores it unlisted even when the caller asks for public', async () => {
+    db.created = [];
+    const samples = Array.from({ length: 10 }, (_, i) => [i * 100, 0, i * 10]);
+    await saveReplay({
+      userId: 'owner',
+      game: 'neon-driftway',
+      data: { level: 1, samples },
+      score: 2_147_483_647,
+      durationMs: 1,
+      visibility: 'public',
+    });
+    expect(db.created[0]).toMatchObject({ game: 'neon-driftway', visibility: 'unlisted' });
   });
 });
 

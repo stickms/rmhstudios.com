@@ -68,7 +68,8 @@ import { leaveAllGroups } from '@/lib/group-chat/manage.server';
 import { repostMuteErasureOps } from '@/lib/feed/repost-mutes.server';
 import { blockMuteErasureOps } from '@/lib/moderation/blocked-muted.server';
 import { savedReplyErasureOps } from '@/lib/messages/saved-replies.server';
-import { leaderboardErasureOps } from '@/lib/game/leaderboard-privacy.server';
+import { LEADERBOARD_HIDDEN_CACHE_KEY, leaderboardErasureOps } from '@/lib/game/leaderboard-privacy.server';
+import { invalidateCached } from '@/lib/cached.server';
 import { assistErasureOps } from '@/lib/game/assist-run.server';
 import { matchResultErasureOps } from '@/lib/tournaments/match-results.server';
 import { matchScheduleErasureOps } from '@/lib/tournaments/scheduling.server';
@@ -147,6 +148,10 @@ export async function scheduleDeletion(userId: string, now: Date = new Date()): 
     return scheduledAt;
   }
   void recordSecurityEvent({ userId, kind: 'deletion_scheduled' });
+  // Hidden immediately: the game boards' hidden set includes accounts awaiting deletion, so drop its cached copy.
+  await invalidateCached(LEADERBOARD_HIDDEN_CACHE_KEY).catch((err) =>
+    console.error('[account] could not refresh the leaderboard hidden set after scheduling a deletion:', err),
+  );
   return scheduledAt;
 }
 
@@ -191,6 +196,12 @@ export async function cancelDeletion(userId: string): Promise<boolean> {
     data: { deletionScheduledAt: null },
   });
   if (count > 0) void recordSecurityEvent({ userId, kind: 'deletion_cancelled' });
+  if (count > 0) {
+    // Back on the game boards (the hidden set includes accounts awaiting deletion).
+    await invalidateCached(LEADERBOARD_HIDDEN_CACHE_KEY).catch((err) =>
+      console.error('[account] could not refresh the leaderboard hidden set after cancelling a deletion:', err),
+    );
+  }
   // s09-14 deletion-pause (restore on cancel)
   if (count > 0) {
     // The sign-in must not fail on this; the hold stays until a restore succeeds.
