@@ -853,6 +853,11 @@ import { route as r_lib_requests_api_requests } from '@/lib/requests/api/request
 import { route as r_lib_requests_api_requests_id } from '@/lib/requests/api/requests.$id.server';
 import { route as r_lib_requests_api_requests_id_vote } from '@/lib/requests/api/requests.$id.vote.server';
 import { route as r_lib_rmh_research_api_research_field } from '@/lib/rmh-research/api/research.field.server';
+import { route as r_lib_rmh_research_api_research_library } from '@/lib/rmh-research/api/research.library.server';
+import { route as r_lib_rmh_research_api_research_library_export } from '@/lib/rmh-research/api/research.library.export.server';
+import { route as r_lib_rmh_research_api_research_library_item } from '@/lib/rmh-research/api/research.library.item.server';
+import { route as r_lib_rmh_research_api_research_pdf } from '@/lib/rmh-research/api/research.pdf.server';
+import { route as r_lib_rmh_research_api_research_pdf_prepare } from '@/lib/rmh-research/api/research.pdf.prepare.server';
 import { route as r_lib_rmh_research_api_research_pulse } from '@/lib/rmh-research/api/research.pulse.server';
 import { route as r_lib_rmh_research_api_research_r_index } from '@/lib/rmh-research/api/research.r-index.server';
 import { route as r_lib_rmh_research_api_research_register } from '@/lib/rmh-research/api/research.register.server';
@@ -2192,6 +2197,11 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_requests_api_requests_id, // /api/requests/$id
   r_lib_requests_api_requests_id_vote, // /api/requests/$id/vote
   r_lib_rmh_research_api_research_field, // /api/research/field
+  r_lib_rmh_research_api_research_library, // /api/research/library
+  r_lib_rmh_research_api_research_library_export, // /api/research/library/export
+  r_lib_rmh_research_api_research_library_item, // /api/research/library/item
+  r_lib_rmh_research_api_research_pdf, // /api/research/pdf
+  r_lib_rmh_research_api_research_pdf_prepare, // /api/research/pdf/prepare
   r_lib_rmh_research_api_research_pulse, // /api/research/pulse
   r_lib_rmh_research_api_research_r_index, // /api/research/r-index
   r_lib_rmh_research_api_research_register, // /api/research/register

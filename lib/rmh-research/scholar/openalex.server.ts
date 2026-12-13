@@ -10,7 +10,9 @@
  *
  * Optional configuration (never required):
  *   OPENALEX_API_KEY  a free key from openalex.org/settings/api-key: higher limits and deep paging.
- *   OPENALEX_MAILTO   a contact address for OpenAlex's polite pool (the site's, not a user's).
+ *
+ * No `mailto` is sent. Since February 2026 OpenAlex bills a request that carries one against a separate shared daily
+ * allowance instead of the polite pool, so it no longer buys anything.
  *
  * Global `fetch` on purpose (not `safeFetch`): the host is fixed, never
  * user-supplied, and the API cache-policy probe stubs global fetch.
@@ -34,7 +36,8 @@ import type {
 } from './types';
 
 const BASE = 'https://api.openalex.org';
-const USER_AGENT = 'rmhstudios-research/1.0 (+https://rmhstudios.com/rmh-research)';
+/** Every outbound request of the research sources names the site, never a reader. */
+export const USER_AGENT = 'rmhstudios-research/1.0 (+https://rmhstudios.com/rmh-research)';
 const TIMEOUT_MS = 12_000;
 /** Authors kept on a list row; the work page keeps them all. */
 const ROW_AUTHORS = 8;
@@ -68,9 +71,7 @@ async function takeSlot(): Promise<void> {
 
 function withCredentials(url: URL): URL {
   const key = process.env.OPENALEX_API_KEY;
-  const mailto = process.env.OPENALEX_MAILTO;
   if (key) url.searchParams.set('api_key', key);
-  if (mailto) url.searchParams.set('mailto', mailto);
   return url;
 }
 
@@ -132,6 +133,8 @@ interface RawLocation {
   pdf_url?: string | null;
   landing_page_url?: string | null;
   is_oa?: boolean | null;
+  /** The copy's licence as OpenAlex reads it: `cc-by`, `cc-by-nc-nd`, `public-domain`, `other-oa`…, or null. */
+  license?: string | null;
   source?: RawSource | null;
 }
 interface RawInstitution {
@@ -156,6 +159,7 @@ export interface RawWork {
   authorships?: RawAuthorship[] | null;
   primary_location?: RawLocation | null;
   best_oa_location?: RawLocation | null;
+  locations?: RawLocation[] | null;
   open_access?: { is_oa?: boolean | null; oa_status?: string | null; oa_url?: string | null } | null;
   primary_topic?: RawTopic | null;
   topics?: RawTopic[] | null;
@@ -189,7 +193,7 @@ interface RawList<T> {
 
 export const WORK_ROW_SELECT =
   'id,doi,display_name,publication_year,publication_date,type,cited_by_count,authorships,primary_location,best_oa_location,open_access,primary_topic,ids';
-const WORK_PAGE_SELECT = `${WORK_ROW_SELECT},abstract_inverted_index,topics,keywords,biblio,counts_by_year,related_works,referenced_works_count,language,is_retracted`;
+const WORK_PAGE_SELECT = `${WORK_ROW_SELECT},locations,abstract_inverted_index,topics,keywords,biblio,counts_by_year,related_works,referenced_works_count,language,is_retracted`;
 const AUTHOR_ROW_SELECT = 'id,display_name,orcid,works_count,cited_by_count,summary_stats,last_known_institutions,topics';
 const AUTHOR_PAGE_SELECT = `${AUTHOR_ROW_SELECT},display_name_alternatives,counts_by_year`;
 
@@ -259,6 +263,8 @@ export function toWorkSummary(raw: RawWork, maxAuthors = ROW_AUTHORS): WorkSumma
       landingUrl: primary?.landing_page_url ?? best?.landing_page_url ?? null,
       isOpenAccess: raw.open_access?.is_oa ?? false,
       oaStatus: raw.open_access?.oa_status ?? null,
+      // Rows carry only the primary and best locations, so a row can say false where the paper's page says true.
+      readable: pdfCandidatesOf(raw).urls.length > 0,
     },
     source: 'openalex',
   };
@@ -468,11 +474,166 @@ export function getWork(address: string): Promise<Work | null> {
   const path = workPath(address);
   if (!path) return Promise.resolve(null);
   return cached(
-    `rr:oa:work:${path}`,
+    // v2: the select gained `locations` and the record gained `locations.readable`.
+    `rr:oa:work:v2:${path}`,
     RECORD_TTL,
     async () => {
       const raw = await oaGet<RawWork>(path, { select: WORK_PAGE_SELECT });
       return raw ? toWork(raw) : null;
+    },
+    { shouldCache: isPresent },
+  );
+}
+
+// ── open-access PDFs ──────────────────────────────────────────────────────
+
+/**
+ * Where a paper's PDF may be fetched from, in the order to try, and where to send a reader instead. `urls` holds only
+ * copies the site may keep and serve (`REDISTRIBUTABLE_LICENCES`). `hostUrl` is a free copy at its host, a PDF or the
+ * page it sits on, whatever its licence; it is set whenever the sources list one, so a paper whose free copies may be
+ * read but not copied has no `urls` and a `hostUrl`.
+ */
+export interface PdfCandidates {
+  urls: string[];
+  landingUrl: string | null;
+  hostUrl: string | null;
+}
+
+/**
+ * The licences under which the site may keep a copy of a paper and serve it from its own storage: the Creative Commons
+ * licences that allow redistribution for any purpose, and the public domain. NC licences are left out because the
+ * site is commercial. `other-oa`, publisher-specific and unknown licences are left out because free to read is not
+ * free to copy: arXiv's default licence, for one, does not let another site store and serve its e-prints, and OpenAlex
+ * reads no licence for most arXiv copies. A paper with no copy under one of these is linked to at its host instead.
+ */
+export const REDISTRIBUTABLE_LICENCES: ReadonlySet<string> = new Set(['cc-by', 'cc-by-sa', 'cc-by-nd', 'cc0', 'public-domain']);
+
+/** True when OpenAlex lists this copy as free under a licence in `REDISTRIBUTABLE_LICENCES`. */
+export function mayRedistribute(loc: RawLocation | null | undefined): boolean {
+  if (!loc?.is_oa || !loc.license) return false;
+  const licence = loc.license.trim().toLowerCase().replace(/^https:\/\/openalex\.org\/licenses\//, '');
+  return REDISTRIBUTABLE_LICENCES.has(licence);
+}
+
+function hostIs(loc: RawLocation, pattern: RegExp): boolean {
+  return pattern.test(loc.landing_page_url ?? '') || pattern.test(loc.pdf_url ?? '');
+}
+const ARXIV_HOST_RE = /^https?:\/\/(www\.|export\.)?arxiv\.org\//i;
+const PMC_HOST_RE = /^https?:\/\/((www\.)?ncbi\.nlm\.nih\.gov\/pmc\/|(www\.)?europepmc\.org\/|pmc\.ncbi\.nlm\.nih\.gov\/)/i;
+
+/** URLs tried per paper. The fetcher's own deadline bounds the time they take together. */
+export const MAX_PDF_CANDIDATES = 6;
+const PDF_SELECT = 'id,doi,ids,best_oa_location,primary_location,locations,open_access';
+const ARXIV_ID_RE = /^(?:\d{4}\.\d{4,5}|[a-z-]+(?:\.[a-z]{2})?\/\d{7})(?:v\d+)?$/i;
+
+/** The arXiv id in OpenAlex's `ids.arxiv` (`https://arxiv.org/abs/1706.03762`), or null when it is not one. */
+function arxivIdOf(raw: string | null | undefined): string | null {
+  const id = cleanIdUrl(raw, /^https?:\/\/(www\.)?arxiv\.org\/abs\//i)?.trim() ?? null;
+  return id && ARXIV_ID_RE.test(id) ? id : null;
+}
+
+/**
+ * `PMC5815332` from any spelling of a PMC id: OpenAlex gives a URL ending in the bare number, PubMed gives `PMC…`.
+ */
+export function normalizePmcid(raw: string | null | undefined): string | null {
+  const m = raw ? /(?:^|\/)(?:pmc)?(\d{1,10})\/?$/i.exec(raw.trim()) : null;
+  return m?.[1] ? `PMC${m[1]}` : null;
+}
+
+/**
+ * Europe PMC's PDF rendering of a PMC article, the link its own article pages carry. The PMC copy OpenAlex lists sits
+ * behind a challenge page for servers, so this is the biomedical fallback. Not reachable from every network either
+ * (Europe PMC answers some data-centre addresses with a challenge), which the fetcher reports as a failed candidate.
+ */
+export function europePmcPdfUrl(pmcid: string | null | undefined): string | null {
+  const id = normalizePmcid(pmcid);
+  return id ? `https://europepmc.org/articles/${id}?pdf=render` : null;
+}
+
+/** Europe PMC's page for a PMC article, the place to send a reader to read it there. */
+export function europePmcArticleUrl(pmcid: string | null | undefined): string | null {
+  const id = normalizePmcid(pmcid);
+  return id ? `https://europepmc.org/article/PMC/${id}` : null;
+}
+
+/** The URL itself when it is plain https with no credentials in it; anything else is never fetched. */
+function httpsUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw.trim());
+    if (url.protocol !== 'https:' || url.username || url.password) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** A page a reader can be sent to: http or https only, since it ends up in a link. */
+function linkUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A work's PDF candidates, in the order to try: arXiv's own copy first (always a PDF, and fast), then OpenAlex's best
+ * open-access PDF, then every other open-access location's PDF, then Europe PMC for a PMC article. Each comes only from
+ * a location whose own licence allows redistribution (`mayRedistribute`): the arXiv and Europe PMC copies need the
+ * arXiv or PMC location to carry one. Deduplicated, https only, at most `MAX_PDF_CANDIDATES`; the last slot is kept for
+ * Europe PMC when there is one, so a long list of repository copies cannot push out the one source every PMC article
+ * has. Pure, for the tests.
+ */
+export function pdfCandidatesOf(raw: RawWork): PdfCandidates {
+  const all = [raw.best_oa_location, raw.primary_location, ...(raw.locations ?? [])].filter(
+    (loc): loc is RawLocation => !!loc,
+  );
+  const open = all.filter((loc) => loc.is_oa);
+  const free = open.filter(mayRedistribute);
+  const arxiv = arxivIdOf(raw.ids?.arxiv);
+  const pmcid = normalizePmcid(raw.ids?.pmcid);
+
+  const listed: (string | null | undefined)[] = [];
+  if (arxiv && free.some((loc) => hostIs(loc, ARXIV_HOST_RE))) listed.push(`https://arxiv.org/pdf/${arxiv}`);
+  for (const loc of free) listed.push(loc.pdf_url);
+  const europe = free.some((loc) => hostIs(loc, PMC_HOST_RE)) ? europePmcPdfUrl(pmcid) : null;
+  const urls: string[] = [];
+  for (const candidate of listed) {
+    const url = httpsUrl(candidate);
+    if (url && url !== europe && !urls.includes(url)) urls.push(url);
+  }
+  const picked = europe ? [...urls.slice(0, MAX_PDF_CANDIDATES - 1), europe] : urls.slice(0, MAX_PDF_CANDIDATES);
+
+  const doi = cleanIdUrl(raw.ids?.doi ?? raw.doi, /^https?:\/\/(dx\.)?doi\.org\//i);
+  const landingUrl =
+    linkUrl(raw.primary_location?.landing_page_url) ??
+    linkUrl(raw.best_oa_location?.landing_page_url) ??
+    linkUrl(raw.open_access?.oa_url) ??
+    (doi ? `https://doi.org/${doi}` : null);
+  let hostUrl: string | null = null;
+  for (const loc of open) hostUrl ??= linkUrl(loc.pdf_url) ?? linkUrl(loc.landing_page_url);
+  hostUrl ??= linkUrl(raw.open_access?.oa_url);
+  if (arxiv) hostUrl ??= `https://arxiv.org/abs/${arxiv}`;
+  hostUrl ??= europePmcArticleUrl(pmcid);
+  return { urls: picked, landingUrl, hostUrl };
+}
+
+/**
+ * The PDF candidates of one OpenAlex work (`W…` only; any other address is null), or null when OpenAlex does not know
+ * it. These URLs are the only ones the PDF fetcher (`pdf.server.ts`) ever requests for the paper.
+ */
+export function pdfCandidates(workId: string): Promise<PdfCandidates | null> {
+  const id = workId.trim().toUpperCase();
+  if (!/^W\d{2,12}$/.test(id)) return Promise.resolve(null);
+  return cached(
+    `rr:oa:pdf:${id}`,
+    RECORD_TTL,
+    async () => {
+      const raw = await oaGet<RawWork>(`/works/${id}`, { select: PDF_SELECT });
+      return raw ? pdfCandidatesOf(raw) : null;
     },
     { shouldCache: isPresent },
   );

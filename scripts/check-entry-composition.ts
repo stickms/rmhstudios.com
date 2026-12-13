@@ -71,6 +71,7 @@ const FORBIDDEN: Record<string, string> = {
   // RMH Med Schools charts (Phase 3 Task 5): only features/medschools/engine/chart-geometry.ts imports them.
   'd3-scale': 'RMH Med Schools charts: route-only, must stay in the lazy page chunk',
   'd3-shape': 'RMH Med Schools charts: route-only, must stay in the lazy page chunk',
+  'pdfjs-dist': 'the PDF readers (RMH Research, the library): loaded with import() when a PDF opens',
 };
 
 /**

@@ -81,6 +81,7 @@ import { coverageErasureOps } from '@/lib/account/erasure-coverage.server';
 import { privateDataErasureOps } from '@/lib/account/erasure-private.server';
 import { listsErasureOps } from '@/lib/account/erasure-lists.server';
 import { medschoolsErasureOps } from '@/lib/account/erasure-medschools.server';
+import { researchErasureOps } from '@/lib/account/erasure-research.server';
 import { eraseSharedMedEvents } from '@features/medschools/api/share-sync.server';
 import { gameProgressErasureOps } from '@/lib/account/erasure-games.server';
 import { boardsErasureOps } from '@/lib/account/erasure-boards.server';
@@ -922,6 +923,9 @@ export async function anonymizeAccount(userId: string): Promise<void> {
 
     // med-schools-phase-4 tracker, lists, preferences (the shared anonymous events go in a pre-step, plan Task 6)
     ...medschoolsErasureOps(userId),
+
+    // RMH Research: the member's saved library of papers (tags, notes, reading status)
+    ...researchErasureOps(userId),
 
     // 3. Scrub PII from the profile.
     prisma.userProfile.updateMany({

@@ -74,3 +74,28 @@ export function parseRegisterSearch(raw: Record<string, unknown>): RegisterSearc
   if (page) out.page = page;
   return out;
 }
+
+export type LibraryStatus = 'to_read' | 'reading' | 'done';
+export type LibraryOrder = 'added' | 'updated' | 'year' | 'title';
+
+export interface LibrarySearch {
+  q?: string;
+  tag?: string;
+  status?: LibraryStatus;
+  /** Absent means the library's own order, most recently touched first. */
+  sort?: LibraryOrder;
+}
+
+/** `/rmh-research/library`: the reader's words, tag, how far along, and order. */
+export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch {
+  const out: LibrarySearch = {};
+  const q = str(raw.q, 200);
+  if (q) out.q = q;
+  const tag = str(raw.tag, 40);
+  if (tag) out.tag = tag;
+  const status = oneOf(raw.status, ['to_read', 'reading', 'done'] as const);
+  if (status) out.status = status;
+  const sort = oneOf(raw.sort, ['added', 'year', 'title'] as const);
+  if (sort) out.sort = sort;
+  return out;
+}

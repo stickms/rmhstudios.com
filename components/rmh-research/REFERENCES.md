@@ -16,5 +16,17 @@ code, markup, images or copy.
 - [The Lookback](https://tlb.betteroff.studio/): takes the tick ruler. A year ruler draws publication and citation
   years on paper and researcher pages, its ticks growing over 0.7s on cubic-bezier(.19,1,.22,1). Not taken: content.
 
+The reader and the library (2026-12, the second chunk) started from three more, found the same way:
+
+- [The Fold](https://thefold.news/): takes the sheet as an object on a darker ground. Each PDF page is a white sheet
+  with a hard 1px ink edge and an offset shadow, laid on the bench, and the paper card sits beside it like boxed
+  marginalia. Not taken: its type, colour or content.
+- [Archivio Garonzi](https://archivio.garonzi1925.com/): takes hairlines and parenthetical labels. The page counter
+  reads `( 3 / 18 )`, sheet numbers sit under each page in the same form, and the desk bar is ruled, not boxed. Not
+  taken: its images, type or copy.
+- [Coping With Capitalism](https://copingwithcapitalism.com/): takes a quiet bone ground with pill controls and one
+  cobalt line, which became the reading-progress line under the desk bar and the library's status marks. Not taken:
+  its illustration or content.
+
 Type and colour are our own choices on top of these: Fraunces, Public Sans and JetBrains Mono (see CREDITS.md), and the
 `--rr-*` tokens in `rmh-research.css`, each text pair checked at 4.5:1 or better in Day and Night.

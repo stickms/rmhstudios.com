@@ -53,3 +53,16 @@ export const registerQuery = z.object({
 export const suggestQuery = z.object({ q: z.string().trim().min(1).max(80) });
 
 export const startRIndexBody = z.object({ id: address });
+
+/**
+ * A paper whose open-access PDF the site may fetch and serve: an OpenAlex work id or a PubMed id, the two addresses
+ * a work page is known by. Nothing else, so the PDF routes cannot be pointed at a URL.
+ */
+const pdfId = z
+  .string()
+  .trim()
+  .regex(/^(?:W\d{2,12}|pmid:\d{1,9})$/i, 'malformed id');
+
+export const pdfQuery = z.object({ id: pdfId });
+
+export const pdfPrepareBody = z.object({ id: pdfId });

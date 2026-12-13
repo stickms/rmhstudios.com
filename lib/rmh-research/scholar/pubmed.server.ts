@@ -95,6 +95,19 @@ function idOf(doc: ESummaryDoc, kind: string): string | null {
   return doc.articleids?.find((a) => a.idtype === kind)?.value ?? null;
 }
 
+/**
+ * The record's work type from its PubMed publication types, in lower case as `cite.ts` reads it. ESummary lists them
+ * alphabetically, so `Case Reports` or `Meta-Analysis` comes before `Journal Article` and the first type is often not
+ * the kind of record. A preprint lists both `Journal Article` and `Preprint` and is a preprint; any other record that
+ * lists `Journal Article` is a journal article. A record with neither keeps its first type.
+ */
+export function pubmedType(pubtype: readonly string[] | undefined): string | null {
+  const types = (pubtype ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+  if (types.includes('preprint')) return 'preprint';
+  if (types.includes('journal article')) return 'journal article';
+  return types[0] ?? null;
+}
+
 function rowFromSummary(doc: ESummaryDoc): WorkSummary {
   const pmid = doc.uid ?? '';
   const authors = (doc.authors ?? []).filter((a) => a.authtype !== 'CollectiveName' || a.name);
@@ -104,14 +117,21 @@ function rowFromSummary(doc: ESummaryDoc): WorkSummary {
     title: (doc.title ?? '').replace(/\.$/, ''),
     year: yearOf(doc),
     date: null,
-    type: doc.pubtype?.[0]?.toLowerCase() ?? null,
+    type: pubmedType(doc.pubtype),
     venue: doc.fulljournalname ?? doc.source ?? null,
     authors: authors.slice(0, 8).map((a) => ({ id: null, name: a.name ?? '', orcid: null, institutions: [] })),
     moreAuthors: authors.length > 8,
     citedBy: 0,
     field: null,
     ids: { openalex: null, doi: idOf(doc, 'doi')?.toLowerCase() ?? null, pmid, pmcid: pmcRaw, arxiv: null },
-    locations: { pdfUrl: null, landingUrl: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`, isOpenAccess: !!pmcRaw, oaStatus: null },
+    // PubMed gives no licence, so a paper only PubMed knows is never copied: the reader links to it instead.
+    locations: {
+      pdfUrl: null,
+      landingUrl: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+      isOpenAccess: !!pmcRaw,
+      oaStatus: null,
+      readable: false,
+    },
     source: 'pubmed',
   };
 }

@@ -1,0 +1,25 @@
+import { createFileRoute } from '@tanstack/react-router';
+import LibraryPage from '@/components/rmh-research/LibraryPage';
+import libraryCss from '@/components/rmh-research/pages/library.css?url';
+import { parseLibrarySearch, type LibrarySearch } from '@/lib/rmh-research/params';
+import { buildMeta, buildCanonical } from '@/lib/seo';
+
+const PATH = '/rmh-research/library';
+
+// The library is one member's own list, so nothing is prefetched on the server and the page is kept out of search.
+export const Route = createFileRoute('/rmh-research/library')({
+  validateSearch: (search: Record<string, unknown>): LibrarySearch => parseLibrarySearch(search),
+  head: () => ({
+    meta: [
+      ...buildMeta({
+        title: 'Library | RMH Research',
+        description:
+          'Your saved papers from any field, with tags, notes and the page you reached, exported to BibTeX, RIS or CSL-JSON.',
+        path: PATH,
+      }),
+      { name: 'robots', content: 'noindex, follow' },
+    ],
+    links: [buildCanonical(PATH), { rel: 'stylesheet', href: libraryCss }],
+  }),
+  component: LibraryPage,
+});

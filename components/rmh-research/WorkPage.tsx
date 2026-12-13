@@ -1,19 +1,23 @@
 /**
  * /rmh-research/paper/$paperId: one paper, as the index holds it. The title and byline, what can be opened (the free
- * PDF, the publisher's page), the abstract, its topics, who cites it and what it cites, and its identifiers. OpenAlex
- * first; PubMed fills a missing abstract and carries a PMID that OpenAlex lacks.
+ * copy in the site's reader, the publisher's page), the abstract, its topics, who cites it and what it cites, its
+ * citation in five styles, the reader's shelf and its identifiers. OpenAlex first; PubMed fills a missing abstract
+ * and carries a PMID that OpenAlex lacks.
  */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { toCiteRecord } from '@/lib/rmh-research/cite-record';
 import { citationsQueryOptions, workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { Work } from '@/lib/rmh-research/scholar/types';
 import { HttpError } from '@/lib/http';
+import { CitePanel } from './CitePanel';
 import { Trail } from './chrome';
 import { AlertIcon, ArrowIcon, CheckIcon, CopyIcon, ExternalIcon, PdfIcon } from './icons';
 import { Byline, FieldChip, LedgerSkeleton, OaMark, Pager, SourceError, WorkRow, YearRuler } from './rows';
 import { useArrival } from './arrive';
+import { SaveButton, SaveControl } from './SaveControl';
 import { useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/paper/$paperId');
@@ -175,6 +179,10 @@ function WorkBody({ work }: { work: Work }) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const num = useNumber();
   const pdf = work.locations.pdfUrl;
+  // The reader opens only a free copy whose licence lets the site keep and serve it; any other free copy is linked to
+  // at its host below.
+  const readable = work.locations.readable;
+  const rec = useMemo(() => toCiteRecord(work), [work]);
   const landing = work.locations.landingUrl ?? (work.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
   const date = work.date
     ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(work.date))
@@ -204,16 +212,22 @@ function WorkBody({ work }: { work: Work }) {
           </div>
         ) : null}
         <div className="rr-actions">
-          {pdf ? (
-            <a className="rr-btn rr-btn--primary rr-btn--lg" href={pdf} target="_blank" rel="noopener">
+          {readable ? (
+            <Link to="/rmh-research/read/$paperId" params={{ paperId: work.id }} className="rr-btn rr-btn--primary rr-btn--lg">
               <PdfIcon />
-              {t('rr-wk-pdf', { defaultValue: 'Open the PDF' })}
-            </a>
+              {t('rr-wk-read', { defaultValue: 'Read it here' })}
+            </Link>
           ) : null}
           {landing ? (
-            <a className={`rr-btn${pdf ? '' : ' rr-btn--primary'} rr-btn--lg`} href={landing} target="_blank" rel="noopener">
+            <a className={`rr-btn${readable ? '' : ' rr-btn--primary'} rr-btn--lg`} href={landing} target="_blank" rel="noopener">
               <ExternalIcon />
               {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
+            </a>
+          ) : null}
+          <SaveButton workId={work.id} size="lg" />
+          {pdf ? (
+            <a className="rr-btn rr-btn--quiet" href={pdf} target="_blank" rel="noopener">
+              {t('rr-wk-pdf-host', { defaultValue: 'The PDF at its host' })}
             </a>
           ) : null}
         </div>
@@ -260,6 +274,8 @@ function WorkBody({ work }: { work: Work }) {
             <p className="rr-big-num">{num(work.citedBy)}</p>
             {work.citesByYear.length > 1 ? <YearRuler years={work.citesByYear} /> : null}
           </section>
+          <CitePanel rec={rec} />
+          <SaveControl workId={work.id} withToggle={false} />
           <Identifiers work={work} />
         </aside>
       </div>

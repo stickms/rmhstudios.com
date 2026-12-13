@@ -24,6 +24,7 @@
     "public/vibe-packages/**",
     "vendor/vibe-packages/**",
     "public/balatro/engine/**",
+    "public/vendor/pdfjs/**",
     "webhook-server.cjs",
     "check_db.js",
     "sync_db.js",

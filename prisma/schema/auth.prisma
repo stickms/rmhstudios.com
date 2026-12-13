@@ -787,6 +787,9 @@ model User {
   // s15-16 removal-appeals
   contentRemovals ContentRemoval[] @relation("ContentRemovalAuthor")
 
+  // RMH Research: the member's saved library of papers (research.prisma)
+  researchSavedWorks ResearchSavedWork[]
+
   @@index([isBot])
   @@index([followerCount])
   // Backs the nightly finalize-deletion sweep; partial in effect since the

@@ -586,6 +586,36 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 /* Content that replaced a skeleton fades in (arrive.ts); the Still setting stops it with every other animation. */
 .rr .rr-arrive { animation: rr-arrive var(--rr-t-2) var(--rr-ease) both; }
 @keyframes rr-arrive { from { opacity: 0; transform: translateY(6px); } }
+/* ════ CITE AND SAVE ════
+   Shared by the paper page and the reader's card. The style switcher is a radio group drawn as the tab strip. */
+.rr .rr-tab--radio:has(input:checked) { background: var(--rr-ink); color: var(--rr-ground); }
+.rr .rr-tab--radio:has(input:focus-visible) { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
+.rr .rr-cite { display: grid; gap: 12px; min-width: 0; }
+.rr .rr-cite-styles { margin: 0; padding: 0; border: 0; min-width: 0; }
+.rr .rr-cite-styles .rr-tabs { display: flex; width: 100%; }
+/* In a narrow rail (the reader's card, a phone) the five styles wrap into rows instead of scrolling one out of sight. */
+.rr .rr-cite { container-type: inline-size; }
+@container (max-width: 400px) {
+  .rr .rr-cite-styles .rr-tabs { flex-wrap: wrap; border-radius: var(--rr-r-lg); }
+  .rr .rr-cite-styles .rr-tab { flex: 1 1 auto; justify-content: center; padding-inline: 10px; }
+}
+.rr .rr-cite-text {
+  padding: 14px 16px; border: 1px solid var(--rr-rule); border-inline-start: 3px solid var(--rr-cobalt); border-radius: var(--rr-r-sm);
+  background: var(--rr-surface); font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all;
+}
+.rr .rr-cite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rr .rr-cite-files { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.rr .rr-save { display: grid; gap: 12px; min-width: 0; }
+.rr .rr-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rr .rr-save-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
+.rr .rr-save-btn[aria-pressed='true'] svg { fill: currentColor; }
+.rr .rr-save-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rr .rr-save-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px 0 10px; border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill); font-size: 12.5px; }
+.rr .rr-save-tag button { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; corner-shape: round; background: transparent; color: var(--rr-muted); cursor: pointer; }
+.rr .rr-save-tag button:hover { background: var(--rr-ground-2); color: var(--rr-ink); }
+.rr .rr-save-tag button svg { width: 12px; height: 12px; }
+@media (pointer: coarse) { .rr .rr-save-tag { min-height: 36px; } .rr .rr-save-tag button { width: 44px; height: 44px; margin-block: -6px; margin-inline-end: -10px; } }
+.rr .rr-save-note { min-height: 96px; resize: vertical; }
 
 /* ════ OVERLAYS ════ */
 .rr .rr-scrim { position: fixed; inset: 0; z-index: 280; background: color-mix(in srgb, var(--rr-ink) 42%, transparent); animation: rr-fade var(--rr-t-1) linear both; }

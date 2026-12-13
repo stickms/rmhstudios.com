@@ -57,6 +57,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'A real OpenAlex work id ("Deep learning", 2015). The paper comes from OpenAlex, which the audit does not reach, so it paints the bench shell and the source-error state.',
   },
+  '/rmh-research/read/$paperId': {
+    path: '/rmh-research/read/W2919115771',
+    fidelity: 'shell',
+    why: 'The reader for the same real OpenAlex work. The PDF is fetched from the paper\'s open-access host, which the audit does not reach, so it paints the bench shell, the head and the no-copy state.',
+  },
   '/marathon/$shareId': {
     path: '/marathon/fouc-audit',
     fidelity: 'shell',

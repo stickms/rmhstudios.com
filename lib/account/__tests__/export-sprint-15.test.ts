@@ -81,6 +81,8 @@ describe('account export: sprint 15 data', () => {
       tournaments: { entries: [], hosted: [], payouts: [] },
       // s15-16 removal-appeals
       contentRemovals: [],
+      // RMH Research: the saved library
+      researchLibrary: [],
     });
   });
 });

@@ -105,9 +105,12 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/authors/:authorId` | redirects to `/rmh-research/search?kind=authors` | public | `app/routes/rmh-research/authors/$authorId.tsx` |
 | `/rmh-research/fields` | Fields \| RMH Research | public | `app/routes/rmh-research/fields/index.tsx` |
 | `/rmh-research/fields/:fieldId` | redirects to `/rmh-research/fields/$fieldId` | public | `app/routes/rmh-research/fields/$fieldId.tsx` |
+| `/rmh-research/library` | Library \| RMH Research | public | `app/routes/rmh-research/library.tsx` |
 | `/rmh-research/paper/:paperId` | redirects to `/rmh-research/search` | public | `app/routes/rmh-research/paper/$paperId.tsx` |
 | `/rmh-research/psychology` | Psychology \| RMH Research | public | `app/routes/rmh-research/psychology.tsx` |
 | `/rmh-research/r-index` | The r-index \| RMH Research | public | `app/routes/rmh-research/r-index.tsx` |
+| `/rmh-research/read` | Read a PDF \| RMH Research | public | `app/routes/rmh-research/read/index.tsx` |
+| `/rmh-research/read/:paperId` | redirects to `/rmh-research/read` | public | `app/routes/rmh-research/read/$paperId.tsx` |
 | `/rmh-research/reports/feature-leak` | — | public | `app/routes/rmh-research/reports/feature-leak.tsx` |
 | `/rmh-research/reports/optimization` | Speed & Optimization — RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
 | `/rmh-research/search` | Search \| RMH Research | public | `app/routes/rmh-research/search.tsx` |
