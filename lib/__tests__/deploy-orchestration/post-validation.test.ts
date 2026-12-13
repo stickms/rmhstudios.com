@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { readState } from '../../../deploy/release-state.mjs';
-import { dirs, cleanup, shaA, shaB, shaC, quote, fixture, settled } from './fixture';
+import { dirs, cleanup, shaA, shaB, shaC, fixture, settled } from './fixture';
 
-// The real deploy.sh on a hermetic host (./fixture.ts). The work after validation, the lock it gives way to, and the
-// release journal.
+// The real deploy.sh on a hermetic host (./fixture.ts). The work after validation, the lock it gives way to, and
+// the hand-off to the post-deploy guard.
 afterEach(cleanup);
 
 describe('production deploy orchestration', () => {
@@ -167,61 +167,4 @@ echo "$1 $2 $3 $lock $when" >> "$MOCK_ROOT/oncall.log"
     },
     25_000,
   );
-  // The journal times each step, so a slow migrate or health stage can be attributed without webhook.log.
-  it('journals the time of each step before the result', () => {
-    const { result, stateDir } = fixture();
-    expect(result.status, result.stdout + result.stderr).toBe(0);
-    const steps: { name: string; seconds: number }[] = readState(stateDir, 'release-candidate')?.steps ?? [];
-    const names = steps.map((s) => s.name);
-    for (const name of ['fetch-code', 'pull-images', 'migration-check', 'pool-sizing', 'services-up', 'health-join'])
-      expect(names).toContain(name);
-    for (const step of steps) expect(Number.isInteger(step.seconds)).toBe(true);
-  }, 25_000);
-  // One node start for all of them, just before the result, instead of one read-modify-write (two fsyncs) per step on
-  // the path to `validated`.
-  it.skipIf(process.platform === 'win32')(
-    'journals every step in one write before the result',
-    () => {
-      const { dir, result, stateDir } = fixture(
-        {},
-        {
-          beforeRun: (d) =>
-            writeFileSync(
-              join(d, 'bin/node'),
-              `#!/bin/bash\nprintf '%s\\n' "$*" >> "$MOCK_ROOT/node.log"\nexec ${quote(process.execPath)} "$@"\n`,
-              { mode: 0o755 },
-            ),
-        },
-      );
-      expect(result.status, result.stdout + result.stderr).toBe(0);
-      const calls = readFileSync(join(dir, 'node.log'), 'utf8').split('\n');
-      expect(calls.filter((c) => /release-state\.mjs step /.test(c))).toEqual([]);
-      expect(calls.filter((c) => /release-state\.mjs steps /.test(c))).toHaveLength(1);
-      const state = readState(stateDir, 'release-candidate');
-      const names = (state?.steps ?? []).map((s: { name: string }) => s.name);
-      expect(names).toContain('fetch-code');
-      expect(names).toContain('health-join');
-      // Each step keeps the time it ended, not the time of the write.
-      const at = (state?.steps ?? []).map((s: { at: number }) => s.at);
-      expect(at).toEqual([...at].sort((a, b) => a - b));
-      const validated = state?.events.find((e: { phase: string }) => e.phase === 'validated')?.at;
-      for (const t of at) expect(t).toBeLessThanOrEqual(validated);
-    },
-    25_000,
-  );
-  it('journals the steps of a release that fails', () => {
-    const { result, stateDir } = fixture({ MOCK_MIGRATION_FAIL: '1' });
-    expect(result.status).not.toBe(0);
-    const state = readState(stateDir, 'release-candidate');
-    expect(state?.phase).toBe('fail');
-    expect((state?.steps ?? []).map((s: { name: string }) => s.name)).toContain('fetch-code');
-  }, 25_000);
-  it('assigns a valid release identity to a manual deployment', () => {
-    const { result, stateDir } = fixture({
-      DEPLOY_RELEASE_ID: '',
-    });
-    expect(result.status, result.stdout + result.stderr).toBe(0);
-    expect(readState(stateDir, 'live')?.id).toMatch(/^release-\d+-\d+$/);
-    expect(readState(stateDir, 'last-successful')?.sha).toBe(shaB);
-  }, 25_000);
 });

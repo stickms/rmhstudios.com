@@ -1,6 +1,6 @@
 /**
- * The harness the hotswap tests run the real deploy/hotswap-web.sh in (hotswap-bake-preempt.test.ts and
- * hotswap-flip-rollback.test.ts, one file each so the suite runs them side by side): docker, curl and the smoke test
+ * The harness the hotswap tests run the real deploy/hotswap-web.sh in (hotswap-bake-preempt, hotswap-rollback,
+ * hotswap-flip-header and hotswap-prepare, one file each so the suite runs them side by side): docker, curl and the smoke test
  * stubbed, one-second probe intervals, and a queue file a waiting deploy can be written to. The repository is real:
  * two empty commits with fixed dates, so every harness has the same SHAs, PARENT and CHILD.
  */
