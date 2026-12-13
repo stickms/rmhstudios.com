@@ -67,7 +67,7 @@ function isCurrent(pathname: string, to: string): 'page' | undefined {
 }
 
 /** English names of the templates for the Index; the literal calls keep the extractor honest. */
-function useDirectoryNames(): Record<AiPageId, string> {
+export function useDirectoryNames(): Record<AiPageId, string> {
   const { t } = useTranslation('c-rmhtech');
   return {
     index: t('dir.index', { defaultValue: 'Index' }),
@@ -86,6 +86,7 @@ function useDirectoryNames(): Record<AiPageId, string> {
     'open-problems': t('dir.open-problems', { defaultValue: 'Open problems' }),
     careers: t('dir.careers', { defaultValue: 'Careers' }),
     contact: t('dir.contact', { defaultValue: 'Contact' }),
+    credits: t('dir.credits', { defaultValue: 'Credits' }),
   };
 }
 
@@ -129,6 +130,7 @@ function useMenuGroups(): MenuGroup[] {
       links: [
         { to: `${B}/careers`, label: label(`${B}/careers`) },
         { to: `${B}/contact`, label: names.contact },
+        { to: `${B}/credits`, label: names.credits },
       ],
     },
   ];
@@ -369,6 +371,7 @@ export function Footer() {
             <h2 className="ai-foot-h">{t('footer.company', { defaultValue: 'Company' })}</h2>
             {link('/adaptive-intelligence/careers')}
             {link('/adaptive-intelligence/contact', t('footer.contact', { defaultValue: 'Contact and access' }))}
+            {link('/adaptive-intelligence/credits', names.credits)}
             <a href={`mailto:${ACCESS_EMAIL}`} className="ai-foot-link">
               {ACCESS_EMAIL}
             </a>
@@ -381,9 +384,9 @@ export function Footer() {
           {t('footer.memorial', { defaultValue: 'In memory of Steve Jobs, 1955–2011.' })}
         </p>
         <p className="ai-foot-set">
-          {t('footer.set-4', {
+          {t('footer.set-5', {
             defaultValue:
-              'Set in Inter and DM Mono. Photographs of Steve Jobs are used with the consent of his estate, under each photographer’s licence or permission, and credited to them.',
+              'Set in Inter and DM Mono. Photographs of Steve Jobs are used with the consent of his estate. Every picture is credited on the credits page.',
           })}
         </p>
         <div className="ai-foot-base">

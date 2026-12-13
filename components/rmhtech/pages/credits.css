@@ -1,0 +1,123 @@
+/* /adaptive-intelligence/credits, composed from the kit (kit.css). What is only this page's is here: the prints as a
+   grid of small framed thumbnails, each with its year in DM Mono and its credit lines under it, and the type as two
+   ruled rows. The thumbnails are lazy and drawn at about 240px, so the page costs nothing until they scroll in; nothing
+   paints per frame. Inks are the paper ground's: #1d1d1f 15.4 and #6e6e73 4.66 on #f5f5f7, the link blue #0066cc 5.1. */
+
+.cd-open {
+  padding-block-end: clamp(32px, 4vw, 56px);
+}
+
+.cd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(28px, 3vw, 40px) clamp(16px, 2vw, 28px);
+  margin: clamp(32px, 4vw, 56px) 0 0;
+  padding: 0 0 clamp(64px, 9vw, 120px);
+  list-style: none;
+}
+@media (min-width: 700px) {
+  .cd-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  .cd-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.cd-fig {
+  margin: 0;
+}
+.cd-thumb {
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 18px;
+  background: #e8e8ed;
+}
+.cd-thumb img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.cd-cap {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-start: 14px;
+  font: 400 14px/1.45 var(--ai-font-text);
+  color: var(--p-mute);
+}
+.cd-year {
+  font: 400 12px/1.4 var(--ai-font-mono);
+  color: var(--p-mute);
+}
+.cd-author {
+  margin-block-start: 2px;
+  color: var(--p-ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.cd-where {
+  margin-block-start: 4px;
+}
+
+/* a link in a credit is a row of words: 24px tall at least, its underline drawn on hover and focus */
+.tmc-root .ai-p-credits .cd-link {
+  display: inline-block;
+  align-self: flex-start;
+  min-block-size: 24px;
+  padding-block: 2px;
+  color: var(--p-accent);
+  text-decoration: none;
+}
+.tmc-root .ai-p-credits .cd-link:hover {
+  text-decoration: underline;
+}
+.tmc-root .ai-p-credits .cd-link:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.cd-source {
+  margin-block-start: 2px;
+}
+
+/* ── the type ──────────────────────────────────────────────────────────── */
+.cd-type {
+  max-inline-size: 720px;
+  margin: clamp(24px, 3vw, 40px) 0 0;
+}
+.cd-type-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 24px;
+  padding-block: 16px;
+  border-block-start: 1px solid var(--p-rule);
+  font: 400 15px/1.45 var(--ai-font-text);
+  color: var(--p-mute);
+}
+.cd-type-row:last-child {
+  border-block-end: 1px solid var(--p-rule);
+}
+@media (min-width: 640px) {
+  .cd-type-row {
+    grid-template-columns: 160px minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+.cd-type-row dt {
+  color: var(--p-ink);
+  font-weight: 600;
+}
+.cd-type-row dd {
+  margin: 0;
+}
+.cd-note {
+  max-inline-size: 720px;
+  margin: 24px 0 0;
+  color: var(--p-mute);
+  font: 400 15px/1.5 var(--ai-font-text);
+}

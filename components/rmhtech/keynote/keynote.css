@@ -1,14 +1,15 @@
 /* ════════════════════════════════════════════════════════════════════════
    The keynote pieces (shell.css is the scheme): the in-memoriam opening of the index, the "One more thing" hall and
    the band at the foot of every other page. Black and white, the scheme's two grounds at their extremes: the opening is
-   a white page, the hall and the band stand on the black stage. Inks: on #ffffff the ink #1d1d1f is 16.8, the grey
-   #6e6e73 5.07 and the link blue #0066cc 5.57; on #000000 the white #f5f5f7 is 19.3, #a1a1a6 8.2 and the orange #ff9f0a
+   the page's own grey, the hall and the band stand on the black stage. Inks: on #f5f5f7 the ink #1d1d1f is 15.4, the
+   grey #6e6e73 4.6 and the link blue #0066cc 5.1; on #000000 the white #f5f5f7 is 19.3, #a1a1a6 8.2 and the orange #ff9f0a
    10.2.
    ════════════════════════════════════════════════════════════════════════ */
 
 /* ── the opening, in memoriam ──────────────────────────────────────────────
-   Set as Apple set its own tribute in October 2011: a white page, the portrait centred, the name and the years under
-   it, and nothing else on the first screen. The portrait's own ground is white, so it has no frame: it is the page. */
+   Set as Apple set its own tribute in October 2011: a plain page, the portrait centred, the name and the years under
+   it, and nothing else on the first screen. The portrait's own ground is white; multiplied onto the page's #f5f5f7 it
+   becomes that grey, so the print has no frame and no band of another white above or beside it: it is the page. */
 .kn-memorial {
   --kn-ink: #1d1d1f;
   --kn-ink-2: #424245;
@@ -18,7 +19,7 @@
   flex-direction: column;
   align-items: center;
   padding: clamp(24px, 4vw, 48px) 20px clamp(48px, 8vw, 96px);
-  background: #ffffff;
+  background: #f5f5f7;
   color: var(--kn-ink);
   font-family: var(--ai-font-text);
   text-align: center;
@@ -37,7 +38,7 @@
   position: relative;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  background: #ffffff;
+  background: #f5f5f7;
 }
 .kn-mem-photo {
   position: absolute;
@@ -45,6 +46,8 @@
   inline-size: 100%;
   block-size: 100%;
   object-fit: cover;
+  /* white paper takes the page's grey; the blacks and greys of the print darken by 4% at most */
+  mix-blend-mode: multiply;
 }
 /* The print develops under the neurons: once the canvas says the portrait is gathered it fades up over 900ms. With no
    script, or a slow one, it develops by itself after 4.5s (the same animation), so the photograph never waits on JS. */
@@ -84,11 +87,6 @@
   block-size: 100%;
   background: transparent;
   pointer-events: none;
-}
-.kn-mem-credit {
-  margin-block-start: 10px;
-  color: var(--kn-grey);
-  font: 400 12px/1.4 var(--ai-font-text);
 }
 .kn-mem-text {
   display: flex;
@@ -188,14 +186,20 @@
   letter-spacing: 0;
 }
 
-/* ── the hall: Cover Flow on the stage ─────────────────────────────────── */
+/* ── the hall: the ring of prints on the stage ─────────────────────────────
+   Nine prints on the faces of a ring (KeynoteHall.tsx has the cost). The stage pins under the floating bar while the
+   page scrolls through a track one step per print, and that scroll turns the ring. Measures (REFERENCES.md, "The
+   keynote carousel"): a print 300px wide at most, 40 degrees between faces, a radius of the face's half width plus a
+   32px gap over tan(20deg), seen through 1400px of perspective from a little above. Still and before hydration the
+   prints are a flat row that scrolls sideways (`data-mode='row'`). */
 .kn-hall {
   position: relative;
   padding: clamp(56px, 9vw, 120px) clamp(16px, 4vw, 48px) clamp(48px, 7vw, 96px);
   background: #000000;
   color: #f5f5f7;
   font-family: var(--ai-font-text);
-  overflow: hidden;
+  /* clip, not hidden: the ring is wider than a phone, and a hidden overflow would end the pin */
+  overflow-x: clip;
 }
 .kn-hall :focus-visible {
   outline: 2px solid #f5f5f7;
@@ -226,37 +230,72 @@
   line-height: 1.45;
   letter-spacing: -0.015em;
 }
-.kn-flow {
-  --kn-w: clamp(150px, 40vw, 300px);
+.kn-track {
+  /* a print's width: half a phone, a third of a short window's height, 300px at most */
+  --kn-w: clamp(150px, min(50vw, 36svh), 300px);
+  /* the ring's radius: nine faces, each its half width plus a 32px gap from the next, over tan(20deg) */
+  --kn-r: calc(var(--kn-w) * 1.374 + 32px);
+  /* page scroll per print while pinned */
+  --kn-step: max(240px, 40svh);
   position: relative;
-  block-size: calc(var(--kn-w) * 1.25 + 120px);
   margin-block-start: clamp(28px, 5vw, 56px);
-  perspective: 1100px;
-  perspective-origin: 50% 40%;
+}
+.kn-pin {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(12px, 3svh, 32px);
+}
+.kn-hall[data-mode='ring'] .kn-track {
+  block-size: calc(100svh - var(--ai-bar-clear) + (var(--kn-n) - 1) * var(--kn-step));
+}
+.kn-hall[data-mode='ring'] .kn-pin {
+  position: sticky;
+  inset-block-start: var(--ai-bar-clear);
+  block-size: calc(100svh - var(--ai-bar-clear));
+}
+.kn-stage {
+  position: relative;
   touch-action: pan-y;
   user-select: none;
 }
-.kn-flow-stage {
+.kn-hall[data-mode='ring'] .kn-stage {
+  /* the print, and room for its reflection on the floor */
+  block-size: calc(var(--kn-w) * 1.67 + 16px);
+  perspective: 1400px;
+  perspective-origin: 50% 35%;
+  cursor: grab;
+}
+.kn-hall[data-mode='ring'] .kn-stage:active {
+  cursor: grabbing;
+}
+/* the axis sits one radius behind the stage, so the print in front stands at its own size, and leans 7deg toward the
+   reader so the ring is seen from a little above and reads as a ring */
+.kn-axis {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(-1 * var(--kn-r))) rotateX(-7deg);
+}
+.kn-ring {
   position: absolute;
   inset: 0;
   margin: 0;
   padding: 0;
   list-style: none;
   transform-style: preserve-3d;
-}
-.kn-flow-item {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 50%;
-  inline-size: var(--kn-w);
-  transition: transform 600ms var(--ai-stage-ease);
   will-change: transform;
 }
-[dir='rtl'] .kn-flow-item {
-  inset-inline-start: auto;
-  left: 50%;
+.kn-ring .kn-face {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: var(--kn-w);
+  /* a face past a quarter turn shows its back: hidden, so at most five prints are drawn */
+  backface-visibility: hidden;
 }
-.kn-flow-print {
+.kn-print {
   display: block;
   inline-size: 100%;
   padding: 0;
@@ -264,31 +303,62 @@
   border-radius: 14px;
   background: #1d1d1f;
   cursor: pointer;
-  /* each print stands on its reflection, as the shelf of album covers did */
-  -webkit-box-reflect: below 2px linear-gradient(to bottom, transparent 66%, rgba(255, 255, 255, 0.18));
+  aspect-ratio: 4 / 5;
 }
-.kn-flow-print img {
+.kn-ring .kn-print {
+  cursor: inherit;
+  /* each print stands on its reflection, as the shelf of album covers did */
+  -webkit-box-reflect: below 2px linear-gradient(to bottom, transparent 72%, rgba(255, 255, 255, 0.18));
+}
+.kn-print img {
   display: block;
   inline-size: 100%;
-  block-size: auto;
-  aspect-ratio: 4 / 5;
+  block-size: 100%;
   object-fit: cover;
   border-radius: 14px;
   pointer-events: none;
 }
-.kn-flow-item:not([data-front]) .kn-flow-print img {
-  filter: brightness(0.55);
+.kn-print[data-bitmap] img {
+  image-rendering: pixelated;
+}
+.kn-ring .kn-face:not([data-front]) .kn-print img {
+  filter: brightness(0.5);
+}
+.kn-ring .kn-print img {
   transition: filter 600ms var(--ai-stage-ease);
 }
-.kn-flow-bar {
+/* the still row: the same prints side by side, a snap point on each, scrolled by a swipe or the buttons */
+.kn-row {
+  display: flex;
+  gap: 16px;
+  /* out through the hall's side padding to the window's edges */
+  margin: 0 calc(-1 * clamp(16px, 4vw, 48px));
+  padding: 4px calc(50% - var(--kn-w) / 2) 14px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #424245 transparent;
+}
+.kn-row .kn-face {
+  flex: none;
+  inline-size: var(--kn-w);
+  scroll-snap-align: center;
+}
+.kn-row .kn-face:not([data-front]) .kn-print img {
+  opacity: 0.6;
+}
+.kn-bar {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   gap: 16px;
+  inline-size: 100%;
   max-inline-size: 720px;
   margin: 0 auto;
 }
-.kn-flow-caption {
+.kn-caption {
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -296,19 +366,27 @@
   min-block-size: 88px;
   text-align: center;
 }
-.kn-flow-year {
+.kn-year {
   font: 600 28px/1.1 var(--ai-font-display);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
-.kn-flow-place {
+.kn-place {
   font-size: 17px;
+  /* a line in another script than the page's keeps its own order ("2 of 9" in English under dir=rtl) */
+  unicode-bidi: plaintext;
   letter-spacing: -0.015em;
   color: #f5f5f7;
 }
-.kn-flow-credit {
-  font: 400 12px/1.4 var(--ai-font-text);
+.kn-count {
+  font: 400 13px/1.4 var(--ai-font-text);
+  unicode-bidi: plaintext;
+  font-variant-numeric: tabular-nums;
   color: #a1a1a6;
+}
+.kn-hall :where(p, h2):lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
 }
 /* the hall's controls: plain round buttons, a chevron on a soft grey disc */
 .kn-round {

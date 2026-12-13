@@ -1,5 +1,5 @@
 /**
- * The sixteen page templates of Adaptive Intelligence, as data: where each lives, which of the three grounds it is
+ * The seventeen page templates of Adaptive Intelligence, as data: where each lives, which of the three grounds it is
  * written on (chart paper, a sheet, the scope screen) and what kind of figure it is. The Index lists them. A page has
  * no palette or face of its own: the site has one scheme (`shell.css`). Plain data with no imports, so the layout can
  * read it without pulling any page into the entry.
@@ -20,7 +20,8 @@ export type AiPageId =
   | 'ethics'
   | 'open-problems'
   | 'careers'
-  | 'contact';
+  | 'contact'
+  | 'credits';
 
 export type AiGround = 'paper' | 'sheet' | 'screen';
 
@@ -71,6 +72,7 @@ export const AI_PAGES: readonly AiPageInfo[] = [
   { id: 'open-problems', to: `${BASE}/open-problems`, ground: 'paper', figure: 'problems' },
   { id: 'careers', to: `${BASE}/careers`, ground: 'paper', figure: 'arbor' },
   { id: 'contact', to: `${BASE}/contact`, ground: 'paper', figure: 'slip' },
+  { id: 'credits', to: `${BASE}/credits`, ground: 'paper', figure: 'register' },
 ];
 
 /** Which template an address belongs to, or `null` for an address with none (the 404). */
@@ -95,6 +97,7 @@ export function pageFor(pathname: string): { page: AiPageInfo } | null {
     'open-problems': 'open-problems',
     careers: 'careers',
     contact: 'contact',
+    credits: 'credits',
   };
   const id = head ? table[head] : undefined;
   if (!id) return null;

@@ -9,7 +9,7 @@ const DESC =
 
 export const Route = createFileRoute('/adaptive-intelligence/lab')({
   head: () => ({
-    meta: buildMeta({ title: TITLE, description: DESC, path: PATH, image: '/brand/adaptive-intelligence-og.png' }),
+    meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
     links: [buildCanonical(PATH)],
   }),
   component: LabPage,

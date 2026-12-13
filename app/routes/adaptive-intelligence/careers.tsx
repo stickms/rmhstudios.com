@@ -8,7 +8,7 @@ const DESC = 'Founding roles in simulation numerics, the Ledger, computational n
 
 export const Route = createFileRoute('/adaptive-intelligence/careers')({
   head: () => ({
-    meta: buildMeta({ title: TITLE, description: DESC, path: PATH, image: '/brand/adaptive-intelligence-og.png' }),
+    meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
     links: [buildCanonical(PATH)],
   }),
   component: CareersPage,

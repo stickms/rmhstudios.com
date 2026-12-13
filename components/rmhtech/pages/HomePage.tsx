@@ -76,9 +76,8 @@ function Opening() {
               />
             </div>
             <figcaption className="ai-caption">
-              {t('home.plate.caption-2', {
-                defaultValue:
-                  'Purkinje cells (A) and granule cells (B) of the pigeon cerebellum. Santiago Ramón y Cajal, 1899. Instituto Cajal, Madrid. Public domain.',
+              {t('home.plate.caption-3', {
+                defaultValue: 'Purkinje cells (A) and granule cells (B) of the pigeon cerebellum.',
               })}
             </figcaption>
           </figure>

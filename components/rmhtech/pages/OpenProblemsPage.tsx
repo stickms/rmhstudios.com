@@ -218,11 +218,6 @@ export default function OpenProblemsPage() {
                   suppressHydrationWarning
                 />
               </div>
-              <figcaption className="ai-caption">
-                {t('open.plate.src', {
-                  defaultValue: 'Anna Atkins, Cystoseira granulata, Photographs of British Algae, 1843–53. Public domain.',
-                })}
-              </figcaption>
             </figure>
           }
         />

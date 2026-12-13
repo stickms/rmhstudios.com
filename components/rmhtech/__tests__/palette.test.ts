@@ -49,11 +49,12 @@ describe('the site scheme: every text pair meets its ratio (shell.css)', () => {
 
 describe('the keynote pieces: every text pair meets its ratio (keynote.css)', () => {
   const css = readFileSync(new URL('../keynote/keynote.css', import.meta.url), 'utf8');
-  it('the memorial: ink, grey and the link blue on white', () => {
-    expect(css).toMatch(/\.kn-memorial \{[^}]*background: #ffffff/);
+  it('the memorial: ink, grey and the link blue on the page grey', () => {
+    // The memorial sits on the page's own #f5f5f7 (the print is multiplied onto it), so no white band shows at the top.
+    expect(css).toMatch(/\.kn-memorial \{[^}]*background: #f5f5f7/);
     for (const ink of ['#1d1d1f', '#424245', '#6e6e73', '#0066cc']) {
       expect(css).toContain(ink);
-      expect(ratio(ink, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(ink, '#f5f5f7')).toBeGreaterThanOrEqual(4.5);
     }
   });
   it('the hall and the band: white, grey and orange on the black stage', () => {
@@ -84,6 +85,7 @@ describe('pages take their grounds and faces from the scheme', () => {
     'contact',
     'fly',
     'lab',
+    'credits',
   ];
   it('every page sheet is on the list', () => {
     expect([...sheets].sort()).toEqual([...redrawn].map((n) => `${n}.css`).sort());

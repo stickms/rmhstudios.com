@@ -15,7 +15,8 @@ taken.
 from an open source: the site owner supplied the original and stated on 2026-12-13 that they hold the permission of
 the copyright holder and of the estate to use it on this site. That permission is the owner's record, not this file's.
 The original stays in `.cache/shelf-images` and is not committed. The crop keeps the photograph only: it removes the
-book-cover title and the copyright overlay from the supplied file, and the credit is printed beside the picture.
+book-cover title and the copyright overlay from the supplied file. Its credit, like every picture's, is printed on
+`/adaptive-intelligence/credits` (2026-12-13, the owner's ask: no credit lines on the pages themselves).
 
 **Share-alike.** Four files are CC BY-SA (`headshot-2010` and `bitmap-2010` from the Yohe original, `wwdc-2007` from Acaben's, and
 `wraps-up-2007` from Stanfield's). The owner approved share-alike for them on 2026-12-13 (SR5 `ask`), and
