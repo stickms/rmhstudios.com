@@ -5,7 +5,7 @@ taken and what was changed. Shelf rules: `docs/design-sources.md`.
 
 | File | Source | Author | Licence | Link | Taken | Changes |
 | --- | --- | --- | --- | --- | --- | --- |
-| `cajal-purkinje.webp` | Wikimedia Commons, PurkinjeCell.jpg (Instituto Cajal, Madrid) | Santiago Ramón y Cajal, 1899 | Public domain | https://commons.wikimedia.org/wiki/File:PurkinjeCell.jpg | 2026-12-08 | cropped, greyscale, levels adjusted, duotone #0d2e27/#f5f7f3; encoded as WEBP at 440 px. Recipe `cajal-purkinje` |
+| `cajal-purkinje.webp` | Wikimedia Commons, PurkinjeCell.jpg (Instituto Cajal, Madrid) | Santiago Ramón y Cajal, 1899 | Public domain | https://commons.wikimedia.org/wiki/File:PurkinjeCell.jpg | 2026-12-08 | cropped, greyscale, levels adjusted, duotone #111113/#fbfbfc (re-toned 2026-12-13 for the keynote scheme's black and white); encoded as WEBP at 440 px. Recipe `cajal-purkinje` |
 | `atkins-plate.webp` | Wikimedia Commons, Anna Atkins Cystoseira granulata.jpg | Anna Atkins | Public domain | https://commons.wikimedia.org/wiki/File:Anna_Atkins_Cystoseira_granulata.jpg | 2026-12-08 | the one stated exception to the site's `ai-print` recipe, kept at its own colour (a cyanotype, whose Prussian blue is the subject of the open-problems page): cropped, resized, levels adjusted only; encoded as WEBP at 1000 px. Recipe `atkins-plate` |
 
 ## Faces (self-hosted, `app/fonts/vendor/`, each with its own `LICENSE` and `VERSION` beside the files)

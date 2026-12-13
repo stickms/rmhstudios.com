@@ -1,0 +1,798 @@
+[
+  {
+    "id": "keynote-memorial",
+    "source": "public/adaptive-intelligence/keynote/watson-2006.jpg",
+    "width": 900,
+    "seed": 1955,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.0124,
+        "y": 0.0932,
+        "w": 0.9752,
+        "h": 0.854,
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 6,
+        "white": 246,
+        "gamma": 1.0
+      },
+      {
+        "op": "sharpen",
+        "amount": 0.4,
+        "sigma": 0.7
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/memorial",
+        "widths": [
+          600,
+          900
+        ],
+        "quality": {
+          "webp": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-bitmap-1984",
+    "source": "public/adaptive-intelligence/keynote/gotfryd-1984.jpg",
+    "width": 560,
+    "seed": 1956,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.5,
+          0.42
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 18,
+        "white": 238,
+        "gamma": 0.95
+      },
+      {
+        "op": "contrast",
+        "amount": 0.15
+      },
+      {
+        "op": "dither",
+        "algorithm": "atkinson",
+        "palette": [
+          "#000000",
+          "#f4f4f2"
+        ],
+        "block": 2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/bitmap-1984",
+        "widths": [
+          560
+        ],
+        "quality": {
+          "webp": 88
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-bitmap-1972",
+    "source": "public/adaptive-intelligence/keynote/pegasus-1972.jpg",
+    "width": 560,
+    "seed": 1957,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.5,
+          0.45
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 18,
+        "white": 238,
+        "gamma": 0.95
+      },
+      {
+        "op": "contrast",
+        "amount": 0.15
+      },
+      {
+        "op": "dither",
+        "algorithm": "atkinson",
+        "palette": [
+          "#000000",
+          "#f4f4f2"
+        ],
+        "block": 2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/bitmap-1972",
+        "widths": [
+          560
+        ],
+        "quality": {
+          "webp": 88
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-bitmap-2010",
+    "source": "public/adaptive-intelligence/keynote/headshot-2010.jpg",
+    "width": 560,
+    "seed": 1958,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.45,
+          0.45
+        ],
+        "zoom": 1.1
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 18,
+        "white": 238,
+        "gamma": 0.95
+      },
+      {
+        "op": "contrast",
+        "amount": 0.15
+      },
+      {
+        "op": "dither",
+        "algorithm": "atkinson",
+        "palette": [
+          "#000000",
+          "#f4f4f2"
+        ],
+        "block": 2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/bitmap-2010",
+        "widths": [
+          560
+        ],
+        "quality": {
+          "webp": 88
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-macworld-2005",
+    "source": "public/adaptive-intelligence/keynote/macworld-2005.jpg",
+    "width": 960,
+    "seed": 1959,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.0,
+        "y": 0.25,
+        "w": 1.0,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 22,
+        "white": 236,
+        "gamma": 0.92
+      },
+      {
+        "op": "contrast",
+        "amount": 0.22
+      },
+      {
+        "op": "grain",
+        "amount": 0.075,
+        "size": 1,
+        "seed": 2004
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/macworld-2005",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-talk-portrait-2008",
+    "source": "public/adaptive-intelligence/keynote/talk-portrait-2008.jpg",
+    "width": 960,
+    "seed": 1960,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.5,
+          0.3
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 22,
+        "white": 236,
+        "gamma": 0.92
+      },
+      {
+        "op": "contrast",
+        "amount": 0.22
+      },
+      {
+        "op": "grain",
+        "amount": 0.075,
+        "size": 1,
+        "seed": 2005
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/talk-portrait-2008",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-joi-2007",
+    "source": "public/adaptive-intelligence/keynote/joi-2007.jpg",
+    "width": 960,
+    "seed": 1961,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.5,
+          0.4
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 22,
+        "white": 236,
+        "gamma": 0.92
+      },
+      {
+        "op": "contrast",
+        "amount": 0.22
+      },
+      {
+        "op": "grain",
+        "amount": 0.075,
+        "size": 1,
+        "seed": 2006
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/joi-2007",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-headshot-2010",
+    "source": "public/adaptive-intelligence/keynote/headshot-2010.jpg",
+    "width": 960,
+    "seed": 1962,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.45,
+          0.5
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 22,
+        "white": 236,
+        "gamma": 0.92
+      },
+      {
+        "op": "contrast",
+        "amount": 0.22
+      },
+      {
+        "op": "grain",
+        "amount": 0.075,
+        "size": 1,
+        "seed": 2007
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/headshot-2010",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-wwdc-2007",
+    "source": "public/adaptive-intelligence/keynote/wwdc-2007.jpg",
+    "width": 960,
+    "seed": 1963,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 22,
+        "white": 236,
+        "gamma": 0.92
+      },
+      {
+        "op": "contrast",
+        "amount": 0.22
+      },
+      {
+        "op": "grain",
+        "amount": 0.075,
+        "size": 1,
+        "seed": 2008
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/wwdc-2007",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-tablet-2010",
+    "source": "public/adaptive-intelligence/keynote/tablet-2010.jpg",
+    "width": 960,
+    "seed": 1964,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.52,
+          0.5
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 22,
+        "white": 236,
+        "gamma": 0.92
+      },
+      {
+        "op": "contrast",
+        "amount": 0.22
+      },
+      {
+        "op": "grain",
+        "amount": 0.075,
+        "size": 1,
+        "seed": 2009
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/tablet-2010",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-gotfryd-1984",
+    "source": "public/adaptive-intelligence/keynote/gotfryd-1984.jpg",
+    "width": 960,
+    "seed": 1965,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "4:5",
+        "focus": [
+          0.5,
+          0.45
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 22,
+        "white": 236,
+        "gamma": 0.92
+      },
+      {
+        "op": "contrast",
+        "amount": 0.22
+      },
+      {
+        "op": "grain",
+        "amount": 0.075,
+        "size": 1,
+        "seed": 2010
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/gotfryd-1984",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-leopard-2008",
+    "source": "public/adaptive-intelligence/keynote/leopard-2008.jpg",
+    "width": 1280,
+    "seed": 1966,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "16:9",
+        "focus": [
+          0.5,
+          0.55
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 34,
+        "white": 228,
+        "gamma": 0.86
+      },
+      {
+        "op": "contrast",
+        "amount": 0.32
+      },
+      {
+        "op": "grain",
+        "amount": 0.1,
+        "size": 2,
+        "seed": 2111
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/leopard-2008",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-lasica-2007",
+    "source": "public/adaptive-intelligence/keynote/lasica-2007.jpg",
+    "width": 1280,
+    "seed": 1967,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "16:9",
+        "focus": [
+          0.45,
+          0.5
+        ],
+        "zoom": 1
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 34,
+        "white": 228,
+        "gamma": 0.86
+      },
+      {
+        "op": "contrast",
+        "amount": 0.32
+      },
+      {
+        "op": "grain",
+        "amount": 0.1,
+        "size": 2,
+        "seed": 2112
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/lasica-2007",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  },
+  {
+    "id": "keynote-wraps-up-2007",
+    "source": "public/adaptive-intelligence/keynote/wraps-up-2007.jpg",
+    "width": 1280,
+    "seed": 1968,
+    "steps": [
+      {
+        "op": "crop",
+        "aspect": "16:9",
+        "focus": [
+          0.5,
+          0.55
+        ],
+        "zoom": 1.25
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 34,
+        "white": 228,
+        "gamma": 0.86
+      },
+      {
+        "op": "contrast",
+        "amount": 0.32
+      },
+      {
+        "op": "grain",
+        "amount": 0.1,
+        "size": 2,
+        "seed": 2113
+      },
+      {
+        "op": "vignette",
+        "strength": 0.45,
+        "radius": 0.7,
+        "softness": 0.55,
+        "color": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/adaptive-intelligence/keynote/wraps-up-2007",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 74
+        }
+      }
+    ]
+  }
+]

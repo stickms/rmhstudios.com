@@ -69,3 +69,17 @@ describe('the Met source', () => {
     expect(metCandidate({ ...base, primaryImage: '', isPublicDomain: true })).toBeNull();
   });
 });
+
+describe('owner-approved share-alike (SR5: ask, the owner decides)', () => {
+  it('takes a plain CC BY-SA as a credit only with the approval', () => {
+    expect(classifyLicence('CC BY-SA 3.0').ok).toBe(false);
+    const v = classifyLicence('CC BY-SA 3.0', 'wikimedia', { ownerApprovedShareAlike: true });
+    expect(v).toMatchObject({ ok: true, use: 'credit', name: 'CC BY-SA 3.0' });
+    expect(classifyLicence('CC-BY-SA-2.0', 'wikimedia', { ownerApprovedShareAlike: true }).name).toBe('CC BY-SA 2.0');
+  });
+  it('never opens non-commercial, no-derivatives or copyleft', () => {
+    for (const l of ['CC BY-NC-SA 3.0', 'CC BY-ND-SA 2.0', 'GFDL', 'CC BY-SA 3.0 and GFDL']) {
+      expect(classifyLicence(l, 'wikimedia', { ownerApprovedShareAlike: true }).ok).toBe(false);
+    }
+  });
+});

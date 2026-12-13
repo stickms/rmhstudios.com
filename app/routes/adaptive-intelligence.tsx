@@ -3,20 +3,17 @@ import AiLayout from '@/components/rmhtech/Layout';
 import { AiErrorPage, AiNotFoundPage } from '@/components/rmhtech/StatusPage';
 import vfxCss from '@/components/venture-fx/venture-fx.css?url';
 import rmhtechCss from '@/components/rmhtech/rmhtech.css?url';
-// Fraunces (display), Literata (text) and DM Mono (figures), self-hosted with `font-display: optional`
-// (app/fonts/fraunces.css). `optional` never swaps late, so every face a first page paints is preloaded: upright
-// and italic Fraunces (the italic is the wordmark on every page), upright Literata and DM Mono 400 and 500 (the bar
-// and buttons). See lib/fonts/self-hosted.ts.
-import fontsCss from '@/app/fonts/fraunces.css?url';
-import frauncesLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
-import frauncesItalicLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-italic.woff2?url';
-import literataLatin from '@/app/fonts/vendor/@fontsource-variable/literata/files/literata-latin-wght-normal.woff2?url';
+// Inter (titles, text, quotations and the bar) and DM Mono (figures and labels), self-hosted with
+// `font-display: optional` (app/fonts/adaptive-intelligence.css). `optional` never swaps late, so every face a first
+// page paints is preloaded: upright Inter and DM Mono 400 and 500. See lib/fonts/self-hosted.ts.
+import fontsCss from '@/app/fonts/adaptive-intelligence.css?url';
+import interLatin from '@/app/fonts/vendor/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import dmMonoLatin from '@/app/fonts/vendor/@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2?url';
 import dmMono500Latin from '@/app/fonts/vendor/@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2?url';
 import { preloadFont } from '@/lib/fonts/self-hosted';
 
 // The Adaptive Intelligence microsite: its own layout, nav, footer, error and
-// not-found pages; the chart paper and the scope screen are fixed (it ignores the site's Day and Night editions).
+// not-found pages; the keynote's white and black grounds are fixed (it ignores the site's Day and Night editions).
 // One stylesheet carries every page, so in-site navigation never waits for a sheet.
 export const Route = createFileRoute('/adaptive-intelligence')({
   head: () => ({
@@ -29,9 +26,7 @@ export const Route = createFileRoute('/adaptive-intelligence')({
       { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/adaptive-intelligence-favicon-16.png' },
       { rel: 'apple-touch-icon', href: '/brand/adaptive-intelligence-apple-touch.png' },
       { rel: 'stylesheet', href: fontsCss },
-      preloadFont(frauncesLatin),
-      preloadFont(frauncesItalicLatin),
-      preloadFont(literataLatin),
+      preloadFont(interLatin),
       preloadFont(dmMonoLatin),
       preloadFont(dmMono500Latin),
       { rel: 'stylesheet', href: vfxCss },

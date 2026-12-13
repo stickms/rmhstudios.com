@@ -431,6 +431,16 @@ const ALLOW = new Set<string>([
   // resize event requests ONE frame, the frame writes the strip transform and requests no successor; cleanup removes the
   // listeners and cancels the pending frame. The still path (narrow screen, reduced motion, Globe motion) never subscribes.
   'components/rmhtech/pages/NeuromorphicPage.tsx',
+  // Adaptive Intelligence memorial: the neuron portrait. A bounded run, not idle: the loop draws for 4.2s (gather,
+  // develop, dissolve) and the frame that passes TOTAL_MS requests no successor and unmounts the canvas. An off-screen
+  // section (IntersectionObserver) or a hidden tab cancels the pending frame and a return resumes it; the effect
+  // cleanup cancels it on unmount. The still path (reduced motion, Globe motion) never mounts the canvas.
+  'components/rmhtech/keynote/NeuronPortrait.tsx',
+  // Adaptive Intelligence page band: the print's lean toward a mouse. Not a loop: a pointermove or pointerleave
+  // requests ONE frame (a second event while it is pending requests nothing), the frame writes three custom properties
+  // and requests no successor. Mouse only; cleanup removes the listeners and cancels the pending frame. The still path
+  // never subscribes.
+  'components/rmhtech/keynote/PageBand.tsx',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

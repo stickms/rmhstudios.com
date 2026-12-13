@@ -152,7 +152,7 @@
   gap: 18px;
   aspect-ratio: 1.45;
   align-content: start;
-  background-image: linear-gradient(to bottom right, transparent 49.6%, rgb(15 26 21 / 0.3) 49.8% 50.2%, transparent 50.4%);
+  background-image: linear-gradient(to bottom right, transparent 49.6%, rgb(29 29 31 / 0.3) 49.8% 50.2%, transparent 50.4%);
   background-size: 100% 36%;
   background-repeat: no-repeat;
 }
@@ -168,7 +168,7 @@
   overflow-wrap: anywhere;
 }
 .ct-window {
-  background: rgb(219 233 222 / 0.72);
+  background: rgb(245 245 247 / 0.78);
   border: 1px solid var(--p-mute);
   padding: 12px 14px;
   min-block-size: 112px;

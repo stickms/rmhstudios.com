@@ -156,10 +156,10 @@
   position: relative;
   background-color: var(--p-paper);
   background-image:
-    linear-gradient(rgba(11, 94, 80, 0.22) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 94, 80, 0.22) 1px, transparent 1px),
-    linear-gradient(rgba(11, 94, 80, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(11, 94, 80, 0.08) 1px, transparent 1px);
+    linear-gradient(rgba(0, 102, 204, 0.22) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 102, 204, 0.22) 1px, transparent 1px),
+    linear-gradient(rgba(0, 102, 204, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 102, 204, 0.08) 1px, transparent 1px);
   background-size:
     48px 48px,
     48px 48px,

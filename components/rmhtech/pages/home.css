@@ -1,6 +1,7 @@
 /* ════════════════════════════════════════════════════════════════════════
-   /adaptive-intelligence: one axis of neuron counts, written on chart paper (the site scheme: shell.css). Fraunces for the
-   number and the headlines, Literata for text, DM Mono for data. Verdigris is pen 1, indigo the second pen.
+   /adaptive-intelligence: one axis of neuron counts on the light ground (the site scheme: shell.css). Inter for the number,
+   the headlines and the text, its grey second tone for the turn of a headline, DM Mono for data. Blue is pen 1, burnt
+   orange the second pen. The memorial before it and the hall after it are keynote/keynote.css.
    ════════════════════════════════════════════════════════════════════════ */
 
 .ai-p-index {
@@ -132,9 +133,8 @@
   max-inline-size: 11em;
 }
 .ai-p-index .ai-h1 em {
-  font-style: italic;
-  font-weight: 400;
-  color: var(--p-accent);
+  font-style: normal;
+  color: var(--p-mute);
 }
 .ai-p-index .ai-h2 {
   font-weight: 700;
@@ -165,20 +165,8 @@
   margin-block-start: 0;
 }
 .tmc-root .ai-p-index .ai-btn {
-  display: inline-flex;
-  align-items: center;
+  /* the scheme's blue pill (shell.css), a little taller on the first screen */
   min-block-size: 48px;
-  padding-inline: 24px;
-  background: var(--p-accent);
-  color: var(--p-bg);
-  font: 500 12px/1 var(--ai-font-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: background-color var(--ai-pen-dur) var(--ai-pen-ease);
-}
-.tmc-root .ai-p-index .ai-btn:hover {
-  background: var(--p-ink);
 }
 .tmc-root .ai-p-index .ai-textlink {
   display: inline-flex;
@@ -529,7 +517,7 @@
   margin-block: 24px;
   padding: 16px 20px;
   border-inline-start: 4px solid var(--p-accent);
-  background: rgba(15, 26, 21, 0.06);
+  background: rgba(29, 29, 31, 0.06);
   font: 400 14px/1.7 var(--ai-font-mono);
   overflow-wrap: anywhere;
   direction: ltr;
@@ -564,7 +552,7 @@
   }
 }
 .tmc-root .ai-p-index .ai-study:hover {
-  background: rgba(15, 26, 21, 0.06);
+  background: rgba(29, 29, 31, 0.06);
   padding-inline: 12px;
 }
 .ai-p-index .ai-study-field {
@@ -651,7 +639,7 @@
   }
 }
 
-/* ── Arabic: Fraunces and Literata have no Arabic glyphs ─────────────── */
+/* ── Arabic: Inter has no Arabic glyphs ─────────────────────────────── */
 :lang(ar) .ai-p-index :where(.ai-h1, .ai-h2, .ai-rung-name, .ai-step-name, .ai-study-title, .ai-close-line, .ai-rung-scale) {
   font-family: var(--ai-font-arabic);
   font-style: normal;

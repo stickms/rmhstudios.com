@@ -38,10 +38,14 @@ const squash = (raw: string): string =>
  * Classify a licence string as stated by `source`.
  *
  * Accepted: public domain, CC0, CC BY (any version), NASA media, Library of Congress "no known restrictions".
- * Refused: share-alike (SA), non-commercial (NC), no-derivatives (ND), GFDL and other copyleft, fair use, anything
+ * Refused: share-alike (SA, unless the owner approved it: `opts.ownerApprovedShareAlike`), non-commercial (NC), no-derivatives (ND), GFDL and other copyleft, fair use, anything
  * unknown or empty.
  */
-export function classifyLicence(raw: string | null | undefined, source: string = 'wikimedia'): LicenceVerdict {
+export function classifyLicence(
+  raw: string | null | undefined,
+  source: string = 'wikimedia',
+  opts: { ownerApprovedShareAlike?: boolean } = {},
+): LicenceVerdict {
   const text = (raw ?? '').trim();
   if (!text) return refuse('', 'no licence stated');
   const s = squash(text);
@@ -50,7 +54,17 @@ export function classifyLicence(raw: string | null | undefined, source: string =
   if (/\bfair use\b/.test(s)) return refuse(text, 'fair use is not a licence the shelf can ship under');
   if (/\b(nc|noncommercial|non commercial)\b/.test(s)) return refuse(text, 'non-commercial');
   if (/\b(nd|noderivs|no derivatives|no derivative works)\b/.test(s)) return refuse(text, 'no derivatives: the tool derives');
-  if (/\b(sa|sharealike|share alike)\b/.test(s)) return refuse(text, 'share-alike');
+  if (/\b(sa|sharealike|share alike)\b/.test(s)) {
+    // SR5: share-alike is `ask`, so the owner decides. With the owner's recorded approval (`shelf:fetch
+    // --owner-approved "<who, when>"`) a plain CC BY-SA is taken as a credit: the treated file is shared under the same
+    // licence and its row says so. Non-commercial and no-derivatives were refused above and stay refused.
+    const sa = /^(?:cc by sa|creative commons attribution share ?alike)(?: (\d\.\d))?(?: international| unported| generic)?$/.exec(s);
+    if (opts.ownerApprovedShareAlike && sa) {
+      const name = sa[1] ? `CC BY-SA ${sa[1]}` : 'CC BY-SA';
+      return { ok: true, use: 'credit', name, reason: `${name}: owner-approved share-alike; credit the author and share the treated file alike` };
+    }
+    return refuse(text, 'share-alike');
+  }
   if (/\b(gfdl|gnu free documentation|gpl|lgpl|copyleft)\b/.test(s)) return refuse(text, 'copyleft');
   if (/\b(all rights reserved|copyrighted|copyright)\b/.test(s) && !/public domain/.test(s)) {
     return refuse(text, 'in copyright');

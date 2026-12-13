@@ -1,34 +1,66 @@
 # Adaptive Intelligence: references (SR1)
 
 The unit is the `/adaptive-intelligence` microsite (`components/rmhtech`, routes under
-`app/routes/adaptive-intelligence*`). Its scheme, "the recording", is in
-[`docs/superpowers/specs/2026-12-07-adaptive-intelligence-site-scheme.md`](../../docs/superpowers/specs/2026-12-07-adaptive-intelligence-site-scheme.md);
-the page concepts are in the page-identities spec beside it. Ideas and measurements were taken; no markup, styles,
-script, pictures, fonts or copy (SR2). Motion was measured with the Awwwards MCP on 2026-12-09.
+`app/routes/adaptive-intelligence*`). Its scheme since 2026-12-13 is "the keynote" (`shell.css`, header): the site in
+memory of Steve Jobs (1955–2011), a modern take on Apple. The chrome is flat and quiet (a light ground, a white sheet, a
+black stage, semibold Inter in two tones, a blue pill), and the depth comes from the pieces the references below gave
+it: the neuron portrait drawn on a canvas, the Cover Flow hall with its reflections, and prints that lean toward the
+pointer. Its photographs are in `public/adaptive-intelligence/keynote/CREDITS.md`. Ideas and measurements were taken; no
+markup, styles, script, pictures, fonts or copy (SR2). References were found with the Awwwards MCP (`search_sites`,
+`get_site_details`) on 2026-12-13; its live motion capture needs a global Playwright install, so motion was measured
+with the small Playwright census below instead.
 
-- [AI for Devs](https://aifordevs.org/) (Awwwards, Data Visualization tag): took the figure as the content, numbered
-  "FIG. n" with a mono label and a one-line source under it, and readout wells of real numbers beside a chart. Measured
-  with `analyze_hover_census`: controls change fill and ink over 400ms on `cubic-bezier(0.22, 1, 0.36, 1)`, which is
-  the site's pointer answer (buttons, bar links, Index rows, footer links); `analyze_scroll_map` found 103 CSS keyframe
-  animations staggered at 200ms steps and no scroll scrub, which kept our figures to one-shot arrivals. Left: its
-  isometric illustrations and its lime ground.
-- [Never Just a Building](https://neverjustabuilding.org) (Awwwards, Data Visualization tag): took the story that traces
-  one number back to its source, which the Ledger and the Simulation listings follow. Measured with `get_motion_dna`:
-  31 uses of `cubic-bezier(0.2, 0.8, 0.2, 1)` at a median of 1200ms. The spike that fires along the title rule uses
-  the same family of curve, `cubic-bezier(0.2, 0.7, 0.1, 1)`, shortened to 560ms because it runs on every navigation;
-  the Atkins plate's one exposure keeps the 1200ms. Left: its WebGL scene.
-- [Shelter Dog Wait Times](https://furlyo.com/t/shelter-dog-wait-times/) (Awwwards, Data Visualization tag): took
-  one real figure per scroll step, as on the index odometer and the Ethics statement stack. Measured with
-  `get_motion_dna` and `analyze_scroll_map`: one GSAP ScrollTrigger, no pin and no scrub, durations 800 to 1600ms. We
-  do the scroll work with CSS `view()` timelines (Ethics) and an IntersectionObserver (index, recorder) instead, and
-  nothing is scrubbed while unseen. Left: Lenis smooth scrolling and its three.js scene.
-- [Anna Atkins, Photographs of British Algae](https://en.wikipedia.org/wiki/Anna_Atkins) and Cajal's drawings
-  ([Commons category](https://commons.wikimedia.org/wiki/Category:Santiago_Ram%C3%B3n_y_Cajal)): took the plate as a
-  numbered figure with a scale and a source line. The two pictures on the site are these public-domain plates
-  (`public/images/adaptive-intelligence/CREDITS.md`).
-- [Oscilloscope graticules](https://en.wikipedia.org/wiki/Oscilloscope) and strip-chart recorders: took the 8 by 10
-  graticule inside a figure only, the flat phosphor screen without glow, the printed chart-paper grid (minor 8px, major
-  40px) and two pens in two inks. Left: the red grid and grey housings of real recorders.
+- Apple's own pages, as ideas: the tribute that filled apple.com on 5 October 2011 (a white page, one black-and-white
+  portrait centred, the name and "1955–2011" under it, nothing else) is the memorial's layout; the product page is the
+  chrome's (a #f5f5f7 ground and #1d1d1f ink, 17px text, semibold titles with a grey second tone, a 52px bar of 12px
+  links, an #0071e3 pill, 18px card radii). Values were read off the published pages; SF Pro is not used (Inter stands
+  in) and nothing was copied.
+- [Continuance](https://continuance.ai/) (Awwwards Site of the Day, 8 Dec 2026, 3D tag): took objects lit on black
+  with the depth in the scene, not in the chrome, which is how the hall and the bands stand on the stage. The census
+  found no hover transitions on its controls and its document animations at 1000 to 1200ms linear; we kept our 300ms
+  pointer answer and took the long hold only for the memorial's develop (900ms after a 2.6s gather). Left: its WebGL
+  scene and its HUD typography.
+- [Monet 100](https://100yearsmonet.com) (Awwwards Site of the Day, 6 Dec 2026, 3D tag): took a hall of prints on a
+  dark stage that the reader walks along, each picture an exhibit with its year and a line under it: the Keynote hall's
+  Cover Flow and the band under every page. Measured: one control eases `transform` over 700ms on
+  `cubic-bezier(0.16, 0.84, 0.24, 1)` and links change colour over 300ms `ease`; the hall's prints move over 600ms on
+  the keynote dissolve `cubic-bezier(0.25, 0.1, 0.25, 1)`, a little shorter because a reader steps through nine.
+  Left: its water and its painted gallery.
+- [RetroCast Now](https://weather.com/retro) (Awwwards nominee): took the period interface revived for what it meant
+  rather than as pastiche: Cover Flow, the reflection under a print and the original Macintosh's 1-bit pictures are kept
+  as ideas, drawn with today's means (CSS 3D, `-webkit-box-reflect`, a dithered WebP), while the chrome around them stays
+  flat. Left: its broadcast palette and its pixel faces.
+- [Studio Finity](https://studio-finity.com/) (Awwwards nominee, photography): took black-and-white photography with a
+  particle field that gathers into an image, the idea behind the memorial's neuron portrait (halftone dots that fly in
+  from a cloud in 3D and settle into the photograph). Measured: controls scale over 400ms on
+  `cubic-bezier(0.16, 1, 0.3, 1)`; its intro runs 620ms on `cubic-bezier(0.22, 1, 0.36, 1)`, the curve our pointer
+  already uses (`--ai-pen-ease`). Left: its serif and its film grain over type.
+- Bill Atkinson's error diffusion (the original Macintosh, 1984; [Wikipedia](https://en.wikipedia.org/wiki/Dither#Atkinson_dithering)):
+  took the 1-bit dither for the archive prints (1972, 1984 and one 2010 print), done by `pnpm shelf:build`'s `dither`
+  step, not copied from any implementation.
+
+The 2026-12-09 references of the previous scheme ("the recording": AI for Devs, Never Just a Building, Shelter Dog Wait
+Times, the Atkins and Cajal plates, oscilloscope graticules) are kept below with their census: the spike rule, the
+bar's pulse and the index's plotted blocks still follow them.
+
+## The keynote census (2026-12-13)
+
+Every visible link and button at 1440px, counted by computed transition, and the document's running animations, after
+4s on the page. Unedited output, trimmed to the rows quoted above.
+
+```text
+https://100yearsmonet.com
+24 color | 0.3s | ease
+1 color, background-color | 0.25s, 0.25s | ease, ease
+1 background, color, border-color, transform | 0.5s, 0.5s, 0.5s, 0.7s | cubic-bezier(0.16, 0.84, 0.24, 1), ease, ease, cubic-bezier(0.16, 0.84, 0.24, 1)
+https://studio-finity.com/
+3 scale | 0.4s | cubic-bezier(0.16, 1, 0.3, 1)
+1 scale | 0.1s | ease-out
+animations: 380ms ease-out, 620ms cubic-bezier(0.22, 1, 0.36, 1)
+https://continuance.ai/
+(no controls with a transition)
+animations: 100ms ease-out, 1000ms linear, 1200ms linear x6
+```
 
 ## The hover census, kept
 

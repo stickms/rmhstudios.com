@@ -271,7 +271,9 @@ Library of Congress through their own APIs, one request at a time with a pause, 
 2. **Licence-check and take.** `pnpm shelf:fetch --source <s> --id <id> --as public/<feature>/<name>.jpg` reads the
    licence again from the item's own record and takes only Public domain, CC0, CC BY (any version), NASA media and
    Library of Congress "no known restrictions". Share-alike, non-commercial, no-derivatives, GFDL, fair use and unknown
-   are refused. The original goes to the gitignored `.cache/shelf-images/`, never to git, and a `CREDITS.md` row is
+   are refused. Share-alike is `ask` (SR5): once the owner has decided, `--owner-approved "<who, when>"` takes a plain
+   CC BY-SA as a credit and writes the approval into its row; the treated file is shared under the same licence. It
+   opens nothing else. The original goes to the gitignored `.cache/shelf-images/`, never to git, and a `CREDITS.md` row is
    written beside `--as`. Read the item's page too: trademark, personality rights, NASA insignia and identifiable people
    are not in the licence field.
 3. **Treat.** A recipe, `images.recipes.json` under `public/<feature>/` or `features/<id>/`, names the `--as` source, a

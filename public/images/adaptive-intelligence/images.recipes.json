@@ -8,7 +8,7 @@
       { "op": "crop", "x": 0.245, "y": 0.012, "w": 0.715, "h": 0.97 },
       { "op": "grayscale" },
       { "op": "levels", "black": 40, "white": 150, "gamma": 0.8 },
-      { "op": "duotone", "shadow": "#0d2e27", "highlight": "#f5f7f3" }
+      { "op": "duotone", "shadow": "#111113", "highlight": "#fbfbfc" }
     ],
     "outputs": [{ "path": "public/images/adaptive-intelligence/cajal-purkinje", "widths": [440], "quality": { "webp": 66 } }]
   },

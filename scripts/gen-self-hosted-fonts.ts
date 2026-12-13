@@ -130,17 +130,12 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    out: 'app/fonts/fraunces.css',
+    out: 'app/fonts/adaptive-intelligence.css',
     usedBy:
-      'app/routes/adaptive-intelligence.tsx (Fraunces for display and the italic wordmark, Literata for running text, DM Mono for figures and the bar: the whole microsite; upright and italic Fraunces, Literata and both DM Mono Latin files are preloaded)',
+      'app/routes/adaptive-intelligence.tsx (Inter for titles, running text, quotations and the bar, DM Mono for figures and labels: the whole microsite; upright Inter and both DM Mono Latin files are preloaded)',
     sources: [
-      {
-        pkg: '@fontsource-variable/fraunces',
-        css: ['opsz.css', 'opsz-italic.css'],
-        family: 'Fraunces',
-      },
-      // The running text of every page (program v2: Fraunces, Literata, DM Mono and nothing else).
-      { pkg: '@fontsource-variable/literata', css: ['wght.css', 'wght-italic.css'], family: 'Literata' },
+      // Every title and paragraph (the keynote scheme: Inter and DM Mono, nothing else).
+      { pkg: '@fontsource-variable/inter', css: ['wght.css', 'wght-italic.css'], family: 'Inter' },
       { pkg: '@fontsource/dm-mono', css: ['400.css', '500.css'], family: 'DM Mono' },
     ],
   },
