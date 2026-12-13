@@ -840,6 +840,10 @@
   font-size: 14px;
 }
 .ai-p-lab .lb-cites a {
+  /* a row of short links, not a sentence, so each keeps a 24px target */
+  display: inline-block;
+  min-block-size: 24px;
+  padding-block: 3px;
   color: inherit;
   text-decoration: underline;
   text-decoration-color: var(--p-edge);
