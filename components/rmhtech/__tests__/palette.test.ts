@@ -82,6 +82,8 @@ describe('pages take their grounds and faces from the scheme', () => {
     'open-problems',
     'careers',
     'contact',
+    'fly',
+    'lab',
   ];
   it('every page sheet is on the list', () => {
     expect([...sheets].sort()).toEqual([...redrawn].map((n) => `${n}.css`).sort());

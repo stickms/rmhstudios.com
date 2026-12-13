@@ -307,6 +307,14 @@ export const VERTICALS: readonly Vertical[] = [
         cadence: 'monthly',
       },
       {
+        segment: 'fly',
+        cadence: 'monthly',
+      },
+      {
+        segment: 'lab',
+        cadence: 'monthly',
+      },
+      {
         segment: 'emulator',
         cadence: 'monthly',
       },

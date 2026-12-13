@@ -1,11 +1,13 @@
 /**
- * The fourteen page templates of Adaptive Intelligence, as data: where each lives, which of the three grounds it is
+ * The sixteen page templates of Adaptive Intelligence, as data: where each lives, which of the three grounds it is
  * written on (chart paper, a sheet, the scope screen) and what kind of figure it is. The Index lists them. A page has
  * no palette or face of its own: the site has one scheme (`shell.css`). Plain data with no imports, so the layout can
  * read it without pulling any page into the entry.
  */
 export type AiPageId =
   | 'index'
+  | 'fly'
+  | 'lab'
   | 'models'
   | 'model'
   | 'simulations'
@@ -35,7 +37,9 @@ export type AiFigure =
   | 'statements'
   | 'problems'
   | 'arbor'
-  | 'slip';
+  | 'slip'
+  | 'arena'
+  | 'bench';
 
 export interface AiPageInfo {
   id: AiPageId;
@@ -51,6 +55,8 @@ const BASE = '/adaptive-intelligence';
 
 export const AI_PAGES: readonly AiPageInfo[] = [
   { id: 'index', to: BASE, ground: 'paper', figure: 'plate' },
+  { id: 'fly', to: `${BASE}/fly`, ground: 'screen', figure: 'arena' },
+  { id: 'lab', to: `${BASE}/lab`, ground: 'paper', figure: 'bench' },
   { id: 'models', to: `${BASE}/models`, ground: 'screen', figure: 'rack' },
   { id: 'model', to: `${BASE}/models/lif`, ground: 'paper', figure: 'datasheet' },
   { id: 'simulations', to: `${BASE}/simulations`, ground: 'paper', figure: 'plate' },
@@ -75,6 +81,8 @@ export function pageFor(pathname: string): { page: AiPageInfo } | null {
   const sub = seg[1];
   const byId = (id: AiPageId) => AI_PAGES.find((p) => p.id === id)!;
   const table: Record<string, AiPageId> = {
+    fly: 'fly',
+    lab: 'lab',
     models: sub ? 'model' : 'models',
     simulations: sub ? 'simulation' : 'simulations',
     emulator: 'emulator',

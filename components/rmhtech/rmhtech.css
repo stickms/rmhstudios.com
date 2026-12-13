@@ -7,27 +7,31 @@
   unicode-bidi: plaintext;
 }
 
-/* The document around the site is the screen too. The site's reserved scrollbar gutter, an overscroll and the strips iOS
-   Safari fills from body's colour all show html or body, which otherwise carry the main site's Day or Night ground (a
-   pale strip beside the aluminium bar). The gutter stays (the page scrolls) and its scrollbar is drawn as the stage's:
-   an aluminium thumb on black. `[lang]:root` lifts these over the site's html and body rules, the iOS ones too;
-   `!important` outranks the inline colour the theme prepaint (lib/prepaint/theme.ts) writes on html and body. */
+/* The document around the site takes the page's own ground: the light paper, or black on a page written on the stage.
+   The site's reserved scrollbar gutter, an overscroll and the strips iOS Safari fills from body's colour (behind the
+   status bar and the floating tab bar) all show html or body, which otherwise carry the main site's Day or Night
+   ground. `[lang]:root` lifts these over the site's html and body rules, the iOS ones too; `!important` outranks the
+   inline colour the theme prepaint (lib/prepaint/theme.ts) writes on html and body. */
 html[lang]:root:has(.tmc-root) {
-  background-color: #050505 !important;
-  scrollbar-color: #8e8e93 #050505;
+  --ai-doc-bg: #f5f5f7;
+  background-color: var(--ai-doc-bg) !important;
+  scrollbar-color: #86868b var(--ai-doc-bg);
+}
+html[lang]:root:has(.tmc-root .ai-page[data-ground='screen']) {
+  --ai-doc-bg: #000000;
 }
 html[lang]:root:has(.tmc-root) body,
 html[lang]:root:has(.tmc-root) body::before {
-  background-color: #050505 !important;
+  background-color: var(--ai-doc-bg) !important;
   background-image: none;
 }
 
 .tmc-root {
-  --ai-root-bg: #050505; /* the stage, so an overscroll or a short page never shows another colour */
+  --ai-root-bg: #f5f5f7; /* the page's ground, so an overscroll or a short page never shows another colour */
   position: relative;
   isolation: isolate;
   background: var(--ai-root-bg);
-  color: #f5f5f7;
+  color: #1d1d1f;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 17px;
   line-height: 1.7;
@@ -38,6 +42,10 @@ html[lang]:root:has(.tmc-root) body::before {
   overflow-x:clip;
   min-height: 100vh;
   min-height: 100svh;
+}
+.tmc-root:has(.ai-page[data-ground='screen']) {
+  --ai-root-bg: #000000;
+  color: #f5f5f7;
 }
 .tmc-root *,
 .tmc-root *::before,
@@ -72,7 +80,7 @@ html[lang]:root:has(.tmc-root) body::before {
 .tmc-root .k-eq math {
   math-style: normal;
 }
-/* A heading target clears the bar and the device top inset */
+/* A heading target clears the floating bar (8px above it, 8px below) and the device top inset, with 16px to spare */
 .tmc-root :target {
-  scroll-margin-block-start: calc(var(--ai-bar-h, 56px) + env(safe-area-inset-top,0px) + 16px);
+  scroll-margin-block-start: calc(var(--ai-bar-h, 52px) + 32px + env(safe-area-inset-top,0px));
 }

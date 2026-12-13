@@ -1,7 +1,7 @@
 /**
  * Adaptive Intelligence: the index, composed from the page kit (kit.tsx) as a product page in the keynote scheme. It opens
- * in memory of Steve Jobs (keynote/Memorial), then the lab's launch line over Cajal's plate of two Purkinje cells, then
- * the ladder: seven rungs from one neuron to a human brain on the stage, beside one large odometer that counts the
+ * in memory of Steve Jobs (keynote/Memorial), then the lab's launch line over Cajal's plate of two Purkinje cells, the two
+ * simulators (the fly brain and the brain lab) and the models in four tiles, then the ladder: seven rungs from one neuron to a human brain on the stage, beside one large odometer that counts the
  * neurons in view as the reader scrolls (compute per rung from lib/adaptive-intelligence/compute.ts, assumptions shown).
  * Two live figures in stage tiles, the Emulator's four steps, one Ledger line with a real checksum, the studies as ruled
  * rows, and the close; it ends on the keynote hall (keynote/KeynoteHall).
@@ -52,11 +52,11 @@ function Opening() {
         })}
         actions={
           <>
-            <Link to="/adaptive-intelligence/emulator" className="ai-btn">
-              {t('home.see-emulator', { defaultValue: 'Watch a run' })}
+            <Link to="/adaptive-intelligence/fly" className="ai-btn">
+              {t('home.try-fly', { defaultValue: 'Try the fly' })}
             </Link>
-            <Link to="/adaptive-intelligence/compute" className="ai-btn ai-btn--ghost">
-              {t('home.see-compute', { defaultValue: 'Size a simulation' })}
+            <Link to="/adaptive-intelligence/lab" className="ai-btn ai-btn--ghost">
+              {t('home.open-lab', { defaultValue: 'Open the lab' })}
             </Link>
           </>
         }
@@ -84,6 +84,102 @@ function Opening() {
           </figure>
         }
       />
+    </Band>
+  );
+}
+
+/* ── the simulators and the models, one tap from the first screen ────────── */
+
+function Featured() {
+  const { t } = useTranslation('c-rmhtech');
+  return (
+    <Band ground="paper" width="wide" className="ai-home-featured" labelledBy="feat-h" tight>
+      <SectionHead
+        id="feat-h"
+        align="center"
+        eyebrow={t('home.feat.eyebrow', { defaultValue: 'Run it yourself' })}
+        title={t('home.feat.title', { defaultValue: 'Brains you can run in a browser' })}
+      />
+      <Tiles>
+        <Tile
+          span={7}
+          tone="stage"
+          eyebrow={t('home.feat.fly.eyebrow', { defaultValue: 'Fly brain' })}
+          title={t('home.feat.fly.title', { defaultValue: 'A whole fly brain, wired from the connectome' })}
+          body={
+            <p>
+              {t('home.feat.fly.body', {
+                defaultValue:
+                  'The FlyWire wiring diagram of an adult fruit fly, run as a spiking network on your device. Taste sugar, touch an antenna or loom a shadow, and watch the fly answer as it walks its arena.',
+              })}
+            </p>
+          }
+          more={
+            <Link to="/adaptive-intelligence/fly" className="ai-more">
+              {t('home.try-fly', { defaultValue: 'Try the fly' })}
+              <Chevron />
+            </Link>
+          }
+        />
+        <Tile
+          span={5}
+          tone="accent"
+          eyebrow={t('home.feat.lab.eyebrow', { defaultValue: 'Brain lab' })}
+          title={t('home.feat.lab.title', { defaultValue: 'Compose a brain. Let it evolve.' })}
+          body={
+            <p>
+              {t('home.feat.lab.body', {
+                defaultValue:
+                  'Build networks from spiking populations, add noise and plasticity, then let a population of nervous systems evolve under selection, from a nerve net upward.',
+              })}
+            </p>
+          }
+          more={
+            <Link to="/adaptive-intelligence/lab" className="ai-more">
+              {t('home.open-lab', { defaultValue: 'Open the lab' })}
+              <Chevron />
+            </Link>
+          }
+        />
+        <Tile
+          span={6}
+          eyebrow={t('home.feat.models.eyebrow', { defaultValue: 'Models' })}
+          title={t('home.feat.models.title', { defaultValue: 'Every model, as a datasheet' })}
+          body={
+            <p>
+              {t('home.feat.models.body', {
+                defaultValue:
+                  'Each neuron and network model with its equations, its parameters and the papers it comes from.',
+              })}
+            </p>
+          }
+          more={
+            <Link to="/adaptive-intelligence/models" className="ai-more">
+              {t('home.feat.models.link', { defaultValue: 'See the models' })}
+              <Chevron />
+            </Link>
+          }
+        />
+        <Tile
+          span={6}
+          eyebrow={t('home.feat.sims.eyebrow', { defaultValue: 'Simulations' })}
+          title={t('home.feat.sims.title', { defaultValue: 'Published studies, re-run' })}
+          body={
+            <p>
+              {t('home.feat.sims.body', {
+                defaultValue:
+                  'Landmark network studies rebuilt and run again, with the settings and the result side by side.',
+              })}
+            </p>
+          }
+          more={
+            <Link to="/adaptive-intelligence/simulations" className="ai-more">
+              {t('home.feat.sims.link', { defaultValue: 'See the studies' })}
+              <Chevron />
+            </Link>
+          }
+        />
+      </Tiles>
     </Band>
   );
 }
@@ -577,6 +673,7 @@ export default function HomePage() {
       <AiPage id="index" ground="paper">
         <div ref={ref} className="ai-home" data-still={still ? '' : undefined}>
           <Opening />
+          <Featured />
           <Ladder />
           <Constants />
           <LiveFigures />

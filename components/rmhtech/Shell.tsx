@@ -1,14 +1,14 @@
 /**
- * Adaptive Intelligence: the chrome. A 56px screen bar with the wordmark, ten numbered page labels and the Index button;
- * the Index, a directory of the site's page templates; and the footer colophon. This is the brand thread: everything
+ * Adaptive Intelligence: the chrome. A floating capsule bar with the logo, a few links and the menu button; the menu, the
+ * pages in four groups; and the footer colophon. This is the brand thread: everything
  * inside `<main>` belongs to the page, which wraps itself in `AiPage` and names its ground (paper, sheet or screen).
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { AI_PAGES, pageFor } from './registry';
-import type { AiFigure, AiGround, AiPageId } from './registry';
+import { Menu, X } from 'lucide-react';
+import type { AiGround, AiPageId } from './registry';
 import { ACCESS_EMAIL } from './shared';
 import { useReveal } from './motion/useReveal';
 import './shell.css';
@@ -70,6 +70,8 @@ function useDirectoryNames(): Record<AiPageId, string> {
   const { t } = useTranslation('c-rmhtech');
   return {
     index: t('dir.index', { defaultValue: 'Index' }),
+    fly: t('dir.fly', { defaultValue: 'Fly brain' }),
+    lab: t('dir.lab', { defaultValue: 'Brain lab' }),
     models: t('dir.models', { defaultValue: 'Models' }),
     model: t('dir.model', { defaultValue: 'A model, as a datasheet' }),
     simulations: t('dir.simulations', { defaultValue: 'Simulations' }),
@@ -86,27 +88,50 @@ function useDirectoryNames(): Record<AiPageId, string> {
   };
 }
 
-/** What each page is, in the instrument's vocabulary; literal calls keep the extractor honest. */
-function useFigureNames(): Record<AiFigure, string> {
-  const { t } = useTranslation('c-rmhtech');
-  return {
-    plate: t('dir.figure.plate', { defaultValue: 'plate' }),
-    rack: t('dir.figure.rack', { defaultValue: 'rack' }),
-    datasheet: t('dir.figure.datasheet', { defaultValue: 'datasheet' }),
-    listing: t('dir.figure.listing', { defaultValue: 'listing' }),
-    recorder: t('dir.figure.recorder', { defaultValue: 'recorder' }),
-    verdict: t('dir.figure.verdict', { defaultValue: 'verdict' }),
-    register: t('dir.figure.register', { defaultValue: 'register' }),
-    nomogram: t('dir.figure.nomogram', { defaultValue: 'nomogram' }),
-    floorplan: t('dir.figure.floorplan', { defaultValue: 'floorplan' }),
-    statements: t('dir.figure.statements', { defaultValue: 'statements' }),
-    problems: t('dir.figure.problems', { defaultValue: 'problem set' }),
-    arbor: t('dir.figure.arbor', { defaultValue: 'arbor' }),
-    slip: t('dir.figure.slip', { defaultValue: 'call slip' }),
-  };
-}
+/* ── the menu ────────────────────────────────────────────────────────────── */
 
-/* ── the Index (menu) ────────────────────────────────────────────────────── */
+type MenuGroup = { key: string; title: string; links: { to: string; label: string }[] };
+
+/** The pages in four groups for the menu and the footer. Literal `t()` calls so the extractor finds every key. */
+function useMenuGroups(): MenuGroup[] {
+  const { t } = useTranslation('c-rmhtech');
+  const names = useDirectoryNames();
+  const nav = useNav();
+  const label = (to: string) => nav.find((n) => n.to === to)?.label ?? to;
+  const B = '/adaptive-intelligence';
+  return [
+    {
+      key: 'explore',
+      title: t('menu.group.explore', { defaultValue: 'Explore' }),
+      links: [
+        { to: B, label: t('menu.overview', { defaultValue: 'Overview' }) },
+        { to: `${B}/fly`, label: names.fly },
+        { to: `${B}/lab`, label: names.lab },
+      ],
+    },
+    {
+      key: 'system',
+      title: t('footer.system', { defaultValue: 'The system' }),
+      links: [`${B}/emulator`, `${B}/models`, `${B}/simulations`, `${B}/compute`, `${B}/neuromorphic`].map((to) => ({
+        to,
+        label: label(to),
+      })),
+    },
+    {
+      key: 'evidence',
+      title: t('footer.evidence', { defaultValue: 'Evidence' }),
+      links: [`${B}/ledger`, `${B}/method`, `${B}/open-problems`, `${B}/ethics`].map((to) => ({ to, label: label(to) })),
+    },
+    {
+      key: 'company',
+      title: t('footer.company', { defaultValue: 'Company' }),
+      links: [
+        { to: `${B}/careers`, label: label(`${B}/careers`) },
+        { to: `${B}/contact`, label: names.contact },
+      ],
+    },
+  ];
+}
 
 function IndexMenu({
   open,
@@ -118,10 +143,11 @@ function IndexMenu({
   toggleRef: RefObject<HTMLButtonElement | null>;
 }) {
   const { t } = useTranslation('c-rmhtech');
-  const names = useDirectoryNames();
-  const figures = useFigureNames();
+  const groups = useMenuGroups();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const here = pageFor(pathname)?.page.id;
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  const current = (to: string) =>
+    to === '/adaptive-intelligence' ? (clean === to ? 'page' : undefined) : isCurrent(pathname, to);
   const menu = useRef<HTMLDivElement>(null);
 
   // Focus moves in, the page behind is inert, Tab stays inside, Escape closes and focus returns to the button.
@@ -163,35 +189,38 @@ function IndexMenu({
     };
   }, [open, onClose, toggleRef]);
 
+  // Each heading and row rises in a step after the one before it (shell.css, the menu); `--i` is its place.
+  let step = 0;
+  const at = () => ({ '--i': step++ }) as CSSProperties;
   return (
     <div id="ai-index" ref={menu} className="ai-index" hidden={!open}>
       <nav className="ai-index-in" aria-label={t('nav.index-label', { defaultValue: 'Index of pages' })}>
-        <p className="ai-index-lede">
-          {t('dir.lede-4', {
-            defaultValue: 'Fourteen pages, on a light ground or on the black keynote stage.',
-          })}
-        </p>
-        <ol className="ai-index-list">
-          {AI_PAGES.map((p, i) => (
-            <li key={p.id}>
-              <Link
-                to={p.to}
-                className="ai-index-row"
-                aria-current={here === p.id ? 'page' : undefined}
-                onClick={onClose}
-              >
-                <span className="ai-index-no">{String(i + 1).padStart(2, '0')}</span>
-                <span className="ai-index-name">{names[p.id]}</span>
-                <span className="ai-index-figure">{figures[p.figure]}</span>
-                <span className="ai-index-sw" data-ground={p.ground} aria-hidden="true" />
-                <span className="ai-index-state">
-                  {here === p.id ? t('dir.here', { defaultValue: 'You are here' }) : ''}
-                </span>
-              </Link>
-            </li>
+        <div className="ai-index-groups">
+          {groups.map((g) => (
+            <section key={g.key} className="ai-index-group" aria-labelledby={`ai-index-h-${g.key}`}>
+              <h2 id={`ai-index-h-${g.key}`} className="ai-index-h" style={at()}>
+                {g.title}
+              </h2>
+              <ul className="ai-index-list">
+                {g.links.map((l) => (
+                  <li key={l.to}>
+                    <Link
+                      to={l.to}
+                      className="ai-index-row"
+                      aria-current={current(l.to)}
+                      onClick={onClose}
+                      style={at()}
+                    >
+                      <span className="ai-index-dot" aria-hidden="true" />
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ol>
-        <Link to="/adaptive-intelligence/contact" className="ai-index-cta" onClick={onClose}>
+        </div>
+        <Link to="/adaptive-intelligence/contact" className="ai-index-cta" onClick={onClose} style={at()}>
           {t('request-access', { defaultValue: 'Request access' })}
         </Link>
       </nav>
@@ -204,7 +233,16 @@ function IndexMenu({
 export function Bar() {
   const { t } = useTranslation('c-rmhtech');
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const names = useDirectoryNames();
   const nav = useNav();
+  const label = (to: string) => nav.find((n) => n.to === to)?.label ?? to;
+  const B = '/adaptive-intelligence';
+  // The wide bar's few links: the two simulators first, then the pages most visitors come for.
+  const links = [
+    { to: `${B}/fly`, label: names.fly },
+    { to: `${B}/lab`, label: names.lab },
+    ...[`${B}/models`, `${B}/simulations`, `${B}/emulator`, `${B}/ledger`].map((to) => ({ to, label: label(to) })),
+  ];
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => setOpen(false), []);
@@ -223,37 +261,35 @@ export function Bar() {
               className="ai-brand-mark"
               src="/brand/adaptive-intelligence-mark.svg"
               alt=""
-              width={28}
-              height={28}
+              width={30}
+              height={30}
               suppressHydrationWarning
             />
             <span className="ai-brand-name">Adaptive Intelligence</span>
           </Link>
           <nav className="ai-bar-nav" aria-label={t('nav.primary-label', { defaultValue: 'Primary' })}>
-            {nav.map((item, i) => (
+            {links.map((item) => (
               <Link key={item.to} to={item.to} className="ai-bar-link" aria-current={isCurrent(pathname, item.to)}>
-                <span className="ai-bar-no" aria-hidden="true">
-                  {String(i + 1).padStart(2, '0')}
-                </span>{' '}
                 {item.label}
               </Link>
             ))}
           </nav>
-          {/* ui-handrolled-ok: the bar's Index control is drawn in the chrome's fixed ink, not the site tokens */}
+          {/* ui-handrolled-ok: the bar's menu control is drawn in the capsule's own ink, light or dark, not the site tokens */}
           <button
             ref={toggle}
             type="button"
             className="ai-bar-btn"
             aria-expanded={open}
             aria-controls="ai-index"
+            aria-label={
+              open
+                ? t('nav.close-menu', { defaultValue: 'Close menu' })
+                : t('nav.open-menu', { defaultValue: 'Open menu' })
+            }
             onClick={() => setOpen((o) => !o)}
           >
-            {open ? t('nav.close', { defaultValue: 'Close' }) : t('nav.index', { defaultValue: 'Index' })}
+            {open ? <X aria-hidden="true" strokeWidth={1.75} /> : <Menu aria-hidden="true" strokeWidth={1.75} />}
           </button>
-        </div>
-        <div className="ai-bar-rule" aria-hidden="true">
-          {/* Remounted per path, so the pulse runs once on every navigation (shell.css, the bar rule). */}
-          <span key={pathname} className="ai-bar-pulse" />
         </div>
       </header>
       <IndexMenu open={open} onClose={close} toggleRef={toggle} />
@@ -266,6 +302,7 @@ export function Bar() {
 export function Footer() {
   const { t } = useTranslation('c-rmhtech');
   const nav = useNav();
+  const names = useDirectoryNames();
   const label = (to: string) => nav.find((n) => n.to === to)!.label;
   const link = (to: string, text?: string) => (
     <Link to={to} className="ai-foot-link">
@@ -282,6 +319,11 @@ export function Footer() {
               {t('footer.tag', { defaultValue: 'The brain in silico: simulations you can re-run.' })}
             </p>
           </div>
+          <nav aria-label={t('footer.simulators', { defaultValue: 'Simulators' })}>
+            <h2 className="ai-foot-h">{t('footer.simulators', { defaultValue: 'Simulators' })}</h2>
+            {link('/adaptive-intelligence/fly', names.fly)}
+            {link('/adaptive-intelligence/lab', names.lab)}
+          </nav>
           <nav aria-label={t('footer.system', { defaultValue: 'The system' })}>
             <h2 className="ai-foot-h">{t('footer.system', { defaultValue: 'The system' })}</h2>
             {link('/adaptive-intelligence/emulator')}

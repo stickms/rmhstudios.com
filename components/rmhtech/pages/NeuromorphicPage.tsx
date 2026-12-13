@@ -184,7 +184,8 @@ export default function NeuromorphicPage() {
     const sp = strip.current;
     if (!pinned || !tr || !st || !sp) return;
     const rtl = getComputedStyle(tr).direction === 'rtl';
-    const bar = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ai-bar-h')) || 56;
+    // Where the pinned stage sticks: under the floating bar (shell.css `--ai-bar-clear`), read from the stage itself.
+    const bar = () => parseFloat(getComputedStyle(st).top) || 68;
     let travel = 0;
     let frame = 0;
     const measure = () => {

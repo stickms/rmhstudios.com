@@ -49,13 +49,19 @@
   gap: 32px;
   margin-block-start: clamp(40px, 6vw, 72px);
 }
+/* On a phone the count docks just under the floating bar as a second dark capsule, so the rungs pass under both and
+   nothing of the page shows in a gap between them. One backdrop-filter while it is held. */
 .ai-ladder-count {
   position: sticky;
-  inset-block-start: calc(var(--ai-bar-h, 52px) + 8px);
+  inset-block-start: calc(var(--ai-bar-clear) - 2px);
   z-index: 2;
-  padding-block: 12px;
-  background: var(--p-bg);
-  border-block-end: 1px solid var(--p-rule, var(--ai-hairline-s));
+  padding: 12px 18px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--ai-radius);
+  background: rgba(29, 29, 31, 0.86);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
 }
 .ai-ladder-count-in {
   display: grid;
@@ -73,10 +79,14 @@
   }
   .ai-ladder-count {
     align-self: start;
-    inset-block-start: calc(var(--ai-bar-h, 52px) + 18vh);
-    padding-block: 0;
+    inset-block-start: calc(var(--ai-bar-clear) + 18vh);
+    padding: 0;
     border: 0;
+    border-radius: 0;
     background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 }
 .ai-p-index [data-still] .ai-ladder-count {

@@ -78,6 +78,6 @@ describe('model ids and the registry', () => {
     for (const p of AI_PAGES) expect(['paper', 'sheet', 'screen']).toContain(p.ground);
     expect(pageFor('/adaptive-intelligence/models')?.page.id).toBe('models');
     expect(pageFor('/adaptive-intelligence/nowhere')).toBeNull();
-    expect(AI_PAGES.length).toBe(14);
+    expect(AI_PAGES.length).toBe(16);
   });
 });
