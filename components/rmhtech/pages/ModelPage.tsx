@@ -1,15 +1,21 @@
 /**
- * One neuron model as a datasheet: part number, a sticky section index on the left, a 66ch reading column with the
- * equations in MathML and numbered the way a datasheet numbers them, marginalia on the right (the schematic sits beside
- * the first sentence), then a live Characteristics panel whose curves are recomputed from the model's own integrator as
- * the input slider moves. At phone width the marginalia fold under their paragraph. Under reduced motion nothing moves:
- * the section index still tracks the page, and the panel is the same panel.
+ * One neuron model as a datasheet, composed from the page kit (kit.tsx) as a product page. The launch line names the
+ * model by its part number and name with the tagline in the second tone; a floating local bar, numbered 01 to 05, tracks
+ * the chapter in view (the way a product page keeps Overview and Tech Specs at hand). Then five numbered chapters, each
+ * on its own band: the equations in MathML, numbered as a datasheet numbers them, beside the schematic; the live
+ * Characteristics on the stage, whose curves are recomputed from the model's own integrator as the input slider moves;
+ * the assumptions and where the model breaks as two tiles; what it costs as tiles; the sources. It closes on the
+ * neighbouring models as ruled rows and the calculator.
+ *
+ * Still path: nothing moves. The local bar still tracks the page (that is state, not motion), and the panel is the same
+ * panel.
  */
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
-import { SpikeRule } from '../SpikeRule';
+import { Band, Cta, Hero, RowInner, Rows, Tile } from '../kit';
 import { Equations } from '../Equations';
 import { Characteristics } from '../Characteristics';
 import { CableTree, Schematic } from '../Schematic';
@@ -21,6 +27,28 @@ import './datasheet.css';
 
 const SECTIONS = ['eq', 'char', 'assume', 'cost', 'refs'] as const;
 type Section = (typeof SECTIONS)[number];
+
+/** A chapter head in the kit's chapter type: the number, then the title and its second tone on hairline rules. */
+function DsHead({ n, id, title, turn }: { n: string; id: string; title: ReactNode; turn?: ReactNode }) {
+  return (
+    <div className="ai-ds-chapter" data-rise="">
+      <p className="ai-chapter-n" aria-hidden="true">
+        {n}
+      </p>
+      <h2 id={id} className="ai-chapter-title">
+        <span className="ai-chapter-line">{title}</span>
+        {turn ? (
+          <>
+            {' '}
+            <span className="ai-chapter-line" data-turn="">
+              {turn}
+            </span>
+          </>
+        ) : null}
+      </h2>
+    </div>
+  );
+}
 
 export default function ModelPage({ id }: { id: ModelId }) {
   const { t } = useTranslation('c-rmhtech');
@@ -41,8 +69,8 @@ export default function ModelPage({ id }: { id: ModelId }) {
     refs: t('model.refs.title', { defaultValue: 'Sources' }),
   };
 
-  // Scrollspy: the section whose top has passed the upper third of the viewport; for the cable page the paragraph in
-  // view picks the compartment shown in the index column.
+  // Scrollspy: the chapter whose top has passed the upper third of the viewport; for the cable page the paragraph in
+  // view picks the compartment the tree beside it lights.
   useEffect(() => {
     const el = root.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -62,151 +90,213 @@ export default function ModelPage({ id }: { id: ModelId }) {
     return () => io.disconnect();
   }, [id]);
 
+  const costSpan = m.cost.length % 3 === 0 ? 4 : m.cost.length % 2 === 0 ? 6 : 4;
+
   return (
     <AiPage id="model" ground="paper">
       <div ref={root} className="ai-ds">
-        <header className="ai-ds-head">
-          <p className="ai-ds-part">{m.part}</p>
-          <h1 className="ai-ds-title">{m.name}</h1>
-          <SpikeRule />
-          <p className="ai-ds-tag">{m.tagline}</p>
-          <dl className="ai-ds-spec">
-            {m.cost.slice(0, 2).map((c) => (
-              <div key={c.label}>
-                <dt>{c.label}</dt>
-                <dd>{c.value}</dd>
-              </div>
-            ))}
-          </dl>
-          <Link to="/adaptive-intelligence/models" className="ai-ds-back">
-            {t('model.back', { defaultValue: 'All models' })}
-          </Link>
-        </header>
+        <Band ground="paper" width="wide" className="ai-ds-open" labelledBy="ai-h1">
+          <Hero
+            align="start"
+            eyebrow={<span className="ai-ds-part">{m.part}</span>}
+            title={m.name}
+            turn={m.tagline}
+            lede={m.summary}
+            actions={
+              <>
+                <Link to="/adaptive-intelligence/compute" className="ai-btn">
+                  {t('model.close.compute', { defaultValue: 'Open the calculator' })}
+                </Link>
+                <Link to="/adaptive-intelligence/models" className="ai-btn ai-btn--ghost ai-ds-back">
+                  {t('model.back', { defaultValue: 'All models' })}
+                </Link>
+              </>
+            }
+          />
+        </Band>
 
-        <div className="ai-ds-grid">
+        <div className="ai-ds-body">
           <nav className="ai-ds-index" aria-label={t('model.index', { defaultValue: 'On this datasheet' })}>
             <ol>
               {SECTIONS.map((s, i) => (
                 <li key={s}>
                   <a href={`#ds-${s}`} aria-current={active === s ? 'location' : undefined}>
-                    <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span> {names[s]}
+                    <span className="ai-ds-index-n" aria-hidden="true">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>{' '}
+                    {names[s]}
                   </a>
                 </li>
               ))}
             </ol>
-            {id === 'multicompartment' ? <CableTree active={comp} /> : null}
           </nav>
 
-          <div className="ai-ds-main">
-            <section id="ds-eq" data-sec="eq" aria-labelledby="ds-eq-h" className="ai-ds-sec">
-              <h2 id="ds-eq-h">
-                <span aria-hidden="true">01</span> {names.eq}
-              </h2>
-              <div className="ai-row">
-                <p className="ai-lede">{m.summary}</p>
-                <aside className="ai-margin">
+          {/* 01 the equations */}
+          <Band ground="sheet" width="wide" id="ds-eq" labelledBy="ds-eq-h" className="ai-ds-sec">
+            <div data-sec="eq">
+              <div className="ai-ds-split">
+                <DsHead
+                  n="01"
+                  id="ds-eq-h"
+                  title={names.eq}
+                  turn={t('model.eq.turn', { defaultValue: 'What the model says.' })}
+                />
+                <figure className="ai-ds-sch" data-rise="">
                   <Schematic id={id} />
-                </aside>
+                </figure>
               </div>
-              <div className="ai-eqs">
+              <div className="ai-eqs" data-rise="">
                 <Equations id={id} />
               </div>
-              <ol className="ai-reading">
-                {m.reading.map((r, i) => (
-                  <li key={r} data-comp={id === 'multicompartment' ? i * 2 : undefined}>
-                    <span className="ai-reading-n" aria-hidden="true">
-                      ({i + 1})
-                    </span>
-                    {r}
-                  </li>
-                ))}
-              </ol>
-            </section>
-
-            <section id="ds-char" data-sec="char" aria-labelledby="ds-char-h" className="ai-ds-sec ai-ds-sec--wide">
-              <h2 id="ds-char-h">
-                <span aria-hidden="true">02</span> {names.char}
-              </h2>
-              <p className="ai-note">
-                {t('model.char.how', {
-                  defaultValue:
-                    'Move the input. Every curve below is recomputed from the equations above at each position.',
-                })}
-              </p>
-              <Characteristics id={id} />
-            </section>
-
-            <section id="ds-assume" data-sec="assume" aria-labelledby="ds-assume-h" className="ai-ds-sec">
-              <h2 id="ds-assume-h">
-                <span aria-hidden="true">03</span> {names.assume}
-              </h2>
-              <ul className="ai-list">
-                {m.assumptions.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-              <h3>{t('model.limits.title', { defaultValue: 'Where it breaks' })}</h3>
-              <ul className="ai-list ai-list--warn">
-                {m.limits.map((a) => (
-                  <li key={a}>{a}</li>
-                ))}
-              </ul>
-            </section>
-
-            <section id="ds-cost" data-sec="cost" aria-labelledby="ds-cost-h" className="ai-ds-sec">
-              <h2 id="ds-cost-h">
-                <span aria-hidden="true">04</span> {names.cost}
-              </h2>
-              <table className="ai-ratings">
-                <caption>{t('model.ratings', { defaultValue: 'Ratings' })}</caption>
-                <tbody>
-                  {m.cost.map((c) => (
-                    <tr key={c.label}>
-                      <th scope="row">{c.label}</th>
-                      <td>{c.value}</td>
-                    </tr>
+              <div className="ai-ds-reading" data-tree={id === 'multicompartment' ? '' : undefined}>
+                <ol className="ai-reading">
+                  {m.reading.map((r, i) => (
+                    <li key={r} data-comp={id === 'multicompartment' ? i * 2 : undefined} data-rise="">
+                      <span className="ai-reading-n" aria-hidden="true">
+                        ({i + 1})
+                      </span>
+                      <span>{r}</span>
+                    </li>
                   ))}
-                  <tr>
-                    <th scope="row">{t('model.use', { defaultValue: 'Where the Emulator uses it' })}</th>
-                    <td>{m.use}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </section>
+                </ol>
+                {id === 'multicompartment' ? (
+                  <div className="ai-ds-tree">
+                    <CableTree active={comp} />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </Band>
 
-            <section id="ds-refs" data-sec="refs" aria-labelledby="ds-refs-h" className="ai-ds-sec">
-              <h2 id="ds-refs-h">
-                <span aria-hidden="true">05</span> {names.refs}
-              </h2>
-              <RefList ids={m.refs} />
-            </section>
+          {/* 02 the characteristics, live, on the stage */}
+          <Band ground="screen" width="wide" id="ds-char" labelledBy="ds-char-h" className="ai-ds-sec">
+            <div data-sec="char">
+              <div className="ai-ds-split">
+                <DsHead
+                  n="02"
+                  id="ds-char-h"
+                  title={names.char}
+                  turn={t('model.char.turn', { defaultValue: 'Computed from the equations.' })}
+                />
+                <p className="ai-ds-note" data-rise="">
+                  {t('model.char.how', {
+                    defaultValue:
+                      'Move the input. Every curve below is recomputed from the equations above at each position.',
+                  })}
+                </p>
+              </div>
+              <Characteristics id={id} />
+            </div>
+          </Band>
 
-            <nav className="ai-pager" aria-label={t('model.pager', { defaultValue: 'More models' })}>
-              {prev ? (
-                <Link to="/adaptive-intelligence/models/$model" params={{ model: prev.id }} rel="prev">
-                  <span>{t('pager.prev', { defaultValue: 'Previous' })}</span>
-                  <b>{prev.name}</b>
-                </Link>
-              ) : (
-                <span />
-              )}
-              {next ? (
-                <Link to="/adaptive-intelligence/models/$model" params={{ model: next.id }} rel="next" className="is-next">
-                  <span>{t('pager.next', { defaultValue: 'Next' })}</span>
-                  <b>{next.name}</b>
-                </Link>
-              ) : (
-                <span />
-              )}
-            </nav>
-            <p className="ai-ds-close">
-              {t('model.close.line', { defaultValue: 'Price this model for your network.' })}{' '}
-              <Link to="/adaptive-intelligence/compute">
-                {t('model.close.compute', { defaultValue: 'Open the calculator' })}
-              </Link>
-            </p>
-          </div>
+          {/* 03 the assumptions, and where it breaks */}
+          <Band ground="paper" width="wide" id="ds-assume" labelledBy="ds-assume-h" className="ai-ds-sec">
+            <div data-sec="assume">
+              <DsHead
+                n="03"
+                id="ds-assume-h"
+                title={names.assume}
+                turn={t('model.assume.turn', { defaultValue: 'What it leaves out.' })}
+              />
+              <div className="ai-tiles ai-ds-tiles">
+                <Tile
+                  span={7}
+                  body={
+                    <ul className="ai-list">
+                      {m.assumptions.map((a) => (
+                        <li key={a}>{a}</li>
+                      ))}
+                    </ul>
+                  }
+                />
+                <Tile
+                  span={5}
+                  tone="stage"
+                  title={t('model.limits.title', { defaultValue: 'Where it breaks' })}
+                  body={
+                    <ul className="ai-list ai-list--warn">
+                      {m.limits.map((a) => (
+                        <li key={a}>{a}</li>
+                      ))}
+                    </ul>
+                  }
+                />
+              </div>
+            </div>
+          </Band>
+
+          {/* 04 what it costs */}
+          <Band ground="sheet" width="wide" id="ds-cost" labelledBy="ds-cost-h" className="ai-ds-sec">
+            <div data-sec="cost">
+              <DsHead
+                n="04"
+                id="ds-cost-h"
+                title={names.cost}
+                turn={t('model.cost.turn', { defaultValue: 'Per neuron, per step.' })}
+              />
+              <ul className="ai-tiles ai-ds-tiles" aria-label={t('model.ratings', { defaultValue: 'Ratings' })}>
+                {m.cost.map((c) => (
+                  <Tile key={c.label} as="li" span={costSpan} eyebrow={c.label} body={<p>{c.value}</p>} />
+                ))}
+                <Tile
+                  as="li"
+                  span={12}
+                  tone="accent"
+                  eyebrow={t('model.use', { defaultValue: 'Where the Emulator uses it' })}
+                  body={<p className="ai-ds-use">{m.use}</p>}
+                />
+              </ul>
+            </div>
+          </Band>
+
+          {/* 05 the sources */}
+          <Band ground="paper" width="wide" id="ds-refs" labelledBy="ds-refs-h" className="ai-ds-sec">
+            <div data-sec="refs">
+              <DsHead
+                n="05"
+                id="ds-refs-h"
+                title={names.refs}
+                turn={t('model.refs.turn', { defaultValue: 'Where the numbers come from.' })}
+              />
+              <RefList ids={m.refs} className="ai-ds-refs" />
+            </div>
+          </Band>
         </div>
+
+        <Band ground="screen" width="wide" className="ai-ds-close" labelledBy="ds-close-h">
+          <Cta
+            id="ds-close-h"
+            title={t('model.close.line', { defaultValue: 'Price this model for your network.' })}
+            actions={
+              <>
+                <Link to="/adaptive-intelligence/compute" className="ai-btn">
+                  {t('model.close.compute', { defaultValue: 'Open the calculator' })}
+                </Link>
+                <Link to="/adaptive-intelligence/models" className="ai-btn ai-btn--ghost">
+                  {t('model.back', { defaultValue: 'All models' })}
+                </Link>
+              </>
+            }
+          />
+          <nav className="ai-ds-pager" aria-label={t('model.pager', { defaultValue: 'More models' })}>
+            <Rows>
+              {prev ? (
+                <li data-rise="">
+                  <Link to="/adaptive-intelligence/models/$model" params={{ model: prev.id }} rel="prev" className="ai-row">
+                    <RowInner title={prev.name} meta={t('pager.prev', { defaultValue: 'Previous' })} />
+                  </Link>
+                </li>
+              ) : null}
+              {next ? (
+                <li data-rise="">
+                  <Link to="/adaptive-intelligence/models/$model" params={{ model: next.id }} rel="next" className="ai-row">
+                    <RowInner title={next.name} meta={t('pager.next', { defaultValue: 'Next' })} />
+                  </Link>
+                </li>
+              ) : null}
+            </Rows>
+          </nav>
+        </Band>
       </div>
     </AiPage>
   );

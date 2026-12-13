@@ -1,13 +1,25 @@
-/* The 404 and error pages: the scope screen, a resting phosphor trace, one spike on demand (the site scheme: shell.css). */
-.ai-p-status {
-  --p-accent: var(--ai-phosphor);
-}
-.ai-p-status .ai-status {
+/* The 404 and error pages, composed from the kit (kit.css) on the stage: a resting blue trace the width of the band over a
+   centred launch line, and one spike drawn on demand. What is only this page's is here: the band filling the first
+   screen, the readout in DM Mono (it is data), and the trace. */
+.ai-status-band {
   display: grid;
   align-content: center;
-  gap: clamp(28px, 5vw, 56px);
-  min-block-size: calc(100svh - 59px);
-  padding: clamp(24px, 6vw, 80px) clamp(16px, 3vw, 36px) clamp(48px, 8vw, 96px);
+  min-block-size: calc(100svh - var(--ai-bar-h));
+  box-sizing: border-box;
+  padding-block: clamp(40px, 6vw, 80px);
+}
+.tmc-root .ai-p-status .ai-status-read {
+  font: 400 clamp(15px, 1.4vw, 18px) / 1.4 var(--ai-font-mono);
+  letter-spacing: 0;
+}
+.ai-status {
+  display: grid;
+  gap: clamp(16px, 3vw, 40px);
+}
+/* the band gives the measure and the air, as for a hero set straight in a band */
+.ai-status > .ai-hero2 {
+  max-inline-size: none;
+  padding: 0;
 }
 .ai-status-trace {
   display: block;
@@ -16,7 +28,7 @@
   overflow: visible;
 }
 .ai-status-grid line {
-  stroke: var(--ai-edge-s);
+  stroke: var(--p-rule);
   stroke-width: 1;
   stroke-dasharray: 2 6;
   vector-effect: non-scaling-stroke;
@@ -28,80 +40,33 @@
 .ai-status-flat,
 .ai-status-fire {
   fill: none;
-  stroke: var(--ai-phosphor);
+  stroke: var(--p-accent);
   stroke-width: 2px;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
+/* the spike is uncovered from the left edge; a clip, not a dash, because a dash measured by pathLength drifts under a
+   non-scaling stroke and left a sliver of the trace showing at rest */
 .ai-status-fire {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  clip-path: inset(-20px 100% -20px 0);
 }
 .ai-status-fire.is-firing {
   animation: ai-fire 520ms cubic-bezier(0.5, 0, 0.5, 1) forwards;
 }
 @keyframes ai-fire {
   to {
-    stroke-dashoffset: 0;
+    clip-path: inset(-20px 0 -20px 0);
   }
-}
-.ai-status-copy {
-  display: grid;
-  gap: 16px;
-  justify-items: start;
-  max-inline-size: 60rem;
-}
-.ai-status-title {
-  font-family: var(--ai-font-display);
-  font-style: italic;
-  font-weight: 900;
-  font-variation-settings: 'opsz' 144;
-  font-size: clamp(48px, 9vw, 140px);
-  line-height: 0.95;
-  letter-spacing: -0.03em;
-}
-.ai-status-read {
-  font: 400 14px/1.4 var(--ai-font-mono);
-  letter-spacing: 0.04em;
-  color: var(--p-mute);
-}
-.ai-status-line {
-  max-inline-size: 46ch;
-  font-size: 18px;
-  color: var(--p-mute);
-}
-.ai-status-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.tmc-root .ai-p-status .ai-status-btn {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  padding-inline: 20px;
-  border: 1px solid var(--ai-phosphor);
-  border-radius: 0;
-  background: var(--ai-phosphor);
-  color: var(--ai-screen);
-  font: 500 12px/1 var(--ai-font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: none;
-  cursor: pointer;
-}
-.tmc-root .ai-p-status .ai-status-btn--line {
-  background: transparent;
-  color: var(--ai-phosphor);
-}
-.tmc-root .ai-p-status .ai-status-btn:hover {
-  background: transparent;
-  color: var(--ai-phosphor);
-  box-shadow: inset 0 -3px 0 var(--ai-phosphor);
 }
 @media (prefers-reduced-motion: reduce) {
   .ai-status-fire.is-firing {
     animation: none;
-    stroke-dashoffset: 0;
+    clip-path: none;
+  }
+}
+/* the trace is drawn in a 1000-unit box: on a phone its labels are set larger so they still read at about 12px */
+@media (max-width: 599px) {
+  .ai-status-grid text {
+    font-size: 34px;
   }
 }

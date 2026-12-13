@@ -1,0 +1,687 @@
+/* ════════════════════════════════════════════════════════════════════════
+   The page kit (kit.tsx): the recipes every Adaptive Intelligence page is composed from. Colours come from the --p-*
+   names the ground binds (shell.css), so a band on the stage and a band on paper are the same markup.
+   Measures (REFERENCES.md, 2026-12-13 census): the hero title takes CoffeeTech's centred launch line at Apple's weight
+   and tracking; sections breathe at 120 to 160px; tiles are 28px-radius cards laid on the ground; arrivals rise 32px
+   over 1s on Wembi's expo-out cubic-bezier(0.19, 1, 0.22, 1) with the opacity over 0.6s.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.tmc-root {
+  --ai-w-text: 720px;
+  --ai-w-base: 1080px;
+  --ai-w-wide: 1280px;
+  --ai-gutter: clamp(20px, 5vw, 48px);
+  --ai-tile-r: 28px;
+  --ai-arrive-ease: cubic-bezier(0.19, 1, 0.22, 1);
+  --ai-arrive-dur: 1s;
+}
+
+/* ── a band ────────────────────────────────────────────────────────────── */
+.ai-band {
+  position: relative;
+  padding-block: clamp(80px, 12vw, 160px);
+  background-color: var(--p-bg);
+  color: var(--p-ink);
+}
+.ai-band[data-tight] {
+  padding-block-start: 0;
+}
+.ai-band-in {
+  /* its own block formatting context: a last child's margin never collapses through a tight band */
+  display: flow-root;
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: calc(var(--ai-w-base) + 2 * var(--ai-gutter));
+  margin-inline: auto;
+  padding-inline: var(--ai-gutter);
+}
+.ai-band-in[data-width='text'] {
+  max-inline-size: calc(var(--ai-w-text) + 2 * var(--ai-gutter));
+}
+.ai-band-in[data-width='wide'] {
+  max-inline-size: calc(var(--ai-w-wide) + 2 * var(--ai-gutter));
+}
+.ai-band-in[data-width='full'] {
+  max-inline-size: none;
+  padding-inline: 0;
+}
+
+/* ── type the kit shares ───────────────────────────────────────────────── */
+.tmc-root .ai-eyebrow {
+  margin: 0 0 12px;
+  color: var(--p-accent-2);
+  font: 600 clamp(17px, 1.6vw, 21px) / 1.2 var(--ai-font-text);
+  letter-spacing: -0.015em;
+}
+.tmc-root .ai-turn {
+  color: var(--p-mute);
+}
+.tmc-root :is(.ai-hero2-title, .ai-head-title, .ai-cta-title, .ai-tile-title, .ai-chapter-title, .ai-row-title):lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
+}
+
+/* ── the hero ──────────────────────────────────────────────────────────── */
+.ai-hero2 {
+  box-sizing: border-box;
+  max-inline-size: calc(var(--ai-w-wide) + 2 * var(--ai-gutter));
+  margin-inline: auto;
+  padding: clamp(64px, 11vw, 144px) var(--ai-gutter) clamp(56px, 8vw, 112px);
+}
+.ai-hero2[data-align='center'] {
+  text-align: center;
+}
+/* set in a band, the band gives the measure and the space above and below */
+.ai-band-in > .ai-hero2 {
+  max-inline-size: none;
+  padding: 0;
+}
+.ai-hero2-text {
+  max-inline-size: 980px;
+}
+.ai-hero2[data-align='center'] .ai-hero2-text {
+  margin-inline: auto;
+}
+.tmc-root .ai-page .ai-hero2-title {
+  margin: 0;
+  font-family: var(--ai-font-display);
+  font-size: clamp(48px, 8.6vw, 112px);
+  line-height: 1.02;
+  font-weight: 600 !important;
+  letter-spacing: -0.045em !important;
+  color: var(--p-ink);
+  text-wrap: balance;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-hero2-lede {
+  max-inline-size: 40ch;
+  margin: clamp(20px, 2.4vw, 28px) 0 0;
+  color: var(--p-ink-2);
+  font-size: clamp(19px, 2.1vw, 26px);
+  line-height: 1.38;
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-hero2[data-align='center'] .ai-hero2-lede {
+  margin-inline: auto;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-hero2-meta {
+  margin: 16px 0 0;
+  color: var(--p-mute);
+  font: 400 14px/1.5 var(--ai-font-text);
+}
+.ai-hero2-media {
+  margin-block-start: clamp(48px, 7vw, 88px);
+}
+/* the first screen arrives on load, one line after another, 1s expo-out; under Still it is simply there */
+@media (prefers-reduced-motion: no-preference) {
+  .ai-hero2-in {
+    animation: ai-hero-in var(--ai-arrive-dur) var(--ai-arrive-ease) both;
+    animation-delay: calc(var(--i, 0) * 90ms + 60ms);
+  }
+}
+@keyframes ai-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* ── actions: the blue pill, its outline twin, and the text link with a chevron ── */
+.ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-block-start: clamp(28px, 3vw, 40px);
+}
+:is(.ai-hero2[data-align='center'], .ai-head[data-align='center'], .ai-cta) .ai-actions {
+  justify-content: center;
+}
+.tmc-root .ai-page .ai-btn--ghost,
+.tmc-root .ai-band .ai-btn--ghost {
+  background: transparent;
+  color: var(--p-accent);
+  box-shadow: inset 0 0 0 1px var(--p-accent);
+}
+.tmc-root .ai-page .ai-btn--ghost:hover,
+.tmc-root .ai-band .ai-btn--ghost:hover {
+  background: var(--p-accent);
+  color: var(--p-on-accent);
+}
+.tmc-root .ai-more {
+  /* inline-block, so the chevron stays after the last word when a long link wraps; the padding makes the 44px target */
+  display: inline-block;
+  padding-block: 10px;
+  color: var(--p-accent);
+  font: 400 clamp(17px, 1.5vw, 19px) / 1.3 var(--ai-font-text);
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+.tmc-root .ai-more:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.ai-chev {
+  display: inline-block;
+  white-space: pre;
+  transition: transform var(--ai-pen-dur) var(--ai-pen-ease);
+}
+.ai-more:hover .ai-chev {
+  transform: translateX(3px);
+}
+[dir='rtl'] .ai-chev {
+  transform: scaleX(-1);
+}
+[dir='rtl'] .ai-more:hover .ai-chev {
+  transform: scaleX(-1) translateX(3px);
+}
+
+/* ── a section head ────────────────────────────────────────────────────── */
+.ai-head {
+  max-inline-size: 860px;
+  margin-block-end: clamp(40px, 6vw, 72px);
+}
+.ai-head[data-align='center'] {
+  margin-inline: auto;
+  text-align: center;
+}
+.tmc-root .ai-page .ai-head-title,
+.tmc-root .ai-band .ai-head-title {
+  margin: 0;
+  font-family: var(--ai-font-display);
+  font-size: clamp(36px, 5.6vw, 72px);
+  line-height: 1.05;
+  font-weight: 600 !important;
+  letter-spacing: -0.038em !important;
+  color: var(--p-ink);
+  text-wrap: balance;
+}
+.tmc-root .ai-band .ai-head-title:is(h3) {
+  font-size: clamp(28px, 3.6vw, 48px);
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-head-lede {
+  max-inline-size: 46ch;
+  margin: clamp(16px, 2vw, 24px) 0 0;
+  color: var(--p-ink-2);
+  font-size: clamp(19px, 1.9vw, 24px);
+  line-height: 1.4;
+  letter-spacing: -0.016em;
+  text-wrap: pretty;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-head[data-align='center'] .ai-head-lede {
+  margin-inline: auto;
+}
+.ai-head-more {
+  margin-block-start: 12px;
+}
+
+/* ── the bento grid ────────────────────────────────────────────────────── */
+.ai-tiles {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-tile {
+  --tile-pad: clamp(26px, 3vw, 44px);
+  grid-column: span 12;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  min-inline-size: 0;
+  padding: var(--tile-pad);
+  overflow: hidden;
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+  color: var(--p-ink);
+}
+.ai-tile[data-media-first] {
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+@media (min-width: 760px) {
+  .ai-tile[data-span='3'] {
+    grid-column: span 3;
+  }
+  .ai-tile[data-span='4'] {
+    grid-column: span 4;
+  }
+  .ai-tile[data-span='5'] {
+    grid-column: span 5;
+  }
+  .ai-tile[data-span='6'] {
+    grid-column: span 6;
+  }
+  .ai-tile[data-span='7'] {
+    grid-column: span 7;
+  }
+  .ai-tile[data-span='8'] {
+    grid-column: span 8;
+  }
+  .ai-tile[data-tall] {
+    grid-row: span 2;
+  }
+}
+/* a black tile on a light ground, and a blue one: the ground's names rebound inside */
+.ai-tile[data-tone='stage'] {
+  --p-ink: var(--ai-on-screen);
+  --p-ink-2: var(--ai-muted);
+  --p-mute: var(--ai-muted);
+  --p-accent: var(--ai-phosphor);
+  --p-accent-2: var(--ai-peri);
+  --p-rule: var(--ai-hairline-s);
+  --p-on-accent: #000;
+  --plot-line: var(--ai-phosphor);
+  --plot-b: var(--ai-peri);
+  --plot-c: var(--ai-on-screen);
+  --plot-axis: var(--ai-muted);
+  --plot-text: var(--ai-muted);
+  --plot-grid: rgba(161, 161, 166, 0.22);
+  --ai-focus: var(--ai-phosphor);
+  background: #000;
+  color: var(--p-ink);
+}
+:where(.ai-page, .ai-band)[data-ground='screen'] .ai-tile[data-tone='stage'] {
+  background: var(--ai-screen-2);
+}
+.ai-tile[data-tone='accent'] {
+  --p-ink: #fff;
+  --p-ink-2: #fff;
+  --p-mute: #fff;
+  --p-accent: #fff;
+  --p-accent-2: #fff;
+  --ai-focus: #fff;
+  background: var(--ai-pill);
+  color: #fff;
+}
+.ai-tile-words {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-tile-eyebrow {
+  margin: 0;
+  color: var(--p-accent-2);
+  font: 600 14px/1.3 var(--ai-font-text);
+  letter-spacing: -0.005em;
+}
+.tmc-root .ai-tile-title {
+  margin: 0;
+  font-family: var(--ai-font-display);
+  font-size: clamp(24px, 2.5vw, 32px);
+  line-height: 1.14;
+  font-weight: 600;
+  letter-spacing: -0.024em;
+  color: var(--p-ink);
+  text-wrap: balance;
+}
+.ai-tile-body {
+  color: var(--p-ink-2);
+  font-size: 17px;
+  line-height: 1.47;
+  letter-spacing: -0.012em;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-tile-body > p + p {
+  margin-block-start: 0.8em;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-tile-more {
+  margin: 4px 0 0;
+}
+.ai-tile-media {
+  min-inline-size: 0;
+}
+.ai-tile-media :is(img, svg, canvas) {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+.ai-tile-media img {
+  inline-size: 100%;
+  border-radius: 16px;
+}
+/* a picture that runs to the tile's edges */
+.ai-tile-media[data-bleed],
+.ai-tile-media:has(> [data-bleed]) {
+  margin: 0 calc(-1 * var(--tile-pad)) calc(-1 * var(--tile-pad));
+}
+.ai-tile-media [data-bleed] img,
+.ai-tile-media[data-bleed] img {
+  border-radius: 0;
+}
+
+/* ── large figures ─────────────────────────────────────────────────────── */
+.ai-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: clamp(28px, 4vw, 48px) clamp(20px, 3vw, 40px);
+  margin: 0;
+}
+.ai-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.ai-stat-label {
+  order: 2;
+  color: var(--p-ink-2);
+  font: 600 17px/1.3 var(--ai-font-text);
+  letter-spacing: -0.012em;
+}
+.ai-stat-value {
+  order: 1;
+  margin: 0;
+  color: var(--p-ink);
+  font: 600 clamp(44px, 6.4vw, 88px) / 1 var(--ai-font-display);
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+.ai-stat-note {
+  order: 3;
+  margin: 0;
+  color: var(--p-mute);
+  font: 400 14px/1.45 var(--ai-font-text);
+}
+
+/* ── a numbered chapter ────────────────────────────────────────────────── */
+.ai-chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(32px, 5vw, 72px);
+  align-items: center;
+  padding-block: clamp(40px, 6vw, 80px);
+}
+.ai-chapter + .ai-chapter {
+  border-block-start: 1px solid var(--p-rule);
+}
+@media (min-width: 900px) {
+  .ai-chapter {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+  .ai-chapter[data-flip] .ai-chapter-words {
+    order: 2;
+  }
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-chapter-n {
+  margin: 0 0 18px;
+  color: var(--p-mute);
+  font: 600 clamp(28px, 3vw, 40px) / 1 var(--ai-font-display);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.tmc-root .ai-chapter-title {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: var(--ai-font-display);
+  font-size: clamp(32px, 4.6vw, 60px);
+  line-height: 1.08;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--p-ink);
+}
+.ai-chapter-line {
+  padding-block: 0.12em 0.16em;
+  border-block-end: 1px solid var(--p-rule);
+}
+.ai-chapter-line:first-child {
+  border-block-start: 1px solid var(--p-rule);
+}
+.ai-chapter-line[data-turn] {
+  color: var(--p-mute);
+}
+.ai-chapter-body {
+  margin-block-start: clamp(20px, 2.6vw, 32px);
+  max-inline-size: 44ch;
+  color: var(--p-ink-2);
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.45;
+  letter-spacing: -0.014em;
+}
+.ai-chapter-media {
+  min-inline-size: 0;
+}
+
+/* ── large ruled rows ──────────────────────────────────────────────────── */
+.ai-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: 1px solid var(--p-rule);
+}
+.ai-rows > li {
+  border-block-end: 1px solid var(--p-rule);
+}
+.tmc-root .ai-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 8px 24px;
+  min-block-size: 44px;
+  padding-block: clamp(18px, 2.4vw, 28px);
+  color: var(--p-ink);
+  text-decoration: none;
+}
+.ai-row-title {
+  font: 600 clamp(26px, 3.6vw, 48px) / 1.1 var(--ai-font-display);
+  letter-spacing: -0.032em;
+  transition:
+    transform 600ms var(--ai-arrive-ease),
+    color var(--ai-pen-dur) var(--ai-pen-ease);
+}
+.ai-row-meta {
+  color: var(--p-mute);
+  font: 400 15px/1.4 var(--ai-font-text);
+  text-align: end;
+}
+.ai-row-arrow {
+  color: var(--p-mute);
+  font: 400 clamp(22px, 2.4vw, 32px) / 1 var(--ai-font-text);
+  transition:
+    transform 600ms var(--ai-arrive-ease),
+    color var(--ai-pen-dur) var(--ai-pen-ease);
+}
+[dir='rtl'] .ai-row-arrow {
+  transform: scaleX(-1);
+}
+.ai-row:hover .ai-row-title {
+  transform: translateX(10px);
+}
+[dir='rtl'] .ai-row:hover .ai-row-title {
+  transform: translateX(-10px);
+}
+.ai-row:hover .ai-row-arrow,
+.ai-row:focus-visible .ai-row-arrow {
+  color: var(--p-accent);
+}
+.ai-row:hover .ai-row-title {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 8px;
+}
+@media (max-width: 599px) {
+  .tmc-root .ai-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ai-row-meta {
+    grid-column: 1;
+    grid-row: 2;
+    text-align: start;
+  }
+}
+
+/* ── the oversize line: one line wider than the screen, drifting as it passes (CoffeeTech) ──
+   A scroll-driven timeline (one composited transform, no script); where the browser has none, or under Still, it
+   rests, cut at the band's edge. Decorative: its words are said by the head beside it, so it is aria-hidden. */
+.ai-oversize {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ai-oversize-line {
+  display: inline-block;
+  padding-inline: var(--ai-gutter);
+  color: var(--p-ink);
+  font: 600 clamp(72px, 15vw, 232px) / 1 var(--ai-font-display);
+  letter-spacing: -0.055em;
+}
+.ai-oversize-line:lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ai-oversize-line {
+      animation: ai-drift linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 100%;
+    }
+    [dir='rtl'] .ai-oversize-line {
+      animation-name: ai-drift-rtl;
+    }
+  }
+}
+@keyframes ai-drift {
+  from {
+    transform: translateX(8%);
+  }
+  to {
+    transform: translateX(-22%);
+  }
+}
+@keyframes ai-drift-rtl {
+  from {
+    transform: translateX(-8%);
+  }
+  to {
+    transform: translateX(22%);
+  }
+}
+
+/* ── the closing call ──────────────────────────────────────────────────── */
+.ai-cta {
+  max-inline-size: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+.tmc-root .ai-cta-title {
+  margin: 0;
+  font-family: var(--ai-font-display);
+  font-size: clamp(36px, 5.2vw, 64px);
+  line-height: 1.06;
+  font-weight: 600;
+  letter-spacing: -0.038em;
+  color: var(--p-ink);
+  text-wrap: balance;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-cta-body {
+  max-inline-size: 44ch;
+  margin: 18px auto 0;
+  color: var(--p-ink-2);
+  font-size: clamp(17px, 1.7vw, 21px);
+  line-height: 1.45;
+}
+
+/* ── text that fills as it is read (Wembi) ─────────────────────────────────
+   The paragraph starts in the ground's grey (4.66:1 on paper, 8.2 on the stage, so it reads before it fills) and fills
+   to ink from the top as it crosses the screen: a scroll-driven background position, one paint per scrolled frame of
+   one paragraph, no script. No support, Still, or forced colours: plain ink. */
+.ai-fill {
+  margin: 0;
+  max-inline-size: 30ch;
+  color: var(--p-ink);
+  font: 600 clamp(28px, 3.8vw, 52px) / 1.16 var(--ai-font-display);
+  letter-spacing: -0.032em;
+  text-wrap: pretty;
+}
+.ai-fill:lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
+}
+@supports (animation-timeline: view()) and ((-webkit-background-clip: text) or (background-clip: text)) {
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .ai-fill {
+      background-image: linear-gradient(to bottom, var(--p-ink) 0 45%, var(--p-mute) 55% 100%);
+      background-size: 100% 220%;
+      background-position: 0 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: ai-fill linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 55%;
+    }
+  }
+}
+@keyframes ai-fill {
+  to {
+    background-position: 0 0;
+  }
+}
+html[data-jelly-motion='still'] .tmc-root .ai-fill {
+  background: none;
+  color: var(--p-ink);
+  animation: none !important;
+}
+html[data-jelly-motion='still'] .tmc-root .ai-oversize-line {
+  animation: none !important;
+  transform: none;
+}
+
+/* ── arrival: every [data-rise] block, armed by AiPage's useReveal ──────── */
+.tmc-root [data-rise].is-armed:not(.is-in) {
+  opacity: 0;
+  transform: translateY(32px);
+}
+.tmc-root [data-rise].is-in {
+  transition:
+    opacity 0.6s ease,
+    transform var(--ai-arrive-dur) var(--ai-arrive-ease);
+}
+/* tiles in one row arrive a beat apart */
+.ai-tiles > .ai-tile:nth-child(3n + 2).is-in {
+  transition-delay: 80ms;
+}
+.ai-tiles > .ai-tile:nth-child(3n + 3).is-in {
+  transition-delay: 160ms;
+}
+
+/* ── a figure set in a tile or a chapter: the scheme's rounded print ───── */
+.ai-print {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  border-radius: 20px;
+}
+.tmc-root :is(.ai-page, .ai-band) .ai-caption {
+  margin: 12px 0 0;
+  color: var(--p-mute);
+  font: 400 13px/1.45 var(--ai-font-text);
+}
+
+/* ── a plot (plot.tsx, or a page's own SVG figure) in any tile or band ── */
+.tmc-root .ai-plot {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.tmc-root .ai-plot text {
+  font: 400 11px var(--ai-font-text);
+  fill: var(--plot-text);
+}
+.tmc-root .ai-plot-axis line {
+  stroke: var(--plot-axis);
+  stroke-width: 1;
+}
+.tmc-root .ai-plot-grid line {
+  stroke: var(--plot-grid);
+}
+.tmc-root .ai-plot-line {
+  fill: none;
+  stroke-linejoin: round;
+}

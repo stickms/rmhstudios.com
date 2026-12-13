@@ -1,19 +1,19 @@
 /**
- * The Emulator as a strip-chart recorder. Your scroll is the paper feed: the chart runs down the page from the recorder's
- * slot, and six event marks (Ask, Plan, Budget, Run, Check, Log) cross it with a margin annotation each. The pens draw
- * what the run produced, all of it computed on the page: the question as a point in the (g, eta) plane, the 1.5 ms synaptic
- * delay as fifteen steps of 0.1 ms, the budget as four logarithmic pens, the spike raster with its population rate, and a
- * second seed laid over the first. The Ledger entry is the last annotation, typed onto the chart.
+ * The Emulator, composed from the page kit (kit.tsx) as a product page in the keynote scheme. A launch line on paper,
+ * then one run on the stage: a pill of six step links that follows the reader (Ask, Plan, Budget, Run, Check, Log), and
+ * six numbered chapters, each with its typed record lines beside a figure computed on the page: the question as a point
+ * in the (g, eta) plane, the 1.5 ms synaptic delay as fifteen steps of 0.1 ms, the budget as four logarithmic pens, the
+ * spike raster with its population rate, a second seed laid over the first, and the run record itself. Then what the
+ * Emulator does not decide, as three tiles, and the close.
  *
- * Still path: the whole chart is on the page already; the typed lines are complete and nothing animates.
+ * Still path: every figure is on the page already; the typed lines are complete and nothing animates.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
-import { SpikeRule } from '../SpikeRule';
-import { useReveal } from '../motion/useReveal';
+import { Band, Chapter, Chevron, Cta, Hero, SectionHead, Tile, Tiles } from '../kit';
 import { Pow } from '../Pow';
 import { BRUNEL_MINI, brunelRaster } from '@/lib/adaptive-intelligence/neuro';
 import type { Raster } from '@/lib/adaptive-intelligence/neuro';
@@ -39,7 +39,7 @@ const CARD: { k: string; v: string; part: Stage }[] = [
 function Typed({ part, extra }: { part: Stage; extra?: { k: string; v: string }[] }) {
   const rows = [...CARD.filter((r) => r.part === part), ...(extra ?? [])];
   return (
-    <p className="em-typed">
+    <p className="em-typed" dir="ltr">
       {rows.map((r) => {
         const line = `${r.k.padEnd(7, ' ')}${r.v}`;
         return (
@@ -90,7 +90,7 @@ function AskPen({ labels }: { labels: { g: string; eta: string; alt: string; q: 
       <line className="em-guide" x1={X(5)} x2={X(5)} y1={Y(2)} y2={214} />
       <line className="em-guide" x1={56} x2={X(5)} y1={Y(2)} y2={Y(2)} />
       <circle className="em-nib" cx={X(5)} cy={Y(2)} r={6} />
-      <text className="em-lab" x={X(5) + 12} y={Y(2) - 8}>
+      <text className="em-lab" x={X(5)} y={Y(2) - 16} textAnchor="middle">
         {labels.q}
       </text>
     </svg>
@@ -280,12 +280,12 @@ function CheckPen({
   );
 }
 
+
 /* ── the page ─────────────────────────────────────────────────────────────── */
 
 export default function EmulatorPage() {
   const { t } = useTranslation('c-rmhtech');
   const root = useRef<HTMLDivElement>(null);
-  useReveal(root);
   const [active, setActive] = useState<Stage>('ask');
   const first = useMemo(() => brunelRaster(BRUNEL_MINI), []);
   // The second seed is a second run of the same miniature: computed when the browser is idle, so the page paints first.
@@ -299,7 +299,7 @@ export default function EmulatorPage() {
     };
   }, []);
 
-  // Which event mark is under the pen: the last section whose top has passed the upper third of the viewport.
+  // Which step is in view: the last chapter whose top has passed the upper third of the viewport.
   useEffect(() => {
     const el = root.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -327,39 +327,54 @@ export default function EmulatorPage() {
   };
   const rateLabel = t('emu.pen.rate', { defaultValue: 'population rate (Hz per neuron)' });
 
-  const mark = (stage: Stage, i: number) => (
-    <div className="em-tick">
-      <span className="em-tick-chip">
-        <span aria-hidden="true">{String(i + 1).padStart(2, '0')} </span>
-        {names[stage]}
-      </span>
-      <span className="em-tick-line" aria-hidden="true" />
-    </div>
-  );
-  const note = (stage: Stage, title: string, body: string, extra?: { k: string; v: string }[]) => (
-    <div className="em-note">
-      <h2 className="em-h">{title}</h2>
-      <p className="em-body">{body}</p>
-      <Typed part={stage} extra={extra} />
+  /** One step of the run: a numbered chapter, its name and title on ruled lines, the body, the typed record lines. */
+  const step = (
+    stage: Stage,
+    i: number,
+    title: string,
+    body: string,
+    media: ReactNode,
+    extra?: { k: string; v: string }[],
+  ) => (
+    <div className="em-step" id={`emu-${stage}`} data-stage={stage}>
+      <Chapter
+        n={String(i + 1).padStart(2, '0')}
+        id={`emu-${stage}-h`}
+        lines={[names[stage], title]}
+        body={<p>{body}</p>}
+        media={<div className="em-print">{media}</div>}
+        flip={i % 2 === 1}
+      >
+        <Typed part={stage} extra={extra} />
+      </Chapter>
     </div>
   );
 
   return (
     <AiPage id="emulator" ground="paper">
       <div ref={root} className="em">
-        <header className="em-plate">
-          <div className="em-plate-main">
-            <p className="em-kicker">{t('emu.kicker', { defaultValue: 'Strip-chart recorder · one run, end to end' })}</p>
-            <h1 className="em-title">{t('emu.hero.title', { defaultValue: 'The Emulator' })}</h1>
-            <SpikeRule />
-            <p className="em-lede">
-              {t('emu.hero.line', {
-                defaultValue:
-                  'A simulation co-scientist. It proposes models, picks integrators and time steps, sizes the compute, runs and validates, and logs every run. Here is one, end to end.',
-              })}
-            </p>
-          </div>
-          <dl className="em-spec">
+        <Band ground="paper" width="wide" className="em-open" labelledBy="ai-h1">
+          <Hero
+            eyebrow={t('emu.eyebrow', { defaultValue: 'Runs you can repeat' })}
+            title={t('emu.hero.title', { defaultValue: 'The Emulator' })}
+            turn={t('emu.hero.turn', { defaultValue: 'One run, end to end.' })}
+            lede={t('emu.hero.line', {
+              defaultValue:
+                'A simulation co-scientist. It proposes models, picks integrators and time steps, sizes the compute, runs and validates, and logs every run. Here is one, end to end.',
+            })}
+            actions={
+              <>
+                <Link to="/adaptive-intelligence/contact" className="ai-btn">
+                  {t('request-access', { defaultValue: 'Request access' })}
+                </Link>
+                <a href="#emu-ask" className="ai-more">
+                  {t('emu.hero.follow', { defaultValue: 'Follow the run' })}
+                  <Chevron />
+                </a>
+              </>
+            }
+          />
+          <dl className="em-facts" data-rise="">
             <div>
               <dt>{t('emu.spec.feed', { defaultValue: 'Paper feed' })}</dt>
               <dd>{t('emu.spec.feed.v', { defaultValue: 'your scroll' })}</dd>
@@ -377,36 +392,41 @@ export default function EmulatorPage() {
               <dd>{t('emu.spec.src.v', { defaultValue: 'computed when the page loaded' })}</dd>
             </div>
           </dl>
-        </header>
+        </Band>
 
-        <nav className="em-keys" aria-label={t('emu.keys.label', { defaultValue: 'Event marks' })}>
-          <ol>
-            {ORDER.map((s, i) => (
-              <li key={s}>
-                <a href={`#emu-${s}`} aria-current={active === s ? 'step' : undefined}>
-                  <span className="em-key-arrow" aria-hidden="true">
-                    {active === s ? '▸' : ' '}
-                  </span>
-                  <span aria-hidden="true">{i + 1} </span>
-                  {names[s]}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <Band ground="screen" width="wide" className="em-run" labelledBy="emu-steps-h">
+          <SectionHead
+            id="emu-steps-h"
+            align="center"
+            eyebrow={t('emu.steps.eyebrow', { defaultValue: 'The run' })}
+            title={t('emu.steps.title', { defaultValue: 'Six steps from question to record' })}
+          />
+          <nav className="em-keys" aria-label={t('emu.keys.label', { defaultValue: 'Event marks' })}>
+            <ol>
+              {ORDER.map((s, i) => (
+                <li key={s}>
+                  <a href={`#emu-${s}`} aria-current={active === s ? 'step' : undefined}>
+                    <span className="em-key-arrow" aria-hidden="true">
+                      {active === s ? '▸' : ' '}
+                    </span>
+                    <span className="em-key-n" aria-hidden="true">
+                      {i + 1}{' '}
+                    </span>
+                    {names[s]}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </nav>
 
-        <div className="em-slot" aria-hidden="true" />
-        <div className="em-chart">
-          <section className="em-sec" id="emu-ask" data-stage="ask" data-rise="">
-            {mark('ask', 0)}
-            {note(
-              'ask',
-              t('emu.ask.title', { defaultValue: 'A question, in plain terms' }),
-              t('emu.ask.body', {
-                defaultValue:
-                  'You ask which dynamical regime a balanced excitatory–inhibitory network of leaky integrate-and-fire neurons is in when inhibition is five times as strong as excitation and the external drive is twice threshold. The Emulator restates it as a measurable claim before it does anything.',
-              }),
-            )}
+          {step(
+            'ask',
+            0,
+            t('emu.ask.title', { defaultValue: 'A question, in plain terms' }),
+            t('emu.ask.body', {
+              defaultValue:
+                'You ask which dynamical regime a balanced excitatory–inhibitory network of leaky integrate-and-fire neurons is in when inhibition is five times as strong as excitation and the external drive is twice threshold. The Emulator restates it as a measurable claim before it does anything.',
+            }),
             <AskPen
               labels={{
                 g: t('emu.pen.g', { defaultValue: 'inhibition strength g' }),
@@ -417,41 +437,38 @@ export default function EmulatorPage() {
                     'A plane of inhibition strength g from 0 to 8 against external drive relative to threshold from 0 to 4, with one point marked at g equal 5 and drive equal 2: the question. Where the regimes lie is what the run decides.',
                 }),
               }}
-            />
-          </section>
+            />,
+          )}
 
-          <section className="em-sec" id="emu-plan" data-stage="plan" data-rise="">
-            {mark('plan', 1)}
-            {note(
-              'plan',
-              t('emu.plan.title', { defaultValue: 'It chooses a model and an integrator, and says why' }),
-              t('emu.plan.body', {
-                defaultValue:
-                  'Leaky integrate-and-fire, because the question is about network dynamics and not channels. Exponential Euler, because it is exact between spikes. A step of 0.1 ms, which divides the 1.5 ms synaptic delay into 15 whole steps. The plan, with its seed, is hashed before any spike exists.',
-              }),
-            )}
+          {step(
+            'plan',
+            1,
+            t('emu.plan.title', { defaultValue: 'It chooses a model and an integrator, and says why' }),
+            t('emu.plan.body', {
+              defaultValue:
+                'Leaky integrate-and-fire, because the question is about network dynamics and not channels. Exponential Euler, because it is exact between spikes. A step of 0.1 ms, which divides the 1.5 ms synaptic delay into 15 whole steps. The plan, with its seed, is hashed before any spike exists.',
+            }),
             <PlanPen
               labels={{
                 delay: t('emu.pen.delay', { defaultValue: 'synaptic delay, 1.5 ms' }),
                 step: t('emu.pen.step', { defaultValue: '15 whole steps of 0.1 ms' }),
                 alt: t('emu.pen.plan.alt', {
-                  defaultValue: 'Fifteen cells in a row, each one time step of 0.1 ms, spanning the 1.5 millisecond synaptic delay.',
+                  defaultValue:
+                    'Fifteen cells in a row, each one time step of 0.1 ms, spanning the 1.5 millisecond synaptic delay.',
                 }),
               }}
-            />
-          </section>
+            />,
+          )}
 
-          <section className="em-sec" id="emu-budget" data-stage="budget" data-rise="">
-            {mark('budget', 2)}
-            {note(
-              'budget',
-              t('emu.budget.title', { defaultValue: 'It prices the run before spending anything' }),
-              t('emu.budget.body', {
-                defaultValue:
-                  'Neurons, in-degree, rate and step give memory, synaptic events per second and FLOP per second. If the number does not fit the named hardware, the Emulator proposes a smaller network or a coarser step and states what that costs in accuracy.',
-              }),
-            )}
-            <div className="em-pen-wrap">
+          {step(
+            'budget',
+            2,
+            t('emu.budget.title', { defaultValue: 'It prices the run before spending anything' }),
+            t('emu.budget.body', {
+              defaultValue:
+                'Neurons, in-degree, rate and step give memory, synaptic events per second and FLOP per second. If the number does not fit the named hardware, the Emulator proposes a smaller network or a coarser step and states what that costs in accuracy.',
+            }),
+            <>
               <p className="em-cap">
                 {t('emu.budget.lede', {
                   defaultValue:
@@ -464,8 +481,16 @@ export default function EmulatorPage() {
                     'Four pens on a logarithmic scale, one division per decade: synapses, memory, synaptic events per second and FLOP per second. The values are listed in the text below.',
                 })}
                 items={[
-                  { label: t('emu.budget.synapses', { defaultValue: 'Synapses' }), value: e.synapses, text: formatSi(e.synapses, '') },
-                  { label: t('emu.budget.memory', { defaultValue: 'Memory' }), value: e.memoryBytes, text: formatSi(e.memoryBytes, 'B') },
+                  {
+                    label: t('emu.budget.synapses', { defaultValue: 'Synapses' }),
+                    value: e.synapses,
+                    text: formatSi(e.synapses, ''),
+                  },
+                  {
+                    label: t('emu.budget.memory', { defaultValue: 'Memory' }),
+                    value: e.memoryBytes,
+                    text: formatSi(e.memoryBytes, 'B'),
+                  },
                   {
                     label: t('emu.budget.events', { defaultValue: 'Synaptic events per second' }),
                     value: e.eventsPerSecond,
@@ -488,20 +513,18 @@ export default function EmulatorPage() {
                 <dt>{t('emu.budget.flops', { defaultValue: 'FLOP per second, real time' })}</dt>
                 <dd>{formatSi(e.flopPerSecond, 'FLOP/s')}</dd>
               </dl>
-            </div>
-          </section>
+            </>,
+          )}
 
-          <section className="em-sec" id="emu-run" data-stage="run" data-rise="">
-            {mark('run', 3)}
-            {note(
-              'run',
-              t('emu.run.title', { defaultValue: 'It runs, and records as it goes' }),
-              t('emu.run.body', {
-                defaultValue:
-                  'Spikes and state are written with their hashes as they appear. The first part of the run is discarded as transient, and the rest is what the statistics are computed on.',
-              }),
-            )}
-            <div className="em-pen-wrap">
+          {step(
+            'run',
+            3,
+            t('emu.run.title', { defaultValue: 'It runs, and records as it goes' }),
+            t('emu.run.body', {
+              defaultValue:
+                'Spikes and state are written with their hashes as they appear. The first part of the run is discarded as transient, and the rest is what the statistics are computed on.',
+            }),
+            <>
               <p className="em-cap">
                 {t('emu.raster.lede2', {
                   defaultValue:
@@ -531,28 +554,18 @@ export default function EmulatorPage() {
                   cv: A.cv,
                 })}
               </p>
-            </div>
-          </section>
+            </>,
+          )}
 
-          <section className="em-sec" id="emu-check" data-stage="check" data-rise="">
-            {mark('check', 4)}
-            {note(
-              'check',
-              t('emu.check.title', { defaultValue: 'It tries to break its own answer' }),
-              t('emu.check.body', {
-                defaultValue:
-                  'It repeats the run at half the step and with a second seed. If the regime label, the rate or the irregularity changes beyond the tolerance written in the plan, the answer is reported as unstable.',
-              }),
-              [
-                {
-                  k: 'seed',
-                  v: B
-                    ? `2000 ${A.rate} Hz CV ${A.cv} · 2001 ${B.rate} Hz CV ${B.cv}`
-                    : `2000 ${A.rate} Hz CV ${A.cv}`,
-                },
-              ],
-            )}
-            <div className="em-pen-wrap">
+          {step(
+            'check',
+            4,
+            t('emu.check.title', { defaultValue: 'It tries to break its own answer' }),
+            t('emu.check.body', {
+              defaultValue:
+                'It repeats the run at half the step and with a second seed. If the regime label, the rate or the irregularity changes beyond the tolerance written in the plan, the answer is reported as unstable.',
+            }),
+            <>
               <p className="em-cap" role="status">
                 {B
                   ? t('emu.check.cap', {
@@ -579,71 +592,101 @@ export default function EmulatorPage() {
                   }),
                 }}
               />
-            </div>
-          </section>
+            </>,
+            [
+              {
+                k: 'seed',
+                v: B ? `2000 ${A.rate} Hz CV ${A.cv} · 2001 ${B.rate} Hz CV ${B.cv}` : `2000 ${A.rate} Hz CV ${A.cv}`,
+              },
+            ],
+          )}
 
-          <section className="em-sec em-sec--last" id="emu-log" data-stage="log" data-rise="">
-            {mark('log', 5)}
-            {note(
-              'log',
-              t('emu.log.title', { defaultValue: 'It writes the entry' }),
-              t('emu.log.body', {
-                defaultValue:
-                  'The run joins the Ledger, chained to the one before it. Anyone with the entry can execute it again and compare output hashes.',
-              }),
-            )}
-            <div className="em-pen-wrap em-record">
+          {step(
+            'log',
+            5,
+            t('emu.log.title', { defaultValue: 'It writes the entry' }),
+            t('emu.log.body', {
+              defaultValue:
+                'The run joins the Ledger, chained to the one before it. Anyone with the entry can execute it again and compare output hashes.',
+            }),
+            <>
               <p className="em-cap">
                 {t('emu.card.caption', { defaultValue: 'An illustrative run record (hashes shortened and invented)' })}
               </p>
-              <pre className="em-card">
+              <pre className="em-card" dir="ltr">
                 {CARD.map((r) => `${r.k.padEnd(7, ' ')}${r.v}`).join('\n')}
               </pre>
-              <Link to="/adaptive-intelligence/ledger" className="em-link">
+              <Link to="/adaptive-intelligence/ledger" className="ai-more">
                 {t('emu.hero.ledger', { defaultValue: 'See the record it writes' })}
+                <Chevron />
               </Link>
-            </div>
-          </section>
-        </div>
-        <div className="em-tear" aria-hidden="true" />
+            </>,
+          )}
+        </Band>
 
-        <section className="em-errata" aria-labelledby="emu-limits-h">
-          <h2 className="em-h2" id="emu-limits-h">
-            {t('emu.limits.title', { defaultValue: 'What the Emulator does not decide' })}
-          </h2>
-          <ul>
-            <li>
-              <strong>{t('emu.limits.q.title', { defaultValue: 'It does not choose your question.' })}</strong>{' '}
-              {t('emu.limits.q.body', {
-                defaultValue:
-                  'It will tell you a model cannot answer a question, such as asking a point neuron about dendrites. It will not tell you the question is worth asking.',
-              })}
-            </li>
-            <li>
-              <strong>{t('emu.limits.t.title', { defaultValue: 'It does not make a model true.' })}</strong>{' '}
-              {t('emu.limits.t.body', {
-                defaultValue:
-                  'It checks that a simulation solves its equations accurately and repeatably. Whether the equations describe a brain is a separate question that it does not answer.',
-              })}
-            </li>
-            <li>
-              <strong>{t('emu.limits.c.title', { defaultValue: 'It makes no claim about minds.' })}</strong>{' '}
-              {t('emu.limits.c.body', {
-                defaultValue:
-                  'It simulates equations. Nothing it produces is evidence that a simulation experiences anything.',
-              })}
-            </li>
-          </ul>
-          <div className="em-close">
-            <p>{t('emu.close.line', { defaultValue: 'Run it, then try to break it.' })}</p>
-            <Link to="/adaptive-intelligence/contact" className="em-btn">
-              {t('request-access', { defaultValue: 'Request access' })}
-            </Link>
-            <Link to="/adaptive-intelligence/method" className="em-link">
-              {t('emu.close.method', { defaultValue: 'What “matches” means' })}
-            </Link>
-          </div>
-        </section>
+        <Band ground="paper" width="wide" className="em-limits" labelledBy="emu-limits-h">
+          <SectionHead id="emu-limits-h" title={t('emu.limits.title', { defaultValue: 'What the Emulator does not decide' })} />
+          <Tiles>
+            <Tile
+              span={4}
+              eyebrow="01"
+              title={t('emu.limits.q.title', { defaultValue: 'It does not choose your question.' })}
+              body={
+                <p>
+                  {t('emu.limits.q.body', {
+                    defaultValue:
+                      'It will tell you a model cannot answer a question, such as asking a point neuron about dendrites. It will not tell you the question is worth asking.',
+                  })}
+                </p>
+              }
+            />
+            <Tile
+              span={4}
+              eyebrow="02"
+              title={t('emu.limits.t.title', { defaultValue: 'It does not make a model true.' })}
+              body={
+                <p>
+                  {t('emu.limits.t.body', {
+                    defaultValue:
+                      'It checks that a simulation solves its equations accurately and repeatably. Whether the equations describe a brain is a separate question that it does not answer.',
+                  })}
+                </p>
+              }
+            />
+            <Tile
+              span={4}
+              tone="stage"
+              eyebrow="03"
+              title={t('emu.limits.c.title', { defaultValue: 'It makes no claim about minds.' })}
+              body={
+                <p>
+                  {t('emu.limits.c.body', {
+                    defaultValue:
+                      'It simulates equations. Nothing it produces is evidence that a simulation experiences anything.',
+                  })}
+                </p>
+              }
+            />
+          </Tiles>
+        </Band>
+
+        <Band ground="sheet" width="base" className="em-close" labelledBy="emu-close-h">
+          <Cta
+            id="emu-close-h"
+            title={t('emu.close.line', { defaultValue: 'Run it, then try to break it.' })}
+            actions={
+              <>
+                <Link to="/adaptive-intelligence/contact" className="ai-btn">
+                  {t('request-access', { defaultValue: 'Request access' })}
+                </Link>
+                <Link to="/adaptive-intelligence/method" className="ai-more">
+                  {t('emu.close.method', { defaultValue: 'What “matches” means' })}
+                  <Chevron />
+                </Link>
+              </>
+            }
+          />
+        </Band>
       </div>
     </AiPage>
   );

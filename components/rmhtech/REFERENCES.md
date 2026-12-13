@@ -39,6 +39,41 @@ with the small Playwright census below instead.
   took the 1-bit dither for the archive prints (1972, 1984 and one 2010 print), done by `pnpm shelf:build`'s `dither`
   step, not copied from any implementation.
 
+## The page kit (2026-12-13, second pass)
+
+The owner asked for a full redesign of every page, not only the scheme, so each page is now composed from one kit
+(`kit.tsx`, `kit.css`): bands on the three grounds, a two-tone launch headline, bento tiles, large stats, numbered
+chapters, ruled link rows, an oversize line, text that fills as it is read, and a centred close. Its references, found
+with the Awwwards MCP (`search_sites` for Site of the Day winners in the technology category, then `get_site_details`)
+and measured with the census below:
+
+- Apple's product pages, as ideas: one idea per band, light (#f5f5f7, #fff) and black bands taking turns, a semibold
+  headline with a grey second half, a short lede, a blue pill beside a text link with a chevron, and rounded tiles in a
+  bento grid. Took the measure (a 1080px column, 120 to 160px between bands, 28px tile radii) and the order of a band.
+- [CoffeeTech](https://coffee-tech.com/) (Awwwards Site of the Day, 16 Jul 2026): took the giant centred launch line
+  (Inter 500 at about 216px on black), an oversize headline that runs off the edge of its band, product tiles on light
+  grey, large ruled link rows with an arrow, and a centred "learn more" close with two actions. Measured: opacity over
+  0.5s on `cubic-bezier(0.36, 0.15, 0, 0.99)` and transform over 0.7s on `cubic-bezier(0.36, 0, 0.15, 0.99)` for its
+  arrivals, colour over 0.6s for its rows. Left: its photography, its copy and its 12.5px radii.
+- [Wembi](https://wembi.ai/) (Awwwards Site of the Day, 1 Jul 2026, a digital-twin product): took the numbered chapter
+  (01, 02) with its title in stacked lines each on a hairline, body text that fills from grey to ink as it is read, and
+  a centred ruled list. Measured: transform over 1s on `cubic-bezier(0.19, 1, 0.22, 1)` with opacity over 0.5s `ease`,
+  which is the kit's arrival (a 32px rise over 1s on that curve, the opacity over 0.6s). Left: its 3D scenes and its
+  palette.
+
+```text
+https://coffee-tech.com/
+28 opacity | 0.3s | ease
+14 opacity | 0.5s | cubic-bezier(0.36, 0.15, 0, 0.99)
+14 transform | 0.7s | cubic-bezier(0.36, 0, 0.15, 0.99)
+color, border-color | 0.6s | cubic-bezier(0.6, 0.5, 0, 1)
+transform | 1s | cubic-bezier(0.35, 0.01, 0, 0.99)
+https://wembi.ai/
+17 opacity | 0.5s | ease
+15 transform | 1s | cubic-bezier(0.19, 1, 0.22, 1)
+transform | 0.5s | cubic-bezier(0.5, 0, 0, 1)
+```
+
 The 2026-12-09 references of the previous scheme ("the recording": AI for Devs, Never Just a Building, Shelter Dog Wait
 Times, the Atkins and Cajal plates, oscilloscope graticules) are kept below with their census: the spike rule, the
 bar's pulse and the index's plotted blocks still follow them.

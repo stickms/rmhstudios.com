@@ -1,9 +1,10 @@
 /**
- * The simulations index as a scientific plate in the manner of a Hertzsprung-Russell diagram: the five studies plotted
- * like stars on log-log axes, network size across and run cost up, each a disc sized by memory. The ladder of scale
- * rungs runs through them as the sequence; the mouse and the human sit on it as open rings with no study yet. The values
- * are the page's own arithmetic (lib/adaptive-intelligence/compute.ts), at the stated defaults. Below the plate, the key
- * lists the studies in plate order; at phone width the plate carries numerals and the key is the main reading.
+ * The simulations index, composed from the page kit (kit.tsx) as a product page. A launch line, then the plate on the
+ * stage, in the manner of a Hertzsprung-Russell diagram: the five studies plotted like stars on log-log axes, network
+ * size across and run cost up, each a disc sized by memory. The ladder of scale rungs runs through them as the sequence;
+ * the mouse and the human sit on it as open rings with no study yet. The values are the page's own arithmetic
+ * (lib/adaptive-intelligence/compute.ts), at the stated defaults. Then the studies as a bento of tiles in plate order,
+ * each with its three numbers, and the close. At phone width the plate carries numerals and the tiles are the reading.
  *
  * Still path: discs are fully drawn; hover or focus draws the pair of guide lines to the axes with the values.
  */
@@ -11,7 +12,7 @@ import { useId } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
-import { SpikeRule } from '../SpikeRule';
+import { Band, Cta, Hero, SectionHead, Tile } from '../kit';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { useSimulations } from '../simulations';
 import { Pow } from '../Pow';
@@ -282,25 +283,34 @@ export default function SimulationsPage() {
     mouse: t('simsidx.mouse', { defaultValue: 'mouse brain, no study yet' }),
     human: t('simsidx.human', { defaultValue: 'human brain, no study yet' }),
   };
+  const statLabels = {
+    neurons: t('sims.tile.neurons', { defaultValue: 'Neurons' }),
+    flop: t('sims.tile.flop', { defaultValue: 'Compute, real time' }),
+    mem: t('sims.tile.mem', { defaultValue: 'Memory' }),
+  };
   const order: SimulationId[] = ['brunel-2000', 'potjans-diesmann', 'c-elegans', 'hh-dt-study', 'neuromorphic-port'];
   return (
     <AiPage id="simulations" ground="paper">
-      <div className="hr">
-        <header className="hr-head">
-          <div>
-            <p className="ai-kicker">{t('sims.kicker-2', { defaultValue: 'Size against cost' })}</p>
-            <h1 className="hr-title">{t('sims.hero.title', { defaultValue: 'Simulations' })}</h1>
-            <SpikeRule />
-          </div>
-          <p className="hr-lede">
-            {t('sims.hero.line', {
-              defaultValue:
-                'Five studies on published models: a balanced network, a cortical column, a worm’s wiring diagram, an integrator study and a chip port. Each shows its parameters and where it can fail.',
-            })}
-          </p>
-        </header>
+      <Band ground="paper" width="wide" className="ai-sims-open" labelledBy="ai-h1">
+        <Hero
+          eyebrow={t('sims.kicker-2', { defaultValue: 'Size against cost' })}
+          title={t('sims.hero.title-2', { defaultValue: 'Five studies.' })}
+          turn={t('sims.hero.turn', { defaultValue: 'Every number checkable.' })}
+          lede={t('sims.hero.line', {
+            defaultValue:
+              'Five studies on published models: a balanced network, a cortical column, a worm’s wiring diagram, an integrator study and a chip port. Each shows its parameters and where it can fail.',
+          })}
+        />
+      </Band>
 
-        <figure className="hr-plate">
+      <Band ground="screen" width="wide" className="ai-sims-plate" labelledBy="plate-h">
+        <SectionHead
+          id="plate-h"
+          align="center"
+          eyebrow={t('sims.plate.eyebrow', { defaultValue: 'The plate' })}
+          title={t('sims.plate.title', { defaultValue: 'Network size against run cost' })}
+        />
+        <figure className="hr-plate" data-rise="">
           <div className="hr-sheet">
             <Plate compact={false} names={names} labels={labels} />
             <Plate compact names={names} labels={labels} />
@@ -313,56 +323,80 @@ export default function SimulationsPage() {
             })}
           </figcaption>
         </figure>
+      </Band>
 
-        <section className="hr-keysec" aria-labelledby="hr-key-h">
-          <h2 className="hr-h2" id="hr-key-h">
-            {t('sims.list.title', { defaultValue: 'The studies' })}
-          </h2>
-          <p className="hr-sub">
-            {t('sims.list.lede', {
-              defaultValue:
-                'Every number on these pages comes from the cited paper or is computed on the page. Where a result has not been run here, the page says so.',
-            })}
-          </p>
-          <ol className="hr-key">
-            {order.map((id) => {
-              const c = sims.find((x) => x.id === id)!;
-              const star = STARS.find((s) => s.id === id)!;
-              const r = rungById(star.rung);
-              const p = point(r, star.dt, star.bytesPerSynapse);
-              return (
-                <li key={id} className="hr-entry">
-                  <span className="hr-num-big" aria-hidden="true">
-                    {ROMAN[id]}
-                  </span>
-                  <div className="hr-entry-body">
-                    <h3 className="hr-entry-h">
-                      <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: id }}>
-                        {c.title}
-                      </Link>
-                    </h3>
-                    <p className="hr-entry-field">{c.field}</p>
-                    <p className="hr-entry-text">{c.summary}</p>
-                    <p className="hr-entry-data">
-                      {lf.number(r.neurons)} {t('compute.fly.neurons', { defaultValue: 'neurons' })}
-                      <span aria-hidden="true"> · </span>
-                      {formatSi(p.flop, 'FLOP/s')}
-                      <span aria-hidden="true"> · </span>
-                      {formatSi(p.mem, 'B')}
-                    </p>
+      <Band ground="paper" width="wide" className="ai-sims-list" labelledBy="hr-key-h">
+        <SectionHead
+          id="hr-key-h"
+          eyebrow={t('sims.list.eyebrow', { defaultValue: 'In plate order' })}
+          title={t('sims.list.title', { defaultValue: 'The studies' })}
+          lede={t('sims.list.lede', {
+            defaultValue:
+              'Every number on these pages comes from the cited paper or is computed on the page. Where a result has not been run here, the page says so.',
+          })}
+        />
+        <ol className="ai-tiles hr-key">
+          {order.map((id, i) => {
+            const c = sims.find((x) => x.id === id)!;
+            const star = STARS.find((s) => s.id === id)!;
+            const r = rungById(star.rung);
+            const p = point(r, star.dt, star.bytesPerSynapse);
+            return (
+              <Tile
+                key={id}
+                as="li"
+                span={i < 2 ? 6 : 4}
+                className="hr-entry"
+                eyebrow={
+                  <>
+                    <span className="hr-roman-n">{ROMAN[id]}</span>
+                    <span aria-hidden="true"> · </span>
+                    {c.field}
+                  </>
+                }
+                title={
+                  <Link to="/adaptive-intelligence/simulations/$simulation" params={{ simulation: id }} className="hr-entry-a">
+                    {c.title}
+                  </Link>
+                }
+                body={<p>{c.summary}</p>}
+              >
+                <dl className="hr-entry-data">
+                  <div>
+                    <dt>{statLabels.neurons}</dt>
+                    <dd>{lf.number(r.neurons)}</dd>
                   </div>
-                </li>
-              );
-            })}
-          </ol>
-        </section>
+                  <div>
+                    <dt>{statLabels.flop}</dt>
+                    <dd>{formatSi(p.flop, 'FLOP/s')}</dd>
+                  </div>
+                  <div>
+                    <dt>{statLabels.mem}</dt>
+                    <dd>{formatSi(p.mem, 'B')}</dd>
+                  </div>
+                </dl>
+              </Tile>
+            );
+          })}
+        </ol>
+      </Band>
 
-        <nav className="hr-see" aria-label={t('sims.close.label', { defaultValue: 'See also' })}>
-          <p>{t('sims.close.line', { defaultValue: 'Every run leaves a record you can execute again.' })}</p>
-          <Link to="/adaptive-intelligence/ledger">{t('sims.close.ledger', { defaultValue: 'Open the Ledger' })}</Link>
-          <Link to="/adaptive-intelligence/method">{t('sims.close.method', { defaultValue: 'How we validate' })}</Link>
-        </nav>
-      </div>
+      <Band ground="sheet" width="base" className="ai-sims-close" labelledBy="sims-close-h">
+        <Cta
+          id="sims-close-h"
+          title={t('sims.close.line', { defaultValue: 'Every run leaves a record you can execute again.' })}
+          actions={
+            <>
+              <Link to="/adaptive-intelligence/ledger" className="ai-btn">
+                {t('sims.close.ledger', { defaultValue: 'Open the Ledger' })}
+              </Link>
+              <Link to="/adaptive-intelligence/method" className="ai-btn ai-btn--ghost">
+                {t('sims.close.method', { defaultValue: 'How we validate' })}
+              </Link>
+            </>
+          }
+        />
+      </Band>
     </AiPage>
   );
 }

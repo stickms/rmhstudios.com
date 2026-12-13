@@ -1,17 +1,18 @@
 /**
- * Ethics: sentences the site may and may not say about minds, shown one at a time. Each rule of the claims discipline
- * is a pair: the claim we do not make, set large, and the sentence we do make. As the first passes through the middle
- * of the screen a periwinkle line strikes it out and the second arrives beneath it (CSS scroll-driven animation, no
- * script). Where that is unsupported, or motion is reduced, the page shows the final state: struck, and replaced.
- * The open questions about simulated minds follow as a quiet numbered list, then further reading.
- * The site makes no claim that any simulation is conscious.
+ * Ethics, as a product page on the kit (kit.tsx): sentences the site may and may not say about minds. A launch line, then
+ * the claims discipline on the stage, one pair to a screen: the claim we do not make, set large, and the sentence we do
+ * make. As the claim passes through the middle of the screen an orange line strikes it out and the second sentence
+ * arrives beneath it (CSS scroll-driven animation, no script). Where that is unsupported, or under Still, the page shows
+ * the final state: struck, and replaced. The open questions about simulated minds follow as four tiles, then further
+ * reading and the close. The site makes no claim that any simulation is conscious.
  */
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { AiPage } from '../Shell';
-import { SpikeRule } from '../SpikeRule';
+import { Band, Cta, Hero, SectionHead, Tile } from '../kit';
 import { RefList } from '../Refs';
 import './ethics.css';
+
 
 export default function EthicsPage() {
   const { t } = useTranslation('c-rmhtech');
@@ -97,87 +98,107 @@ export default function EthicsPage() {
   ];
 
   return (
-    <AiPage id="ethics" ground="screen" className="et">
-      <header className="et-head">
-        <p className="et-kicker">{t('ethics.kicker', { defaultValue: 'Five sentences, one at a time' })}</p>
-        <h1 className="et-title">{t('ethics.hero.title', { defaultValue: 'Ethics' })}</h1>
-        <SpikeRule className="et-spike" />
-        <p className="et-lede">
-          {t('ethics.hero.line', {
+    <AiPage id="ethics" ground="paper" className="et">
+      {/* ── the launch line ── */}
+      <Band ground="paper" width="wide" className="et-open" labelledBy="ai-h1">
+        <Hero
+          eyebrow={t('ethics.hero.title', { defaultValue: 'Ethics' })}
+          title={t('ethics.hero.title-2', { defaultValue: 'Five claims we do not make.' })}
+          turn={t('ethics.hero.turn', { defaultValue: 'And what we say instead.' })}
+          lede={t('ethics.hero.line', {
             defaultValue:
               'How we keep our claims honest, and the questions about simulated minds that are open and that we do not pretend to have answered.',
           })}
-        </p>
-        <h2 className="et-rules-h">{t('ethics.rules.title', { defaultValue: 'Claims discipline' })}</h2>
-      </header>
+        />
+      </Band>
 
-      <ol className="et-stack">
-        {pairs.map((p, i) => (
-          <li key={p.id} className="et-line">
-            <p className="et-count" aria-hidden="true">
-              <span>{String(i + 1).padStart(2, '0')}</span>
-              <span className="et-count-of">
-                {t('ethics.of', { defaultValue: 'of {{n}}', n: String(pairs.length).padStart(2, '0') })}
-              </span>
-            </p>
-            <div className="et-pair">
-              <p className="et-claim">
-                <span className="et-tag">{notClaimed}</span>
-                <s>
-                  <span className="et-struck">{p.claim}</span>
-                </s>
+      {/* ── the claims discipline, one pair to a screen ── */}
+      <Band ground="screen" width="wide" className="et-rules" labelledBy="et-rules-h">
+        <SectionHead
+          id="et-rules-h"
+          align="center"
+          eyebrow={t('ethics.kicker', { defaultValue: 'Five sentences, one at a time' })}
+          title={t('ethics.rules.title', { defaultValue: 'Claims discipline' })}
+        />
+        <ol className="et-stack">
+          {pairs.map((p, i) => (
+            <li key={p.id} className="et-line">
+              <p className="et-count" aria-hidden="true">
+                <span>{String(i + 1).padStart(2, '0')}</span>
+                <span className="et-count-of">
+                  {t('ethics.of', { defaultValue: 'of {{n}}', n: String(pairs.length).padStart(2, '0') })}
+                </span>
               </p>
-              <p className="et-rule">
-                <span className="et-tag">{weSay}</span>
-                {p.rule}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <section className="et-q" aria-labelledby="q-h">
-        <div className="et-q-head">
-          <h2 className="et-h2" id="q-h">
-            {t('ethics.q.title', { defaultValue: 'Open questions about simulated minds' })}
-          </h2>
-          <p className="et-q-lede">
-            {t('ethics.q.lede', {
-              defaultValue:
-                'We list these as questions because they are. The roadmap literature raises them for whole brain emulation, which has not been achieved.',
-            })}
-          </p>
-        </div>
-        <ol className="et-qlist">
-          {questions.map((q) => (
-            <li key={q.id} className="et-qitem">
-              <h3>{q.title}</h3>
-              <p>{q.body}</p>
+              <div className="et-pair">
+                <p className="et-claim">
+                  <span className="et-tag">{notClaimed}</span>
+                  <s>
+                    <span className="et-struck">{p.claim}</span>
+                  </s>
+                </p>
+                <p className="et-rule">
+                  <span className="et-tag">{weSay}</span>
+                  {p.rule}
+                </p>
+              </div>
             </li>
           ))}
         </ol>
-      </section>
+      </Band>
 
-      <section className="et-read" aria-labelledby="eth-refs-h">
-        <h2 className="et-h3" id="eth-refs-h">
-          {t('ethics.refs.title', { defaultValue: 'Further reading' })}
-        </h2>
-        <RefList ids={['sandberg-bostrom-2008']} className="et-refs" />
-      </section>
+      {/* ── the open questions, as four tiles, and further reading ── */}
+      <Band ground="sheet" width="wide" className="et-q" labelledBy="q-h">
+        <SectionHead
+          id="q-h"
+          eyebrow={t('ethics.q.eyebrow', { defaultValue: 'Open questions' })}
+          title={t('ethics.q.title', { defaultValue: 'Open questions about simulated minds' })}
+          lede={t('ethics.q.lede', {
+            defaultValue:
+              'We list these as questions because they are. The roadmap literature raises them for whole brain emulation, which has not been achieved.',
+          })}
+        />
+        <ol className="ai-tiles et-qlist">
+          {questions.map((q, i) => (
+            <Tile
+              key={q.id}
+              as="li"
+              span={6}
+              className="et-qitem"
+              eyebrow={<span className="et-q-n">{String(i + 1).padStart(2, '0')}</span>}
+              title={q.title}
+              body={<p>{q.body}</p>}
+            />
+          ))}
+        </ol>
+        <div className="et-read">
+          <SectionHead
+            id="eth-refs-h"
+            level={3}
+            title={t('ethics.refs.title', { defaultValue: 'Further reading' })}
+          />
+          <div data-rise="">
+            <RefList ids={['sandberg-bostrom-2008']} className="et-refs" />
+          </div>
+        </div>
+      </Band>
 
-      <footer className="et-foot">
-        <p className="et-foot-line">
-          {t('ethics.close.line', { defaultValue: 'The responsible claim is usually the smaller one.' })}
-        </p>
-        <p className="et-foot-links">
-          <Link to="/adaptive-intelligence/open-problems" className="et-link">
-            {t('ethics.close.open', { defaultValue: 'Open problems' })}
-          </Link>
-          <Link to="/adaptive-intelligence/contact" className="et-link">
-            {t('ethics.close.contact', { defaultValue: 'Write to us' })}
-          </Link>
-        </p>
-      </footer>
+      {/* ── the close ── */}
+      <Band ground="screen" width="base" className="et-close" labelledBy="et-close-h">
+        <Cta
+          id="et-close-h"
+          title={t('ethics.close.line', { defaultValue: 'The responsible claim is usually the smaller one.' })}
+          actions={
+            <>
+              <Link to="/adaptive-intelligence/open-problems" className="ai-btn">
+                {t('ethics.close.open', { defaultValue: 'Open problems' })}
+              </Link>
+              <Link to="/adaptive-intelligence/contact" className="ai-btn ai-btn--ghost">
+                {t('ethics.close.contact', { defaultValue: 'Write to us' })}
+              </Link>
+            </>
+          }
+        />
+      </Band>
     </AiPage>
   );
 }

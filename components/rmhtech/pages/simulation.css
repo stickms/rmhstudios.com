@@ -1,96 +1,41 @@
-/* /adaptive-intelligence/simulations/$simulation: a line-printer job listing on green-bar fanfold, the site's own paper
-   (the site scheme: shell.css), over a band of the scope screen. Bands alternate the plain sheet and the chart paper;
-   the tractor holes are punched through to the screen. A line printer prints one colour, so every mark is ink and the
-   second series of a figure is indigo. Ink on paper 14.18, ink-2 on paper 7.47, on sheet 16.52 and 8.70. Every vertical
-   measure is a multiple of --lh so the three-line bands sit under the lines. */
-.ai-p-simulation {
-  --lp-paper: var(--ai-sheet);
-  --lp-ink: var(--ai-ink);
-  --lp-mute: var(--ai-ink-2);
-  --lp-band: var(--ai-paper);
-  --lp-red: var(--ai-ink);
-  --lp-pen2: var(--ai-indigo);
-  --lh: 22px;
-  --feed: 44px;
-  --gutter: 56px;
+/* ════════════════════════════════════════════════════════════════════════
+   /adaptive-intelligence/simulations/$simulation: one study as a product page, composed from the kit (kit.css). What is
+   only this page's is here: the job's block-letter banner under the launch line, the parameters as a ruled spec list,
+   the study's figure in a stage tile (SimulationFigures.tsx draws it with the lp-* marks styled below), the Ledger
+   record, the lists and the sources. DM Mono for the job name and the Ledger record only, which are data.
+   ════════════════════════════════════════════════════════════════════════ */
+
+.ai-sim-open {
+  padding-block-end: clamp(56px, 8vw, 104px);
 }
-.lp {
-  padding: clamp(16px, 3vw, 40px) clamp(8px, 2vw, 24px) 72px;
+.tmc-root .ai-p-simulation .ai-sim-open .ai-hero2-title {
+  font-size: clamp(42px, 6.6vw, 88px);
 }
-.lp-sheet {
-  /* The listing is printed paper on the screen: its links take the paper's ring (verdigris, 6.1:1 on the sheet), not
-     the screen's phosphor (1.45:1 here). */
-  --ai-focus: var(--ai-verdigris);
-  position: relative;
-  max-inline-size: 1000px;
-  margin-inline: auto;
-  color: var(--lp-ink);
-  background-color: var(--lp-paper);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    var(--lp-band) 0,
-    var(--lp-band) calc(var(--lh) * 3),
-    transparent calc(var(--lh) * 3),
-    transparent calc(var(--lh) * 6)
-  );
+.tmc-root .ai-p-simulation .ai-sim-open .ai-hero2-lede {
+  max-inline-size: 48ch;
+}
+.lp-job {
   font-family: var(--ai-font-mono);
   font-size: 13px;
-  line-height: var(--lh);
 }
-.lp-sheet :lang(ar) {
-  font-family: var(--ai-font-arabic);
-}
-.lp-feed {
-  position: absolute;
-  inset-block: 0;
-  inline-size: var(--feed);
-  background-color: rgba(29, 29, 31, 0.06);
-  background-image: radial-gradient(circle at 50% 50%, var(--p-bg) 0 6px, transparent 6.6px);
-  background-size: 100% 24px;
-  background-position: 0 6px;
-}
-.lp-feed--a {
-  inset-inline-start: 0;
-  border-inline-end: 1px dashed var(--ai-meta);
-}
-.lp-feed--b {
-  inset-inline-end: 0;
-  border-inline-start: 1px dashed var(--ai-meta);
-}
-.lp-page {
-  position: relative;
-  counter-reset: seq;
-  padding-block: calc(var(--lh) * 2) calc(var(--lh) * 2);
-  padding-inline: calc(var(--feed) + 24px);
-  text-shadow: 0.35px 0 0 currentColor;
-}
-.tmc-root .lp-page :where(h1, h2, p, ol, ul, dl, dd, dt, pre) {
-  font-family: inherit;
-  font-weight: 400;
-  font-size: inherit;
-  line-height: var(--lh);
-  margin: 0;
-  letter-spacing: 0;
-  text-transform: none;
-  text-wrap: wrap;
-}
+
+/* the banner: the job name in 5 by 7 block letters, the one mark of the listing it used to be */
 .lp-banner {
-  display: grid;
-  align-items: center;
-  justify-items: start;
-  block-size: calc(var(--lh) * var(--banner-lines, 8));
-  overflow: hidden;
+  display: block;
 }
 .lp-banner-svg {
   display: block;
-  inline-size: min(100%, calc(var(--cols) * 20px));
+  inline-size: min(100%, calc(var(--cols) * 22px));
   block-size: auto;
-  fill: var(--lp-ink);
+  fill: var(--p-ink);
+}
+.lp-banner-svg rect {
+  rx: 0.18px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .lp-banner-svg rect {
     animation: lp-print 1ms steps(1) both;
-    animation-delay: calc(var(--y) * 80ms + 60ms);
+    animation-delay: calc(var(--y) * 80ms + 420ms);
   }
   @keyframes lp-print {
     from {
@@ -98,288 +43,227 @@
     }
   }
 }
-.lp-line {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 3ch;
-  position: relative;
-  font-size: 13px;
-  letter-spacing: 0.04em;
+
+/* ── the summary ───────────────────────────────────────────────────────── */
+.ai-sim-summary .ai-fill {
+  max-inline-size: 32ch;
+  font-size: clamp(24px, 3.2vw, 44px);
 }
-.lp-fold::after {
-  content: '';
-  position: absolute;
-  inset-inline: calc(-1 * (var(--feed) + 24px));
-  inset-block-end: 0;
-  border-block-end: 1px dashed var(--ai-meta);
-}
-.tmc-root .lp-link {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
-.tmc-root .ai-page .lp-link:hover {
-  color: var(--lp-pen2);
-}
-.lp-line .lp-link {
-  display: inline-block;
-  padding-block: calc(var(--lh) / 2);
-  min-block-size: 44px;
-  box-sizing: border-box;
-}
-.lp-sec {
-  display: block;
-  padding-block-end: var(--lh);
-}
-.lp-tag {
-  letter-spacing: 0.08em;
-  color: var(--lp-red);
-  padding-block-start: var(--lh);
-}
-.tmc-root .lp-page .lp-h1 {
-  font-size: clamp(19px, 2.4vw, 26px);
-  line-height: calc(var(--lh) * 2);
-  max-inline-size: 36ch;
-  text-wrap: balance;
-}
-.tmc-root .lp-page .lp-h2 {
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-size: 12px;
-  padding-block-start: var(--lh);
-}
-.lp-r {
-  position: relative;
-  counter-increment: seq 10;
-  padding-inline-start: var(--gutter);
-  max-inline-size: calc(var(--gutter) + 74ch);
-  overflow-wrap: anywhere;
-}
-.lp-r::before {
-  content: counter(seq);
-  content: counter(seq) / '';
-  position: absolute;
-  inset-inline-start: 0;
-  inline-size: calc(var(--gutter) - 14px);
-  text-align: end;
-  font-size: 11px;
-  color: var(--lp-mute);
-  text-shadow: none;
-}
-.lp-q-text {
-  font-size: 15px;
-}
-.lp-note {
-  color: var(--lp-mute);
+
+/* ── the parameters: a ruled spec list ─────────────────────────────────── */
+.lp-dl {
+  display: grid;
+  border-block-start: 1px solid var(--p-rule);
 }
 .lp-fact {
   display: grid;
-  grid-template-columns: 13ch minmax(0, 1fr);
-  column-gap: 2ch;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px 32px;
+  padding-block: clamp(18px, 2.4vw, 28px);
+  border-block-end: 1px solid var(--p-rule);
+}
+@media (min-width: 760px) {
+  .lp-fact {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    align-items: baseline;
+  }
 }
 .lp-fact dt {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-  overflow-wrap: normal;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 12px;
+  color: var(--p-ink);
+  font: 600 clamp(19px, 1.8vw, 24px) / 1.25 var(--ai-font-display);
+  letter-spacing: -0.02em;
 }
-.lp-fact dt::after {
-  content: ' ................................................';
-  content: ' ................................................' / '';
-  color: var(--lp-mute);
+.lp-fact dd {
+  margin: 0;
+  color: var(--p-ink-2);
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.45;
+  letter-spacing: -0.012em;
 }
-.lp-step {
-  display: grid;
-  grid-template-columns: 8ch minmax(0, 1fr);
-  column-gap: 2ch;
-}
-.lp-step-n {
-  letter-spacing: 0.05em;
-  color: var(--lp-mute);
-}
-.lp-step strong {
-  font-weight: 400;
-  text-shadow: 0.7px 0 0 currentColor;
-}
-.lp-list .lp-r {
-  padding-inline-start: calc(var(--gutter) + 3ch);
-}
-.lp-list .lp-r::after {
-  content: '*';
-  position: absolute;
-  inset-inline-start: var(--gutter);
+
+/* ── the figure, in a stage tile ───────────────────────────────────────── */
+.lp-figure {
+  margin: 0;
 }
 .lp-plot {
   display: flex;
-  align-items: center;
   justify-content: center;
-  margin-inline-start: var(--gutter);
-  block-size: calc(var(--lh) * var(--fig-lines, 16));
-  max-inline-size: 640px;
-  box-shadow: inset 0 0 0 1px var(--lp-ink);
-  padding-inline: 8px;
-  text-shadow: none;
+  padding: clamp(20px, 4vw, 56px);
+  border-radius: var(--ai-tile-r);
+  background: var(--p-sheet);
+}
+.tmc-root .ai-p-simulation .lp-cap {
+  max-inline-size: 66ch;
+  margin: clamp(24px, 3vw, 36px) auto 0;
+  color: var(--p-ink-2);
+  font-size: 16px;
+  line-height: 1.6;
+  text-align: center;
 }
 .lp-fig {
   display: block;
-  block-size: 100%;
-  inline-size: auto;
-  max-inline-size: 100%;
+  inline-size: 100%;
+  max-inline-size: 820px;
+  block-size: auto;
   aspect-ratio: 400 / 260;
   overflow: visible;
 }
 .lp-ax text {
-  font: 400 11px/1 var(--ai-font-mono);
-  fill: var(--lp-ink);
+  font: 400 11px/1 var(--ai-font-text);
+  fill: var(--plot-text);
 }
 .lp-ax line {
-  stroke: var(--lp-ink);
+  stroke: var(--plot-axis);
   stroke-width: 1;
 }
 .lp-lab {
-  font: 400 11px/1 var(--ai-font-mono);
-  fill: var(--lp-ink);
+  font: 400 11px/1 var(--ai-font-text);
+  fill: var(--p-ink);
 }
 .lp-big {
-  font: 400 40px/1 var(--ai-font-mono) !important;
+  font: 600 40px/1 var(--ai-font-display) !important;
+  fill: var(--p-ink);
+  letter-spacing: -0.03em;
 }
 .lp-dot {
-  fill: var(--lp-ink);
+  fill: var(--p-ink);
+}
+.lp-dot--sq {
+  fill: var(--plot-line);
 }
 .lp-dot--o {
-  fill: var(--lp-paper);
-  stroke: var(--lp-ink);
+  fill: var(--p-sheet);
+  stroke: var(--plot-b);
   stroke-width: 1.5;
 }
 .lp-th {
-  stroke: var(--lp-ink);
+  stroke: var(--p-mute);
   stroke-width: 1;
   stroke-dasharray: 4 3;
 }
 .lp-bar {
-  fill: var(--lp-ink);
+  fill: var(--plot-line);
 }
 .lp-bar--i {
-  stroke: var(--lp-ink);
+  stroke: var(--plot-b);
   stroke-width: 1.2;
 }
 .lp-hatch {
-  stroke: var(--lp-ink);
+  stroke: var(--plot-b);
   stroke-width: 1.4;
 }
 .lp-node {
-  fill: var(--lp-ink);
+  fill: var(--plot-line);
 }
 .lp-trace {
   fill: none;
-  stroke: var(--lp-ink);
+  stroke: var(--plot-line);
   stroke-width: 1.8;
 }
 .lp-trace--b {
-  stroke: var(--lp-pen2);
+  stroke: var(--plot-b);
   stroke-dasharray: 6 3;
 }
 .lp-trace--q8 {
   stroke-width: 1.2;
 }
 .lp-trace--q4 {
-  stroke: var(--lp-pen2);
+  stroke: var(--plot-b);
   stroke-width: 1.4;
   stroke-dasharray: 4 2;
 }
 .lp-trace--q2 {
+  stroke: var(--p-ink);
   stroke-width: 2.2;
   stroke-dasharray: 1 3;
   stroke-linecap: round;
 }
-.lp-pre {
-  display: block;
-  margin-inline-start: var(--gutter);
-  padding: var(--lh) 12px;
-  box-shadow: inset 0 0 0 1px var(--lp-ink);
-  overflow-x: auto;
-  white-space: pre;
-  font-size: 12.5px;
-  max-inline-size: 640px;
-}
-.lp-refs .lp-r {
-  font-size: 12.5px;
-}
-.lp-pager {
-  display: block;
-  padding-block-start: var(--lh);
-}
-.lp-pager a {
-  display: block;
-  padding-block: calc(var(--lh) / 2);
-  min-block-size: 44px;
-  box-sizing: border-box;
-  margin-inline-start: var(--gutter);
-  max-inline-size: 74ch;
-}
-.lp-pager-k {
-  display: inline-block;
-  min-inline-size: 9ch;
-  color: var(--lp-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 11px;
-  text-decoration: none;
+
+/* ── the steps ─────────────────────────────────────────────────────────── */
+.lp-step-n {
+  font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 719px) {
-  .ai-p-simulation {
-    --lh: 20px;
-    --feed: 20px;
-    --gutter: 34px;
-    --banner-lines: 5;
-    --fig-lines: 13;
-  }
-  .lp-sheet {
-    font-size: 12px;
-  }
-  .lp-page {
-    padding-inline: calc(var(--feed) + 10px);
-  }
-  .lp-feed {
-    background-image: radial-gradient(circle at 50% 50%, var(--p-bg) 0 4px, transparent 4.6px);
-    background-size: 100% 18px;
-  }
-  .lp-r {
-    max-inline-size: none;
-  }
-  .lp-r::before {
-    inline-size: calc(var(--gutter) - 8px);
-    font-size: 9px;
-  }
-  .lp-fact {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lp-step {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .lp-plot {
-    padding-inline: 4px;
-  }
-  .lp-fold::after {
-    inset-inline: calc(-1 * (var(--feed) + 10px));
-  }
-  .lp-pager a {
-    margin-inline-start: var(--gutter);
-  }
+/* ── the Ledger record ─────────────────────────────────────────────────── */
+.tmc-root .ai-p-simulation .lp-pre {
+  display: block;
+  margin: 0 auto;
+  max-inline-size: 760px;
+  padding: clamp(20px, 3vw, 36px);
+  overflow-x: auto;
+  border-radius: 20px;
+  background: var(--p-sheet);
+  color: var(--p-ink);
+  font: 400 clamp(13px, 1.3vw, 15px) / 1.75 var(--ai-font-mono);
+  white-space: pre;
+  text-align: start;
 }
-@media (min-width: 720px) {
-  .ai-p-simulation {
-    --banner-lines: 8;
-  }
+.lp-more {
+  margin-block-start: 24px;
+  text-align: center;
+}
+
+/* ── the checks: lists in tiles ────────────────────────────────────────── */
+.tmc-root .ai-p-simulation .lp-list {
+  display: grid;
+  gap: 12px;
+  padding-inline-start: 1.9rem;
+  list-style: '⚠\00a0\00a0';
+}
+.lp-list li::marker {
+  color: var(--p-accent-2);
+}
+
+/* ── the sources ───────────────────────────────────────────────────────── */
+.lp-refs {
+  display: grid;
+  border-block-start: 1px solid var(--p-rule);
+  counter-reset: ref;
+}
+.lp-refs li {
+  position: relative;
+  padding-block: clamp(18px, 2.4vw, 26px);
+  padding-inline-start: 3rem;
+  border-block-end: 1px solid var(--p-rule);
+  color: var(--p-ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+  counter-increment: ref;
+}
+.lp-refs li::before {
+  content: counter(ref, decimal-leading-zero);
+  position: absolute;
+  inset-inline-start: 0;
+  color: var(--p-mute);
+  font: 600 17px/1.5 var(--ai-font-display);
+  font-variant-numeric: tabular-nums;
+}
+.lp-ref-authors {
+  color: var(--p-ink);
+  font-weight: 600;
+}
+.lp-ref-venue {
+  color: var(--p-mute);
+}
+.tmc-root .ai-p-simulation .lp-link {
+  color: var(--p-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* ── the close ─────────────────────────────────────────────────────────── */
+.lp-pager {
+  margin-block-start: clamp(64px, 9vw, 120px);
 }
 
 /* figures are numeric and read left to right in every language: keeps SVG text anchors from mirroring */
 .ai-page svg {
   direction: ltr;
+}
+
+/* ── Arabic: Inter has no Arabic glyphs ─────────────────────────────── */
+.ai-p-simulation :is(.lp-fact dt, .lp-big):lang(ar) {
+  font-family: var(--ai-font-arabic);
+  letter-spacing: 0;
 }
