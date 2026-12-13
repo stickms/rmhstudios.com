@@ -227,6 +227,8 @@ export interface LibraryExportRow {
 export async function exportLibraryForAccount(userId: string): Promise<LibraryExportRow[]> {
   const rows = await prisma.researchSavedWork.findMany({
     where: { userId },
+    // The library's own quota bounds it; the cap only makes that explicit.
+    take: LIBRARY_LIMITS.papers,
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: {
       workId: true,

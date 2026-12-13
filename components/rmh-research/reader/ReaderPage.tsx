@@ -31,8 +31,11 @@ export function quoteSourceFor(rec: CiteRecord, page: number): string {
   return [who, rec.year ?? 'n.d.', `p. ${page}`].join(', ');
 }
 
+/** The page reached in each paper on this device, one key per paper (`lib/device-data/registry.ts`). */
+const LOCAL_PAGE_PREFIX = 'rr-read:';
+
 function useLocalPage(id: string) {
-  const key = `rr-read:${id}`;
+  const key = LOCAL_PAGE_PREFIX + id;
   const [page, setPage] = useState<number | null>(null);
   useEffect(() => {
     const n = Number.parseInt(readString(key) ?? '', 10);

@@ -5,6 +5,7 @@
  * `public/vendor/pdfjs/`, recorded in its README.
  */
 import type * as PdfjsLib from 'pdfjs-dist';
+import { orFallback } from '@/lib/errors/settle';
 
 export type Pdfjs = typeof PdfjsLib;
 export type PdfDocument = PdfjsLib.PDFDocumentProxy;
@@ -61,7 +62,8 @@ interface OutlineNode {
 type RawOutline = OutlineNode[];
 
 export async function readOutline(doc: PdfDocument, max = 200): Promise<OutlineEntry[]> {
-  const raw = ((await doc.getOutline().catch(() => null)) ?? []) as RawOutline;
+  // A PDF whose outline cannot be read still opens; the failure is reported, the contents list is just empty.
+  const raw = ((await orFallback(doc.getOutline(), null, { source: 'rmh-research:pdf-outline' })) ?? []) as RawOutline;
   const out: OutlineEntry[] = [];
   const walk = async (items: RawOutline, depth: number) => {
     for (const item of items) {
