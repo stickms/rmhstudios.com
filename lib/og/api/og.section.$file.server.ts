@@ -6,6 +6,8 @@ import { liveStatsFor } from '@/lib/og/live-stats.server';
 import { renderPageCard } from '@/lib/og/page-card.server';
 import { renderMedSectionCard } from '@/lib/og/med-card.server';
 import { renderDeeplinkCard } from '@/lib/og/deeplink-card.server';
+import { renderAiCard } from '@/lib/og/ai-card.server';
+import { isAiCardPath } from '@/lib/og/static-card-index';
 import { apps } from '@/lib/catalog';
 import { CpuGateFullError } from '@/lib/images/cpu-gate.server';
 import { mulberry32, shuffle } from '@/lib/core/rng';
@@ -68,6 +70,23 @@ export const route = apiRoute('/api/og/section/$file', {
       // RMH Deeplink too: the lapis card (`lib/og/deeplink-card.server.tsx`).
       if (card.file === 'deeplink') {
         const png = await renderDeeplinkCard({ eyebrow: card.eyebrow, title: card.title, subtitle: card.subtitle });
+        return new Response(new Uint8Array(png), {
+          headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        });
+      }
+      // Adaptive Intelligence too: every page of the microsite in its keynote look (`lib/og/ai-card.server.tsx`).
+      if (isAiCardPath(card.path)) {
+        const png = await renderAiCard({
+          file: card.file,
+          eyebrow: card.eyebrow,
+          title: card.title,
+          subtitle: card.subtitle,
+          path: card.path,
+          art: card.art ?? null,
+        });
         return new Response(new Uint8Array(png), {
           headers: {
             'Content-Type': 'image/png',

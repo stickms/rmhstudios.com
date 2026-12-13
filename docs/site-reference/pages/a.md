@@ -80,6 +80,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/adaptive-intelligence/careers` | — | public | `app/routes/adaptive-intelligence/careers.tsx` |
 | `/adaptive-intelligence/compute` | — | public | `app/routes/adaptive-intelligence/compute.tsx` |
 | `/adaptive-intelligence/contact` | — | public | `app/routes/adaptive-intelligence/contact.tsx` |
+| `/adaptive-intelligence/credits` | — | public | `app/routes/adaptive-intelligence/credits.tsx` |
 | `/adaptive-intelligence/emulator` | — | public | `app/routes/adaptive-intelligence/emulator.tsx` |
 | `/adaptive-intelligence/ethics` | — | public | `app/routes/adaptive-intelligence/ethics.tsx` |
 | `/adaptive-intelligence/fly` | — | public | `app/routes/adaptive-intelligence/fly.tsx` |

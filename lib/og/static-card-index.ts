@@ -53,19 +53,18 @@ export const DEEPLINK_CARD_VERSION = 'dl-1';
  */
 export const CALC_CARD_VERSION = 'calc-1';
 
-/** By section card file or dynamic card kind; everything else is `OG_CARD_VERSION`. */
-const CARD_VERSIONS: Readonly<Record<string, string>> = {
-  post: POST_CARD_VERSION,
-  rmhcalculator: CALC_CARD_VERSION,
-  deeplink: DEEPLINK_CARD_VERSION,
-  med: MED_CARD_VERSION,
-  'med-live': MED_CARD_VERSION,
-  'med-school': MED_CARD_VERSION,
-};
+/**
+ * The Adaptive Intelligence cards in the microsite's own keynote look (`lib/og/ai-card.server.tsx`), 2026-12-13: each
+ * page on its own ground (light grey or black), the swirl mark, Inter tracked tight and the page's photograph or plate.
+ */
+export const AI_CARD_VERSION = 'ai-1';
 
-/** The `?v=` a card URL carries: its family's own version, or the site's. */
-export function cardVersionFor(fileOrKind: string): string {
-  return CARD_VERSIONS[fileOrKind] ?? OG_CARD_VERSION;
+/** The microsite every Adaptive Intelligence card answers for. */
+export const AI_CARD_BASE = '/adaptive-intelligence';
+
+/** Whether a card's path is a page of the Adaptive Intelligence microsite (drawn by `lib/og/ai-card.server.tsx`). */
+export function isAiCardPath(path: string): boolean {
+  return path === AI_CARD_BASE || path.startsWith(`${AI_CARD_BASE}/`);
 }
 
 /** `[path prefix, card file]`, in `STATIC_CARDS` order. */
@@ -145,12 +144,53 @@ export const STATIC_CARD_INDEX: readonly (readonly [string, string])[] = [
   ['/dunesday', 'dunesday'],
   ['/design', 'design'],
   ['/adaptive-intelligence', 'adaptive-intelligence'],
+  ['/adaptive-intelligence/fly', 'ai-fly'],
+  ['/adaptive-intelligence/lab', 'ai-lab'],
+  ['/adaptive-intelligence/models', 'ai-models'],
+  ['/adaptive-intelligence/models/lif', 'ai-model-lif'],
+  ['/adaptive-intelligence/models/izhikevich', 'ai-model-izhikevich'],
+  ['/adaptive-intelligence/models/hodgkin-huxley', 'ai-model-hodgkin-huxley'],
+  ['/adaptive-intelligence/models/multicompartment', 'ai-model-multicompartment'],
+  ['/adaptive-intelligence/models/rate', 'ai-model-rate'],
+  ['/adaptive-intelligence/simulations', 'ai-simulations'],
+  ['/adaptive-intelligence/simulations/brunel-2000', 'ai-sim-brunel-2000'],
+  ['/adaptive-intelligence/simulations/potjans-diesmann', 'ai-sim-potjans-diesmann'],
+  ['/adaptive-intelligence/simulations/c-elegans', 'ai-sim-c-elegans'],
+  ['/adaptive-intelligence/simulations/hh-dt-study', 'ai-sim-hh-dt-study'],
+  ['/adaptive-intelligence/simulations/neuromorphic-port', 'ai-sim-neuromorphic-port'],
+  ['/adaptive-intelligence/emulator', 'ai-emulator'],
+  ['/adaptive-intelligence/method', 'ai-method'],
+  ['/adaptive-intelligence/ledger', 'ai-ledger'],
+  ['/adaptive-intelligence/compute', 'ai-compute'],
+  ['/adaptive-intelligence/neuromorphic', 'ai-neuromorphic'],
+  ['/adaptive-intelligence/ethics', 'ai-ethics'],
+  ['/adaptive-intelligence/open-problems', 'ai-open-problems'],
+  ['/adaptive-intelligence/careers', 'ai-careers'],
+  ['/adaptive-intelligence/contact', 'ai-contact'],
+  ['/adaptive-intelligence/credits', 'ai-credits'],
   ['/terms', 'legal'],
   ['/privacy', 'legal'],
   ['/cookies', 'legal'],
   ['/copyright', 'legal'],
   ['/security', 'legal'],
 ];
+
+/** By section card file or dynamic card kind; everything else is `OG_CARD_VERSION`. */
+const CARD_VERSIONS: Readonly<Record<string, string>> = {
+  post: POST_CARD_VERSION,
+  rmhcalculator: CALC_CARD_VERSION,
+  deeplink: DEEPLINK_CARD_VERSION,
+  med: MED_CARD_VERSION,
+  'med-live': MED_CARD_VERSION,
+  'med-school': MED_CARD_VERSION,
+  // Every card that answers for an Adaptive Intelligence page, read off the index so a new page's card is covered.
+  ...Object.fromEntries(STATIC_CARD_INDEX.filter(([p]) => isAiCardPath(p)).map(([, f]) => [f, AI_CARD_VERSION])),
+};
+
+/** The `?v=` a card URL carries: its family's own version, or the site's. */
+export function cardVersionFor(fileOrKind: string): string {
+  return CARD_VERSIONS[fileOrKind] ?? OG_CARD_VERSION;
+}
 
 /** Longest path first, so the most specific match wins. */
 const BY_LENGTH = [...STATIC_CARD_INDEX].sort((a, b) => b[0].length - a[0].length);

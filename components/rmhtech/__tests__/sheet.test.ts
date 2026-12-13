@@ -80,7 +80,8 @@ describe('model ids and the registry', () => {
     for (const p of AI_PAGES) expect(['paper', 'sheet', 'screen']).toContain(p.ground);
     expect(pageFor('/adaptive-intelligence/models')?.page.id).toBe('models');
     expect(pageFor('/adaptive-intelligence/nowhere')).toBeNull();
-    expect(AI_PAGES.length).toBe(16);
+    expect(AI_PAGES.length).toBe(17);
+    expect(pageFor('/adaptive-intelligence/credits')?.page.id).toBe('credits');
   });
   it('each page draws on the ground the registry gives it (Layout stamps that ground on the root)', () => {
     // The bar, the root and the document behind Safari's bars take their colour from the registry's ground, so it has

@@ -8,7 +8,7 @@ const DESC = 'Request early access to the Emulator, or write to the team.';
 
 export const Route = createFileRoute('/adaptive-intelligence/contact')({
   head: () => ({
-    meta: buildMeta({ title: TITLE, description: DESC, path: PATH, image: '/brand/adaptive-intelligence-og.png' }),
+    meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
     links: [buildCanonical(PATH)],
   }),
   component: ContactPage,

@@ -30,8 +30,10 @@ export type KeynotePhoto = {
   year: number;
   /** 1-bit Atkinson prints are scaled without smoothing. */
   bitmap?: boolean;
-  /** Photographer and licence, as the credit line prints them (names are not translated). */
+  /** Photographer and licence, as the credits page prints them (names are not translated). */
   credit: string;
+  /** Where the original is published: its Commons file page, or the photographer's own site. */
+  source: string;
 };
 
 const DIR = '/adaptive-intelligence/keynote';
@@ -44,6 +46,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 1200,
     year: 2006,
     credit: 'Albert Watson, used with permission',
+    source: 'https://www.albertwatson.net/',
   },
   'bitmap-1972': {
     id: 'bitmap-1972',
@@ -53,6 +56,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     year: 1972,
     bitmap: true,
     credit: 'Homestead High School yearbook, public domain',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_in_1972_Pegasus.jpg',
   },
   'bitmap-1984': {
     id: 'bitmap-1984',
@@ -62,6 +66,8 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     year: 1984,
     bitmap: true,
     credit: 'Bernard Gotfryd, public domain',
+    source:
+      'https://commons.wikimedia.org/wiki/File:Steve_Jobs_and_Macintosh_computer,_January_1984,_by_Bernard_Gotfryd-_border_cropped.jpg',
   },
   'bitmap-2010': {
     id: 'bitmap-2010',
@@ -71,6 +77,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     year: 2010,
     bitmap: true,
     credit: 'Matthew Yohe, CC BY-SA 3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_Headshot_2010-CROP.jpg',
   },
   'gotfryd-1984': {
     id: 'gotfryd-1984',
@@ -79,6 +86,8 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 1200,
     year: 1984,
     credit: 'Bernard Gotfryd, public domain',
+    source:
+      'https://commons.wikimedia.org/wiki/File:Steve_Jobs_and_Macintosh_computer,_January_1984,_by_Bernard_Gotfryd-_border_cropped.jpg',
   },
   'macworld-2005': {
     id: 'macworld-2005',
@@ -87,9 +96,26 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 1198,
     year: 2005,
     credit: 'mylerdude, CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Stevejobs_Macworld2005.jpg',
   },
-  'joi-2007': { id: 'joi-2007', widths: [480, 960], w: 960, h: 1200, year: 2007, credit: 'Joi Ito, CC BY 2.0' },
-  'wwdc-2007': { id: 'wwdc-2007', widths: [480, 960], w: 960, h: 1200, year: 2007, credit: 'Acaben, CC BY-SA 2.0' },
+  'joi-2007': {
+    id: 'joi-2007',
+    widths: [480, 960],
+    w: 960,
+    h: 1200,
+    year: 2007,
+    credit: 'Joi Ito, CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_(cropped).jpg',
+  },
+  'wwdc-2007': {
+    id: 'wwdc-2007',
+    widths: [480, 960],
+    w: 960,
+    h: 1200,
+    year: 2007,
+    credit: 'Acaben, CC BY-SA 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_WWDC07.jpg',
+  },
   'talk-portrait-2008': {
     id: 'talk-portrait-2008',
     widths: [480, 960],
@@ -97,6 +123,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 1200,
     year: 2008,
     credit: 'Tom Coates, CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_talks_about_the_iPhone_(2197013436)_(cropped).jpg',
   },
   'headshot-2010': {
     id: 'headshot-2010',
@@ -105,6 +132,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 1200,
     year: 2010,
     credit: 'Matthew Yohe, CC BY-SA 3.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_Headshot_2010-CROP.jpg',
   },
   'tablet-2010': {
     id: 'tablet-2010',
@@ -113,6 +141,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 1200,
     year: 2010,
     credit: 'Matt Buchanan, CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_with_the_Apple_iPad_no_logo.jpg',
   },
   'leopard-2008': {
     id: 'leopard-2008',
@@ -121,6 +150,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 720,
     year: 2008,
     credit: 'Tom Coates, CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_talks_about_Leopard_(2196994134).jpg',
   },
   'lasica-2007': {
     id: 'lasica-2007',
@@ -129,6 +159,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 720,
     year: 2007,
     credit: 'JD Lasica, CC BY 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_(352583094).jpg',
   },
   'wraps-up-2007': {
     id: 'wraps-up-2007',
@@ -137,6 +168,7 @@ export const PHOTOS: Record<KeynotePhotoId, KeynotePhoto> = {
     h: 720,
     year: 2007,
     credit: 'Ben Stanfield, CC BY-SA 2.0',
+    source: 'https://commons.wikimedia.org/wiki/File:Steve_Jobs_Wraps_Up_Keynote_(541444577).jpg',
   },
 };
 

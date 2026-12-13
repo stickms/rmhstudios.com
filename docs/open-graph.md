@@ -70,6 +70,11 @@ on the site (L8). So do the RMH Med Schools cards (`lib/og/med-card.server.tsx`:
 tiles and the status colours, with the palette restated from `features/medschools/ui/medschools/palette.css` and held
 equal by `lib/og/__tests__/med-school-card.test.ts`. A family drawn in its own design carries its own version
 (`MED_CARD_VERSION`, through `cardVersionFor` in `lib/og/static-card-index.ts`), so redrawing it moves only its URLs.
+RMH Deeplink's card is `lib/og/deeplink-card.server.tsx` (`DEEPLINK_CARD_VERSION`). Every Adaptive Intelligence page
+has its own card in the microsite's keynote look (`lib/og/ai-card.server.tsx`, `AI_CARD_VERSION`, Inter from
+`public/fonts/og/Inter-*.ttf`): the page's ground, the swirl mark, the hero line with its grey turn and the page's
+photograph or plate, one `STATIC_CARDS` entry per page under `/adaptive-intelligence` (each model and study included,
+named by its `$param` route), held to the page registry and the palette by `lib/og/__tests__/ai-card.test.ts`.
 
 ---
 

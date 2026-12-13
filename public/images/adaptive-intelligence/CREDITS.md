@@ -1,7 +1,8 @@
 # Adaptive Intelligence: image credits
 
 Pictures served by `/adaptive-intelligence`. Every file is listed with its source, author, licence, the day it was
-taken and what was changed. Shelf rules: `docs/design-sources.md`.
+taken and what was changed. Shelf rules: `docs/design-sources.md`. The site prints these credits on `/adaptive-intelligence/credits`, not
+beside the pictures.
 
 | File | Source | Author | Licence | Link | Taken | Changes |
 | --- | --- | --- | --- | --- | --- | --- |

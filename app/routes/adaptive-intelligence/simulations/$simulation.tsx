@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import SimulationPage from '@/components/rmhtech/pages/SimulationPage';
 import { SIMULATION_HEAD, isSimulationId } from '@/lib/adaptive-intelligence/simulations';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 // The head reads its English title and summary from lib/adaptive-intelligence/simulations.ts,
 // not from the page's translated data: what a route touches outside its component
@@ -19,7 +19,8 @@ export const Route = createFileRoute('/adaptive-intelligence/simulations/$simula
         title: `${title} — Adaptive Intelligence`,
         description,
         path,
-        image: '/brand/adaptive-intelligence-og.png',
+        // Each study has its own card in the microsite's look (lib/og/static-cards.ts).
+        image: ogCardPath('section', `ai-sim-${params.simulation}`),
       }),
       links: [buildCanonical(path)],
     };

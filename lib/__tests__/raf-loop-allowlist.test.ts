@@ -431,6 +431,11 @@ const ALLOW = new Set<string>([
   // and requests no successor. Mouse only; cleanup removes the listeners and cancels the pending frame. The still path
   // never subscribes.
   'components/rmhtech/keynote/PageBand.tsx',
+  // Adaptive Intelligence keynote hall: the ring of prints that page scroll turns. Not a loop: a scroll event requests
+  // ONE frame (none while one is pending), the frame writes the ring's one transform and requests no successor. The
+  // passive listener exists only while the hall is within a screen of the viewport (IntersectionObserver); cleanup
+  // removes it and cancels the pending frame. The still path (reduced motion, Globe motion) never subscribes.
+  'components/rmhtech/keynote/KeynoteHall.tsx',
   // Adaptive Intelligence fly brain: the arena's paint loop (three.js, or the 2D top-down fallback). It runs only while
   // the simulation runs AND the stage is on screen (IntersectionObserver in Simulator.tsx) AND the tab is visible;
   // `sync()` cancels the frame the moment any of the three fails, and `visibilitychange` stops the run. Each frame

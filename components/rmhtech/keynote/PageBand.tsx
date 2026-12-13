@@ -16,8 +16,11 @@ import './keynote.css';
 
 type Band = { photo: KeynotePhotoId; quote: string; cite: string; alt: string };
 
-/** Literal `t()` calls, one band per page, so the extractor finds every key. */
-function useBands(): Partial<Record<AiPageId, Band>> {
+/**
+ * The photograph and quote at the foot of each page, by page; the credits page reads which page shows which print.
+ * Literal `t()` calls, one band per page, so the extractor finds every key.
+ */
+export function useBands(): Partial<Record<AiPageId, Band>> {
   const { t } = useTranslation('c-rmhtech');
   const stage = t('keynote.band.alt-stage', { defaultValue: 'Steve Jobs on a keynote stage, in black and white.' });
   return {
@@ -202,9 +205,7 @@ export function PageBand() {
               />
             </div>
           </div>
-          <figcaption className="kn-band-credit">
-            {p.year} · {t('keynote.band.credit', { defaultValue: 'Photograph: {{credit}}', credit: p.credit })}
-          </figcaption>
+          <figcaption className="kn-band-credit">{p.year}</figcaption>
         </figure>
         <blockquote className="kn-band-quote">
           <p>{band.quote}</p>

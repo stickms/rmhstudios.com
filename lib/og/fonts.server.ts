@@ -20,6 +20,9 @@ export const OG_FONT_DM_SANS = 'DM Sans';
 /** RMH Deeplink keeps its own display face on its cards (`./deeplink-card.server`), as its pages do (L8). */
 export const OG_FONT_IM_FELL = 'IM Fell English';
 
+/** Adaptive Intelligence keeps its own face on its cards (`./ai-card.server`), as its pages do (L8). */
+export const OG_FONT_INTER = 'Inter';
+
 type Weight = 400 | 500 | 600 | 700 | 800;
 const SANS_FILES: Record<Weight, string> = {
   400: 'Geist-400.ttf',
@@ -108,4 +111,14 @@ export function imFellFontFaces(): { name: string; data: Buffer; weight: 400; st
     { name: OG_FONT_IM_FELL, data: readFont('ImFellEnglish-400.ttf'), weight: 400, style: 'normal' },
     { name: OG_FONT_IM_FELL, data: readFont('ImFellEnglish-400-italic.ttf'), weight: 400, style: 'italic' },
   ];
+}
+
+/** Inter 400 and 600 (static instances of the vendored variable face): the Adaptive Intelligence cards. */
+export function interFontFaces(): SatoriFont[] {
+  return ([400, 600] as const).map((weight) => ({
+    name: OG_FONT_INTER,
+    data: readFont(`Inter-${weight}.ttf`),
+    weight,
+    style: 'normal' as const,
+  }));
 }

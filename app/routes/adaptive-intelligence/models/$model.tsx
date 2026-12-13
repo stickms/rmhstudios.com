@@ -1,7 +1,7 @@
 import { createFileRoute, notFound } from '@tanstack/react-router';
 import ModelPage from '@/components/rmhtech/pages/ModelPage';
 import { MODEL_HEAD, isModelId } from '@/lib/adaptive-intelligence/models';
-import { buildCanonical, buildMeta } from '@/lib/seo';
+import { buildCanonical, buildMeta, ogCardPath } from '@/lib/seo';
 
 // The head reads its English title and summary from lib/adaptive-intelligence/models.ts,
 // not from the page's translated data: what a route touches outside its component
@@ -19,7 +19,8 @@ export const Route = createFileRoute('/adaptive-intelligence/models/$model')({
         title: `${title} — Adaptive Intelligence`,
         description,
         path,
-        image: '/brand/adaptive-intelligence-og.png',
+        // Each model has its own card in the microsite's look (lib/og/static-cards.ts).
+        image: ogCardPath('section', `ai-model-${params.model}`),
       }),
       links: [buildCanonical(path)],
     };

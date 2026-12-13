@@ -34,9 +34,6 @@ export function Memorial() {
           />
           <NeuronPortrait src={photoSrc(PHOTOS.memorial, 600)} onDeveloped={() => setDeveloped(true)} />
         </div>
-        <figcaption className="kn-mem-credit">
-          {t('keynote.memorial.credit', { defaultValue: 'Photograph: {{credit}}', credit: PHOTOS.memorial.credit })}
-        </figcaption>
       </figure>
       <div className="kn-mem-text">
         <p className="kn-mem-kicker">{t('keynote.memorial.kicker', { defaultValue: 'In memoriam' })}</p>
