@@ -17,11 +17,12 @@ jobs:
     # 35 (was 25): it also restores, and on a miss installs, the ARM node_modules (setup-deps, below).
     timeout-minutes: 35
     steps:
-      # Blobless, without docs/ (.dockerignore drops it from the context); the workspace manifests stay for pnpm.
+      # Every blob in the fetch (public/ stays, so blobless is slower: lib/__tests__/ci-checkouts.test.ts), without docs/
+      # (.dockerignore drops it from the context); the workspace manifests stay for pnpm.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          filter: blob:limit=1g
           persist-credentials: false
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*

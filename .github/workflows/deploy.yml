@@ -161,12 +161,13 @@ jobs:
       full_digest: ${{ steps.images.outputs.full }}
       exchange_digest: ${{ steps.images.outputs.exchange }}
     steps:
-      # Blobless, without docs/: .dockerignore drops all of docs/ from the build context, and no step here reads it
+      # Every blob in the fetch (public/ stays, so blobless is slower: lib/__tests__/ci-checkouts.test.ts), without
+      # docs/: .dockerignore drops all of docs/ from the build context, and no step here reads it
       # (commit-summary.sh reads history, not files). The workspace manifests stay, as everywhere pnpm may look.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          filter: blob:limit=1g
           fetch-depth: 2
-          filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
@@ -417,10 +418,11 @@ jobs:
       S3_REGION: ${{ secrets.S3_REGION }}
       S3_FORCE_PATH_STYLE: 'false' # R2 uses virtual-hosted-style addressing
     steps:
-      # It reads public/{music,models,sprites} and the manifests setup-deps hashes; nothing here reads docs/.
+      # It reads public/{music,models,sprites} and the manifests setup-deps hashes; nothing here reads docs/. Every
+      # blob in the fetch: with public/ kept, blobless is slower (lib/__tests__/ci-checkouts.test.ts).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          filter: blob:none
+          filter: blob:limit=1g
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*

@@ -25,18 +25,21 @@ const timed = async <T>(fn: () => Promise<T>): Promise<{ value: T; ms: number }>
 
 describe('xlsx reader is linear on pathological parts', () => {
   const SIZE = 12_000_000;
+  // Each part runs in 0.2-0.6 s on an idle machine and has taken 1.3 s on a busy CI shard. A quadratic scan of
+  // millions of unclosed tags would take minutes, so 5 s still catches the regression without failing on load.
+  const BUDGET_MS = 5_000;
 
   it('12 MB of unclosed <row> finishes at once', async () => {
     const buf = await workbookWith({ 'xl/worksheets/sheet1.xml': '<row>'.repeat(SIZE / 5) });
     const { value, ms } = await timed(() => readXlsx(buf, 500));
     expect(value[0]?.rows).toEqual([]);
-    expect(ms).toBeLessThan(1_000);
+    expect(ms).toBeLessThan(BUDGET_MS);
   });
 
   it('12 MB of unclosed <c> inside one row finishes at once', async () => {
     const buf = await workbookWith({ 'xl/worksheets/sheet1.xml': `<row>${'<c>'.repeat(SIZE / 3)}` });
     const { ms } = await timed(() => readXlsx(buf, 500));
-    expect(ms).toBeLessThan(1_000);
+    expect(ms).toBeLessThan(BUDGET_MS);
   });
 
   it('12 MB of unclosed <si> and <t> finishes at once', async () => {
@@ -46,7 +49,7 @@ describe('xlsx reader is linear on pathological parts', () => {
     });
     const { value, ms } = await timed(() => readXlsx(buf, 500));
     expect(value[0]?.rows.length).toBeLessThanOrEqual(1);
-    expect(ms).toBeLessThan(1_000);
+    expect(ms).toBeLessThan(BUDGET_MS);
   });
 
   it('12 MB of unclosed <rPh> and <v> finishes at once', async () => {
@@ -55,7 +58,7 @@ describe('xlsx reader is linear on pathological parts', () => {
       'xl/sharedStrings.xml': `<sst><si>${'<rPh>'.repeat(SIZE / 5)}`,
     });
     const { ms } = await timed(() => readXlsx(buf, 500));
-    expect(ms).toBeLessThan(1_000);
+    expect(ms).toBeLessThan(BUDGET_MS);
   });
 
   it('a real small sheet still reads', async () => {
