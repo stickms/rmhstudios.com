@@ -72,25 +72,37 @@ jobs:
       # A pull request's first push restores main's newest entry; every later push restores the entry its own last
       # passing push saved, so it rechecks only what changed since then and not the whole diff against main again. An
       # entry a pull request saves lives in its own cache scope (refs/pull/N/merge), which no other pull request and
-      # not main can read. tsc rechecks by file hash, so build info is correct whichever commit wrote it. The key
-      # carries the lockfile, .npmrc and the project configs: a build info records how each import resolved, and one
-      # from another dependency layout can keep a resolution that no longer holds (a type that is `any` with no error),
-      # so those changes start cold.
+      # not main can read. tsc rechecks by file hash, so build info is correct whichever commit wrote it. The key has
+      # two segments. The first is the lockfile and .npmrc: a build info records how each import resolved, and one from
+      # another dependency layout can keep a resolution that no longer holds (a type that is `any` with no error), so a
+      # change to either starts cold. The second is the project configs (tsconfig*.json), and a change there falls
+      # back to the newest entry with the same dependency layout: a new tsc process re-resolves every import and treats
+      # a file whose resolved references changed as changed, and `tsc -b` rebuilds a project whose root files or
+      # options changed. Before this split, one line added to a tsconfig's `files` ran cold (489 s, 11.0 GB, #2189);
+      # warm, the same kind of edit rebuilds in under 30 s.
       - name: Restore typecheck cache
         id: tsc-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/tsc
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc', 'tsconfig*.json') }}-${{ github.sha }}
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-${{ github.sha }}
           restore-keys: |
-            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc', 'tsconfig*.json') }}-
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-
+            tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-
       - name: Typecheck
         # Far longer than a cold run needs (~5 min with setup), far shorter than the 30 it used to hang for.
         timeout-minutes: 12
+        env:
+          MATCHED_KEY: ${{ steps.tsc-cache.outputs.cache-matched-key }}
+          CONFIG_PREFIX: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-
         run: |
           mkdir -p .cache/tsc
           if [ -f .cache/tsc/site.tsbuildinfo ]; then
-            echo "Typecheck cache restored (${{ steps.tsc-cache.outputs.cache-matched-key }}): incremental run."
+            echo "Typecheck cache restored ($MATCHED_KEY): incremental run."
+            case "$MATCHED_KEY" in
+              "$CONFIG_PREFIX"*) ;;
+              *) echo "tsconfig changed since the restored build; tsc -b rebuilds what the configs change." ;;
+            esac
           else
             echo "::warning::No typecheck cache was restored: this run checks the whole project."
           fi
@@ -107,7 +119,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache/tsc
-          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc', 'tsconfig*.json') }}-${{ github.sha }}
+          key: tsc-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.npmrc') }}-${{ hashFiles('tsconfig*.json') }}-${{ github.sha }}
 
   # Everything that is not the full tsc build runs beside it, on its own runner. tsc needs the whole
   # 16 GB box (see the typecheck job), so the strict-island check and the type-aware lint ratchet (~7 GB)
