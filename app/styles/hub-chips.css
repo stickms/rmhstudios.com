@@ -30,7 +30,7 @@
   --chip-link: var(--chip-accent);
 }
 [data-chip='capital'] { --chip-bg: #eef0eb; --chip-ink: #0b1411; --chip-accent: #0a6b4a; --chip-muted: #44504a; }
-[data-chip='adaptive'] { --chip-bg: #dbe9de; --chip-ink: #0f1a15; --chip-accent: #0b5e50; --chip-muted: #4c5e56; }
+[data-chip='adaptive'] { --chip-bg: #f5f5f7; --chip-ink: #1d1d1f; --chip-accent: #0066cc; --chip-muted: #6e6e73; }
 [data-chip='datacenter'] { --chip-bg: #101214; --chip-ink: #eef1f3; --chip-accent: #ffb347; --chip-muted: #a3acb3; }
 [data-chip='research'] { --chip-bg: #f3ebdb; --chip-ink: #1d1712; --chip-accent: #8a1c1c; --chip-muted: #6a543e; }
 [data-chip='deeplink'] { --chip-bg: #121920; --chip-ink: #eef1f3; --chip-accent: #7fd8cc; --chip-muted: #b9c4cc; }

@@ -319,6 +319,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
+  corner-shape: round;
   background: rgba(210, 210, 215, 0.16);
   color: #f5f5f7;
   font: 400 20px/1 var(--ai-font-text);

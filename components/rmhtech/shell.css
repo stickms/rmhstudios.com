@@ -77,6 +77,7 @@
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--ai-pill);
   color: #ffffff;
   font: 500 14px/1 var(--ai-font-text);
@@ -398,6 +399,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   padding-inline: 22px;
   border: 0;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--ai-pill);
   color: #ffffff;
   font: 400 17px/1.2 var(--ai-font-text);
@@ -515,6 +517,7 @@ html[data-jelly-motion='still'] .tmc-root *::after {
   padding-inline: 14px;
   border: 0;
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--ai-ink);
   font: 500 12px/1 var(--ai-font-text);
@@ -694,6 +697,7 @@ html[data-jelly-motion='still'] .tmc-root .ai-bar-pulse {
   margin-block-start: 32px;
   padding-inline: 22px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--ai-pill);
   color: #ffffff !important;
   font: 400 17px/1 var(--ai-font-text);

@@ -76,7 +76,7 @@ describe('hub identity registry', () => {
    */
   const GROUNDS: Record<string, { file: string; token: string; before?: string }> = {
     capital: { file: 'components/rmh-capital/styles/core.css', token: '--rc-paper' },
-    adaptive: { file: 'components/rmhtech/shell.css', token: '--ai-paper', before: '#f2efe6' },
+    adaptive: { file: 'components/rmhtech/shell.css', token: '--ai-paper' },
     datacenter: { file: 'components/rmh-datacenter/theme.css', token: '--dc-graphite' },
     research: { file: 'components/rmh-research/rmh-research.css', token: '--vellum' },
     // The clinic's page ground is light, and so are both of its neighbours on the hub. Its folder takes the graphite of
