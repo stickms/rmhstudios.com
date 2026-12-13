@@ -441,6 +441,13 @@ const ALLOW = new Set<string>([
   // and requests no successor. Mouse only; cleanup removes the listeners and cancels the pending frame. The still path
   // never subscribes.
   'components/rmhtech/keynote/PageBand.tsx',
+  // Adaptive Intelligence fly brain: the arena's paint loop (three.js, or the 2D top-down fallback). It runs only while
+  // the simulation runs AND the stage is on screen (IntersectionObserver in Simulator.tsx) AND the tab is visible;
+  // `sync()` cancels the frame the moment any of the three fails, and `visibilitychange` stops the run. Each frame
+  // blends the worker's last two poses (about 15 a second) and paints about 40 meshes at a DPR clamped by
+  // gameSurfaceDpr(), allocating nothing. At rest a new pose, view or size requests ONE settling frame and no successor.
+  // `dispose()` cancels both handles on unmount. Under Still nothing starts until the reader presses Start.
+  'components/rmhtech/fly/arena.ts',
 ]);
 
 function collect(dir: string, out: string[] = []): string[] {

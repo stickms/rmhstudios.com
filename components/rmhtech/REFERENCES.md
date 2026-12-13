@@ -136,3 +136,17 @@ What the site does with them (scheme section 5): every control's fill and ink ch
 `cubic-bezier(0.22, 1, 0.36, 1)` and one spike runs along its foot in the same time; the bar's rule carries one pulse
 per navigation and the page's spike rule fires as it lands, 560ms on the plot curve; blocks on the index are plotted in
 from the inline start over 720ms on the same curve.
+
+## The fly arena (2026-12-13)
+
+Three references for `/adaptive-intelligence/fly`, found with the Awwwards MCP. Ideas and measurements only; no code or
+assets were taken.
+
+- **Window to Mars**, https://windowtomars.com/ (nominee). Taken: the framed stage with corner brackets, ruled live
+  readout cells with the label above the value, and a live status chip. Left: the photography, the planet imagery and
+  the orange palette.
+- **Never Just a Building**, https://neverjustabuilding.org. Taken: a dataset drawn as points of light on black, which
+  became the brain map (one point per neuron, lit by its rate). Left: the serif type and the scroll story.
+- **Strike Drive**, https://strikedrive.xyz/. Taken: the raised three-quarter camera on a low-poly diorama and a round
+  pad ringed by a glowing line, which became the circular arena with its blue rim. Left: the driving game, the green
+  palette and every asset.
