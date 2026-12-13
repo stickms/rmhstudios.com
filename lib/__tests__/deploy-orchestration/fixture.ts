@@ -87,9 +87,11 @@ exit 0
 # The two halves deploy.sh runs: \`prepare\` in the background from the migration step, then \`flip\` (the rest of this
 # mock). MOCK_PREPARE_EXIT: prepare's exit code; MOCK_PREPARE_HOLD=1: prepare waits until it is killed.
 # MOCK_PREPARE_INFLIGHT=1: prepare is in a 3 s command (its \`compose run\`) and, as the real script, handles TERM
-# only once that has returned, recording when (prepare-stopped).
+# only once that has returned, recording that it did (prepare-stopped). Its PID is in prepare.pid, and \`discard\`
+# records whether that prepare was still running when the discard began (discard-saw: running or ended).
 case "\${1:-}" in
   prepare)
+    echo "$$" > "$MOCK_ROOT/prepare.pid"
     echo "prepare $(date +%s%3N) \${DATABASE_POOL_SIZE:-unset}" >> "$MOCK_ROOT/prepares"
     echo '[hotswap] Prepared rmhstudios-prod-web-green on 7015 (mock).'
     if [ "\${MOCK_PREPARE_INFLIGHT:-0}" = 1 ]; then
@@ -99,7 +101,11 @@ case "\${1:-}" in
     fi
     if [ "\${MOCK_PREPARE_HOLD:-0}" = 1 ]; then exec sleep 30; fi
     exit "\${MOCK_PREPARE_EXIT:-0}" ;;
-  discard) echo discard >> "$MOCK_ROOT/discards"; date +%s%3N > "$MOCK_ROOT/discard-at"; exit 0 ;;
+  discard)
+    echo discard >> "$MOCK_ROOT/discards"
+    pid=$(cat "$MOCK_ROOT/prepare.pid" 2>/dev/null)
+    if [ -n "$pid" ] && grep -qs hotswap-web "/proc/$pid/cmdline"; then echo running; else echo ended; fi > "$MOCK_ROOT/discard-saw"
+    exit 0 ;;
   flip|'') echo "\${1:-all}" >> "$MOCK_ROOT/flips" ;;
 esac
 if [ "\${MOCK_LATE_FAILURE:-0}" = 1 ]; then
