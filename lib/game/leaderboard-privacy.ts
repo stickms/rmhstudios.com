@@ -2,7 +2,8 @@
  * Leaderboard privacy — the pure half (sprint 05 #01).
  *
  * Who is left off a public game board is decided in `leaderboard-privacy.server.ts` (a member who
- * turned the switch off, and a member who is banned right now). What is done with that set is
+ * turned the switch off, a member who is banned right now, and a member whose account is awaiting
+ * deletion). What is done with that set is
  * here, with no database in it: the over-read that makes room for the hidden rows, the re-rank over
  * what remains, and the where-fragments the boards that filter in the query use.
  *
@@ -141,6 +142,9 @@ export const BOARD_PRIVACY_READ_PATHS = [
 
   // RMexcHange: the season board ranked by rmx-server, named here
   'lib/exchange/leaderboard.server.ts',
+
+  // A game's "Most played by" ranking (players by hours played)
+  'lib/playtime/playtime.server.ts',
 ] as const;
 
 /**
@@ -236,6 +240,10 @@ export const BOARD_PRIVACY_EXEMPT: Readonly<Record<string, BoardPrivacyExemption
   },
   'lib/requests/board.server.ts': {
     reason: 'The public request board ranks requests by votes; an author is the byline of a request they filed.',
+  },
+  'lib/games/store.server.ts': {
+    reason:
+      "'Players also played' reads a game's most-played members only to count which other titles they play; it returns titles and counts, never a member.",
   },
   'lib/trick-week/api/nightrail.tricks.vote.server.ts': {
     reason: "A write that answers with the caller's own vote; no list.",

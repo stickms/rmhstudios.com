@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 interface UserRow {
   id: string;
   bannedUntil: Date | null;
+  deletionScheduledAt?: Date | null;
 }
 interface ProfileRow {
   userId: string;
@@ -88,10 +89,17 @@ vi.mock('@/lib/prisma.server', () => {
       },
     },
     user: {
-      findMany: async ({ where }: { where: { bannedUntil: { gt: Date } } }) => {
+      findMany: async ({
+        where,
+      }: {
+        where: { OR: [{ bannedUntil: { gt: Date } }, { deletionScheduledAt: { not: null } }] };
+      }) => {
         db.calls.user++;
+        const [banned] = where.OR;
         return db.users
-          .filter((u) => u.bannedUntil !== null && u.bannedUntil > where.bannedUntil.gt)
+          .filter(
+            (u) => (u.bannedUntil !== null && u.bannedUntil > banned.bannedUntil.gt) || u.deletionScheduledAt != null,
+          )
           .map((u) => ({ id: u.id }));
       },
     },
@@ -178,6 +186,15 @@ describe('leaderboardHiddenUserIds', () => {
   it('holds members who opted out and members banned right now, not an expired ban', async () => {
     const hidden = await leaderboardHiddenUserIds();
     expect([...hidden].sort()).toEqual(['banned', 'hider']);
+  });
+
+  it('holds a member whose account is scheduled for deletion (hidden immediately)', async () => {
+    db.users.push({ id: 'leaving', bannedUntil: null, deletionScheduledAt: FUTURE });
+    db.players.push(player('leaving', 650));
+    const hidden = await leaderboardHiddenUserIds();
+    expect(hidden.has('leaving')).toBe(true);
+    const rows = await getGameAdapter('void-breaker')!.leaderboard(10);
+    expect(rows.some((r) => r.userId === 'leaving')).toBe(false);
   });
 
   it('returns the same set within 60 s without asking the database again', async () => {

@@ -26,6 +26,8 @@ type Cand = {
     name: string | null;
     image: string | null;
     playtimePrivacy: string;
+    deletionScheduledAt?: Date | null;
+    bannedUntil?: Date | null;
   };
 };
 
@@ -42,7 +44,47 @@ const state = vi.hoisted(() => ({
   candidates: [] as unknown[],
   follows: new Set<string>(),
   locks: new Map<string, Promise<void>>(),
+  // The game boards' hidden set (`leaderboardHiddenUserIds`) and the viewer's blocked pairs (`getBlockedAuthorIds`).
+  hidden: new Set<string>(),
+  blocked: [] as string[],
 }));
+
+/**
+ * The parts of a Prisma `where` the ranking reads use, applied to a candidate row, so a test sees what the query
+ * leaves out (and that `take` is cut after the filter, letting the next player move up).
+ */
+const matchesWhere = vi.hoisted(() => {
+  type W = Record<string, unknown>;
+  type C = { userId: string; gameId: string; user: Record<string, unknown> };
+  const value = (actual: unknown, cond: unknown): boolean => {
+    if (cond === null) return actual == null;
+    if (typeof cond !== 'object' || cond instanceof Date) return actual === cond;
+    const c = cond as W;
+    if ('notIn' in c) return !(c.notIn as unknown[]).includes(actual);
+    if ('in' in c) return (c.in as unknown[]).includes(actual);
+    if ('not' in c) return c.not === null ? actual != null : actual !== c.not;
+    if ('lte' in c) return actual instanceof Date && actual <= (c.lte as Date);
+    if ('gt' in c) return actual instanceof Date && actual > (c.gt as Date);
+    throw new Error(`unsupported condition ${JSON.stringify(cond)}`);
+  };
+  const user = (row: C, follows: Set<string>, w: W): boolean =>
+    Object.entries(w).every(([k, cond]) => {
+      if (k === 'OR') return (cond as W[]).some((sub) => user(row, follows, sub));
+      if (k === 'followers') {
+        const { followerId } = (cond as { some: { followerId: string } }).some;
+        return follows.has(`${followerId}>${row.userId}`);
+      }
+      return value(row.user[k], cond);
+    });
+  const match = (row: C, follows: Set<string>, w: W): boolean =>
+    Object.entries(w).every(([k, cond]) => {
+      if (k === 'OR') return (cond as W[]).some((sub) => match(row, follows, sub));
+      if (k === 'AND') return (cond as W[]).every((sub) => match(row, follows, sub));
+      if (k === 'user') return user(row, follows, cond as W);
+      return value(row[k as 'userId' | 'gameId'], cond);
+    });
+  return match;
+});
 
 const prismaMock = vi.hoisted(() => {
   const key = (w: { userId: string; gameId: string }) => `${w.userId}:${w.gameId}`;
@@ -137,7 +179,11 @@ const prismaMock = vi.hoisted(() => {
           };
         },
       ),
-      findMany: vi.fn(async () => state.candidates),
+      findMany: vi.fn(async ({ where, take }: { where: Record<string, unknown>; take?: number }) =>
+        (state.candidates as Cand[])
+          .filter((c) => matchesWhere(c, state.follows, where))
+          .slice(0, take ?? Infinity),
+      ),
     },
     gamePlaytimeDay: {
       upsert: vi.fn(
@@ -248,6 +294,8 @@ const prismaMock = vi.hoisted(() => {
 vi.mock('@/lib/prisma.server', () => ({
   prisma: prismaMock,
 }));
+vi.mock('@/lib/game/leaderboard-privacy.server', () => ({ leaderboardHiddenUserIds: async () => state.hidden }));
+vi.mock('@/lib/moderation.server', () => ({ getBlockedAuthorIds: async () => state.blocked }));
 
 import { getActivity, listFriendsWhoPlay, listTopPlayers, recordHeartbeat } from '@/lib/playtime/playtime.server';
 
@@ -261,6 +309,8 @@ beforeEach(() => {
   state.candidates = [];
   state.follows.clear();
   state.locks.clear();
+  state.hidden = new Set();
+  state.blocked = [];
   vi.clearAllMocks();
 });
 
@@ -420,5 +470,63 @@ describe('listFriendsWhoPlay / listTopPlayers privacy', () => {
   it('shows the viewer their own row even when private', async () => {
     state.candidates = [cand('viewer', 'private')];
     expect((await listTopPlayers('viewer', 'altair')).map((p) => p.userId)).toEqual(['viewer']);
+  });
+});
+
+describe('listTopPlayers follows the game boards (opt-out, bans, blocks, deletion grace)', () => {
+  const ranked = (...ids: string[]) => ids.map((id, i) => cand(id, 'public', 1000 - i));
+  const top = async (limit = 3) => (await listTopPlayers('viewer', 'altair', limit)).map((p) => p.userId);
+
+  it('leaves out a member who turned the leaderboard switch off, and the next player moves up', async () => {
+    state.candidates = ranked('opted-out', 'a', 'b', 'c');
+    state.hidden = new Set(['opted-out']);
+    expect(await top()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('leaves out a member banned right now (on the hidden set)', async () => {
+    state.candidates = ranked('banned', 'a');
+    state.hidden = new Set(['banned']);
+    expect(await top()).toEqual(['a']);
+  });
+
+  it('leaves out a member in a blocked pair with the viewer, either direction', async () => {
+    state.candidates = ranked('blocked-viewer', 'viewer-blocked', 'a');
+    state.blocked = ['blocked-viewer', 'viewer-blocked'];
+    expect(await top()).toEqual(['a']);
+  });
+
+  it('leaves out a member awaiting deletion, even before the cached hidden set catches up', async () => {
+    state.candidates = ranked('leaving', 'a');
+    state.candidates[0] = { ...(state.candidates[0] as Cand), user: { ...(state.candidates[0] as Cand).user, deletionScheduledAt: T0 } };
+    expect(await top()).toEqual(['a']);
+  });
+
+  it('keeps the viewer’s own row when the viewer is on the hidden set', async () => {
+    state.candidates = ranked('viewer', 'a');
+    state.hidden = new Set(['viewer']);
+    expect(await top()).toEqual(['viewer', 'a']);
+  });
+});
+
+describe('listFriendsWhoPlay leaves out blocked, banned and leaving accounts', () => {
+  const friend = (id: string, user: Partial<Cand['user']> = {}): Cand => {
+    state.follows.add(`viewer>${id}`);
+    const c = cand(id, 'public');
+    return { ...c, user: { ...c.user, ...user } };
+  };
+
+  it('drops a blocked pair, a member banned right now and one awaiting deletion, but not an opted-out member', async () => {
+    state.candidates = [
+      friend('blocked'),
+      friend('banned', { bannedUntil: new Date(Date.now() + 86_400_000) }),
+      friend('ban-over', { bannedUntil: new Date(Date.now() - 86_400_000) }),
+      friend('leaving', { deletionScheduledAt: T0 }),
+      friend('opted-out'),
+      friend('ok'),
+    ];
+    state.blocked = ['blocked'];
+    state.hidden = new Set(['opted-out']);
+    const ids = (await listFriendsWhoPlay('viewer', 'altair')).map((p) => p.userId);
+    expect(ids).toEqual(['ban-over', 'opted-out', 'ok']);
   });
 });
