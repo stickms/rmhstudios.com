@@ -40,11 +40,11 @@ export function VenturesPage() {
     },
     'rmh-research': {
       // Non-breaking hyphens (U+2011): "r-index" never breaks across a line.
-      desc: t('ventures-research-desc-v2', {
+      desc: t('ventures-research-desc-v3', {
         defaultValue:
-          'The research institute. Work across twelve scientific fields, a searchable archive of its papers, and the r‑index, a measure of how far a result travelled.',
+          'A research co-scientist for any field. Look up any paper or researcher, read and cite it, and measure how far a result travelled with the r‑index.',
       }),
-      fact: t('ventures-fact-research-v2', { defaultValue: '12 fields, an archive, the r‑index' }),
+      fact: t('ventures-fact-research-v3', { defaultValue: '26 fields, live search, the r‑index' }),
     },
     'adaptive-intelligence': {
       desc: t('ventures-ai-desc-v2', {

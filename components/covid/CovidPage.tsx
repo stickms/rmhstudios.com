@@ -401,7 +401,7 @@ export function CovidPage() {
       <header className="lk-head" aria-labelledby="cvd-title">
         <Crumbs
           items={[
-            { label: t('nav-archive', { defaultValue: 'Archive' }), to: '/rmh-research/archive' },
+            { label: t('lk-crumb-home', { defaultValue: 'RMH Research' }), to: '/rmh-research' },
             { label: t('lk-crumb', { defaultValue: 'Feature leak' }) },
           ]}
         />

@@ -48,6 +48,7 @@ import {
   registerSohumTrackerAlertCron,
 } from '@/lib/sohumtracker/alerts.server';
 import { AFTER_ERASURE_QUEUE, registerAfterErasureWorker } from '@/lib/account/after-erasure-jobs.server';
+import { R_INDEX_QUEUE, registerRIndexWorker } from '@/lib/rmh-research/r-index-jobs.server';
 import {
   BILLING_RECONCILE_QUEUE,
   registerBillingReconcileCron,
@@ -340,6 +341,7 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   // s09-16 erasure-boards
   // s09-16: a work queue fed by account deletion when an after-erasure step failed (one job per member); retried with backoff, idempotent.
   { queue: AFTER_ERASURE_QUEUE, register: registerAfterErasureWorker },
+  { queue: R_INDEX_QUEUE, register: registerRIndexWorker },
 
   // Sprint 10 (docs/autonomous/sprint-10/plan.md §Anchors)
   // s10-16 speedrun-queue

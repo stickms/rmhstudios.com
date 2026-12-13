@@ -286,20 +286,13 @@ const GROUPS: Group[] = [
   },
   {
     out: 'app/fonts/rmh-research.css',
-    usedBy: 'app/routes/rmh-research.tsx (Playfair Display for display, Spectral for text and Courier Prime for data: the whole academy microsite; the upright Playfair Latin file is preloaded)',
+    usedBy:
+      'app/routes/rmh-research.tsx (Fraunces for display at its optical sizes, Public Sans for text and controls, JetBrains Mono for identifiers and counts: the whole co-scientist microsite; the upright Fraunces and Public Sans Latin files are preloaded)',
     sources: [
-      {
-        pkg: '@fontsource-variable/playfair-display',
-        css: ['wght.css', 'wght-italic.css'],
-        family: 'Playfair Display',
-      },
-      {
-        pkg: '@fontsource/spectral',
-        css: ['400.css', '600.css', '400-italic.css'],
-        family: 'Spectral',
-      },
-      // The site mono (program v2): call numbers, catalogue cards, axis ticks. Data only, never a heading.
-      { pkg: '@fontsource/courier-prime', css: ['400.css', '700.css'], family: 'Courier Prime', latinOnly: true },
+      { pkg: '@fontsource-variable/fraunces', css: ['opsz.css', 'opsz-italic.css'], family: 'Fraunces' },
+      { pkg: '@fontsource-variable/public-sans', css: ['wght.css', 'wght-italic.css'], family: 'Public Sans' },
+      // Data only: DOIs, PMIDs, counts, axis ticks. Never a heading.
+      { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono', latinOnly: true },
     ],
   },
   {

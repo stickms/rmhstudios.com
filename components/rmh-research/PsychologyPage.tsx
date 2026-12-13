@@ -12,7 +12,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { CREDIT_CHANGES, initials, PEOPLE, type Person } from '@/lib/psychology/people';
-import { Arrow, Crumbs, useFieldLabels, useNumber } from './shared';
+import { Arrow, Crumbs, useNumber } from './shared';
 
 type Dest = '/' | '/progress' | '/rmhmusic' | '/study' | '/arcade';
 
@@ -92,7 +92,6 @@ function Card({ item, seed, no, band }: { item: Principle; seed: number; no: str
 
 export default function PsychologyPage() {
   const { t } = useTranslation(['psychology', 'c-rmh-research']);
-  const labels = useFieldLabels();
   const num = useNumber();
 
   const groups: Group[] = [
@@ -377,7 +376,7 @@ export default function PsychologyPage() {
     },
   ];
 
-  const fieldName = labels.name('psychology');
+  const fieldName = t('title', { defaultValue: 'Psychology' });
   const all = groups.flatMap((g) => g.items);
   const noOf = (id: string) => num(all.findIndex((i) => i.id === id) + 1).padStart(2, '0');
 

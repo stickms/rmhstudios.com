@@ -100,17 +100,17 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-pmc/operations` | — | public | `app/routes/rmh-pmc/operations.tsx` |
 | `/rmh-pmc/operators` | redirects to `/rmh-pmc/careers` | public | `app/routes/rmh-pmc/operators.tsx` |
 | `/rmh-research` | — | public | `app/routes/rmh-research/index.tsx` |
-| `/rmh-research/archive` | — | public | `app/routes/rmh-research/archive.tsx` |
-| `/rmh-research/authors` | — | public | `app/routes/rmh-research/authors/index.tsx` |
-| `/rmh-research/authors/:authorId` | Authors — RMH Research | public | `app/routes/rmh-research/authors/$authorId.tsx` |
-| `/rmh-research/cabinet/:fieldId` | The Cabinet of Plates — RMH Research | public | `app/routes/rmh-research/cabinet/$fieldId.tsx` |
-| `/rmh-research/fields` | — | public | `app/routes/rmh-research/fields/index.tsx` |
-| `/rmh-research/fields/:fieldId` | Fields — RMH Research | public | `app/routes/rmh-research/fields/$fieldId.tsx` |
-| `/rmh-research/paper/:paperId` | Archive — RMH Research | public | `app/routes/rmh-research/paper/$paperId.tsx` |
-| `/rmh-research/psychology` | Psychology — RMH Research | public | `app/routes/rmh-research/psychology.tsx` |
-| `/rmh-research/r-index` | — | public | `app/routes/rmh-research/r-index.tsx` |
+| `/rmh-research/archive` | redirects to `/rmh-research/search` | public | `app/routes/rmh-research/archive.tsx` |
+| `/rmh-research/authors` | Researchers \| RMH Research | public | `app/routes/rmh-research/authors/index.tsx` |
+| `/rmh-research/authors/:authorId` | redirects to `/rmh-research/search?kind=authors` | public | `app/routes/rmh-research/authors/$authorId.tsx` |
+| `/rmh-research/fields` | Fields \| RMH Research | public | `app/routes/rmh-research/fields/index.tsx` |
+| `/rmh-research/fields/:fieldId` | redirects to `/rmh-research/fields/$fieldId` | public | `app/routes/rmh-research/fields/$fieldId.tsx` |
+| `/rmh-research/paper/:paperId` | redirects to `/rmh-research/search` | public | `app/routes/rmh-research/paper/$paperId.tsx` |
+| `/rmh-research/psychology` | Psychology \| RMH Research | public | `app/routes/rmh-research/psychology.tsx` |
+| `/rmh-research/r-index` | The r-index \| RMH Research | public | `app/routes/rmh-research/r-index.tsx` |
 | `/rmh-research/reports/feature-leak` | — | public | `app/routes/rmh-research/reports/feature-leak.tsx` |
 | `/rmh-research/reports/optimization` | Speed & Optimization — RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
+| `/rmh-research/search` | Search \| RMH Research | public | `app/routes/rmh-research/search.tsx` |
 | `/rmhbox` | — | sign-in | `app/routes/rmhbox/index.tsx` |
 | `/rmhbox/:lobbyId` | — | sign-in | `app/routes/rmhbox/$lobbyId.tsx` |
 | `/rmhbox/minigames` | RMHbox minigames | sign-in | `app/routes/rmhbox/minigames/index.tsx` |

@@ -420,9 +420,11 @@
   "hub-menu-rebar-visit": "Visit",
   "hub-menu-research-archive": "Archive",
   "hub-menu-research-authors": "Authors",
+  "hub-menu-research-authors-v2": "Researchers",
   "hub-menu-research-fields": "Fields",
   "hub-menu-research-psychology": "Psychology",
   "hub-menu-research-r-index": "The r‑index",
+  "hub-menu-research-search": "Search",
   "hub-menu-rideshare-fares": "Tariff",
   "hub-menu-rideshare-ride": "Request a ride",
   "hub-menu-rideshare-rideshare": "Rideshare",
@@ -1135,9 +1137,11 @@
   "ventures-fact-elections": "Live results, forecasts, leagues",
   "ventures-fact-pmc": "Operators, intelligence cell, logistics",
   "ventures-fact-research-v2": "12 fields, an archive, the r‑index",
+  "ventures-fact-research-v3": "26 fields, live search, the r‑index",
   "ventures-open": "Open {{name}}",
   "ventures-pmc-desc-v2": "The private security arm. Operators, an intelligence cell and a logistics tail, held under a single chain of command.",
   "ventures-research-desc-v2": "The research institute. Work across twelve scientific fields, a searchable archive of its papers, and the r‑index, a measure of how far a result travelled.",
+  "ventures-research-desc-v3": "A research co-scientist for any field. Look up any paper or researcher, read and cite it, and measure how far a result travelled with the r‑index.",
   "ventures-subtitle": "The brands and programmes built around RMH Studios.",
   "your-current-plan": "Your current plan"
 }

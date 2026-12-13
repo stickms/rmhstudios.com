@@ -1,32 +1,10 @@
-import { createFileRoute } from '@tanstack/react-router';
-import ArchivePage from '@/components/rmh-research/ArchivePage';
-import archiveCss from '@/components/rmh-research/pages/archive.css?url';
-import courierLatin from '@/app/fonts/vendor/@fontsource/courier-prime/files/courier-prime-latin-400-normal.woff2?url';
-import courierLatinBold from '@/app/fonts/vendor/@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2?url';
-import { preloadFont } from '@/lib/fonts/self-hosted';
-import { parseArchiveSearch, type ArchiveSearch } from '@/lib/rmh-research/params';
-import { buildMeta, buildCanonical } from '@/lib/seo';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-const PATH = '/rmh-research/archive';
-const TITLE = 'Archive — RMH Research';
-const DESC =
-  'Search every paper RMH Research has published: by title, author, keyword, field and year, ranked by relevance, citations or resonance.';
-
-export type { ArchiveSearch };
-
-// The archive's URL state lives in `lib/rmh-research/search.ts` (`parseArchiveSearch`,
-// tested there): everything the page shows is in the address, so a search is a link,
-// and the search form works as a plain GET form before the page hydrates.
+// The fictional house archive this address held is retired; a search across the live index replaced it. An old
+// link keeps its query.
 export const Route = createFileRoute('/rmh-research/archive')({
-  validateSearch: (search: Record<string, unknown>): ArchiveSearch => parseArchiveSearch(search),
-  head: () => ({
-    meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [
-      buildCanonical(PATH),
-      preloadFont(courierLatin),
-      preloadFont(courierLatinBold),
-      { rel: 'stylesheet', href: archiveCss },
-    ],
-  }),
-  component: ArchivePage,
+  beforeLoad: ({ search }) => {
+    const q = typeof (search as Record<string, unknown>).q === 'string' ? String((search as { q: string }).q) : '';
+    throw redirect({ to: '/rmh-research/search', search: q ? { q: q.slice(0, 300) } : {} });
+  },
 });

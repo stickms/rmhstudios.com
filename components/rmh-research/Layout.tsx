@@ -1,43 +1,36 @@
 /**
- * RMH Research layout shell: the institution's chrome around pages that are
- * each their own room. Scopes the system under `.rmhr-root`, writes the
- * page's key on it (`data-rmhr-page`, see page-keys.ts) so the page's sheet
- * can define its palette as one scoped variable group, and renders the skip
- * link, the bar, the page and the footer. `children` stands in for the page
- * when the route's error or not-found page renders.
- *
- * The entrance reveals of the pages not yet redesigned (`data-rv`,
- * motion/reveals.ts) are wired here once, on `main`, and re-wired on each
- * route change.
+ * RMH Research layout: the bench's chrome around every page. Scopes the design system under `.rr`, writes the page's
+ * key on it (`data-rr-page`, page-keys.ts), and renders the skip link, the bar, the page and the footer. The three
+ * pages that still wear the old folio sheet are wrapped in `.rmhr-root`, the scope `legacy.css` is written for.
+ * `children` stands in for the page when the route's error or not-found page renders.
  */
 import type { ReactNode } from 'react';
 import { Outlet, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { pageKeyFor } from './page-keys';
-import { useReveals } from './motion/reveals';
-import { Footer, Nav } from './shared';
+import { Bar, Foot } from './chrome';
+import { LEGACY_KEYS, pageKeyFor } from './page-keys';
 
 export default function RmhResearchLayout({ children }: { children?: ReactNode }) {
   const { t } = useTranslation('c-rmh-research');
-  const main = useReveals<HTMLElement>();
-  const leaf = useRouterState({
-    select: (s) => {
-      const match = s.matches.at(-1);
-      const params = match?.params as { section?: string } | undefined;
-      return pageKeyFor(match?.routeId, params?.section);
-    },
-  });
+  const leaf = useRouterState({ select: (s) => pageKeyFor(s.matches.at(-1)?.routeId) });
   const key = children ? 'status' : leaf;
+  const page = children ?? <Outlet />;
   return (
-    <div className="rmhr-root" data-rmhr-page={key}>
-      <a className="skip-link" href="#main">
+    <div className="rr" data-rr-page={key}>
+      <a className="rr-skip" href="#main">
         {t('skip-to-content', { defaultValue: 'Skip to content' })}
       </a>
-      <Nav />
-      <main id="main" ref={main}>
-        {children ?? <Outlet />}
+      <Bar page={key} />
+      <main id="main" className="rr-main" tabIndex={-1}>
+        {LEGACY_KEYS.has(key) ? (
+          <div className="rmhr-root" data-rmhr-page={key}>
+            {page}
+          </div>
+        ) : (
+          page
+        )}
       </main>
-      <Footer />
+      <Foot />
     </div>
   );
 }

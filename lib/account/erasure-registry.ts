@@ -1919,6 +1919,12 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
       'Goes with a private highlight when `ReadingHighlight` is erased (`onDelete: Cascade`); the rows of a public highlight stay with it, as published content.',
   },
   ReleaseNote: { decision: 'keep', columns: ['authorId'], reason: PUBLISHED_UNDER_TOMBSTONE },
+  ResearchAuthorMetric: {
+    decision: 'not-member',
+    columns: ['authorId'],
+    reason:
+      "An OpenAlex author id (`A…`, a researcher in the scholarly record), not a site account: the row is the r-index RMH Research measured from public citation data, and holds nothing about who asked for it.",
+  },
   RMHboxMatch: {
     decision: 'deidentify',
     columns: ['winnerUserId'],
