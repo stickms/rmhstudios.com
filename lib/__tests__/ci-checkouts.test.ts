@@ -6,10 +6,15 @@ import YAML from 'yaml';
 /**
  * Which checkouts may be blobless. A partial clone (`filter: blob:none`) fetches the trees at once and every blob
  * the sparse patterns keep at checkout time, and GitHub builds that second pack blob by blob: keeping public/ (24k
- * files) took 36-46 s on the runners, against about 20 s for a full depth-1 fetch, which GitHub serves as one
- * ready pack, plus 3-6 s to check it out (measured 2026-12-13 on both). Without public/ the blobless fetch is the
- * faster one (17 s), so a job that drops public/, or checks out only a few paths, stays blobless.
+ * files) took 36-46 s on the runners, against about 20 s for a fetch of every blob, which GitHub serves as one
+ * pack, plus 3-6 s to check it out (measured 2026-12-13). Without public/ the blobless fetch is the faster one
+ * (17 s), so a job that drops public/, or checks out only a few paths, stays blobless.
+ *
+ * actions/checkout makes any fetch with `sparse-checkout` blobless unless `filter` is set (src/git-source-provider.ts),
+ * so a sparse checkout that keeps public/ sets `filter: blob:limit=1g`: GitHub refuses files over 100 MB, so that
+ * filter leaves out nothing.
  */
+const EVERY_BLOB = 'blob:limit=1g';
 const root = resolve(import.meta.dirname, '../..');
 const dir = resolve(root, '.github/workflows');
 
@@ -51,9 +56,12 @@ describe('workflow checkouts', () => {
     expect(checkouts.map((c) => c.where)).toContain('ci-checks.yml:test');
   });
 
-  it('fetch everything in one pack when they keep public/', () => {
-    const blobless = checkouts.filter((c) => c.with.filter === 'blob:none' && keepsPublic(c.with)).map((c) => c.where);
-    expect(blobless, 'drop `filter: blob:none` from these, or drop public/ from their sparse patterns').toEqual([]);
+  it('fetch every blob in one pack when they keep public/', () => {
+    /** The filter actions/checkout fetches with: blobless when it has sparse patterns and no filter of its own. */
+    const effective = (w: Record<string, unknown>) =>
+      typeof w.filter === 'string' && w.filter ? w.filter : w['sparse-checkout'] ? 'blob:none' : undefined;
+    const blobless = checkouts.filter((c) => keepsPublic(c.with) && effective(c.with) === 'blob:none').map((c) => c.where);
+    expect(blobless, `give these \`filter: ${EVERY_BLOB}\`, or drop public/ from their sparse patterns`).toEqual([]);
   });
 
   it('stay blobless where they drop public/', () => {
