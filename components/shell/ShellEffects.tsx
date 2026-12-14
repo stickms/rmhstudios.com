@@ -6,6 +6,7 @@ import { motionStill } from '@/lib/appearance/prefs';
 import { placeOf, placeShown } from '@/lib/route-arrival';
 import { useInboxCount } from './use-inbox-count';
 import { useRenderedPathname } from './shell-router-state';
+import { useSiteSpotlight } from './use-site-spotlight';
 
 /**
  * What the shell does on every page that is not chrome. Renders nothing visible.
@@ -17,11 +18,13 @@ import { useRenderedPathname } from './shell-router-state';
  *    page, not within a place (a tab or a filter changing the path under one section keeps its own motion), and not
  *    under Still, where the new page is simply there. A place whose held pending view was drawn first (the study
  *    section's) took this fade when that view appeared, and its page replaces the view as `'held'` (lib/route-arrival).
+ *  - Posts, cards, list rows and store tiles take Orbit's pointer light (use-site-spotlight.ts).
  */
 export function ShellEffects() {
   const { data: session } = useSession();
   const inbox = useInboxCount(Boolean(session));
   usePageArrival();
+  useSiteSpotlight();
 
   return <TabBadge count={inbox} />;
 }

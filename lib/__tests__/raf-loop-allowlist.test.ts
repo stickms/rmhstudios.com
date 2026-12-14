@@ -138,12 +138,10 @@ const SCAN_DIRS = ['components', 'app', 'hooks', 'lib', 'stores', 'features'];
 
 /** Files permitted to call requestAnimationFrame (see the doc block above). */
 const ALLOW = new Set<string>([
-  // Home's Stations section (Orbit, 2026-12-14): neither is a loop. HomeStations.tsx coalesces a scroll burst into one
-  // frame (no frame while one is pending, none requested from inside its own callback, cancelled on unmount) and only
-  // while the section is near the viewport. laptop-scene.ts renders ON DEMAND: one frame per change of scroll position,
-  // pointer, size or theme, none requested from inside a frame, none while the section is off screen or the tab is
-  // hidden, a single frame under Still, and `dispose()` cancels the pending one. Cost stated in its header.
-  'components/home/HomeStations.tsx',
+  // Home's hero laptop (Orbit, 2026-12-14): not a loop. laptop-scene.ts renders ON DEMAND: one frame per change of
+  // pointer, size, theme or screen, none while the object is off screen or the tab is hidden, a single frame under
+  // Still, and `dispose()` cancels the pending one. The one run of frames is the lid's opening on arrival, bounded to
+  // 1.4s: each of its frames asks for the next until the lid is open, then none. Cost stated in its header.
   'components/home/laptop-scene.ts',
   // RMH Research's loupe over its plates (E7, 2026-12-14): not a loop. One frame is requested per pointer event that
   // lands on a plate, and only if none is pending; the frame writes two transforms and requests no successor. Nothing

@@ -786,7 +786,7 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 .site-margin__to-top[data-solo]:not([data-shown]) {
   inline-size: 44px;
 }
-/* The live local clock above the foot (LocalClock.tsx): a pulse-free signal dot, the word and the time in tabular
+/* The live local clock above the foot (LocalClock.tsx): a small dial (orbit-signature.css), the word and the time in tabular
    figures. Static between minutes. */
 .site-margin__clock {
   display: flex;
@@ -803,12 +803,6 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   font-family: var(--site-font-mono, ui-monospace, monospace);
   font-variant-numeric: tabular-nums;
   unicode-bidi: isolate;
-}
-.site-margin__clock-dot {
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: var(--site-radius-pill);
-  background: var(--site-accent);
 }
 
 /* The foot: the pages a site has to carry, small and muted, wrapping on one line. */
@@ -974,4 +968,13 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   .site-shell:has([data-floating='hub']) {
     --float-lift-hub: 0px;
   }
+}
+
+/* iOS: the phone's FAB pill (FabLane.tsx) floats within reach of the tab bar, and iOS 26 Safari can fill the strip
+   behind its toolbar from a painted fixed layer near that edge (app/globals/comfort-suite.css, the note at its top).
+   Orbit's overlay sheet is white on the warm ground, so a strip read from it showed as a lighter band under scrolling
+   pages (owner, 2026-12-14). On iOS the pill is the page's own ground, keeping its hairline rim and depth, so whatever
+   Safari reads from it is the page. Unlayered here, so it outranks the overlay role in the components layer. */
+html.ios-webkit .fab-lane {
+  background: var(--site-bg);
 }

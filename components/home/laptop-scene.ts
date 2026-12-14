@@ -1,14 +1,18 @@
 /**
- * The Stations laptop (Home, Orbit 2026-12-14): a modern laptop on a plinth, its lid opening as the section scrolls in,
- * its screen showing the station the reader has scrolled to. Ported from the laptop study (scratchpad, owner's request:
+ * The hero laptop (Home, Orbit 2026-12-14): a modern laptop on a plinth, its screen showing the release the hero names
+ * or, while the pointer is on a Stations card, that station. Ported from the laptop study (scratchpad, owner's request:
  * "a modern laptop on a plinth"); everything here is procedural and drawn by the studio, no model, no texture file and no
- * screenshot of any site. The screen is a canvas the module draws itself (`drawScreen`): the station's number, title,
- * sentence, a few rows and the accent action, in the page's own tokens and face.
+ * screenshot of any site. The screen is a canvas the module draws itself (`drawScreen`): the release's banner
+ * cover-fit (`setImage`), or a station's number, title, sentence and the accent action, in the page's own tokens and
+ * face (`setStation`). `setProgress` (lid and camera driven from outside) is kept for a scroll-driven use.
  *
- * Loaded by `HomeStations.tsx` through a dynamic `import()` once the section nears the viewport, so three.js adds
+ * Loaded by `HomeObject.tsx` (Home's hero) through a dynamic `import()` once the page is idle, so three.js adds
  * nothing to the first load of `/`.
  *
- * COST, per frame (stated per design.md section 1): renders ON DEMAND only. A frame is drawn when the scroll position,
+ * The lid opens once on arrival (`open`, a bounded 1.4s run of frames, the only time a frame asks for the next), and
+ * after that it turns toward a fine pointer, up to about 14 degrees (`pointerGain` 4).
+ *
+ * COST, per frame (stated per design.md section 1): renders ON DEMAND only. A frame is drawn when the lid's opening runs,
  * the pointer (fine pointers, not under Still), the size or the theme changes, at most one per animation frame, and none
  * while the section is off screen, the tab is hidden or nothing changes. Under Still one frame is drawn, lid open, and
  * then only on resize or a theme change. One frame: about 34k triangles in 12 draw calls (the 79 keys are one instanced
@@ -16,7 +20,7 @@
  * no shadow maps (the contact shadow is a baked radial gradient on a plane), no post-processing. The pixel ratio is
  * clamped to 2. The screen texture is redrawn only when the station or the theme changes (a 1024 x 666 2D canvas,
  * under 2 ms). Measured 2026-12-14 on the dev build, headless Chromium with software GL, canvas 640 x 603 CSS px at
- * DPR 1, 121 frames across a full scroll of the section: main-thread time per drawn frame median 0.7 ms, p95 4.3 ms,
+ * DPR 1, 121 frames across a full scroll of the first cut's 420svh section (a larger canvas than the hero's 250px): main-thread time per drawn frame median 0.7 ms, p95 4.3 ms,
  * worst 7.9 ms (the worst frames are the screen redraws on a station change). Idle: zero frames.
  */
 import {
@@ -79,6 +83,13 @@ export interface ScreenStation {
 export interface LaptopScene {
   /** `progress` 0..1 through the section; `station` 0..3 (may be fractional between stations for the camera). */
   setProgress(progress: number, station: number): void;
+  /**
+   * Open the lid and bring the camera round in one bounded move of `ms` milliseconds (the hero's arrival), then stop.
+   * Under Still the lid is simply open.
+   */
+  open(ms: number): void;
+  /** Show a picture (a release's banner) on the screen, cover-fit, in place of a station. `null` goes back. */
+  setImage(image: CanvasImageSource | null): void;
   setPointer(x: number, y: number): void;
   setStation(screen: ScreenStation): void;
   setPalette(palette: LaptopPalette): void;
@@ -98,8 +109,23 @@ const ease = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 export function createLaptopScene(
   canvas: HTMLCanvasElement,
-  opts: { still: boolean; palette: LaptopPalette; onFirstFrame?: () => void },
+  opts: {
+    still: boolean;
+    palette: LaptopPalette;
+    onFirstFrame?: () => void;
+    /** How far the pointer turns the object (1: a nudge, Stations; 4: about 14 degrees, the hero). */
+    pointerGain?: number;
+    /** Where the camera comes to rest, in radians round and above the object (default: square on, a little above). */
+    restAz?: number;
+    restEl?: number;
+    /** How far the camera stands back from the fitted framing (1: fitted; above 1: more air round the object). */
+    air?: number;
+  },
 ): LaptopScene {
+  const gain = opts.pointerGain ?? 1;
+  const restAz = opts.restAz ?? 0;
+  const restEl = opts.restEl ?? 0.17;
+  const air = opts.air ?? 1;
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = ACESFilmicToneMapping;
@@ -218,6 +244,8 @@ export function createLaptopScene(
   // --- state
   let palette = opts.palette;
   let screen: ScreenStation | null = null;
+  let image: CanvasImageSource | null = null;
+  let opening: { from: number; to: number; t0: number; ms: number } | null = null;
   let progress = opts.still ? 1 : 0;
   let station = 0;
   let px = 0;
@@ -241,8 +269,30 @@ export function createLaptopScene(
     hemi.intensity = dark ? 0.25 : 0.5;
   }
 
+  /** The picture, cover-fit to the panel, under a faint top-to-bottom sheen so it reads as lit glass. */
+  function drawImage(g: CanvasRenderingContext2D, img: CanvasImageSource) {
+    const iw = (img as { width: number }).width || SCREEN_W;
+    const ih = (img as { height: number }).height || SCREEN_H;
+    const scale = Math.max(SCREEN_W / iw, SCREEN_H / ih);
+    const w = iw * scale;
+    const h = ih * scale;
+    g.fillStyle = palette.subtle;
+    g.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    g.drawImage(img, (SCREEN_W - w) / 2, (SCREEN_H - h) / 2, w, h);
+    const sheen = g.createLinearGradient(0, 0, SCREEN_W * 0.6, SCREEN_H);
+    sheen.addColorStop(0, 'rgba(255,255,255,0.10)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen;
+    g.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    screenTex.needsUpdate = true;
+  }
+
   function drawScreen() {
     const g = screenCanvas.getContext('2d');
+    if (g && image) {
+      drawImage(g, image);
+      return;
+    }
     if (!g || !screen) return;
     const p = palette;
     const rtl = p.rtl;
@@ -354,20 +404,25 @@ export function createLaptopScene(
     raf = 0;
     if (disposed) return;
     const t0 = performance.now();
+    if (opening) {
+      const k = Math.min(1, (t0 - opening.t0) / opening.ms);
+      progress = lerp(opening.from, opening.to, k);
+      if (k >= 1) opening = null;
+    }
     const open = ease(progress / OPEN_END);
     hinge.rotation.x = lerp(Math.PI / 2 - 0.02, -0.2, open);
     const dolly = ease(progress / (OPEN_END * 1.6));
     // A slow turn across the stations, so each one is seen from a slightly different place.
     const drift = (Math.min(3, Math.max(0, station)) - 1.5) * 0.07;
-    const az = lerp(-0.55, 0, dolly) + drift * dolly + px * 0.06;
-    const el = lerp(0.5, 0.17, dolly) + py * 0.04;
+    const az = lerp(-0.55, restAz, dolly) + drift * dolly + px * 0.06 * gain;
+    const el = lerp(0.5, restEl, dolly) + py * 0.04 * gain;
     // Fit the open laptop on its plinth (about 46 x 34 units with air) to the canvas, then stand back a little while
     // it is closed.
     const tanV = Math.tan((camera.fov * Math.PI) / 360);
     const tanH = tanV * camera.aspect;
     // A narrow canvas (a phone) frames tighter, on the laptop more than the plinth.
     const fit = camera.aspect < 1.4 ? Math.max(19 / tanH, 15 / tanV) : Math.max(23 / tanH, 17 / tanV);
-    const dist = fit * lerp(1.22, 1, dolly);
+    const dist = fit * air * lerp(1.22, 1, dolly);
     const target = new Vector3(0, lerp(3, 9.2, dolly), lerp(0, -2, dolly));
     camera.position.set(
       target.x + Math.sin(az) * Math.cos(el) * dist,
@@ -381,6 +436,8 @@ export function createLaptopScene(
       first = false;
       opts.onFirstFrame?.();
     }
+    // The opening move is the one place a frame asks for the next: a bounded run that ends when the lid is open.
+    if (opening) request();
   }
 
   function request() {
@@ -410,6 +467,21 @@ export function createLaptopScene(
       if (p === progress && s === station) return;
       progress = p;
       station = s;
+      request();
+    },
+    open(ms) {
+      const to = OPEN_END * 1.6;
+      if (opts.still || ms <= 0) {
+        progress = to;
+        request();
+        return;
+      }
+      opening = { from: 0, to, t0: performance.now(), ms };
+      request();
+    },
+    setImage(next) {
+      image = next;
+      drawScreen();
       request();
     },
     setPointer(x, y) {

@@ -6,6 +6,7 @@ import { Breadcrumbs, type BreadcrumbItem } from '@/components/ui/breadcrumbs';
 import { cn } from '@/lib/utils';
 import { AnimatedMain } from './AnimatedMain';
 import { ContextRail } from './ContextRail';
+import { PageKicker } from './PageKicker';
 
 interface PageFrameProps {
   children: React.ReactNode;
@@ -98,11 +99,13 @@ interface PageLayoutProps {
 /**
  * Compact, mobile-first title block shared by standard routes.
  *
- * There is no kicker above the title. Every standard page used to print
- * "RMH STUDIOS PRESENTS" there — the same eyebrow on ~90 routes, directly under
- * a top bar that already says RMH Studios, so it carried no information about
- * the page it sat on and pushed every title down a line (UI minimalism audit,
- * 2026-10-09). The meta row now exists only when it has a job: the back link.
+ * Above the title, the meta row: the instrument readout (`PageKicker`, the page's
+ * own address in mono, Orbit's signature) and, when the page has somewhere to go
+ * back to, the back link. The readout replaced the old "RMH STUDIOS PRESENTS"
+ * eyebrow (UI minimalism audit, 2026-10-09: the same words on every page carried
+ * nothing); an address is different on every page and says where you are. The
+ * title ends on the orbit full stop, and a measuring rule closes the head
+ * (components/shell/orbit-signature.css).
  *
  * Do not put a `{/* … *\/}` comment immediately before a `t()` call in this
  * file's JSX: `i18next-cli` silently skips the call that follows one, the key
@@ -131,8 +134,9 @@ export function PageLayout({
           className="page-heading"
           aria-describedby={description ? descriptionId : undefined}
         >
-          {backTo && (
-            <div className="page-heading__meta">
+          <div className="page-heading__meta">
+            <PageKicker />
+            {backTo && (
               <Link
                 to={backTo.split('?')[0]}
                 search={
@@ -146,8 +150,8 @@ export function PageLayout({
                 <ArrowLeft aria-hidden />
                 <span>{backLabel ?? t('back', { defaultValue: 'Back' })}</span>
               </Link>
-            </div>
-          )}
+            )}
+          </div>
 
           {/* A trail of one unlinked crumb is the page's own title said twice above it: drawn only when it leads somewhere. */}
           {breadcrumbs && breadcrumbs.some((b) => b.to) && (
@@ -163,6 +167,7 @@ export function PageLayout({
                   }
                 >
                   {title}
+                  <span className="page-heading__dot" aria-hidden />
                 </span>
               </h1>
               {description && (

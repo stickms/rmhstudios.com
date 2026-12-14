@@ -118,6 +118,17 @@ describe('iOS edge contract: invariants', () => {
     for (const css of [shell, globe]) // Root-targeting `:has()` only: a descendant rule like `.site-main:has(~ .globe-nav[data-open])` tints nothing at an edge.
     expect(css).not.toMatch(/html\.ios-webkit(\.[\w-]+)*:has\(|--site-canvas/);
   });
+
+  it('the floating FAB pill near the tab bar is the page ground on iOS, so a strip Safari reads from it is the page', () => {
+    // Orbit (2026-12-14): the pill's overlay sheet is white on the warm ground, and a lighter band showed under the tab
+    // bar while a page scrolled. The pill keeps its rim and depth; its fill on iOS is `--site-bg`.
+    expect(read('components/shell/site-shell.css')).toMatch(/html\.ios-webkit \.fab-lane \{[^}]*background:\s*var\(--site-bg\)/);
+  });
+
+  it('Home has no sticky stage: a pinned section near both edges is what Safari read as bands on the phone', () => {
+    // The first Orbit Home pinned a 420svh Stations stage 12px from the top and bottom edges, with white cards in it.
+    expect(read('components/home/home-orbit.css')).not.toMatch(/position:\s*sticky/);
+  });
 });
 
 describe('iOS edge contract: the scanner', () => {

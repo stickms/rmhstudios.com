@@ -23,7 +23,6 @@ import { HomeComposer } from './HomeComposer';
 import { ResumeRail } from './ResumeRail';
 import { SitewideAnnouncementRow } from './SitewideAnnouncementRow';
 import { HomeHero, HomeHeroSkeleton } from '@/components/home/HomeHero';
-import { HomeGames } from '@/components/home/HomeGames';
 import { HomeStations } from '@/components/home/HomeStations';
 import { leadIds, pickLead, type HomeLead } from '@/components/home/home-lead';
 import { useSpotlight } from '@/components/home/use-spotlight';
@@ -383,11 +382,11 @@ let lastLead: HomeLead | null = null;
 function leadFromStore(): HomeLead {
   if (lastLead) return lastLead;
   const s = useFeedStore.getState();
-  return s.filter === 'all' && !s.search ? pickLead(s.items) : { hero: null, games: [] };
+  return s.filter === 'all' && !s.search ? pickLead(s.items) : { hero: null };
 }
 
 /**
- * Home's body once the first page is known: the hero, the featured games and Stations, then the feed under its own
+ * Home's body once the first page is known: the hero deck and the Stations row, then the feed under its own
  * heading with the For you / Following tabs (signed in only: signed out there is one feed, and a one-segment control is
  * a pill pretending to be a choice), the composer and the posts.
  */
@@ -403,7 +402,6 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
   useEffect(() => {
     lastLead = lead;
   }, [lead]);
-  const gameTitles = useMemo(() => lead.games.map((g) => g.title ?? '').filter(Boolean), [lead]);
 
   const search = useFeedStore((s) => s.search);
   // Streamed into the server HTML after the shell: the class `useSuspenseArrival` writes there (FeedBody has why).
@@ -419,8 +417,7 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
         />
       )}
       <HomeHero item={lead.hero} />
-      <HomeGames items={lead.games} />
-      <HomeStations gameTitles={gameTitles} />
+      <HomeStations />
       <FeedSection
         tabs={session ? tab : null}
         onTab={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
@@ -487,12 +484,14 @@ function FeedSection({
   );
 }
 
-/** While the first page streams: the hero's frame, then the feed's heading, the composer and rows. */
+/** While the first page streams: the hero's frame, the Stations row (it needs no data), then the feed's heading, the
+ * composer and rows. */
 function HomeSkeleton() {
   const { t } = useTranslation('feed');
   return (
     <>
       <HomeHeroSkeleton />
+      <HomeStations />
       <FeedSection tabs={null} label={t('home-feed-title', { defaultValue: 'Feed' })}>
         <FeedSkeleton />
       </FeedSection>
@@ -501,10 +500,10 @@ function HomeSkeleton() {
 }
 
 /**
- * The home page (Orbit, 2026-12-14): the studio's latest release as the hero, its games in a row of cards, Stations
- * (a scroll-pinned laptop stepping through four places), then the feed. The hero and the games are lifted out of the
- * first page of the For You timeline (`components/home/home-lead.ts`), which streams in from the route loader; the feed
- * below leaves them out, so nothing shows twice. More pages load as you reach the end.
+ * The home page (Orbit, 2026-12-14, second cut): the studio's latest release as a compact hero deck with a 3D laptop
+ * showing it, a row of four Stations, then the feed, which starts on a phone's first screen. The hero is lifted out
+ * of the first page of the For You timeline (`components/home/home-lead.ts`), which streams in from the route loader;
+ * the feed below leaves it out, so nothing shows twice. More pages load as you reach the end.
  */
 export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> | null }) {
   const rootRef = useRef<HTMLElement | null>(null);
