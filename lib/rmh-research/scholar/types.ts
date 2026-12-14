@@ -78,6 +78,22 @@ export interface WorkVersion {
   url: string | null;
 }
 
+/**
+ * One copy of a paper as OpenAlex lists it: where it is, which version, under what licence. Record data: the licence
+ * is OpenAlex's reading, shown as given. `reusable` is true only for the licences the site may store and serve
+ * (`REDISTRIBUTABLE_LICENCES`), which is also when the site's reader opens it.
+ */
+export interface Copy {
+  host: string | null;
+  version: 'submitted' | 'accepted' | 'published' | null;
+  /** OpenAlex's licence id (`cc-by`, `other-oa`, `publisher-specific-oa`, `public-domain`…), or null for none stated. */
+  licence: string | null;
+  landingUrl: string | null;
+  pdfUrl: string | null;
+  free: boolean;
+  reusable: boolean;
+}
+
 /** Which index gave a record, its abstract and its citation count. */
 export interface Provenance {
   record: WorkSource;
@@ -144,6 +160,8 @@ export interface Work extends WorkSummary {
   language: string | null;
   retracted: boolean;
   versions?: WorkVersion[];
+  /** Every copy OpenAlex lists (at most 12, one per landing page). Absent on records from other indexes. */
+  copies?: Copy[];
   provenance?: Provenance;
 }
 

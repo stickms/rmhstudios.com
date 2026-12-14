@@ -57,8 +57,6 @@
 }
 
 /* the retracted line: the judgement bar with the negation tick, above the title */
-.rr .wk-retracted { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; font-size: var(--rr-type-m); }
-.rr .wk-retracted .rr-tick { margin-inline-start: -4px; }
 
 /* ── the apparatus: panels under a 4px ink rule ── */
 .rr .wk-apparatus { display: grid; gap: 30px; align-content: start; min-inline-size: 0; }

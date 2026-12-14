@@ -29,6 +29,7 @@ import { PACE } from './net/pace.server';
 import type { TypeFilter, WorkKind } from './sources';
 import type {
   AuthorRef,
+  Copy,
   FieldRef,
   InstitutionRef,
   Researcher,
@@ -319,6 +320,35 @@ export function versionsOf(raw: RawWork): WorkVersion[] {
   return out;
 }
 
+const COPY_VERSIONS: Record<string, Copy['version']> = {
+  submittedVersion: 'submitted',
+  acceptedVersion: 'accepted',
+  publishedVersion: 'published',
+};
+
+/** Every copy OpenAlex lists for a work, one per landing page (or PDF when it has none), at most 12. */
+export function copiesOf(raw: RawWork): Copy[] {
+  const out: Copy[] = [];
+  const seen = new Set<string>();
+  for (const loc of raw.locations ?? []) {
+    const key = loc.landing_page_url ?? loc.pdf_url ?? null;
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    const licence = loc.license ? loc.license.trim().toLowerCase().replace(/^https:\/\/openalex\.org\/licenses\//, '') : null;
+    out.push({
+      host: loc.source?.display_name ?? loc.source?.host_organization_name ?? null,
+      version: (loc.version && COPY_VERSIONS[loc.version]) || null,
+      licence: licence || null,
+      landingUrl: loc.landing_page_url ?? null,
+      pdfUrl: loc.pdf_url ?? null,
+      free: !!loc.is_oa,
+      reusable: mayRedistribute(loc),
+    });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
 function topicRef(t: RawTopic): TopicRef {
   return {
     id: shortId(t.id) ?? '',
@@ -351,6 +381,7 @@ export function toWork(raw: RawWork): Work {
     language: raw.language ?? null,
     retracted: raw.is_retracted ?? false,
     versions: versionsOf(raw),
+    copies: copiesOf(raw),
   };
 }
 

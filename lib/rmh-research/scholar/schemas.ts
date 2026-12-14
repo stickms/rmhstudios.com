@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { LOCALES } from '@/lib/i18n/config';
+import { doiPath } from './search/candidate';
 
 const year = z.coerce.number().int().min(1500).max(2100);
 const page = z.coerce.number().int().min(1).max(50);
@@ -36,6 +37,16 @@ export const searchQuery = z.object({
 });
 
 export const idQuery = z.object({ id: address });
+
+/** A DOI to check for notices: a bare DOI or its doi.org link, which must make a safe Crossref path (`doiPath`). */
+export const doiQuery = z.object({
+  doi: z
+    .string()
+    .trim()
+    .min(6)
+    .max(300)
+    .refine((s) => doiPath(s) !== null, 'not a DOI'),
+});
 
 export const citationsQuery = z.object({
   id: address,

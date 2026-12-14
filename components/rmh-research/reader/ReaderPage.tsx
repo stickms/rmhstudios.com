@@ -30,6 +30,7 @@ import { usePdfViewer } from './useViewer';
 import PassagesPanel, { type PassageKeeping } from './PassagesPanel';
 import type { ReaderApi } from './usePassages';
 import HighlightsRail from './HighlightsRail';
+import { NoticeBanner } from '../RecordChecks';
 import { useHighlights, type HighlightsState } from './useHighlights';
 import type { ReaderSelection, SelectionAction, ViewerHighlight } from './PdfViewer';
 import { pageText, quoteKey } from '@/lib/rmh-research/passages/anchor';
@@ -340,6 +341,11 @@ export default function ReaderPage() {
           ) : null}
         </div>
       </header>
+      {w ? (
+        <div className="rr-wrap rd-notice">
+          <NoticeBanner work={w} compact />
+        </div>
+      ) : null}
       {work.isError && !w ? (
         <ReaderNot alert actions={<button type="button" className="rr-btn rr-btn--primary" onClick={() => void work.refetch()}>{t('rr-retry', { defaultValue: 'Try again' })}</button>}>
           {t('rr-rdg-work-error', { defaultValue: 'The index did not answer for this paper.' })}

@@ -16,7 +16,8 @@ import type {
   startRIndexBody,
   suggestQuery,
 } from './scholar/schemas';
-import type { countQuery } from './scholar/schemas';
+import type { countQuery, doiQuery } from './scholar/schemas';
+import type { NoticesResponse } from './scholar/notices';
 import type {
   FieldRef,
   ListMode,
@@ -169,6 +170,16 @@ export const workTimeApi = endpoint<{
   query: z.infer<typeof idQuery>;
   res: WorkTimeResponse;
 }>()({ method: 'GET', path: '/api/research/work/time' });
+
+/**
+ * The notices Crossref holds on a DOI (retractions, expressions of concern, corrections; Retraction Watch's records
+ * arrive through Crossref). Public and cached an hour. 400 for a malformed DOI, 503 when Crossref did not answer
+ * (never cached, so it is never read as "no notice").
+ */
+export const workNoticesApi = endpoint<{
+  query: z.infer<typeof doiQuery>;
+  res: NoticesResponse;
+}>()({ method: 'GET', path: '/api/research/work/notices' });
 
 /**
  * How many works fall under some conditions, for the composer's live counts. `basis` says what was counted:
