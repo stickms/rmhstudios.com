@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { ShellLayoutContext } from '@/components/feed/shell-context';
-import { Altimeter } from './Altimeter';
+import { AltimeterSlot } from './AltimeterSlot';
 import { FabLane } from './FabLane';
 import { GlobeNav } from './GlobeNav';
 import { MarginColumn } from './MarginColumn';
@@ -50,7 +50,7 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
                 {children}
               </main>
               {/* The page's height as an instrument: in the gutter on desktop, a fast-scroll grip on a phone. */}
-              <Altimeter />
+              <AltimeterSlot />
               <MarginColumn />
               {/* Inside the frame: on desktop the globe's box is a grid item laid over the sidebar's cell (globe-nav.css). */}
               <GlobeNav />

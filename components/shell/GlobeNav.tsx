@@ -228,6 +228,36 @@ export function GlobeNav() {
   // A committed navigation brings the globe home.
   useEffect(() => setOpenAnd(false), [pathname, setOpenAnd]);
 
+  // THE STEM AIMS THE PLANET (desktop): a fine pointer resting on a place in the stem, or keyboard focus reaching one,
+  // turns the docked globe until that place's destination faces you, so the list and the planet are one instrument.
+  // The glide is the globe's own (`face`), and its idle drift takes over again a while after the pointer leaves.
+  useEffect(() => {
+    const stem = document.querySelector('.site-sidebar');
+    if (!stem || open) return;
+    let last = -1;
+    const aim = (e: Event) => {
+      if (!isDesktop()) return;
+      const link = (e.target as Element | null)?.closest?.('a[href]');
+      const href = link?.getAttribute('href');
+      if (!href) return;
+      const i = nodesRef.current.findIndex((n) => !n.external && n.href === href);
+      if (i < 0 || i === last) return;
+      last = i;
+      globe.current?.face(i);
+    };
+    const leave = () => {
+      last = -1;
+    };
+    stem.addEventListener('pointerover', aim, { passive: true });
+    stem.addEventListener('focusin', aim);
+    stem.addEventListener('pointerleave', leave, { passive: true });
+    return () => {
+      stem.removeEventListener('pointerover', aim);
+      stem.removeEventListener('focusin', aim);
+      stem.removeEventListener('pointerleave', leave);
+    };
+  }, [open, globe]);
+
   // Focus: into the nav on open, back to the button on close (G7).
   useEffect(() => {
     if (open) {

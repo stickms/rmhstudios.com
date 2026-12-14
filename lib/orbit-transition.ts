@@ -1,4 +1,3 @@
-import { SIDEBAR_NAV, isNavGroup, isNavLeafActive, type NavLeaf } from '@/lib/sidebar-nav';
 import type { TempoLevel } from '@/lib/tempo';
 import { isAppRoute } from '@/lib/prepaint/route';
 
@@ -23,16 +22,25 @@ import { isAppRoute } from '@/lib/prepaint/route';
 
 export type OrbitType = 'orbit-next' | 'orbit-prev' | 'orbit-in' | 'orbit-out';
 
-/** Every destination the stem and the globe carry, in their order. */
-const ORDER: readonly NavLeaf[] = SIDEBAR_NAV.flatMap((item) => (isNavGroup(item) ? item.children : [item]));
+/**
+ * Every place the stem carries, in its order, read from the stem's own links at the moment of the navigation (the
+ * old page's, which is the same stem). Read from the page rather than imported from the navigation table, so the
+ * router's entry does not carry the table and its icons.
+ */
+function stemOrder(): string[] {
+  return [...document.querySelectorAll<HTMLAnchorElement>('.site-sidebar a.site-sidebar__link[href]')]
+    .map((a) => a.getAttribute('href') ?? '')
+    .filter((href) => href.startsWith('/'));
+}
 
-/** The place a path belongs to: its index in the navigation's order, the longest matching destination winning. */
-export function placeIndex(pathname: string): number {
+/** The place a path belongs to: its index in `order`, the longest matching destination winning. */
+export function placeIndex(pathname: string, order: readonly string[]): number {
   let best = -1;
   let bestLength = -1;
-  ORDER.forEach((leaf, i) => {
-    if (!isNavLeafActive(pathname, leaf)) return;
-    const length = leaf.href === '/' ? 1 : leaf.href.length;
+  order.forEach((href, i) => {
+    const matches = href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+    if (!matches) return;
+    const length = href === '/' ? 1 : href.length;
     if (length > bestLength) {
       best = i;
       bestLength = length;
@@ -44,10 +52,10 @@ export function placeIndex(pathname: string): number {
 const depth = (pathname: string) => pathname.split('/').filter(Boolean).length;
 
 /** Which transition a move from `from` to `to` takes, or false for none. Pure: the caller checks motion and tempo. */
-export function orbitTypeFor(from: string | undefined, to: string): OrbitType | false {
+export function orbitTypeFor(from: string | undefined, to: string, order: readonly string[]): OrbitType | false {
   if (!from || from === to) return false;
-  const a = placeIndex(from);
-  const b = placeIndex(to);
+  const a = placeIndex(from, order);
+  const b = placeIndex(to, order);
   if (a < 0 || b < 0) return false;
   if (a !== b) return b > a ? 'orbit-next' : 'orbit-prev';
   const da = depth(from);
@@ -99,7 +107,7 @@ export function orbitTransitionTypes(info: {
   // Only a page drawn in the site's shell turns, into another: a full-screen app (the games library, a game) is left to
   // its own entrance. The app routes are the pre-paint config's list (lib/prepaint/theme-routes.ts), already in the page.
   if (!document.querySelector('.site-shell') || appRoute(info.toLocation.pathname)) return false;
-  const type = orbitTypeFor(info.fromLocation?.pathname, info.toLocation.pathname);
+  const type = orbitTypeFor(info.fromLocation?.pathname, info.toLocation.pathname, stemOrder());
   if (!type) return false;
   lastOrbitAt = performance.now();
   return [type];
