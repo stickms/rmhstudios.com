@@ -17,7 +17,7 @@
    Layout switches use @container on the descendants of a container. A container cannot restyle itself from its own
    @container block, so each container is a flex-wrap box and the breakpoint changes its children's flex-basis and
    rules. Every edge is a logical property, so right-to-left reverses with no extra rule. Every colour is a
-   section-2 token; no effects.
+   section-2 token; no effects but the Orbit plate below.
 
    Orbit (2026-12-14): inside the site shell a Cells grid and a Definitions list sit on one white plate (the surface,
    a hairline ring and the --site-depth shadow, card radius), with their inner rules kept as the seams between cells,
