@@ -90,10 +90,10 @@
   text-wrap: balance;
 }
 .site-shell .page-heading .t-title {
-  font-size: clamp(32px, 1.6vw + 22px, 42px);
-  line-height: 1.05;
+  font-size: clamp(34px, 2.4vw + 22px, 52px);
+  line-height: 1.02;
   font-weight: 600;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.042em;
 }
 .site-shell .page-heading [data-slot='page-description'] {
   margin-block-start: 8px;

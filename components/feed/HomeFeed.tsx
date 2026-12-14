@@ -93,7 +93,7 @@ type Entry = { id: string; node: React.ReactNode };
 /**
  * The feed's rows in order (Meniscus, spec decision 6). People's posts are rows. A release standing alone between posts
  * is a pool at the density its turn gives it (`releaseDensity`: the first leads). A run of two or more releases in a
- * row is folded into ONE "From the studio" shelf, so the studio never fills the screen with a wall of identical tiles;
+ * row is folded into ONE "RMH Studios Presents" shelf, so the studio never fills the screen with a wall of identical tiles;
  * if the run holds the feed's first release, that one still leads and the rest of the run makes the shelf. Today's
  * question follows the `qotdAfter`-th post, the caught-up divider goes before the previous visit's first post.
  */
@@ -406,18 +406,19 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
   const search = useFeedStore((s) => s.search);
   // Streamed into the server HTML after the shell: the class `useSuspenseArrival` writes there (FeedBody has why).
   const streamedArrival = useSuspenseArrival();
+  const preloaded = initial.announcementState !== undefined;
 
   return (
     <>
-      {/* The live sitewide announcement heads the page, above the hero, where it cannot be missed. Not in a search. */}
-      {search ? null : (
-        <SitewideAnnouncementRow
-          initial={initial.announcementState?.announcement}
-          className={cn('home-notice', streamedArrival)}
-        />
+      {/* The live sitewide announcement heads the page, above the hero, where it cannot be missed. Not in a search. One
+          the first page went without (the loader's grace ran out) is fetched after hydration, and landing up here it
+          would push the whole page down, so it waits under the Stations row instead. */}
+      {search || !preloaded ? null : (
+        <SitewideAnnouncementRow initial={initial.announcementState?.announcement} className={cn('home-notice', streamedArrival)} />
       )}
       <HomeHero item={lead.hero} />
       <HomeStations />
+      {search || preloaded ? null : <SitewideAnnouncementRow className="home-notice" />}
       <FeedSection
         tabs={session ? tab : null}
         onTab={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
