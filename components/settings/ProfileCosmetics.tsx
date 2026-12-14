@@ -142,9 +142,11 @@ export function ProfileCosmetics() {
   const owned = (data?.items ?? []).filter((i) => i.owned && !NOT_EQUIPPABLE_HERE.has(i.kind));
 
   if (owned.length === 0) {
+    // As tall as the skeleton above (two sections of a 16px label and two 64px rows, 352px), so the Profile links group
+    // under it stays where it was drawn.
     return (
       <EmptyState
-        className={arrival}
+        className={cn('min-h-88', arrival)}
         icon={Sparkles}
         title={t('profile-cosmetics-empty-title', {
           defaultValue: 'No cosmetics yet',

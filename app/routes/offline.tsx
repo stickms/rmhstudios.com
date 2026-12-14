@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { WifiOff, RotateCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { OfflineGame } from '@/components/access/OfflineGame';
+import { OrbitDot } from '@/components/shell/OrbitDot';
 
 export const Route = createFileRoute('/offline')({
   head: () => ({
@@ -25,7 +26,7 @@ function OfflinePage() {
   return (
     // No opaque full-viewport fill — the body already paints the theme aurora,
     // so the offline message sits on the flat page ground. Pure CSS, zero network needed.
-    <main className="flex min-h-dvh items-center justify-center px-4 py-8">
+    <main className="orbit-stand flex min-h-dvh items-center justify-center px-4 py-8">
       <div className="flex w-full max-w-sm flex-col items-center gap-4 p-6 text-center sm:p-8">
         {/* Medallion: a small field holding the wifi-off glyph. */}
         <div className="surface-field flex size-16 items-center justify-center rounded-full">
@@ -33,6 +34,7 @@ function OfflinePage() {
         </div>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-site-text">
           {t('offline-title', { defaultValue: "You're offline" })}
+          <OrbitDot />
         </h1>
         <p className="text-sm text-site-text-muted">
           {t('offline-body', {

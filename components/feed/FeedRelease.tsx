@@ -67,7 +67,15 @@ export function releaseGenre(t: TFunction, item: FeedItem): string {
  * The squircle: the catalog's own square icon when it has one. A game or app without one shows its title's first letter,
  * never a crop of its 2:3 poster; an article's picture is a photograph, so it may be cropped square.
  */
-function ReleaseIcon({ item, size, className = 'lq-release__icon' }: { item: FeedItem; size: number; className?: string }) {
+function ReleaseIcon({
+  item,
+  size,
+  className = 'lq-release__icon',
+}: {
+  item: FeedItem;
+  size: number;
+  className?: string;
+}) {
   const product = item.type === 'game_announcement' || item.type === 'app_announcement';
   const src = item.iconPath ?? (product ? undefined : item.imagePath);
   return src ? (
@@ -172,7 +180,7 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
           <ReleaseIcon item={item} size={72} />
           <span className="min-w-0">
             <span className="lq-release__kicker">
-              {t('release-new-from', { defaultValue: 'New from RMH Studios' })} · {genre}
+              {t('release-presents', { defaultValue: 'RMH Studios Presents' })} · {genre}
             </span>
             {title}
           </span>
@@ -192,8 +200,10 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
       <>
         <span className="lq-release__words">
           <span className="lq-release__kicker">
+            <span className="lq-release__from">
+              {t('release-presents', { defaultValue: 'RMH Studios Presents' })} ·{' '}
+            </span>
             {genre}
-            <span className="lq-release__from"> · {t('release-from-studio', { defaultValue: 'from RMH Studios' })}</span>
           </span>
           {title}
           {lede}
@@ -234,7 +244,7 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
 }
 
 /**
- * "From the studio": a run of releases folded into one hearth pool holding a sideways row of tiles, the direction's
+ * "RMH Studios Presents": a run of releases folded into one hearth pool holding a sideways row of tiles, the direction's
  * Explore "Releases" pattern. Each tile is its own link (the squircle icon, the title, the genre), so there is still
  * exactly one link per release, and the shelf is one feed article that j / k stop on. The row scrolls sideways with a
  * fade at its inline end, like the trending chips.
@@ -253,9 +263,13 @@ export function ReleaseShelf({ items }: { items: readonly FeedItem[] }) {
     >
       <div className="lq-shelf">
         <h3 id={`${id}-h`} className="lq-shelf__head">
-          {t('release-shelf', { defaultValue: 'From the studio' })}
+          {t('release-shelf-presents', { defaultValue: 'RMH Studios Presents' })}
           <span className="lq-shelf__count">
-            {t('release-shelf-count', { count: items.length, defaultValue_one: '{{count}} release', defaultValue_other: '{{count}} releases' })}
+            {t('release-shelf-count', {
+              count: items.length,
+              defaultValue_one: '{{count}} release',
+              defaultValue_other: '{{count}} releases',
+            })}
           </span>
         </h3>
         <ul className="lq-shelf__list">

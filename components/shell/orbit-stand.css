@@ -1,0 +1,66 @@
+/* Orbit's marks for the pages outside the site shell (/reset-password, /offline), and the orbit full stop the shell's
+   titles end on (orbit-signature.css has the rest of the set and why). Imported by SiteShell and by those two routes,
+   so the dot is drawn by one rule everywhere.
+
+   COST: one static gradient paint for the field; the dot's landing runs once (0.9s, transform only). STILL and reduced
+   motion: the dot rests in place. */
+
+/* The field on a page of its own: the shell's halftone grid and accent light, behind the page's centred content. */
+.orbit-stand {
+  position: relative;
+  isolation: isolate;
+}
+.orbit-stand::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      50% 40% at 50% 42%,
+      color-mix(in oklab, var(--site-accent) 10%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+        circle at 1px 1px,
+        color-mix(in oklab, var(--site-text) 15%, transparent) 0 1px,
+        transparent 1.4px
+      )
+      0 0 / 22px 22px;
+  mask-image: radial-gradient(62% 52% at 50% 45%, black, transparent);
+}
+@media (forced-colors: active) {
+  .orbit-stand::before {
+    display: none;
+  }
+}
+
+/* The orbit full stop: an accent dot in a hairline ring that lands on the title's last word. */
+.page-heading__dot {
+  display: inline-block;
+  inline-size: 0.19em;
+  block-size: 0.19em;
+  margin-inline-start: 0.07em;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-accent);
+  box-shadow:
+    0 0 0 0.07em var(--site-bg),
+    0 0 0 calc(0.07em + 1px) color-mix(in oklab, var(--site-accent) 55%, transparent);
+  vertical-align: baseline;
+  animation: orbit-land 0.9s 0.15s var(--ease-orbit) both;
+}
+@keyframes orbit-land {
+  from {
+    transform: scale(0);
+  }
+}
+html[data-jelly-motion='still'] .page-heading__dot {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-heading__dot {
+    animation: none;
+  }
+}

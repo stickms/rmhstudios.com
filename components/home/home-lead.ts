@@ -4,7 +4,7 @@ import type { FeedItem } from '@/lib/feed-types';
  * What Home lifts out of the first page of the For You timeline and shows above the feed (Orbit, 2026-12-14):
  * `hero`, the feed's first release that has a picture (a banner, else its cover). It is the same release the feed
  * used to lead with (`releaseDensity(item, 0) === 'lead'`), now drawn as the page's hero deck. The studio's other games
- * stay in the feed, where they make its "From the studio" shelf (the second cut moved the feed up the page, and a row
+ * stay in the feed, where they make its "RMH Studios Presents" shelf (the second cut moved the feed up the page, and a row
  * of covers above it pushed it off a phone's first screen).
  *
  * Picked from ONE list, the first page, and frozen there, so the hero and the feed below agree on what was lifted out

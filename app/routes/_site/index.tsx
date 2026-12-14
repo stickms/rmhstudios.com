@@ -35,6 +35,7 @@ async function loadAnnouncementState(
 }
 
 const PENDING = Symbol('pending');
+const ANNOUNCEMENT_GRACE_MS = 150;
 
 // The first feed page is fetched by its own server fn so the loader can return
 // it UNAWAITED (deferred): it streams into the feed after the shell instead of
@@ -55,8 +56,12 @@ const fetchInitialFeed = createServerFn({ method: 'GET' }).handler(async () => {
     limit: 15,
     search: null,
   });
-  // A promise already settled wins the race against the resolved sentinel; one still pending loses it.
-  const settled = await Promise.race([announcementState, Promise.resolve(PENDING)]);
+  // It gets a short grace once the posts are in (a cold cache is one small query): it heads the page, above the hero, and
+  // one that missed the page arrives later under the Stations row instead (HomeFeed), out of the first screen's way.
+  const settled = await Promise.race([
+    announcementState,
+    new Promise<typeof PENDING>((resolve) => setTimeout(() => resolve(PENDING), ANNOUNCEMENT_GRACE_MS)),
+  ]);
   return {
     items: feed.items,
     nextCursor: feed.nextCursor,

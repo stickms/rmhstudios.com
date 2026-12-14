@@ -309,12 +309,12 @@ export function ExploreRecommendations({
             />
           ))}
 
-        {/* From the studio: the writing */}
+        {/* RMH Studios Presents: the studio's writing */}
         {(showBlog || studioPosts.length > 0) &&
           ((showBlog ? blogPosts : studioPosts).length > 0 ? (
             <section>
               <SpineStation>
-                {t('explore-from-studio', { defaultValue: 'From the studio' })}
+                {t('explore-presents', { defaultValue: 'RMH Studios Presents' })}
               </SpineStation>
               {(showBlog ? blogPosts : studioPosts).map((p) => (
                 <SpineItem key={p.slug}>

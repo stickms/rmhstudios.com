@@ -14,8 +14,9 @@ import './home-orbit.css';
  * Home's hero (Orbit, 2026-12-14, second cut): the studio's latest release as one compact deck, so the feed starts on
  * the first screen of a phone (owner: "I want the feed to be more easily accessible without scrolling").
  *
- * A plate on the card curve. On the inline-start side the words: the kicker (the accent "New" badge, then the kind
- * and genre in mono), the headline rising through a mask line by line, the lede (wide screens only) and two actions
+ * A plate on the card curve. On the inline-start side the words: the kicker (the accent "New" badge, then the tagline
+ * "RMH Studios Presents" and the genre or date in mono; owner, 2026-12-14), the headline rising through a mask line by
+ * line, the lede (wide screens only) and two actions
  * (the release's own primary, a secondary to everything of its kind). On the inline-end side the OBJECT: a laptop on
  * a plinth showing the release's banner, in 3D once the page is idle (HomeObject.tsx). Under the whole deck the
  * signature measuring rule.
@@ -37,11 +38,7 @@ export function HomeHero({ item }: { item: FeedItem | null }) {
   const app = item.type === 'app_announcement';
   const product = game || app;
   const genre = releaseGenre(t, item);
-  const kind = game
-    ? t('home-hero-kind-game', { defaultValue: 'Game' })
-    : app
-      ? t('home-hero-kind-app', { defaultValue: 'App' })
-      : t('home-hero-kind-post', { defaultValue: 'From the blog' });
+  const presents = t('home-hero-presents', { defaultValue: 'RMH Studios Presents' });
   const cta = game
     ? t('release-play', { defaultValue: 'Play now' })
     : app
@@ -50,7 +47,8 @@ export function HomeHero({ item }: { item: FeedItem | null }) {
   const banner = item.bannerPath ?? item.imagePath ?? null;
   const title = item.title ?? '';
   // A catalog release carries a placeholder date; only a post's date is real, so only a post shows one.
-  const dated = !product && item.createdAt ? fmt.date(item.createdAt, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  const dated =
+    !product && item.createdAt ? fmt.date(item.createdAt, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 
   return (
     <section className="home-hero" aria-labelledby={headingId} data-slot="home-hero">
@@ -59,9 +57,9 @@ export function HomeHero({ item }: { item: FeedItem | null }) {
           {t('home-hero-new', { defaultValue: 'New' })}
         </Badge>
         <span className="home-mono">
-          {dated ? <time dateTime={item.createdAt}>{dated}</time> : <bdi>{kind}</bdi>}
+          <bdi>{presents}</bdi>
           <span aria-hidden> · </span>
-          <bdi>{genre}</bdi>
+          {dated ? <time dateTime={item.createdAt}>{dated}</time> : <bdi>{genre}</bdi>}
         </span>
       </p>
       <div className="home-hero__words">

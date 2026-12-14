@@ -236,11 +236,12 @@ describe('the reserved room (site-shell.css)', () => {
     expect(css).not.toContain('.site-sidebar__local:not(:empty)');
   });
 
+  // A row is 28px (a 20px line and 4px padding, .xi-index__row) and the rail adds 8px of margin; measured in Chromium.
   it('makes the slot as tall as the index will be, for every number of hubs', () => {
     for (let rows = 1; rows <= HUB_IDS.length; rows++) {
       expect(css).toMatch(
         new RegExp(
-          `\\.site-shell:has\\(\\[data-shell-sidebar-local='${rows}'\\]\\) \\.site-sidebar__local \\{\\s*min-block-size: ${rows * 24 + 8}px;`,
+          `\\.site-shell:has\\(\\[data-shell-sidebar-local='${rows}'\\]\\) \\.site-sidebar__local \\{\\s*min-block-size: ${rows * 28 + 8}px;`,
         ),
       );
     }

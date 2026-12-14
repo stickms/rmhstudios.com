@@ -881,7 +881,7 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 /* ── A page's own index under its section's word (Explore's sections, sidebar-slot.tsx) ───────────────────────────── */
 
 /* Keyed on the page's marker (`SidebarLocalRoom`, in the server's HTML), not on the portal's contents, which arrive
-   after hydration: the slot is as tall as the index will be (8px and a 24px row per hub), and the column keeps the
+   after hydration: the slot is as tall as the index will be (8px and a 28px row per hub: the rail's 2px and 6px margins, and each row's 20px line and 4px padding top and bottom), and the column keeps the
    bulb's room free, so the words are where they stay from the first paint. */
 @media (min-width: 1024px) {
   .site-sidebar__local {
@@ -894,28 +894,28 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
     flex-shrink: 0;
   }
   .site-shell:has([data-shell-sidebar-local='1']) .site-sidebar__local {
-    min-block-size: 32px;
+    min-block-size: 36px;
   }
   .site-shell:has([data-shell-sidebar-local='2']) .site-sidebar__local {
-    min-block-size: 56px;
+    min-block-size: 64px;
   }
   .site-shell:has([data-shell-sidebar-local='3']) .site-sidebar__local {
-    min-block-size: 80px;
+    min-block-size: 92px;
   }
   .site-shell:has([data-shell-sidebar-local='4']) .site-sidebar__local {
-    min-block-size: 104px;
+    min-block-size: 120px;
   }
   .site-shell:has([data-shell-sidebar-local='5']) .site-sidebar__local {
-    min-block-size: 128px;
+    min-block-size: 148px;
   }
   .site-shell:has([data-shell-sidebar-local='6']) .site-sidebar__local {
-    min-block-size: 152px;
-  }
-  .site-shell:has([data-shell-sidebar-local='7']) .site-sidebar__local {
     min-block-size: 176px;
   }
+  .site-shell:has([data-shell-sidebar-local='7']) .site-sidebar__local {
+    min-block-size: 204px;
+  }
   .site-shell:has([data-shell-sidebar-local='8']) .site-sidebar__local {
-    min-block-size: 200px;
+    min-block-size: 232px;
   }
 }
 /* Without `:has()`: the same room, read from the shell, where the marker writes its row count once the page has
@@ -926,7 +926,7 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
       flex-shrink: 0;
     }
     .site-shell[data-sidebar-local-rows] .site-sidebar__local {
-      min-block-size: calc(8px + var(--sidebar-local-rows, 0) * 24px);
+      min-block-size: calc(8px + var(--sidebar-local-rows, 0) * 28px);
     }
   }
 }

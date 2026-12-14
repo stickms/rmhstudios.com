@@ -75,8 +75,10 @@
 /* Coordinated entrance: an item is hidden until the shared reveal observer
    (LibraryReveal.tsx) sets `data-revealed`, so blog → collections → books always
    cascade in document order regardless of which data loaded first. The stagger
-   delay within a revealed batch is set inline by the observer. */
-.lib-reveal {
+   delay within a revealed batch is set inline by the observer. Only an item the client mounted waits hidden
+   (`data-revealed='false'`, written before it paints): one the server drew is already on screen, so it stays, and with
+   scripting off nothing is hidden. */
+.lib-reveal[data-revealed='false'] {
   opacity: 0;
 }
 .lib-reveal[data-revealed='true'] {

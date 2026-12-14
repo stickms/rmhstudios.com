@@ -20,9 +20,20 @@
  * book would "disappear". A data attribute is invisible to React's className
  * reconciliation, so it survives those updates.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 
 const STEP_MS = 45;
+
+const noopSubscribe = () => () => {};
 const MAX_STEPS = 16;
 
 type RevealApi = {
@@ -43,6 +54,16 @@ export function LibraryRevealProvider({
   const observerRef = useRef<IntersectionObserver | null>(null);
   const instantRef = useRef(instant);
   instantRef.current = instant;
+  // True while React hydrates the server's HTML: the items it adopts were painted by the server, so they stay as they
+  // are (hiding them now would blank content the reader is already looking at). Items mounted after that start hidden
+  // and cascade in.
+  const hydrating = useSyncExternalStore(
+    noopSubscribe,
+    () => false,
+    () => true,
+  );
+  const hydratingRef = useRef(hydrating);
+  hydratingRef.current = hydrating;
   // Elements registered (possibly before the observer exists, since children's
   // ref callbacks run before this provider's effect).
   const registered = useRef<Set<HTMLElement>>(new Set());
@@ -122,11 +143,16 @@ export function LibraryRevealProvider({
   const api = useMemo<RevealApi>(
     () => ({
       observe: (el) => {
+        if (hydratingRef.current) {
+          el.dataset.revealed = 'static';
+          return;
+        }
         if (instantRef.current) {
           el.style.animationDelay = '0ms';
           el.dataset.revealed = 'true';
           return;
         }
+        el.dataset.revealed = 'false';
         registered.current.add(el);
         observerRef.current?.observe(el);
       },
@@ -142,8 +168,8 @@ export function LibraryRevealProvider({
 }
 
 /**
- * Returns a ref callback to attach to an animatable element. The element starts
- * hidden (via the `.lib-reveal` class) and animates in when the shared observer
+ * Returns a ref callback to attach to an animatable element. A client-mounted element starts
+ * hidden (`data-revealed='false'`, with the `.lib-reveal` class) and animates in when the shared observer
  * reveals it. Outside a provider it's a no-op (elements just stay visible).
  */
 export function useReveal() {
