@@ -1,0 +1,548 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message-version": "1.0.0",
+ "message": {
+  "facets": {},
+  "total-results": 108429,
+  "items": [
+   {
+    "publisher": "Springer Science and Business Media LLC",
+    "issue": "7873",
+    "license": [
+     {
+      "start": {
+       "date-parts": [
+        [
+         2021,
+         7,
+         15
+        ]
+       ],
+       "date-time": "2021-07-15T00:00:00Z",
+       "timestamp": 1626307200000
+      },
+      "content-version": "tdm",
+      "delay-in-days": 0,
+      "URL": "https://creativecommons.org/licenses/by/4.0"
+     },
+     {
+      "start": {
+       "date-parts": [
+        [
+         2021,
+         7,
+         15
+        ]
+       ],
+       "date-time": "2021-07-15T00:00:00Z",
+       "timestamp": 1626307200000
+      },
+      "content-version": "vor",
+      "delay-in-days": 0,
+      "URL": "https://creativecommons.org/licenses/by/4.0"
+     }
+    ],
+    "short-container-title": [
+     "Nature"
+    ],
+    "published-print": {
+     "date-parts": [
+      [
+       2021,
+       8,
+       26
+      ]
+     ]
+    },
+    "abstract": "<jats:title>Abstract</jats:title>\n                  <jats:p>\n                    Proteins are essential to life, and understanding their structure can facilitate a mechanistic understanding of their function. Through an enormous experimental effort\n                    <jats:sup>1–4</jats:sup>\n                    , the structures of around 100,000 unique proteins have been determined\n                    <jats:sup>5</jats:sup>\n                    , but this represents a small fraction of the billions of known protein sequences\n                    <jats:sup>6,7</jats:sup>\n                    . Structural coverage is bottlenecked by the months to years of painstaking effort required to determine a single protein structure. Accurate computational approaches are needed to address this gap and to enable large-scale structural bioinformatics. Predicting the three-dimensional structure that a protein will adopt based solely on its amino acid sequence—the structure prediction component of the ‘protein folding problem’\n                    <jats:sup>8</jats:sup>\n                    —has been an important open research problem for more than 50 years\n                    <jats:sup>9</jats:sup>\n                    . Despite recent progress\n                    <jats:sup>10–14</jats:sup>\n                    , existing methods fall far short of atomic accuracy, especially when no homologous structure is available. Here we provide the first computational method that can regularly predict protein structures with atomic accuracy even in cases in which no similar structure is known. We validated an entirely redesigned version of our neural network-based model, AlphaFold, in the challenging 14th Critical Assessment of protein Structure Prediction (CASP14)\n                    <jats:sup>15</jats:sup>\n                    , demonstrating accuracy competitive with experimental structures in a majority of cases and greatly outperforming other methods. Underpinning the latest version of AlphaFold is a novel machine learning approach that incorporates physical and biological knowledge about protein structure, leveraging multi-sequence alignments, into the design of the deep learning algorithm.\n                  </jats:p>",
+    "DOI": "10.1038/s41586-021-03819-2",
+    "type": "journal-article",
+    "page": "583-589",
+    "is-referenced-by-count": 48345,
+    "title": [
+     "Highly accurate protein structure prediction with AlphaFold"
+    ],
+    "volume": "596",
+    "author": [
+     {
+      "ORCID": "https://orcid.org/0000-0001-6169-6580",
+      "authenticated-orcid": false,
+      "given": "John",
+      "family": "Jumper",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "given": "Richard",
+      "family": "Evans",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "given": "Alexander",
+      "family": "Pritzel",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "ORCID": "https://orcid.org/0000-0002-3227-1505",
+      "authenticated-orcid": false,
+      "given": "Tim",
+      "family": "Green",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "published-online": {
+     "date-parts": [
+      [
+       2021,
+       7,
+       15
+      ]
+     ]
+    },
+    "container-title": [
+     "Nature"
+    ],
+    "link": [
+     {
+      "URL": "https://www.nature.com/articles/s41586-021-03819-2.pdf",
+      "content-type": "application/pdf",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     },
+     {
+      "URL": "https://www.nature.com/articles/s41586-021-03819-2",
+      "content-type": "text/html",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     },
+     {
+      "URL": "https://www.nature.com/articles/s41586-021-03819-2.pdf",
+      "content-type": "application/pdf",
+      "content-version": "vor",
+      "intended-application": "similarity-checking"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2021,
+       7,
+       15
+      ]
+     ]
+    },
+    "references-count": 84,
+    "URL": "https://doi.org/10.1038/s41586-021-03819-2",
+    "relation": {
+     "has-review": [
+      {
+       "id-type": "doi",
+       "id": "10.3410/f.740477161.793587441",
+       "asserted-by": "object"
+      },
+      {
+       "id-type": "doi",
+       "id": "10.3410/f.740477161.793588825",
+       "asserted-by": "object"
+      }
+     ]
+    },
+    "ISSN": [
+     "0028-0836",
+     "1476-4687"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2021,
+       7,
+       15
+      ]
+     ]
+    }
+   },
+   {
+    "publisher": "Oxford University Press (OUP)",
+    "issue": "D1",
+    "license": [
+     {
+      "start": {
+       "date-parts": [
+        [
+         2022,
+         11,
+         12
+        ]
+       ],
+       "date-time": "2022-11-12T00:00:00Z",
+       "timestamp": 1668211200000
+      },
+      "content-version": "vor",
+      "delay-in-days": 0,
+      "URL": "https://creativecommons.org/licenses/by/4.0/"
+     }
+    ],
+    "published-print": {
+     "date-parts": [
+      [
+       2023,
+       1,
+       6
+      ]
+     ]
+    },
+    "abstract": "<jats:title>Abstract</jats:title>\n                  <jats:p>Much of the complexity within cells arises from functional and regulatory interactions among proteins. The core of these interactions is increasingly known, but novel interactions continue to be discovered, and the information remains scattered across different database resources, experimental modalities and levels of mechanistic detail. The STRING database (https://string-db.org/) systematically collects and integrates protein–protein interactions—both physical interactions as well as functional associations. The data originate from a number of sources: automated text mining of the scientific literature, computational interaction predictions from co-expression, conserved genomic context, databases of interaction experiments and known complexes/pathways from curated sources. All of these interactions are critically assessed, scored, and subsequently automatically transferred to less well-studied organisms using hierarchical orthology information. The data can be accessed via the website, but also programmatically and via bulk downloads. The most recent developments in STRING (version 12.0) are: (i) it is now possible to create, browse and analyze a full interaction network for any novel genome of interest, by submitting its complement of encoded proteins, (ii) the co-expression channel now uses variational auto-encoders to predict interactions, and it covers two new sources, single-cell RNA-seq and experimental proteomics data and (iii) the confidence in each experimentally derived interaction is now estimated based on the detection method used, and communicated to the user in the web-interface. Furthermore, STRING continues to enhance its facilities for functional enrichment analysis, which are now fully available also for user-submitted genomes.</jats:p>",
+    "DOI": "10.1093/nar/gkac1000",
+    "type": "journal-article",
+    "page": "D638-D646",
+    "is-referenced-by-count": 11021,
+    "title": [
+     "The STRING database in 2023: protein–protein association networks and functional enrichment analyses for any sequenced genome of interest"
+    ],
+    "volume": "51",
+    "author": [
+     {
+      "given": "Damian",
+      "family": "Szklarczyk",
+      "sequence": "first",
+      "affiliation": [
+       {
+        "name": "Department of Molecular Life Sciences, University of Zurich , 8057 Zurich, Switzerland"
+       },
+       {
+        "name": "SIB Swiss Institute of Bioinformatics , 1015 Lausanne, Switzerland"
+       }
+      ],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "given": "Rebecca",
+      "family": "Kirsch",
+      "sequence": "additional",
+      "affiliation": [
+       {
+        "name": "Novo Nordisk Foundation Center for Protein Research, University of Copenhagen , 2200 Copenhagen N, Denmark"
+       }
+      ],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "ORCID": "https://orcid.org/0000-0002-8953-3561",
+      "authenticated-orcid": false,
+      "given": "Mikaela",
+      "family": "Koutrouli",
+      "sequence": "additional",
+      "affiliation": [
+       {
+        "name": "Novo Nordisk Foundation Center for Protein Research, University of Copenhagen , 2200 Copenhagen N, Denmark"
+       }
+      ],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "ORCID": "https://orcid.org/0000-0003-3611-5726",
+      "authenticated-orcid": false,
+      "given": "Katerina",
+      "family": "Nastou",
+      "sequence": "additional",
+      "affiliation": [
+       {
+        "name": "Novo Nordisk Foundation Center for Protein Research, University of Copenhagen , 2200 Copenhagen N, Denmark"
+       }
+      ],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "published-online": {
+     "date-parts": [
+      [
+       2022,
+       11,
+       12
+      ]
+     ]
+    },
+    "container-title": [
+     "Nucleic Acids Research"
+    ],
+    "link": [
+     {
+      "URL": "https://academic.oup.com/nar/article-pdf/51/D1/D638/48440966/gkac1000.pdf",
+      "content-type": "application/pdf",
+      "content-version": "vor",
+      "intended-application": "syndication"
+     },
+     {
+      "URL": "https://academic.oup.com/nar/article-pdf/51/D1/D638/48440966/gkac1000.pdf",
+      "content-type": "unspecified",
+      "content-version": "vor",
+      "intended-application": "similarity-checking"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2022,
+       11,
+       12
+      ]
+     ]
+    },
+    "references-count": 71,
+    "URL": "https://doi.org/10.1093/nar/gkac1000",
+    "ISSN": [
+     "0305-1048",
+     "1362-4962"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2022,
+       11,
+       12
+      ]
+     ]
+    }
+   },
+   {
+    "publisher": "Springer Science and Business Media LLC",
+    "issue": "6",
+    "license": [
+     {
+      "start": {
+       "date-parts": [
+        [
+         2022,
+         5,
+         30
+        ]
+       ],
+       "date-time": "2022-05-30T00:00:00Z",
+       "timestamp": 1653868800000
+      },
+      "content-version": "tdm",
+      "delay-in-days": 0,
+      "URL": "https://creativecommons.org/licenses/by/4.0"
+     },
+     {
+      "start": {
+       "date-parts": [
+        [
+         2022,
+         5,
+         30
+        ]
+       ],
+       "date-time": "2022-05-30T00:00:00Z",
+       "timestamp": 1653868800000
+      },
+      "content-version": "vor",
+      "delay-in-days": 0,
+      "URL": "https://creativecommons.org/licenses/by/4.0"
+     }
+    ],
+    "short-container-title": [
+     "Nat Methods"
+    ],
+    "published-print": {
+     "date-parts": [
+      [
+       2022,
+       6
+      ]
+     ]
+    },
+    "abstract": "<jats:title>Abstract</jats:title>\n                  <jats:p>\n                    ColabFold offers accelerated prediction of protein structures and complexes by combining the fast homology search of MMseqs2 with AlphaFold2 or RoseTTAFold. ColabFold’s 40−60-fold faster search and optimized model utilization enables prediction of close to 1,000 structures per day on a server with one graphics processing unit. Coupled with Google Colaboratory, ColabFold becomes a free and accessible platform for protein folding. ColabFold is open-source software available at\n                    <jats:ext-link xmlns:xlink=\"http://www.w3.org/1999/xlink\" ext-link-type=\"uri\" xlink:href=\"https://github.com/sokrypton/ColabFold\">https://github.com/sokrypton/ColabFold</jats:ext-link>\n                    and its novel environmental databases are available at\n                    <jats:ext-link xmlns:xlink=\"http://www.w3.org/1999/xlink\" ext-link-type=\"uri\" xlink:href=\"https://colabfold.mmseqs.com\">https://colabfold.mmseqs.com</jats:ext-link>\n                    .\n                  </jats:p>",
+    "DOI": "10.1038/s41592-022-01488-1",
+    "type": "journal-article",
+    "page": "679-682",
+    "is-referenced-by-count": 10075,
+    "title": [
+     "ColabFold: making protein folding accessible to all"
+    ],
+    "volume": "19",
+    "author": [
+     {
+      "ORCID": "https://orcid.org/0000-0001-8637-6719",
+      "authenticated-orcid": false,
+      "given": "Milot",
+      "family": "Mirdita",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "ORCID": "https://orcid.org/0000-0002-3957-412X",
+      "authenticated-orcid": false,
+      "given": "Konstantin",
+      "family": "Schütze",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "ORCID": "https://orcid.org/0000-0003-0448-9790",
+      "authenticated-orcid": false,
+      "given": "Yoshitaka",
+      "family": "Moriwaki",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "ORCID": "https://orcid.org/0000-0002-3153-2363",
+      "authenticated-orcid": false,
+      "given": "Lim",
+      "family": "Heo",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ],
+    "published-online": {
+     "date-parts": [
+      [
+       2022,
+       5,
+       30
+      ]
+     ]
+    },
+    "container-title": [
+     "Nature Methods"
+    ],
+    "link": [
+     {
+      "URL": "https://www.nature.com/articles/s41592-022-01488-1.pdf",
+      "content-type": "application/pdf",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     },
+     {
+      "URL": "https://www.nature.com/articles/s41592-022-01488-1",
+      "content-type": "text/html",
+      "content-version": "vor",
+      "intended-application": "text-mining"
+     },
+     {
+      "URL": "https://www.nature.com/articles/s41592-022-01488-1.pdf",
+      "content-type": "application/pdf",
+      "content-version": "vor",
+      "intended-application": "similarity-checking"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2022,
+       5,
+       30
+      ]
+     ]
+    },
+    "references-count": 36,
+    "URL": "https://doi.org/10.1038/s41592-022-01488-1",
+    "relation": {
+     "has-preprint": [
+      {
+       "id-type": "doi",
+       "id": "10.1101/2021.08.15.456425",
+       "asserted-by": "object"
+      },
+      {
+       "id-type": "doi",
+       "id": "10.21203/rs.3.rs-1032816/v1",
+       "asserted-by": "object"
+      }
+     ]
+    },
+    "ISSN": [
+     "1548-7091",
+     "1548-7105"
+    ],
+    "published": {
+     "date-parts": [
+      [
+       2022,
+       5,
+       30
+      ]
+     ]
+    }
+   }
+  ],
+  "items-per-page": 3,
+  "query": {
+   "start-index": 0,
+   "search-terms": null
+  }
+ }
+}

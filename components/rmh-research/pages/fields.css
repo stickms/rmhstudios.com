@@ -57,3 +57,18 @@
 .rr .fd-topic .rr-num { font-size: 12.5px; color: var(--rr-muted); }
 .rr .fd-topic .rr-meter-track { grid-column: 1 / -1; }
 .rr .fd-people-line { font-size: 14.5px; color: var(--rr-ink-2); }
+
+/* ── Sources ── the fields recipe reused: the OpenAlex day in a panel, then every source as a ruled row with its
+   name, what it gives, its licence, its terms and today's state (in words). */
+.rr .so-level { display: grid; gap: 8px; max-width: 760px; margin-bottom: clamp(28px, 4vw, 48px); }
+.rr .so-level-text { font-family: var(--rr-display); font-weight: 420; font-size: clamp(20px, 2.2vw, 26px); line-height: 1.25; letter-spacing: -0.01em; }
+.rr .so-list { display: grid; border-top: 1px solid var(--rr-ink); }
+.rr .so-row { display: grid; gap: 10px 32px; padding-block: 18px; border-bottom: 1px solid var(--rr-rule); }
+@media (min-width: 900px) { .rr .so-row { grid-template-columns: minmax(180px, 1fr) minmax(0, 3fr); align-items: start; } }
+.rr .so-name { font-family: var(--rr-display); font-weight: 420; font-size: 22px; letter-spacing: -0.015em; }
+.rr .so-name a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent); text-underline-offset: 4px; }
+.rr .so-name a:hover { text-decoration-color: currentColor; }
+.rr .so-kv dd a { display: inline-flex; align-items: center; min-height: 32px; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .rr .so-kv dd a { min-height: 44px; } }
+.rr .so-state[data-state='resting'] { font-weight: 600; color: var(--rr-ink); }
+.rr .so-credits { margin-top: 20px; }

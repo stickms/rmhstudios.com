@@ -1,10 +1,12 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { researcherWorksApi } from '@/lib/rmh-research/scholar.contract';
-import { listAuthorWorks } from '@/lib/rmh-research/scholar/openalex.server';
+import { researcherWorks } from '@/lib/rmh-research/scholar/lists.server';
+import { SourceError } from '@/lib/rmh-research/scholar/net/http.server';
 import { researcherWorksQuery } from '@/lib/rmh-research/scholar/schemas';
+import { sourceUnavailable } from './source-errors.server';
 
-/** GET /api/research/researcher/works: a researcher's papers, most cited or newest first. */
+/** GET /api/research/researcher/works: a researcher's papers, most cited or newest first (or their top ten, `mode`). */
 export const route = apiRoute('/api/research/researcher/works', {
   GET: implement(
     researcherWorksApi,
@@ -12,8 +14,15 @@ export const route = apiRoute('/api/research/researcher/works', {
       auth: 'none',
       rateLimit: 'read',
       query: researcherWorksQuery,
-      cache: { visibility: 'public', maxAge: 3600, sMaxAge: 21600, staleWhileRevalidate: 86400 },
+      cache: { visibility: 'public', maxAge: 600, sMaxAge: 1800, staleWhileRevalidate: 3600 },
     },
-    async ({ query }) => listAuthorWorks(query.id, query.page ?? 1, query.sort ?? 'cited'),
+    async ({ query }) => {
+      try {
+        return await researcherWorks(query.id, query.page ?? 1, query.sort ?? 'cited');
+      } catch (err) {
+        if (err instanceof SourceError) return sourceUnavailable(err);
+        throw err;
+      }
+    },
   ),
 });

@@ -7,6 +7,7 @@ import { fieldBySlug } from '@/lib/rmh-research/scholar/fields';
 import { getResearcher } from '@/lib/rmh-research/scholar/openalex.server';
 import { fullWork } from '@/lib/rmh-research/scholar/service.server';
 import { isAuthorAddress, isWorkAddress } from '@/lib/rmh-research/scholar/ids';
+import { ogCardQuery } from '@/lib/rmh-research/scholar/schemas';
 
 const count = (n: number) => n.toLocaleString('en');
 
@@ -68,15 +69,17 @@ async function cardFor(kind: string, id: string): Promise<PageCardData | null> {
 
 /**
  * GET /api/og/research/$kind/$id: the Open Graph card for an RMH Research
- * paper, researcher or field. Everything drawn comes from OpenAlex (or PubMed),
- * looked up by id; nothing in the URL becomes text on the card. If
+ * paper, researcher or field. Everything drawn comes from the indexes (OpenAlex,
+ * else the index the address names), looked up by id; nothing in the URL becomes text on the card. If
  * the render fails, the answer is a redirect to the section's card rather than
  * an error: an unfurl with a generic image is a worse card, one with no image
  * is a broken one.
  */
 export const route = apiRoute('/api/og/research/$kind/$id', {
-  GET: implement(researchOgCardApi, { auth: 'none', rateLimit: 'read' }, async ({ params }) => {
-    const card = await orFallback(() => cardFor(params.kind, params.id), null, { source: 'api:og-research' });
+  GET: implement(researchOgCardApi, { auth: 'none', rateLimit: 'read', query: ogCardQuery }, async ({ params, query }) => {
+    // An id with a `/` (a DOI) arrives as `address?id=…` (`researchCardPath`).
+    const id = params.id === 'address' ? (query.id ?? '') : params.id;
+    const card = await orFallback(() => cardFor(params.kind, id), null, { source: 'api:og-research' });
     if (!card) return new Response('Not found', { status: 404 });
     try {
       const png = await renderPageCard({ ...card, ttlMs: 24 * 60 * 60 * 1000 });

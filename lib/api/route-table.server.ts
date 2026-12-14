@@ -862,8 +862,10 @@ import { route as r_lib_rmh_research_api_research_pulse } from '@/lib/rmh-resear
 import { route as r_lib_rmh_research_api_research_r_index } from '@/lib/rmh-research/api/research.r-index.server';
 import { route as r_lib_rmh_research_api_research_register } from '@/lib/rmh-research/api/research.register.server';
 import { route as r_lib_rmh_research_api_research_researcher } from '@/lib/rmh-research/api/research.researcher.server';
+import { route as r_lib_rmh_research_api_research_researcher_facts } from '@/lib/rmh-research/api/research.researcher.facts.server';
 import { route as r_lib_rmh_research_api_research_researcher_works } from '@/lib/rmh-research/api/research.researcher.works.server';
 import { route as r_lib_rmh_research_api_research_search } from '@/lib/rmh-research/api/research.search.server';
+import { route as r_lib_rmh_research_api_research_sources } from '@/lib/rmh-research/api/research.sources.server';
 import { route as r_lib_rmh_research_api_research_suggest } from '@/lib/rmh-research/api/research.suggest.server';
 import { route as r_lib_rmh_research_api_research_work } from '@/lib/rmh-research/api/research.work.server';
 import { route as r_lib_rmh_research_api_research_work_citations } from '@/lib/rmh-research/api/research.work.citations.server';
@@ -2206,8 +2208,10 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rmh_research_api_research_r_index, // /api/research/r-index
   r_lib_rmh_research_api_research_register, // /api/research/register
   r_lib_rmh_research_api_research_researcher, // /api/research/researcher
+  r_lib_rmh_research_api_research_researcher_facts, // /api/research/researcher/facts
   r_lib_rmh_research_api_research_researcher_works, // /api/research/researcher/works
   r_lib_rmh_research_api_research_search, // /api/research/search
+  r_lib_rmh_research_api_research_sources, // /api/research/sources
   r_lib_rmh_research_api_research_suggest, // /api/research/suggest
   r_lib_rmh_research_api_research_work, // /api/research/work
   r_lib_rmh_research_api_research_work_citations, // /api/research/work/citations

@@ -2,52 +2,60 @@
  * PubMed, through NCBI's E-utilities: the biomedical literature's own index
  * and its MeSH-aware search. https://www.ncbi.nlm.nih.gov/books/NBK25497/
  *
- * A PubMed search returns PubMed's ranking and metadata; each row is then
- * matched to OpenAlex by PMID (one batched request) so it carries a citation
- * count, a field and an open PDF where OpenAlex knows one. A row OpenAlex has
- * never seen keeps its `pmid:…` address and still opens a work page.
+ * Keyless: every request names the site in the User-Agent (through `sourceFetch`) and sends `tool=rmhstudios-research`,
+ * and nothing else: no email, no key. Requests are paced to stay inside NCBI's three a second.
  *
- * Optional configuration: NCBI_API_KEY (raises NCBI's limit from 3 to 10
- * requests a second). Requests are spaced to stay inside the limit.
+ * A search returns candidates in PubMed's own order (`search/candidate.ts`); the joined search enriches them from
+ * OpenAlex by PMID or DOI. A paper OpenAlex has never seen keeps its `pmid:…` address and still opens a work page.
+ * NCBI asks that its disclaimer and copyright notice be evident to users: the footer and the source notes carry them.
  */
-import { cached } from '@/lib/cached.server';
-import { rowsByPmid, ScholarSourceError } from './openalex.server';
-import type { WorkSearchResult, WorkSummary } from './types';
+import { cached, cachedNullable } from '@/lib/cached.server';
+import { SourceError, sourceFetch } from './net/http.server';
+import { PACE } from './net/pace.server';
+import {
+  CANDIDATE_AUTHORS,
+  candidateToRow,
+  cleanTitle,
+  familyOf,
+  normDoi,
+  paratextTitle,
+  yearIn,
+  type Candidate,
+  type SourcePage,
+} from './search/candidate';
+import { groupSafe } from './search/query';
+import type { TypeFilter } from './sources';
+import type { WorkSummary } from './types';
 
 const BASE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils';
 const TOOL = 'rmhstudios-research';
-const TIMEOUT_MS = 12_000;
 
-/** The earliest moment the next E-utilities request may leave this process. A spacing gate, not a cache. */
-let nextSlotAt = 0;
-
-async function takeSlot(): Promise<void> {
-  const gap = process.env.NCBI_API_KEY ? 110 : 350;
-  const now = Date.now();
-  const at = Math.max(now, nextSlotAt);
-  nextSlotAt = at + gap;
-  if (at > now) await new Promise((resolve) => setTimeout(resolve, at - now));
-}
-
-async function eutil(path: string, params: Record<string, string | number | undefined>): Promise<Response> {
+async function eutil(path: string, params: Record<string, string | number | undefined>, signal?: AbortSignal, page = true): Promise<string> {
   const url = new URL(`${BASE}/${path}`);
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== '') url.searchParams.set(k, String(v));
   url.searchParams.set('tool', TOOL);
-  const key = process.env.NCBI_API_KEY;
-  if (key) url.searchParams.set('api_key', key);
-  for (let attempt = 0; ; attempt++) {
-    await takeSlot();
-    const res = await fetch(url, {
-      headers: { 'user-agent': `${TOOL}/1.0` },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-    });
-    if (res.ok) return res;
-    if ((res.status === 429 || res.status >= 500) && attempt < 2) {
-      await res.body?.cancel();
-      await new Promise((resolve) => setTimeout(resolve, 700 * 2 ** attempt));
-      continue;
-    }
-    throw new ScholarSourceError('pubmed', res.status, `PubMed ${res.status}`);
+  const rule = PACE.pubmed!;
+  const res = await sourceFetch(url, {
+    source: 'pubmed',
+    timeoutMs: rule.timeoutMs,
+    maxWaitMs: page ? rule.pageMaxWaitMs : rule.fillMaxWaitMs,
+    retries: 1,
+    signal,
+    accept: params.retmode === 'xml' ? 'xml' : 'json',
+  });
+  return res?.body ?? '';
+}
+
+/**
+ * An E-utilities answer parsed as JSON. A 200 whose body is not JSON (a maintenance page, a proxy's error page) is the
+ * source being down, a `SourceError`, so the paper API answers 503 and not 500. An empty body (a 404) is `{}`.
+ */
+function eutilJson<T>(body: string): T {
+  if (!body) return {} as T;
+  try {
+    return JSON.parse(body) as T;
+  } catch {
+    throw new SourceError('pubmed', 200, 'down', 'pubmed answered with a body that is not JSON');
   }
 }
 
@@ -64,6 +72,7 @@ interface ESummaryDoc {
   authors?: { name?: string; authtype?: string }[];
   articleids?: { idtype?: string; value?: string }[];
   pubtype?: string[];
+  error?: string;
 }
 interface ESummary {
   result?: (Record<string, ESummaryDoc> & { uids?: string[] }) | null;
@@ -71,24 +80,23 @@ interface ESummary {
 
 export interface PubmedQuery {
   q: string;
-  page: number;
-  perPage: number;
-  from?: number | undefined;
-  to?: number | undefined;
-  sort?: 'relevance' | 'newest' | 'cited' | undefined;
-  oa?: boolean | undefined;
+  retstart: number;
+  retmax: number;
+  sort: 'relevance' | 'newest';
+  from: number | null;
+  to: number | null;
+  type: TypeFilter;
+  oaOnly: boolean;
 }
 
-function term(query: PubmedQuery): string {
-  const parts = [`(${query.q})`];
-  if (query.from || query.to) parts.push(`("${query.from ?? 1800}"[dp] : "${query.to ?? 3000}"[dp])`);
-  if (query.oa) parts.push('"free full text"[sb]');
+/** The E-utilities `term`: the query as typed, then the filters. */
+export function pubmedTerm(query: Pick<PubmedQuery, 'q' | 'from' | 'to' | 'type' | 'oaOnly'>): string {
+  const parts = [`(${groupSafe(query.q)})`];
+  if (query.from || query.to) parts.push(`${query.from ?? 1800}:${query.to ?? 3000}[dp]`);
+  if (query.type === 'article') parts.push('journal article[pt]');
+  if (query.type === 'preprint') parts.push('preprint[pt]');
+  if (query.oaOnly) parts.push('"free full text"[sb]');
   return parts.join(' AND ');
-}
-
-function yearOf(doc: ESummaryDoc): number | null {
-  const m = /(\d{4})/.exec(doc.sortpubdate ?? doc.pubdate ?? '');
-  return m?.[1] ? Number(m[1]) : null;
 }
 
 function idOf(doc: ESummaryDoc, kind: string): string | null {
@@ -108,80 +116,82 @@ export function pubmedType(pubtype: readonly string[] | undefined): string | nul
   return types[0] ?? null;
 }
 
-function rowFromSummary(doc: ESummaryDoc): WorkSummary {
+function isoDate(doc: ESummaryDoc): string | null {
+  const m = /^(\d{4})\/(\d{2})\/(\d{2})/.exec(doc.sortpubdate ?? '');
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+/** One ESummary record as a candidate. Exported for the tests. */
+export function pubmedCandidate(doc: ESummaryDoc, rank: number, maxYear: number): Candidate | null {
   const pmid = doc.uid ?? '';
-  const authors = (doc.authors ?? []).filter((a) => a.authtype !== 'CollectiveName' || a.name);
-  const pmcRaw = idOf(doc, 'pmc');
+  if (!/^\d{1,9}$/.test(pmid) || doc.error) return null;
+  const title = cleanTitle(doc.title ?? '');
+  if (!title) return null;
+  const types = (doc.pubtype ?? []).map((t) => t.toLowerCase());
+  const type = pubmedType(doc.pubtype);
+  const paratext = paratextTitle(title) || types.some((t) => t === 'published erratum' || t === 'retraction of publication');
+  const kind = paratext ? 'other' : type === 'preprint' ? 'preprint' : type === 'journal article' || types.includes('review') ? 'article' : 'other';
+  const authors = (doc.authors ?? []).filter((a) => a.name).map((a) => ({ name: a.name ?? '', family: familyOf(a.name ?? ''), orcid: null }));
+  const doi = normDoi(idOf(doc, 'doi'));
+  const pmcRaw = idOf(doc, 'pmc') ?? idOf(doc, 'pmcid');
+  const pmcid = pmcRaw ? /pmc\d+/i.exec(pmcRaw)?.[0]?.toUpperCase() ?? null : null;
+  const keys = [`pmid:${pmid}`];
+  if (doi) keys.push(`doi:${doi}`);
+  if (pmcid) keys.push(`pmcid:${pmcid}`);
   return {
-    id: `pmid:${pmid}`,
-    title: (doc.title ?? '').replace(/\.$/, ''),
-    year: yearOf(doc),
-    date: null,
-    type: pubmedType(doc.pubtype),
-    venue: doc.fulljournalname ?? doc.source ?? null,
-    authors: authors.slice(0, 8).map((a) => ({ id: null, name: a.name ?? '', orcid: null, institutions: [] })),
-    moreAuthors: authors.length > 8,
-    citedBy: 0,
-    field: null,
-    ids: { openalex: null, doi: idOf(doc, 'doi')?.toLowerCase() ?? null, pmid, pmcid: pmcRaw, arxiv: null },
-    // PubMed gives no licence, so a paper only PubMed knows is never copied: the reader links to it instead.
-    locations: {
-      pdfUrl: null,
-      landingUrl: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
-      isOpenAccess: !!pmcRaw,
-      oaStatus: null,
-      readable: false,
-    },
     source: 'pubmed',
+    rank,
+    keys,
+    links: [],
+    title,
+    subtitle: null,
+    abstract: null,
+    authors: authors.slice(0, CANDIDATE_AUTHORS),
+    moreAuthors: authors.length > CANDIDATE_AUTHORS,
+    venue: doc.fulljournalname ?? doc.source ?? null,
+    year: yearIn(doc.sortpubdate ?? doc.pubdate, maxYear),
+    date: isoDate(doc),
+    type,
+    kind,
+    paratext,
+    citedBy: null,
+    // PubMed gives no licence. A PMC copy means it is free to read; the site still never copies it from here.
+    isOpenAccess: !!pmcid,
+    landingUrl: `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`,
+    arxivCategory: null,
+    retracted: types.includes('retracted publication'),
+    publisher: null,
   };
 }
 
-/** Search PubMed, then enrich each row from OpenAlex. */
-export function searchPubmed(query: PubmedQuery): Promise<WorkSearchResult> {
-  return cached(
-    `rr:pm:search:${JSON.stringify(query)}`,
-    6 * 3_600_000,
-    async () => {
-      const search = (await (
-        await eutil('esearch.fcgi', {
-          db: 'pubmed',
-          term: term(query),
-          retmode: 'json',
-          retstart: (query.page - 1) * query.perPage,
-          retmax: query.perPage,
-          sort: query.sort === 'newest' ? 'pub_date' : 'relevance',
-        })
-      ).json()) as ESearch;
-      const ids = search.esearchresult?.idlist ?? [];
-      const total = Number(search.esearchresult?.count ?? 0) || 0;
-      if (ids.length === 0) {
-        return { kind: 'works' as const, source: 'pubmed' as const, total, page: query.page, perPage: query.perPage, results: [], years: [] };
-      }
-      const [summary, enriched] = await Promise.all([
-        eutil('esummary.fcgi', { db: 'pubmed', id: ids.join(','), retmode: 'json' }).then(
-          async (r) => (await r.json()) as ESummary,
-        ),
-        rowsByPmid(ids),
-      ]);
-      const results = ids.map((pmid) => {
-        const doc = summary.result?.[pmid];
-        const base = doc ? rowFromSummary(doc) : null;
-        const oa = enriched.get(pmid);
-        if (oa) return { ...oa, title: oa.title || base?.title || '', source: 'pubmed' as const };
-        return base;
-      });
-      return {
-        kind: 'works' as const,
-        source: 'pubmed' as const,
-        total,
-        page: query.page,
-        perPage: query.perPage,
-        results: results.filter((r): r is WorkSummary => r != null),
-        years: [],
-      };
-    },
-    { shouldCache: (v) => v != null },
+/** Search PubMed: esearch for the ids in PubMed's order, then esummary for their records. */
+export async function pubmedSearch(q: PubmedQuery, signal?: AbortSignal): Promise<SourcePage> {
+  const search = eutilJson<ESearch>(
+    await eutil(
+      'esearch.fcgi',
+      {
+        db: 'pubmed',
+        term: pubmedTerm(q),
+        retmode: 'json',
+        retstart: q.retstart,
+        retmax: q.retmax,
+        sort: q.sort === 'newest' ? 'pub_date' : 'relevance',
+      },
+      signal,
+    ),
   );
+  const ids = search.esearchresult?.idlist ?? [];
+  const total = Number(search.esearchresult?.count ?? 0) || 0;
+  if (ids.length === 0) return { source: 'pubmed', total, candidates: [] };
+  const summary = eutilJson<ESummary>(await eutil('esummary.fcgi', { db: 'pubmed', id: ids.join(','), retmode: 'json' }, signal));
+  const maxYear = new Date().getUTCFullYear();
+  const candidates: Candidate[] = [];
+  ids.forEach((pmid, i) => {
+    const doc = summary.result?.[pmid];
+    const c = doc ? pubmedCandidate(doc, q.retstart + i + 1, maxYear) : null;
+    if (c) candidates.push(c);
+  });
+  return { source: 'pubmed', total, candidates };
 }
 
 /** Decode the XML entities E-utilities leaves in abstract text. */
@@ -203,11 +213,12 @@ function decodeXml(s: string): string {
  */
 export function pubmedAbstract(pmid: string): Promise<string | null> {
   if (!/^\d{1,9}$/.test(pmid)) return Promise.resolve(null);
-  return cached(
-    `rr:pm:abstract:${pmid}`,
+  // A record with no abstract is remembered for 6 hours, so a page that looks again on each view costs NCBI nothing.
+  return cachedNullable(
+    `rr:pm:abstract:v2:${pmid}`,
     7 * 24 * 3_600_000,
     async () => {
-      const xml = await (await eutil('efetch.fcgi', { db: 'pubmed', id: pmid, rettype: 'abstract', retmode: 'xml' })).text();
+      const xml = await eutil('efetch.fcgi', { db: 'pubmed', id: pmid, rettype: 'abstract', retmode: 'xml' }, undefined, false);
       const parts: string[] = [];
       for (const m of xml.matchAll(/<AbstractText([^>]*)>([\s\S]*?)<\/AbstractText>/g)) {
         const label = /Label="([^"]+)"/.exec(m[1] ?? '')?.[1];
@@ -216,20 +227,21 @@ export function pubmedAbstract(pmid: string): Promise<string | null> {
       }
       return parts.length ? parts.join('\n\n') : null;
     },
-    { shouldCache: (v) => v != null },
+    { negativeTtlMs: 6 * 3_600_000 },
   );
 }
 
-/** A minimal record for a PMID OpenAlex does not know, so its page still opens. */
+/** A record for a PMID OpenAlex does not know, so its page still opens. */
 export function pubmedRecord(pmid: string): Promise<WorkSummary | null> {
   if (!/^\d{1,9}$/.test(pmid)) return Promise.resolve(null);
   return cached(
-    `rr:pm:record:${pmid}`,
+    `rr:pm:record:v2:${pmid}`,
     24 * 3_600_000,
     async () => {
-      const summary = (await (await eutil('esummary.fcgi', { db: 'pubmed', id: pmid, retmode: 'json' })).json()) as ESummary;
+      const summary = eutilJson<ESummary>(await eutil('esummary.fcgi', { db: 'pubmed', id: pmid, retmode: 'json' }, undefined, false));
       const doc = summary.result?.[pmid];
-      return doc?.title ? rowFromSummary(doc) : null;
+      const c = doc ? pubmedCandidate(doc, 1, new Date().getUTCFullYear()) : null;
+      return c ? candidateToRow(c) : null;
     },
     { shouldCache: (v) => v != null },
   );

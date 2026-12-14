@@ -107,6 +107,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/fields/:fieldId` | redirects to `/rmh-research/fields/$fieldId` | public | `app/routes/rmh-research/fields/$fieldId.tsx` |
 | `/rmh-research/library` | Library \| RMH Research | public | `app/routes/rmh-research/library.tsx` |
 | `/rmh-research/paper/:paperId` | redirects to `/rmh-research/search` | public | `app/routes/rmh-research/paper/$paperId.tsx` |
+| `/rmh-research/paper/doi/*` | — | public | `app/routes/rmh-research/paper/doi/$.tsx` |
 | `/rmh-research/psychology` | Psychology \| RMH Research | public | `app/routes/rmh-research/psychology.tsx` |
 | `/rmh-research/r-index` | The r-index \| RMH Research | public | `app/routes/rmh-research/r-index.tsx` |
 | `/rmh-research/read` | Read a PDF \| RMH Research | public | `app/routes/rmh-research/read/index.tsx` |
@@ -114,6 +115,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/reports/feature-leak` | — | public | `app/routes/rmh-research/reports/feature-leak.tsx` |
 | `/rmh-research/reports/optimization` | Speed & Optimization — RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
 | `/rmh-research/search` | Search \| RMH Research | public | `app/routes/rmh-research/search.tsx` |
+| `/rmh-research/sources` | Sources \| RMH Research | public | `app/routes/rmh-research/sources.tsx` |
 | `/rmhbox` | — | sign-in | `app/routes/rmhbox/index.tsx` |
 | `/rmhbox/:lobbyId` | — | sign-in | `app/routes/rmhbox/$lobbyId.tsx` |
 | `/rmhbox/minigames` | RMHbox minigames | sign-in | `app/routes/rmhbox/minigames/index.tsx` |

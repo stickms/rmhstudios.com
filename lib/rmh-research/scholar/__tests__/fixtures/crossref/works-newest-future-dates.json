@@ -1,0 +1,62 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message-version": "1.0.0",
+ "message": {
+  "facets": {},
+  "total-results": 258879,
+  "items": [
+   {
+    "DOI": "10.17159/0379-4350/2016/v69a13",
+    "title": [
+     "Graphene Oxide/zinc oxide nanocomposite: A superior adsorbent for removal of methylene blue - statistical analysis by response surface methodology (RSM)"
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2060,
+       4,
+       12
+      ]
+     ]
+    },
+    "published": {
+     "date-parts": [
+      [
+       2060,
+       4,
+       12
+      ]
+     ]
+    }
+   },
+   {
+    "DOI": "10.1016/j.esi.2026.09.001",
+    "title": [
+     "NLi4-decorated Irida-graphene for high-capacity hydrogen storage: A first-principles study"
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2027,
+       12
+      ]
+     ]
+    },
+    "published": {
+     "date-parts": [
+      [
+       2027,
+       12
+      ]
+     ]
+    }
+   }
+  ],
+  "items-per-page": 2,
+  "query": {
+   "start-index": 0,
+   "search-terms": "graphene"
+  }
+ }
+}

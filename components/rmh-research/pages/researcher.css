@@ -94,3 +94,19 @@
 .rr .ri-reach-list li { display: grid; grid-template-columns: minmax(0, 1fr) 70px auto; align-items: center; gap: 12px; min-height: 36px; }
 .rr .ri-reach-list .rr-meter-track { width: 100%; }
 .rr .ri-reach-n { min-width: 4ch; text-align: end; font-size: 13px; }
+
+/* A run waiting for the next OpenAlex allowance, and reach left out of a run, each said in words. */
+.rr .ri-waiting p { max-width: 64ch; }
+.rr .ri-reach-none { align-self: start; }
+
+/* ── Facts from Wikidata and ROR, in the rail ── */
+.rr .rs-facts { display: grid; gap: 14px; }
+.rr .rs-fact-group { display: grid; gap: 14px; }
+.rr .rs-fact { display: grid; gap: 6px; }
+.rr .rs-fact-list { display: grid; gap: 4px; font-size: 14.5px; line-height: 1.4; color: var(--rr-ink-2); }
+.rr .rs-inst-list { display: grid; }
+.rr .rs-inst { display: grid; gap: 2px; padding-block: 10px; border-top: 1px solid var(--rr-rule); }
+.rr .rs-inst:first-child { border-top: 0; padding-top: 0; }
+.rr .rs-inst-name { font-size: 15px; line-height: 1.35; }
+.rr .rs-fact-source a { display: inline-flex; align-items: center; min-height: 32px; }
+@media (pointer: coarse) { .rr .rs-fact-source a, .rr .rs-inst-name a { display: inline-flex; align-items: center; min-height: 44px; } }

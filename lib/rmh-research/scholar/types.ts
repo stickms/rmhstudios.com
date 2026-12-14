@@ -7,6 +7,9 @@
  * come from the sources and are shown as the source gave them, with the source
  * named beside them. Ids are the sources' own (`W…` and `A…` for OpenAlex).
  */
+import type { BudgetLevel, IndexId, SearchSource, SourceId, TypeFilter, WorkKind, WorkSource } from './sources';
+
+export type { BudgetLevel, IndexId, SearchSource, SourceId, TypeFilter, WorkKind, WorkSource } from './sources';
 
 /** The four domains OpenAlex files every field under. */
 export type DomainId = 1 | 2 | 3 | 4;
@@ -56,9 +59,38 @@ export interface WorkIds {
   arxiv: string | null;
 }
 
+/** One index that returned a row in the joined list, and the row's place in that index's own list. */
+export interface FoundIn {
+  source: IndexId;
+  /** 1-based within that index's list. */
+  rank: number;
+}
+
+/** Another version of a paper merged into its row: the preprint of a published article, or the reverse. */
+export interface WorkVersion {
+  /** The site address of this version when it has one (`W…`, `doi:…`, `arxiv:…`, `pmid:…`), else ''. */
+  id: string;
+  kind: 'preprint' | 'published' | 'version';
+  source: WorkSource;
+  venue: string | null;
+  year: number | null;
+  doi: string | null;
+  url: string | null;
+}
+
+/** Which index gave a record, its abstract and its citation count. */
+export interface Provenance {
+  record: WorkSource;
+  abstract: WorkSource | null;
+  citedBy: WorkSource | 'opencitations' | null;
+}
+
 /** One row in a result list. */
 export interface WorkSummary {
-  /** The id the site addresses the paper by: OpenAlex `W…` when known, else `pmid:…`. */
+  /**
+   * The id the site addresses the paper by: `W…` when OpenAlex knows it, else `doi:…`, `pmid:…`, `arxiv:…`, or ''
+   * when no address is safe (then the row links to its landing page).
+   */
   id: string;
   title: string;
   year: number | null;
@@ -73,8 +105,16 @@ export interface WorkSummary {
   field: FieldRef | null;
   ids: WorkIds;
   locations: Locations;
-  /** Which index the row came from. */
-  source: 'openalex' | 'pubmed';
+  /** Which index the row's metadata came from. */
+  source: WorkSource;
+  kind?: WorkKind;
+  retracted?: boolean;
+  /** Joined search only: the indexes that returned it, with their ranks. */
+  found?: FoundIn[];
+  /** Other versions merged into this row (preprint and published). */
+  versions?: WorkVersion[];
+  /** Who gave `citedBy` when it is not OpenAlex. */
+  citedBySource?: WorkSource | 'opencitations';
 }
 
 export interface YearCount {
@@ -103,12 +143,16 @@ export interface Work extends WorkSummary {
   related: string[];
   language: string | null;
   retracted: boolean;
+  versions?: WorkVersion[];
+  provenance?: Provenance;
 }
 
 export interface InstitutionRef {
   id: string | null;
   name: string;
   country: string | null;
+  /** ROR id (`https://ror.org/…` cut to the bare id), when OpenAlex gives one. */
+  ror?: string | null;
 }
 
 /** A row in a researcher list. */
@@ -136,29 +180,73 @@ export interface Researcher extends ResearcherSummary {
 }
 
 export type SearchKind = 'works' | 'authors';
-export type SearchSource = 'openalex' | 'pubmed';
 export type WorkSort = 'relevance' | 'cited' | 'newest';
+
+export type SourceRunState = 'ok' | 'empty' | 'pending' | 'skipped' | 'error' | 'timeout';
+
+/** What one index did for a search. */
+export interface SourceRun {
+  source: IndexId;
+  state: SourceRunState;
+  /** Why a source was skipped: its pacing was full, it is resting after failures, or the credit gate is closed. */
+  skip?: 'busy' | 'cooling' | 'allowance';
+  /** The index's own count for this query, when it gives one. Crossref's counts rows sharing any word. */
+  total: number | null;
+  reason: 'always' | 'field' | 'type' | 'results' | 'chosen';
+}
+
+/**
+ * 'openalex-resting': enrichment is limited (the OpenAlex enrich lane is closed). 'openalex-search-resting': the
+ * reader picked OpenAlex, its search lane is closed, and the joined list answered. 'depth-limit': the joined list
+ * stops after 4 batches. 'people-top-only': researcher search beyond the autocomplete top 10 is resting.
+ * 'query-not-understood': the index the reader picked refused the query's syntax (an unbalanced bracket, a field it
+ * does not know).
+ */
+export type SearchNotice = 'openalex-resting' | 'openalex-search-resting' | 'depth-limit' | 'people-top-only' | 'query-not-understood';
 
 export interface WorkSearchResult {
   kind: 'works';
+  /** 'all' for the joined list. */
   source: SearchSource;
   total: number;
+  /** False for the joined list (rows gathered so far) and for Crossref alone (any-word count). */
+  exactTotal: boolean;
   page: number;
   perPage: number;
+  hasMore: boolean;
   results: WorkSummary[];
-  /** Matching papers per publication year, for the year ruler. Empty when the source cannot count them. */
+  /** Papers per publication year, for the year ruler (`yearsScope` says what was counted). */
   years: YearCount[];
+  /** 'index': the index counted the years. 'results': the years of the rows gathered. */
+  yearsScope: 'index' | 'results';
+  sortApplied: WorkSort;
+  typeApplied: TypeFilter;
+  sources: SourceRun[];
+  /** Sources still answering. The page asks for the next pass while this is not empty. */
+  pending: IndexId[];
+  pass: number;
+  notices: SearchNotice[];
+  level: BudgetLevel;
+  /** ISO time when the OpenAlex gate reopens, when a notice depends on it. */
+  until: string | null;
 }
 
 export interface AuthorSearchResult {
   kind: 'authors';
   source: 'openalex';
   total: number;
+  exactTotal: boolean;
   page: number;
   perPage: number;
+  hasMore: boolean;
   results: ResearcherSummary[];
   years: YearCount[];
+  notices: SearchNotice[];
+  until: string | null;
 }
+
+/** 'top': the free autocomplete top 10 by citations, shown while the full list cannot be fetched. */
+export type ListMode = 'full' | 'top';
 
 export type SearchResult = WorkSearchResult | AuthorSearchResult;
 
@@ -209,7 +297,16 @@ export interface RIndexState {
   reach: { field: FieldRef; count: number }[];
   computedAt: string | null;
   error: string | null;
+  /** Set while a run waits for the OpenAlex day to reset. ISO time it is due to start. */
+  waitingUntil?: string | null;
+  errorCode?: RIndexErrorCode | null;
+  /** 'r2' is the counts method. Rows without it are measured again on request. */
+  metric?: 'r2';
+  /** How many core papers the reach figure covers. 0 when reach was not measured. */
+  reachFrom?: number;
 }
+
+export type RIndexErrorCode = 'allowance' | 'timeout' | 'stopped' | 'source';
 
 /** A researcher in the r-index register (every researcher the site has measured). */
 export interface RegisterEntry {
@@ -229,4 +326,51 @@ export interface RegisterPage {
   page: number;
   perPage: number;
   entries: RegisterEntry[];
+}
+
+// ── researcher facts and source status ────────────────────────────────────
+
+/** Facts about a researcher from Wikidata (matched by ORCID or OpenAlex id, never by name) and ROR. */
+export interface ResearcherFacts {
+  wikidata: WikidataFacts | null;
+  institutions: FactsInstitution[];
+}
+
+export interface WikidataFacts {
+  qid: string;
+  /** https://www.wikidata.org/wiki/<qid> */
+  url: string;
+  /** P101 labels. */
+  fieldsOfWork: string[];
+  /** P108 labels. */
+  employers: string[];
+  /** P166, with the P585 year when present. */
+  awards: { label: string; year: number | null }[];
+  /** P69 labels. */
+  educatedAt: string[];
+}
+
+export interface FactsInstitution {
+  /** Bare ROR id. */
+  ror: string;
+  /** https://ror.org/<id> */
+  url: string;
+  name: string;
+  country: string | null;
+  types: string[];
+  website: string | null;
+  established: number | null;
+}
+
+export interface SourceStatus {
+  id: SourceId;
+  state: 'ok' | 'resting';
+  until: string | null;
+  lastOkAt: string | null;
+}
+
+export interface SourcesState {
+  level: BudgetLevel;
+  levelUntil: string | null;
+  sources: SourceStatus[];
 }

@@ -1,0 +1,469 @@
+{
+ "head": {
+  "vars": [
+   "person",
+   "personLabel",
+   "prop",
+   "value",
+   "valueLabel"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P18"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Nobel%20Prize%202011-Press%20Conference%20KVA-DSC%207707.jpg"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "type": "literal",
+     "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Nobel%20Prize%202011-Press%20Conference%20KVA-DSC%207707.jpg"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P69"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q13371"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Harvard University"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P69"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q49108"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Massachusetts Institute of Technology"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P69"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q168756"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "University of California, Berkeley"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P69"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7973196"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Watchung Hills Regional High School"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P101"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q37547"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "astrophysics"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P108"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q168756"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "University of California, Berkeley"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P108"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q193727"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Johns Hopkins University"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P108"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1540619"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Space Telescope Science Institute"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q17712"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Albert Einstein Medal"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q38104"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Nobel Prize in Physics"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q663619"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Robert J. Trumpler Award"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1314470"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Breakthrough Prize in Fundamental Physics"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1543268"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "MacArthur Fellows Program"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q1601825"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Helen B. Warner Prize for Astronomy"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q7795894"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Clarivate Citation Laureates"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q57232945"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "The Shaw Prize in Astronomy"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P166"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q96249935"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Sackler Prize for Physics"
+    }
+   },
+   {
+    "prop": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/prop/direct/P496"
+    },
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "value": {
+     "type": "literal",
+     "value": "0000-0002-6124-1196"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    },
+    "valueLabel": {
+     "type": "literal",
+     "value": "0000-0002-6124-1196"
+    }
+   }
+  ]
+ }
+}

@@ -49,7 +49,103 @@ type StateCommands = {
     ttlMs: string,
     member: string,
   ): Promise<number>;
+  rmhPaceSlot(key: string, gapMs: string, maxWaitMs: string): Promise<number>;
+  rmhLeaseAcquire(key: string, token: string, limit: string, ttlMs: string): Promise<number>;
+  rmhDelIfValue(key: string, value: string): Promise<number>;
+  rmhMinTtl(key: string, value: string, ttlMs: string): Promise<number>;
+  rmhReserve(
+    spentKey: string,
+    laneKey: string,
+    hourKey: string,
+    price: string,
+    spentMax: string,
+    laneMax: string,
+    hourMax: string,
+    keepMs: string,
+    hourKeepMs: string,
+  ): Promise<number>;
 };
+
+/**
+ * A pacing slot shared by every process: the next moment a request to one upstream may leave. The stored value is
+ * the earliest free slot (epoch ms, from the server's TIME, so process clocks never disagree). Returns the wait in ms,
+ * or -1 when that wait would pass `maxWaitMs` (nothing is reserved then).
+ */
+const PACE_SLOT_LUA = `
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+local stored = tonumber(redis.call('GET', KEYS[1]) or '0')
+local slot = math.max(now, stored)
+local wait = slot - now
+if wait > tonumber(ARGV[2]) then return -1 end
+local gap = tonumber(ARGV[1])
+redis.call('SET', KEYS[1], tostring(slot + gap), 'PX', gap + wait + 1000)
+return wait
+`;
+
+/**
+ * A lease in a sorted set scored by expiry: drop expired members, then add the token when fewer than `limit` hold
+ * one. Returns 1 when the token holds a lease, 0 when every lease is taken. Bounds concurrent requests to an upstream
+ * across processes, and a process that dies frees its lease when the TTL passes.
+ */
+const LEASE_ACQUIRE_LUA = `
+local t = redis.call('TIME')
+local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
+if redis.call('ZCARD', KEYS[1]) >= tonumber(ARGV[2]) then return 0 end
+local ttl = tonumber(ARGV[3])
+redis.call('ZADD', KEYS[1], now + ttl, ARGV[1])
+redis.call('PEXPIRE', KEYS[1], ttl + 1000)
+return 1
+`;
+
+/** Delete a key only while it still holds this value, so a fill clears only its own marker. */
+const DEL_IF_VALUE_LUA = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end
+return 0
+`;
+
+/** Keep the lower of the stored number and the new one; the TTL is set on the first write only. */
+const MIN_TTL_LUA = `
+local v = tonumber(ARGV[1])
+local cur = redis.call('GET', KEYS[1])
+if not cur then
+  redis.call('SET', KEYS[1], ARGV[1], 'PX', tonumber(ARGV[2]))
+  return v
+end
+if v < tonumber(cur) then
+  redis.call('SET', KEYS[1], ARGV[1], 'KEEPTTL')
+  return v
+end
+return tonumber(cur)
+`;
+
+/**
+ * Reserve a paid call's price against three counters (day total, lane, lane this hour) in one step: refuse when the
+ * day total is already past `spentMax` (-1), or the lane or hour total plus the price would pass its bound (-2, -3),
+ * else add the price to all three and return 1. A negative bound means none. TTLs are stamped on first touch.
+ */
+const RESERVE_LUA = `
+local price = tonumber(ARGV[1])
+local spent = tonumber(redis.call('GET', KEYS[1]) or '0')
+local lane = tonumber(redis.call('GET', KEYS[2]) or '0')
+local hour = tonumber(redis.call('GET', KEYS[3]) or '0')
+local spentMax = tonumber(ARGV[2])
+local laneMax = tonumber(ARGV[3])
+local hourMax = tonumber(ARGV[4])
+if spentMax >= 0 and spent > spentMax then return -1 end
+if laneMax >= 0 and lane + price > laneMax then return -2 end
+if hourMax >= 0 and hour + price > hourMax then return -3 end
+for i, k in ipairs(KEYS) do
+  local n = redis.call('INCRBY', k, price)
+  if n == price then
+    local ttl = ARGV[5]
+    if i == 3 then ttl = ARGV[6] end
+    redis.call('PEXPIRE', k, tonumber(ttl))
+  end
+end
+return 1
+`;
 
 /** INCRBY, stamping the TTL only on first touch (result == by) — one round trip. */
 const INCRBY_TTL_LUA = `
@@ -78,6 +174,11 @@ function defineStateCommands(client: Redis): void {
   client.defineCommand('rmhRateLimit', { numberOfKeys: 1, lua: RATE_LIMIT_LUA });
   client.defineCommand('rmhIncrByTtl', { numberOfKeys: 1, lua: INCRBY_TTL_LUA });
   client.defineCommand('rmhIncrBySadd', { numberOfKeys: 2, lua: INCRBY_SADD_LUA });
+  client.defineCommand('rmhPaceSlot', { numberOfKeys: 1, lua: PACE_SLOT_LUA });
+  client.defineCommand('rmhLeaseAcquire', { numberOfKeys: 1, lua: LEASE_ACQUIRE_LUA });
+  client.defineCommand('rmhDelIfValue', { numberOfKeys: 1, lua: DEL_IF_VALUE_LUA });
+  client.defineCommand('rmhMinTtl', { numberOfKeys: 1, lua: MIN_TTL_LUA });
+  client.defineCommand('rmhReserve', { numberOfKeys: 3, lua: RESERVE_LUA });
 }
 
 function stateCommands(client: Redis): StateCommands {
@@ -546,6 +647,151 @@ export async function redisSadd(key: string, member: string): Promise<void> {
   }
 }
 
+// ── state-plane helpers for paced, leased and accounted upstream calls (RMH Research's sources) ──────────────────
+
+/**
+ * Take the next pacing slot of `key`. Returns the ms to wait before sending, -1 when the wait would pass
+ * `maxWaitMs`, or null when Redis is off or the call failed (the caller then paces in process).
+ */
+export async function redisPaceSlot(key: string, gapMs: number, maxWaitMs: number): Promise<number | null> {
+  init();
+  if (!statePublisher) return null;
+  try {
+    return Number(await stateCommands(statePublisher).rmhPaceSlot(key, String(gapMs), String(maxWaitMs)));
+  } catch {
+    return null;
+  }
+}
+
+/** Try to hold one of `limit` leases on `key` for `ttlMs`. Null when Redis is off or the call failed. */
+export async function redisLeaseAcquire(key: string, token: string, limit: number, ttlMs: number): Promise<boolean | null> {
+  init();
+  if (!statePublisher) return null;
+  try {
+    return Number(await stateCommands(statePublisher).rmhLeaseAcquire(key, token, String(limit), String(ttlMs))) === 1;
+  } catch {
+    return null;
+  }
+}
+
+/** Give a lease back. Best effort: an unreleased lease expires with its TTL. */
+export async function redisLeaseRelease(key: string, token: string): Promise<void> {
+  init();
+  if (!statePublisher) return;
+  try {
+    await statePublisher.zrem(key, token);
+  } catch {
+    /* best-effort */
+  }
+}
+
+/** SET NX PX on the state plane: true when this call wrote the key, false when it was set, null without Redis. */
+export async function redisStateSetNx(key: string, value: string, ttlMs: number): Promise<boolean | null> {
+  init();
+  if (!statePublisher) return null;
+  try {
+    return (await statePublisher.set(key, value, 'PX', ttlMs, 'NX')) === 'OK';
+  } catch {
+    return null;
+  }
+}
+
+/** SET PX on the state plane. False when Redis is off or the write failed. */
+export async function redisStateSet(key: string, value: string, ttlMs: number): Promise<boolean> {
+  init();
+  if (!statePublisher) return false;
+  try {
+    return (await statePublisher.set(key, value, 'PX', ttlMs)) === 'OK';
+  } catch {
+    return false;
+  }
+}
+
+/** GET on the state plane. Null for a missing key, a failed read or no Redis. */
+export async function redisStateGet(key: string): Promise<string | null> {
+  init();
+  if (!statePublisher) return null;
+  try {
+    return await statePublisher.get(key);
+  } catch {
+    return null;
+  }
+}
+
+/** MGET on the state plane, positionally aligned with `keys`. Null when Redis is off or the read failed. */
+export async function redisStateMGet(keys: string[]): Promise<(string | null)[] | null> {
+  init();
+  if (!statePublisher) return null;
+  if (keys.length === 0) return [];
+  try {
+    return await statePublisher.mget(...keys);
+  } catch {
+    return null;
+  }
+}
+
+/** Delete `key` only while it still holds `value`. Best effort. */
+export async function redisStateDelIfValue(key: string, value: string): Promise<void> {
+  init();
+  if (!statePublisher) return;
+  try {
+    await stateCommands(statePublisher).rmhDelIfValue(key, value);
+  } catch {
+    /* best-effort */
+  }
+}
+
+/** Keep the lower of the stored number and `value`, with `ttlMs` set on the first write. Best effort. */
+export async function redisMinWithTtl(key: string, value: number, ttlMs: number): Promise<void> {
+  init();
+  if (!statePublisher) return;
+  try {
+    await stateCommands(statePublisher).rmhMinTtl(key, String(value), String(ttlMs));
+  } catch {
+    /* best-effort */
+  }
+}
+
+/** The bounds and lifetimes of one `redisReserve` call; a null bound means none. */
+export interface ReserveBounds {
+  spentMax: number | null;
+  laneMax: number | null;
+  hourMax: number | null;
+  keepMs: number;
+  hourKeepMs: number;
+}
+
+/**
+ * Atomically check a price against three counters' bounds and add it to all three (`RESERVE_LUA`). Returns 1 when
+ * reserved, -1, -2 or -3 for the bound that refused it, or null when Redis is off or the call failed.
+ */
+export async function redisReserve(
+  keys: { spent: string; lane: string; hour: string },
+  price: number,
+  bounds: ReserveBounds,
+): Promise<number | null> {
+  init();
+  if (!statePublisher) return null;
+  const bound = (n: number | null) => String(n == null ? -1 : Math.max(0, n));
+  try {
+    return Number(
+      await stateCommands(statePublisher).rmhReserve(
+        keys.spent,
+        keys.lane,
+        keys.hour,
+        String(price),
+        bound(bounds.spentMax),
+        bound(bounds.laneMax),
+        bound(bounds.hourMax),
+        String(bounds.keepMs),
+        String(bounds.hourKeepMs),
+      ),
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** GETDEL: atomically read and clear a key (drain a buffered counter). Null without Redis. */
 export async function redisGetDel(key: string): Promise<string | null> {
   init();
@@ -567,6 +813,15 @@ export async function redisGetDel(key: string): Promise<string | null> {
 
 /** Which connection to ask: the evictable cache plane or the durable state plane. */
 export type RedisPlane = 'cache' | 'state';
+
+/**
+ * True when a state-plane connection is configured, reachable or not. Tells "Redis is off" (pace in process) apart
+ * from "Redis failed just now" (a helper answered null although a connection exists).
+ */
+export function redisStateConfigured(): boolean {
+  init();
+  return !!statePublisher;
+}
 
 /** True when `REDIS_STATE_URL` points at a different Redis than the cache plane. */
 export function redisPlanesDistinct(): boolean {

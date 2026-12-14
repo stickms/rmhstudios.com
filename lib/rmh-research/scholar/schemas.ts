@@ -4,6 +4,7 @@
  * zod. Query strings arrive as strings: numbers are coerced, flags are `'1'`.
  */
 import { z } from 'zod';
+import { LOCALES } from '@/lib/i18n/config';
 
 const year = z.coerce.number().int().min(1500).max(2100);
 const page = z.coerce.number().int().min(1).max(50);
@@ -20,7 +21,12 @@ const address = z
 export const searchQuery = z.object({
   q: z.string().trim().min(1).max(300),
   kind: z.enum(['works', 'authors']).optional(),
-  source: z.enum(['openalex', 'pubmed']).optional(),
+  /** Absent means the joined list ('all'). */
+  source: z.enum(['all', 'openalex', 'crossref', 'pubmed', 'europepmc', 'arxiv', 'datacite']).optional(),
+  /** Absent means any type. */
+  type: z.enum(['article', 'preprint', 'book', 'dataset', 'software']).optional(),
+  /** Which pass of a joined search this is (0 to 3): the page asks the next while sources are pending. */
+  pass: z.coerce.number().int().min(0).max(3).optional(),
   page: page.optional(),
   from: year.optional(),
   to: year.optional(),
@@ -52,7 +58,34 @@ export const registerQuery = z.object({
 
 export const suggestQuery = z.object({ q: z.string().trim().min(1).max(80) });
 
+/**
+ * A researcher's facts: an OpenAlex author id, and the language Wikidata's labels are wanted in. Only the site's own
+ * languages make their own cache entry; any other tag is read as English, so a stream of language codes cannot keep
+ * the facts cache cold and send each one to Wikidata.
+ */
+export const factsQuery = z.object({
+  id: z.string().trim().regex(/^A\d{2,12}$/i, 'malformed id'),
+  lang: z
+    .string()
+    .trim()
+    .regex(/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/)
+    .transform((tag) => {
+      const base = tag.split('-')[0]?.toLowerCase() ?? 'en';
+      return (LOCALES as readonly string[]).includes(base) ? base : 'en';
+    })
+    .optional(),
+});
+
 export const startRIndexBody = z.object({ id: address });
+
+/**
+ * The research card's query: `id` carries an address that holds a `/` (a DOI), which the card path sends as
+ * `/api/og/research/<kind>/address?id=…` so no proxy ever sees `%2F` in a path. `v` is the card version.
+ */
+export const ogCardQuery = z.object({
+  id: z.string().trim().max(300).optional(),
+  v: z.string().trim().max(40).optional(),
+});
 
 /**
  * A paper whose open-access PDF the site may fetch and serve: an OpenAlex work id or a PubMed id, the two addresses

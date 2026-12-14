@@ -15,3 +15,25 @@
 | The reader's text-layer rules (`.textLayer` in `pages/reader.css`) | Ported from pdf.js's `pdf_viewer.css` (`pdfjs-dist` 6.5.438, `web/pdf_viewer.css`), by Mozilla: the positioning that lays the selectable words over each page | Apache-2.0 | `components/rmh-research/pages/reader.css` |
 | pdf.js data files (character maps, standard fonts, image decoders, the CMYK profile) | `pdfjs-dist`, copied unchanged | per file, in `public/vendor/pdfjs/README.md` | `public/vendor/pdfjs/` |
 | Reader desk, sheets, progress line, library status marks (ring, half, disc) | Drawn in CSS by us (2026-12, second chunk); ideas and measurements from the reader sites in REFERENCES.md, no code or assets | ours | `pages/reader.css`, `pages/library.css`, `rmh-research.css` (cite and save) |
+
+## Data sources
+
+Every source is keyless and free. No source needs an account, and none is paid. The terms each one sets are on the
+`/rmh-research/sources` page, which reads from `lib/rmh-research/scholar/sources.ts`.
+
+| Source | What the site takes | Licence or terms | Where shown |
+| ------ | ------------------- | ---------------- | ----------- |
+| OpenAlex | Papers, researchers, fields, citation counts, open-copy links | CC0; [pricing and access](https://help.openalex.org/access/pricing) (the free daily allowance, no key) | Search, paper, researcher, field, r-index and home pages; named in the footer and the paper's sources panel |
+| Crossref | DOI records for papers, books and datasets | Facts, no licence asserted; [metadata licence information](https://www.crossref.org/documentation/retrieve-metadata/rest-api/rest-api-metadata-license-information/) | Search (all indexes, or Crossref alone) and DOI paper pages; named beside the record |
+| PubMed (NCBI E-utilities) | Biomedical records and abstracts | [NLM policies](https://www.ncbi.nlm.nih.gov/home/about/policies/); the NCBI line with its disclaimer and copyright links is required | Search and PubMed paper pages; the NCBI line in the footer, under results that asked PubMed and on PubMed-sourced papers |
+| Europe PMC | Life-science papers and preprints | [EMBL-EBI terms of use](https://www.ebi.ac.uk/about/terms-of-use/); named where its data shows | Search and paper pages; named beside the record |
+| arXiv | Preprint metadata only, never the papers themselves | CC0 metadata; [API terms of use](https://info.arxiv.org/help/api/tou.html), whose acknowledgement sentence is carried verbatim | Search and arXiv paper pages; the sentence in the footer, under results that asked arXiv and on papers with an arXiv id |
+| DataCite | Datasets and software | CC0; [data file use policy](https://support.datacite.org/docs/datacite-data-file-use-policy) | Search (all indexes, or DataCite alone) and DOI paper pages |
+| OpenCitations | Citation counts for papers OpenAlex lacks | CC0; [about](https://opencitations.net/about) | Paper pages, in the citation line |
+| ROR | Institution records | CC0; [ror.org](https://ror.org/) | The researcher page's facts panel |
+| Wikidata | Facts about researchers (fields of work, employers, awards, education) | CC0; [licensing](https://www.wikidata.org/wiki/Wikidata:Licensing) | The researcher page's facts panel |
+
+The site does not use Unpaywall (its API asks for an email address with each call), Semantic Scholar (non-commercial
+licence), the ORCID API (its terms bar revenue use), CORE or NASA ADS, and it never scrapes Google Scholar. The PR2
+licence rule still holds: the reader fetches, keeps and serves a copy only under CC BY, CC BY-SA, CC BY-ND, CC0 or
+public domain.

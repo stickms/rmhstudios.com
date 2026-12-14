@@ -1,0 +1,313 @@
+{
+ "data": [
+  {
+   "id": "10.5061/dryad.2fqz612kr",
+   "type": "dois",
+   "attributes": {
+    "doi": "10.5061/dryad.2fqz612kr",
+    "titles": [
+     {
+      "title": "Parallel CRISPR-Cas9 screens clarify impacts of p53 on screen performance"
+     }
+    ],
+    "creators": [
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "The Gurdon Institute"
+      ],
+      "givenName": "A Ramsay",
+      "familyName": "Bowden",
+      "name": "Bowden, A Ramsay",
+      "nameIdentifiers": []
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "The Gurdon Institute"
+      ],
+      "givenName": "David A.",
+      "familyName": "Morales Juarez",
+      "name": "Morales Juarez, David A.",
+      "nameIdentifiers": [
+       {
+        "nameIdentifierScheme": "ORCID",
+        "schemeUri": "https://orcid.org",
+        "nameIdentifier": "https://orcid.org/0000-0001-5370-5512"
+       }
+      ]
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "The Gurdon Institute"
+      ],
+      "givenName": "Matylda",
+      "familyName": "Sczaniecka-Clift",
+      "name": "Sczaniecka-Clift, Matylda",
+      "nameIdentifiers": []
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "The Gurdon Institute"
+      ],
+      "givenName": "Maria M.",
+      "familyName": "Agudo",
+      "name": "Agudo, Maria M.",
+      "nameIdentifiers": []
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "The Gurdon Institute"
+      ],
+      "givenName": "Natalia",
+      "familyName": "Lukashchuk",
+      "name": "Lukashchuk, Natalia",
+      "nameIdentifiers": []
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "The Gurdon Institute"
+      ],
+      "givenName": "John C.",
+      "familyName": "Thomas",
+      "name": "Thomas, John C.",
+      "nameIdentifiers": [
+       {
+        "nameIdentifierScheme": "ORCID",
+        "schemeUri": "https://orcid.org",
+        "nameIdentifier": "https://orcid.org/0000-0003-2425-8412"
+       }
+      ]
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "The Gurdon Institute"
+      ],
+      "givenName": "Stephen P.",
+      "familyName": "Jackson",
+      "name": "Jackson, Stephen P.",
+      "nameIdentifiers": [
+       {
+        "nameIdentifierScheme": "ORCID",
+        "schemeUri": "https://orcid.org",
+        "nameIdentifier": "https://orcid.org/0000-0001-9317-7937"
+       }
+      ]
+     }
+    ],
+    "publisher": "Dryad",
+    "publicationYear": 2020,
+    "dates": [
+     {
+      "date": "2020-04-30T08:17:02Z",
+      "dateType": "Submitted"
+     },
+     {
+      "date": "2020-04-29T00:00:00Z",
+      "dateType": "Issued"
+     },
+     {
+      "date": "2020-04-29T00:00:00Z",
+      "dateType": "Available"
+     },
+     {
+      "date": "2020-05-07T00:00:00Z",
+      "dateType": "Updated"
+     }
+    ],
+    "types": {
+     "schemaOrg": "Dataset",
+     "resourceTypeGeneral": "Dataset",
+     "citeproc": "dataset",
+     "bibtex": "misc",
+     "ris": "DATA",
+     "resourceType": "dataset"
+    },
+    "url": "https://datadryad.org/dataset/doi:10.5061/dryad.2fqz612kr",
+    "rightsList": [
+     {
+      "rightsIdentifierScheme": "SPDX",
+      "rightsUri": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "schemeUri": "https://spdx.org/licenses/",
+      "rights": "Creative Commons Zero v1.0 Universal",
+      "rightsIdentifier": "cc0-1.0"
+     }
+    ],
+    "citationCount": 3,
+    "version": "4"
+   },
+   "relationships": {}
+  },
+  {
+   "id": "10.5061/dryad.wm37pvms7",
+   "type": "dois",
+   "attributes": {
+    "doi": "10.5061/dryad.wm37pvms7",
+    "titles": [
+     {
+      "title": "CRISPR/Cas9 screen for essential endolysosomal genes under free choline limitation"
+     }
+    ],
+    "creators": [
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "Stanford University"
+      ],
+      "givenName": "Samantha",
+      "familyName": "Scharenberg",
+      "name": "Scharenberg, Samantha",
+      "nameIdentifiers": [
+       {
+        "nameIdentifierScheme": "ORCID",
+        "schemeUri": "https://orcid.org",
+        "nameIdentifier": "https://orcid.org/0000-0002-3730-1662"
+       }
+      ]
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "Stanford University"
+      ],
+      "givenName": "Monther",
+      "familyName": "Abu-Remaileh",
+      "name": "Abu-Remaileh, Monther",
+      "nameIdentifiers": [
+       {
+        "nameIdentifierScheme": "ORCID",
+        "schemeUri": "https://orcid.org",
+        "nameIdentifier": "https://orcid.org/0000-0003-3772-0477"
+       }
+      ]
+     }
+    ],
+    "publisher": "Dryad",
+    "publicationYear": 2023,
+    "dates": [
+     {
+      "date": "2023-09-11T21:48:18Z",
+      "dateType": "Created"
+     },
+     {
+      "date": "2023-09-03T18:31:35Z",
+      "dateType": "Submitted"
+     },
+     {
+      "date": "2023-09-11T00:00:00Z",
+      "dateType": "Issued"
+     },
+     {
+      "date": "2023-09-11T00:00:00Z",
+      "dateType": "Available"
+     }
+    ],
+    "types": {
+     "schemaOrg": "Dataset",
+     "resourceTypeGeneral": "Dataset",
+     "citeproc": "dataset",
+     "bibtex": "misc",
+     "ris": "DATA",
+     "resourceType": "dataset"
+    },
+    "url": "https://datadryad.org/dataset/doi:10.5061/dryad.wm37pvms7",
+    "rightsList": [
+     {
+      "rightsIdentifierScheme": "SPDX",
+      "rightsUri": "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
+      "schemeUri": "https://spdx.org/licenses/",
+      "rights": "Creative Commons Zero v1.0 Universal",
+      "rightsIdentifier": "cc0-1.0"
+     }
+    ],
+    "citationCount": 3,
+    "version": "2"
+   },
+   "relationships": {}
+  },
+  {
+   "id": "10.5281/zenodo.5167143",
+   "type": "dois",
+   "attributes": {
+    "doi": "10.5281/zenodo.5167143",
+    "titles": [
+     {
+      "title": "Data set: Genome scale CRISPR Cas9a knockout screen reveals genes that controls glioblastoma susceptibility to the alkylating agent temozolomide (TMZ)."
+     }
+    ],
+    "creators": [
+     {
+      "affiliation": [
+       "Department of Biological Sciences,Joan and Sanford I. Weill Department of Medicine, Weill Cornell Medicine, Cornell University, New York, NY, USA Hunter College of The City University of New York, New York, NY, USA ,"
+      ],
+      "name": "Chidiebere  Awah",
+      "nameIdentifiers": []
+     },
+     {
+      "nameType": "Personal",
+      "affiliation": [
+       "Steinbrenner Laborsysteme GmbH, Wiesenbach, Germany"
+      ],
+      "givenName": "Jan",
+      "familyName": "Winter",
+      "name": "Winter, Jan",
+      "nameIdentifiers": []
+     },
+     {
+      "affiliation": [
+       "Department of Biological Sciences, Hunter College for Cancer Health Disparities Research, Hunter College of The City University of New York, New YorkJoan and Sanford I. Weill Department of Medicine, Weill Cornell Medicine, Cornell University, New York, NY, USA, Hunter College of The City University of New York, New York, NY, USA ,"
+      ],
+      "name": "Olorunseun O. Ogunwobi",
+      "nameIdentifiers": []
+     }
+    ],
+    "publisher": "Zenodo",
+    "publicationYear": 2021,
+    "dates": [
+     {
+      "date": "2021-08-06",
+      "dateType": "Issued"
+     }
+    ],
+    "types": {
+     "schemaOrg": "Dataset",
+     "resourceTypeGeneral": "Dataset",
+     "citeproc": "dataset",
+     "bibtex": "misc",
+     "ris": "DATA"
+    },
+    "url": "https://zenodo.org/record/5167143",
+    "rightsList": [
+     {
+      "rightsIdentifierScheme": "SPDX",
+      "rightsUri": "https://creativecommons.org/licenses/by/4.0/legalcode",
+      "schemeUri": "https://spdx.org/licenses/",
+      "rights": "Creative Commons Attribution 4.0 International",
+      "rightsIdentifier": "cc-by-4.0"
+     },
+     {
+      "rightsUri": "info:eu-repo/semantics/openAccess",
+      "rights": "Open Access"
+     }
+    ],
+    "citationCount": 2,
+    "version": null
+   },
+   "relationships": {}
+  }
+ ],
+ "meta": {
+  "total": 305,
+  "totalPages": 102,
+  "page": 1
+ },
+ "links": {
+  "self": "https://api.datacite.org/dois?query=titles.title:(crispr%20AND%20screen)&resource-type-id=dataset&page%5Bsize%5D=3&sort=-citation-count&fields%5Bdois%5D=doi,titles,creators,publisher,publicationYear,dates,types,url,rightsList,citationCount,version",
+  "next": "https://api.datacite.org/dois?fields%5Bdois%5D=doi%2Ctitles%2Ccreators%2Cpublisher%2CpublicationYear%2Cdates%2Ctypes%2Curl%2CrightsList%2CcitationCount%2Cversion&page%5Bnumber%5D=2&page%5Bsize%5D=3&query=titles.title%3A%28crispr+AND+screen%29&resource-type-id=dataset"
+ }
+}

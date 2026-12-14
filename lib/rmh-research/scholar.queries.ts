@@ -8,9 +8,11 @@ import {
   pulseApi,
   registerApi,
   researcherApi,
+  researcherFactsApi,
   researcherWorksApi,
   rIndexApi,
   searchApi,
+  sourcesApi,
   suggestApi,
   workApi,
   workCitationsApi,
@@ -19,15 +21,35 @@ import type { ResearchSearch } from './params';
 
 const LONG = 5 * 60_000;
 
-export const searchQueryOptions = (s: ResearchSearch & { q: string }) =>
+/**
+ * A search, one pass of it. `pass` is never in the page URL: the page asks pass + 1 while the answer lists pending
+ * sources, and each pass is its own request (and cache entry), so a partial answer never stands in for a later pass.
+ */
+export const searchQueryOptions = (s: ResearchSearch & { q: string }, pass = 0) =>
   contractQuery(
-    ['rr', 'search', s.q, s.kind ?? 'works', s.source ?? 'openalex', s.page ?? 1, s.from ?? 0, s.to ?? 0, s.oa ?? '', s.sort ?? 'relevance', s.field ?? 0],
+    [
+      'rr',
+      'search',
+      s.q,
+      s.kind ?? 'works',
+      s.source ?? 'all',
+      s.type ?? 'any',
+      s.page ?? 1,
+      s.from ?? 0,
+      s.to ?? 0,
+      s.oa ?? '',
+      s.sort ?? 'relevance',
+      s.field ?? 0,
+      pass,
+    ],
     searchApi,
     {
       query: {
         q: s.q,
         ...(s.kind ? { kind: s.kind } : {}),
         ...(s.source ? { source: s.source } : {}),
+        ...(s.type ? { type: s.type } : {}),
+        ...(pass ? { pass } : {}),
         ...(s.page ? { page: s.page } : {}),
         ...(s.from ? { from: s.from } : {}),
         ...(s.to ? { to: s.to } : {}),
@@ -67,6 +89,13 @@ export const registerQueryOptions = (field: number | undefined, page: number) =>
     { query: { ...(field ? { field } : {}), page } },
     { staleTime: 30_000 },
   );
+
+/** Each source's state today and the OpenAlex level (Redis only on the server, so cheap to poll). */
+export const sourcesQueryOptions = () => contractQuery(['rr', 'sources'], sourcesApi, undefined, { staleTime: 30_000 });
+
+/** Wikidata and ROR facts about a researcher, in the reader's language. */
+export const researcherFactsQueryOptions = (id: string, lang: string) =>
+  contractQuery(['rr', 'facts', id, lang], researcherFactsApi, { query: { id, lang }, retries: 0 }, { staleTime: 24 * 60 * 60_000 });
 
 export const suggestQueryOptions = (q: string) =>
   contractQuery(['rr', 'suggest', q], suggestApi, { query: { q }, retries: 0 }, { staleTime: LONG, enabled: q.trim().length >= 2 });

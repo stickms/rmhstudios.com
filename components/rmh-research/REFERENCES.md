@@ -30,3 +30,8 @@ The reader and the library (2026-12, the second chunk) started from three more, 
 
 Type and colour are our own choices on top of these: Fraunces, Public Sans and JetBrains Mono (see CREDITS.md), and the
 `--rr-*` tokens in `rmh-research.css`, each text pair checked at 4.5:1 or better in Day and Night.
+
+The sources work (2026-12-13) adds no new visual treatment, so SR1 needs no new references. The sources page reuses the
+fields page's list recipe and the rail's key-value block; the note under search results and the paper's sources panel
+reuse the rail meta block and `.rr-panel`; the researcher's facts panel reuses the rail lists; and the index and type
+pickers reuse `.rr-select` and `.rr-tabs`. All of it takes its colours from the `--rr-*` tokens.

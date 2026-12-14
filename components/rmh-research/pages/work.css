@@ -34,3 +34,19 @@
 .rr .wk-id-row dt { grid-column: 1 / -1; }
 .rr .wk-id-row dd { display: contents; }
 .rr .wk-id-row .rr-link { min-width: 0; padding-block: 4px; }
+
+/* The citing list while the day's OpenAlex allowance is low: a button where the list will be, under the rule the
+   list would sit on. The ten-most-cited note sits above a list shown in its short form. */
+.rr .wk-held { padding-block: 18px; border-top: 1px solid var(--rr-ink); }
+.rr .wk-top { padding-bottom: 4px; }
+
+/* Versions: each other version of the paper as a labelled row, the preprint or published article one link away. */
+.rr .wk-versions { display: grid; gap: 10px; }
+.rr .wk-version-list { display: grid; }
+.rr .wk-version { display: grid; gap: 2px; padding-block: 8px; border-top: 1px solid var(--rr-rule); }
+.rr .wk-version:first-child { border-top: 0; }
+.rr .wk-version-link { display: inline-flex; align-items: center; min-height: 32px; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .rr .wk-version-link { min-height: 44px; } }
+
+/* Sources: where the record, the abstract and the count came from, and the notices their terms ask for. */
+.rr .wk-sources { display: grid; gap: 10px; }

@@ -15,6 +15,7 @@ export type PageKey =
   | 'rindex'
   | 'reader'
   | 'library'
+  | 'sources'
   | 'psychology'
   | 'leak'
   | 'optimization'
@@ -29,6 +30,7 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
     case '/rmh-research/search':
       return 'search';
     case '/rmh-research/paper/$paperId':
+    case '/rmh-research/paper/doi/$':
       return 'paper';
     case '/rmh-research/authors/':
       return 'authors';
@@ -45,6 +47,8 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
       return 'reader';
     case '/rmh-research/library':
       return 'library';
+    case '/rmh-research/sources':
+      return 'sources';
     case '/rmh-research/psychology':
       return 'psychology';
     case '/rmh-research/reports/feature-leak':

@@ -70,32 +70,35 @@ export default function HomePage() {
           </div>
           <div className="rr-stat">
             <dt className="rr-label">{t('rr-home-stat-new', { defaultValue: 'New articles since {{since}}', since })}</dt>
-            <dd className="rr-stat-n">{pulse.data ? num(pulse.data.total) : '…'}</dd>
+            {/* The pulse has no short form: when it could not be fetched today the figure is left out. */}
+            <dd className="rr-stat-n">{pulse.data ? (pulse.data.mode === 'top' ? '–' : num(pulse.data.total)) : '…'}</dd>
           </div>
         </dl>
       </section>
 
-      <section className="rr-section rr-rule-top" aria-labelledby="hm-lately">
-        <div className="rr-wrap">
-          <header className="rr-sechead">
-            <p className="rr-label">{t('rr-home-lately-label', { defaultValue: 'Fig. 1 · The index lately' })}</p>
-            <h2 id="hm-lately" className="rr-h2">
-              {t('rr-home-lately', { defaultValue: 'Cited most, published in the last three months' })}
-            </h2>
-          </header>
-          {pulse.isPending ? (
-            <LedgerSkeleton rows={5} />
-          ) : pulse.isError ? (
-            <SourceError onRetry={() => void pulse.refetch()} />
-          ) : (
-            <ol className={`rr-ledger ${arrive}`}>
-              {pulse.data.results.map((w, i) => (
-                <WorkRow key={w.id} work={w} n={i + 1} max={max} i={i} />
-              ))}
-            </ol>
-          )}
-        </div>
-      </section>
+      {pulse.data?.mode === 'top' ? null : (
+        <section className="rr-section rr-rule-top" aria-labelledby="hm-lately">
+          <div className="rr-wrap">
+            <header className="rr-sechead">
+              <p className="rr-label">{t('rr-home-lately-label', { defaultValue: 'Fig. 1 · The index lately' })}</p>
+              <h2 id="hm-lately" className="rr-h2">
+                {t('rr-home-lately', { defaultValue: 'Cited most, published in the last three months' })}
+              </h2>
+            </header>
+            {pulse.isPending ? (
+              <LedgerSkeleton rows={5} />
+            ) : pulse.isError ? (
+              <SourceError onRetry={() => void pulse.refetch()} />
+            ) : (
+              <ol className={`rr-ledger ${arrive}`}>
+                {pulse.data.results.map((w, i) => (
+                  <WorkRow key={w.id} work={w} n={i + 1} max={max} i={i} />
+                ))}
+              </ol>
+            )}
+          </div>
+        </section>
+      )}
 
       <section className="rr-section rr-rule-top" aria-labelledby="hm-fields">
         <div className="rr-wrap">

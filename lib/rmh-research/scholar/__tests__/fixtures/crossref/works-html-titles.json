@@ -1,0 +1,132 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message-version": "1.0.0",
+ "message": {
+  "facets": {},
+  "total-results": 190427,
+  "items": [
+   {
+    "DOI": "10.1128/aac.02416-20",
+    "title": [
+     "<i>In Vivo</i>\n            Targeting of Escherichia coli with Vancomycin-Arginine"
+    ],
+    "author": [
+     {
+      "ORCID": "https://orcid.org/0000-0001-5094-8121",
+      "authenticated-orcid": true,
+      "given": "Lewis F.",
+      "family": "Neville",
+      "sequence": "first",
+      "affiliation": [
+       {
+        "name": "SuperTrans Medical Ltd., Ness Ziona, Israel"
+       }
+      ],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "given": "Itamar",
+      "family": "Shalit",
+      "sequence": "additional",
+      "affiliation": [
+       {
+        "name": "SuperTrans Medical Ltd., Ness Ziona, Israel"
+       }
+      ],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     },
+     {
+      "given": "Peter A.",
+      "family": "Warn",
+      "sequence": "additional",
+      "affiliation": [
+       {
+        "name": "Magic Bullet Consulting, London, United Kingdom"
+       }
+      ],
+      "role": [
+       {
+        "vocabulary": "crossref",
+        "role": "author"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "DOI": "10.1002/bit.28684",
+    "title": [
+     "Engineering an <i>Escherichia coli</i> based in vivo mRNA manufacturing platform"
+    ],
+    "author": [
+     {
+      "ORCID": "https://orcid.org/0000-0002-5123-8866",
+      "authenticated-orcid": false,
+      "given": "Edward",
+      "family": "Curry",
+      "sequence": "first",
+      "affiliation": [
+       {
+        "name": "Department of Chemical and Biological Engineering University of Sheffield Sheffield UK"
+       }
+      ],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     },
+     {
+      "given": "George",
+      "family": "Muir",
+      "sequence": "additional",
+      "affiliation": [
+       {
+        "name": "Department of Chemical and Biological Engineering University of Sheffield Sheffield UK"
+       }
+      ],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     },
+     {
+      "given": "Jixin",
+      "family": "Qu",
+      "sequence": "additional",
+      "affiliation": [
+       {
+        "name": "Department of Chemical and Biological Engineering University of Sheffield Sheffield UK"
+       }
+      ],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "items-per-page": 20,
+  "query": {
+   "start-index": 0,
+   "search-terms": null
+  }
+ }
+}
