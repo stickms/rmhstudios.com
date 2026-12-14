@@ -1,6 +1,6 @@
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { toast } from '@/lib/toast';
@@ -169,6 +169,7 @@ export function FeedsPage({
   const refusalText = useRefusalText();
   const { data: session } = useSession();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
   const [creatingList, setCreatingList] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -221,6 +222,11 @@ export function FeedsPage({
           tabs={tabs}
           value={tab}
           onChange={(next) => onTabChange?.(next as FeedsTab)}
+          // The two tabs the loader seeds are warmed before they are picked, so a switch draws at once.
+          prefetch={(next) => {
+            if (next === 'feeds') void queryClient.prefetchQuery(feedsQuery());
+            else if (next === 'lists') void queryClient.prefetchQuery(userListsQuery());
+          }}
           idBase="feeds"
           aria-label={t('feeds-hub-title', { defaultValue: 'Feeds' })}
           // The one "New …" pill sits at the end of the tab row (page-consistency, "The New action").

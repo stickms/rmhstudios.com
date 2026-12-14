@@ -16,7 +16,8 @@
  */
 
 import { useRefusalText } from '@/components/errors/useRefusalText';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Clock, Mic, Plus, Radio, Users } from 'lucide-react';
@@ -41,36 +42,29 @@ import type { LiveSpaceSummary } from '@/lib/spaces/types';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
+const NO_SPACES: LiveSpaceSummary[] = [];
+
+/** The "Live now" list, cached so a switch back to the tab draws at once and the strip can warm it before it is picked. */
+export const liveSpacesQuery = () => ({
+  queryKey: ['spaces', 'live'] as const,
+  queryFn: () => api(listLiveSpacesApi),
+  staleTime: 15_000,
+  retry: 1,
+});
+
 export function SpacesColumn() {
   const { t, i18n } = useTranslation('site');
   const refusalText = useRefusalText();
   const { data: session } = useSession();
   const navigate = useNavigate();
-  const [spaces, setSpaces] = useState<LiveSpaceSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  // A failed fetch leaves the list empty.
+  const query = useQuery(liveSpacesQuery());
+  const spaces = query.data?.spaces ?? NO_SPACES;
+  const loading = query.data === undefined && !query.isError;
   // Steel M9: the live list replaces the spinner.
   const arrival = useArrival(!loading);
   const [title, setTitle] = useState('');
   const [creating, setCreating] = useState(false);
-
-  // No route loader seeds this column anymore — pull the "Live now" list on mount.
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    api(listLiveSpacesApi)
-      .then((d) => {
-        if (active) setSpaces(d.spaces ?? []);
-      })
-      .catch(() => {
-        /* leave the list empty on failure */
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const create = async () => {
     const trimmed = title.trim();

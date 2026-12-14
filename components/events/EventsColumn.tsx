@@ -14,7 +14,8 @@
 
 import { createServerFn } from '@tanstack/react-start';
 import { getRequest } from '@tanstack/react-start/server';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { CalendarDays, Plus } from 'lucide-react';
@@ -52,14 +53,27 @@ const loadEvents = createServerFn({ method: 'GET' })
     return { events, signedIn: !!session };
   });
 
+type EventsPage = { events: EventDTO[]; signedIn: boolean };
+const NO_EVENTS: EventDTO[] = [];
+
+/** One sub-tab's events, cached so a switch back draws at once and the strips can warm a tab before it is picked. */
+export const eventsQuery = (tab: EventTab, signedIn: boolean) => ({
+  queryKey: ['events', 'column', tab, signedIn] as const,
+  queryFn: (): Promise<EventsPage> => loadEvents({ data: tab }),
+  staleTime: 30_000,
+  retry: 1,
+});
+
 export function EventsColumn({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation('site');
   const { data: session } = useSession();
   const signedIn = !!session;
 
   const [tab, setTab] = useState<EventTab>('upcoming');
-  const [events, setEvents] = useState<EventDTO[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const query = useQuery(eventsQuery(tab, signedIn));
+  const events = query.data?.events ?? NO_EVENTS;
+  const loading = query.data === undefined && !query.isError;
   const [composerOpen, setComposerOpen] = useState(false);
   const enteringEvents = useStableListMotion(
     events.map((event) => event.id),
@@ -67,23 +81,6 @@ export function EventsColumn({ embedded = false }: { embedded?: boolean }) {
   );
   // Steel M9: each tab's events replace the spinner with a fade.
   const arrival = useArrival(!loading);
-
-  // No route loader seeds this column anymore, so we fetch on mount and again
-  // whenever the sub-tab changes.
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    loadEvents({ data: tab })
-      .then((r) => {
-        if (active) setEvents(r.events);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [tab]);
 
   const tabs: TabItem[] = [
     {
@@ -100,7 +97,9 @@ export function EventsColumn({ embedded = false }: { embedded?: boolean }) {
   const needsSignIn = !signedIn && (tab === 'communities' || tab === 'mine');
 
   const onCreated = (event: EventDTO) => {
-    setEvents((prev) => [event, ...prev.filter((e) => e.id !== event.id)]);
+    queryClient.setQueryData<EventsPage>(eventsQuery(tab, signedIn).queryKey, (prev) =>
+      prev ? { ...prev, events: [event, ...prev.events.filter((e) => e.id !== event.id)] } : prev,
+    );
   };
 
   return (
@@ -132,6 +131,7 @@ export function EventsColumn({ embedded = false }: { embedded?: boolean }) {
           tabs={tabs}
           value={tab}
           onChange={(id) => setTab(id as EventTab)}
+          prefetch={(id) => void queryClient.prefetchQuery(eventsQuery(id as EventTab, signedIn))}
           idBase="events"
           aria-label={t('events-filters', { defaultValue: 'Event filters' })}
         />

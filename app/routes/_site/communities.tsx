@@ -3,8 +3,10 @@ import { buildCanonical, buildMeta } from '@/lib/seo';
 import { createServerFn } from '@tanstack/react-start';
 import { CommunitiesColumn } from '@/components/feed/CommunitiesColumn';
 import { CommunitiesShell, CommunitiesTabs } from '@/components/feed/CommunitiesPending';
-import { EventsColumn } from '@/components/events/EventsColumn';
-import { SpacesColumn } from '@/components/spaces/SpacesColumn';
+import { useQueryClient } from '@tanstack/react-query';
+import { EventsColumn, eventsQuery } from '@/components/events/EventsColumn';
+import { SpacesColumn, liveSpacesQuery } from '@/components/spaces/SpacesColumn';
+import { useSession } from '@/components/Providers';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { listCommunities } from '@/lib/communities/directory.server';
 
@@ -52,10 +54,17 @@ export const Route = createFileRoute('/_site/communities')({
 function CommunitiesPage() {
   const { communities } = Route.useLoaderData();
   const { tab = 'communities' } = Route.useSearch();
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  // Events and Spaces fetch on the client: warm their first view before the tab is picked, so the switch draws at once.
+  const prefetchTab = (next: string) => {
+    if (next === 'events') void queryClient.prefetchQuery(eventsQuery('upcoming', !!session));
+    else if (next === 'spaces') void queryClient.prefetchQuery(liveSpacesQuery());
+  };
 
   return (
     <CommunitiesShell>
-      <CommunitiesTabs active={tab} />
+      <CommunitiesTabs active={tab} prefetch={prefetchTab} />
 
       {tab === 'communities' && (
         <div
