@@ -227,7 +227,7 @@ interface LightboxProps {
  onClose: () => void;
 }
 
-function Lightbox({ urls, alts, index, vtName, onIndexChange, onClose }: LightboxProps) {
+export function Lightbox({ urls, alts, index, vtName, onIndexChange, onClose }: LightboxProps) {
  const { t } = useTranslation('feed');
  const hasMultiple = urls.length > 1;
 

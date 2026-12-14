@@ -104,9 +104,12 @@
   margin-block: -12px 4px;
 }
 
-/* The link card (LinkPreview): the one common region inside a post, a pool on the 20px media curve. */
+/* The link card (LinkPreview): the one common region inside a post, a pool on the 20px media curve. Every card is ONE
+   height, its placeholder included (one line each of host, title and deck), so a card that lands, or a page we could
+   not read, moves nothing below it (owner, 2026-12-14). Only the rare archived copy, with its extra label, is taller. */
 .lq-link {
   display: grid;
+  block-size: 100px;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
@@ -117,6 +120,9 @@
   color: var(--site-text);
   text-decoration: none;
   transition: background-color 90ms ease;
+}
+.lq-link:has(.lq-link__text > p:first-child) {
+  block-size: auto;
 }
 a.lq-link:hover {
   background: var(--lq-pool-2);
@@ -177,7 +183,7 @@ figure.lq-link .lq-link__text {
   line-height: 24px;
   letter-spacing: -0.005em;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
 }
 .lq-link__deck {
   display: -webkit-box;

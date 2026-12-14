@@ -346,3 +346,84 @@ export function buildUnfurled(canonicalUrl: string, meta: ParsedMeta): Unfurled 
     site: meta.siteName ?? hostOf(canonicalUrl),
   };
 }
+
+/**
+ * Titles a bot wall serves in place of the page (Cloudflare's interstitial, a CDN's refusal). A card that read one of
+ * these would name the wall, not the page, so it is treated as no title at all and the fallbacks run.
+ */
+const WALL_TITLES = [
+  /^just a moment\b/i,
+  /^attention required/i,
+  /^access denied\b/i,
+  /^forbidden\b/i,
+  /^403\b/,
+  /^please wait\b/i,
+  /^verifying you are human/i,
+  /^are you a robot/i,
+  /^security check/i,
+];
+export function isWallTitle(title: string | null | undefined): boolean {
+  if (!title) return false;
+  return WALL_TITLES.some((re) => re.test(title.trim()));
+}
+
+/** The JSON oEmbed endpoint a page declares (`<link rel="alternate" type="application/json+oembed">`), absolute. */
+export function oembedEndpoint(html: string, pageUrl: string): string | null {
+  for (const body of tagBodies(html, 'link')) {
+    const attrs = parseAttrs(body);
+    if ((attrs.get('type') ?? '').toLowerCase() !== 'application/json+oembed') continue;
+    const href = clean(attrs.get('href'));
+    if (!href) continue;
+    try {
+      const abs = new URL(href, pageUrl);
+      if (abs.protocol === 'https:') return abs.toString();
+    } catch {
+      // A malformed href: keep looking.
+    }
+  }
+  return null;
+}
+
+/**
+ * Providers whose pages give a bot little or nothing (a script shell, a login wall) but who answer oEmbed for any public
+ * URL: the card asks them directly when the page itself had no title.
+ */
+const OEMBED_PROVIDERS: ReadonlyArray<{ hosts: RegExp; endpoint: string }> = [
+  { hosts: /(^|\.)(youtube\.com|youtu\.be)$/i, endpoint: 'https://www.youtube.com/oembed?format=json&url=' },
+  { hosts: /(^|\.)vimeo\.com$/i, endpoint: 'https://vimeo.com/api/oembed.json?url=' },
+  { hosts: /(^|\.)(x\.com|twitter\.com)$/i, endpoint: 'https://publish.twitter.com/oembed?omit_script=1&url=' },
+  { hosts: /(^|\.)tiktok\.com$/i, endpoint: 'https://www.tiktok.com/oembed?url=' },
+  { hosts: /(^|\.)open\.spotify\.com$/i, endpoint: 'https://open.spotify.com/oembed?url=' },
+  { hosts: /(^|\.)soundcloud\.com$/i, endpoint: 'https://soundcloud.com/oembed?format=json&url=' },
+  { hosts: /(^|\.)reddit\.com$/i, endpoint: 'https://www.reddit.com/oembed?url=' },
+];
+export function knownOembedEndpoint(pageUrl: string): string | null {
+  let host: string;
+  try {
+    host = new URL(pageUrl).hostname;
+  } catch {
+    return null;
+  }
+  const provider = OEMBED_PROVIDERS.find((p) => p.hosts.test(host));
+  return provider ? provider.endpoint + encodeURIComponent(pageUrl) : null;
+}
+
+/** The fields a link card can use from an oEmbed response. */
+export function metaFromOembed(json: unknown): ParsedMeta {
+  const o = (json && typeof json === 'object' ? json : {}) as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === 'string' ? clean(v) : null);
+  // A post (X, Reddit) has no title, only its HTML: the text of its first paragraph, without tags, is the card's line.
+  const html = typeof o.html === 'string' ? o.html.slice(0, 16_384) : '';
+  const open = indexOfCI(html, '<p', 0);
+  const gt = open === -1 ? -1 : html.indexOf('>', open);
+  const close = gt === -1 ? -1 : indexOfCI(html, '</p>', gt);
+  const text = close === -1 ? null : clean(html.slice(gt + 1, close).replace(/<[^>]*>/g, ' '));
+  const author = str(o.author_name);
+  const title = str(o.title);
+  return {
+    title: title ?? author,
+    description: title ? (author ?? text) : text,
+    image: str(o.thumbnail_url),
+    siteName: str(o.provider_name),
+  };
+}

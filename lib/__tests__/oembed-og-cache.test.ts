@@ -72,7 +72,8 @@ describe('oembed og', () => {
     const res = await call('https://capped.test/a');
     expect(res.status).toBe(200);
     expect((await res.json()).title).toBe('Hello');
-    expect(pulled.n).toBeLessThan(10);
+    // The head cap is 512 kB (16 of these 32 kB chunks): the read stops there, far short of the 200 on offer.
+    expect(pulled.n).toBeLessThan(20);
   });
 
   it('fetches a URL once and serves repeats from cache', async () => {

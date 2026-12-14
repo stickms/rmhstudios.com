@@ -4,7 +4,16 @@ import { defineHandler } from '@/lib/api/handler.server';
 import { safeFetch, SsrfError } from '@/lib/ssrf-guard.server';
 import { cachedNullable } from '@/lib/cached.server';
 import { readCapped } from '@/lib/unfurl/unfurl.server';
-import { parseOpenGraph, proxiedImageUrl, siteIconUrl } from '@/lib/unfurl/parse';
+import {
+  isWallTitle,
+  knownOembedEndpoint,
+  metaFromOembed,
+  oembedEndpoint,
+  parseOpenGraph,
+  proxiedImageUrl,
+  siteIconUrl,
+  type ParsedMeta,
+} from '@/lib/unfurl/parse';
 import { getArchivedCard, noteLinkSeen } from '@/lib/posts-plus/link-rescue.server';
 /**
  * /api/oembed — Resolve media URLs and extract OpenGraph metadata.
@@ -14,8 +23,36 @@ import { getArchivedCard, noteLinkSeen } from '@/lib/posts-plus/link-rescue.serv
  *   - "og": Extract OpenGraph metadata (title, description, image) from any URL
  */
 const CACHE_TTL = 60 * 60 * 24; // 24h
-/** Only the document head is parsed; 64 kB covers it with room to spare. */
-const HEAD_BYTES = 64 * 1024;
+/**
+ * Only the document head is parsed. 64 kB used to be the cap, but a modern page often inlines its styles and a framework's
+ * state ahead of its meta tags, so the title fell past the cut and the card was dropped. The read stops here either way.
+ */
+const HEAD_BYTES = 512 * 1024;
+/** An oEmbed answer is a small JSON object. */
+const OEMBED_BYTES = 64 * 1024;
+const BOT_UA = 'Mozilla/5.0 (compatible; RmhBot/1.0)';
+
+/** Let go of a response body we will not read; a body that is already gone is fine. */
+function discardBody(res: Response): void {
+  void res.body?.cancel().catch(() => {});
+}
+
+/** Ask an oEmbed endpoint for the page's title and picture. Failures are quiet: this is a fallback. */
+async function fetchOembed(endpoint: string): Promise<ParsedMeta | null> {
+  try {
+    const res = await safeFetch(endpoint, {
+      headers: { 'User-Agent': BOT_UA, Accept: 'application/json' },
+      timeoutMs: 4000,
+    });
+    if (!res.ok) {
+      discardBody(res);
+      return null;
+    }
+    return metaFromOembed(JSON.parse(await readCapped(res, OEMBED_BYTES)));
+  } catch {
+    return null;
+  }
+}
 /** A Tenor share page keeps its og tags near the top, but is script-heavy. */
 const TENOR_BYTES = 256 * 1024;
 
@@ -43,14 +80,16 @@ const MAX_URL_LENGTH = 2048;
 function ogCacheKey(parsed: URL): string {
   const u = new URL(parsed.href);
   u.hash = '';
-  return `oembed:og2:${createHash('sha256').update(u.href).digest('hex')}`;
+  return `oembed:og3:${createHash('sha256').update(u.href).digest('hex')}`;
 }
 
 export const route = apiRoute('/api/oembed', {
   GET: defineHandler(
     {
       auth: 'none',
-      rateLimit: { limit: 30, windowMs: 60_000, prefix: 'oembed', message: 'Rate limited' },
+      // A feed page asks once per link card and GIF as it scrolls into view (each answer is cached for a day); 30 a
+      // minute left the cards of a long feed blank once a reader scrolled quickly.
+      rateLimit: { limit: 120, windowMs: 60_000, prefix: 'oembed', message: 'Rate limited' },
     },
     async ({ request }) => {
       const url = new URL(request.url).searchParams.get('url');
@@ -151,18 +190,36 @@ export const route = apiRoute('/api/oembed', {
             CACHE_TTL * 1000,
             async () => {
               const res = await safeFetch(url, {
-                headers: { 'User-Agent': 'Mozilla/5.0 (compatible; RmhBot/1.0)' },
+                headers: { 'User-Agent': BOT_UA, Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' },
                 timeoutMs: 5000,
               });
-              if (!res.ok) {
-                void res.body?.cancel().catch(() => {});
-                throw new UpstreamError();
+              let head: string | null = null;
+              if (res.ok) head = await readCapped(res, HEAD_BYTES);
+              else discardBody(res);
+              // One parser for every unfurl (lib/unfurl/parse.ts): either quote style, any attribute order, entities
+              // decoded, og → twitter → <title> precedence. A bot wall's own title ("Just a moment...") is no title.
+              const page: ParsedMeta = head
+                ? parseOpenGraph(head)
+                : { title: null, description: null, image: null, siteName: null };
+              if (isWallTitle(page.title)) page.title = null;
+              // No title from the page (a script shell, a wall, a refusal): ask the page's own oEmbed endpoint, or the
+              // provider's public oEmbed API when it is one we know.
+              let meta = page;
+              if (!page.title) {
+                const endpoint = (head && oembedEndpoint(head, url)) || knownOembedEndpoint(url);
+                const o = endpoint ? await fetchOembed(endpoint) : null;
+                if (o) {
+                  meta = {
+                    title: o.title,
+                    description: page.description ?? o.description,
+                    image: page.image ?? o.image,
+                    siteName: page.siteName ?? o.siteName,
+                  };
+                }
               }
-              const head = await readCapped(res, HEAD_BYTES);
-              // One parser for every unfurl (lib/unfurl/parse.ts): either quote style, any
-              // attribute order, entities decoded, og → twitter → <title> precedence.
-              const meta = parseOpenGraph(head);
               const { title, description, siteName } = meta;
+              // Nothing at all and the page refused us: an upstream failure, never cached.
+              if (!title && !description && !head) throw new UpstreamError();
               if (!title && !description) return null;
               // X11: remember this card's link so the weekly check can watch it.
               void noteLinkSeen(url, { title, description, siteName });
@@ -172,7 +229,7 @@ export const route = apiRoute('/api/oembed', {
                 // Relative og:image paths resolve against the page; both pictures come back
                 // through our own proxy, so a preview never leaks the viewer's IP.
                 image: proxiedImageUrl(meta.image, url),
-                icon: proxiedImageUrl(siteIconUrl(head, url)),
+                icon: proxiedImageUrl(siteIconUrl(head ?? '', url)),
                 siteName: siteName || new URL(url).hostname.replace(/^www\./i, ''),
               };
             },

@@ -1,33 +1,17 @@
-import { memo, type CSSProperties } from 'react';
+import { lazy, memo, Suspense, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EyeOff } from 'lucide-react';
 import { BlurImage } from '@/components/ui/BlurImage';
 import { GifEmbed } from '@/components/feed/GifEmbedLazy';
-import { knownSize } from '@/lib/image-aspect';
 import { AltChip } from '@/components/feed/AltChip';
+import { liquidVTName, runLiquidOpen } from '@/lib/view-transition';
 
-/** Tiles rendered inline; anything past this is summarised as "+N". */
+/** Tiles rendered inline; anything past this is summarised as "+N" on the last one. */
 const MAX_TILES = 4;
 
-/**
- * Aspect clamps for a lone image. A feed preview is a glance, not the artwork: a 1:4 vertical panorama would otherwise
- * own three screens of the feed and push every other post out of reach. Wide images keep their shape up to 16:9 and tall
- * ones are cropped to 4:5 by the tile; the full frame is one tap away on the post page, which is where the lightbox lives.
- */
-const MIN_RATIO = 4 / 5;
-const MAX_RATIO = 16 / 9;
-/** Used until an image's intrinsic size is known (legacy uploads carry none). */
-const FALLBACK_RATIO = 16 / 10;
-
-/**
- * The aspect box a single image renders in. Always a NUMBER, never undefined: reserving the box ahead of decode makes a
- * late image free of layout shift.
- */
-function tileRatio(url: string): number {
-  const size = knownSize(url);
-  if (!size) return FALLBACK_RATIO;
-  return Math.min(MAX_RATIO, Math.max(MIN_RATIO, size.width / size.height));
-}
+/** The full-screen viewer is its own chunk, fetched as a picture is opened. */
+const loadViewer = () => import('./PostImageGrid');
+const Lightbox = lazy(() => loadViewer().then((m) => ({ default: m.Lightbox })));
 
 interface FeedMediaProps {
   imageUrls?: string[];
@@ -42,19 +26,18 @@ interface FeedMediaProps {
   priority?: boolean;
 }
 
-/** A picture's frame: `feed-media__frame`, which the site shell pours onto the 20px media curve (feed.css, Meniscus). */
-const FRAME = 'feed-media__frame overflow-hidden rounded-site border border-site-border bg-site-bg-subtle';
-
 /**
- * Post media in a feed row.
+ * Post media in a feed row, at ONE height (owner, 2026-12-14: "enforce a constant image height in the feed ... images
+ * can be clicked to full-screen modal it"). Every picture block is `--feed-media-h` tall (feed/home.css), whatever the
+ * pictures' shapes and whether they have loaded: the frame is drawn from the first paint with a still skeleton in each
+ * tile, the pictures fill their tiles (cover) and fade in over it, and nothing below the row ever moves. One picture
+ * fills the frame; two sit side by side; three are one tall and two stacked; four are a 2×2.
  *
- * Deliberately NON-INTERACTIVE: the row's stretch link to the post lies over it, so there is no lightbox button and no
- * GIF source link here. A tap on the media opens the post, where the full grid (lightbox, alt text, reveal control)
- * lives.
+ * Each tile is a button above the row's stretch link (`.lq-post__hit`): it opens the full-screen viewer at that picture
+ * (the post page's `Lightbox`, a separate chunk) and the rest of the row still opens the post.
  *
- * Sensitive media is not blurred (R1, B2: no filter on the site tier) and is not fetched either: the reserved box holds a
- * solid cover with a static label, so the row is the height it will be once revealed and the picture never loads until
- * the post is opened.
+ * Sensitive media is not blurred (R1, B2: no filter on the site tier) and is not fetched either: the frame holds a solid
+ * cover with a static label, at the same height, and the picture never loads until the post is opened.
  */
 export const FeedMedia = memo(function FeedMedia({
   imageUrls,
@@ -65,22 +48,19 @@ export const FeedMedia = memo(function FeedMedia({
   priority = false,
 }: FeedMediaProps) {
   const { t } = useTranslation('feed');
+  const [open, setOpen] = useState<number | null>(null);
+  const vtBase = useId();
+  const vtName = (i: number) => liquidVTName('img', `${vtBase}-${i}`);
 
   const urls = imageUrls ?? [];
   if (urls.length === 0 && !gifUrl) return null;
 
   const tiles = urls.slice(0, MAX_TILES);
   const overflow = urls.length - tiles.length;
-  const single = tiles.length === 1;
-  const ratio = single ? tileRatio(tiles[0]!) : undefined;
 
   if (sensitive) {
     return (
-      <div
-
-        className={`${FRAME} mt-3 flex items-center justify-center gap-2 text-sm font-semibold text-site-text`}
-        style={{ aspectRatio: ratio ?? FALLBACK_RATIO } as CSSProperties}
-      >
+      <div className="feed-media__frame feed-media__frame--cover mt-3">
         <EyeOff className="size-4" aria-hidden />
         {t('sensitive-content', { defaultValue: 'Sensitive content' })}
       </div>
@@ -89,49 +69,69 @@ export const FeedMedia = memo(function FeedMedia({
 
   return (
     <div className="mt-3">
-      {gifUrl && <GifEmbed url={gifUrl} gifAlt={gifAlt ?? null} linked={false} />}
+      {gifUrl && (
+        <GifEmbed
+          url={gifUrl}
+          gifAlt={gifAlt ?? null}
+          linked={false}
+          className="feed-media__frame feed-media__gif"
+        />
+      )}
       {tiles.length > 0 && (
-        <div
-          className={`grid gap-0.5 ${FRAME} ${single ? 'grid-cols-1' : 'grid-cols-2'}`}
-          style={single ? ({ aspectRatio: ratio } as CSSProperties) : undefined}
-        >
-          {tiles.map((url, i) => (
-            <div
-              key={url}
-              className={`relative overflow-hidden bg-site-bg-subtle ${
-                single
-                  ? 'h-full'
-                  : tiles.length === 3 && i === 2
-                    ? 'col-span-2 aspect-[2.4]'
-                    : 'aspect-square'
-              }`}
-            >
-              <BlurImage
-                src={url}
-                alt={imageAlts?.[i]?.trim() || ''}
-                fit="cover"
-                priority={priority && i === 0}
-                width={single ? 800 : 400}
-                sizes={
-                  single ? '(max-width: 34rem) 100vw, 544px' : '(max-width: 34rem) 50vw, 272px'
+        <div className="feed-media__frame feed-media__grid" data-count={tiles.length}>
+          {tiles.map((url, i) => {
+            const alt = imageAlts?.[i]?.trim() || undefined;
+            const more = i === tiles.length - 1 && overflow > 0;
+            return (
+              // ui-handrolled-ok: the whole picture is the button (an image tile); no primitive wraps media
+              <button
+                key={url}
+                type="button"
+                className="feed-media__tile"
+                aria-label={
+                  alt
+                    ? t('open-image-described', { alt, defaultValue: 'Open image: {{alt}}' })
+                    : t('open-image', { defaultValue: 'Open image' })
                 }
-                // Pinned rather than `h-full`: the tile's height comes from its aspect ratio, and a percentage
-                // height against that resolves inconsistently across engines. `inset-0` needs no such thing.
-                className="absolute inset-0"
-                imgClassName="h-full w-full"
-              />
-              <AltChip alt={imageAlts?.[i]} />
-              {i === tiles.length - 1 && overflow > 0 && (
-                <span
-                  className="absolute inset-0 grid place-content-center bg-site-bg text-base font-semibold tabular-nums text-site-text opacity-90"
-                  aria-hidden
-                >
-                  +{overflow}
-                </span>
-              )}
-            </div>
-          ))}
+                onClick={(e) => {
+                  // The tile sits over the row's link to the post: the picture opens here, not the post.
+                  e.preventDefault();
+                  e.stopPropagation();
+                  runLiquidOpen(e.currentTarget, vtName(i), () => setOpen(i), loadViewer);
+                }}
+              >
+                <BlurImage
+                  src={url}
+                  alt={alt ?? ''}
+                  fit="cover"
+                  priority={priority && i === 0}
+                  width={tiles.length === 1 ? 800 : 400}
+                  sizes={tiles.length === 1 ? '(max-width: 34rem) 100vw, 544px' : '(max-width: 34rem) 50vw, 272px'}
+                  className="absolute inset-0"
+                  imgClassName="h-full w-full"
+                />
+                <AltChip alt={imageAlts?.[i]} />
+                {more && (
+                  <span className="feed-media__more" aria-hidden>
+                    +{overflow}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
+      )}
+      {open !== null && (
+        <Suspense>
+          <Lightbox
+            urls={urls}
+            alts={imageAlts}
+            index={open}
+            vtName={vtName(open)}
+            onIndexChange={setOpen}
+            onClose={() => setOpen(null)}
+          />
+        </Suspense>
       )}
     </div>
   );
