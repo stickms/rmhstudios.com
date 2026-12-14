@@ -2,7 +2,7 @@
  * s11-09 read-alongs. The endpoints are driven through their registered handlers and the job through
  * `runDueReadAlongParts`, with a faked, stateful Prisma and faked gates (membership, bans, AutoMod, publishing).
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { ReadAlongPageDTO, ReadAlongSummaryDTO } from '@/lib/communities/read-along';
 
@@ -955,6 +955,13 @@ describe('moderating', () => {
   });
 
   it('edits the parts until the first part opens, then refuses', async () => {
+    // The route compares the first opening with Date.now(), so pin the clock to NOW: with the real clock this case
+    // started failing once 2026-12-14T09:00Z, its first opening, had passed.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const ra = seedAlong({}, [new Date('2026-12-14T09:00:00Z'), new Date('2026-12-21T09:00:00Z')]);
     const edit = await call(
       itemRoute,

@@ -218,10 +218,39 @@ describe('steel-rules.css', () => {
     }
   });
 
-  it('uses only logical properties and no effects', () => {
+  // Orbit (2026-12-14) puts Cells and Definitions on a plate, so a shadow is allowed, but only the plate's: a 1px inset
+  // ring and the --site-depth token. Every other effect is still out.
+  it('draws a shadow only as the Orbit plate', () => {
+    const shadows = [...css.matchAll(/box-shadow:\s*([^;]+);/g)].map((m) => m[1].replace(/\s+/g, ' ').trim());
+    expect(shadows.length).toBeGreaterThan(0);
+    for (const value of shadows) {
+      // Split on top-level commas only: a layer's colour may be a color-mix() with commas of its own.
+      const layers: string[] = [];
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < value.length; i++) {
+        if (value[i] === '(') depth++;
+        else if (value[i] === ')') depth--;
+        else if (value[i] === ',' && depth === 0) {
+          layers.push(value.slice(start, i).trim());
+          start = i + 1;
+        }
+      }
+      layers.push(value.slice(start).trim());
+      for (const layer of layers) {
+        expect(layer).toMatch(/^(inset 0 0 0 1px .+|var\(--site-depth\))$/);
+      }
+    }
+  });
+
+  it('uses only logical properties and no other effects', () => {
+    const withoutShadows = css
+      .toLowerCase()
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/box-shadow:[^;]+;/g, '');
+    expect(withoutShadows).not.toContain('shadow');
     for (const banned of [
       'gradient',
-      'shadow',
       'blur',
       'transition',
       'animation',
@@ -232,7 +261,7 @@ describe('steel-rules.css', () => {
       'padding-left',
       'padding-right',
     ]) {
-      expect(css.toLowerCase()).not.toContain(banned);
+      expect(withoutShadows).not.toContain(banned);
     }
   });
 

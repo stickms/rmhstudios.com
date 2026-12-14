@@ -17,7 +17,12 @@
    Layout switches use @container on the descendants of a container. A container cannot restyle itself from its own
    @container block, so each container is a flex-wrap box and the breakpoint changes its children's flex-basis and
    rules. Every edge is a logical property, so right-to-left reverses with no extra rule. Every colour is a
-   section-2 token; no effects. */
+   section-2 token; no effects but the Orbit plate below.
+
+   Orbit (2026-12-14): inside the site shell a Cells grid and a Definitions list sit on one white plate (the surface,
+   a hairline ring and the --site-depth shadow, card radius), with their inner rules kept as the seams between cells,
+   and a Notice is a tinted card in its tone. The plate is scoped to .site-shell so a full-screen app that reuses a
+   primitive keeps its own theme. Sections and columns keep their rules: the plate is for a grid, not for the page. */
 
 :root {
   --rule-inset: 0.75rem;
@@ -249,5 +254,36 @@
     .rule-defs > div > dd {
       padding-inline-start: 1.5rem;
     }
+  }
+
+  /* Orbit: the plate. A grid of cells, or a definitions list, is one object on the page. */
+  .site-shell .rule-cells,
+  .site-shell .rule-defs {
+    background: var(--site-surface);
+    border-radius: var(--site-radius-card);
+    box-shadow:
+      inset 0 0 0 1px var(--site-border),
+      var(--site-depth);
+    padding: 0.25rem 0.5rem;
+  }
+  .site-shell .rule-defs > div {
+    padding-inline: var(--rule-inset);
+  }
+
+  /* Orbit: a notice is a tinted card in its tone, the 3px start edge kept so the tone is not colour alone (it is also
+     named by role="alert"/"status" and by its words). */
+  .site-shell .rule-notice {
+    --tone: var(--site-danger);
+    border-inline-start-width: 3px;
+    border-radius: var(--site-radius-field);
+    background: color-mix(in srgb, var(--tone) 7%, var(--site-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, var(--site-border));
+    padding-inline: 1rem;
+  }
+  .site-shell .rule-notice[data-tone='success'] {
+    --tone: var(--site-success);
+  }
+  .site-shell .rule-notice::after {
+    display: none;
   }
 }

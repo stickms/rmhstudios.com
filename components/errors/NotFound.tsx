@@ -5,11 +5,10 @@ import { useTranslation } from'react-i18next';
 
 /**
  * Styled, theme-aware, mobile-friendly 404 page used as the root (and site
- * layout) `notFoundComponent`. Monochrome by design so it reads black & white
- * on the default theme and stays consistent with the rest of the site — it
- * uses `site-*`tokens (no accent color) so it also adapts cleanly when it
- * renders inside the app shell. Buttons stack on small screens and sit in a row
- * from `sm`up; the primary action is always"Go home".
+ * layout) `notFoundComponent`. Orbit: a mono kicker, the numerals set solid in
+ * ink (no gradient), and one accent action, "Go home", beside a plate for
+ * Explore. Only `site-*` tokens, so it adapts when it renders inside the app
+ * shell. Buttons stack on small screens and sit in a row from `sm` up.
  */
 export function NotFound() {
  const { t } = useTranslation('common');
@@ -18,9 +17,12 @@ export function NotFound() {
  <div className="error-page flex min-h-dvh w-full flex-col items-center justify-center bg-site-bg px-6 py-16 text-center">
  <div className="flex w-full max-w-2xl flex-col items-center gap-8 py-8 sm:py-12">
  <div className="space-y-3">
+ <p className="font-(family-name:--site-font-mono) text-xs tracking-[0.08em] text-site-text-muted uppercase">
+ {t('notFound.kicker', { defaultValue: 'Error 404' })}
+ </p>
  <p
  aria-hidden="true"
- className="bg-gradient-to-b from-site-text to-site-text-muted bg-clip-text text-8xl font-bold leading-none tracking-[-0.05em] text-transparent sm:text-9xl"
+ className="text-8xl font-semibold leading-none tracking-[-0.06em] text-site-text sm:text-9xl"
  >
  404
  </p>
@@ -36,7 +38,7 @@ export function NotFound() {
  </div>
 
  <div className="flex w-full max-w-xs flex-col gap-3 sm:max-w-xl sm:flex-row sm:justify-center">
- <Button asChild variant="default" size="lg">
+ <Button asChild variant="primary" size="lg" className="rounded-(--site-radius-pill)">
  <Link to="/">
  <Home aria-hidden="true"/>
  {t('notFound.home', { defaultValue:'Go home'})}
@@ -45,7 +47,7 @@ export function NotFound() {
  {/* One link, because Explore and Search are one page now: this used to
  offer both, side by side, which was the clearest symptom of the split
  — two buttons, two icons, same destination's worth of content. */}
- <Button asChild variant="default" size="lg">
+ <Button asChild variant="default" size="lg" className="rounded-(--site-radius-pill)">
  <Link to="/explore" search={{ q:'', tab:'top'}}>
  <Compass aria-hidden="true"/>
  {t('notFound.explore-search', { defaultValue:'Explore & search'})}
