@@ -393,13 +393,19 @@ export function flyBookClose(book: ClosingBook, go: () => unknown): boolean {
       timing(720, 160, inOut),
     ),
   ];
-  // The leaves riffle back over, the last-turned first, ahead of the board.
+  // The leaves riffle back over, the last-turned first, ahead of the board. On a first page nothing has been turned:
+  // the leaves already lie under the page (the block sits at -8px), and only the board comes over.
+  const unturned = single || !book.left;
   leaves.forEach((leaf, i) => {
-    const from = single ? open : open + (i + 1) * 0.6;
+    if (unturned) {
+      leaf.style.transform = `translateZ(${-9 - i}px)`;
+      return;
+    }
+    const from = open + (i + 1) * 0.6;
     animations.push(
       leaf.animate(
         [
-          { transform: `translateZ(${i + 1}px) rotateY(${from}deg)`, opacity: single ? 0 : 1 },
+          { transform: `translateZ(${i + 1}px) rotateY(${from}deg)`, opacity: 1 },
           { transform: `translateZ(${-(LEAVES - i)}px) rotateY(0deg)`, opacity: 1 },
         ],
         timing(480, 40 + (LEAVES - 1 - i) * 55, inOut),
