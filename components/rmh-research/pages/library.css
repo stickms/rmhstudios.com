@@ -176,7 +176,7 @@
 .rr .rr-map-rows { display: grid; margin: 0; padding: 0; list-style: none; }
 .rr .rr-map-row { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; min-inline-size: 0; }
 .rr .rr-map-row-main { display: grid; gap: 1px; padding-block: 4px 8px; min-inline-size: 0; }
-.rr .rr-map-dot { display: inline-block; inline-size: 9px; block-size: 9px; margin-block-start: 18px; margin-inline-start: -4.5px; border: 1.5px solid var(--rr-ink); border-radius: 50%; background: var(--rr-ground); box-sizing: border-box; }
+.rr .rr-map-dot { display: inline-block; inline-size: 9px; block-size: 9px; margin-block-start: 18px; margin-inline-start: -4.5px; border: 1.5px solid var(--rr-ink); border-radius: 50%; corner-shape: round; background: var(--rr-ground); box-sizing: border-box; }
 .rr .rr-map-legend .rr-map-dot { margin: 0; }
 .rr .rr-map-dot[data-mine='true'] { background: var(--rr-ink); }
 .rr .rr-map-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-m); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
