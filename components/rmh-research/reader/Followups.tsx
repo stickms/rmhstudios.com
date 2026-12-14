@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Passage } from '@/lib/rmh-research/passages';
 import { FOLLOWUP_CITERS, type FollowupsResponse } from '@/lib/rmh-research/cosci.contract';
-import { findFollowups } from '@/lib/rmh-research/scholar-actions';
+import { findFollowups } from '@/lib/rmh-research/cosci-actions';
 import { ARRIVE_CLASS } from '../arrive';
 import { useFig } from '../fig';
 import { useSpendReason } from '../NeighboursPanel';
