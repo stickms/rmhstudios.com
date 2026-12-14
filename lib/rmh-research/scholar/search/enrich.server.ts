@@ -19,6 +19,7 @@ import { CACHE_PROCESS_ID, peekL1, putL1 } from '@/lib/cached.server';
 import { redisCacheMGet, redisSetJSON, redisStateDelIfValue, redisStateSetNx } from '@/lib/redis.server';
 import { rowSingle, rowsByDoi, rowsByIds, rowsByPmid } from '../openalex.server';
 import { SourceError } from '../net/http.server';
+import { Inflight } from '../net/inflight';
 import type { BudgetLevel } from '../sources';
 import type { WorkSummary } from '../types';
 import { keyValue, workIdOf, type Candidate } from './candidate';
@@ -81,7 +82,7 @@ export function writeRow(key: string, row: WorkSummary | null): void {
 }
 
 /** Paid batches running in this process, by the kind and sorted ids they ask. */
-const flying = new Map<string, Promise<Map<string, WorkSummary>>>();
+const flying = new Inflight<Promise<Map<string, WorkSummary>>>();
 let flySeq = 0;
 
 /** What joining a batch gave: the batch's own answer, or 'elsewhere' when another process holds it. */
@@ -106,11 +107,11 @@ async function shareBatch(kind: string, ids: readonly string[], run: () => Promi
     return { kind: 'joined', found: raced };
   }
   if (claimed === false) return { kind: 'elsewhere' };
-  const found = run().finally(() => {
-    flying.delete(hash);
+  const found: Promise<Map<string, WorkSummary>> = run().finally(() => {
+    flying.settle(hash, found);
     if (claimed) void redisStateDelIfValue(marker, token);
   });
-  flying.set(hash, found);
+  flying.start(hash, found);
   return { kind: 'own', found };
 }
 

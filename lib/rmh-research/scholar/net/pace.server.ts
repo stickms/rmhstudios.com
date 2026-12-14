@@ -18,7 +18,7 @@ import { redisEnabled, redisLeaseAcquire, redisLeaseRelease, redisPaceSlot, redi
 export interface PaceRule {
   gapMs: number;
   concurrency?: number;
-  leaseTtlMs?: number;
+  leaseHoldMs?: number;
   /** The source's terms set a rate for the whole site: never paced per process while Redis is configured. */
   siteWide?: boolean;
   timeoutMs: number;
@@ -29,15 +29,15 @@ export interface PaceRule {
 export const PACE: Record<string, PaceRule> = {
   openalex: { gapMs: 120, timeoutMs: 8_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 10_000 },
   'openalex:job': { gapMs: 250, timeoutMs: 12_000, pageMaxWaitMs: 30_000, fillMaxWaitMs: 30_000 },
-  'crossref:list': { gapMs: 1_050, concurrency: 1, siteWide: true, leaseTtlMs: 15_000, timeoutMs: 8_000, pageMaxWaitMs: 2_500, fillMaxWaitMs: 10_000 },
-  'crossref:single': { gapMs: 220, concurrency: 1, siteWide: true, leaseTtlMs: 10_000, timeoutMs: 8_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
+  'crossref:list': { gapMs: 1_050, concurrency: 1, siteWide: true, leaseHoldMs: 15_000, timeoutMs: 8_000, pageMaxWaitMs: 2_500, fillMaxWaitMs: 10_000 },
+  'crossref:single': { gapMs: 220, concurrency: 1, siteWide: true, leaseHoldMs: 10_000, timeoutMs: 8_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
   pubmed: { gapMs: 350, siteWide: true, timeoutMs: 8_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
-  europepmc: { gapMs: 150, concurrency: 2, leaseTtlMs: 35_000, timeoutMs: 30_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 10_000 },
-  arxiv: { gapMs: 3_100, concurrency: 1, siteWide: true, leaseTtlMs: 30_000, timeoutMs: 25_000, pageMaxWaitMs: 8_000, fillMaxWaitMs: 20_000 },
-  datacite: { gapMs: 650, concurrency: 2, leaseTtlMs: 10_000, timeoutMs: 8_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
-  opencitations: { gapMs: 350, concurrency: 2, leaseTtlMs: 12_000, timeoutMs: 12_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
+  europepmc: { gapMs: 150, concurrency: 2, leaseHoldMs: 35_000, timeoutMs: 30_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 10_000 },
+  arxiv: { gapMs: 3_100, concurrency: 1, siteWide: true, leaseHoldMs: 30_000, timeoutMs: 25_000, pageMaxWaitMs: 8_000, fillMaxWaitMs: 20_000 },
+  datacite: { gapMs: 650, concurrency: 2, leaseHoldMs: 10_000, timeoutMs: 8_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
+  opencitations: { gapMs: 350, concurrency: 2, leaseHoldMs: 12_000, timeoutMs: 12_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
   ror: { gapMs: 6_000, timeoutMs: 10_000, pageMaxWaitMs: 0, fillMaxWaitMs: 0 },
-  wikidata: { gapMs: 1_000, concurrency: 2, leaseTtlMs: 15_000, timeoutMs: 10_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
+  wikidata: { gapMs: 1_000, concurrency: 2, leaseHoldMs: 15_000, timeoutMs: 10_000, pageMaxWaitMs: 2_000, fillMaxWaitMs: 5_000 },
 };
 
 /** The rule for a pacing key; an unknown pool falls back to its source's rule. */
@@ -108,11 +108,11 @@ async function acquireLease(key: string, rule: PaceRule, deadline: number, signa
   const limit = rule.concurrency;
   if (!limit) return async () => {};
   // The lease covers the slot wait that follows it and the request itself, whatever the rule's own figure says.
-  const ttl = Math.max(rule.leaseTtlMs ?? 0, Math.max(0, deadline - Date.now()) + rule.timeoutMs + 2_000);
+  const holdMs = Math.max(rule.leaseHoldMs ?? 0, Math.max(0, deadline - Date.now()) + rule.timeoutMs + 2_000);
   const token = newToken();
   const leaseKey = `rr:lease:${key}`;
   for (;;) {
-    const shared = await redisLeaseAcquire(leaseKey, token, limit, ttl);
+    const shared = await redisLeaseAcquire(leaseKey, token, limit, holdMs);
     if (shared === true) return () => redisLeaseRelease(leaseKey, token);
     // Redis is configured but failed: a site-wide source is refused rather than paced per process.
     if (shared === null && rule.siteWide && redisStateConfigured()) throw new PaceBusyError(key);

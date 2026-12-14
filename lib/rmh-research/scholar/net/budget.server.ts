@@ -10,7 +10,6 @@
  * so nothing has to be reset by a job. Without Redis each process keeps the same counters for itself; the
  * header-based low-water mark still catches the real figure.
  */
-import { createLogger } from '@/server/shared/logger';
 import { redisIncrBy, redisMinWithTtl, redisReserve, redisStateGet, redisStateMGet, redisStateSet } from '@/lib/redis.server';
 import type { BudgetLevel } from '../sources';
 import {
@@ -37,7 +36,11 @@ export type OaKind = 'single' | 'autocomplete' | 'list' | 'group' | 'search' | '
 /** The kinds meant to be free: the only ones a charge can re-price. */
 const FREE_KINDS: ReadonlySet<OaKind> = new Set(['single', 'autocomplete']);
 
-const log = createLogger('rmh-research');
+/** One JSON line per warning. The SSR build leaves `server/shared` out, so this cannot use its logger. */
+const log = {
+  warn: (fields: Record<string, unknown>) =>
+    console.warn(JSON.stringify({ level: 'warn', service: 'rmh-research', ...fields })),
+};
 const KEEP_MS = 48 * 3_600_000;
 const HOUR_KEEP_MS = 2 * 3_600_000;
 const PRICE_KEEP_MS = 24 * 3_600_000;
@@ -214,19 +217,20 @@ export function releaseOpenAlex(r: Reservation): void {
 }
 
 /** Free kinds OpenAlex has started to charge for, with the price seen; read at most once a minute per process. */
-const priceSeen = new Map<OaKind, { price: number | null; readAt: number }>();
-const priceLoggedOn = new Map<OaKind, string>();
+// One slot per kind: OaKind is a closed union of six, so these are fixed records, not caches that can grow.
+let priceSeen: Partial<Record<OaKind, { price: number | null; readAt: number }>> = {};
+let priceLoggedOn: Partial<Record<OaKind, string>> = {};
 
 /** The price OpenAlex now charges for a kind that is meant to be free, or null while it is still free. */
 export async function repricedKind(kind: OaKind): Promise<number | null> {
   const now = Date.now();
-  const seen = priceSeen.get(kind);
+  const seen = priceSeen[kind];
   if (seen && now - seen.readAt < 60_000) return seen.price;
   const raw = await redisStateGet(`rr:oa:price:${kind}`);
   const remote = num(raw);
   // A stored 0 means a later free answer cleared the price; no stored value falls back to what this process saw.
   const price = remote != null ? (remote > 0 ? remote : null) : (seen?.price ?? null);
-  priceSeen.set(kind, { price, readAt: now });
+  priceSeen[kind] = { price, readAt: now };
   return price;
 }
 
@@ -299,16 +303,16 @@ export async function noteOpenAlexResponse(
   // A kind meant to be free that now costs credits: remember the price so the gate admits it as a paid call. Only a
   // single record or an autocomplete can be re-priced (`oaGet` guarantees their path), and a free answer clears it.
   if (FREE_KINDS.has(kind) && h.used != null) {
-    const seen = priceSeen.get(kind)?.price ?? null;
+    const seen = priceSeen[kind]?.price ?? null;
     if (h.used > 0) {
-      priceSeen.set(kind, { price: h.used, readAt: now });
+      priceSeen[kind] = { price: h.used, readAt: now };
       void redisStateSet(`rr:oa:price:${kind}`, String(h.used), PRICE_KEEP_MS);
-      if (priceLoggedOn.get(kind) !== local.day) {
-        priceLoggedOn.set(kind, local.day);
+      if (priceLoggedOn[kind] !== local.day) {
+        priceLoggedOn[kind] = local.day;
         log.warn({ event: 'openalex_free_kind_charged', kind, credits: h.used });
       }
     } else if (seen != null) {
-      priceSeen.set(kind, { price: null, readAt: now });
+      priceSeen[kind] = { price: null, readAt: now };
       void redisStateSet(`rr:oa:price:${kind}`, '0', PRICE_KEEP_MS);
     }
   }
@@ -339,6 +343,6 @@ export function resetBudgetForTests(): void {
   localHour = hourOf(Date.now());
   cachedSnapshot = null;
   cachedAt = 0;
-  priceSeen.clear();
-  priceLoggedOn.clear();
+  priceSeen = {};
+  priceLoggedOn = {};
 }

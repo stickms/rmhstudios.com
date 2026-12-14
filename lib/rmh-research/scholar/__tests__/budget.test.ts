@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { warn } = vi.hoisted(() => ({ warn: vi.fn() }));
-vi.mock('@/server/shared/logger', () => ({ createLogger: () => ({ info: vi.fn(), warn, error: vi.fn(), debug: vi.fn() }) }));
+// The ledger logs one JSON line per warning; this spy reads each back as the object that was logged.
+const warn = { mock: { calls: [] as unknown[][] } };
+const parseWarn = (line: unknown): unknown => (typeof line === 'string' ? (JSON.parse(line) as unknown) : line);
 
 import {
   admitOpenAlex,
@@ -20,7 +21,10 @@ const headers = (h: Record<string, string>) => new Headers(h);
 
 beforeEach(() => {
   resetBudgetForTests();
-  warn.mockReset();
+  warn.mock.calls = [];
+  vi.spyOn(console, 'warn').mockImplementation((line: unknown) => {
+    warn.mock.calls.push([parseWarn(line)]);
+  });
 });
 
 describe('the OpenAlex ledger (no Redis: this process)', () => {
@@ -47,7 +51,7 @@ describe('the OpenAlex ledger (no Redis: this process)', () => {
     await expect(admitOpenAlex('page', 1)).rejects.toMatchObject({ kind: 'budget' });
     await expect(admitOpenAlex('free', 0)).resolves.toBeUndefined();
     expect((await budgetLevel()).level).toBe('resting');
-    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ event: 'openalex_daily_budget' }));
+    expect(warn.mock.calls).toContainEqual([expect.objectContaining({ event: 'openalex_daily_budget' })]);
 
     await noteOpenAlexResponse('free', 'single', 0, 429, headers({ 'x-ratelimit-reset': '600' }), body);
     expect((await budgetSnapshot()).out?.scope).toBe('all');

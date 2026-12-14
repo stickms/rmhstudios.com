@@ -6,6 +6,7 @@
  * page says only the top ten can be shown now, and until when.
  */
 import { cached } from '@/lib/cached.server';
+import { orFallback } from '@/lib/errors/settle';
 import { budgetLevel } from '../net/budget.server';
 import { SourceError } from '../net/http.server';
 import { authorRowSingle, authorRowsByIds, authorsAutocomplete, rerankAuthorHits, searchAuthorsPage, type AuthorHit } from '../openalex.server';
@@ -84,7 +85,7 @@ export async function findResearchers(input: PeopleInput): Promise<AuthorSearchR
     return { ...base, total: rows.length, exactTotal: false, hasMore: rows.length >= 10, results: rows, notices: [], until: null };
   }
   try {
-    const [res, top] = await Promise.all([searchAuthorsPage(input.q, input.page - 1, input.field), topTen(input.q, input.field).catch(() => [])]);
+    const [res, top] = await Promise.all([searchAuthorsPage(input.q, input.page - 1, input.field), orFallback(topTen(input.q, input.field), [] as ResearcherSummary[], { source: 'rmh-research:people-top-ten' })]);
     const shown = new Set(top.map((r) => r.id));
     return {
       ...base,

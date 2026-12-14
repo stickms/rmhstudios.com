@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { CACHE_PROCESS_ID, peekL1, putL1 } from '@/lib/cached.server';
 import { redisGetJSON, redisSetJSON, redisStateDelIfValue, redisStateSetNx } from '@/lib/redis.server';
 import type { IndexId } from '../sources';
+import { Inflight } from './inflight';
 
 /** How long each pass of a joined search waits for its sources, by pass number. */
 export const PASS_DEADLINE_MS = [2500, 6000, 8000, 10000] as const;
@@ -47,7 +48,7 @@ function newToken(): string {
 }
 
 /** Fills running in this process, by key, so concurrent requests share one. */
-const running = new Map<string, Fill<unknown>>();
+const running = new Inflight<Fill<unknown>>();
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -127,12 +128,12 @@ export function fillSource<T>(
 
   const fill: Fill<T> = {
     settled: settle().finally(() => {
-      if (running.get(key) === (fill as Fill<unknown>)) running.delete(key);
+      running.settle(key, fill as Fill<unknown>);
     }),
     state: () => state,
     error: () => failure,
   };
-  running.set(key, fill as Fill<unknown>);
+  running.start(key, fill as Fill<unknown>);
   return fill;
 }
 

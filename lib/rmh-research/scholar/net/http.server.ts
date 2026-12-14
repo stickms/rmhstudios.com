@@ -71,15 +71,16 @@ export function loggableUrl(url: string | URL): string {
   }
 }
 
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) return reject(signal.reason);
+/** Wait before a retry. A cancelled request stops waiting at once; the next attempt then sees the aborted signal. */
+function pause(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
     const timer = setTimeout(resolve, ms);
     signal?.addEventListener(
       'abort',
       () => {
         clearTimeout(timer);
-        reject(signal.reason);
+        resolve();
       },
       { once: true },
     );
@@ -140,7 +141,7 @@ export async function sourceFetch(url: string | URL, opts: SourceFetchOptions): 
       const kind: FailureKind = isAbort(got.failed) ? 'timeout' : 'down';
       if (!cancelled) await fail(kind);
       if (kind === 'down' && attempt < retries && !cancelled) {
-        await sleep(400 * 2 ** attempt, opts.signal).catch(() => undefined);
+        await pause(400 * 2 ** attempt, opts.signal);
         continue;
       }
       throw new SourceError(source, 0, kind, `${source} ${kind} at ${shown}`);
@@ -172,7 +173,7 @@ export async function sourceFetch(url: string | URL, opts: SourceFetchOptions): 
       }
       const retryAfterMs = h.retryAfterSec != null && h.retryAfterSec >= 0 ? h.retryAfterSec * 1000 : null;
       if (attempt < retries && retryAfterMs != null && retryAfterMs <= retryAfterCapMs) {
-        await sleep(Math.max(retryAfterMs, 250), opts.signal).catch(() => undefined);
+        await pause(Math.max(retryAfterMs, 250), opts.signal);
         continue;
       }
       await fail('rate-limit', retryAfterMs ?? undefined);
@@ -183,7 +184,7 @@ export async function sourceFetch(url: string | URL, opts: SourceFetchOptions): 
     if (status >= 500) {
       await fail('down');
       if (attempt < retries) {
-        await sleep(400 * 2 ** attempt, opts.signal).catch(() => undefined);
+        await pause(400 * 2 ** attempt, opts.signal);
         continue;
       }
       throw new SourceError(source, status, 'down', `${source} ${status} at ${shown}`);
