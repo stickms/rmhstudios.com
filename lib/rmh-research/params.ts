@@ -97,6 +97,8 @@ export interface LibrarySearch {
   status?: LibraryStatus;
   /** Absent means the library's own order, most recently touched first. */
   sort?: LibraryOrder;
+  /** `connections`: how the saved papers connect (F7), in place of the list. */
+  view?: 'connections';
 }
 
 /** `/rmh-research/library`: the reader's words, tag, how far along, and order. */
@@ -110,6 +112,8 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
   if (status) out.status = status;
   const sort = oneOf(raw.sort, ['added', 'year', 'title'] as const);
   if (sort) out.sort = sort;
+  const view = oneOf(raw.view, ['connections'] as const);
+  if (view) out.view = view;
   return out;
 }
 
