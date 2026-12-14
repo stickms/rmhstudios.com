@@ -57,7 +57,7 @@ describe('pre-paint steps', () => {
       config: buildPrepaintConfig({ seed: { 'rmh-style': 'graphite', 'rmh-density': null } }),
     });
     expect(run.classes.has('style-graphite')).toBe(true);
-    expect(run.html.style.backgroundColor).toBe('#0b0d10');
+    expect(run.html.style.backgroundColor).toBe('#0a0c0f');
     expect(run.attrs.has('data-density')).toBe(false);
   });
 
