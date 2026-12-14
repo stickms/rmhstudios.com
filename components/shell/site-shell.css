@@ -349,16 +349,75 @@
   stroke-width: 1.5;
   transition: translate 240ms var(--ease-orbit);
 }
-/* Hover nudges the icon 2px toward the word: a small sign the row is live. */
+/* Hover turns the icon toward the word in depth, like a page leaning to you, and nudges it 2px: the row is live.
+   A spring's overshoot, scaled by the reader's tempo (lib/tempo.ts). */
+.site-sidebar__link > svg {
+  transition:
+    translate calc(240ms * var(--tempo, 1)) var(--ease-orbit),
+    transform calc(420ms * var(--tempo, 1)) var(--ease-overshoot);
+}
 .site-sidebar__link:hover > svg {
   translate: 2px 0;
+  transform: perspective(48px) rotateY(-26deg) scale(1.08);
 }
 [dir='rtl'] .site-sidebar__link:hover > svg {
   translate: -2px 0;
+  transform: perspective(48px) rotateY(26deg) scale(1.08);
 }
 html[data-jelly-motion='still'] .site-sidebar__link > svg {
   transition: none;
   translate: none;
+  transform: none;
+}
+/* THE GLIDE (use-stem-glide.ts): one hover pool per list that slides from row to row under the pointer. Drawn where
+   the first row is (`enter`), then it slides (`on`); while it shows, the rows' own pools stand down. Without scripting
+   each row keeps its own. */
+.site-sidebar__list {
+  position: relative;
+  isolation: isolate;
+}
+.site-sidebar__list::after {
+  content: '';
+  position: absolute;
+  /* Physical: use-stem-glide.ts measures from the list's left edge in either direction. */
+  top: 0;
+  left: 0;
+  inline-size: var(--glide-w, 100%);
+  block-size: var(--glide-h, 38px);
+  border-radius: var(--site-radius);
+  background: var(--site-bg-subtle);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 8%, transparent);
+  transform: translate(var(--glide-x, 0px), var(--glide-y, 0px));
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  transition: opacity calc(160ms * var(--tempo, 1)) ease;
+}
+.site-sidebar__list[data-glide]::after {
+  opacity: 1;
+}
+.site-sidebar__list[data-glide='on']::after {
+  transition:
+    opacity calc(160ms * var(--tempo, 1)) ease,
+    transform calc(300ms * var(--tempo, 1)) var(--ease-overshoot);
+}
+.site-sidebar__list[data-glide] .site-sidebar__link:not([aria-current='page']):hover {
+  background-color: transparent;
+}
+html[data-jelly-motion='still'] .site-sidebar__list::after {
+  transition: none;
+}
+/* The brand's rosette turns a petal's width under the pointer, on a spring. */
+.lq-brand .lq-mark::before {
+  transition: rotate calc(700ms * var(--tempo, 1)) var(--ease-overshoot);
+}
+.lq-brand:hover .lq-mark::before,
+.lq-brand:focus-visible .lq-mark::before {
+  rotate: 60deg;
+}
+html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
+  transition: none;
+  rotate: none;
 }
 /* The ring sits inside the row: the lists clip at their edges (FITTING THE LISTS, below), which would cut a ring
    standing 2px outside. */

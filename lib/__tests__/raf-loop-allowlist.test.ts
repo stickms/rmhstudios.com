@@ -20,6 +20,8 @@ import { join, posix } from 'node:path';
  *     (`components/rmh-pmc/motion/webgl/mount.ts`, owner's call for the 2026-12-05 award pass): see its ALLOW entry.
  *     The third is its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
  *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
+ *     The margin's specimen (`lib/specimen/engine.ts`, the owner's sidebar request, 2026-12-14) drifts the same way,
+ *     on a 20 Hz tick with the globe's stop conditions.
  *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
  *     motion is Still (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). This test
@@ -183,6 +185,11 @@ const ALLOW = new Set<string>([
   // and not at all while the tab is hidden or unfocused, the ball is off screen, or motion is Still / reduced.
   // Rest is proven in lib/globe/__tests__/engine.test.ts.
   'lib/globe/view.ts',
+  // The margin's specimen (owner, 2026-12-14: "more interactivity and fun changing elements like 3D objects or abstract
+  // geometries" in the sidebars). IDLE-AT-REST while a form flows, a drag coasts or the pointer is over it, then it
+  // drifts on a 20 Hz timer, one frame per tick, and not at all while the tab is hidden or unfocused, the specimen is
+  // off screen, or motion is Still / reduced; the same rules as the globe's drift. Its cost is stated in the file.
+  'lib/specimen/engine.ts',
   // The TF2 HUD editor's preview canvas. Not a loop: it requests ONE frame per
   // change (scene, zoom, selection) to coalesce redraws, and the effect's cleanup
   // cancels any pending frame on re-run and on unmount. Nothing is scheduled at rest.

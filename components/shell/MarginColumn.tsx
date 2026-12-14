@@ -9,6 +9,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { MarginActions } from './MarginActions';
 import { MarginFooter } from './MarginFooter';
 import { MarginListsReserve } from './MarginListsReserve';
+import { MarginSpecimen } from './MarginSpecimen';
 import { ShellAccount } from './ShellAccount';
 import { TakeoverRail, takeoverFor } from './margin-takeover';
 import { trackNotesMore } from './notes-more';
@@ -96,6 +97,7 @@ export function MarginColumn() {
             <div ref={setSlot} className="site-margin__page" />
           </div>
           <MarginDock past={past} />
+          <MarginSpecimen />
         </aside>
       </>
     );
@@ -166,6 +168,7 @@ export function MarginColumn() {
           <div ref={setSlot} className="site-margin__page" />
         </div>
         <MarginDock past={past} />
+        <MarginSpecimen />
       </aside>
     </>
   );

@@ -1,0 +1,75 @@
+/* THE SPECIMEN (MarginSpecimen.tsx) at the margin's foot: the body of points on a faint orbit, with its name and its
+   count as a caption. It takes the room under the foot links (`margin-block-start: auto`) and gives way first: on a
+   window under 860px tall the margin's notes need the room, and it is not drawn. */
+.site-margin__specimen {
+  display: none;
+}
+@media (min-width: 1280px) and (min-height: 860px) {
+  .site-margin__specimen {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 2px;
+    margin: auto 0 0;
+    padding-block-start: 12px;
+  }
+}
+.site-margin__specimen-body {
+  display: block;
+  inline-size: 100%;
+  block-size: 184px;
+  color: var(--site-text);
+  --specimen-accent: var(--site-accent);
+  cursor: grab;
+  touch-action: none;
+  /* The orbit it stands on: one hairline ellipse and a soft pool of the signal beneath. */
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--site-accent) 9%, transparent), transparent) 50% 62% / 70% 34%
+      no-repeat,
+    radial-gradient(
+        closest-side,
+        transparent calc(100% - 1.5px),
+        color-mix(in oklab, var(--site-text) 16%, transparent) calc(100% - 1px),
+        transparent 100%
+      )
+      50% 50% / 88% 30% no-repeat;
+}
+.site-margin__specimen-body:active {
+  cursor: grabbing;
+}
+.site-margin__specimen-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline-start: 4px;
+}
+.site-margin__specimen-caption > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+}
+.site-margin__specimen-name {
+  color: var(--site-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.site-margin__specimen-count {
+  color: var(--site-text-muted);
+  font: 400 11.5px/18px var(--site-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (forced-colors: active) {
+  .site-margin__specimen-body {
+    forced-color-adjust: none;
+    background: none;
+    color: CanvasText;
+    --specimen-accent: Highlight;
+  }
+}
