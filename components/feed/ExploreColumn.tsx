@@ -26,7 +26,8 @@ import { Spine } from '@/components/ui/spine';
 import { SearchField } from '@/components/ui/search-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { SurpriseButton } from '@/components/discovery/SurpriseButton';
-import { ExploreIndex, sectionFromHash } from '@/components/explore/ExploreIndex';
+import { sectionFromHash } from '@/components/explore/ExploreIndex';
+import { ExploreNebula } from '@/components/explore/nebula/ExploreNebula';
 import { ExploreSections, ExploreSidebarIndex } from '@/components/explore/ExploreSections';
 import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
 import type { ExploreIndexModel } from '@/lib/explore-index';
@@ -345,7 +346,7 @@ export function ExploreColumn({
       {index != null && <ExploreSidebarIndex model={index} sectionsHref={landing ? '' : '/explore'} />}
       {landing ? (
         <>
-          <ExploreIndex model={index} />
+          <ExploreNebula model={index} />
           {/* Below the fold on arrival: on a page switch it is built after the hero has painted, in a transition React
               time-slices, as the recommendations' lower sections were (never deferred on a first load or back/forward,
               so an anchor or a restored scroll finds its section, nor on a page switch to a section's anchor). */}

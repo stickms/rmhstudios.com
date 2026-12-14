@@ -214,7 +214,7 @@ function Cluster({ hub, label }: { hub: IndexHub; label: string }) {
  * The stat cards' captions. Each states the real number it was given (no invented figures), grouped as the reader's
  * language writes it ("1,284"); `count` picks the plural.
  */
-function useStatCaption(): (stat: ExploreStat) => string {
+export function useStatCaption(): (stat: ExploreStat) => string {
   const { t } = useTranslation('site');
   const fmt = useLocaleFormat();
   return ({ id, value }) => {

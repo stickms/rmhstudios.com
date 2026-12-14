@@ -84,15 +84,11 @@ function ExplorePage() {
   // recommendations in a panel nested inside the rail. Discovery on the
   // discovery page belongs in the column; the rail's ambient half stands alone.
   //
-  // Not `wide`, and the margin stays (owner, 2026-12-08: "I don't like how the
-  // explore and library pages are wider than normal"). Explore used to drop the
-  // margin and fill a 1680px frame, so its column started and ended somewhere no
-  // other page did. It now takes the reading column every page has (640px from
-  // 1280, the same edges as the feed), and the hero is
-  // laid out for that measure (explore-index.css). The margin is quiet here
-  // (QUIET_MARGIN_PATHS in components/shell/MarginColumn.tsx): the column has
-  // its own search field and Trending, and the stem's rail the index, so the
-  // margin keeps only the account and its dock rather than show them twice.
+  // Not `wide`: the column is the reading column every page has (owner, 2026-12-08: "I don't like how the explore
+  // and library pages are wider than normal"), and the sections under the landing's map keep to it. The map itself is
+  // the one exception (owner, 2026-12-14: a full-screen "nebula" with the sidebar still there): the stage runs from the
+  // stem to the window's edge and the margin and the altimeter step aside for it (ExploreNebula, `NoMargin`,
+  // nebula.css).
   return (
     <PageLayout
       title={t('explore-title', { defaultValue: 'Explore' })}
