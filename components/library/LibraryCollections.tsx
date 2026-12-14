@@ -12,7 +12,8 @@
  */
 import { Cells } from '@/components/ui/rules';
 import { useRefusalText } from '@/components/errors/useRefusalText';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { dealCollection, gatherCollection } from './collection-deal';
 import { BookLeaves } from './BookLeaves';
 import { ShelfCover } from './ShelfCover';
 import { LibraryDialogShell } from './LibraryDialogShell';
@@ -70,6 +71,8 @@ export function LibraryCollections({
   const [creating, setCreating] = useState(false);
   const [addingTo, setAddingTo] = useState<CollectionView | null>(null);
   const [opened, setOpened] = useState<CollectionView | null>(null);
+  // The opened collection's cover on the shelf: its volumes are dealt out of it and gathered back (collection-deal.ts).
+  const openedFrom = useRef<HTMLElement | null>(null);
   const [generating, setGenerating] = useState<string | null>(null);
 
   // Hide empty collections from people who can't edit them; owners still see theirs.
@@ -180,7 +183,10 @@ export function LibraryCollections({
           key={c.id}
           collection={c}
           generating={generating === c.id}
-          onOpen={() => setOpened(c)}
+          onOpen={(cover) => {
+            openedFrom.current = cover;
+            setOpened(c);
+          }}
           onAdd={() => setAddingTo(c)}
           onRename={() => renameCollection(c)}
           onDelete={() => removeCollection(c)}
@@ -248,7 +254,7 @@ export function LibraryCollections({
       )}
 
       {creating && <CreateModal onClose={() => setCreating(false)} onCreate={createCollection} />}
-      {openedLive && <ViewModal collection={openedLive} onClose={() => setOpened(null)} />}
+      {openedLive && <ViewModal collection={openedLive} from={openedFrom} onClose={() => setOpened(null)} />}
       {addingLive && (
         <AddBooksModal
           collection={addingLive}
@@ -282,7 +288,7 @@ function CollectionTile({
   'data-last-row'?: string;
   collection: CollectionView;
   generating: boolean;
-  onOpen: () => void;
+  onOpen: (cover: HTMLElement | null) => void;
   onAdd: () => void;
   onRename: () => void;
   onDelete: () => void;
@@ -333,7 +339,7 @@ function CollectionTile({
       <button
         type="button"
         className="lib-book lib-coll-tile__btn"
-        onClick={onOpen}
+        onClick={(e) => onOpen(e.currentTarget.querySelector<HTMLElement>('.lib-book__cover'))}
         aria-label={t('open-collection', { title: c.title, defaultValue: 'Open {{title}}' })}
       >
         <div className="lib-book__3d">
@@ -405,12 +411,31 @@ function CollectionTile({
 /** Modal that reveals a collection's member books. */
 function ViewModal({
   collection: c,
-  onClose,
+  from,
+  onClose: close,
 }: {
   collection: CollectionView;
+  from: { current: HTMLElement | null };
   onClose: () => void;
 }) {
   const { t } = useTranslation('library');
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  // Dealt out of the stack on open, gathered back into it on close (collection-deal.ts); under Still, as before. The
+  // panel is portalled and mounts a beat after this component, so the deal starts from its ref, before it paints.
+  const dealt = useRef(false);
+  const attach = useCallback(
+    (el: HTMLDivElement | null) => {
+      panelRef.current = el;
+      if (el && !dealt.current) {
+        dealt.current = true;
+        dealCollection(el, from.current);
+      }
+    },
+    [from],
+  );
+  const onClose = useCallback(() => {
+    if (!panelRef.current || !gatherCollection(panelRef.current, from.current, close)) close();
+  }, [from, close]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -427,7 +452,7 @@ function ViewModal({
 
   return (
     <LibraryDialogShell onClose={onClose}>
-      <div className="surface-overlay lib-upload lib-coll-modal" onMouseDown={(e) => e.stopPropagation()}>
+      <div ref={attach} className="surface-overlay lib-upload lib-coll-modal" onMouseDown={(e) => e.stopPropagation()}>
         <div className="lib-upload__head">
           <div className="lib-collections__group-titles">
             <h2 className="lib-upload__title">{c.title}</h2>
@@ -451,7 +476,7 @@ function ViewModal({
           <div className="lib__shelf lib-collections__shelf" role="list">
             {c.books.map((b) => (
               <div className="lib-book__wrap" role="listitem" key={`${c.id}-${b.slug}`}>
-                <BookCard book={b} onNavigate={onClose} />
+                <BookCard book={b} onNavigate={close} />
               </div>
             ))}
           </div>

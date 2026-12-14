@@ -478,6 +478,17 @@ html {
   --nebula-deep-2: #4b4678;
   --nebula-deep-3: #3a3460;
 
+  /* ── Pastel group (the studio's light: the globe's dots, the library's books and their plinth, the globe's
+     supernova). Pastels as if mixed with white on a palette, the explore sky's own (engine.ts HUE). Light in every
+     theme: they are a light source and paper, not ink, so nothing reads text off them; where they sit under ink the
+     ink is the theme's own and is checked against the pastel there. */
+  --pastel-lilac: #c4b0e8;
+  --pastel-rose: #f0b6c4;
+  --pastel-peach: #f0ccaa;
+  --pastel-sky: #a6c4f0;
+  --pastel-mint: #b4e0cc;
+  --pastel-cream: #fff4e4;
+
   /* ── GlobeSet dot group (`components/daily-puzzles/globeset/`) ────────────────
      GlobeSet is played on 63 cards carrying between one and six coloured dots,
      and a "GlobeSet" is a set of cards on which every colour appears an even

@@ -223,10 +223,10 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   overflow: visible;
 }
 .globe-nav__first-lit {
-  stop-color: var(--site-surface);
+  stop-color: color-mix(in srgb, var(--site-surface) 60%, var(--pastel-cream));
 }
 .globe-nav__first-shade {
-  stop-color: color-mix(in srgb, var(--site-surface) 80%, var(--site-text));
+  stop-color: color-mix(in srgb, color-mix(in srgb, var(--site-surface) 84%, var(--site-text)) 62%, var(--pastel-lilac));
 }
 .style-graphite .globe-nav__first-lit {
   stop-color: color-mix(in srgb, var(--site-bg) 88%, var(--site-text));
@@ -234,11 +234,15 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 .style-graphite .globe-nav__first-shade {
   stop-color: var(--site-bg);
 }
+/* The halftone in the body's pastels (lib/globe/palette.ts): lilac, a shade toward the ink by day. */
 .globe-nav__first-dots {
-  opacity: 0.4;
+  opacity: 0.7;
 }
 .globe-nav__first pattern circle {
-  fill: currentColor;
+  fill: color-mix(in srgb, var(--pastel-lilac) 70%, var(--site-text));
+}
+.style-graphite .globe-nav__first pattern circle {
+  fill: var(--pastel-lilac);
 }
 .globe-nav__first-cage {
   stroke: currentColor;
@@ -777,5 +781,85 @@ html[data-jelly-motion='still'] .globe-nav__dock::before {
 @media (forced-colors: active) {
   .globe-nav__peek > span {
     border: 1px solid CanvasText;
+  }
+}
+
+/* THE SUPERNOVA AND THE BLACK HOLE (globe-cosmos.ts has the timeline and the cost). The parts live inside the globe
+   button and are sized against the docked ball (`cqi`: one percent of the ball's width), so they ride its open move
+   and its scale. Pastels are the studio's light group, the same in every theme; the hole's core is the deep of the
+   explore sky. Made for the move and removed after it; nothing here under Still, where the script draws nothing. */
+.globe-nav .globe-cosmos {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  pointer-events: none;
+  z-index: 1;
+}
+.globe-cosmos__flash {
+  position: absolute;
+  inset: -160%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--pastel-cream),
+    color-mix(in oklab, var(--pastel-cream) 80%, transparent) 10%,
+    color-mix(in oklab, var(--pastel-lilac) 80%, transparent) 22%,
+    color-mix(in oklab, var(--pastel-rose) 50%, transparent) 38%,
+    color-mix(in oklab, var(--pastel-peach) 26%, transparent) 54%,
+    transparent 72%
+  );
+}
+.globe-cosmos__shock {
+  position: absolute;
+  inset: -4%;
+  border-radius: 50%;
+  /* The line a shade toward the ink, so the front reads on a pale page too. */
+  box-shadow:
+    0 0 0 0.6px color-mix(in oklab, var(--pastel-lilac) 80%, var(--site-text)),
+    0 0 5cqi 1cqi color-mix(in oklab, var(--pastel-lilac) 80%, transparent),
+    inset 0 0 4cqi color-mix(in oklab, var(--pastel-peach) 70%, transparent);
+}
+.globe-cosmos__shock--2 {
+  box-shadow:
+    0 0 0 0.5px color-mix(in oklab, var(--pastel-rose) 80%, var(--site-text)),
+    0 0 4cqi 0.8cqi color-mix(in oklab, var(--pastel-rose) 75%, transparent);
+}
+.globe-cosmos__bit {
+  position: absolute;
+  /* Physical: the motes are placed by physical offsets from the centre in either direction of text. */
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 0.3px color-mix(in oklab, var(--pastel-lilac) 60%, var(--site-text)),
+    0 0 2.5cqi color-mix(in oklab, var(--pastel-lilac) 80%, transparent);
+}
+/* The accretion ring: a band of pastel light round the hole, turning. */
+.globe-cosmos__disc {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    var(--pastel-cream),
+    var(--pastel-lilac),
+    var(--pastel-rose),
+    var(--pastel-peach),
+    var(--pastel-sky),
+    var(--pastel-lilac),
+    var(--pastel-cream)
+  );
+  mask-image: radial-gradient(closest-side, transparent 52%, black 60%, black 66%, transparent 84%);
+}
+.globe-cosmos__core {
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--nebula-deep-3) 0, rgb(6 4 14) 62%, transparent 74%);
+  box-shadow: 0 0 6cqi 1cqi color-mix(in oklab, var(--pastel-lilac) 55%, transparent);
+}
+@media (forced-colors: active) {
+  .globe-nav .globe-cosmos {
+    display: none;
   }
 }

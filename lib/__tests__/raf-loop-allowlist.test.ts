@@ -151,6 +151,11 @@ const ALLOW = new Set<string>([
   // is requested at rest, off a plate, on touch or under the Still setting, and the frame is cancelled when the lens
   // hides (scroll, blur, leaving the plate) and on unmount.
   'components/rmh-research/effects.ts',
+  // The library's closing flights (Orbit, 2026-12-14): `findOnShelf` is not a loop. It runs only after a book or album
+  // close navigates back to the shelf, asks for one frame at a time until the target cover has held the same rect for
+  // three frames, and stops for good by 1.6s whatever happens. Nothing is requested at rest or under Still (the close
+  // flights return before calling it).
+  'components/library/flight-kit.ts',
   // Altair co-op match: the draw loop is cancelled in the effect cleanup (unmount); it only draws.
   'features/altair/ui/multiplayer/MultiplayerGameScreen.tsx',
   // RMH Med Schools charts (owner O7, 2026-11-23): the y-scale tween when a toggle, program or source changes the

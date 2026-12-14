@@ -20,7 +20,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { readerQualityLabels } from '@/components/library/reader-quality-labels';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import {
   ArrowLeft,
   Bookmark,
@@ -54,7 +54,8 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { BookCanvas } from './BookCanvas';
 import { ReaderDetails } from './ReaderDetails';
 import { ReaderStagePlaceholder } from './ReaderShell';
-import { signalBookReady } from './book-flight';
+import { flyBookClose, signalBookReady, type ClosingPage } from './book-flight';
+import { returnToShelf } from './flight-kit';
 import { Slider } from '@/components/ui/slider';
 import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
@@ -163,6 +164,7 @@ async function buildChapters(pdf: PdfDoc): Promise<Chapter[]> {
 export function BookReader({ book, startPage }: { book: LibraryBook; startPage?: number | undefined }) {
   const { t } = useTranslation("c-library");
   const { t: ts } = useTranslation('find-in-book');
+  const navigate = useNavigate();
   const readerRef = useRef<HTMLElement>(null);
   const [numPages, setNumPages] = useState(0);
   const [aspect, setAspect] = useState(0.72); // page width / height (from page 1)
@@ -328,8 +330,11 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
     if ((startPage !== undefined ? p >= 1 : p > 1) && p <= numPages) requestAnimationFrame(() => goToPage(p));
   }, [status, marks.ready, marks.state.page, numPages, goToPage, startPage]);
 
+  // The pages on show, for the closing flight (book-flight.ts).
+  const spreadRef = useRef({ left: 0, right: 0 });
   const onPageChange = useCallback(
-    ({ label, page }: { label: string; page: number; k: number }) => {
+    ({ label, page, left, right }: { label: string; page: number; k: number; left: number; right: number }) => {
+      spreadRef.current = { left, right };
       setPageLabel(label);
       setCurPage(page);
       curPageRef.current = page;
@@ -552,7 +557,23 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
       }}
     >
       <header className="lib-reader__bar">
-        <Link to="/library" aria-label={t("back-to-library", { defaultValue: "Back to library" })} className="lib-reader__btn">
+        <Link
+          to="/library"
+          aria-label={t("back-to-library", { defaultValue: "Back to library" })}
+          className="lib-reader__btn"
+          onClick={(e) => {
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            // The book closes in your hands and flies back onto its shelf (book-flight.ts); under Still, the link.
+            const page = (n: number) => (n > 0 ? (storeRef.current?.getTexture(n)?.image as ClosingPage | undefined) : undefined);
+            const back = () => returnToShelf(() => navigate({ to: '/library', viewTransition: false }));
+            const { left, right } = spreadRef.current;
+            const flying = flyBookClose(
+              { slug: book.slug, title: book.title, hue: book.hue, coverUrl: book.coverUrl, left: page(left), right: page(right) },
+              back,
+            );
+            if (flying) e.preventDefault();
+          }}
+        >
           <ArrowLeft size={17} />
         </Link>
         <button type="button" className="lib-reader__identity" onClick={(event) => openDetails(event.currentTarget)} aria-label={t('show-book-details', { defaultValue: 'Show book details' })}>

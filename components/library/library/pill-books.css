@@ -1,0 +1,212 @@
+/* PILL BOOKS (owner, 2026-12-14: "make the books a bit rounder like 'pills' or rounded rectangular prisms", "have them
+   fit the pastel theme with dots and stuff and light", "make sure the covers don't sharply cutoff and smoothly blend").
+
+   A volume is a soft slab now, not a hardback:
+
+   - ROUNDED PRISM. Every face of the book shares one corner radius (`--book-r`, the card radius): the front board,
+     the six page slices behind it (BookLeaves, which the fan on hover still splays) and the back board, the deepest
+     slice. The fore-edge and head faces stop where the corners begin, so seen three-quarter the slab's sides are flat
+     and its corners are the stacked slices: a pill, turned.
+   - PASTEL BODY. The board is the book's own hue lifted to a pastel and washed toward the studio's lilac; the pages
+     are cream paper with a lilac gutter. A cover with no picture prints its title in a dark ink on that pastel
+     (well over 4.5:1: ink at oklch 26% on a body near oklch 85%).
+   - THE PICTURE BLENDS. A cover picture no longer stops on a hard line at the board's edge: it is feathered on all
+     four sides into the pastel board under it, so the art sits in the book like a print soaked into the cloth.
+   - LIGHT. A soft sheen runs down the spine side and a highlight sits at the head, so the slab reads as rounded.
+   - THE PLINTH stands in pastel light: cream behind the book, a lilac and a rose bloom either side, and a halftone of
+     pastel dots (the globe's halftone, which the sky's stars also echo) fading out round the book.
+
+   The same tokens and markup in every theme; the pastels are the studio's light group (app/globals/tokens-themes.css,
+   "Pastel group"), the same in Day and Night, a little dimmer at night. The flown book (book-flight.css) is the same
+   object: the flight scales `--book-r` with it.
+
+   References (docs/design-sources.md, SR1/SR2, ideas only): Aardvark Book Club (volumes as objects with depth), the
+   soft-plastic product renders of Potential Motors' configurator (one radius carried round every edge of a slab), and
+   the explore sky's own pastel oils.
+
+   COST: static gradients and one mask per cover, painted once; the dots are one more gradient under each book. Nothing
+   per frame. Still: the same picture. */
+
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap),
+.lib-flight {
+  --book-r: calc(var(--site-radius-card) * 1.3);
+  --book-paper: color-mix(in oklab, var(--pastel-cream) 82%, hsl(var(--book-hue, 260) 60% 86%));
+  --book-board: color-mix(in oklab, hsl(var(--book-hue, 260) 58% 82%) 62%, var(--pastel-lilac));
+  --book-board-2: color-mix(in oklab, hsl(var(--book-hue, 260) 52% 76%) 70%, var(--pastel-rose));
+  --book-ink: oklch(26% 0.05 290);
+}
+@media (max-width: 560px) {
+  :is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) {
+    --book-r: var(--site-radius-card);
+  }
+}
+
+/* ── The board ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover,
+.lib--glass-playground .lib-coll-tile .lib-coll-tile__back,
+.lib-flight .lib-flight__cover {
+  --thick: 26px;
+  border-radius: var(--book-r);
+  corner-shape: round;
+  background:
+    radial-gradient(120% 70% at 26% 0%, color-mix(in oklab, var(--pastel-cream) 70%, transparent), transparent 62%),
+    linear-gradient(160deg, var(--book-board), var(--book-board-2));
+  /* The slab's own light (a pastel bloom round it) over its shadow. */
+  box-shadow:
+    0 0 34px -4px color-mix(in oklab, var(--pastel-lilac) 70%, transparent),
+    0 22px 30px -18px color-mix(in oklab, var(--pastel-lilac) 40%, rgb(24 12 48 / 0.7)),
+    0 4px 10px -4px rgb(24 12 48 / 0.22);
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover.has-cover,
+.lib-flight .lib-flight__cover.has-cover {
+  background:
+    radial-gradient(120% 70% at 26% 0%, color-mix(in oklab, var(--pastel-cream) 70%, transparent), transparent 62%),
+    linear-gradient(160deg, var(--book-board), var(--book-board-2));
+}
+
+/* The picture, feathered into the board on every side (the BlurImage root ShelfCover renders). */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) :is(.lib-book__cover, .lib-coll-tile__back) > .contents > *,
+.lib-flight .lib-flight__cover > .contents > * {
+  border-radius: var(--book-r);
+  corner-shape: round;
+  mask-image:
+    linear-gradient(to right, transparent, black 7%, black 93%, transparent),
+    linear-gradient(to bottom, transparent, black 5%, black 95%, transparent);
+  mask-composite: intersect;
+}
+
+/* A cover with no picture prints its title in ink on the pastel. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__title,
+.lib-flight .lib-flight__cover .lib-book__title {
+  color: var(--book-ink);
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__mark,
+.lib-flight .lib-flight__cover .lib-book__mark {
+  color: color-mix(in oklab, var(--book-ink) 72%, transparent);
+}
+
+/* The light on the slab: a sheen down the spine side, a highlight at the head, a shade toward the fore-edge. The old
+   spine band's element, grown to the whole board. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__edge,
+.lib-flight .lib-flight__cover .lib-book__edge {
+  inset: 0;
+  width: auto;
+  border-radius: var(--book-r);
+  corner-shape: round;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      to right,
+      rgb(255 255 255 / 0.5),
+      rgb(255 255 255 / 0.14) 5%,
+      transparent 16%,
+      transparent 82%,
+      rgb(48 28 84 / 0.14)
+    ),
+    radial-gradient(80% 40% at 28% 0%, rgb(255 255 255 / 0.36), transparent 70%);
+}
+
+/* ── The page block: flat sides between the corners, and the slices at the corners ───────────────────────────────── */
+
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover::after {
+  top: var(--book-r);
+  bottom: var(--book-r);
+  border-radius: 0;
+  background:
+    linear-gradient(90deg, rgb(48 28 84 / 0.16), transparent 45%),
+    repeating-linear-gradient(
+      to right,
+      var(--book-paper) 0 2px,
+      color-mix(in oklab, var(--pastel-lilac) 55%, var(--book-paper)) 2px 3px
+    );
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover::before {
+  left: var(--book-r);
+  right: var(--book-r);
+  background: color-mix(in oklab, var(--book-paper) 88%, var(--pastel-lilac));
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__leaf {
+  inset: 0;
+  border-radius: var(--book-r);
+  corner-shape: round;
+  background:
+    linear-gradient(to right, color-mix(in oklab, var(--pastel-lilac) 60%, transparent), transparent 22%),
+    var(--book-paper);
+  box-shadow: inset 0 0 0 0.5px color-mix(in oklab, var(--pastel-lilac) 80%, rgb(48 28 84 / 0.4));
+}
+/* The deepest slice is the back board. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__edge ~ .lib-book__leaf:nth-child(7) {
+  background: linear-gradient(160deg, var(--book-board), var(--book-board-2));
+  box-shadow: none;
+}
+
+/* ── The plinth: pastel light and a halftone of pastel dots round the book ──────────────────────────────────────── */
+
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__3d {
+  background:
+    radial-gradient(40% 48% at 50% 46%, color-mix(in oklab, var(--pastel-cream) 80%, transparent), transparent 74%),
+    radial-gradient(34% 42% at 30% 40%, color-mix(in oklab, var(--pastel-lilac) 44%, transparent), transparent 72%),
+    radial-gradient(32% 38% at 72% 58%, color-mix(in oklab, var(--pastel-rose) 40%, transparent), transparent 72%),
+    radial-gradient(closest-side, color-mix(in oklab, var(--pastel-lilac) 34%, transparent), transparent) 50%
+      calc(100% - 4px) / 74% 36px no-repeat,
+    radial-gradient(
+        closest-side,
+        transparent calc(100% - 1.5px),
+        color-mix(in oklab, var(--site-text) 20%, transparent) calc(100% - 1px),
+        transparent 100%
+      )
+      50% calc(100% - 2px) / 88% 40px no-repeat;
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__3d::after {
+  content: '';
+  position: absolute;
+  inset: 0 -4% calc(var(--plinth) - 12px);
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 1.5px 1.5px, color-mix(in oklab, var(--pastel-lilac) 80%, var(--site-text) 8%) 0 1.2px, transparent 1.7px)
+      0 0 / 11px 11px,
+    radial-gradient(circle at 7px 7px, color-mix(in oklab, var(--pastel-rose) 80%, var(--site-text) 8%) 0 1px, transparent 1.5px)
+      0 0 / 11px 11px;
+  mask-image: radial-gradient(farthest-side, black 25%, transparent 92%);
+  opacity: 0.9;
+}
+.style-graphite :is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__3d::after {
+  opacity: 0.6;
+}
+
+/* ── The flown book: the same slab (book-flight.ts scales --book-r to the board) ─────────────────────────────────── */
+
+.lib-flight :is(.lib-flight__block, .lib-flight__leaf, .lib-flight__front, .lib-flight__inside) {
+  border-radius: var(--book-r);
+  corner-shape: round;
+}
+.lib-flight .lib-flight__block,
+.lib-flight .lib-flight__leaf {
+  background:
+    linear-gradient(to right, color-mix(in oklab, var(--pastel-lilac) 55%, transparent), transparent 18%),
+    var(--book-paper);
+}
+.lib-flight .lib-flight__inside {
+  background:
+    linear-gradient(to left, rgb(48 28 84 / 0.18), transparent 22%),
+    linear-gradient(160deg, var(--book-board), var(--book-board-2));
+}
+.lib-flight .lib-flight__glow {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--pastel-cream) 70%, transparent),
+    color-mix(in oklab, var(--pastel-lilac) 30%, transparent) 55%,
+    transparent
+  );
+}
+
+@media (forced-colors: active) {
+  :is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__3d::after {
+    display: none;
+  }
+  :is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) :is(.lib-book__cover, .lib-coll-tile__back) > .contents > * {
+    mask-image: none;
+  }
+}

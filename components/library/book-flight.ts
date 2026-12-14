@@ -15,7 +15,7 @@
  * caller opens the book as before.
  */
 import { motionStill } from '@/lib/appearance/prefs';
-import { ease, settled, timing } from './flight-kit';
+import { ease, findOnShelf, leaveShelf, settled, timing } from './flight-kit';
 
 const READY_EVENT = 'rmh:book-ready';
 /** Give up waiting for the reader after this long and simply reveal it. */
@@ -72,8 +72,12 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   const layer = document.createElement('div');
   layer.className = 'lib-flight';
   layer.setAttribute('aria-hidden', 'true');
-  const hue = getComputedStyle(cover).getPropertyValue('--book-hue').trim();
+  const coverStyle = getComputedStyle(cover);
+  const hue = coverStyle.getPropertyValue('--book-hue').trim();
   if (hue) layer.style.setProperty('--book-hue', hue);
+  // The slab's corner (pill-books.css), grown with the board so the flown book is the same shape.
+  const r0 = parseFloat(coverStyle.borderTopLeftRadius) || 0;
+  layer.style.setProperty('--book-r', `${(r0 * w) / w0}px`);
 
   const scrim = document.createElement('div');
   scrim.className = 'lib-flight__scrim';
@@ -105,6 +109,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   clone.removeAttribute('style');
   clone.classList.add('lib-flight__cover');
   Object.assign(clone.style, { width: `${w0}px`, height: `${h0}px`, transform: `scale(${w / w0})` });
+  clone.style.setProperty('--book-r', `${r0}px`);
   front.append(clone);
   const inside = document.createElement('div');
   inside.className = 'lib-flight__inside';
@@ -187,6 +192,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   const navTimer = window.setTimeout(() => {
     navigated = true;
     go();
+    leaveShelf(location.pathname);
   }, 580);
 
   let gone = false;
@@ -234,5 +240,230 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   void settled(animations).then(() => {
     if (readyAt > startedAt) void land();
   });
+  return true;
+}
+
+/** A page of the spread on show, as the reader's page store holds it (an upside-down bitmap: see page-store.ts). */
+export type ClosingPage = CanvasImageSource & { width: number; height: number };
+
+export interface ClosingBook {
+  slug: string;
+  title: string;
+  hue: number;
+  coverUrl: string | null;
+  /** The pages on show: the left page (none on one page or the opening spread) and the right one. */
+  left?: ClosingPage | undefined;
+  right?: ClosingPage | undefined;
+}
+
+/** A canvas showing `page` the right way up (the store keeps it flipped for the GPU), or plain paper. */
+function paper(page: ClosingPage | undefined): HTMLCanvasElement | null {
+  if (!page || !page.width || !page.height) return null;
+  const c = document.createElement('canvas');
+  c.className = 'lib-flight__page';
+  c.width = page.width;
+  c.height = page.height;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.translate(0, c.height);
+  g.scale(1, -1);
+  g.drawImage(page, 0, 0);
+  return c;
+}
+
+/**
+ * THE BOOK CLOSING (owner, 2026-12-14: "ensure we have a book closing animation"): the flight in reverse. The spread
+ * you were reading becomes the book in your hands: the reader's chrome goes dark around it, the leaves riffle back
+ * over, the front board swings shut on the spine, the closed volume turns back to its three-quarter pose and, once the
+ * library has drawn under the opaque ground, flies down onto the very slot it came from (the history entry it was
+ * opened from, so the shelf's scroll comes back with it) and the ground clears. A book opened from a link that did not
+ * come from the shelf lands on its slot if the library shows it, or sinks into the middle of the page if not.
+ *
+ * Returns false, having done nothing, under Still or without the reader's spread; the caller then leaves as before.
+ */
+export function flyBookClose(book: ClosingBook, go: () => unknown): boolean {
+  if (typeof document === 'undefined' || motionStill() || typeof Element.prototype.animate !== 'function') {
+    return false;
+  }
+  const spread = readerBookRect();
+  if (!spread) return false;
+  if (document.querySelector('.lib-flight--closing')) return true;
+  document.querySelector('.lib-flight')?.remove();
+
+  const vh = window.innerHeight;
+  const single = spread.single;
+  // The closed book's box: the right-hand page (or the one page).
+  const w = single ? spread.width : spread.width / 2;
+  const h = spread.height;
+  const left = single ? spread.left : spread.left + w;
+  const top = spread.top;
+
+  const layer = document.createElement('div');
+  layer.className = 'lib-flight lib-flight--closing';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.setProperty('--book-hue', String(book.hue));
+  // The shelf's slab corner (pill-books.css: 1.3 x the card radius on a ~150px volume), grown to the page.
+  const radius = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--site-radius-card')) || 20;
+  layer.style.setProperty('--book-r', `${(radius * 1.3 * w) / 150}px`);
+
+  const scrim = document.createElement('div');
+  scrim.className = 'lib-flight__scrim';
+  const rig = document.createElement('div');
+  rig.className = 'lib-flight__rig';
+  const stage = document.createElement('div');
+  stage.className = 'lib-flight__stage';
+  Object.assign(stage.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px` });
+  const shell = document.createElement('div');
+  shell.className = 'lib-flight__book';
+  const block = document.createElement('div');
+  block.className = 'lib-flight__block';
+  const rightPage = paper(book.right);
+  if (rightPage) block.append(rightPage);
+
+  const leaves = Array.from({ length: LEAVES }, (_, i) => {
+    const leaf = document.createElement('div');
+    leaf.className = 'lib-flight__leaf';
+    leaf.style.setProperty('--i', String(LEAVES - i));
+    return leaf;
+  });
+
+  const board = document.createElement('div');
+  board.className = 'lib-flight__board';
+  const front = document.createElement('div');
+  front.className = 'lib-flight__front';
+  // The cover as the shelf draws it (pill-books.css styles `.lib-flight__cover`), at the board's own size.
+  const cover = document.createElement('div');
+  cover.className = `lib-book__cover lib-flight__cover${book.coverUrl ? ' has-cover' : ''}`;
+  Object.assign(cover.style, { width: '100%', height: '100%', transform: 'none' });
+  const edge = document.createElement('span');
+  edge.className = 'lib-book__edge';
+  cover.append(edge);
+  if (book.coverUrl) {
+    const holder = document.createElement('span');
+    holder.className = 'contents';
+    const frame = document.createElement('span');
+    frame.className = 'lib-flight__cover-art';
+    const img = document.createElement('img');
+    img.src = book.coverUrl;
+    img.alt = '';
+    img.decoding = 'async';
+    frame.append(img);
+    holder.append(frame);
+    cover.append(holder);
+  } else {
+    const title = document.createElement('span');
+    title.className = 'lib-book__title';
+    title.textContent = book.title;
+    cover.append(title);
+  }
+  front.append(cover);
+  const inside = document.createElement('div');
+  inside.className = 'lib-flight__inside';
+  const leftPage = paper(book.left);
+  if (leftPage) inside.append(leftPage);
+  board.append(front, inside);
+
+  shell.append(block, ...leaves, board);
+  stage.append(shell);
+  rig.append(stage);
+  layer.append(scrim, rig);
+  document.body.append(layer);
+
+  const smooth = ease('--ease-smooth');
+  const inOut = ease('--ease-in-out', 'ease-in-out');
+  const orbit = ease('--ease-orbit');
+
+  // 1. The reader goes dark round the spread, and the book closes.
+  const open = single ? -118 : -178;
+  const animations: Animation[] = [
+    scrim.animate([{ opacity: 0 }, { opacity: 1 }], timing(260, 0, smooth)),
+    board.animate(
+      single
+        ? [
+            { transform: `rotateY(${open}deg)`, opacity: 0 },
+            { transform: `rotateY(${open * 0.7}deg)`, opacity: 1, offset: 0.3 },
+            { transform: 'rotateY(6deg)', offset: 0.82 },
+            { transform: 'rotateY(0deg)', opacity: 1 },
+          ]
+        : [
+            { transform: `rotateY(${open}deg)` },
+            { transform: 'rotateY(6deg)', offset: 0.84 },
+            { transform: 'rotateY(0deg)' },
+          ],
+      timing(720, 160, inOut),
+    ),
+  ];
+  // The leaves riffle back over, the last-turned first, ahead of the board.
+  leaves.forEach((leaf, i) => {
+    const from = single ? open : open + (i + 1) * 0.6;
+    animations.push(
+      leaf.animate(
+        [
+          { transform: `translateZ(${i + 1}px) rotateY(${from}deg)`, opacity: single ? 0 : 1 },
+          { transform: `translateZ(${-(LEAVES - i)}px) rotateY(0deg)`, opacity: 1 },
+        ],
+        timing(480, 40 + (LEAVES - 1 - i) * 55, inOut),
+      ),
+    );
+  });
+  // On a spread the closed book slides back to the middle of where the spread was.
+  if (!single) {
+    animations.push(stage.animate([{ transform: 'none' }, { transform: `translateX(${-w / 2}px)` }], timing(520, 520, inOut)));
+  }
+  // The closed volume lifts and turns to the shelf's three-quarter pose, ready to go home.
+  animations.push(
+    shell.animate(
+      [
+        { transform: 'none' },
+        { transform: 'translate3d(0, -2%, 60px) rotateX(8deg) rotateY(-26deg)' },
+      ],
+      timing(380, 760, inOut),
+    ),
+  );
+
+  let gone = false;
+  const remove = () => {
+    if (gone) return;
+    gone = true;
+    layer.remove();
+  };
+
+  // 2. Home: the route changes under the opaque ground, then the book lands on its slot.
+  void (async () => {
+    await new Promise((r) => window.setTimeout(r, 820));
+    go();
+    const slot = await findOnShelf(`a.lib-book[href="/library/${book.slug}"] .lib-book__cover`);
+    await settled(animations);
+    if (gone) return;
+    const book3d = `translate3d(0, -2%, 60px) rotateX(8deg) rotateY(-26deg)`;
+    const r = slot?.getBoundingClientRect();
+    // The closed book's centre: the page's own on one page; on a spread, where the spine was.
+    const cx = single ? left + w / 2 : left;
+    const cy = top + h / 2;
+    let move: Animation;
+    if (r && r.width > 4 && r.bottom > 0 && r.top < vh) {
+      const k = r.width / w;
+      const dx = r.left + r.width / 2 - cx;
+      const dy = r.top + r.height / 2 - cy;
+      rig.style.transformOrigin = `${cx}px ${cy}px`;
+      move = rig.animate(
+        [
+          { transform: 'none' },
+          { transform: `translate3d(${dx * 0.55}px, ${dy * 0.4 - 40}px, 0) scale(${0.5 + k * 0.5})`, offset: 0.55 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${k})` },
+        ],
+        timing(640, 0, inOut),
+      );
+      shell.animate([{ transform: book3d }, { transform: 'rotateX(4deg) rotateY(-16deg)' }], timing(640, 0, inOut));
+    } else {
+      rig.style.transformOrigin = `${cx}px ${cy}px`;
+      move = rig.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.2)', opacity: 0 }], timing(520, 0, inOut));
+    }
+    await settled([move, scrim.animate([{ opacity: 1 }, { opacity: 0 }], timing(420, 180, smooth))]);
+    await settled([layer.animate([{ opacity: 1 }, { opacity: 0 }], timing(140, 0, smooth))]);
+    remove();
+  })();
+  // Whatever happens, the layer never outlives the trip.
+  window.setTimeout(remove, 4_000);
   return true;
 }

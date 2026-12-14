@@ -116,7 +116,7 @@ export type BookCanvasProps = {
   ensurePage: (n: number) => void;
   /** Scales the canvas surface; enlarged pages remain scrollable in the stage. */
   zoom?: number;
-  onPageChange?: (info: { label: string; page: number; k: number }) => void;
+  onPageChange?: (info: { label: string; page: number; k: number; left: number; right: number }) => void;
   /** Reports a single page's on-screen width in device pixels so the parent can size
    *  page rasters to the display (DPR- and zoom-aware). */
   onRasterWidth?: (deviceWidthPx: number) => void;
@@ -277,6 +277,9 @@ export function BookCanvas({
       label,
       page,
       k,
+      // The pages on show, so a closing flight can carry them (book-flight.ts `flyBookClose`). 0: none on that side.
+      left: single ? 0 : cur.left || 0,
+      right: cur.right || 0,
     });
   }, [k, single, numPages, view, onPageChange]);
 
