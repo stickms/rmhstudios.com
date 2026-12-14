@@ -395,6 +395,7 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
   const { data: session } = useSession();
   const filter = useFeedStore((s) => s.filter);
   const setFilter = useFeedStore((s) => s.setFilter);
+  const prefetchFilter = useFeedStore((s) => s.prefetchFilter);
   const tab = filter === 'friends' ? 'friends' : 'all';
   // The previous visit, as the feed below found it: set after mount, so the server and hydration render no line.
   const [caught, setCaught] = useState<CaughtUp | null>(null);
@@ -422,6 +423,7 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
       <FeedSection
         tabs={session ? tab : null}
         onTab={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
+        onWarm={(id) => prefetchFilter(id === 'friends' ? 'friends' : 'all')}
         live={
           session && caught?.since && caught.newCount > 0 && tab === 'all' ? (
             <VisitLine since={caught.since} newCount={caught.newCount} className="home-feed__live" />
@@ -439,12 +441,15 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
 function FeedSection({
   tabs,
   onTab,
+  onWarm,
   live,
   label,
   children,
 }: {
   tabs: 'all' | 'friends' | null;
   onTab?: (id: string) => void;
+  /** Warm a tab's posts before it is picked. */
+  onWarm?: (id: string) => void;
   live?: React.ReactNode;
   label: string;
   children: React.ReactNode;
@@ -469,6 +474,7 @@ function FeedSection({
           ]}
           value={tab}
           onChange={(id) => onTab?.(id)}
+          prefetch={onWarm}
           idBase="home"
           aria-label={t('feed-view-heading-rewrite', { defaultValue: 'Choose your feed' })}
           className="home-feed__tabs"

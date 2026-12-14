@@ -3,6 +3,7 @@ import type { FeedItem, FeedFilter, FeedItemUser } from '@/lib/feed-types';
 import { useUserDisplayStore } from './userDisplayStore';
 import { api } from '@/lib/contract/client';
 import { getTimelineApi } from '@/lib/feed/feed-reads.contract';
+import { orFallback } from '@/lib/errors/settle';
 
 /** Per-viewer delivery metadata attached by the SSE stream to created events. */
 export interface CreatedDelivery {
@@ -31,6 +32,8 @@ interface FeedState {
   mutedWords: string[];
 
   setFilter: (filter: FeedFilter) => void;
+  /** Warm another surface's first page so switching to it is instant (the feed tabs call this on intent). */
+  prefetchFilter: (filter: FeedFilter) => void;
   setSearch: (query: string | null) => void;
   /** Set the viewer's muted words (fetched once on feed mount). */
   setMutedWords: (words: string[]) => void;
@@ -128,6 +131,27 @@ let requestGeneration = 0;
 let failedLoad: 'refresh' | 'page' | null = null;
 let activeController: AbortController | null = null;
 
+/**
+ * The surfaces not on screen, as they were left (or as `prefetchFilter` warmed them), so a switch between For you and
+ * Following lands on posts instead of skeletons. A snapshot older than `SURFACE_FRESH_MS` is not used: the surface
+ * then loads fresh, as it always did. Live posts that arrive meanwhile reach only the surface on screen, so the window
+ * stays short; pull-to-refresh is the reader's way to catch up.
+ */
+const SURFACE_FRESH_MS = 60_000;
+interface SurfaceSnapshot {
+  items: FeedItem[];
+  cursor: string | null;
+  hasMore: boolean;
+  at: number;
+}
+const surfaces = new Map<FeedFilter, SurfaceSnapshot>();
+const warming = new Map<FeedFilter, Promise<void>>();
+
+function freshSurface(filter: FeedFilter): SurfaceSnapshot | null {
+  const snap = surfaces.get(filter);
+  return snap && Date.now() - snap.at < SURFACE_FRESH_MS ? snap : null;
+}
+
 /** Invalidate any in-flight fetch and abort it (used on surface changes/reset). */
 function cancelActiveFetch() {
   requestGeneration += 1;
@@ -157,6 +181,25 @@ export const useFeedStore = create<FeedState>((set, get) => ({
     // can't repopulate the new one — and, critically, reset `loading` so the
     // fetch below is never swallowed by a stuck lock from the previous surface.
     cancelActiveFetch();
+    const left = get();
+    if (left.filter !== filter && !left.search && left.initialized && !left.error && left.items.length > 0) {
+      surfaces.set(left.filter, { items: left.items, cursor: left.cursor, hasMore: left.hasMore, at: Date.now() });
+    }
+    const snap = freshSurface(filter);
+    if (snap) {
+      set({
+        filter,
+        search: null,
+        items: snap.items,
+        cursor: snap.cursor,
+        hasMore: snap.hasMore,
+        pendingItems: [],
+        loading: false,
+        initialized: true,
+        error: false,
+      });
+      return;
+    }
     set({
       filter,
       search: null,
@@ -168,8 +211,42 @@ export const useFeedStore = create<FeedState>((set, get) => ({
       initialized: false,
       error: false,
     });
+    // A warm-up already under way for this surface: take its page when it lands, rather than asking twice.
+    const warm = warming.get(filter);
+    if (warm) {
+      void warm.then(() => {
+        const now = get();
+        if (now.filter !== filter || now.search || now.initialized || now.loading) return;
+        const landed = freshSurface(filter);
+        if (landed) {
+          set({ items: landed.items, cursor: landed.cursor, hasMore: landed.hasMore, initialized: true, error: false });
+        } else get().fetchNextPage();
+      });
+      return;
+    }
     // Fetch first page with new filter
     get().fetchNextPage();
+  },
+
+  prefetchFilter: (filter) => {
+    if (filter === get().filter || freshSurface(filter) || warming.has(filter)) return;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), FEED_FETCH_TIMEOUT_MS);
+    const work = orFallback(() => fetchTimeline(filter, null, null, controller.signal), null, {
+      source: 'feed-prefetch',
+    }).then((data) => {
+      clearTimeout(timeout);
+      warming.delete(filter);
+      if (!data) return;
+      cacheItemUsers(data.items as FeedItem[]);
+      surfaces.set(filter, {
+        items: data.items as FeedItem[],
+        cursor: data.nextCursor,
+        hasMore: data.hasMore,
+        at: Date.now(),
+      });
+    });
+    warming.set(filter, work);
   },
 
   setSearch: (query) => {
@@ -444,6 +521,7 @@ export const useFeedStore = create<FeedState>((set, get) => ({
 
   reset: () => {
     cancelActiveFetch();
+    surfaces.clear();
     set({
       items: [],
       cursor: null,

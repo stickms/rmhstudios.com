@@ -58,8 +58,7 @@ import {
   productToListingView,
   type LatestProduct,
 } from '@/lib/listings/views';
-import { ListingRows, ListingRowsPending } from '@/components/market/ListingRows';
-import { useArrival } from '@/components/ui/arrive';
+import { ListingRows } from '@/components/market/ListingRows';
 import { warmDailyTab } from '@/components/wallet/daily-shop-query';
 
 const STORE_TABS = ['membership', 'shop', 'daily', 'market', 'cards', 'products'] as const;
@@ -171,8 +170,6 @@ function Store() {
     enabled: tab === 'products',
     ...(products ? { initialData: products } : {}),
   });
-  const cardsArrival = useArrival(cardsQuery.data !== undefined || cardsQuery.isError);
-  const productsArrival = useArrival(productsQuery.data !== undefined || productsQuery.isError);
   const prefetchTab = useCallback(
     (next: string) => {
       if (next === 'cards') void queryClient.prefetchQuery(storeCardsQuery());
@@ -262,34 +259,24 @@ function Store() {
       )}
       {tab === 'cards' && (
         <div role="tabpanel" id="store-panel-cards" aria-labelledby="store-tab-cards">
-          {cardsQuery.data === undefined && !cardsQuery.isError ? (
-            <ListingRowsPending />
-          ) : (
-            <div className={cardsArrival}>
-              <ListingRows
-                rows={(cardsQuery.data ?? []).map((g) =>
-                  cardGroupToListingView(g, (game) =>
-                    t('store-cards-foil', { defaultValue: '{{game}} · Foil', game }),
-                  ),
-                )}
-                empty={t('store-cards-empty', { defaultValue: 'No trading cards are for sale right now.' })}
-              />
-            </div>
-          )}
+          <ListingRows
+            loading={cardsQuery.data === undefined && !cardsQuery.isError}
+            rows={(cardsQuery.data ?? []).map((g) =>
+              cardGroupToListingView(g, (game) =>
+                t('store-cards-foil', { defaultValue: '{{game}} · Foil', game }),
+              ),
+            )}
+            empty={t('store-cards-empty', { defaultValue: 'No trading cards are for sale right now.' })}
+          />
         </div>
       )}
       {tab === 'products' && (
         <div role="tabpanel" id="store-panel-products" aria-labelledby="store-tab-products">
-          {productsQuery.data === undefined && !productsQuery.isError ? (
-            <ListingRowsPending />
-          ) : (
-            <div className={productsArrival}>
-              <ListingRows
-                rows={(productsQuery.data ?? []).map(productToListingView)}
-                empty={t('store-products-empty', { defaultValue: 'No creator products are on sale right now.' })}
-              />
-            </div>
-          )}
+          <ListingRows
+            loading={productsQuery.data === undefined && !productsQuery.isError}
+            rows={(productsQuery.data ?? []).map(productToListingView)}
+            empty={t('store-products-empty', { defaultValue: 'No creator products are on sale right now.' })}
+          />
         </div>
       )}
     </PageLayout>

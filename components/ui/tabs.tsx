@@ -230,6 +230,10 @@ export function Tabs({
   };
   const warmRef = useRef(warm);
   warmRef.current = warm;
+  // A tab that has been open may be warmed again once it is left: what it showed may have changed meanwhile.
+  useEffect(() => {
+    warmedRef.current.delete(value);
+  }, [value]);
   const hasPrefetch = Boolean(prefetch);
   useEffect(() => {
     if (!hasPrefetch) return;
