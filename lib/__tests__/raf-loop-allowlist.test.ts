@@ -21,7 +21,8 @@ import { join, posix } from 'node:path';
  *     The third is its copy in the venture microsites' effects kit (`components/venture-fx/webgl/mount.ts`, the
  *     same owner request for the ten venture sites, 2026-12-06), which also rests when its effect does.
  *     The margin's specimen (`lib/specimen/engine.ts`, the owner's sidebar request, 2026-12-14) drifts the same way,
- *     on a 20 Hz tick with the globe's stop conditions.
+ *     on a 20 Hz tick with the globe's stop conditions. Explore's nebula (`components/explore/nebula/engine.ts`, the
+     owner's request of 2026-12-14) turns its orbits on a 30 Hz tick with the same ones.
  *     The first is the chrome globe's idle drift (`lib/globe/view.ts`):
  *     a 15 Hz tick (7 on handhelds) that stops when the tab is hidden or unfocused, the globe is off screen, or
  *     motion is Still (Steel G5a, bounded by `testing/e2e/site-rest.mjs`). This test
@@ -190,6 +191,12 @@ const ALLOW = new Set<string>([
   // drifts on a 20 Hz timer, one frame per tick, and not at all while the tab is hidden or unfocused, the specimen is
   // off screen, or motion is Still / reduced; the same rules as the globe's drift. Its cost is stated in the file.
   'lib/specimen/engine.ts',
+  // Explore's nebula (owner, 2026-12-14: "a full-screen 'nebula' experience [...] that react and scroll", with a
+  // supernova opening and a black-hole closing). IDLE-AT-REST through the opening, the closing, a scroll, the pointer's
+  // linger and a lit planet's change; between those its orbits turn on a 30 Hz timer, one frame per tick, and not at all
+  // while the tab is hidden or unfocused, the stage is off screen, or motion is Still / reduced / a low-end device (one
+  // still picture then, redrawn only on a resize or a lit planet). Its cost is stated in the file.
+  'components/explore/nebula/engine.ts',
   // The TF2 HUD editor's preview canvas. Not a loop: it requests ONE frame per
   // change (scene, zoom, selection) to coalesce redraws, and the effect's cleanup
   // cancels any pending frame on re-run and on unmount. Nothing is scheduled at rest.

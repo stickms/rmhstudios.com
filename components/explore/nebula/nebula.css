@@ -1,0 +1,210 @@
+/* THE NEBULA (ExploreNebula.tsx): Explore's landing view as a region of space, from the stem to the window's far edge,
+   one window tall. The colours here are fixed on purpose, as the edition's navy panel was (explore-index.css): space is
+   the same in Day and Night, so every word on it sits on its own dark pill (light ink at well over 4.5:1 on the darkest
+   and the brightest part of the gas), and a lit cluster is shown by its size and its label as well as its light. */
+
+.xn {
+  /* The layout's space: 1000 wide by --xn-h tall, fitted inside --xn-safe with one scale on both axes and centred,
+     exactly as the engine fits it (engine.ts `resize`); a phone's tall map stretches down its stage. */
+  --xn-h: 1000;
+  --xn-safe: 56px;
+  position: relative;
+  container: xn / size;
+  isolation: isolate;
+  overflow: hidden;
+  block-size: max(560px, calc(100svh - 24px));
+  margin-block: 4px 40px;
+  /* A phone: edge to edge over the column's 16px gutters. */
+  margin-inline: -16px;
+  color: var(--nebula-ink);
+  /* What shows before the engine draws, and always without script: the same deep space, with the gas as gradients. */
+  background:
+    radial-gradient(40% 45% at 30% 35%, rgb(110 60 255 / 0.32), transparent 70%),
+    radial-gradient(35% 40% at 72% 60%, rgb(255 70 160 / 0.2), transparent 70%),
+    radial-gradient(30% 35% at 55% 20%, rgb(30 200 230 / 0.16), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, var(--nebula-deep-1), var(--nebula-deep-2) 55%, var(--nebula-deep-3));
+}
+
+/* From 1024px the stage runs from 16px past the stem to the window's far edge (the margin is off on this page,
+   `NoMargin`), with the stem's card curve on its start corners. */
+@media (min-width: 1024px) {
+  .xn {
+    margin-inline-start: calc(16px - var(--shell-gap, 24px));
+    margin-inline-end: 0;
+    inline-size: calc(100vw - var(--frame-start, 16px) - var(--shell-nav, 208px) - 16px);
+    border-start-start-radius: var(--site-radius-card);
+    border-end-start-radius: var(--site-radius-card);
+  }
+  /* The stage ends at the window's edge, which a classic scrollbar overlaps: clip the overhang rather than scroll it. */
+  .site-shell:has(.xn) {
+    overflow-x: clip;
+  }
+}
+
+.xn-canvas {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.xn-map {
+  position: absolute;
+  inset: 0;
+}
+
+/* A planet or a moon: a 44px target centred on its seat. The engine adds its offset from the seat (`translate`). */
+.xn-node {
+  --px: var(--x);
+  --py: var(--y);
+  --kw: calc((100cqi - 2 * var(--xn-safe)) / 1000);
+  --kh: calc((100cqb - 2 * var(--xn-safe)) / var(--xn-h));
+  --kx: min(var(--kw), var(--kh));
+  --ky: var(--kx);
+  position: absolute;
+  left: calc(50% + (var(--px) - 500) * var(--kx) - 22px);
+  top: calc(50% + (var(--py) - var(--xn-h) / 2) * var(--ky) - 22px);
+  inline-size: 44px;
+  block-size: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+/* A planet and its name stand over every moon; the moon pointed at or focused stands over both. */
+.xn-hub {
+  z-index: 2;
+}
+.xn-moon:is(:hover, :focus-visible) {
+  z-index: 3;
+}
+.xn-node:focus-visible {
+  outline: 2px solid var(--nebula-ring);
+  outline-offset: -4px;
+}
+
+/* A phone's stage is taller than wide: the layout's tall seats, stretched down the stage (up to twice the width's
+   scale) so the moons have room; the engine fits its drawing the same way. */
+@container xn (max-width: 719px) {
+  .xn-node {
+    --px: var(--tx);
+    --py: var(--ty);
+    --xn-h: 1500;
+    --xn-safe: 28px;
+    --ky: min(var(--kh), 2 * var(--kw));
+  }
+}
+
+/* The words: on a dark pill, so they read over the brightest gas. */
+.xn-label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(6 5 20 / 0.74);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+  color: var(--nebula-ink-strong);
+}
+
+.xn-hub__label {
+  position: absolute;
+  left: 40px;
+  top: 50%;
+  translate: 0 -50%;
+  font-size: 13px;
+  font-weight: 600;
+  transition: opacity 0.4s var(--ease-orbit, ease);
+}
+.xn-hub[data-flip] .xn-hub__label {
+  left: auto;
+  right: 40px;
+}
+.xn-hub__count {
+  font-weight: 500;
+  color: var(--nebula-ink-soft);
+  margin-inline-start: 4px;
+}
+
+/* A moon's name shows when it is pointed at or focused. */
+.xn-moon__label {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% - 6px);
+  translate: -50% 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.xn-moon:hover .xn-moon__label,
+.xn-moon:focus-visible .xn-moon__label {
+  opacity: 1;
+}
+.xn-moon__pic {
+  transition: opacity 0.4s var(--ease-orbit, ease);
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: var(--site-radius-sm);
+  object-fit: cover;
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.55);
+}
+.xn-moon__pic--round {
+  border-radius: 999px;
+}
+
+/* A lit cluster: its planet's label grows bolder and the other clusters' words step back (with their light, drawn by
+   the engine): a lit cluster is shown by more than colour. */
+.xn-map:has(.xn-cluster:hover, .xn-cluster:focus-within)
+  .xn-cluster:not(:hover, :focus-within)
+  :is(.xn-hub__label, .xn-moon__pic) {
+  opacity: 0.35;
+}
+.xn-cluster:hover .xn-hub__label,
+.xn-cluster:focus-within .xn-hub__label {
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.6);
+}
+
+/* The real numbers only, at the stage's foot. */
+.xn-stats {
+  position: absolute;
+  inset-inline-start: 20px;
+  inset-block-end: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+/* The opening: the words arrive after the bodies have been thrown out to their seats. The closing: they go first. */
+.xn[data-xn-phase='burst'] .xn-label {
+  opacity: 0;
+}
+.xn-map,
+.xn-stats {
+  transition: opacity 0.2s ease;
+}
+.xn[data-xn-phase='collapse'] :is(.xn-map, .xn-stats) {
+  opacity: 0;
+}
+.xn[data-xn-phase='collapse'] {
+  pointer-events: none;
+}
+
+/* Still: one picture; nothing fades in or out. */
+html[data-jelly-motion='still'] .xn :is(.xn-label, .xn-map, .xn-stats, .xn-moon__pic) {
+  transition: none;
+}
+
+/* The shell's altimeter stands in the gutter after the column, which the stage covers: on this page it steps aside, as
+   the margin does. */
+.site-shell__frame:has(.xn) .altimeter {
+  display: none;
+}
