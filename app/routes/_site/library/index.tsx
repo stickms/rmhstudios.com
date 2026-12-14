@@ -820,7 +820,9 @@ function BookSpine({
           const flyTo = () =>
             navigate({ to: '/library/$slug', params: { slug: book.slug }, viewTransition: false } as never);
           if (cover && flyBookOpen(cover, flyTo)) {
-            void router.preloadRoute({ to: '/library/$slug', params: { slug: book.slug } } as never).catch(() => {});
+            void orFallback(router.preloadRoute({ to: '/library/$slug', params: { slug: book.slug } } as never), undefined, {
+              source: 'library.book-flight.preload',
+            });
             return;
           }
           runLiquidOpen(cover, liquidVTName('book', book.slug), open);

@@ -8,6 +8,7 @@
   "components/feed/ProfileEditModal.tsx": 2,
   "components/library/album-viewer.css": 1,
   "components/library/book-3d.css": 1,
+  "components/library/library/book-flight.css": 1,
   "components/library/library/catalog-reader.css": 1,
   "components/library/library/reader.css": 2,
   "components/site/CommandPalette.tsx": 1,

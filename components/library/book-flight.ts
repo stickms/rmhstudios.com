@@ -214,7 +214,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   const land = async () => {
     if (landing || gone) return;
     landing = true;
-    await Promise.all(animations.map((a) => a.finished.catch(() => undefined)));
+    await Promise.allSettled(animations.map((a) => a.finished));
     if (gone) return;
     const target = readerBookRect();
     if (target) {
@@ -229,9 +229,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
         opts(420, 0, orbit),
       );
     }
-    await layer.animate([{ opacity: 1 }, { opacity: 0 }], opts(380, target ? 220 : 0, smooth)).finished.catch(
-      () => undefined,
-    );
+    await Promise.allSettled([layer.animate([{ opacity: 1 }, { opacity: 0 }], opts(380, target ? 220 : 0, smooth)).finished]);
     remove();
   };
   const onReady = () => {
@@ -242,7 +240,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   window.addEventListener('popstate', remove);
   const capTimer = window.setTimeout(() => void land(), READY_CAP_MS);
   // A reader that was already up (a quick re-open) may have signalled before we listened.
-  void Promise.all(animations.map((a) => a.finished.catch(() => undefined))).then(() => {
+  void Promise.allSettled(animations.map((a) => a.finished)).then(() => {
     if (readyAt > startedAt) void land();
   });
   return true;
