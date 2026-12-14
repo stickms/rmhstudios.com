@@ -9,6 +9,7 @@ import { usePathname, useRenderedPathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { useSidebarSlotRef } from './sidebar-slot';
+import { useStemGlide } from './use-stem-glide';
 import { clusterPlaces, isNavGroup, isNavLeafActive, navIconFor, sidebarPlaces } from '@/lib/sidebar-nav';
 import { useLayoutStore } from '@/stores/layoutStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
@@ -91,6 +92,7 @@ export function Sidebar() {
   // out of the tab order and the accessibility tree; with scripting off they are clipped all the same. Read on resize,
   // never per frame.
   const innerRef = useRef<HTMLDivElement | null>(null);
+  useStemGlide(innerRef);
   useEffect(() => {
     const inner = innerRef.current;
     if (!inner) return;
