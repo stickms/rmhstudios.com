@@ -52,6 +52,7 @@
     "db:migrate:prod": "prisma migrate deploy",
     "db:reset": "prisma db push --force-reset",
     "db:census": "pnpm exec tsx scripts/db-census.ts",
+    "db:seed:sample": "pnpm exec tsx scripts/seed-sample.ts",
     "ladder:seed": "pnpm exec tsx scripts/seed-ladder.ts",
     "knip": "knip",
     "ladder:probe": "pnpm exec tsx scripts/probe-ladder-sources.ts",
