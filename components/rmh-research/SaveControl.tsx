@@ -30,10 +30,36 @@ import { toCiteRecord, type CiteRecord } from '@/lib/rmh-research/cite-record';
 import { removeSaved, saveWork, updateSaved } from '@/lib/rmh-research/library-actions';
 import { LIBRARY_LIMITS, type SavedWorkView } from '@/lib/rmh-research/library.contract';
 import { LIBRARY_KEY, savedItemQueryOptions } from '@/lib/rmh-research/library.queries';
+import { highlightsKey } from '@/lib/rmh-research/highlights.queries';
 import { workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { CloseIcon, KeepIcon } from './icons';
 
 const NS = 'c-rmh-research';
+
+/**
+ * Taking a paper out of the library takes its highlights and notes with it (the rows cascade). When it has any, the
+ * press asks first, in words, with the count; "Take it out" then does it and "Leave it" puts the question away.
+ */
+function TakeOutQuestion({ n, busy, onYes, onNo }: { n: number; busy: boolean; onYes: () => void; onNo: () => void }) {
+  const { t } = useTranslation(NS);
+  return (
+    <span className="rr-takeout" role="group" aria-label={t('rr-keep-takeout-q-label', { defaultValue: 'Take this paper out?' })}>
+      <span className="rr-takeout-q" role="status">
+        {t('rr-keep-takeout-q', {
+          defaultValue_one: 'Take this paper and its highlight out of your library?',
+          defaultValue: 'Take this paper and its {{count}} highlights out of your library?',
+          count: n,
+        })}
+      </span>
+      <button type="button" className="rr-btn rr-btn--sm" onClick={onYes} disabled={busy}>
+        {t('rr-keep-take-out', { defaultValue: 'Take it out' })}
+      </button>
+      <button type="button" className="rr-btn rr-btn--sm rr-btn--quiet" onClick={onNo}>
+        {t('rr-keep-leave-it', { defaultValue: 'Leave it' })}
+      </button>
+    </span>
+  );
+}
 
 export type ReadStatus = SavedWorkView['status'];
 const STATUSES: readonly ReadStatus[] = ['to_read', 'reading', 'done'];
@@ -109,11 +135,14 @@ export function KeepButton({ workId, rec, size = 'md', className }: { workId: st
   const local = useBrowserKeep(workId);
   const qc = useQueryClient();
   const [said, setSaid] = useState('');
+  const [asking, setAsking] = useState(false);
   const account = useMutation({
     mutationFn: () => (saved.item ? removeSaved(workId).then(() => null) : saveWork(workId).then((r) => r.item)),
     onSuccess: (next) => {
+      setAsking(false);
       saved.put(next);
       void qc.invalidateQueries({ queryKey: LIBRARY_KEY });
+      if (!next) void qc.invalidateQueries({ queryKey: highlightsKey(workId) });
       setSaid(next ? t('rr-keep-kept', { defaultValue: 'Kept.' }) : t('rr-keep-unkept', { defaultValue: 'Taken out of your library.' }));
     },
     onError: () => setSaid(t('rr-keep-failed', { defaultValue: 'That was not kept. Try again.' })),
@@ -150,12 +179,19 @@ export function KeepButton({ workId, rec, size = 'md', className }: { workId: st
         className={cls}
         aria-pressed={kept}
         disabled={busy}
-        onClick={() => (saved.signedIn ? account.mutate() : browser.mutate())}
+        onClick={() => {
+          if (!saved.signedIn) browser.mutate();
+          else if (saved.item && saved.item.highlights > 0) setAsking((a) => !a);
+          else account.mutate();
+        }}
       >
         <KeepIcon />
         {kept ? t('rr-keep-kept-word', { defaultValue: 'Kept' }) : t('rr-keep', { defaultValue: 'Keep' })}
         {saved.signedIn ? null : <small>{t('rr-keep-here-small', { defaultValue: 'in this browser' })}</small>}
       </button>
+      {asking && saved.item ? (
+        <TakeOutQuestion n={saved.item.highlights} busy={account.isPending} onYes={() => account.mutate()} onNo={() => setAsking(false)} />
+      ) : null}
       <span className="rr-vh" aria-live="polite">
         {said}
       </span>
@@ -308,12 +344,16 @@ export function ShelfEditor({
     },
     onError: () => setSaid(t('rr-save-failed', { defaultValue: 'That did not save. Try again.' })),
   });
+  const [asking, setAsking] = useState(false);
   const remove = useMutation({
     mutationFn: () => removeSaved(item.workId),
     onSuccess: () => {
+      setAsking(false);
       onChange(null);
       void qc.invalidateQueries({ queryKey: LIBRARY_KEY });
+      void qc.invalidateQueries({ queryKey: highlightsKey(item.workId) });
     },
+    onError: () => setSaid(t('rr-keep-takeout-failed', { defaultValue: 'It was not taken out. Try again.' })),
   });
   return (
     <ShelfFields
@@ -323,9 +363,18 @@ export function ShelfEditor({
       said={said}
       actions={
         <>
-          <button type="button" className="rr-btn rr-btn--sm rr-btn--quiet" onClick={() => remove.mutate()} disabled={remove.isPending}>
-            {t('rr-keep-take-out', { defaultValue: 'Take it out' })}
-          </button>
+          {asking ? (
+            <TakeOutQuestion n={item.highlights} busy={remove.isPending} onYes={() => remove.mutate()} onNo={() => setAsking(false)} />
+          ) : (
+            <button
+              type="button"
+              className="rr-btn rr-btn--sm rr-btn--quiet"
+              onClick={() => (item.highlights > 0 ? setAsking(true) : remove.mutate())}
+              disabled={remove.isPending}
+            >
+              {t('rr-keep-take-out', { defaultValue: 'Take it out' })}
+            </button>
+          )}
           {inLibrary ? null : (
             <Link to="/rmh-research/library" className="rr-btn rr-btn--sm rr-btn--quiet">
               {t('rr-save-open-library', { defaultValue: 'Open your library' })}

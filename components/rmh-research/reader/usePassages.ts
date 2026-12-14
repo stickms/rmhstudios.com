@@ -13,6 +13,8 @@ export interface ReaderApi {
   pages: number;
   readItems(n: number): Promise<PageItem[]>;
   show(at: QuoteAt & { text: string }): void;
+  /** Close a phone's sheet and go to a page, marking nothing (the reader's highlights are painted already). */
+  goTo(page: number): void;
 }
 
 /** At most this many pages are read, the same cap the engine applies. */

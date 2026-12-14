@@ -16,6 +16,7 @@ import {
   type ReadStatus,
   type SavedWorkView,
 } from '../library.contract';
+import { ScholarSourceError } from '../scholar/openalex.server';
 import type { Work } from '../scholar/types';
 import {
   adoptLibraryCasing,
@@ -28,6 +29,7 @@ import {
   snapshotOf,
   tagKey,
   toSavedWorkView,
+  WITH_HIGHLIGHT_COUNT,
 } from './model';
 import type { libraryListQuery, libraryUpdateBody } from './schemas';
 
@@ -46,6 +48,17 @@ export function libraryJson<E extends Endpoint>(_contract: E, body: ResOf<E>): R
 export function libraryRefusal(body: { error: string; [field: string]: unknown }, status: number): Response {
   return Response.json(body, { status, headers: LIBRARY_NO_STORE });
 }
+
+/** A source that failed or timed out: the paper may well exist, so this is not a 404. */
+export function isSourceFailure(err: unknown): boolean {
+  return (
+    err instanceof ScholarSourceError ||
+    (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError'))
+  );
+}
+
+/** The 502 body when saving needed the sources and they did not answer. */
+export const SOURCES_DOWN = { error: 'The paper indexes did not answer. Try again in a moment.' } as const;
 
 const DEFAULT_SORT: LibrarySort = 'updated';
 
@@ -88,6 +101,7 @@ export async function listLibrary(userId: string, query: z.infer<typeof libraryL
     prisma.researchSavedWork.findMany({
       where: cursor ? { AND: [where, keysetWhere(cursor)] } : where,
       orderBy: orderFor(sort),
+      include: WITH_HIGHLIGHT_COUNT,
       // One row past the page says whether there is another page without a second count.
       take: limit + 1,
     }),
@@ -108,7 +122,10 @@ export async function listLibrary(userId: string, query: z.infer<typeof libraryL
 }
 
 export async function getSaved(userId: string, workId: string): Promise<SavedWorkView | null> {
-  const row = await prisma.researchSavedWork.findUnique({ where: { userId_workId: { userId, workId } } });
+  const row = await prisma.researchSavedWork.findUnique({
+    where: { userId_workId: { userId, workId } },
+    include: WITH_HIGHLIGHT_COUNT,
+  });
   return row ? toSavedWorkView(row) : null;
 }
 
@@ -137,6 +154,7 @@ export async function saveWork(userId: string, work: Work): Promise<SaveOutcome>
     where: key,
     create: { userId, workId, ...data },
     update: data,
+    include: WITH_HIGHLIGHT_COUNT,
   });
   return { ok: true, item: toSavedWorkView(row) };
 }

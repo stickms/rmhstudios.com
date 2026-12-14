@@ -21,14 +21,20 @@ import { workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { Work } from '@/lib/rmh-research/scholar/types';
 import { CitePanel } from '../CitePanel';
 import { CiteIcon, ExternalIcon } from '../icons';
-import { KeepButton, SaveControl, useBrowserKeep, useSavedPaper } from '../SaveControl';
+import { KeepButton, SaveControl, useBrowserKeep, useSavedPaper, useSignInHref } from '../SaveControl';
 import { ReaderNot } from './not';
 import { PaperA } from '../rows';
 import type { ReaderFailure } from './PdfViewer';
 import { DownloadSign } from './signs';
 import { usePdfViewer } from './useViewer';
-import PassagesPanel from './PassagesPanel';
+import PassagesPanel, { type PassageKeeping } from './PassagesPanel';
 import type { ReaderApi } from './usePassages';
+import HighlightsRail from './HighlightsRail';
+import { useHighlights, type HighlightsState } from './useHighlights';
+import type { ReaderSelection, SelectionAction, ViewerHighlight } from './PdfViewer';
+import { pageText, quoteKey } from '@/lib/rmh-research/passages/anchor';
+import type { Passage } from '@/lib/rmh-research/passages';
+import type { HighlightView } from '@/lib/rmh-research/highlights.contract';
 
 const route = getRouteApi('/rmh-research/read/$paperId');
 
@@ -114,8 +120,58 @@ function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: G
 }
 
 /** The paper card beside the pages: what the paper is, where else it is, the Keep shelf, its citation and its key passages. */
-function ReaderCard({ work, rec, download, api }: { work: Work; rec: CiteRecord; download: { href: string; name: string }; api: ReaderApi }) {
+/** What the card needs to show and change the member's highlights. */
+interface CardHighlights {
+  hl: HighlightsState;
+  editing: string | null;
+  setEditing: (id: string | null) => void;
+  setActive: (id: string | null) => void;
+}
+
+function ReaderCard({
+  work,
+  rec,
+  download,
+  api,
+  marks,
+}: {
+  work: Work;
+  rec: CiteRecord;
+  download: { href: string; name: string };
+  api: ReaderApi;
+  marks: CardHighlights;
+}) {
   const { t } = useTranslation('c-rmh-research');
+  const { hl } = marks;
+  const keeping = useMemo<PassageKeeping | undefined>(
+    () =>
+      hl.member
+        ? {
+            kept: (p: Passage) => hl.items.some((h) => h.page === p.page && quoteKey(h.exact) === quoteKey(p.text)),
+            keep: (p: Passage) => {
+              void (async () => {
+                // The context either side comes from the page's own text, as a selection's does.
+                const text = pageText(await api.readItems(p.page));
+                const endText = p.endPage === p.page ? text : pageText(await api.readItems(p.endPage));
+                void hl.create({
+                  origin: 'passage',
+                  section: p.section || null,
+                  sel: {
+                    text: p.text,
+                    page: p.page,
+                    startOffset: p.start,
+                    endPage: p.endPage,
+                    endOffset: p.end,
+                    prefix: text.slice(Math.max(0, p.start - 32), p.start),
+                    suffix: endText.slice(p.end, p.end + 32),
+                  },
+                });
+              })();
+            },
+          }
+        : undefined,
+    [api, hl],
+  );
   const landing = work.locations.landingUrl ?? (work.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
   return (
     <div className="rd-card">
@@ -151,7 +207,19 @@ function ReaderCard({ work, rec, download, api }: { work: Work; rec: CiteRecord;
         <CitePanel rec={rec} headingLevel={3} />
       </div>
       <div className="rd-card-block">
-        <PassagesPanel api={api} paperKey={work.id} quoteSource={(n) => quoteSourceFor(rec, n)} />
+        <HighlightsRail
+          api={api}
+          hl={hl}
+          editing={marks.editing}
+          onEdit={marks.setEditing}
+          onShow={(h: HighlightView) => {
+            marks.setActive(h.id);
+            api.goTo(h.page);
+          }}
+        />
+      </div>
+      <div className="rd-card-block">
+        <PassagesPanel api={api} paperKey={work.id} quoteSource={(n) => quoteSourceFor(rec, n)} keeping={keeping} />
       </div>
     </div>
   );
@@ -194,6 +262,42 @@ export default function ReaderPage() {
   const showing = ready && !!viewer.Viewer && !goneReason;
   const download = { href: pdfFileUrl(paperId), name: `${paperId.replace(/[^A-Za-z0-9]+/g, '-')}.pdf` };
   const cite = () => setCiteRequest((n) => n + 1);
+
+  // ── the member's highlights ──
+  const hl = useHighlights(w?.id);
+  const signIn = useSignInHref();
+  const [editing, setEditing] = useState<string | null>(null);
+  const [activeHl, setActiveHl] = useState<string | null>(null);
+  const [asideRequest, setAsideRequest] = useState<{ n: number; target: string } | null>(null);
+  const viewerHighlights = useMemo<ViewerHighlight[]>(
+    () => hl.items.map((h) => ({ id: h.id, page: h.page, startOffset: h.startOffset, exact: h.exact, prefix: h.prefix, suffix: h.suffix })),
+    [hl.items],
+  );
+  const selectionActions = useMemo<SelectionAction[]>(() => {
+    const toSignIn = () => window.location.assign(signIn);
+    return [
+      {
+        id: 'highlight',
+        label: t('rr-hl-act-highlight', { defaultValue: 'Highlight' }),
+        run: (sel: ReaderSelection) => (hl.member ? void hl.create({ sel, origin: 'member' }) : toSignIn()),
+      },
+      {
+        id: 'note',
+        label: t('rr-hl-act-note', { defaultValue: 'Note' }),
+        run: (sel: ReaderSelection) => {
+          if (!hl.member) return toSignIn();
+          void hl.create({ sel, origin: 'member' }).then((item) => {
+            if (!item) return;
+            setEditing(item.id);
+            setActiveHl(item.id);
+            // the rail on a wide screen, the paper sheet on a phone: the note field takes the focus
+            setAsideRequest((r) => ({ n: (r?.n ?? 0) + 1, target: `[data-hl-note="${item.id}"]` }));
+          });
+        },
+      },
+    ];
+  }, [hl, signIn, t]);
+  const marks: CardHighlights = { hl, editing, setEditing, setActive: setActiveHl };
 
   return (
     <>
@@ -260,11 +364,15 @@ export default function ReaderPage() {
           title={w?.title ?? paperId}
           initialPage={initialPage}
           onPage={onPage}
-          aside={w && rec ? (api) => <ReaderCard work={w} rec={rec} download={download} api={api} /> : null}
+          aside={w && rec ? (api) => <ReaderCard work={w} rec={rec} download={download} api={api} marks={marks} /> : null}
           download={download}
           quoteSource={rec ? (n) => quoteSourceFor(rec, n) : undefined}
           onFailure={setFailure}
           citeRequest={citeRequest}
+          selectionActions={w ? selectionActions : undefined}
+          highlights={viewerHighlights}
+          activeHighlight={editing ?? activeHl}
+          asideRequest={asideRequest}
           dock={
             w && rec ? (
               <>

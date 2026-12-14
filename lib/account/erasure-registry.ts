@@ -1305,6 +1305,11 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
       "The member's own mute and block lists (and reposts muted); rows where others blocked or muted them are the others' safety choices and stay.",
     scope: 'rows where the member is either side',
   },
+  ResearchHighlight: {
+    decision: 'erase',
+    reason:
+      "Rule 1: the member's highlights and margin notes on saved papers; private to them and erased by researchErasureOps.",
+  },
   ResearchSavedWork: {
     decision: 'erase',
     reason:

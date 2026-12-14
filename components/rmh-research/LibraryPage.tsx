@@ -19,6 +19,7 @@ import type { BrowserKeep } from '@/lib/rmh-research/browser-keeps';
 import type { CiteRecord } from '@/lib/rmh-research/cite-record';
 import { CITE_FORMATS, exportCitations, formatCitation, type CiteFormat } from '@/lib/rmh-research/cite';
 import { libraryExportUrl } from '@/lib/rmh-research/library-actions';
+import { highlightExportUrl } from '@/lib/rmh-research/highlights.contract';
 import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import { libraryInfiniteQueryOptions } from '@/lib/rmh-research/library.queries';
 import type { LibrarySearch } from '@/lib/rmh-research/params';
@@ -45,6 +46,8 @@ interface Kept {
   tags: string[];
   note: string;
   citation: CiteRecord;
+  /** The account's highlights on it; a paper kept in this browser holds none. */
+  highlights: number;
 }
 
 function fromAccount(item: SavedWorkView): Kept {
@@ -59,6 +62,7 @@ function fromAccount(item: SavedWorkView): Kept {
     tags: item.tags,
     note: item.note,
     citation: item.citation,
+    highlights: item.highlights,
   };
 }
 
@@ -79,6 +83,7 @@ function fromBrowser(k: BrowserKeep): Kept {
     tags: k.tags,
     note: k.note,
     citation: k.rec,
+    highlights: 0,
   };
 }
 
@@ -100,7 +105,7 @@ export function filterKeeps(keeps: readonly BrowserKeep[], s: LibrarySearch): Br
 }
 
 function Row({ item, editor }: { item: Kept; editor: ReactNode }) {
-  const { t } = useTranslation(NS);
+  const { t, i18n } = useTranslation(NS);
   const names = useStatusNames();
   const [open, setOpen] = useState(false);
   const [said, setSaid] = useState('');
@@ -148,6 +153,18 @@ function Row({ item, editor }: { item: Kept; editor: ReactNode }) {
             </ul>
           ) : null}
           {item.note ? <p className="lb-note rr-src">{item.note}</p> : null}
+          {item.highlights > 0 ? (
+            <p className="lb-hl">
+              <Link to="/rmh-research/read/$paperId" params={{ paperId: item.id }} className="rr-link">
+                {t('rr-lib-highlights', {
+                  defaultValue_one: '{{n}} highlight',
+                  defaultValue: '{{n}} highlights',
+                  n: formatFigure(item.highlights, i18n.language),
+                  count: item.highlights,
+                })}
+              </Link>
+            </p>
+          ) : null}
         </div>
       </div>
       <div className="lb-acts">
@@ -411,6 +428,13 @@ function Shelf() {
                 {FORMAT_NAME[f]}
               </a>
             ))}
+            <span className="rr-label lb-export-quotes">{t('rr-lib-export-quotes', { defaultValue: 'Your highlights as quotes' })}</span>
+            <a className="rr-word" href={highlightExportUrl('md')} download>
+              {t('rr-lib-quotes-md', { defaultValue: 'Markdown' })}
+            </a>
+            <a className="rr-word" href={highlightExportUrl('csv')} download>
+              {t('rr-lib-quotes-csv', { defaultValue: 'CSV' })}
+            </a>
           </div>
         }
       />

@@ -169,7 +169,10 @@ export function citationOf(row: Pick<ResearchSavedWork, 'workId' | 'title' | 'ye
   };
 }
 
-export function toSavedWorkView(row: ResearchSavedWork): SavedWorkView {
+/** What a library query includes so a row carries its highlight count (`SavedWorkView.highlights`). */
+export const WITH_HIGHLIGHT_COUNT = { _count: { select: { highlights: true } } } as const;
+
+export function toSavedWorkView(row: ResearchSavedWork & { _count?: { highlights: number } }): SavedWorkView {
   return {
     workId: row.workId,
     title: row.title,
@@ -182,6 +185,7 @@ export function toSavedWorkView(row: ResearchSavedWork): SavedWorkView {
     note: row.note,
     status: row.status,
     lastPage: row.lastPage,
+    highlights: row._count?.highlights ?? 0,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     citation: citationOf(row),

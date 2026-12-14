@@ -186,12 +186,18 @@ html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
 
 /* ── a selected passage, copied as a quote ── */
 .rr .rd-quote {
-  position: fixed; z-index: 60; translate: -50% -100%; display: inline-flex; align-items: center; gap: 8px;
-  min-height: 44px; padding-inline: 14px; border: 0; background: var(--rr-ink); color: var(--rr-ground);
-  font-size: var(--rr-type-s); font-weight: 560; white-space: nowrap; cursor: pointer;
+  position: fixed; z-index: 60; translate: -50% -100%; display: inline-flex; align-items: stretch;
+  background: var(--rr-ink); color: var(--rr-ground); white-space: nowrap;
 }
 .rr .rd-quote[data-below] { translate: -50% 0; }
-.rr .rd-quote svg { width: 18px; height: 18px; }
+.rr .rd-quote-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 14px; border: 0;
+  background: transparent; color: inherit; font: inherit; font-size: var(--rr-type-s); font-weight: 560; cursor: pointer;
+}
+/* the buttons are told apart by a hairline in the ground colour, and the focus ring is the ground drawn inside */
+.rr .rd-quote-btn + .rd-quote-btn { border-inline-start: 1px solid color-mix(in srgb, var(--rr-ground) 35%, transparent); }
+.rr .rd-quote-btn:focus-visible { outline: 2px solid var(--rr-ground); outline-offset: -5px; }
+.rr .rd-quote-btn svg { width: 18px; height: 18px; }
 
 /* ── the phone dock: the page field, Cite and Keep (chrome.tsx Dock) ── */
 .rr .rr-dock > .rr-vh {
@@ -271,6 +277,22 @@ html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
    without the wash, so it is never told by tint alone. */
 .rr .rd { --rd-pass: #141414; }
 .rr .rd[data-dim] { --rd-pass: #ecebe3; }
+/* The reader's own highlights: their pencil, a light wash and an underline, so a highlight is never told by tint
+   alone. The one open in the rail takes a heavier underline. On a dimmed sheet the light pencil carries both. */
+.rr .rd { --rd-hl: var(--rr-pencil-ink); }
+.rr .rd[data-dim] { --rd-hl: var(--rr-pencil); }
+.rr .rd ::highlight(rr-hl) {
+  background-color: color-mix(in srgb, var(--rd-hl) 16%, transparent);
+  color: transparent;
+  text-decoration: underline 2px var(--rd-hl);
+  text-underline-offset: 3px;
+}
+.rr .rd ::highlight(rr-hl-now) {
+  background-color: color-mix(in srgb, var(--rd-hl) 28%, transparent);
+  color: transparent;
+  text-decoration: underline 4px var(--rd-hl);
+  text-underline-offset: 3px;
+}
 .rr .rd ::highlight(rr-passage) {
   background-color: color-mix(in srgb, var(--rd-pass) 12%, transparent);
   color: transparent;
@@ -304,6 +326,36 @@ html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
 .rr .rd-ps-busy p { margin: 0; font-size: var(--rr-type-s); }
 .rr .rd-ps-progress { inline-size: 100%; block-size: 6px; accent-color: var(--rr-ink); }
 :root:lang(ar) .rr .rd-ps-method { font-style: normal; }
+
+/* The reader's highlights and margin notes. The quote is the paper's words, in ink; everything the reader wrote or
+   chose (their note, their tag, "kept from the key passages") is in their pencil, and each item carries a pencil tick
+   in the margin, so a mark of theirs is told by hand and position, not by tint alone. */
+.rr .rd-hl { display: grid; gap: 12px; padding-block-end: 18px; border-block-end: var(--rr-c) solid var(--rr-rule); }
+.rr .rd-hl-title { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
+.rr .rd-hl-count,
+.rr .rd-hl-empty,
+.rr .rd-hl-export { margin: 0; font-size: var(--rr-type-xs); line-height: 1.45; color: var(--rr-ink2); }
+.rr .rd-hl-empty { font-size: var(--rr-type-s); color: var(--rr-ink); }
+.rr .rd-hl-export { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.rr .rd-hl-export .rr-link,
+.rr .rd-hl-empty .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+.rr .rd-hl-list { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.rr .rd-hl-item { display: grid; gap: 6px; padding-inline-start: 12px; border-inline-start: 2px solid var(--rr-pencil-ink); }
+/* a highlight this copy of the paper does not hold: the tick is dashed, and a line says so */
+.rr .rd-hl-item[data-orphan] { border-inline-start-style: dashed; }
+.rr .rd-hl-item[data-state='saving'] { border-inline-start-style: dotted; }
+.rr .rd-hl-q { margin: 0; }
+.rr .rd-hl-q p { margin: 0; font-size: var(--rr-type-s); line-height: 1.5; overflow-wrap: break-word; text-align: start; }
+.rr .rd-hl-at { margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .rd-hl-mine { margin: 0; font-size: var(--rr-type-xs); line-height: 1.45; color: var(--rr-pencil-ink); }
+.rr .rd-hl-note { font-size: var(--rr-type-s); white-space: pre-wrap; overflow-wrap: break-word; text-align: start; }
+.rr .rd-hl-note-line { margin: 0; font-size: var(--rr-type-xs); line-height: 1.45; color: var(--rr-ink2); }
+.rr .rd-hl-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.rr .rd-hl-acts .rr-btn { min-block-size: 44px; }
+.rr .rd-hl-edit { display: grid; gap: 6px; }
+.rr .rd-hl-k { font-size: var(--rr-type-xs); font-weight: var(--rr-w-label); }
+.rr .rd-hl-edit .rr-field { min-block-size: 44px; inline-size: 100%; }
+.rr .rd-hl-note-field { min-block-size: 96px; resize: vertical; color: var(--rr-pencil-ink); }
 
 /* headings found in the text, under "no table of contents" */
 .rr .rd-found { display: grid; gap: 8px; margin-block-start: 10px; }
