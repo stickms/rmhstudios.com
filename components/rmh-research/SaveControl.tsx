@@ -92,9 +92,10 @@ export function useBrowserKeep(workId: string | undefined): BrowserKeep | undefi
   return workId ? keeps.find((k) => k.id === workId) : undefined;
 }
 
-function useSignInHref() {
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  return `/login?callbackURL=${encodeURIComponent(pathname)}`;
+/** Where Sign in goes from here: the login page, coming back to this page with its search (a paper, a topic, a page). */
+export function useSignInHref() {
+  const here = useRouterState({ select: (s) => s.location.pathname + s.location.searchStr });
+  return `/login?callbackURL=${encodeURIComponent(here)}`;
 }
 
 /**

@@ -90,20 +90,5 @@ async function destPage(doc: PdfDocument, dest: string | unknown[] | null): Prom
   }
 }
 
-/**
- * Folds one character for find: lower case, accents dropped, one character in and one out, so an offset into the
- * folded text is the same offset into the page's own text and a match can be painted where it sits.
- */
-export function foldChar(c: string): string {
-  const lower = c.toLowerCase();
-  if (lower.length !== 1) return c;
-  const bare = lower.normalize('NFD').replace(/\p{M}+/gu, '');
-  return bare.length === 1 ? bare : lower;
-}
-
-/** Folds a string one UTF-16 unit at a time (DOM offsets count units), so the result is exactly as long. */
-export function foldText(s: string): string {
-  let out = '';
-  for (let i = 0; i < s.length; i++) out += foldChar(s.charAt(i));
-  return out;
-}
+/** Find's folding lives with the passages engine, which anchors quotes the same way; the reader keeps its names. */
+export { foldChar, foldText } from '@/lib/rmh-research/passages/anchor';

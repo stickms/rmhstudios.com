@@ -27,6 +27,8 @@ import { PaperA } from '../rows';
 import type { ReaderFailure } from './PdfViewer';
 import { DownloadSign } from './signs';
 import { usePdfViewer } from './useViewer';
+import PassagesPanel from './PassagesPanel';
+import type { ReaderApi } from './usePassages';
 
 const route = getRouteApi('/rmh-research/read/$paperId');
 
@@ -111,8 +113,8 @@ function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: G
   );
 }
 
-/** The paper card beside the pages: what the paper is, where else it is, the Keep shelf and its citation. */
-function ReaderCard({ work, rec, download }: { work: Work; rec: CiteRecord; download: { href: string; name: string } }) {
+/** The paper card beside the pages: what the paper is, where else it is, the Keep shelf, its citation and its key passages. */
+function ReaderCard({ work, rec, download, api }: { work: Work; rec: CiteRecord; download: { href: string; name: string }; api: ReaderApi }) {
   const { t } = useTranslation('c-rmh-research');
   const landing = work.locations.landingUrl ?? (work.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
   return (
@@ -147,6 +149,9 @@ function ReaderCard({ work, rec, download }: { work: Work; rec: CiteRecord; down
       </div>
       <div className="rd-card-block rd-card-cite" data-rd-cite="" tabIndex={-1}>
         <CitePanel rec={rec} headingLevel={3} />
+      </div>
+      <div className="rd-card-block">
+        <PassagesPanel api={api} paperKey={work.id} quoteSource={(n) => quoteSourceFor(rec, n)} />
       </div>
     </div>
   );
@@ -255,7 +260,7 @@ export default function ReaderPage() {
           title={w?.title ?? paperId}
           initialPage={initialPage}
           onPage={onPage}
-          aside={w && rec ? <ReaderCard work={w} rec={rec} download={download} /> : null}
+          aside={w && rec ? (api) => <ReaderCard work={w} rec={rec} download={download} api={api} /> : null}
           download={download}
           quoteSource={rec ? (n) => quoteSourceFor(rec, n) : undefined}
           onFailure={setFailure}

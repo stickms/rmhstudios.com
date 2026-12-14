@@ -32,6 +32,7 @@ import { WorkedOut } from './WorkedOut';
 import { useCitationLists } from './work-data';
 import { Plate } from './Plate';
 import { fieldById } from '@/lib/rmh-research/scholar/fields';
+import AbstractMarks from './AbstractMarks';
 
 /** The paper's address from whichever route rendered the page: `$paperId`, or the DOI splat route's segments. */
 function usePaperAddress(): string {
@@ -162,7 +163,8 @@ function Versions({ versions }: { versions: readonly WorkVersion[] }) {
   );
 }
 
-/** 2 Its text: the abstract in the stated hand, bar and stroke. PubMed's structured abstracts keep their paragraphs. */
+/** 2 Its text: the abstract in the stated hand, bar and stroke. PubMed's structured abstracts keep their paragraphs.
+ *  Members can mark its finding phrases in place (`AbstractMarks`). */
 function ItsText({ work }: { work: Work }) {
   const { t } = useTranslation('c-rmh-research');
   const title = t('rr-wk-abstract', { defaultValue: 'Abstract' });
@@ -176,11 +178,7 @@ function ItsText({ work }: { work: Work }) {
         </h2>
       </div>
       {work.abstract ? (
-        <div className="rr-hand-stated wk-abstract rr-src">
-          {work.abstract.split(/\n+/).map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
+        <AbstractMarks abstract={work.abstract} />
       ) : (
         <p className="wk-none">{t('rr-wk-no-abstract', { defaultValue: 'The sources hold no abstract for this paper.' })}</p>
       )}

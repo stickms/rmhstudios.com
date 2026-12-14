@@ -263,3 +263,52 @@ html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
   .rr .rd-local > :not(.rd-plate) { grid-column: 1; }
   .rr .rd-plate { display: block; grid-column: 2; grid-row: 1 / span 3; align-self: start; }
 }
+
+/* ── key passages (PR3, F1) ──
+   A passage shown from the panel is painted in ink, not the pencil: the pencil is the reader's own hand (find, and
+   from F2 their highlights); a passage is the authors' sentence that RMH pointed at. The sheet is light paper unless
+   it is dimmed, so the ink is the paper's ink there and the chalk on a dimmed sheet. A 2px underline carries it
+   without the wash, so it is never told by tint alone. */
+.rr .rd { --rd-pass: #141414; }
+.rr .rd[data-dim] { --rd-pass: #ecebe3; }
+.rr .rd ::highlight(rr-passage) {
+  background-color: color-mix(in srgb, var(--rd-pass) 12%, transparent);
+  color: transparent;
+  text-decoration: underline 2px var(--rd-pass);
+  text-underline-offset: 3px;
+}
+
+/* the panel sits in a 230px rail or a sheet: the hand marks take a narrow gutter there */
+.rr .rd-ps { --rr-gut: 30px; display: grid; gap: 14px; }
+.rr .rd-ps-title { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
+/* A file from the device has the panel as its whole aside: in a phone's sheet the sheet's own title already names it.
+   The hidden heading still labels the section. */
+.rr .rd-sheet-dialog .rd-ps--local > .rd-ps-title { display: none; }
+.rr .rd-ps-h { margin: 8px 0 0; font-size: var(--rr-type-s); font-weight: var(--rr-w-label); }
+.rr .rd-ps-list { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.rr .rd-ps-item { display: grid; gap: 6px; }
+.rr .rd-ps-q { margin: 0; }
+/* the quote is in the paper's language: `start` follows its own `dir="auto"`, not the interface's inherited `right` */
+.rr .rd-ps-q p { margin: 0; font-size: var(--rr-type-s); line-height: 1.5; overflow-wrap: break-word; text-align: start; }
+.rr .rd-ps-cue { margin: 0; font-size: var(--rr-type-xs); font-weight: var(--rr-w-label); letter-spacing: 0.02em; }
+.rr .rd-ps-at { margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .rd-ps-acts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.rr .rd-ps-acts .rr-btn { min-block-size: 44px; }
+.rr .rd-ps-method { margin: 4px 0 0; font-size: var(--rr-type-xs); line-height: 1.45; font-style: italic; color: var(--rr-ink2); }
+.rr .rd-ps-therefore { font-style: normal; }
+.rr .rd-ps-note,
+.rr .rd-ps-lede,
+.rr .rd-ps-example { margin: 0; font-size: var(--rr-type-xs); line-height: 1.45; color: var(--rr-ink2); }
+.rr .rd-ps-lede { font-size: var(--rr-type-s); color: var(--rr-ink); }
+.rr .rd-ps-busy { display: grid; gap: 8px; }
+.rr .rd-ps-busy p { margin: 0; font-size: var(--rr-type-s); }
+.rr .rd-ps-progress { inline-size: 100%; block-size: 6px; accent-color: var(--rr-ink); }
+:root:lang(ar) .rr .rd-ps-method { font-style: normal; }
+
+/* headings found in the text, under "no table of contents" */
+.rr .rd-found { display: grid; gap: 8px; margin-block-start: 10px; }
+.rr .rd-found-h { margin: 0; font-size: var(--rr-type-xs); font-weight: var(--rr-w-label); color: var(--rr-ink2); }
+.rr .rd-found-acts { margin: 10px 0 0; }
+.rr .rd-found-acts .rr-btn { min-block-size: 44px; }
+.rr .rd-found-note { margin: 10px 0 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .rd-found-busy { display: grid; gap: 4px; }

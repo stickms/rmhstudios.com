@@ -19,6 +19,11 @@ import { CiteIcon } from '../icons';
 import { formatFigure } from '../notation';
 import { CloseSign, ContentsSign, DimSign, DownloadSign, FindSign, LessSign, MoreSign, PaperSign } from './signs';
 import { foldText, loadPdfjs, openPdf, readOutline, type OutlineEntry, type PdfDocument, type PdfSource, type Pdfjs } from './pdfjs';
+import { locateQuote, pageText } from '@/lib/rmh-research/passages/anchor';
+import type { PageItem, QuoteAt } from '@/lib/rmh-research/passages';
+import Contents from './Contents';
+import FoundHeadings from './FoundHeadings';
+import { usePassages, type ReaderApi } from './usePassages';
 
 export type ReaderFailure = 'password' | 'broken' | 'network';
 
@@ -30,8 +35,11 @@ export interface PdfViewerProps {
   initialPage?: number;
   /** Told when the page in the middle of the screen changes. */
   onPage?: (page: number, total: number) => void;
-  /** The paper card: the right rail on wide screens, a sheet on narrow ones. */
-  aside?: ReactNode;
+  /**
+   * The paper card: the right rail on wide screens, a sheet on narrow ones. A function is given the reader's API (its
+   * pages, their text items, and a way to show a passage where it sits), for panels that read the text.
+   */
+  aside?: ReactNode | ((api: ReaderApi) => ReactNode);
   asideLabel?: string;
   download?: { href: string; name: string } | null;
   /** How a copied quote names its source, given its page: "Doudna and Charpentier, 2014, p. 3". */
@@ -153,31 +161,29 @@ function DeskSheet({ label, onClose, focus, children }: { label: string; onClose
   );
 }
 
-/** The outline as a tree: each heading a branch off the trunk, deeper headings further in. The heading the reader is
- *  under is marked by weight, a heavier branch and `aria-current`, never colour alone. */
-function Contents({ outline, page, onGo }: { outline: OutlineEntry[] | null; page: number; onGo: (n: number) => void }) {
-  const { t, i18n } = useTranslation('c-rmh-research');
-  if (outline === null) return <span className="rr-skel" style={{ width: '70%' }} />;
-  if (!outline.length) {
-    return <p className="rr-mute rd-contents-none">{t('rr-rd-no-outline', { defaultValue: 'This PDF carries no table of contents.' })}</p>;
+/** A page's text layer as one string, with a way back from an offset to the DOM text node and offset it falls in. */
+function layerText(layer: Element): { joined: string; locate: (offset: number) => [Text, number] | null } {
+  const nodes: Text[] = [];
+  const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+  let joined = '';
+  const starts: number[] = [];
+  for (const n of nodes) {
+    starts.push(joined.length);
+    joined += n.data;
   }
-  // The heading the reader is under: the last one that starts on or before the current page.
-  let here = -1;
-  outline.forEach((o, i) => {
-    if (o.page <= page) here = i;
-  });
-  return (
-    <ol className="rd-contents">
-      {outline.map((o, i) => (
-        <li key={`${o.page}-${i}`} data-depth={Math.min(o.depth, 2)}>
-          <button type="button" onClick={() => onGo(o.page)} aria-current={i === here ? 'location' : undefined}>
-            <span className="rd-contents-title rr-src">{o.title}</span>
-            <span className="rd-contents-page rr-num">{t('rr-rd-page-n', { defaultValue: 'p. {{n}}', n: formatFigure(o.page, i18n.language) })}</span>
-          </button>
-        </li>
-      ))}
-    </ol>
-  );
+  const locate = (offset: number): [Text, number] | null => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid]! <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    const node = nodes[lo];
+    return node ? [node, offset - starts[lo]!] : null;
+  };
+  return { joined, locate };
 }
 
 /** What the paper card marks as its citation block, for "show the citation". */
@@ -217,12 +223,14 @@ export default function PdfViewer({
   const [night, setNight] = useState(false);
   const [quote, setQuote] = useState<{ text: string; page: number; x: number; y: number; below: boolean } | null>(null);
   const [said, setSaid] = useState('');
+  /** A passage shown from the aside, painted on its page once that page's text layer is drawn. */
+  const [marked, setMarked] = useState<(QuoteAt & { text: string }) | null>(null);
 
   const columnRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLElement>(null);
   const sheetEls = useRef<(HTMLDivElement | null)[]>([]);
   const findRef = useRef<HTMLInputElement>(null);
-  const texts = useRef(new Map<number, string>());
+  const items = useRef(new Map<number, PageItem[]>());
   const rendered = useRef(new Map<number, number>()); // page -> scale its canvas was drawn at
   const textDone = useRef(new Set<number>());
   const near = useRef(new Set<number>());
@@ -240,7 +248,8 @@ export default function PdfViewer({
     setDoc(null);
     setSizes([]);
     setOutline(null);
-    texts.current.clear();
+    items.current.clear();
+    setMarked(null);
     rendered.current.clear();
     textDone.current.clear();
     jumped.current = false;
@@ -329,27 +338,8 @@ export default function PdfViewer({
       sheetEls.current.forEach((sheetEl, i) => {
         const layer = sheetEl?.querySelector('.textLayer');
         if (!layer || !textDone.current.has(i + 1)) return;
-        const nodes: Text[] = [];
-        const walker = document.createTreeWalker(layer, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) nodes.push(walker.currentNode as Text);
-        let joined = '';
-        const starts: number[] = [];
-        for (const n of nodes) {
-          starts.push(joined.length);
-          joined += n.data;
-        }
+        const { joined, locate } = layerText(layer);
         const folded = foldText(joined);
-        const locate = (offset: number): [Text, number] | null => {
-          let lo = 0;
-          let hi = starts.length - 1;
-          while (lo < hi) {
-            const mid = (lo + hi + 1) >> 1;
-            if (starts[mid]! <= offset) lo = mid;
-            else hi = mid - 1;
-          }
-          const node = nodes[lo];
-          return node ? [node, offset - starts[lo]!] : null;
-        };
         let at = folded.indexOf(needle);
         let nth = 0;
         while (at !== -1 && all.length < 2000) {
@@ -374,6 +364,30 @@ export default function PdfViewer({
 
   const paintFindRef = useRef(paintFind);
   paintFindRef.current = paintFind;
+
+  const paintMark = useCallback(() => {
+    const reg = typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : null;
+    if (!reg || typeof Highlight === 'undefined') return;
+    const layer = marked ? sheetEls.current[marked.page - 1]?.querySelector('.textLayer') : null;
+    if (!marked || !layer || !textDone.current.has(marked.page)) {
+      if (!marked) reg.delete('rr-passage');
+      return;
+    }
+    const { joined, locate } = layerText(layer);
+    const at = locateQuote(joined, marked.text, marked.start);
+    const a = at ? locate(at[0]) : null;
+    const b = at ? locate(at[1] - 1) : null;
+    if (!a || !b) {
+      reg.delete('rr-passage');
+      return;
+    }
+    const r = document.createRange();
+    r.setStart(a[0], a[1]);
+    r.setEnd(b[0], Math.min(b[0].length, b[1] + 1));
+    reg.set('rr-passage', new Highlight(r));
+  }, [marked]);
+  const paintMarkRef = useRef(paintMark);
+  paintMarkRef.current = paintMark;
 
   const drawPage = useCallback(
     async (n: number) => {
@@ -423,6 +437,7 @@ export default function PdfViewer({
           await tl.render();
           textDone.current.add(n);
           paintFindRef.current();
+          paintMarkRef.current();
         }
       }
     },
@@ -534,6 +549,38 @@ export default function PdfViewer({
     setSheet(null);
   }, []);
 
+  // ── the reader's API, lent to the aside and the headings finder ───────────
+  /** A page's pdf.js text items, read once: find, passages and headings all join them the same way (`pageText`). */
+  const readItems = useCallback(
+    async (n: number): Promise<PageItem[]> => {
+      const have = items.current.get(n);
+      if (have) return have;
+      if (!doc) return [];
+      const content = await (await doc.getPage(n)).getTextContent();
+      const out: PageItem[] = [];
+      for (const it of content.items) {
+        if (!('str' in it)) continue;
+        const tr = it.transform as number[];
+        out.push({ s: it.str, x: tr[4] ?? 0, y: tr[5] ?? 0, w: it.width, h: it.height || Math.abs(tr[3] ?? 0), f: it.fontName, eol: it.hasEOL });
+      }
+      items.current.set(n, out);
+      return out;
+    },
+    [doc],
+  );
+  const show = useCallback(
+    (at: QuoteAt & { text: string }) => {
+      setSheet(null);
+      setMarked(at);
+      goTo(at.page);
+    },
+    [goTo],
+  );
+  const api = useMemo<ReaderApi>(() => ({ pages: doc?.numPages ?? 0, readItems, show }), [doc, readItems, show]);
+  const asideNode = typeof aside === 'function' ? aside(api) : aside;
+  const headings = usePassages(doc ? api : null, `${title}:${doc?.numPages ?? 0}`, 'headings');
+  const noOutline = <FoundHeadings state={headings.state} onStart={headings.start} onStop={headings.stop} page={page} onGo={goTo} />;
+
   // Open at the remembered page once the sheets have their sizes.
   useEffect(() => {
     if (!doc || jumped.current || !columnWidth) return;
@@ -554,16 +601,11 @@ export default function PdfViewer({
       setScanning(true);
       const found: Hit[] = [];
       for (let n = 1; n <= doc.numPages && !cancelled && found.length < 500; n++) {
-        let text = texts.current.get(n);
-        if (text === undefined) {
-          try {
-            const pg = await doc.getPage(n);
-            const content = await pg.getTextContent();
-            text = content.items.map((it) => ('str' in it ? it.str : '')).join('');
-          } catch {
-            text = '';
-          }
-          texts.current.set(n, text);
+        let text: string;
+        try {
+          text = pageText(await readItems(n));
+        } catch {
+          text = '';
         }
         const folded = foldText(text);
         let at = folded.indexOf(needle);
@@ -587,17 +629,22 @@ export default function PdfViewer({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [query, doc]);
+  }, [query, doc, readItems]);
 
   useEffect(() => {
     paintFind();
   }, [paintFind]);
 
   useEffect(() => {
+    paintMark();
+  }, [paintMark]);
+
+  useEffect(() => {
     return () => {
       if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
         CSS.highlights.delete('rr-find');
         CSS.highlights.delete('rr-find-now');
+        CSS.highlights.delete('rr-passage');
       }
     };
   }, []);
@@ -845,7 +892,7 @@ export default function PdfViewer({
             <span className="rr-tee rr-tee--sm" aria-hidden="true" />
             {t('rr-rd-contents', { defaultValue: 'Contents' })}
           </h2>
-          <Contents outline={outline} page={page} onGo={goTo} />
+          <Contents outline={outline} page={page} onGo={goTo} fallback={noOutline} />
         </nav>
 
         <div className="rd-column" ref={columnRef}>
@@ -881,7 +928,7 @@ export default function PdfViewer({
 
         {aside ? (
           <aside className="rd-rail rd-rail--paper" aria-label={asideName} ref={railRef}>
-            {aside}
+            {asideNode}
           </aside>
         ) : null}
       </div>
@@ -910,12 +957,12 @@ export default function PdfViewer({
 
       {sheet === 'contents' ? (
         <DeskSheet label={t('rr-rd-contents', { defaultValue: 'Contents' })} onClose={closeSheet}>
-          <Contents outline={outline} page={page} onGo={goTo} />
+          <Contents outline={outline} page={page} onGo={goTo} fallback={noOutline} />
         </DeskSheet>
       ) : null}
       {(sheet === 'paper' || sheet === 'cite') && aside ? (
         <DeskSheet label={asideName} onClose={closeSheet} {...(sheet === 'cite' ? { focus: CITE_TARGET } : {})}>
-          {aside}
+          {asideNode}
         </DeskSheet>
       ) : null}
     </div>
