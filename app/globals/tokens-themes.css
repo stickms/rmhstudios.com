@@ -336,6 +336,9 @@ html {
   /* A pointer-anchored context menu portalled to <body> (library): above every dialog and the
      shell, below tooltips. */
   --z-context-menu: 1000;
+  /* The library's book flight (components/library/book-flight.ts): a body-level layer that carries a book from the
+     shelf into the reader across the route change. Above every menu and dialog it could leave behind, below tooltips. */
+  --z-book-flight: 1500;
   /* Bedtime mode's dimming / desaturating layers: the top of the whole page, above the tooltip. */
   --z-bedtime: 2147483000;
   /* Tooltips portal to <body> and must clear the z-50 dialogs/sheets they can

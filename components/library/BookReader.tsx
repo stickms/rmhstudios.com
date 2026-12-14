@@ -54,6 +54,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { BookCanvas } from './BookCanvas';
 import { ReaderDetails } from './ReaderDetails';
 import { ReaderStagePlaceholder } from './ReaderShell';
+import { signalBookReady } from './book-flight';
 import { Slider } from '@/components/ui/slider';
 import { FindPanel } from './FindPanel';
 import { ReaderReadingTools, type ReaderTextSource } from '@/components/reading/ReaderReadingTools';
@@ -281,6 +282,23 @@ export function BookReader({ book, startPage }: { book: LibraryBook; startPage?:
       void task?.destroy().catch(() => {});
     };
   }, [book.url, hasToc]);
+
+  // Tell a book flight in progress (book-flight.ts) that the first page is drawn, so it can land on it. The page
+  // store renders asynchronously; wait for its first texture (at most two seconds), then one beat for the GPU.
+  useEffect(() => {
+    if (status !== 'ready') return;
+    let timer = 0;
+    let tries = 0;
+    const check = () => {
+      if (storeRef.current?.getTexture(1) || ++tries > 40) {
+        timer = window.setTimeout(signalBookReady, 80);
+        return;
+      }
+      timer = window.setTimeout(check, 50);
+    };
+    check();
+    return () => window.clearTimeout(timer);
+  }, [status]);
 
   // Keep the full raster sized to the page's on-screen resolution. Recomputes when the
   // display width (viewport resize / zoom), the quality cap, or the page aspect change,

@@ -12,9 +12,10 @@
 
 import { Cells } from '@/components/ui/rules';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, Link, useNavigate, useRouter } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { runLiquidOpen, liquidVTName } from '@/lib/view-transition';
+import { flyBookOpen } from '@/components/library/book-flight';
 import { createServerFn } from '@tanstack/react-start';
 import {
   BookOpen,
@@ -763,6 +764,7 @@ function BookSpine({
   const revealRef = useReveal();
   const menu = useContextMenu();
   const navigate = useNavigate();
+  const router = useRouter();
   const style = {
     '--book-hue': String(book.hue),
   } as React.CSSProperties;
@@ -810,9 +812,18 @@ function BookSpine({
           if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
           e.preventDefault();
           const cover = e.currentTarget.querySelector('.lib-book__cover') as HTMLElement | null;
-          runLiquidOpen(cover, liquidVTName('book', book.slug), () =>
-            navigate({ to: '/library/$slug', params: { slug: book.slug } } as never),
-          );
+          const open = () => navigate({ to: '/library/$slug', params: { slug: book.slug } } as never);
+          // The book flies off the shelf and opens into the reader (book-flight.ts), the route changing underneath
+          // it. Under Still the cover morphs into the reader as before.
+          // The flight IS this navigation's transition, so the router's own (the orbit turn) stands down: its snapshot
+          // of the column would be drawn over the flight.
+          const flyTo = () =>
+            navigate({ to: '/library/$slug', params: { slug: book.slug }, viewTransition: false } as never);
+          if (cover && flyBookOpen(cover, flyTo)) {
+            void router.preloadRoute({ to: '/library/$slug', params: { slug: book.slug } } as never).catch(() => {});
+            return;
+          }
+          runLiquidOpen(cover, liquidVTName('book', book.slug), open);
         }}
         aria-label={t('open-book', { title: book.title, defaultValue: 'Open {{title}}' })}
       >

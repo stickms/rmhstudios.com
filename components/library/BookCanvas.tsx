@@ -629,6 +629,9 @@ export function BookCanvas({
     <div
       ref={wrapRef}
       className="lib-canvas-wrap"
+      // Read by the book flight (book-flight.ts) to land the flown book on this one.
+      data-page-aspect={aspect}
+      data-single={single ? 'true' : 'false'}
       style={{
         width: `${zoom * 100}%`,
         height: `${zoom * 100}%`,
