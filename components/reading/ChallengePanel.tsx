@@ -2,11 +2,11 @@
  * L3 — the yearly reading challenge. Progress is derived from the member's
  * `read` shelf (finished-this-year books and their pages), so there is nothing
  * to log by hand: finish a book in the library reader, or shelve it as read.
- * `compact` is the library-page widget; the full panel is the library's My reading view (/library?view=reading).
+ * This is the full panel, in the library's My reading view (/library?view=reading&tab=challenge); the library page
+ * itself shows the one-line LibraryChallenge (./LibraryChallenge.tsx).
  */
 
 import { useEffect, useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Target } from 'lucide-react';
 import { toast } from '@/lib/toast';
@@ -21,17 +21,7 @@ import { daysLeftInYear, paceFor } from '@/lib/reading/goal';
 import { useGoal, useGoalMutations } from '@/lib/reading/client';
 import type { GoalProgress } from '@/lib/reading/schema';
 
-export default function ChallengePanel({
-  compact = false,
-  arrival: stripArrival,
-}: {
-  compact?: boolean;
-  /**
-   * The `arrive` class when the panel's container replaced a reserve of its own shape (LibraryReadingStrip): a goal
-   * that was already loaded at that moment replaced the reserve's skeleton, so it takes the one fade.
-   */
-  arrival?: string;
-}) {
+export default function ChallengePanel() {
   const { t } = useTranslation('f-reading');
   const { data: session } = useSession();
   const year = new Date().getUTCFullYear();
@@ -41,8 +31,8 @@ export default function ChallengePanel({
   const [unit, setUnit] = useState<'books' | 'pages'>('books');
   const [target, setTarget] = useState('');
   // One fade, on the goal alone (M9): the heading is static and never fades; the goal fades once, when it replaces
-  // ChallengeSkeleton (the panel's own, or the strip reserve's when the goal was ready as the strip landed).
-  const goalArrival = useArrival(!isPending) ?? stripArrival;
+  // ChallengeSkeleton.
+  const goalArrival = useArrival(!isPending);
   const hasGoal = Boolean(data?.goal);
   // Which shape the goal took, for the next visit's reserve (./ChallengeSkeleton.tsx).
   useEffect(() => {
@@ -50,7 +40,7 @@ export default function ChallengePanel({
   }, [session, isPending, hasGoal]);
 
   if (!session) {
-    return compact ? null : (
+    return (
       <SignedOutPrompt
         icon={Target}
         title={t('challenge-signed-out', { defaultValue: 'Sign in to set a reading goal' })}
@@ -175,15 +165,6 @@ export default function ChallengePanel({
             >
               {t('challenge-remove', { defaultValue: 'Remove goal' })}
             </Button>
-            {compact ? (
-              <Link
-                to="/library"
-                search={{ view: 'reading', tab: 'challenge' }}
-                className="ms-auto text-sm text-site-accent underline-offset-4 hover:underline"
-              >
-                {t('challenge-open', { defaultValue: 'My reading' })}
-              </Link>
-            ) : null}
           </div>
         ) : null}
         {goal && !form ? null : (

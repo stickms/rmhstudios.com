@@ -799,6 +799,7 @@ html[data-jelly-motion='still'] .globe-nav__dock::before {
   position: absolute;
   inset: -160%;
   border-radius: 50%;
+  corner-shape: round;
   background: radial-gradient(
     closest-side,
     var(--pastel-cream),
@@ -813,6 +814,7 @@ html[data-jelly-motion='still'] .globe-nav__dock::before {
   position: absolute;
   inset: -4%;
   border-radius: 50%;
+  corner-shape: round;
   /* The line a shade toward the ink, so the front reads on a pale page too. */
   box-shadow:
     0 0 0 0.6px color-mix(in oklab, var(--pastel-lilac) 80%, var(--site-text)),
@@ -830,6 +832,7 @@ html[data-jelly-motion='still'] .globe-nav__dock::before {
   top: 50%;
   left: 50%;
   border-radius: 50%;
+  corner-shape: round;
   box-shadow:
     0 0 0 0.3px color-mix(in oklab, var(--pastel-lilac) 60%, var(--site-text)),
     0 0 2.5cqi color-mix(in oklab, var(--pastel-lilac) 80%, transparent);
@@ -839,6 +842,7 @@ html[data-jelly-motion='still'] .globe-nav__dock::before {
   position: absolute;
   inset: -22%;
   border-radius: 50%;
+  corner-shape: round;
   background: conic-gradient(
     from 0deg,
     var(--pastel-cream),
@@ -855,6 +859,7 @@ html[data-jelly-motion='still'] .globe-nav__dock::before {
   position: absolute;
   inset: 6%;
   border-radius: 50%;
+  corner-shape: round;
   background: radial-gradient(closest-side, var(--nebula-deep-3) 0, rgb(6 4 14) 62%, transparent 74%);
   box-shadow: 0 0 6cqi 1cqi color-mix(in oklab, var(--pastel-lilac) 55%, transparent);
 }

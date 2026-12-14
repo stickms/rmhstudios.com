@@ -18,10 +18,9 @@ import { RunnableEmbed } from '@/components/code-embed/RunnableEmbed';
 import { VibeEmbedCardLazy } from '@/components/rmhvibe/VibeEmbedCardLazy';
 import { TradeShareCardLazy } from '@/components/feed/TradeShareCardLazy';
 import { PostPlusBadges } from '@/components/posts-plus/PostPlusBadgesLazy';
-import { GifEmbed } from './GifEmbedLazy';
 import { LinkPreview } from './LinkPreview';
 import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-link';
-import { PostImageGrid } from './PostImageGrid';
+import { FeedMedia } from './FeedMedia';
 import { SensitiveMedia } from './SensitiveMedia';
 import { postMediaVTName } from '@/lib/view-transition';
 import { UserAvatar } from './UserAvatar';
@@ -487,19 +486,21 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 />
               )}
 
-              {/* Image / GIF: hidden behind a content warning when marked sensitive */}
-              {/* `post-media` lets a wide panel set the picture beside the words. */}
+              {/* Image / GIF: the home row's media block (FeedMedia), at its one height and opening the full-screen
+                  viewer, hidden behind a content warning when marked sensitive. `post-media` lets a wide panel set
+                  the picture beside the words. */}
               {(item.gifUrl || (item.imageUrls && item.imageUrls.length > 0)) && (
                 <div data-slot="post-media" className="mt-3">
                   <SensitiveMedia sensitive={item.isSensitive}>
-                    {item.gifUrl && <GifEmbed url={item.gifUrl} gifAlt={item.gifAlt ?? null} />}
-                    {item.imageUrls && item.imageUrls.length > 0 && (
-                      <PostImageGrid
-                        urls={item.imageUrls}
-                        alts={item.imageAlts}
-                        heroName={postMediaVTName(actualId)}
-                      />
-                    )}
+                    <FeedMedia
+                      imageUrls={item.imageUrls}
+                      imageAlts={item.imageAlts}
+                      gifUrl={item.gifUrl}
+                      gifAlt={item.gifAlt}
+                      heroName={postMediaVTName(actualId)}
+                      linkGif
+                      className=""
+                    />
                   </SensitiveMedia>
                 </div>
               )}
@@ -581,18 +582,19 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                 className="t-body break-words whitespace-pre-wrap text-site-text"
               />
               {/* Original's media (server omits these for paid/non-public posts); a warning without a reason covers it alone */}
-              <SensitiveMedia sensitive={item.original.isSensitive}>
-              {item.original.gifUrl && <GifEmbed url={item.original.gifUrl} gifAlt={item.original.gifAlt ?? null} className="mt-2" />}
-              {!item.original.gifUrl &&
-                item.original.imageUrls &&
-                item.original.imageUrls.length > 0 && (
-                  <PostImageGrid
-                    urls={item.original.imageUrls}
-                    alts={item.original.imageAlts}
-                    className="mt-2"
+              {(item.original.gifUrl || (item.original.imageUrls && item.original.imageUrls.length > 0)) && (
+                <SensitiveMedia sensitive={item.original.isSensitive} className="mt-2">
+                  <FeedMedia
+                    // A GIF or pictures, never both, as the original was drawn.
+                    imageUrls={item.original.gifUrl ? undefined : item.original.imageUrls}
+                    imageAlts={item.original.imageAlts}
+                    gifUrl={item.original.gifUrl}
+                    gifAlt={item.original.gifAlt}
+                    linkGif
+                    className=""
                   />
-                )}
-              </SensitiveMedia>
+                </SensitiveMedia>
+              )}
               </ContentWarningCover>
             </div>
           )}

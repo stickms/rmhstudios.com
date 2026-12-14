@@ -107,6 +107,48 @@
     radial-gradient(80% 40% at 28% 0%, rgb(255 255 255 / 0.36), transparent 70%);
 }
 
+/* ── The hover (owner, 2026-12-14: "the book hover animation is pretty bad") ──────────────────────────────────────────
+   The swatch-book fan swung the pages out below the book, past its caption. Now the book is handled the way a hand
+   handles one: it lifts off the plinth and turns its fore-edge to you (orbit-books.css), the pages riffle apart about
+   the spine inside the book's own outline, the nearest first, a highlight runs once across the cover, and the light on
+   the plinth comes up under it. Leaving settles everything back from where it is (transitions, not keyframes).
+   COST: six leaf transforms and one sheen layer repainting for 0.9s on the hovered book; nothing at rest. Under Still
+   the pose changes with no movement and the sheen does not run. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__leaf {
+  transform-origin: 0 50%;
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book:is(:hover, :focus-visible) .lib-book__leaf {
+  transform: translateZ(calc(var(--thick) * var(--z))) rotateY(calc(5deg + var(--leaf) * 3.6deg));
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book .lib-book__edge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.46) 50%, transparent 58%) 100% 0 / 260% 100%
+    no-repeat;
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book:is(:hover, :focus-visible) .lib-book__edge::after {
+  background-position: 0% 0;
+  transition: background-position 900ms var(--ease-smooth) 80ms;
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book__3d::after {
+  transition:
+    opacity 420ms var(--ease-smooth),
+    scale 520ms var(--ease-overshoot);
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book:is(:hover, :focus-visible) .lib-book__3d::after {
+  opacity: 1;
+  scale: 1.06;
+}
+html[data-jelly-motion='still'] :is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book .lib-book__edge::after {
+  display: none;
+}
+html[data-jelly-motion='still'] :is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book__3d::after {
+  transition: none;
+}
+
 /* ── The page block: flat sides between the corners, and the slices at the corners ───────────────────────────────── */
 
 :is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover::after {

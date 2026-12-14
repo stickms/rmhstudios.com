@@ -2,8 +2,10 @@
 
    An entry sheet (redesign E4, lib/__tests__/css-split-contract.test.ts): the partials are the one sheet this file used
    to be, imported in its order, so the cascade is unchanged. base: the shell column, page heads and the post actions;
-   home: the home feed, its composer and the studio releases; posts: the ripple, link cards, today's question, posts on
-   thread, profile and tag pages, and the arrivals. */
+   home: the home feed, its composer and the studio releases; media: a post's pictures and GIF wherever it is listed
+   (FeedMedia); posts: the ripple, link cards, today's question, posts on thread, profile and tag pages, and the
+   arrivals. */
 @import './feed/base.css';
 @import './feed/home.css';
+@import './feed/media.css';
 @import './feed/posts.css';

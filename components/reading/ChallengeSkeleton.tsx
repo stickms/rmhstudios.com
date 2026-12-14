@@ -1,6 +1,7 @@
 /**
  * The reading challenge's loading shape (L3, ./ChallengePanel.tsx), the same height as what replaces it so the
- * library page below it never moves when the goal lands (M6). The goal has two shapes: the form that sets one, or the
+ * library page below it never moves when the goal lands (M6). LibraryChallenge, the library's one-line version, reads
+ * the remembered shape too (`useRememberedGoalShape`). The goal has two shapes: the form that sets one, or the
  * progress toward it. Which one a member last saw is kept on this device (`rememberGoalShape`), so their next visit
  * reserves the right one; a first visit reserves the form. Server markup and hydration always draw the form.
  */
@@ -30,9 +31,14 @@ export function rememberGoalShape(shape: GoalShape) {
 
 const subscribe = () => () => undefined;
 
+/** The shape this device last saw the member's goal take; the form on the server and during hydration. */
+export function useRememberedGoalShape(): GoalShape {
+  return useSyncExternalStore(subscribe, readShape, () => 'form' as const);
+}
+
 /** The goal's body while it loads: the form's row of controls and its help line, or the progress block. */
 export function ChallengeSkeleton() {
-  const shape = useSyncExternalStore(subscribe, readShape, () => 'form' as const);
+  const shape = useRememberedGoalShape();
   if (shape === 'progress') {
     return (
       <div aria-hidden>

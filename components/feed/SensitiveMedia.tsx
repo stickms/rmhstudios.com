@@ -33,8 +33,9 @@ export function SensitiveMedia({
     return className ? <div className={className}>{children}</div> : <>{children}</>;
   }
 
-  // Not blurred (R1, B2: no filter on the site tier) and not mounted either: a solid cover in a reserved box, so the
-  // picture is not fetched until the viewer opts in.
+  // Not blurred (R1, B2: no filter on the site tier) and not mounted either: a solid cover in the media block's own
+  // reserved frame (FeedMedia, feed/media.css), so the picture is not fetched until the viewer opts in and revealing it
+  // in a list moves nothing below.
   return (
     <div className={className}>
       <button
@@ -43,12 +44,10 @@ export function SensitiveMedia({
           e.stopPropagation();
           setRevealed(true);
         }}
-        className="flex aspect-[16/10] w-full flex-col items-center justify-center gap-1 rounded-site border border-site-border bg-site-bg-subtle text-center hover:bg-site-surface-hover"
+        className="feed-media__frame feed-media__frame--cover feed-media__reveal"
       >
         <EyeOff className="size-5 text-site-text-muted" aria-hidden="true" />
-        <span className="text-sm font-semibold text-site-text">
-          {t('sensitive-content', { defaultValue: 'Sensitive content' })}
-        </span>
+        <span>{t('sensitive-content', { defaultValue: 'Sensitive content' })}</span>
         <span className="text-xs text-site-text-muted">
           {t('sensitive-content-reveal', { defaultValue: 'Click to view' })}
         </span>

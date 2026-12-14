@@ -5,6 +5,7 @@ import { BlurImage } from '@/components/ui/BlurImage';
 import { GifEmbed } from '@/components/feed/GifEmbedLazy';
 import { AltChip } from '@/components/feed/AltChip';
 import { liquidVTName, runLiquidOpen } from '@/lib/view-transition';
+import { cn } from '@/lib/utils';
 
 /** Tiles rendered inline; anything past this is summarised as "+N" on the last one. */
 const MAX_TILES = 4;
@@ -24,20 +25,30 @@ interface FeedMediaProps {
   sensitive?: boolean;
   /** The feed's first post: its picture is above the fold, so it loads eagerly at high priority (LCP). */
   priority?: boolean;
+  /** The first picture's `view-transition-name`, so it morphs into the post page's picture (`postMediaVTName`). */
+  heroName?: string;
+  /** Wrap the GIF in a link to its source. Off in the home row, which is itself one link (no anchor in an anchor). */
+  linkGif?: boolean;
+  /** The block's gutter above it; `mt-3` under a post's text. */
+  className?: string;
 }
 
 /**
- * Post media in a feed row, at ONE height (owner, 2026-12-14: "enforce a constant image height in the feed ... images
- * can be clicked to full-screen modal it"). Every picture block is `--feed-media-h` tall (feed/home.css), whatever the
- * pictures' shapes and whether they have loaded: the frame is drawn from the first paint with a still skeleton in each
- * tile, the pictures fill their tiles (cover) and fade in over it, and nothing below the row ever moves. One picture
- * fills the frame; two sit side by side; three are one tall and two stacked; four are a 2×2.
+ * Post media wherever a post is listed, at ONE height (owner, 2026-12-14: "enforce a constant image height in the feed
+ * ... images can be clicked to full-screen modal it"; and "profile posts on a profile page dont adhere to media height
+ * restrictions"). The home row (FeedRow) and the post card (RMHarkCard: profile, thread, community, tag, series, related
+ * and explore lists) both draw their pictures here, so there is one set of rules (feed/media.css) and no second copy.
+ * Every picture block is `--feed-media-h` tall, whatever the pictures' shapes and whether they have loaded: the frame
+ * is drawn from the first paint with a still skeleton in each tile, the pictures fill their tiles (cover) and fade in
+ * over it, and nothing below the row ever moves. One picture fills the frame; two sit side by side; three are one tall
+ * and two stacked; four are a 2×2.
  *
- * Each tile is a button above the row's stretch link (`.lq-post__hit`): it opens the full-screen viewer at that picture
- * (the post page's `Lightbox`, a separate chunk) and the rest of the row still opens the post.
+ * Each tile is a button above the row's stretch link (`.lq-post__hit`) or the card's own click: it opens the full-screen
+ * viewer at that picture (the post page's `Lightbox`, a separate chunk) and the rest of the row still opens the post.
  *
  * Sensitive media is not blurred (R1, B2: no filter on the site tier) and is not fetched either: the frame holds a solid
- * cover with a static label, at the same height, and the picture never loads until the post is opened.
+ * cover with a static label, at the same height, and the picture never loads until the post is opened. The card wraps
+ * this in `SensitiveMedia` instead, whose press-to-reveal cover takes the same frame.
  */
 export const FeedMedia = memo(function FeedMedia({
   imageUrls,
@@ -46,6 +57,9 @@ export const FeedMedia = memo(function FeedMedia({
   gifAlt,
   sensitive,
   priority = false,
+  heroName,
+  linkGif = false,
+  className = 'mt-3',
 }: FeedMediaProps) {
   const { t } = useTranslation('feed');
   const [open, setOpen] = useState<number | null>(null);
@@ -60,7 +74,7 @@ export const FeedMedia = memo(function FeedMedia({
 
   if (sensitive) {
     return (
-      <div className="feed-media__frame feed-media__frame--cover mt-3">
+      <div className={cn('feed-media__frame feed-media__frame--cover', className)}>
         <EyeOff className="size-4" aria-hidden />
         {t('sensitive-content', { defaultValue: 'Sensitive content' })}
       </div>
@@ -68,12 +82,12 @@ export const FeedMedia = memo(function FeedMedia({
   }
 
   return (
-    <div className="mt-3">
+    <div className={className || undefined}>
       {gifUrl && (
         <GifEmbed
           url={gifUrl}
           gifAlt={gifAlt ?? null}
-          linked={false}
+          linked={linkGif}
           className="feed-media__frame feed-media__gif"
         />
       )}
@@ -88,6 +102,7 @@ export const FeedMedia = memo(function FeedMedia({
                 key={url}
                 type="button"
                 className="feed-media__tile"
+                style={heroName && i === 0 ? { viewTransitionName: heroName } : undefined}
                 aria-label={
                   alt
                     ? t('open-image-described', { alt, defaultValue: 'Open image: {{alt}}' })

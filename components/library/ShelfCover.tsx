@@ -10,9 +10,14 @@
 import { useCallback, useRef, type ComponentProps } from 'react';
 import { BlurImage } from '@/components/ui/BlurImage';
 
-/** The narrowest and widest a volume may be, so a stray banner or strip image still reads as a book. */
-const MIN_ASPECT = 0.55;
-const MAX_ASPECT = 1;
+/**
+ * The narrowest and widest a volume may be, so a stray banner or strip image still reads as a book. Landscape books
+ * (picture books, slide decks, comics in oblong) are real, so a volume may be half again as wide as it is tall
+ * (owner, 2026-12-14: "the book models dont handle different aspect ratios"); the volume's width leads and it stands
+ * shorter on the plinth (orbit-books.css), so nothing is cropped inside these bounds.
+ */
+const MIN_ASPECT = 0.4;
+const MAX_ASPECT = 1.6;
 
 export function ShelfCover(props: ComponentProps<typeof BlurImage>) {
   const anchor = useRef<HTMLSpanElement>(null);

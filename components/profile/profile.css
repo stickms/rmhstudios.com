@@ -9,6 +9,9 @@
 }
 .site-shell .lq-profile > .profile-head__banner {
   margin: calc(8px - var(--lq-profile-pad)) calc(8px - var(--lq-profile-pad)) 20px;
+  /* Auto, not the box's own 100%: at 100% the two negative margins only moved it toward the start, so it sat
+     off centre with the pool's padding left at the end (owner, 2026-12-14). Auto takes both margins. */
+  inline-size: auto;
   border-radius: var(--lq-media-radius);
   overflow: hidden;
 }
@@ -26,7 +29,8 @@
 
 /* The pool's fill, curve and 24px foot are site-shell.css's (`.profile-head`); its padding and contents are here. */
 .site-shell .lq-profile {
-  --lq-profile-pad: 20px;
+  /* 24px, the Orbit plate's padding (site-shell.css reads this too); the banner is inset from it. */
+  --lq-profile-pad: 24px;
   padding: var(--lq-profile-pad);
 }
 .lq-profile__id {
@@ -150,10 +154,10 @@
   line-height: 24px;
 }
 @media (max-width: 639.98px) {
-  /* A phone (the mock's 390): the pool runs nearer the edge, 8px from the screen on its 24px curve, with 16px inside;
+  /* A phone (the mock's 390): the pool runs nearer the edge, 8px from the screen on its 24px curve;
      the face is 72px in its moat; the counts close up so three fit on one line at 360; the two pills share the row. */
   .site-shell .lq-profile {
-    --lq-profile-pad: 16px;
+    --lq-profile-pad: 24px;
     margin-inline: -8px;
     border-radius: calc(var(--site-radius-pool) - 4px);
   }
@@ -171,7 +175,7 @@
 }
 @media (min-width: 640px) {
   .site-shell .lq-profile {
-    --lq-profile-pad: 32px;
+    --lq-profile-pad: 24px;
   }
   .lq-profile__id {
     gap: 24px;
