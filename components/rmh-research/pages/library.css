@@ -117,3 +117,16 @@
   .rr .lb-head-row { align-self: start; }
   .rr .lb-plate { display: block; grid-column: 2; grid-row: 1 / span 2; align-self: start; }
 }
+
+/* F7: notices on saved papers. Ink rules and words, like the paper page's banner; never colour alone. */
+.rr .lb-notice { margin: 0; font-size: var(--rr-type-s); font-weight: var(--rr-w-label); }
+.rr .lb-notice .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+.rr .lb-notices { display: grid; gap: 6px; margin: 16px 0 0; padding-block: 10px; border-block: var(--rr-c) solid var(--rr-ink); }
+.rr .lb-notices-h { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
+.rr .lb-notices-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.rr .lb-notices-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
+.rr .lb-notices-title { display: inline-flex; align-items: center; min-block-size: 44px; overflow-wrap: anywhere; }
+.rr .lb-notices-kind,
+.rr .lb-notices-src,
+.rr .lb-notices-basis { margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .lb-notices-basis { padding-top: 16px; }
