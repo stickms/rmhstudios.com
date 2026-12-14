@@ -26,91 +26,12 @@
   padding-bottom: var(--site-page-bottom-space);
 }
 
-/* Page headers (Broadsheet, 2026-12-14; docs/design-language.md section 11). The head is set like the front of a file
-   in a drawer: a FOLIO line in the mono face (the page's path, RMH / SETTINGS / LOOK, with a hairline running to the
-   column's end), then the title in the display face, ultra-condensed capitals at 800 (Mosby's Files' monumental
-   headings), then one line in the muted ink. Printer's crop marks stand at the head's four corners (Carter Ogunsola's
-   frame) and a 2px ink rule closes it, drawn from the inline start as the page arrives. Nothing is boxed and nothing is
-   sticky: the head scrolls with the page.
-
-   Motion: each title word rises out of its own line (45ms apart, 760ms on the expo ease-out), the folio's hairline and
-   the closing rule draw in, and the description is uncovered left to right like ink taking to paper (MONOLOG's
-   read-as-you-go statement). Transform, clip and mask only, once per arrival; nothing runs at rest, and under Still and
-   reduced motion the head is simply there. */
+/* Page headers (Meniscus, 2026-12-08). The title is the page's name, one per page: 26.6px at 600, -0.022em, set on the
+   ground with no band behind it. Its tabs or action sit beside it on desktop and wrap under it on a phone. Above it,
+   only when the page has somewhere to go back to, a quiet back pill. Below it, one line of explanation in the muted
+   ink. Nothing is boxed and nothing is sticky: the header scrolls with the page. */
 .page-heading {
-  position: relative;
-  margin: 4px 0 24px;
-  padding-block: 14px 18px;
-}
-/* Crop marks: four 10px L-shaped corners, 6px outside the head, in the muted ink. One static background. */
-.site-shell .page-heading::before {
-  content: '';
-  position: absolute;
-  inset: 0 -8px;
-  pointer-events: none;
-  --cm: color-mix(in oklab, var(--site-text) 38%, transparent);
-  background:
-    linear-gradient(var(--cm), var(--cm)) left top / 10px 1px no-repeat,
-    linear-gradient(var(--cm), var(--cm)) left top / 1px 10px no-repeat,
-    linear-gradient(var(--cm), var(--cm)) right top / 10px 1px no-repeat,
-    linear-gradient(var(--cm), var(--cm)) right top / 1px 10px no-repeat,
-    linear-gradient(var(--cm), var(--cm)) left bottom / 10px 1px no-repeat,
-    linear-gradient(var(--cm), var(--cm)) left bottom / 1px 10px no-repeat,
-    linear-gradient(var(--cm), var(--cm)) right bottom / 10px 1px no-repeat,
-    linear-gradient(var(--cm), var(--cm)) right bottom / 1px 10px no-repeat;
-}
-/* The closing rule: 2px of ink across the column, with a 6px registration square at its inline end. */
-.site-shell .page-heading::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: 2px;
-  background: var(--site-text);
-  transform-origin: left center;
-  animation: bs-rule-draw 900ms var(--ease-out-expo) 120ms both;
-}
-[dir='rtl'] .site-shell .page-heading::after {
-  transform-origin: right center;
-}
-
-.page-heading__folio {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-block-end: 14px;
-  min-inline-size: 0;
-}
-.page-heading__folio-path {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0;
-  min-inline-size: 0;
-  font-family: var(--site-font-mono);
-  font-size: 11px;
-  line-height: 16px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--site-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-}
-.page-heading__folio-sep {
-  padding-inline: 0.55em;
-  opacity: 0.6;
-}
-/* The hairline from the folio to the column's end: the tab's edge. */
-.page-heading__folio::after {
-  content: '';
-  flex: 1 1 auto;
-  block-size: 1px;
-  min-inline-size: 24px;
-  background: color-mix(in oklab, var(--site-text) 22%, transparent);
-  transform-origin: left center;
-  animation: bs-rule-draw 1100ms var(--ease-out-expo) 60ms both;
-}
-[dir='rtl'] .page-heading__folio::after {
-  transform-origin: right center;
+  margin: 0 0 20px;
 }
 
 .page-heading__meta,
@@ -124,26 +45,26 @@
   margin-block-end: 12px;
 }
 
-/* Back: a flush mono word with an arrow in a 28px ink-ruled square (MONOLOG's boxed arrow), not a pill. */
 .site-shell .page-heading__back {
   position: relative;
-  gap: 10px;
+  gap: 6px;
   min-block-size: 36px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
+  padding-inline: 12px 16px;
+  border-radius: var(--site-radius-pill);
+  background: var(--lq-pool, var(--site-bg-subtle));
   color: var(--site-text);
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 14px;
+  font-weight: 600;
   text-decoration: none;
+  transition: background-color 90ms ease;
 }
 .page-heading__back::after {
   content: '';
   position: absolute;
   inset: -5px; /* from the padding box, inside the 1px border */
+}
+.page-heading__back:hover {
+  background: var(--lq-pool-2, var(--site-bg-subtle));
 }
 /* Home's head (spec decision 4): "Home" at 26.6px with, after a previous visit, one muted live line under it; the tabs
    capsule beside it from 1024px and under it on a phone. No band behind it: the head is set on the ground. */
@@ -226,20 +147,9 @@ html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
   }
 }
 .page-heading__back svg {
-  box-sizing: content-box;
-  inline-size: 14px;
-  block-size: 14px;
-  padding: 6px;
-  border: 1px solid var(--site-text);
-  border-radius: var(--site-radius-block);
-  stroke-width: 1.75;
-  transition:
-    background-color 90ms ease,
-    color 90ms ease;
-}
-.page-heading__back:hover svg {
-  background: var(--site-text);
-  color: var(--site-bg);
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 1.5;
 }
 [dir='rtl'] .page-heading__back svg {
   transform: scaleX(-1);
@@ -251,8 +161,7 @@ html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
 
 .page-heading__content {
   justify-content: space-between;
-  align-items: flex-end;
-  gap: 14px 16px;
+  gap: 12px 16px;
   flex-wrap: wrap;
   min-block-size: 48px;
 }
@@ -260,110 +169,23 @@ html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
 .page-heading h1 {
   text-wrap: balance;
 }
-/* The title: ultra-condensed display capitals, 40px on a phone to 74px at 1024px and up. */
 .site-shell .page-heading .t-title {
-  margin: 0;
-  font-family: var(--site-font-title);
-  font-size: clamp(2.5rem, 6.4vw + 0.4rem, 4.625rem);
-  font-weight: 800;
-  font-stretch: 62%;
-  line-height: 0.88;
-  letter-spacing: -0.005em;
-  text-transform: uppercase;
-}
-/* Someone's own words (an article's title) keep their case and sit at a reading width. */
-.site-shell .page-heading .t-title[data-user-text] {
-  font-size: clamp(2rem, 4.2vw + 0.6rem, 3.25rem);
-  font-stretch: 75%;
-  line-height: 0.98;
-  text-transform: none;
-}
-/* Arabic has no capitals and no condensed cut: Noto Naskh Arabic at 700, at a line height its marks need. */
-.site-shell :lang(ar) .page-heading .t-title,
-.site-shell .page-heading .t-title:lang(ar) {
-  font-weight: 700;
-  font-stretch: 100%;
-  line-height: 1.25;
-  letter-spacing: 0;
-}
-.page-heading__word {
-  display: inline-block;
-  vertical-align: top;
-  /* The clip that the word rises out of, with room above for an accent and below for a descender. */
-  overflow: clip;
-  padding-block: 0.12em 0.06em;
-  margin-block: -0.12em -0.06em;
-}
-.page-heading__word > span {
-  display: inline-block;
-  animation: bs-word-rise 760ms var(--ease-out-expo) calc(80ms + var(--i, 0) * 45ms) both;
+  font-size: 1.66rem;
+  line-height: 32px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
 }
 .site-shell .page-heading [data-slot='page-description'] {
-  max-inline-size: 52ch;
-  margin-block-start: 14px;
+  margin-block-start: 4px;
   color: var(--site-text-muted);
   font-size: 15px;
   line-height: 22px;
-  mask-image: linear-gradient(90deg, black 40%, transparent 60%);
-  mask-size: 260% 100%;
-  animation: bs-ink-take 900ms var(--ease-out-expo) 260ms both;
-}
-[dir='rtl'] .site-shell .page-heading [data-slot='page-description'] {
-  mask-image: linear-gradient(270deg, black 40%, transparent 60%);
-  animation-name: bs-ink-take-rtl;
 }
 
 .page-heading [data-slot='page-description'] {
   max-inline-size: 60ch;
   margin-block-start: 6px;
   color: var(--site-text-muted);
-}
-
-@keyframes bs-word-rise {
-  from {
-    transform: translateY(105%);
-  }
-}
-@keyframes bs-rule-draw {
-  from {
-    transform: scaleX(0);
-  }
-}
-@keyframes bs-ink-take {
-  from {
-    mask-position: 100% 0;
-  }
-  to {
-    mask-position: 0 0;
-  }
-}
-@keyframes bs-ink-take-rtl {
-  from {
-    mask-position: 0 0;
-  }
-  to {
-    mask-position: 100% 0;
-  }
-}
-
-/* The still path: the head is complete at once. */
-html[data-jelly-motion='still'] .page-heading :is(.page-heading__word > span, [data-slot='page-description']),
-html[data-jelly-motion='still'] .page-heading::after,
-html[data-jelly-motion='still'] .page-heading__folio::after {
-  animation: none;
-}
-html[data-jelly-motion='still'] .page-heading [data-slot='page-description'] {
-  mask-image: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .page-heading :is(.page-heading__word > span, [data-slot='page-description']),
-  .page-heading::after,
-  .page-heading__folio::after {
-    animation: none;
-  }
-  .page-heading [data-slot='page-description'] {
-    mask-image: none;
-  }
 }
 
 /* Post page (`PostDetail`): one column, one spine. The post, the reply field, every reply and the related posts are items

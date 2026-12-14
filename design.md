@@ -97,17 +97,10 @@ The values live in `app/globals/tokens-themes.css` and are pinned, with the cont
 | `--site-success`       | `#167d3a` | `#3fb26b` | Confirmation                            |
 | `--site-radius`        | `8px`     | `8px`     | Controls, pictures                      |
 | `--site-radius-sm`     | `4px`     | `4px`     | Tags, small chips                       |
-| `--site-radius-pool`   | `10px`    | `10px`    | Broadsheet sheets (a folder's corner)   |
-| `--site-radius-pill`   | `999px`   | `999px`   | Faces, counts, the switch's knob        |
-| `--site-radius-block`  | `3px`     | `3px`     | Broadsheet blocks: buttons, fields, menus |
-| `--site-radius-tab`    | `10px`    | `10px`    | A folder tab's two top corners          |
+| `--site-radius-pool`   | `28px`    | `28px`    | Meniscus pools and sheets               |
+| `--site-radius-pill`   | `999px`   | `999px`   | Meniscus pills, capsules, droplets      |
 | `--chrome-flat`        | `#737c87` | `#6b7480` | A chrome thumb at rest                  |
 | `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient    |
-
-Broadsheet (2026-12-14, docs/design-language.md section 11) cuts the site tier square: a control is a block on
-`--site-radius-block`, a folder tab rounds only its top corners on `--site-radius-tab`, and a surface is a sheet on
-`--site-radius-pool`. It adds no colour: the misregistration plate under a hovered button is `--site-accent`, and
-sheets cast a hard offset shadow of ink at 16%.
 
 Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
 defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
@@ -147,14 +140,6 @@ split them. Seven classes carry the shared scale (`app/styles/steel-type.css`):
 | `t-prose`   | 16 / 1.6       | 400        | 0        | Long reading                  |
 | `t-label`   | 13 / 1.3       | 600, muted | 0        | A group heading, a small head |
 | `t-meta`    | 12 / 1.3, mono | 400, muted | 0        | Time, kind, handle metadata   |
-
-**Broadsheet's title face (2026-12-14).** `--site-font-title` is **Anybody** (OFL, `app/fonts/broadsheet.css`, `swap`
-behind a metric-matched 'Anybody Fallback', its Latin file preloaded on the site tier only), with Noto Naskh Arabic for
-Arabic titles. A page's name (`PageLayout`'s head) is set in it at 800, condensed to 62% and in capitals, 40 to 74px;
-a person's own words as a title stay in their case at 75%. On the site tier `t-heading` takes the face at 88% and 750
-(its own case), `t-label` becomes mono capitals at 11px tracked 0.08em, and button labels and tab labels are the face
-at 85 to 88% in capitals. Arabic takes no tracking and the face's full width. `--site-font-display` is unchanged (the
-body stack), so a bespoke page or a game that reads it keeps its face.
 
 These are the defaults a site page gets, and what its body copy, controls and data are set in. A design may go past them
 for display type: another face, any weight, any tracking, capitals. A new face is self-hosted with its licence text and

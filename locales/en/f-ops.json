@@ -10,7 +10,6 @@
   "cohorts-loading": "Loading cohorts",
   "cohorts-recompute": "Recompute now",
   "cohorts-recompute-failed": "Could not recompute.",
-  "cohorts-table-label": "Weekly retention by cohort",
   "dead-failed": "Could not load route views.",
   "dead-flagged": "Candidates for consolidation ({{count}})",
   "dead-flagged_one": "Candidates for consolidation ({{count}})",

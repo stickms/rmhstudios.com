@@ -608,16 +608,12 @@ describe('FOUC contract: fonts', () => {
     // metric-matched 'Literata Fallback' (design.md section 3), with the two Formula faces and Noto Naskh Arabic beside
     // it; the RMH Research test below holds that contract. The folio sheet's faces stay `optional`
     // (`rmh-research-legacy.css`).
-    // `broadsheet.css` is `swap` too (Broadsheet, 2026-12-14): Anybody sets every site-tier page title behind a
-    // metric-matched 'Anybody Fallback', preloaded on the site tier by __root.tsx, so `optional` would only ever set a
-    // title in Arial for a visit; Noto Naskh Arabic (Arabic subset) sets the same titles in Arabic. Its test is last.
     const exempt = new Set([
       'choice-rules.css',
       'rmh-capital.css',
       'rmhcalculator.css',
       'deeplink-clinic.css',
       'rmh-research.css',
-      'broadsheet.css',
     ]);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.css') && !exempt.has(f))) {
       const css = readFileSync(join(dir, file), 'utf8');
@@ -690,23 +686,6 @@ describe('FOUC contract: RMH Research swaps behind a metric-matched fallback', (
     }
     const fallback = faces.find((f) => f.includes("font-family: 'Literata Fallback';"));
     expect(fallback, 'missing the Literata Fallback face').toBeDefined();
-    expect(fallback).toMatch(/size-adjust:/);
-    expect(fallback).toMatch(/ascent-override:/);
-    expect(fallback).toMatch(/descent-override:/);
-  });
-});
-
-describe('FOUC contract: Broadsheet swaps behind a metric-matched fallback', () => {
-  it('Anybody and Noto Naskh Arabic are swap, and an Anybody Fallback face carries size and metric overrides', () => {
-    const css = readFileSync(join(REPO, 'app/fonts/broadsheet.css'), 'utf8');
-    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
-    for (const family of ['Anybody', 'Noto Naskh Arabic']) {
-      const own = faces.filter((f) => f.includes(`font-family: '${family}';`));
-      expect(own.length, family).toBeGreaterThan(0);
-      for (const face of own) expect(face).toMatch(/font-display:\s*swap;/);
-    }
-    const fallback = faces.find((f) => f.includes("font-family: 'Anybody Fallback';"));
-    expect(fallback, 'missing the Anybody Fallback face').toBeDefined();
     expect(fallback).toMatch(/size-adjust:/);
     expect(fallback).toMatch(/ascent-override:/);
     expect(fallback).toMatch(/descent-override:/);

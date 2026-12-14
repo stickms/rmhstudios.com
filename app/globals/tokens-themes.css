@@ -190,11 +190,6 @@ html {
   --site-font-reading: var(--site-font-body);
   /* Steel §3: no display face. The display token is the body stack. */
   --site-font-display: var(--site-font-body);
-  /* Broadsheet (2026-12-14, design.md section 3): the title face is Anybody, a variable grotesque from ultra-condensed
-     to extra-expanded (app/fonts/broadsheet.css). Page titles, folios, tabs, button labels and big numerals are set
-     in it; body copy and data stay in the body face. Arabic titles take Noto Naskh Arabic, which Anybody lacks. Its
-     own token, not `--site-font-display`, so a bespoke page or game that reads the display token keeps its face. */
-  --site-font-title: 'Anybody', 'Noto Naskh Arabic', 'Anybody Fallback', var(--site-font-body);
   --site-font-mono: var(--font-default-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --site-border-width: 1px;
   --site-card-transform: none;
@@ -663,14 +658,11 @@ html {
   --site-radius: 8px; /* controls, pictures */
   --site-radius-sm: 4px; /* tags, small chips */
   --site-control-radius: 8px;
-  /* Broadsheet (2026-12-14, design.md section 2): a sheet (a surface: the stem, the composer, a settings group, a
-     release tile) is cut nearly square, 10px, like the corner of a folder; a block (a button, a field, a menu) is 3px;
-     a folder tab's two top corners are 10px. A pill stays a full round end, for faces, counts and the switch. Every
-     other curve on the site tier is one of these, or the globe's own circle. */
-  --site-radius-pool: 10px;
+  /* Meniscus (design.md section 2): the two larger curves. A pool (a poured surface: the stem, the composer, a release
+     tile) is 28px; a pill (buttons, capsules, avatars, the index droplet) is a full round end. Every other curve on the
+     site tier is one of these four, or the globe's own circle. */
+  --site-radius-pool: 28px;
   --site-radius-pill: 999px;
-  --site-radius-block: 3px;
-  --site-radius-tab: 10px;
   /* K10: the one focus ring, on every focusable element. */
   --focus-ring: var(--site-text);
   /* Chrome (§4): the flat thumb at rest and the six stops of the chrome gradient, top to bottom. They are only read by

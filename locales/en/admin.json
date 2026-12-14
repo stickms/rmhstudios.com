@@ -125,7 +125,6 @@
   "bot-traders-save-error": "Could not save the trader settings.",
   "bot-traders-saved": "Saved. The trader bots pick it up within a minute.",
   "bot-traders-share": "% of the bot pool that trades",
-  "bot-traders-table-label": "Trader bots",
   "bot-traders-tier-average": "Average %",
   "bot-traders-tier-skilled": "Skilled %",
   "bot-traders-tier-sloppy": "Sloppy %",

@@ -44,9 +44,6 @@ import { accountAppearanceSeed, type AppearanceSeed } from '@/lib/appearance/acc
 // the split, lib/style-tier.ts picks per route.
 import siteTierCss from '@/app/site-tier.css?url';
 import appTierCss from '@/app/app-tier.css?url';
-// Broadsheet's display face (app/fonts/broadsheet.css): every site-tier page title is set in it, so its Latin file is
-// preloaded beside the sheet on the site tier and nowhere else (the app tier never uses it).
-import broadsheetLatin from '@/app/fonts/vendor/@fontsource-variable/anybody/files/anybody-latin-wdth-normal.woff2?url';
 import { hasStylesheet, styleTierFor } from '@/lib/style-tier';
 // The Latin subset of the self-hosted body font. Imported for its hashed URL so
 // the document can PRELOAD it — see the `links` block in `head()` below.
@@ -477,9 +474,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       links: [
         ...ROOT_LINKS,
         ...fontLinks.preloads,
-        ...(appCss === siteTierCss
-          ? [{ rel: 'preload', as: 'font', type: 'font/woff2', href: broadsheetLatin, crossOrigin: 'anonymous' as const }]
-          : []),
         { rel: 'stylesheet', href: appCss },
         ...fontLinks.sheets,
       ],

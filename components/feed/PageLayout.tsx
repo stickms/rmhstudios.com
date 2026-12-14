@@ -1,83 +1,11 @@
-import { useId, type CSSProperties } from 'react';
-import { Link, useRouter } from '@tanstack/react-router';
+import { useId } from 'react';
+import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Breadcrumbs, type BreadcrumbItem } from '@/components/ui/breadcrumbs';
 import { cn } from '@/lib/utils';
-import { useRenderedPathname } from '@/components/shell/shell-router-state';
 import { AnimatedMain } from './AnimatedMain';
 import { ContextRail } from './ContextRail';
-
-/**
- * The folio over a page's title (Broadsheet, 2026-12-14): the page's place in the site written as a file path,
- * `RMH / SETTINGS / APPEARANCE`, in the mono face, after the tab of a file in a drawer (Mosby's Files) and a print
- * shop's job ticket (Carter Ogunsola). It repeats what the URL and the breadcrumbs already say, so it is hidden from a
- * screen reader. A long segment (an id) is cut to its first eight characters.
- */
-export function folioSegments(pathname: string): string[] {
-  return pathname
-    .split('/')
-    .filter(Boolean)
-    .map((seg) => {
-      let s = seg;
-      try {
-        s = decodeURIComponent(seg);
-      } catch {
-        // A malformed escape stays as it was written.
-      }
-      s = s.replace(/^[$@]/, '').replace(/[-_.]+/g, ' ');
-      return s.length > 18 ? `${s.slice(0, 8)}…` : s;
-    });
-}
-
-function FolioPath() {
-  // Rendered only under a router (a component test may mount PageLayout bare).
-  const { t } = useTranslation('feed');
-  const segments = folioSegments(useRenderedPathname());
-  return (
-    <div className="page-heading__folio" aria-hidden>
-      <bdi dir="ltr" className="page-heading__folio-path">
-        <span>{t('folio-root', { defaultValue: 'RMH' })}</span>
-        {segments.map((seg, i) => (
-          <span key={`${i}-${seg}`}>
-            <span className="page-heading__folio-sep">/</span>
-            {seg}
-          </span>
-        ))}
-      </bdi>
-    </div>
-  );
-}
-
-function Folio() {
-  const router = useRouter({ warn: false });
-  return router ? <FolioPath /> : null;
-}
-
-/**
- * The title, word by word (Broadsheet): each word rises out of its own line box when the page arrives, 45ms after the
- * one before, so the name is set like a headline being pulled from a press. Words, never letters: splitting a word
- * would break Arabic shaping and ligatures. The heading keeps the whole title as its accessible name. Under Still and
- * reduced motion the words are simply there (feed/base.css).
- */
-function KineticTitle({ text }: { text: string }) {
-  const parts = text.split(/(\s+)/);
-  let n = 0;
-  return (
-    <>
-      {parts.map((part, i) => {
-        if (!part) return null;
-        if (/^\s+$/.test(part)) return part;
-        const index = n++;
-        return (
-          <span key={i} className="page-heading__word" style={{ '--i': Math.min(index, 12) } as CSSProperties}>
-            <span>{part}</span>
-          </span>
-        );
-      })}
-    </>
-  );
-}
 
 interface PageFrameProps {
   children: React.ReactNode;
@@ -203,7 +131,6 @@ export function PageLayout({
           className="page-heading"
           aria-describedby={description ? descriptionId : undefined}
         >
-          <Folio />
           {backTo && (
             <div className="page-heading__meta">
               <Link
@@ -229,18 +156,13 @@ export function PageLayout({
 
           <div className="page-heading__content">
             <div className="min-w-0">
-              <h1
-                className="t-title page-heading__title"
-                data-user-text={userText ? '' : undefined}
-                dir={userText ? 'auto' : undefined}
-                aria-label={wrapTitle === false ? undefined : title}
-              >
+              <h1 className="t-title" dir={userText ? 'auto' : undefined}>
                 <span
                   className={
                     wrapTitle === false ? 'block min-w-0 truncate' : 'block min-w-0 break-words'
                   }
                 >
-                  {wrapTitle === false ? title : <KineticTitle text={title} />}
+                  {title}
                 </span>
               </h1>
               {description && (
