@@ -80,27 +80,32 @@ The `--site-*` names are the theme contract: `bg-site-bg`, `text-site-text-muted
 The values live in `app/globals/tokens-themes.css` and are pinned, with the contrast pairs, by
 `lib/__tests__/site-tokens.test.ts`: change the value there and here together.
 
-| Token                  | Day       | Night     | Use                                     |
-| ---------------------- | --------- | --------- | --------------------------------------- |
-| `--site-bg`            | `#fafafa` | `#0b0d10` | The page                                |
-| `--site-surface`       | `#ffffff` | `#111418` | Controls and overlays                   |
-| `--site-bg-subtle`     | `#f0f2f4` | `#161a1f` | Hover fill, picture placeholder         |
-| `--site-surface-hover` | `#f0f2f4` | `#161a1f` | Same value, kept for existing utilities |
-| `--site-border`        | `#e3e6e9` | `#22272d` | Rules and control borders               |
-| `--site-text`          | `#0b0d10` | `#eef1f4` | Ink                                     |
-| `--site-text-muted`    | `#606873` | `#8b949e` | Secondary text, inactive tabs           |
-| `--site-accent`        | `#2563eb` | `#6ea8fe` | The accent: blue (owner, 2026-11-19)    |
-| `--site-accent-fg`     | `#ffffff` | `#0b0d10` | Text on an accent fill                  |
-| `--site-danger`        | `#c40016` | `#f2555a` | Errors, destructive actions             |
-| `--site-notify`        | `#ff5c7a` | `#ff5c7a` | Unread counts and dots, in every theme  |
-| `--site-notify-fg`     | `#0b0d10` | `#0b0d10` | Text on a notify fill                   |
-| `--site-success`       | `#167d3a` | `#3fb26b` | Confirmation                            |
-| `--site-radius`        | `8px`     | `8px`     | Controls, pictures                      |
-| `--site-radius-sm`     | `4px`     | `4px`     | Tags, small chips                       |
-| `--site-radius-pool`   | `28px`    | `28px`    | Meniscus pools and sheets               |
-| `--site-radius-pill`   | `999px`   | `999px`   | Meniscus pills, capsules, droplets      |
-| `--chrome-flat`        | `#737c87` | `#6b7480` | A chrome thumb at rest                  |
-| `--chrome-1` to `-6`   | see sheet | see sheet | The six stops of the chrome gradient    |
+| Token                  | Day         | Night       | Use                                          |
+| ---------------------- | ----------- | ----------- | -------------------------------------------- |
+| `--site-bg`            | `#efeeea`   | `#0a0c0f`   | The page                                     |
+| `--site-surface`       | `#ffffff`   | `#111419`   | Cards, controls and overlays                 |
+| `--site-bg-subtle`     | `#e6e4df`   | `#171b21`   | Hover fill, picture placeholder              |
+| `--site-surface-hover` | `#e6e4df`   | `#171b21`   | Same value, kept for existing utilities      |
+| `--site-border`        | `#d9d6cf`   | `#242930`   | Rules and card borders                       |
+| `--site-edge`          | `#7d8088`   | `#626b76`   | A control's outline, 3:1 on the page         |
+| `--site-text`          | `#0f1012`   | `#e9ecef`   | Ink                                          |
+| `--site-text-muted`    | `#5b5e64`   | `#949ca7`   | Secondary text, inactive tabs                |
+| `--site-accent`        | `#b33507`   | `#ff6b2c`   | The signal: Orbit orange (owner, 2026-12-14) |
+| `--site-accent-fg`     | `#ffffff`   | `#0a0c0f`   | Text on an accent fill                       |
+| `--site-danger`        | `#c40016`   | `#f2555a`   | Errors, destructive actions                  |
+| `--site-notify`        | `#ff5c7a`   | `#ff5c7a`   | Unread counts and dots, in every theme       |
+| `--site-notify-fg`     | `#0b0d10`   | `#0b0d10`   | Text on a notify fill                        |
+| `--site-success`       | `#136b32`   | `#3fb26b`   | Confirmation                                 |
+| `--site-depth`         | soft        | deep        | A card's resting shadow                      |
+| `--site-depth-lift`    | lifted      | lifted      | Hover, overlays and dialogs                  |
+| `--site-radius`        | `10px`      | `10px`      | Controls, pictures                           |
+| `--site-radius-sm`     | `6px`       | `6px`       | Tags, small chips                            |
+| `--site-radius-field`  | `14px`      | `14px`      | Text fields                                  |
+| `--site-radius-card`   | `20px`      | `20px`      | Cards and panels                             |
+| `--site-radius-pool`   | `28px`      | `28px`      | Pools, the hero, dialogs and sheets          |
+| `--site-radius-pill`   | `999px`     | `999px`     | Buttons, capsules, chips, avatars            |
+| `--chrome-flat`        | `#6b737d`   | `#6b7480`   | A chrome thumb at rest                       |
+| `--chrome-1` to `-6`   | see sheet   | see sheet   | The six stops of the chrome gradient         |
 
 Meniscus (owner, 2026-12-08) mixes its fills from these tokens rather than adding colours: `components/ui/liquid.css`
 defines `--lq-pool` (the ink at 3.5% over transparent in Day, 7% in Night, so a bought theme's glow shows through),
@@ -112,6 +117,9 @@ with 6% of `--site-warning` mixed in, 7% in Night) and the press spring `--lq-sp
 `:root` only, so Night inherits them; markup reads them as `rounded-[var(--site-radius-pool)]`
 (`local/no-hardcoded-radius` accepts any token).
 
+Orbit (owner direction, 2026-12-14: "super interactive, technologically boundary pushing but clean", chosen by three
+design judges over three other schemes) is the current look: a warm pale page, white instruments, one signal orange,
+soft depth, round pills and 20px cards. The accent never carries state alone; it rides with weight, a bar or an icon.
 A design adds tokens when it needs them: a shadow, a second accent, a larger radius, a palette of its own. It gives them
 new names. The old glass, jelly, arc and shadow tokens and the opaque-surface, bright-border, dim-text and dim-accent
 tokens were deleted on 2026-11-11 and are defined nowhere, so `lib/__tests__/deleted-tokens.test.ts` fails a reader of

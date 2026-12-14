@@ -22,6 +22,11 @@ import { FeedRow } from './FeedRow';
 import { HomeComposer } from './HomeComposer';
 import { ResumeRail } from './ResumeRail';
 import { SitewideAnnouncementRow } from './SitewideAnnouncementRow';
+import { HomeHero, HomeHeroSkeleton } from '@/components/home/HomeHero';
+import { HomeGames } from '@/components/home/HomeGames';
+import { HomeStations } from '@/components/home/HomeStations';
+import { leadIds, pickLead, type HomeLead } from '@/components/home/home-lead';
+import { useSpotlight } from '@/components/home/use-spotlight';
 
 /** The server-streamed first page (For You / all), resolved via <Await>. */
 export interface InitialFeed {
@@ -99,10 +104,17 @@ export function buildEntries(
     caughtUpBeforeId,
     divider,
     qotdAfter,
-  }: { caughtUpBeforeId: string | null; divider: () => React.ReactNode; qotdAfter: number | null },
+    leadTaken = false,
+  }: {
+    caughtUpBeforeId: string | null;
+    divider: () => React.ReactNode;
+    qotdAfter: number | null;
+    /** Home drew the leading release as its hero (`components/home/home-lead.ts`): no release in the feed leads. */
+    leadTaken?: boolean;
+  },
 ): Entry[] {
   const out: Entry[] = [];
-  let releases = 0;
+  let releases = leadTaken ? 1 : 0;
   let posts = 0;
   let run: FeedItem[] = [];
   const single = (item: FeedItem) => {
@@ -145,7 +157,16 @@ export function buildEntries(
  * first page hydrates the store, live SSE ticks flow through (`useFeedSSE`), and reaching the end of the loaded set
  * fetches the next page.
  */
-function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: (c: CaughtUp) => void }) {
+function FeedBody({
+  initial,
+  onCaughtUp,
+  exclude,
+}: {
+  initial: InitialFeed;
+  onCaughtUp?: (c: CaughtUp) => void;
+  /** The releases Home already shows above the feed (its hero and featured games), left out of the For You feed. */
+  exclude: ReadonlySet<string>;
+}) {
   const { t } = useTranslation('feed');
   const storeItems = useFeedStore((s) => s.items);
   const loading = useFeedStore((s) => s.loading);
@@ -167,7 +188,12 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
     search,
     streamedCount: initial.items.length,
   });
-  const items = usingInitial ? initial.items : storeItems;
+  const allItems = usingInitial ? initial.items : storeItems;
+  const lifted = exclude.size > 0 && filter === 'all' && !search;
+  const items = useMemo(
+    () => (lifted ? allItems.filter((item) => !exclude.has(item.id)) : allItems),
+    [allItems, exclude, lifted],
+  );
   const hasMore = usingInitial ? initial.hasMore : storeHasMore;
 
   // Live real-time stream (likes, comments, reposts, new posts).
@@ -215,8 +241,9 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
         caughtUpBeforeId,
         divider: () => <CaughtUpDivider since={caught.since} newCount={caught.newCount} />,
         qotdAfter: showQotd ? qotdAfter : null,
+        leadTaken: lifted,
       }),
-    [items, caughtUpBeforeId, caught.since, caught.newCount, showQotd, qotdAfter],
+    [items, caughtUpBeforeId, caught.since, caught.newCount, showQotd, qotdAfter, lifted],
   );
 
   // On a page switch, the first screen of the feed is built in the click's own commit and the rest a moment later in a
@@ -253,20 +280,15 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
   }, [ready, onEndReached, entries.length]);
 
   const label = t('feed', { defaultValue: 'Feed' });
-  // The live sitewide announcement leads the feed, above the composer. Not in a search, which is a result list.
-  const pinned = search ? null : (
-    <SitewideAnnouncementRow
-      initial={initial.announcementState?.announcement}
-      className={streamedArrival}
-    />
-  );
 
   // The announcement and the composer keep their place whatever the posts below them are doing. A tab switch empties
   // the store and refetches; drawing the skeleton as a whole new column then unmounted both and built them again, so
   // the announcement vanished and came back and the composer lost its state (owner, 2026-11-23: "switching between
   // for you/following tab also resets announcements ... and the compose box"). Only the posts area changes.
   let posts: React.ReactNode;
-  if (entries.length === 0) {
+  // Every item of the page may have been lifted into the hero and the games row: that is a feed that has ended (or will
+  // load more), not an empty one.
+  if (entries.length === 0 && allItems.length === 0) {
     if (error && initialized) {
       posts = <FeedState kind="error" onRetry={() => retry()} />;
     } else if (initialized && !loading) {
@@ -306,7 +328,6 @@ function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: 
 
   return (
     <Spine>
-      {pinned}
       <HomeComposer />
       {search ? null : <HomeTrending />}
       <ResumeRail />
@@ -352,72 +373,168 @@ function FeedSkeletonRows() {
 }
 
 /**
- * The home page (Meniscus header, spec decision 4): the title "Home" at every width with, after a previous visit, one
- * muted live line under it ("Since your visit at 09:12 · 14 new posts"); the tabs capsule "For you / Following" beside
- * it on desktop and under it on a phone (signed in only: signed out there is one feed, and a one-segment control is a
- * pill pretending to be a choice); then the composer sheet and the feed. The first page streams in from the route
- * loader; more pages load as you reach the end, which is a designed ripple.
+ * The lead Home last drew, kept for a return visit within the session: coming back to `/` with the timeline in the
+ * store renders at once, and the hero is the same one the reader left. Client only (never written on the server,
+ * where a module is shared by every request).
  */
-export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> | null }) {
+let lastLead: HomeLead | null = null;
+
+/** The lead for a return visit: the one last drawn, else what the store's For You page holds. */
+function leadFromStore(): HomeLead {
+  if (lastLead) return lastLead;
+  const s = useFeedStore.getState();
+  return s.filter === 'all' && !s.search ? pickLead(s.items) : { hero: null, games: [] };
+}
+
+/**
+ * Home's body once the first page is known: the hero, the featured games and Stations, then the feed under its own
+ * heading with the For you / Following tabs (signed in only: signed out there is one feed, and a one-segment control is
+ * a pill pretending to be a choice), the composer and the posts.
+ */
+function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
   const { t } = useTranslation('feed');
   const { data: session } = useSession();
   const filter = useFeedStore((s) => s.filter);
   const setFilter = useFeedStore((s) => s.setFilter);
+  const tab = filter === 'friends' ? 'friends' : 'all';
+  // The previous visit, as the feed below found it: set after mount, so the server and hydration render no line.
+  const [caught, setCaught] = useState<CaughtUp | null>(null);
+  const exclude = useMemo(() => leadIds(lead), [lead]);
+  useEffect(() => {
+    lastLead = lead;
+  }, [lead]);
+  const gameTitles = useMemo(() => lead.games.map((g) => g.title ?? '').filter(Boolean), [lead]);
+
+  const search = useFeedStore((s) => s.search);
+  // Streamed into the server HTML after the shell: the class `useSuspenseArrival` writes there (FeedBody has why).
+  const streamedArrival = useSuspenseArrival();
+
+  return (
+    <>
+      {/* The live sitewide announcement heads the page, above the hero, where it cannot be missed. Not in a search. */}
+      {search ? null : (
+        <SitewideAnnouncementRow
+          initial={initial.announcementState?.announcement}
+          className={cn('home-notice', streamedArrival)}
+        />
+      )}
+      <HomeHero item={lead.hero} />
+      <HomeGames items={lead.games} />
+      <HomeStations gameTitles={gameTitles} />
+      <FeedSection
+        tabs={session ? tab : null}
+        onTab={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
+        live={
+          session && caught?.since && caught.newCount > 0 && tab === 'all' ? (
+            <VisitLine since={caught.since} newCount={caught.newCount} className="home-feed__live" />
+          ) : null
+        }
+        label={t('home-feed-title', { defaultValue: 'Feed' })}
+      >
+        <FeedBody initial={initial} onCaughtUp={setCaught} exclude={exclude} />
+      </FeedSection>
+    </>
+  );
+}
+
+/** The feed's own section: its heading, the live visit line, the tabs and the panel. */
+function FeedSection({
+  tabs,
+  onTab,
+  live,
+  label,
+  children,
+}: {
+  tabs: 'all' | 'friends' | null;
+  onTab?: (id: string) => void;
+  live?: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const { t } = useTranslation('feed');
+  const tab = tabs ?? 'all';
+  return (
+    <section id="home-feed" className="home-feed" aria-labelledby="home-feed-h" data-slot="home-feed">
+      <div className="home-feed__head">
+        <h2 id="home-feed-h" className="home-h2">
+          {label}
+        </h2>
+        {/* Spec decision 4: one live line, only after a previous visit, bookending the caught-up divider. */}
+        {live}
+      </div>
+      {/* A choice needs two: signed out there is only "For you", so the heading stands alone. */}
+      {tabs ? (
+        <Tabs
+          tabs={[
+            { id: 'all', label: t('feed-for-you', { defaultValue: 'For you' }) },
+            { id: 'friends', label: t('feed-following', { defaultValue: 'Following' }) },
+          ]}
+          value={tab}
+          onChange={(id) => onTab?.(id)}
+          idBase="home"
+          aria-label={t('feed-view-heading-rewrite', { defaultValue: 'Choose your feed' })}
+          className="home-feed__tabs"
+        />
+      ) : null}
+      <div
+        role={tabs ? 'tabpanel' : undefined}
+        id={`home-panel-${tab}`}
+        aria-labelledby={tabs ? `home-tab-${tab}` : undefined}
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/** While the first page streams: the hero's frame, then the feed's heading, the composer and rows. */
+function HomeSkeleton() {
+  const { t } = useTranslation('feed');
+  return (
+    <>
+      <HomeHeroSkeleton />
+      <FeedSection tabs={null} label={t('home-feed-title', { defaultValue: 'Feed' })}>
+        <FeedSkeleton />
+      </FeedSection>
+    </>
+  );
+}
+
+/**
+ * The home page (Orbit, 2026-12-14): the studio's latest release as the hero, its games in a row of cards, Stations
+ * (a scroll-pinned laptop stepping through four places), then the feed. The hero and the games are lifted out of the
+ * first page of the For You timeline (`components/home/home-lead.ts`), which streams in from the route loader; the feed
+ * below leaves them out, so nothing shows twice. More pages load as you reach the end.
+ */
+export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> | null }) {
+  const rootRef = useRef<HTMLElement | null>(null);
+  useSpotlight(rootRef);
   // Coming back to `/` within a visit, the store already holds the timeline, and FeedBody renders from the store
   // whenever it has items, ignoring the streamed page. Waiting on `<Await>` for that page anyway put the skeleton up for
   // the fetch in front of posts that were already in memory. Read once at mount, so the branch can never flip and
   // remount the feed; always false under SSR and hydration, where the store is pristine.
-  const [storeHasFeed] = useState(() => {
+  const [storeLead] = useState<HomeLead | null>(() => {
     const s = useFeedStore.getState();
-    return s.initialized && s.items.length > 0;
+    return s.initialized && s.items.length > 0 ? leadFromStore() : null;
   });
 
-  const tab = filter === 'friends' ? 'friends' : 'all';
-  // The previous visit, as the feed below found it: set after mount, so the server and hydration render no line.
-  const [caught, setCaught] = useState<CaughtUp | null>(null);
-
   return (
-    <section data-slot="site-main-column" aria-labelledby="home-title">
-      <div className="home-head">
-        <div className="home-head__lead">
-          <h1 id="home-title" data-slot="home-title" className="home-head__title">
-            {t('feed-home-title', { defaultValue: 'Home' })}
-          </h1>
-          {/* Spec decision 4: one live line, only after a previous visit, bookending the caught-up divider. No
-              greeting. */}
-          {session && caught?.since && caught.newCount > 0 && tab === 'all' ? (
-            <VisitLine since={caught.since} newCount={caught.newCount} className="home-head__live" />
-          ) : null}
-        </div>
-        {/* A choice needs two: signed out there is only "For you", so the title stands alone. */}
-        {session && (
-          <Tabs
-            tabs={[
-              { id: 'all', label: t('feed-for-you', { defaultValue: 'For you' }) },
-              { id: 'friends', label: t('feed-following', { defaultValue: 'Following' }) },
-            ]}
-            value={tab}
-            onChange={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
-            idBase="home"
-            aria-label={t('feed-view-heading-rewrite', { defaultValue: 'Choose your feed' })}
-          />
-        )}
-      </div>
-      <div
-        role={session ? 'tabpanel' : undefined}
-        id={`home-panel-${tab}`}
-        aria-labelledby={session ? `home-tab-${tab}` : undefined}
-      >
-        {storeHasFeed ? (
-          <FeedBody initial={NO_STREAMED_PAGE} onCaughtUp={setCaught} />
-        ) : initialFeed ? (
-          <ArrivalSuspense fallback={<FeedSkeleton />} wrap={false}>
-            <Await promise={initialFeed}>{(data) => <FeedBody initial={data} onCaughtUp={setCaught} />}</Await>
-          </ArrivalSuspense>
-        ) : (
-          <FeedSkeleton />
-        )}
-      </div>
+    <section ref={rootRef} data-slot="site-main-column" className="home-orbit">
+      {storeLead ? (
+        <HomeBody initial={NO_STREAMED_PAGE} lead={storeLead} />
+      ) : initialFeed ? (
+        <ArrivalSuspense fallback={<HomeSkeleton />} wrap={false}>
+          <Await promise={initialFeed}>{(data) => <StreamedHome data={data} />}</Await>
+        </ArrivalSuspense>
+      ) : (
+        <HomeSkeleton />
+      )}
     </section>
   );
+}
+
+/** The streamed first page: its lead is picked once, from that page, so the server and hydration agree. */
+function StreamedHome({ data }: { data: InitialFeed }) {
+  const lead = useMemo(() => pickLead(data.items), [data]);
+  return <HomeBody initial={data} lead={lead} />;
 }

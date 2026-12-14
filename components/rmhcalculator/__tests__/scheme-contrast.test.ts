@@ -311,6 +311,8 @@ describe('the plotting bench scheme (spec 3.3)', () => {
     expect(failures).toEqual([]);
   });
 
+  // Re-read on 2026-12-14 when the site moved to Orbit's tokens (warm page, signal orange); every pair still clears its
+  // floor in the test above.
   it('keeps the Day and Night readings the spec records (no silent drift in the formulas)', () => {
     const at = (theme: string, what: string) => {
       const g = all.find((x) => x.theme === theme && x.mode === 'none');
@@ -319,10 +321,10 @@ describe('the plotting bench scheme (spec 3.3)', () => {
       if (!p) throw new Error(what);
       return contrast(p[1], p[2]);
     };
-    expect(at('Day', 'ink-2 on a major grid line')).toBeCloseTo(9.76, 1);
-    expect(at('Night', 'ink-2 on a major grid line')).toBeCloseTo(7.58, 1);
-    expect(at('Day', 'edge vs sheet')).toBeCloseTo(6.13, 1);
-    expect(at('Day', 'signal-line vs bench')).toBeCloseTo(4.49, 1);
+    expect(at('Day', 'ink-2 on a major grid line')).toBeCloseTo(9.09, 1);
+    expect(at('Night', 'ink-2 on a major grid line')).toBeCloseTo(7.51, 1);
+    expect(at('Day', 'edge vs sheet')).toBeCloseTo(6.26, 1);
+    expect(at('Day', 'signal-line vs bench')).toBeCloseTo(3.95, 1);
     expect(at('Day', 'signal-fg on signal')).toBeCloseTo(7.48, 1);
   });
 

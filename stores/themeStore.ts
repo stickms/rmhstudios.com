@@ -43,8 +43,8 @@ function stamp(): void {
 // in `rmh-style` and in `AppearancePreference.style` for everyone who has Day — renaming it would silently move
 // those people.
 export const SITE_STYLES = [
-  { id: 'default', label: 'Day', icon: '☀', group: 'RMH', bg: '#fafafa' },
-  { id: 'graphite', label: 'Night', icon: '◐', group: 'RMH', bg: '#0b0d10' },
+  { id: 'default', label: 'Day', icon: '☀', group: 'RMH', bg: '#efeeea' },
+  { id: 'graphite', label: 'Night', icon: '◐', group: 'RMH', bg: '#0a0c0f' },
 ] as const;
 
 /**

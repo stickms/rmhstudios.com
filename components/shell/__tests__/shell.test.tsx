@@ -420,19 +420,19 @@ describe('the globe animates transform and opacity only, in 360 ms (G2, G6)', ()
 
   it('brings the drawn body in as a crossfade over the first paint, 360 ms in all', () => {
     // The first paint is its own element under the canvas, so it can outlast the swap.
-    expect(html()).toMatch(/<button[^>]*globe-nav__globe[^>]*><span class="globe-nav__first chrome-globe" aria-hidden="true"><svg/);
+    expect(html()).toMatch(/<button[^>]*globe-nav__globe[^>]*><span class="globe-nav__first" aria-hidden="true"><svg/);
     // It draws one dot per destination on the near side, where the body's first frame has them (identity pose).
     const first = /<span class="globe-nav__first[\s\S]*?<\/svg>/.exec(html())![0];
     const count = (html().match(/class="globe-nav__pin"/g) ?? []).length;
     expect(count).toBeGreaterThan(4);
     const near = placePoints(count).filter((p) => p.bz > 0.05);
-    expect(first.match(/<circle r="3.25"/g)).toHaveLength(near.length);
-    // A dot is a white disc in a thin light grey outline, in the first paint and in the body: no dark ring.
-    expect(first).not.toMatch(/fill="#000"/);
-    expect(first).toMatch(/<circle r="3.25" fill="#fff" stroke="#bdbdbd"[^>]*vector-effect="non-scaling-stroke"/);
-    expect(read('lib/globe/shader.ts')).toContain('col = mix(col, vec3(0.74), 0.9 * face * smoothstep(ring + px, ring - px, dd));');
-    expect(read('lib/globe/shader.ts')).not.toContain('vec3(0.0), 0.55 * face');
-    expect(first).toContain(`translate(${(near[0]!.bx * 50).toFixed(2)} ${(near[0]!.by * 50).toFixed(2)})`);
+    expect(first.match(/<circle class="globe-nav__first-pin"/g)).toHaveLength(near.length);
+    // Orbit (2026-12-14) replaced the chrome ball's white dots: a destination is an accent dot in a collar of the
+    // body's colour, in the first paint and in the body, and the first paint types no colour (tokens, globe-nav.css).
+    expect(first).not.toMatch(/#[0-9a-f]{3,6}"/i);
+    expect(css).toMatch(/\.globe-nav__first-pin \{[^}]*fill: var\(--site-accent\);/);
+    expect(read('lib/globe/shader.ts')).toContain('col = mix(col, u_pal[4], pin * smoothstep(pa + aa, pa - aa, dd));');
+    expect(first).toContain(`cx="${(near[0]!.bx * 50).toFixed(2)}" cy="${(near[0]!.by * 50).toFixed(2)}"`);
     // The canvas is transparent until the body's first frame, then fades in over 280 ms.
     expect(css).toMatch(/\.globe-nav \.globe-nav__globe > canvas \{\s*opacity: 0;\s*transition: opacity 0\.28s ease;/);
     expect(css).toMatch(/\.globe-nav__globe\[data-chrome-live\] > canvas \{\s*opacity: 1;/);

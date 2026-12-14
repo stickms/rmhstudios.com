@@ -1,0 +1,228 @@
+/* /credits (Orbit): a search row, kind chips, then one card per kind holding its rows on 1px rules. Tokens only: the
+   card is the surface with its border, the card radius and the resting depth; rows are the shared `.rule-row` rule;
+   counts and record paths are the mono data face. Every edge is logical, so Arabic mirrors with no extra rule. */
+
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-block-end: 32px;
+}
+
+.credits__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.credits__search {
+  flex: 1 1 260px;
+}
+
+/* Orbit fields: 44px, the field radius, a 3:1 edge. */
+.credits__search-input {
+  block-size: 44px;
+  border-radius: var(--site-radius-field, var(--site-radius));
+  border-color: var(--site-edge, var(--site-border));
+}
+
+.credits__count {
+  margin: 0;
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-text-muted);
+}
+
+.credits__kinds {
+  margin-block-start: -8px;
+}
+
+.credits__group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.credits__group-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 26px);
+  font-weight: 620;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
+  color: var(--site-text);
+  text-wrap: balance;
+}
+
+.credits__group-count {
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--site-text-muted);
+}
+
+.credits__list {
+  --rule-inset: 18px;
+  margin: 0;
+  /* The plate's rim is an inset 1px shadow: the padding keeps a row's hover fill inside it. */
+  padding: 1px;
+  list-style: none;
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+  border-radius: var(--site-radius-card);
+  overflow: hidden;
+}
+
+.credits__row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 12px;
+  padding-inline: 18px;
+  transition: background-color 160ms var(--ease-orbit);
+}
+
+.credits__row:hover {
+  background: var(--site-bg-subtle);
+}
+
+.credits__name {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 560;
+  line-height: 1.4;
+  color: var(--site-text);
+  overflow-wrap: anywhere;
+}
+
+.credits__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--site-text-muted);
+}
+
+.credits__author {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.credits__links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-inline-start: auto;
+}
+
+.credits__licence {
+  color: var(--site-text-muted);
+}
+
+.credits__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: 28px;
+  color: var(--site-text);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--site-edge, var(--site-text-muted));
+  border-radius: var(--site-radius-sm);
+  transition: text-decoration-color 160ms var(--ease-orbit);
+}
+
+.credits__link:hover {
+  text-decoration-color: var(--site-text);
+}
+
+.credits__arrow {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* The arrow points up and away from the reading direction's end. */
+:dir(rtl) .credits__arrow {
+  transform: scaleX(-1);
+}
+
+.credits__records {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block-start: 12px;
+}
+
+.credits__note {
+  margin: 0;
+  max-inline-size: 62ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--site-text-muted);
+}
+
+.credits__record-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.credits__record {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 32px;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  color: var(--site-text-muted);
+  text-decoration-line: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--site-border);
+}
+
+.credits__record:hover {
+  color: var(--site-text);
+}
+
+/* Touch: every link is a 44px target. */
+@media (pointer: coarse), (max-width: 640px) {
+  .credits__link,
+  .credits__record {
+    min-block-size: 44px;
+  }
+
+  .credits__row {
+    padding-block: 10px 4px;
+  }
+}
+
+/* Arabic headings: no tracking, a heavier weight (Noto Naskh Arabic). */
+:lang(ar) .credits__group-title {
+  letter-spacing: 0;
+  font-weight: 700;
+}
+
+html[data-jelly-motion='still'] .credits *,
+html[data-jelly-motion='still'] .credits {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .credits,
+  .credits * {
+    transition: none;
+  }
+}

@@ -1,0 +1,310 @@
+[
+  {
+    "id": "orbit-limb-sunrise",
+    "source": "public/images/orbit/limb-sunrise.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.55,
+          0.45
+        ],
+        "aspect": "16:9",
+        "zoom": 1.15
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 2,
+        "white": 235,
+        "gamma": 0.95
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a0c0f",
+        "highlight": "#eef0f2"
+      },
+      {
+        "op": "grain",
+        "amount": 0.05,
+        "size": 1.1,
+        "seed": 7
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/images/orbit/limb-sunrise",
+        "widths": [
+          1280
+        ],
+        "quality": {
+          "webp": 72
+        }
+      }
+    ]
+  },
+  {
+    "id": "orbit-night-limb",
+    "source": "public/images/orbit/night-limb.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "16:9",
+        "zoom": 1.0
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 4,
+        "white": 215,
+        "gamma": 1.15
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a0c0f",
+        "highlight": "#eef0f2"
+      },
+      {
+        "op": "grain",
+        "amount": 0.05,
+        "size": 1.1,
+        "seed": 7
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/images/orbit/night-limb",
+        "widths": [
+          1280
+        ],
+        "quality": {
+          "webp": 72
+        }
+      }
+    ]
+  },
+  {
+    "id": "orbit-aurora",
+    "source": "public/images/orbit/aurora.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.38,
+          0.5
+        ],
+        "aspect": "16:9",
+        "zoom": 1.6
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "blur",
+        "sigma": 1.2
+      },
+      {
+        "op": "levels",
+        "black": 6,
+        "white": 200,
+        "gamma": 1.05
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a0c0f",
+        "highlight": "#eef0f2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/images/orbit/aurora",
+        "widths": [
+          1280
+        ],
+        "quality": {
+          "webp": 64
+        }
+      }
+    ]
+  },
+  {
+    "id": "orbit-goldstone-dish",
+    "source": "public/images/orbit/goldstone-dish.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.55
+        ],
+        "aspect": "3:2",
+        "zoom": 1.15
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 3,
+        "white": 225,
+        "gamma": 1.1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a0c0f",
+        "highlight": "#eef0f2"
+      },
+      {
+        "op": "grain",
+        "amount": 0.05,
+        "size": 1.1,
+        "seed": 7
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/images/orbit/goldstone-dish",
+        "widths": [
+          1280
+        ],
+        "quality": {
+          "webp": 72
+        }
+      }
+    ]
+  },
+  {
+    "id": "orbit-city-grid",
+    "source": "public/images/orbit/city-grid.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.45,
+          0.5
+        ],
+        "aspect": "3:2",
+        "zoom": 1.1
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 6,
+        "white": 210,
+        "gamma": 1.0
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a0c0f",
+        "highlight": "#eef0f2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/images/orbit/city-grid",
+        "widths": [
+          1280
+        ],
+        "quality": {
+          "webp": 50
+        }
+      }
+    ]
+  },
+  {
+    "id": "orbit-univac-console",
+    "source": "public/images/orbit/univac-console.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.47,
+          0.36
+        ],
+        "aspect": "3:2",
+        "zoom": 1.4
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 235,
+        "gamma": 1.0
+      },
+      {
+        "op": "contrast",
+        "amount": 0.08
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a0c0f",
+        "highlight": "#eef0f2"
+      },
+      {
+        "op": "grain",
+        "amount": 0.04,
+        "size": 1.1,
+        "seed": 7
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/images/orbit/univac-console",
+        "widths": [
+          1280
+        ],
+        "quality": {
+          "webp": 72
+        }
+      }
+    ]
+  }
+]

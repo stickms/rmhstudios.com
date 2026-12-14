@@ -92,17 +92,17 @@ describe('default theme before first paint', () => {
     expect(DEFAULT_STYLE).toBe('default');
     expect(SITE_STYLES[0].id).toBe(DEFAULT_STYLE);
     expect(SITE_STYLES.some((s) => s.id === 'graphite')).toBe(true);
-    // Steel section 2: the Day page is #fafafa, the Night page #0b0d10 (app/globals/tokens-themes.css).
-    expect(THEME_BG[DEFAULT_STYLE]).toBe('#fafafa');
-    expect(THEME_BG.graphite).toBe('#0b0d10');
+    // Orbit: the Day page is #efeeea, the Night page #0a0c0f (app/globals/tokens-themes.css).
+    expect(THEME_BG[DEFAULT_STYLE]).toBe('#efeeea');
+    expect(THEME_BG.graphite).toBe('#0a0c0f');
   });
 
   it('a new visitor on a dark device paints Night pre-paint, and nothing is stored', () => {
     const { classes, html, meta, stored, setItemCalls } = runThemeScript({}, true);
     expect(classes.has('style-graphite')).toBe(true);
-    expect(html.style.backgroundColor).toBe('#0b0d10');
+    expect(html.style.backgroundColor).toBe('#0a0c0f');
     expect(html.style.colorScheme).toBe('dark');
-    expect(meta.content).toBe('#0b0d10');
+    expect(meta.content).toBe('#0a0c0f');
     // Nothing is persisted for a visitor who never chose, so the next load asks the device again.
     expect(stored.has('rmh-style')).toBe(false);
     expect(setItemCalls).toHaveLength(0);
@@ -111,7 +111,7 @@ describe('default theme before first paint', () => {
   it('a new visitor on a light device paints Day', () => {
     const { classes, html, stored } = runThemeScript({}, false);
     expect([...classes].some((c) => c.startsWith('style-'))).toBe(false);
-    expect(html.style.backgroundColor).toBe('#fafafa');
+    expect(html.style.backgroundColor).toBe('#efeeea');
     expect(html.style.colorScheme).toBe('light');
     expect(stored.has('rmh-style')).toBe(false);
   });
@@ -119,14 +119,14 @@ describe('default theme before first paint', () => {
   it('a device that says nothing gets Day', () => {
     const { classes, html } = runThemeScript({});
     expect([...classes].some((c) => c.startsWith('style-'))).toBe(false);
-    expect(html.style.backgroundColor).toBe('#fafafa');
+    expect(html.style.backgroundColor).toBe('#efeeea');
   });
 
   it('a stored edition is a choice and beats the device', () => {
     const day = runThemeScript({ 'rmh-style': 'default' }, true);
     expect([...day.classes].some((c) => c.startsWith('style-'))).toBe(false);
-    expect(day.html.style.backgroundColor).toBe('#fafafa');
-    expect(day.meta.content).toBe('#fafafa');
+    expect(day.html.style.backgroundColor).toBe('#efeeea');
+    expect(day.meta.content).toBe('#efeeea');
     expect(day.stored.get('rmh-style')).toBe('default');
     const night = runThemeScript({ 'rmh-style': 'graphite' }, false);
     expect(night.classes.has('style-graphite')).toBe(true);

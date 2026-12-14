@@ -12,7 +12,35 @@
     background: none;
     mask-image: none;
   }
-  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-active='true'], [data-tab-indicator]) {
-    background: var(--lq-pool);
+  /* Orbit: the kinds are a second tier under the store's tabs, so they read as chips: hairline pills on the surface, and
+     the chosen one filled with the ink (fill, contrast and weight, never colour alone). */
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+    border-block-end: 0;
+  }
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]) {
+    margin-block-end: 0;
+    border-radius: var(--site-radius-pill);
+    background: var(--site-surface);
+    box-shadow: inset 0 0 0 1px var(--site-border);
+  }
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
+    background: var(--site-text);
+    box-shadow: none;
+    color: var(--site-bg);
+  }
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] {
+    background: var(--site-surface);
+    color: var(--site-text);
+  }
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice] {
+    background: var(--site-text);
+  }
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='start'] {
+    border-start-start-radius: var(--site-radius-pill);
+    border-end-start-radius: var(--site-radius-pill);
+  }
+  .site-shell .shop-kinds [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='end'] {
+    border-start-end-radius: var(--site-radius-pill);
+    border-end-end-radius: var(--site-radius-pill);
   }
 }

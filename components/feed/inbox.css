@@ -56,7 +56,8 @@
   margin-block-start: 2px;
 }
 .lq-notif[data-unread] {
-  background: var(--lq-pool);
+  /* Orbit: unread rows sit on the surface warmed with a little of the signal; the unread dot says it in shape too. */
+  background: color-mix(in oklab, var(--site-accent) 6%, var(--site-surface));
 }
 /* Consecutive unread rows pour as one pool, not stacked cards: they join with no gap, only the run's first and last
    rows keep the 20px corners, and a hairline from the text column (past the 40px face) parts them. */

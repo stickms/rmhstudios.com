@@ -17,7 +17,8 @@ import { vibrate } from '@/lib/shared/platform';
 import { DOUGH_N } from '@/lib/dough';
 import { smoothstep } from '@/lib/fluid';
 import { GlobeEngine, MAX_RIPPLES, RETICLE_FRACTION, kAt, placePoints, type GlobePoint } from './engine';
-import { BALL_BLEED, BALL_FRAGMENT_SHADER, MAX_PINS } from './shader';
+import { BALL_BLEED, BALL_FRAGMENT_SHADER, GRID_PITCH, GRID_ROWS, MAX_PINS, PALETTE_SIZE } from './shader';
+import { readPalette } from './palette';
 
 /** Total pointer travel (px) past which a release is a drag, not a click. */
 const DRAG_SLOP = 8;
@@ -31,15 +32,18 @@ const OPEN_MS = 360;
 const ATTACH_RETRY_MS = 400;
 const ATTACH_TRIES = 40;
 /**
- * Dot size, dot strength and cage-line strength, docked and open. Docked, the destinations are dots on the ball and
- * turn with it; open, the dots give way to the icon pins, which are shown only then (owner, 2026-11-12).
+ * The halftone grid (0 the coarse docked grid, 1 the fine open one), the destination dots' strength and the
+ * graticule's, docked and open (lib/globe/shader.ts). Docked, the destinations are accent dots on the planet and turn
+ * with it; open, the dots give way to the icon pins, which are shown only then (owner, 2026-11-12).
  */
-const DOTS = { docked: [1.25, 1, 0.55], open: [0.5, 0, 1] } as const;
+const DOTS = { docked: [0, 1, 0.75], open: [1, 0, 1] } as const;
+/** The bezel round the docked globe turns this far (degrees) either way as a fine pointer crosses the window. */
+const BEZEL_TURN = 12;
 
 export { RETICLE_FRACTION };
 
 export interface GlobeViewOptions {
-  /** The chrome ball (`data-chrome="ball"`). */
+  /** The planet's element (`data-chrome="ball"`): the shared renderer draws it. */
   stage: HTMLElement;
   /** How many destinations sit on the sphere (0 for a globe that only turns). */
   points: number;
@@ -53,6 +57,8 @@ export interface GlobeViewOptions {
   pinRadius?: () => number;
   /** The stage's open diameter, px: the renderer sizes its canvas for it while the menu is open. */
   openSize?: () => number;
+  /** The degree bezel round the docked globe: it turns a little with the pointer's x (`--bezel-turn`). */
+  bezel?: HTMLElement | SVGElement | null;
   /** The label of each pin (same order): its opacity follows how squarely the pin faces the viewer. */
   labels?: ReadonlyArray<HTMLElement | null>;
   /** A hold on a locked destination completed and was released: go there. */
@@ -96,7 +102,13 @@ export class GlobeView {
     pins: Float32Array;
     pinCount: number;
     bleed: number;
+    palette: Float32Array;
   };
+  /** The ball's size or the screen's density may have changed: choose the halftone rows on the next paint. */
+  private gridStale = true;
+  /** The theme changed (or nothing has been read yet): read the palette on the next paint. */
+  private paletteStale = true;
+  private bezelShown = '';
   private radius = 144;
   private shrink: ReturnType<typeof setTimeout> | 0 = 0;
   /** null: not tried or the renderer is not up yet; true: attached; false: this machine cannot draw a body. */
@@ -122,7 +134,9 @@ export class GlobeView {
       pins: new Float32Array(MAX_PINS * 3),
       pinCount: Math.min(options.points, MAX_PINS),
       bleed: BALL_BLEED,
+      palette: new Float32Array(PALETTE_SIZE * 3),
     };
+    this.ball.palette.set([GRID_ROWS.min, GRID_ROWS.open], 24);
     this.points.slice(0, MAX_PINS).forEach((p, i) => this.ball.pins.set([p.bx, p.by, p.bz], i * 3));
     for (let i = 0; i < options.points; i++) {
       this.painted.push({ transform: '', opacity: '', hit: true, z: -1, near: '' });
@@ -298,12 +312,49 @@ export class GlobeView {
       { passive: true },
     );
 
+    // The planet takes its colours from the tokens: a theme change (a class or a user theme's variables on the root)
+    // repaints it once. Nothing is read per frame.
+    if (typeof MutationObserver !== 'undefined') {
+      const mo = new MutationObserver(() => {
+        this.paletteStale = true;
+        this.engine.invalidate();
+        this.wake();
+      });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-color-vision'] });
+      this.off.push(() => mo.disconnect());
+    }
+
+    // The bezel turns a little with a fine pointer's x: one custom property, written only when its rounded value
+    // changes, and eased by its CSS transition. Never under Still, and never on touch.
+    const bezel = this.o.bezel;
+    if (bezel) {
+      on(
+        window,
+        'pointermove',
+        (e: PointerEvent) => {
+          if (e.pointerType === 'touch' || this.open || this.still()) return;
+          const turn = (((e.clientX / Math.max(1, window.innerWidth)) * 2 - 1) * BEZEL_TURN).toFixed(1);
+          if (turn === this.bezelShown) return;
+          this.bezelShown = turn;
+          bezel.style.setProperty('--bezel-turn', `${turn}deg`);
+        },
+        { passive: true },
+      );
+    }
+
     const wake = () => this.wake();
+    on(window, 'resize', () => {
+      this.gridStale = true;
+      this.engine.invalidate();
+      this.wake();
+    }, { passive: true });
     on(document, 'visibilitychange', wake);
     on(window, 'focus', wake);
     if (typeof IntersectionObserver !== 'undefined') {
       const io = new IntersectionObserver((entries) => {
         this.onScreen = entries.some((entry) => entry.isIntersecting);
+        // The renderer skips a ball that is off screen and no longer redraws on scroll: paint it as it comes back.
+        if (this.onScreen) this.engine.invalidate();
         this.wake();
       });
       io.observe(stage);
@@ -411,6 +462,20 @@ export class GlobeView {
     ball.dots[0] = DOTS.docked[0] + (DOTS.open[0] - DOTS.docked[0]) * k;
     ball.dots[1] = DOTS.docked[1] + (DOTS.open[1] - DOTS.docked[1]) * k;
     ball.dots[2] = DOTS.docked[2] + (DOTS.open[2] - DOTS.docked[2]) * k;
+    if (this.gridStale && !this.open) {
+      this.gridStale = false;
+      // Read once per resize, never per frame: the docked ball's radius in device px, and the open radius in CSS px.
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const docked = (this.o.stage.offsetWidth / 2) * dpr;
+      const fit = (rows: number, max: number) => Math.round(Math.max(GRID_ROWS.min, Math.min(max, rows)));
+      // The palette's ninth vec3 carries the rows (lib/globe/shader.ts).
+      ball.palette[24] = fit((Math.PI * docked) / GRID_PITCH.docked, GRID_ROWS.docked);
+      ball.palette[25] = fit((Math.PI * this.radius) / GRID_PITCH.open, GRID_ROWS.open);
+    }
+    if (this.paletteStale) {
+      this.paletteStale = false;
+      readPalette(this.o.stage, ball.palette);
+    }
     if (this.chrome) {
       if (this.attached === null) {
         this.attached = this.chrome.attachChromeBall(this.o.stage, ball, BALL_FRAGMENT_SHADER);
@@ -457,7 +522,7 @@ export class GlobeView {
         last.transform = transform;
         el.style.transform = transform;
       }
-      // Chrome is opaque: a destination on the far side is out of sight, and it comes round the limb.
+      // The planet is opaque: a destination on the far side is out of sight, and it comes round the limb.
       const opacity = smoothstep(-0.05, 0.12, z).toFixed(3);
       if (opacity !== last.opacity) {
         last.opacity = opacity;

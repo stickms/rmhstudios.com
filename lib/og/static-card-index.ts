@@ -175,6 +175,7 @@ export const STATIC_CARD_INDEX: readonly (readonly [string, string])[] = [
   ['/adaptive-intelligence/careers', 'ai-careers'],
   ['/adaptive-intelligence/contact', 'ai-contact'],
   ['/adaptive-intelligence/credits', 'ai-credits'],
+  ['/credits', 'credits'],
   ['/terms', 'legal'],
   ['/privacy', 'legal'],
   ['/cookies', 'legal'],

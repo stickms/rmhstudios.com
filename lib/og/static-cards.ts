@@ -837,6 +837,15 @@ export const STATIC_CARDS: StaticCard[] = [
   },
 ];
 
+/** The credits page: the third-party works the site uses, from the records beside them. */
+STATIC_CARDS.push({
+  path: '/credits',
+  file: 'credits',
+  eyebrow: 'Credits',
+  title: 'Who made what we use.',
+  subtitle: 'The authors and licences of the pictures, fonts, sounds and code on RMH Studios.',
+});
+
 /** Legal pages share one card — they are the same kind of page. */
 const LEGAL_PATHS = ['/terms', '/privacy', '/cookies', '/copyright', '/security'];
 for (const path of LEGAL_PATHS) {

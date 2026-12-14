@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { Link, createFileRoute } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
 import { useTranslation } from 'react-i18next';
 import { LegalLayout } from '@/components/lockdown/LegalLayout';
@@ -96,6 +96,12 @@ function CopyrightPage() {
           defaultValue:
             'Some content displayed on the Services may be owned by third parties and is used under licence or with permission. Such content remains the property of the respective owners. RMHStudios makes no claim to ownership of third-party content.',
         })}
+      </p>
+      <p>
+        {t('copyright-third-party-credits', {
+          defaultValue: 'The authors and licences of the pictures, fonts, sounds and code we use are listed in',
+        })}{' '}
+        <Link to="/credits">{t('copyright-third-party-credits-link', { defaultValue: 'Credits' })}</Link>.
       </p>
 
       <h2>{t('copyright-dmca-heading', { defaultValue: 'DMCA & Copyright Complaints' })}</h2>
