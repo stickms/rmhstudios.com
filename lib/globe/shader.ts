@@ -23,7 +23,9 @@
  *
  * The liquid physics stays: the dough field (lib/dough.ts) displaces the material (the silhouette bulges, and the dot
  * grid follows it a third of the way, so the dots slide without smearing into streaks), and its height and the
- * ripples (lib/fluid rippleWave) tilt the normal, so the light moves over a dent and the grid sways as a crest passes.
+ * ripples (lib/fluid rippleWave) tilt the normal, so the light moves over a dent and a crest. The dots are read on the
+ * untilted sphere: read through the tilted normal, a steep crest under a held finger moved the grid many dot pitches
+ * across a few pixels and aliased into streaks. The tilt itself is clamped for the same reason.
  *
  * COST (design.md section 1). One full-canvas quad per drawn frame, through the shared renderer's one WebGL context
  * (lib/chrome), and a frame is drawn only when the globe changes (lib/globe/view.ts): while it is turned, coasting or
@@ -196,7 +198,7 @@ float dist = acos(c);
 float slope = (wave(rip.w, dist + 0.03) - wave(rip.w, dist - 0.03)) / 0.06;
 vec3 t = rip.xyz - n0 * c;
 float tl = length(t);
-if (tl > 1e-4) n = normalize(n + (t / tl) * slope * 2.2);
+if (tl > 1e-4) n = normalize(n + (t / tl) * clamp(slope * 2.2, -0.7, 0.7));
 }
 if (u_soft > 0.5) {
 float e = ${f(((2 * DOUGH_EXTENT) / (DOUGH_N - 1)) * 1.25)};
@@ -213,7 +215,7 @@ col = mix(col, u_pal[3], pow(1.0 - n.z, 3.0) * 0.6);
 col += pow(max(dot(n, normalize(L + vec3(0.0, 0.0, 1.0))), 0.0), 24.0) * extra.z;
 vec2 XL = p - fd.xy * 0.3;
 vec3 nl = vec3(XL, sqrt(max(0.0, 1.0 - dot(XL, XL))));
-vec3 b = u_rot * normalize(nl + (n - n0) * 0.08);
+vec3 b = u_rot * nl;
 float lat = asin(clamp(-b.y, -1.0, 1.0));
 float lon = atan(b.x, b.z);
 float face = smoothstep(0.0, 0.24, n0.z);
