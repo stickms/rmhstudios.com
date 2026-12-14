@@ -118,3 +118,21 @@
 .rr .rs-inst-name { font-size: 15px; line-height: 1.35; }
 .rr .rs-fact-source a { display: inline-flex; align-items: center; min-height: 32px; }
 @media (pointer: coarse) { .rr .rs-fact-source a, .rr .rs-inst-name a { display: inline-flex; align-items: center; min-height: 44px; } }
+
+/* ── 4.1 Fields and places (ProfileFacts.tsx, PR3 F4). The mix is a tree on one linear scale like Topics, each branch
+   carrying its count and share in words, so no share is told by length alone. The record half (span, affiliations,
+   the claim) is in the stated hand; affiliations are rows on hairlines, year runs in tabular figures. ── */
+.rr .rs-pf__mix, .rr .rs-pf__record { display: grid; gap: 8px; min-inline-size: 0; }
+.rr .rs-pf__tree .rr-branch { min-block-size: 46px; display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); align-items: center; gap: 2px 14px; }
+.rr .rs-pf__share { grid-column: 1 / -1; font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rs-pf__tree .rs-topic { display: inline-flex; align-items: center; min-block-size: 44px; padding-block: 0; }
+@media (max-width: 640px) {
+  .rr .rs-pf__tree .rr-branch { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 4px 8px; --rr-nt-mid: 23px; }
+}
+.rr .rs-pf__basis { max-inline-size: 60ch; }
+.rr .rs-pf__span { margin: 0; font-size: var(--rr-type-m); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rs-pf__aff { display: grid; margin: 0; padding: 0; list-style: none; }
+.rr .rs-pf__aff-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; padding-block: 8px; border-block-start: var(--rr-h) solid var(--rr-hair); font-size: var(--rr-type-s); }
+.rr .rs-pf__aff-row:first-child { border-block-start: 0; }
+.rr .rs-pf__years { color: var(--rr-ink2); font-size: var(--rr-type-xs); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rs-pf__report { display: inline-flex; align-items: center; min-block-size: 44px; }

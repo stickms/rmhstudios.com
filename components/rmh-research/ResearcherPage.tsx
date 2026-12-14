@@ -15,6 +15,7 @@ import type { Researcher, YearCount } from '@/lib/rmh-research/scholar/types';
 import { Trail } from './chrome';
 import { useFig } from './fig';
 import { Address, Branch, KindMark, Measure, Same, sectionId, Tree, Witnesses, type Witness } from './notation';
+import { ProfileFacts } from './ProfileFacts';
 import { ResearcherFacts } from './ResearcherFacts';
 import { RIndexPanel } from './RIndexPanel';
 import { FieldChip, LedgerSkeleton, Pager, SourceError, WorkRow } from './rows';
@@ -342,6 +343,7 @@ function Profile({ person, readAt }: { person: Researcher; readAt: string | null
       <div className="rr-wrap rs-below">
         <Years person={person} />
         <Topics person={person} />
+        <ProfileFacts person={person} />
         <Works person={person} />
       </div>
     </>

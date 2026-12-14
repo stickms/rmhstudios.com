@@ -1,0 +1,508 @@
+{
+ "id": "https://openalex.org/A5006515995",
+ "display_name": "Avner Greif",
+ "orcid": null,
+ "works_count": 202,
+ "cited_by_count": 19387,
+ "summary_stats": {
+  "2yr_mean_citedness": 3.3333333333333335,
+  "h_index": 43,
+  "i10_index": 69
+ },
+ "last_known_institutions": [
+  {
+   "id": "https://openalex.org/I97018004",
+   "ror": "https://ror.org/00f54p054",
+   "display_name": "Stanford University",
+   "country_code": "US",
+   "type": "education",
+   "lineage": [
+    "https://openalex.org/I97018004"
+   ]
+  }
+ ],
+ "topics": [
+  {
+   "id": "https://openalex.org/T10605",
+   "display_name": "Historical Economic and Social Studies",
+   "count": 93,
+   "subfield": {
+    "id": "https://openalex.org/subfields/2002",
+    "display_name": "Economics and Econometrics"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/20",
+    "display_name": "Economics, Econometrics and Finance"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/2",
+    "display_name": "Social Sciences"
+   }
+  },
+  {
+   "id": "https://openalex.org/T10785",
+   "display_name": "Economic Theory and Institutions",
+   "count": 91,
+   "subfield": {
+    "id": "https://openalex.org/subfields/2002",
+    "display_name": "Economics and Econometrics"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/20",
+    "display_name": "Economics, Econometrics and Finance"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/2",
+    "display_name": "Social Sciences"
+   }
+  },
+  {
+   "id": "https://openalex.org/T12312",
+   "display_name": "Culture, Economy, and Development Studies",
+   "count": 71,
+   "subfield": {
+    "id": "https://openalex.org/subfields/3303",
+    "display_name": "Development"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/33",
+    "display_name": "Social Sciences"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/2",
+    "display_name": "Social Sciences"
+   }
+  },
+  {
+   "id": "https://openalex.org/T10393",
+   "display_name": "Economic Growth and Productivity",
+   "count": 29,
+   "subfield": {
+    "id": "https://openalex.org/subfields/2002",
+    "display_name": "Economics and Econometrics"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/20",
+    "display_name": "Economics, Econometrics and Finance"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/2",
+    "display_name": "Social Sciences"
+   }
+  },
+  {
+   "id": "https://openalex.org/T11762",
+   "display_name": "Law, Economics, and Judicial Systems",
+   "count": 26,
+   "subfield": {
+    "id": "https://openalex.org/subfields/2002",
+    "display_name": "Economics and Econometrics"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/20",
+    "display_name": "Economics, Econometrics and Finance"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/2",
+    "display_name": "Social Sciences"
+   }
+  }
+ ],
+ "affiliations": [
+  {
+   "institution": {
+    "id": "https://openalex.org/I109736498",
+    "ror": "https://ror.org/01sdtdd95",
+    "display_name": "Canadian Institute for Advanced Research",
+    "country_code": "CA",
+    "type": "facility",
+    "lineage": [
+     "https://openalex.org/I109736498"
+    ]
+   },
+   "years": [
+    2025,
+    2024,
+    2020,
+    2016,
+    2015,
+    2013,
+    2012,
+    2011,
+    2010,
+    2008,
+    2004,
+    1998
+   ]
+  },
+  {
+   "institution": {
+    "id": "https://openalex.org/I1321305853",
+    "ror": "https://ror.org/04grmx538",
+    "display_name": "National Bureau of Economic Research",
+    "country_code": "US",
+    "type": "nonprofit",
+    "lineage": [
+     "https://openalex.org/I1321305853"
+    ]
+   },
+   "years": [
+    2015
+   ]
+  },
+  {
+   "institution": {
+    "id": "https://openalex.org/I1334329717",
+    "ror": "https://ror.org/00ae7jd04",
+    "display_name": "World Bank",
+    "country_code": "US",
+    "type": "other",
+    "lineage": [
+     "https://openalex.org/I1334329717",
+     "https://openalex.org/I55633929"
+    ]
+   },
+   "years": [
+    2015
+   ]
+  },
+  {
+   "institution": {
+    "id": "https://openalex.org/I36258959",
+    "ror": "https://ror.org/0168r3w48",
+    "display_name": "University of California San Diego",
+    "country_code": "US",
+    "type": "education",
+    "lineage": [
+     "https://openalex.org/I36258959"
+    ]
+   },
+   "years": [
+    2015
+   ]
+  },
+  {
+   "institution": {
+    "id": "https://openalex.org/I40347166",
+    "ror": "https://ror.org/024mw5h28",
+    "display_name": "University of Chicago",
+    "country_code": "US",
+    "type": "education",
+    "lineage": [
+     "https://openalex.org/I40347166"
+    ]
+   },
+   "years": [
+    2004
+   ]
+  },
+  {
+   "institution": {
+    "id": "https://openalex.org/I71209653",
+    "ror": "https://ror.org/05crjpb27",
+    "display_name": "Bocconi University",
+    "country_code": "IT",
+    "type": "education",
+    "lineage": [
+     "https://openalex.org/I71209653"
+    ]
+   },
+   "years": [
+    2017
+   ]
+  },
+  {
+   "institution": {
+    "id": "https://openalex.org/I84218800",
+    "ror": "https://ror.org/05rrcem69",
+    "display_name": "University of California, Davis",
+    "country_code": "US",
+    "type": "education",
+    "lineage": [
+     "https://openalex.org/I84218800"
+    ]
+   },
+   "years": [
+    2015
+   ]
+  },
+  {
+   "institution": {
+    "id": "https://openalex.org/I97018004",
+    "ror": "https://ror.org/00f54p054",
+    "display_name": "Stanford University",
+    "country_code": "US",
+    "type": "education",
+    "lineage": [
+     "https://openalex.org/I97018004"
+    ]
+   },
+   "years": [
+    2026,
+    2025,
+    2024,
+    2022,
+    2021,
+    2020,
+    2019,
+    2018,
+    2017,
+    2016,
+    2015,
+    2014,
+    2013,
+    2012,
+    2011,
+    2010,
+    2009,
+    2008,
+    2006,
+    2004,
+    2002,
+    2001,
+    2000,
+    1998,
+    1997,
+    1996,
+    1995,
+    1994,
+    1991,
+    1990,
+    1989
+   ]
+  }
+ ],
+ "counts_by_year": [
+  {
+   "year": 1989,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1990,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1991,
+   "works_count": 2,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1992,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1993,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1994,
+   "works_count": 4,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1995,
+   "works_count": 6,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1996,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1997,
+   "works_count": 4,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1998,
+   "works_count": 7,
+   "oa_works_count": 4,
+   "cited_by_count": 0
+  },
+  {
+   "year": 1999,
+   "works_count": 5,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2000,
+   "works_count": 5,
+   "oa_works_count": 1,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2001,
+   "works_count": 3,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2002,
+   "works_count": 5,
+   "oa_works_count": 1,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2003,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2004,
+   "works_count": 4,
+   "oa_works_count": 4,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2005,
+   "works_count": 3,
+   "oa_works_count": 1,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2006,
+   "works_count": 22,
+   "oa_works_count": 0,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2008,
+   "works_count": 9,
+   "oa_works_count": 6,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2009,
+   "works_count": 3,
+   "oa_works_count": 3,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2010,
+   "works_count": 4,
+   "oa_works_count": 2,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2011,
+   "works_count": 2,
+   "oa_works_count": 1,
+   "cited_by_count": 0
+  },
+  {
+   "year": 2012,
+   "works_count": 4,
+   "oa_works_count": 3,
+   "cited_by_count": 940
+  },
+  {
+   "year": 2013,
+   "works_count": 4,
+   "oa_works_count": 2,
+   "cited_by_count": 878
+  },
+  {
+   "year": 2014,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 823
+  },
+  {
+   "year": 2015,
+   "works_count": 8,
+   "oa_works_count": 4,
+   "cited_by_count": 843
+  },
+  {
+   "year": 2016,
+   "works_count": 6,
+   "oa_works_count": 3,
+   "cited_by_count": 837
+  },
+  {
+   "year": 2017,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 796
+  },
+  {
+   "year": 2018,
+   "works_count": 4,
+   "oa_works_count": 1,
+   "cited_by_count": 867
+  },
+  {
+   "year": 2019,
+   "works_count": 1,
+   "oa_works_count": 1,
+   "cited_by_count": 1095
+  },
+  {
+   "year": 2020,
+   "works_count": 5,
+   "oa_works_count": 2,
+   "cited_by_count": 957
+  },
+  {
+   "year": 2021,
+   "works_count": 2,
+   "oa_works_count": 0,
+   "cited_by_count": 935
+  },
+  {
+   "year": 2022,
+   "works_count": 1,
+   "oa_works_count": 1,
+   "cited_by_count": 639
+  },
+  {
+   "year": 2023,
+   "works_count": 0,
+   "oa_works_count": 0,
+   "cited_by_count": 868
+  },
+  {
+   "year": 2024,
+   "works_count": 3,
+   "oa_works_count": 3,
+   "cited_by_count": 737
+  },
+  {
+   "year": 2025,
+   "works_count": 17,
+   "oa_works_count": 3,
+   "cited_by_count": 939
+  },
+  {
+   "year": 2026,
+   "works_count": 1,
+   "oa_works_count": 0,
+   "cited_by_count": 940
+  }
+ ],
+ "is_claimed": false,
+ "display_name_alternatives": [
+  "AVNER GREIF",
+  "Author(s) Avner Greif",
+  "Avner Greif",
+  "Avner Greif A",
+  "Greif, Avner",
+  "Авнер Грейф"
+ ]
+}
