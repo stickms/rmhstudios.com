@@ -55,3 +55,24 @@
 .rr .tp-row-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
 .rr .tp-row-yours { display: block; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); }
 .rr .tp-method { margin-top: 8px; color: var(--rr-pencil-ink); }
+
+/* Weekly watches: the control under a list's heading, and "What you watch" on the page before any words. */
+.rr .tp-watch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 10px 0 4px; }
+.rr .tp-watch .rr-btn { min-block-size: 44px; }
+.rr .tp-watch .rr-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
+.rr .tp-watch-note { flex: 1 1 24ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
+.rr .tp-shelf { margin-block-start: 36px; padding-block-start: 14px; border-block-start: var(--rr-h) solid var(--rr-ink); }
+.rr .tp-shelf-h { margin: 0 0 6px; font-size: var(--rr-type-l); font-weight: var(--rr-w-label); line-height: 1.3; }
+.rr .tp-shelf-n { margin-inline-start: 6px; font-size: var(--rr-type-s); font-weight: var(--rr-w-text); color: var(--rr-ink2); }
+.rr .tp-shelf-list { display: grid; margin: 0 0 10px; padding: 0; list-style: none; }
+.rr .tp-shelf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding-block: 8px; border-block-end: var(--rr-h) solid var(--rr-hair); }
+.rr a.tp-shelf-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-block-size: 44px; font-size: var(--rr-type-m); color: var(--rr-ink); overflow-wrap: anywhere; }
+.rr a.tp-shelf-name bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.rr a.tp-shelf-name:is(:hover, :focus-visible) bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.rr .tp-shelf-state { grid-column: 1; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .tp-shelf-acts { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
+.rr .tp-shelf-acts .rr-btn { min-block-size: 44px; }
+@media (max-width: 560px) {
+  .rr .tp-shelf-row { grid-template-columns: minmax(0, 1fr); }
+  .rr .tp-shelf-acts { grid-column: 1; grid-row: auto; justify-content: start; }
+}

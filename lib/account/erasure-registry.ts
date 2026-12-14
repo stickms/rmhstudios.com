@@ -1315,6 +1315,11 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     reason:
       "Rule 1: the member's saved library of papers (tags, private notes, reading status, last page); private to them and erased by researchErasureOps.",
   },
+  ResearchWatch: {
+    decision: 'erase',
+    reason:
+      "Rule 1: the member's weekly watches on keywords and topics, with the papers already emailed for each; private to them and erased by researchErasureOps.",
+  },
   Ride: {
     decision: 'keep',
     reason:

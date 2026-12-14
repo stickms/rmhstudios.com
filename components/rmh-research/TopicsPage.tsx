@@ -6,7 +6,8 @@
  * how many of their saved papers it cites.
  *
  * The picks live in the address, so a list can be shared and the paper page can link to one; the boxes ticked before
- * "List the papers" are only this page's state, so ticking costs nothing.
+ * "List the papers" are only this page's state, so ticking costs nothing. A list's picks can be watched weekly
+ * (`Watches.tsx`), and the page before any words lists what the member watches.
  */
 import { useQuery } from '@tanstack/react-query';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
@@ -14,7 +15,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import type { TopicSearch } from '@/lib/rmh-research/params';
-import type { TopicList, TopicMatch, TopicPick, TopicResponse } from '@/lib/rmh-research/topics.contract';
+import type { TopicList, TopicMatch, TopicResponse } from '@/lib/rmh-research/topics.contract';
 import { topicQueryOptions } from '@/lib/rmh-research/topics.queries';
 import { useArrival } from './arrive';
 import { useFig } from './fig';
@@ -22,16 +23,13 @@ import { useSpendReason } from './NeighboursPanel';
 import { Branch, KindMark, Therefore, Tree } from './notation';
 import { PaperA, SourceError } from './rows';
 import { useSignInHref } from './SaveControl';
+import { PickNames, useKindName } from './topic-names';
+import { WatchControl, WatchShelf } from './Watches';
 
 const NS = 'c-rmh-research';
 const route = getRouteApi('/rmh-research/topics');
 const EXAMPLES = ['medieval trade', 'constitutional review', 'quantum error correction'] as const;
 const MAX_PICKS = 3;
-
-function useKindName() {
-  const { t } = useTranslation(NS);
-  return (kind: TopicMatch['kind']) => (kind === 'keyword' ? t('rr-tp-keyword', { defaultValue: 'Keyword' }) : t('rr-tp-topic', { defaultValue: 'Topic' }));
-}
 
 function Head() {
   const { t } = useTranslation(NS);
@@ -182,20 +180,6 @@ function Matches({ data, s }: { data: TopicResponse; s: TopicSearch }) {
   );
 }
 
-function PickNames({ picks }: { picks: TopicPick[] }) {
-  const kind = useKindName();
-  return (
-    <>
-      {picks.map((p, i) => (
-        <span key={p.id}>
-          {i > 0 ? ' + ' : ''}
-          <span className="tp-match-kind">{kind(p.kind)}</span> <bdi className="rr-src">{p.name}</bdi>
-        </span>
-      ))}
-    </>
-  );
-}
-
 function Rows({ list }: { list: TopicList }) {
   const { t } = useTranslation(NS);
   const fig = useFig();
@@ -255,6 +239,7 @@ function ListPart({ data, s }: { data: TopicResponse; s: TopicSearch }) {
       <h2 id="tp-list-h" className="tp-list-h">
         <PickNames picks={data.picks} />
       </h2>
+      <WatchControl picks={data.picks} />
       {list.status !== 'ok' ? (
         <p className="tp-none" role="status" dir="auto">
           {reason(list.status, list.until)}{' '}
@@ -335,7 +320,12 @@ function Member({ s }: { s: TopicSearch }) {
   return (
     <>
       <Find s={s} />
-      {!asked ? <Examples /> : null}
+      {!asked ? (
+        <>
+          <Examples />
+          <WatchShelf />
+        </>
+      ) : null}
       {asked && q.isError ? <SourceError onRetry={() => void q.refetch()} /> : null}
       {asked && !q.isError && !ready ? (
         <div className="tp-wait" aria-busy="true" aria-label={t('rr-loading', { defaultValue: 'Loading' })}>

@@ -4,6 +4,8 @@
  * - `oaFree`: single records and autocompletes, which cost no credit. They run in the gate's `free` lane.
  * - `oaPaid`: list and filter calls (1 credit each), made for one signed-in member. The order is fixed: the member's
  *   own day count first (at most `COSCI_MEMBER_CREDITS_PER_DAY`), then the gate's `cosci` lane, then the request.
+ * - `oaJobStart` and `oaJob`: a background run (the weekly watches) asks once whether it may spend about its estimate
+ *   in the gate's `job` lane, then makes its list calls there. No member's allowance is touched.
  *   A refusal at either step comes back as a value with the time it lifts; any other failure throws `SourceError`.
  *
  * Only W ids, topic ids and keyword slugs go into an OpenAlex URL from here, each checked before the call. A
@@ -12,7 +14,7 @@
 import { lruL1 } from '@/lib/cached.server';
 import { COSCI_MEMBER_CREDITS_PER_DAY } from '../cosci.contract';
 import { redisIncrBy } from '@/lib/redis.server';
-import { admit, dayKey, nextMidnightUtc } from '../scholar/net/budget-policy';
+import { admit, admitJobStart, dayKey, nextMidnightUtc } from '../scholar/net/budget-policy';
 import { budgetSnapshot } from '../scholar/net/budget.server';
 import { SourceError } from '../scholar/net/http.server';
 import { oaGet, type OaKind } from '../scholar/openalex.server';
@@ -97,4 +99,16 @@ export async function oaPaid<T>(
     }
     throw err;
   }
+}
+
+/** Whether a background run of about `estimate` list calls may start now, in the `job` lane. */
+export async function oaJobStart(estimate: number): Promise<{ ok: true } | { ok: false; until: string }> {
+  const now = Date.now();
+  const gate = admitJobStart(await budgetSnapshot(), estimate, now);
+  return gate.ok ? { ok: true } : { ok: false, until: untilIso(gate.until, now) };
+}
+
+/** A 1-credit list call for a background run, in the `job` lane. Throws `SourceError` (kind `budget` when the lane closes). */
+export function oaJob<T>(path: string, params: Record<string, string | number | undefined>): Promise<T | null> {
+  return oaGet<T>(path, params, { lane: 'job', kind: 'list' });
 }
