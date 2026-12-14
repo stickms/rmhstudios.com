@@ -19,11 +19,11 @@ export function fontsStep({ doc, html, cfg }: PrepaintCtx): void {
     // Own keys only: `in` would also accept `toString`, `__proto__` and the rest of Object's prototype.
     return v && (Object.prototype.hasOwnProperty.call(valid, v) || (same && v === 'same')) ? v : def;
   };
-  const main = pick('rmh-font-main', f.t, 'dm-sans');
+  const main = pick('rmh-font-main', f.t, 'neue-montreal');
   const reading = pick('rmh-font-reading', f.t, 'same', true);
   const mono = pick('rmh-font-mono', f.m, 'dm-mono');
   const want: Array<[string, string, string]> = [
-    ['data-font-main', main, 'dm-sans'],
+    ['data-font-main', main, 'neue-montreal'],
     ['data-font-reading', reading, 'same'],
     ['data-font-mono', mono, 'dm-mono'],
   ];
@@ -44,7 +44,7 @@ export function fontsStep({ doc, html, cfg }: PrepaintCtx): void {
     link.href = href;
     doc.head.appendChild(link);
   }
-  const all = main === 'dm-sans' && reading === 'same' && mono === 'dm-mono';
+  const all = main === 'neue-montreal' && reading === 'same' && mono === 'dm-mono';
   doc.cookie = all
     ? 'rmh-fonts=; Max-Age=0; Path=/; SameSite=Lax'
     : `rmh-fonts=${main}.${reading}.${mono}; Max-Age=31536000; Path=/; SameSite=Lax`;

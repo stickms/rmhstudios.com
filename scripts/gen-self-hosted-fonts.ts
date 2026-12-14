@@ -38,7 +38,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 /** Where the Fontsource files live in the repo. Nothing reads `node_modules`: see `--vendor` below. */
 const VENDOR = 'app/fonts/vendor';
-import { FONT_CATALOGUE } from '../lib/appearance/fonts';
+import { DEFAULT_FONTS, FONT_CATALOGUE } from '../lib/appearance/fonts';
 import { CHOICE_SOURCES } from './font-choice-sources';
 
 interface Source {
@@ -411,7 +411,7 @@ function rewriteFace(block: string, src: Source, outDir: string): string {
 const CHOICE_GROUPS: Group[] = FONT_CATALOGUE.map((f) => ({
   out: `app/fonts/choice/${f.id}.css`,
   usedBy:
-    f.id === 'dm-sans' || f.id === 'dm-mono'
+    f.id === DEFAULT_FONTS.main || f.id === DEFAULT_FONTS.mono
       ? 'app/globals.css (@import): the default face, in the site sheet'
       : 'app/routes/__root.tsx head() through lib/appearance/font-assets.gen.ts, only when a reader has chosen it',
   sources: [
@@ -511,11 +511,11 @@ function renderRules(): string {
   const rules: string[] = [];
   for (const f of FONT_CATALOGUE) {
     if (f.kind === 'mono') {
-      if (f.id !== 'dm-mono') rules.push(`html[data-font-mono='${f.id}'] {\n  --site-font-mono: ${stack(f)};\n}`);
+      if (f.id !== DEFAULT_FONTS.mono) rules.push(`html[data-font-mono='${f.id}'] {\n  --site-font-mono: ${stack(f)};\n}`);
       continue;
     }
-    if (f.id !== 'dm-sans') rules.push(`html[data-font-main='${f.id}'] {\n  --site-font-body: ${stack(f)};\n}`);
-    // Reading names every text face, the default included: main may be another face while reading stays DM Sans.
+    if (f.id !== DEFAULT_FONTS.main) rules.push(`html[data-font-main='${f.id}'] {\n  --site-font-body: ${stack(f)};\n}`);
+    // Reading names every text face, the default included: main may be another face while reading stays the default.
     rules.push(`html[data-font-reading='${f.id}'] {\n  --site-font-reading: ${stack(f)};\n}`);
   }
   return [

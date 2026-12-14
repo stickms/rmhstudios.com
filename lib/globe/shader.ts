@@ -9,7 +9,8 @@
  *   - the planet: a MATTE sphere lit from the upper left (Day: a pale body; Night: a dark one), with light gathered at
  *     the limb
  *   - the halftone: a dot grid fixed to the BODY (equal-area rows of latitude), each dot sized and inked by whether its
- *     centre is land or sea. Land is a deterministic 3D value-noise fbm read at the dot's centre, so it is the same
+ *     centre is land or sea, in PASTELS (owner, 2026-12-14: "make the globe more of like dots and pastel"): three
+ *     pastels blended across the body by latitude and longitude, so the planet is a lilac, rose and peach halftone. Land is a deterministic 3D value-noise fbm read at the dot's centre, so it is the same
  *     planet on every machine and a dot never flickers between land and sea. Docked the rows are as
  *     many as keep a dot crisp on the ball (about a 4.6 device px pitch); open the grid is finer (about 8 CSS px);
  *     the two crossfade with the open move (lib/globe/view.ts picks the rows, `u_pal[8]`)
@@ -63,8 +64,9 @@ export const RING = { radius: 1.12, angle: -0.36, tilt: 1.2 } as const;
 export const GRID_ROWS = { min: 28, docked: 48, open: 90 } as const;
 /** The docked dot pitch, device px, and the open one, CSS px. */
 export const GRID_PITCH = { docked: 4.6, open: 8 } as const;
-/** How many vec3 the palette holds (lib/globe/palette.ts): eight colours and tones, then the halftone rows. */
-export const PALETTE_SIZE = 9;
+/** How many vec3 the palette holds (lib/globe/palette.ts): eight colours and tones, the halftone rows, then the three
+ * pastels the dots are inked in. */
+export const PALETTE_SIZE = 12;
 
 const f = (n: number) => n.toFixed(4);
 
@@ -79,7 +81,7 @@ export const BALL_UNIFORMS = ['u_field', 'u_soft', 'u_rot', 'u_rip', 'u_dots', '
  *   uniform vec3 u_dots;       // grid (0 docked .. 1 open), destination-dot strength, graticule strength
  *   uniform vec3 u_pin[n]; uniform float u_pins; // the destinations, body space, and how many
  *   uniform vec3 u_pal[9];     // ink, lit, shade, rim, accent, halo, (land, sea, grid alpha), (ring, halo alpha, sheen),
- *                              // (halftone rows docked, open, unused)
+ *                              // (halftone rows docked, open, unused), then the three dot pastels
  * u_hs is the half-size of the DISC in CSS px; the canvas is BALL_EXTENT times that. Screen y points DOWN.
  */
 const RU = [Math.cos(RING.angle), Math.sin(RING.angle)] as const;
@@ -229,7 +231,10 @@ if (u_dots.x > 0.001) {
 vec2 g = grid(lat, lon, b, u_pal[8].y, aa);
 dots += u_dots.x * g.x * mix(alphas.y, alphas.x, g.y);
 }
-col = mix(col, ink, dots * face * mix(0.55, 1.0, l));
+float hp = 0.5 + 0.5 * sin(lon + b.y * 2.4);
+float hq = 0.5 + 0.5 * b.y;
+vec3 pc = mix(mix(u_pal[9], u_pal[10], hp), u_pal[11], hq * hq);
+col = mix(col, pc, dots * face * mix(0.7, 1.0, l));
 float la = clamp(floor(lat / 0.5235988 + 0.5), -2.0, 2.0) * 0.5235988;
 float lo = floor(lon / 0.5235988 + 0.5) * 0.5235988;
 float mer = abs(asin(clamp(cos(lat) * sin(lon - lo), -1.0, 1.0)));

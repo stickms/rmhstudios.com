@@ -10,7 +10,8 @@ import './home-orbit.css';
  * starts on the first screen of a phone (owner: "I want the feed to be more easily accessible without scrolling").
  * The first cut was a 420svh scroll-pinned section; its laptop now stands in the hero (HomeObject.tsx).
  *
- * Each card is ONE link: a mono index, the place's glyph and name, and its one sentence on a wide screen. Pointing at a
+ * Each card is ONE link: the place's planet (its glyph on a pastel orb with an orbit ring, owner 2026-12-14: "these
+ * buttons need cooler designs"), its name, and its one sentence on a wide screen. Pointing at a
  * card (or giving its link focus) puts that station on the hero laptop's screen: the card sends `home:station` with its
  * index, and `null` when the pointer or focus leaves (HomeObject listens). On a phone the row scrolls sideways, card by
  * card, with a fade at the end that says there is more.
@@ -76,6 +77,14 @@ export function HomeStations() {
   const { t } = useTranslation('feed');
   const id = useId();
   const copy = useStationCopy();
+  // The card's own line, short enough to show whole (owner, 2026-12-14: the descriptions were cut off); the laptop's
+  // screen keeps the full sentence.
+  const short = [
+    t('home-st-games-short', { defaultValue: 'Party games, puzzles and stories.' }),
+    t('home-st-news-short', { defaultValue: "Today's stories and studio notes." }),
+    t('home-st-communities-short', { defaultValue: 'Groups for games, cities and crafts.' }),
+    t('home-st-store-short', { defaultValue: 'Themes, frames and badges.' }),
+  ];
   return (
     <nav className="home-stations" aria-labelledby={`${id}-h`} data-slot="home-stations">
       <h2 id={`${id}-h`} className="sr-only">
@@ -87,20 +96,25 @@ export function HomeStations() {
             <Link
               to={s.href}
               className="home-st"
+              data-station={s.id}
               data-home-spot
               onPointerEnter={(e) => e.pointerType === 'mouse' && announce(i)}
               onPointerLeave={(e) => e.pointerType === 'mouse' && announce(null)}
               onFocus={() => announce(i)}
               onBlur={() => announce(null)}
             >
+              <span className="home-st__dots" aria-hidden />
               <span className="home-st__top">
+                <span className="home-st__planet" aria-hidden>
+                  <span className="home-st__ring" />
+                  <span className="home-st__orb">
+                    <s.Icon className="home-st__icon" />
+                  </span>
+                </span>
                 <ArrowUpRight aria-hidden className="home-st__go flip" />
               </span>
-              <span className="home-st__title">
-                <s.Icon aria-hidden className="home-st__icon" />
-                {copy[i].title}
-              </span>
-              <span className="home-st__body">{copy[i].body}</span>
+              <span className="home-st__title">{copy[i].title}</span>
+              <span className="home-st__body">{short[i]}</span>
             </Link>
           </li>
         ))}

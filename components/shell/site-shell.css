@@ -328,7 +328,11 @@
   gap: 12px;
   block-size: 38px;
   padding-inline: 12px;
+  /* 2px of clear border above and below, so the current row's pool and the hover pool never touch (owner,
+     2026-12-14): the fill stops at the padding box, 4px from the next row's. */
   border: 1px solid transparent;
+  border-block-width: 2px;
+  background-clip: padding-box;
   border-radius: var(--site-radius);
   color: var(--site-text-muted);
   font-size: 14.5px;
@@ -381,11 +385,12 @@ html[data-jelly-motion='still'] .site-sidebar__link > svg {
   top: 0;
   left: 0;
   inline-size: var(--glide-w, 100%);
-  block-size: var(--glide-h, 38px);
+  /* The row's padding box: 2px in from its top and bottom, like the rows' own pools. */
+  block-size: calc(var(--glide-h, 38px) - 4px);
   border-radius: var(--site-radius);
   background: var(--site-bg-subtle);
   box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 8%, transparent);
-  transform: translate(var(--glide-x, 0px), var(--glide-y, 0px));
+  transform: translate(var(--glide-x, 0px), calc(var(--glide-y, 0px) + 2px));
   opacity: 0;
   pointer-events: none;
   z-index: -1;
@@ -438,7 +443,7 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 .site-sidebar__link[aria-current='page']::before {
   content: '';
   position: absolute;
-  inset-block: 9px;
+  inset-block: 8px;
   inset-inline-start: -1px;
   inline-size: 3px;
   border-radius: var(--site-radius-pill);
@@ -852,7 +857,8 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 .site-shell :is(.profile-head, [data-slot='community-header']) {
   position: relative;
   margin-block-end: 24px;
-  padding: 24px;
+  /* A profile's banner is inset from this padding (profile.css reads --lq-profile-pad for both), so the two agree. */
+  padding: var(--lq-profile-pad, 24px);
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
   border: 0;

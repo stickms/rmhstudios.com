@@ -10,7 +10,7 @@
  * COST: up to seven images moved by transform and opacity for about a second plus the viewer's load; nothing at rest.
  */
 import { motionStill } from '@/lib/appearance/prefs';
-import { ease, settled, timing } from './flight-kit';
+import { ease, findOnShelf, leaveShelf, settled, timing } from './flight-kit';
 
 const READY_EVENT = 'rmh:album-ready';
 const READY_CAP_MS = 3_500;
@@ -160,6 +160,7 @@ export function flyAlbumOpen(stack: HTMLElement, cover: string, thumbs: readonly
   const navTimer = window.setTimeout(() => {
     navigated = true;
     go();
+    leaveShelf(location.pathname);
   }, 560);
 
   let gone = false;
@@ -208,5 +209,160 @@ export function flyAlbumOpen(stack: HTMLElement, cover: string, thumbs: readonly
   void settled(animations).then(() => {
     if (readyAt > startedAt) void land();
   });
+  return true;
+}
+
+/** The part of `img`'s box its picture fills (object-fit: contain), on screen. */
+function shownBox(img: HTMLImageElement): Box {
+  const r = img.getBoundingClientRect();
+  const nw = img.naturalWidth || r.width;
+  const nh = img.naturalHeight || r.height;
+  const k = Math.min(r.width / nw, r.height / nh);
+  const w = nw * k;
+  const h = nh * k;
+  return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+}
+
+/**
+ * THE ALBUM CLOSING: the deal in reverse. The prints on the strip fly up and are gathered into a pile under the photo
+ * you were looking at, which shrinks to a print the size of the shelf's and squares itself off; the route changes under
+ * the dark ground, and the print, with the pile under it, drops back onto the album's stack on the shelf (the history
+ * entry it was opened from, so the shelf's scroll comes back too) as the ground clears.
+ *
+ * Returns false, having done nothing, under Still or with no photo on the stage (a video: the caller closes as before).
+ */
+export function flyAlbumClose(albumId: string, go: () => unknown): boolean {
+  if (typeof document === 'undefined' || motionStill() || typeof Element.prototype.animate !== 'function') {
+    return false;
+  }
+  const photo =
+    document.querySelector<HTMLImageElement>('.av__stage img.av__img.is-loaded') ??
+    document.querySelector<HTMLImageElement>('.av__stage img.av__placeholder');
+  if (!photo || !photo.currentSrc) return false;
+  // A second close while this one runs (Escape twice) is the same close.
+  if (document.querySelector('.lib-flight--closing')) return true;
+  document.querySelector('.lib-flight')?.remove();
+
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const from = shownBox(photo);
+  const layer = document.createElement('div');
+  layer.className = 'lib-flight lib-flight--album lib-flight--closing';
+  layer.setAttribute('aria-hidden', 'true');
+  const scrim = document.createElement('div');
+  scrim.className = 'lib-flight__scrim';
+  const hero = print(photo.currentSrc, from, 'lib-flight__print lib-flight__print--hero');
+  const thumbs = [...document.querySelectorAll<HTMLElement>('.av__strip .av__thumb:not(.is-active)')]
+    .filter((t) => {
+      const r = t.getBoundingClientRect();
+      return r.right > 0 && r.left < vw && t.querySelector('img');
+    })
+    .slice(0, DEALT)
+    .map((t) => {
+      const box = boxOf(t.getBoundingClientRect());
+      return { el: print(t.querySelector('img')!.currentSrc, box, 'lib-flight__print'), box };
+    });
+  layer.append(scrim, ...thumbs.map((t) => t.el), hero);
+  document.body.append(layer);
+
+  const inOut = ease('--ease-in-out', 'ease-in-out');
+  const smooth = ease('--ease-smooth');
+  const orbit = ease('--ease-orbit');
+
+  // The print the photo shrinks to: a square the shelf's size, a little above the middle.
+  const side = Math.min(from.width, from.height);
+  const pileSide = Math.min(vw, vh) * 0.28;
+  const pile: Box = { left: (vw - pileSide) / 2, top: vh * 0.42 - pileSide / 2, width: pileSide, height: pileSide };
+  const square = `inset(${(from.height - side) / 2}px ${(from.width - side) / 2}px round ${Math.max(4, side * 0.04)}px)`;
+  const heroTo = (b: Box, rot: number) => {
+    const dx = b.left + b.width / 2 - (from.left + from.width / 2);
+    const dy = b.top + b.height / 2 - (from.top + from.height / 2);
+    return `translate(${dx}px, ${dy}px) scale(${b.width / side}) rotate(${rot}deg)`;
+  };
+  const animations: Animation[] = [
+    scrim.animate([{ opacity: 0 }, { opacity: 1 }], timing(240, 0, smooth)),
+    hero.animate(
+      [
+        { transform: 'none', clipPath: `inset(0px 0px round 0px)` },
+        { transform: `${heroTo(pile, 0).replace(/scale\(([^)]+)\)/, (_, k) => `scale(${Number(k) * 1.12})`)}`, clipPath: square, offset: 0.7 },
+        { transform: heroTo(pile, -2), clipPath: square },
+      ],
+      timing(620, 120, inOut),
+    ),
+  ];
+  // The strip's prints fly up into the pile, turning over once, and tuck under it.
+  // The pile: the same size as the print and fanned a little, so their corners show under it, as on the stack.
+  const under: Box = { ...pile };
+  thumbs.forEach(({ el, box }, i) => {
+    const turn = i % 2 ? 1 : -1;
+    animations.push(
+      el.animate(
+        [
+          { transform: 'none' },
+          {
+            transform: `translate(${(under.left - box.left) * 0.6}px, ${(under.top - box.top) * 0.6 - 50}px) rotate(${turn * 160}deg) scale(1.5)`,
+            offset: 0.5,
+          },
+          { transform: toward(box, under, `rotate(${turn * (360 + 8 + i * 4)}deg)`) },
+        ],
+        timing(640, i * 50, orbit),
+      ),
+    );
+  });
+
+  let gone = false;
+  const remove = () => {
+    if (gone) return;
+    gone = true;
+    layer.remove();
+  };
+  void (async () => {
+    await new Promise((r) => window.setTimeout(r, 760));
+    go();
+    const cover = await findOnShelf(`a[href="/library/albums/${albumId}"] .lib-album__cover`);
+    await settled(animations);
+    if (gone) return;
+    const r = cover?.getBoundingClientRect();
+    const moves: Animation[] = [];
+    if (r && r.width > 4 && r.bottom > 0 && r.top < vh) {
+      const slot = boxOf(r);
+      // The print drops onto the stack and sinks into it, under the cover, so the album's own cover is what stays.
+      const tuck: Box = {
+        left: slot.left + slot.width * 0.1,
+        top: slot.top + slot.height * 0.1,
+        width: slot.width * 0.8,
+        height: slot.height * 0.8,
+      };
+      moves.push(
+        hero.animate(
+          [
+            { transform: heroTo(pile, -2), opacity: 1 },
+            { transform: heroTo(slot, 3), opacity: 1, offset: 0.72 },
+            { transform: heroTo(tuck, 6), opacity: 0 },
+          ],
+          timing(640, 0, inOut),
+        ),
+      );
+      thumbs.forEach(({ el, box }, i) => {
+        const turn = i % 2 ? 1 : -1;
+        const rot = `rotate(${turn * (360 + 8 + i * 4)}deg)`;
+        moves.push(
+          el.animate(
+            [
+              { transform: toward(box, under, rot), opacity: 1 },
+              { transform: toward(box, tuck, rot), opacity: 0 },
+            ],
+            timing(520, 30 + i * 20, inOut),
+          ),
+        );
+      });
+    } else {
+      moves.push(hero.animate([{ opacity: 1 }, { opacity: 0 }], timing(320, 0, smooth)));
+    }
+    await settled([...moves, scrim.animate([{ opacity: 1 }, { opacity: 0 }], timing(400, 160, smooth))]);
+    await settled([layer.animate([{ opacity: 1 }, { opacity: 0 }], timing(120, 0, smooth))]);
+    remove();
+  })();
+  window.setTimeout(remove, 4_000);
   return true;
 }

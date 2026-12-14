@@ -1,5 +1,6 @@
 /**
- * The site's type: DM Sans for everything and DM Mono for data by default (owner, 2026-11-23, replacing Geist), with
+ * The site's type: Neue Montreal for everything (owner, 2026-12-14, replacing DM Sans, which replaced Geist) and
+ * DM Mono for data by default, with
  * the reader's own faces chosen from lib/appearance/fonts.ts. The defaults are self-hosted in the site sheet with a
  * metric-matched fallback; every other face is its own sheet (lib/__tests__/font-choice-assets.test.ts). The default
  * `--site-font-*` tokens lead with them and fall back to the OS face for the scripts they lack (non-Latin locales).
@@ -23,15 +24,15 @@ function firstToken(prop: string): string {
   return m[1].replace(/\s+/g, ' ').trim();
 }
 
-describe('site fonts: DM Sans + DM Mono by default, the reader\'s choice otherwise', () => {
+describe('site fonts: Neue Montreal + DM Mono by default, the reader\'s choice otherwise', () => {
   it('self-hosts the defaults in the site sheet and no Geist', () => {
-    expect(globals).toContain("@import './fonts/choice/dm-sans.css';");
+    expect(globals).toContain("@import './fonts/choice/neue-montreal.css';");
     expect(globals).toContain("@import './fonts/choice/dm-mono.css';");
     expect(globals).not.toMatch(/@fontsource-variable\/geist/);
   });
 
-  it('keeps the metric-matched DM Sans Fallback inside the default token', () => {
-    expect(firstToken('--font-default-sans')).toBe("'DM Sans', 'DM Sans Fallback'");
+  it('keeps the metric-matched Neue Montreal fallback inside the default token', () => {
+    expect(firstToken('--font-default-sans')).toBe("'PP Neue Montreal', 'PP Neue Montreal Fallback'");
     expect(firstToken('--font-default-mono')).toBe("'DM Mono'");
   });
 
@@ -41,7 +42,7 @@ describe('site fonts: DM Sans + DM Mono by default, the reader\'s choice otherwi
     expect(firstToken('--font-default-mono')).not.toMatch(generics);
   });
 
-  it('--site-font-body is DM Sans then the OS face — no second webfont', () => {
+  it('--site-font-body is the default face then the OS face — no second webfont', () => {
     expect(firstToken('--site-font-body')).toBe('var(--font-default-sans), system-ui, sans-serif');
   });
 

@@ -36,7 +36,7 @@ describe('theme store: fonts and appearance sync', () => {
 
   it('an id that is not valid for the slot is ignored', () => {
     useThemeStore.getState().setFont('main', 'dm-mono' as never);
-    expect(useThemeStore.getState().fonts.main).toBe('dm-sans');
+    expect(useThemeStore.getState().fonts.main).toBe('neue-montreal');
   });
 
   it('values applied by hydration or the account pull are not a user change', () => {
@@ -57,7 +57,7 @@ describe('theme store: fonts and appearance sync', () => {
 describe('theme store: hydration flag and no-op font sets (final review minors)', () => {
   it('choosing the face a slot already has changes nothing and records nothing', () => {
     const before = useThemeStore.getState().fonts;
-    useThemeStore.getState().setFont('main', 'dm-sans');
+    useThemeStore.getState().setFont('main', 'neue-montreal');
     expect(useThemeStore.getState().fonts).toBe(before);
     expect(localStorage.getItem(APPEARANCE_CHANGED_AT_KEY)).toBeNull();
   });

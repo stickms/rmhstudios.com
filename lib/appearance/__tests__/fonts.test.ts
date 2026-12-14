@@ -12,8 +12,9 @@ import {
 } from '../fonts';
 
 describe('font catalogue', () => {
-  it('offers the twelve text faces and four mono faces the owner chose', () => {
+  it('offers the thirteen text faces and four mono faces the owner chose', () => {
     expect(FONT_CATALOGUE.filter((f) => f.kind !== 'mono').map((f) => f.id)).toEqual([
+      'neue-montreal',
       'dm-sans',
       'inter',
       'geist',
@@ -35,8 +36,8 @@ describe('font catalogue', () => {
     ]);
   });
 
-  it('defaults to DM Sans, reading follows main, DM Mono', () => {
-    expect(DEFAULT_FONTS).toEqual({ main: 'dm-sans', reading: 'same', mono: 'dm-mono' });
+  it('defaults to Neue Montreal, reading follows main, DM Mono', () => {
+    expect(DEFAULT_FONTS).toEqual({ main: 'neue-montreal', reading: 'same', mono: 'dm-mono' });
   });
 
   it('round-trips a choice through the cookie', () => {
@@ -55,7 +56,7 @@ describe('font catalogue', () => {
 
   it('an unknown id falls back per slot', () => {
     expect(parseFontsCookie('rmh-fonts=evil.literata.x')).toEqual({
-      main: 'dm-sans',
+      main: 'neue-montreal',
       reading: 'literata',
       mono: 'dm-mono',
     });
@@ -76,7 +77,9 @@ describe('font catalogue', () => {
     expect(fontsInUse(DEFAULT_FONTS)).toEqual([]);
     expect(fontsInUse({ main: 'inter', reading: 'same', mono: 'dm-mono' })).toEqual(['inter']);
     expect(fontsInUse({ main: 'inter', reading: 'inter', mono: 'geist-mono' })).toEqual(['inter', 'geist-mono']);
-    expect(fontsInUse({ main: 'dm-sans', reading: 'lora', mono: 'dm-mono' })).toEqual(['lora']);
+    expect(fontsInUse({ main: 'neue-montreal', reading: 'lora', mono: 'dm-mono' })).toEqual(['lora']);
+    // DM Sans, the default until 2026-12-14, is a chosen face now: its own sheet.
+    expect(fontsInUse({ main: 'dm-sans', reading: 'same', mono: 'dm-mono' })).toEqual(['dm-sans']);
   });
 
   it('reads the per-device sync switch from the cookie', () => {

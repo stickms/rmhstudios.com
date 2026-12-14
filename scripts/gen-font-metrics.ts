@@ -568,10 +568,12 @@ async function writeChoice(): Promise<void> {
   for (const f of FONT_CATALOGUE) {
     if (f.kind === 'mono') continue;
     const pkg = CHOICE_SOURCES[f.id].pkg;
-    const files = readdirSync(resolve(process.cwd(), 'node_modules', pkg, 'files'));
+    // The vendored copy (app/fonts/vendor), which also holds the faces committed by hand (upstream/…).
+    const dir = resolve(process.cwd(), 'app/fonts/vendor', pkg, 'files');
+    const files = readdirSync(dir);
     const latin = files.find((n) => /-latin-(wght|400)-normal\.woff2$/.test(n));
     if (!latin) throw new Error(`${pkg}: no Latin woff2`);
-    const real = readMetrics(resolve(process.cwd(), 'node_modules', pkg, 'files', latin));
+    const real = readMetrics(resolve(dir, latin));
     const fb = f.kind === 'serif' ? serif : sans;
     const sizeAdjust = real.xWidthAvg / real.unitsPerEm / (fb.xWidthAvg / fb.unitsPerEm);
     out[f.id] = {

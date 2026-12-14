@@ -22,8 +22,15 @@ const variable = (name: string): ChoiceSource => ({
 });
 
 export const CHOICE_SOURCES: Record<FontId, ChoiceSource> = {
-  // The default rides the site sheet (and the game islands built from it), so it carries the upright axis only, as
-  // Geist did; italics are synthesized. A face a reader chooses is its own sheet and brings its italics.
+  // DM Sans was the default until 2026-12-14 and kept its upright axis only; as a chosen face it stays that way.
+  // The default (owner, 2026-12-14): PP Neue Montreal, committed by hand under app/fonts/vendor/upstream/. Static
+  // files: Book 400, Medium 500, Bold 700 and the two italics. The site's 600 is drawn in Medium (it has no upright
+  // SemiBold), so a heading reads as the face's own heading weight rather than jumping to Bold.
+  'neue-montreal': {
+    pkg: 'upstream/neue-montreal',
+    css: ['400.css', '500.css', '700.css', '400-italic.css', '600-italic.css'],
+    weights: { '500': '500 600' },
+  },
   'dm-sans': { pkg: '@fontsource-variable/dm-sans', css: ['wght.css'] },
   inter: variable('inter'),
   geist: variable('geist'),

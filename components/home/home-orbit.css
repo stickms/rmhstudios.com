@@ -232,6 +232,19 @@
 [dir='rtl'] .home-hero__comma {
   display: none;
 }
+/* "RMH Studios Presents" (owner, 2026-12-14: one face, one line, over the laptop if need be). Its measure is the
+   hero's whole inner width rather than the words column, so it runs out over the object; it wraps only where even
+   that is too narrow. The hero is the size container for that measure. */
+.home-hero:has(.home-hero__title--presents) {
+  container-type: inline-size;
+}
+.home-hero__title--presents {
+  position: relative;
+  z-index: 1;
+  inline-size: max-content;
+  max-inline-size: calc(100cqi - 34px);
+  font-size: clamp(28px, 7.2cqi, 56px);
+}
 .home-hero__title .home-serif {
   font-size: 1.08em;
   letter-spacing: -0.02em;
@@ -465,7 +478,8 @@
 .home-st__top {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  margin-block-end: 4px;
 }
 .home-st__go {
   inline-size: 16px;
@@ -491,20 +505,173 @@
   line-height: 1.2;
   letter-spacing: -0.012em;
 }
+/* Each station is a small planet (owner, 2026-12-14: "these buttons need cooler designs"): its glyph on a pastel orb
+   lit from the upper left, an orbit ring with one moon, a pastel dawn in the card's far corner and a patch of the
+   globe's halftone. The ideas are the site's own (the chrome globe's dots, the pastel book plinths, the Explore
+   nebula's orbits). Hovering swings the ring half round and lifts the planet; under Still the ring stays put. */
+.home-st[data-station='games'] {
+  --st-tint: var(--pastel-lilac);
+  --st-tint-2: var(--pastel-sky);
+}
+.home-st[data-station='news'] {
+  --st-tint: var(--pastel-rose);
+  --st-tint-2: var(--pastel-peach);
+}
+.home-st[data-station='communities'] {
+  --st-tint: var(--pastel-mint);
+  --st-tint-2: var(--pastel-sky);
+}
+.home-st[data-station='store'] {
+  --st-tint: var(--pastel-peach);
+  --st-tint-2: var(--pastel-rose);
+}
+.home-orbit .home-st {
+  overflow: hidden;
+  background:
+    radial-gradient(90% 80% at 100% 0%, color-mix(in oklab, var(--st-tint) 30%, transparent), transparent 70%),
+    var(--site-surface);
+}
+.style-graphite .home-orbit .home-st {
+  background:
+    radial-gradient(90% 80% at 100% 0%, color-mix(in oklab, var(--st-tint) 13%, transparent), transparent 70%),
+    var(--site-surface);
+}
+.home-st__dots {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: 60%;
+  block-size: 70%;
+  background: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in oklab, var(--st-tint) 70%, var(--site-text) 22%) 0 1px,
+      transparent 1.5px
+    )
+    0 0 / 9px 9px;
+  mask-image: radial-gradient(farthest-corner at 100% 0%, black, transparent 75%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+[dir='rtl'] .home-st__dots {
+  mask-image: radial-gradient(farthest-corner at 0% 0%, black, transparent 75%);
+}
+.home-st__planet {
+  position: relative;
+  display: grid;
+  margin-block: 4px;
+  margin-inline-start: 8px;
+  transition:
+    translate 420ms var(--lq-spring),
+    scale 420ms var(--lq-spring);
+}
+/* The orb is a pastel dot-matrix sphere (owner, 2026-12-14: "more dot matrices and pastel"), the chrome globe's
+   halftone at a glyph's size: a pastel light (cream, the tint, the second tint) seen only through a dot grid. Fine
+   dots cover the sphere and fade toward the limb; coarser dots, offset half a step, gather where the light falls, so
+   the dot size itself shades it. The dots clear round the glyph so it reads on a still disc. Two masked layers, no
+   filter and no script; nothing repaints until hover. */
+.home-st__orb {
+  /* Day: the pastels a shade deeper, or white swallows them; Night (below) lights them at full pastel. */
+  --orb-light: radial-gradient(
+    circle at 32% 28%,
+    color-mix(in oklab, var(--st-tint) 70%, var(--site-text) 8%) 0 10%,
+    color-mix(in oklab, var(--st-tint) 78%, var(--site-text) 16%) 42%,
+    color-mix(in oklab, var(--st-tint-2) 70%, var(--site-text) 26%) 100%
+  );
+  --orb-clear: radial-gradient(circle, transparent 0 30%, black 47%);
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 42px;
+  block-size: 42px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--st-tint) 26%, transparent), transparent 75%);
+  color: oklch(28% 0.05 290);
+}
+.style-graphite .home-st__orb {
+  --orb-light: radial-gradient(
+    circle at 32% 28%,
+    var(--pastel-cream) 0 8%,
+    color-mix(in oklab, var(--st-tint) 85%, var(--pastel-cream)) 38%,
+    var(--st-tint-2) 100%
+  );
+  color: var(--pastel-cream);
+}
+.home-st__orb::before,
+.home-st__orb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--orb-light);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+/* Fine dots over the whole sphere, dimming toward the limb. */
+.home-st__orb::before {
+  mask-image:
+    radial-gradient(circle, black 0 0.9px, transparent 1.25px),
+    radial-gradient(circle at 34% 30%, black 35%, rgb(0 0 0 / 0.3) 100%),
+    var(--orb-clear);
+  mask-size: 4px 4px, 100% 100%, 100% 100%;
+  mask-position: 0 0, 0 0, 0 0;
+  mask-repeat: repeat, no-repeat, no-repeat;
+}
+/* Coarse dots, half a step over, only where the light falls. */
+.home-st__orb::after {
+  mask-image:
+    radial-gradient(circle, black 0 1.35px, transparent 1.7px),
+    radial-gradient(circle at 32% 28%, black 0 26%, transparent 64%),
+    var(--orb-clear);
+  mask-size: 4px 4px, 100% 100%, 100% 100%;
+  mask-position: 2px 2px, 0 0, 0 0;
+  mask-repeat: repeat, no-repeat, no-repeat;
+}
+/* The orbit is a dotted path with one pastel moon. */
+.home-st__ring {
+  position: absolute;
+  inset: -5px -10px;
+  border: 1.5px dotted color-mix(in oklab, var(--st-tint) 70%, var(--site-text) 25%);
+  border-radius: 50%;
+  corner-shape: round;
+  rotate: -18deg;
+  opacity: 0.75;
+  transition: rotate 900ms var(--ease-orbit);
+}
+.home-st__ring::after {
+  content: '';
+  position: absolute;
+  inset-block-start: calc(50% - 3px);
+  inset-inline-end: -3px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--st-tint-2);
+  box-shadow: 0 0 6px var(--st-tint);
+}
+.home-st:is(:hover, :focus-visible) .home-st__planet {
+  translate: 0 -2px;
+  scale: 1.06;
+}
+.home-st:is(:hover, :focus-visible) .home-st__ring {
+  rotate: 162deg;
+}
 .home-st__icon {
+  position: relative;
+  z-index: 1;
   flex: none;
   inline-size: 18px;
   block-size: 18px;
-  stroke-width: 1.6;
+  stroke-width: 1.7;
 }
 .home-st__body {
-  display: -webkit-box;
-  overflow: hidden;
   color: var(--site-text-muted);
   font-size: 12.5px;
   line-height: 1.4;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-wrap: pretty;
 }
 /* A phone: the row scrolls sideways card by card; the sentence is left to the place itself. */
 @media (max-width: 639.98px) {
@@ -512,8 +679,10 @@
     grid-template-columns: none;
     grid-auto-flow: column;
     grid-auto-columns: 46%;
-    margin: -8px -16px 0;
-    padding: 8px 16px 10px;
+    /* The scroller clips what it holds, so it has room under the cards for their whole shadow (--site-depth falls
+       about 32px); before, 10px cut the shadow off in a hard line. The negative margin gives the room back. */
+    margin: -8px -16px -26px;
+    padding: 8px 16px 36px;
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scroll-snap-type: inline mandatory;
@@ -535,6 +704,14 @@
   }
   .home-st {
     min-block-size: 76px;
+  }
+  .home-st__orb {
+    inline-size: 36px;
+    block-size: 36px;
+  }
+  .home-st__icon {
+    inline-size: 16px;
+    block-size: 16px;
   }
 }
 
@@ -603,8 +780,10 @@
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
 }
+/* The notice sits between two blocks (under the stations, or above the hero) and keeps the same breath on both sides
+   as the stations do from the feed; before, it touched the feed's heading. */
 .site-shell .home-orbit .home-notice {
-  margin-block: 16px 0;
+  margin-block: 0 calc(var(--home-gap) + 12px);
   border-radius: var(--site-radius-card);
   background: var(--site-surface);
   box-shadow: var(--lq-plate);
@@ -643,6 +822,13 @@ html[data-jelly-motion='still'] .home-orbit :is(*, *::before, *::after) {
 html[data-jelly-motion='still'] .home-orbit .home-st:hover {
   translate: none;
 }
+html[data-jelly-motion='still'] .home-orbit .home-st .home-st__planet {
+  translate: none;
+  scale: none;
+}
+html[data-jelly-motion='still'] .home-orbit .home-st .home-st__ring {
+  rotate: -18deg;
+}
 @media (prefers-reduced-motion: reduce) {
   .home-orbit :is(.home-line > span, .home-hero__lede, .home-hero__actions) {
     animation: none;
@@ -652,5 +838,12 @@ html[data-jelly-motion='still'] .home-orbit .home-st:hover {
   }
   .home-orbit .home-st:hover {
     translate: none;
+  }
+  .home-orbit .home-st .home-st__planet {
+    translate: none;
+    scale: none;
+  }
+  .home-orbit .home-st .home-st__ring {
+    rotate: -18deg;
   }
 }

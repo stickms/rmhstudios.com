@@ -284,8 +284,9 @@ figure.lq-link .lq-link__text {
 }
 
 /* A post on a thread, profile or tag page (RMHarkCard in VirtualPostList), and the post page's focal post: the home
-   row's anatomy (40px avatar, 14px gap, 17/28 text in its own direction, media on the 20px curve, round acts) without
-   its single link. Cards are separated by the one hairline from the text column; the first in a list has none. */
+   row's anatomy (40px avatar, 14px gap, 17/28 text in its own direction, round acts) without its single link. Its
+   media is the home row's own block (FeedMedia, feed/media.css), at the same one height. Cards are separated by the
+   one hairline from the text column; the first in a list has none. */
 .site-shell .lq-card {
   position: relative;
   padding-block: 20px 12px;
@@ -313,13 +314,6 @@ figure.lq-link .lq-link__text {
   text-align: start;
   text-wrap: pretty;
   unicode-bidi: plaintext;
-}
-.site-shell :is(.lq-card, .lq-focal) [data-slot='post-media'] :is(img, video, [data-slot='blur-image']) {
-  border-radius: var(--lq-media-radius);
-}
-.site-shell :is(.lq-card, .lq-focal) [data-slot='post-media'] .rounded-site {
-  border-color: transparent;
-  border-radius: var(--lq-media-radius);
 }
 .site-shell .lq-focal {
   padding-block: 8px 0;

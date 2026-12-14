@@ -44,8 +44,10 @@ import { PlaylistsColumn } from '@/components/feed/PlaylistsColumn';
 import { LibraryBlogRow } from '@/components/library/LibraryBlogRow';
 import { BookLeaves } from '@/components/library/BookLeaves';
 import { ShelfCover } from '@/components/library/ShelfCover';
-import { LibraryReadingMount } from '@/components/reading/LibraryReadingMount';
+import { LibraryChallenge } from '@/components/reading/LibraryChallenge';
 import { ContinueReading } from '@/components/library/ContinueReading';
+import { listContinueReading } from '@/lib/library/reader-sync.server';
+import { getGoalProgress } from '@/lib/reading/shelves.server';
 import { MyReadingView } from '@/components/reading/MyReadingView';
 import { parseReadingTab, type ReadingTab } from '@/lib/reading/tabs';
 import { LibraryRevealProvider, useReveal } from '@/components/library/LibraryReveal';
@@ -108,6 +110,22 @@ const fetchPlaylists = createServerFn({ method: 'GET' }).handler(async () => {
   return { playlists: await listPlaylists(session.user.id) };
 });
 
+// The signed-in member's own rows at the top of the page: "Continue reading" and the reading challenge. Both ride the
+// loader (one round trip, the same session lookup the playlists use) and seed React Query, so they are in the server
+// render in page order, the shelf first. They used to be fetched after hydration: the shelf by its own query, and the
+// challenge only once the browser went idle (up to 2 s), then its lazy chunk, then its own fetch. The shelf drew nothing
+// until its data landed, so the challenge's placeholder painted first and the shelf then pushed it down.
+const fetchReadingRows = createServerFn({ method: 'GET' }).handler(async () => {
+  const session = await getRequestSession();
+  if (!session) return { reading: null };
+  const year = new Date().getUTCFullYear();
+  const [books, goal] = await Promise.all([
+    listContinueReading(session.user.id),
+    getGoalProgress(session.user.id, year),
+  ]);
+  return { reading: { books, goal, year } };
+});
+
 // The library grew past a comfortable single scroll (reads + albums +
 // books with their collections + playlists). A sticky category navigator filters to one
 // section; the active category is mirrored into `?view=` so deep links (e.g.
@@ -153,14 +171,27 @@ export const Route = createFileRoute('/_site/library/')({
   // perf audit §4.2: the server fns were awaited sequentially — serial HTTP
   // round trips on client nav / serial DB reads on SSR. They're independent, so
   // run them in parallel.
-  loader: async () => {
-    const [books, blog, collections, albums, playlists] = await Promise.all([
+  loader: async ({ context }) => {
+    const [books, blog, collections, albums, playlists, rows] = await Promise.all([
       fetchBooks(),
       fetchBlogPosts(),
       fetchCollections(),
       fetchAlbums(),
       fetchPlaylists(),
+      // A failure here must not cost the page: the two rows then fetch for themselves after hydration.
+      orFallback(fetchReadingRows(), { reading: null }, { source: 'route:library-reading' }),
     ]);
+    if (rows.reading) {
+      // Imported here, not at the top: the loader stays in the route tree every page loads, and these modules (the
+      // reading client above all) would otherwise ride the critical path of every route, not just this one.
+      const [{ continueReadingQuery }, { goalKey }] = await Promise.all([
+        import('@/lib/library/reader-sync.queries'),
+        import('@/lib/reading/client'),
+      ]);
+      const { books: continueBooks, goal, year } = rows.reading;
+      context.queryClient.setQueryData(continueReadingQuery().queryKey, { books: continueBooks });
+      context.queryClient.setQueryData(goalKey(year), { goal });
+    }
     return { ...books, ...blog, ...collections, ...albums, ...playlists };
   },
   component: Library,
@@ -519,7 +550,7 @@ function Library() {
 
           {shows('books') ? <ContinueReading /> : null}
 
-          {shows('books') ? <LibraryReadingMount /> : null}
+          {shows('books') ? <LibraryChallenge /> : null}
 
           {shows('reading') ? <MyReadingView tab={readingTab} /> : null}
 

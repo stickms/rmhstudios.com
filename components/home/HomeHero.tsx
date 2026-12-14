@@ -116,14 +116,13 @@ function HomeHeroFallback() {
     <section className="home-hero" aria-labelledby="home-hero-fallback" data-slot="home-hero">
       <div className="home-hero__words">
         {/* The studio's own line (owner, 2026-12-14), and the way into everything it has made: Explore. */}
-        <h1 id="home-hero-fallback" className="home-hero__title">
+        <h1 id="home-hero-fallback" className="home-hero__title home-hero__title--presents">
           <Link to="/explore" search={{ q: '', tab: 'top' }} className="home-hero__title-link">
-            <span className="home-line">
-              <span>{t('home-hero-presents-a', { defaultValue: 'RMH Studios' })}</span>
-            </span>{' '}
+            {/* One line in one face (owner, 2026-12-14): it runs out over the laptop rather than break. */}
             <span className="home-line">
               <span>
-                <em className="home-serif">{t('home-hero-presents-b', { defaultValue: 'Presents' })}</em>
+                {t('home-hero-presents-a', { defaultValue: 'RMH Studios' })}{' '}
+                {t('home-hero-presents-b', { defaultValue: 'Presents' })}
               </span>
             </span>
           </Link>

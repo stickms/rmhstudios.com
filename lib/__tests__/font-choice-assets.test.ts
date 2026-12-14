@@ -27,9 +27,9 @@ describe('font choice assets', () => {
     expect(globals).not.toMatch(/@fontsource-variable\/geist/);
     expect(globals).not.toMatch(/fonts\/site-display\.css/);
     const imported = [...globals.matchAll(/@import '\.\/fonts\/([^']+)'/g)].map((m) => m[1]);
-    expect(imported).toEqual(['choice/dm-sans.css', 'choice/dm-mono.css', 'choice-rules.css']);
+    expect(imported).toEqual(['choice/neue-montreal.css', 'choice/dm-mono.css', 'choice-rules.css']);
     const declared = new Set(imported.flatMap((f) => families(read(`app/fonts/${f}`))));
-    expect([...declared].sort()).toEqual(['DM Mono', 'DM Sans', 'DM Sans Fallback']);
+    expect([...declared].sort()).toEqual(['DM Mono', 'PP Neue Montreal', 'PP Neue Montreal Fallback']);
   });
 
   it('text faces swap behind a metric fallback; mono faces are optional', () => {
@@ -51,6 +51,12 @@ describe('font choice assets', () => {
       expect(face, f.id).toMatch(/unicode-range: U\+0000-00FF/);
       expect(face, f.id).not.toMatch(/U\+0600/);
     }
+  });
+
+  it('Neue Montreal answers 600 with its Medium file (it has no upright SemiBold)', () => {
+    const css = read('app/fonts/choice/neue-montreal.css');
+    expect(css).toMatch(/font-weight: 500 600;/);
+    expect(css).not.toMatch(/font-style: normal;\s*font-display: swap;\s*font-weight: 600;/);
   });
 
   it('Charis SIL (Charter) answers 600 with its 700 file', () => {

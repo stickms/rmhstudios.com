@@ -294,6 +294,7 @@ export const CREDIT_ROWS: readonly CreditRow[] = [
   {"k":"fonts","n":"Noto Naskh Arabic (variable wght 400-700, the Arabic subset)","a":"Fontsource @fontsource-variable/noto-naskh-arabic 5.3.1, by the Noto Project Authors","l":"OFL 1.1","u":"https://fontsource.org/fonts/noto-naskh-arabic","r":4},
   {"k":"fonts","n":"Playfair Display 800","a":"Claus Eggers Sørensen","l":"OFL 1.1","u":"https://fontsource.org/fonts/playfair-display","r":2},
   {"k":"fonts","n":"Playfair Display Italic 500 italic","a":"Claus Eggers Sørensen","l":"OFL 1.1","u":"https://fontsource.org/fonts/playfair-display","r":2},
+  {"k":"fonts","n":"PP Neue Montreal","a":"Pangram Pangram Foundry, the free-to-try files, supplied by the owner","l":"Pangram Pangram's own terms: free to try for…","r":0},
   {"k":"fonts","n":"PT Serif","a":"@fontsource/pt-serif","l":"OFL 1.1","u":"https://fontsource.org/fonts/pt-serif","r":0},
   {"k":"fonts","n":"Public Sans (variable wght, upright and italic)","a":"Fontsource @fontsource-variable/public-sans, by the USWDS team","l":"OFL 1.1","u":"https://fontsource.org/fonts/public-sans","r":4},
   {"k":"fonts","n":"rcb-latin.woff2","a":"Radio Canada Big, @fontsource-variable/radio-canada-big 5.3.1","l":"OFL 1.1","u":"https://fontsource.org/fonts/radio-canada-big","r":6},

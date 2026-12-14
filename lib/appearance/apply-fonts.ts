@@ -6,6 +6,7 @@
  */
 import { removeKey, writeString } from '@/lib/core/persist';
 import {
+  isSiteSheetFont,
   DEFAULT_FONTS,
   FONT_KEYS,
   FONTS_COOKIE,
@@ -19,7 +20,7 @@ import { FONT_ASSETS } from '@/lib/appearance/font-assets.gen';
 
 /** Link a face's stylesheet once (the defaults live in the site sheet and are skipped). */
 export function ensureFontSheet(id: FontId): void {
-  if (id === 'dm-sans' || id === 'dm-mono') return;
+  if (isSiteSheetFont(id)) return;
   const href = FONT_ASSETS[id].sheet;
   if (document.querySelector(`link[rel="stylesheet"][href="${href}"]`)) return;
   const link = document.createElement('link');

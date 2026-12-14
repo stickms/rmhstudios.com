@@ -29,7 +29,12 @@ type Load =
  * empty it renders nothing at all (a labelled, permanently empty row would only say the
  * library is broken). A failed load says so and offers a retry.
  *
- * While it loads it draws cover-shaped placeholders only for a member this device has seen with
+ * The route loader (app/routes/_site/library/index.tsx) fetches the row with the page and seeds this query, so for a
+ * signed-in member it is in the server render, before the reading challenge below it, with nothing to wait for. Covers
+ * never gate it: each sits in a reserved box and fades in when its picture arrives.
+ *
+ * Only when the loader could not seed it (a failed read) does it load after hydration. While it loads it draws
+ * cover-shaped placeholders only for a member this device has seen with
  * books (`rmh-continue-reading`, written each time the list lands). For a member with none, or
  * on a first visit, it reserves nothing and the row arrives with its own fade if there are books:
  * placeholders that then gave way to nothing pulled everything below them up about 256px in the
@@ -141,9 +146,20 @@ export function ContinueReading() {
                 }}
                 className="block"
               >
+                {/* The cover's box is reserved at its final size and tinted, so the row is whole before any picture
+                    arrives; each picture then fades in on its own (lib/media-reveal.ts). Eager: the row is at the top
+                    of the page, and `lazy` held covers in the row's scrolled-off end until they were scrolled to. */}
                 <span className="block aspect-[3/4] overflow-hidden rounded-site border border-site-border bg-site-bg-subtle">
                   {b.coverUrl ? (
-                    <img src={b.coverUrl} alt="" loading="lazy" className="size-full object-cover" />
+                    <img
+                      src={b.coverUrl}
+                      alt=""
+                      width={112}
+                      height={149}
+                      loading="eager"
+                      decoding="async"
+                      className="size-full object-cover"
+                    />
                   ) : null}
                 </span>
                 <span className="t-label mt-2 block truncate text-site-text" title={b.title}>

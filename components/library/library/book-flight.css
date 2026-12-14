@@ -153,6 +153,32 @@
   display: none;
 }
 
+/* The closing (book-flight.ts `flyBookClose`): the pages that were on show, carried on the block and the inside of the
+   board, and the cover art drawn at the board's size. */
+.lib-flight__page {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+.lib-flight__inside .lib-flight__page {
+  /* The inside of the board faces the reader once it has swung over: undo the face's own turn. */
+  transform: rotateY(180deg);
+}
+.lib-flight__cover-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lib-flight__cover-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
 @media (forced-colors: active) {
   .lib-flight__scrim {
     background: Canvas;

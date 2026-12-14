@@ -11,6 +11,7 @@
 export type FontSlot = 'main' | 'reading' | 'mono';
 
 export const TEXT_FONT_IDS = [
+  'neue-montreal',
   'dm-sans',
   'inter',
   'geist',
@@ -48,6 +49,7 @@ export interface FontEntry {
 }
 
 export const FONT_CATALOGUE: ReadonlyArray<FontEntry> = [
+  { id: 'neue-montreal', label: 'Neue Montreal', kind: 'sans', family: 'PP Neue Montreal' },
   { id: 'dm-sans', label: 'DM Sans', kind: 'sans', family: 'DM Sans' },
   { id: 'inter', label: 'Inter', kind: 'sans', family: 'Inter' },
   { id: 'geist', label: 'Geist', kind: 'sans', family: 'Geist' },
@@ -67,7 +69,13 @@ export const FONT_CATALOGUE: ReadonlyArray<FontEntry> = [
   { id: 'ibm-plex-mono', label: 'IBM Plex Mono', kind: 'mono', family: 'IBM Plex Mono' },
 ];
 
-export const DEFAULT_FONTS: FontChoice = { main: 'dm-sans', reading: 'same', mono: 'dm-mono' };
+/** Neue Montreal for text (owner, 2026-12-14, replacing DM Sans), DM Mono for data. */
+export const DEFAULT_FONTS: FontChoice = { main: 'neue-montreal', reading: 'same', mono: 'dm-mono' };
+
+/** The faces the site sheet declares (app/globals.css): never linked separately. */
+export function isSiteSheetFont(id: FontId): boolean {
+  return id === DEFAULT_FONTS.main || id === DEFAULT_FONTS.mono;
+}
 
 /** localStorage keys, one per slot (absent = the default). */
 export const FONT_KEYS: Record<FontSlot, string> = {
@@ -139,7 +147,7 @@ export function fontsInUse(choice: FontChoice): FontId[] {
   const reading = choice.reading === 'same' ? choice.main : choice.reading;
   const out: FontId[] = [];
   for (const id of [choice.main, reading, choice.mono] as FontId[]) {
-    if (id !== 'dm-sans' && id !== 'dm-mono' && !out.includes(id)) out.push(id);
+    if (!isSiteSheetFont(id) && !out.includes(id)) out.push(id);
   }
   return out;
 }

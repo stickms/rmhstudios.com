@@ -1,9 +1,9 @@
-/* The site's default faces, DM Sans (main and reading) and DM Mono (data), self-hosted and declared HERE, in the sheet
+/* The site's default faces, Neue Montreal (main and reading; owner, 2026-12-14) and DM Mono (data), self-hosted and declared HERE, in the sheet
    that is already render-blocking (a face whose @font-face arrives after first paint swaps whatever its display
    value). The reader's other faces are not in this sheet: each is its own generated stylesheet that the root links
    only when it is chosen (lib/appearance/fonts.ts, app/fonts/choice/, owner 2026-11-23: "only load fonts we use").
    choice-rules.css maps the data-font-* attributes on <html> to the --site-font-* variables. */
-@import './fonts/choice/dm-sans.css';
+@import './fonts/choice/neue-montreal.css';
 @import './fonts/choice/dm-mono.css';
 @import './fonts/choice-rules.css';
 @import './app-theme-tokens.css';

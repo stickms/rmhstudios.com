@@ -75,6 +75,12 @@ Three families, one width, all `swap` behind a metric-matched `'Literata Fallbac
 
 Fraunces and JetBrains Mono leave the microsite's sheet. They stay vendored and move to `app/fonts/rmh-research-legacy.css` (`optional`, unchanged), linked with a Fraunces preload only from the three folio pages that keep the old sheet (`/rmh-research/psychology` and the two reports). Public Sans is no longer loaded by RMH Research; it stays vendored for the reader's catalogue.
 
+## The site's default face (every site page, main and reading text, 2026-12-14)
+
+| Family | Source | Version | Licence | Used by | Subset shipped | Taken on | Note |
+| ------ | ------ | ------- | ------- | ------- | -------------- | -------- | ---- |
+| PP Neue Montreal | Pangram Pangram Foundry, the free-to-try files, supplied by the owner (zip from cdnfonts) | see `app/fonts/vendor/upstream/neue-montreal/VERSION` (sha256 per file) | Pangram Pangram's own terms: free to try for personal use; "All rights reserved" in the name table. Shelf use `ask` (SR5) | `app/globals.css` imports `app/fonts/choice/neue-montreal.css`: the default main and reading face (`lib/appearance/fonts.ts`), Latin 400 file preloaded by the root | Book 400, Medium 500 (also answers 600), Bold 700, Italic 400, SemiBold Italic 600; each split into Latin and Cyrillic WOFF2, `font-display: swap` over a metric-matched local sans (`PP Neue Montreal Fallback`) | 2026-12-14 | The owner's decision: the site is a personal, non-commercial project, so the personal-use files are used. If that changes, buy a web licence from the foundry or move the default back to DM Sans (still in the catalogue). Arabic and the other scripts it lacks take the OS face. |
+
 ## Home (the serif italic accent in the hero headline, `/`, Orbit 2026-12-14)
 
 | Family | Package | Version | Licence | Used by (loaded only there, `app/fonts/home.css`) | Subset shipped | Taken on | Note |

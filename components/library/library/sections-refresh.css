@@ -38,8 +38,31 @@
   color: inherit;
   text-decoration: none;
 }
-.lib-blog__card:hover .lib-blog__title {
-  text-decoration: underline;
+/* The hover (owner, 2026-12-14: "the blog hover is very poorly designed"): the shared row fill stopped 3px inside the
+   card, so it ran flush against the title and cut through the date. Here the pool bleeds evenly into the cell's own
+   padding (8px of its 12px, so it keeps 4px from every rule), in a lilac wash of the page's subtle ground, and the
+   title's underline fades in in the accent. */
+.lib-blog .lib-blog__card.row-hover::before {
+  inset: -8px;
+  border-radius: var(--site-radius-card);
+  corner-shape: round;
+  transition: background-color 160ms var(--ease-orbit);
+}
+@media (hover: hover) {
+  .lib-blog .lib-blog__card.row-hover:hover::before {
+    background: color-mix(in oklab, var(--site-bg-subtle) 82%, var(--pastel-lilac));
+  }
+}
+.lib-blog__title {
+  text-decoration: underline 0.07em transparent;
+  text-underline-offset: 0.18em;
+  transition: text-decoration-color 200ms var(--ease-orbit);
+}
+.lib-blog__card:is(:hover, :focus-visible) .lib-blog__title {
+  text-decoration-color: var(--site-accent);
+}
+html[data-jelly-motion='still'] .lib-blog__title {
+  transition: none;
 }
 .lib-blog__tags {
   display: flex;

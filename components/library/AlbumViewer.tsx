@@ -33,7 +33,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { Album, AlbumSlide } from '@/lib/albums';
 import { albumCoverVTName } from '@/lib/view-transition';
-import { signalAlbumReady } from './album-flight';
+import { flyAlbumClose, signalAlbumReady } from './album-flight';
+import { returnToShelf } from './flight-kit';
 import { useMenuViewportFit } from '@/hooks/useMenuViewportFit';
 import { usePopPresence } from '@/hooks/usePopPresence';
 import { CaptionFileButton } from '@/components/access/CaptionFileButton';
@@ -169,6 +170,10 @@ export function AlbumViewer({ album }: { album: Album }) {
   }
 
   function close() {
+    // The photo and the strip gather back into a print and drop onto the album's stack (album-flight.ts); under
+    // Still, or on a video, the viewer simply closes.
+    const back = () => returnToShelf(() => navigate({ to: '/library', viewTransition: false }));
+    if (flyAlbumClose(album.id, back)) return;
     void navigate({ to: '/library' });
   }
 

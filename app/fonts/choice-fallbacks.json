@@ -1,4 +1,17 @@
 {
+  "neue-montreal": {
+    "local": [
+      "Arial",
+      "Helvetica Neue",
+      "Helvetica",
+      "Liberation Sans",
+      "Roboto"
+    ],
+    "sizeAdjust": "94.18%",
+    "ascent": "101.72%",
+    "descent": "25.70%",
+    "lineGap": "0.00%"
+  },
   "dm-sans": {
     "local": [
       "Arial",

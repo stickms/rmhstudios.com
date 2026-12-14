@@ -18,6 +18,7 @@ import { pullOffset, pullOpens, swipeStep } from '@/lib/globe/dock-gesture';
 import { tempoScale } from '@/lib/tempo';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useIsBareDocument } from '@/lib/static-document';
+import { globeBlackHole, globeSupernova } from './globe-cosmos';
 import './globe-nav.css';
 
 /** The open globe's diameter and the docked one's, px, phone and desktop (globe-nav.css holds the same numbers). */
@@ -135,7 +136,7 @@ export function GlobeNav() {
             onLock: setLock,
             onGo: (i) => {
               go(nodesRef.current[i]);
-              setOpen(false);
+              setOpenRef.current(false);
             },
             dock: {
               enabled: () => !isDesktop(),
@@ -215,8 +216,14 @@ export function GlobeNav() {
     void import('@/lib/chrome').then((m) => m.animateChrome(360));
   }, []);
 
-  const setOpenAnd = useCallback(
+  // Opening is a supernova and closing a black hole (globe-cosmos.ts): the close is held while the hole swallows the
+  // planet, and a navigation from a pin runs underneath it. Under Still both are instant, as before.
+  const openRef = useRef(false);
+  const closing = useRef<(() => void) | null>(null);
+  const apply = useCallback(
     (next: boolean) => {
+      if (next && !openRef.current && buttonRef.current) globeSupernova(buttonRef.current);
+      openRef.current = next;
       setOpen((was) => {
         if (was !== next) announce();
         return next;
@@ -224,6 +231,35 @@ export function GlobeNav() {
     },
     [announce],
   );
+  const setOpenAnd = useCallback(
+    (next: boolean) => {
+      if (!next && openRef.current) {
+        if (closing.current) return;
+        const ball = buttonRef.current;
+        const root = rootRef.current;
+        const cancel =
+          ball && root
+            ? globeBlackHole(ball, root, () => {
+                closing.current = null;
+                apply(false);
+              })
+            : null;
+        if (cancel) {
+          closing.current = cancel;
+          return;
+        }
+      }
+      if (next && closing.current) {
+        closing.current();
+        closing.current = null;
+        return;
+      }
+      apply(next);
+    },
+    [apply],
+  );
+  const setOpenRef = useRef(setOpenAnd);
+  setOpenRef.current = setOpenAnd;
 
   // A committed navigation brings the globe home.
   useEffect(() => setOpenAnd(false), [pathname, setOpenAnd]);

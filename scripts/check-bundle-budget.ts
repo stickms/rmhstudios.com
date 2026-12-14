@@ -352,7 +352,11 @@ const BUDGETS = {
   // Definitions on one surface with a hairline ring and --site-depth, and a Notice as a tinted card in its tone) and the
   // 404 page's new utility classes. CI measured 32.6 KB against 32.6 KB (+0.0%), a few dozen bytes over; the notice's
   // two tones were folded into one --tone variable first.
-  siteCssBrotli: 33_600,
+  // Neue Montreal default (2026-12-14): site CSS brotli RAISED 33,600 -> 34,000 B (OPT-01, named in the PR body). The
+  // owner's default face is static, not variable: five files (Book, Medium, Bold, two italics), each split into a
+  // Latin and a Cyrillic subset so only the 40 KB Latin Book file is preloaded, is ten @font-face rules where DM Sans
+  // was two. CI measured 33.0 KB against 32.8 KB; each range was shortened to a compact superset first.
+  siteCssBrotli: 34_000,
   // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is "settings change in place": the four /med route loaders read
   // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or
@@ -567,7 +571,11 @@ const BUDGETS = {
   // (lib/orbit-transition.ts: the place order read from the stem's links, the app-route check, the motion and tempo
   // reads) that turns the page between places, plus about 800 B headroom. The gestures, the tempo reader and the
   // altimeter stay in the shell's chunks (the altimeter in its own idle chunk).
-  entryRaw: 846_000,
+  // Neue Montreal default (2026-12-14): entry RAISED 846,000 -> 846,800 B (+800, OPT-01, named in the PR body). CI
+  // measured 826.6 KB against 826.2 KB: the new face's catalogue entry and its sheet and preload URLs
+  // (lib/appearance/font-assets.gen.ts), and the library loader's on-demand import of the reading helpers (which took
+  // 2.4 KB brotli of them OFF the critical path), plus about 300 B headroom.
+  entryRaw: 846_800,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -677,7 +685,7 @@ const BUDGETS = {
   // same bytes; CI measured 1040.3 KB against 1039.6 KB. Brotli stays within its budget (267.8 KB against 268.2 KB).
   // Orbit interface (2026-12-14): critical path RAISED 1,065,700 -> 1,067,900 B raw (+2,200, OPT-01, named in the PR
   // body) for the same bytes; measured 1042.1 KB against 1040.7 KB.
-  criticalPathRaw: 1_067_900,
+  criticalPathRaw: 1_068_700, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -763,7 +771,10 @@ const BUDGETS = {
   // measures about 300 B above that.
   // Orbit interface (2026-12-14): critical path brotli RAISED 274,600 -> 275,200 B (+600, OPT-01, named in the PR body)
   // for the same bytes; measured 268.3 KB against 268.2 KB.
-  criticalPathBrotli: 275_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // 2026-12-14 (Neue Montreal default): RAISED 275,200 -> 275,500 B (OPT-01, named in the PR body). The face's catalogue
+  // entry and URLs in the entry; CI measured 268.8 KB against 268.8 KB, a few bytes over, after the library loader's
+  // reading helpers had already been moved off the path (-2.4 KB).
+  criticalPathBrotli: 275_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
@@ -808,18 +819,26 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
   // 2026-12-14 (Orbit): nightrail CSS RAISED 20,800 -> 21,000 and cursed-logic CSS 21,100 -> 21,300 B brotli (OPT-01,
   // named in the PR body). The site tokens and the shared controls every island loads gained Orbit's depth, edge and
   // card tokens and the button sheen; CI measured nightrail 20.3 KB at its line and cursed-logic 20.7 KB against 20.6 KB.
-  nightrail: { jsBrotli: 264_800, cssBrotli: 21_000 },
+  // 2026-12-14 (Neue Montreal default): nightrail CSS 21,000 -> 21,400, cursed-logic 21,300 -> 21,600, signal-forge
+  // 21,300 -> 21,500 and void-breaker 22,000 -> 22,200 B brotli (OPT-01, named in the PR body). The default face's ten
+  // @font-face rules (siteCssBrotli's note) ride every island built from the site sheet; CI measured each 0.0 to 0.7%
+  // over its line.
+  nightrail: { jsBrotli: 264_800, cssBrotli: 21_400 },
   // 2026-11-23: the Vault games joined the library (listed, own namespaces, the `/secret` frame gone,
   // a session hook mounted in each). Re-measured + 3%: cursed-logic (a new island) JS 125,440 / CSS
   // 19,471 B brotli; signal-forge CSS 19,958 and vega CSS 18,389 B brotli (JS unchanged). To be
   // re-measured when the per-game rework lands (docs/superpowers/plans/2026-11-23-vault-games-migration.md).
-  'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_300 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
-  'signal-forge': { jsBrotli: 155_650, cssBrotli: 21_100 },
+  'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_600 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
+  // 2026-12-14 (pill books, pastel globe): signal-forge CSS RAISED 21,100 -> 21,300 and void-breaker CSS
+  // 21,800 -> 22,000 B brotli (OPT-01, named in the PR body). The site tokens every island loads gained the pastel
+  // group (`--pastel-*`, tokens-themes.css) that the library's books, the globe's dots and the home stations draw with;
+  // CI measured both at +0.1% over their lines.
+  'signal-forge': { jsBrotli: 155_650, cssBrotli: 21_500 },
   vega: { jsBrotli: 124_800, cssBrotli: 18_900 }, // after the rework: JS 121,139 / CSS 17,6xx B brotli (+3%)
   // 2026-12-14 (Explore nebula): void-breaker CSS RAISED 21,700 -> 21,800 B brotli (OPT-01, named in the PR body). The
   // site tokens every island loads gained the nebula's scoped colour group (`--nebula-*`, tokens-themes.css: space is
   // the same in every theme, so its colours are domain-fixed); CI measured 21.3 KB against 21.2 KB.
-  'void-breaker': { jsBrotli: 313_750, cssBrotli: 21_800 },
+  'void-breaker': { jsBrotli: 313_750, cssBrotli: 22_200 },
 };
 
 const ISLANDS_DIR = path.join(ROOT, 'dist-islands');

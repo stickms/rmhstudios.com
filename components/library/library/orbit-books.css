@@ -71,7 +71,7 @@
 }
 .lib--glass-playground .lib-volume .lib-book:is(:hover, :focus-visible) .lib-book__cover,
 .lib--glass-playground .lib-coll-tile__btn:is(:hover, :focus-visible) .lib-book__cover {
-  transform: translateY(-10px) rotateX(6deg) rotateY(-32deg);
+  transform: translateY(-14px) rotateX(7deg) rotateY(-30deg);
 }
 .lib--glass-playground .lib-volume .lib-book:active .lib-book__cover,
 .lib--glass-playground .lib-coll-tile__btn:active .lib-book__cover {
