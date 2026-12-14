@@ -22,6 +22,7 @@ vi.mock('@/lib/redis.server', () => ({
 
 import {
   cached,
+  cachedMany,
   invalidateCached,
   invalidateCachedPrefix,
   invalidateTag,
@@ -185,5 +186,21 @@ describe('cached single-flight, tags and lruL1', () => {
     await invalidateCachedPrefix('test:');
     expect(mine.get('test:private')).toBe(1);
     expect(mocks.redisSetJSON).not.toHaveBeenCalled();
+  });
+
+  it('cachedMany with absentIsUnknown remembers an explicit null but asks again for a key it was not given', async () => {
+    const asked: string[][] = [];
+    const load = async (missing: string[]) => {
+      asked.push(missing);
+      return new Map<string, number | null>([
+        ['test:many:a', 1],
+        ['test:many:gone', null],
+      ]);
+    };
+    const keys = ['test:many:a', 'test:many:gone', 'test:many:unread'];
+    const first = await cachedMany(keys, 60_000, load, { absentIsUnknown: true });
+    expect([...first.keys()]).toEqual(['test:many:a']);
+    await cachedMany(keys, 60_000, load, { absentIsUnknown: true });
+    expect(asked).toEqual([keys, ['test:many:unread']]);
   });
 });

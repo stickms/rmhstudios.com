@@ -266,3 +266,25 @@
 .rr .wk-marks-note { --rr-gut: 30px; margin: 0; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); max-inline-size: 60ch; }
 .rr .wk-marks-note.rr-hand-worked { font-style: italic; }
 :root:lang(ar) .rr .wk-marks-note.rr-hand-worked { font-style: normal; }
+
+/* 7 Papers like this one (PR3 F5). Rows are the record's, in the stated hand; signal words and the order are RMH's
+   counting, in the worked hand with ∴. Each row is a branch of one pencil tree, so the list reads as one argument. */
+.rr .rr-nb__head { display: grid; gap: 8px; align-content: start; min-inline-size: 0; }
+.rr .rr-nb-method { margin: 0; max-inline-size: 44ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
+.rr .rr-nb__body { display: grid; gap: 14px; }
+.rr .rr-nb-tree { --rr-nt-tx: 12px; --rr-nt-arm: 24px; }
+.rr .rr-nb-tree .rr-branch { min-block-size: 46px; }
+.rr .rr-nb-row__main { display: grid; gap: 3px; padding-block: 10px; min-inline-size: 0; }
+.rr .rr-nb-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-l); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
+.rr a.rr-nb-title bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.rr a.rr-nb-title:hover bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.rr .rr-nb-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rr-nb-signals { display: block; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); }
+.rr .rr-nb-order, .rr .rr-nb-note, .rr .rr-nb-status, .rr .rr-nb-example { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; }
+.rr .rr-nb-order, .rr .rr-nb-status { color: var(--rr-ink2); }
+.rr .rr-nb-example { font-size: var(--rr-type-xs); color: var(--rr-ink2); letter-spacing: 0.02em; }
+.rr .rr-nb-reason { color: var(--rr-ink); }
+.rr .rr-nb-cocited { display: grid; gap: 10px; justify-items: start; margin-block-start: 18px; padding-block-start: 22px; border-block-start: var(--rr-h) solid var(--rr-hair); }
+.rr .rr-nb-cocited > * { justify-self: stretch; }
+.rr .rr-nb-cocited > .rr-btn { justify-self: start; }
+.rr .rr-nb-h3 { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
