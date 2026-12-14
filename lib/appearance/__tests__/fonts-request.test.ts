@@ -45,7 +45,7 @@ describe('resolveRequestFonts: what the first paint is set in', () => {
     expect(
       resolveRequestFonts({ row: { fontMain: 'retired-face', fontReading: null, fontMono: null }, cookieHeader: null })
         .choice.main,
-    ).toBe('dm-sans');
+    ).toBe('neue-montreal');
   });
 });
 

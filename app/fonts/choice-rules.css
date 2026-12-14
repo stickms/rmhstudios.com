@@ -2,6 +2,14 @@
    The reader’s chosen faces (lib/appearance/fonts.ts) as variable values, selected by the
    data-font-* attributes the root renders on <html>. Faces live in app/fonts/choice/<id>.css. */
 
+html[data-font-reading='neue-montreal'] {
+  --site-font-reading: 'PP Neue Montreal', 'PP Neue Montreal Fallback', system-ui, sans-serif;
+}
+
+html[data-font-main='dm-sans'] {
+  --site-font-body: 'DM Sans', 'DM Sans Fallback', system-ui, sans-serif;
+}
+
 html[data-font-reading='dm-sans'] {
   --site-font-reading: 'DM Sans', 'DM Sans Fallback', system-ui, sans-serif;
 }

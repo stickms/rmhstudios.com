@@ -1,0 +1,13 @@
+upstream/neue-montreal: PP Neue Montreal (Pangram Pangram Foundry), the free-to-try personal-use files: Book, Medium, Bold, Italic and SemiBold Italic OTF (the Thin in the same zip is not shipped). Supplied by the owner on 2026-12-14 as a zip from cdnfonts (pp-neue-montreal-cdnfonts.zip).
+Each OTF was split into a Latin and a Cyrillic WOFF2 with fontTools (outlines, features and name table unchanged). Name table: "Copyright by Pangram Pangram Foundry. All rights reserved." No licence file came with the zip; the terms are the foundry's (pangrampangram.com/faq: free to try for personal use).
+Licence status: `ask` on the shelf (docs/design-sources.md SR5). The owner decided on 2026-12-14 to use it as the site's default face, judging the site a personal, non-commercial project. Buy a web licence from the foundry if that changes.
+neue-montreal-cyrillic-400-italic.woff2 sha256 d1649a35b593f4534ae230dfed75adb857841ddba1a130abc81f39b7ca2ebe90 (11372 bytes)
+neue-montreal-cyrillic-400-normal.woff2 sha256 0400055431f2a02ea528a6d65aed791abd214d51473c6ead2f029291f91fe392 (11136 bytes)
+neue-montreal-cyrillic-500-normal.woff2 sha256 c42cba6b7354c99f3bb9a34095f15ba4eef864691b174eb7eb1ec2ce2831f02a (11556 bytes)
+neue-montreal-cyrillic-600-italic.woff2 sha256 78354a3cc713d7af4cd71508d8bbbdc69fcf9cc4bfc608b1d36c27a4cae0f0e7 (12248 bytes)
+neue-montreal-cyrillic-700-normal.woff2 sha256 e7b2e95ee1fcb6ea54fd0e1f90ea9b4f1c1bf0153e0b2f190db1e0550fc22f68 (11604 bytes)
+neue-montreal-latin-400-italic.woff2 sha256 1d5135c5a49140c806cfa102a153e079906d1f30768da958c3d0be6f37128b27 (39020 bytes)
+neue-montreal-latin-400-normal.woff2 sha256 06be1b0545535e14b45be5fdea2db7e16ffe97a4a2613f7215c9f3b7c3f0f7a9 (41444 bytes)
+neue-montreal-latin-500-normal.woff2 sha256 c8a6217054eb18e8dd482223a663c1341c99eb14f01c7e134264393b73bbf1fa (42276 bytes)
+neue-montreal-latin-600-italic.woff2 sha256 6fa547d7fd301f3157e9d5366f86ebced1d696dd7ba6384485a672bad7c0f75c (43360 bytes)
+neue-montreal-latin-700-normal.woff2 sha256 d4360f0278489741e054323754668008678424c2edfaa9837781220963d00118 (41040 bytes)

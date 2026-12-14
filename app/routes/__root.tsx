@@ -314,16 +314,16 @@ function i18nFallback(): {
  * `crossOrigin` is REQUIRED even same-origin: fonts are fetched in CORS mode, and a preload without it is a second,
  * uncredentialed fetch instead of a warm cache hit. Mono faces are `optional` and not preloaded, as Geist Mono was not.
  *
- * DM Sans and DM Mono live in the site sheet; every other face in use links its own sheet, so a visitor fetches only
+ * The defaults (Neue Montreal and DM Mono) live in the site sheet; every other face in use links its own sheet, so a visitor fetches only
  * the faces they chose (owner, 2026-11-23).
  */
 /** The catalogue as the pre-paint fonts step reads it: face → sheet URL, `''` for a default in the site sheet. */
 const PREPAINT_FONTS = {
   t: Object.fromEntries(
-    FONT_CATALOGUE.filter((f) => f.kind !== 'mono').map((f) => [f.id, f.id === 'dm-sans' ? '' : FONT_ASSETS[f.id].sheet]),
+    FONT_CATALOGUE.filter((f) => f.kind !== 'mono').map((f) => [f.id, f.id === DEFAULT_FONTS.main ? '' : FONT_ASSETS[f.id].sheet]),
   ),
   m: Object.fromEntries(
-    FONT_CATALOGUE.filter((f) => f.kind === 'mono').map((f) => [f.id, f.id === 'dm-mono' ? '' : FONT_ASSETS[f.id].sheet]),
+    FONT_CATALOGUE.filter((f) => f.kind === 'mono').map((f) => [f.id, f.id === DEFAULT_FONTS.mono ? '' : FONT_ASSETS[f.id].sheet]),
   ),
 };
 

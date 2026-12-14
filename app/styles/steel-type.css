@@ -1,6 +1,6 @@
 /* Steel type (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 3, Y1 to Y3).
 
-   One family, DM Sans by default (`--site-font-body`; the reader may choose another, lib/appearance/fonts.ts), with
+   One family, Neue Montreal by default (`--site-font-body`; the reader may choose another, lib/appearance/fonts.ts), with
    DM Mono (`--site-font-mono`) for timestamps, counts and small data. Post and article text (t-post, t-prose) is set in
    `--site-font-reading`, which follows the main face unless the reader chose a separate reading face.
    There is no display face: `--site-font-display` is the body stack. Seven classes carry every size, weight and

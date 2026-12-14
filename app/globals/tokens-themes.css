@@ -1,7 +1,7 @@
 /* Theme stylesheets moved to their respective route files for code splitting */
 
 /* ── Font family variables ── */
-/* DM Sans (main and reading) and DM Mono (data) are the defaults (owner, 2026-11-23); a reader may choose other faces
+/* Neue Montreal (main and reading; owner, 2026-12-14, after DM Sans) and DM Mono (data) are the defaults; a reader may choose other faces
    (lib/appearance/fonts.ts), which arrive as `data-font-*` attributes on <html> mapped to the --site-font-* variables
    by app/fonts/choice-rules.css. Each text face carries its own metric-matched '<Family> Fallback' (generated, in its
    sheet), so a first paint before the woff2 lands does not reflow. A game or standalone page that wants another face
@@ -12,7 +12,7 @@
    reachable; the `--site-font-*` stacks below add the OS face for the scripts these faces lack (Greek, Arabic, CJK, …)
    instead of a second webfont. */
 :root {
-  --font-default-sans: 'DM Sans', 'DM Sans Fallback';
+  --font-default-sans: 'PP Neue Montreal', 'PP Neue Montreal Fallback';
   --font-default-mono: 'DM Mono';
 }
 
@@ -183,9 +183,9 @@ html {
   --ease-morph: cubic-bezier(0.32, 0.72, 0, 1); /* scoped View Transition group morph */
   --ease-orbit: cubic-bezier(0.2, 0.8, 0.2, 1); /* Orbit's ease-out: fast away, soft landing (controls, the stem) */
 
-  /* DM Sans for everything, DM Mono for data, unless the reader chose otherwise (choice-rules.css). The
-     metric-matched 'DM Sans Fallback' (inside --font-default-sans) then the OS face cover the first paint and the
-     scripts DM Sans lacks (non-Latin locales). The reading face (posts, articles) follows the main face until the
+  /* Neue Montreal for everything, DM Mono for data, unless the reader chose otherwise (choice-rules.css). The
+     metric-matched 'PP Neue Montreal Fallback' (inside --font-default-sans) then the OS face cover the first paint
+     and the scripts Neue Montreal lacks (Arabic, Greek, CJK and the other non-Latin locales but Russian). The reading face (posts, articles) follows the main face until the
      reader splits them. */
   --site-font-body: var(--font-default-sans), system-ui, sans-serif;
   --site-font-reading: var(--site-font-body);
