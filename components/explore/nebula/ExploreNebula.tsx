@@ -1,6 +1,7 @@
 /**
  * Explore's landing view as a NEBULA: the map of the site (`lib/explore-index.ts`) drawn as a region of space that
- * runs from the stem to the window's far edge, one window tall. Every kind of place is a planet, the things in it are
+ * runs from the stem to the window's far edge, one window tall, under a sky that runs to both edges of the window and
+ * up behind the page's head (nebula.css). Every kind of place is a planet, the things in it are
  * moons on orbits around it, and filaments of light tie the planets together. It opens with a supernova and closes,
  * when the reader leaves Explore from it, into a black hole (./engine.ts says what moves and what it costs).
  *

@@ -52,6 +52,8 @@ export const SANCTIONED: Record<string, string> = {
     "Home's hero arrival (Orbit): each display line rises once through its own mask, 1.1s, 90ms between lines; a transition cannot start a server-rendered element from a hidden state on first paint. Off under Still and reduced motion (components/home/home-orbit.css)",
   'home-fade-up':
     "Home's hero arrival (Orbit): the lede and the actions fade up 12px once after the headline, staggered; one-shot, off under Still and reduced motion (components/home/home-orbit.css)",
+  'xn-shove':
+    "Explore's nebula, the supernova's blast reaching the page's head and controls: a shove away from the core that rings back and forth as it dies (8px, 0.8s, once per opening, translate only); a transition cannot overshoot and return. The opening never plays under Still, reduced motion or a low-end device (components/explore/nebula/nebula.css)",
   'orbit-land':
     "Orbit signature, the title's orbit full stop: scales in once from 0 as a page arrives (0.9s, transform only), for the same first-paint reason. Off under Still and reduced motion (components/shell/orbit-signature.css)",
   'orbit-spin':

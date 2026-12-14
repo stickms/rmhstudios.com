@@ -463,17 +463,17 @@ html {
   --casino-seat-4: #2fb3a0;
 
   /* ── Nebula group (`components/explore/nebula/`) ───────────────────────────
-     Explore's map drawn as deep space. Space is the same in Day and Night, so
-     its ground and the ink on it are not the theme's to choose (as the card
-     table's are not): every word sits on its own dark pill in this ink, well
-     over 4.5:1 on the darkest and the brightest part of the gas. */
-  --nebula-ink: #eef0ff;
-  --nebula-ink-strong: #f2f3ff;
-  --nebula-ink-soft: #b9bde0;
-  --nebula-ring: #ffffff;
-  --nebula-deep-1: #120c33;
-  --nebula-deep-2: #090722;
-  --nebula-deep-3: #03020c;
+     Explore's map painted as a pastel dusk in oils. The painting is the same in
+     Day and Night, so its ground and the ink on it are not the theme's to
+     choose (as the card table's are not): every word sits on its own dark pill
+     in this warm cream ink, well over 4.5:1 on the palest part of the sky. */
+  --nebula-ink: #f8efe2;
+  --nebula-ink-strong: #fff7ea;
+  --nebula-ink-soft: #d8cbdc;
+  --nebula-ring: #fff7ea;
+  --nebula-deep-1: #6a5f94;
+  --nebula-deep-2: #4b4678;
+  --nebula-deep-3: #3a3460;
 
   /* ── GlobeSet dot group (`components/daily-puzzles/globeset/`) ────────────────
      GlobeSet is played on 63 cards carrying between one and six coloured dots,

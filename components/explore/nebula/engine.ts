@@ -10,8 +10,13 @@
  * list, and with no script the links sit at their seats over a still gradient.
  *
  * What moves it:
- *  - the opening, a SUPERNOVA: a white core flares at the centre, a shock ring runs out, the stars streak away from it
- *    and every planet and moon is thrown out from the core to its seat, the nearest first (1.4s, times the tempo);
+ *  - the opening, a SUPERNOVA with weight (owner, 2026-12-14: "make the supernova have 'weight' actually make it
+ *    fully immersive"): first the GATHER, the core drawing the sky's light in while the camera trembles and leans in;
+ *    then the BLAST, a flash over the whole sky (behind the page's head and the stem too), a camera kick that rings
+ *    down, a shock front crossing the sky and shoving the stars it passes, debris thrown from the core and slowed by
+ *    the gas as it cools from cream to lilac, the painted sky blown out from the core, and every planet and moon thrown
+ *    out as the front reaches its seat, overshooting and settling back on a damped spring; the head and the controls
+ *    take the shove too (nebula.css `xn-shove`). 2.6s, times the tempo;
  *  - the closing, a BLACK HOLE: on a navigation away the whole map spirals into the centre, faster as it falls, past
  *    an accretion ring of light, the stars stream in, and a horizon of black grows over it (520ms, times the tempo,
  *    `collapse()`; the page holds the navigation that long, `ExploreNebula`);
@@ -21,12 +26,17 @@
  *  - the page scrolling: as the stage leaves the top of the window the camera falls into it (zoom) and the stars
  *    stream past.
  *
- * COST: one 2D canvas the stage's size at most 2x DPR (1.5x on a phone), a nebula pre-drawn once per size at a quarter
- * of it, 260 stars, 8 planets, at most 144 moons and their links. A frame is one image, ~260 rects, ~170 line
+ * The sky is the frame's full width and runs from its top to the stage's foot, so the first screen of Explore is all
+ * sky (owner, 2026-12-14: "more of a full-screen experience, stretching to the far ends of the screen"); the map keeps
+ * to the stage, inside it.
+ *
+ * COST: one 2D canvas the sky's size at most 1.5x DPR (for a 1280x900 window about the pixels the stage alone had at
+ * 2x), a nebula pre-drawn once per size at a quarter of it, 260 stars, 8 planets, at most 144 moons and their links. A frame is one image, ~260 rects, ~170 line
  * segments, ~160 arcs for the moons, ~150 `translate` writes (compositor-only, no layout), and the planets: 130 points
  * each plus 64 on a ring, ~1,250 small arcs filled in about 40 paths (four depth bands per planet) over 16 glows;
  * measured against the earlier shaded planets in the same harness (dev build, headless Chromium with software
  * rendering, pointer driving every frame), the two cost the same within noise, about 9ms of script a frame there.
+ * The opening adds, for its 2.6s only, 220 debris strokes in four paths, five gradients and one full-sky fill.
  * The loop runs every frame while the opening, the closing or the pointer is moving something (IDLE-AT-REST), and
  * between those the orbits turn on a 30 Hz tick that stops when
  * the stage is off screen, the tab is hidden or unfocused, or motion is Still (IDLE-WHEN-UNSEEN;
@@ -39,17 +49,37 @@ import { TALL_H, WIDE_H, type ExploreIndexModel, type HubId } from '@/lib/explor
 
 type Rgb = readonly [number, number, number];
 
-/** Each planet's light. Fixed colours: space is the same in every theme (the stage's text sits on its own dark pill). */
+/**
+ * Each planet's colour: pastels, as if mixed with white on a palette (the owner, 2026-12-14: "more pastel and i want an
+ * oil paint feel almost [...] nostalgic"). Fixed colours: the sky is the same in every theme (the stage's text sits on
+ * its own dark pill).
+ */
 const HUE: Record<HubId, Rgb> = {
-  games: [255, 128, 96],
-  apps: [96, 170, 255],
-  people: [255, 196, 64],
-  communities: [64, 220, 160],
-  tags: [255, 110, 190],
-  library: [170, 140, 255],
-  writing: [56, 214, 214],
-  posts: [220, 232, 255],
+  games: [244, 176, 160],
+  apps: [166, 196, 240],
+  people: [244, 218, 150],
+  communities: [168, 220, 192],
+  tags: [238, 176, 204],
+  library: [196, 182, 238],
+  writing: [160, 216, 212],
+  posts: [240, 228, 210],
 };
+/** The paint the dusk sky is laid in with: lavender, periwinkle, dusty rose, peach, butter, mint, powder blue, mauve. */
+const SKY: readonly Rgb[] = [
+  [183, 166, 217],
+  [143, 155, 208],
+  [217, 163, 184],
+  [239, 195, 164],
+  [242, 223, 167],
+  [169, 214, 195],
+  [167, 199, 231],
+  [154, 127, 174],
+];
+/** The ground under the paint, and the shadow side of every body: a dusky plum-indigo, never black. */
+const DUSK: Rgb = [58, 52, 96];
+/** Cream: the lit side of a body, the stars, a spark. */
+const CREAM: Rgb = [255, 244, 226];
+const mix = (a: Rgb, b: Rgb, t: number): Rgb => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 /** Planets that wear a ring. */
 const RINGED: ReadonlySet<HubId> = new Set(['games', 'library', 'communities']);
 
@@ -75,7 +105,21 @@ const DEPTH_BANDS = 4;
 /** Points round a ringed planet's ring. */
 const RING_POINTS = 64;
 
-const BURST_MS = 1400;
+/** The opening: the gather (the core drawing the sky in), then the blast, the shock and the bodies' spring to rest. */
+const BURST_MS = 2600;
+const GATHER_MS = 380;
+/** How long the shock front takes to cross the sky, and how the bodies it throws settle (a damped spring). */
+const SHOCK_MS = 1100;
+const SPRING_W = 9;
+const SPRING_Z = 0.6;
+/** Debris thrown from the core in the blast. */
+const EJECTA = 220;
+const EJECTA_INK: readonly Rgb[] = [
+  [255, 244, 226],
+  [255, 214, 180],
+  [246, 180, 200],
+  [200, 182, 240],
+];
 const COLLAPSE_MS = 520;
 /** The ambient tick between frames the pointer or an event drives. */
 const AMBIENT_MS = 33;
@@ -129,7 +173,12 @@ interface Star {
   a: number;
   tw: number;
   ph: number;
+  /** Which of `STAR_INK` it is painted in. */
+  ink: number;
 }
+
+/** The stars' paint. */
+const STAR_INK: readonly Rgb[] = [CREAM, [255, 214, 224], [214, 228, 255], [255, 232, 190]];
 
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 const easeInCubic = (t: number) => t * t * t;
@@ -151,6 +200,7 @@ export class Nebula {
   private ox = 0;
   private oy = 0;
   private raf = 0;
+  private looping = false;
   private lastFrame = 0;
   private orbitT = 0;
   private seen = false;
@@ -161,7 +211,16 @@ export class Nebula {
   private pointerIn = false;
   private scrollP = 0;
   private burstAt = -1;
+  private blasted = false;
+  private ejecta: Array<{ a: number; v: number; k: number; life: number }> = [];
   private collapseAt = -1;
+  /** The stage (the map's box) inside the canvas, which reaches past it to the frame's top and start edges. CSS px. */
+  private sx = 0;
+  private sy = 0;
+  private sw = 0;
+  private sh = 0;
+  private sky = -1;
+  private started = false;
   private collapseDone: (() => void) | null = null;
   private readonly offs: Array<() => void> = [];
   private readonly ro: ResizeObserver;
@@ -201,11 +260,18 @@ export class Nebula {
         a: 0.35 + rand() * 0.6,
         tw: 0.6 + rand() * 2.2,
         ph: rand() * Math.PI * 2,
+        ink: Math.floor(rand() * 4),
       })),
     );
 
-    this.ro = new ResizeObserver(() => this.resize());
+    this.ro = new ResizeObserver(() => {
+      this.measureSky();
+      this.resize();
+    });
     this.ro.observe(canvas);
+    this.ro.observe(host);
+    const frame = host.closest<HTMLElement>('.site-shell__frame');
+    if (frame) this.ro.observe(frame);
     this.io = new IntersectionObserver(([entry]) => {
       this.seen = Boolean(entry?.isIntersecting);
       this.wake();
@@ -228,7 +294,24 @@ export class Nebula {
     on(window, 'scroll', () => this.wake(), { passive: true });
     on(document, 'visibilitychange', () => this.wake());
     on(window, 'focus', () => this.wake());
+    this.measureSky();
     this.resize();
+  }
+
+  /**
+   * The sky runs from the top of the shell's frame down to the stage's foot (nebula.css, `--xn-sky`): how tall that is
+   * depends on the head above the stage, so it is measured. It sets only the height of the canvas, which is out of flow
+   * and whose corner is fixed at the frame's: nothing moves. Until it is written the frame's own background is the same
+   * dusk (nebula.css), so nothing flashes either.
+   */
+  private measureSky(): void {
+    const top = this.canvas.getBoundingClientRect().top;
+    const r = this.host.getBoundingClientRect();
+    const sky = Math.max(0, Math.round(r.bottom - top));
+    if (sky !== this.sky) {
+      this.sky = sky;
+      this.host.style.setProperty('--xn-sky', `${sky}px`);
+    }
   }
 
   private node(
@@ -259,9 +342,23 @@ export class Nebula {
 
   /** Play the opening, if motion allows it and the stage is where the reader is looking. */
   open(): void {
-    if (this.o.still()) return;
+    this.started = true;
+    if (this.o.still()) {
+      this.draw(performance.now(), 0);
+      return;
+    }
     this.burstAt = performance.now();
+    this.blasted = false;
     this.host.setAttribute('data-xn-phase', 'burst');
+    const rand = mulberry32(0xb1a57);
+    this.ejecta = Array.from({ length: EJECTA }, () => ({
+      a: rand() * Math.PI * 2,
+      v: 0.25 + rand() * rand() * 1.1,
+      k: 2 + rand() * 1.8,
+      life: 1.1 + rand() * 1.1,
+    }));
+    // Drawn now, in this task, so the first frame on screen is the gather and not a blank canvas.
+    this.draw(this.burstAt, 0);
     this.wake();
   }
 
@@ -282,6 +379,7 @@ export class Nebula {
   destroy(): void {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.looping = false;
     this.ro.disconnect();
     this.io.disconnect();
     for (const off of this.offs) off();
@@ -289,6 +387,7 @@ export class Nebula {
     for (const n of this.nodes) n.el?.style.removeProperty('translate');
     this.host.removeAttribute('data-xn-drawn');
     this.host.removeAttribute('data-xn-phase');
+    this.host.style.removeProperty('--xn-sky');
   }
 
   private onPointer(e: PointerEvent): void {
@@ -317,62 +416,198 @@ export class Nebula {
   private resize(): void {
     const w = this.canvas.clientWidth;
     const h = this.canvas.clientHeight;
-    if (w === 0 || h === 0) return;
-    const phone = Math.min(w, h) < 560;
-    const dpr = Math.min(window.devicePixelRatio || 1, phone ? 1.5 : 2);
-    if (w !== this.w || h !== this.h || dpr !== this.dpr) {
+    const sw = this.host.clientWidth;
+    const sh = this.host.clientHeight;
+    if (w === 0 || h === 0 || sw === 0 || sh === 0) return;
+    const cr = this.canvas.getBoundingClientRect();
+    const hr = this.host.getBoundingClientRect();
+    const sx = Math.round(hr.left - cr.left);
+    const sy = Math.round(hr.top - cr.top);
+    // The sky is soft paint and soft light: 1.5x is as sharp as it gets, and it keeps a full-bleed canvas to about the
+    // pixels the stage alone had at 2x.
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    if (w !== this.w || h !== this.h || dpr !== this.dpr || sx !== this.sx || sy !== this.sy || sw !== this.sw || sh !== this.sh) {
+      if (w !== this.w || h !== this.h || dpr !== this.dpr) {
+        this.canvas.width = Math.round(w * dpr);
+        this.canvas.height = Math.round(h * dpr);
+      }
       this.w = w;
       this.h = h;
       this.dpr = dpr;
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-      this.tall = w < 720;
+      this.sx = sx;
+      this.sy = sy;
+      this.sw = sw;
+      this.sh = sh;
+      this.tall = sw < 720;
       // The same fit as the links' CSS (nebula.css, `--kx`/`--ky`): centred inside the safe area, one scale on both
       // axes on the wide map; a phone's stage is taller than the tall map, so its map stretches down it (up to twice
       // its width's scale) and the moons get the room, their orbits leaning into ellipses.
       const safe = this.tall ? 28 : 56;
       const H = this.tall ? TALL_H : WIDE_H;
-      const kw = (w - 2 * safe) / 1000;
-      const kh = (h - 2 * safe) / H;
+      const kw = (sw - 2 * safe) / 1000;
+      const kh = (sh - 2 * safe) / H;
       this.kx = Math.min(kw, kh);
       this.ky = this.tall ? Math.min(kh, 2 * kw) : this.kx;
-      this.ox = w / 2 - 500 * this.kx;
-      this.oy = h / 2 - (H / 2) * this.ky;
+      this.ox = sx + sw / 2 - 500 * this.kx;
+      this.oy = sy + sh / 2 - (H / 2) * this.ky;
       this.fog = this.paintFog(w, h);
+      // Reallocating cleared the canvas: paint it again in this task, so no blank frame shows.
+      if (this.started) this.draw(performance.now(), 0);
     }
     this.wake(true);
   }
 
-  /** The nebula's gas, painted once per size at a quarter of the stage: soft clouds in each planet's light. */
+  /**
+   * The sky, painted once per size at half the stage's size as an oil painting of a dusk: a soft underpainting of
+   * pastel clouds with a pool of each planet's colour round its seat, then short curved brush strokes laid along a
+   * swirling flow (the gas turning round the bodies), each taking the paint under it, nudged towards the palette; a
+   * second pass of thinner, paler strokes for the ridges of the paint;
+   * then the weave of a canvas and a warm, faded vignette, for the feel of an old painting. Seeded, so it is the same
+   * picture on every visit. About 5,000 strokes once per size (one `getImageData` of the half-size underpainting to
+   * colour them), nothing per frame but one image.
+   */
   private paintFog(w: number, h: number): HTMLCanvasElement {
     const c = document.createElement('canvas');
-    const fw = Math.max(64, Math.round(w / 4));
-    const fh = Math.max(64, Math.round(h / 4));
+    const fw = Math.max(64, Math.round(w / 2));
+    const fh = Math.max(64, Math.round(h / 2));
     c.width = fw;
     c.height = fh;
     const g = c.getContext('2d')!;
-    g.globalCompositeOperation = 'lighter';
     const rand = mulberry32(0xc10d);
-    const clouds: Array<[Rgb, number]> = [
-      [[110, 60, 255], 0.34],
-      [[255, 70, 160], 0.22],
-      [[30, 200, 230], 0.2],
-      [[255, 150, 70], 0.12],
-      [[90, 110, 255], 0.26],
-      [[200, 80, 255], 0.18],
-      [[40, 160, 255], 0.16],
-    ];
-    for (const [c0, a] of clouds) {
-      const x = fw * (0.1 + rand() * 0.8);
-      const y = fh * (0.1 + rand() * 0.8);
-      const r = Math.max(fw, fh) * (0.25 + rand() * 0.35);
-      const grad = g.createRadialGradient(x, y, 0, x, y, r);
-      grad.addColorStop(0, rgba(c0, a));
-      grad.addColorStop(0.45, rgba(c0, a * 0.45));
-      grad.addColorStop(1, rgba(c0, 0));
-      g.fillStyle = grad;
+    // The ground, so no canvas shows between the strokes.
+    const ground = g.createLinearGradient(0, 0, 0, fh);
+    ground.addColorStop(0, rgba(mix(DUSK, SKY[1]!, 0.25), 1));
+    ground.addColorStop(0.6, rgba(mix(DUSK, SKY[7]!, 0.4), 1));
+    ground.addColorStop(1, rgba(mix(DUSK, SKY[2]!, 0.45), 1));
+    g.fillStyle = ground;
+    g.fillRect(0, 0, fw, fh);
+    // The planets' seats on the half-size canvas, so the paint near each takes its colour.
+    const seats = this.hubs.map((hub) => {
+      const n = this.nodes.find((node) => node.w === 0 && node.hub === hub.n)!;
+      const seat = this.tall ? n.tall : n.wide;
+      return { x: (this.ox + seat[0] * this.kx) / 2, y: (this.oy + seat[1] * this.ky) / 2, c: HUE[hub.id] };
+    });
+    // The underpainting: soft clouds of the palette, and a pool of each planet's colour round its seat.
+    for (let i = 0; i < 7; i++) {
+      const x = fw * (0.05 + rand() * 0.9);
+      const y = fh * (0.05 + rand() * 0.9);
+      const r = Math.max(fw, fh) * (0.2 + rand() * 0.3);
+      const cloud = g.createRadialGradient(x, y, 0, x, y, r);
+      const col = SKY[Math.floor(rand() * SKY.length)]!;
+      cloud.addColorStop(0, rgba(col, 0.42));
+      cloud.addColorStop(1, rgba(col, 0));
+      g.fillStyle = cloud;
       g.fillRect(0, 0, fw, fh);
     }
+    for (const st of seats) {
+      const r = Math.min(fw, fh) * 0.26;
+      const pool = g.createRadialGradient(st.x, st.y, 0, st.x, st.y, r);
+      pool.addColorStop(0, rgba(st.c, 0.5));
+      pool.addColorStop(1, rgba(st.c, 0));
+      g.fillStyle = pool;
+      g.fillRect(st.x - r, st.y - r, r * 2, r * 2);
+    }
+    // Darker towards the edges, so the bodies stand out of the middle of the sky.
+    const fall = g.createRadialGradient(fw / 2, fh / 2, Math.min(fw, fh) * 0.3, fw / 2, fh / 2, Math.max(fw, fh) * 0.7);
+    fall.addColorStop(0, rgba(DUSK, 0));
+    fall.addColorStop(1, rgba(DUSK, 0.6));
+    g.fillStyle = fall;
+    g.fillRect(0, 0, fw, fh);
+    // The strokes take their paint from what lies under them, so the brushwork is texture, not confetti.
+    const under = g.getImageData(0, 0, fw, fh).data;
+    // Eddies the strokes turn around: the planets' seats and a few seeded others.
+    const eddies = [
+      ...seats.map((st) => ({ x: st.x, y: st.y, r: Math.min(fw, fh) * 0.22, turn: rand() < 0.5 ? 1 : -1 })),
+      ...Array.from({ length: 3 }, () => ({
+        x: fw * rand(),
+        y: fh * rand(),
+        r: Math.min(fw, fh) * (0.2 + rand() * 0.2),
+        turn: rand() < 0.5 ? 1 : -1,
+      })),
+    ];
+    const flow = (x: number, y: number): number => {
+      // A broad wind across the sky, bent round each eddy near it.
+      let a = Math.sin(x * 0.011 + Math.cos(y * 0.013) * 1.7) * 0.9 + Math.cos(y * 0.009) * 0.5;
+      for (const e of eddies) {
+        const dx = x - e.x;
+        const dy = y - e.y;
+        const d = Math.hypot(dx, dy);
+        if (d < e.r * 1.6) {
+          const k = Math.max(0, 1 - d / (e.r * 1.6));
+          a = a * (1 - k) + (Math.atan2(dy, dx) + (Math.PI / 2) * e.turn) * k;
+        }
+      }
+      return a;
+    };
+    const tint = (x: number, y: number): Rgb => {
+      // The paint under the brush, nudged towards a pastel of the palette and jittered, as a loaded brush would.
+      const i = (Math.min(fh - 1, Math.max(0, Math.floor(y))) * fw + Math.min(fw - 1, Math.max(0, Math.floor(x)))) * 4;
+      const base: Rgb = [under[i]!, under[i + 1]!, under[i + 2]!];
+      const col = mix(base, SKY[Math.floor(rand() * SKY.length)]!, 0.22);
+      const j = (rand() - 0.5) * 16;
+      return [col[0] + j, col[1] + j, col[2] + j];
+    };
+    const stroke = (x: number, y: number, len: number, width: number, col: Rgb, a: number) => {
+      g.strokeStyle = rgba(col, a);
+      g.lineWidth = width;
+      g.beginPath();
+      g.moveTo(x, y);
+      let px = x;
+      let py = y;
+      const steps = 4;
+      for (let k = 0; k < steps; k++) {
+        const ang = flow(px, py);
+        px += (Math.cos(ang) * len) / steps;
+        py += (Math.sin(ang) * len) / steps;
+        g.lineTo(px, py);
+      }
+      g.stroke();
+    };
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    const count = Math.round((fw * fh) / 70);
+    for (let i = 0; i < count; i++) {
+      const x = rand() * fw;
+      const y = rand() * fh;
+      stroke(x, y, 6 + rand() * 10, 1.8 + rand() * 2.4, tint(x, y), 0.4 + rand() * 0.3);
+    }
+    // The ridges: thinner, paler strokes where the brush lifted.
+    for (let i = 0; i < count / 5; i++) {
+      const x = rand() * fw;
+      const y = rand() * fh;
+      stroke(x, y, 5 + rand() * 8, 0.7 + rand() * 0.9, mix(tint(x, y), CREAM, 0.35), 0.22 + rand() * 0.2);
+    }
+    // The canvas's weave, and an old painting's warm, faded edges.
+    const weave = document.createElement('canvas');
+    weave.width = 96;
+    weave.height = 96;
+    const wg = weave.getContext('2d')!;
+    const cells = wg.createImageData(96, 96);
+    for (let i = 0; i < cells.data.length; i += 4) {
+      const v = 128 + (rand() - 0.5) * 70 + ((i / 4) % 2 === 0 ? 10 : -10);
+      cells.data[i] = v;
+      cells.data[i + 1] = v;
+      cells.data[i + 2] = v;
+      cells.data[i + 3] = 255;
+    }
+    wg.putImageData(cells, 0, 0);
+    const pattern = g.createPattern(weave, 'repeat');
+    if (pattern) {
+      g.globalCompositeOperation = 'overlay';
+      g.globalAlpha = 0.1;
+      g.fillStyle = pattern;
+      g.fillRect(0, 0, fw, fh);
+      g.globalAlpha = 1;
+    }
+    g.globalCompositeOperation = 'soft-light';
+    g.fillStyle = 'rgba(255,214,170,0.35)';
+    g.fillRect(0, 0, fw, fh);
+    g.globalCompositeOperation = 'source-over';
+    const vignette = g.createRadialGradient(fw / 2, fh / 2, Math.min(fw, fh) * 0.35, fw / 2, fh / 2, Math.max(fw, fh) * 0.75);
+    vignette.addColorStop(0, 'rgba(40,28,52,0)');
+    vignette.addColorStop(1, 'rgba(40,28,52,0.55)');
+    g.fillStyle = vignette;
+    g.fillRect(0, 0, fw, fh);
     return c;
   }
 
@@ -383,8 +618,16 @@ export class Nebula {
 
   /** Start the loop if anything can move, or draw once (`force`) when only a still picture can change. */
   private wake(force = false): void {
-    if (this.raf) return;
-    if (this.burstAt >= 0 || this.collapseAt >= 0 || this.alive()) {
+    const run = this.burstAt >= 0 || this.collapseAt >= 0 || this.alive();
+    if (this.raf) {
+      // A loop is already running, or nothing more than the one draw already asked for is needed.
+      if (this.looping || !run) return;
+      // A one-off draw is waiting and now the loop must run (the opening began before the page had focus).
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+    if (run) {
+      this.looping = true;
       this.raf = requestAnimationFrame((t) => this.frame(t));
     } else if (force || !this.host.hasAttribute('data-xn-drawn')) {
       this.raf = requestAnimationFrame((t) => {
@@ -400,6 +643,7 @@ export class Nebula {
       this.burstAt >= 0 || this.collapseAt >= 0 || this.pointerIn || now - this.pointerAt < POINTER_LINGER;
     const alive = this.alive();
     if (!busy && !alive) {
+      this.looping = false;
       this.draw(now, 0);
       return;
     }
@@ -417,19 +661,34 @@ export class Nebula {
     if (w === 0) return;
     const still = this.o.still();
     const tempo = this.o.tempo();
-    const cx = w / 2;
-    const cy = h / 2;
-    const dim = Math.max(w, h);
+    // The core: the stage's centre, inside a canvas that reaches past the stage.
+    const cx = this.sx + this.sw / 2;
+    const cy = this.sy + this.sh / 2;
+    const dim = Math.max(this.sw, this.sh);
+    const far = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy));
 
-    // The opening and the closing, as 0 to 1.
+    // The opening, in ms since it began: the gather, then everything after the blast. `burst` is the blast's progress,
+    // 0 to 1, and 1 at rest.
     let burst = 1;
+    let gather = 1;
+    let after = Infinity;
     if (this.burstAt >= 0) {
-      burst = clamp01((now - this.burstAt) / (BURST_MS * tempo));
+      const t = (now - this.burstAt) / tempo;
+      gather = clamp01(t / GATHER_MS);
+      after = t - GATHER_MS;
+      burst = after < 0 ? 0 : clamp01(after / (BURST_MS - GATHER_MS));
+      if (after >= 0 && !this.blasted) {
+        this.blasted = true;
+        this.host.setAttribute('data-xn-phase', 'blast');
+      }
       if (burst >= 1) {
         this.burstAt = -1;
+        after = Infinity;
         this.host.removeAttribute('data-xn-phase');
       }
     }
+    const opening = this.burstAt >= 0;
+    const gathering = opening && after < 0;
     let fall = 0;
     if (this.collapseAt >= 0) {
       fall = clamp01((now - this.collapseAt) / (COLLAPSE_MS * tempo));
@@ -440,6 +699,21 @@ export class Nebula {
       }
     }
 
+    // The blast's weight on the camera: it shudders as the core gathers, kicks back as it goes, and rings down.
+    let shake = 0;
+    let punch = 1;
+    if (gathering) {
+      shake = 1.6 * gather * gather;
+      punch = 1 - 0.035 * easeInCubic(gather);
+    } else if (opening) {
+      shake = 13 * Math.exp(-after / 170);
+      punch = 1 + 0.07 * Math.exp(-after / 260);
+    }
+    const shx = shake * (Math.sin(now * 0.091) + 0.5 * Math.sin(now * 0.23 + 1)) / 1.5;
+    const shy = shake * (Math.cos(now * 0.107) + 0.5 * Math.sin(now * 0.17 + 2)) / 1.5;
+    const cam = (x: number) => cx + (x - cx) * punch + shx;
+    const camY = (y: number) => cy + (y - cy) * punch + shy;
+
     // The camera: parallax around the pointer, and a fall into the stage as it scrolls out of the window.
     const rect = this.host.getBoundingClientRect();
     this.scrollP = still ? 0 : clamp01(-rect.top / Math.max(1, rect.height));
@@ -449,31 +723,66 @@ export class Nebula {
     const pdy = pIn ? this.py - cy : 0;
     if (!still && this.lit.size === 0) this.orbitT += dt;
 
-    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const flat = () => g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const shot = () =>
+      g.setTransform(
+        this.dpr * punch,
+        0,
+        0,
+        this.dpr * punch,
+        this.dpr * (cx - cx * punch + shx),
+        this.dpr * (cy - cy * punch + shy),
+      );
+    flat();
     g.globalCompositeOperation = 'source-over';
     g.globalAlpha = 1;
 
-    // Deep space.
-    const ground = g.createRadialGradient(cx, cy * 0.8, 0, cx, cy, dim * 0.75);
-    ground.addColorStop(0, '#120c33');
-    ground.addColorStop(0.55, '#090722');
-    ground.addColorStop(1, '#03020c');
-    g.fillStyle = ground;
+    // The dusk under the paint (only its edges show, while the painted sky drifts).
+    g.fillStyle = rgba(DUSK, 1);
     g.fillRect(0, 0, w, h);
 
-    // The gas, drifting slowly and parting with the pointer.
+    // The painted sky, drifting slowly and parting with the pointer. In the opening it is blown out from the core by
+    // the blast: before it there is only the dark the core is drawing in.
+    shot();
     if (this.fog) {
       const drift = still ? 0 : now / 1000;
       const fx = Math.sin(drift * 0.05) * 24 - pdx * PARALLAX.far;
       const fy = Math.cos(drift * 0.04) * 18 - pdy * PARALLAX.far - this.scrollP * 60;
       const s = 1.12 + this.scrollP * 0.2;
-      g.globalAlpha = (0.85 + Math.sin(drift * 0.3) * 0.08) * (1 - fall * 0.7) * (0.35 + 0.65 * burst);
-      g.drawImage(this.fog, cx - (w * s) / 2 + fx, cy - (h * s) / 2 + fy, w * s, h * s);
-      g.globalAlpha = 1;
+      // `k`: how far the blast has blown the sky out from the core (1 at rest, centred on the canvas).
+      let k = 1;
+      let a = 1 - fall * 0.7;
+      if (gathering) {
+        a *= 0.1 * (1 - gather);
+        k = 0.3;
+      } else if (opening) {
+        k = 0.3 + 0.7 * easeOutExpo(clamp01(after / 1500));
+        a *= 0.2 + 0.8 * clamp01(after / 1100);
+      }
+      if (a > 0.003) {
+        const fw = w * s * k;
+        const fh = h * s * k;
+        g.globalAlpha = a;
+        g.drawImage(this.fog, cx + (w / 2 - cx) * k - fw / 2 + fx, cy + (h / 2 - cy) * k - fh / 2 + fy, fw, fh);
+        g.globalAlpha = 1;
+      }
     }
 
-    // The stars: three depths, twinkling; streaking out in the opening and in towards the hole in the closing.
-    g.globalCompositeOperation = 'lighter';
+    // Over the head of the page the sky deepens, so its words read on it (nebula.css sets them in cream).
+    if (this.sy > 0) {
+      flat();
+      const shade = g.createLinearGradient(0, 0, 0, this.sy + 32);
+      shade.addColorStop(0, rgba(DUSK, 0.82));
+      shade.addColorStop(0.7, rgba(DUSK, 0.6));
+      shade.addColorStop(1, rgba(DUSK, 0));
+      g.fillStyle = shade;
+      g.fillRect(0, 0, w, this.sy + 32);
+      shot();
+    }
+
+    // The stars: three depths, twinkling; drawn in towards the core as it gathers, streaking out in the blast (pushed
+    // again where the shock front passes them), and in towards the hole in the closing.
+    const shockR = opening && !gathering ? far * (1 - (1 - clamp01(after / SHOCK_MS)) ** 3) : -1;
     STAR_LAYERS.forEach((layer, li) => {
       const par = li === 2 ? PARALLAX.near : PARALLAX.far * (li + 1);
       for (const st of this.stars[li]!) {
@@ -483,12 +792,18 @@ export class Nebula {
         y -= 40;
         const tw = still ? 1 : 0.7 + 0.3 * Math.sin(now / 1000 * st.tw + st.ph);
         let a = st.a * tw;
-        if (burst < 1 || fall > 0) {
-          // Pulled along the line to the centre: outwards while it opens, inwards while it closes.
+        if (gathering) {
+          // Drawn in, and dimmed, as the core takes the light.
+          const e = easeInCubic(gather) * 0.12 * layer.depth;
+          x = cx + (x - cx) * (1 - e);
+          y = cy + (y - cy) * (1 - e);
+          a *= 1 - 0.6 * gather;
+        } else if (burst < 1 || fall > 0) {
+          // Pulled along the line to the centre: outwards in the blast, inwards while it closes.
           const e = burst < 1 ? 1 - easeOutExpo(burst) : easeInCubic(fall);
           const sx = cx + (x - cx) * (burst < 1 ? 1 - e * 0.9 : 1 - e);
           const sy = cy + (y - cy) * (burst < 1 ? 1 - e * 0.9 : 1 - e);
-          g.strokeStyle = `rgba(220,230,255,${a * (0.4 + e)})`;
+          g.strokeStyle = rgba(STAR_INK[st.ink]!, a * (0.4 + e));
           g.lineWidth = st.r;
           g.beginPath();
           g.moveTo(sx, sy);
@@ -497,9 +812,21 @@ export class Nebula {
           x = sx;
           y = sy;
           a *= burst < 1 ? 0.4 + burst * 0.6 : 1 - e;
+          if (shockR > 0) {
+            const d = Math.hypot(x - cx, y - cy);
+            const k = Math.max(0, 1 - Math.abs(d - shockR) / 70) * (1 - burst);
+            if (k > 0 && d > 0.01) {
+              x += ((x - cx) / d) * k * 22;
+              y += ((y - cy) / d) * k * 22;
+              a = Math.min(1, a + k * 0.6);
+            }
+          }
         }
-        g.fillStyle = `rgba(235,240,255,${a})`;
-        g.fillRect(x - st.r / 2, y - st.r / 2, st.r, st.r);
+        // A dab of paint: round, in cream, blush or powder blue.
+        g.fillStyle = rgba(STAR_INK[st.ink]!, a);
+        g.beginPath();
+        g.arc(x, y, st.r * 0.62, 0, Math.PI * 2);
+        g.fill();
       }
     });
     g.globalCompositeOperation = 'source-over';
@@ -507,6 +834,7 @@ export class Nebula {
     // Where every planet and moon is this frame (CSS px), and the offset its link carries.
     const { kx, ky } = this;
     const hubPos: Array<[number, number]> = [];
+    const wd = SPRING_W * Math.sqrt(1 - SPRING_Z * SPRING_Z);
     for (let i = 0; i < this.nodes.length; i++) {
       const n = this.nodes[i]!;
       const seat = this.tall ? n.tall : n.wide;
@@ -537,10 +865,13 @@ export class Nebula {
           y += (ddy / d) * f;
         }
       }
-      if (burst < 1) {
-        // Thrown out from the core, the nearest first.
-        const dist = Math.hypot(x - cx, y - cy) / dim;
-        const e = easeOutExpo(clamp01((burst - dist * 0.35) / 0.65));
+      if (opening) {
+        // Held in the core while it gathers; thrown when the shock front reaches its seat, overshooting it and
+        // settling back on a damped spring, so each body arrives with the weight of what threw it.
+        const d = Math.hypot(x - cx, y - cy);
+        const reach = (1 - Math.cbrt(Math.max(0, 1 - d / far))) * SHOCK_MS;
+        const tau = gathering ? -1 : (after - reach) / 1000;
+        const e = tau <= 0 ? 0 : 1 - Math.exp(-SPRING_Z * SPRING_W * tau) * Math.cos(wd * tau);
         x = cx + (x - cx) * e;
         y = cy + (y - cy) * e;
       }
@@ -556,8 +887,9 @@ export class Nebula {
       n.y = y;
       if (n.w === 0) hubPos[n.hub] = [x, y];
       if (n.el) {
-        const dx = x - (this.ox + seat[0] * kx);
-        const dy = y - (this.oy + seat[1] * ky);
+        // Where the link goes: the body as the camera shows it, from its seat.
+        const dx = cam(x) - (this.ox + seat[0] * kx);
+        const dy = camY(y) - (this.oy + seat[1] * ky);
         if (Math.abs(dx - n.dx) > 0.1 || Math.abs(dy - n.dy) > 0.1) {
           n.dx = dx;
           n.dy = dy;
@@ -568,7 +900,7 @@ export class Nebula {
 
     const anyLit = this.lit.size > 0;
     const shown = (hub: number) => !anyLit || this.lit.has(this.hubs[hub]!.id);
-    const fade = (0.25 + 0.75 * burst) * (1 - fall);
+    const fade = (gathering ? 0.15 : 0.25 + 0.75 * burst) * (1 - fall);
 
     // The filaments between the planets, each with a spark of light running along it.
     g.lineCap = 'round';
@@ -595,8 +927,8 @@ export class Nebula {
         const sx = (1 - u) * (1 - u) * pa[0] + 2 * (1 - u) * u * mx + u * u * pb[0];
         const sy = (1 - u) * (1 - u) * pa[1] + 2 * (1 - u) * u * my + u * u * pb[1];
         const spark = g.createRadialGradient(sx, sy, 0, sx, sy, 7);
-        spark.addColorStop(0, `rgba(255,255,255,${0.85 * fade})`);
-        spark.addColorStop(1, 'rgba(255,255,255,0)');
+        spark.addColorStop(0, rgba(CREAM, 0.9 * fade));
+        spark.addColorStop(1, rgba(CREAM, 0));
         g.fillStyle = spark;
         g.fillRect(sx - 7, sy - 7, 14, 14);
       }
@@ -632,9 +964,8 @@ export class Nebula {
       g.fill();
     }
 
-    // The planets: bodies of pure light, each a turning cloud of points (the globe's and the margin forms' dots), with a
-    // band of points for a ring on the ringed ones. Light is added, never shaded: no sphere is painted under the dots.
-    g.globalCompositeOperation = 'lighter';
+    // The planets: each a turning cloud of points (the globe's and the margin forms' dots) laid on like dabs of paint, with a
+    // band of points for a ring on the ringed ones. No sphere is painted under the dots.
     for (const hub of this.hubs) {
       const p = hubPos[hub.n];
       if (!p) continue;
@@ -645,81 +976,159 @@ export class Nebula {
       const spin = hub.n * 1.7 + dir * this.orbitT * (0.22 + 0.04 * (hub.n % 4));
       this.planet(p[0], p[1], r, HUE[hub.id], a, spin, 0.32 + 0.14 * (hub.n % 3), RINGED.has(hub.id));
     }
-    g.globalCompositeOperation = 'source-over';
 
-    // The opening's light: a white core and a shock ring running out from it.
-    if (burst < 1) {
-      const e = easeOutExpo(burst);
-      const core = g.createRadialGradient(cx, cy, 0, cx, cy, dim * (0.08 + e * 0.6));
-      core.addColorStop(0, `rgba(255,255,255,${(1 - burst) ** 1.5})`);
-      core.addColorStop(0.3, `rgba(200,180,255,${0.6 * (1 - burst) ** 2})`);
-      core.addColorStop(1, 'rgba(120,80,255,0)');
-      g.globalCompositeOperation = 'lighter';
-      g.fillStyle = core;
-      g.fillRect(0, 0, w, h);
-      g.strokeStyle = `rgba(210,220,255,${0.8 * (1 - burst)})`;
-      g.lineWidth = 2 + 10 * (1 - burst);
-      g.beginPath();
-      g.arc(cx, cy, e * dim * 0.75, 0, Math.PI * 2);
-      g.stroke();
-      g.globalCompositeOperation = 'source-over';
-    }
+    if (gathering) this.drawGather(cx, cy, dim, gather);
+    else if (opening) this.drawBlast(cx, cy, dim, far, after, burst);
 
     // The closing: an accretion ring tightening around a horizon that grows over everything.
     if (fall > 0) {
       const e = easeInCubic(fall);
-      const ringR = Math.max(18, (1 - e) * Math.min(w, h) * 0.3 + 22);
+      const ringR = Math.max(18, (1 - e) * Math.min(this.sw, this.sh) * 0.3 + 22);
       g.globalCompositeOperation = 'lighter';
       const disk = g.createRadialGradient(cx, cy, ringR * 0.7, cx, cy, ringR * 1.6);
       disk.addColorStop(0, 'rgba(255,240,210,0)');
-      disk.addColorStop(0.35, `rgba(255,200,120,${0.9 * Math.sin(fall * Math.PI)})`);
-      disk.addColorStop(0.6, `rgba(255,120,60,${0.5 * Math.sin(fall * Math.PI)})`);
-      disk.addColorStop(1, 'rgba(255,80,40,0)');
+      disk.addColorStop(0.35, `rgba(246,206,170,${0.9 * Math.sin(fall * Math.PI)})`);
+      disk.addColorStop(0.6, `rgba(232,160,180,${0.5 * Math.sin(fall * Math.PI)})`);
+      disk.addColorStop(1, 'rgba(200,150,200,0)');
       g.fillStyle = disk;
       g.fillRect(cx - ringR * 1.6, cy - ringR * 1.6, ringR * 3.2, ringR * 3.2);
       g.globalCompositeOperation = 'source-over';
-      const horizon = ringR * 0.72 + Math.max(0, fall - 0.55) / 0.45 * dim;
-      g.fillStyle = '#000';
+      const horizon = ringR * 0.72 + (Math.max(0, fall - 0.55) / 0.45) * far * 1.05;
+      g.fillStyle = 'rgb(26,20,40)';
       g.beginPath();
       g.arc(cx, cy, horizon, 0, Math.PI * 2);
       g.fill();
     }
 
+    // The blast's flash: the whole sky, behind the page's head and the stem too, goes to cream and falls back.
+    if (opening && !gathering) {
+      const flash = 0.82 * Math.exp(-after / 150);
+      if (flash > 0.004) {
+        flat();
+        g.fillStyle = rgba(CREAM, flash);
+        g.fillRect(0, 0, w, h);
+      }
+    }
+    flat();
+
     if (!this.host.hasAttribute('data-xn-drawn')) this.host.setAttribute('data-xn-drawn', '');
   }
 
+  /** The gather: a point of light at the core, trembling and swelling, and a ring of light closing in on it. */
+  private drawGather(cx: number, cy: number, dim: number, t: number): void {
+    const g = this.g;
+    const e = easeInCubic(t);
+    g.globalCompositeOperation = 'lighter';
+    const r = dim * (0.015 + 0.05 * e);
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, r * 3);
+    core.addColorStop(0, rgba(CREAM, 0.35 + 0.65 * t));
+    core.addColorStop(0.25, `rgba(246,200,210,${0.5 * t})`);
+    core.addColorStop(1, 'rgba(200,182,240,0)');
+    g.fillStyle = core;
+    g.fillRect(cx - r * 3, cy - r * 3, r * 6, r * 6);
+    const ringR = dim * 0.55 * (1 - e) + r;
+    g.strokeStyle = rgba(CREAM, 0.35 * t);
+    g.lineWidth = 1 + 3 * e;
+    g.beginPath();
+    g.arc(cx, cy, ringR, 0, Math.PI * 2);
+    g.stroke();
+    g.globalCompositeOperation = 'source-over';
+  }
+
   /**
-   * A planet of light at (x, y), radius r: a soft glow, then the points of `CLOUD` turned by `spin` about the planet's
-   * axis and tipped by `tilt` towards the viewer, each brighter and larger the nearer it is, so the cloud reads as a
-   * globe; and, on a ringed planet, a band of points round it. Drawn with additive light (the caller sets `lighter`), in
-   * four depth bands so a planet is a handful of fills, not a fill per point.
+   * The blast, `after` ms in: the core's light, the shock front (a bright edge with a rose wake) crossing the sky, the
+   * debris thrown from the core and slowed by the gas, cooling from cream through peach and rose to lilac, and the
+   * remnant's shell, a wide soft ring that lingers as the rest settles.
+   */
+  private drawBlast(cx: number, cy: number, dim: number, far: number, after: number, burst: number): void {
+    const g = this.g;
+    g.globalCompositeOperation = 'lighter';
+    // The core.
+    const cu = clamp01(after / 1300);
+    const cr = dim * (0.06 + 0.5 * easeOutExpo(cu));
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, cr);
+    core.addColorStop(0, rgba(CREAM, (1 - cu) ** 1.5));
+    core.addColorStop(0.3, `rgba(246,200,210,${0.6 * (1 - cu) ** 2})`);
+    core.addColorStop(1, 'rgba(190,170,230,0)');
+    g.fillStyle = core;
+    g.fillRect(cx - cr, cy - cr, cr * 2, cr * 2);
+    // The remnant's shell.
+    const ru = clamp01(after / 2200);
+    const rr = dim * 0.12 + (1 - (1 - ru) ** 3) * dim * 0.75;
+    const shell = g.createRadialGradient(cx, cy, rr * 0.55, cx, cy, rr);
+    shell.addColorStop(0, 'rgba(200,182,240,0)');
+    shell.addColorStop(0.7, `rgba(200,182,240,${0.2 * (1 - ru)})`);
+    shell.addColorStop(0.92, `rgba(246,180,200,${0.28 * (1 - ru)})`);
+    shell.addColorStop(1, 'rgba(246,180,200,0)');
+    g.fillStyle = shell;
+    g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+    // The shock front.
+    const su = clamp01(after / SHOCK_MS);
+    if (su < 1) {
+      const sr = Math.max(2, far * (1 - (1 - su) ** 3));
+      const a = (1 - su) ** 1.2;
+      const front = g.createRadialGradient(cx, cy, sr * 0.78, cx, cy, sr);
+      front.addColorStop(0, 'rgba(246,180,200,0)');
+      front.addColorStop(0.75, `rgba(246,180,200,${0.35 * a})`);
+      front.addColorStop(0.96, rgba(CREAM, 0.9 * a));
+      front.addColorStop(1, 'rgba(255,244,226,0)');
+      g.fillStyle = front;
+      g.fillRect(cx - sr, cy - sr, sr * 2, sr * 2);
+    }
+    // The debris: four strokes a frame, one per colour it cools through.
+    const tau = after / 1000;
+    g.lineCap = 'round';
+    for (let band = 0; band < EJECTA_INK.length; band++) {
+      g.strokeStyle = rgba(EJECTA_INK[band]!, 0.85 * (1 - band / EJECTA_INK.length) * (1 - burst * 0.5));
+      g.lineWidth = 1.8 - band * 0.25;
+      g.beginPath();
+      for (const p of this.ejecta) {
+        const age = tau / p.life;
+        if (age >= 1 || Math.min(3, Math.floor(age * 4)) !== band) continue;
+        const v = p.v * dim;
+        const d = (v / p.k) * (1 - Math.exp(-p.k * tau));
+        const speed = v * Math.exp(-p.k * tau);
+        const len = Math.max(1.5, speed * 0.04);
+        const ca = Math.cos(p.a);
+        const sa = Math.sin(p.a);
+        g.moveTo(cx + ca * d, cy + sa * d);
+        g.lineTo(cx + ca * (d - len), cy + sa * (d - len));
+      }
+      g.stroke();
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  /**
+   * A planet at (x, y), radius r: a soft painted aura, then the points of `CLOUD` turned by `spin` about the planet's
+   * axis and tipped by `tilt` towards the viewer, each a dab of paint, cream on the near side and dusk on the far side,
+   * so the cloud reads as a lit globe; and, on a ringed planet, a band of dabs round it. The dabs are filled in four
+   * depth bands, far to near, so a planet is a handful of fills, not a fill per point.
    */
   private planet(x: number, y: number, r: number, c: Rgb, a: number, spin: number, tilt: number, ringed: boolean): void {
     const g = this.g;
-    const glow = g.createRadialGradient(x, y, 0, x, y, r * 2.8);
-    glow.addColorStop(0, rgba(c, 0.3 * a));
-    glow.addColorStop(0.4, rgba(c, 0.1 * a));
+    const glow = g.createRadialGradient(x, y, 0, x, y, r * 2.6);
+    glow.addColorStop(0, rgba(c, 0.6 * a));
+    glow.addColorStop(0.45, rgba(c, 0.2 * a));
     glow.addColorStop(1, rgba(c, 0));
     g.fillStyle = glow;
-    g.fillRect(x - r * 2.8, y - r * 2.8, r * 5.6, r * 5.6);
-    // A faint white heart, so the cloud reads as a body of light rather than a cage of dots.
+    g.fillRect(x - r * 2.6, y - r * 2.6, r * 5.2, r * 5.2);
     const heart = g.createRadialGradient(x, y, 0, x, y, r * 0.8);
-    heart.addColorStop(0, `rgba(255,255,255,${0.22 * a})`);
-    heart.addColorStop(1, 'rgba(255,255,255,0)');
+    heart.addColorStop(0, rgba(CREAM, 0.3 * a));
+    heart.addColorStop(1, rgba(CREAM, 0));
     g.fillStyle = heart;
     g.fillRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
-    // The points take the planet's light, lifted towards white so the dense limb burns brightest.
-    g.fillStyle = `rgb(${c[0] + (255 - c[0]) * 0.45},${c[1] + (255 - c[1]) * 0.45},${c[2] + (255 - c[2]) * 0.45})`;
     const cs = Math.cos(spin);
     const sn = Math.sin(spin);
     const ct = Math.cos(tilt);
     const st = Math.sin(tilt);
-    const dot = Math.max(0.7, r * 0.055);
+    const dot = Math.max(0.8, r * 0.068);
     for (let band = 0; band < DEPTH_BANDS; band++) {
       const lo = band / DEPTH_BANDS;
       const hi = (band + 1) / DEPTH_BANDS;
       const f = (lo + hi) / 2;
-      g.globalAlpha = Math.min(1, a * (0.1 + 0.9 * f * f));
+      g.fillStyle = rgba(f > 0.5 ? mix(c, CREAM, (f - 0.5) * 1.1) : mix(c, DUSK, (0.5 - f) * 1.1), 1);
+      g.globalAlpha = Math.min(1, a * (0.45 + 0.55 * f));
       const s = dot * (0.6 + 0.7 * f);
       g.beginPath();
       for (let i = 0; i < CLOUD.length; i += 3) {
@@ -745,7 +1154,8 @@ export class Nebula {
       const stp = Math.sin(tip);
       const rs = Math.max(0.6, r * 0.045);
       for (const nearHalf of [false, true]) {
-        g.globalAlpha = Math.min(1, a * (nearHalf ? 0.9 : 0.35));
+        g.fillStyle = rgba(nearHalf ? mix(c, CREAM, 0.35) : mix(c, DUSK, 0.3), 1);
+        g.globalAlpha = Math.min(1, a * (nearHalf ? 0.95 : 0.5));
         g.beginPath();
         for (let k = 0; k < RING_POINTS; k++) {
           const t = (k / RING_POINTS) * Math.PI * 2 + spin * 0.35;

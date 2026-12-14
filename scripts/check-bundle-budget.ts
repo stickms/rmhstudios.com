@@ -816,7 +816,10 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
   'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_300 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
   'signal-forge': { jsBrotli: 155_650, cssBrotli: 21_100 },
   vega: { jsBrotli: 124_800, cssBrotli: 18_900 }, // after the rework: JS 121,139 / CSS 17,6xx B brotli (+3%)
-  'void-breaker': { jsBrotli: 313_750, cssBrotli: 21_700 },
+  // 2026-12-14 (Explore nebula): void-breaker CSS RAISED 21,700 -> 21,800 B brotli (OPT-01, named in the PR body). The
+  // site tokens every island loads gained the nebula's scoped colour group (`--nebula-*`, tokens-themes.css: space is
+  // the same in every theme, so its colours are domain-fixed); CI measured 21.3 KB against 21.2 KB.
+  'void-breaker': { jsBrotli: 313_750, cssBrotli: 21_800 },
 };
 
 const ISLANDS_DIR = path.join(ROOT, 'dist-islands');
