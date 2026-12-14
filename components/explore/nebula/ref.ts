@@ -9,6 +9,7 @@ import { orFallback } from '@/lib/errors/settle';
 import { motionStill } from '@/lib/appearance/prefs';
 import { isLowEndCapability } from '@/lib/low-end';
 import { tempoScale } from '@/lib/tempo';
+import { whenArrived } from '@/lib/route/arrival';
 import type { Nebula } from './engine';
 
 type CanvasRef = (canvas: HTMLCanvasElement | null) => (() => void) | undefined;
@@ -51,7 +52,8 @@ export function nebulaCanvas(model: ExploreIndexModel): CanvasRef {
       if (!m || gone) return;
       neb = new m.Nebula(canvas, host, model, { still, tempo: tempoScale });
       live = neb;
-      neb.open();
+      // The opening waits for the navigation that brought the page to settle (the route declares `ownEntrance`).
+      neb.open(whenArrived());
     });
     return () => {
       gone = true;

@@ -241,6 +241,16 @@ html:active-view-transition-type(orbit-in, orbit-out)::view-transition-old(orbit
 html:active-view-transition-type(orbit-in, orbit-out)::view-transition-new(orbit-page) {
   animation: orbit-surface calc(0.34s * var(--tempo, 1)) var(--ease-orbit) both;
 }
+/* A page with its own entrance (lib/route/arrival.ts) is not swung in: it is there at once, under the old page, which
+   swings away over it; the page's entrance starts once the turn has settled. */
+html:active-view-transition-type(orbit-own)::view-transition-new(orbit-page) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html:active-view-transition-type(orbit-own)::view-transition-old(orbit-page) {
+  z-index: 1;
+  mix-blend-mode: normal;
+}
 @keyframes orbit-away {
   to {
     opacity: 0;

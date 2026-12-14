@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
+import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Rss } from 'lucide-react';
@@ -53,6 +54,17 @@ import { Button } from '@/components/ui/button';
  * typecheck there until it has a discovery section.
  */
 const EXPLORE_TABS: ReadonlySet<string> = new Set(SEARCH_TABS);
+
+/**
+ * One tab's results for one query, cached so going back to a tab already searched shows its results at once, and so
+ * the tab strip can warm a tab before it is picked. `assist` is the widened second pass, kept apart from the first.
+ */
+const searchQuery = (q: string, tab: SearchTab, assist: boolean) =>
+  queryOptions({
+    queryKey: ['explore-search', tab, q, assist] as const,
+    queryFn: () => api(universalSearchApi, { query: { q, tab, ...(assist ? { assist: '1' as const } : {}) } }),
+    staleTime: 60_000,
+  });
 
 const EMPTY: SearchResponse = {
   people: [],
@@ -192,6 +204,7 @@ export function ExploreColumn({
     [navigate],
   );
 
+  const qc = useQueryClient();
   const run = useCallback(async (q: string, type: SearchTab, assist: boolean) => {
     if (q.trim().length < 2) {
       setResults(EMPTY);
@@ -200,9 +213,7 @@ export function ExploreColumn({
     const id = ++requestId.current;
     setLoading(true);
     try {
-      const data = await api(universalSearchApi, {
-        query: { q, tab: type, ...(assist ? { assist: '1' as const } : {}) },
-      });
+      const data = await qc.fetchQuery(searchQuery(q, type, assist));
       // A slower earlier request must not overwrite a newer one's results.
       if (id === requestId.current) setResults(data);
     } catch {
@@ -210,16 +221,28 @@ export function ExploreColumn({
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, []);
+  }, [qc]);
 
   const searchLater = useDebouncedCallback(
     (q: string, t: typeof tab) => run(q, t, false),
     SEARCH_DEBOUNCE_MS,
   );
   useEffect(() => {
+    // A tab or query already searched shows its results at once (the widened pass first, if it ran).
+    const cached =
+      query.trim().length >= 2
+        ? (qc.getQueryData(searchQuery(query, tab, true).queryKey) ??
+          qc.getQueryData(searchQuery(query, tab, false).queryKey))
+        : undefined;
+    if (cached) {
+      ++requestId.current;
+      setResults(cached);
+      setLoading(false);
+      return;
+    }
     searchLater(query, tab);
     return searchLater.cancel;
-  }, [query, tab, searchLater]);
+  }, [query, tab, searchLater, qc]);
 
   // Second pass: when the lexical search came back thin, give the server
   // permission to spend a model call widening the query. Only after the user has
@@ -276,6 +299,12 @@ export function ExploreColumn({
         tabs={EXPLORE_TAB_IDS.map((id) => ({ id, label: tabLabel(id) }))}
         value={activeTab}
         onChange={(id) => setTab(id as ExploreTabId)}
+        prefetch={(id) => {
+          // With a query typed, warm that tab's results for it.
+          if (id !== SECTIONS_TAB && query.trim().length >= 2) {
+            void qc.prefetchQuery(searchQuery(query, id as SearchTab, false));
+          }
+        }}
         aria-label={t('search-categories-aria-label', { defaultValue: 'Search categories' })}
         search={
           onSections ? undefined : (

@@ -1,4 +1,4 @@
-import { SPECIMEN_POINTS, shapePoints, type ShapeId } from './shapes';
+import { SHAPE_IDS, SPECIMEN_POINTS, shapePoints, type ShapeId } from './shapes';
 
 /**
  * THE SPECIMEN (components/shell/MarginSpecimen.tsx): a halftone body of points, drawn like the globe's dots, that takes
@@ -10,10 +10,13 @@ import { SPECIMEN_POINTS, shapePoints, type ShapeId } from './shapes';
  *  - a drag: it turns under the pointer and keeps turning when let go, slowing on its own (inertia);
  *  - the pointer passing over it: the points under it are pushed aside and spring back;
  *  - a press: it bursts outward and gathers into the next form;
- *  - the page scrolling: a small spin kick.
+ *  - the page scrolling: the form is scrubbed along the list of forms, one form per window height of scroll, so the
+ *    reader holds it wherever the page stops, halfway between two forms included (owner, 2026-12-14: "as you scroll
+ *    have the shape [...] change automatically like linked to the scroll so people can 'stop' halfway through a
+ *    transition"); with a small spin kick.
  *
  * COST: one 2D canvas the margin's width, at most 2x DPR, 640 dots. A frame is about 640 rotations, projections and
- * `arc`s, well under a millisecond. The frame loop runs only while something above is moving (IDLE-AT-REST), and
+ * `arc`s, plus a blend of two forms while the scroll is moving it, well under a millisecond. The frame loop runs only while something above is moving (IDLE-AT-REST), and
  * between those it drifts on a 20 Hz tick that stops when the specimen is off screen, the tab is hidden or unfocused,
  * or motion is Still (IDLE-WHEN-UNSEEN; lib/__tests__/raf-loop-allowlist.test.ts). Under Still a new form is simply
  * there, a press changes the form without the burst, and nothing drifts; a drag still turns it.
@@ -26,6 +29,10 @@ const DRIFT_HZ = 20;
 const DRIFT_SPEED = 0.22; // rad/s about the vertical
 const PUSH_RADIUS = 36; // CSS px
 const BASE_PITCH = 0.42;
+/** How fast the shown form catches the scroll's form, per second (exponential: ~90% in a fifth of a second). */
+const SCRUB_EASE = 12;
+/** The sweep across a form as it flows: its top leaves first, by this much of the flow. */
+const SWEEP = 0.35;
 
 export interface SpecimenOptions {
   /** Motion is Still (the site's setting or the OS's reduced motion). */
@@ -38,7 +45,13 @@ export class Specimen {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly cur = new Float32Array(N * 3);
   private from = new Float32Array(N * 3);
-  private to: Float32Array;
+  /** The form the scroll has reached: `base`, and `scrub` forms past it along the list, eased into `shown`. */
+  private readonly to = new Float32Array(N * 3);
+  private base: ShapeId;
+  private scrub = 0;
+  private shown = 0;
+  private toAt = NaN;
+  private toBase: ShapeId | null = null;
   private morphAt = -Infinity;
   private morphMs = MORPH_MS;
   private burstAt = -Infinity;
@@ -67,7 +80,9 @@ export class Specimen {
     private readonly o: SpecimenOptions,
   ) {
     this.ctx = canvas.getContext('2d')!;
-    this.to = shapePoints(shape);
+    this.base = shape;
+    this.scrub = this.shown = this.scrollForms();
+    this.aim();
     this.cur.set(this.to);
     this.from.set(this.to);
     this.readColours();
@@ -95,8 +110,28 @@ export class Specimen {
     on(window, 'scroll', () => {
       const dy = window.scrollY - lastY;
       lastY = window.scrollY;
-      if (this.o.still() || !this.seen) return;
-      this.vyaw = Math.max(-4, Math.min(4, this.vyaw + dy * 0.0016));
+      this.scrub = this.scrollForms();
+      if (this.o.still()) {
+        // Still: the form follows the scroll exactly, with no easing and no spin.
+        this.shown = this.scrub;
+        if (this.morphAt === -Infinity) {
+          this.aim();
+          this.cur.set(this.to);
+          this.draw();
+        }
+        return;
+      }
+      if (!this.seen) return;
+      if (Math.abs(this.scrub - this.shown) > 1) {
+        // A jump (a new page, Home or End, a restored scroll): one timed flow to where the page is now, not a race
+        // through every form between.
+        this.from.set(this.cur);
+        this.shown = this.scrub;
+        this.aim();
+        this.morphMs = MORPH_MS * (this.o.tempo?.() ?? 1);
+        this.morphAt = performance.now();
+      }
+      this.vyaw = Math.max(-4, Math.min(4, this.vyaw + dy * 0.0008));
       this.wake();
     });
     // Theme changes repaint in the new inks.
@@ -111,16 +146,16 @@ export class Specimen {
     this.wake();
   }
 
-  /** Flow into `shape`; with `burst`, burst outward first. */
+  /** Flow into `shape` (the scroll then carries on from it); with `burst`, burst outward first. */
   setShape(shape: ShapeId, burst = false): void {
-    const next = shapePoints(shape);
-    if (next === this.to && !burst) return;
+    if (shape === this.base && !burst) return;
     this.from.set(this.cur);
-    this.to = next;
+    this.base = shape;
+    this.aim();
     const now = performance.now();
     if (this.o.still()) {
-      this.cur.set(next);
-      this.from.set(next);
+      this.cur.set(this.to);
+      this.from.set(this.to);
       this.morphAt = -Infinity;
       this.draw();
       return;
@@ -133,6 +168,39 @@ export class Specimen {
       this.vyaw += 2.4;
     }
     this.wake();
+  }
+
+  /** The page's scroll, in forms: one form per window height. */
+  private scrollForms(): number {
+    return Math.max(0, window.scrollY) / Math.max(320, window.innerHeight);
+  }
+
+  /** `to`: the form at `shown`, between two forms of the list when the scroll stopped between them. */
+  private aim(): void {
+    const at = this.shown;
+    if (at === this.toAt && this.toBase === this.base) return;
+    this.toAt = at;
+    this.toBase = this.base;
+    const k = Math.floor(at);
+    const f = at - k;
+    const start = SHAPE_IDS.indexOf(this.base);
+    const a = shapePoints(SHAPE_IDS[(start + k) % SHAPE_IDS.length]!);
+    if (f < 1e-4) {
+      this.to.set(a);
+      return;
+    }
+    const b = shapePoints(SHAPE_IDS[(start + k + 1) % SHAPE_IDS.length]!);
+    // The same sweep as a timed flow: the new form's top arrives first, so a stop halfway shows it half made.
+    for (let i = 0; i < N; i++) {
+      const lag = ((1 - b[i * 3 + 1]!) / 2) * SWEEP;
+      // Smoothstep, gentler than the timed flow's ease, so each stretch of scroll moves the form about as much.
+      const u = Math.min(1, Math.max(0, f * (1 + SWEEP) - lag));
+      const e = u * u * (3 - 2 * u);
+      for (let c = 0; c < 3; c++) {
+        const j = i * 3 + c;
+        this.to[j] = a[j]! + (b[j]! - a[j]!) * e;
+      }
+    }
   }
 
   dispose(): void {
@@ -231,11 +299,12 @@ export class Specimen {
   private busy(now: number): boolean {
     return (
       this.dragging ||
-      now - this.morphAt < this.morphMs * 1.35 ||
+      now - this.morphAt < this.morphMs * (1 + SWEEP) ||
       now - this.burstAt < BURST_MS ||
       Math.abs(this.vyaw) > 0.02 ||
       Math.abs(this.vpitch) > 0.02 ||
       Math.abs(this.pitch - BASE_PITCH) > 0.002 ||
+      Math.abs(this.scrub - this.shown) > 0.0005 ||
       this.pushing ||
       this.pointer !== null
     );
@@ -287,18 +356,23 @@ export class Specimen {
       this.vpitch *= decay;
       this.pitch += (BASE_PITCH - this.pitch) * Math.min(1, dt * 2.2);
     }
+    // The scroll's form, eased after the scroll so a wheel's steps read as one movement.
+    if (this.o.still() || Math.abs(this.scrub - this.shown) <= 0.0005) this.shown = this.scrub;
+    else this.shown += (this.scrub - this.shown) * (1 - Math.exp(-dt * SCRUB_EASE));
+    this.aim();
     // The flow from one form to the next, swept from the top of the form to the bottom.
     const t = (now - this.morphAt) / this.morphMs;
-    if (t < 1.35) {
+    if (t < 1 + SWEEP) {
       for (let i = 0; i < N; i++) {
-        const lag = ((1 - this.to[i * 3 + 1]!) / 2) * 0.35;
+        const lag = ((1 - this.to[i * 3 + 1]!) / 2) * SWEEP;
         const k = ease(Math.min(1, Math.max(0, (t - lag) / 1)));
         for (let a = 0; a < 3; a++) {
           const j = i * 3 + a;
           this.cur[j] = this.from[j]! + (this.to[j]! - this.from[j]!) * k;
         }
       }
-    } else if (this.morphAt !== -Infinity) {
+    } else {
+      // At rest, or the flow done: the form is the scroll's.
       this.cur.set(this.to);
       this.morphAt = -Infinity;
     }

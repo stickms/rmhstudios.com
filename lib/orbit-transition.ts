@@ -112,12 +112,16 @@ function orbitTypeNow(info: MoveInfo): OrbitType | false {
   return orbitTypeFor(info.fromLocation?.pathname, info.toLocation.pathname, stemOrder());
 }
 
-/** The router's `types` callback: the type for this navigation, or false when the page should simply change. */
-export function orbitTransitionTypes(info: MoveInfo): string[] | false {
+/**
+ * The router's `types` callback: the type for this navigation, or false when the page should simply change. `ownEntrance`:
+ * the next page plays an entrance of its own (lib/route/arrival.ts), so it is not swung in; `orbit-own` has the old page
+ * swing away over it instead (orbit-signature.css).
+ */
+export function orbitTransitionTypes(info: MoveInfo, ownEntrance = false): string[] | false {
   const type = orbitTypeNow(info);
   if (!type) return false;
   lastOrbitAt = performance.now();
-  return [type];
+  return ownEntrance ? [type, 'orbit-own'] : [type];
 }
 
 /**

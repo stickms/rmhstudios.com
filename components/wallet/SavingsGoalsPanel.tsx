@@ -16,15 +16,16 @@ import { Select } from '@/components/ui/select';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { CoinIcon } from '@/components/ui/CoinIcon';
-import type { SavingsGoalsPayload, SavingsGoalView } from '@/lib/economy/savings-goal-schema';
+import type { SavingsGoalView } from '@/lib/economy/savings-goal-schema';
 import { SAVINGS_CUSTOM_MAX } from '@/lib/economy/savings-goal-schema';
 import { apiJson, errorCode } from './api';
+import { SAVINGS_GOALS_KEY, savingsGoalsQuery } from './wallet-queries';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 import { ProgressRing } from './ProgressRing';
 import { GoalsIntro, GoalsPanelPending } from './WalletPanelPending';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
-const KEY = ['economy-plus', 'savings-goals'] as const;
+const KEY = SAVINGS_GOALS_KEY;
 type Kind = 'shop_item' | 'market_cosmetic' | 'custom';
 
 export default function SavingsGoalsPanel() { const fmt = useLocaleFormat(); 
@@ -36,11 +37,7 @@ export default function SavingsGoalsPanel() { const fmt = useLocaleFormat();
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
 
-  const { data, isLoading } = useQuery({
-    queryKey: KEY,
-    queryFn: () => apiJson<SavingsGoalsPayload>('/api/economy/savings-goals'),
-    staleTime: 30_000,
-  });
+  const { data, isLoading } = useQuery(savingsGoalsQuery());
   const arrival = useArrival(!isLoading && !!data);
 
   const create = useMutation({

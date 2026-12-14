@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useMemo, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { errorField, fetchJson } from '@/lib/http';
 import { toast } from '@/lib/toast';
 import { Trophy, Users, Gamepad2, Coins, Hammer, Sparkles, Lock } from'lucide-react';
@@ -60,6 +60,14 @@ interface Payload {
  achievements: AchievementView[];
 }
 
+/** A person's achievements, as the list reads them and the profile's tab strip warms them. */
+export const achievementsQuery = (userId: string) =>
+ queryOptions({
+ queryKey: ['achievements', userId] as const,
+ queryFn: () => fetchJson<Payload>(`/api/achievements/${encodeURIComponent(userId)}`),
+ staleTime: 15_000,
+ });
+
 const CATEGORY_ORDER: AchievementCategory[] = ['social','games','creator','economy','special'];
 
 export function AchievementsColumn({
@@ -84,10 +92,8 @@ export function AchievementsColumn({
  // The route loader's payload seeds the cache so the grid paints immediately; otherwise
  // (another tab, another user) it is fetched like any query.
  const { data, isPending: loading } = useQuery({
- queryKey: ['achievements', userId],
- queryFn: () => fetchJson<Payload>(`/api/achievements/${encodeURIComponent(userId)}`),
+ ...achievementsQuery(userId),
  ...(initialData ? { initialData } : {}),
- staleTime: 15_000,
  });
  const hasData = Boolean(data);
  const trackedQuery = useQuery(trackedAchievementsQuery(own));

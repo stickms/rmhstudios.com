@@ -1,9 +1,10 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useState } from 'react';
+import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Plus, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tabs } from '@/components/ui/tabs';
-import { Spinner } from '@/components/ui/spinner';
+import { Skeleton } from '@/components/ui/skeleton';
 import { PredictionCard } from './PredictionCard';
 import { useSignInPrompt } from '@/hooks/useSignInPrompt';
 import { CreatePredictionModal } from './CreatePredictionModal';
@@ -23,38 +24,36 @@ interface Props {
 
 type Filter = 'open' | 'resolved' | 'mine';
 
+/**
+ * One filter's markets. Shared by the list (which reads it) and the Predictions page and the filter strip (which warm
+ * it, so a switch finds the cards already there). A failed read is an empty list, as it always was.
+ */
+export const marketsQuery = (filter: Filter) =>
+  queryOptions({
+    queryKey: ['predictions', 'markets', filter] as const,
+    queryFn: () =>
+      api(listPredictionsApi, { query: { filter } })
+        .then((data) => data.markets as Market[])
+        .catch(() => [] as Market[]),
+    staleTime: 30_000,
+  });
+
 export function PredictionsMarketTab({ coins, setCoins, signedIn }: Props) {
   const { t } = useTranslation('c-predictions');
   const promptSignIn = useSignInPrompt();
   const [filter, setFilter] = useState<Filter>('open');
-  const [markets, setMarkets] = useState<Market[]>([]);
-  const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
+  const qc = useQueryClient();
+  const { data: markets = [], isPending: loading } = useQuery(marketsQuery(filter));
   const arrival = useArrival(!loading);
 
-  const load = useCallback((f: Filter) => {
-    setLoading(true);
-    api(listPredictionsApi, {
-      query: {
-        filter: f,
-      },
-    })
-      .then((data) => setMarkets(data.markets))
-      .catch(() => setMarkets([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  useEffect(() => {
-    load(filter);
-  }, [filter, load]);
-
   const handleUpdated = (m: Market) => {
-    setMarkets((prev) => prev.map((x) => (x.id === m.id ? m : x)));
+    qc.setQueryData(marketsQuery(filter).queryKey, (prev) => prev?.map((x) => (x.id === m.id ? m : x)));
   };
 
   const handleCreated = (m: Market) => {
-    // New submissions are PENDING; surface them under the "mine" filter.
-    if (filter === 'mine') setMarkets((prev) => [m, ...prev]);
+    // New submissions are PENDING; they belong under the "mine" filter.
+    qc.setQueryData(marketsQuery('mine').queryKey, (prev) => (prev ? [m, ...prev] : prev));
   };
 
   const filters: {
@@ -95,6 +94,9 @@ export function PredictionsMarketTab({ coins, setCoins, signedIn }: Props) {
           tabs={filters}
           value={filter}
           onChange={(id) => setFilter(id as Filter)}
+          prefetch={(id) => {
+            if (id !== 'mine' || signedIn) void qc.prefetchQuery(marketsQuery(id as Filter));
+          }}
           aria-label={t('filter-aria-label', {
             defaultValue: 'Filter markets',
           })}
@@ -122,8 +124,11 @@ export function PredictionsMarketTab({ coins, setCoins, signedIn }: Props) {
 
       {/* List */}
       {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <Spinner />
+        // The cards' own shape while they load, so the list does not jump when they land.
+        <div className="grid gap-3 sm:grid-cols-2" aria-hidden>
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-44 rounded-site" />
+          ))}
         </div>
       ) : markets.length === 0 ? (
         <div className={arrival}>
