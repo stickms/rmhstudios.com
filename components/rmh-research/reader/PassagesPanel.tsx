@@ -4,13 +4,14 @@
  * the worked-out hand. The engine runs in a worker on this device (`usePassages`); signed out, the panel shows a real
  * example from another paper and computes nothing.
  */
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import { PASSAGES_EXAMPLE } from '@/lib/rmh-research/examples';
 import type { Cue, Passage, PassageReport } from '@/lib/rmh-research/passages';
 import { formatFigure } from '../notation';
 import { useSignInHref } from '../SaveControl';
+import { useFollowups } from './Followups';
 import { usePassages, type ReaderApi } from './usePassages';
 
 type Shown = Pick<Passage, 'text' | 'section' | 'page'> & { cue?: Cue | null };
@@ -55,12 +56,15 @@ function Item({
   onCopy,
   onKeep,
   kept = false,
+  after,
 }: {
   p: Shown;
   onGo?: (() => void) | undefined;
   onCopy?: (() => void) | undefined;
   onKeep?: (() => void) | undefined;
   kept?: boolean;
+  /** What is drawn under the passage, such as later papers that use a limitation's words. */
+  after?: ReactNode;
 }) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const cueWord = useCueWord()(p.cue);
@@ -92,6 +96,7 @@ function Item({
           ) : null}
         </p>
       ) : null}
+      {after}
     </li>
   );
 }
@@ -123,14 +128,17 @@ function Lists({
   quote,
   local,
   keeping,
+  followupsFor,
 }: {
   report: PassageReport;
   api: ReaderApi;
   quote: (p: Shown) => void;
   local: boolean;
   keeping?: PassageKeeping | undefined;
+  followupsFor?: string | undefined;
 }) {
   const { t } = useTranslation('c-rmh-research');
+  const followups = useFollowups(followupsFor ?? '', followupsFor ? report.limitations : []);
   return (
     <>
       <ol className="rd-ps-list">
@@ -149,7 +157,7 @@ function Lists({
       {report.stats.cuesApply ? (
         report.limitations.length ? (
           <ol className="rd-ps-list">
-            {report.limitations.map((p) => (
+            {report.limitations.map((p, i) => (
               <Item
                 key={`${p.page}:${p.start}`}
                 p={p}
@@ -157,6 +165,7 @@ function Lists({
                 onCopy={() => quote(p)}
                 onKeep={keeping ? () => keeping.keep(p) : undefined}
                 kept={keeping?.kept(p) ?? false}
+                after={followups.under(i)}
               />
             ))}
           </ol>
@@ -168,6 +177,7 @@ function Lists({
           {t('rr-ps-english-only', { defaultValue: 'Cue phrases are matched in English only, so no limitations are listed for this text.' })}
         </p>
       )}
+      {report.stats.cuesApply ? followups.control : null}
       <Method />
       {report.stats.capped ? (
         <p className="rd-ps-note">{t('rr-ps-capped', { defaultValue: 'The paper is long, so passages were chosen within each section first.' })}</p>
@@ -223,6 +233,7 @@ export default function PassagesPanel({
   local = false,
   headingLevel = 3,
   keeping,
+  followupsFor,
 }: {
   api: ReaderApi;
   paperKey: string;
@@ -230,6 +241,8 @@ export default function PassagesPanel({
   local?: boolean;
   headingLevel?: 2 | 3;
   keeping?: PassageKeeping;
+  /** The paper's OpenAlex W id, for "Find later papers"; absent for a local file or a paper OpenAlex does not hold. */
+  followupsFor?: string | undefined;
 }) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const { data: session } = useSession();
@@ -298,7 +311,7 @@ export default function PassagesPanel({
   } else if (state.report.status === 'too-little-text') {
     body = <p className="rd-ps-note">{t('rr-ps-too-little', { defaultValue: 'Too little running text to choose from.' })}</p>;
   } else {
-    body = <Lists report={state.report} api={api} quote={quote} local={local} keeping={keeping} />;
+    body = <Lists report={state.report} api={api} quote={quote} local={local} keeping={keeping} followupsFor={local ? undefined : followupsFor} />;
   }
 
   return (

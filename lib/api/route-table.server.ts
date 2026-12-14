@@ -872,6 +872,7 @@ import { route as r_lib_rmh_research_api_research_sources } from '@/lib/rmh-rese
 import { route as r_lib_rmh_research_api_research_suggest } from '@/lib/rmh-research/api/research.suggest.server';
 import { route as r_lib_rmh_research_api_research_work } from '@/lib/rmh-research/api/research.work.server';
 import { route as r_lib_rmh_research_api_research_work_citations } from '@/lib/rmh-research/api/research.work.citations.server';
+import { route as r_lib_rmh_research_api_research_work_followups } from '@/lib/rmh-research/api/research.work.followups.server';
 import { route as r_lib_rmh_research_api_research_work_neighbours } from '@/lib/rmh-research/api/research.work.neighbours.server';
 import { route as r_lib_rmh_research_api_research_work_notices } from '@/lib/rmh-research/api/research.work.notices.server';
 import { route as r_lib_rmh_research_api_research_work_time } from '@/lib/rmh-research/api/research.work.time.server';
@@ -2224,6 +2225,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rmh_research_api_research_suggest, // /api/research/suggest
   r_lib_rmh_research_api_research_work, // /api/research/work
   r_lib_rmh_research_api_research_work_citations, // /api/research/work/citations
+  r_lib_rmh_research_api_research_work_followups, // /api/research/work/followups
   r_lib_rmh_research_api_research_work_neighbours, // /api/research/work/neighbours
   r_lib_rmh_research_api_research_work_notices, // /api/research/work/notices
   r_lib_rmh_research_api_research_work_time, // /api/research/work/time
