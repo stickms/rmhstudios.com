@@ -37,6 +37,7 @@
     "lib/businesses.ts",
     "lib/rmh-research/*.ts",
     "lib/rmh-research/data/*.ts",
+    "lib/rmh-research/passages/*.ts",
     "lib/blog-media.ts",
     "lib/news-wire/categories.ts",
     "lib/news-wire/categorize.ts",

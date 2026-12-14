@@ -2,7 +2,8 @@
  * Open a PDF from this device in the same reader (FINAL.md section 8.8, "Local reader"). The file is read by the
  * browser and never sent anywhere: there is no upload, so it works for a paper behind a paywall the reader has access
  * to, or a draft that is not public. The drop zone is drawn as an empty sheet with its judgement bar, and is also the
- * button. The open file gets the same desk; its dock holds the page field.
+ * button. The open file gets the same desk; its dock holds the page field and Key passages, which opens the panel's
+ * sheet on a phone, where the rail is not drawn.
  */
 import { useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,16 +12,19 @@ import { Plate } from '../Plate';
 import { ReaderNot } from './not';
 import type { PdfSource } from './pdfjs';
 import { usePdfViewer } from './useViewer';
-
+import PassagesPanel from './PassagesPanel';
+import { PaperSign } from './signs';
 
 /** 200 MB: past this a browser tab may run out of memory holding the file. */
 const MAX_BYTES = 200 * 1024 * 1024;
 
 export default function LocalReaderPage() {
   const { t } = useTranslation('c-rmh-research');
-  const [file, setFile] = useState<{ name: string; source: PdfSource } | null>(null);
+  const [file, setFile] = useState<{ name: string; key: string; source: PdfSource } | null>(null);
   const [over, setOver] = useState(false);
   const [problem, setProblem] = useState('');
+  // Bumped by the dock's Key passages: the viewer shows its aside in the rail when it is drawn, otherwise in a sheet.
+  const [asideRequest, setAsideRequest] = useState(0);
   // The viewer's chunk loads while the reader picks a file, so it opens at once.
   const { Viewer, failed: viewerFailed, retry: retryViewer } = usePdfViewer();
   const input = useRef<HTMLInputElement>(null);
@@ -39,7 +43,8 @@ export default function LocalReaderPage() {
       setProblem(t('rr-rd-local-not-pdf', { defaultValue: 'That file is not a PDF.' }));
       return;
     }
-    setFile({ name: f.name, source: { kind: 'file', data } });
+    // the passages found are held by name, size and date for the session; the file itself is never sent anywhere
+    setFile({ name: f.name, key: `file:${f.name}:${f.size}:${f.lastModified}`, source: { kind: 'file', data } });
   };
 
   const onDrop = (e: DragEvent) => {
@@ -74,6 +79,23 @@ export default function LocalReaderPage() {
           <Viewer
             source={file.source}
             title={file.name}
+            asideLabel={t('rr-ps-title', { defaultValue: 'Key passages' })}
+            aside={(api) => (
+              <PassagesPanel
+                api={api}
+                paperKey={file.key}
+                local
+                headingLevel={2}
+                quoteSource={(n) => t('rr-ps-local-source', { defaultValue: '{{name}}, p. {{n}}', name: file.name, n })}
+              />
+            )}
+            citeRequest={asideRequest}
+            dock={
+              <button type="button" onClick={() => setAsideRequest((n) => n + 1)}>
+                <PaperSign />
+                {t('rr-ps-title', { defaultValue: 'Key passages' })}
+              </button>
+            }
             onFailure={() => {
               setFile(null);
               setProblem(t('rr-rd-local-broken', { defaultValue: 'The reader could not open that PDF. It may be damaged or locked with a password.' }));

@@ -249,3 +249,22 @@
   .rr .wk-apparatus { grid-row: 1 / span 2; }
   .rr .wk-plate { grid-column: 1 / 9; grid-row: 2; inline-size: clamp(160px, 18vw, 220px); }
 }
+
+/* ── finding marks in the abstract (PR3, F1) ──
+   The authors' sentence keeps the stated hand; RMH's mark is a stroke under it and a cue word after it in the worked-out
+   italic, so a mark is told by line and word, never by tint. */
+.rr .wk-mark-s { text-decoration: underline 2px currentColor; text-underline-offset: 0.24em; text-decoration-skip-ink: auto; }
+.rr .wk-mark[data-cue='limitation'] .wk-mark-s,
+.rr .wk-mark[data-cue='future'] .wk-mark-s,
+.rr .wk-mark[data-cue='uncertain'] .wk-mark-s { text-decoration-style: dashed; }
+.rr .wk-mark-word {
+  margin-inline: 0.4em 0.2em; font-size: 0.72em; font-style: italic; color: var(--rr-ink2); white-space: nowrap;
+  unicode-bidi: isolate;
+}
+:root:lang(ar) .rr .wk-mark-word { font-style: normal; }
+.rr .wk-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-block-start: 12px; }
+.rr .wk-marks .rr-btn { min-block-size: 44px; }
+.rr .wk-marks .rr-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
+.rr .wk-marks-note { --rr-gut: 30px; margin: 0; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); max-inline-size: 60ch; }
+.rr .wk-marks-note.rr-hand-worked { font-style: italic; }
+:root:lang(ar) .rr .wk-marks-note.rr-hand-worked { font-style: normal; }
