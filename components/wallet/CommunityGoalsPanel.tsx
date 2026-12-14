@@ -31,26 +31,18 @@ import {
   type CommunityGoalView,
 } from '@/lib/economy/community-goal';
 import { ApiError, apiJson, errorCode, newIdempotencyKey } from './api';
+import { COMMUNITY_GOALS_KEY, communityGoalsQuery } from './wallet-queries';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { CommunityIntro, CommunityPanelPending } from './WalletPanelPending';
 
-const KEY = ['economy-plus', 'community-goals'] as const;
-
-interface GoalsPayload {
-  goals: CommunityGoalView[];
-  viewerIsAdmin: boolean;
-}
+const KEY = COMMUNITY_GOALS_KEY;
 
 export default function CommunityGoalsPanel() {
   const { t } = useTranslation('f-economy-plus');
   const qc = useQueryClient();
   const [creating, setCreating] = useState(false);
 
-  const { data, isLoading } = useQuery({
-    queryKey: KEY,
-    queryFn: () => apiJson<GoalsPayload>('/api/community-goals'),
-    staleTime: 15_000,
-  });
+  const { data, isLoading } = useQuery(communityGoalsQuery());
   const arrival = useArrival(!isLoading && !!data);
 
   // The intro is static and stays put; GoalCard-shaped rows hold the list (WalletPanelPending.tsx).

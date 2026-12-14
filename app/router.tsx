@@ -1,4 +1,5 @@
-import { createRouter as createTanStackRouter, lazyRouteComponent } from '@tanstack/react-router';
+import { createRouter as createTanStackRouter, lazyRouteComponent, type ParsedLocation } from '@tanstack/react-router';
+import type {} from '@/lib/route/arrival';
 import { installOrbitDeparture, orbitTransitionTypes, orbitTransitionsSupported } from '@/lib/orbit-transition';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query';
@@ -70,6 +71,8 @@ export function getRouter() {
   // `?explore` off an arriving address before the router reads it, so the page under it is never loaded again. Both
   // have to happen before the router exists (lib/explore-pop-guard.ts).
   if (typeof document !== 'undefined') installExplorePopGuard();
+  // Read by the view transition's `types` below; set once the router exists (it cannot name itself in its own options).
+  let ownEntrance: (to: ParsedLocation) => boolean = () => false;
   const router = createTanStackRouter({
     routeTree,
     context: { queryClient },
@@ -105,7 +108,13 @@ export function getRouter() {
     // typed view transition; `types` returns false (no transition) under Still, reduced motion, a rushing reader, or a
     // move that is not between two of the shell's places. Only where the browser has transition TYPES: without them
     // the router would run an untyped transition, a plain crossfade, on every navigation, games included.
-    defaultViewTransition: orbitTransitionsSupported() ? { types: orbitTransitionTypes } : undefined,
+    // A route that plays its own entrance (`staticData.ownEntrance`, lib/route/arrival.ts) is not swung in as well: the
+    // old page swings away over it, and the page starts its entrance once the turn has settled (`whenArrived`).
+    defaultViewTransition: orbitTransitionsSupported()
+      ? {
+          types: (info) => orbitTransitionTypes(info, ownEntrance(info.toLocation)),
+        }
+      : undefined,
     defaultPreload: 'intent',
     // Wait until a hover/focus is deliberate (50ms) before prefetching a route,
     // so brushing past links on a slow connection doesn't burn bandwidth.
@@ -204,6 +213,7 @@ export function getRouter() {
     installChrome(router);
   }
 
+  ownEntrance = (to) => router.matchRoutes(to).some((m) => m.staticData?.ownEntrance === true);
   return router;
 }
 

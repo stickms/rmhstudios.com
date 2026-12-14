@@ -106,7 +106,12 @@ vi.mock('@/components/profile/ProfileShowcase', () => ({
 vi.mock('@/components/profile/ProfileHero', () => ({ ProfileHero: marker('ProfileHero') }));
 vi.mock('@/components/ui/tabs', () => ({ Tabs: marker('Tabs') }));
 vi.mock('../VirtualPostList', () => ({ MemoRMHarkCard: marker('MemoRMHarkCard') }));
-vi.mock('../AchievementsColumn', () => ({ AchievementsColumn: marker('AchievementsColumn') }));
+vi.mock('../AchievementsColumn', () => ({
+  AchievementsColumn: marker('AchievementsColumn'),
+  achievementsQuery: (id: string) => ({ queryKey: ['achievements', id] }),
+}));
+// The tab strip's prefetch reads the query client; a render alone never calls it.
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ prefetchQuery: async () => undefined }) }));
 vi.mock('../ProfileEditModal', () => ({ ProfileEditModal: marker('ProfileEditModal') }));
 vi.mock('../SocialListModal', () => ({ SocialListModal: marker('SocialListModal') }));
 

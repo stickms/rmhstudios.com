@@ -7,8 +7,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
-import { STATEMENT_CSV_MAX_ROWS, type StatementSummary } from '@/lib/economy/statement';
-import { apiJson } from './api';
+import { STATEMENT_CSV_MAX_ROWS } from '@/lib/economy/statement';
+import { statementQuery } from './wallet-queries';
 import { StatementFigures, StatementHeader, useStatementMonths } from './StatementFigures';
 
 export default function StatementPanel() {
@@ -16,11 +16,7 @@ export default function StatementPanel() {
   const months = useStatementMonths();
   const [month, setMonth] = useState(months[0]!);
 
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['economy-plus', 'statement', month],
-    queryFn: () => apiJson<StatementSummary>(`/api/coins/statement?month=${month}`),
-    staleTime: 60_000,
-  });
+  const { data, isLoading, isError } = useQuery(statementQuery(month));
   const arrival = useArrival(!isLoading);
 
   const n = (v: number) => v.toLocaleString(i18n.language);

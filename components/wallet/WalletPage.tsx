@@ -5,7 +5,7 @@
  */
 import { lazy, useEffect } from 'react';
 import { Link } from '@tanstack/react-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Flag, Gift, Receipt, Sparkles, Store, Target, TrendingUp, Wallet } from 'lucide-react';
 import { PageLayout } from '@/components/feed/PageLayout';
@@ -23,6 +23,7 @@ import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { orFallback } from '@/lib/errors/settle';
 import { whenIdle } from '@/lib/shared/platform';
 import { SpendBudgetMeter } from './SpendBudgetMeter';
+import { prefetchWalletTab } from './wallet-queries';
 import {
   CommunityPanelPending,
   EarnPanelPending,
@@ -88,6 +89,13 @@ export function WalletPage({
       for (const load of PANEL_CHUNKS) void orFallback(load, null, { source: 'wallet:warm-tabs' });
     });
   }, [signedIn]);
+
+  // A tab's rows are warmed before it is picked (the strip calls this on idle for the nearest tabs, and on hover, focus
+  // or press), so the switch finds them there. Signed out there is nothing to read.
+  const qc = useQueryClient();
+  const prefetchTab = (id: string) => {
+    if (signedIn) prefetchWalletTab(qc, id);
+  };
 
   // Seeded by the /wallet loader, so the balance is in the first paint.
   const { data: balance } = useQuery({ ...walletBalanceQuery(), enabled: signedIn });
@@ -184,6 +192,7 @@ export function WalletPage({
             tabs={tabs}
             value={tab}
             onChange={(id) => onTabChange(id as WalletTab)}
+            prefetch={prefetchTab}
             idBase="wallet"
             aria-label={t('wallet-title', { defaultValue: 'Wallet' })}
           />

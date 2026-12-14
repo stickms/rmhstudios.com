@@ -125,6 +125,11 @@ const COLLAPSE_MS = 520;
 const AMBIENT_MS = 33;
 /** The loop keeps running every frame this long after the pointer last moved. */
 const POINTER_LINGER = 900;
+/** How fast the camera's lean catches the pointer, per second (an exponential ease: ~90% in a quarter second). */
+const POINTER_EASE = 9;
+/** Strokes per slice of the sky's painting, and the ms of a gather frame given to it. */
+const FOG_SLICE = 250;
+const FOG_FRAME_MS = 5;
 /** Moons within this many CSS pixels of the pointer lean away from it, at most `LEAN` pixels. */
 const LEAN_R = 150;
 const LEAN = 14;
@@ -205,10 +210,25 @@ export class Nebula {
   private orbitT = 0;
   private seen = false;
   private lit = new Set<HubId>();
+  /** The pointer, in the window's coordinates, wherever it is on the screen (over the stage, the header or the stem). */
+  private cx0 = 0;
+  private cy0 = 0;
+  private pointerKnown = false;
+  private pointerAt = -Infinity;
+  /** The camera's lean towards the pointer, eased after it (canvas px from the core), and whether it is still easing. */
+  private ex = 0;
+  private ey = 0;
+  private settling = false;
+  /** The smoothed pointer on the canvas, for the moons that lean away from it. */
   private px = 0;
   private py = 0;
-  private pointerAt = -Infinity;
-  private pointerIn = false;
+  /** The opening is set at its first frame and waits for the navigation to settle (`open(gate)`). */
+  private holding = false;
+  private gone = false;
+  /** The painted sky is painted at the first frame that shows it, not while the page is still arriving. */
+  private fogWanted = false;
+  private fogJob: Generator<void, HTMLCanvasElement, void> | null = null;
+  private fogIdle = 0;
   private scrollP = 0;
   private burstAt = -1;
   private blasted = false;
@@ -281,9 +301,13 @@ export class Nebula {
       t.addEventListener(type, fn, opts);
       this.offs.push(() => t.removeEventListener(type, fn, opts));
     };
-    on(host, 'pointermove', (e) => this.onPointer(e as PointerEvent), { passive: true });
-    on(host, 'pointerleave', () => {
-      this.pointerIn = false;
+    // The whole window, not the stage: a pointer crossing the header, the controls or the stem still steers the
+    // camera, and the camera eases after it, so nothing snaps back when the pointer passes over the page's UI.
+    on(window, 'pointermove', (e) => this.onPointer(e as PointerEvent), { passive: true });
+    on(document, 'pointerout', (e) => {
+      if ((e as PointerEvent).relatedTarget) return;
+      // Out of the window: the camera eases home.
+      this.pointerKnown = false;
       this.pointerAt = performance.now();
       this.wake();
     });
@@ -340,14 +364,18 @@ export class Nebula {
     };
   }
 
-  /** Play the opening, if motion allows it and the stage is where the reader is looking. */
-  open(): void {
+  /**
+   * Play the opening, if motion allows it. With a `gate` (lib/route/arrival.ts `whenArrived()`), the first frame of the
+   * gather is drawn now and the rest waits for it, so the opening starts on a quiet main thread once the navigation that
+   * brought the page has settled, and is seen whole.
+   */
+  open(gate?: Promise<void>): void {
     this.started = true;
     if (this.o.still()) {
+      this.ensureFog();
       this.draw(performance.now(), 0);
       return;
     }
-    this.burstAt = performance.now();
     this.blasted = false;
     this.host.setAttribute('data-xn-phase', 'burst');
     const rand = mulberry32(0xb1a57);
@@ -357,9 +385,60 @@ export class Nebula {
       k: 2 + rand() * 1.8,
       life: 1.1 + rand() * 1.1,
     }));
-    // Drawn now, in this task, so the first frame on screen is the gather and not a blank canvas.
+    // The sky is painted in idle moments while the opening waits, and finished in the gather if it has not been.
+    this.startFog();
+    if (gate) {
+      this.holding = true;
+      // Drawn now, in this task, so the first frame on screen is the gather and not a blank canvas.
+      this.draw(performance.now(), 0);
+      void gate.then(() => this.release());
+    } else {
+      this.holding = true;
+      this.release();
+    }
+  }
+
+  private release(): void {
+    if (this.gone || !this.holding) return;
+    this.holding = false;
+    this.startFog();
+    this.burstAt = performance.now();
     this.draw(this.burstAt, 0);
     this.wake();
+  }
+
+  /** Paint the sky now (Still, or a frame that shows it before the slices have finished). */
+  private ensureFog(): void {
+    this.startFog();
+    while (this.fogJob) this.stepFog();
+  }
+
+  /** Begin painting the sky in slices, in the browser's idle moments. */
+  private startFog(): void {
+    this.fogWanted = true;
+    if (this.fog || this.fogJob || this.w === 0) return;
+    this.fogJob = this.paintFogSteps(this.w, this.h);
+    this.idleFog();
+  }
+
+  private idleFog(): void {
+    const w = window as Window & {
+      requestIdleCallback?: (cb: (d: { timeRemaining(): number }) => void) => number;
+    };
+    if (!this.fogJob || this.gone || this.fogIdle || typeof w.requestIdleCallback !== 'function') return;
+    this.fogIdle = w.requestIdleCallback((d) => {
+      this.fogIdle = 0;
+      while (this.fogJob && d.timeRemaining() > 2) this.stepFog();
+      this.idleFog();
+    });
+  }
+
+  private stepFog(): void {
+    const r = this.fogJob!.next();
+    if (r.done) {
+      this.fog = r.value;
+      this.fogJob = null;
+    }
   }
 
   /**
@@ -377,6 +456,8 @@ export class Nebula {
   }
 
   destroy(): void {
+    this.gone = true;
+    this.fogJob = null;
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.looping = false;
@@ -391,10 +472,11 @@ export class Nebula {
   }
 
   private onPointer(e: PointerEvent): void {
-    const r = this.canvas.getBoundingClientRect();
-    this.px = e.clientX - r.left;
-    this.py = e.clientY - r.top;
-    this.pointerIn = true;
+    // A finger has no hover: a touch leaves the camera where it is. Off screen, nothing to steer.
+    if (e.pointerType === 'touch' || !this.seen) return;
+    this.cx0 = e.clientX;
+    this.cy0 = e.clientY;
+    this.pointerKnown = true;
     this.pointerAt = performance.now();
     this.wake();
   }
@@ -450,7 +532,8 @@ export class Nebula {
       this.ky = this.tall ? Math.min(kh, 2 * kw) : this.kx;
       this.ox = sx + sw / 2 - 500 * this.kx;
       this.oy = sy + sh / 2 - (H / 2) * this.ky;
-      this.fog = this.paintFog(w, h);
+      this.fogJob = null;
+      this.fog = this.fogWanted ? this.paintFog(w, h) : null;
       // Reallocating cleared the canvas: paint it again in this task, so no blank frame shows.
       if (this.started) this.draw(performance.now(), 0);
     }
@@ -467,6 +550,18 @@ export class Nebula {
    * colour them), nothing per frame but one image.
    */
   private paintFog(w: number, h: number): HTMLCanvasElement {
+    const job = this.paintFogSteps(w, h);
+    for (;;) {
+      const r = job.next();
+      if (r.done) return r.value;
+    }
+  }
+
+  /**
+   * `paintFog` in slices (one per `FOG_SLICE` strokes), so the opening can paint it in idle moments while it waits for
+   * the navigation, and in a few ms of each gather frame, instead of in one long task as the blast starts.
+   */
+  private *paintFogSteps(w: number, h: number): Generator<void, HTMLCanvasElement, void> {
     const c = document.createElement('canvas');
     const fw = Math.max(64, Math.round(w / 2));
     const fh = Math.max(64, Math.round(h / 2));
@@ -566,13 +661,16 @@ export class Nebula {
     g.lineCap = 'round';
     g.lineJoin = 'round';
     const count = Math.round((fw * fh) / 70);
+    yield;
     for (let i = 0; i < count; i++) {
+      if (i % FOG_SLICE === FOG_SLICE - 1) yield;
       const x = rand() * fw;
       const y = rand() * fh;
       stroke(x, y, 6 + rand() * 10, 1.8 + rand() * 2.4, tint(x, y), 0.4 + rand() * 0.3);
     }
     // The ridges: thinner, paler strokes where the brush lifted.
     for (let i = 0; i < count / 5; i++) {
+      if (i % FOG_SLICE === FOG_SLICE - 1) yield;
       const x = rand() * fw;
       const y = rand() * fh;
       stroke(x, y, 5 + rand() * 8, 0.7 + rand() * 0.9, mix(tint(x, y), CREAM, 0.35), 0.22 + rand() * 0.2);
@@ -640,7 +738,7 @@ export class Nebula {
   private frame(now: number): void {
     this.raf = 0;
     const busy =
-      this.burstAt >= 0 || this.collapseAt >= 0 || this.pointerIn || now - this.pointerAt < POINTER_LINGER;
+      this.burstAt >= 0 || this.collapseAt >= 0 || this.settling || now - this.pointerAt < POINTER_LINGER;
     const alive = this.alive();
     if (!busy && !alive) {
       this.looping = false;
@@ -672,8 +770,8 @@ export class Nebula {
     let burst = 1;
     let gather = 1;
     let after = Infinity;
-    if (this.burstAt >= 0) {
-      const t = (now - this.burstAt) / tempo;
+    if (this.holding || this.burstAt >= 0) {
+      const t = this.holding ? 0 : (now - this.burstAt) / tempo;
       gather = clamp01(t / GATHER_MS);
       after = t - GATHER_MS;
       burst = after < 0 ? 0 : clamp01(after / (BURST_MS - GATHER_MS));
@@ -687,8 +785,18 @@ export class Nebula {
         this.host.removeAttribute('data-xn-phase');
       }
     }
-    const opening = this.burstAt >= 0;
+    const opening = this.holding || this.burstAt >= 0;
     const gathering = opening && after < 0;
+    // The sky's slices: a few ms of each frame while the core gathers (the sky is all but hidden then), and the rest at
+    // once by the first frame that shows it.
+    if (this.fogJob) {
+      if (gathering) {
+        const until = performance.now() + FOG_FRAME_MS;
+        while (this.fogJob && performance.now() < until) this.stepFog();
+      } else {
+        this.ensureFog();
+      }
+    }
     let fall = 0;
     if (this.collapseAt >= 0) {
       fall = clamp01((now - this.collapseAt) / (COLLAPSE_MS * tempo));
@@ -718,9 +826,29 @@ export class Nebula {
     const rect = this.host.getBoundingClientRect();
     this.scrollP = still ? 0 : clamp01(-rect.top / Math.max(1, rect.height));
     const zoom = 1 + this.scrollP * SCROLL_ZOOM;
-    const pIn = !still && this.pointerIn;
-    const pdx = pIn ? this.px - cx : 0;
-    const pdy = pIn ? this.py - cy : 0;
+    // The lean follows the pointer anywhere in the window (clamped to the canvas's half-size, so a pointer far off in
+    // the margin leans no further than one at the canvas's edge), eased so it never jumps.
+    const pIn = !still && this.pointerKnown;
+    let tx = 0;
+    let ty = 0;
+    if (pIn) {
+      const cr = this.canvas.getBoundingClientRect();
+      tx = Math.max(-w / 2, Math.min(w / 2, this.cx0 - cr.left - cx));
+      ty = Math.max(-h / 2, Math.min(h / 2, this.cy0 - cr.top - cy));
+    }
+    if (still) {
+      this.ex = 0;
+      this.ey = 0;
+    } else if (dt > 0) {
+      const ease = 1 - Math.exp(-dt * POINTER_EASE);
+      this.ex += (tx - this.ex) * ease;
+      this.ey += (ty - this.ey) * ease;
+    }
+    this.settling = Math.abs(tx - this.ex) + Math.abs(ty - this.ey) > 0.5;
+    const pdx = this.ex;
+    const pdy = this.ey;
+    this.px = cx + pdx;
+    this.py = cy + pdy;
     if (!still && this.lit.size === 0) this.orbitT += dt;
 
     const flat = () => g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);

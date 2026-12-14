@@ -14,12 +14,15 @@ export function ProfileTabBar({
   onChange,
   shelvesTab,
   kudosTabLabel,
+  prefetch,
 }: {
   profile: ProfileData;
   tab: ProfileTab;
   onChange: (tab: ProfileTab) => void;
   shelvesTab: { show: boolean; label: string };
   kudosTabLabel: string;
+  /** Warm a tab before it is picked (the shared strip's `prefetch`). */
+  prefetch?: (tab: ProfileTab) => void;
 }) {
   const { t } = useTranslation('feed');
   const showLikesTab = canSeeLikesTab(profile);
@@ -43,6 +46,7 @@ export function ProfileTabBar({
         ]}
         value={tab}
         onChange={(id) => onChange(id as ProfileTab)}
+        prefetch={prefetch ? (id) => prefetch(id as ProfileTab) : undefined}
       />
     </div>
   );

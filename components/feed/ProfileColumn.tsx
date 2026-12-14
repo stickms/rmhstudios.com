@@ -17,7 +17,10 @@ import type { SocialModalKind } from './profile-column/ProfileDialogs';
 import { ProfilePending } from './profile-column/ProfilePending';
 import { ProfilePostsPanel } from './profile-column/ProfilePostsPanel';
 import { ProfileTabBar } from './profile-column/ProfileTabBar';
-import { ProfileTabPanels } from './profile-column/ProfileTabPanels';
+import { PROFILE_TAB_CHUNKS, ProfileTabPanels } from './profile-column/ProfileTabPanels';
+import { achievementsQuery } from './AchievementsColumn';
+import { useQueryClient } from '@tanstack/react-query';
+import { orFallback } from '@/lib/errors/settle';
 import { applyViewerChange, profileThemeStyle } from './profile-column/profile-column-state';
 import type { ProfileTab } from './profile-column/profile-column-state';
 import { useProfileActions } from './profile-column/useProfileActions';
@@ -90,6 +93,18 @@ export function ProfileColumn({
     scrollToTabsRef.current = false;
     // Runs from the list's effect, after it rendered, so the page is already tall enough.
     document.getElementById('profile-tabs')?.scrollIntoView({ block: 'start' });
+  };
+
+  // A tab is warmed before it is picked (the strip calls this on idle for the nearest tabs, and on hover, focus or
+  // press): the liked posts, the person's achievements, or a lazy panel's code.
+  const qc = useQueryClient();
+  const prefetchTab = (next: ProfileTab) => {
+    if (next === 'likes') posts.ensureLikesLoaded();
+    else if (next === 'achievements' && profile) void qc.prefetchQuery(achievementsQuery(profile.id));
+    else {
+      const load = PROFILE_TAB_CHUNKS[next];
+      if (load) void orFallback(load(), null, { source: 'profile:warm-tab' });
+    }
   };
 
   const handleTabChange = (newTab: ProfileTab) => {
@@ -184,6 +199,7 @@ export function ProfileColumn({
         onChange={handleTabChange}
         shelvesTab={shelvesTab}
         kudosTabLabel={kudosTabLabel}
+        prefetch={prefetchTab}
       />
 
       {tab === 'rmharks' && (

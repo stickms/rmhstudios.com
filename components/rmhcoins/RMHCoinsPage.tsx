@@ -14,14 +14,17 @@ import { HttpError } from '@/lib/http';
 import { claimCoinsApi } from '@/lib/coins.contract';
 import { CoinIcon } from '../ui/CoinIcon';
 import { PlayTab } from './PlayTab';
-import { PredictionsMarketTab } from '@/components/predictions/PredictionsMarketTab';
+import { PredictionsMarketTab, marketsQuery } from '@/components/predictions/PredictionsMarketTab';
+import { useQueryClient } from '@tanstack/react-query';
+import { orFallback } from '@/lib/errors/settle';
 import { useForecastingTab } from '@/components/forecasting/forecastingTab';
 import { coinBalanceApi } from '@/lib/site-reads.contract';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
+const loadForecasting = () => import('@/components/forecasting/ForecastingPanel');
 const ForecastingPanel = lazy(() =>
-  import('@/components/forecasting/ForecastingPanel').then((m) => ({
+  loadForecasting().then((m) => ({
     default: m.ForecastingPanel,
   })),
 );
@@ -30,6 +33,7 @@ export function RMHCoinsPage() {
   const { t } = useTranslation('c-rmhcoins');
   const refusalText = useRefusalText();
   const { data: session, isPending } = useSession();
+  const qc = useQueryClient();
   const [coins, setCoins] = useState(0);
   const [loading, setLoading] = useState(true);
   const [claiming, setClaiming] = useState(false);
@@ -194,6 +198,11 @@ export function RMHCoinsPage() {
           tabs={tabs}
           value={tab}
           onChange={(id) => setTab(id as 'markets' | 'games' | 'forecasting')}
+          prefetch={(id) => {
+            // Warm what the tab opens on: the open markets, or the forecasting panel's code.
+            if (id === 'markets') void qc.prefetchQuery(marketsQuery('open'));
+            else if (id === 'forecasting') void orFallback(loadForecasting(), null, { source: 'predictions:warm-tab' });
+          }}
           idBase="rmhcoins"
           aria-label={t('tabs-aria', {
             defaultValue: 'Predictions sections',

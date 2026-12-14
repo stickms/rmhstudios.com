@@ -21,25 +21,21 @@ import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { transition } from '@/lib/motion';
 import type {
   ReceivedGiftView,
-  ScheduledGiftsPayload,
   SentGiftView,
 } from '@/lib/gifting/scheduled-gift';
 import GiftingLinks from '@/components/gifting/GiftingLinks';
 import BirthdayGiftButton from '@/components/gifting/BirthdayGiftButton';
 import { ApiError, apiJson, errorCode, newIdempotencyKey } from './api';
+import { SCHEDULED_GIFTS_KEY, scheduledGiftsQuery } from './wallet-queries';
 import { ItemPicker, type PickedItem } from './ItemPicker';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { GiftRowsPending } from './WalletPanelPending';
 
-const KEY = ['economy-plus', 'scheduled-gifts'] as const;
+const KEY = SCHEDULED_GIFTS_KEY;
 
 export default function ScheduledGiftsPanel() {
   const { t } = useTranslation('f-economy-plus');
-  const { data, isLoading } = useQuery({
-    queryKey: KEY,
-    queryFn: () => apiJson<ScheduledGiftsPayload>('/api/gifts/scheduled'),
-    staleTime: 30_000,
-  });
+  const { data, isLoading } = useQuery(scheduledGiftsQuery());
   const arrival = useArrival(!isLoading && !!data);
 
   const waiting = data?.received.filter((g) => !g.unwrapped) ?? [];
