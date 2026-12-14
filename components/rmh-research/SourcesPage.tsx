@@ -16,7 +16,9 @@ function useGives(): Record<SourceId, string> {
   const { t } = useTranslation('c-rmh-research');
   return {
     openalex: t('rr-gives-openalex', { defaultValue: 'Papers, researchers, fields, citation counts and open copies.' }),
-    crossref: t('rr-gives-crossref', { defaultValue: 'DOI records for papers, books and datasets.' }),
+    crossref: t('rr-gives-crossref-notices', {
+      defaultValue: 'DOI records for papers, books and datasets, with the retraction and correction notices Retraction Watch records.',
+    }),
     pubmed: t('rr-gives-pubmed', { defaultValue: 'Biomedical papers and abstracts.' }),
     europepmc: t('rr-gives-europepmc', { defaultValue: 'Life-science papers and preprints.' }),
     arxiv: t('rr-gives-arxiv', { defaultValue: 'Preprints in physics, mathematics, computing and more.' }),

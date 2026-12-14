@@ -364,3 +364,7 @@ html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
 .rr .rd-found-acts .rr-btn { min-block-size: 44px; }
 .rr .rd-found-note { margin: 10px 0 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
 .rr .rd-found-busy { display: grid; gap: 4px; }
+
+/* a notice on the paper (RecordChecks.tsx) sits between the head and the desk, one line, linking to the paper page */
+.rr .rd-notice { margin-block-start: 12px; }
+.rr .rd-notice:empty { display: none; }

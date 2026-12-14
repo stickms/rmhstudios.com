@@ -22,6 +22,7 @@ import {
   type Candidate,
   type SourcePage,
 } from '../search/candidate';
+import type { RawNoticeRecord } from '../notices';
 import type { TypeFilter } from '../sources';
 import type { WorkSort } from '../types';
 
@@ -207,4 +208,23 @@ export async function crossrefWork(doi: string, signal?: AbortSignal, today = ne
     signal,
   });
   return res?.message ? crossrefCandidate(res.message, 1, today) : null;
+}
+
+/**
+ * The notices on one DOI's Crossref record: `updated-by` (notices about it, Retraction Watch's included) and
+ * `update-to` (what it is a notice for). Null when Crossref does not hold the DOI; every other failure throws the
+ * source's `SourceError`, so a failure is never taken for "no notice". Paced on the single pool.
+ */
+export async function crossrefNoticeRecord(doi: string, signal?: AbortSignal): Promise<RawNoticeRecord | null> {
+  const path = doiPath(doi);
+  if (!path) return null;
+  const res = await sourceJson<{ message?: RawNoticeRecord | null }>(`${BASE}/works/${path}`, {
+    source: 'crossref',
+    pool: 'single',
+    timeoutMs: PACE['crossref:single']!.timeoutMs,
+    maxWaitMs: PACE['crossref:single']!.fillMaxWaitMs,
+    retries: 1,
+    signal,
+  });
+  return res?.message ?? null;
 }

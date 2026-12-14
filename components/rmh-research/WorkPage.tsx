@@ -18,6 +18,7 @@ import { arxivAbsUrl, SOURCES } from '@/lib/rmh-research/scholar/sources';
 import type { Work, WorkVersion } from '@/lib/rmh-research/scholar/types';
 import { HttpError } from '@/lib/http';
 import { CitePanel } from './CitePanel';
+import { CopiesPanel, NoticeBanner, NoticesPanel } from './RecordChecks';
 import { Dock, FallsUnder, Trail } from './chrome';
 import { useFieldNames } from './labels';
 import { ExternalIcon, ReadIcon, CiteIcon } from './icons';
@@ -161,6 +162,18 @@ function Versions({ versions }: { versions: readonly WorkVersion[] }) {
       </ul>
     </section>
   );
+}
+
+/**
+ * The versions not already listed as copies: with more than one copy the Copies panel lists each OpenAlex location,
+ * so Versions keeps only what it adds (a version with a page of its own here, or one from another index).
+ */
+function versionsBeside(work: Work): WorkVersion[] {
+  const versions = work.versions ?? [];
+  const copies = work.copies ?? [];
+  if (copies.length < 2) return versions;
+  const listed = new Set(copies.flatMap((c) => [c.landingUrl, c.pdfUrl]).filter((u): u is string => !!u));
+  return versions.filter((v) => !!v.id || !v.url || !listed.has(v.url));
 }
 
 /** 2 Its text: the abstract in the stated hand, bar and stroke. PubMed's structured abstracts keep their paragraphs.
@@ -349,13 +362,7 @@ function WorkBody({ work, readAt }: { work: Work; readAt: string | null }) {
         <div className="wk-band">
           <header className="wk-object">
             <KindMark kind="object" detail={kindWords ? <span className="rr-num">{kindWords}</span> : undefined} />
-            {work.retracted ? (
-              <p className="wk-retracted" role="note">
-                <Tee />
-                <span className="rr-tick" aria-hidden="true" />
-                <strong>{t('rr-wk-retracted-line', { defaultValue: 'Retracted, according to the source' })}</strong>
-              </p>
-            ) : null}
+            <NoticeBanner work={work} />
             <h1 className="wk-title rr-src" data-rr-judge={work.title || undefined}>
               {work.title}
             </h1>
@@ -406,6 +413,7 @@ function WorkBody({ work, readAt }: { work: Work; readAt: string | null }) {
               </div>
               <Witnesses witnesses={witnesses} aria-labelledby="wk-count-h" />
             </section>
+            <NoticesPanel work={work} />
             <CitePanel rec={rec} address="1.3" />
           </aside>
           <Plate placement="paper" className="wk-plate" />
@@ -417,7 +425,8 @@ function WorkBody({ work, readAt }: { work: Work; readAt: string | null }) {
         <ItsTime work={work} hasB={witnesses.some((w) => w.siglum === 'B')} />
         <FallsUnderTree work={work} />
         <div className="wk-foot">
-          <Versions versions={work.versions ?? []} />
+          <CopiesPanel copies={work.copies ?? []} workId={work.id} readable={readable} />
+          <Versions versions={versionsBeside(work)} />
           {savable ? <SaveControl workId={work.id} withToggle={false} /> : null}
           <SourceCredits used={[work.source]} provenance={work.provenance} arxivId={work.ids.arxiv} />
         </div>

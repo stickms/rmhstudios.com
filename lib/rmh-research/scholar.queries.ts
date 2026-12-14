@@ -17,6 +17,7 @@ import {
   suggestApi,
   workApi,
   workCitationsApi,
+  workNoticesApi,
   workTimeApi,
 } from './scholar.contract';
 import type { ResearchSearch } from './params';
@@ -105,6 +106,10 @@ export const suggestQueryOptions = (q: string) =>
 /** A paper's time (citing works and references per year): two credits when cold, kept 24 hours. */
 export const workTimeQueryOptions = (id: string, enabled = true) =>
   contractQuery(['rr', 'time', id], workTimeApi, { query: { id }, retries: 0 }, { staleTime: 24 * 60 * 60_000, enabled });
+
+/** The notices Crossref holds on a paper's DOI. Off for a paper with no DOI; the page then says Crossref cannot be asked. */
+export const noticesQueryOptions = (doi: string | null) =>
+  contractQuery(['rr', 'notices', doi ?? ''], workNoticesApi, { query: { doi: doi ?? '' }, retries: 0 }, { staleTime: 60 * 60_000, enabled: !!doi });
 
 /** A search's filters without its page or order: what the composer's counts are asked for. */
 export interface CountInput {

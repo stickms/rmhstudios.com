@@ -977,3 +977,27 @@ html.style-graphite .rr .rr-plate[data-tone='tonal'] {
   .rr .rr-plate-ink { background: CanvasText; }
   html.style-graphite .rr .rr-plate[data-tone='tonal'] { --rr-plate-leaf: Canvas; }
 }
+
+/* RECORD CHECKS (RecordChecks.tsx, PR3 F3). A notice is record data: the banner is a judgement in the stated hand, its
+   bar and a mark that says the kind without colour (withdrawn: the tick of "not"; concern: a dashed stroke, still in
+   question; corrected: the sign for "differs"), the words in weight, and the source named under it. Ruled above and
+   below in ink so it holds its place above the title in both editions. */
+.rr .rr-nc-banner { display: grid; gap: 4px; margin: 14px 0 0; padding-block: 10px; border-block: var(--rr-c) solid var(--rr-ink); }
+.rr .rr-nc-banner__line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0; font-size: var(--rr-type-m); line-height: 1.35; }
+.rr .rr-nc-banner__mark { display: inline-flex; align-items: center; gap: 0; flex: none; }
+.rr .rr-nc-banner__mark .rr-tick { margin-inline-start: -4px; }
+.rr .rr-nc-banner__by { margin: 0; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
+.rr .rr-nc-banner__by .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+.rr .rr-nc-banner--compact { margin: 0; padding-block: 6px; gap: 0; }
+.rr .rr-nc-banner--compact .rr-nc-banner__line { font-size: var(--rr-type-s); }
+.rr .rr-nc-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.rr .rr-nc-item { display: grid; gap: 2px; padding-block: 8px; border-top: var(--rr-h) solid var(--rr-hair); }
+.rr .rr-nc-item:first-child { border-top: 0; }
+.rr .rr-nc-kind { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-size: var(--rr-type-s); overflow-wrap: anywhere; }
+.rr .rr-nc-date { color: var(--rr-ink2); }
+.rr .rr-nc-by { margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .rr-nc-link { display: inline-flex; align-items: center; min-block-size: 44px; justify-self: start; }
+.rr .rr-nc-down { display: grid; gap: 8px; justify-items: start; }
+.rr .rr-nc-down .rr-btn { min-block-size: 44px; }
+.rr .rr-copy-terms { font-size: var(--rr-type-xs); line-height: 1.45; color: var(--rr-ink2); }
+.rr .rr-copy-here { display: inline-flex; align-items: center; min-block-size: 44px; justify-self: start; font-size: var(--rr-type-s); }

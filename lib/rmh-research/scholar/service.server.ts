@@ -323,7 +323,7 @@ export function fullWork(address: string): Promise<Work | null> {
     `rr:work:404:${key}`,
     async () => {
       try {
-        return await cachedSWR(`rr:work:v2:${key}`, { ttlMs: DAY, swrMs: 13 * DAY }, () => loadWork(normal));
+        return await cachedSWR(`rr:work:v3:${key}`, { ttlMs: DAY, swrMs: 13 * DAY }, () => loadWork(normal));
       } catch (err) {
         if (err instanceof WorkNotFound) return null;
         throw err;
