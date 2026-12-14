@@ -117,6 +117,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/reports/optimization` | Speed & Optimization — RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
 | `/rmh-research/search` | Search \| RMH Research | public | `app/routes/rmh-research/search.tsx` |
 | `/rmh-research/sources` | Sources \| RMH Research | public | `app/routes/rmh-research/sources.tsx` |
+| `/rmh-research/topics` | Papers on a topic \| RMH Research | public | `app/routes/rmh-research/topics.tsx` |
 | `/rmhbox` | — | sign-in | `app/routes/rmhbox/index.tsx` |
 | `/rmhbox/:lobbyId` | — | sign-in | `app/routes/rmhbox/$lobbyId.tsx` |
 | `/rmhbox/minigames` | RMHbox minigames | sign-in | `app/routes/rmhbox/minigames/index.tsx` |

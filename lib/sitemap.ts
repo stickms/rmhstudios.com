@@ -547,6 +547,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/study/stats': 'personal', // the member's own review statistics
   '/med/tracker': 'personal', // the member's private application tracker (noindex)
   '/rmh-research/library': 'auth-gated', // the member's own saved papers; signed out, a crawler sees only the sign-in panel (noindex)
+  '/rmh-research/topics': 'auth-gated', // a member's topic lists; signed out, a crawler sees only the sign-in panel (noindex)
   '/med/ask': 'personal', // signed-in Q&A (noindex)
   '/med/practice': 'noindex', // interview practice (noindex)
   '/med/lists': 'personal', // the member's private saved lists and preferences (noindex)

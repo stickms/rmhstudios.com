@@ -104,3 +104,29 @@ model ResearchHighlight {
   @@index([userId, updatedAt(sort: Desc)])
   @@map("research_highlight")
 }
+
+/// A member's weekly watch on a set of OpenAlex keywords or topics (the picks of /rmh-research/topics). The weekly run
+/// (lib/rmh-research/watch/run.server.ts) lists each watched set's newest papers once and emails each member the ones
+/// they have not been sent. Private to the member and erased with the account (lib/account/erasure-research.server.ts).
+model ResearchWatch {
+  id        String    @id @default(cuid())
+  userId    String
+  /// The picks in their canonical order (`picksKey` in lib/rmh-research/cosci/topic.ts), e.g. `medieval-trade,T12345`.
+  picks     String    @db.VarChar(200)
+  /// The picks as the member chose them: `[{ kind, id, name }]`, a snapshot so a list or an email needs no lookup.
+  names     Json
+  /// Off pauses the email and keeps the watch. The one-click unsubscribe turns every watch of the member off.
+  email     Boolean   @default(true)
+  /// When the weekly run last served this watch, sent or not. Null until the first run after it was made.
+  lastRunAt DateTime?
+  /// OpenAlex W ids already emailed for this watch, newest first and at most 200, so a paper OpenAlex indexes late is
+  /// still sent once and never twice.
+  sentIds   String[]  @default([])
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, picks])
+  @@index([email, lastRunAt])
+  @@map("research_watch")
+}

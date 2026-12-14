@@ -22,11 +22,11 @@ The `User` row is anonymised in place, never removed, so `onDelete: Cascade` fro
 
 The clearly private leaf tables (birthday, reminders, drafts, saves, history, settings, notifications, and private reading highlights) are erased by `coverageErasureOps` in `lib/account/erasure-coverage.server.ts`.
 
-421 models are classified.
+423 models are classified.
 
 ## Erased
 
-Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 264 models.
+Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row stays with its member reference replaced or nulled; a `cascade` row goes with its parent in the database. 266 models.
 
 | Model | Decision | Reason |
 | --- | --- | --- |
@@ -225,6 +225,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `RepostMute` | erase | The member's own mute and block lists (and reposts muted); rows where others blocked or muted them are the others' safety choices and stay. Scope: rows where the member is either side. |
 | `ResearchHighlight` | erase | Rule 1: the member's highlights and margin notes on saved papers; private to them and erased by researchErasureOps. |
 | `ResearchSavedWork` | erase | Rule 1: the member's saved library of papers (tags, private notes, reading status, last page); private to them and erased by researchErasureOps. |
+| `ResearchWatch` | erase | Rule 1: the member's weekly watches on keywords and topics, with the papers already emailed for each; private to them and erased by researchErasureOps. |
 | `RideSavedPlace` | erase | The member's saved places. |
 | `RideshareDriver` | erase | The driver application (vehicle, plate, licence, last location). Rides reference the user, not this row; where the member reviewed others' applications `reviewedById` is nulled. |
 | `RMHark` | deidentify | Posts are published content and stay under "Deleted user"; only the member's pin (pinnedAt) is cleared. |

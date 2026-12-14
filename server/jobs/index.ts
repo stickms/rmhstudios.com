@@ -50,6 +50,7 @@ import {
 import { AFTER_ERASURE_QUEUE, registerAfterErasureWorker } from '@/lib/account/after-erasure-jobs.server';
 import { R_INDEX_QUEUE, registerRIndexWorker } from '@/lib/rmh-research/r-index-jobs.server';
 import { PDF_PRUNE_QUEUE, registerPdfPruneCron } from '@/lib/rmh-research/pdf-prune-jobs.server';
+import { WATCHES_QUEUE, registerWatchesCron } from '@/lib/rmh-research/watch/jobs.server';
 import {
   BILLING_RECONCILE_QUEUE,
   registerBillingReconcileCron,
@@ -346,6 +347,9 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   // RMH Research reader: daily at 04:37 UTC, delete stored open-access PDFs older than 30 days (at most 30,000 objects a
   // run); a paper opened after its copy went is fetched again.
   { queue: PDF_PRUNE_QUEUE, register: registerPdfPruneCron },
+  // RMH Research watches: daily at 15:17 UTC, email each member whose weekly slot has come round the papers new on the
+  // keywords and topics they watch (one OpenAlex list per watched set, in the job lane, at most 60 a run).
+  { queue: WATCHES_QUEUE, register: registerWatchesCron },
 
   // Sprint 10 (docs/autonomous/sprint-10/plan.md §Anchors)
   // s10-16 speedrun-queue
