@@ -96,6 +96,7 @@ See the [API inventory](../api.md) for how to read the tables.
 
 | Route | Methods | Source |
 | ----- | ------- | ------ |
+| `/api/research/count` | `GET` | `lib/rmh-research/api/research.count.server.ts` |
 | `/api/research/field` | `GET` | `lib/rmh-research/api/research.field.server.ts` |
 | `/api/research/library` | `GET` `POST` | `lib/rmh-research/api/research.library.server.ts` |
 | `/api/research/library/export` | `GET` | `lib/rmh-research/api/research.library.export.server.ts` |
@@ -113,6 +114,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/research/suggest` | `GET` | `lib/rmh-research/api/research.suggest.server.ts` |
 | `/api/research/work` | `GET` | `lib/rmh-research/api/research.work.server.ts` |
 | `/api/research/work/citations` | `GET` | `lib/rmh-research/api/research.work.citations.server.ts` |
+| `/api/research/work/time` | `GET` | `lib/rmh-research/api/research.work.time.server.ts` |
 
 ## `/api/reviews`
 

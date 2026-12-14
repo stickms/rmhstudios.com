@@ -112,3 +112,14 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
   if (sort) out.sort = sort;
   return out;
 }
+
+export interface RIndexSearch {
+  /** The researcher the function is read for: an OpenAlex author id, `A` and 4 to 12 digits. */
+  id?: string;
+}
+
+/** `/rmh-research/r-index`: the function's argument, or nothing (the page then demonstrates the definition). */
+export function parseRIndexSearch(raw: Record<string, unknown>): RIndexSearch {
+  const id = typeof raw.id === 'string' ? raw.id.trim() : '';
+  return /^A\d{4,12}$/.test(id) ? { id } : {};
+}

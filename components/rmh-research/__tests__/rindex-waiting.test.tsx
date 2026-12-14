@@ -71,7 +71,7 @@ describe('the r-index panel while a run waits or fails', () => {
     expect(out).toContain('Waiting for the next OpenAlex allowance. It starts after');
     expect(out.includes(time) || out.includes(dayTime)).toBe(true);
     expect(out).not.toContain('role="progressbar"');
-    expect(out).toContain('ri-waiting');
+    expect(out).toContain('rp-waiting');
   });
 
   it('stops polling while the run waits, and polls every two seconds while it runs', () => {

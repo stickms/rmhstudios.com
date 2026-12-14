@@ -5,7 +5,7 @@
  * (`topByFilter`, `mode: 'top'`) and says when the full list is back (`until`).
  */
 import { cachedSWR } from '@/lib/cached.server';
-import type { FieldFeedResponse, PulseResponse, WorkListResponse } from '../scholar.contract';
+import type { FieldFeedResponse, PulseResponse, WorkListResponse, WorkTimeResponse } from '../scholar.contract';
 import { fieldBySlug } from './fields';
 import { budgetLevel } from './net/budget.server';
 import { SourceError } from './net/http.server';
@@ -15,6 +15,7 @@ import {
   fetchCitations,
   fetchFieldFeed,
   fetchPulse,
+  fetchYearCounts,
   fieldFeedFilter,
   getResearcher,
   rowSingle,
@@ -148,5 +149,30 @@ export async function pulseSWR(now = new Date()): Promise<PulseResponse> {
   } catch (err) {
     if (!(err instanceof SourceError) || err.source !== 'openalex') throw err;
     return { since, total: 0, results: [], fields: [], mode: 'top', until: await untilOf(err) };
+  }
+}
+
+/**
+ * A paper's time: works citing it and works it cites, per publication year. Two `group_by` calls in the page lane (1
+ * credit each, admitted by the credit gate like every list), kept 24 hours with a stale copy for two more so a
+ * refusal keeps serving it. With no copy and a refusal, or a record OpenAlex has no id for, it is the uncounted form:
+ * no years, and when to ask again.
+ */
+export async function workTime(address: string): Promise<WorkTimeResponse> {
+  const none = (until: string | null): WorkTimeResponse => ({ mode: 'uncounted', citing: [], references: [], readAt: null, until });
+  const id = await openAlexWorkId(address);
+  if (!id) return none(null);
+  try {
+    const time = await cachedSWR(`rr:time:v1:${id}`, { ttlMs: DAY, swrMs: 2 * DAY }, async () => {
+      const [citing, references] = await Promise.all([
+        fetchYearCounts(citationsFilter(id, 'cited-by')),
+        fetchYearCounts(citationsFilter(id, 'references')),
+      ]);
+      return { citing, references, readAt: new Date().toISOString() };
+    });
+    return { mode: 'full', ...time, until: null };
+  } catch (err) {
+    if (!(err instanceof SourceError) || err.source !== 'openalex') throw err;
+    return none(await untilOf(err));
   }
 }

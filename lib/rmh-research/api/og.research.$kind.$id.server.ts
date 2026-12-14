@@ -1,10 +1,12 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { orFallback } from '@/lib/errors/settle';
-import { renderPageCard, type PageCardData } from '@/lib/og/page-card.server';
+import { renderResearchCard, strokeWeight, type ResearchCardModel } from '@/lib/og/research-card.server';
 import { researchOgCardApi } from '@/lib/rmh-research/research.contract';
 import { fieldBySlug } from '@/lib/rmh-research/scholar/fields';
+import { pulseSWR } from '@/lib/rmh-research/scholar/lists.server';
 import { getResearcher } from '@/lib/rmh-research/scholar/openalex.server';
+import { measuredR } from '@/lib/rmh-research/scholar/r-index-store.server';
 import { fullWork } from '@/lib/rmh-research/scholar/service.server';
 import { isAuthorAddress, isWorkAddress } from '@/lib/rmh-research/scholar/ids';
 import { ogCardQuery } from '@/lib/rmh-research/scholar/schemas';
@@ -18,50 +20,56 @@ function byline(names: string[], more: boolean): string {
 }
 
 /** The card for one research page, or `null` when the page does not exist. Text comes from the index, never the URL. */
-async function cardFor(kind: string, id: string): Promise<PageCardData | null> {
+async function cardFor(kind: string, id: string): Promise<ResearchCardModel | null> {
   if (kind === 'paper' && isWorkAddress(id)) {
     const work = await fullWork(id);
     if (!work) return null;
     const venue = [work.venue, work.year].filter(Boolean).join(', ');
     return {
-      cacheKey: `research:paper:${work.id}:${work.citedBy}`,
-      eyebrow: 'RMH Research',
-      lead: work.field?.name ?? 'Paper',
+      cacheKey: `paper:${work.id}:${work.citedBy}`,
+      kind: 'object',
+      kindWords: 'An object',
+      detail: work.field?.name ?? 'paper',
       title: work.title,
-      subtitle: [byline(work.authors.map((a) => a.name), work.moreAuthors), venue].filter(Boolean).join(' · '),
+      lines: [byline(work.authors.map((a) => a.name), work.moreAuthors), venue].filter(Boolean),
+      measure: { value: count(work.citedBy), label: 'cited by', weight: strokeWeight(work.citedBy) },
       path: null,
-      stats: [
-        { value: count(work.citedBy), label: 'cited by', lead: true },
-        { value: count(work.referenceCount), label: 'references' },
-      ],
     };
   }
   if (kind === 'author' && isAuthorAddress(id)) {
     const r = await getResearcher(id);
     if (!r) return null;
+    const measured = await orFallback(() => measuredR([r.id]), new Map<string, number>(), { source: 'api:og-research-r' });
+    const rValue = measured.get(r.id);
     return {
-      cacheKey: `research:author:${r.id}:${r.citations}:${r.h ?? 0}`,
-      eyebrow: 'RMH Research',
-      lead: r.fields[0]?.name ?? 'Researcher',
+      cacheKey: `author:${r.id}:${r.citations}:${r.h ?? 0}:${rValue ?? ''}`,
+      kind: 'object',
+      kindWords: 'An object',
+      detail: r.fields[0]?.name ?? 'researcher',
       title: r.name,
-      subtitle: r.institution?.name ?? `${count(r.works)} papers`,
+      lines: [r.institution?.name ?? `${count(r.works)} papers`],
+      equation: rValue != null ? { argument: r.name, value: String(rValue) } : null,
+      measure: { value: count(r.citations), label: 'citations', weight: strokeWeight(r.citations) },
       path: `/rmh-research/authors/${r.id}`,
-      stats: [
-        { value: count(r.citations), label: 'citations', lead: true },
-        { value: String(r.h ?? 0), label: 'h-index' },
-      ],
     };
   }
   if (kind === 'field') {
     const field = fieldBySlug(id);
     if (!field) return null;
+    // One cached pulse call: the field's count of articles in the window, on one linear scale against the largest.
+    const pulse = await orFallback(() => pulseSWR(), null, { source: 'api:og-research-pulse' });
+    const counts = pulse && pulse.mode !== 'top' ? pulse.fields : [];
+    const mine = counts.find((f) => f.id === field.id)?.count;
+    const largest = Math.max(1, ...counts.map((f) => f.count));
     return {
-      cacheKey: `research:field:${field.id}`,
-      eyebrow: 'RMH Research',
+      cacheKey: `field:${field.id}:${mine ?? ''}:${largest}`,
+      kind: 'concept',
+      kindWords: 'A concept',
+      detail: 'a field of science',
       title: field.name,
-      subtitle: `Search, read and cite the papers of ${field.name.toLowerCase()}, and see what the field is citing now.`,
+      lines: [`Search, read and cite the papers of ${field.name.toLowerCase()}.`],
+      measure: mine != null ? { value: count(mine), label: 'new articles, last three months', ratio: mine / largest, weight: 4 } : null,
       path: `/rmh-research/fields/${field.slug}`,
-      stats: [],
     };
   }
   return null;
@@ -82,7 +90,7 @@ export const route = apiRoute('/api/og/research/$kind/$id', {
     const card = await orFallback(() => cardFor(params.kind, id), null, { source: 'api:og-research' });
     if (!card) return new Response('Not found', { status: 404 });
     try {
-      const png = await renderPageCard({ ...card, ttlMs: 24 * 60 * 60 * 1000 });
+      const png = await renderResearchCard(card);
       return new Response(new Uint8Array(png), {
         headers: {
           'Content-Type': 'image/png',

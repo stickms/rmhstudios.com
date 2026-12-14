@@ -35,6 +35,13 @@ export const OG_CARD_VERSION = 'steel-2';
 export const MED_CARD_VERSION = 'med-1';
 
 /**
+ * The RMH Research cards (paper, researcher, field), drawn in the microsite's notation: Literata, the judgement bar
+ * and content stroke, the kind mark, a measured stroke where a count exists (`lib/og/research-card.server.tsx`).
+ * `rr-1` (2026-12-14) replaces the generic page card.
+ */
+export const RESEARCH_CARD_VERSION = 'rr-1';
+
+/**
  * The post card's own version, so a change to how a post is drawn moves only post URLs. `post-1` (2026-12-04): a
  * post that is only a picture or a GIF gives it the larger column instead of a "view this post" placeholder, and a
  * quote-repost keeps its quote beside the picture (`lib/og/post-image.server.tsx`).

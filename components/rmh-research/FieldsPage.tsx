@@ -1,70 +1,57 @@
 /**
- * /rmh-research/fields: the four domains as folders, then every field as a row with its count of the last three
- * months and a bar for that count. Field-agnostic on purpose: every field has the same page and the same tools.
+ * /rmh-research/fields, a concept page (kind F(ξ)): the 26 fields of science in four domains. Its number first, the
+ * articles published in the pulse window, then the census, each field a measured stroke on one linear scale. The
+ * window is fixed by the pulse call, so it is stated, not offered as an argument. Field-agnostic on purpose: every
+ * field has the same page and the same tools.
  */
-import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
-import { DOMAINS, fieldsInDomain } from '@/lib/rmh-research/scholar/fields';
-import { Trail } from './chrome';
-import { Folders } from './Folders';
-import { domainKey, useFieldNames } from './labels';
-import { useCompact } from './shared';
+import { Census } from './Census';
+import { figureLocale, formatFigure, KindMark } from './notation';
+import { SourceError } from './rows';
+import { Plate } from './Plate';
 
 export default function FieldsPage() {
-  const { t } = useTranslation('c-rmh-research');
-  const names = useFieldNames();
-  const compact = useCompact();
+  const { t, i18n } = useTranslation('c-rmh-research');
   const pulse = useQuery(pulseQueryOptions());
-  const counts = new Map((pulse.data?.fields ?? []).map((f) => [f.id, f.count]));
-  const max = Math.max(1, ...counts.values());
+  const fig = (n: number) => formatFigure(n, i18n.language);
+  const counts = pulse.data ? new Map(pulse.data.fields.map((f) => [f.id, f.count])) : null;
+  const since = pulse.data
+    ? new Intl.DateTimeFormat(figureLocale(i18n.language), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+        new Date(pulse.data.since),
+      )
+    : '';
+
   return (
-    <div className="rr-wrap">
-      <header className="rr-pagehead">
-        <Trail steps={[{ label: t('rr-nav-fields', { defaultValue: 'Fields' }) }]} />
-        <h1 className="rr-h1">
-          {t('rr-fl-title', { defaultValue: 'Every field of science,' })} <span className="rr-tone">{t('rr-fl-title-2', { defaultValue: 'on one bench' })}</span>
+    <div className="fl">
+      <header className="rr-wrap fl-top">
+        <KindMark kind="concept" detail={t('rr-fl-kind', { defaultValue: 'the fields of science' })} />
+        <h1 className="rr-h1 fl-title">
+          {pulse.data
+            ? t('rr-fl-h1-n', { defaultValue: '{{n}} articles in 26 fields', n: fig(pulse.data.total) })
+            : t('rr-fl-h1', { defaultValue: '26 fields in four domains' })}
         </h1>
-        <p className="rr-lede">
-          {t('rr-fl-lede', {
-            defaultValue: 'OpenAlex files every paper under one of 26 fields in four domains. Each field has the same tools here.',
-          })}
+        <p className="rr-lede fl-lede">
+          {pulse.data
+            ? t('rr-fl-lede-since', {
+                defaultValue: 'Published since {{since}}. Each counts once, under its main field.',
+                since,
+              })
+            : t('rr-fl-lede-2', { defaultValue: 'OpenAlex files every paper under one of 26 fields in four domains.' })}
         </p>
-      </header>
-      <Folders counts={counts} />
-      <section className="rr-section" aria-labelledby="fl-all">
-        <h2 id="fl-all" className="rr-h2 fl-all-title">
-          {t('rr-fl-all', { defaultValue: 'All 26, by domain' })}
-        </h2>
-        <div className="fl-domains">
-          {DOMAINS.map((d) => (
-            <section key={d.id} className="fl-domain" data-domain={domainKey(d.id)} aria-labelledby={`fl-d-${d.id}`}>
-              <h3 id={`fl-d-${d.id}`} className="fl-domain-name">
-                {names.domain(d.id)}
-              </h3>
-              <ul className="fl-list">
-                {fieldsInDomain(d.id).map((f) => (
-                  <li key={f.id}>
-                    <Link to="/rmh-research/fields/$fieldId" params={{ fieldId: f.slug }} className="fl-row">
-                      <span className="fl-code">{f.code}</span>
-                      <span className="fl-name">{names.field(f.id)}</span>
-                      <span className="fl-count rr-num">{counts.get(f.id) ? compact(counts.get(f.id) ?? 0) : ''}</span>
-                      <span className="fl-bar" aria-hidden="true">
-                        <span style={{ ['--v' as string]: (counts.get(f.id) ?? 0) / max }} />
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
         {pulse.data ? (
-          <p className="rr-meta fl-note">
-            {t('rr-fl-note', { defaultValue: 'Counts are articles published in the last three months, from OpenAlex.' })}
+          <p className="fl-src">
+            {t('rr-fl-src', {
+              defaultValue: 'OpenAlex, articles grouped by primary field. Lengths share one linear scale.',
+            })}
           </p>
         ) : null}
+        <Plate placement="fields" className="fl-plate" />
+      </header>
+      <section className="rr-wrap fl-body" aria-label={t('rr-fl-census', { defaultValue: 'The census' })}>
+        {pulse.isError ? <SourceError onRetry={() => void pulse.refetch()} /> : null}
+        <Census counts={counts} headingLevel="h2" />
       </section>
     </div>
   );

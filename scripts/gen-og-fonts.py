@@ -13,8 +13,13 @@ has no network dependency and no build-time step.
 IM Fell English 400 roman and italic, for the RMH Deeplink cards (lib/og/deeplink-card.server.tsx), are the
 Fontsource WOFF2 files re-wrapped as TTF with no change to the outlines or the name (OFL Reserved Font Name).
 
-Run (needs `pip install fonttools brotli`):  python3 scripts/gen-og-fonts.py
+Literata 400 and 600 (static instances) and the KaTeX Math Italic face ("Formula", decoded only), for the RMH
+Research cards (lib/og/research-card.server.tsx), which are drawn in the microsite's own hand.
+
+Run (needs `pip install fonttools brotli`):  python3 scripts/gen-og-fonts.py [research]
+With the argument `research` only the RMH Research faces are written; with none, every job runs.
 """
+import sys
 from pathlib import Path
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
@@ -29,7 +34,11 @@ JOBS = [
     ("dm-sans", "DMSans", [400, 500, 600]),
 ]
 
+ONLY_RESEARCH = "research" in sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)
+VENDOR = ROOT / "app" / "fonts" / "vendor"
+if ONLY_RESEARCH:
+    JOBS = []
 for pkg, stem, weights in JOBS:
     src = PKG / pkg / "files" / f"{pkg}-latin-wght-normal.woff2"
     for w in weights:
@@ -39,6 +48,22 @@ for pkg, stem, weights in JOBS:
         dest = OUT / f"{stem}-{w}.ttf"
         inst.save(dest)
         print(dest.relative_to(ROOT), dest.stat().st_size)
+
+# RMH Research: Literata pinned at 400 and 600 from the vendored Latin variable file; KaTeX Math Italic decoded.
+for w in (400, 600):
+    font = TTFont(VENDOR / "@fontsource-variable" / "literata" / "files" / "literata-latin-wght-normal.woff2")
+    font.flavor = None
+    inst = instantiateVariableFont(font, {"wght": w}, inplace=False)
+    dest = OUT / f"Literata-{w}.ttf"
+    inst.save(dest)
+    print(dest.relative_to(ROOT), dest.stat().st_size)
+font = TTFont(VENDOR / "upstream" / "katex-formula" / "files" / "KaTeX_Math-Italic.woff2")
+font.flavor = None
+dest = OUT / "KaTeXMath-Italic.ttf"
+font.save(dest)
+print(dest.relative_to(ROOT), dest.stat().st_size)
+if ONLY_RESEARCH:
+    raise SystemExit(0)
 
 # IM Fell English: decode only, never subset or rename.
 FELL = ROOT / "app" / "fonts" / "vendor" / "@fontsource" / "im-fell-english" / "files"

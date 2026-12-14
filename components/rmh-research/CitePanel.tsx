@@ -9,6 +9,7 @@ import { readString, writeString } from '@/lib/core/persist';
 import type { CiteRecord } from '@/lib/rmh-research/cite-record';
 import { CITE_FORMATS, CITE_STYLES, citationParts, exportCitations, formatCitation, type CiteFormat, type CiteStyle } from '@/lib/rmh-research/cite';
 import { CopyIcon, DownloadIcon } from './icons';
+import { Address, sectionId } from './notation';
 
 const STYLE_KEY = 'rr-cite-style';
 
@@ -42,7 +43,11 @@ export function saveTextFile(text: string, name: string, mime: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function CitePanel({ rec, headingLevel = 2 }: { rec: CiteRecord; headingLevel?: 2 | 3 }) {
+/**
+ * `address` puts the panel at a decimal address on an object page (section 1.3, "Cite it"): its heading is a target
+ * the page's Cite action and the phone dock move the reader's focus to.
+ */
+export function CitePanel({ rec, headingLevel = 2, address }: { rec: CiteRecord; headingLevel?: 2 | 3; address?: string }) {
   const { t } = useTranslation('c-rmh-research');
   const name = useId();
   const [style, setStyle] = useState<CiteStyle>('apa');
@@ -76,10 +81,19 @@ export function CitePanel({ rec, headingLevel = 2 }: { rec: CiteRecord; headingL
   };
 
   return (
-    <section className="rr-cite" aria-labelledby={`${name}-h`}>
-      <H id={`${name}-h`} className="rr-label">
-        {t('rr-cite-title', { defaultValue: 'Cite' })}
-      </H>
+    <section className="rr-cite" id={address ? sectionId(address) : undefined} aria-labelledby={`${name}-h`}>
+      {address ? (
+        <div className="rr-addressed">
+          <Address n={address} title={t('rr-cite-it', { defaultValue: 'Cite it' })} />
+          <H id={`${name}-h`} className="wk-h" tabIndex={-1} data-cite-focus="">
+            {t('rr-cite-it', { defaultValue: 'Cite it' })}
+          </H>
+        </div>
+      ) : (
+        <H id={`${name}-h`} className="rr-label">
+          {t('rr-cite-title', { defaultValue: 'Cite' })}
+        </H>
+      )}
       <fieldset className="rr-cite-styles">
         <legend className="rr-vh">{t('rr-cite-style', { defaultValue: 'Citation style' })}</legend>
         <div className="rr-tabs">
@@ -97,7 +111,7 @@ export function CitePanel({ rec, headingLevel = 2 }: { rec: CiteRecord; headingL
       <div className="rr-cite-actions">
         <button type="button" className="rr-btn rr-btn--sm rr-btn--ink" onClick={() => void copy()}>
           <CopyIcon />
-          {t('rr-cite-copy', { defaultValue: 'Copy' })}
+          {address ? t('rr-cite-copy-citation', { defaultValue: 'Copy citation' }) : t('rr-cite-copy', { defaultValue: 'Copy' })}
         </button>
         <span className="rr-cite-files" role="group" aria-label={t('rr-cite-files', { defaultValue: 'Download for a reference manager' })}>
           {CITE_FORMATS.map((f) => (

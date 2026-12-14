@@ -1087,3 +1087,17 @@ export function pdfCandidates(workId: string): Promise<PdfCandidates | null> {
     { shouldCache: isPresent },
   );
 }
+
+/**
+ * How many works match an OpenAlex filter, per publication year, oldest first: one `group_by` call, 1 credit in the
+ * page lane (the credit gate may refuse it with a `budget` SourceError).
+ */
+export async function fetchYearCounts(filter: string, signal?: AbortSignal): Promise<YearCount[]> {
+  const list = await oaGet<RawList<never>>('/works', { filter, group_by: 'publication_year' }, { lane: 'page', kind: 'group', signal });
+  return (list?.group_by ?? [])
+    .flatMap((g) => {
+      const year = Number(g.key);
+      return Number.isInteger(year) && g.count > 0 ? [{ year, count: g.count }] : [];
+    })
+    .sort((a, b) => a.year - b.year);
+}

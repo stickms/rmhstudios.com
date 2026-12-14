@@ -170,9 +170,16 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
     },
     'research-reader': {
       label: t('store-research-reader', { ns: 'device-data', defaultValue: 'RMH Research reader' }),
-      hint: t('store-research-reader-hint', {
+      hint: t('store-research-reader-hint-2', {
         ns: 'device-data',
-        defaultValue: 'The page you reached in each paper, your citation style and whether pages are dimmed',
+        defaultValue: 'The page you reached in each paper, your citation style, how you read a paper and whether pages are dimmed',
+      }),
+    },
+    'research-kept': {
+      label: t('store-research-kept', { ns: 'device-data', defaultValue: 'Papers kept in this browser' }),
+      hint: t('store-research-kept-hint', {
+        ns: 'device-data',
+        defaultValue: 'RMH Research papers you kept without signing in, with their notes and tags',
       }),
     },
   };

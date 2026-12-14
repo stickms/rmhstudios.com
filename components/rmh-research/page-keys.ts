@@ -1,7 +1,11 @@
 /**
- * RMH Research page keys. The layout writes the key of the page on `.rr[data-rr-page]`, and the bar marks the
- * section it belongs to. Three pages still wear the old folio sheet (`legacy.css`); the layout wraps those in
- * `.rmhr-root`, the scope that sheet is written for.
+ * RMH Research page keys. The layout writes the key of the page on `.rr[data-rr-page]` and its kind on
+ * `.rr[data-rr-kind]`, and the running head marks the section it belongs to. Three pages still wear the old folio
+ * sheet (`legacy.css`); the layout wraps those in `.rmhr-root`, the scope that sheet is written for.
+ *
+ * The kinds are Frege's (FINAL.md section 1): a paper, a researcher and the text being read are objects (a); a
+ * search, a field, the register and the library are concepts (F(ξ)), each with its number and its extension; the
+ * r-index is a function (f(ξ)). Home is the index of kinds and has none, as do the status, sources, credits and legacy pages.
  */
 
 export type PageKey =
@@ -16,6 +20,7 @@ export type PageKey =
   | 'reader'
   | 'library'
   | 'sources'
+  | 'credits'
   | 'psychology'
   | 'leak'
   | 'optimization'
@@ -49,6 +54,8 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
       return 'library';
     case '/rmh-research/sources':
       return 'sources';
+    case '/rmh-research/credits':
+      return 'credits';
     case '/rmh-research/psychology':
       return 'psychology';
     case '/rmh-research/reports/feature-leak':
@@ -63,15 +70,43 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
 /** Pages drawn on the old folio sheet, wrapped in `.rmhr-root` by the layout. */
 export const LEGACY_KEYS: ReadonlySet<PageKey> = new Set(['psychology', 'leak', 'optimization']);
 
-/** The bar's sections, and the page keys each one lights up for. */
-export const SECTION_OF: Readonly<Partial<Record<PageKey, 'search' | 'fields' | 'authors' | 'rindex' | 'library'>>> = {
+/** The kind of thing a page shows. `none` is the index of kinds (home) and every page outside the notation. */
+export type PageKind = 'object' | 'concept' | 'function' | 'none';
+
+export const KIND_OF: Readonly<Record<PageKey, PageKind>> = {
+  home: 'none',
+  search: 'concept',
+  paper: 'object',
+  authors: 'concept',
+  author: 'object',
+  fields: 'concept',
+  field: 'concept',
+  rindex: 'function',
+  reader: 'object',
+  library: 'concept',
+  sources: 'none',
+  credits: 'none',
+  psychology: 'none',
+  leak: 'none',
+  optimization: 'none',
+  status: 'none',
+  other: 'none',
+};
+
+/** The running head's sections, in the order the head names them. */
+export type SectionId = 'search' | 'fields' | 'register' | 'rindex' | 'reader' | 'library';
+
+export const SECTIONS: readonly SectionId[] = ['search', 'fields', 'register', 'rindex', 'reader', 'library'];
+
+/** The section each page key lights up in the head. A paper is found through Search; a researcher is in the Register. */
+export const SECTION_OF: Readonly<Partial<Record<PageKey, SectionId>>> = {
   search: 'search',
   paper: 'search',
   fields: 'fields',
   field: 'fields',
-  authors: 'authors',
-  author: 'authors',
+  authors: 'register',
+  author: 'register',
   rindex: 'rindex',
+  reader: 'reader',
   library: 'library',
-  reader: 'library',
 };

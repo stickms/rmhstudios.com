@@ -77,10 +77,28 @@ describe('the legacy sheet (the psychology hub and the two reports)', () => {
   });
 });
 
+/**
+ * effects.css (2026-12-14) is the one sheet allowed to drive by scroll: E1's strokes drawn at one rate on each row's
+ * view timeline, E2's reading stroke on the root scroll timeline and E6's judgement leaving under the head. Its default
+ * rules are the drawn, still state, so nothing is pinned or hidden; motion is only added where the reader allows it.
+ * Every other sheet keeps the rule below.
+ */
+const EFFECTS = 'components/rmh-research/effects.css';
+const STILL_GUARD = ":root:not([data-jelly-motion='still'])";
+
 describe('every RMH Research sheet', () => {
   it('keeps every pinned or hidden state behind .is-armed', () => {
-    for (const { file, src } of FILES.filter((f) => f.file.endsWith('.css'))) {
+    for (const { file, src } of FILES.filter((f) => f.file.endsWith('.css') && f.file !== EFFECTS)) {
       expect(code(src), file).not.toMatch(/animation-timeline|view-timeline/);
+    }
+  });
+  it('lets only effects.css move with the scroll, and only where motion is on', () => {
+    const src = code(readFileSync(join(process.cwd(), EFFECTS), 'utf8'));
+    expect(src).toMatch(/@media \(prefers-reduced-motion: no-preference\)/);
+    const driven = [...src.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /animation-timeline/.test(body));
+    expect(driven.length).toBeGreaterThan(0);
+    for (const [, selector] of driven) {
+      for (const one of selector.split(',')) expect(one.trim(), one.trim()).toContain(STILL_GUARD);
     }
   });
 });

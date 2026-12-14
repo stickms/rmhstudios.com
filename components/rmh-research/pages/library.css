@@ -1,103 +1,114 @@
-/* Library: the reader's own shelf. The ledger of the bench, with how far along each paper is drawn as a
-   shape (an empty ring to read, a half-filled one while reading, a full disc once read) so the state never rests on
-   colour, the page reached in mono beside it, and the paper's tags and note under its byline. One toolbar above:
-   words, how far along, order. Exports sit in the header, where a reference manager would look for them. */
+/* ════ LIBRARY: the concept "kept by me" (FINAL.md section 8.9) ════
+   Its number first, beside the kind mark F(ξ); then the 4px ink rule where the page turns from the question to what
+   falls under it; then the kept papers as extension rows hanging from one trunk, as the search page's rows do in the
+   prototype (scratchpad design/direction-open, search.html `.ext`). Status is a word and a stroke state (rmh-research.css,
+   KEEP). The reader's own words (the page reached, tags, notes) are in the pencil ink. Logical properties only, so
+   Arabic mirrors; nothing moves. Cost: no images, no script beyond the list. */
 
-.rr .lb { padding-bottom: clamp(32px, 6vw, 72px); }
-.rr .lb-head { gap: 10px; }
+.rr .lb { padding-block: 40px clamp(32px, 6vw, 72px); }
+
+/* ── the number ── */
+.rr .lb-head { display: grid; gap: 14px; }
 .rr .lb-head-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 32px; }
-.rr .lb-count { font-size: 0.42em; font-weight: 400; color: var(--rr-muted); vertical-align: 0.9em; letter-spacing: 0; }
-.rr .lb-export { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.rr .lb-export > .rr-label { margin-inline-end: 4px; }
+.rr .lb-number {
+  font-weight: var(--rr-w-display); font-size: var(--rr-type-head); line-height: 0.98; letter-spacing: -0.025em;
+  font-variant-numeric: lining-nums tabular-nums; text-wrap: balance; max-width: 16em;
+}
+.rr .lb-number-skel { display: inline-block; inline-size: 6em; block-size: 0.9em; vertical-align: middle; }
+.rr .lb-export { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
+.rr .lb-export > .rr-label { margin-inline-end: 6px; }
 
-/* The signed-out invitation sits where the ledger would. */
-.rr .lb-lock { max-width: 640px; margin-top: 8px; }
+.rr .lb-signin { display: grid; gap: 4px; margin-top: 18px; max-width: 62ch; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .lb-signin .rr-keep-signin { margin: 0; }
+.rr .lb-signin a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rr-ink); }
 
-/* ── The toolbar ── */
+/* ── the turn: the question above, what falls under it below ── */
 .rr .lb-tools {
-  display: grid; gap: 12px; align-items: center; padding-block: 14px; border-top: 1px solid var(--rr-ink);
-  grid-template-columns: minmax(0, 1fr);
+  display: grid; gap: 10px 28px; align-items: end; margin-top: 28px; padding-block: 18px 12px;
+  border-top: var(--rr-j) solid var(--rr-ink); grid-template-columns: minmax(0, 1fr);
 }
-@media (min-width: 860px) {
-  .rr .lb-tools { grid-template-columns: minmax(220px, 1fr) auto auto; gap: 18px; }
+@media (min-width: 980px) {
+  .rr .lb-tools { grid-template-columns: minmax(260px, 420px) auto; justify-content: space-between; }
 }
-.rr .lb-find {
-  display: flex; align-items: center; gap: 10px; min-height: 44px; padding-inline: 14px;
-  border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill); background: var(--rr-surface);
-  corner-shape: round; transition: border-color var(--rr-t-1) var(--rr-ease);
-}
-.rr .lb-find:hover { border-color: var(--rr-ink-2); }
-.rr .lb-find:has(.lb-find-input:focus-visible) { outline: 2px solid var(--rr-ink); outline-offset: -1px; }
-.rr .lb-find > svg { flex: none; width: 16px; height: 16px; color: var(--rr-muted); }
-.rr .lb-find-input {
-  flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: var(--rr-ink);
-  font: inherit; font-size: 15px;
-}
-.rr .lb-find-input::placeholder { color: var(--rr-muted); }
-.rr .lb-tools .rr-tabs { justify-self: start; max-width: 100%; overflow-x: auto; }
-.rr .lb-sort .rr-select { min-width: 200px; }
+.rr .lb-find { display: grid; gap: 6px; min-width: 0; }
+.rr .lb-find-label { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .lb-find-row { display: flex; gap: 8px; min-width: 0; }
+.rr .lb-find-input { flex: 1 1 auto; min-width: 0; }
+.rr .lb-words { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.rr .lb-words > .rr-label { margin-inline-end: 4px; }
+.rr .lb-words .rr-keep-stroke { margin-inline-end: 2px; }
 
-.rr .lb-tagcloud { padding-bottom: 16px; }
-.rr .lb-tagcloud .rr-chip[aria-current='true'] { border-color: var(--rr-ink); background: var(--rr-ink); color: var(--rr-ground); }
-.rr .lb-tagcloud .rr-num { font-size: 11px; opacity: 0.75; margin-inline-start: 4px; }
+/* the active tag: a condition hanging from the stroke, with Drop */
+.rr .lb-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; grid-column: 1 / -1; }
+.rr .lb-cond-branch { flex: none; inline-size: 30px; block-size: var(--rr-c); background: var(--rr-ink); }
 
-/* ── The rows ── */
-.rr .lb-list { border-top: 1px solid var(--rr-ink); }
-.rr .lb-row {
-  display: grid; gap: 10px 20px; padding-block: 20px; border-bottom: 1px solid var(--rr-rule);
-  grid-template-columns: minmax(0, 1fr);
+/* tags are the reader's own words: pencil ink, underlined as links */
+.rr .lb-tag {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding-inline: 2px;
+  font-size: var(--rr-type-s); color: var(--rr-pencil-ink);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
-@media (min-width: 860px) {
-  .rr .lb-row { grid-template-columns: 44px minmax(0, 1fr) 190px; padding-inline: 8px; }
-}
-.rr .lb-n { display: none; font-family: var(--rr-mono); font-size: 12px; color: var(--rr-muted); padding-top: 4px; }
-@media (min-width: 860px) { .rr .lb-n { display: block; } }
-.rr .lb-main { display: grid; gap: 6px; min-width: 0; justify-items: start; }
+.rr a.lb-tag:hover { text-decoration-thickness: 2px; }
+@media (pointer: coarse) { .rr .lb-tag { min-height: 44px; } }
+.rr .lb-tagcloud { display: flex; flex-wrap: wrap; gap: 0 14px; grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
+.rr .lb-tagcloud .lb-tag[aria-current='true'] { font-weight: var(--rr-w-label); text-decoration-thickness: var(--rr-c); }
+.rr .lb-tag-n { color: var(--rr-ink2); }
 
-.rr .lb-status {
-  display: inline-flex; align-items: center; gap: 8px; font-family: var(--rr-mono); font-size: 11.5px;
-  letter-spacing: 0.06em; text-transform: uppercase; color: var(--rr-ink-2);
+/* ── the extension: rows hanging from one trunk ── */
+.rr .lb-list { position: relative; margin: 8px 0 0; padding: 0; list-style: none; }
+.rr .lb-row { position: relative; display: grid; gap: 4px; padding-block: 16px 14px; padding-inline-start: var(--rr-gut); border-bottom: var(--rr-h) solid var(--rr-hair); }
+/* the trunk, then the branch into the row at its status line */
+.rr .lb-row::before {
+  content: ''; position: absolute; inset-inline-start: calc(var(--rr-gut) * 0.32); inset-block: 0; inline-size: var(--rr-c); background: var(--rr-ink);
 }
-.rr .lb-status-mark {
-  width: 11px; height: 11px; border: 1.5px solid currentColor; border-radius: 50%; corner-shape: round; flex: none;
+.rr .lb-row:last-child::before { inset-block-end: calc(100% - 30px); }
+.rr .lb-row::after {
+  content: ''; position: absolute; inset-inline-start: calc(var(--rr-gut) * 0.32); inset-block-start: 29px;
+  inline-size: calc(var(--rr-gut) * 0.58); block-size: var(--rr-c); background: var(--rr-ink);
 }
-.rr .lb-row[data-status='reading'] .lb-status { color: var(--rr-cobalt); }
-.rr .lb-row[data-status='reading'] .lb-status-mark { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
-.rr:dir(rtl) .lb-row[data-status='reading'] .lb-status-mark { background: linear-gradient(270deg, currentColor 50%, transparent 50%); }
-.rr .lb-row[data-status='done'] .lb-status-mark { background: currentColor; }
-.rr .lb-place { color: var(--rr-muted); text-transform: none; letter-spacing: 0; }
-.rr .lb-place::before { content: '·'; margin-inline-end: 8px; }
+.rr .lb-row:is(:hover, :focus-within)::after { block-size: calc(var(--rr-c) + 2px); inset-block-start: 28px; }
+.rr .lb-row--ghost { gap: 10px; }
+.rr .lb-main { display: grid; gap: 4px; min-width: 0; justify-items: start; }
 
-.rr .lb-title {
-  font-family: var(--rr-display); font-weight: 450; font-size: clamp(19px, 1.7vw, 23px); line-height: 1.22;
-  letter-spacing: -0.012em; text-wrap: pretty; overflow-wrap: anywhere;
-}
+.rr .lb-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .lb-place { color: var(--rr-pencil-ink); }
+
+.rr .lb-title { font-size: var(--rr-type-l); line-height: 1.3; font-weight: 470; letter-spacing: -0.006em; overflow-wrap: anywhere; text-wrap: pretty; }
 .rr .lb-title a {
-  background-image: linear-gradient(currentColor, currentColor); background-size: 0% 1px; background-repeat: no-repeat;
-  background-position: 0 100%; transition: background-size var(--rr-t-2) var(--rr-ease);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
 }
-.rr:dir(rtl) .lb-title a { background-position: 100% 100%; }
-.rr .lb-title a:hover, .rr .lb-title a:focus-visible { background-size: 100% 1px; }
-.rr .lb-by { font-size: 14px; color: var(--rr-ink-2); }
-.rr .lb-tags { margin-top: 4px; }
+.rr .lb-title a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .lb-by { font-size: var(--rr-type-s); line-height: 1.4; color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
+.rr .lb-tags { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 2px 0 0; padding: 0; list-style: none; }
 .rr .lb-note {
-  max-width: 68ch; margin-top: 4px; padding-inline-start: 12px; border-inline-start: 2px solid var(--rr-cobalt);
-  font-size: 14.5px; line-height: 1.55; color: var(--rr-ink-2); white-space: pre-line;
+  max-width: 62ch; margin-top: 4px; padding-inline-start: 12px; border-inline-start: var(--rr-c) solid var(--rr-pencil-ink);
+  font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-pencil-ink); white-space: pre-line;
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
-.rr .lb-editor {
-  width: 100%; max-width: 560px; margin-top: 10px; padding: 16px; border: 1px solid var(--rr-line);
-  border-radius: var(--rr-r); background: var(--rr-surface);
-}
-
-.rr .lb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-@media (min-width: 860px) {
-  .rr .lb-actions { display: grid; align-content: start; justify-items: stretch; gap: 8px; }
-  .rr .lb-actions .rr-btn { justify-content: center; }
-}
-.rr .lb-actions .rr-status { min-height: 0; font-size: 12.5px; }
+.rr .lb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-inline-start: -10px; }
+.rr .lb-acts .rr-word svg { inline-size: 18px; block-size: 18px; }
+.rr .lb-acts .rr-word[aria-expanded='true'] { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); }
+.rr .lb-editor { max-width: 560px; margin-top: 8px; padding: 16px; border: var(--rr-h) solid var(--rr-rule); background: var(--rr-ground); }
+.rr .lb-editor[hidden] { display: none; }
 
 .rr .lb-more { display: flex; justify-content: center; padding-top: 24px; }
-.rr .lb-list[aria-busy='true'] { opacity: 0.7; transition: opacity var(--rr-t-1) linear; }
+.rr .lb-list[aria-busy='true'] .lb-main { opacity: 0.7; }
 
-:root[data-jelly-motion='still'] .rr :is(.lb-title a, .lb-find, .lb-list) { transition: none; }
+/* ── nothing here: a stroke ending in the tick, then the sentence ── */
+.rr .lb-empty { display: grid; gap: 18px; justify-items: start; padding-block: 36px; max-width: 62ch; }
+.rr .lb-empty-line { display: flex; align-items: flex-start; gap: 14px; font-size: var(--rr-type-l); line-height: 1.4; }
+.rr .lb-empty-mark { display: inline-flex; align-items: flex-start; padding-block-start: 0.6em; color: var(--rr-ink); }
+.rr .lb-empty-stroke { display: block; inline-size: calc(var(--rr-gut) - 26px); block-size: var(--rr-c); background: currentColor; }
+.rr .lb-empty-mark .rr-vh { display: none; }
+
+/* ── the plate ── */
+/* A section through a stack beside the number of what is kept. From 900px it takes a second column across the head's
+   two rows; a phone does not draw it, so the mask is never fetched and the list stays first. */
+.rr .lb-plate { display: none; }
+@media (min-width: 900px) {
+  .rr .lb-head { grid-template-columns: minmax(0, 1fr) clamp(180px, 20vw, 260px); column-gap: clamp(24px, 4vw, 56px); }
+  .rr .lb-head > :not(.lb-plate) { grid-column: 1; }
+  .rr .lb-head-row { align-self: start; }
+  .rr .lb-plate { display: block; grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+}

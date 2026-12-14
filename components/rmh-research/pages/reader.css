@@ -1,148 +1,238 @@
-/* ════ THE READER ════
-   One PDF on the bench. A desk bar sits under the site bar (contents, the page counter, zoom, find, dimming, the
-   download); the pages are white sheets with an ink offset, read by scrolling the document; the contents and the
-   paper card take the two rails on wide screens and sheets on narrow ones.
-   References (REFERENCES.md): The Fold (a sheet as an object on a darker ground, boxed marginalia), Archivio
-   Garonzi (hairlines and parenthetical labels: the page counter reads "( 3 / 14 )"), Coping With Capitalism (quiet
-   pill controls and one cobalt line, here the progress line under the desk).
+/* ════ THE READER (FINAL.md section 8.8): the object seen as its text ════
+   The head slims to the tee and the way back to the paper, the title on one line, Cite and Keep. Under it the desk:
+   its controls are words with drawn signs (reader/signs.tsx), 44px each; a pressed or open control is set in weight
+   620 with a 2px underline, never told by colour alone. Each PDF page is a sheet with a 1px ink edge and a judgement
+   bar down its inner edge: everything on the sheet is stated by the source; what RMH adds sits outside the bar. On a
+   phone the bar becomes a top rule, the PDF fits the width and the dock holds the page field, Cite and Keep.
+   Find hits are painted in the pencil through the CSS Highlight registry and the current hit is also underlined.
+   The notation and its references are in ../REFERENCES.md; the desk signs and sheet are ours (../CREDITS.md).
    Cost: nothing paints every frame. The progress line moves when a page crosses the middle of the screen. Dimmed
    pages are a static CSS filter on each drawn canvas, composited once. */
 
-.rr .rd { --rd-desk-h: 57px; --scale-round-x: 1px; --scale-round-y: 1px; background: var(--rr-ground-2); min-height: 70svh; }
+.rr .rd {
+  --rd-desk-h: 57px; --scale-round-x: 1px; --scale-round-y: 1px;
+  /* The find marks. The sheet is paper in both themes, so the mark is the pencil's ink at a strength that keeps the
+     glyphs under it dark; it follows the pencil switch in rmh-research.css. In Night the pencil's ink is the light
+     pencil, so it is darkened for the white sheet; on dimmed (dark) sheets the light pencil itself is used. */
+  --rd-mark: var(--rr-pencil-ink);
+  background: var(--rr-sunk); min-height: 70svh;
+}
+html.style-graphite .rr .rd { --rd-mark: color-mix(in srgb, var(--rr-pencil-ink) 45%, #000); }
+/* html.style-graphite is named here too: without it the Night rule above (one more element in its selector) wins on
+   dimmed sheets and the mark stays the darkened ink, which barely shows on the dark sheet */
+.rr .rd[data-dim],
+html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
+.rr .rd ::highlight(rr-find) { background-color: color-mix(in srgb, var(--rd-mark) 30%, transparent); color: transparent; }
+.rr .rd ::highlight(rr-find-now) {
+  background-color: color-mix(in srgb, var(--rd-mark) 52%, transparent);
+  color: transparent;
+  text-decoration: underline 2px var(--rd-mark);
+  text-underline-offset: 2px;
+}
+/* On a dimmed (dark) sheet the wash is the light pencil at 45% (3.2:1 against the Night sheet, measured) and every
+   hit is underlined 1px in the full pencil. The current hit (also in rr-find, so its wash is already painted) adds no
+   second wash, so the light glyphs under it stay readable (about 4.2:1; a doubled wash drops them near 2:1), and is
+   told by a 3px underline. */
+.rr .rd[data-dim] ::highlight(rr-find) {
+  background-color: color-mix(in srgb, var(--rd-mark) 45%, transparent);
+  text-decoration: underline 1px var(--rd-mark);
+  text-underline-offset: 2px;
+}
+.rr .rd[data-dim] ::highlight(rr-find-now) { background-color: transparent; text-decoration: underline 3px var(--rd-mark); }
 
 /* ── the head: which paper this is ── */
-.rr .rd-head { padding-block: 18px 16px; background: var(--rr-ground); border-bottom: 1px solid var(--rr-rule); }
-.rr .rd-head .rr-crumbs { margin-bottom: 10px; }
+.rr .rd-head { background: var(--rr-ground); border-bottom: var(--rr-h) solid var(--rr-hair); }
+.rr .rd-head-in { display: flex; align-items: center; gap: 8px 22px; min-height: 64px; padding-block: 8px; }
+.rr .rd-back {
+  display: inline-flex; align-items: center; gap: 10px; flex: none; min-height: 44px;
+  font-size: var(--rr-type-s); color: var(--rr-ink); white-space: nowrap;
+}
+.rr a.rd-back:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .rd-head-title { flex: 1 1 auto; min-width: 0; }
 .rr .rd-title {
-  font-family: var(--rr-display); font-size: clamp(21px, 2.4vw, 30px); line-height: 1.14; letter-spacing: -0.015em;
-  max-width: 62ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: var(--rr-type-l); font-weight: 470; line-height: 1.3; letter-spacing: -0.006em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.rr .rd-meta { margin-top: 6px; font-size: 14px; color: var(--rr-muted); }
-.rr .rd-head-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+.rr .rd-meta { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rd-head-acts { display: flex; flex: none; align-items: center; gap: 8px; }
+@media (max-width: 860px) {
+  .rr .rd-head-in { flex-wrap: wrap; min-height: 56px; }
+  .rr .rd-head-title { flex-basis: 100%; order: 2; }
+  .rr .rd-title { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  /* the dock holds Cite and Keep on a phone */
+  .rr .rd-head-acts--docked { display: none; }
+}
 
-/* ── the desk bar ── */
-.rr .rd-desk { position: sticky; top: var(--rr-bar-h); z-index: 40; background: var(--rr-ground); border-bottom: 1px solid var(--rr-rule); }
-.rr .rd-desk-in { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 56px; }
-.rr .rd-desk-group { display: flex; align-items: center; gap: 4px; }
-.rr .rd-pager { display: inline-flex; align-items: baseline; gap: 6px; margin-inline-start: 6px; font-family: var(--rr-mono); font-size: 14px; color: var(--rr-ink-2); }
+/* ── the desk ── */
+.rr .rd-desk { position: sticky; top: var(--rr-top); z-index: 40; background: var(--rr-ground); border-bottom: var(--rr-h) solid var(--rr-hair); }
+.rr .rd-desk-in { display: flex; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 56px; }
+.rr .rd-desk-group { display: flex; align-items: center; gap: 0 2px; }
+.rr .rd-desk-k { font-size: var(--rr-type-s); color: var(--rr-ink2); margin-inline-end: 2px; }
+.rr .rd-word svg { inline-size: 18px; block-size: 18px; flex: none; }
+.rr .rd-word:is([aria-pressed='true'], [aria-expanded='true']) { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); text-underline-offset: 0.2em; }
+.rr .rd-word:disabled { color: var(--rr-ink3); cursor: not-allowed; text-decoration: none; }
+.rr .rd-sign { padding-inline: 0; }
+.rr .rd-zoom-level { min-inline-size: 5.5ch; font-variant-numeric: lining-nums tabular-nums; }
+
+/* the page field: "Page 3 of 18" */
+.rr .rd-pager { display: inline-flex; align-items: center; gap: 8px; margin-inline-start: 8px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
 .rr .rd-pager-input {
-  min-width: 2.5ch; min-height: 36px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--rr-ink); border-radius: 0;
-  background: transparent; color: var(--rr-ink); font: inherit; font-weight: 600; text-align: center;
+  min-inline-size: 3ch; min-block-size: 44px; padding: 0 4px; border: 0; border-bottom: var(--rr-h) solid var(--rr-ink); border-radius: 0;
+  background: transparent; color: var(--rr-ink); font: inherit; font-size: var(--rr-type-m); font-weight: var(--rr-w-value);
+  text-align: center; font-variant-numeric: lining-nums tabular-nums;
 }
-.rr .rd-pager-input:focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
-.rr .rd-pager-total { white-space: nowrap; }
-.rr .rd-zoom-level {
-  min-width: 64px; min-height: 36px; padding-inline: 10px; border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill);
-  background: var(--rr-surface); color: var(--rr-ink); font-family: var(--rr-mono); font-size: 13px; cursor: pointer;
+.rr .rd-pager-total { white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+
+@media (max-width: 860px) {
+  /* the page field moves to the dock, Download and the paper card to the dock's Cite sheet */
+  .rr .rd-desk-pager, .rr .rd-download, .rr .rd-paper-toggle { display: none; }
 }
-.rr .rd-zoom-level:hover { border-color: var(--rr-ink); }
-.rr .rd-zoom-level[aria-pressed='true'] { border-color: var(--rr-ink); }
-.rr .rd-zoom .rr-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-@media (pointer: coarse) { .rr .rd-zoom-level, .rr .rd-pager-input { min-height: 44px; } }
 @media (max-width: 519px) { .rr .rd-zoom { display: none; } }
 
-/* The progress line: one cobalt hairline under the desk, as far along as the page being read. */
-.rr .rd-progress { position: absolute; inset-inline: 0; bottom: -1px; height: 2px; overflow: hidden; }
-.rr .rd-progress span { display: block; height: 100%; background: var(--rr-cobalt); transform-origin: left center; transition: transform var(--rr-t-2) var(--rr-ease); }
+/* The progress line: a 2px ink stroke under the desk, as far along as the page being read. */
+.rr .rd-progress { position: absolute; inset-inline: 0; bottom: -1px; height: var(--rr-c); overflow: hidden; }
+.rr .rd-progress span { display: block; height: 100%; background: var(--rr-ink); transform-origin: left center; transition: transform var(--rr-t-2) var(--rr-ease); }
 .rr:dir(rtl) .rd-progress span { transform-origin: right center; }
 
 /* ── find ── */
 .rr .rd-find { padding-bottom: 10px; }
-.rr .rd-find-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.rr .rd-find-row > svg { width: 18px; height: 18px; color: var(--rr-muted); }
-.rr .rd-find-input {
-  flex: 1 1 200px; min-width: 0; min-height: 40px; padding: 0 14px; border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill);
-  background: var(--rr-surface); color: var(--rr-ink); font: inherit; font-size: 15px;
-}
-.rr .rd-find-input:focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 1px; }
-.rr .rd-find-count { min-width: 9ch; font-family: var(--rr-mono); font-size: 12.5px; color: var(--rr-muted); }
-.rr .rd-find-snippet { margin-top: 8px; font-size: 13.5px; color: var(--rr-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rr .rd-find-where { font-family: var(--rr-mono); font-size: 12px; color: var(--rr-cobalt); }
-::highlight(rr-find) { background-color: rgb(255 225 77 / 0.55); color: transparent; }
-::highlight(rr-find-now) { background-color: rgb(31 59 214 / 0.42); color: transparent; }
+.rr .rd-find-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.rr .rd-find-k { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rd-find-input { flex: 1 1 200px; min-width: 0; }
+.rr .rd-find-count { min-inline-size: 9ch; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rd-find-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
+.rr .rd-find-snippet { margin-top: 8px; font-size: var(--rr-type-s); color: var(--rr-ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr .rd-find-where { color: var(--rr-pencil-ink); margin-inline-end: 4px; }
 
 /* ── the bench: rails and the column of sheets ── */
 .rr .rd-body { position: relative; }
 .rr .rd-rail { display: none; }
-.rr .rd-column { min-width: 0; padding-block: 28px 72px; overflow-x: auto; }
-.rr .rd-pages { display: flex; flex-direction: column; align-items: safe center; gap: 34px; width: max-content; min-width: 100%; }
+/* the inline-start padding is the room the judgement bar takes beside each sheet; the fit-to-width reads the column's
+   content box, so the bar is never clipped */
+.rr .rd-column { min-width: 0; padding-block: 28px 72px; padding-inline-start: 16px; overflow-x: auto; }
+.rr .rd-pages { display: flex; flex-direction: column; align-items: safe center; gap: 40px; width: max-content; min-width: 100%; }
 .rr .rd-sheet {
   position: relative; flex: none; background: #ffffff; color-scheme: only light;
-  box-shadow: 0 0 0 1px var(--rr-ink), 3px 3px 0 var(--rr-ink);
-  scroll-margin-top: calc(var(--rr-bar-h) + var(--rd-desk-h) + 16px);
+  box-shadow: 0 0 0 var(--rr-h) var(--rr-ink);
+  scroll-margin-top: calc(var(--rr-top) + var(--rd-desk-h) + 16px);
 }
-@media (min-width: 760px) { .rr .rd-sheet { box-shadow: 0 0 0 1px var(--rr-ink), 6px 6px 0 var(--rr-ink); } }
-html.style-graphite .rr .rd-sheet { box-shadow: 0 0 0 1px var(--rr-line), 6px 6px 0 var(--rr-rule); }
+/* the judgement bar down the sheet's inner edge: what is on the sheet is stated by the source */
+.rr .rd-sheet::before {
+  content: ''; position: absolute; inset-block: 0; inset-inline-start: -12px; inline-size: var(--rr-j); background: var(--rr-ink);
+}
 .rr .rd-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.rr .rd-sheet-no { position: absolute; top: calc(100% + 9px); inset-inline-end: 0; font-family: var(--rr-mono); font-size: 11px; letter-spacing: 0.04em; color: var(--rr-muted); }
+.rr .rd-sheet-no {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0;
+  font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums;
+}
 .rr .rd[data-dim] .rd-sheet { background: #1c1e22; }
 .rr .rd[data-dim] .rd-canvas { filter: invert(0.9) hue-rotate(180deg); }
+@media (max-width: 860px) {
+  /* on a phone the bar becomes a top rule and the sheet fits the width */
+  .rr .rd-column { padding-inline-start: 0; padding-block-start: 22px; }
+  .rr .rd-sheet::before { inset-inline: 0; inset-block: -10px auto; inline-size: auto; block-size: var(--rr-j); }
+}
 
-.rr .rd-loading { display: grid; justify-items: center; gap: 18px; padding-block: 12px 40px; }
-.rr .rd-sheet--ghost { display: block; width: min(100%, 620px); aspect-ratio: 1 / 1.294; background: var(--rr-surface); animation: rr-fade var(--rr-t-3) linear both; }
+.rr .rd-loading { display: grid; justify-items: center; gap: 18px; padding-block: 28px 40px; }
+.rr .rd-sheet--ghost { display: block; width: min(100%, 620px); aspect-ratio: 1 / 1.294; background: var(--rr-ground); box-shadow: 0 0 0 var(--rr-h) var(--rr-hair); }
+.rr .rd-sheet--ghost::before { content: none; }
 
 @media (min-width: 1180px) {
-  .rr .rd-body { display: grid; grid-template-columns: 210px minmax(0, 1fr) 320px; gap: 28px; align-items: start; }
+  .rr .rd-body { display: grid; grid-template-columns: 230px minmax(0, 1fr) 320px; gap: 32px; align-items: start; }
   /* A file from the device has no paper card: the contents rail is mirrored by empty space, so the sheets stay centred. */
-  .rr .rd-body:not(:has(> .rd-rail--paper)) { grid-template-columns: 210px minmax(0, 1fr) 210px; }
+  .rr .rd-body:not(:has(> .rd-rail--paper)) { grid-template-columns: 230px minmax(0, 1fr) 230px; }
   .rr .rd-rail {
-    display: block; position: sticky; top: calc(var(--rr-bar-h) + var(--rd-desk-h)); max-height: calc(100svh - var(--rr-bar-h) - var(--rd-desk-h));
+    display: block; position: sticky; top: calc(var(--rr-top) + var(--rd-desk-h)); max-height: calc(100svh - var(--rr-top) - var(--rd-desk-h));
     overflow-y: auto; overscroll-behavior: contain; padding-block: 28px; scrollbar-width: thin;
   }
-  .rr .rd-rail--contents > .rr-label { margin-bottom: 10px; }
   .rr .rd-contents-toggle, .rr .rd-paper-toggle { display: none; }
 }
+.rr .rd-rail-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
 
-/* ── the contents ── */
-.rr .rd-contents { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
-.rr .rd-contents button {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; width: 100%; min-height: 36px;
-  padding: 6px 8px; border: 0; border-inline-start: 2px solid transparent; background: transparent; color: var(--rr-ink-2);
-  font: inherit; font-size: 13.5px; line-height: 1.3; text-align: start; cursor: pointer;
+/* ── the contents: the outline as a tree ── */
+.rr .rd-contents { position: relative; margin: 0; padding: 0; list-style: none; }
+.rr .rd-contents li { --d: 0; position: relative; padding-inline-start: calc(26px + var(--d) * 14px); }
+.rr .rd-contents li[data-depth='1'] { --d: 1; }
+.rr .rd-contents li[data-depth='2'] { --d: 2; }
+/* the trunk, and the branch into each heading */
+.rr .rd-contents li::before {
+  content: ''; position: absolute; inset-block: 0; inset-inline-start: calc(6px + var(--d) * 14px); inline-size: var(--rr-c); background: var(--rr-ink);
 }
-.rr .rd-contents li[data-depth='1'] button { padding-inline-start: 20px; font-size: 13px; }
-.rr .rd-contents li[data-depth='2'] button { padding-inline-start: 32px; font-size: 12.5px; color: var(--rr-muted); }
-.rr .rd-contents button:hover { background: var(--rr-ground); color: var(--rr-ink); }
-.rr .rd-contents button[aria-current='location'] { border-inline-start-color: var(--rr-cobalt); color: var(--rr-ink); font-weight: 600; }
-.rr .rd-contents-page { font-family: var(--rr-mono); font-size: 11.5px; color: var(--rr-muted); }
-.rr .rd-contents-none { font-size: 13.5px; }
-@media (pointer: coarse) { .rr .rd-contents button { min-height: 44px; } }
-.rr .rd-sheet-dialog .rd-contents button { font-size: 15px; }
+.rr .rd-contents li:last-child::before { inset-block-end: calc(100% - 22px); }
+.rr .rd-contents li::after {
+  content: ''; position: absolute; inset-block-start: 21px; inset-inline-start: calc(6px + var(--d) * 14px); inline-size: 14px; block-size: var(--rr-c); background: var(--rr-ink);
+}
+.rr .rd-contents li:has(> button[aria-current='location'])::after { inset-block-start: 20px; block-size: var(--rr-j); }
+.rr .rd-contents button {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 10px; width: 100%; min-height: 44px;
+  padding: 11px 4px; border: 0; background: transparent; color: var(--rr-ink);
+  font: inherit; font-size: var(--rr-type-s); line-height: 1.35; text-align: start; cursor: pointer;
+}
+.rr .rd-contents li[data-depth='2'] button { color: var(--rr-ink2); }
+.rr .rd-contents button:hover .rd-contents-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .rd-contents button[aria-current='location'] { font-weight: var(--rr-w-label); color: var(--rr-ink); }
+.rr .rd-contents-page { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-weight: var(--rr-w-text); }
+.rr .rd-contents-none { font-size: var(--rr-type-s); }
+.rr .rd-sheet-title { display: flex; align-items: center; gap: 10px; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
 
-/* ── the paper card in the right rail ── */
-.rr .rd-card { display: grid; gap: 18px; }
-.rr .rd-card-block { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--rr-rule); }
-.rr .rd-card-block:first-child { padding-top: 0; border-top: 0; }
-.rr .rd-card-title { font-family: var(--rr-display); font-size: 19px; line-height: 1.2; letter-spacing: -0.01em; }
-.rr .rd-card .rr-actions { gap: 8px; }
+/* ── the paper card in the right rail: panels under the 4px rule, as the paper page's apparatus ── */
+.rr .rd-card { display: grid; gap: 28px; }
+.rr .rd-card-block { display: grid; gap: 10px; padding-top: 14px; border-top: var(--rr-j) solid var(--rr-ink); }
+.rr .rd-card-block:focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 4px; }
+.rr .rd-card-title { font-size: var(--rr-type-l); font-weight: 470; line-height: 1.3; letter-spacing: -0.006em; overflow-wrap: anywhere; }
+.rr .rd-card-links { display: grid; margin: 0; padding: 0; list-style: none; font-size: var(--rr-type-s); }
+.rr .rd-card-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.rr .rd-sheet-dialog .rd-card-block:first-child { border-top: 0; padding-top: 0; }
 
 /* ── a selected passage, copied as a quote ── */
 .rr .rd-quote {
   position: fixed; z-index: 60; translate: -50% -100%; display: inline-flex; align-items: center; gap: 8px;
-  min-height: 40px; padding-inline: 14px; border: 0; border-radius: var(--rr-r-pill); background: var(--rr-ink); color: var(--rr-ground);
-  font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer; animation: rr-pop-in var(--rr-t-1) var(--rr-ease) both;
+  min-height: 44px; padding-inline: 14px; border: 0; background: var(--rr-ink); color: var(--rr-ground);
+  font-size: var(--rr-type-s); font-weight: 560; white-space: nowrap; cursor: pointer;
 }
-.rr .rd-quote[data-below] { translate: -50% 0; min-height: 44px; }
-.rr .rd-quote svg { width: 16px; height: 16px; }
-.rr .rd-quote:focus-visible { outline: 2px solid var(--rr-cobalt); outline-offset: 2px; }
+.rr .rd-quote[data-below] { translate: -50% 0; }
+.rr .rd-quote svg { width: 18px; height: 18px; }
 
-/* ── no copy we can open, and the reader's own file ── */
-.rr .rd-gone { display: grid; gap: 16px; justify-items: start; max-width: 62ch; padding-block: clamp(32px, 6vw, 72px); }
-.rr .rd-gone .rr-actions { margin-top: 6px; }
-.rr .rd-drop {
-  position: relative; display: grid; justify-items: center; gap: 14px; margin-block: clamp(24px, 5vw, 56px); padding: clamp(32px, 7vw, 88px) 24px;
-  border: 1.5px dashed var(--rr-line); border-radius: var(--rr-r-lg); background: var(--rr-surface); text-align: center;
-  transition: border-color var(--rr-t-1) var(--rr-ease), background-color var(--rr-t-1) linear;
+/* ── the phone dock: the page field, Cite and Keep (chrome.tsx Dock) ── */
+.rr .rr-dock > .rr-vh {
+  position: absolute; min-height: 0; padding: 0; border: 0; width: 1px; height: 1px; overflow: clip; clip-path: inset(50%);
 }
-.rr .rd-drop[data-over] { border-color: var(--rr-cobalt); background: var(--rr-cobalt-wash); }
-.rr .rd-drop-mark { font-family: var(--rr-display); font-style: italic; font-size: clamp(64px, 10vw, 120px); line-height: 0.9; color: var(--rr-cobalt); }
-.rr .rd-drop-title { font-family: var(--rr-display); font-size: clamp(22px, 2.6vw, 32px); letter-spacing: -0.015em; }
+.rr .rr-dock .rd-pager { margin: 0; gap: 6px; }
+.rr .rr-dock .rd-pager-k { color: var(--rr-ink2); }
+.rr .rr-dock small { display: none; }
+.rr .rr-dock > .rr-keep-btn[aria-pressed='true'] { background: var(--rr-ink); color: var(--rr-ground); font-weight: var(--rr-w-label); }
+
+/* ── no copy we can open: the stroke ending in the tick, one sentence, where to read it instead ── */
+.rr .rd-gone { display: grid; gap: 20px; justify-items: start; max-width: 62ch; padding-block: clamp(40px, 7vw, 88px); }
+.rr .rd-gone-line { display: flex; align-items: flex-start; gap: 14px; font-size: var(--rr-type-xl); font-weight: 420; line-height: 1.3; letter-spacing: -0.01em; }
+.rr .rd-gone-mark { display: inline-flex; align-items: flex-start; flex: none; padding-block-start: 0.62em; color: var(--rr-ink); }
+.rr .rd-gone-stroke { display: block; inline-size: calc(var(--rr-gut) - 26px); block-size: var(--rr-c); background: currentColor; }
+.rr .rd-gone-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-inline-start: calc(var(--rr-gut) + 14px); }
+@media (max-width: 860px) { .rr .rd-gone-acts { padding-inline-start: 0; } }
+
+/* ── the reader's own file ── */
+.rr .rd-local { padding-block: 40px clamp(32px, 6vw, 72px); }
+.rr .rd-local-head { display: grid; gap: 16px; }
+.rr .rd-drop { position: relative; margin-block: clamp(24px, 5vw, 48px) 8px; }
 .rr .rd-drop-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.rr .rd-drop-input:focus-visible + .rr-btn { outline: 2px solid var(--rr-ink); outline-offset: 3px; }
+/* an empty sheet with its judgement bar: the drop zone, and the button */
+.rr .rd-drop-sheet {
+  position: relative; display: grid; align-content: center; gap: 8px; inline-size: min(100%, 460px); min-block-size: 280px;
+  margin-inline-start: 16px; padding: 32px 28px; background: var(--rr-ground); box-shadow: 0 0 0 var(--rr-h) var(--rr-ink); cursor: pointer;
+}
+.rr .rd-drop-bar { position: absolute; inset-block: 0; inset-inline-start: -12px; inline-size: var(--rr-j); background: var(--rr-ink); }
+.rr .rd-drop-title { font-size: var(--rr-type-2xl); font-weight: 420; line-height: 1.12; letter-spacing: -0.018em; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .rd-drop-sheet:hover .rd-drop-title { text-decoration-thickness: 2px; }
+.rr .rd-drop-hint { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+/* a file held over it: the reader's pencil, and the words change */
+.rr .rd-drop[data-over] .rd-drop-sheet { background: var(--rr-pencil-tint); box-shadow: 0 0 0 var(--rr-c) var(--rr-ink); }
+.rr .rd-drop[data-over] .rd-drop-hint { color: var(--rr-ink); font-weight: var(--rr-w-label); }
+.rr .rd-drop-input:focus-visible + .rd-drop-sheet { outline: 2px solid var(--rr-ink); outline-offset: 4px; }
+.rr .rd-local-problem { min-height: 1px; padding-top: 18px; }
+.rr .rd-local-problem .rd-gone-line { font-size: var(--rr-type-l); }
 
-:root[data-jelly-motion='still'] .rr .rd-progress span,
-:root[data-jelly-motion='still'] .rr .rd-quote,
-:root[data-jelly-motion='still'] .rr .rd-sheet--ghost { transition: none; animation: none; }
+:root[data-jelly-motion='still'] .rr .rd-progress span { transition: none; }
+@media (prefers-reduced-motion: reduce) { .rr .rd-progress span { transition: none; } }
 
 /* ── pdf.js's text layer, the part this reader uses (pdfjs-dist web/pdf_viewer.css, Apache-2.0): transparent words
    laid over the canvas so they can be selected and found. It sizes itself from --total-scale-factor on the sheet. ── */
@@ -163,3 +253,13 @@ html.style-graphite .rr .rd-sheet { box-shadow: 0 0 0 1px var(--rr-line), 6px 6p
 .rr .rd .textLayer ::selection { background: rgb(31 59 214 / 0.3); color: transparent; }
 .rr .rd .textLayer br::selection { background: transparent; }
 .rr .rd .textLayer .endOfContent { display: block; position: absolute; inset: 100% 0 0; z-index: 0; cursor: default; -webkit-user-select: none; user-select: none; }
+
+/* ── the plate ── */
+/* The book wheel stands in the margin beside the empty sheet and its drop zone, from 900px. Phone: not drawn, so its
+   mask is never fetched and the sheet stays on the first screen. */
+.rr .rd-plate { display: none; }
+@media (min-width: 900px) {
+  .rr .rd-local { display: grid; grid-template-columns: minmax(0, 1fr) clamp(200px, 22vw, 260px); column-gap: clamp(24px, 4vw, 56px); align-content: start; }
+  .rr .rd-local > :not(.rd-plate) { grid-column: 1; }
+  .rr .rd-plate { display: block; grid-column: 2; grid-row: 1 / span 3; align-self: start; }
+}

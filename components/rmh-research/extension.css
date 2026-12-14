@@ -1,0 +1,64 @@
+/* The extension rows: a result drawn as a branch off a trunk. The branch weight is the citation class (data-w 1 to 4:
+   1px, 2px, 3px, 4px), so weight is also stated in words ("cited by 1,204"). Logical properties throughout, so the
+   trunk sits on the reading start in Arabic. Nothing here moves; the Still setting has nothing to turn off. */
+
+.rr .rr-xrows { list-style: none; margin: 0; padding: 0; position: relative; display: grid; }
+.rr .rr-xrows::before {
+  content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: var(--rr-c); background: var(--rr-ink);
+}
+.rr .rr-xrow {
+  --w: 1px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px;
+  padding-block: 18px 16px; padding-inline-start: 28px; min-inline-size: 0;
+  border-block-end: var(--rr-h) solid var(--rr-hair);
+}
+.rr .rr-xrow[data-w='2'] { --w: 2px; }
+.rr .rr-xrow[data-w='3'] { --w: 3px; }
+.rr .rr-xrow[data-w='4'] { --w: 4px; }
+.rr .rr-xrow::before {
+  content: ''; position: absolute; inset-inline-start: 0; inset-block-start: 31px; inline-size: 20px; block-size: var(--w);
+  background: var(--rr-ink); transform: translateY(-50%);
+}
+.rr .rr-xrow-main { display: grid; gap: 4px; min-inline-size: 0; }
+.rr .rr-xrow-title {
+  margin: 0; font-size: var(--rr-type-l); font-weight: var(--rr-w-value); line-height: 1.28; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+.rr .rr-xrow-title a { text-decoration: none; }
+.rr .rr-xrow-title a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+.rr .rr-xrow-by, .rr .rr-xrow-meta, .rr .rr-xrow-access { margin: 0; font-size: var(--rr-type-s); color: var(--rr-ink-2); overflow-wrap: anywhere; }
+.rr .rr-xrow-meta { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
+.rr .rr-xrow-n { font-size: var(--rr-type-xs); color: var(--rr-ink-3); min-inline-size: 2ch; }
+.rr .rr-xrow-flag { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--rr-w-label); color: var(--rr-ink); }
+.rr .rr-xrow-access { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.rr .rr-xrow-oa { display: inline-flex; align-items: center; gap: 7px; color: var(--rr-ink); }
+.rr .rr-xrow-sq { inline-size: 9px; block-size: 9px; background: var(--rr-ink); display: inline-block; }
+.rr .rr-xrow-cited { margin: 0; font-size: var(--rr-type-s); color: var(--rr-ink-2); white-space: nowrap; padding-block-start: 4px; }
+.rr .rr-xrow-acts { display: flex; flex-wrap: wrap; gap: 0 6px; margin-inline-start: -10px; }
+.rr .rr-xword {
+  display: inline-flex; align-items: center; gap: 7px; min-block-size: 44px; min-inline-size: 44px; padding-inline: 10px;
+  background: none; border: 0; color: var(--rr-ink); font: inherit; font-size: var(--rr-type-s); cursor: pointer;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+}
+.rr .rr-xword:hover { text-decoration-thickness: 2px; }
+.rr .rr-xword svg { inline-size: 16px; block-size: 16px; flex: none; }
+.rr .rr-xrow .rr-keep-btn small { display: none; }
+.rr .rr-xrow-cite { margin-block-start: 6px; padding: 14px; border: var(--rr-h) solid var(--rr-rule); min-inline-size: 0; }
+.rr .rr-xrow-cite * { max-inline-size: 100%; }
+
+/* Waiting rows keep the height of real rows, so nothing jumps when they arrive. */
+.rr .rr-xrows--wait .rr-xrow { min-block-size: 150px; }
+.rr .rr-xblank { display: block; background: var(--rr-sunk); }
+
+/* The index did not answer. */
+.rr .rr-fault { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; padding-block: 20px; border-block-start: var(--rr-j) solid var(--rr-ink); }
+.rr .rr-fault p { margin: 0 0 10px; }
+.rr .rr-fault-mark { display: inline-flex; align-items: center; inline-size: 56px; block-size: 44px; }
+.rr .rr-fault-mark .rr-stroke { flex: 1; }
+
+@media (max-width: 640px) {
+  .rr .rr-xrow { grid-template-columns: minmax(0, 1fr); padding-inline-start: 22px; }
+  .rr .rr-xrow::before { inline-size: 14px; }
+  .rr .rr-xrow-cited { white-space: normal; }
+  .rr .rr-xrow-title { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .rr .rr-xrow { animation: none; } }

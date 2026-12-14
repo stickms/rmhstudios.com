@@ -32,7 +32,8 @@ vi.mock('@/lib/rmh-research/scholar.queries', () => ({
 vi.mock('@tanstack/react-query', () => ({
   useQuery: () => ({ ...answer, isError: false, isFetching: false, refetch: () => undefined }),
 }));
-vi.mock('@/components/rmh-research/SearchBox', () => ({ SearchBox: () => null }));
+vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
+vi.mock('@/components/rmh-research/SaveControl', () => ({ KeepButton: () => null }));
 vi.mock('@/components/rmh-research/chrome', () => ({ Trail: () => null }));
 
 const { LAST_PASS, nextPass, sameSearch, stillComing } = await import('@/components/rmh-research/search-passes');
@@ -146,7 +147,7 @@ describe('the results while indexes are still answering', () => {
     });
     answer = { data: rows, isPending: false, isPlaceholderData: false };
     const out = renderToString(createElement(SearchPage)).replace(/<!-- -->/g, '');
-    expect(out).toContain('First 1 best matches from 1 indexes');
+    expect(out).toContain('First 1 best matches from one index');
     expect(out).toContain('Found in Crossref');
     // The row's DOI address goes to the splat route, never into `$paperId`.
     expect(out).toContain('data-to="/rmh-research/paper/doi/$"');
