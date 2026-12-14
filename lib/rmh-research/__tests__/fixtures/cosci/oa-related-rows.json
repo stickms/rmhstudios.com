@@ -1,0 +1,523 @@
+{
+ "meta": {
+  "count": 9
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W1964615628",
+   "display_name": "Short Sleep Duration is Associated with Reduced Leptin Levels and Increased Adiposity: Results from the Québec Family Study",
+   "publication_year": 2007,
+   "cited_by_count": 568,
+   "primary_topic": {
+    "id": "https://openalex.org/T10316",
+    "display_name": "Sleep and related disorders",
+    "score": 0.4219000041484833,
+    "subfield": {
+     "id": "https://openalex.org/subfields/3205",
+     "display_name": "Experimental and Cognitive Psychology"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/32",
+     "display_name": "Psychology"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/2",
+     "display_name": "Social Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W13109001",
+    "https://openalex.org/W173153577",
+    "https://openalex.org/W321041242",
+    "https://openalex.org/W1216903569",
+    "https://openalex.org/W1564037175",
+    "https://openalex.org/W1575558149",
+    "https://openalex.org/W1804360235",
+    "https://openalex.org/W1976966411",
+    "https://openalex.org/W1979389384",
+    "https://openalex.org/W1990986783",
+    "https://openalex.org/W1998015901",
+    "https://openalex.org/W2028026454",
+    "https://openalex.org/W2034884405",
+    "https://openalex.org/W2045058491",
+    "https://openalex.org/W2046003585",
+    "https://openalex.org/W2057873178",
+    "https://openalex.org/W2058094140",
+    "https://openalex.org/W2058412979",
+    "https://openalex.org/W2077056738",
+    "https://openalex.org/W2084451542",
+    "https://openalex.org/W2097732159",
+    "https://openalex.org/W2099464913",
+    "https://openalex.org/W2107940713",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2172000602",
+    "https://openalex.org/W2214790450",
+    "https://openalex.org/W2222722063",
+    "https://openalex.org/W2260387628",
+    "https://openalex.org/W2333343699"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W1972925546",
+   "display_name": "Short Sleep Duration, Glucose Dysregulation and Hormonal Regulation of Appetite in Men and Women",
+   "publication_year": 2012,
+   "cited_by_count": 230,
+   "primary_topic": {
+    "id": "https://openalex.org/T10489",
+    "display_name": "Regulation of Appetite and Obesity",
+    "score": 0.9467999935150146,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2807",
+     "display_name": "Endocrine and Autonomic Systems"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/28",
+     "display_name": "Neuroscience"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/1",
+     "display_name": "Life Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W161304331",
+    "https://openalex.org/W1545973299",
+    "https://openalex.org/W1964615628",
+    "https://openalex.org/W1969312874",
+    "https://openalex.org/W2003713262",
+    "https://openalex.org/W2008725118",
+    "https://openalex.org/W2035900275",
+    "https://openalex.org/W2045058491",
+    "https://openalex.org/W2054272663",
+    "https://openalex.org/W2057760260",
+    "https://openalex.org/W2084036866",
+    "https://openalex.org/W2115505164",
+    "https://openalex.org/W2116276541",
+    "https://openalex.org/W2116971859",
+    "https://openalex.org/W2117374280",
+    "https://openalex.org/W2125341932",
+    "https://openalex.org/W2128974772",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2136503961",
+    "https://openalex.org/W2138122607",
+    "https://openalex.org/W2139560142",
+    "https://openalex.org/W2139826323",
+    "https://openalex.org/W2162026342",
+    "https://openalex.org/W2162370816",
+    "https://openalex.org/W2167337861"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W2894633600",
+   "display_name": "Sleep deprivation and obesity in adults: a brief narrative review",
+   "publication_year": 2018,
+   "cited_by_count": 193,
+   "primary_topic": {
+    "id": "https://openalex.org/T10316",
+    "display_name": "Sleep and related disorders",
+    "score": 0.7387999892234802,
+    "subfield": {
+     "id": "https://openalex.org/subfields/3205",
+     "display_name": "Experimental and Cognitive Psychology"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/32",
+     "display_name": "Psychology"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/2",
+     "display_name": "Social Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W199951756",
+    "https://openalex.org/W1485322446",
+    "https://openalex.org/W1490698460",
+    "https://openalex.org/W1494323672",
+    "https://openalex.org/W1573916042",
+    "https://openalex.org/W1601020103",
+    "https://openalex.org/W1978911917",
+    "https://openalex.org/W1987178383",
+    "https://openalex.org/W2003916569",
+    "https://openalex.org/W2023062650",
+    "https://openalex.org/W2035749140",
+    "https://openalex.org/W2045058491",
+    "https://openalex.org/W2052787072",
+    "https://openalex.org/W2057538452",
+    "https://openalex.org/W2065099001",
+    "https://openalex.org/W2078271091",
+    "https://openalex.org/W2108546343",
+    "https://openalex.org/W2115361864",
+    "https://openalex.org/W2115505164",
+    "https://openalex.org/W2121355707",
+    "https://openalex.org/W2128485372",
+    "https://openalex.org/W2130507759",
+    "https://openalex.org/W2141128239",
+    "https://openalex.org/W2150348315",
+    "https://openalex.org/W2155678312",
+    "https://openalex.org/W2157118250",
+    "https://openalex.org/W2157422098",
+    "https://openalex.org/W2161449228",
+    "https://openalex.org/W2171647161",
+    "https://openalex.org/W2183907399",
+    "https://openalex.org/W2222722063",
+    "https://openalex.org/W2260387628",
+    "https://openalex.org/W2281809314",
+    "https://openalex.org/W2322560996",
+    "https://openalex.org/W2411583672",
+    "https://openalex.org/W2580934010",
+    "https://openalex.org/W2746269430"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W3034408879",
+   "display_name": "Associations of short sleep duration with appetite‐regulating hormones and adipokines: A systematic review and meta‐analysis",
+   "publication_year": 2020,
+   "cited_by_count": 155,
+   "primary_topic": {
+    "id": "https://openalex.org/T10489",
+    "display_name": "Regulation of Appetite and Obesity",
+    "score": 0.9193999767303467,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2807",
+     "display_name": "Endocrine and Autonomic Systems"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/28",
+     "display_name": "Neuroscience"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/1",
+     "display_name": "Life Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W646218571",
+    "https://openalex.org/W1573916042",
+    "https://openalex.org/W1860497814",
+    "https://openalex.org/W1885543126",
+    "https://openalex.org/W1898343764",
+    "https://openalex.org/W1911705068",
+    "https://openalex.org/W1964022961",
+    "https://openalex.org/W1964615628",
+    "https://openalex.org/W1966782702",
+    "https://openalex.org/W1972147236",
+    "https://openalex.org/W1972925546",
+    "https://openalex.org/W1976220036",
+    "https://openalex.org/W1979423827",
+    "https://openalex.org/W1980264164",
+    "https://openalex.org/W1985328809",
+    "https://openalex.org/W2000484814",
+    "https://openalex.org/W2000913774",
+    "https://openalex.org/W2004489444",
+    "https://openalex.org/W2005501262",
+    "https://openalex.org/W2007320947",
+    "https://openalex.org/W2007363383",
+    "https://openalex.org/W2008725118",
+    "https://openalex.org/W2021043504",
+    "https://openalex.org/W2030778616",
+    "https://openalex.org/W2033473705",
+    "https://openalex.org/W2035900275",
+    "https://openalex.org/W2039347019",
+    "https://openalex.org/W2049777419",
+    "https://openalex.org/W2054272663",
+    "https://openalex.org/W2057404853",
+    "https://openalex.org/W2057554134",
+    "https://openalex.org/W2060730575",
+    "https://openalex.org/W2064958921",
+    "https://openalex.org/W2073889647",
+    "https://openalex.org/W2074578094",
+    "https://openalex.org/W2076310317",
+    "https://openalex.org/W2079867952",
+    "https://openalex.org/W2080680751",
+    "https://openalex.org/W2081176945",
+    "https://openalex.org/W2083269129",
+    "https://openalex.org/W2089288717",
+    "https://openalex.org/W2092950426",
+    "https://openalex.org/W2097066452",
+    "https://openalex.org/W2097542090",
+    "https://openalex.org/W2098501805",
+    "https://openalex.org/W2104065253",
+    "https://openalex.org/W2109993485",
+    "https://openalex.org/W2116971859",
+    "https://openalex.org/W2116994956",
+    "https://openalex.org/W2125341932",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2130374874",
+    "https://openalex.org/W2139482507",
+    "https://openalex.org/W2145501808",
+    "https://openalex.org/W2153474070",
+    "https://openalex.org/W2158063642",
+    "https://openalex.org/W2158312378",
+    "https://openalex.org/W2158368115",
+    "https://openalex.org/W2158839902",
+    "https://openalex.org/W2167337861",
+    "https://openalex.org/W2175844293",
+    "https://openalex.org/W2189466765",
+    "https://openalex.org/W2283961973",
+    "https://openalex.org/W2324976104",
+    "https://openalex.org/W2341017146",
+    "https://openalex.org/W2399761940",
+    "https://openalex.org/W2410691071",
+    "https://openalex.org/W2415163020",
+    "https://openalex.org/W2474889045",
+    "https://openalex.org/W2561514058",
+    "https://openalex.org/W2570050431",
+    "https://openalex.org/W2590309171",
+    "https://openalex.org/W2591783685",
+    "https://openalex.org/W2593016891",
+    "https://openalex.org/W2607509261",
+    "https://openalex.org/W2615015093",
+    "https://openalex.org/W2616846091",
+    "https://openalex.org/W2738736545",
+    "https://openalex.org/W2754591458",
+    "https://openalex.org/W2767361996",
+    "https://openalex.org/W2769135558",
+    "https://openalex.org/W2772880929",
+    "https://openalex.org/W2782047853",
+    "https://openalex.org/W2782347462",
+    "https://openalex.org/W2785485545",
+    "https://openalex.org/W2786031037",
+    "https://openalex.org/W2792443129",
+    "https://openalex.org/W2796098596",
+    "https://openalex.org/W2805792662",
+    "https://openalex.org/W2885182656",
+    "https://openalex.org/W2885869399",
+    "https://openalex.org/W2888375212",
+    "https://openalex.org/W2894665443",
+    "https://openalex.org/W2904766983",
+    "https://openalex.org/W2971451438",
+    "https://openalex.org/W4294215472"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W4411436989",
+   "display_name": "The Impact of Sleep Deprivation on Hunger-Related Hormones: A Meta-Analysis and Systematic Review",
+   "publication_year": 2025,
+   "cited_by_count": 22,
+   "primary_topic": {
+    "id": "https://openalex.org/T10489",
+    "display_name": "Regulation of Appetite and Obesity",
+    "score": 0.9384999871253967,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2807",
+     "display_name": "Endocrine and Autonomic Systems"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/28",
+     "display_name": "Neuroscience"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/1",
+     "display_name": "Life Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W1494323672",
+    "https://openalex.org/W1972925546",
+    "https://openalex.org/W1978911917",
+    "https://openalex.org/W1980264164",
+    "https://openalex.org/W2019196493",
+    "https://openalex.org/W2021043504",
+    "https://openalex.org/W2035900275",
+    "https://openalex.org/W2076029586",
+    "https://openalex.org/W2099096099",
+    "https://openalex.org/W2128974772",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2175844293",
+    "https://openalex.org/W2316098257",
+    "https://openalex.org/W2590097571",
+    "https://openalex.org/W2616414475",
+    "https://openalex.org/W2623177225",
+    "https://openalex.org/W3030490992",
+    "https://openalex.org/W3118615836",
+    "https://openalex.org/W3137661528",
+    "https://openalex.org/W3161404038",
+    "https://openalex.org/W3165450638",
+    "https://openalex.org/W4309513381",
+    "https://openalex.org/W4366827389"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W2044379606",
+   "display_name": "Sleep, Appetite, and Obesity—What Is the Link?",
+   "publication_year": 2004,
+   "cited_by_count": 61,
+   "primary_topic": {
+    "id": "https://openalex.org/T10489",
+    "display_name": "Regulation of Appetite and Obesity",
+    "score": 0.9818999767303467,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2807",
+     "display_name": "Endocrine and Autonomic Systems"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/28",
+     "display_name": "Neuroscience"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/1",
+     "display_name": "Life Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W1591122824",
+    "https://openalex.org/W1964863934",
+    "https://openalex.org/W1975324052",
+    "https://openalex.org/W1979389384",
+    "https://openalex.org/W1989237770",
+    "https://openalex.org/W2028026454",
+    "https://openalex.org/W2079081072",
+    "https://openalex.org/W2103610654",
+    "https://openalex.org/W2113087631",
+    "https://openalex.org/W2116753388",
+    "https://openalex.org/W2123585924",
+    "https://openalex.org/W2124292257",
+    "https://openalex.org/W2128857319",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2151472458",
+    "https://openalex.org/W2161879963",
+    "https://openalex.org/W2333343699",
+    "https://openalex.org/W2418872474"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W2276980525",
+   "display_name": "The Association Between Sleep Duration and Leptin, Ghrelin, and Adiponectin Among Children and Adolescents",
+   "publication_year": 2015,
+   "cited_by_count": 30,
+   "primary_topic": {
+    "id": "https://openalex.org/T10489",
+    "display_name": "Regulation of Appetite and Obesity",
+    "score": 0.7437000274658203,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2807",
+     "display_name": "Endocrine and Autonomic Systems"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/28",
+     "display_name": "Neuroscience"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/1",
+     "display_name": "Life Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W35815809",
+    "https://openalex.org/W40082950",
+    "https://openalex.org/W1490698460",
+    "https://openalex.org/W1531510210",
+    "https://openalex.org/W1537660436",
+    "https://openalex.org/W1770369847",
+    "https://openalex.org/W1966782702",
+    "https://openalex.org/W1969312874",
+    "https://openalex.org/W1987320640",
+    "https://openalex.org/W1992909687",
+    "https://openalex.org/W2000484814",
+    "https://openalex.org/W2007320947",
+    "https://openalex.org/W2021203820",
+    "https://openalex.org/W2028744383",
+    "https://openalex.org/W2055760397",
+    "https://openalex.org/W2057404853",
+    "https://openalex.org/W2060651219",
+    "https://openalex.org/W2066513662",
+    "https://openalex.org/W2073889647",
+    "https://openalex.org/W2091379168",
+    "https://openalex.org/W2103610654",
+    "https://openalex.org/W2104065253",
+    "https://openalex.org/W2104341612",
+    "https://openalex.org/W2115693011",
+    "https://openalex.org/W2117879192",
+    "https://openalex.org/W2126566117",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2138935454",
+    "https://openalex.org/W2142568852",
+    "https://openalex.org/W2142936302",
+    "https://openalex.org/W2144597344",
+    "https://openalex.org/W2145606086",
+    "https://openalex.org/W2153088884",
+    "https://openalex.org/W2163710303",
+    "https://openalex.org/W2189466765",
+    "https://openalex.org/W2399761940"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W1507876271",
+   "display_name": "Relações Fisiológicas entre o Sono e a Liberação de Hormônios que Regulam o Apetite",
+   "publication_year": 2011,
+   "cited_by_count": 12,
+   "primary_topic": {
+    "id": "https://openalex.org/T10489",
+    "display_name": "Regulation of Appetite and Obesity",
+    "score": 0.9789999723434448,
+    "subfield": {
+     "id": "https://openalex.org/subfields/2807",
+     "display_name": "Endocrine and Autonomic Systems"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/28",
+     "display_name": "Neuroscience"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/1",
+     "display_name": "Life Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W1584840122",
+    "https://openalex.org/W1969312874",
+    "https://openalex.org/W2000850828",
+    "https://openalex.org/W2015084556",
+    "https://openalex.org/W2016739143",
+    "https://openalex.org/W2034810986",
+    "https://openalex.org/W2045058491",
+    "https://openalex.org/W2045084236",
+    "https://openalex.org/W2064958921",
+    "https://openalex.org/W2064990026",
+    "https://openalex.org/W2070373962",
+    "https://openalex.org/W2115361864",
+    "https://openalex.org/W2119196712",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2132589851",
+    "https://openalex.org/W2148588126",
+    "https://openalex.org/W2161449228"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W1968901291",
+   "display_name": "Sleep Modifies Metabolism",
+   "publication_year": 2012,
+   "cited_by_count": 1,
+   "primary_topic": {
+    "id": "https://openalex.org/T10316",
+    "display_name": "Sleep and related disorders",
+    "score": 0.7202000021934509,
+    "subfield": {
+     "id": "https://openalex.org/subfields/3205",
+     "display_name": "Experimental and Cognitive Psychology"
+    },
+    "field": {
+     "id": "https://openalex.org/fields/32",
+     "display_name": "Psychology"
+    },
+    "domain": {
+     "id": "https://openalex.org/domains/2",
+     "display_name": "Social Sciences"
+    }
+   },
+   "referenced_works": [
+    "https://openalex.org/W1969312874",
+    "https://openalex.org/W2009617223",
+    "https://openalex.org/W2041904172",
+    "https://openalex.org/W2045058491",
+    "https://openalex.org/W2045226525",
+    "https://openalex.org/W2130357926",
+    "https://openalex.org/W2130374874",
+    "https://openalex.org/W2141186476",
+    "https://openalex.org/W2163075259",
+    "https://openalex.org/W4297724288"
+   ]
+  }
+ ]
+}

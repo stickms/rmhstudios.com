@@ -525,6 +525,13 @@ export interface CachedManyOptions {
   l2?: boolean;
   /** How long a miss is remembered. Defaults to `NEGATIVE_TTL_MS`, clamped to `ttlMs`. */
   negativeTtlMs?: number;
+  /**
+   * Store only what the loader answered for. With this set, a key `loadMissing` leaves out of its Map (or maps to
+   * `undefined`) is not stored at all, so the next call asks for it again, and only an explicit `null` is remembered
+   * as a miss. For a loader that can be cut short (a source down, a credit gate shut) and must not record "could not
+   * ask" as "does not exist".
+   */
+  absentIsUnknown?: boolean;
 }
 
 /**
@@ -624,6 +631,7 @@ async function cachedManyUntimed<T>(
     const loaded = await loadMissing(missing);
     for (const key of missing) {
       const value = loaded.get(key);
+      if (value === undefined && opts.absentIsUnknown) continue;
       const stored: unknown = value === null || value === undefined ? NEGATIVE : value;
       if (value !== null && value !== undefined) found.set(key, value);
 

@@ -18,6 +18,7 @@ import { arxivAbsUrl, SOURCES } from '@/lib/rmh-research/scholar/sources';
 import type { Work, WorkVersion } from '@/lib/rmh-research/scholar/types';
 import { HttpError } from '@/lib/http';
 import { CitePanel } from './CitePanel';
+import { NeighboursPanel } from './NeighboursPanel';
 import { CopiesPanel, NoticeBanner, NoticesPanel } from './RecordChecks';
 import { Dock, FallsUnder, Trail } from './chrome';
 import { useFieldNames } from './labels';
@@ -424,6 +425,7 @@ function WorkBody({ work, readAt }: { work: Work; readAt: string | null }) {
         <Folio work={work} lists={lists} text={<><ItsText work={work} /><WorkedOut work={work} witnesses={witnesses} /></>} />
         <ItsTime work={work} hasB={witnesses.some((w) => w.siglum === 'B')} />
         <FallsUnderTree work={work} />
+        <NeighboursPanel workId={work.id} />
         <div className="wk-foot">
           <CopiesPanel copies={work.copies ?? []} workId={work.id} readable={readable} />
           <Versions versions={versionsBeside(work)} />
