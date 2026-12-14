@@ -1,5 +1,5 @@
 /**
- * English word lists: a stop list for ranking, the academic function words a later feature (F6) drops when it
+ * English word lists: a stop list for ranking, the academic function words and everyday words F6 drops when it
  * compares a limitation's words, and a light suffix stemmer. Only Latin-script words are stemmed or stopped.
  */
 
@@ -22,6 +22,44 @@ export const ACADEMIC = new Set(
     'limitation limitations previous future research need needs needed may however therefore relationship ' +
     'relationships associate associated association increase increased decrease decreased also model models factor ' +
     'factors sample samples paper work works further'
+  ).split(' '),
+);
+
+/**
+ * Everyday words of academic prose that name no subject: F6 drops them with `ACADEMIC` when it compares a limitation's
+ * words with later papers, so "little is known", "a direct examination" or "similar changes" never count as a shared
+ * subject. Inflected forms the stemmer would not fold are listed too.
+ */
+export const GENERAL = new Set(
+  (
+    'ability able absence accept account achieve across act action active actual actually add addition additional ' +
+    'address adequate affect aim allow alone along already alter alteration alterations although always among amount ' +
+    'apparent appear appears appeared appropriate approach area argue around aspect assess assume attempt available ' +
+    'average away aware based basis become begin believe benefit best better beyond biological biologically both bring broad ' +
+    'call care carry ' +
+    'case cause certain change changes changed characteristic claim clear clearly close common compare comparison ' +
+    'complete complex comprehensive concern conclude conclusion condition confirm consider consistent constant contain ' +
+    'context continue contrast contribute control correct current currently decide define degree demonstrate depend ' +
+    'describe design despite detail determine develop development difference different difficult direct directly ' +
+    'discuss distinct due early easy element else emerge enable end enough ensure entire error errors especially ' +
+    'establish estimate even event evidence exact examination example exist exists expect experience explain explore ' +
+    'express extend extent fact fail far feature final finally first focus follow form formal frequent full fully ' +
+    'general generally give given good great group grow help high highly hold identify important impossible improve ' +
+    'indicate individual influence information initial instead interact interest interpret involve involved involving ' +
+    'issue item key kind know known large ' +
+    'last late later lead least less likely little long low main mainly major make manner many mark matter mean meaning ' +
+    'measurement measurements mention minor moment much multiple near nearly necessary negative new next normal note ' +
+    'number observe observed observation obtain obvious occur offer often order original overall parallel part partial ' +
+    'participant participants ' +
+    'particular particularly past pattern perform perhaps period person persons place point poor positive possible ' +
+    'potential present primary prior probably problem process produce provide purpose quite range rate rather reach ' +
+    'real reason recent recently reduce reflect regard regarding related relative relatively remain remains represent ' +
+    'report reported reporting reports require rest reveal right role run second see seem select self separate ' +
+    'serious set several shape ' +
+    'significant ' +
+    'significantly similar simple simply since single size small specific stage standard state still strong strongly ' +
+    'subject substantial suggest support sure take term test thing think third topic total toward towards true try turn ' +
+    'type typical understand unit useful usual usually value variable various view way well whole wide word'
   ).split(' '),
 );
 

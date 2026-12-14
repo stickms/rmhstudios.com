@@ -97,22 +97,30 @@ function Row({ row }: { row: ExplainedRow }) {
   );
 }
 
+/** Why OpenAlex was not asked, with when it resets: shared by "Papers like this one" and "Find later papers". */
+export function useSpendReason() {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  const time = useTime();
+  return (openalex: SourceStatus['openalex'], untilIso: string | null): string | null => {
+    const until = untilIso ? time(untilIso) : '';
+    return openalex === 'shut'
+      ? t('rr-nb-shut', { defaultValue: "The site's OpenAlex allowance for today is low, so lists wait until {{time}}.", time: until })
+      : openalex === 'lane-spent'
+        ? t('rr-nb-lane-spent', { defaultValue: "Today's share of OpenAlex lists for these tools is spent. It resets at {{time}}.", time: until })
+        : openalex === 'member-spent'
+          ? t('rr-nb-member-spent', { defaultValue: "You have used today's {{n}} OpenAlex lists. They reset at {{time}}.", n: fig(COSCI_MEMBER_CREDITS_PER_DAY), time: until })
+          : openalex === 'partial'
+            ? t('rr-nb-partial', { defaultValue: 'OpenAlex stopped answering part way, so this list is short. Ask again later.' })
+            : null;
+  };
+}
+
 function StatusLine({ status, readAt }: { status: SourceStatus; readAt: string }) {
   const { t } = useTranslation(NS);
   const fig = useFig();
   const day = useDay();
-  const time = useTime();
-  const until = status.until ? time(status.until) : '';
-  const reason =
-    status.openalex === 'shut'
-      ? t('rr-nb-shut', { defaultValue: "The site's OpenAlex allowance for today is low, so lists wait until {{time}}.", time: until })
-      : status.openalex === 'lane-spent'
-        ? t('rr-nb-lane-spent', { defaultValue: "Today's share of OpenAlex lists for these tools is spent. It resets at {{time}}.", time: until })
-        : status.openalex === 'member-spent'
-          ? t('rr-nb-member-spent', { defaultValue: "You have used today's {{n}} OpenAlex lists. They reset at {{time}}.", n: fig(COSCI_MEMBER_CREDITS_PER_DAY), time: until })
-          : status.openalex === 'partial'
-            ? t('rr-nb-partial', { defaultValue: 'OpenAlex stopped answering part way, so this list is short. Ask again later.' })
-            : null;
+  const reason = useSpendReason()(status.openalex, status.until);
   return (
     <p className="rr-nb-status" dir="auto">
       {t('rr-nb-read', { defaultValue: 'OpenAlex, read {{day}}', day: day(readAt) })}

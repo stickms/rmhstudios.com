@@ -220,7 +220,13 @@ function ReaderCard({
         />
       </div>
       <div className="rd-card-block">
-        <PassagesPanel api={api} paperKey={work.id} quoteSource={(n) => quoteSourceFor(rec, n)} keeping={keeping} />
+        <PassagesPanel
+          api={api}
+          paperKey={work.id}
+          quoteSource={(n) => quoteSourceFor(rec, n)}
+          keeping={keeping}
+          followupsFor={/^W\d{2,12}$/.test(work.id) ? work.id : undefined}
+        />
       </div>
     </div>
   );
