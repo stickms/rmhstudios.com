@@ -5,7 +5,7 @@ import { ArchivedCopyLabel } from '@/components/posts-plus/ArchivedCopyLabel';
 import { api } from '@/lib/contract/client';
 import { ogOembedApi } from '@/lib/unfurl/oembed.contract';
 import { hostOf } from '@/lib/unfurl/parse';
-import { tidyLinkTitle } from '@/lib/unfurl/title';
+import { tidyLinkTitle, titleFromUrl } from '@/lib/unfurl/title';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 import { useSafeHref } from '@/components/safety/SafeLink';
@@ -29,7 +29,11 @@ const ogCache = new Map<string, OgData | null>();
 interface LinkPreviewProps {
   url: string;
   className?: string;
-  /** Called once the card turns out to have nothing to show, so the post can keep its link in the text. */
+  /**
+   * Called when the link cannot be drawn as a card at all (not an http(s) URL), so the post keeps its link in the text.
+   * A page that could not be READ still gets a card (its host and a title from its path), so the row never changes
+   * height when the answer lands.
+   */
   onUnavailable?: () => void;
 }
 
@@ -91,10 +95,10 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
   // check as the post's text link, or a flagged site would still be one click away.
   const safeHref = useSafeHref(data?.archivedUrl ?? url);
 
-  const empty = !data || (!data.title && !data.description);
+  const urlHost = hostOf(url);
   useEffect(() => {
-    if (!loading && empty) onUnavailable?.();
-  }, [loading, empty, onUnavailable]);
+    if (!urlHost) onUnavailable?.();
+  }, [urlHost, onUnavailable]);
 
   if (loading) {
     // The ref lives on the placeholder so the observer has a target to watch while the preview is still deferred; it
@@ -102,11 +106,16 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
     return <LinkPreviewSkeleton ref={ref} className={className} />;
   }
 
-  if (!data || empty) return null;
+  if (!urlHost) return null;
 
-  const host = hostOf(url) || data.siteName;
-  const thumb = !!data.image && !imgError;
-  const title = data.title ? tidyLinkTitle(data.title, data.siteName, host) : null;
+  // A page we could not read (it refused us, it is all script, it has no title) is still a card: the host, its icon
+  // from Google's favicon service through our proxy, and a title from the URL's own path.
+  const read = !!data && !!(data.title || data.description);
+  const host = urlHost || data?.siteName || '';
+  const thumb = read && !!data?.image && !imgError;
+  const title = read && data?.title ? tidyLinkTitle(data.title, data.siteName, host) : read ? null : titleFromUrl(url);
+  const icon = data?.icon ?? `/api/image-proxy?url=${encodeURIComponent(`https://www.google.com/s2/favicons?domain=${urlHost}&sz=64`)}`;
+  const description = read ? data?.description : null;
 
   // One card, Meniscus's link pool: the page's own picture on top when it has one (never a stand-in), then the
   // favicon and host in the muted meta size, the title, one line of description, and a pearl droplet with an arrow
@@ -120,10 +129,10 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
       className={cn('lq-link', className, arrival)}
     >
       <span className="lq-link__text">
-        {data.archivedUrl && <ArchivedCopyLabel archivedAt={data.archivedAt} />}
+        {data?.archivedUrl && <ArchivedCopyLabel archivedAt={data.archivedAt} />}
         <span className="lq-link__host">
-          {data.icon && !iconError ? (
-            <img src={data.icon} alt="" loading="lazy" decoding="async" onError={() => setIconError(true)} />
+          {icon && !iconError ? (
+            <img src={icon} alt="" loading="lazy" decoding="async" onError={() => setIconError(true)} />
           ) : (
             <Globe aria-hidden />
           )}
@@ -134,16 +143,16 @@ export function LinkPreview({ url, className = '', onUnavailable }: LinkPreviewP
             {title}
           </span>
         )}
-        {data.description && (
+        {description && (
           <span dir="auto" className="lq-link__deck">
-            {data.description}
+            {description}
           </span>
         )}
       </span>
       {thumb ? (
         <span className="lq-link__thumb">
           <img
-            src={data.image ?? undefined}
+            src={data?.image ?? undefined}
             alt=""
             loading="lazy"
             decoding="async"
