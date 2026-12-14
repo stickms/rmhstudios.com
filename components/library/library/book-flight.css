@@ -1,0 +1,163 @@
+/* THE BOOK FLIGHT (owner, 2026-12-14: "i want it to be more avant-garde and amazing and awe-inspiring", "ensure
+   whatever effect we have is also mobile friendly"). Opening a book no longer crops the cover into a slab and
+   cross-fades the shelf: the book leaves the shelf and comes to you.
+
+     1. the volume lifts off its plinth and flies to the middle of the screen, turning to face you as it comes; the
+        page goes dark behind it (the scrim is the reader's own ground, so nothing changes colour later);
+     2. the front board swings open on its spine like a lid, and light spills out from between the pages (the way a
+        laptop's screen lights its lid as it opens), then five leaves riffle over after it;
+     3. the reader loads underneath meanwhile; when its first spread is drawn, the open book settles onto it and the
+        layer fades, so the book you were holding is the book you are reading.
+
+   On a phone the reader shows one page, so the book stays centred and the board and leaves swing away out of sight
+   instead of making a left-hand page. book-flight.ts owns the timeline (Web Animations, compositor-only transforms
+   and opacity); this sheet is the object. Under Still there is no flight: the book opens the way it always did.
+
+   References (docs/design-sources.md, SR1/SR2, ideas only): Aardvark Book Club (books as hardbound volumes with real
+   board thickness, moving in space), FUSIO's refrigeration experience (a hinged object swinging open on a dark
+   stage, lit from inside), Potential Motors (a product brought forward to the viewer before it opens).
+
+   COST: one fixed layer of about a dozen boxes, transforms and opacity only, for about 1.2s plus the reader's load;
+   removed afterwards. Nothing at rest. */
+
+.lib-flight {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-book-flight);
+  pointer-events: none;
+  perspective: 2000px;
+  perspective-origin: 50% 46%;
+  contain: strict;
+}
+
+/* The ground: the reader's background, with the shelf's plinth grown into a pool of light under the book. */
+.lib-flight__scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(60% 34% at 50% 74%, color-mix(in oklab, var(--site-accent) 16%, transparent), transparent 70%),
+    var(--site-bg);
+  opacity: 0;
+}
+
+/* Everything that moves when the book settles onto the reader's spread. */
+.lib-flight__rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+/* The closed book's footprint at its resting place; it slides right as it opens, so the spread ends up centred. */
+.lib-flight__stage {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+/* Its contact shadow, on the pool of light. */
+.lib-flight__stage::after {
+  content: '';
+  position: absolute;
+  inset-inline: -12%;
+  inset-block-end: -9%;
+  block-size: 10%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--site-text) 30%, transparent), transparent);
+  transform: translateZ(-40px);
+}
+
+.lib-flight__book {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: 50% 50%;
+}
+
+/* The page block: the right-hand page, lying under everything, with the glow that spills out as the board lifts. */
+.lib-flight__block {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px var(--site-radius-sm) var(--site-radius-sm) 2px;
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.16), transparent 14%),
+    rgb(246 244 240);
+  box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.45);
+  transform: translateZ(-8px);
+}
+/* The light that spills out as the board lifts: a bloom of the signal behind the book, rising and falling with the
+   opening (a light under the paper would only tint it). */
+.lib-flight__glow {
+  position: absolute;
+  inset: -30% -40%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--site-accent) 42%, transparent),
+    color-mix(in oklab, var(--site-accent) 12%, transparent) 55%,
+    transparent
+  );
+  transform: translateZ(-60px);
+  opacity: 0;
+}
+
+/* A leaf: paper hinged on the spine, shaded toward the gutter. Both faces are paper. */
+.lib-flight__leaf {
+  position: absolute;
+  inset: 1px 2px 1px 0;
+  border-radius: 0 var(--site-radius-sm) var(--site-radius-sm) 0;
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.14), transparent 22%),
+    rgb(250 249 246);
+  transform-origin: left center;
+  transform: translateZ(calc(-1px * var(--i)));
+}
+
+/* The front board: the shelf's cover on the outside, the endpaper inside; hinged on the spine. */
+.lib-flight__board {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+}
+.lib-flight__front,
+.lib-flight__inside {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 2px var(--site-radius-sm) var(--site-radius-sm) 2px;
+  backface-visibility: hidden;
+}
+.lib-flight__front {
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
+}
+.lib-flight__inside {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(to left, rgb(0 0 0 / 0.3), transparent 18%),
+    hsl(var(--book-hue, 220) 22% 20%);
+}
+
+/* The shelf's cover, cloned at its own size and scaled up to the board, so its type keeps its proportions. */
+.lib-flight .lib-flight__cover {
+  position: absolute;
+  /* Physical: the clone is scaled from its top-left corner, in either direction of text. */
+  top: 0;
+  left: 0;
+  margin: 0;
+  max-width: none;
+  aspect-ratio: auto;
+  transform-origin: 0 0;
+  transition: none;
+  box-shadow: none;
+  will-change: auto;
+}
+.lib-flight .lib-flight__cover::before,
+.lib-flight .lib-flight__cover::after,
+.lib-flight .lib-flight__cover .lib-book__leaf {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .lib-flight__scrim {
+    background: Canvas;
+  }
+  .lib-flight__glow {
+    display: none;
+  }
+}
