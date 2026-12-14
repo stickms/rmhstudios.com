@@ -8,8 +8,8 @@ import { verifyUnsubToken, type UnsubList } from '@/lib/email/unsubscribe';
  * /api/email/unsubscribe?token=... — PUBLIC, no login required.
  *
  * CAN-SPAM-compliant unsubscribe from the weekly digest and the admin mailing
- * lists (`?list=announcements|product`) and the Logs-and-News email (`?list=logs`), split by method so a
- * GET never writes (redesign audit C2):
+ * lists (`?list=announcements|product`), the Logs-and-News email (`?list=logs`) and the RMH Research
+ * weekly watch email (`?list=research`), split by method so a GET never writes (redesign audit C2):
  *
  * - **GET** verifies the signed token and returns a confirmation page with one
  *   button. It changes nothing. Mail security scanners (Outlook Safe Links,
@@ -82,8 +82,8 @@ const failed = (error: unknown): Response => {
 type List = UnsubList;
 
 /**
- * The preference column each list turns off. `logs` has none: its email switch lives on each of the member's
- * reading subscriptions, so the link turns email off on all of them.
+ * The preference column each list turns off. `logs` and `research` have none: their email switch lives on each of
+ * the member's reading subscriptions or research watches, so the link turns email off on all of them.
  */
 const COLUMNS: Partial<Record<List, 'emailDigest' | 'emailAnnouncements' | 'emailProduct'>> = {
   digest: 'emailDigest',
@@ -96,6 +96,7 @@ const NAMES: Record<List, string> = {
   announcements: 'site announcement emails',
   product: 'product news emails',
   logs: 'emails about new Logs and News',
+  research: 'weekly RMH Research emails about the topics you watch',
 };
 
 const listOf = (url: URL): List | null => {
@@ -153,6 +154,11 @@ export const Route = createFileRoute('/api/email/unsubscribe')({
               update: { [column]: false },
             });
             invalidateNotificationPrefs(userId);
+          } else if (list === 'research') {
+            await prisma.researchWatch.updateMany({
+              where: { userId, email: true },
+              data: { email: false },
+            });
           } else {
             await prisma.readingSubscription.updateMany({
               where: { userId, email: true },

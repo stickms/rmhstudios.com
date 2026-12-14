@@ -48,7 +48,7 @@ export async function topicMatches(q: string): Promise<{ query: string; matches:
 }
 
 /** A pick's name and paper count from its single record; null when OpenAlex does not hold it. */
-async function pickInfo(ref: TopicPickRef): Promise<TopicPick | null> {
+export async function pickInfo(ref: TopicPickRef): Promise<TopicPick | null> {
   const info = await cached<{ name: string; works: number } | null>(
     `rr:oa:entity:v1:${ref.kind}:${ref.id}`,
     WEEK_MS,

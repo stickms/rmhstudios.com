@@ -117,6 +117,8 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/research/sources` | `GET` | `lib/rmh-research/api/research.sources.server.ts` |
 | `/api/research/suggest` | `GET` | `lib/rmh-research/api/research.suggest.server.ts` |
 | `/api/research/topic` | `GET` | `lib/rmh-research/api/research.topic.server.ts` |
+| `/api/research/watches` | `GET` `POST` | `lib/rmh-research/api/research.watches.server.ts` |
+| `/api/research/watches/item` | `DELETE` `PATCH` | `lib/rmh-research/api/research.watches.item.server.ts` |
 | `/api/research/work` | `GET` | `lib/rmh-research/api/research.work.server.ts` |
 | `/api/research/work/citations` | `GET` | `lib/rmh-research/api/research.work.citations.server.ts` |
 | `/api/research/work/followups` | `POST` | `lib/rmh-research/api/research.work.followups.server.ts` |

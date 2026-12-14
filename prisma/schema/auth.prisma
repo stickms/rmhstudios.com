@@ -791,6 +791,8 @@ model User {
   researchSavedWorks ResearchSavedWork[]
   // RMH Research: highlights and margin notes on saved papers (research.prisma)
   researchHighlights ResearchHighlight[]
+  // RMH Research: weekly watches on keywords and topics (research.prisma)
+  researchWatches    ResearchWatch[]
 
   @@index([isBot])
   @@index([followerCount])
