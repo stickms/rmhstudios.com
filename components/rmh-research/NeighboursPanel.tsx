@@ -20,6 +20,7 @@ import {
 } from '@/lib/rmh-research/cosci.contract';
 import { neighboursQueryOptions } from '@/lib/rmh-research/cosci.queries';
 import { NEIGHBOURS_EXAMPLE } from '@/lib/rmh-research/examples';
+import { useArrival } from './arrive';
 import { useFig } from './fig';
 import { Address, Branch, sectionId, Therefore, Tree } from './notation';
 import { LedgerSkeleton, PaperA, SourceError } from './rows';
@@ -174,10 +175,15 @@ function List({ data, strand }: { data: NeighboursResponse; strand: Strand }) {
 
 function StrandList({ id, strand, enabled }: { id: string; strand: Strand; enabled: boolean }) {
   const q = useQuery(neighboursQueryOptions(id, strand, enabled));
+  const arrive = useArrival(!q.isPending);
   if (!enabled) return null;
   if (q.isPending) return <LedgerSkeleton rows={3} />;
   if (q.isError) return <SourceError onRetry={() => void q.refetch()} />;
-  return <List data={q.data} strand={strand} />;
+  return (
+    <div className={arrive || undefined}>
+      <List data={q.data} strand={strand} />
+    </div>
+  );
 }
 
 function Example() {
