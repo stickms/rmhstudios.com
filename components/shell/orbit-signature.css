@@ -1,0 +1,303 @@
+/* Orbit's signature (owner, 2026-12-14: "make the design much more unique across the website"). Five marks every site
+   page carries, so a screenshot of any page reads as this studio's and no other's. Each one is drawn once, by the shell
+   or a shared primitive, never per page:
+
+   1. THE FIELD. A halftone dot grid, the globe's own dots, over the top of every page, fading out as it falls, with a
+      faint warm light from the accent behind the title. Two gradients on the shell's ::before: one paint, it scrolls
+      with the page (absolute, never fixed: nothing new at a screen edge for Safari's bars to sample).
+   2. THE INSTRUMENT HEAD. Every page title (PageLayout, ColumnHeader) has a mono readout of where you are above it
+      (`rmhstudios.com/communities`, PageKicker.tsx) with an orbit glyph whose satellite turns once on arrival, the
+      title in the display cut ending on the studio's ORBIT FULL STOP (an accent dot in a hairline ring), and a
+      measuring rule under the whole head: fine ticks every 8px, tall ticks every 64px, an accent zero mark at the
+      inline start, fading out toward the end.
+   3. THE ORBITING EMPTY STATE. The empty state's rings carry a satellite in the accent that circles the outer ring once
+      every 14s.
+   4. THE POINTER LIGHT. Posts, cards, list rows and store tiles take a soft accent light at the pointer
+      (use-site-spotlight.ts), fine pointers only.
+   5. THE CLOCK DIAL. The margin's local time is read off a small dial with two hands (LocalClock.tsx).
+
+   COST (design.md section 1). Nothing here paints every frame. The field and the rule are static gradients, one paint
+   each. The glyph's turn and the dot's landing run once per page arrival (1.2s, transform only, compositor). The empty
+   state's satellite is a 14s transform-only rotation on one 8px element, on the compositor; it is paused while off
+   screen by the browser's own animation throttling and not run at all under Still or reduced motion. The pointer light
+   writes two custom properties on one element per pointer move (no layout read but that element's rect).
+
+   STILL (`html[data-jelly-motion='still']`, reduced motion): the glyph, the dot and the satellite rest in place; the
+   light still follows the pointer (it is light, not motion). Every colour is a `--site-*` token, so Day, Night and every
+   bought theme draw it; logical properties throughout, so Arabic mirrors. */
+
+/* ── 1. The field ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.site-shell::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: min(820px, 110svh);
+  pointer-events: none;
+  background:
+    radial-gradient(
+      60% 46% at 50% 0%,
+      color-mix(in oklab, var(--site-accent) 9%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+        circle at 1px 1px,
+        color-mix(in oklab, var(--site-text) 15%, transparent) 0 1px,
+        transparent 1.4px
+      )
+      0 0 / 22px 22px;
+  mask-image: linear-gradient(black, rgb(0 0 0 / 0.55) 45%, transparent);
+}
+.style-graphite .site-shell::before {
+  background:
+    radial-gradient(
+      60% 46% at 50% 0%,
+      color-mix(in oklab, var(--site-accent) 14%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+        circle at 1px 1px,
+        color-mix(in oklab, var(--site-text) 13%, transparent) 0 1px,
+        transparent 1.4px
+      )
+      0 0 / 22px 22px;
+}
+@media (forced-colors: active) {
+  .site-shell::before {
+    display: none;
+  }
+}
+
+/* ── 2. The instrument head ─────────────────────────────────────────────────────────────────────────────────────── */
+
+.site-shell .page-heading {
+  position: relative;
+  padding-block-end: 22px;
+}
+/* The measuring rule: fine ticks every 8px, tall ticks every 64px, the accent zero mark, all fading out toward the
+   inline end. */
+.site-shell .page-heading::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  block-size: 9px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--site-accent), var(--site-accent)) 0 100% / 2px 9px no-repeat,
+    repeating-linear-gradient(to right, var(--site-edge) 0 1px, transparent 1px 64px) 0 100% / 100% 9px no-repeat,
+    repeating-linear-gradient(to right, var(--site-border) 0 1px, transparent 1px 8px) 0 100% / 100% 4px no-repeat,
+    linear-gradient(var(--site-border), var(--site-border)) 0 100% / 100% 1px no-repeat;
+  mask-image: linear-gradient(to right, black 40%, transparent);
+}
+[dir='rtl'] .site-shell .page-heading::after {
+  background-position: 100% 100%;
+  mask-image: linear-gradient(to left, black 40%, transparent);
+}
+
+/* The readout above the title. Decoration for the eye (the title names the page); the screen reader hears the title. */
+.page-heading__meta {
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.page-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0;
+  color: var(--site-text-muted);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.page-kicker > bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.page-kicker__path {
+  color: var(--site-text);
+}
+/* The orbit glyph: a hairline ring, an ink core, and the accent satellite on the ring, which makes one turn when the
+   page arrives. */
+.page-kicker__orbit {
+  position: relative;
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 1px solid var(--site-edge);
+  border-radius: 50%;
+  corner-shape: round;
+}
+.page-kicker__orbit::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-text);
+}
+.page-kicker__orbit::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: radial-gradient(circle at 50% 0%, var(--site-accent) 0 2.5px, transparent 3px);
+  transform: rotate(45deg);
+  animation: orbit-turn 1.2s var(--ease-orbit) both;
+}
+@keyframes orbit-turn {
+  from {
+    transform: rotate(-315deg);
+  }
+}
+
+/* The title: larger, in the display cut, ending on the orbit full stop. */
+.site-shell .page-heading .t-title {
+  font-size: clamp(34px, 2.4vw + 22px, 52px);
+  line-height: 1.02;
+  letter-spacing: -0.042em;
+}
+.page-heading__dot {
+  display: inline-block;
+  inline-size: 0.19em;
+  block-size: 0.19em;
+  margin-inline-start: 0.07em;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--site-accent);
+  box-shadow:
+    0 0 0 0.07em var(--site-bg),
+    0 0 0 calc(0.07em + 1px) color-mix(in oklab, var(--site-accent) 55%, transparent);
+  vertical-align: baseline;
+  animation: orbit-land 0.9s 0.15s var(--ease-orbit) both;
+}
+@keyframes orbit-land {
+  from {
+    transform: scale(0);
+  }
+}
+:is(:lang(ar), :lang(ur), :lang(fa)) .site-shell .page-heading .t-title {
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+/* ── 3. The orbiting empty state ────────────────────────────────────────────────────────────────────────────────── */
+
+.site-shell [data-slot='empty-state'] {
+  position: relative;
+}
+/* The satellite rides a 96px box laid exactly over the rings (the block's ::before, liquid.css), turning about its
+   centre; its 8px dot sits on the outer ring (r 47.5). */
+.site-shell [data-slot='empty-state']::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 32px;
+  inset-inline-start: calc(50% - 48px);
+  inline-size: 96px;
+  block-size: 96px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: radial-gradient(circle at 50% 0.5px, var(--site-accent) 0 4px, transparent 4.5px);
+  pointer-events: none;
+  animation: orbit-spin 14s linear infinite;
+}
+@keyframes orbit-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+/* ── 4. The pointer light (use-site-spotlight.ts sets `--spot-x`, `--spot-y` and `data-spot`) ──────────────────────── */
+
+@property --spot-a {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+.site-shell [data-spot] {
+  background-image: radial-gradient(
+    320px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+    color-mix(in oklab, var(--site-accent) var(--spot-a), transparent),
+    transparent 70%
+  );
+  transition: --spot-a 360ms var(--ease-orbit);
+}
+.site-shell [data-spot='hot'] {
+  --spot-a: 9%;
+  transition-duration: 160ms;
+}
+.style-graphite .site-shell [data-spot='hot'] {
+  --spot-a: 13%;
+}
+
+/* A store item's picture well (components/shop/ItemPicture.tsx) stands on the same field: the dot grid under a soft
+   light from above, so a name colour or a badge reads as an object on a stage. Only the plain well: a banner or a
+   theme paints its own picture. */
+.site-shell [data-slot='item-picture']:not([style]) {
+  background-image:
+    radial-gradient(80% 70% at 50% 18%, color-mix(in oklab, var(--site-surface) 70%, transparent), transparent 72%),
+    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 14%, transparent) 0 1px, transparent 1.4px);
+  background-size:
+    100% 100%,
+    14px 14px;
+  background-position: 0 0, 7px 7px;
+}
+
+/* ── 5. The clock dial (LocalClock.tsx) ─────────────────────────────────────────────────────────────────────────── */
+
+.site-margin__dial {
+  position: relative;
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  border: 1px solid var(--site-edge);
+  border-radius: 50%;
+  corner-shape: round;
+  background: radial-gradient(circle, var(--site-accent) 0 1.5px, transparent 2px);
+}
+.site-margin__dial > span {
+  position: absolute;
+  inset-inline-start: calc(50% - 0.75px);
+  inset-block-end: 50%;
+  inline-size: 1.5px;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-text);
+  transform-origin: 50% 100%;
+  transform: rotate(var(--a, 0deg));
+  transition: transform 600ms var(--ease-orbit);
+}
+.site-margin__dial > span:first-child {
+  block-size: 5px;
+}
+.site-margin__dial > span:last-child {
+  block-size: 7px;
+  background: var(--site-text-muted);
+}
+
+/* ── Still ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+html[data-jelly-motion='still'] .page-kicker__orbit::after,
+html[data-jelly-motion='still'] .page-heading__dot,
+html[data-jelly-motion='still'] .site-shell [data-slot='empty-state']::after {
+  animation: none;
+}
+html[data-jelly-motion='still'] .site-margin__dial > span {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-kicker__orbit::after,
+  .page-heading__dot,
+  .site-shell [data-slot='empty-state']::after {
+    animation: none;
+  }
+  .site-margin__dial > span {
+    transition: none;
+  }
+}

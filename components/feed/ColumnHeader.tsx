@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { PageKicker } from './PageKicker';
 
 type ColumnHeaderProps = {
   /** Heading text. Omit for a header that is entirely custom (see `children`). */
@@ -61,10 +62,16 @@ export function ColumnHeader({
   if (title && !children && headingLevel === 'h1') {
     return (
       <header data-slot="page-header" className={cn('page-heading', className)}>
+        <div className="page-heading__meta">
+          <PageKicker />
+        </div>
         <div className="page-heading__content">
           <div className="min-w-0">
             <h1 className="t-title">
-              <span className="block min-w-0 break-words">{title}</span>
+              <span className="block min-w-0 break-words">
+                {title}
+                <span className="page-heading__dot" aria-hidden />
+              </span>
             </h1>
           </div>
           {actions && <div data-slot="page-header-action">{actions}</div>}
