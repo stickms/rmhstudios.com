@@ -559,7 +559,10 @@ const BUDGETS = {
   // body). CI measured 823.6 KB against 822.9 KB: the shell's new pieces every page carries (the halftone globe's SVG
   // first paint and degree bezel, its theme palette reader, the margin's local clock, the /credits route record and the
   // Home route's lazy-chunk import), plus about 300 B headroom. three.js and the laptop scene stay a lazy chunk.
-  entryRaw: 843_700,
+  // Orbit sweep (2026-12-14): entry RAISED 843,700 -> 844,300 B (+600, OPT-01, named in the PR body). CI measured
+  // 823.9 KB against 823.9 KB, tens of bytes over: the Home route's loader now waits 150 ms for the announcement and
+  // otherwise places it under the stations (no first-paint shift), plus about 500 B headroom.
+  entryRaw: 844_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
