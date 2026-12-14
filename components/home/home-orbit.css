@@ -180,7 +180,8 @@
   inline-size: 55%;
   background:
     radial-gradient(70% 60% at 60% 55%, color-mix(in oklab, var(--site-accent) 10%, transparent), transparent 70%),
-    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 14%, transparent) 0 1px, transparent 1.4px) 0 0 / 14px 14px;
+    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 14%, transparent) 0 1px, transparent 1.4px)
+      0 0 / 14px 14px;
   mask-image: linear-gradient(to left, black 30%, transparent);
   pointer-events: none;
 }
@@ -390,7 +391,7 @@
 }
 .home-skel--kicker {
   grid-area: kicker;
-  inline-size: 180px;
+  inline-size: 48px;
   block-size: 20px;
   margin-block-end: 12px;
 }
@@ -454,11 +455,7 @@
 .home-st__top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-.home-st__n {
-  color: var(--site-accent);
-  font-weight: 600;
+  justify-content: flex-end;
 }
 .home-st__go {
   inline-size: 16px;

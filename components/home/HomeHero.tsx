@@ -4,8 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, LayoutGrid, Play } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { releaseGenre } from '@/components/feed/FeedRelease';
-import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import type { FeedItem } from '@/lib/feed-types';
 import { HomeObject } from './HomeObject';
 import './home-orbit.css';
@@ -14,8 +12,8 @@ import './home-orbit.css';
  * Home's hero (Orbit, 2026-12-14, second cut): the studio's latest release as one compact deck, so the feed starts on
  * the first screen of a phone (owner: "I want the feed to be more easily accessible without scrolling").
  *
- * A plate on the card curve. On the inline-start side the words: the kicker (the accent "New" badge, then the tagline
- * "RMH Studios Presents" and the genre or date in mono; owner, 2026-12-14), the headline rising through a mask line by
+ * A plate on the card curve. On the inline-start side the words: the accent "New" badge alone (no eyebrow
+ * text; owner, 2026-12-14), the headline rising through a mask line by
  * line, the lede (wide screens only) and two actions
  * (the release's own primary, a secondary to everything of its kind). On the inline-end side the OBJECT: a laptop on
  * a plinth showing the release's banner, in 3D once the page is idle (HomeObject.tsx). Under the whole deck the
@@ -27,7 +25,6 @@ import './home-orbit.css';
  */
 export function HomeHero({ item }: { item: FeedItem | null }) {
   const { t } = useTranslation('feed');
-  const fmt = useLocaleFormat();
   const id = useId();
   const headingId = `${id}-h`;
   if (!item) return <HomeHeroFallback />;
@@ -37,8 +34,6 @@ export function HomeHero({ item }: { item: FeedItem | null }) {
   const game = item.type === 'game_announcement';
   const app = item.type === 'app_announcement';
   const product = game || app;
-  const genre = releaseGenre(t, item);
-  const presents = t('home-hero-presents', { defaultValue: 'RMH Studios Presents' });
   const cta = game
     ? t('release-play', { defaultValue: 'Play now' })
     : app
@@ -46,9 +41,6 @@ export function HomeHero({ item }: { item: FeedItem | null }) {
       : t('release-read', { defaultValue: 'Read' });
   const banner = item.bannerPath ?? item.imagePath ?? null;
   const title = item.title ?? '';
-  // A catalog release carries a placeholder date; only a post's date is real, so only a post shows one.
-  const dated =
-    !product && item.createdAt ? fmt.date(item.createdAt, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
 
   return (
     <section className="home-hero" aria-labelledby={headingId} data-slot="home-hero">
@@ -56,11 +48,6 @@ export function HomeHero({ item }: { item: FeedItem | null }) {
         <Badge variant="solid" className="home-badge">
           {t('home-hero-new', { defaultValue: 'New' })}
         </Badge>
-        <span className="home-mono">
-          <bdi>{presents}</bdi>
-          <span aria-hidden> · </span>
-          {dated ? <time dateTime={item.createdAt}>{dated}</time> : <bdi>{genre}</bdi>}
-        </span>
       </p>
       <div className="home-hero__words">
         <h1 id={headingId} className="home-hero__title" data-long={title.length > 24 ? '' : undefined}>

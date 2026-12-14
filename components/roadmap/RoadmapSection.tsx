@@ -16,7 +16,6 @@ export function RoadmapSection() {
           so its position:sticky pinning survives inside AnimatedMain. The old
           intro card's copy is folded into the subtitle. */}
       <PinnedHero
-        eyebrow={t("hero-eyebrow", { defaultValue: "Roadmap" })}
         title={
           <>
             {t("hero-heading-line1", { defaultValue: "The road" })}{" "}
