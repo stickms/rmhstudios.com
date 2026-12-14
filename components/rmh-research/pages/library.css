@@ -155,3 +155,44 @@
 .rr .rr-cn-and { color: var(--rr-ink2); }
 .rr .rr-cn-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
 .rr .rr-cn-why { display: block; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); overflow-wrap: anywhere; }
+
+/* The library map (PR3, F7c): an arc diagram down the page. Rows are the map; arcs sit in a gutter at their start
+   edge, bowing out by their span. Line kinds differ by dash and are named in the legend, never by colour alone. */
+.rr .rr-map { display: grid; gap: 14px; --rr-map-gutter: 72px; }
+@media (min-width: 900px) { .rr .rr-map { --rr-map-gutter: 168px; } }
+.rr .rr-map-count, .rr .rr-map-thin { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; }
+.rr .rr-map-count { color: var(--rr-ink2); }
+.rr .rr-map-thin { color: var(--rr-pencil-ink); }
+.rr .rr-map-legend { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .rr-map-legend li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.rr .rr-map-key { flex: none; overflow: visible; }
+.rr .rr-map-body { position: relative; display: grid; grid-template-columns: var(--rr-map-gutter) minmax(0, 1fr); padding-block-start: 8px; border-block-start: var(--rr-c) solid var(--rr-ink); }
+.rr .rr-map-gutter { position: relative; grid-column: 1; grid-row: 1; min-inline-size: 0; }
+.rr .rr-map-arcs { position: absolute; inset-block-start: 0; inset-inline-start: 0; overflow: visible; }
+.rr .rr-map-arcs:dir(rtl) { transform: scaleX(-1); }
+.rr .rr-map-groups { grid-column: 2; grid-row: 1; display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; min-inline-size: 0; }
+.rr .rr-map-group-h { margin: 0; padding-block: 6px 2px; padding-inline-start: 14px; font-size: var(--rr-type-s); font-weight: var(--rr-w-label); color: var(--rr-ink); }
+.rr .rr-map-group-n { margin-inline-start: 6px; font-weight: var(--rr-w-text); color: var(--rr-ink2); }
+.rr .rr-map-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.rr .rr-map-row { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; min-inline-size: 0; }
+.rr .rr-map-row-main { display: grid; gap: 1px; padding-block: 4px 8px; min-inline-size: 0; }
+.rr .rr-map-dot { display: inline-block; inline-size: 9px; block-size: 9px; margin-block-start: 18px; margin-inline-start: -4.5px; border: 1.5px solid var(--rr-ink); border-radius: 50%; background: var(--rr-ground); box-sizing: border-box; }
+.rr .rr-map-legend .rr-map-dot { margin: 0; }
+.rr .rr-map-dot[data-mine='true'] { background: var(--rr-ink); }
+.rr .rr-map-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-m); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
+.rr a.rr-map-title bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.rr a.rr-map-title:hover bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.rr .rr-map-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rr-map-links { font-size: var(--rr-type-xs); line-height: 1.4; color: var(--rr-pencil-ink); }
+.rr .rr-map-arc { fill: none; stroke: var(--rr-ink2); stroke-width: 1; stroke-linecap: round; stroke-opacity: 0.5; }
+.rr .rr-map-key .rr-map-arc { stroke-opacity: 1; }
+.rr .rr-map-arc--cites { stroke: var(--rr-ink); }
+.rr .rr-map-arc--shared-refs { stroke: var(--rr-pencil-ink); stroke-dasharray: 7 4; }
+.rr .rr-map-arc--related { stroke: var(--rr-ink2); stroke-dasharray: 0.5 4; stroke-width: 1.6; }
+.rr .rr-map-head { fill: var(--rr-ink); fill-opacity: 0.6; }
+.rr .rr-map-arc[data-state='off'] { opacity: 0.12; }
+.rr .rr-map-arc[data-state='on'] { stroke-opacity: 1; }
+.rr .rr-map-row[data-state='on'] .rr-map-dot { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-jelly-motion='still']) .rr .rr-map-arc { transition: opacity var(--rr-t-hover) linear; }
+}

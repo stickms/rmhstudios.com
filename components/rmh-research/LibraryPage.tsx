@@ -424,6 +424,7 @@ function Views({ s }: { s: LibrarySearch }) {
   const views = [
     [undefined, t('rr-lib-view-papers', { defaultValue: 'Your papers' })],
     ['connections', t('rr-lib-view-connections', { defaultValue: 'How they connect' })],
+    ['map', t('rr-lib-view-map', { defaultValue: 'As a map' })],
   ] as const;
   return (
     <nav className="lb-words lb-views" aria-label={t('rr-lib-views', { defaultValue: 'Views of your library' })}>
@@ -500,10 +501,10 @@ function Shelf() {
         }
       />
       <Views s={s} />
-      {s.view === 'connections' ? (
+      {s.view ? (
         <>
           {tagCloud}
-          <LibraryConnections tag={s.tag} />
+          <LibraryConnections tag={s.tag} view={s.view === 'map' ? 'map' : 'lists'} />
         </>
       ) : (
         <>

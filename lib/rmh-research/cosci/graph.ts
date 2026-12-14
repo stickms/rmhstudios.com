@@ -17,8 +17,8 @@ export interface GraphNode {
   /** `related_works`, at most 10. */
   related: string[];
   retracted: boolean;
-  /** The primary topic. */
-  topic: { id: string; name: string; field: string | null } | null;
+  /** The primary topic, with its subfield and field names. */
+  topic: { id: string; name: string; subfield: string | null; field: string | null } | null;
 }
 
 export const REFS_CAP = 600;
