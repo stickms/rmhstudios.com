@@ -6,6 +6,7 @@ import { OFFICIAL_SITE_THEMES } from '@/lib/themes/official';
 import { ThemeMiniShell } from '@/components/themes/ThemeMiniShell';
 import { BadgeMark } from './art/BadgeMark';
 import { PetMark } from './art/PetMark';
+import './item-picture.css';
 
 /** The render data a catalog item carries (`ShopItem['data']`, as the shop and market payloads send it). */
 export interface ItemArt {
@@ -47,6 +48,9 @@ export function ItemPicture({
 }) {
   const { t } = useTranslation('feed');
   const thumb = size === 'thumb';
+  // An item that is a thing (a badge, a pet, a frame, a name, a flair) stands on the orbit plinth in a tile
+  // (item-picture.css); a picture that fills its box (a banner, a theme) and a row thumbnail keep the box.
+  const stage = thumb ? undefined : 'object';
   const box = cn(
     'relative flex aspect-[4/3] w-full shrink-0 items-center justify-center overflow-hidden rounded-site border border-site-border bg-site-bg-subtle',
     className,
@@ -101,7 +105,7 @@ export function ItemPicture({
 
   if (kind === 'BADGE' || kind === 'PET') {
     return (
-      <span data-slot="item-picture" data-no-twemoji className={box}>
+      <span data-slot="item-picture" data-stage={stage} data-no-twemoji className={box}>
         {kind === 'BADGE' ? (
           <BadgeMark badge={art} size={thumb ? 28 : 56} />
         ) : (
@@ -113,7 +117,7 @@ export function ItemPicture({
 
   if (kind === 'AVATAR_FRAME') {
     return (
-      <span data-slot="item-picture" className={box}>
+      <span data-slot="item-picture" data-stage={stage} className={box}>
         <span
           aria-hidden
           className={cn('block rounded-full', thumb ? 'size-8 p-0.5' : 'size-16 p-[3px]')}
@@ -132,7 +136,7 @@ export function ItemPicture({
     // under 2:1, so the sample word rests on the strongest media scrim (a near-black in both
     // editions that any bright ink reads on). A gradient is clipped to the glyphs: it is the colour of a name that is sold.
     return (
-      <span data-slot="item-picture" className={box}>
+      <span data-slot="item-picture" data-stage={stage} className={box}>
         <span
           aria-hidden
           className={cn(
@@ -170,7 +174,7 @@ export function ItemPicture({
   if (kind === 'POST_FLAIR') {
     // Flair is a stripe of colour beside a post.
     return (
-      <span data-slot="item-picture" className={box}>
+      <span data-slot="item-picture" data-stage={stage} className={box}>
         <span aria-hidden className={cn('flex items-stretch', thumb ? 'h-6 gap-1' : 'h-12 gap-2')}>
           <span
             className={cn('rounded-full', thumb ? 'w-1' : 'w-1.5')}

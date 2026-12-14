@@ -1,0 +1,47 @@
+/* AN ITEM THAT IS A THING (ItemPicture, `data-stage='object'`), owner 2026-12-14 on the sample-data pass: the
+   elements drawn from stored rows should fit the site's 3D scheme. A badge, a pet, a frame, a name or a flair stands on
+   the orbit plinth (the specimen's hairline ellipse and its pool of the signal, as the library's volumes do) instead of
+   lying in a grey box: turned a little at rest, lifted and turned further when its tile is hovered or focused. A banner
+   or a theme is a picture that fills its box and keeps the box, and so does a row thumbnail.
+
+   Unlayered, so it outranks the box's utility classes. Still: the same poses with no movement between them.
+   COST: two gradients and a transform per tile; nothing per frame. */
+[data-slot='item-picture'][data-stage='object'] {
+  border-color: transparent;
+  overflow: visible;
+  perspective: 600px;
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--site-accent) 11%, transparent), transparent) 50% 86% / 66%
+      24% no-repeat,
+    radial-gradient(
+        closest-side,
+        transparent calc(100% - 1.5px),
+        color-mix(in oklab, var(--site-text) 20%, transparent) calc(100% - 1px),
+        transparent 100%
+      )
+      50% 88% / 82% 28% no-repeat;
+}
+[data-slot='item-picture'][data-stage='object'] > * {
+  translate: 0 -10%;
+  transform: rotateX(10deg) rotateY(-16deg);
+  transition:
+    transform 320ms var(--ease-overshoot),
+    translate 320ms var(--ease-overshoot);
+}
+[data-slot='product-tile']:is(:hover, :focus-visible) [data-slot='item-picture'][data-stage='object'] > * {
+  translate: 0 -18%;
+  transform: rotateX(12deg) rotateY(-30deg);
+}
+/* The tile's own hover turns a picture box's border ink; a thing on the plinth has no box, its lift is the answer. */
+[data-slot='product-tile']:is(:hover, :focus-visible) [data-slot='item-picture'][data-stage='object'] {
+  border-color: transparent;
+}
+html[data-jelly-motion='still'] [data-slot='item-picture'][data-stage='object'] > * {
+  transition: none;
+}
+@media (forced-colors: active) {
+  [data-slot='item-picture'][data-stage='object'] {
+    background: none;
+    border-color: CanvasText;
+  }
+}

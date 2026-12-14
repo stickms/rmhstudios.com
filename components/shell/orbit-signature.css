@@ -139,8 +139,8 @@
 
 /* A store item's picture well (components/shop/ItemPicture.tsx) stands on the same field: the dot grid under a soft
    light from above, so a name colour or a badge reads as an object on a stage. Only the plain well: a banner or a
-   theme paints its own picture. */
-.site-shell [data-slot='item-picture']:not([style]) {
+   theme paints its own picture, and a thing in a tile stands on the orbit plinth instead (components/shop/item-picture.css). */
+.site-shell [data-slot='item-picture']:not([style], [data-stage='object']) {
   background-image:
     radial-gradient(80% 70% at 50% 18%, color-mix(in oklab, var(--site-surface) 70%, transparent), transparent 72%),
     radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 14%, transparent) 0 1px, transparent 1.4px);
