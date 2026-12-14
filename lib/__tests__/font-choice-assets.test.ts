@@ -27,18 +27,14 @@ describe('font choice assets', () => {
     expect(globals).not.toMatch(/@fontsource-variable\/geist/);
     expect(globals).not.toMatch(/fonts\/site-display\.css/);
     const imported = [...globals.matchAll(/@import '\.\/fonts\/([^']+)'/g)].map((m) => m[1]);
-    // Broadsheet (2026-12-14) adds the one display face every site-tier title is set in, beside the reader's defaults;
-    // it is not a reader's choice, so it is not in the catalogue (lib/__tests__/fouc-contract.test.ts holds its swap).
-    expect(imported).toEqual(['choice/dm-sans.css', 'choice/dm-mono.css', 'broadsheet.css', 'choice-rules.css']);
+    expect(imported).toEqual(['choice/dm-sans.css', 'choice/dm-mono.css', 'choice-rules.css']);
     const declared = new Set(imported.flatMap((f) => families(read(`app/fonts/${f}`))));
-    expect([...declared].sort()).toEqual([
-      'Anybody',
-      'Anybody Fallback',
-      'DM Mono',
-      'DM Sans',
-      'DM Sans Fallback',
-      'Noto Naskh Arabic',
-    ]);
+    expect([...declared].sort()).toEqual(['DM Mono', 'DM Sans', 'DM Sans Fallback']);
+    // Broadsheet (2026-12-14): the site tier's title face is not a reader's choice and not in the catalogue. It is
+    // imported by the two tier sheets, not globals.css, so the islands (which import globals.css) never carry it;
+    // lib/__tests__/fouc-contract.test.ts holds its swap.
+    for (const tier of ['app/site-tier.css', 'app/app-tier.css']) expect(read(tier), tier).toMatch(/@import '\.\/fonts\/broadsheet\.css';/);
+    expect([...new Set(families(read('app/fonts/broadsheet.css')))].sort()).toEqual(['Anybody', 'Anybody Fallback', 'Noto Naskh Arabic']);
   });
 
   it('text faces swap behind a metric fallback; mono faces are optional', () => {

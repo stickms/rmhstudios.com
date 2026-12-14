@@ -36,13 +36,10 @@
      hue in it, opaque so an icon's collar can be cut from it. People's posts stay on the cool ground (Albers). Muted
      text on it measures 5.0:1 in Day and 6.1:1 in Night. */
   --lq-hearth: color-mix(in oklab, var(--site-bg) 94%, var(--site-warning) 6%);
-  /* The pearl rim: an even hairline of ink at 12% (never fading to the bare surface, so a long pill keeps its whole
-     edge), with a soft highlight along the top and a slightly firmer foot, as light lies on a meniscus. Linear, not
-     conic: a conic rim sampled from a wide pill's centre spends its whole top edge in one narrow band of angles. */
+  /* The rim (Broadsheet): a flat printed hairline of ink at 16%, the same weight all round, as a ruled box on a proof.
+     Still a gradient image, so every `padding-box / border-box` pair that reads it keeps working. */
   --lq-rim: linear-gradient(
-    color-mix(in oklab, var(--site-text) 22%, transparent),
-    color-mix(in oklab, var(--site-text) 12%, transparent) 40%,
-    color-mix(in oklab, var(--site-text) 12%, transparent) 75%,
+    color-mix(in oklab, var(--site-text) 16%, transparent),
     color-mix(in oklab, var(--site-text) 16%, transparent)
   );
   /* A spring with one 4% overshoot (damping ratio 0.716), sampled at 21 points; settles inside 0.3% by the end. */
@@ -119,11 +116,21 @@
 }
 .lq-quiet {
   padding-inline: 20px;
-  background: var(--lq-pool-2);
+  border: 1px solid var(--site-text);
+  background: transparent;
   color: var(--site-text);
+  font-family: var(--site-font-title);
+  font-stretch: 88%;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.lq-quiet:lang(ar) {
+  font-stretch: 100%;
+  letter-spacing: 0;
 }
 .lq-quiet:hover {
-  background: var(--lq-pool-3);
+  background: var(--lq-pool-2);
 }
 .lq-act {
   min-inline-size: 44px;
@@ -269,8 +276,13 @@
 }
 @media (hover: hover) {
   .site-shell [data-slot='button']:not([data-variant='ghost']):hover:not(:disabled) {
-    translate: -2px -2px;
     box-shadow: 3px 3px 0 var(--bs-plate);
+  }
+}
+/* The step itself moves, so it is off under Still and reduced motion: there the plate shows and the block stays. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not([data-jelly-motion='still']) .site-shell [data-slot='button']:not([data-variant='ghost']):hover:not(:disabled) {
+    translate: -2px -2px;
   }
 }
 .site-shell
@@ -531,7 +543,7 @@
 }
 .site-shell .t-label {
   font-family: var(--site-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 16px;
@@ -592,7 +604,7 @@
   border-radius: var(--site-radius-block);
   padding: 2px 6px;
   font-family: var(--site-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   line-height: 16px;
   text-transform: uppercase;
@@ -604,13 +616,11 @@
 
 /* The still path: no press scale, colour changes only. */
 @media (prefers-reduced-motion: reduce) {
-  .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):is(:hover, :active) {
-    translate: none !important;
+  .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
     transform: none;
   }
 }
-html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):is(:hover, :active) {
-  translate: none !important;
+html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: none;
 }
 

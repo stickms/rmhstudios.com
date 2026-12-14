@@ -22,8 +22,16 @@
   border-radius: 50%;
   corner-shape: round;
 }
+/* Broadsheet: the ripple is printed as a registration mark, its rings in firmer ink and a hairline cross through its
+   centre, edge to edge (the mark the stem's globe sits in). */
+.lq-ripple {
+  background:
+    linear-gradient(color-mix(in oklab, var(--site-text) 22%, transparent), color-mix(in oklab, var(--site-text) 22%, transparent)) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(color-mix(in oklab, var(--site-text) 22%, transparent), color-mix(in oklab, var(--site-text) 22%, transparent)) 0 50% / 100% 1px no-repeat;
+}
 .lq-ripple > i {
-  border: 1px solid color-mix(in oklab, var(--site-text) 6%, transparent);
+  border: 1px solid color-mix(in oklab, var(--site-text) 14%, transparent);
+  background: none;
 }
 .lq-ripple > i:nth-child(1) {
   inline-size: 120px;
@@ -53,10 +61,16 @@
   background: var(--site-text);
 }
 .lq-caught__title {
-  font-size: 1.328rem;
-  font-weight: 600;
+  font-family: var(--site-font-title);
+  font-size: 1.75rem;
+  font-stretch: 70%;
+  font-weight: 800;
   line-height: 28px;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.lq-caught__title:lang(ar) {
+  font-stretch: 100%;
 }
 .lq-caught__line {
   margin: 4px 0 0;
@@ -76,8 +90,11 @@
   justify-self: stretch;
   margin-block-start: 32px;
   color: var(--site-text-muted);
-  font-size: 13.6px;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
   line-height: 20px;
+  text-transform: uppercase;
 }
 .lq-caught__earlier::before,
 .lq-caught__earlier::after {
@@ -387,7 +404,7 @@ figure.lq-link .lq-link__text {
   block-size: 44px;
 }
 .lq-reply__tools [data-variant='primary'] {
-  border-radius: var(--site-radius-pill);
+  border-radius: var(--site-radius-block);
 }
 .site-shell .lq-reply__tools [data-variant='primary']:disabled {
   background: var(--lq-pool-2);

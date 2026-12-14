@@ -24,6 +24,29 @@ import { ResumeRail } from './ResumeRail';
 import { SitewideAnnouncementRow } from './SitewideAnnouncementRow';
 
 /** The server-streamed first page (For You / all), resolved via <Await>. */
+
+/**
+ * The masthead's dateline (Broadsheet): "THE FRONT PAGE" and today's date in the reader's own calendar and time zone.
+ * Drawn after hydration only, since the server cannot know either; the line holds its height meanwhile.
+ */
+function HomeDateline() {
+  const { t, i18n } = useTranslation('feed');
+  const [today, setToday] = useState<string | null>(null);
+  useEffect(() => {
+    setToday(
+      new Intl.DateTimeFormat(i18n?.language || 'en', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(
+        new Date(),
+      ),
+    );
+  }, [i18n?.language]);
+  return (
+    <p className="home-head__dateline" aria-hidden>
+      <span>{t('home-dateline-edition', { defaultValue: 'The front page' })}</span>
+      <span>{today ?? '\u00a0'}</span>
+    </p>
+  );
+}
+
 export interface InitialFeed {
   items: FeedItem[];
   nextCursor: string | null;
@@ -380,6 +403,7 @@ export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> |
     <section data-slot="site-main-column" aria-labelledby="home-title">
       <div className="home-head">
         <div className="home-head__lead">
+          <HomeDateline />
           <h1 id="home-title" data-slot="home-title" className="home-head__title">
             {t('feed-home-title', { defaultValue: 'Home' })}
           </h1>

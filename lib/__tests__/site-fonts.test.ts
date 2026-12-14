@@ -88,7 +88,9 @@ describe('site fonts: DM Sans + DM Mono by default, the reader\'s choice otherwi
     expect(rootRoute).toContain("from '@/lib/appearance/font-assets.gen'");
     expect(rootRoute).toMatch(/href: FONT_ASSETS\[id\]\.latin/);
     expect(rootRoute).toMatch(/fontsInUse\(fonts\)\.map\(\(id\) => \(\{ rel: 'stylesheet', href: FONT_ASSETS\[id\]\.sheet \}\)\)/);
-    expect(rootRoute.match(/as: 'font'/g)?.length).toBe(1);
+    // The reader's text faces, plus Broadsheet's title face on the site tier only (design.md section 3).
+    expect(rootRoute.match(/as: 'font'/g)?.length).toBe(2);
+    expect(rootRoute).toMatch(/appCss === siteTierCss\s*\?\s*\[\{ rel: 'preload', as: 'font', type: 'font\/woff2', href: broadsheetLatin/);
   });
 
   it('the Discord head links the chosen faces too, since it stamps their attributes', () => {

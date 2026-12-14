@@ -5,13 +5,14 @@
    avatar, the prompt, the quick actions and a quiet Post, which becomes the ink droplet only when there is text (one
    ink pill per view). Focus and text change no layout, so nothing jumps when typing starts. It holds one height
    signed in, signed out and while the session is unknown, so nothing shifts when the session resolves. */
+/* Broadsheet: the composer is the page's one sheet of paper, edged in ink and cast with the overlay's hard offset
+   shadow (smaller here: 4px), so the place to write reads as a sheet laid on the file. */
 .site-shell .home-composer {
   padding: 16px 16px 12px;
-  border: 1px solid transparent;
+  border: 1px solid var(--site-text);
   border-radius: var(--site-radius-pool);
-  background:
-    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
-    var(--lq-rim) border-box;
+  background: var(--lq-sheet);
+  box-shadow: 4px 4px 0 color-mix(in oklab, var(--site-text) 14%, transparent);
 }
 .home-composer__row {
   display: flex;
@@ -58,13 +59,13 @@
   inline-size: 44px;
   block-size: 44px;
   margin-inline: 0;
-  border-radius: var(--site-radius-pill);
+  border-radius: var(--site-radius-block);
 }
 .home-composer__tools [data-variant='primary'] {
   position: relative;
   min-block-size: 36px;
   padding-inline: 18px;
-  border-radius: var(--site-radius-pill);
+  border-radius: var(--site-radius-block);
 }
 .home-composer__tools [data-variant='primary']::after {
   content: '';
@@ -149,9 +150,10 @@ a.home-composer__prompt:hover {
   align-items: center;
   gap: 6px;
   min-block-size: 40px;
-  padding-inline: 16px;
-  border-radius: var(--site-radius-pill);
-  background: var(--lq-pool);
+  padding-inline: 14px;
+  border: 1px solid color-mix(in oklab, var(--site-text) 22%, transparent);
+  border-radius: var(--site-radius-block);
+  background: transparent;
   color: var(--site-text);
   font-size: 14px;
   font-weight: 600;
@@ -169,6 +171,8 @@ a.home-composer__prompt:hover {
 }
 .lq-chip__count {
   color: var(--site-text-muted);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -377,7 +381,7 @@ a.home-composer__prompt:hover {
   min-block-size: 44px;
   min-inline-size: 44px;
   padding-inline: 12px;
-  border-radius: var(--site-radius-pill);
+  border-radius: var(--site-radius-block);
   font-size: 13.6px;
   transition:
     background-color 90ms ease,
@@ -462,6 +466,7 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
 }
 .lq-release__pool {
   display: block;
+  border: 1px solid color-mix(in oklab, var(--site-text) 16%, transparent);
   border-radius: var(--rel-radius);
   background: var(--lq-hearth);
   color: var(--site-text);
@@ -474,17 +479,27 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
   display: block;
   overflow: hidden;
   color: var(--site-text-muted);
-  font-size: 13.6px;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
   line-height: 20px;
+  text-transform: uppercase;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A release's name is a headline: the title face, condensed and in capitals (Broadsheet). */
 .lq-release__title {
   display: block;
-  font-size: var(--rel-title);
-  font-weight: 600;
+  font-family: var(--site-font-title);
+  font-size: calc(var(--rel-title) * 1.12);
+  font-stretch: 70%;
+  font-weight: 800;
   line-height: var(--rel-title-lh);
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.lq-release__title:lang(ar) {
+  font-stretch: 100%;
 }
 .lq-release__lede {
   display: -webkit-box;
@@ -511,10 +526,15 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
   gap: 8px;
   min-block-size: 44px;
   padding-inline: 20px;
-  border-radius: var(--site-radius-pill);
-  background: var(--lq-pool-2);
+  border: 1px solid var(--site-text);
+  border-radius: var(--site-radius-block);
+  background: transparent;
+  font-family: var(--site-font-title);
   font-size: 15px;
-  font-weight: 600;
+  font-stretch: 88%;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .lq-release__cta--ink {
@@ -522,7 +542,7 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
   color: var(--site-bg);
 }
 .site-shell:has(.home-composer textarea:not(:placeholder-shown)) .lq-release__cta--ink {
-  background: var(--lq-pool-2);
+  background: transparent;
   color: var(--site-text);
 }
 .lq-release__cta svg {

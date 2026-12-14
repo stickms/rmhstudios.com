@@ -1,4 +1,6 @@
-/* The site shell, in Meniscus (owner's pick, 2026-12-08; design.md section 2, docs/design-language.md section 11).
+/* The site shell. Its frame is Meniscus's (owner's pick, 2026-12-08); its look is Broadsheet's (2026-12-14): the stem is
+   an index card of numbered places with the globe in a printer's registration mark, the margin is set like a file's
+   foot (design.md section 2, docs/design-language.md section 11, components/shell/REFERENCES.md).
 
    Markup and CSS grid only: it is complete with scripting off, and no hook decides a column. Logical properties
    throughout, so the stem sits on the inline-start side in RTL locales and the bulb follows it. The shared materials
@@ -95,10 +97,14 @@
   min-block-size: 44px;
   min-inline-size: 44px;
   color: var(--site-text);
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
+  font-family: var(--site-font-title);
+  font-size: 17px;
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
   text-decoration: none;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .lq-mark {
@@ -142,7 +148,7 @@
 .lq-bar .lq-brand {
   flex: 1 1 auto;
   min-inline-size: 0;
-  font-size: 16px;
+  font-size: 18px;
 }
 .lq-bar .lq-act {
   color: var(--site-text);
@@ -215,8 +221,9 @@
 
   /* THE STEM. The sidebar is the grid cell; the inner box is what stays in view, 16px off the top edge (iOS edge
      contract) and one window tall less 32px. It never scrolls: the places give way to the bulb (owner, 2026-11-12).
-     The pour: from 1% of ink at the top to the full pool where the bulb begins, so it reads as liquid gathering into
-     the bulb that holds the globe. */
+     Broadsheet: an index card. A sheet of the ground with 2% of ink, cut on the sheet radius, edged in a hairline of
+     ink at 14%, so the stem reads as a card laid on the page rather than a pour. The places are numbered on it
+     (`counter(place)`, below). */
   .site-sidebar__inner {
     display: flex;
     flex-direction: column;
@@ -226,11 +233,10 @@
     block-size: calc(100dvh - 32px);
     padding: 0 10px;
     overflow: hidden;
-    border-radius: var(--site-radius-pool) var(--site-radius-pool) calc(var(--shell-nav) / 2) calc(var(--shell-nav) / 2);
-    background: linear-gradient(
-      color-mix(in oklab, var(--site-text) 1%, var(--site-bg)),
-      var(--lq-pool) calc(100% - var(--shell-nav))
-    );
+    counter-reset: place;
+    border: 1px solid color-mix(in oklab, var(--site-text) 14%, transparent);
+    border-radius: var(--site-radius-pool);
+    background: color-mix(in oklab, var(--site-text) 2%, var(--site-bg));
   }
 
   .site-main {
@@ -319,15 +325,20 @@
   padding: 0;
   list-style: none;
 }
-/* One row of the index: icon and word on one left edge, a 38px pill. The current place is the pearl droplet. */
+/* One row of the index: icon and word on one left edge, a 38px block, and the place's number in mono at the row's end
+   (Carter Ogunsola's N°01 numbering), counted down both lists. The current place is a block of ink with the ground's
+   colour for its words, at 600: fill, weight and the number's full strength, never colour alone. */
+.site-sidebar__list > li {
+  counter-increment: place;
+}
 .site-sidebar__link {
   display: flex;
   align-items: center;
   gap: 12px;
   block-size: 38px;
-  padding-inline: 12px;
+  padding-inline: 12px 10px;
   border: 1px solid transparent;
-  border-radius: var(--site-radius-pill);
+  border-radius: var(--site-radius-block);
   color: var(--site-text-muted);
   font-size: 14.5px;
   font-weight: 500;
@@ -353,12 +364,31 @@
   background-color: var(--lq-pool-2);
   color: var(--site-text);
 }
+.site-sidebar__link::after {
+  content: counter(place, decimal-leading-zero);
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
+}
+.site-sidebar__link:has(.site-sidebar__count)::after {
+  margin-inline-start: 0;
+}
 .site-sidebar__link[aria-current='page'] {
-  background:
-    linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
-    var(--lq-rim) border-box;
-  color: var(--site-text);
+  border-color: var(--site-text);
+  background: var(--site-text);
+  color: var(--site-bg);
   font-weight: 600;
+}
+.site-sidebar__link[aria-current='page']::after {
+  opacity: 1;
+}
+/* The ring on an ink row is drawn in the ground's colour inside it, so it stays visible on the ink. */
+.site-sidebar__link[aria-current='page']:focus-visible {
+  outline-color: var(--site-bg);
 }
 .site-sidebar__label {
   min-inline-size: 0;
@@ -379,7 +409,7 @@
   position: absolute;
   inset-block-start: 0;
   inset-inline: 14px;
-  border-block-start: 1px solid var(--lq-rule);
+  border-block-start: 1px dashed color-mix(in oklab, var(--site-text) 22%, transparent);
 }
 /* FITTING THE LISTS TO THE WINDOW. The column never scrolls. The places take whatever height is left between the four
    words and the bulb; the four words give way only once the places are gone. Each list is a WRAPPING column of
@@ -413,53 +443,31 @@
   flex: none;
   inline-size: 100%;
 }
-/* THE BULB. The globe is GlobeNav's element (globe-nav.css "DESKTOP"), laid over this square at the stem's foot on the
-   same centre. It never shrinks: the globe comes first. In Day it holds a static caustic, the ground lightening the
-   pool behind the ball; in Night a 1px rim and two hairline rings echo the sphere. Painted once; nothing moves.
-   It paints under the stem's contents (z-index -1 in the stem's own stacking context, which `sticky` makes), so on a
-   short window, where it rises behind the last places, it never lies over their words or takes their clicks. */
+/* THE REGISTRATION MARK. The globe is GlobeNav's element (globe-nav.css "DESKTOP"), laid over this square at the
+   stem's foot on the same centre. It never shrinks: the globe comes first. Around it Broadsheet prints a registration
+   mark, the target a printer lines plates up on: one hairline circle 14px outside the ball and a hairline cross
+   through its centre, edge to edge, in ink at 20%. Painted once; nothing moves. It paints under the stem's contents
+   (z-index -1 in the stem's own stacking context, which `sticky` makes), so on a short window, where it rises behind
+   the last places, it never lies over their words or takes their clicks. */
 .site-sidebar__globe-space {
   --bulb-r: calc(var(--shell-nav, 208px) / 2);
+  --reg-r: 76px;
+  --reg-ink: color-mix(in oklab, var(--site-text) 20%, transparent);
   position: relative;
   z-index: -1;
   flex: none;
   block-size: var(--shell-nav, 208px);
   pointer-events: none;
   margin-inline: -10px;
-  background: radial-gradient(
-    circle var(--bulb-r) at 50% calc(100% - var(--bulb-r)),
-    color-mix(in oklab, var(--site-bg) 70%, transparent) 0 67%,
-    transparent 100%
-  );
-}
-.style-graphite .site-sidebar__globe-space {
   background:
     radial-gradient(
-      circle var(--bulb-r) at 50% calc(100% - var(--bulb-r)),
-      transparent calc(100% - 33px),
-      color-mix(in oklab, var(--site-text) 6%, transparent) calc(100% - 33px) calc(100% - 32px),
-      transparent calc(100% - 32px) calc(100% - 17px),
-      color-mix(in oklab, var(--site-text) 7%, transparent) calc(100% - 17px) calc(100% - 16px),
-      transparent calc(100% - 16px)
+      circle at 50% calc(100% - var(--bulb-r)),
+      transparent calc(var(--reg-r) - 0.5px),
+      var(--reg-ink) var(--reg-r) calc(var(--reg-r) + 1px),
+      transparent calc(var(--reg-r) + 1.5px)
     ),
-    radial-gradient(
-      circle var(--bulb-r) at 50% calc(100% - var(--bulb-r)),
-      color-mix(in oklab, var(--site-bg) 40%, transparent) 0 60%,
-      transparent 100%
-    );
-}
-/* Night's rim: the bulb's own circle, 1px at 8%, strongest along the foot and gone by the globe's equator. */
-.style-graphite .site-sidebar__globe-space::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: 0;
-  block-size: var(--shell-nav, 208px);
-  border-radius: 50%;
-  corner-shape: round;
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--site-text) 8%, transparent);
-  mask-image: linear-gradient(transparent 35%, black 75%);
-  pointer-events: none;
+    linear-gradient(var(--reg-ink), var(--reg-ink)) 0 calc(100% - var(--bulb-r)) / 100% 1px no-repeat,
+    linear-gradient(var(--reg-ink), var(--reg-ink)) 50% 0 / 1px 100% no-repeat;
 }
 
 /* A short window: the 96px ball, on the same centre, with 28px of the ball's room above it, so every place still
@@ -471,6 +479,7 @@
   }
   .site-sidebar__globe-space {
     margin-block-start: calc(76px - var(--shell-nav, 208px) / 2);
+    --reg-r: 62px;
   }
   .site-sidebar__link {
     block-size: 34px;
@@ -552,15 +561,23 @@ html[data-margin-people='1'] [data-reserve='people'] li:nth-child(n + 2),
 html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   display: none;
 }
+/* A list's head is a file's index line: mono capitals on a 2px ink rule (MONOLOG's step markers). */
 .site-margin__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 0 0 8px;
-  padding-inline: 4px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 24px;
+  margin: 0 0 6px;
+  padding: 0 4px 6px;
+  border-block-end: 2px solid var(--site-text);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+.site-margin__head:lang(ar) {
+  letter-spacing: 0;
 }
 .site-margin__list {
   margin: 0;
@@ -574,7 +591,7 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   gap: 2px;
   margin-inline: -10px;
   padding: 10px 14px;
-  border-radius: var(--lq-media-radius);
+  border-radius: var(--site-radius-block);
   color: var(--site-text);
   text-decoration: none;
   transition: background-color 90ms ease;
@@ -723,12 +740,17 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   gap: 8px;
   min-block-size: 44px;
   padding-inline: 14px 18px;
-  border-radius: var(--site-radius-pill);
-  background: var(--lq-pool);
+  border: 1px solid var(--site-text);
+  border-radius: var(--site-radius-block);
+  background: transparent;
   color: var(--site-text);
+  font-family: var(--site-font-title);
   font-size: 14px;
-  font-weight: 600;
+  font-stretch: 88%;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-decoration: none;
+  text-transform: uppercase;
 }
 .site-margin__actions > .site-margin__write:hover {
   background: var(--lq-pool-2);
@@ -758,14 +780,38 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 .site-margin__to-top[data-solo]:not([data-shown]) {
   inline-size: 44px;
 }
-/* The foot: the pages a site has to carry, small and muted, wrapping on one line. */
+/* The foot: the pages a site has to carry, in mono capitals, wrapping, over a hairline; then the colophon, the studio's
+   name and the reader's own clock (MONOLOG's footer, with its live time). */
 .site-margin__foot {
   display: flex;
   flex-wrap: wrap;
   gap: 0 14px;
-  padding: 10px 4px 0;
-  font-size: 12.5px;
+  margin-block-start: 10px;
+  padding: 6px 4px 0;
+  border-block-start: 1px solid color-mix(in oklab, var(--site-text) 22%, transparent);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
   line-height: 32px;
+  text-transform: uppercase;
+}
+.site-margin__foot:lang(ar) {
+  letter-spacing: 0;
+}
+.site-margin__colophon {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block-start: 4px;
+  padding: 6px 4px 0;
+  border-block-start: 2px solid var(--site-text);
+  color: var(--site-text);
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  line-height: 20px;
+  text-transform: uppercase;
 }
 /* Each link's target reaches 44px tall (design.md section 1) without spreading the small foot apart. */
 .site-margin__foot-link {
@@ -790,14 +836,15 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 
 /* ── Page heads and the content's pools ──────────────────────────────────────────────────────────────────────────── */
 
-/* A page's own head (a profile, a community) is a pool: the ink poured into the ground at a few percent, the 28px curve,
-   no border and no shadow. A profile's activity sits on the ground below it (one common region per page head). */
+/* A page's own head (a profile, a community) is a card from the file: the ground with 2% of ink, cut on the sheet
+   radius, a hairline of ink at 14%. A profile's activity sits on the ground below it (one common region per page
+   head). */
 .site-shell :is(.profile-head, [data-slot='community-header']) {
   position: relative;
   margin-block-end: 24px;
   padding: 24px;
-  background: var(--lq-pool);
-  border: 0;
+  background: color-mix(in oklab, var(--site-text) 2%, var(--site-bg));
+  border: 1px solid color-mix(in oklab, var(--site-text) 14%, transparent);
   border-radius: var(--site-radius-pool);
 }
 
@@ -813,8 +860,10 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   padding-inline-start: 0;
   margin-block: 32px 12px;
   color: var(--site-text);
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--site-font-title);
+  font-size: 19px;
+  font-stretch: 88%;
+  font-weight: 750;
 }
 .site-shell .spine-station::before {
   display: none;
@@ -919,5 +968,37 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 @media (min-width: 1024px) {
   .site-shell:has([data-floating='hub']) {
     --float-lift-hub: 0px;
+  }
+}
+
+/* ── Broadsheet: a page arrives under a diagonal wipe (Monument) ─────────────────────────────────────────────────── */
+
+/* On the site tier a page's one arrival (lib/route-arrival.ts) is a diagonal sweep of ink rather than a flat fade: the
+   column's parts start at 40% (so the swap frame is never blank) and a 135° edge carries them to full strength from
+   the top start corner, in 280ms, inside the arrival's 320ms window. A mask, painted once per arrival; never under
+   Still, where no arrival is stamped at all. */
+html[data-route-arrival='site'] .site-shell #main-content > * {
+  mask-image: linear-gradient(135deg, black 45%, rgb(0 0 0 / 0.4) 55%);
+  mask-size: 300% 300%;
+  animation: bs-route-wipe 280ms var(--ease-out-expo) backwards;
+}
+html[data-route-arrival='site'][dir='rtl'] .site-shell #main-content > * {
+  mask-image: linear-gradient(225deg, black 45%, rgb(0 0 0 / 0.4) 55%);
+  animation-name: bs-route-wipe-rtl;
+}
+@keyframes bs-route-wipe {
+  from {
+    mask-position: 100% 100%;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes bs-route-wipe-rtl {
+  from {
+    mask-position: 0 100%;
+  }
+  to {
+    mask-position: 100% 0;
   }
 }

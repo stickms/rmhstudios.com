@@ -31,6 +31,9 @@
    ========================================================================== */
 @import 'tailwindcss';
 @import './globals.css';
+/* Broadsheet's title face (design.md section 3): the site tier's own, so the islands, which import globals.css, never
+   carry its faces. app-tier.css imports it too, because a document that holds the superset keeps using it on site pages. */
+@import './fonts/broadsheet.css';
 @import './styles/steel-rules.css';
 
 /* Build output (redesign B1): the island build writes dist-islands/ before this sheet builds.
