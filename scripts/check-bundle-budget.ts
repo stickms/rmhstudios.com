@@ -771,7 +771,10 @@ const BUDGETS = {
   // measures about 300 B above that.
   // Orbit interface (2026-12-14): critical path brotli RAISED 274,600 -> 275,200 B (+600, OPT-01, named in the PR body)
   // for the same bytes; measured 268.3 KB against 268.2 KB.
-  criticalPathBrotli: 275_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // 2026-12-14 (Neue Montreal default): RAISED 275,200 -> 275,500 B (OPT-01, named in the PR body). The face's catalogue
+  // entry and URLs in the entry; CI measured 268.8 KB against 268.8 KB, a few bytes over, after the library loader's
+  // reading helpers had already been moved off the path (-2.4 KB).
+  criticalPathBrotli: 275_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
