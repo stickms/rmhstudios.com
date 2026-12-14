@@ -2,20 +2,18 @@ import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { refusalBody } from '@/lib/errors/codes';
 import { LIBRARY_LIMITS, libraryListApi, librarySaveApi } from '@/lib/rmh-research/library.contract';
-import { libraryJson, libraryRefusal, listLibrary, saveWork } from '@/lib/rmh-research/library/library.server';
+import {
+  isSourceFailure,
+  libraryJson,
+  libraryRefusal,
+  listLibrary,
+  SOURCES_DOWN,
+  saveWork,
+} from '@/lib/rmh-research/library/library.server';
 import { isSavedWorkId } from '@/lib/rmh-research/library/model';
 import { libraryListQuery, librarySaveBody } from '@/lib/rmh-research/library/schemas';
-import { ScholarSourceError } from '@/lib/rmh-research/scholar/openalex.server';
 import { fullWork } from '@/lib/rmh-research/scholar/service.server';
 import type { Work } from '@/lib/rmh-research/scholar/types';
-
-/** A source that failed or timed out: the paper may well exist, so this is not a 404. */
-function isSourceFailure(err: unknown): boolean {
-  return (
-    err instanceof ScholarSourceError ||
-    (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError'))
-  );
-}
 
 /**
  * /api/research/library, for the signed-in member only. GET lists their saved papers, filtered, sorted and paged.
@@ -34,7 +32,7 @@ export const route = apiRoute('/api/research/library', {
       work = await fullWork(body.id);
     } catch (err) {
       if (!isSourceFailure(err)) throw err;
-      return libraryRefusal({ error: 'The paper indexes did not answer. Try again in a moment.' }, 502);
+      return libraryRefusal(SOURCES_DOWN, 502);
     }
     // A paper the item routes could not address is not saved: it could never be read back or removed.
     if (!work || !isSavedWorkId(work.id)) return libraryRefusal(refusalBody('NOT_FOUND'), 404);

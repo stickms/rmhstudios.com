@@ -17,6 +17,8 @@
 .rr .lb-number-skel { display: inline-block; inline-size: 6em; block-size: 0.9em; vertical-align: middle; }
 .rr .lb-export { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
 .rr .lb-export > .rr-label { margin-inline-end: 6px; }
+/* the quotes file starts its own line: a different kind of file (the highlights, not the references) */
+.rr .lb-export > .lb-export-quotes { flex-basis: 100%; margin-block-start: 4px; }
 
 .rr .lb-signin { display: grid; gap: 4px; margin-top: 18px; max-width: 62ch; font-size: var(--rr-type-s); color: var(--rr-ink2); }
 .rr .lb-signin .rr-keep-signin { margin: 0; }
@@ -86,6 +88,9 @@
   font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-pencil-ink); white-space: pre-line;
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
+/* the count of the reader's highlights on it, in their pencil, opening the reader */
+.rr .lb-hl { margin: 2px 0 0; font-size: var(--rr-type-xs); }
+.rr .lb-hl .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--rr-pencil-ink); }
 .rr .lb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-inline-start: -10px; }
 .rr .lb-acts .rr-word svg { inline-size: 18px; block-size: 18px; }
 .rr .lb-acts .rr-word[aria-expanded='true'] { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); }

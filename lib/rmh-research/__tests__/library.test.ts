@@ -278,12 +278,17 @@ describe('snapshot and view', () => {
       note: 'Read the methods.',
       status: 'reading',
       lastPage: 4,
+      highlights: 0,
       createdAt: '2026-12-01T10:00:00.123Z',
       updatedAt: '2026-12-02T11:30:00.456Z',
       citation: snapshotOf(WORK).citation,
     });
     // The view is plain JSON: it survives the wire unchanged.
     expect(JSON.parse(JSON.stringify(view))).toEqual(view);
+  });
+
+  it('carries the highlight count a library query includes', () => {
+    expect(toSavedWorkView({ ...rowOf(WORK), _count: { highlights: 7 } }).highlights).toBe(7);
   });
 
   it('cites a row whose stored citation is unreadable from its own columns', () => {

@@ -63,9 +63,44 @@ model ResearchSavedWork {
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  highlights ResearchHighlight[]
 
   @@unique([userId, workId])
   @@index([userId, updatedAt(sort: Desc)])
   @@map("research_saved_work")
+}
+
+/// A passage a member marked in a paper's PDF: a highlight, a margin note, or a key passage they kept. Private to the
+/// member, erased with the account (lib/account/erasure-research.server.ts), and deleted with the saved paper it
+/// belongs to (marking a passage saves the paper to the library first).
+model ResearchHighlight {
+  id          String   @id @default(cuid())
+  userId      String
+  savedWorkId String
+  /// TextPosition hint: the page and offsets into the page's text as the reader joins it (items' strings, no
+  /// separator). `endPage` differs from `page` when the passage runs onto the next page.
+  page        Int
+  startOffset Int
+  endPage     Int
+  endOffset   Int
+  /// TextQuote: the passage, and a little context either side, to find it again when the offsets drift.
+  exact       String   @db.VarChar(2000)
+  prefix      String   @default("") @db.VarChar(64)
+  suffix      String   @default("") @db.VarChar(64)
+  section     String?  @db.VarChar(200)
+  /// `member` (selected in the reader) or `passage` (a sentence the passages method chose, kept by the member).
+  origin      String   @db.VarChar(8)
+  /// The member's own word for it: finding, limitation, method, question or none. Shown as theirs, never as the paper's.
+  tag         String   @default("none") @db.VarChar(12)
+  note        String   @default("") @db.VarChar(4000)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  savedWork ResearchSavedWork @relation(fields: [savedWorkId], references: [id], onDelete: Cascade)
+
+  @@index([userId, savedWorkId, page])
+  @@index([userId, updatedAt(sort: Desc)])
+  @@map("research_highlight")
 }

@@ -801,6 +801,10 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
    whole once done (26px, the notation's 2px stroke), always beside its word. */
 .rr .rr-keep-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
 .rr .rr-keep-btn[aria-pressed='true'] small { color: inherit; }
+/* Taking out a paper that holds highlights asks first, in words beside the press: the question, then two words. */
+.rr .rr-takeout { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; flex-basis: 100%; }
+.rr .rr-takeout-q { font-size: var(--rr-type-s); line-height: 1.4; }
+.rr .rr-takeout .rr-btn { min-block-size: 44px; }
 .rr .rr-keep-h { font-size: var(--rr-type-m); font-weight: var(--rr-w-label); line-height: 1.3; }
 .rr .rr-keep-signin { font-size: var(--rr-type-s); }
 .rr .rr-keep-signin a { display: inline-flex; align-items: center; min-height: 44px; }

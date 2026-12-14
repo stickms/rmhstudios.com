@@ -32,5 +32,6 @@ export async function exportSprint15(userId: string): Promise<Record<string, unk
 
     // RMH Research: the saved library (tags, private notes, reading status, last page)
     researchLibrary: await (await import('@/lib/rmh-research/library/library.server')).exportLibraryForAccount(userId),
+    researchHighlights: await (await import('@/lib/rmh-research/highlights/highlights.server')).exportHighlightsForAccount(userId),
   };
 }

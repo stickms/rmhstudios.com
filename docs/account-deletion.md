@@ -223,6 +223,7 @@ Deleted, de-identified or cascaded by `anonymizeAccount`. A `deidentify` row sta
 | `RecoveryRequest` | erase | Account-recovery secrets (single-use codes, in-flight request token hash) must not outlive the account. |
 | `Reminder` | erase | Rule 1: the member's own reminders. |
 | `RepostMute` | erase | The member's own mute and block lists (and reposts muted); rows where others blocked or muted them are the others' safety choices and stay. Scope: rows where the member is either side. |
+| `ResearchHighlight` | erase | Rule 1: the member's highlights and margin notes on saved papers; private to them and erased by researchErasureOps. |
 | `ResearchSavedWork` | erase | Rule 1: the member's saved library of papers (tags, private notes, reading status, last page); private to them and erased by researchErasureOps. |
 | `RideSavedPlace` | erase | The member's saved places. |
 | `RideshareDriver` | erase | The driver application (vehicle, plate, licence, last location). Rides reference the user, not this row; where the member reviewed others' applications `reviewedById` is nulled. |

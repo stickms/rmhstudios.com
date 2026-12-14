@@ -19,13 +19,45 @@ import { CiteIcon } from '../icons';
 import { formatFigure } from '../notation';
 import { CloseSign, ContentsSign, DimSign, DownloadSign, FindSign, LessSign, MoreSign, PaperSign } from './signs';
 import { foldText, loadPdfjs, openPdf, readOutline, type OutlineEntry, type PdfDocument, type PdfSource, type Pdfjs } from './pdfjs';
-import { locateQuote, pageText } from '@/lib/rmh-research/passages/anchor';
+import { locateQuote, pageText, reanchor } from '@/lib/rmh-research/passages/anchor';
 import type { PageItem, QuoteAt } from '@/lib/rmh-research/passages';
 import Contents from './Contents';
 import FoundHeadings from './FoundHeadings';
 import { usePassages, type ReaderApi } from './usePassages';
 
 export type ReaderFailure = 'password' | 'broken' | 'network';
+
+/**
+ * A passage the reader selected, anchored as the highlights API stores it: the page and offsets into the page's text
+ * as the text layer joins it (the same join `pageText` gives for the page's items), and 32 characters of context
+ * either side, from the page where each end sits.
+ */
+export interface ReaderSelection {
+  text: string;
+  page: number;
+  startOffset: number;
+  endPage: number;
+  endOffset: number;
+  prefix: string;
+  suffix: string;
+}
+
+/** A button the selection popover shows after Copy as a quote. */
+export interface SelectionAction {
+  id: string;
+  label: string;
+  run: (sel: ReaderSelection) => void;
+}
+
+/** One of the reader's own highlights, painted where it is found on its page (or the page either side). */
+export interface ViewerHighlight {
+  id: string;
+  page: number;
+  startOffset: number;
+  exact: string;
+  prefix: string;
+  suffix: string;
+}
 
 export interface PdfViewerProps {
   source: PdfSource;
@@ -49,6 +81,17 @@ export interface PdfViewerProps {
   dock?: ReactNode;
   /** Bumped by the page (its head's Cite, the dock's Cite) to show the citation: in the rail, or the paper sheet. */
   citeRequest?: number;
+  /** More of the selection popover: Highlight and Note, for a member reading a paper (a local file has none). */
+  selectionActions?: readonly SelectionAction[];
+  /** The member's highlights on this paper, painted in the pencil with an underline. */
+  highlights?: readonly ViewerHighlight[];
+  /** The highlight being read or edited in the rail, painted with a heavier underline. */
+  activeHighlight?: string | null;
+  /**
+   * Bumped (a new `n`) to bring something in the aside to the reader: focused in the rail when the rail is drawn,
+   * otherwise in the paper sheet, opened on it. `target` is a selector inside the aside.
+   */
+  asideRequest?: { n: number; target: string } | null;
 }
 
 const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -201,6 +244,10 @@ export default function PdfViewer({
   onFailure,
   dock,
   citeRequest = 0,
+  selectionActions,
+  highlights,
+  activeHighlight = null,
+  asideRequest = null,
 }: PdfViewerProps) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
@@ -213,7 +260,12 @@ export default function PdfViewer({
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [columnWidth, setColumnWidth] = useState(0);
   const [sheet, setSheet] = useState<'contents' | 'paper' | 'cite' | null>(null);
-  const closeSheet = useCallback(() => setSheet(null), []);
+  /** What the paper sheet focuses when it opens for an `asideRequest`. */
+  const [sheetFocus, setSheetFocus] = useState<string | null>(null);
+  const closeSheet = useCallback(() => {
+    setSheet(null);
+    setSheetFocus(null);
+  }, []);
   const [findOpen, setFindOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<Hit[]>([]);
@@ -221,7 +273,15 @@ export default function PdfViewer({
   const [scanning, setScanning] = useState(false);
   const [dimPref, setDimPref] = useState<'on' | 'off' | 'auto'>('auto');
   const [night, setNight] = useState(false);
-  const [quote, setQuote] = useState<{ text: string; page: number; x: number; y: number; below: boolean } | null>(null);
+  const [quote, setQuote] = useState<{
+    text: string;
+    page: number;
+    x: number;
+    y: number;
+    below: boolean;
+    /** The selection anchored on its pages; null when it does not start and end inside a page's text. */
+    sel: ReaderSelection | null;
+  } | null>(null);
   const [said, setSaid] = useState('');
   /** A passage shown from the aside, painted on its page once that page's text layer is drawn. */
   const [marked, setMarked] = useState<(QuoteAt & { text: string }) | null>(null);
@@ -389,6 +449,49 @@ export default function PdfViewer({
   const paintMarkRef = useRef(paintMark);
   paintMarkRef.current = paintMark;
 
+  // The member's highlights: each found on its page by its quote and context (the offsets are only a hint, so a
+  // copy whose text drifted still finds it), else on the page either side. One not found is not painted; the rail
+  // lists it as not found in this copy.
+  const paintHighlights = useCallback(() => {
+    const reg = typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : null;
+    if (!reg || typeof Highlight === 'undefined') return;
+    const all: Range[] = [];
+    let now: Range | null = null;
+    const texts = new Map<number, ReturnType<typeof layerText>>();
+    const textOf = (n: number) => {
+      if (!textDone.current.has(n)) return null;
+      const cached = texts.get(n);
+      if (cached) return cached;
+      const layer = sheetEls.current[n - 1]?.querySelector('.textLayer');
+      if (!layer) return null;
+      const lt = layerText(layer);
+      texts.set(n, lt);
+      return lt;
+    };
+    for (const h of highlights ?? []) {
+      for (const n of [h.page, h.page - 1, h.page + 1]) {
+        const lt = textOf(n);
+        if (!lt) continue;
+        const at = reanchor(lt.joined, { exact: h.exact, prefix: h.prefix, suffix: h.suffix, ...(n === h.page ? { start: h.startOffset } : {}) });
+        const a = at ? lt.locate(at[0]) : null;
+        const b = at ? lt.locate(at[1] - 1) : null;
+        if (!a || !b) continue;
+        const r = document.createRange();
+        r.setStart(a[0], a[1]);
+        r.setEnd(b[0], Math.min(b[0].length, b[1] + 1));
+        all.push(r);
+        if (h.id === activeHighlight) now = r;
+        break;
+      }
+    }
+    if (all.length) reg.set('rr-hl', new Highlight(...all));
+    else reg.delete('rr-hl');
+    if (now) reg.set('rr-hl-now', new Highlight(now));
+    else reg.delete('rr-hl-now');
+  }, [highlights, activeHighlight]);
+  const paintHighlightsRef = useRef(paintHighlights);
+  paintHighlightsRef.current = paintHighlights;
+
   const drawPage = useCallback(
     async (n: number) => {
       const pdf = doc;
@@ -438,6 +541,7 @@ export default function PdfViewer({
           textDone.current.add(n);
           paintFindRef.current();
           paintMarkRef.current();
+          paintHighlightsRef.current();
         }
       }
     },
@@ -576,7 +680,17 @@ export default function PdfViewer({
     },
     [goTo],
   );
-  const api = useMemo<ReaderApi>(() => ({ pages: doc?.numPages ?? 0, readItems, show }), [doc, readItems, show]);
+  const goToPage = useCallback(
+    (n: number) => {
+      setSheet(null);
+      goTo(n);
+    },
+    [goTo],
+  );
+  const api = useMemo<ReaderApi>(
+    () => ({ pages: doc?.numPages ?? 0, readItems, show, goTo: goToPage }),
+    [doc, readItems, show, goToPage],
+  );
   const asideNode = typeof aside === 'function' ? aside(api) : aside;
   const headings = usePassages(doc ? api : null, `${title}:${doc?.numPages ?? 0}`, 'headings');
   const noOutline = <FoundHeadings state={headings.state} onStart={headings.start} onStop={headings.stop} page={page} onGo={goTo} />;
@@ -640,11 +754,17 @@ export default function PdfViewer({
   }, [paintMark]);
 
   useEffect(() => {
+    paintHighlights();
+  }, [paintHighlights]);
+
+  useEffect(() => {
     return () => {
       if (typeof CSS !== 'undefined' && 'highlights' in CSS) {
         CSS.highlights.delete('rr-find');
         CSS.highlights.delete('rr-find-now');
         CSS.highlights.delete('rr-passage');
+        CSS.highlights.delete('rr-hl');
+        CSS.highlights.delete('rr-hl-now');
       }
     };
   }, []);
@@ -671,6 +791,21 @@ export default function PdfViewer({
     }
   }, [citeRequest, aside]);
 
+  const seenAside = useRef(asideRequest?.n ?? 0);
+  useEffect(() => {
+    if (!asideRequest || asideRequest.n === seenAside.current) return;
+    seenAside.current = asideRequest.n;
+    const rail = railRef.current;
+    const inRail = rail && rail.offsetParent !== null ? rail.querySelector<HTMLElement>(asideRequest.target) : null;
+    if (inRail) {
+      inRail.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      inRail.focus();
+    } else if (aside) {
+      setSheetFocus(asideRequest.target);
+      setSheet('paper');
+    }
+  }, [asideRequest, aside]);
+
   // ── keys ───────────────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -693,26 +828,53 @@ export default function PdfViewer({
     return () => window.removeEventListener('keydown', onKey);
   }, [doc, fitScale, goTo]);
 
-  // ── a selected passage, copied as a quote with its source ──────────────
+  // ── a selected passage, copied as a quote with its source, or kept ─────
+  const canSelect = !!quoteSource || !!selectionActions?.length;
   useEffect(() => {
-    if (!quoteSource) return;
+    if (!canSelect) return;
+    /** Where one end of the selection sits: its page, and its offset into the page's joined text. */
+    const endOf = (container: Node, offset: number) => {
+      const el = container instanceof Element ? container : container.parentElement;
+      const sheetEl = el?.closest<HTMLElement>('[data-page]');
+      const layer = sheetEl?.querySelector('.textLayer');
+      if (!sheetEl || !layer || !layer.contains(container)) return null;
+      const r = document.createRange();
+      r.setStart(layer, 0);
+      r.setEnd(container, offset);
+      return { page: Number(sheetEl.dataset.page), at: r.toString().length, joined: layerText(layer).joined };
+    };
     let timer = 0;
     const onSel = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        const sel = document.getSelection();
+        const picked = document.getSelection();
         const root = columnRef.current;
-        if (!sel || sel.isCollapsed || !root || sel.rangeCount === 0) return setQuote(null);
-        const range = sel.getRangeAt(0);
+        if (!picked || picked.isCollapsed || !root || picked.rangeCount === 0) return setQuote(null);
+        const range = picked.getRangeAt(0);
         if (!root.contains(range.commonAncestorContainer)) return setQuote(null);
-        const text = sel.toString().replace(/\s+/g, ' ').trim();
+        const text = picked.toString().replace(/\s+/g, ' ').trim();
         if (text.length < 3) return setQuote(null);
         const from = range.startContainer instanceof Element ? range.startContainer : range.startContainer.parentElement;
         const pageNo = Number(from?.closest<HTMLElement>('[data-page]')?.dataset.page ?? pageRef.current);
         const rect = range.getBoundingClientRect();
         // On touch screens the system's own menu sits above a selection, so the button goes below it.
         const below = window.matchMedia('(pointer: coarse)').matches;
-        setQuote({ text: text.slice(0, 2000), page: pageNo, x: rect.left + rect.width / 2, y: below ? rect.bottom + 10 : rect.top - 10, below });
+        const a = endOf(range.startContainer, range.startOffset);
+        const b = endOf(range.endContainer, range.endOffset);
+        const exact = a && b && a.page === b.page ? a.joined.slice(a.at, b.at) : text;
+        const sel: ReaderSelection | null =
+          a && b && (b.page > a.page || (b.page === a.page && b.at > a.at))
+            ? {
+                text: exact.replace(/\s+/g, ' ').trim().slice(0, 2000),
+                page: a.page,
+                startOffset: a.at,
+                endPage: b.page,
+                endOffset: b.at,
+                prefix: a.joined.slice(Math.max(0, a.at - 32), a.at),
+                suffix: b.joined.slice(b.at, b.at + 32),
+              }
+            : null;
+        setQuote({ text: text.slice(0, 2000), page: pageNo, x: rect.left + rect.width / 2, y: below ? rect.bottom + 10 : rect.top - 10, below, sel });
       }, 180);
     };
     document.addEventListener('selectionchange', onSel);
@@ -720,7 +882,14 @@ export default function PdfViewer({
       document.removeEventListener('selectionchange', onSel);
       window.clearTimeout(timer);
     };
-  }, [quoteSource]);
+  }, [canSelect]);
+
+  const runAction = (action: SelectionAction) => {
+    if (!quote?.sel) return;
+    action.run(quote.sel);
+    setQuote(null);
+    document.getSelection()?.removeAllRanges();
+  };
 
   const copyQuote = async () => {
     if (!quote || !quoteSource) return;
@@ -816,7 +985,14 @@ export default function PdfViewer({
               </a>
             ) : null}
             {aside ? (
-              <button type="button" className="rr-word rd-word rd-paper-toggle" onClick={() => setSheet('paper')}>
+              <button
+                type="button"
+                className="rr-word rd-word rd-paper-toggle"
+                onClick={() => {
+                  setSheetFocus(null);
+                  setSheet('paper');
+                }}
+              >
                 <PaperSign />
                 {asideName}
               </button>
@@ -933,18 +1109,29 @@ export default function PdfViewer({
         ) : null}
       </div>
 
-      {quote ? (
-        <button
-          type="button"
+      {quote && (quoteSource || (quote.sel && selectionActions?.length)) ? (
+        <div
           className="rd-quote"
+          role="group"
+          aria-label={t('rr-rd-sel-label', { defaultValue: 'The selected text' })}
           data-below={quote.below ? 'true' : undefined}
           style={{ left: quote.x, top: quote.y }}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => void copyQuote()}
         >
-          <CiteIcon />
-          {t('rr-rd-quote', { defaultValue: 'Copy as a quote' })}
-        </button>
+          {quoteSource ? (
+            <button type="button" className="rd-quote-btn" onClick={() => void copyQuote()}>
+              <CiteIcon />
+              {t('rr-rd-quote', { defaultValue: 'Copy as a quote' })}
+            </button>
+          ) : null}
+          {quote.sel
+            ? selectionActions?.map((a) => (
+                <button key={a.id} type="button" className="rd-quote-btn" onClick={() => runAction(a)}>
+                  {a.label}
+                </button>
+              ))
+            : null}
+        </div>
       ) : null}
       <p className="rr-vh" aria-live="polite">
         {said}
@@ -961,7 +1148,11 @@ export default function PdfViewer({
         </DeskSheet>
       ) : null}
       {(sheet === 'paper' || sheet === 'cite') && aside ? (
-        <DeskSheet label={asideName} onClose={closeSheet} {...(sheet === 'cite' ? { focus: CITE_TARGET } : {})}>
+        <DeskSheet
+          label={asideName}
+          onClose={closeSheet}
+          {...(sheet === 'cite' ? { focus: CITE_TARGET } : sheetFocus ? { focus: sheetFocus } : {})}
+        >
           {asideNode}
         </DeskSheet>
       ) : null}

@@ -53,10 +53,14 @@ function Item({
   p,
   onGo,
   onCopy,
+  onKeep,
+  kept = false,
 }: {
   p: Shown;
   onGo?: (() => void) | undefined;
   onCopy?: (() => void) | undefined;
+  onKeep?: (() => void) | undefined;
+  kept?: boolean;
 }) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const cueWord = useCueWord()(p.cue);
@@ -81,6 +85,11 @@ function Item({
               {t('rr-rd-quote', { defaultValue: 'Copy as a quote' })}
             </button>
           ) : null}
+          {onKeep ? (
+            <button type="button" className="rr-btn rr-btn--sm" onClick={onKeep} disabled={kept}>
+              {kept ? t('rr-ps-kept', { defaultValue: 'Kept in your highlights' }) : t('rr-ps-keep', { defaultValue: 'Keep' })}
+            </button>
+          ) : null}
         </p>
       ) : null}
     </li>
@@ -102,13 +111,38 @@ function Method() {
   );
 }
 
-function Lists({ report, api, quote, local }: { report: PassageReport; api: ReaderApi; quote: (p: Shown) => void; local: boolean }) {
+/** Keeping a key passage as a highlight, for a member reading a paper (a local file has no highlights). */
+export interface PassageKeeping {
+  keep: (p: Passage) => void;
+  kept: (p: Passage) => boolean;
+}
+
+function Lists({
+  report,
+  api,
+  quote,
+  local,
+  keeping,
+}: {
+  report: PassageReport;
+  api: ReaderApi;
+  quote: (p: Shown) => void;
+  local: boolean;
+  keeping?: PassageKeeping | undefined;
+}) {
   const { t } = useTranslation('c-rmh-research');
   return (
     <>
       <ol className="rd-ps-list">
         {report.key.map((p) => (
-          <Item key={`${p.page}:${p.start}`} p={p} onGo={() => api.show(p)} onCopy={() => quote(p)} />
+          <Item
+                key={`${p.page}:${p.start}`}
+                p={p}
+                onGo={() => api.show(p)}
+                onCopy={() => quote(p)}
+                onKeep={keeping ? () => keeping.keep(p) : undefined}
+                kept={keeping?.kept(p) ?? false}
+              />
         ))}
       </ol>
       <h4 className="rd-ps-h">{t('rr-ps-limits-h', { defaultValue: 'Limitations the authors state' })}</h4>
@@ -116,7 +150,14 @@ function Lists({ report, api, quote, local }: { report: PassageReport; api: Read
         report.limitations.length ? (
           <ol className="rd-ps-list">
             {report.limitations.map((p) => (
-              <Item key={`${p.page}:${p.start}`} p={p} onGo={() => api.show(p)} onCopy={() => quote(p)} />
+              <Item
+                key={`${p.page}:${p.start}`}
+                p={p}
+                onGo={() => api.show(p)}
+                onCopy={() => quote(p)}
+                onKeep={keeping ? () => keeping.keep(p) : undefined}
+                kept={keeping?.kept(p) ?? false}
+              />
             ))}
           </ol>
         ) : (
@@ -181,12 +222,14 @@ export default function PassagesPanel({
   quoteSource,
   local = false,
   headingLevel = 3,
+  keeping,
 }: {
   api: ReaderApi;
   paperKey: string;
   quoteSource: (page: number) => string;
   local?: boolean;
   headingLevel?: 2 | 3;
+  keeping?: PassageKeeping;
 }) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const { data: session } = useSession();
@@ -255,7 +298,7 @@ export default function PassagesPanel({
   } else if (state.report.status === 'too-little-text') {
     body = <p className="rd-ps-note">{t('rr-ps-too-little', { defaultValue: 'Too little running text to choose from.' })}</p>;
   } else {
-    body = <Lists report={state.report} api={api} quote={quote} local={local} />;
+    body = <Lists report={state.report} api={api} quote={quote} local={local} keeping={keeping} />;
   }
 
   return (

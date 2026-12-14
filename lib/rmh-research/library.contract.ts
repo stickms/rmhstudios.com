@@ -62,6 +62,8 @@ export interface SavedWorkView {
   note: string;
   status: ReadStatus;
   lastPage: number | null;
+  /** The member's highlights and notes on this paper, which removing it removes too. */
+  highlights: number;
   createdAt: string;
   updatedAt: string;
   /** The snapshot taken when the paper was saved, for copying a reference without asking the sources. */

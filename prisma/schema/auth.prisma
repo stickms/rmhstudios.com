@@ -789,6 +789,8 @@ model User {
 
   // RMH Research: the member's saved library of papers (research.prisma)
   researchSavedWorks ResearchSavedWork[]
+  // RMH Research: highlights and margin notes on saved papers (research.prisma)
+  researchHighlights ResearchHighlight[]
 
   @@index([isBot])
   @@index([followerCount])
