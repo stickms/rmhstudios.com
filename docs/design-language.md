@@ -242,7 +242,21 @@ the adapter that draws `surface-*` roles as app panels; `components/shared/AppSh
 Not rules: a description of the current look, so an edit to a shipped page can follow it. Each was the owner's request
 and each has its own document.
 
-- **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`).** Liquid poured into
+- **Orbit (owner direction 2026-12-14, chosen by three design judges over three other prototypes;
+  `components/shell/REFERENCES.md`).** Orbit keeps Meniscus's frame (below) and redraws what sits in it as instruments
+  on a warm page. Containers are plates: the surface, a 1px hairline and a soft resting depth (`--lq-plate`,
+  `--site-depth`), 20px cards and 28px pools; overlays lift with `--site-depth-lift`. The one primary per view is the
+  signal orange (`--site-accent`) with its own ink and a sheen that crosses it once on hover (parked under Still).
+  Secondary buttons and quiet pills are white plates with a 3:1 control edge (`--site-edge`) that turns to the ink on
+  hover; fields are 44px wells on the 14px field curve. Tabs are words on a hairline with a 3px ink bar under the chosen
+  one that glides on the spring; a second tier under them (the store's kinds) is chips, the chosen one filled with ink.
+  The stem is a white panel; the current place has the subtle fill, the ink at 600, the icon in the signal and a 3px
+  signal bar on its inline-start edge, and a row's icon nudges 2px toward its word on hover. Page titles are 32 to 42px
+  at 600, tracked -0.035em, with a 16px lede. Motion uses `--ease-orbit` and `--lq-spring`. The globe is a halftone
+  point planet in a degree bezel. Home stages a three.js laptop on a plinth; pictures from outside are credited on
+  `/credits`.
+- **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`), its frame still
+  current.** Liquid poured into
   soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08: "make sure the content is always
   centered", "all the main pages have that same width"): three tracks with equal flanks, the end track as wide as the
   stem and the same gutter either side of the column, so the column is centred on the window and its edges are the same

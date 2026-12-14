@@ -34,18 +34,19 @@ const DAY = tokens(':root, .style-default');
 const NIGHT = tokens('.style-graphite');
 
 const TABLE: Record<string, [day: string, night: string]> = {
-  '--site-bg': ['#fafafa', '#0b0d10'],
-  '--site-surface': ['#ffffff', '#111418'],
-  '--site-bg-subtle': ['#f0f2f4', '#161a1f'],
-  '--site-surface-hover': ['#f0f2f4', '#161a1f'],
-  '--site-border': ['#e3e6e9', '#22272d'],
-  '--site-text': ['#0b0d10', '#eef1f4'],
-  '--site-text-muted': ['#606873', '#8b949e'],
-  '--site-accent': ['#2563eb', '#6ea8fe'],
-  '--site-accent-fg': ['#ffffff', '#0b0d10'],
+  '--site-bg': ['#efeeea', '#0a0c0f'],
+  '--site-surface': ['#ffffff', '#111419'],
+  '--site-bg-subtle': ['#e6e4df', '#171b21'],
+  '--site-surface-hover': ['#e6e4df', '#171b21'],
+  '--site-border': ['#d9d6cf', '#242930'],
+  '--site-edge': ['#7d8088', '#626b76'],
+  '--site-text': ['#0f1012', '#e9ecef'],
+  '--site-text-muted': ['#5b5e64', '#949ca7'],
+  '--site-accent': ['#b33507', '#ff6b2c'],
+  '--site-accent-fg': ['#ffffff', '#0a0c0f'],
   '--site-danger': ['#c40016', '#f2555a'],
-  '--site-success': ['#167d3a', '#3fb26b'],
-  '--chrome-flat': ['#737c87', '#6b7480'],
+  '--site-success': ['#136b32', '#3fb26b'],
+  '--chrome-flat': ['#6b737d', '#6b7480'],
   '--chrome-1': ['#fff', '#aab4bf'],
   '--chrome-2': ['#dfe5ea', '#55606c'],
   '--chrome-3': ['#8e99a6', '#1c222a'],
@@ -60,11 +61,12 @@ describe('design.md section 2: the token values are exact', () => {
     expect(NIGHT[name], `Night ${name}`).toBe(night);
   });
 
-  it('radii are 8px and 4px in both editions, the control radius is 8px, and Meniscus adds a 28px pool and a pill', () => {
-    expect(DAY['--site-radius']).toBe('8px');
-    expect(DAY['--site-radius-sm']).toBe('4px');
-    expect(DAY['--site-control-radius']).toBe('8px');
-    // Meniscus (2026-12-08): the pool and the pill, the two curves larger than a control's.
+  it('Orbit radii: 10px controls, 6px tags, 14px fields, 20px cards, a 28px pool and a pill, one definition', () => {
+    expect(DAY['--site-radius']).toBe('10px');
+    expect(DAY['--site-radius-sm']).toBe('6px');
+    expect(DAY['--site-control-radius']).toBe('10px');
+    expect(DAY['--site-radius-field']).toBe('14px');
+    expect(DAY['--site-radius-card']).toBe('20px');
     expect(DAY['--site-radius-pool']).toBe('28px');
     expect(DAY['--site-radius-pill']).toBe('999px');
     expect(NIGHT['--site-radius-pool']).toBeUndefined();
@@ -117,13 +119,16 @@ describe('every text pair holds 4.5:1 in Day and Night', () => {
       // A control boundary holds 3:1. The thumb against its track is the one boundary the table gives that can:
       // the 1px `--site-border` hairline is by design far under 3:1 against the page.
       ['the flat chrome thumb on its track', '--chrome-flat', '--site-border', 3],
+      // Orbit's control edge: a field's or a switch's outline against the page (WCAG 1.4.11).
+      ['a control edge on the page', '--site-edge', '--site-bg', 3],
+      ['accent text on the page', '--site-accent', '--site-bg', 4.5],
     ];
     it.each(pairs)(`${edition}: %s`, (_label, fg, bg, min) => {
       expect(contrastRatio(get(fg), get(bg))).toBeGreaterThanOrEqual(min);
     });
   }
 
-  it('muted on the page is at least 5.4:1 in both editions (Day measures 5.40 with the exact values)', () => {
+  it('muted on the page is at least 5.4:1 in both editions (Day measures 5.60 with the exact values)', () => {
     expect(contrastRatio(DAY['--site-text-muted'] as string, DAY['--site-bg'] as string)).toBeGreaterThanOrEqual(5.4);
     expect(contrastRatio(NIGHT['--site-text-muted'] as string, NIGHT['--site-bg'] as string)).toBeGreaterThanOrEqual(
       5.5,

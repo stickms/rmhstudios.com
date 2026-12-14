@@ -1,13 +1,14 @@
 /* Loaded by SectionsList.tsx only (the /sections page and Explore's "All sections"), not by every site page: it moved
    out of site-shell.css to keep the eager site sheet inside its budget (Meniscus spec 16). */
 
-/* /sections (and Explore's "All sections"): each group is a pool on the 28px curve holding 56px rows, a 20px glyph and a
+/* /sections (and Explore's "All sections"): each group is an Orbit plate on the card curve holding 56px rows, a 20px glyph and a
    word, a hairline between rows from the text column (not under the glyph). The six sections lead in the title size. */
 .sections-list {
   margin: 12px 0 0;
   padding: 4px 8px;
-  border-radius: var(--site-radius-pool);
-  background: var(--lq-pool);
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
   list-style: none;
 }
 .sections-list > li {

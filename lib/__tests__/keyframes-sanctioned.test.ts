@@ -48,6 +48,10 @@ export const SANCTIONED: Record<string, string> = {
   'ui-dialog-presence': 'no-op presence animation so Radix keeps a Dialog mounted through its exit transition',
 
   // --- feature pages (site tier) ----------------------------------------------------------------
+  'home-rise':
+    "Home's hero arrival (Orbit): each display line rises once through its own mask, 1.1s, 90ms between lines; a transition cannot start a server-rendered element from a hidden state on first paint. Off under Still and reduced motion (components/home/home-orbit.css)",
+  'home-fade-up':
+    "Home's hero arrival (Orbit): the lede, actions, spec row and banner fade up 12px once after the headline, staggered; one-shot, off under Still and reduced motion (components/home/home-orbit.css)",
   'lib-rise': 'library card rise',
   'lib-spin': 'library spinner',
   'lib-details-in': 'library details enter',

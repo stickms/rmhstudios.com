@@ -322,7 +322,8 @@
 .mp-card[data-variant='picture'] {
   padding: 8px;
   border-radius: var(--site-radius-pool);
-  background: var(--lq-pool);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
 }
 .mp-card[data-variant='picture'] > :is(img, picture, .mp-card__media) {
   display: block;

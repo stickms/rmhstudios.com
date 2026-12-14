@@ -1,20 +1,19 @@
-/* Meniscus: the shared liquid parts (design.md section 2; docs/design-language.md section 11).
+/* Orbit's shared controls (design.md section 2; docs/design-language.md section 11). The file and its `lq-` names are
+   kept from Meniscus so every caller keeps working; Orbit (owner direction 2026-12-14) changed what they draw.
 
-   The whole site tier borrows its material from the liquid globe. Surfaces are POURED, not boxed: ink is mixed into
-   the ground at a few percent and set with round, continuous curves, and nothing carries a border and a shadow at
-   once. Three static materials do all of it, and each is built once, here:
+   Orbit sets instruments on a warm page: white surfaces with a hairline and a soft depth, round pill actions, one signal
+   orange for the primary action, and a thin ink bar under the chosen tab. Three materials do it, built once here:
 
-     pool      a colour-mix tint with no border (the stem, the margin's search, a quiet pill, a capsule's track)
-     pearl     a 1px conic-gradient rim, a frozen reflection of the page like the globe's limb. Used on three things
-               only: the selected droplet (index, tabs), the composer sheet, and the phone globe's dish
-     ink drop  the one filled primary per view: flat ink with the ground as its text, no gloss and no shadow
+     pool      a faint ink tint on the page (a quiet pill, a search capsule, a field at rest)
+     plate     a white surface with a 1px border and `--site-depth` (cards, overlays, the chosen segment)
+     signal    the one filled primary per view: the accent with its own ink, a sheen that crosses it on hover
 
-   Every value is mixed from the theme's --site-* tokens with color-mix, so Day, Night, every bought theme and every
-   colour-vision mode carry it unchanged. Radii are the four steps: --site-radius-sm (chips), 20px media (the pool less
-   its 8px inset, written as that calc so the curves stay concentric), --site-radius-pool (28px) and --site-radius-pill.
+   Every value is mixed from the theme's --site-* tokens, so Day, Night, every bought theme and every colour-vision mode
+   carry it. Radii are --site-radius-sm (tags), --site-radius-field (fields), --site-radius-card (cards and overlays),
+   --site-radius-pool and --site-radius-pill.
 
-   Cost: every paint here is static and rasterised once. The only motion is a press (90ms in, a 320ms spring out) and
-   the tab droplet's fill, all transform, opacity or colour; nothing runs at rest. */
+   Cost: every paint here is static. The motion is a press (90ms in, a 320ms spring out), the primary's sheen (one
+   transform on hover, 760ms, then still) and the tab bar's glide; nothing runs at rest. */
 
 :root {
   /* Poured against transparent, not the ground: a bought theme's glow wash (on <body>) shows through every pool, so a
@@ -29,7 +28,10 @@
   /* A capsule's selected droplet: the sheet, lifted further off its pool track in Night (below). */
   --lq-thumb: var(--lq-sheet);
   --lq-rule: color-mix(in oklab, var(--site-text) 8%, transparent);
-  --lq-media-radius: calc(var(--site-radius-pool) - 8px);
+  --lq-media-radius: var(--site-radius-card);
+  /* Orbit's plate: a container drawn as an instrument, the surface with a 1px hairline (an inset shadow, so it takes no
+     room) and the resting depth. Read as `background: var(--site-surface); box-shadow: var(--lq-plate);`. */
+  --lq-plate: inset 0 0 0 1px var(--site-border), var(--site-depth);
   /* An app icon's corner as a share of its side, so a 40px and a 96px icon are the same shape. */
   --lq-squircle: 26%;
   /* The hearth: the studio's own releases are poured warm (spec decision 6), the ground with a little of the warning
@@ -45,6 +47,8 @@
     color-mix(in oklab, var(--site-text) 12%, transparent) 75%,
     color-mix(in oklab, var(--site-text) 16%, transparent)
   );
+  /* Orbit's ease-out: fast away, soft landing. */
+  --lq-ease: var(--ease-orbit);
   /* A spring with one 4% overshoot (damping ratio 0.716), sampled at 21 points; settles inside 0.3% by the end. */
   --lq-spring: linear(
     0,
@@ -119,11 +123,16 @@
 }
 .lq-quiet {
   padding-inline: 20px;
-  background: var(--lq-pool-2);
+  background: var(--site-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--site-edge),
+    var(--site-depth);
   color: var(--site-text);
 }
 .lq-quiet:hover {
-  background: var(--lq-pool-3);
+  box-shadow:
+    inset 0 0 0 1px var(--site-text),
+    var(--site-depth);
 }
 .lq-act {
   min-inline-size: 44px;
@@ -161,7 +170,10 @@
   min-block-size: 44px;
   padding-inline: 16px 10px;
   border-radius: var(--site-radius-pill);
-  background: var(--lq-pool);
+  background: var(--site-surface);
+  box-shadow:
+    inset 0 0 0 1px var(--site-border),
+    var(--site-depth);
   color: var(--site-text-muted);
 }
 .lq-capsule:has(.lq-capsule__field:focus-visible) {
@@ -228,25 +240,60 @@
 
 /* ── The shared controls, poured (site tier only) ──────────────────────────────────────────────────────────────── */
 
-/* Buttons: the primary is the ink droplet; default, outline and secondary are quiet pills; danger is a quiet pill in
-   the danger ink. Ghost buttons keep their flush form (steel-surfaces.css) and only take the round end. */
+/* Buttons. The primary is the signal: the accent with its own ink, a light inset edge and a tinted depth, and a sheen
+   that crosses it once on hover. Default, outline and secondary are plates: the surface, a 1px edge and the resting
+   depth; the edge darkens to the ink on hover. Danger is a plate in the danger ink. Ghost keeps its flush form
+   (steel-surfaces.css) and only takes the round end. */
 .site-shell [data-slot='button'] {
   border-radius: var(--site-radius-pill);
 }
 .site-shell [data-slot='button'][data-variant='primary'] {
-  background: var(--site-text);
-  color: var(--site-bg);
+  isolation: isolate;
+  background: var(--site-accent);
+  color: var(--site-accent-fg);
   font-weight: 600;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 25%, transparent),
+    0 6px 16px -6px color-mix(in oklab, var(--site-accent) 80%, transparent);
 }
-.site-shell [data-slot='button'][data-variant='primary']:hover {
-  opacity: 0.9;
+.site-shell [data-slot='button'][data-variant='primary']:hover:not(:disabled) {
+  background: var(--site-accent-hover);
+  opacity: 1;
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 25%, transparent),
+    0 10px 24px -8px var(--site-accent);
+}
+/* The sheen: a soft band of light parked off the start edge of a gradient three times the button's width, swept across
+   once on hover by moving the gradient. Clipped by the pseudo-element's own round box, so the button needs no overflow
+   clip and keeps its 44px hit area. Paints only during the 760ms after a hover. */
+.site-shell [data-slot='button'][data-variant='primary']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in oklab, white 34%, transparent) 48%,
+    color-mix(in oklab, white 10%, transparent) 55%,
+    transparent 70%
+  )
+    100% 0 / 300% 100% no-repeat;
+}
+.site-shell [data-slot='button'][data-variant='primary']:hover:not(:disabled)::before {
+  background-position: 0 0;
+  transition: background-position 760ms var(--lq-ease);
 }
 .site-shell [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary']),
 .site-shell [data-slot='button'][data-variant='danger'] {
-  border-color: transparent;
-  background: var(--lq-pool-2);
+  border: 1px solid var(--site-edge);
+  background: var(--site-surface);
   color: var(--site-text);
   font-weight: 600;
+  box-shadow: var(--site-depth);
 }
 .site-shell [data-slot='button'][data-variant='danger'] {
   color: var(--site-danger);
@@ -257,20 +304,23 @@
     [data-variant='outline'],
     [data-variant='secondary'],
     [data-variant='danger']
-  ):hover {
-  background: var(--lq-pool-3);
+  ):hover:not(:disabled) {
+  border-color: currentColor;
+  background: var(--site-surface);
 }
 .site-shell
   [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
   padding-inline: 18px;
 }
 
-/* The switch's off track: the pool-3 pour with a 1px ring in the muted ink, so the track is visible against the ground
-   (at least 3:1, WCAG 1.4.11) and not the 1.2:1 hairline grey it was. On, it is ink (`--site-text`) on the site
-   tier, so the one accent stays for links and focus. */
+/* The switch: off is the pool with a 1px ring in the control edge (3:1, WCAG 1.4.11); on is the signal, and the thumb
+   moves to the end, so the state is position as well as colour. */
 .site-shell [data-slot='switch'][aria-checked='false'] {
-  background: var(--lq-pool-3);
-  box-shadow: inset 0 0 0 1px var(--site-text-muted);
+  background: var(--lq-pool-2);
+  box-shadow: inset 0 0 0 1px var(--site-edge);
+}
+.site-shell [data-slot='switch'][aria-checked='true'] {
+  background: var(--site-accent);
 }
 
 /* Every shared button keeps a 44px target on every pointer (spec decision 9), whatever it paints: a 36px pill or icon,
@@ -295,6 +345,7 @@
     border-color 90ms ease,
     color 90ms ease,
     opacity 90ms ease,
+    box-shadow 240ms var(--lq-ease),
     transform 320ms var(--lq-spring);
 }
 .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
@@ -303,93 +354,88 @@
   transition-timing-function: var(--lq-out);
 }
 
-/* Fields: a pool capsule. A single-line field is a pill; a multi-line one is the 20px media curve. The text field's
-   focus ring stays where design-language section 8 puts it. */
+/* Fields: an instrument well. The surface with a 1px control edge (3:1 on the page) on the 14px field curve; the edge
+   turns to the ink on hover. The focus ring stays where design-language section 8 puts it. */
 .site-shell :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']),
 .site-shell .surface-field {
-  border-color: transparent;
-  background: var(--lq-pool);
-  border-radius: var(--site-radius-pill);
+  border-color: var(--site-edge);
+  background: var(--site-surface);
+  border-radius: var(--site-radius-field);
+  transition: border-color 160ms var(--lq-ease);
+}
+.site-shell :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']):hover,
+.site-shell .surface-field:hover {
+  border-color: var(--site-text-muted);
 }
 /* A single-line field or a select is a 44px target, the same height as the pills beside it (spec decision 9). */
 .site-shell :is(input[data-slot='input'], [data-slot='select-trigger'], [data-slot='select']) {
   min-block-size: 44px;
 }
 .site-shell :is(textarea[data-slot], textarea.surface-field) {
-  border-radius: var(--lq-media-radius);
+  border-radius: var(--site-radius-field);
 }
-/* The search field (components/ui/search-field.tsx) is the same pool capsule, 44px. */
+/* The search field (components/ui/search-field.tsx) is a pill well, 44px. */
 .site-shell [data-slot='search-field'] > input {
   block-size: 44px;
-  border-color: transparent;
-  background: var(--lq-pool);
+  border-color: var(--site-edge);
+  background: var(--site-surface);
   border-radius: var(--site-radius-pill);
 }
 
-/* Tabs: a segmented capsule. The track is a pool; the selected tab is a pearl droplet with the ink at 600, so the
-   choice is weight and shape as well as tone (never colour alone). The rule under the words is gone. */
+/* Tabs: words on a hairline, and a 3px ink bar under the chosen one. The chosen tab is the ink at 600 over the bar,
+   so the choice is weight and a mark as well as tone (never colour alone). The bar is painted as a background on the
+   tab itself, so it costs nothing at rest. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
-  inline-size: fit-content;
   max-inline-size: 100%;
-  gap: 0;
-  padding: 4px;
+  gap: 4px;
+  padding: 0;
   border: 0;
-  border-radius: var(--site-radius-pill);
-  background: var(--lq-pool);
+  border-block-end: 1px solid var(--site-border);
+  border-radius: 0;
+  background: none;
 }
-/* Every segment is a 44px target, under a mouse too (design.md section 1); the track is 52 with its 4px inset. The
-   16px of inline room belongs to the tab or link itself (tabs.tsx), so the whole pill is its hit area. */
+/* Every tab is a 44px target, under a mouse too (design.md section 1). */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]) {
-  border: 1px solid transparent;
-  border-radius: var(--site-radius-pill);
+  border: 0;
+  border-radius: var(--site-radius-sm) var(--site-radius-sm) 0 0;
   min-block-size: 44px;
-  transition: background-color 140ms ease;
+  margin-block-end: -1px;
+  color: var(--site-text-muted);
+  transition:
+    background-color 160ms var(--lq-ease),
+    color 160ms var(--lq-ease);
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]):hover {
+  background-color: var(--lq-pool);
+  color: var(--site-text);
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator])::after {
   display: none;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) border-box;
+  background: linear-gradient(var(--site-text), var(--site-text)) bottom / 100% 3px no-repeat;
+  color: var(--site-text);
   font-weight: 600;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] * {
   font-weight: 600;
 }
-/* The droplet glides (M8, components/ui/tab-glide.ts): while the selection changes, the selected tab gives up its own
-   droplet and the strip's indicator, drawn here from the same thumb, rim and 1px border, travels to it. Three slices so
-   the round ends never squash: two half-round caps that only translate and a straight middle that scales on x (the rim
-   is a vertical gradient, so the scale leaves it as it is). When it lands the tab takes the droplet back; the two are
-   the same pixels, so the hand-back cannot be seen. */
+/* The bar glides (M8, components/ui/tab-glide.ts): while the selection changes, the chosen tab gives up its own bar and
+   the strip's indicator, drawn here as the same 3px of ink, travels to it on the spring. Three slices, so the round ends
+   never squash. When it lands the tab takes the bar back; the two are the same pixels. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] {
   background: none;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice] {
   display: block;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) border-box;
+  border: 0;
+  background: linear-gradient(var(--site-text), var(--site-text)) bottom / 100% 3px no-repeat;
 }
-/* The middle tucks 1px under each cap (tab-glide.ts), so each cap leaves the rim off its inner 1px column: the rim is
-   drawn once there, by the middle, and never doubles into a dark notch. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='start'] {
-  border-right-width: 0;
-  border-radius: var(--site-radius-pill) 0 0 var(--site-radius-pill);
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) left top / calc(100% - 1px) 100% no-repeat border-box;
-}
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='mid'] {
-  border-inline-width: 0;
+  border-radius: 0;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='end'] {
-  border-left-width: 0;
-  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) right top / calc(100% - 1px) 100% no-repeat border-box;
+  border-radius: 0;
 }
 
 /* Filter chips (components/ui/filter-chips.tsx): the chosen chip's pool-2 droplet glides the same way, borderless. The
@@ -419,15 +465,13 @@
   border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
 }
 
-/* Menus, popovers and dialogs: a sheet with the pearl rim, on the 20px curve. No shadow (one boundary each). */
+/* Menus, popovers and dialogs: a plate on the card curve, lifted (`--site-depth-lift`) so it reads above the page. */
 @layer components {
   html:not(.app-route) .surface-overlay {
-    border: 1px solid transparent;
-    border-radius: var(--lq-media-radius);
-    background:
-      linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
-      var(--lq-rim) border-box;
-    box-shadow: none;
+    border: 1px solid var(--site-border);
+    border-radius: var(--site-radius-card);
+    background: var(--lq-sheet);
+    box-shadow: var(--site-depth-lift);
   }
 }
 
@@ -469,8 +513,8 @@
   line-height: 16px;
 }
 .site-shell [data-variant='default'][data-slot='badge'] {
-  border-color: transparent;
-  background: var(--lq-pool-2);
+  border-color: var(--site-border);
+  background: var(--site-surface);
 }
 
 /* The still path: no press scale, colour changes only. */
@@ -481,6 +525,15 @@
 }
 html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: none;
+}
+/* Still: the sheen stays parked, so hover changes colour only. */
+html[data-jelly-motion='still'] .site-shell [data-slot='button'][data-variant='primary']::before {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-shell [data-slot='button'][data-variant='primary']::before {
+    display: none;
+  }
 }
 
 @media (forced-colors: active) {

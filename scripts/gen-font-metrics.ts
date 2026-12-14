@@ -93,6 +93,13 @@ const REAL_FONTS: Record<string, { path: string; fallbackFamily: string; mono?: 
     fallbackFamily: 'Geist Mono Fallback',
     mono: true,
   },
+  // Home's serif italic accent word (app/fonts/home.css); measure it against Liberation Serif Italic:
+  //   pnpm exec tsx scripts/gen-font-metrics.ts --font instrument-serif-italic \
+  //     --fallback /usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf
+  'instrument-serif-italic': {
+    path: 'app/fonts/vendor/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
+    fallbackFamily: 'Instrument Serif Fallback',
+  },
 };
 
 /**

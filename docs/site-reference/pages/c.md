@@ -35,6 +35,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/create/builds/submit` | Submit a build | public | `app/routes/_site/create_.builds.submit.tsx` |
 | `/create/earnings` | Earnings | public | `app/routes/_site/create/earnings.tsx` |
 | `/create/personas` | AI Personas | public | `app/routes/_site/create/personas.tsx` |
+| `/credits` | Credits | public | `app/routes/_site/credits.tsx` |
 
 ## Full-screen
 

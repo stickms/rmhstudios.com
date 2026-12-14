@@ -26,12 +26,12 @@
   padding-bottom: var(--site-page-bottom-space);
 }
 
-/* Page headers (Meniscus, 2026-12-08). The title is the page's name, one per page: 26.6px at 600, -0.022em, set on the
-   ground with no band behind it. Its tabs or action sit beside it on desktop and wrap under it on a phone. Above it,
+/* Page headers (Orbit, 2026-12-14). The title is the page's name, one per page: 32px on a phone growing to 42px, at
+   600 and tight (-0.035em), set on the ground with no band behind it. Its tabs or action sit beside it on desktop and wrap under it on a phone. Above it,
    only when the page has somewhere to go back to, a quiet back pill. Below it, one line of explanation in the muted
    ink. Nothing is boxed and nothing is sticky: the header scrolls with the page. */
 .page-heading {
-  margin: 0 0 20px;
+  margin: 0 0 28px;
 }
 
 .page-heading__meta,
@@ -170,16 +170,16 @@ html[data-jelly-motion='still'] .home-head [data-slot='liquid-tabs']::before {
   text-wrap: balance;
 }
 .site-shell .page-heading .t-title {
-  font-size: 1.66rem;
-  line-height: 32px;
+  font-size: clamp(32px, 1.6vw + 22px, 42px);
+  line-height: 1.05;
   font-weight: 600;
-  letter-spacing: -0.022em;
+  letter-spacing: -0.035em;
 }
 .site-shell .page-heading [data-slot='page-description'] {
-  margin-block-start: 4px;
+  margin-block-start: 8px;
   color: var(--site-text-muted);
-  font-size: 15px;
-  line-height: 22px;
+  font-size: 16px;
+  line-height: 24px;
 }
 
 .page-heading [data-slot='page-description'] {

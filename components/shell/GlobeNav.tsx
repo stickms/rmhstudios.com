@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { GlobeBar } from './GlobeBar';
 import { GlobeFirstPaint } from './GlobeFirstPaint';
+import { GlobeBezel } from './GlobeBezel';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
@@ -20,10 +21,10 @@ const OPEN_D = { phone: 288, desktop: 440 } as const;
 const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
 
 /**
- * The navigator: the liquid globe, in chrome (owner, 2026-11-12: "basically keep the original liquid globe, just with
- * the new material"). One component for phone and desktop.
+ * The navigator: the liquid globe (owner, 2026-11-12), drawn since Orbit (2026-12-14) as the studio's signature
+ * object, a halftone point planet with one orbit ring, in a degree bezel. One component for phone and desktop.
  *
- *  - DOCKED it is a chrome ball carrying a dot for every destination; the dots orbit as it drifts and as the page
+ *  - DOCKED it is a planet carrying an accent dot for every destination; the dots orbit as it drifts and as the page
  *    scrolls. On a phone it floats 64px above the bottom edge and is the only navigator; on desktop it is the larger
  *    ball at the foot of the sidebar.
  *  - A click or tap OPENS it: the same element travels to the middle of the screen and grows (transform only), over a
@@ -40,7 +41,7 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
  *    With scripting off the same place is a link to `/sections`.
  *  - UNDER IT, WHILE OPEN, is the account bar (GlobeBar, G3a): the profile or Sign in, search, settings, the edition,
  *    every section as a list, and Sign out. It replaced the "Write a post" and "All sections" text links.
- *  - It has no canvas, worker or simulation of its own: the one shared renderer (lib/chrome) draws the ball, and the
+ *  - It has no canvas, worker or simulation of its own: the one shared renderer (lib/chrome) draws the planet, and the
  *    physics is an idle chunk (`data-globe-live` on the root once it has landed; the pins wait for it).
  */
 export function GlobeNav() {
@@ -82,6 +83,7 @@ export function GlobeNav() {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const veilRef = useRef<HTMLDivElement | null>(null);
+  const bezelRef = useRef<SVGSVGElement | null>(null);
   const navRef = useRef<HTMLElement | null>(null);
   const pinRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const labelRefs = useRef<Array<HTMLElement | null>>([]);
@@ -108,6 +110,7 @@ export function GlobeNav() {
             labels: labelRefs.current,
             reticle: navRef.current,
             surfaces: [veilRef.current, navRef.current],
+            bezel: bezelRef.current,
             pinRadius: () => (isDesktop() ? OPEN_D.desktop : OPEN_D.phone) / 2,
             openSize: () => (isDesktop() ? OPEN_D.desktop : OPEN_D.phone),
             onLock: setLock,
@@ -193,6 +196,11 @@ export function GlobeNav() {
       <div ref={veilRef} className="globe-nav__veil" onClick={() => setOpenAnd(false)} aria-hidden />
 
       <div className="globe-nav__dock">
+        <GlobeBezel
+          bezelRef={(el) => {
+            bezelRef.current = el;
+          }}
+        />
         <button
           ref={buttonRef}
           type="button"

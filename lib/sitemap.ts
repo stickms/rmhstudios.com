@@ -417,6 +417,11 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     changefreq: 'yearly',
     priority: 0.3,
   },
+  {
+    loc: '/credits',
+    changefreq: 'monthly',
+    priority: 0.3,
+  },
 
   // Sprint 11 (docs/autonomous/sprint-11/plan.md §Anchors)
   // s11-05 lights-out-maker

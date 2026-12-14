@@ -550,7 +550,11 @@ const BUDGETS = {
   // body). A local `vite build` measured 842,128 B: the route record of the new /rmh-research/topics page (head(),
   // canonical, robots, its sheet link) and its search parser in lib/rmh-research/params.ts, plus about 570 B headroom.
   // The page, its queries and its sheet stay route chunks.
-  entryRaw: 842_700,
+  // Orbit, the site tier's redesign (2026-12-14): entry RAISED 842,700 -> 843,700 B (+1,000, OPT-01, named in the PR
+  // body). CI measured 823.6 KB against 822.9 KB: the shell's new pieces every page carries (the halftone globe's SVG
+  // first paint and degree bezel, its theme palette reader, the margin's local clock, the /credits route record and the
+  // Home route's lazy-chunk import), plus about 300 B headroom. three.js and the laptop scene stay a lazy chunk.
+  entryRaw: 843_700,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -656,7 +660,9 @@ const BUDGETS = {
   // OPT-01, named in the PR body) for the same route records; measured 1037.9 KB against 1035.7 KB.
   // RMH Research papers on a topic (2026-12-14): critical path RAISED 1,063,300 -> 1,064,600 B raw (+1,300, OPT-01,
   // named in the PR body) for the same route record; measured 1,064,029 B.
-  criticalPathRaw: 1_064_600,
+  // Orbit (2026-12-14): critical path RAISED 1,064,600 -> 1,065,700 B raw (+1,100, OPT-01, named in the PR body) for the
+  // same bytes; CI measured 1040.3 KB against 1039.6 KB. Brotli stays within its budget (267.8 KB against 268.2 KB).
+  criticalPathRaw: 1_065_700,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -782,12 +788,15 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
   // 2026-11-25 (Steel K3): the flush ghost-button rules in steel-surfaces.css reach every island. CSS re-measured + 2.5%.
   // 2026-12-09 (motion follow-ups): nightrail CSS RAISED 20,700 -> 20,800 B (OPT-01 line). The Still rule for dialogs,
   // scrims, sheets and menus (page-motion.css) reaches every island; nightrail had the least headroom (+0.1%).
-  nightrail: { jsBrotli: 264_800, cssBrotli: 20_800 },
+  // 2026-12-14 (Orbit): nightrail CSS RAISED 20,800 -> 21,000 and cursed-logic CSS 21,100 -> 21,300 B brotli (OPT-01,
+  // named in the PR body). The site tokens and the shared controls every island loads gained Orbit's depth, edge and
+  // card tokens and the button sheen; CI measured nightrail 20.3 KB at its line and cursed-logic 20.7 KB against 20.6 KB.
+  nightrail: { jsBrotli: 264_800, cssBrotli: 21_000 },
   // 2026-11-23: the Vault games joined the library (listed, own namespaces, the `/secret` frame gone,
   // a session hook mounted in each). Re-measured + 3%: cursed-logic (a new island) JS 125,440 / CSS
   // 19,471 B brotli; signal-forge CSS 19,958 and vega CSS 18,389 B brotli (JS unchanged). To be
   // re-measured when the per-game rework lands (docs/superpowers/plans/2026-11-23-vault-games-migration.md).
-  'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_100 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
+  'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_300 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
   'signal-forge': { jsBrotli: 155_650, cssBrotli: 21_100 },
   vega: { jsBrotli: 124_800, cssBrotli: 18_900 }, // after the rework: JS 121,139 / CSS 17,6xx B brotli (+3%)
   'void-breaker': { jsBrotli: 313_750, cssBrotli: 21_700 },

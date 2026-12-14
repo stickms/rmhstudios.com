@@ -1,8 +1,10 @@
 /* The phone navigator (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md section 8.1, G1 to G8).
 
-   The globe's dots and cage before the body draws are an inline SVG (GlobeFirstPaint.tsx). The globe's chrome comes from app/styles/steel-chrome.css (.chrome-globe, 4.2) and, once
-   it has drawn, from the shared renderer (lib/chrome). Nothing here animates anything but `transform` and `opacity`
-   (G6): the globe is SCALED, never resized, so nothing lays out during the move.
+   ORBIT (2026-12-14): the globe is the studio's signature object, a halftone point planet with one orbit ring, set in
+   a degree bezel (GlobeBezel.tsx). Before the body draws, and where it cannot, it is an inline SVG (GlobeFirstPaint.tsx,
+   THE FIRST PAINT below); once it has drawn it is the shared renderer's (lib/chrome, with lib/globe/shader.ts). Every
+   colour is a token. Nothing here animates anything but `transform` and `opacity` (G6): the globe is SCALED, never
+   resized, so nothing lays out during the move.
 
    STATE is the `data-open` attribute on .globe-nav. Nothing reads it but this file.
 
@@ -193,31 +195,113 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   border-radius: 50%;
   corner-shape: round;
   cursor: pointer;
-  overflow: hidden;
-  /* The contact shadow beneath. The molded rim and the hairline belong to the first paint below. */
-  box-shadow: 0 14px 14px -8px rgba(0, 0, 0, 0.35);
+  /* The planet's halo and ring hang outside the disc, in the first paint and in the body alike. */
+  overflow: visible;
+  background: none;
+  /* The planet floats: the site's resting depth, a soft shadow that follows the disc. */
+  box-shadow: var(--site-depth);
   transform-origin: 50% 50%;
   transition: transform 0.36s var(--globe-ease);
 }
-/* THE FIRST PAINT: the static chrome and its rim (.chrome-globe, 4.2) with the cage and the dots drawn on it. It is its own element so it can stay under the canvas while the drawn body fades in over it, and leave after. */
+/* THE FIRST PAINT: the planet as an SVG (GlobeFirstPaint.tsx): a matte body lit from the upper left, an even halftone,
+   the graticule, the destinations and the ring. It hangs outside the disc by the body's bleed (11% of the diameter) as
+   the canvas does, so the two line up. It is its own element so it can stay under the canvas while the drawn body
+   fades in over it, and leave after. Day is ink on a pale body, Night light on a dark one: every stop is a token. */
 .globe-nav .globe-nav__first {
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  corner-shape: round;
+  inset: -11%;
+  color: var(--site-text);
   pointer-events: none;
   transition: opacity 0.08s linear 0.28s;
 }
-/* G1: the destinations as dots on the cage, drawn where the body will draw them (GlobeFirstPaint.tsx). Open, the
-   icons stand for them, so the dots fade out in 200 ms (G2). */
 .globe-nav .globe-nav__first > svg {
   display: block;
   inline-size: 100%;
   block-size: 100%;
-  border-radius: 50%;
-  corner-shape: round;
-  overflow: hidden;
+  overflow: visible;
+}
+.globe-nav__first-lit {
+  stop-color: var(--site-surface);
+}
+.globe-nav__first-shade {
+  stop-color: color-mix(in srgb, var(--site-surface) 80%, var(--site-text));
+}
+.style-graphite .globe-nav__first-lit {
+  stop-color: color-mix(in srgb, var(--site-bg) 88%, var(--site-text));
+}
+.style-graphite .globe-nav__first-shade {
+  stop-color: var(--site-bg);
+}
+.globe-nav__first-dots {
+  opacity: 0.4;
+}
+.globe-nav__first pattern circle {
+  fill: currentColor;
+}
+.globe-nav__first-cage {
+  stroke: currentColor;
+  stroke-width: 1px;
+  stroke-opacity: 0.14;
+  vector-effect: non-scaling-stroke;
+}
+.globe-nav__first-cage > * {
+  vector-effect: non-scaling-stroke;
+}
+.globe-nav__first-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1px;
+  stroke-opacity: 0.45;
+  vector-effect: non-scaling-stroke;
+}
+/* G1: the destinations as accent dots in a collar of the body's own colour, drawn where the body will draw them. Open,
+   the icons stand for them, so the dots fade out in 200 ms (G2). */
+.globe-nav__first-pin {
+  fill: var(--site-accent);
+  stroke: var(--site-surface);
+  stroke-width: 1.6;
   transition: opacity 0.2s ease;
+}
+.style-graphite .globe-nav__first-pin {
+  stroke: color-mix(in srgb, var(--site-bg) 88%, var(--site-text));
+}
+
+/* THE BEZEL (Orbit): fine ticks round the docked planet, in the calm between the ball and the dish or the bulb. Ticks
+   only, no numbers. It turns a few degrees with a fine pointer's x (`--bezel-turn`, lib/globe/view.ts), eased over
+   1.2 s, and leaves while the globe is open. It is a picture: no pointer, hidden from readers. */
+.globe-nav__bezel {
+  --bezel-gap: 10px;
+  position: absolute;
+  inset: calc(-1 * var(--bezel-gap));
+  inline-size: calc(100% + 2 * var(--bezel-gap));
+  block-size: calc(100% + 2 * var(--bezel-gap));
+  overflow: visible;
+  color: var(--site-text-muted);
+  pointer-events: none;
+  transform: rotate(var(--bezel-turn, 0deg));
+  transition:
+    transform 1.2s var(--ease-orbit),
+    opacity 0.2s ease;
+}
+@media (min-width: 1024px) {
+  .globe-nav__bezel {
+    --bezel-gap: 18px;
+  }
+}
+.globe-nav__bezel > path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.globe-nav__bezel-minor {
+  stroke-opacity: 0.45;
+}
+.globe-nav__bezel-major {
+  stroke-opacity: 0.85;
+}
+.globe-nav[data-open] .globe-nav__bezel {
+  opacity: 0;
 }
 .globe-nav[data-open] .globe-nav__globe {
   transform: translate(var(--globe-shift, 0px), calc(-1 * var(--globe-travel))) scale(var(--globe-scale, 4.5));
@@ -225,12 +309,12 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 [dir='rtl'] .globe-nav[data-open] .globe-nav__globe {
   transform: translate(calc(-1 * var(--globe-shift, 0px)), calc(-1 * var(--globe-travel))) scale(var(--globe-scale, 4.5));
 }
-.globe-nav[data-open] .globe-nav__first > svg {
+.globe-nav[data-open] .globe-nav__first-pin {
   opacity: 0;
 }
 
-/* THE BODY (lib/globe). Once the renderer draws the ball as a body it sets `data-chrome-live`: the canvas then hangs
-   outside the disc so a pushed limb can bulge past it, so the disc stops clipping. A finger on the globe turns it, so
+/* THE BODY (lib/globe). Once the renderer draws the planet as a body it sets `data-chrome-live`: the canvas then hangs
+   outside the disc so a pushed limb can bulge past it, and the halo and the ring have room. A finger on the globe turns it, so
    it must not also scroll the page.
 
    The body ARRIVES AS A CROSSFADE, not a swap (owner, 2026-11-12). The canvas is transparent until the body's first
@@ -594,7 +678,8 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   .globe-nav .globe-nav__globe,
   .globe-nav .globe-nav__globe > canvas,
   .globe-nav .globe-nav__first,
-  .globe-nav .globe-nav__first > svg,
+  .globe-nav__first-pin,
+  .globe-nav__bezel,
   .globe-nav__veil,
   .globe-nav__pins,
   .globe-nav__bar,
@@ -605,7 +690,7 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 }
 /* The same under the site's own Still setting (design.md section 1), which is what the visitor sets here: the globe opens
    and closes in one frame, complete, with no fly. */
-html[data-jelly-motion='still'] .globe-nav :is(.globe-nav__globe, .globe-nav__globe > canvas, .globe-nav__first, .globe-nav__first > svg, .globe-nav__veil, .globe-nav__pins, .globe-nav__bar, .globe-nav__dot),
+html[data-jelly-motion='still'] .globe-nav :is(.globe-nav__globe, .globe-nav__globe > canvas, .globe-nav__first, .globe-nav__first-pin, .globe-nav__bezel, .globe-nav__veil, .globe-nav__pins, .globe-nav__bar, .globe-nav__dot),
 html[data-jelly-motion='still'] :is(.globe-nav__veil, .globe-nav__pins, .globe-nav__bar),
 html[data-jelly-motion='still'] .globe-nav__dock::before {
   transition: none;

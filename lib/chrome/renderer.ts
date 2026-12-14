@@ -44,6 +44,8 @@ export interface BallState {
   pinCount: number;
   /** How far the canvas hangs outside the disc, as a fraction of its diameter. */
   bleed: number;
+  /** The body's colours, read from the tokens, and its halftone rows (lib/globe/palette.ts): vec3s, flat. */
+  palette: Float32Array;
 }
 
 interface Entry {
@@ -102,7 +104,7 @@ const UNIFORMS = [
   'u_night',
 ] as const;
 /** The body program's own uniforms (lib/globe/shader.ts). */
-const BALL_UNIFORMS = ['u_field', 'u_soft', 'u_rot', 'u_rip', 'u_dots', 'u_pin', 'u_pins'] as const;
+const BALL_UNIFORMS = ['u_field', 'u_soft', 'u_rot', 'u_rip', 'u_dots', 'u_pin', 'u_pins', 'u_pal'] as const;
 
 function parseColour(css: string): [number, number, number] {
   const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(css);
@@ -141,6 +143,8 @@ export class ChromeRenderer {
   };
 
   private readyTries = 0;
+  /** Is any element on the page a pill (the only kind that reflects the page and the pointer)? */
+  private pills = true;
 
   constructor(private readonly host: Host) {}
 
@@ -320,7 +324,8 @@ export class ChromeRenderer {
       'pointermove',
       ((e: PointerEvent) => {
         this.pointer = [e.pageX, e.pageY];
-        this.schedule();
+        // Only a pill reflects the pointer. A body (the globe) asks for its own frames when it moves.
+        if (this.pills) this.schedule();
       }) as EventListener,
       {
         passive: true,
@@ -337,7 +342,7 @@ export class ChromeRenderer {
       'scroll',
       (() => {
         this.scrolling = win.performance.now();
-        this.schedule();
+        if (this.pills) this.schedule();
       }) as EventListener,
       {
         passive: true,
@@ -543,10 +548,14 @@ export class ChromeRenderer {
     const night = doc.documentElement.classList.contains('style-graphite');
     const v = this.viewport();
     const now = win.performance.now();
-    const stale = this.envDirty || this.envNight !== night || !this.envWindow || !windowCovers(this.envWindow, v);
-    if (stale && now - this.scrolling > 120) this.queueEnvironment(night);
-    else if (stale) this.schedule(); // still scrolling: look again next frame
-    if (!this.envWindow) return; // nothing to reflect yet; the CSS gradient is showing
+    // Only a pill reflects the page. A ball is drawn only as a body (lib/globe), which reflects nothing (Orbit,
+    // 2026-12-14), so a page whose one chrome element is the globe never paints the environment at all.
+    this.pills = [...this.entries.values()].some((e) => e.kind === 'pill');
+    if (this.pills) {
+      const stale = this.envDirty || this.envNight !== night || !this.envWindow || !windowCovers(this.envWindow, v);
+      if (stale && now - this.scrolling > 120) this.queueEnvironment(night);
+      else if (stale) this.schedule(); // still scrolling: look again next frame
+    }
 
     const dprCap = Math.min(win.devicePixelRatio || 1, MAX_DPR);
     const room = night ? ROOM.night : ROOM.day;
@@ -564,8 +573,10 @@ export class ChromeRenderer {
       if (primed.has(prog)) return prog.uniforms;
       primed.add(prog);
       const u = prog.uniforms;
-      gl.uniform2f(u.u_envOrigin ?? null, envWindow.x, envWindow.y);
-      gl.uniform2f(u.u_envSize ?? null, envWindow.width, envWindow.height);
+      if (envWindow) {
+        gl.uniform2f(u.u_envOrigin ?? null, envWindow.x, envWindow.y);
+        gl.uniform2f(u.u_envSize ?? null, envWindow.width, envWindow.height);
+      }
       gl.uniform3f(u.u_bg ?? null, bg[0], bg[1], bg[2]);
       gl.uniform3f(u.u_lo ?? null, room.lo[0], room.lo[1], room.lo[2]);
       gl.uniform3f(u.u_hi ?? null, room.hi[0], room.hi[1], room.hi[2]);
@@ -577,6 +588,10 @@ export class ChromeRenderer {
     if (!flat) return;
 
     for (const [el, entry] of this.entries) {
+      const body = entry.ball ? this.bodyProgram() : null;
+      const ball = body ? entry.ball : undefined;
+      // A pill waits for the environment it reflects (the CSS gradient shows meanwhile); a ball waits for its body.
+      if (entry.kind === 'pill' ? !envWindow : !ball) continue;
       if (entry.kind === 'pill') {
         const c = Number.parseFloat(win.getComputedStyle(el).getPropertyValue('--c')) || 0;
         if (c <= 0) continue; // V3: a flat thumb costs nothing
@@ -589,8 +604,6 @@ export class ChromeRenderer {
       // V2: backing size = the element's CSS size (or the largest size it declares, for a
       // globe that is scaled up when open) times min(dpr, 2).
       const declared = Number((el as HTMLElement).dataset.chromeMax) || 0;
-      const body = entry.ball ? this.bodyProgram() : null;
-      const ball = body ? entry.ball : undefined;
       // A body's canvas hangs outside the disc so a pushed limb has somewhere to go.
       const over = ball ? 1 + 2 * ball.bleed : 1;
       const w = Math.max(1, Math.round(Math.max(rect.width, declared) * dprCap * over));
@@ -602,8 +615,8 @@ export class ChromeRenderer {
       if (glCanvas.width < w) glCanvas.width = w;
       if (glCanvas.height < h) glCanvas.height = h;
 
-      const u = bind(body && ball ? body : flat);
-      if (body && ball) {
+      const u = bind(ball ? body! : flat);
+      if (ball) {
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, this.fieldTexture);
         if (this.fieldOwner !== entry || entry.uploaded !== ball.version) {
@@ -618,6 +631,7 @@ export class ChromeRenderer {
         gl.uniform3f(u.u_dots ?? null, ball.dots[0], ball.dots[1], ball.dots[2]);
         gl.uniform3fv(u.u_pin ?? null, ball.pins);
         gl.uniform1f(u.u_pins ?? null, ball.pinCount);
+        gl.uniform3fv(u.u_pal ?? null, ball.palette);
         if (!(el as HTMLElement).hasAttribute('data-chrome-live')) {
           (el as HTMLElement).setAttribute('data-chrome-live', '');
         }

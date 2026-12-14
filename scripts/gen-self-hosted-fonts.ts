@@ -89,6 +89,8 @@ interface Fallback {
   descent: string;
   lineGap: string;
   against?: string;
+  /** The stand-in's own style, for a fallback whose local faces are italic (an italic accent face). */
+  style?: 'italic';
 }
 
 /**
@@ -195,6 +197,26 @@ const GROUPS: Group[] = [
         family: 'Newsreader',
       },
     ],
+  },
+  {
+    out: 'app/fonts/home.css',
+    usedBy:
+      'app/routes/_site/index.tsx (Home: Instrument Serif italic, the one serif accent word in the hero headline; Latin only, not preloaded)',
+    // optional (the FOUC contract's default): one accent word does not earn a late swap, so a slow first load keeps the
+    // metric-matched serif italic below for the visit and the headline never moves.
+    sources: [
+      { pkg: '@fontsource/instrument-serif', css: ['400-italic.css'], family: 'Instrument Serif', latinOnly: true, display: 'optional' },
+    ],
+    fallback: {
+      family: 'Instrument Serif Fallback',
+      style: 'italic',
+      local: ['Times New Roman Italic', 'TimesNewRomanPS-ItalicMT', 'Liberation Serif Italic', 'Tinos Italic'],
+      sizeAdjust: '88.58%',
+      ascent: '111.76%',
+      descent: '34.99%',
+      lineGap: '0.00%',
+      against: 'Liberation Serif Italic',
+    },
   },
   {
     out: 'app/fonts/rmh-capital.css',
@@ -456,6 +478,9 @@ function render(group: Group): string {
         `/* ${f.family}: metric-matched local fallback (scripts/gen-font-metrics.ts against ${f.against ?? 'Arial'}) */`,
         '@font-face {',
         `  font-family: '${f.family}';`,
+        ...(f.style ? [`  font-style: ${f.style};`] : []),
+        // A sheet whose faces are all `optional` keeps its fallback `optional` too (the FOUC contract reads every face).
+        ...(group.sources.every((s) => (s.display ?? 'optional') === 'optional') ? ['  font-display: optional;'] : []),
         `  src: ${f.local.map((l) => `local('${l}')`).join(', ')};`,
         `  size-adjust: ${f.sizeAdjust};`,
         `  ascent-override: ${f.ascent};`,

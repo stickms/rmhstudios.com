@@ -14,4 +14,5 @@ export const FOOT_LINKS = [
   { to: '/privacy', tKey: 'shell-foot-privacy', label: 'Privacy' },
   { to: '/cookies', tKey: 'shell-foot-cookies', label: 'Cookies' },
   { to: '/copyright', tKey: 'shell-foot-copyright', label: 'Copyright' },
+  { to: '/credits', tKey: 'shell-foot-credits', label: 'Credits' },
 ] as const;

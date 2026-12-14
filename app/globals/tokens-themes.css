@@ -158,8 +158,8 @@ html {
   color-scheme: light;
 
   /* Base colors — mapped to spatial design system */
-  --background: #fafafa;
-  --foreground: #0b0d10;
+  --background: #efeeea;
+  --foreground: #0f1012;
 
   /* The 16px step the feed's column rhythm reads (components/feed/feed.css). */
   --space-4: 16px;
@@ -181,6 +181,7 @@ html {
   --ease-overshoot: cubic-bezier(0.34, 1.2, 0.4, 1); /* a soft 3D overshoot (library covers) */
   --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1); /* overshoot pop; WebKit fallback of --spring-snappy */
   --ease-morph: cubic-bezier(0.32, 0.72, 0, 1); /* scoped View Transition group morph */
+  --ease-orbit: cubic-bezier(0.2, 0.8, 0.2, 1); /* Orbit's ease-out: fast away, soft landing (controls, the stem) */
 
   /* DM Sans for everything, DM Mono for data, unless the reader chose otherwise (choice-rules.css). The
      metric-matched 'DM Sans Fallback' (inside --font-default-sans) then the OS face cover the first paint and the
@@ -621,53 +622,61 @@ html {
      homes is a token whose value depends on which selector happens to win. */
 }
 
-/* ==================== STEEL TOKENS (docs/archive/2026/plans/2026-11-11-steel-design-implementation.md §2) ====================
-   Two editions, one set of names: Day is `:root` / `.style-default`, Night is `.style-graphite`. The values are exact:
-   do not round, substitute or improve them. The `--site-*` names stay so `bg-site-bg`, `text-site-text-muted`,
-   `border-site-border` and `rounded-site` keep working; only the values changed. There is no accent colour (the accent
-   is the ink), no shadow token (T4: the only shadows are the globe's and an overlay's, written where they are used),
-   no gradient, no translucency and no material token (T3: every `--site-glass-*`, `--site-jelly-*`, `--site-arc-*` and
-   `--site-shadow*` is deleted, and nothing reads them). Surfaces that must be seen through are not a thing.
+/* ==================== ORBIT TOKENS (design.md §2; owner direction 2026-12-14: interactive, clean, legible) ====================
+   Two editions, one set of names: Day is `:root` / `.style-default`, Night is `.style-graphite`. The `--site-*` names
+   stay so `bg-site-bg`, `text-site-text-muted`, `border-site-border` and `rounded-site` keep working; Orbit changed the
+   values. One accent, a signal orange, marks the primary action and state (never alone: it rides with weight, a bar or
+   an icon). Orbit restores depth: `--site-depth` at rest and `--site-depth-lift` on hover and overlays. Grounds stay
+   opaque so text over them keeps its measured contrast. `--site-edge` is a control's own outline at 3:1.
 
    Why two selectors for Day: `:root` is the document's edition, `.style-default` restates it so a scoped preview (the
    settings gallery) can show Day while Night is active. They are one block, so they cannot drift. */
 :root,
 .style-default {
   color-scheme: light;
-  --site-bg: #fafafa; /* the page */
-  --site-surface: #ffffff; /* controls and overlays only */
-  --site-bg-subtle: #f0f2f4; /* hover fill, picture placeholder */
-  --site-surface-hover: #f0f2f4; /* same value as --site-bg-subtle, kept for existing utilities */
-  --site-surface-active: #f0f2f4;
-  --site-border: #e3e6e9; /* every rule and control border */
-  --site-text: #0b0d10; /* ink */
-  --site-text-muted: #606873; /* secondary text, inactive tabs */
-  --site-accent: #2563eb; /* the accent: Day blue (owner, 2026-11-19) */
+  /* Orbit (2026-12-14): warm pale paper, white instruments, one signal orange for the primary action and for state. */
+  --site-bg: #efeeea; /* the page */
+  --site-surface: #ffffff; /* cards, controls and overlays */
+  --site-bg-subtle: #e6e4df; /* hover fill, picture placeholder */
+  --site-surface-hover: #e6e4df; /* same value as --site-bg-subtle, kept for existing utilities */
+  --site-surface-active: #e6e4df;
+  --site-border: #d9d6cf; /* every rule and card border */
+  --site-edge: #7d8088; /* a control's boundary: 3.4:1 on the page (WCAG 1.4.11) */
+  --site-text: #0f1012; /* ink, 16.4:1 */
+  --site-text-muted: #5b5e64; /* secondary text, 5.6:1 on the page, 5.1:1 on the subtle fill */
+  --site-accent: #b33507; /* the signal: Orbit orange, 5.3:1 on the page; white on it 6.1:1 */
   --site-accent-fg: #ffffff; /* text on an accent fill */
-  --site-accent-hover: color-mix(in srgb, var(--site-accent) 88%, var(--site-bg)); /* K2: 88% opacity */
+  --site-accent-hover: color-mix(in srgb, var(--site-accent) 88%, var(--site-text)); /* K2 */
   --site-danger: #c40016; /* errors, unread counts, destructive actions */
   --site-danger-fg: #ffffff;
   /* Unread counts and dots: one light red-pink in every edition and theme, never the accent or a theme's danger
      (owner, 2026-11-19). It is a fill; the dark ink on it is 6.5:1. Bought themes do not write it. */
   --site-notify: #ff5c7a;
   --site-notify-fg: #0b0d10;
-  --site-success: #167d3a; /* confirmation only */
+  --site-success: #136b32; /* confirmation only; darkened for Orbit's warmer page (5.7:1, 5.2:1 on the hover fill) */
   --site-success-fg: #ffffff;
   --site-warning: #7a4a00;
   --site-warning-fg: #ffffff;
-  --site-radius: 8px; /* controls, pictures */
-  --site-radius-sm: 4px; /* tags, small chips */
-  --site-control-radius: 8px;
-  /* Meniscus (design.md section 2): the two larger curves. A pool (a poured surface: the stem, the composer, a release
-     tile) is 28px; a pill (buttons, capsules, avatars, the index droplet) is a full round end. Every other curve on the
-     site tier is one of these four, or the globe's own circle. */
+  /* Orbit's depth: a soft resting shadow and a lifted one (hover, overlays). */
+  --site-depth: 0 1px 2px rgb(15 16 18 / 0.06), 0 12px 32px -12px rgb(15 16 18 / 0.18);
+  --site-depth-lift: 0 2px 4px rgb(15 16 18 / 0.06), 0 24px 48px -16px rgb(15 16 18 / 0.26);
+  /* The pointer spotlight on a card, and the rim that brightens near the pointer. */
+  --site-spot: rgb(255 255 255 / 1);
+  --site-rim: rgb(15 16 18 / 0.85);
+  --site-radius: 10px; /* controls, pictures */
+  --site-radius-sm: 6px; /* tags, small chips */
+  --site-control-radius: 10px;
+  --site-radius-field: 14px; /* text fields */
+  --site-radius-card: 20px; /* cards and panels */
+  /* The two larger curves. A pool (a big surface: the hero, a dialog, a sheet) is 28px; a pill (buttons, capsules,
+     avatars, chips) is a full round end. */
   --site-radius-pool: 28px;
   --site-radius-pill: 999px;
   /* K10: the one focus ring, on every focusable element. */
   --focus-ring: var(--site-text);
   /* Chrome (§4): the flat thumb at rest and the six stops of the chrome gradient, top to bottom. They are only read by
      the chrome renderer's CSS (phase 2); defined here so both editions own their values. */
-  --chrome-flat: #737c87;
+  --chrome-flat: #6b737d; /* 3.3:1 on its track (the border) on Orbit's warmer page */
   --chrome-1: #fff;
   --chrome-2: #dfe5ea;
   --chrome-3: #8e99a6;
@@ -695,21 +704,27 @@ html {
    block (L8: games and apps keep their own look); it carries its own literal values in components/shared/app-theme.css. */
 .style-graphite {
   color-scheme: dark;
-  --site-bg: #0b0d10;
-  --site-surface: #111418;
-  --site-bg-subtle: #161a1f;
-  --site-surface-hover: #161a1f;
-  --site-surface-active: #161a1f;
-  --site-border: #22272d;
-  --site-text: #eef1f4;
-  --site-text-muted: #8b949e;
-  --site-accent: #6ea8fe; /* Night blue: the Day accent lifted for a dark ground (owner, 2026-11-19) */
-  --site-accent-fg: #0b0d10;
+  /* Orbit (2026-12-14): deep graphite, the same signal orange lifted for a dark ground. */
+  --site-bg: #0a0c0f;
+  --site-surface: #111419;
+  --site-bg-subtle: #171b21;
+  --site-surface-hover: #171b21;
+  --site-surface-active: #171b21;
+  --site-border: #242930;
+  --site-edge: #626b76; /* 3.6:1 on the page */
+  --site-text: #e9ecef;
+  --site-text-muted: #949ca7; /* 7.1:1 */
+  --site-accent: #ff6b2c; /* 6.9:1 on the page; the dark ink on it 6.9:1 */
+  --site-accent-fg: #0a0c0f;
   --site-danger: #f2555a;
   --site-danger-fg: #0b0d10; /* white on #f2555a is 3.4:1; the dark ink is 5.8:1 (T1/A1) */
   --site-success: #3fb26b;
   --site-success-fg: #0b0d10; /* white on #3fb26b is 2.7:1; the dark ink is 7.2:1 */
   --site-warning: #ff9f0a;
+  --site-depth: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -16px rgb(0 0 0 / 0.7);
+  --site-depth-lift: 0 2px 6px rgb(0 0 0 / 0.5), 0 28px 56px -18px rgb(0 0 0 / 0.85);
+  --site-spot: rgb(255 255 255 / 0.075);
+  --site-rim: rgb(255 255 255 / 0.8);
   --site-warning-fg: #100b00;
   --chrome-flat: #6b7480;
   --chrome-1: #aab4bf;
@@ -721,8 +736,8 @@ html {
   --site-backdrop-field-opacity: 0.35;
   /* Dark theme: invert the bright OSM map tiles so maps read on black. */
   --site-map-filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.92);
-  --background: #0b0d10;
-  --foreground: #eef1f4;
+  --background: #0a0c0f;
+  --foreground: #e9ecef;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

@@ -23,7 +23,7 @@
    (web/draw.ts `readPalette`). */
 .xi-map,
 [data-xw-canvas] {
-  --xw-panel: var(--lq-pool-solid);
+  --xw-panel: var(--site-surface);
   --xw-hub: var(--site-text);
   --xw-spoke: color-mix(in oklab, var(--site-text) 40%, var(--site-bg));
   --xw-lit: var(--site-accent);
@@ -95,7 +95,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The map: a pool on the 28px curve, inked in the theme's own colours (the palette above). */
+/* The map: an Orbit plate on the 28px curve (the surface, a hairline, the resting depth), inked in the theme's own
+   colours (the palette above). */
 .xi-map {
   --h: 1500;
   /* The drawing's inner safe area: the space is fitted 16px in from each side (the nodes' --k, the SVG's box and the
@@ -105,6 +106,7 @@
   aspect-ratio: 1000 / 1500;
   border-radius: var(--site-radius-pool);
   background-color: var(--xw-panel);
+  box-shadow: var(--lq-plate);
   color: var(--xw-label);
   overflow: hidden;
   contain: layout paint;

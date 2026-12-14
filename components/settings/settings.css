@@ -38,11 +38,12 @@
 .settings-group[data-tone='danger'] .settings-group__title {
   color: var(--site-danger);
 }
-/* The pool. Its rows run to its inner edge; anything else in it (a form, a list, a note) keeps 16px of water round it. */
+/* The plate (Orbit). Its rows run to its inner edge; anything else in it (a form, a list, a note) keeps 16px round it. */
 .settings-group__body {
   padding: 4px 16px;
-  border-radius: var(--site-radius-pool);
-  background: var(--lq-pool);
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
 }
 @media (min-width: 640px) {
   .settings-group__body {

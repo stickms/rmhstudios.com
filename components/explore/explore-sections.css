@@ -175,16 +175,19 @@
   inline-size: 132px;
   aspect-ratio: 4 / 5;
   padding: 8px;
-  border-radius: var(--site-radius-pool);
-  background: var(--lq-pool);
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
   color: var(--site-text);
   text-decoration: none;
   transition:
-    background-color 90ms ease,
+    box-shadow 240ms var(--ease-orbit),
     transform 320ms var(--lq-spring);
 }
 .xs-art:hover {
-  background: var(--lq-pool-2);
+  box-shadow:
+    inset 0 0 0 1px var(--site-edge),
+    var(--site-depth-lift);
 }
 .xs-art:active {
   transform: scale(0.97);

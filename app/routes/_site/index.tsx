@@ -1,8 +1,9 @@
 /**
  * Home / Feed Page Route (/)
  *
- * The home feed (Steel X1): the feed itself, with no hero, masthead or stories above it. The first timeline page is
- * streamed UNAWAITED from the loader so the page paints immediately and the feed fills as it resolves.
+ * Home (Orbit, 2026-12-14): the studio's latest release as the hero, its games, Stations and the feed
+ * (components/feed/HomeFeed.tsx). The first timeline page is streamed UNAWAITED from the loader so the page paints
+ * immediately; the hero and the games are lifted out of that page, and the feed fills as it resolves.
  */
 
 import { createFileRoute } from '@tanstack/react-router';
@@ -14,6 +15,9 @@ import { getTimeline } from '@/lib/feed/timeline';
 import { getCurrentAnnouncement, hasSeenAnnouncement } from '@/lib/sitewide-announcement.server';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
 import { trackPromise } from '@/lib/route/tracked-promise';
+// The hero's one serif italic accent word (Instrument Serif italic, Latin only, `font-display: swap` over a
+// metric-matched local serif italic; app/fonts/CREDITS.md). Not preloaded: the line reads in the stand-in first.
+import homeFontsCss from '@/app/fonts/home.css?url';
 
 /** What `GET /api/sitewide-announcement` would answer this viewer, summary only; `undefined` when it failed. */
 async function loadAnnouncementState(
@@ -78,7 +82,7 @@ export const Route = createFileRoute('/_site/')({
       description: 'The RMH Studios community feed.',
       path: '/',
     }),
-    links: [buildCanonical('/')],
+    links: [buildCanonical('/'), { rel: 'stylesheet', href: homeFontsCss }],
   }),
   component: Home,
 });

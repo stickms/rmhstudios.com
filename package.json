@@ -16,6 +16,8 @@
     "shelf:build": "pnpm exec tsx scripts/shelf-images/cli.ts build",
     "shelf:check": "pnpm exec tsx scripts/shelf-images/cli.ts check",
     "images:variants:check": "pnpm exec tsx scripts/gen-image-variants.ts --check",
+    "credits:gen": "pnpm exec tsx scripts/gen-credits.ts",
+    "credits:check": "pnpm exec tsx scripts/gen-credits.ts --check",
     "mjify:wasm": "bash scripts/mjify/build-wasm.sh",
     "mjify:target": "node scripts/mjify/gen-target-weights.mjs",
     "mjify:presets": "pnpm exec tsx scripts/mjify/build-presets.ts",
