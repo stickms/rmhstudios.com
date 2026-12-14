@@ -13,11 +13,14 @@ export const Route = createFileRoute('/_site/feeds/')({
     FEEDS_TABS.includes(search.tab as FeedsTab) && search.tab !== 'feeds'
       ? { tab: search.tab as FeedsTab }
       : {},
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? 'feeds' }),
+  // `?tab=` is read from the location, not through `loaderDeps` (as on /progress and /store): a dep made every tab click
+  // a new match and a loader run. The loader seeds the tab a visit opens on; the strip warms the others (FeedsPage).
+  staleTime: 60_000,
   // Signed out the fetch fails quietly and the page shows its sign-in prompt.
-  loader: async ({ context, deps }) => {
-    if (deps.tab === 'lists') await prefetchRouteQuery(context.queryClient, userListsQuery());
-    if (deps.tab === 'feeds') await prefetchRouteQuery(context.queryClient, feedsQuery());
+  loader: async ({ context, location }) => {
+    const tab = (location.search as { tab?: FeedsTab }).tab ?? 'feeds';
+    if (tab === 'lists') await prefetchRouteQuery(context.queryClient, userListsQuery());
+    if (tab === 'feeds') await prefetchRouteQuery(context.queryClient, feedsQuery());
   },
   component: FeedsRoute,
 });

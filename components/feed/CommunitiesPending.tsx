@@ -37,7 +37,14 @@ export function CommunitiesShell({ children }: { children: ReactNode }) {
  * `communities-panel-*`) are unchanged; each embedded column stays header-less.
  * Shared with the pending view, so the strip is the real one from the first frame.
  */
-export function CommunitiesTabs({ active }: { active: CommunitiesTab }) {
+export function CommunitiesTabs({
+  active,
+  prefetch,
+}: {
+  active: CommunitiesTab;
+  /** Warm a tab's data before it is picked (the page passes it; the pending view has nothing to warm with). */
+  prefetch?: (id: string) => void;
+}) {
   const { t } = useTranslation('site');
   const navigate = useNavigate();
 
@@ -67,6 +74,7 @@ export function CommunitiesTabs({ active }: { active: CommunitiesTab }) {
       tabs={tabs}
       value={active}
       onChange={setTab}
+      prefetch={prefetch}
       idBase="communities"
       aria-label={t('communities-sections', { defaultValue: 'Community sections' })}
     />
