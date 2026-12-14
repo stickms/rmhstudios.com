@@ -266,6 +266,35 @@ html:active-view-transition-type(orbit-in, orbit-out)::view-transition-new(orbit
   }
 }
 
+/* THE DEPARTURE (lib/orbit-transition.ts `installOrbitDeparture`): from the click, while the next page loads, the column
+   starts its swing (a slight turn about its own centre, a few pixels of drift, part of its fade; it never leaves its track), so the motion answers the press at once; the view
+   transition snapshots it mid-swing and finishes the turn. The transition is declared only under the attribute, so when
+   the mark comes off at the commit the new page is drawn unturned at once, never easing back. It moves <main>'s
+   children, not <main>: a named element's own transform goes to the transition's group, which would swing it back. */
+html[data-orbit-leaving] .site-shell .site-main > * {
+  transition:
+    transform calc(0.22s * var(--tempo, 1)) var(--ease-exit-in),
+    opacity calc(0.22s * var(--tempo, 1)) var(--ease-exit-in);
+}
+html[data-orbit-leaving='orbit-next'] .site-shell .site-main > *,
+html[dir='rtl'][data-orbit-leaving='orbit-prev'] .site-shell .site-main > * {
+  transform: perspective(2400px) translateX(-10px) rotateY(3deg) scale(0.99);
+  opacity: 0.7;
+}
+html[data-orbit-leaving='orbit-prev'] .site-shell .site-main > *,
+html[dir='rtl'][data-orbit-leaving='orbit-next'] .site-shell .site-main > * {
+  transform: perspective(2400px) translateX(10px) rotateY(-3deg) scale(0.99);
+  opacity: 0.7;
+}
+html[data-orbit-leaving='orbit-in'] .site-shell .site-main > * {
+  transform: scale(1.006);
+  opacity: 0.7;
+}
+html[data-orbit-leaving='orbit-out'] .site-shell .site-main > * {
+  transform: scale(0.994);
+  opacity: 0.7;
+}
+
 /* ── Still ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
 html[data-jelly-motion='still'] .site-shell [data-slot='empty-state']::after {
