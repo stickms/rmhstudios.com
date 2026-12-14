@@ -297,44 +297,46 @@
   margin-left: auto;
   margin-right: auto;
 }
-/* Keep the centered section title; tuck the admin action neatly to the right. */
+/* The admin action sits at the end of the head as a flex item (the head is space-between), so it lines up with the
+   column's edge and mirrors in right-to-left. Orbit: a white pill plate; hover darkens its edge, never colour alone. */
 .lib-albums__head {
-  position: relative;
   align-items: center;
 }
 .lib-albums__new {
-  position: absolute;
-  right: clamp(16px, 4vw, 44px);
-  top: 50%;
-  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  min-block-size: 36px;
+  padding: 0 14px;
+  border-radius: var(--site-radius-pill);
   corner-shape: round;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  border: 1px solid var(--site-border);
+  border: 1px solid var(--site-edge, var(--site-border));
   background: var(--site-surface);
   color: var(--site-text);
   text-decoration: none;
   transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
+    background-color 0.15s,
+    border-color 0.15s;
 }
 .lib-albums__new:hover {
-  background: color-mix(in srgb, var(--site-accent, #9b7ad8) 16%, transparent);
-  border-color: var(--site-accent, #9b7ad8);
-  color: var(--site-text);
+  background: var(--site-bg-subtle);
+  border-color: currentColor;
+}
+@media (pointer: coarse) {
+  .lib-albums__new {
+    min-block-size: 44px;
+  }
 }
 @media (max-width: 640px) {
   .lib-albums__new-label {
     display: none;
   }
   .lib-albums__new {
-    padding: 6px;
+    justify-content: center;
+    min-inline-size: 44px;
+    padding: 0;
   }
 }
 .lib-albums__empty {
