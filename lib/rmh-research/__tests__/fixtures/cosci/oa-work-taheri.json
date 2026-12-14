@@ -1,0 +1,78 @@
+{
+ "id": "https://openalex.org/W2130357926",
+ "doi": "https://doi.org/10.1371/journal.pmed.0010062",
+ "display_name": "Short Sleep Duration Is Associated with Reduced Leptin, Elevated Ghrelin, and Increased Body Mass Index",
+ "publication_year": 2004,
+ "cited_by_count": 2968,
+ "related_works": [
+  "https://openalex.org/W2044379606",
+  "https://openalex.org/W3034408879",
+  "https://openalex.org/W1968901291",
+  "https://openalex.org/W2276980525",
+  "https://openalex.org/W1964615628",
+  "https://openalex.org/W4411436989",
+  "https://openalex.org/W6902518206",
+  "https://openalex.org/W1972925546",
+  "https://openalex.org/W1507876271",
+  "https://openalex.org/W2894633600"
+ ],
+ "referenced_works": [
+  "https://openalex.org/W13109001",
+  "https://openalex.org/W321041242",
+  "https://openalex.org/W1216903569",
+  "https://openalex.org/W1561443084",
+  "https://openalex.org/W1591122824",
+  "https://openalex.org/W1804360235",
+  "https://openalex.org/W1976966411",
+  "https://openalex.org/W1979389384",
+  "https://openalex.org/W1984191109",
+  "https://openalex.org/W1989237770",
+  "https://openalex.org/W1991464382",
+  "https://openalex.org/W1996391039",
+  "https://openalex.org/W2003402962",
+  "https://openalex.org/W2005166222",
+  "https://openalex.org/W2009712726",
+  "https://openalex.org/W2021838776",
+  "https://openalex.org/W2028026454",
+  "https://openalex.org/W2034884405",
+  "https://openalex.org/W2035017906",
+  "https://openalex.org/W2045058491",
+  "https://openalex.org/W2063052824",
+  "https://openalex.org/W2069302715",
+  "https://openalex.org/W2077056738",
+  "https://openalex.org/W2084451542",
+  "https://openalex.org/W2097643786",
+  "https://openalex.org/W2109993485",
+  "https://openalex.org/W2112202133",
+  "https://openalex.org/W2126327417",
+  "https://openalex.org/W2134922435",
+  "https://openalex.org/W2139826323",
+  "https://openalex.org/W2140203708",
+  "https://openalex.org/W2145833772",
+  "https://openalex.org/W2165799685",
+  "https://openalex.org/W2170277935",
+  "https://openalex.org/W2171379871",
+  "https://openalex.org/W2172000602",
+  "https://openalex.org/W2178002318",
+  "https://openalex.org/W2260387628",
+  "https://openalex.org/W2333343699"
+ ],
+ "primary_topic": {
+  "id": "https://openalex.org/T10489",
+  "display_name": "Regulation of Appetite and Obesity",
+  "score": 0.8134999871253967,
+  "subfield": {
+   "id": "https://openalex.org/subfields/2807",
+   "display_name": "Endocrine and Autonomic Systems"
+  },
+  "field": {
+   "id": "https://openalex.org/fields/28",
+   "display_name": "Neuroscience"
+  },
+  "domain": {
+   "id": "https://openalex.org/domains/1",
+   "display_name": "Life Sciences"
+  }
+ },
+ "is_retracted": false
+}

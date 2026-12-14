@@ -5,16 +5,17 @@
  * free key). A search costs 10, a list or filter 1, single records and autocomplete 0. Every paid call belongs to a
  * lane, and each lane runs only while enough of the day is left, so a burst of one kind of request can never spend
  * what another needs: lists keep running to the last 5%, enrichment to 10% and within its own share of the day and the
- * hour, OpenAlex search only above half and within its own shares, and r-index jobs within theirs. A paid call reserves
- * its price before it is sent (`reserveLimits`), so calls still in flight count against every cap. A `daily_budget` 429 closes every paid lane
- * until OpenAlex's reset (midnight UTC) plus a minute, and is never retried.
+ * hour, OpenAlex search only above half and within its own shares, r-index jobs within theirs, and a member's
+ * co-scientist lists (`cosci`) above a fifth of the day and within a fifth of it. A paid call reserves its price before
+ * it is sent (`reserveLimits`), so calls still in flight count against every cap. A `daily_budget` 429 closes every
+ * paid lane until OpenAlex's reset (midnight UTC) plus a minute, and is never retried.
  */
 import type { BudgetLevel } from '../sources';
 
-export type Lane = 'free' | 'page' | 'enrich' | 'search' | 'job';
-export const LANES: readonly Lane[] = ['free', 'page', 'enrich', 'search', 'job'];
+export type Lane = 'free' | 'page' | 'enrich' | 'search' | 'job' | 'cosci';
+export const LANES: readonly Lane[] = ['free', 'page', 'enrich', 'search', 'job', 'cosci'];
 
-export const LANE_PRICE: Record<Lane, number> = { free: 0, page: 1, enrich: 1, search: 10, job: 1 };
+export const LANE_PRICE: Record<Lane, number> = { free: 0, page: 1, enrich: 1, search: 10, job: 1, cosci: 1 };
 
 export const FLOORS = {
   /** Lists run while remaining >= 5% of the limit. */
@@ -37,6 +38,10 @@ export const FLOORS = {
   jobStart: 0.3,
   /** … and the job lane stays within 20% of the limit today. */
   jobDayShare: 0.2,
+  /** A member's co-scientist list calls (papers like this one, cited together) run while remaining >= 20% … */
+  cosci: 0.2,
+  /** … and the cosci lane stays within 20% of the limit today (200 credits keyless). */
+  cosciDayShare: 0.2,
   /** r-index reach runs only while remaining >= 40%. */
   reach: 0.4,
   /** The page loads citing papers by itself while remaining >= 25%. */
@@ -72,7 +77,7 @@ export function emptySnapshot(now: number): BudgetSnapshot {
     limit: DEFAULT_LIMIT,
     spent: 0,
     lowRemaining: null,
-    lane: { free: 0, page: 0, enrich: 0, search: 0, job: 0 },
+    lane: { free: 0, page: 0, enrich: 0, search: 0, job: 0, cosci: 0 },
     searchThisHour: 0,
     enrichThisHour: 0,
     jobFreeCalls: 0,
@@ -147,6 +152,10 @@ export function admit(s: BudgetSnapshot, lane: Lane, price: number, now: number)
       if (share < FLOORS.jobCall) return { ok: false, reason: 'floor', until: midnight };
       if (s.lane.job + price > FLOORS.jobDayShare * L) return { ok: false, reason: 'cap', until: midnight };
       return { ok: true };
+    case 'cosci':
+      if (share < FLOORS.cosci) return { ok: false, reason: 'floor', until: midnight };
+      if (s.lane.cosci + price > FLOORS.cosciDayShare * L) return { ok: false, reason: 'cap', until: midnight };
+      return { ok: true };
   }
 }
 
@@ -170,6 +179,8 @@ export function reserveLimits(lane: Lane, limit: number): { spentMax: number | n
       return { spentMax: L * (1 - FLOORS.search), laneMax: FLOORS.searchDayShare * L, hourMax: FLOORS.searchHourShare * L };
     case 'job':
       return { spentMax: L * (1 - FLOORS.jobCall), laneMax: FLOORS.jobDayShare * L, hourMax: null };
+    case 'cosci':
+      return { spentMax: L * (1 - FLOORS.cosci), laneMax: FLOORS.cosciDayShare * L, hourMax: null };
   }
 }
 

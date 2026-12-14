@@ -55,3 +55,48 @@ export const PASSAGES_EXAMPLE: PassagesExample = {
     },
   ],
 };
+
+/**
+ * "Papers like this one" for Taheri et al. 2004 (W2130357926), as the related strand ranks it: OpenAlex's related
+ * list, each row's references in common with the paper counted against its 39 references. Made from the OpenAlex
+ * records in `__tests__/fixtures/cosci/` (CC0), read 13 Dec 2026; `examples.test.ts` recounts it from them. One of
+ * the ten related ids (W6902518206) did not resolve, so nine were found.
+ */
+export interface NeighboursExample {
+  readOn: string;
+  seed: { id: string; label: string; refs: number };
+  rows: { id: string; title: string; year: number; citedBy: number; sharedRefs: number; citesSeed: boolean }[];
+  found: { resolved: number; asked: number };
+}
+
+export const NEIGHBOURS_EXAMPLE: NeighboursExample = {
+  readOn: '2026-12-13',
+  seed: { id: 'W2130357926', label: 'Taheri 2004', refs: 39 },
+  rows: [
+    {
+      id: 'W1964615628',
+      title: 'Short Sleep Duration is Associated with Reduced Leptin Levels and Increased Adiposity: Results from the Québec Family Study',
+      year: 2007,
+      citedBy: 568,
+      sharedRefs: 14,
+      citesSeed: true,
+    },
+    {
+      id: 'W2044379606',
+      title: 'Sleep, Appetite, and Obesity—What Is the Link?',
+      year: 2004,
+      citedBy: 61,
+      sharedRefs: 5,
+      citesSeed: true,
+    },
+    {
+      id: 'W1972925546',
+      title: 'Short Sleep Duration, Glucose Dysregulation and Hormonal Regulation of Appetite in Men and Women',
+      year: 2012,
+      citedBy: 230,
+      sharedRefs: 2,
+      citesSeed: true,
+    },
+  ],
+  found: { resolved: 9, asked: 10 },
+};

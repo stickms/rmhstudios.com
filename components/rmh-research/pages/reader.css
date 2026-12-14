@@ -326,6 +326,17 @@ html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
 .rr .rd-ps-busy p { margin: 0; font-size: var(--rr-type-s); }
 .rr .rd-ps-progress { inline-size: 100%; block-size: 6px; accent-color: var(--rr-ink); }
 :root:lang(ar) .rr .rd-ps-method { font-style: normal; }
+/* F6: later papers under a stated limitation. Records in the source face, the shared words in the worked hand. */
+.rr .rd-fu { display: grid; gap: 6px; }
+.rr .rd-fu-list { display: grid; gap: 10px; margin: 4px 0 0; padding: 0; padding-inline-start: 14px; list-style: none; border-inline-start: var(--rr-h) solid var(--rr-rule); }
+.rr .rd-fu-row { display: grid; gap: 2px; font-size: var(--rr-type-xs); line-height: 1.45; }
+.rr .rd-fu-title { font-size: var(--rr-type-s); overflow-wrap: anywhere; }
+.rr .rd-fu-year { color: var(--rr-ink2); }
+.rr .rd-fu-words,
+.rr .rd-fu-none { display: block; margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .rd-fu-busy,
+.rr .rd-fu-reason { margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+
 
 /* The reader's highlights and margin notes. The quote is the paper's words, in ink; everything the reader wrote or
    chose (their note, their tag, "kept from the key passages") is in their pencil, and each item carries a pencil tick

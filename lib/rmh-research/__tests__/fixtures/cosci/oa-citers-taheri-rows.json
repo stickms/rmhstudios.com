@@ -1,0 +1,865 @@
+{
+"meta": {
+"count": 1651
+},
+"results": [
+{
+"id": "https://openalex.org/W2091912666",
+"display_name": "Adverse metabolic and cardiovascular consequences of circadian misalignment",
+"publication_year": 2009,
+"cited_by_count": 2732,
+"keywords": [
+{
+"display_name": "circadian misalignment"
+},
+{
+"display_name": "shift work"
+},
+{
+"display_name": "jet lag"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "diabetes mellitus"
+},
+{
+"display_name": "cardiovascular risk"
+},
+{
+"display_name": "leptin"
+},
+{
+"display_name": "insulin"
+},
+{
+"display_name": "cortisol rhythm"
+},
+{
+"display_name": "postprandial blood glucose"
+},
+{
+"display_name": "catecholamines"
+},
+{
+"display_name": "sleep efficiency"
+},
+{
+"display_name": "blood pressure"
+},
+{
+"display_name": "cardiac vagal modulation"
+},
+{
+"display_name": "core body temperature"
+},
+{
+"display_name": "cardiometabolic risk"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2394582105",
+"display_name": "American Association of Clinical Endocrinologists and American College of Endocrinology Comprehensive Clinical Practice Guidelines For Medical Care of Patients with Obesity",
+"publication_year": 2016,
+"cited_by_count": 2259,
+"keywords": [
+{
+"display_name": "obesity"
+},
+{
+"display_name": "obesity treatment"
+},
+{
+"display_name": "obesity screening"
+},
+{
+"display_name": "obesity diagnosis"
+},
+{
+"display_name": "treatment goals"
+},
+{
+"display_name": "individualized care"
+},
+{
+"display_name": "quality of life"
+},
+{
+"display_name": "chronic disease"
+},
+{
+"display_name": "evidence-based recommendations"
+},
+{
+"display_name": "quality of evidence grading"
+},
+{
+"display_name": "clinical decision-making"
+},
+{
+"display_name": "weight loss treatment"
+},
+{
+"display_name": "bariatric surgery"
+},
+{
+"display_name": "obesity pharmacotherapy"
+},
+{
+"display_name": "lifestyle intervention"
+},
+{
+"display_name": "cardiovascular risk"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2060651219",
+"display_name": "Self-Reported and Measured Sleep Duration: How Similar Are They?",
+"publication_year": 2008,
+"cited_by_count": 1803,
+"keywords": [
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "self-reported sleep"
+},
+{
+"display_name": "actigraphy"
+},
+{
+"display_name": "objective sleep measurement"
+},
+{
+"display_name": "measurement bias"
+},
+{
+"display_name": "overreporting"
+},
+{
+"display_name": "measurement error models"
+},
+{
+"display_name": "middle-aged adults"
+},
+{
+"display_name": "Coronary Artery Risk Development in Young Adults Study"
+},
+{
+"display_name": "sleep and health"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2129670950",
+"display_name": "Social Jetlag and Obesity",
+"publication_year": 2012,
+"cited_by_count": 1668,
+"keywords": [
+{
+"display_name": "social jetlag"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "body mass index"
+},
+{
+"display_name": "circadian clock"
+},
+{
+"display_name": "chronotype"
+},
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "circadian entrainment"
+},
+{
+"display_name": "energy homeostasis"
+},
+{
+"display_name": "daylight saving time"
+},
+{
+"display_name": "sleep deprivation"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2125118901",
+"display_name": "Sleep: A Health Imperative",
+"publication_year": 2012,
+"cited_by_count": 1094,
+"keywords": [
+{
+"display_name": "chronic sleep deprivation"
+},
+{
+"display_name": "sleep health"
+},
+{
+"display_name": "circadian alignment"
+},
+{
+"display_name": "cardiovascular disease"
+},
+{
+"display_name": "metabolic disorders"
+},
+{
+"display_name": "cognitive impairment"
+},
+{
+"display_name": "traffic accidents"
+},
+{
+"display_name": "occupational injuries"
+},
+{
+"display_name": "lifespan"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W1494323672",
+"display_name": "Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society on the Recommended Amount of Sleep for a Healthy Adult: Methodology and Discussion",
+"publication_year": 2015,
+"cited_by_count": 1021,
+"keywords": [
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "healthy adults"
+},
+{
+"display_name": "sleep need"
+},
+{
+"display_name": "sleep health"
+},
+{
+"display_name": "voting procedures"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2013252791",
+"display_name": "Metabolic consequences of sleep and sleep loss",
+"publication_year": 2008,
+"cited_by_count": 995,
+"keywords": [
+{
+"display_name": "sleep deprivation"
+},
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "metabolic effects"
+},
+{
+"display_name": "slow-wave sleep"
+},
+{
+"display_name": "growth hormone"
+},
+{
+"display_name": "cortisol"
+},
+{
+"display_name": "leptin"
+},
+{
+"display_name": "ghrelin"
+},
+{
+"display_name": "appetite regulation"
+},
+{
+"display_name": "energy expenditure"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "type 2 diabetes"
+},
+{
+"display_name": "metabolic syndrome"
+},
+{
+"display_name": "glucose regulation"
+},
+{
+"display_name": "cardiovascular function"
+},
+{
+"display_name": "sleep restriction"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2046572262",
+"display_name": "Short and long sleep are positively associated with obesity, diabetes, hypertension, and cardiovascular disease among adults in the United States",
+"publication_year": 2010,
+"cited_by_count": 970,
+"keywords": [
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "short sleep duration"
+},
+{
+"display_name": "long sleep"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "diabetes mellitus"
+},
+{
+"display_name": "hypertension"
+},
+{
+"display_name": "cardiovascular disease"
+},
+{
+"display_name": "chronic disease risk"
+},
+{
+"display_name": "health behavior"
+},
+{
+"display_name": "family environment"
+},
+{
+"display_name": "socioeconomic factors"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2159185691",
+"display_name": "Adverse Metabolic Consequences in Humans of Prolonged Sleep Restriction Combined with Circadian Disruption",
+"publication_year": 2012,
+"cited_by_count": 947,
+"keywords": [
+{
+"display_name": "sleep restriction"
+},
+{
+"display_name": "circadian rhythm disruption"
+},
+{
+"display_name": "glucose regulation"
+},
+{
+"display_name": "insulin secretion"
+},
+{
+"display_name": "resting metabolic rate"
+},
+{
+"display_name": "postprandial blood glucose"
+},
+{
+"display_name": "metabolic syndrome"
+},
+{
+"display_name": "diabetes risk"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "shift work"
+},
+{
+"display_name": "recovery sleep"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2125341932",
+"display_name": "Sleep curtailment is accompanied by increased intake of calories from snacks",
+"publication_year": 2008,
+"cited_by_count": 821,
+"keywords": [
+{
+"display_name": "sleep restriction"
+},
+{
+"display_name": "bedtime"
+},
+{
+"display_name": "snacking"
+},
+{
+"display_name": "energy intake"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "appetite regulation"
+},
+{
+"display_name": "leptin"
+},
+{
+"display_name": "ghrelin"
+},
+{
+"display_name": "energy expenditure"
+},
+{
+"display_name": "carbohydrate intake"
+},
+{
+"display_name": "meal timing"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W1978111787",
+"display_name": "Timing of food intake predicts weight loss effectiveness",
+"publication_year": 2013,
+"cited_by_count": 751,
+"keywords": [
+{
+"display_name": "meal timing"
+},
+{
+"display_name": "weight loss"
+},
+{
+"display_name": "breakfast skipping"
+},
+{
+"display_name": "appetite-regulating hormones"
+},
+{
+"display_name": "energy expenditure"
+},
+{
+"display_name": "energy intake"
+},
+{
+"display_name": "circadian clock"
+},
+{
+"display_name": "clock genes"
+},
+{
+"display_name": "chronotype"
+},
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "Mediterranean populations"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W199951756",
+"display_name": "Sleep Duration and Biomarkers of Inflammation",
+"publication_year": 2009,
+"cited_by_count": 658,
+"keywords": [
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "inflammation"
+},
+{
+"display_name": "inflammatory markers"
+},
+{
+"display_name": "C-reactive protein"
+},
+{
+"display_name": "interleukin-6"
+},
+{
+"display_name": "TNF-\u03b1"
+},
+{
+"display_name": "interleukin-1"
+},
+{
+"display_name": "IL-10"
+},
+{
+"display_name": "cytokines"
+},
+{
+"display_name": "self-reported sleep"
+},
+{
+"display_name": "sleepiness"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "sleep apnea"
+},
+{
+"display_name": "pro-inflammatory pathways"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W1848122840",
+"display_name": "Joint Consensus Statement of the American Academy of Sleep Medicine and Sleep Research Society on the Recommended Amount of Sleep for a Healthy Adult: Methodology and Discussion",
+"publication_year": 2015,
+"cited_by_count": 573,
+"keywords": [
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "healthy adults"
+},
+{
+"display_name": "sleep need"
+},
+{
+"display_name": "sleep health"
+},
+{
+"display_name": "voting procedures"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2024191758",
+"display_name": "Impact of Windows and Daylight Exposure on Overall Health and Sleep Quality of Office Workers: A Case-Control Pilot Study",
+"publication_year": 2014,
+"cited_by_count": 565,
+"keywords": [
+{
+"display_name": "daylight exposure"
+},
+{
+"display_name": "windows"
+},
+{
+"display_name": "office workers"
+},
+{
+"display_name": "sleep quality"
+},
+{
+"display_name": "subjective well-being"
+},
+{
+"display_name": "light exposure"
+},
+{
+"display_name": "physical activity"
+},
+{
+"display_name": "sleep-wake patterns"
+},
+{
+"display_name": "office architecture"
+},
+{
+"display_name": "role limitations"
+},
+{
+"display_name": "vitality"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W1996422210",
+"display_name": "Short sleep duration is associated with increased obesity markers in European adolescents: effect of physical activity and dietary habits. The HELENA study",
+"publication_year": 2011,
+"cited_by_count": 543,
+"keywords": [
+{
+"display_name": "short sleep duration"
+},
+{
+"display_name": "adolescent obesity"
+},
+{
+"display_name": "adiposity markers"
+},
+{
+"display_name": "physical activity"
+},
+{
+"display_name": "sedentary behavior"
+},
+{
+"display_name": "television viewing"
+},
+{
+"display_name": "dietary habits"
+},
+{
+"display_name": "energy balance"
+},
+{
+"display_name": "sex differences"
+},
+{
+"display_name": "HELENA study"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2128974772",
+"display_name": "Acute partial sleep deprivation increases food intake in healthy men",
+"publication_year": 2010,
+"cited_by_count": 515,
+"keywords": [
+{
+"display_name": "sleep deprivation"
+},
+{
+"display_name": "dietary intake"
+},
+{
+"display_name": "energy intake"
+},
+{
+"display_name": "physical activity"
+},
+{
+"display_name": "energy expenditure"
+},
+{
+"display_name": "hunger"
+},
+{
+"display_name": "sleepiness"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "ghrelin"
+},
+{
+"display_name": "leptin"
+},
+{
+"display_name": "sleep restriction"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2120251269",
+"display_name": "Social jetlag, obesity and metabolic disorder: investigation in a cohort study",
+"publication_year": 2014,
+"cited_by_count": 504,
+"keywords": [
+{
+"display_name": "social jetlag"
+},
+{
+"display_name": "circadian rhythm disruption"
+},
+{
+"display_name": "obesity"
+},
+{
+"display_name": "metabolic dysfunction"
+},
+{
+"display_name": "metabolically healthy obesity"
+},
+{
+"display_name": "metabolically unhealthy obesity"
+},
+{
+"display_name": "inflammation"
+},
+{
+"display_name": "HbA1c"
+},
+{
+"display_name": "diabetes mellitus"
+},
+{
+"display_name": "sleep timing"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W1537660436",
+"display_name": "Short Sleep Duration in Middle Childhood: Risk Factors and Consequences",
+"publication_year": 2008,
+"cited_by_count": 500,
+"keywords": [
+{
+"display_name": "short sleep duration"
+},
+{
+"display_name": "middle childhood"
+},
+{
+"display_name": "children"
+},
+{
+"display_name": "bedtime timing"
+},
+{
+"display_name": "younger siblings"
+},
+{
+"display_name": "childhood obesity"
+},
+{
+"display_name": "overweight"
+},
+{
+"display_name": "fat mass"
+},
+{
+"display_name": "cognitive function"
+},
+{
+"display_name": "IQ"
+},
+{
+"display_name": "emotional lability"
+},
+{
+"display_name": "attention deficit hyperactivity disorder"
+},
+{
+"display_name": "behavioral problems"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2122931217",
+"display_name": "Self-Reported Sleep Duration is Associated with the Metabolic Syndrome in Midlife Adults",
+"publication_year": 2008,
+"cited_by_count": 493,
+"keywords": [
+{
+"display_name": "sleep duration"
+},
+{
+"display_name": "metabolic syndrome"
+},
+{
+"display_name": "short sleep duration"
+},
+{
+"display_name": "long sleep"
+},
+{
+"display_name": "abdominal obesity"
+},
+{
+"display_name": "fasting blood glucose"
+},
+{
+"display_name": "hypertriglyceridemia"
+},
+{
+"display_name": "cardiometabolic disease"
+},
+{
+"display_name": "middle-aged adults"
+},
+{
+"display_name": "antihypertensive drugs"
+},
+{
+"display_name": "cardiovascular risk factors"
+}
+],
+"abstract_inverted_index": null
+},
+{
+"id": "https://openalex.org/W2118088202",
+"display_name": "Effects of sleep fragmentation on appetite and related hormone concentrations over 24 h in healthy men",
+"publication_year": 2012,
+"cited_by_count": 188,
+"keywords": [
+{
+"display_name": "sleep fragmentation"
+},
+{
+"display_name": "appetite"
+},
+{
+"display_name": "REM sleep"
+},
+{
+"display_name": "slow-wave sleep"
+},
+{
+"display_name": "insulin secretion"
+},
+{
+"display_name": "glucagon-like peptide-1"
+},
+{
+"display_name": "ghrelin"
+},
+{
+"display_name": "leptin"
+},
+{
+"display_name": "melatonin"
+},
+{
+"display_name": "salivary cortisol"
+},
+{
+"display_name": "energy balance"
+},
+{
+"display_name": "satiety"
+},
+{
+"display_name": "desire to eat"
+},
+{
+"display_name": "glucose"
+},
+{
+"display_name": "snacking"
+}
+],
+"abstract_inverted_index": null
+}
+]
+}

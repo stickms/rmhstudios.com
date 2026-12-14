@@ -44,12 +44,12 @@ describe('admit', () => {
   });
   it('caps the search lane by day and by hour', () => {
     expect(admit(snap({ spent: 600 }), 'search', 10, NOW).ok).toBe(false);
-    expect(admit(snap({ lane: { free: 0, page: 0, enrich: 0, search: 195, job: 0 } }), 'search', 10, NOW)).toEqual({ ok: false, reason: 'cap', until: MIDNIGHT });
+    expect(admit(snap({ lane: { free: 0, page: 0, enrich: 0, search: 195, job: 0, cosci: 0 } }), 'search', 10, NOW)).toEqual({ ok: false, reason: 'cap', until: MIDNIGHT });
     expect(admit(snap({ searchThisHour: 45 }), 'search', 10, NOW)).toEqual({ ok: false, reason: 'cap', until: Date.parse('2026-12-13T11:00:00Z') });
     expect(admit(snap({ searchThisHour: 40 }), 'search', 10, NOW).ok).toBe(true);
   });
   it('caps the enrich lane by day and by hour, not only by its floor', () => {
-    expect(admit(snap({ lane: { free: 0, page: 0, enrich: 350, search: 0, job: 0 } }), 'enrich', 1, NOW)).toEqual({ ok: false, reason: 'cap', until: MIDNIGHT });
+    expect(admit(snap({ lane: { free: 0, page: 0, enrich: 350, search: 0, job: 0, cosci: 0 } }), 'enrich', 1, NOW)).toEqual({ ok: false, reason: 'cap', until: MIDNIGHT });
     expect(admit(snap({ enrichThisHour: 60 }), 'enrich', 1, NOW)).toEqual({ ok: false, reason: 'cap', until: Date.parse('2026-12-13T11:00:00Z') });
     expect(admit(snap({ enrichThisHour: 59 }), 'enrich', 1, NOW).ok).toBe(true);
   });
@@ -70,7 +70,15 @@ describe('admit', () => {
   it('caps free job calls and paid job calls separately', () => {
     expect(admit(snap({ jobFreeCalls: 20_000 }), 'job', 0, NOW).ok).toBe(false);
     expect(admit(snap({ spent: 760 }), 'job', 1, NOW).ok).toBe(false);
-    expect(admit(snap({ lane: { free: 0, page: 0, enrich: 0, search: 0, job: 200 } }), 'job', 1, NOW).ok).toBe(false);
+    expect(admit(snap({ lane: { free: 0, page: 0, enrich: 0, search: 0, job: 200, cosci: 0 } }), 'job', 1, NOW).ok).toBe(false);
+  });
+  it('runs the cosci lane above a fifth of the day and within a fifth of it', () => {
+    expect(admit(snap({ spent: 810 }), 'cosci', 1, NOW)).toEqual({ ok: false, reason: 'floor', until: MIDNIGHT });
+    expect(admit(snap({ spent: 700 }), 'cosci', 1, NOW).ok).toBe(true);
+    const spent = snap({ lane: { free: 0, page: 0, enrich: 0, search: 0, job: 0, cosci: 200 } });
+    expect(admit(spent, 'cosci', 1, NOW)).toEqual({ ok: false, reason: 'cap', until: MIDNIGHT });
+    expect(admit(snap({ out: { until: MIDNIGHT, scope: 'paid' } }), 'cosci', 1, NOW)).toEqual({ ok: false, reason: 'out', until: MIDNIGHT });
+    expect(reserveLimits('cosci', 1000)).toEqual({ spentMax: 800, laneMax: 200, hourMax: null });
   });
   it('starts a job only when 30% would remain after it', () => {
     expect(admitJobStart(snap({ spent: 680 }), 22, NOW).ok).toBe(false);
