@@ -195,8 +195,12 @@ export interface Researcher extends ResearcherSummary {
   institutions: InstitutionRef[];
   worksByYear: YearCount[];
   citesByYear: YearCount[];
-  topics: { name: string; count: number; field: FieldRef | null }[];
+  topics: { name: string; count: number; field: FieldRef | null; subfield?: string | null }[];
   alternateNames: string[];
+  /** Every institution OpenAlex records for them, with the years, most recent first (at most 30). */
+  affiliations?: { institution: InstitutionRef; years: number[] }[];
+  /** True when the researcher has claimed their profile at OpenAlex. */
+  claimed?: boolean;
 }
 
 export type SearchKind = 'works' | 'authors';

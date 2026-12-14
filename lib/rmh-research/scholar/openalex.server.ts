@@ -187,8 +187,9 @@ interface RawAuthor {
   cited_by_count?: number | null;
   summary_stats?: { h_index?: number | null; i10_index?: number | null; '2yr_mean_citedness'?: number | null } | null;
   last_known_institutions?: RawInstitution[] | null;
-  /** Every institution the researcher was affiliated with (page select only); read for ROR ids. */
-  affiliations?: { institution?: RawInstitution | null }[] | null;
+  /** Every institution the researcher was affiliated with, and the years (page select only). */
+  affiliations?: { institution?: RawInstitution | null; years?: number[] | null }[] | null;
+  is_claimed?: boolean | null;
   topics?: RawTopic[] | null;
   counts_by_year?: { year: number; cited_by_count?: number; works_count?: number }[] | null;
 }
@@ -203,7 +204,7 @@ export const WORK_ROW_SELECT =
 // `related_works` is no longer asked for: it was fetched and never shown. Neither select changes the price.
 const WORK_PAGE_SELECT = `${WORK_ROW_SELECT},locations,abstract_inverted_index,topics,keywords,biblio,counts_by_year,referenced_works_count,language`;
 const AUTHOR_ROW_SELECT = 'id,display_name,orcid,works_count,cited_by_count,summary_stats,last_known_institutions,topics';
-const AUTHOR_PAGE_SELECT = `${AUTHOR_ROW_SELECT},display_name_alternatives,counts_by_year,affiliations`;
+const AUTHOR_PAGE_SELECT = `${AUTHOR_ROW_SELECT},display_name_alternatives,counts_by_year,affiliations,is_claimed`;
 
 // ── mapping ───────────────────────────────────────────────────────────────
 
@@ -402,6 +403,18 @@ export function rorIdOf(raw: string | null | undefined): string | null {
   return m?.[1] ? m[1].toLowerCase() : null;
 }
 
+/** Affiliations with their years, the most recent first, at most 30. */
+function affiliationsOf(rows: RawAuthor['affiliations']): { institution: InstitutionRef; years: number[] }[] {
+  return (rows ?? [])
+    .filter((a) => a.institution?.display_name)
+    .map((a) => ({
+      institution: institutionRef(a.institution!),
+      years: [...new Set((a.years ?? []).filter((y) => Number.isInteger(y)))].sort((x, y) => y - x),
+    }))
+    .sort((a, b) => (b.years[0] ?? 0) - (a.years[0] ?? 0))
+    .slice(0, 30);
+}
+
 function authorFields(topics: RawTopic[] | null | undefined): FieldRef[] {
   const weight = new Map<number, number>();
   for (const t of topics ?? []) {
@@ -438,12 +451,16 @@ export function toResearcher(raw: RawAuthor): Researcher {
     institutions: (raw.last_known_institutions ?? []).map((i) => withAffiliationRor(institutionRef(i), raw.affiliations)),
     worksByYear: yearsOf(raw.counts_by_year, 'works_count'),
     citesByYear: yearsOf(raw.counts_by_year, 'cited_by_count'),
-    topics: (raw.topics ?? []).slice(0, 12).map((t) => ({
+    // All the topics OpenAlex lists (the field mix is summed over them); the Topics tree shows the first 12.
+    topics: (raw.topics ?? []).slice(0, 50).map((t) => ({
       name: t.display_name ?? '',
       count: t.count ?? 0,
       field: fieldRef(t.field),
+      subfield: t.subfield?.display_name ?? null,
     })),
     alternateNames: (raw.display_name_alternatives ?? []).slice(0, 6),
+    affiliations: affiliationsOf(raw.affiliations),
+    claimed: raw.is_claimed === true,
   };
 }
 
@@ -833,7 +850,7 @@ export function getResearcher(address: string): Promise<Researcher | null> {
   if (!path) return Promise.resolve(null);
   return cached(
     // v2: institutions carry their ROR id.
-    `rr:oa:author:v2:${path}`,
+    `rr:oa:author:v3:${path}`,
     LIST_TTL,
     async () => {
       const raw = await oaGet<RawAuthor>(path, { select: AUTHOR_PAGE_SELECT }, { lane: 'free', kind: 'single' });
