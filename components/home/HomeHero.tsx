@@ -115,15 +115,18 @@ function HomeHeroFallback() {
   return (
     <section className="home-hero" aria-labelledby="home-hero-fallback" data-slot="home-hero">
       <div className="home-hero__words">
+        {/* The studio's own line (owner, 2026-12-14), and the way into everything it has made: Explore. */}
         <h1 id="home-hero-fallback" className="home-hero__title">
-          <span className="home-line">
-            <span>{t('home-hero-fallback-a', { defaultValue: 'Play, talk and' })}</span>
-          </span>{' '}
-          <span className="home-line">
-            <span>
-              <em className="home-serif">{t('home-hero-fallback-b', { defaultValue: 'make things' })}</em>
+          <Link to="/explore" search={{ q: '', tab: 'top' }} className="home-hero__title-link">
+            <span className="home-line">
+              <span>{t('home-hero-presents-a', { defaultValue: 'RMH Studios' })}</span>
+            </span>{' '}
+            <span className="home-line">
+              <span>
+                <em className="home-serif">{t('home-hero-presents-b', { defaultValue: 'Presents' })}</em>
+              </span>
             </span>
-          </span>
+          </Link>
         </h1>
         <p className="home-hero__lede">
           {t('home-hero-fallback-lede', {

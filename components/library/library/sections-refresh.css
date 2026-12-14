@@ -563,7 +563,7 @@
 .lib-volume .lib-book__cover {
   width: min(72%, 184px);
   height: auto;
-  aspect-ratio: 3 / 4;
+  aspect-ratio: var(--cover-aspect, 0.707);
 }
 .lib-volume .lib-book__meta {
   display: flex;

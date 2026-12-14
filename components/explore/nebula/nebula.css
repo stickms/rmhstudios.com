@@ -25,14 +25,27 @@
   /* A phone: edge to edge over the column's 16px gutters. */
   margin-inline: -16px;
   color: var(--nebula-ink);
-  /* Before the engine draws, the strip behind the stem is the same dusk: a copy of the stage's box, cast back. */
-  box-shadow: calc(-1 * var(--xn-reach-start)) 0 var(--nebula-deep-2);
-  /* What shows before the engine draws, and always without script: the same deep space, with the gas as gradients. */
+  /* The sky does not stop at the stage's foot: it thins out over its last stretch and a little past it, into the page,
+     instead of ending on a hard line (owner, 2026-12-14: "fade instead of being cut off as you go down"). The fade ends
+     before the next section's heading, so nothing below is set on the dusk. */
+  --xn-fade: 56px;
+  --xn-fade-mask: linear-gradient(to bottom, black calc(100% - var(--xn-fade) - 220px), transparent);
+}
+/* What shows before the engine draws, and always without script: the same deep space, with the gas as gradients, reaching
+   back behind the stem and fading out with the sky. */
+.xn::before {
+  content: '';
+  grid-area: 1 / 1;
+  z-index: -1;
+  margin-inline-start: calc(-1 * var(--xn-reach-start));
+  margin-block-end: calc(-1 * var(--xn-fade));
+  pointer-events: none;
   background:
     radial-gradient(40% 45% at 30% 35%, rgb(196 176 232 / 0.45), transparent 70%),
     radial-gradient(35% 40% at 72% 60%, rgb(240 182 196 / 0.35), transparent 70%),
     radial-gradient(30% 35% at 55% 80%, rgb(240 204 170 / 0.3), transparent 70%),
     radial-gradient(120% 90% at 50% 40%, var(--nebula-deep-1), var(--nebula-deep-2) 55%, var(--nebula-deep-3));
+  mask-image: var(--xn-fade-mask);
 }
 
 /* From 1024px the stage runs from 16px past the stem to the window's far edge (the margin is off on this page,
@@ -43,9 +56,6 @@
     margin-inline-start: calc(16px - var(--shell-gap, 24px));
     margin-inline-end: 0;
     inline-size: calc(100vw - var(--frame-start, 16px) - var(--shell-nav, 208px) - 16px);
-  }
-  [dir='rtl'] .xn {
-    box-shadow: var(--xn-reach-start) 0 var(--nebula-deep-2);
   }
   /* The stage ends at the window's edge, which a classic scrollbar overlaps: clip the overhang rather than scroll it. */
   .site-shell:has(.xn) {
@@ -64,15 +74,19 @@
   inset-block-start: 0;
   inset-inline: 0;
   inline-size: 100%;
-  block-size: var(--xn-sky, 0px);
+  /* Down to the stage's foot and on through the fade (the engine paints whatever height the canvas has). */
+  block-size: calc(var(--xn-sky, 0px) + var(--xn-fade));
   display: block;
   pointer-events: none;
+  mask-image: var(--xn-fade-mask);
 }
 
 .xn-map {
   grid-area: 1 / 1;
   position: relative;
-  overflow: clip;
+  /* Clipped sideways only, at the window's edge: a body near the stage's foot (the scroll leans the map) runs on into
+     the sky's fade instead of being cut on a line. */
+  overflow: clip visible;
 }
 
 /* The sky above the stage before the engine has drawn it, and always without script: the frame takes the dusk for the

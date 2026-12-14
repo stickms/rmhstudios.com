@@ -54,12 +54,19 @@
   opacity: 0.55;
 }
 
-/* The volume: book proportions, the height of the stage less the plinth, turned three-quarter at rest. */
+/* The volume, turned three-quarter at rest: the cover's own proportions (`--cover-aspect`, ShelfCover.tsx), as tall as
+   the stage less the plinth allows, or as wide as 70% of the cell allows, whichever is smaller. Width leads and height
+   follows the proportions, so a cover is never cropped to fit the box (a fixed height under a width cap cut the
+   sides off). */
+.lib--glass-playground :is(.lib-volume, .lib-coll-tile) :is(.lib-book__cover, .lib-coll-tile__back) {
+  /* Declared on the volume itself, where ShelfCover sets --cover-aspect. */
+  --vol-w: min(70%, calc((var(--cover-h) - var(--plinth) - 34px) * var(--cover-aspect, 0.707)));
+}
 .lib--glass-playground :is(.lib-volume, .lib-coll-tile) .lib-book__cover {
-  width: auto;
-  max-width: 70%;
-  height: calc(var(--cover-h) - var(--plinth) - 34px);
-  aspect-ratio: 3 / 4;
+  width: var(--vol-w);
+  max-width: none;
+  height: auto;
+  aspect-ratio: var(--cover-aspect, 0.707);
   transform: rotateX(4deg) rotateY(var(--tilt));
 }
 .lib--glass-playground .lib-volume .lib-book:is(:hover, :focus-visible) .lib-book__cover,
@@ -75,9 +82,9 @@
 .lib--glass-playground .lib-coll-tile .lib-coll-tile__back {
   inset-block-end: var(--plinth);
   left: 50%;
-  width: auto;
-  height: calc(var(--cover-h) - var(--plinth) - 34px);
-  aspect-ratio: 3 / 4;
+  width: var(--vol-w);
+  height: auto;
+  aspect-ratio: var(--cover-aspect, 0.707);
   margin-left: 0;
   translate: -50% 0;
   transform-origin: 50% 100%;
