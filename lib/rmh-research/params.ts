@@ -117,6 +117,30 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
   return out;
 }
 
+export interface TopicSearch {
+  /** The member's words, matched against OpenAlex's keywords and topics for free. */
+  q?: string;
+  /** Up to three picks, a comma list of topic ids and keyword slugs (the server checks them again). */
+  pick?: string;
+  /** Absent means most cited first. */
+  order?: 'newest';
+  /** Absent means the first page; at most the fourth. */
+  page?: 2 | 3 | 4;
+}
+
+/** `/rmh-research/topics`: the words, the picks, the order and the page. */
+export function parseTopicSearch(raw: Record<string, unknown>): TopicSearch {
+  const out: TopicSearch = {};
+  const q = str(raw.q, 120);
+  if (q) out.q = q;
+  const pick = typeof raw.pick === 'string' ? raw.pick.trim() : '';
+  if (/^(?:T\d{1,6}|[a-z0-9-]{2,80})(?:,(?:T\d{1,6}|[a-z0-9-]{2,80})){0,2}$/.test(pick)) out.pick = pick;
+  if (raw.order === 'newest') out.order = 'newest';
+  const page = Number(raw.page);
+  if (page === 2 || page === 3 || page === 4) out.page = page;
+  return out;
+}
+
 export interface RIndexSearch {
   /** The researcher the function is read for: an OpenAlex author id, `A` and 4 to 12 digits. */
   id?: string;

@@ -23,8 +23,7 @@ export type SpendRefusal = 'shut' | 'lane-spent' | 'member-spent';
 export type Paid<T> = { ok: true; value: T | null } | { ok: false; reason: SpendRefusal; until: string };
 
 export const W_ID = /^W\d{2,12}$/;
-export const TOPIC_ID = /^T\d{1,6}$/;
-export const KEYWORD_SLUG = /^[a-z0-9-]{2,80}$/;
+export { KEYWORD_SLUG, TOPIC_ID } from './topic';
 
 export function isWorkId(id: string): boolean {
   return W_ID.test(id);
