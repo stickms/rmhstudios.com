@@ -40,6 +40,7 @@ import { linkPostHashtags, extractHashtags } from '@/lib/tags-extract.server';
 import { WHOLE_EVENT, EVENT_KIND } from '@/lib/calendar/event-model';
 import { renderImage, type ImageSpec } from './seed-sample/images';
 import { buildPdf } from './seed-sample/pdf';
+import { notice, noticeColumns, type NoticePreview } from '@/lib/notifications/notice-keys';
 import {
   USERS,
   FOLLOWS,
@@ -928,7 +929,7 @@ async function setBalanceFromLedger(uid: string) {
 async function seedInbox(viewer: Viewer | null) {
   const handleOf = (key: string) => USERS.find((u) => u.key === key)!.handle;
   const postLink = (i: number) => `/u/${handleOf(POSTS[i]!.author)}/post/${postId(i)}`;
-  const notes: { to: string; actor: string | null; type: string; i?: number; preview: string; h: number; read?: boolean; key: string }[] = [];
+  const notes: { to: string; actor: string | null; type: string; i?: number; preview?: string; notice?: NoticePreview; h: number; read?: boolean; key: string }[] = [];
   for (const [ui, u] of USERS.entries()) {
     const own = POSTS.map((p, i) => ({ p, i })).filter(({ p }) => p.author === u.key);
     const a = USERS[(ui + 1) % USERS.length]!.key;
@@ -950,7 +951,8 @@ async function seedInbox(viewer: Viewer | null) {
       { key: 'viewer-reply', to: v, actor: userId('priya'), type: 'REPLY', i: 3, preview: 'Agreed, the ending was perfect.', h: 2.5 },
       { key: 'viewer-repost', to: v, actor: userId('noor'), type: 'REPOST', i: 2, preview: POSTS[2]!.text.slice(0, 120), h: 4, read: true },
       { key: 'viewer-follow-sam', to: v, actor: userId('sam'), type: 'FOLLOW', preview: '', h: 7, read: true },
-      { key: 'viewer-system', to: v, actor: null, type: 'SYSTEM', preview: 'Your sample wallet has 1,500 coins to try the store with.', h: 8, read: true },
+      // A SYSTEM notice is written as a key (lib/__tests__/notice-preview-ratchet.test.ts), as the app writes them.
+      { key: 'viewer-system', to: v, actor: null, type: 'SYSTEM', notice: notice('coins-added', { amount: 1500, reason: 'sample data' }), h: 8, read: true },
       { key: 'viewer-comment', to: v, actor: userId('leo'), type: 'COMMENT', i: 4, preview: 'You have to try the miso version next!', h: 20, read: true },
     );
   }
@@ -961,7 +963,7 @@ async function seedInbox(viewer: Viewer | null) {
       type: n.type,
       entityType: n.i !== undefined ? 'rmhark' : n.type === 'FOLLOW' ? 'user' : 'system',
       entityId: n.i !== undefined ? postId(n.i) : n.actor,
-      preview: n.preview || null,
+      ...(n.notice ? noticeColumns(n.notice) : { preview: n.preview || null }),
       link: n.i !== undefined ? postLink(n.i) : n.actor ? `/u/${USERS.find((u) => userId(u.key) === n.actor)!.handle}` : '/wallet',
       read: Boolean(n.read),
       createdAt: hoursAgo(n.h),
