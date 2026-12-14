@@ -94,7 +94,6 @@ export function HomeStations() {
               onBlur={() => announce(null)}
             >
               <span className="home-st__top">
-                <span className="home-mono home-st__n">{String(i + 1).padStart(2, '0')}</span>
                 <ArrowUpRight aria-hidden className="home-st__go flip" />
               </span>
               <span className="home-st__title">

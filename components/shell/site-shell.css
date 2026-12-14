@@ -258,22 +258,20 @@
     justify-content: center;
     padding-inline: 28px;
   }
-  /* The margin is sticky and one window tall. Its box reaches 16px past its track on both sides (into the gutter and
-     the window's edge, both empty) and pads that back, so what it clips at is 16px outside the content: the rows'
-     hover pools (10px), a row's focus ring (the row's 10px bleed plus a 2px ring at 2px offset: 14px), the Follow
-     pill's and Sign in's rings (4px) and the foot links' targets stand in that room, uncut, in every engine (no
-     overflow-clip-margin, which Safari lacks). */
+  /* The margin is as long as what it holds and scrolls with the page (owner, 2026-12-14), sticking once its foot is in
+     view, so nothing in it is ever cut off. Its box reaches 16px past its track on both sides (into the gutter and the
+     window's edge, both empty) and pads that back, so the rows' hover pools and focus rings sit inside it. */
   .site-shell__frame:not(:has([data-shell-margin='off'])) .site-margin {
     display: flex;
     flex-direction: column;
     position: sticky;
-    inset-block-start: 16px;
+    /* Rides with the page and holds once its foot is in view: margin-stick.ts writes how far above the top that is. */
+    inset-block-start: var(--margin-stick, 16px);
     align-self: start;
     margin-block-start: 16px;
     margin-inline: -16px;
     padding-inline: 16px;
-    block-size: calc(100dvh - 32px);
-    overflow: hidden;
+    padding-block-end: 16px;
   }
 }
 @media (min-width: 1600px) {
@@ -579,22 +577,12 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 
 /* ── The margin ─────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-/* Notes on top (search, the lists, a page's own rail), the dock at the foot (write and back to top, then the foot
-   links). The notes scroll inside themselves, without a scrollbar, when they are taller than the room left, so the dock
-   keeps its own room (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */
+/* Notes on top (search, the lists, a page's own rail), the specimen, then the dock at the foot (write and back to top,
+   then the "Help, legal and credits" control). Nothing scrolls inside: the whole margin rides with the page. */
 .site-margin__notes {
   display: flex;
   flex-direction: column;
-  flex: 0 1 auto;
-  min-block-size: 0;
-  /* Reaches into the margin's 16px of padding and pads it back, so the scroller clips 16px outside the content (rows'
-     hover pools and focus rings stay whole), and never scrolls sideways. */
-  margin-inline: -16px;
-  padding-inline: 16px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
+  flex: none;
 }
 .site-margin__top {
   flex: none;
@@ -763,28 +751,11 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 .site-margin__dock {
   position: relative;
   flex: none;
-  /* It follows the notes (the foot sits under the lists, as in the mock); once the notes are taller than the room,
-     they shrink and scroll and the dock is at the column's foot. */
+  /* It follows the notes and the specimen; the margin rides with the page, so it is reached by scrolling. */
   display: flex;
   flex-direction: column;
   margin-block-start: 28px;
   padding-block-start: 14px;
-}
-/* Notes cut off by the dock say so: one hairline at the cut, only while there is more below. `trackNotesMore`
-   (notes-more.ts) writes `data-more` on the notes while they are cut off. */
-.site-margin__dock::before {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 0;
-  block-size: 1px;
-  background: var(--lq-rule);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 160ms ease;
-}
-.site-margin__notes[data-more] + .site-margin__dock::before {
-  opacity: 1;
 }
 /* Signed out the row holds only "Back to top", invisible until the page is scrolled: it goes under the foot links, so
    the foot follows the lists with no empty row above it, and the arrow's arrival moves nothing. */
@@ -845,25 +816,6 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 .site-margin__to-top[data-solo]:not([data-shown]) {
   inline-size: 44px;
 }
-/* The live local clock above the foot (LocalClock.tsx): a small dial (orbit-signature.css), the word and the time in tabular
-   figures. Static between minutes. */
-.site-margin__clock {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 4px;
-  color: var(--site-text-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-.site-margin__clock > time {
-  margin-inline-start: auto;
-  color: var(--site-text);
-  font-family: var(--site-font-mono, ui-monospace, monospace);
-  font-variant-numeric: tabular-nums;
-  unicode-bidi: isolate;
-}
-
 /* The foot: the pages a site has to carry, small and muted, wrapping on one line. */
 .site-margin__foot {
   display: flex;
@@ -888,7 +840,6 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   color: var(--site-text);
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-margin__dock::before,
   .site-margin__to-top {
     transition: none;
   }

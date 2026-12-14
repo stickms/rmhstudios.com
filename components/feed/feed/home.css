@@ -470,15 +470,6 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
 .lq-release__pool:hover {
   background: color-mix(in oklab, var(--lq-hearth), var(--site-text) 3%);
 }
-.lq-release__kicker {
-  display: block;
-  overflow: hidden;
-  color: var(--site-text-muted);
-  font-size: 13.6px;
-  line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .lq-release__title {
   display: block;
   font-size: var(--rel-title);
@@ -664,12 +655,6 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
   font-weight: 600;
   line-height: 24px;
 }
-.lq-shelf__count {
-  color: var(--site-text-muted);
-  font-size: 13.6px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
 .lq-shelf__list {
   display: flex;
   gap: 4px;
@@ -730,9 +715,6 @@ html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-
   }
 }
 @media (max-width: 639.98px) {
-  .lq-release__from {
-    display: none;
-  }
   .lq-release--compact .lq-release__lede {
     -webkit-line-clamp: 1;
   }

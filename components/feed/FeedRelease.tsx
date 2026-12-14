@@ -146,7 +146,6 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
   const ledeId = `${id}-d`;
   const href = item.href ?? '/';
   const external = href.startsWith('http');
-  const genre = releaseGenre(t, item);
   const game = item.type === 'game_announcement';
   const app = item.type === 'app_announcement';
   const cta = game
@@ -178,12 +177,7 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
         ) : null}
         <span className="lq-release__head">
           <ReleaseIcon item={item} size={72} />
-          <span className="min-w-0">
-            <span className="lq-release__kicker">
-              {t('release-presents', { defaultValue: 'RMH Studios Presents' })} · {genre}
-            </span>
-            {title}
-          </span>
+          <span className="min-w-0">{title}</span>
         </span>
         {lede}
         <span className="lq-release__row">
@@ -199,12 +193,6 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
     body = (
       <>
         <span className="lq-release__words">
-          <span className="lq-release__kicker">
-            <span className="lq-release__from">
-              {t('release-presents', { defaultValue: 'RMH Studios Presents' })} ·{' '}
-            </span>
-            {genre}
-          </span>
           {title}
           {lede}
           <span className="lq-release__row">
@@ -224,7 +212,6 @@ export function FeedRelease({ item, density }: { item: FeedItem; density: Releas
       <>
         <ReleaseIcon item={item} size={64} />
         <span className="lq-release__words">
-          <span className="lq-release__kicker">{genre}</span>
           {title}
           {lede}
         </span>
@@ -264,13 +251,6 @@ export function ReleaseShelf({ items }: { items: readonly FeedItem[] }) {
       <div className="lq-shelf">
         <h3 id={`${id}-h`} className="lq-shelf__head">
           {t('release-shelf-presents', { defaultValue: 'RMH Studios Presents' })}
-          <span className="lq-shelf__count">
-            {t('release-shelf-count', {
-              count: items.length,
-              defaultValue_one: '{{count}} release',
-              defaultValue_other: '{{count}} releases',
-            })}
-          </span>
         </h3>
         <ul className="lq-shelf__list">
           {items.map((item, i) => (

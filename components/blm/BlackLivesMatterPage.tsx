@@ -398,7 +398,6 @@ page.setAttribute('data-animate', '');
       <main id="blm-main">
         {/* ─── Hero — the signature pinned scroll-narrative ──────────────── */}
         <PinnedHero
-          eyebrow="Black Lives Matter"
           title={
             <>
               Black lives <span className="text-site-accent">matter.</span>

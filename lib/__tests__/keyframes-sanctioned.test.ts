@@ -52,8 +52,6 @@ export const SANCTIONED: Record<string, string> = {
     "Home's hero arrival (Orbit): each display line rises once through its own mask, 1.1s, 90ms between lines; a transition cannot start a server-rendered element from a hidden state on first paint. Off under Still and reduced motion (components/home/home-orbit.css)",
   'home-fade-up':
     "Home's hero arrival (Orbit): the lede and the actions fade up 12px once after the headline, staggered; one-shot, off under Still and reduced motion (components/home/home-orbit.css)",
-  'orbit-turn':
-    "Orbit signature, the page head's orbit glyph: its satellite makes one turn as a page arrives (1.2s, transform only); a transition cannot start a server-rendered element from another pose on first paint. Off under Still and reduced motion (components/shell/orbit-signature.css)",
   'orbit-land':
     "Orbit signature, the title's orbit full stop: scales in once from 0 as a page arrives (0.9s, transform only), for the same first-paint reason. Off under Still and reduced motion (components/shell/orbit-signature.css)",
   'orbit-spin':
