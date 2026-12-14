@@ -5,8 +5,9 @@
  * the fullscreen carousel viewer at /library/albums/$albumId.
  */
 
+import type { MouseEvent } from 'react';
 import { Cells } from '@/components/ui/rules';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Images, Play, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { albumCount, type Album } from '@/lib/albums';
@@ -15,6 +16,7 @@ import { BlurImage } from '@/components/ui/BlurImage';
 import { ViewTransitionLink } from '@/components/ui/ViewTransitionLink';
 import { albumCoverVTName } from '@/lib/view-transition';
 import { useIntentPreload } from '@/hooks/useIntentPreload';
+import { flyAlbumOpen } from '@/components/library/album-flight';
 import '@/components/library/library.css';
 
 // How many of an album's photos to warm on hover. The viewer preloads a window
@@ -114,9 +116,21 @@ function AlbumCard({ album, ...rest }: { album: Album; 'data-last-row'?: string 
     album.slides.slice(0, ALBUM_PREWARM).map((s) => (s.type === 'image' ? s.src : s.thumb)),
   );
 
+  const navigate = useNavigate();
+  // The album is dealt into the viewer (album-flight.ts), the route changing under it; under Still the link opens it
+  // the way it always did, the cover morphing into the stage.
+  const onOpen = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const stack = e.currentTarget.querySelector<HTMLElement>('.lib-album__stack');
+    const go = () =>
+      navigate({ to: '/library/albums/$albumId', params: { albumId: album.id }, viewTransition: false } as never);
+    if (stack && flyAlbumOpen(stack, album.cover, album.slides.map((s) => s.thumb), go)) e.preventDefault();
+  };
+
   return (
     <li {...rest} ref={revealRef} className="lib-reveal">
       <ViewTransitionLink
+        onClick={onOpen}
         to="/library/albums/$albumId"
         params={{
           albumId: album.id,
@@ -128,6 +142,14 @@ function AlbumCard({ album, ...rest }: { album: Album; 'data-last-row'?: string 
         })}
         {...preload}
       >
+        {/* The album is a stack of prints: the cover on top, the next two behind it, fanned on hover and flown into
+            the viewer on open (album-flight.ts). */}
+        <div className="lib-album__stack">
+        {album.slides.slice(1, 3).map((slide, i) => (
+          <span key={slide.thumb} className={`lib-album__print lib-album__print--${i + 1}`} aria-hidden="true">
+            <img src={slide.thumb} alt="" loading="lazy" decoding="async" draggable={false} />
+          </span>
+        ))}
         <div
           className="lib-album__cover"
           style={{
@@ -157,6 +179,7 @@ function AlbumCard({ album, ...rest }: { album: Album; 'data-last-row'?: string 
               <Play size={12} />
             </span>
           )}
+        </div>
         </div>
         <div className="lib-album__meta">
           <p className="lib-album__name">{album.title}</p>
