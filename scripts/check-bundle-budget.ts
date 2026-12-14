@@ -728,7 +728,10 @@ const BUDGETS = {
   // RMH Deeplink (pi/deeplink-3 + lapis A/B) merged after RMH Ladder chunk 2 (2026-12-08): critical path brotli 272,600 + Deeplink's 600 = 273,200 B (OPT-01, named in the PR body).
   // RMH Research concept-script redesign (2026-12-14): critical path brotli RAISED 273,200 -> 273,900 B (+700, OPT-01,
   // named in the PR body) for the same route records; measured 267.1 KB against 266.8 KB, plus headroom.
-  criticalPathBrotli: 273_900, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Research library map (2026-12-14): critical path brotli RAISED 273,900 -> 274,300 B (+400, OPT-01, named in the
+  // PR body). CI's image build measured 267.5 KB against 267.5 KB, about 300 B above a local build: the library route's
+  // third view (`map`) in lib/rmh-research/params.ts, on a main that had about 100 B left. The map itself is a route chunk.
+  criticalPathBrotli: 274_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

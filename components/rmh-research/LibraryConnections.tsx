@@ -10,6 +10,7 @@ import type { ConnectionPair, ConnectionRow, ConnectionsResponse, ConnectionsRes
 import { findConnections } from '@/lib/rmh-research/cosci-actions';
 import { connectionsPeekOptions } from '@/lib/rmh-research/cosci.queries';
 import { ARRIVE_CLASS } from './arrive';
+import { LibraryMapView } from './LibraryMap';
 import { useFig } from './fig';
 import { useSpendReason } from './NeighboursPanel';
 import { Branch, Therefore, Tree } from './notation';
@@ -141,15 +142,15 @@ function Pairs({ pairs }: { pairs: ConnectionPair[] }) {
   );
 }
 
-function Result({ r, fromPeek }: { r: ConnectionsResult; fromPeek: boolean }) {
+/** What was read and when, and why anything was not: the same over the lists and the map. */
+function Basis({ r }: { r: ConnectionsResult }) {
   const { t } = useTranslation(NS);
   const fig = useFig();
   const when = useWhen();
   const reason = useSpendReason();
-  const skipped = r.citingSkipped ? reason(r.citingSkipped, r.status.until) : null;
   const statusReason = r.status.openalex !== 'ok' ? reason(r.status.openalex, r.status.until) : null;
   return (
-    <div className={`rr-cn-result ${fromPeek ? '' : ARRIVE_CLASS}`.trim()}>
+    <>
       <p className="rr-cn-basis" dir="auto">
         {t('rr-cn-basis', { defaultValue: 'Read from {{read}} of your {{seeds}} papers that OpenAlex knows.', read: fig(r.basis.read), seeds: fig(r.basis.seeds) })}
         {r.basis.capped ? ` ${t('rr-cn-capped', { defaultValue: 'The 200 most recently touched were read.' })}` : null}
@@ -163,6 +164,17 @@ function Result({ r, fromPeek }: { r: ConnectionsResult; fromPeek: boolean }) {
           {statusReason}
         </p>
       ) : null}
+    </>
+  );
+}
+
+function Result({ r, fromPeek }: { r: ConnectionsResult; fromPeek: boolean }) {
+  const { t } = useTranslation(NS);
+  const reason = useSpendReason();
+  const skipped = r.citingSkipped ? reason(r.citingSkipped, r.status.until) : null;
+  return (
+    <div className={`rr-cn-result ${fromPeek ? '' : ARRIVE_CLASS}`.trim()}>
+      <Basis r={r} />
       <List kind="foundations" rows={r.foundations} title={t('rr-cn-foundations-h', { defaultValue: 'Works several of your papers cite' })} />
       <List
         kind="citing"
@@ -176,7 +188,7 @@ function Result({ r, fromPeek }: { r: ConnectionsResult; fromPeek: boolean }) {
   );
 }
 
-export function LibraryConnections({ tag }: { tag: string | undefined }) {
+export function LibraryConnections({ tag, view }: { tag: string | undefined; view: 'lists' | 'map' }) {
   const { t } = useTranslation(NS);
   const qc = useQueryClient();
   const opts = connectionsPeekOptions(tag, true);
@@ -202,6 +214,13 @@ export function LibraryConnections({ tag }: { tag: string | undefined }) {
         {t('rr-cn-need-two', { defaultValue: 'Save at least two papers that OpenAlex knows to see how they connect.' })}
       </p>
     );
+  } else if (result && view === 'map') {
+    body = result.map ? (
+      <div className={find.data ? ARRIVE_CLASS : undefined}>
+        <Basis r={result} />
+        <LibraryMapView map={result.map} />
+      </div>
+    ) : null;
   } else if (result) body = <Result r={result} fromPeek={!find.data} />;
   else body = null;
 
@@ -209,16 +228,25 @@ export function LibraryConnections({ tag }: { tag: string | undefined }) {
   return (
     <section className="rr-cn" aria-labelledby="rr-cn-h">
       <h2 id="rr-cn-h" className="rr-cn-title-h">
-        {tag
-          ? t('rr-cn-h-tag', { defaultValue: 'How your papers tagged {{tag}} connect', tag })
-          : t('rr-cn-h', { defaultValue: 'How your papers connect' })}
+        {view === 'map'
+          ? tag
+            ? t('rr-map-h-tag', { defaultValue: 'Your papers tagged {{tag}}, as a map', tag })
+            : t('rr-map-h', { defaultValue: 'Your papers, as a map' })
+          : tag
+            ? t('rr-cn-h-tag', { defaultValue: 'How your papers tagged {{tag}} connect', tag })
+            : t('rr-cn-h', { defaultValue: 'How your papers connect' })}
       </h2>
       <p className="rr-cn-method rr-hand-worked" dir="auto">
         <Therefore silent />{' '}
-        {t('rr-cn-method', {
-          defaultValue:
-            "Counted from OpenAlex: the references of your papers, the papers that cite them, and OpenAlex's related lists. A work is listed when at least two of your papers point at it. Nothing you have saved is listed.",
-        })}
+        {view === 'map'
+          ? t('rr-map-method', {
+              defaultValue:
+                'Your most recently touched papers and the works the lists name most, grouped by OpenAlex subfield. A line joins two when one cites the other, when they share three or more references, or when OpenAlex lists one as related to yours.',
+            })
+          : t('rr-cn-method', {
+              defaultValue:
+                "Counted from OpenAlex: the references of your papers, the papers that cite them, and OpenAlex's related lists. A work is listed when at least two of your papers point at it. Nothing you have saved is listed.",
+            })}
       </p>
       {showButton ? (
         <p className="rr-cn-acts">

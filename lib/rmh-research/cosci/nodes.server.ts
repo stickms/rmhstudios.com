@@ -1,5 +1,6 @@
 /**
  * Graph nodes: a work's list row with its references, its related works and its primary topic, cached for a week.
+ * v2 added the topic's subfield, which the library map groups by.
  *
  * Misses are read one of two ways:
  * - with `spend` and four or more missing, one OpenAlex list call per 100 ids through `oaPaid` (1 credit each);
@@ -25,8 +26,8 @@ const MISS_TTL_MS = 60_000;
 
 type RawNode = RawWork & { referenced_works?: string[] | null };
 
-const nodeKey = (id: string) => `rr:cs:node:v1:${id}`;
-const idOfKey = (key: string) => key.slice('rr:cs:node:v1:'.length);
+const nodeKey = (id: string) => `rr:cs:node:v2:${id}`;
+const idOfKey = (key: string) => key.slice('rr:cs:node:v2:'.length);
 
 export function toGraphNode(raw: RawNode): GraphNode {
   const allRefs = (raw.referenced_works ?? []).map((r) => shortId(r)).filter((r): r is string => !!r && isWorkId(r));
@@ -41,7 +42,14 @@ export function toGraphNode(raw: RawNode): GraphNode {
       .filter((r): r is string => !!r && isWorkId(r))
       .slice(0, 10),
     retracted: raw.is_retracted ?? false,
-    topic: topicId ? { id: topicId, name: topic?.display_name ?? '', field: topic?.field?.display_name ?? null } : null,
+    topic: topicId
+      ? {
+          id: topicId,
+          name: topic?.display_name ?? '',
+          subfield: topic?.subfield?.display_name ?? null,
+          field: topic?.field?.display_name ?? null,
+        }
+      : null,
   };
 }
 

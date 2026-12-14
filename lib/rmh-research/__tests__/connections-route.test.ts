@@ -103,6 +103,13 @@ describe('GET /api/research/library/connections', () => {
     expect(r.citing.length).toBeGreaterThan(0);
     expect(r.citing.every((x: { n: number }) => x.n >= 2)).toBe(true);
     expect(r.pairs[0]).toMatchObject({ a: { id: 'W13109001' }, b: { id: 'W2084451542' }, shared: 13 });
+    // The map: all 16 papers are the member's, then candidates; nothing saved elsewhere is on it.
+    const map = r.map!;
+    expect(map.nodes.filter((n) => n.mine)).toHaveLength(16);
+    expect(map.nodes.filter((n) => !n.mine).length).toBeGreaterThan(0);
+    expect(map.nodes.map((n) => n.id)).not.toContain('W802254');
+    expect(map.edges.length).toBeGreaterThan(0);
+    expect(map.groups.reduce((sum, g) => sum + g.size, 0)).toBe(map.nodes.length);
   });
 
   it('keeps the result under a fingerprint of the papers, and a peek asks nothing', async () => {

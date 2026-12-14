@@ -19,6 +19,7 @@ import { LIBRARY_LIMITS } from '../library.contract';
 import type { ConnectionRow, ConnectionsResult } from '../cosci.contract';
 import { candidateLists, MAX_SEEDS, LIST_ROWS, topPairs, type Counted, type Pair } from './connections';
 import { labelAll, labelOf } from './graph';
+import { draftLibraryMap, finishLibraryMap, type MapDraft } from './library-map';
 import { nodesFor } from './nodes.server';
 import { isWorkId, oaPaid } from './openalex.server';
 import type { SourceStatus } from './signals';
@@ -42,6 +43,7 @@ interface Kept {
   related: Counted[];
   pairs: Pair[];
   rows: Record<string, WorkSummary>;
+  map: MapDraft;
   status: SourceStatus;
   foundAt: string;
 }
@@ -50,7 +52,8 @@ export function fingerprint(ids: readonly string[]): string {
   return createHash('sha256').update([...ids].sort().join(',')).digest('hex').slice(0, 32);
 }
 
-const keyOf = (fp: string) => `rr:cs:conn:v1:${fp}`;
+/** v2 keeps the map's draft. */
+const keyOf = (fp: string) => `rr:cs:conn:v2:${fp}`;
 
 interface RawCiter {
   id?: string | null;
@@ -120,6 +123,7 @@ async function compute(seeds: readonly string[], who: { userId: string }): Promi
     related: lists.related,
     pairs: topPairs(nodes),
     rows,
+    map: draftLibraryMap(nodes, lists, candRead.nodes),
     status,
     foundAt,
   };
@@ -145,6 +149,7 @@ function assemble(kept: Kept, library: ReadonlySet<string>, basis: Omit<Connecti
     citingSkipped: kept.citingSkipped,
     related: toRows(kept.related),
     pairs: kept.pairs.map((p) => ({ a: side(p.a), b: side(p.b), shared: p.shared, jaccard: p.jaccard })),
+    map: finishLibraryMap(kept.map, library, kept.seedLabels),
     status: kept.status,
     foundAt: kept.foundAt,
   };
@@ -179,6 +184,7 @@ export async function connections(
       citingSkipped: null,
       related: [],
       pairs: [],
+      map: null,
       status: { openalex: 'not-asked', until: null, asked: 0, resolved: 0 },
       foundAt: new Date().toISOString(),
     };

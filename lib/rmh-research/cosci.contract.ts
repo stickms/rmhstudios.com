@@ -82,6 +82,45 @@ export interface ConnectionPair {
   jaccard: number;
 }
 
+export type MapEdgeKind = 'cites' | 'shared-refs' | 'related';
+
+/** A paper on the library map: one of the member's (`mine`) or a candidate from the lists. */
+export interface MapNode {
+  id: string;
+  label: string;
+  title: string;
+  year: number | null;
+  mine: boolean;
+  /** Index into `LibraryMap.groups`. */
+  group: number;
+}
+
+/**
+ * A link between two map nodes, by index. `cites`: a cites b. `shared-refs`: a and b share `n` references (3 or more).
+ * `related`: OpenAlex lists b as related to a, which is one of the member's papers.
+ */
+export interface MapEdge {
+  a: number;
+  b: number;
+  kind: MapEdgeKind;
+  n: number;
+}
+
+/**
+ * The library map (F7): the member's papers and the strongest candidates, grouped by OpenAlex subfield, with typed
+ * links. Nodes come in group order, so a group's links are short and links between groups are long.
+ */
+export interface LibraryMap {
+  nodes: MapNode[];
+  edges: MapEdge[];
+  /** A subfield's name, or null for papers OpenAlex gives no topic. */
+  groups: { name: string | null; size: number }[];
+  /** The share of links that are citations or shared references; below 0.2 the map leans on related lists. */
+  citationShare: number;
+  /** True when more links were found than the 400 drawn. */
+  edgesCapped: boolean;
+}
+
 export interface ConnectionsResult {
   basis: {
     /** The tag the papers were read under, or null for the whole library. */
@@ -104,6 +143,8 @@ export interface ConnectionsResult {
   /** Works OpenAlex lists as related to several saved papers. */
   related: ConnectionRow[];
   pairs: ConnectionPair[];
+  /** Null when nothing was read. */
+  map: LibraryMap | null;
   status: SourceStatus;
   /** ISO time the connections were worked out. */
   foundAt: string;
