@@ -604,7 +604,17 @@ describe('FOUC contract: fonts', () => {
     // `deeplink-clinic.css` is `swap` too (the clinic walk, brief of 2026-12-10): Geist and Geist Mono behind metric-matched
     // 'Geist Fallback' and 'Geist Mono Fallback' faces, so a late arrival changes the letterforms and nothing else; the
     // last test below holds that contract.
-    const exempt = new Set(['choice-rules.css', 'rmh-capital.css', 'rmhcalculator.css', 'deeplink-clinic.css']);
+    // `rmh-research.css` is `swap` too (Concept-script, 2026-12-13): Literata sets every word of the microsite behind a
+    // metric-matched 'Literata Fallback' (design.md section 3), with the two Formula faces and Noto Naskh Arabic beside
+    // it; the RMH Research test below holds that contract. The folio sheet's faces stay `optional`
+    // (`rmh-research-legacy.css`).
+    const exempt = new Set([
+      'choice-rules.css',
+      'rmh-capital.css',
+      'rmhcalculator.css',
+      'deeplink-clinic.css',
+      'rmh-research.css',
+    ]);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.css') && !exempt.has(f))) {
       const css = readFileSync(join(dir, file), 'utf8');
       const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
@@ -662,6 +672,23 @@ describe('FOUC contract: the clinic walk swaps behind metric-matched fallbacks',
       expect(fallback).toMatch(/ascent-override:/);
       expect(fallback).toMatch(/descent-override:/);
     }
+  });
+});
+
+describe('FOUC contract: RMH Research swaps behind a metric-matched fallback', () => {
+  it('Literata, Formula and Noto Naskh Arabic are swap, and a Literata Fallback face carries size and metric overrides', () => {
+    const css = readFileSync(join(REPO, 'app/fonts/rmh-research.css'), 'utf8');
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    for (const family of ['Literata', 'Formula', 'Noto Naskh Arabic']) {
+      const own = faces.filter((f) => f.includes(`font-family: '${family}';`));
+      expect(own.length, family).toBeGreaterThan(0);
+      for (const face of own) expect(face).toMatch(/font-display:\s*swap;/);
+    }
+    const fallback = faces.find((f) => f.includes("font-family: 'Literata Fallback';"));
+    expect(fallback, 'missing the Literata Fallback face').toBeDefined();
+    expect(fallback).toMatch(/size-adjust:/);
+    expect(fallback).toMatch(/ascent-override:/);
+    expect(fallback).toMatch(/descent-override:/);
   });
 });
 

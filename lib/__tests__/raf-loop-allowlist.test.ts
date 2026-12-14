@@ -138,6 +138,11 @@ const SCAN_DIRS = ['components', 'app', 'hooks', 'lib', 'stores', 'features'];
 
 /** Files permitted to call requestAnimationFrame (see the doc block above). */
 const ALLOW = new Set<string>([
+  // RMH Research's loupe over its plates (E7, 2026-12-14): not a loop. One frame is requested per pointer event that
+  // lands on a plate, and only if none is pending; the frame writes two transforms and requests no successor. Nothing
+  // is requested at rest, off a plate, on touch or under the Still setting, and the frame is cancelled when the lens
+  // hides (scroll, blur, leaving the plate) and on unmount.
+  'components/rmh-research/effects.ts',
   // Altair co-op match: the draw loop is cancelled in the effect cleanup (unmount); it only draws.
   'features/altair/ui/multiplayer/MultiplayerGameScreen.tsx',
   // RMH Med Schools charts (owner O7, 2026-11-23): the y-scale tween when a toggle, program or source changes the

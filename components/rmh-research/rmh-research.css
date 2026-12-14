@@ -1,101 +1,148 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   RMH Research — the bench. Foundation sheet of the co-scientist microsite,
+   RMH Research, Concept-script. Foundation sheet of the co-scientist microsite,
    scoped under `.rr`. Its own site: none of the main site's tokens or chrome.
 
-   A co-scientist's bench: every paper and researcher is a specimen on a pale
-   slide, read in ink, with one electric cobalt for what you can act on and four
-   domain colours for where a result lives. References and what each gave are in
-   ./REFERENCES.md; credits in ./CREDITS.md.
+   The site is drawn in the notation Frege made for a judgement (Begriffsschrift,
+   1879): a vertical judgement bar says "this is asserted", a horizontal content
+   stroke carries what is asserted, conditions hang from the stroke as branches
+   and a tick under a branch means "not". Where a stroke has a length, the length
+   is a measurement on one linear scale. The strokes themselves are in
+   ./notation.css; this sheet holds the tokens and the shared vocabulary every
+   page reads. The direction and its references are in ./REFERENCES.md, the
+   faces and drawn parts in ./CREDITS.md.
 
-   Faces (three families, one width): Fraunces for display at its optical sizes,
-   Public Sans for text and controls, JetBrains Mono for identifiers and counts.
+   Day is an offprint: near-white paper and near-black ink. Night (the site's
+   Night edition, `html.style-graphite`, which every dark theme also sets) is a
+   slate board: green-black ground and chalk ink. One working colour, the
+   editor's blue pencil, marks what the reader can substitute or has marked; it
+   is a fill, and only `--rr-on-pencil` text sits on it. Three hands, never told
+   apart by colour alone: what a source states (bar and stroke, roman), what RMH
+   works out (stroke alone, italic, ∴) and what the reader marks (the pencil).
 
-   Day by default; Night under the site's Night edition (`html.style-graphite`,
-   which every dark theme also sets). Under the site's Still motion setting
-   (`html[data-jelly-motion='still']`) and `prefers-reduced-motion`, every
-   transition and arrival is instant and nothing loops.
+   Faces (three families, one width, self-hosted in app/fonts/rmh-research.css,
+   all `swap`): Literata for every word, figure and identifier, behind a
+   metric-matched 'Literata Fallback'; Formula, the two unmodified KaTeX faces
+   after Computer Modern, for the kind marks a, F(ξ), f(ξ), variables and signs;
+   Noto Naskh Arabic, second in the stack, for Arabic. Lining figures
+   everywhere, tabular for every count, year and identifier. No capitals, no
+   letterspacing, no small caps.
+
+   Under the site's Still motion setting (`html[data-jelly-motion='still']`)
+   and `prefers-reduced-motion`, nothing animates or transitions and every
+   stroke is drawn at rest. Nothing loops in either mode.
 
    Logical properties throughout, so Arabic mirrors. Loaded by URL from
    app/routes/rmh-research.tsx; page sheets are in ./pages, prefixed per page.
 
    ── VOCABULARY ────────────────────────────────────────────────────────────
-   Frame    .rr .rr-wrap .rr-main .rr-skip .rr-bar .rr-foot .rr-menu
+   Tokens   colour --rr-ground --rr-sunk --rr-ink --rr-ink2 --rr-ink3 --rr-rule
+            --rr-hair --rr-pencil --rr-pencil-tint --rr-on-pencil --rr-pencil-ink
+            type   --rr-text --rr-formula --rr-type-xs…3xl, -display -head -title
+                   -equation, --rr-w-display/text/value/label, --rr-italic
+            line   --rr-j (judgement bar, 4px) --rr-c (content stroke, 2px)
+                   --rr-h (hair, 1px) --rr-gut (the room a stroke takes)
+            frame  --rr-maxw --rr-pad --rr-gap --rr-bar-h --rr-top --rr-measure
+            motion --rr-ease --rr-t-hover --rr-t-1 --rr-t-2 --rr-t-3
+   Frame    .rr .rr-wrap .rr-main .rr-section .rr-split .rr-skip .rr-bar .rr-foot
+            .rr-index .rr-word .rr-under .rr-dock
    Type     .rr-display .rr-h1 .rr-h2 .rr-h3 .rr-lede .rr-prose .rr-label .rr-meta
-            .rr-num .rr-mute .rr-tone (the muted second line) .rr-link
-   Controls .rr-btn (--primary --quiet --danger --sm) .rr-icon-btn .rr-field
-            .rr-input .rr-select .rr-check .rr-tabs > .rr-tab .rr-chip .rr-kbd
-   Search   .rr-search (the instrument) .rr-suggest
-   Rows     .rr-ledger > .rr-row (a result), .rr-kv, .rr-bar-meter
-   Figures  .rr-ruler (year ticks), .rr-folders (domain tabs), .rr-fig (FIG. caption)
+            .rr-num .rr-id .rr-mute .rr-tone .rr-link .rr-formula
+   Controls .rr-btn (--primary --ink --quiet --sm --lg) .rr-icon-btn .rr-field
+            .rr-input .rr-select .rr-textarea .rr-check .rr-tabs > .rr-tab
+            .rr-chip .rr-kbd
+   Search   .rr-search (the question, under its judgement bar) .rr-suggest
+   Rows     .rr-ledger > .rr-row, .rr-kv, .rr-meter (a measured stroke)
+   Figures  .rr-ruler (year strokes), .rr-fig, .rr-panel
    States   .rr-skel .rr-empty .rr-notice .rr-lock .rr-status
-   Overlays .rr-sheet .rr-pop .rr-toast
-   Motion   [data-rr-in] arrivals; .rr-lines > span (headline line rise)
+   Overlays .rr-scrim .rr-sheet .rr-pop .rr-toast
+   Motion   [data-rr-in] arrivals
+
+   ── ALIASES ───────────────────────────────────────────────────────────────
+   Two bench names remain for sheets still being rebuilt: --rr-ink-2 (extension rows, search, researcher) and
+   --rr-mono (search's year fields). The rest went with the home page (phase B, step 12). See the block marked
+   ALIASES below.
    ══════════════════════════════════════════════════════════════════════════ */
 
+/* ════ TOKENS ════ */
 .rr {
-  /* the slide and its ink */
-  --rr-ground: #f4f3ee;
-  --rr-ground-2: #e9e7df;
-  --rr-surface: #ffffff;
-  --rr-ink: #0d0f13;
-  --rr-ink-2: #2d3139;
-  --rr-muted: #555b65;
-  --rr-rule: #d6d3ca;
-  /* control boundaries: 3:1 against ground and surface */
-  --rr-line: #80848c;
-  /* the instrument: the one colour for what can be acted on */
-  --rr-cobalt: #1f3bd6;
-  --rr-on-cobalt: #ffffff;
-  --rr-cobalt-wash: #e3e8ff;
-  /* the marker: a highlight, always with ink on it */
-  --rr-signal: #ffe14d;
-  --rr-on-signal: #0d0f13;
-  --rr-danger: #b3261e;
-  --rr-success: #136b3b;
-  /* where a result lives: OpenAlex's four domains. Fills carry white text; -ink is the colour as text on the ground */
-  --rr-d-physical: #1e4bd7;
-  --rr-d-life: #0b6b59;
-  --rr-d-health: #b3291e;
-  --rr-d-social: #5b2478;
-  --rr-d-physical-ink: #1e4bd7;
-  --rr-d-life-ink: #0b6b59;
-  --rr-d-health-ink: #b3291e;
-  --rr-d-social-ink: #5b2478;
-  --rr-on-domain: #ffffff;
+  /* Day, an offprint. Every text pair is 4.5:1 or better in Day and Night; the lowest, ink3 on sunk, is 4.73:1 Day
+     and 5.60:1 Night. */
+  --rr-ground: #fbfbf8;
+  --rr-sunk: #f1f1ec;
+  --rr-ink: #141414;
+  --rr-ink2: #565652;
+  --rr-ink3: #6b6b66;
+  /* control boundaries: 3:1 against ground and sunk; never text */
+  --rr-rule: #82827d;
+  /* row dividers: decorative only */
+  --rr-hair: #d4d4ce;
+  /* the two working colours, both kept so the switch below is one line */
+  --rr-blue-pencil: #bfe2f3;
+  --rr-blue-pencil-ink: #1e5a80;
+  --rr-yellow-pencil: #ffe14a;
+  --rr-yellow-pencil-ink: #6b5a00;
+  --rr-on-pencil: #141414;
+  /* a plate's ink and its leaf: in Day the page's own; Night sets tonal plates on a paper leaf (below) */
+  --rr-plate-ink: var(--rr-ink);
+  --rr-plate-leaf: transparent;
 
-  --rr-display: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
-  --rr-text: 'Public Sans', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  --rr-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Literata for every word; Naskh second, so Latin inside Arabic stays Literata; a metric-matched stand-in third. */
+  --rr-text: 'Literata', 'Noto Naskh Arabic', 'Literata Fallback', Georgia, serif;
+  /* the Formula hand: kind marks, variables and signs; Literata where a glyph is missing */
+  --rr-formula: 'Formula', 'Literata', 'Literata Fallback', serif;
+  --rr-italic: italic;
+  --rr-type-xs: 13px; /* decimal addresses, figure ticks and count units only, never running text */
+  --rr-type-s: 15px; /* labels and glosses */
+  --rr-type-m: 17px; /* body */
+  --rr-type-l: 20px;
+  --rr-type-xl: 24px;
+  --rr-type-2xl: 32px;
+  --rr-type-3xl: 44px;
+  --rr-type-display: clamp(42px, 6.6vw, 92px); /* the home question */
+  --rr-type-head: clamp(40px, 5.4vw, 72px); /* a concept's number */
+  --rr-type-title: clamp(30px, 4.2vw, 56px); /* an object's name */
+  --rr-type-equation: clamp(38px, 7.6vw, 116px); /* the r-index equation, the one display moment kept */
+  --rr-w-display: 330;
+  --rr-w-text: 400;
+  --rr-w-value: 520;
+  --rr-w-label: 620;
 
-  /* motion, measured on the references (REFERENCES.md) */
-  --rr-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --rr-ease-tab: cubic-bezier(0.33, 1, 0.68, 1);
-  --rr-ease-ruler: cubic-bezier(0.19, 1, 0.22, 1);
-  --rr-ease-io: cubic-bezier(0.75, 0, 0.1, 0.99);
-  --rr-t-hover: 70ms;
-  --rr-t-1: 220ms;
-  --rr-t-2: 400ms;
-  --rr-t-3: 650ms;
-  --rr-t-4: 700ms;
+  /* the notation's lines */
+  --rr-j: 4px;
+  --rr-c: 2px;
+  --rr-h: 1px;
+  --rr-gut: 56px;
 
-  --rr-r: 10px;
-  --rr-r-sm: 4px;
-  --rr-r-lg: 18px;
-  --rr-r-pill: 999px;
-  --rr-max: 1320px;
-  --rr-read: 68ch;
-  --rr-pad: clamp(16px, 4vw, 48px);
-  --rr-gap: clamp(16px, 2vw, 28px);
-  --rr-bar-h: 60px;
+  /* the frame: 59px of side room at 1280, 18px at 390, and never less than the notch's side inset in landscape */
+  --rr-maxw: 1360px;
+  --rr-pad: max(clamp(18px, 4.6vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --rr-gap: 20px;
+  --rr-bar-h: 64px;
+  /* what the running head covers: its bar and the top safe inset it pads (non-zero on a home-screen web app and under
+     a notch). Anything sticky under the head, or scrolled to beneath it, clears this, never the bar alone. */
+  --rr-top: calc(var(--rr-bar-h) + env(safe-area-inset-top, 0px));
+  --rr-measure: 62ch;
+  --rr-gloss: 36ch;
+
+  /* one curve (Smart Things, REFERENCES.md); hover at 100ms (ZUI_OS) */
+  --rr-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --rr-t-hover: 100ms;
+  --rr-t-1: 240ms;
+  --rr-t-2: 320ms;
+  --rr-t-3: 620ms;
 
   font-family: var(--rr-text);
-  font-size: 16px;
+  font-size: var(--rr-type-m);
+  font-weight: var(--rr-w-text);
   line-height: 1.55;
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
+  font-synthesis-weight: none;
   color: var(--rr-ink);
   background: var(--rr-ground);
-  font-feature-settings: 'tnum' 0;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+  caret-color: var(--rr-ink);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   /* Clip, not hidden, so the page never becomes a scroll root and sticky stays sticky. */
   overflow-x: clip;
   min-height: 100vh;
@@ -103,40 +150,51 @@
   display: flex;
   flex-direction: column;
 }
+@media (min-width: 720px) { .rr { --rr-gap: 32px; } }
+@media (min-width: 1180px) { .rr { --rr-gap: 48px; } }
+@media (max-width: 860px) { .rr { --rr-gut: 34px; --rr-bar-h: 56px; } }
 
-html:has(> body .rr) { background: #f4f3ee; }
-html.style-graphite:has(> body .rr) { background: #0c0e12; }
-
-:root.style-graphite .rr {
-  --rr-ground: #0c0e12;
-  --rr-ground-2: #13161b;
-  --rr-surface: #171b21;
-  --rr-ink: #eef0f4;
-  --rr-ink-2: #c8cdd5;
-  --rr-muted: #9aa2ad;
-  --rr-rule: #262b33;
-  --rr-line: #6c737e;
-  --rr-cobalt: #91a4ff;
-  --rr-on-cobalt: #0c0e12;
-  --rr-cobalt-wash: #1b2244;
-  --rr-danger: #ff7b72;
-  --rr-success: #56d38a;
-  --rr-d-physical: #3558ec;
-  --rr-d-life: #0f7d68;
-  --rr-d-health: #c8372b;
-  --rr-d-social: #8a3fb3;
-  --rr-d-physical-ink: #8ea6ff;
-  --rr-d-life-ink: #4fd1b3;
-  --rr-d-health-ink: #ff8a7f;
-  --rr-d-social-ink: #c99bf0;
+html.style-graphite .rr {
+  /* Night, a slate board */
+  --rr-ground: #0e1511;
+  --rr-sunk: #141d18;
+  --rr-ink: #ecebe3;
+  --rr-ink2: #a4aba5;
+  --rr-ink3: #8d958f;
+  --rr-rule: #6e7a72;
+  --rr-hair: #26312a;
+  --rr-blue-pencil: #a3d3ea;
+  --rr-blue-pencil-ink: #a3d3ea;
+  --rr-yellow-pencil: #e8d14b;
+  --rr-yellow-pencil-ink: #e8d14b;
+  --rr-on-pencil: #0e1511;
+  /* an engraving's tone printed light on slate reads as a negative, so tonal plates keep dark ink on a paper leaf
+     (15.9:1); line plates take the slate's ink */
+  --rr-plate-paper: #e6e4da;
+  --rr-plate-paper-ink: #141414;
   color-scheme: dark;
 }
 
-/* Arabic: a Naskh for display and text; Latin titles from the sources keep their own direction. */
-.rr:lang(ar) {
-  --rr-display: 'Noto Naskh Arabic', 'Geeza Pro', 'Fraunces', Georgia, serif;
-  --rr-text: 'Noto Sans Arabic', 'Geeza Pro', 'Public Sans', system-ui, sans-serif;
+/* THE PENCIL. The one working colour is the editor's blue pencil (owner, 2026-12-13): the reader's own hand, never
+   part of the printed text. To return to the yellow highlighter, change `blue` to `yellow` twice on the next line;
+   both sets hold every pair in both themes. The tint is a quiet wash of it under ink text (ink 15.95 Day, 9.77 Night). */
+.rr { --rr-pencil: var(--rr-blue-pencil); --rr-pencil-ink: var(--rr-blue-pencil-ink); }
+.rr { --rr-pencil-tint: color-mix(in srgb, var(--rr-pencil) 40%, var(--rr-ground)); }
+html.style-graphite .rr { --rr-pencil-tint: color-mix(in srgb, var(--rr-pencil) 20%, var(--rr-ground)); }
+
+/* ════ ALIASES ════
+   The two bench names that a sheet still reads, mapped onto Concept-script. Delete each with its last reader. */
+.rr {
+  --rr-ink-2: var(--rr-ink2);
+  --rr-mono: var(--rr-text);
 }
+
+html:has(> body .rr) { background: #fbfbf8; }
+html.style-graphite:has(> body .rr) { background: #0e1511; }
+
+/* Arabic: Naskh takes the Arabic letters from the stack above; Latin titles from the sources keep their own direction,
+   and the worked-out hand is upright (no italic in Arabic). */
+.rr:lang(ar) { --rr-italic: normal; }
 .rr :is(.rr-src, [data-src-text]) { unicode-bidi: plaintext; }
 /* unicode-bidi is not inherited: paragraphs inside a source block take their direction from their own text too. */
 .rr :is(.rr-src, [data-src-text]) :where(p, li) { unicode-bidi: plaintext; }
@@ -150,11 +208,22 @@ html.style-graphite:has(> body .rr) { background: #0c0e12; }
 .rr :where(a) { color: inherit; text-decoration: none; }
 .rr :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
 .rr :where(img, svg) { display: block; max-width: 100%; }
+.rr :where(bdi) { unicode-bidi: isolate; }
+/* The focus ring: 2px of ink at a 2px offset, on everything (17.77 Day, 15.48 Night against the ground). */
 .rr :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--rr-ink);
   outline-offset: 2px;
 }
-.rr ::selection { background: var(--rr-signal); color: var(--rr-on-signal); }
+.rr ::selection { background: var(--rr-pencil); color: var(--rr-on-pencil); }
+/* Find in the reader (PdfViewer's Highlight registry). The page under it is paper in both themes, so the marks are the
+   Day pencil ink (#1e5a80) at a strength that shows on white and keeps the glyphs beneath it dark; the current hit is
+   also underlined, so it is never told by colour alone. */
+.rr ::highlight(rr-find) { background-color: rgb(30 90 128 / 0.28); color: transparent; }
+.rr ::highlight(rr-find-now) {
+  background-color: rgb(30 90 128 / 0.5);
+  color: transparent;
+  text-decoration: underline 2px rgb(30 90 128);
+}
 .rr [hidden] { display: none !important; }
 
 /* visually hidden, still read */
@@ -165,390 +234,475 @@ html.style-graphite:has(> body .rr) { background: #0c0e12; }
 
 .rr .rr-skip {
   position: fixed; inset-inline-start: 12px; top: -80px; z-index: 400; padding: 12px 18px;
-  background: var(--rr-ink); color: var(--rr-ground); font-weight: 600; border-radius: var(--rr-r-sm);
+  background: var(--rr-ink); color: var(--rr-ground); font-weight: var(--rr-w-label);
   transition: top var(--rr-t-hover) linear;
 }
 .rr .rr-skip:focus { top: calc(8px + env(safe-area-inset-top, 0px)); }
 
 /* ════ FRAME ════ */
-.rr .rr-wrap { width: 100%; max-width: calc(var(--rr-max) + 2 * var(--rr-pad)); margin-inline: auto; padding-inline: var(--rr-pad); }
+.rr .rr-wrap { width: 100%; max-width: var(--rr-maxw); margin-inline: auto; padding-inline: var(--rr-pad); }
 .rr .rr-main { flex: 1 0 auto; display: block; min-width: 0; }
-.rr .rr-section { padding-block: clamp(48px, 8vw, 112px); }
-.rr .rr-section--tight { padding-block: clamp(32px, 5vw, 64px); }
-.rr .rr-rule-top { border-top: 1px solid var(--rr-rule); }
+.rr .rr-section { padding-block: 72px; }
+.rr .rr-section--tight { padding-block: 40px; }
+.rr .rr-rule-top { border-top: var(--rr-h) solid var(--rr-hair); }
 .rr .rr-grid { display: grid; gap: var(--rr-gap); }
-.rr .rr-split { display: grid; gap: clamp(28px, 4vw, 64px); grid-template-columns: minmax(0, 1fr); }
+.rr .rr-split { display: grid; gap: var(--rr-gap); grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 860px) {
+  .rr .rr-section { padding-block: 52px; }
+}
 @media (min-width: 980px) {
-  .rr .rr-split { grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
+  /* 8 + 4: the object or the extension, then its apparatus */
+  .rr .rr-split { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
   .rr .rr-split--rail { grid-template-columns: minmax(240px, 280px) minmax(0, 1fr); }
-  .rr .rr-sticky { position: sticky; top: calc(var(--rr-bar-h) + 24px); align-self: start; }
+  .rr .rr-sticky { position: sticky; top: calc(var(--rr-top) + 24px); align-self: start; }
 }
 
 /* ════ TYPE ════
-   Display is Fraunces at a high optical size with negative tracking; the second line of a
-   two-tone head (`.rr-tone`) drops to the muted ink, in italic. */
+   Literata at its optical sizes: 330 for display, 400 for text, 520 for values, 620 for labels and the current state.
+   Labels are plain lower-case words in ink2 before the value; never capitals, never tracked. */
 .rr .rr-display {
-  font-family: var(--rr-display);
-  font-optical-sizing: auto;
-  font-weight: 340;
-  font-size: clamp(44px, 9vw, 132px);
-  line-height: 0.94;
-  letter-spacing: -0.035em;
+  font-weight: var(--rr-w-display);
+  font-size: var(--rr-type-display);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 .rr .rr-h1 {
-  font-family: var(--rr-display);
-  font-weight: 380;
-  font-size: clamp(32px, 5.2vw, 68px);
-  line-height: 1.02;
-  letter-spacing: -0.028em;
-  text-wrap: balance;
-}
-.rr .rr-h2 {
-  font-family: var(--rr-display);
-  font-weight: 420;
-  font-size: clamp(26px, 3.2vw, 40px);
-  line-height: 1.08;
+  font-weight: var(--rr-w-display);
+  font-size: var(--rr-type-title);
+  line-height: 0.98;
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
-.rr .rr-h3 {
-  font-family: var(--rr-display);
-  font-weight: 480;
-  font-size: clamp(19px, 1.7vw, 23px);
-  line-height: 1.22;
-  letter-spacing: -0.008em;
+.rr .rr-h2 {
+  font-weight: 420;
+  font-size: var(--rr-type-2xl);
+  line-height: 1.12;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
 }
-.rr .rr-tone { color: var(--rr-muted); font-style: italic; }
-.rr .rr-lede { font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; color: var(--rr-ink-2); max-width: 60ch; text-wrap: pretty; }
-.rr .rr-prose { font-size: 17px; line-height: 1.68; max-width: var(--rr-read); color: var(--rr-ink-2); text-wrap: pretty; }
+.rr .rr-h3 {
+  font-weight: 560;
+  font-size: var(--rr-type-l);
+  line-height: 1.25;
+}
+@media (max-width: 860px) {
+  .rr .rr-display { font-size: var(--rr-type-3xl); line-height: 1.02; }
+  .rr .rr-h2 { font-size: 28px; }
+}
+.rr .rr-tone { color: var(--rr-ink2); font-style: var(--rr-italic); }
+.rr .rr-lede { font-size: var(--rr-type-l); line-height: 1.5; color: var(--rr-ink2); max-width: 44ch; text-wrap: pretty; }
+.rr .rr-prose { font-size: var(--rr-type-m); line-height: 1.6; max-width: var(--rr-measure); color: var(--rr-ink); text-wrap: pretty; }
 .rr .rr-prose p + p { margin-top: 1em; }
+/* Links in running text are underlined: 1px at a 0.18em offset, 2px on hover and focus. */
 .rr .rr-prose a, .rr a.rr-link {
-  color: var(--rr-cobalt);
+  color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  transition: text-decoration-color var(--rr-t-1) var(--rr-ease);
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+  transition: text-decoration-color var(--rr-t-hover) linear;
 }
-.rr a.rr-link:hover, .rr .rr-prose a:hover { text-decoration-thickness: 2px; }
-/* The mono instrumentation layer: labels in capitals, tracked, like an instrument's panel. */
+.rr a.rr-link:is(:hover, :focus-visible), .rr .rr-prose a:is(:hover, :focus-visible) {
+  text-decoration-thickness: 2px;
+  text-decoration-color: currentColor;
+}
 .rr .rr-label {
-  font-family: var(--rr-mono);
-  font-size: 11.5px;
-  line-height: 1.3;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--rr-muted);
+  font-size: var(--rr-type-s);
+  line-height: 1.35;
+  font-weight: var(--rr-w-text);
+  color: var(--rr-ink2);
 }
-.rr .rr-meta { font-family: var(--rr-mono); font-size: 12.5px; line-height: 1.45; color: var(--rr-muted); }
-.rr .rr-num { font-family: var(--rr-mono); font-variant-numeric: tabular-nums; }
-.rr .rr-id { font-family: var(--rr-mono); font-size: 12.5px; word-break: break-all; }
-.rr .rr-mute { color: var(--rr-muted); }
+.rr .rr-meta { font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rr-num { font-variant-numeric: lining-nums tabular-nums; }
+/* Identifiers are Literata tabular, never a monospace face; a long DOI breaks inside its own row only. */
+.rr .rr-id { font-size: var(--rr-type-s); font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
+.rr .rr-mute { color: var(--rr-ink2); }
+.rr .rr-formula { font-family: var(--rr-formula); font-style: normal; font-weight: 400; letter-spacing: 0; }
 .rr .rr-big-num {
-  font-family: var(--rr-display);
-  font-weight: 300;
+  font-weight: var(--rr-w-display);
   font-size: clamp(56px, 8vw, 120px);
   line-height: 0.9;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* ════ BAR ════
-   The rail across the top: wordmark, the compact search, the index and the desk.
-   Sticky in flow (it takes its own space), clear of the notch. */
+/* ════ THE RUNNING HEAD ════
+   The tee logo, the six sections as words, Light and Motion as words, and Sign in (chrome.tsx). Sticky in flow (it
+   takes its own space), clear of the notch, with one hair under it. 64px on a desktop, 56px on a phone. Below
+   1000px the sections fold into the Index sheet and the head keeps the logo, Index and Sign in. */
 .rr .rr-bar {
   position: sticky;
   top: 0;
   z-index: 200;
   padding-top: env(safe-area-inset-top, 0px);
-  background: color-mix(in srgb, var(--rr-ground) 92%, transparent);
-  backdrop-filter: saturate(1.4) blur(10px);
-  -webkit-backdrop-filter: saturate(1.4) blur(10px);
-  border-bottom: 1px solid var(--rr-rule);
+  background: var(--rr-ground);
+  border-bottom: var(--rr-h) solid var(--rr-hair);
 }
-.rr .rr-bar-in { display: flex; align-items: center; gap: 14px; min-height: var(--rr-bar-h); }
-.rr .rr-brand { display: inline-flex; align-items: baseline; gap: 8px; min-height: 44px; align-items: center; margin-inline-end: auto; }
-.rr .rr-brand-mark {
-  display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: var(--rr-r-sm);
-  background: var(--rr-ink); color: var(--rr-ground); font-family: var(--rr-mono); font-size: 13px; font-weight: 700;
-  letter-spacing: -0.02em;
+.rr .rr-bar-in { display: flex; align-items: center; gap: 28px; min-height: var(--rr-bar-h); }
+.rr .rr-brand {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 44px; flex: none;
+  color: var(--rr-ink); text-decoration: none;
 }
-.rr .rr-brand-name { font-family: var(--rr-display); font-size: 21px; line-height: 1; letter-spacing: -0.02em; font-weight: 420; white-space: nowrap; }
-.rr .rr-brand-name i { font-style: italic; font-weight: 340; color: var(--rr-muted); }
-.rr .rr-nav { display: none; align-items: center; gap: 2px; }
+.rr .rr-brand:hover .rr-brand-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+/* The logo is the tee itself: a 4px judgement bar and a 2px content stroke, drawn, never a glyph. */
+.rr .rr-brand-mark { position: relative; display: inline-block; flex: none; width: 20px; height: 24px; font-size: 0; color: transparent; }
+.rr .rr-brand-mark::before,
+.rr .rr-brand-mark::after { content: ''; position: absolute; inset-inline-start: 0; background: var(--rr-ink); }
+.rr .rr-brand-mark::before { top: 0; bottom: 0; width: var(--rr-j); }
+.rr .rr-brand-mark::after { inset-inline-end: 0; top: calc(50% - var(--rr-c) / 2); height: var(--rr-c); }
+.rr .rr-brand-name { font-size: 19px; line-height: 1; letter-spacing: -0.01em; font-weight: var(--rr-w-label); white-space: nowrap; }
+.rr .rr-nav { display: none; align-items: center; gap: 22px; margin-inline-start: 12px; }
 .rr .rr-nav-link {
-  position: relative; display: inline-flex; align-items: center; min-height: 44px; padding-inline: 12px;
-  font-size: 14px; font-weight: 500; color: var(--rr-ink-2); border-radius: var(--rr-r-sm);
-  transition: background-color var(--rr-t-hover) linear, color var(--rr-t-hover) linear;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-inline-size: 44px;
+  font-size: var(--rr-type-s); color: var(--rr-ink); text-decoration: none; white-space: nowrap;
 }
-.rr .rr-nav-link:hover { background: var(--rr-ground-2); color: var(--rr-ink); }
-.rr .rr-nav-link[aria-current='page'] { color: var(--rr-ink); }
+.rr .rr-nav-link:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+/* the current section: weight, a 2px underline and aria-current, never colour alone */
+.rr .rr-nav-link[aria-current='page'] { font-weight: var(--rr-w-label); }
+.rr .rr-nav-link[aria-current='page']:hover { text-decoration: none; }
 .rr .rr-nav-link[aria-current='page']::after {
-  content: ''; position: absolute; inset-inline: 12px; bottom: 8px; height: 2px; background: var(--rr-cobalt); border-radius: 2px;
+  content: ''; position: absolute; inset-inline: 0; bottom: 9px; height: var(--rr-c); background: var(--rr-ink);
 }
 .rr .rr-nav-link .rr-lock-glyph { margin-inline-start: 6px; }
-.rr .rr-bar-search {
-  display: none; align-items: center; gap: 10px; min-height: 40px; min-width: 240px; padding-inline: 12px 8px;
-  border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill); background: var(--rr-surface);
-  color: var(--rr-muted); font-size: 14px; cursor: text;
-  transition: border-color var(--rr-t-1) var(--rr-ease);
+.rr .rr-bar-tools { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
+
+/* A word as a control: Index, Day, Moving, Sign in. 44px each way. */
+.rr .rr-word {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px;
+  padding: 0 10px; border: 0; background: none; color: var(--rr-ink);
+  font: inherit; font-size: var(--rr-type-s); line-height: 1.2; white-space: nowrap; text-decoration: none; cursor: pointer;
 }
-.rr .rr-bar-search:hover { border-color: var(--rr-ink); }
-.rr .rr-bar-search .rr-kbd { margin-inline-start: auto; }
+.rr .rr-word:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .rr-word-state { font-weight: var(--rr-w-label); }
+.rr .rr-word-k { color: var(--rr-ink2); }
+/* In the Index sheet the two settings are boxed on a 3:1 rule, the setting's word before its state. */
+.rr .rr-word--box { gap: 10px; padding-inline: 14px; border: var(--rr-h) solid var(--rr-rule); }
+.rr .rr-word--box:hover { border-color: var(--rr-ink); }
+/* Which state the site's setting has on, by CSS alone: the head reads and writes neither setting. */
+.rr .rr-when-night,
+.rr .rr-when-still { display: none; }
+html.style-graphite .rr .rr-when-night { display: inline; }
+html.style-graphite .rr .rr-when-day { display: none; }
+:root[data-jelly-motion='still'] .rr .rr-when-still { display: inline; }
+:root[data-jelly-motion='still'] .rr .rr-when-moving { display: none; }
+/* Index is open: a 2px underline and aria-expanded, never colour alone. */
+.rr .rr-index-toggle[aria-expanded='true'] { text-decoration: underline; text-decoration-thickness: var(--rr-c); text-underline-offset: 0.2em; }
+
 .rr .rr-account {
   display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding-inline: 12px;
-  border-radius: var(--rr-r-pill); font-size: 14px; font-weight: 600;
+  font-size: var(--rr-type-s); font-weight: var(--rr-w-label);
 }
 .rr .rr-account--in { padding: 0; }
 .rr .rr-account-avatar {
   display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; corner-shape: round;
-  background: var(--rr-cobalt); color: var(--rr-on-cobalt); font-size: 13px; font-weight: 700; text-transform: uppercase;
+  background: var(--rr-ink); color: var(--rr-ground); font-size: var(--rr-type-s); font-weight: var(--rr-w-label);
+  text-transform: uppercase;
 }
-/* A 390px phone holds the wordmark, find, account and menu on one line. */
-@media (max-width: 440px) {
+@media (max-width: 999px) {
   .rr .rr-bar-in { gap: 6px; }
-  .rr .rr-brand-name { font-size: 18px; }
+  .rr .rr-head-pref { display: none; }
 }
-@media (min-width: 1080px) {
+@media (max-width: 440px) {
+  .rr .rr-brand-name { font-size: 17px; }
+}
+@media (min-width: 1000px) {
   .rr .rr-nav { display: flex; }
-  .rr .rr-bar-search { display: inline-flex; }
-  /* The bar's own scope, so the later .rr-icon-btn display rule cannot bring them back. */
-  .rr .rr-bar .rr-menu-toggle, .rr .rr-bar .rr-find-toggle { display: none; }
+  .rr .rr-index-toggle { display: none; }
 }
 
-/* ════ MENU (phone and narrow windows) ════
-   A full sheet of folder-tab rows; it slides down from the bar. */
-.rr .rr-menu {
-  position: fixed; inset: 0; z-index: 300; overflow-y: auto; overscroll-behavior: contain;
-  background: var(--rr-ground); padding-top: env(safe-area-inset-top, 0px);
-  animation: rr-menu-in var(--rr-t-2) var(--rr-ease) both;
+/* ════ THE INDEX (phone and narrow windows) ════
+   A sheet under the head: the six sections as rows on hairlines, the find field, then Light and Motion boxed,
+   closed by a 4px ink rule. Everything outside the head is inert while it is open (chrome.tsx). */
+.rr .rr-index {
+  position: absolute; inset-inline: 0; top: 100%;
+  max-height: calc(100svh - var(--rr-top)); overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px var(--rr-pad) 14px; background: var(--rr-ground); border-bottom: var(--rr-j) solid var(--rr-ink);
+  animation: rr-index-in var(--rr-t-1) var(--rr-ease) both;
 }
-@keyframes rr-menu-in { from { opacity: 0; transform: translateY(-12px); } }
-.rr .rr-menu-head { display: flex; align-items: center; min-height: var(--rr-bar-h); gap: 12px; border-bottom: 1px solid var(--rr-rule); }
-.rr .rr-menu-rows { display: grid; padding-block: 12px 40px; }
-.rr .rr-menu-row {
-  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px;
-  min-height: 64px; border-bottom: 1px solid var(--rr-rule);
+@keyframes rr-index-in { from { opacity: 0; transform: translateY(-8px); } }
+.rr .rr-index-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.rr .rr-index-row {
+  display: flex; align-items: center; min-height: 48px; border-bottom: var(--rr-h) solid var(--rr-hair);
+  font-size: var(--rr-type-m); color: var(--rr-ink); text-decoration: none;
 }
-.rr .rr-menu-row .rr-label { justify-self: start; }
-.rr .rr-menu-row-name { font-family: var(--rr-display); font-size: clamp(26px, 7vw, 36px); line-height: 1.1; letter-spacing: -0.02em; }
-.rr .rr-menu-row[aria-current='page'] .rr-menu-row-name { font-style: italic; color: var(--rr-cobalt); }
+.rr .rr-index-row:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .rr-index-row[aria-current='page'] {
+  font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); text-underline-offset: 0.2em;
+}
+.rr .rr-index-find { padding-top: 14px; }
+.rr .rr-index-prefs { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+@media (min-width: 1000px) { .rr .rr-index { display: none; } }
 
-/* ════ FOOTER ════ */
-.rr .rr-foot { margin-top: clamp(48px, 8vw, 112px); background: var(--rr-ink); color: var(--rr-ground); }
-:root.style-graphite .rr .rr-foot { background: var(--rr-ground-2); color: var(--rr-ink); border-top: 1px solid var(--rr-rule); }
-.rr .rr-foot-in { padding-block: clamp(48px, 7vw, 96px) calc(32px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 48px; }
-.rr .rr-foot-mark {
-  font-family: var(--rr-display); font-weight: 300; font-size: clamp(56px, 13vw, 200px); line-height: 0.85;
-  letter-spacing: -0.05em;
+/* The find sheet's title, from a small tee. */
+.rr .rr-find-title { display: flex; align-items: center; gap: 10px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rr-find-title .rr-tee { color: var(--rr-ink); }
+
+/* ════ FALLS UNDER ════
+   The concepts an object falls under, from a small tee, joined by 18px content strokes (FINAL.md section 7). */
+.rr .rr-under { display: flex; align-items: flex-start; gap: 12px; padding-top: 22px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+/* the tee stays beside the first step when the path wraps on a phone: centred on the first 44px row */
+.rr .rr-under > .rr-tee { margin-block-start: calc((44px - 0.82em) / 2); }
+.rr .rr-under ol { display: flex; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 0; padding: 0; list-style: none; }
+.rr .rr-under li { display: inline-flex; align-items: center; gap: 12px; min-width: 0; }
+.rr .rr-under li + li::before { content: ''; flex: none; inline-size: 18px; block-size: var(--rr-c); background: var(--rr-ink); }
+.rr .rr-under a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rr-ink); }
+
+/* ════ THE PHONE DOCK ════
+   Read, Cite and Keep at the bottom of a phone once the inline actions leave the screen: 54px targets above the safe
+   area, under a 4px ink rule. It slides in and out with translateY (240ms, once per change); under Still it is
+   simply there or not. Hidden, it leaves the focus order (visibility). */
+.rr .rr-dock { display: none; }
+@media (max-width: 860px) {
+  .rr .rr-dock {
+    position: fixed; inset-inline: 0; bottom: calc(0px + var(--vv-follow, 0px)); z-index: 150;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: var(--rr-ground); border-top: var(--rr-j) solid var(--rr-ink);
+    transform: translateY(0);
+    transition: transform var(--rr-t-1) var(--rr-ease), visibility 0s linear 0s;
+  }
+  .rr .rr-dock[data-shown='false'] {
+    transform: translateY(calc(100% + var(--rr-j)));
+    visibility: hidden;
+    transition: transform var(--rr-t-1) var(--rr-ease), visibility 0s linear var(--rr-t-1);
+  }
+  .rr .rr-dock > * {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; padding-inline: 8px;
+    border: 0; border-inline-start: var(--rr-h) solid var(--rr-hair); background: transparent; color: var(--rr-ink);
+    font: inherit; font-size: var(--rr-type-m); text-decoration: none; cursor: pointer;
+  }
+  .rr .rr-dock > :first-child { border-inline-start: 0; }
+  .rr:has(.rr-dock[data-shown='true']) .rr-foot-in { padding-bottom: calc(64px + 58px + env(safe-area-inset-bottom, 0px)); }
 }
-.rr .rr-foot-mark i { font-style: italic; opacity: 0.62; }
-.rr .rr-foot-cols { display: grid; gap: 32px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 900px) { .rr .rr-foot-cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.rr .rr-foot h2 { font-family: var(--rr-mono); font-size: 11.5px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.72; margin-bottom: 12px; }
-.rr .rr-foot li a { display: inline-flex; min-height: 36px; align-items: center; font-size: 15px; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 4px; transition: text-decoration-color var(--rr-t-1) var(--rr-ease); }
-.rr .rr-foot li a:hover { text-decoration-color: currentColor; }
-.rr .rr-foot :where(a, button):focus-visible { outline-color: currentColor; }
-.rr .rr-foot-small { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 13px; opacity: 0.8; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding-top: 20px; }
-@media (pointer: coarse) { .rr .rr-foot li a { min-height: 44px; } }
+
+/* ════ THE COLOPHON ════
+   Under a 4px ink rule: the sources, the pages to read, the notation, the faces, and what this page cost this
+   browser, as measured (chrome.tsx, colophon.tsx). */
+.rr .rr-foot { margin-top: 72px; background: var(--rr-ground); color: var(--rr-ink); border-top: var(--rr-j) solid var(--rr-ink); }
+.rr .rr-foot-in { padding-block: 36px calc(64px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 36px; }
+.rr .rr-foot-cols { display: grid; gap: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 900px) { .rr .rr-foot-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .rr .rr-foot-cols { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.rr .rr-foot h2 { font-size: var(--rr-type-m); font-weight: 600; margin-bottom: 8px; }
+.rr .rr-foot :is(p, li, dt, dd) { font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-ink2); }
+.rr .rr-foot p + p { margin-top: 8px; }
+.rr .rr-foot ul { margin: 0; padding: 0; list-style: none; }
+.rr .rr-foot a {
+  color: var(--rr-ink2);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.rr .rr-foot li a { display: inline-flex; min-height: 44px; align-items: center; }
+.rr .rr-foot a:hover { color: var(--rr-ink); text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .rr-foot-read { color: var(--rr-ink); }
+/* the measured cost: a lower-case label, then the value in ink, tabular */
+.rr .rr-foot-cost { display: grid; gap: 2px; margin: 0 0 8px; }
+.rr .rr-foot-cost div { display: flex; flex-wrap: wrap; gap: 0 8px; }
+.rr .rr-foot-cost dd { margin: 0; color: var(--rr-ink); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rr-foot-small {
+  display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: var(--rr-type-s); color: var(--rr-ink2);
+  border-top: var(--rr-h) solid var(--rr-hair); padding-top: 20px;
+}
+.rr .rr-foot-small a { display: inline-flex; align-items: center; min-height: 44px; }
 .rr .rr-foot-credits { display: grid; gap: 6px; max-width: 80ch; }
+.rr .rr-foot-small > span { align-self: end; }
 
 /* ════ SOURCE CREDITS ════
    The sources named beside their data, and the notices their terms ask for (NCBI's line and links, arXiv's
    sentence). Links in these sentences are underlined, so they are never told apart by colour alone. */
-.rr .rr-credits { display: grid; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--rr-muted); max-width: 72ch; }
-.rr .rr-credits a { color: var(--rr-ink-2); }
-.rr :is(.rr-credits, .rr-foot-credits) a { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
-.rr :is(.rr-credits, .rr-foot-credits) a:hover { text-decoration-color: currentColor; }
+.rr .rr-credits { display: grid; gap: 6px; font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-ink2); max-width: 72ch; }
+.rr .rr-credits a { color: var(--rr-ink2); }
+.rr :is(.rr-credits, .rr-foot-credits) a { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.18em; }
+.rr :is(.rr-credits, .rr-foot-credits) a:hover { color: var(--rr-ink); text-decoration-color: currentColor; }
 /* A touch takes 44px round each link in these lines without opening the lines up. */
 @media (pointer: coarse) { .rr :is(.rr-credits, .rr-foot-credits) a { display: inline-block; padding-block: 13px; margin-block: -13px; } }
 
 /* ════ CONTROLS ════
-   Every control is 44px tall under a coarse pointer; 40px under a fine one. */
+   Square, on a 1px rule (3:1); the primary is filled with ink. Every target is 44px. */
 .rr .rr-btn {
-  --b-bg: var(--rr-surface); --b-ink: var(--rr-ink); --b-line: var(--rr-line);
-  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 40px; padding: 0 16px; border: 1px solid var(--b-line); border-radius: var(--rr-r-pill);
-  background: var(--b-bg); color: var(--b-ink); font-size: 14.5px; font-weight: 600; line-height: 1;
+  --b-bg: transparent; --b-ink: var(--rr-ink); --b-line: var(--rr-rule);
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+  min-height: 44px; padding: 0 16px; border: var(--rr-h) solid var(--b-line); border-radius: 0;
+  background: var(--b-bg); color: var(--b-ink); font-size: var(--rr-type-m); font-weight: var(--rr-w-text); line-height: 1;
   white-space: nowrap; cursor: pointer; text-decoration: none;
-  transition: background-color var(--rr-t-hover) linear, border-color var(--rr-t-1) var(--rr-ease), transform var(--rr-t-1) var(--rr-ease);
+  transition: background-color var(--rr-t-hover) linear, border-color var(--rr-t-hover) linear;
 }
 .rr .rr-btn:hover { border-color: var(--rr-ink); }
-.rr .rr-btn:active { transform: translateY(1px); }
-.rr .rr-btn[disabled], .rr .rr-btn[aria-disabled='true'] { opacity: 0.5; cursor: not-allowed; transform: none; }
-.rr .rr-btn--primary { --b-bg: var(--rr-cobalt); --b-ink: var(--rr-on-cobalt); --b-line: var(--rr-cobalt); }
-.rr .rr-btn--primary:hover { --b-bg: color-mix(in srgb, var(--rr-cobalt) 86%, var(--rr-ink)); border-color: var(--b-bg); }
-.rr .rr-btn--ink { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
-.rr .rr-btn--quiet { --b-bg: transparent; --b-line: transparent; padding-inline: 10px; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.rr .rr-btn--quiet:hover { --b-bg: var(--rr-ground-2); border-color: transparent; }
-.rr .rr-btn--danger { --b-ink: var(--rr-danger); }
-.rr .rr-btn--sm { min-height: 32px; padding-inline: 12px; font-size: 13px; }
-.rr .rr-btn--lg { min-height: 52px; padding-inline: 24px; font-size: 16px; }
+.rr .rr-btn[disabled], .rr .rr-btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+.rr .rr-btn--primary,
+.rr .rr-btn--ink { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); font-weight: 560; }
+.rr .rr-btn--primary:hover,
+.rr .rr-btn--ink:hover { --b-bg: color-mix(in srgb, var(--rr-ink) 86%, var(--rr-ground)); }
+.rr .rr-btn--quiet {
+  --b-bg: transparent; --b-line: transparent; padding-inline: 10px;
+  text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px;
+}
+.rr .rr-btn--quiet:hover { border-color: transparent; text-decoration-thickness: 2px; }
+.rr .rr-btn--danger { --b-ink: var(--rr-ink); }
+.rr .rr-btn--sm { padding-inline: 12px; font-size: var(--rr-type-s); }
+.rr .rr-btn--lg { min-height: 56px; padding-inline: 22px; }
+.rr .rr-btn small { font-size: var(--rr-type-xs); color: var(--rr-ink2); }
+.rr .rr-btn:is(.rr-btn--primary, .rr-btn--ink) small { color: inherit; }
 .rr .rr-btn svg, .rr .rr-icon-btn svg { width: 18px; height: 18px; flex: none; }
 .rr .rr-icon-btn {
-  position: relative; display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none;
-  border: 1px solid transparent; border-radius: var(--rr-r-pill); background: transparent; color: var(--rr-ink); cursor: pointer;
-  transition: background-color var(--rr-t-hover) linear, border-color var(--rr-t-1) var(--rr-ease);
+  position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+  border: var(--rr-h) solid transparent; background: transparent; color: var(--rr-ink); cursor: pointer;
+  transition: background-color var(--rr-t-hover) linear, border-color var(--rr-t-hover) linear;
 }
-.rr .rr-icon-btn:hover { background: var(--rr-ground-2); }
-.rr .rr-icon-btn--line { border-color: var(--rr-line); background: var(--rr-surface); }
-.rr .rr-icon-btn[aria-pressed='true'] { background: var(--rr-cobalt-wash); color: var(--rr-cobalt); border-color: var(--rr-cobalt); }
+.rr .rr-icon-btn:hover { background: var(--rr-sunk); }
+.rr .rr-icon-btn--line { border-color: var(--rr-rule); background: var(--rr-ground); }
+/* pressed: filled with ink, and aria-pressed is announced */
+.rr .rr-icon-btn[aria-pressed='true'] { background: var(--rr-ink); color: var(--rr-ground); border-color: var(--rr-ink); }
 /* the tooltip names an icon-only control on hover and focus */
 .rr .rr-icon-btn[data-tip]::after {
   content: attr(data-tip); position: absolute; top: calc(100% + 8px); inset-inline-start: 50%; translate: -50% 0;
-  padding: 6px 9px; border-radius: var(--rr-r-sm); background: var(--rr-ink); color: var(--rr-ground);
-  font-size: 12px; font-weight: 500; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 10;
-  transition: opacity var(--rr-t-1) var(--rr-ease);
+  padding: 6px 9px; background: var(--rr-ink); color: var(--rr-ground);
+  font-size: var(--rr-type-s); line-height: 1.2; white-space: nowrap; pointer-events: none; opacity: 0; z-index: 10;
+  transition: opacity var(--rr-t-hover) linear;
 }
 .rr:dir(rtl) .rr-icon-btn[data-tip]::after { translate: 50% 0; }
 .rr .rr-icon-btn[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; }
 @media (pointer: coarse) {
-  .rr .rr-btn { min-height: 44px; }
-  .rr .rr-btn--sm { min-height: 44px; }
-  .rr .rr-icon-btn { width: 44px; height: 44px; }
   .rr .rr-icon-btn[data-tip]::after { display: none; }
 }
 
 .rr .rr-field { display: grid; gap: 6px; }
-.rr .rr-field > label, .rr .rr-field > .rr-field-label { font-size: 13px; font-weight: 600; color: var(--rr-ink-2); }
+.rr .rr-field > label, .rr .rr-field > .rr-field-label { font-size: var(--rr-type-s); color: var(--rr-ink2); }
 .rr .rr-input, .rr .rr-select, .rr .rr-textarea {
-  width: 100%; min-height: 44px; padding: 10px 14px; border: 1px solid var(--rr-line); border-radius: var(--rr-r);
-  background: var(--rr-surface); color: var(--rr-ink); font-size: 15px;
-  transition: border-color var(--rr-t-1) var(--rr-ease);
+  width: 100%; min-height: 44px; padding: 10px 12px; border: var(--rr-h) solid var(--rr-rule); border-radius: 0;
+  background: var(--rr-ground); color: var(--rr-ink); font-size: var(--rr-type-m);
+  transition: border-color var(--rr-t-hover) linear;
 }
 .rr .rr-textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
-.rr .rr-input::placeholder, .rr .rr-textarea::placeholder { color: var(--rr-muted); opacity: 1; }
+.rr .rr-input::placeholder, .rr .rr-textarea::placeholder { color: var(--rr-ink3); opacity: 1; }
 .rr .rr-input:hover, .rr .rr-select:hover, .rr .rr-textarea:hover { border-color: var(--rr-ink); }
 .rr .rr-select { appearance: none; padding-inline-end: 36px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
 .rr:dir(rtl) .rr-select { background-position: 18px 50%, 13px 50%; }
-.rr .rr-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14.5px; cursor: pointer; }
-.rr .rr-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--rr-cobalt); }
+.rr .rr-check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: var(--rr-type-s); cursor: pointer; }
+.rr .rr-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--rr-ink); }
 
-/* A tab strip: one grammar for every switcher on the site (kind, sort, source). */
-.rr .rr-tabs {
-  display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill);
-  background: var(--rr-surface); max-width: 100%; overflow-x: auto; scrollbar-width: none;
-}
-.rr .rr-tabs::-webkit-scrollbar { display: none; }
+/* Switchers (kind, sort, source, citation style) are words: the chosen one is weight 620 with a 2px underline and its
+   own selected or checked state, never colour alone. They wrap; nothing scrolls sideways. */
+.rr .rr-tabs { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; max-width: 100%; }
 .rr .rr-tab {
-  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding-inline: 14px;
-  border: 0; border-radius: var(--rr-r-pill); background: transparent; color: var(--rr-ink-2);
-  font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
-  transition: background-color var(--rr-t-hover) linear, color var(--rr-t-1) var(--rr-ease);
+  position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 8px;
+  border: 0; background: transparent; color: var(--rr-ink2);
+  font-size: var(--rr-type-s); font-weight: var(--rr-w-text); white-space: nowrap; cursor: pointer;
+  text-underline-offset: 0.25em;
+  transition: color var(--rr-t-hover) linear;
 }
-.rr .rr-tab:hover { background: var(--rr-ground-2); color: var(--rr-ink); }
-.rr .rr-tab[aria-selected='true'], .rr .rr-tab[aria-current='page'], .rr .rr-tab[aria-pressed='true'] { background: var(--rr-ink); color: var(--rr-ground); }
-@media (pointer: coarse) { .rr .rr-tab { min-height: 44px; } .rr .rr-tabs { padding: 2px; } }
+.rr .rr-tab:hover { color: var(--rr-ink); text-decoration: underline; text-decoration-thickness: 1px; }
+.rr .rr-tab:is([aria-selected='true'], [aria-current='page'], [aria-pressed='true']),
+.rr .rr-tab--radio:has(input:checked) {
+  color: var(--rr-ink); font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c);
+}
 
 .rr .rr-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding-inline: 10px;
-  border: 1px solid var(--rr-rule); border-radius: var(--rr-r-pill); background: var(--rr-surface);
-  font-size: 13px; color: var(--rr-ink-2); white-space: nowrap;
+  border: var(--rr-h) solid var(--rr-rule); background: transparent;
+  font-size: var(--rr-type-s); color: var(--rr-ink2); white-space: nowrap;
 }
-a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t-1) var(--rr-ease), background-color var(--rr-t-hover) linear; }
-.rr a.rr-chip:hover, .rr button.rr-chip:hover { border-color: var(--rr-ink); }
+a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t-hover) linear; }
+.rr a.rr-chip:hover, .rr button.rr-chip:hover { border-color: var(--rr-ink); color: var(--rr-ink); }
 @media (pointer: coarse) { .rr a.rr-chip, .rr button.rr-chip { min-height: 44px; } }
 .rr .rr-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-/* A field chip: its four-letter code on the domain's fill, then the name. */
-.rr .rr-field-chip { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--rr-ink-2); }
-.rr .rr-field-chip b {
-  display: inline-grid; place-items: center; min-width: 44px; height: 22px; padding-inline: 6px;
-  border-radius: var(--rr-r-sm); background: var(--dom, var(--rr-ink)); color: var(--rr-on-domain);
-  font-family: var(--rr-mono); font-size: 11px; font-weight: 600; letter-spacing: 0.06em;
-}
-.rr [data-domain='physical'] { --dom: var(--rr-d-physical); --dom-ink: var(--rr-d-physical-ink); }
-.rr [data-domain='life'] { --dom: var(--rr-d-life); --dom-ink: var(--rr-d-life-ink); }
-.rr [data-domain='health'] { --dom: var(--rr-d-health); --dom-ink: var(--rr-d-health-ink); }
-.rr [data-domain='social'] { --dom: var(--rr-d-social); --dom-ink: var(--rr-d-social-ink); }
+/* A field: named in words. The bench's four-letter code stays as plain text before the name (alias, phase B). */
+.rr .rr-field-chip { display: inline-flex; align-items: center; gap: 8px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rr-field-chip b { font-weight: var(--rr-w-label); color: var(--rr-ink); font-variant-numeric: lining-nums tabular-nums; }
 .rr .rr-kbd {
   display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding-inline: 5px;
-  border: 1px solid var(--rr-rule); border-bottom-width: 2px; border-radius: 5px;
-  font-family: var(--rr-mono); font-size: 11.5px; color: var(--rr-muted); background: var(--rr-ground);
+  border: var(--rr-h) solid currentColor; font-size: var(--rr-type-xs); line-height: 1; color: var(--rr-ink2);
 }
-/* open-access marker: a glyph and a word, never colour alone */
-.rr .rr-oa { display: inline-flex; align-items: center; gap: 5px; font-family: var(--rr-mono); font-size: 11.5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--rr-success); }
+/* open access: a filled square and the words, never colour alone */
+.rr .rr-oa { display: inline-flex; align-items: center; gap: 6px; font-size: var(--rr-type-s); color: var(--rr-ink); }
 .rr .rr-oa svg { width: 13px; height: 13px; }
 
-/* ════ THE SEARCH INSTRUMENT ════
-   One field that takes anything: words, a DOI, a PMID, an arXiv id, an ORCID. */
+/* ════ THE QUESTION ════
+   One field that takes anything (words, a DOI, a PMID, an arXiv id, an ORCID), written under a judgement bar. */
 .rr .rr-search { position: relative; display: grid; gap: 10px; width: 100%; }
+/* Grid items keep min-width: auto, so one wide child would widen the track and .rr's overflow-x: clip would cut it
+   off unseen. The frame's grids let their children shrink to the frame. */
+.rr :is(.rr-search, .rr-pagehead, .rr-statuspage, .rr-statuspage-body) > * { min-inline-size: 0; }
 .rr .rr-search-box {
-  position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding-inline: 20px 8px;
-  border: 1.5px solid var(--rr-ink); border-radius: var(--rr-r-lg); background: var(--rr-surface);
-  box-shadow: 0 1px 0 var(--rr-rule), 0 18px 48px -28px color-mix(in srgb, var(--rr-ink) 45%, transparent);
-  transition: box-shadow var(--rr-t-2) var(--rr-ease), transform var(--rr-t-2) var(--rr-ease);
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding-inline: 16px 6px;
+  border: var(--rr-h) solid var(--rr-rule); border-inline-start: var(--rr-j) solid var(--rr-ink); background: var(--rr-ground);
+  transition: border-color var(--rr-t-hover) linear;
 }
-.rr .rr-search-box:has(.rr-search-input:focus-visible) {
-  outline: 2px solid var(--rr-cobalt); outline-offset: 2px;
-  box-shadow: 0 1px 0 var(--rr-rule), 0 24px 64px -28px color-mix(in srgb, var(--rr-cobalt) 60%, transparent);
-}
-.rr .rr-search-box > svg { width: 22px; height: 22px; flex: none; color: var(--rr-muted); }
+.rr .rr-search-box:hover { border-color: var(--rr-ink); }
+.rr .rr-search-box:has(.rr-search-input:focus-visible) { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
+.rr .rr-search-box > svg { width: 22px; height: 22px; flex: none; color: var(--rr-ink2); }
+/* inline-size 0 and flex 1: the field takes the room the box has and asks for none, so the Literata size cannot widen
+   the box (or the grid track it sits in) past a 390px frame */
 .rr .rr-search-input {
-  flex: 1; min-width: 0; height: 60px; border: 0; background: transparent;
-  font-family: var(--rr-text); font-size: clamp(17px, 1.6vw, 20px); color: var(--rr-ink);
+  flex: 1; min-width: 0; inline-size: 0; height: 60px; border: 0; background: transparent;
+  font-size: clamp(18px, 1.8vw, 24px); font-weight: 380; letter-spacing: -0.008em; color: var(--rr-ink);
 }
-.rr .rr-search-input::placeholder { color: var(--rr-muted); opacity: 1; }
+.rr .rr-search-input::placeholder { color: var(--rr-ink3); opacity: 1; }
 .rr .rr-search-input::-webkit-search-cancel-button { display: none; }
-.rr .rr-search--compact .rr-search-box { min-height: 48px; border-width: 1px; border-color: var(--rr-line); box-shadow: none; border-radius: var(--rr-r-pill); padding-inline: 14px 4px; }
-.rr .rr-search--compact .rr-search-input { height: 46px; font-size: 15.5px; }
-.rr .rr-search-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 22px; font-size: 13px; color: var(--rr-muted); }
-.rr .rr-search-hint b { color: var(--rr-ink); font-weight: 600; }
+.rr .rr-search--compact .rr-search-box { min-height: 48px; padding-inline: 12px 4px; }
+.rr .rr-search--compact .rr-search-input { height: 46px; font-size: var(--rr-type-m); }
+.rr .rr-search-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 22px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rr-search-hint b { color: var(--rr-ink); font-weight: var(--rr-w-label); }
 .rr .rr-suggest {
-  position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 60; padding: 6px; max-height: min(60vh, 440px); overflow-y: auto;
-  border: 1px solid var(--rr-line); border-radius: var(--rr-r); background: var(--rr-surface);
-  box-shadow: 0 24px 60px -24px color-mix(in srgb, var(--rr-ink) 40%, transparent);
+  position: absolute; inset-inline: 0; top: calc(100% + 6px); z-index: 60; padding: 4px 0; max-height: min(60vh, 440px); overflow-y: auto;
+  border: var(--rr-h) solid var(--rr-rule); border-top: var(--rr-c) solid var(--rr-ink); background: var(--rr-ground);
   animation: rr-pop-in var(--rr-t-1) var(--rr-ease) both;
 }
 .rr .rr-suggest [role='option'] {
   display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 12px; align-items: baseline;
-  min-height: 44px; padding: 10px 12px; border-radius: var(--rr-r-sm); cursor: pointer;
+  min-height: 44px; padding: 10px 12px; border-inline-start: var(--rr-c) solid transparent; cursor: pointer;
 }
-.rr .rr-suggest [role='option'][aria-selected='true'] { background: var(--rr-cobalt-wash); }
-.rr .rr-suggest [role='option'] small { display: block; font-size: 12.5px; color: var(--rr-muted); margin-top: 2px; }
-@keyframes rr-pop-in { from { opacity: 0; transform: translateY(-4px) scale(0.99); } }
+/* the active option: a stroke at its start and the sunk ground, with aria-selected */
+.rr .rr-suggest [role='option'][aria-selected='true'] { background: var(--rr-sunk); border-inline-start-color: var(--rr-ink); }
+.rr .rr-suggest [role='option'] small { display: block; font-size: var(--rr-type-s); color: var(--rr-ink2); margin-top: 2px; }
+@keyframes rr-pop-in { from { opacity: 0; transform: translateY(-4px); } }
 
 /* ════ THE LEDGER ════
-   A result list: a numbered row per paper or researcher, metrics in a right column with an
-   inline bar (the bar's length is the share of the page's largest count). */
-.rr .rr-ledger { border-top: 1px solid var(--rr-ink); }
+   A result list: a row per paper or researcher, the count in an end column over a measured stroke (its length is the
+   share of the page's largest count, on one linear scale). Dividers are hairs; the list opens under an ink rule. */
+.rr .rr-ledger { border-top: var(--rr-h) solid var(--rr-ink); }
 .rr .rr-row {
-  position: relative; display: grid; gap: 6px 20px; padding: 18px 0 18px; border-bottom: 1px solid var(--rr-rule);
+  position: relative; display: grid; gap: 4px 28px; padding: 14px 0 16px; border-bottom: var(--rr-h) solid var(--rr-hair);
   grid-template-columns: minmax(0, 1fr);
   transition: background-color var(--rr-t-hover) linear;
 }
 @media (min-width: 760px) {
   .rr .rr-row { grid-template-columns: 44px minmax(0, 1fr) 150px; padding-inline: 8px; }
 }
-.rr .rr-row:hover { background: color-mix(in srgb, var(--rr-ground-2) 70%, transparent); }
-.rr .rr-row-n { display: none; font-family: var(--rr-mono); font-size: 12px; color: var(--rr-muted); padding-top: 6px; }
+.rr .rr-row:hover { background: color-mix(in srgb, var(--rr-sunk) 70%, transparent); }
+.rr .rr-row-n { display: none; font-size: var(--rr-type-xs); color: var(--rr-ink2); padding-top: 6px; font-variant-numeric: lining-nums tabular-nums; }
 @media (min-width: 760px) { .rr .rr-row-n { display: block; } }
-.rr .rr-row-title { font-family: var(--rr-display); font-weight: 450; font-size: clamp(18px, 1.6vw, 21px); line-height: 1.25; letter-spacing: -0.01em; text-wrap: pretty; }
-.rr .rr-row-title a { background-image: linear-gradient(currentColor, currentColor); background-size: 0% 1px; background-repeat: no-repeat; background-position: 0 100%; transition: background-size var(--rr-t-2) var(--rr-ease); }
-.rr:dir(rtl) .rr-row-title a { background-position: 100% 100%; }
-.rr .rr-row-title a:hover, .rr .rr-row-title a:focus-visible { background-size: 100% 1px; }
+/* overflow-wrap: a title can hold one long token ("ACC/AHA/AACVPR/…") that would otherwise run past a phone frame */
+.rr .rr-row-title { font-weight: 470; font-size: var(--rr-type-l); line-height: 1.3; letter-spacing: -0.006em; text-wrap: pretty; overflow-wrap: anywhere; }
+.rr .rr-row-title a {
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+}
+.rr .rr-row-title a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
 /* the whole row is the title's link target on touch, without nesting links */
 .rr .rr-row-title a::after { content: ''; position: absolute; inset: 0; }
 .rr .rr-row :is(.rr-row-actions a, .rr-row-actions button, .rr-row-authors a, a.rr-row-version) { position: relative; z-index: 1; }
-.rr .rr-row-authors { font-size: 14px; color: var(--rr-ink-2); }
-.rr .rr-row-authors a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.rr .rr-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-family: var(--rr-mono); font-size: 12.5px; color: var(--rr-muted); }
-/* A retracted paper says so in words, with a glyph; the colour only repeats it. */
-.rr .rr-row-flag { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--rr-danger); }
+.rr .rr-row-authors { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rr-row-authors a:hover { text-decoration: underline; text-underline-offset: 0.18em; color: var(--rr-ink); }
+.rr .rr-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: var(--rr-type-s); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
+/* A retracted paper says so in words, with a glyph; nothing rests on colour. */
+.rr .rr-row-flag { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--rr-ink); }
 .rr .rr-row-flag svg { width: 13px; height: 13px; }
 /* The other version of a merged row: an underlined link, so it never reads as plain metadata. */
-.rr .rr-row-version { color: var(--rr-ink-2); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
-.rr a.rr-row-version:hover { text-decoration-color: currentColor; }
+.rr .rr-row-version { color: var(--rr-ink2); text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 0.18em; }
+.rr a.rr-row-version:hover { color: var(--rr-ink); text-decoration-color: currentColor; }
 /* A touch takes 44px round the link without making the meta line any taller. */
 @media (pointer: coarse) { .rr a.rr-row-version { display: inline-flex; align-items: center; min-height: 44px; margin-block: -14px; } }
-.rr .rr-row-found { font-family: var(--rr-text); font-size: 12.5px; }
+.rr .rr-row-found { font-size: var(--rr-type-s); }
 .rr .rr-row-side { display: flex; align-items: center; gap: 12px; }
 @media (min-width: 760px) { .rr .rr-row-side { display: grid; align-content: start; justify-items: end; gap: 8px; text-align: end; } }
-.rr .rr-meter { display: grid; gap: 4px; width: 100%; max-width: 150px; }
-.rr .rr-meter-n { font-family: var(--rr-mono); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.rr .rr-meter-n small { font-weight: 400; font-size: 11.5px; color: var(--rr-muted); margin-inline-start: 4px; letter-spacing: 0.04em; text-transform: uppercase; }
-.rr .rr-meter-track { display: block; height: 4px; border-radius: 2px; background: var(--rr-ground-2); overflow: hidden; }
-.rr .rr-meter-fill { display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--rr-cobalt); border-radius: 2px; transform-origin: 0 50%; animation: rr-grow var(--rr-t-3) var(--rr-ease-tab) both; }
+.rr .rr-meter { display: grid; gap: 6px; width: 100%; max-width: 150px; }
+.rr .rr-meter-n { font-size: var(--rr-type-m); font-weight: var(--rr-w-value); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rr-meter-n small { font-weight: var(--rr-w-text); font-size: var(--rr-type-xs); color: var(--rr-ink2); margin-inline-start: 4px; }
+/* a measured stroke: 2px of ink, its length the value over the page's base */
+.rr .rr-meter-track { display: block; height: var(--rr-c); background: transparent; overflow: hidden; }
+.rr .rr-meter-fill { display: block; height: 100%; width: calc(var(--v, 0) * 100%); background: var(--rr-ink); transform-origin: 0 50%; animation: rr-grow var(--rr-t-3) var(--rr-ease) both; }
 .rr:dir(rtl) .rr-meter-fill { transform-origin: 100% 50%; }
 @keyframes rr-grow { from { transform: scaleX(0); } }
 
@@ -556,23 +710,23 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 .rr .rr-pager > .rr-meta { order: 0; }
 .rr .rr-pager > :first-child { order: -1; }
 .rr .rr-pager > span:only-child { margin-inline: auto; }
-.rr .rr-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; font-size: 14px; }
-.rr .rr-kv dt { font-family: var(--rr-mono); font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rr-muted); padding-top: 2px; }
-.rr .rr-kv dd { min-width: 0; color: var(--rr-ink-2); }
+.rr .rr-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; font-size: var(--rr-type-s); }
+.rr .rr-kv dt { color: var(--rr-ink2); }
+.rr .rr-kv dd { min-width: 0; color: var(--rr-ink); }
 
-/* ════ THE YEAR RULER ════
-   A tick per year whose height is that year's count; a range picked on it filters a search.
-   Ticks grow in on arrival (0.7s, the reference's ruler curve). */
+/* ════ THE YEAR STROKES ════
+   A vertical stroke per year whose height is that year's count; a range picked on it filters a search. Strokes rise
+   from the axis once, 8ms apart. */
 .rr .rr-ruler { display: grid; gap: 8px; color: var(--rr-ink); }
-.rr .rr-ruler-ticks { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 84px; padding-bottom: 1px; border-bottom: 1px solid currentColor; }
+.rr .rr-ruler-ticks { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 84px; padding-bottom: 1px; border-bottom: var(--rr-h) solid currentColor; }
 .rr .rr-ruler-tick {
   flex: 1 1 0; min-width: 2px; height: calc(4px + var(--h, 0) * 80px); background: currentColor; opacity: 0.86;
-  transform-origin: 50% 100%; animation: rr-tick var(--rr-t-4) var(--rr-ease-ruler) both; animation-delay: calc(var(--i, 0) * 8ms);
+  transform-origin: 50% 100%; animation: rr-tick var(--rr-t-2) var(--rr-ease) both; animation-delay: calc(var(--i, 0) * 8ms);
 }
 .rr .rr-ruler-tick[data-out] { opacity: 0.18; }
-.rr .rr-ruler-tick[data-peak] { background: var(--rr-cobalt); opacity: 1; }
+.rr .rr-ruler-tick[data-peak] { opacity: 1; }
 @keyframes rr-tick { from { transform: scaleY(0); } }
-.rr .rr-ruler-axis { display: flex; justify-content: space-between; font-family: var(--rr-mono); font-size: 11.5px; color: var(--rr-muted); }
+.rr .rr-ruler-axis { display: flex; justify-content: space-between; font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
 .rr .rr-panel--ink .rr-ruler { color: var(--rr-ground); }
 .rr .rr-panel--ink .rr-ruler-tick { opacity: 0.5; }
 .rr .rr-panel--ink .rr-ruler-tick[data-peak] { background: currentColor; opacity: 1; }
@@ -581,47 +735,48 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 
 /* ════ FIGURES ════ */
 .rr .rr-fig { display: grid; gap: 10px; }
-.rr .rr-fig figcaption { display: flex; gap: 10px; align-items: baseline; font-size: 13px; color: var(--rr-muted); }
-.rr .rr-fig figcaption b { white-space: nowrap; flex: none; font-family: var(--rr-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rr-ink); font-weight: 600; }
-.rr .rr-panel { border: 1px solid var(--rr-rule); border-radius: var(--rr-r-lg); background: var(--rr-surface); padding: clamp(18px, 2.4vw, 28px); }
+.rr .rr-fig figcaption { display: flex; gap: 10px; align-items: baseline; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rr-fig figcaption b { white-space: nowrap; flex: none; color: var(--rr-ink); font-weight: var(--rr-w-label); }
+.rr .rr-panel { border: var(--rr-h) solid var(--rr-hair); background: transparent; padding: clamp(18px, 2.4vw, 28px); }
+/* alias: the bench's dark panel; ground on ink (17.77, 15.48), its muted labels 9.48 and 6.78 */
 .rr .rr-panel--ink { background: var(--rr-ink); color: var(--rr-ground); border-color: var(--rr-ink); }
 .rr .rr-panel--ink .rr-label, .rr .rr-panel--ink .rr-mute { color: color-mix(in srgb, var(--rr-ground) 72%, var(--rr-ink)); }
-.rr .rr-stat { display: grid; gap: 6px; }
-.rr .rr-stat-n { font-family: var(--rr-display); font-weight: 320; font-size: clamp(36px, 4vw, 56px); line-height: 0.95; letter-spacing: -0.03em; font-variant-numeric: lining-nums tabular-nums; }
-.rr .rr-stats { display: grid; gap: 20px 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 700px) { .rr .rr-stats { grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); } }
+.rr .rr-panel--ink :where(a, button):focus-visible { outline-color: var(--rr-ground); }
 
 /* ════ STATES ════ */
-.rr .rr-skel { display: block; border-radius: var(--rr-r-sm); background: linear-gradient(90deg, var(--rr-ground-2) 0 40%, color-mix(in srgb, var(--rr-ground-2) 50%, var(--rr-surface)) 50%, var(--rr-ground-2) 60% 100%) 0 0 / 300% 100%; animation: rr-shimmer 1.4s linear infinite; min-height: 14px; }
-@keyframes rr-shimmer { to { background-position: -150% 0; } }
+/* A placeholder block of fixed height: still, with no shimmer, so nothing loops while a source answers. */
+.rr .rr-skel { display: block; background: var(--rr-sunk); min-height: 14px; }
 .rr .rr-empty { display: grid; gap: 12px; justify-items: start; padding-block: 40px; max-width: 52ch; }
-.rr .rr-empty-title { font-family: var(--rr-display); font-size: 26px; letter-spacing: -0.015em; }
-.rr .rr-notice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--rr-line); border-inline-start: 4px solid var(--rr-ink); border-radius: var(--rr-r-sm); background: var(--rr-surface); font-size: 14.5px; }
-.rr .rr-notice--danger { border-inline-start-color: var(--rr-danger); }
+.rr .rr-empty-title { font-size: var(--rr-type-xl); font-weight: 420; letter-spacing: -0.012em; }
+/* a notice is asserted: a judgement bar at its start */
+.rr .rr-notice {
+  display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: var(--rr-h) solid var(--rr-rule);
+  border-inline-start: var(--rr-j) solid var(--rr-ink); background: var(--rr-ground); font-size: var(--rr-type-s);
+}
+.rr .rr-notice--danger { border-inline-start-color: var(--rr-ink); }
 .rr .rr-notice svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
-.rr .rr-status { min-height: 1.4em; font-size: 13px; color: var(--rr-muted); }
-.rr .rr-lock { display: grid; gap: 14px; justify-items: start; padding: clamp(20px, 3vw, 32px); border: 1px dashed var(--rr-line); border-radius: var(--rr-r-lg); background: color-mix(in srgb, var(--rr-cobalt-wash) 45%, var(--rr-surface)); }
+.rr .rr-status { min-height: 1.4em; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rr-lock { display: grid; gap: 14px; justify-items: start; padding: clamp(20px, 3vw, 32px); border: var(--rr-h) dashed var(--rr-rule); background: var(--rr-sunk); }
 .rr .rr-lock-glyph { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
 
-/* Content that replaced a skeleton fades in (arrive.ts); the Still setting stops it with every other animation. */
-.rr .rr-arrive { animation: rr-arrive var(--rr-t-2) var(--rr-ease) both; }
+/* Content that replaced a skeleton arrives once (arrive.ts); the Still setting stops it with every other animation. */
+.rr .rr-arrive { animation: rr-arrive var(--rr-t-1) var(--rr-ease) both; }
 @keyframes rr-arrive { from { opacity: 0; transform: translateY(6px); } }
-/* ════ CITE AND SAVE ════
-   Shared by the paper page and the reader's card. The style switcher is a radio group drawn as the tab strip. */
-.rr .rr-tab--radio:has(input:checked) { background: var(--rr-ink); color: var(--rr-ground); }
+
+/* ════ CITE AND KEEP ════
+   Shared by the paper page and the reader's card. The style switcher is a radio group drawn as words. */
 .rr .rr-tab--radio:has(input:focus-visible) { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
 .rr .rr-cite { display: grid; gap: 12px; min-width: 0; }
 .rr .rr-cite-styles { margin: 0; padding: 0; border: 0; min-width: 0; }
 .rr .rr-cite-styles .rr-tabs { display: flex; width: 100%; }
-/* In a narrow rail (the reader's card, a phone) the five styles wrap into rows instead of scrolling one out of sight. */
 .rr .rr-cite { container-type: inline-size; }
 @container (max-width: 400px) {
-  .rr .rr-cite-styles .rr-tabs { flex-wrap: wrap; border-radius: var(--rr-r-lg); }
-  .rr .rr-cite-styles .rr-tab { flex: 1 1 auto; justify-content: center; padding-inline: 10px; }
+  .rr .rr-cite-styles .rr-tab { padding-inline: 6px; }
 }
+/* a citation is stated: the judgement bar at its start, on the sunk ground */
 .rr .rr-cite-text {
-  padding: 14px 16px; border: 1px solid var(--rr-rule); border-inline-start: 3px solid var(--rr-cobalt); border-radius: var(--rr-r-sm);
-  background: var(--rr-surface); font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all;
+  padding: 14px 16px; border: 0; border-inline-start: var(--rr-j) solid var(--rr-ink);
+  background: var(--rr-sunk); font-size: var(--rr-type-s); line-height: 1.55; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all;
 }
 .rr .rr-cite-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rr .rr-cite-files { display: inline-flex; flex-wrap: wrap; gap: 6px; }
@@ -629,113 +784,91 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 .rr .rr-save-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rr .rr-save-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
 .rr .rr-save-btn[aria-pressed='true'] svg { fill: currentColor; }
+/* the reader's own words (tags and notes) are in the pencil ink: 7.16 Day, 11.52 Night */
 .rr .rr-save-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.rr .rr-save-tag { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px 0 10px; border: 1px solid var(--rr-line); border-radius: var(--rr-r-pill); font-size: 12.5px; }
-.rr .rr-save-tag button { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 50%; corner-shape: round; background: transparent; color: var(--rr-muted); cursor: pointer; }
-.rr .rr-save-tag button:hover { background: var(--rr-ground-2); color: var(--rr-ink); }
+.rr .rr-save-tag {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 28px; padding: 0 4px 0 10px;
+  border: var(--rr-h) solid var(--rr-rule); font-size: var(--rr-type-s); color: var(--rr-pencil-ink);
+}
+.rr .rr-save-tag button { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; background: transparent; color: var(--rr-ink2); cursor: pointer; }
+.rr .rr-save-tag button:hover { background: var(--rr-sunk); color: var(--rr-ink); }
 .rr .rr-save-tag button svg { width: 12px; height: 12px; }
 @media (pointer: coarse) { .rr .rr-save-tag { min-height: 36px; } .rr .rr-save-tag button { width: 44px; height: 44px; margin-block: -6px; margin-inline-end: -10px; } }
-.rr .rr-save-note { min-height: 96px; resize: vertical; }
+.rr .rr-save-note { min-height: 96px; resize: vertical; color: var(--rr-pencil-ink); }
+/* KEEP (SaveControl.tsx, b2 lane). Keep ∈ is a boxed word with its sign; kept, it is filled with ink and says "Kept"
+   (aria-pressed), so the state is a word and a fill, never colour alone. Signed out, "in this browser" sits beside
+   the word in ink2, as the prototype's "Keep  sign in". The status stroke: dashed to read, half drawn while reading,
+   whole once done (26px, the notation's 2px stroke), always beside its word. */
+.rr .rr-keep-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
+.rr .rr-keep-btn[aria-pressed='true'] small { color: inherit; }
+.rr .rr-keep-h { font-size: var(--rr-type-m); font-weight: var(--rr-w-label); line-height: 1.3; }
+.rr .rr-keep-signin { font-size: var(--rr-type-s); }
+.rr .rr-keep-signin a { display: inline-flex; align-items: center; min-height: 44px; }
+.rr .rr-keep-ink { color: var(--rr-pencil-ink); }
+.rr .rr-keep-status { gap: 0 10px; }
+.rr .rr-keep-status .rr-tab { gap: 8px; }
+.rr .rr-keep-stroke {
+  display: inline-block; flex: none; vertical-align: middle; inline-size: 26px; block-size: var(--rr-c);
+  background: repeating-linear-gradient(var(--rr-nt-dir, to right), currentColor 0 6px, transparent 6px 10px);
+}
+.rr .rr-keep-stroke[data-status='reading'] {
+  background:
+    linear-gradient(var(--rr-nt-dir, to right), currentColor 0 50%, transparent 50%),
+    repeating-linear-gradient(var(--rr-nt-dir, to right), transparent 0 13px, currentColor 13px 16px, transparent 16px 20px);
+}
+.rr .rr-keep-stroke[data-status='done'] { background: currentColor; }
+@media (forced-colors: active) { .rr .rr-keep-stroke { forced-color-adjust: none; color: CanvasText; } }
 
 /* ════ OVERLAYS ════ */
 .rr .rr-scrim { position: fixed; inset: 0; z-index: 280; background: color-mix(in srgb, var(--rr-ink) 42%, transparent); animation: rr-fade var(--rr-t-1) linear both; }
 @keyframes rr-fade { from { opacity: 0; } }
 .rr .rr-sheet {
   position: fixed; z-index: 290; inset-inline: 0; bottom: calc(0px + var(--vv-follow, 0px)); max-height: 88svh; overflow-y: auto; overscroll-behavior: contain;
-  padding: 20px var(--rr-pad) calc(24px + env(safe-area-inset-bottom, 0px)); border-radius: var(--rr-r-lg) var(--rr-r-lg) 0 0;
-  background: var(--rr-surface); border: 1px solid var(--rr-rule); animation: rr-sheet-up var(--rr-t-2) var(--rr-ease) both;
+  padding: 20px var(--rr-pad) calc(24px + env(safe-area-inset-bottom, 0px));
+  background: var(--rr-ground); border-top: var(--rr-j) solid var(--rr-ink); animation: rr-sheet-up var(--rr-t-1) var(--rr-ease) both;
 }
 @keyframes rr-sheet-up { from { transform: translateY(24px); opacity: 0; } }
 @media (min-width: 760px) {
-  .rr .rr-sheet { inset: 50% auto auto 50%; bottom: auto; translate: -50% -50%; width: min(560px, calc(100vw - 48px)); border-radius: var(--rr-r-lg); max-height: 80vh; }
+  .rr .rr-sheet { inset: 50% auto auto 50%; bottom: auto; translate: -50% -50%; width: min(560px, calc(100vw - 48px)); max-height: 80vh; border: var(--rr-h) solid var(--rr-rule); border-top: var(--rr-j) solid var(--rr-ink); }
   .rr:dir(rtl) .rr-sheet { inset: 50% 50% auto auto; translate: 50% -50%; }
 }
 .rr .rr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .rr .rr-pop {
-  position: absolute; z-index: 70; min-width: 220px; padding: 6px; border: 1px solid var(--rr-line); border-radius: var(--rr-r);
-  background: var(--rr-surface); box-shadow: 0 20px 48px -20px color-mix(in srgb, var(--rr-ink) 40%, transparent);
+  position: absolute; z-index: 70; min-width: 220px; padding: 4px 0; border: var(--rr-h) solid var(--rr-rule); border-top: var(--rr-c) solid var(--rr-ink);
+  background: var(--rr-ground);
   animation: rr-pop-in var(--rr-t-1) var(--rr-ease) both;
 }
-.rr .rr-pop [role='menuitem'] { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border: 0; border-radius: var(--rr-r-sm); background: transparent; font-size: 14px; text-align: start; cursor: pointer; }
-.rr .rr-pop [role='menuitem']:is(:hover, :focus-visible) { background: var(--rr-ground-2); }
-@media (pointer: coarse) { .rr .rr-pop [role='menuitem'] { min-height: 44px; } }
+.rr .rr-pop [role='menuitem'] { display: flex; width: 100%; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; background: transparent; font-size: var(--rr-type-s); text-align: start; cursor: pointer; }
+.rr .rr-pop [role='menuitem']:is(:hover, :focus-visible) { background: var(--rr-sunk); }
 .rr .rr-toast {
   position: fixed; z-index: 350; inset-inline-start: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px)); translate: -50% 0;
-  display: flex; align-items: center; gap: 10px; padding: 12px 18px; border-radius: var(--rr-r-pill);
-  background: var(--rr-ink); color: var(--rr-ground); font-size: 14px; font-weight: 500;
-  animation: rr-toast-in var(--rr-t-2) var(--rr-ease) both;
+  display: flex; align-items: center; gap: 10px; padding: 12px 18px;
+  background: var(--rr-ink); color: var(--rr-ground); font-size: var(--rr-type-s);
+  animation: rr-toast-in var(--rr-t-1) var(--rr-ease) both;
 }
 .rr:dir(rtl) .rr-toast { translate: 50% 0; }
 @keyframes rr-toast-in { from { opacity: 0; transform: translateY(12px); } }
 
-/* ════ THE FOLDERS ════
-   The four domains as stacked file folders (Mosby's Files gave the idea): each domain is a band
-   in its colour, its fields are tabs on its top edge, and a chosen field opens the band. Tabs lift
-   on hover; the band opens over 0.65s on the folder curve. */
-.rr .rr-folders { display: grid; gap: 0; }
-.rr .rr-folder { --dom: var(--rr-ink); position: relative; color: var(--rr-on-domain); }
-.rr .rr-folder + .rr-folder { margin-top: -14px; }
-.rr .rr-folder-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding-inline: 12px; position: relative; z-index: 1; }
-.rr .rr-folder-tab {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px 18px; margin-bottom: -12px;
-  border: 0; border-radius: var(--rr-r-lg) var(--rr-r-lg) 0 0; background: var(--dom); color: var(--rr-on-domain);
-  font-family: var(--rr-display); font-size: clamp(15px, 1.3vw, 18px); letter-spacing: -0.01em; cursor: pointer;
-  transition: transform var(--rr-t-3) var(--rr-ease-tab), filter var(--rr-t-1) linear;
-}
-.rr .rr-folder-tab:hover { transform: translateY(-6px); }
-.rr .rr-folder-tab[aria-pressed='true'] { transform: translateY(-8px); font-style: italic; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 1px; }
-.rr .rr-folder-tab:focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
-.rr .rr-folder-tab .rr-num { font-size: 11px; opacity: 0.8; letter-spacing: 0.04em; }
-.rr .rr-folder-band {
-  position: relative; display: grid; grid-template-rows: auto 0fr; border-radius: var(--rr-r-lg); background: var(--dom);
-  transition: grid-template-rows var(--rr-t-3) var(--rr-ease-tab);
-  box-shadow: 0 -1px 0 color-mix(in srgb, #000 18%, transparent);
-}
-.rr .rr-folder[data-open] .rr-folder-band { grid-template-rows: auto 1fr; }
-.rr .rr-folder-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 14px 20px; }
-.rr .rr-folder-head .rr-label { color: color-mix(in srgb, var(--rr-on-domain) 82%, var(--dom)); }
-.rr .rr-folder-body { overflow: hidden; min-height: 0; }
-.rr .rr-folder-body-in { padding: 4px 20px 28px; }
-.rr .rr-folder-body .rr-label { color: color-mix(in srgb, var(--rr-on-domain) 82%, var(--dom)); }
-.rr .rr-folder :where(a, button):focus-visible { outline-color: var(--rr-on-domain); }
-.rr .rr-folder-name { font-family: var(--rr-display); font-weight: 340; font-size: clamp(30px, 4.4vw, 54px); line-height: 1; letter-spacing: -0.03em; margin-top: 6px; }
-.rr .rr-folder-line { margin-top: 10px; max-width: 52ch; font-size: 15px; line-height: 1.5; color: color-mix(in srgb, var(--rr-on-domain) 88%, var(--dom)); }
-.rr .rr-folder-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-.rr .rr-folder-btn { --b-bg: var(--rr-on-domain); --b-ink: var(--dom); --b-line: var(--rr-on-domain); }
-.rr .rr-folder-btn:hover { --b-bg: color-mix(in srgb, var(--rr-on-domain) 88%, var(--dom)); border-color: var(--rr-on-domain); }
-.rr .rr-folder-btn--quiet { --b-bg: transparent; --b-ink: var(--rr-on-domain); --b-line: color-mix(in srgb, var(--rr-on-domain) 55%, var(--dom)); }
-.rr .rr-folder-btn--quiet:hover { --b-bg: color-mix(in srgb, var(--rr-on-domain) 14%, var(--dom)); }
-@media (pointer: coarse) { .rr .rr-folder-tab { min-height: 48px; } }
-
 /* ════ MOTION ════
-   Arrivals: `data-rr-in` rises and fades in once, staggered by `--i`. The headline's lines rise
-   out of a mask. All of it is skipped under Still and reduced motion (below). */
-.rr [data-rr-in] { animation: rr-rise var(--rr-t-2) var(--rr-ease) both; animation-delay: calc(min(var(--i, 0), 12) * 28ms); }
-@keyframes rr-rise { from { opacity: 0; transform: translateY(10px); } }
-.rr .rr-lines > span { display: block; overflow: clip; padding-bottom: 0.08em; margin-bottom: -0.08em; }
-.rr .rr-lines > span > span { display: block; animation: rr-line var(--rr-t-3) var(--rr-ease-tab) both; animation-delay: calc(var(--l, 0) * 70ms + 60ms); }
-@keyframes rr-line { from { transform: translateY(105%); } }
+   Transforms and opacity only, on one curve, once. Arrivals: `data-rr-in` rises 6px and fades in, 16ms apart, capped
+   at 20 rows. The headline's lines rise out of a mask. All of it is skipped under Still and reduced motion (below). */
+.rr [data-rr-in] { animation: rr-rise var(--rr-t-1) var(--rr-ease) both; animation-delay: calc(min(var(--i, 0), 20) * 16ms); }
+@keyframes rr-rise { from { opacity: 0; transform: translateY(6px); } }
 
-/* The still path: under the site's Still setting or the system's reduced motion, nothing moves. */
+/* The still path: under the site's Still setting or the system's reduced motion, nothing animates and nothing
+   transitions; every keyframe here starts from an offset, so each element rests in its drawn, final state. */
 :root[data-jelly-motion='still'] .rr *,
 :root[data-jelly-motion='still'] .rr *::before,
 :root[data-jelly-motion='still'] .rr *::after {
-  animation-duration: 0s !important;
-  animation-delay: 0s !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0s !important;
-  transition-delay: 0s !important;
+  animation: none !important;
+  transition: none !important;
 }
 @media (prefers-reduced-motion: reduce) {
   .rr *, .rr *::before, .rr *::after {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0s !important;
-    transition-delay: 0s !important;
+    animation: none !important;
+    transition: none !important;
   }
 }
-:root[data-jelly-motion='still'] .rr .rr-skel, .rr .rr-skel:where(:root[data-jelly-motion='still'] *) { animation: none; }
 
 /* ════ PAGE HEAD ════ */
 .rr .rr-pagehead { padding-block: clamp(36px, 6vw, 88px) clamp(24px, 4vw, 48px); display: grid; gap: 18px; }
@@ -745,23 +878,98 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 .rr .rr-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .rr .rr-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 .rr .rr-listhead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; }
-.rr .rr-listhead .rr-tab .rr-num { font-size: 12px; opacity: 0.8; margin-inline-start: 4px; }
+.rr .rr-listhead .rr-tab .rr-num { font-size: var(--rr-type-xs); margin-inline-start: 4px; }
 /* A wide table scrolls inside its own frame on a phone; the page never scrolls sideways. */
 .rr .rr-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; max-width: 100%; }
 .rr .rr-table-wrap:focus-visible { outline-offset: 4px; }
-.rr .rr-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-family: var(--rr-mono); font-size: 12px; color: var(--rr-muted); }
-.rr .rr-crumbs a { display: inline-flex; align-items: center; min-height: 32px; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; }
-.rr .rr-crumbs a:hover { text-decoration-color: currentColor; color: var(--rr-ink); }
-.rr .rr-crumbs li + li::before { content: '/'; margin-inline-end: 6px; opacity: 0.6; }
-.rr .rr-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+/* The path a page falls under: links joined by content strokes. */
+.rr .rr-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rr-crumbs a {
+  display: inline-flex; align-items: center; min-height: 32px; color: var(--rr-ink);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+.rr .rr-crumbs a:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .rr-crumbs li + li::before {
+  content: ''; display: inline-block; vertical-align: middle; width: 16px; height: var(--rr-c); margin-inline-end: 10px;
+  background: currentColor;
+}
+.rr .rr-crumbs ol { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 @media (pointer: coarse) { .rr .rr-crumbs a { min-height: 44px; } }
 
 /* ════ STATUS PAGES (not found, error) ════ */
 .rr .rr-statuspage { padding-block: clamp(56px, 10vw, 140px); display: grid; gap: 22px; justify-items: start; }
-.rr .rr-statuspage-code { font-family: var(--rr-mono); font-size: 13px; letter-spacing: 0.08em; color: var(--rr-muted); }
+.rr .rr-statuspage-code {
+  display: flex; align-items: center; gap: 14px;
+  font-size: var(--rr-type-s); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums;
+}
+/* a content stroke the width of the gutter, ending in the tick: not here */
+.rr .rr-statuspage-mark { display: inline-flex; align-items: flex-start; color: var(--rr-ink); padding-block-start: 6px; }
+.rr .rr-statuspage-stroke { display: block; inline-size: calc(var(--rr-gut) - 14px); block-size: var(--rr-c); background: currentColor; }
+.rr .rr-statuspage-search { inline-size: min(100%, 720px); }
+/* what happened and what to do next hang from the stroke: they start where the text after the tick starts */
+.rr .rr-statuspage-body { display: grid; gap: 22px; justify-items: start; inline-size: 100%; padding-inline-start: calc(var(--rr-gut) + 26px); }
+@media (max-width: 860px) { .rr .rr-statuspage-body { padding-inline-start: 0; } }
+/* Plate IX at the inline end, beside the mark and the body, wide screens only (display:none fetches no mask). */
+.rr .rr-statuspage-plate { display: none; }
+@media (min-width: 980px) {
+  .rr .rr-statuspage:has(.rr-statuspage-plate) { grid-template-columns: minmax(0, 1fr) clamp(200px, 22vw, 280px); column-gap: 48px; }
+  .rr .rr-statuspage-plate { display: block; grid-column: 2; grid-row: 1 / span 2; align-self: start; inline-size: 100%; }
+}
 
-/* ════ PRINT ════ */
+/* ════ PRINT ════
+   Day's ink on white whatever the theme, every stroke drawn, no chrome. */
 @media print {
-  .rr .rr-bar, .rr .rr-foot, .rr .rr-skip, .rr [data-rr-noprint] { display: none !important; }
-  .rr { background: #fff; color: #000; }
+  .rr, html.style-graphite .rr {
+    --rr-ground: #ffffff;
+    --rr-sunk: #ffffff;
+    --rr-ink: #000000;
+    --rr-ink2: #3d3d3a;
+    --rr-ink3: #565652;
+    --rr-rule: #6b6b66;
+    --rr-hair: #b8b8b2;
+    --rr-blue-pencil: #bfe2f3;
+    --rr-blue-pencil-ink: #1e5a80;
+    --rr-yellow-pencil: #ffe14a;
+    --rr-yellow-pencil-ink: #6b5a00;
+    --rr-on-pencil: #000000;
+    --rr-pencil-tint: transparent;
+    color-scheme: light;
+  }
+  .rr { background: #fff; color: #000; min-height: 0; }
+  .rr .rr-bar, .rr .rr-foot, .rr .rr-skip, .rr .rr-index, .rr .rr-dock, .rr .rr-scrim, .rr .rr-toast, .rr [data-rr-noprint] { display: none !important; }
+  .rr *, .rr *::before, .rr *::after { animation: none !important; transition: none !important; }
+  .rr .rr-prose a[href^='http']::after { content: ' (' attr(href) ')'; font-size: var(--rr-type-xs); overflow-wrap: anywhere; }
+}
+
+/* ════ PLATES ════
+   A plate is a box of ink seen through the plate's alpha mask (Plate.tsx), so one file serves Day and Night. Contain,
+   never stretch, so the Night leaf's inset keeps the plate's proportions. Tonal plates sit on a paper leaf in Night.
+   Nothing moves here; the loupe (effects) is the only thing that touches a plate. */
+.rr .rr-plate { margin: 0; }
+.rr .rr-plate-open { display: block; color: inherit; text-decoration: none; }
+.rr .rr-plate-img {
+  position: relative; display: block; inline-size: 100%;
+  aspect-ratio: var(--rr-plate-ar); background: var(--rr-plate-leaf);
+}
+.rr .rr-plate-ink {
+  position: absolute; inset: var(--rr-plate-inset, 0);
+  background: var(--rr-plate-ink);
+  -webkit-mask: var(--rr-plate-m) center / contain no-repeat;
+  mask: var(--rr-plate-m) center / contain no-repeat;
+}
+html.style-graphite .rr .rr-plate[data-tone='tonal'] {
+  --rr-plate-leaf: var(--rr-plate-paper);
+  --rr-plate-ink: var(--rr-plate-paper-ink);
+  --rr-plate-inset: 6%;
+}
+.rr .rr-plate-n {
+  display: flex; align-items: center; gap: 8px; min-block-size: 44px;
+  font-size: var(--rr-type-s); color: var(--rr-ink2);
+}
+.rr .rr-plate-n::before { content: ''; inline-size: 18px; block-size: var(--rr-c); background: currentColor; }
+.rr .rr-plate-open:is(:hover, :focus-visible) .rr-plate-n { color: var(--rr-ink); text-decoration: underline; text-underline-offset: 0.18em; }
+@media (forced-colors: active) {
+  .rr .rr-plate-ink { background: CanvasText; }
+  html.style-graphite .rr .rr-plate[data-tone='tonal'] { --rr-plate-leaf: Canvas; }
 }

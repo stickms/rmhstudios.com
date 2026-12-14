@@ -1,29 +1,90 @@
-/* Researchers: the look-up instrument, then the register of everyone measured here, ranked by
-   r-index. The table keeps its columns; on a phone the field column folds away (the field is on
-   each researcher's page) and anything still too wide scrolls inside its own frame. */
+/* The register, a concept page (FINAL.md section 8.6). Its condition tree hangs from a tee: "researchers", "with a
+   measured r-index", "in [field]" in the reader's pencil (a dotted underline and a caret too) with Drop; a pending
+   field branch is dashed. Under the 4px rule, its number, then each researcher as a function line r( name ) = value
+   with its value drawn on one linear scale (notation.css's Measure), h and the institution as found. Logical
+   properties throughout, so Arabic mirrors; nothing animates beyond notation.css's one-shot draw-in. */
 
-.rr .rg-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 20px; }
-.rr .rg-filter { min-width: min(100%, 260px); }
-.rr .rg-filter .rr-select { width: 100%; }
+.rr .rg-top { padding-block: 44px 48px; display: grid; gap: 18px; }
+.rr .rg-title { max-width: 18ch; }
 
-.rr .rg-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-.rr .rg-table thead th {
-  font-family: var(--rr-mono); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
-  color: var(--rr-muted); text-align: start; padding: 0 10px 10px; border-bottom: 1px solid var(--rr-ink); white-space: nowrap;
+/* the concept and its conditions */
+.rr .rg-concept { display: grid; }
+/* every grid here lets its children shrink to the frame (a long field name in the select must not widen the track) */
+.rr :is(.rg-top, .rg-concept, .rg-find) > * { min-inline-size: 0; }
+.rr .rg-concept-head { display: flex; align-items: center; gap: 12px; min-block-size: 40px; font-size: var(--rr-type-l); font-weight: 560; }
+.rr .rg-concept-head .rr-tee { inline-size: 22px; block-size: 22px; }
+.rr .rg-conds { --rr-nt-tx: 10px; --rr-nt-arm: 24px; }
+.rr .rg-conds .rr-branch { padding-inline-start: 40px; }
+.rr .rg-cond { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 18px; inline-size: 100%; max-inline-size: 46rem; }
+.rr .rg-cond-lab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; min-inline-size: 0; max-inline-size: 100%; font-size: var(--rr-type-l); line-height: 1.3; }
+.rr .rg-pre { color: var(--rr-ink2); font-size: var(--rr-type-s); }
+.rr select.rg-field-arg {
+  appearance: none; min-block-size: 44px; max-inline-size: 100%; padding-inline: 0.22em 1.3em;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 0.75em) 55%, calc(100% - 0.45em) 55%;
+  background-size: 0.3em 0.3em; background-repeat: no-repeat; background-color: var(--rr-pencil);
 }
-.rr .rg-table tbody :is(th, td) { padding: 14px 10px; border-bottom: 1px solid var(--rr-rule); vertical-align: middle; }
-.rr .rg-table tbody th { font-weight: 400; text-align: start; display: grid; gap: 2px; min-width: 180px; }
-.rr .rg-table tbody tr { transition: background-color var(--rr-t-hover) linear; }
-.rr .rg-table tbody tr:hover { background: color-mix(in srgb, var(--rr-ground-2) 70%, transparent); }
-.rr .rg-table tbody th .rr-meta { font-family: var(--rr-text); font-size: 13px; line-height: 1.35; }
-.rr .rg-rank { width: 3.5ch; color: var(--rr-muted); font-size: 12.5px; }
-.rr .rg-name { font-family: var(--rr-display); font-size: 18px; line-height: 1.25; letter-spacing: -0.01em; display: inline-flex; align-items: center; min-height: 32px; }
-.rr .rg-name:hover { text-decoration: underline; text-underline-offset: 3px; }
-.rr .rg-n { text-align: end !important; font-family: var(--rr-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rr .rg-r { font-family: var(--rr-display); font-size: 24px; font-weight: 420; color: var(--rr-cobalt); }
-.rr .rg-cites { color: var(--rr-ink-2); }
-@media (max-width: 640px) {
-  .rr .rg-field { display: none; }
-  .rr .rg-table tbody th { min-width: 150px; }
+.rr:dir(rtl) select.rg-field-arg { padding-inline: 1.3em 0.22em; background-position: 0.45em 55%, 0.75em 55%; }
+/* its ring stands outside the pencil (notation.css, .rr-arg), never on the fill */
+.rr select.rg-field-arg:focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
+.rr .rg-field-arg option,
+.rr .rg-field-arg optgroup { background: var(--rr-ground); color: var(--rr-ink); }
+.rr .rg-drop {
+  display: inline-grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; padding-inline: 6px;
+  background: none; border: 0; cursor: pointer; color: var(--rr-ink2); font-size: var(--rr-type-s);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
-@media (pointer: coarse) { .rr .rg-name { min-height: 44px; } }
+.rr .rg-drop:is(:hover, :focus-visible) { color: var(--rr-ink); text-decoration-thickness: 2px; }
+.rr .rg-find { display: grid; gap: 8px; max-width: 760px; margin-block-start: 8px; }
+
+/* the turn from the question to what falls under it */
+.rr .rg-ext { border-block-start: var(--rr-j) solid var(--rr-ink); padding-block: 40px 72px; }
+.rr .rg-ext-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 28px; margin-block-end: 22px; }
+.rr .rg-order { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+
+/* the function lines */
+.rr .rg-list { margin: 0; padding: 0; list-style: none; border-block-start: var(--rr-h) solid var(--rr-hair); }
+.rr .rg-line {
+  display: grid; grid-template-columns: 2.4em minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: 'rank fn measure' '. meta meta';
+  gap: 4px 24px; align-items: center; padding-block: 14px 16px; border-block-end: var(--rr-h) solid var(--rr-hair);
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.rr .rg-rank { grid-area: rank; font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .rg-fn { grid-area: fn; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.18em; font-size: var(--rr-type-xl); line-height: 1.3; min-width: 0; }
+.rr .rg-sym { font-size: 1.05em; }
+.rr .rg-name {
+  display: inline-flex; align-items: center; min-block-size: 44px; overflow-wrap: anywhere;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+.rr .rg-name:is(:hover, :focus-visible) { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .rg-r { font-weight: var(--rr-w-value); margin-inline-start: 0.1em; }
+.rr .rg-measure { grid-area: measure; }
+.rr .rg-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; font-size: var(--rr-type-s); color: var(--rr-ink2); line-height: 1.45; }
+.rr .rg-meta .rr-formula { color: var(--rr-ink); font-size: 1.1em; }
+.rr .rg-meta .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--rr-ink); }
+.rr .rg-nowrap { white-space: nowrap; }
+.rr .rg-empty-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+
+@media (max-width: 860px) {
+  .rr .rg-top { padding-block: 32px 40px; }
+  .rr .rg-ext { padding-block: 32px 52px; }
+  .rr .rg-line { grid-template-columns: 2em minmax(0, 1fr); grid-template-areas: 'rank fn' '. measure' '. meta'; gap: 2px 10px; }
+  .rr .rg-fn { font-size: var(--rr-type-l); }
+  .rr .rg-conds { --rr-nt-mid: 22px; }
+  .rr .rg-conds .rr-branch { align-items: flex-start; }
+  .rr .rg-cond-lab { font-size: var(--rr-type-m); }
+}
+
+/* the first trunk reaches up into the tee's stroke, so the conditions hang from "researchers" */
+.rr .rg-conds > .rr-branch:first-child::before { inset-block-start: -20px; }
+
+/* ── the plate ── */
+/* A figure in the margin beside the head: it takes the second column from 900px and the head's first three rows.
+   Phone: not drawn, so its mask is never fetched and the conditions and the search box stay on the first screen. */
+.rr .rg-plate { display: none; }
+@media (min-width: 900px) {
+  .rr .rg-top { grid-template-columns: minmax(0, 1fr) clamp(180px, 22vw, 280px); column-gap: clamp(24px, 4vw, 56px); }
+  .rr .rg-top > :not(.rg-plate) { grid-column: 1; }
+  .rr .rg-plate { display: block; grid-column: 2; grid-row: 1 / span 4; align-self: start; }
+}

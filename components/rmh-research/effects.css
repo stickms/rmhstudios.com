@@ -1,0 +1,201 @@
+/* RMH Research effects (Concept-script, 2026-12-14). Each acts out a point of the notation; the spec, its measurements
+   and the reasons for the gate changes are in REFERENCES.md and effects.ts. Rules every effect keeps:
+   - The default CSS here is the finished, still state. Motion is added only inside @supports (scroll timelines),
+     @media (prefers-reduced-motion: no-preference) and :root:not([data-jelly-motion='still']).
+   - Only transform and opacity move. E3's mark is a static repaint of one row's background.
+   - Scroll-linked rules write the animation longhands, never the shorthand: Lightning CSS folds a shorthand and a
+     timeline into one declaration browsers drop (lib/__tests__/scroll-timeline-minify.test.ts).
+   - Native scrolling only: nothing here listens to the wheel or touch, and nothing pins or hides content.
+   - Colours are tokens; the pencil (--rr-pencil-ink) is the reader's own hand only: probe, readouts, ticks for "not". */
+
+/* Read by effects.ts so the script never reads the Still setting itself: 1 when motion is on. */
+.rr { --rr-fx-motion: 1; --rr-fx-draw: 30svh; --rr-fx-ease: cubic-bezier(0.22, 0.61, 0.36, 1); }
+:root[data-jelly-motion='still'] .rr { --rr-fx-motion: 0; }
+@media (prefers-reduced-motion: reduce) { .rr { --rr-fx-motion: 0; } }
+
+/* ── E1 measured strokes draw at one rate ──
+   Each row of a drawn list is its own view timeline. A stroke starts when its row is wholly in view and ends
+   value × 30svh of scrolling later, so every stroke grows at the same px per px of scroll and a longer value takes
+   visibly longer: the drawing compares the magnitudes. Strokes in the first screen are already drawn. Where scroll
+   timelines are missing, notation.css's one-shot draw-in stays; under Still nothing draws (it is drawn). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-jelly-motion='still']) .rr .rr-draw > li {
+      view-timeline-name: --rr-fx-row;
+      view-timeline-axis: block;
+    }
+    :root:not([data-jelly-motion='still']) .rr .rr-draw > li .rr-measure__v,
+    :root:not([data-jelly-motion='still']) .rr .rr-draw > li.rx-cv-row .rx-cv-live {
+      animation-name: rr-fx-measure;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-delay: 0s;
+      animation-timeline: --rr-fx-row;
+      animation-range: entry 100% entry calc(100% + var(--v, 1) * var(--rr-fx-draw));
+    }
+    /* the carried part continues the live part at the same rate, so a score is drawn as one stroke (li.rx-cv-row
+       outweighs r-index.css's one-shot draw, which loads after this sheet) */
+    :root:not([data-jelly-motion='still']) .rr .rr-draw > li.rx-cv-row .rx-cv-carried {
+      animation-name: rr-fx-measure;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-delay: 0s;
+      animation-timeline: --rr-fx-row;
+      animation-range: entry calc(100% + var(--o, 0) * var(--rr-fx-draw)) entry calc(100% + (var(--o, 0) + var(--v, 1)) * var(--rr-fx-draw));
+    }
+  }
+}
+@keyframes rr-fx-measure { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ── E2 the reading stroke ──
+   The hair under the running head becomes a content stroke from the reading start; its length is the share of the
+   page read, and each section heading hangs a tick from it (placed by effects.ts). Shown only where scroll timelines
+   exist and motion is on: under Still the native scrollbar says the same, so nothing is lost. */
+.rr .rr-fx-read { display: none; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: var(--rr-c); pointer-events: none; }
+.rr .rr-fx-read > i { position: absolute; inset: 0; background: var(--rr-ink); transform: scaleX(0); transform-origin: 0 50%; }
+.rr .rr-fx-read > i:dir(rtl) { transform-origin: 100% 50%; }
+.rr .rr-fx-read > b {
+  position: absolute; inset-block-start: var(--rr-c); inset-inline-start: var(--rr-fx-p); inline-size: 2px; block-size: 6px;
+  margin-inline-start: -1px; background: var(--rr-ink);
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-jelly-motion='still']) .rr .rr-fx-read { display: block; }
+    :root:not([data-jelly-motion='still']) .rr .rr-fx-read > i {
+      animation-name: rr-fx-measure;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+    }
+  }
+}
+
+/* ── E3 the row is asserted ──
+   Hovered or focused, a result takes the page's judgement bar at the trunk, where its branch leaves: "this work falls
+   under the concept". The mark is the row's own background (no box, no transform, no transition), so it costs one
+   repaint of one row and Still needs no other path. The title's underline thickens. */
+.rr .rr-xrow { --rr-fx-assert: linear-gradient(var(--rr-ink), var(--rr-ink)) left 0 top 19px / var(--rr-j) 24px no-repeat; }
+.rr .rr-xrow:dir(rtl) { --rr-fx-assert: linear-gradient(var(--rr-ink), var(--rr-ink)) right 0 top 19px / var(--rr-j) 24px no-repeat; }
+@media (hover: hover) {
+  .rr .rr-xrow:hover { background: var(--rr-fx-assert); }
+  .rr .rr-xrow:hover .rr-xrow-title a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.18em; }
+}
+.rr .rr-xrow:focus-within { background: var(--rr-fx-assert); }
+
+/* ── E4 the rank probe (RIndexPage.tsx) ──
+   Point at paper k: a pencil line stands at score k across rows 1 to k, and every row whose score falls short of k
+   takes the tick for "not". The readout says why r is or is not k. */
+.rr .rx-cv { position: relative; }
+.rr .rr-fx-probe {
+  position: absolute; inset-block-start: 0; inset-inline-start: 0; inline-size: 2px; block-size: 1px;
+  background: var(--rr-pencil-ink); transform-origin: 50% 0; opacity: 0; pointer-events: none;
+  transform: translateX(var(--rr-fx-x, 0px)) scaleY(var(--rr-fx-h, 1));
+}
+.rr .rr-fx-probe:dir(rtl) { transform: translateX(calc(-1 * var(--rr-fx-x, 0px))) scaleY(var(--rr-fx-h, 1)); }
+.rr .rx-cv[data-rr-fx-k] .rr-fx-probe { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-jelly-motion='still']) .rr .rr-fx-probe { transition: transform 160ms var(--rr-fx-ease), opacity 100ms linear; }
+}
+.rr .rx-cv-row[data-rr-fx-fail] .rx-cv-score::before {
+  content: ''; display: inline-block; inline-size: 11px; block-size: 7px; margin-inline-end: 6px; vertical-align: 0.18em;
+  border-block-start: 2px solid var(--rr-pencil-ink); border-inline-end: 2px solid var(--rr-pencil-ink);
+}
+.rr .rx-cv-row[data-rr-fx-k] .rx-cv-title { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .rr-fx-cv-read {
+  position: sticky; inset-block-start: calc(var(--rr-top) + 20px); margin: 18px 0 0; min-block-size: 3em;
+  padding-inline-start: 26px; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); max-inline-size: 44ch;
+}
+.rr .rr-fx-cv-read:not(:empty)::before {
+  content: ''; position: absolute; inset-inline-start: 0; inset-block-start: 0.7em; inline-size: 16px; block-size: var(--rr-c);
+  background: var(--rr-pencil-ink);
+}
+/* a phone: the readout becomes a bar at the foot of the viewport while a row is probed, gone when it is not */
+@media (max-width: 860px) {
+  .rr .rr-fx-cv-read {
+    position: fixed; inset-block: auto calc(0px + var(--vv-follow, 0px)); inset-inline: 0; z-index: 30; margin: 0; max-inline-size: none; min-block-size: 0;
+    padding: 10px var(--rr-pad) calc(10px + env(safe-area-inset-bottom, 0px)); padding-inline-start: calc(var(--rr-pad) + 26px);
+    background: var(--rr-ground); border-block-start: var(--rr-h) solid var(--rr-rule);
+  }
+  .rr .rr-fx-cv-read:empty { display: none; }
+  .rr .rr-fx-cv-read:not(:empty)::before { inset-inline-start: var(--rr-pad); inset-block-start: calc(10px + 0.7em); }
+}
+
+/* ── E6 the judgement condenses into the running head ──
+   The page's judgement (`data-rr-judge`) drifts up and gives way as it leaves under the head, and the head carries it
+   after the page's kind mark. Without scroll timelines, or under Still, the head's copy simply appears once its
+   source has gone (effects.ts sets data-rr-fx-judged). The head copy is aria-hidden: the heading itself is unchanged. */
+:root { timeline-scope: --rr-fx-judge; }
+.rr [data-rr-judge] { view-timeline-name: --rr-fx-judge; view-timeline-axis: block; view-timeline-inset: var(--rr-top) 0px; }
+.rr .rr-fx-judge {
+  display: none; align-items: baseline; gap: 8px; min-inline-size: 0; max-inline-size: 34ch; margin: 0 auto;
+  font-size: var(--rr-type-s); white-space: nowrap; opacity: 0; pointer-events: none;
+}
+.rr .rr-fx-judge:not(:empty) { display: flex; }
+.rr .rr-fx-judge-mark { font-size: 19px; flex: none; }
+.rr .rr-fx-judge-words { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; font-weight: var(--rr-w-label); }
+.rr[data-rr-fx-judged] .rr-fx-judge { opacity: 1; }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-jelly-motion='still']) .rr .rr-fx-judge {
+      animation-name: rr-fx-judge-in;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --rr-fx-judge;
+      animation-range: exit 0% exit 100%;
+    }
+    :root:not([data-jelly-motion='still']) .rr [data-rr-judge] {
+      animation-name: rr-fx-judge-out;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --rr-fx-judge;
+      animation-range: exit 0% exit 100%;
+      transform-origin: 0 0;
+    }
+    :root:not([data-jelly-motion='still']) .rr [data-rr-judge]:dir(rtl) { transform-origin: 100% 0; }
+  }
+}
+@keyframes rr-fx-judge-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rr-fx-judge-out { from { transform: none; } to { transform: translateY(-8px) scale(0.96); } }
+/* the head has room beside the nav from 1180px; a phone has none, so there the judgement takes the logo's words and
+   the tee stays */
+@media (min-width: 861px) and (max-width: 1179px) { .rr .rr-fx-judge { display: none !important; } }
+@media (max-width: 860px) {
+  .rr .rr-bar-in { position: relative; }
+  .rr .rr-fx-judge {
+    position: absolute; inset-inline-start: 32px; inset-block: 0; align-items: center; margin: 0;
+    max-inline-size: calc(100% - 32px - 150px); background: var(--rr-ground);
+  }
+  .rr[data-rr-fx-judged] .rr-brand-name { opacity: 0; }
+}
+
+/* ── E7 the loupe over a plate (effects.ts) ──
+   A 2x reading glass, drawn as a ring with a stroke for its handle, follows a fine pointer over a plate. It magnifies
+   the plate's own mask in the plate's own ink and leaf. Not on touch, not under Still. */
+@media (pointer: fine) { .rr [data-plate] .rr-plate-img { cursor: crosshair; } }
+.rr .rr-fx-lens {
+  position: fixed; inset-block-start: 0; inset-inline-start: 0; z-index: 40; pointer-events: none; display: none;
+  inline-size: var(--rr-fx-d); block-size: var(--rr-fx-d); direction: ltr;
+}
+.rr .rr-fx-lens.rr-fx-on { display: block; }
+.rr .rr-fx-lens-ring {
+  position: absolute; inset: 0; border-radius: 50%; corner-shape: round; overflow: hidden;
+  border: var(--rr-c) solid var(--rr-ink); box-shadow: 0 0 0 3px var(--rr-ground); background: var(--rr-ground);
+  opacity: 0; transform: scale(0.86); transition: opacity 150ms ease-out, transform 150ms ease-out;
+}
+.rr .rr-fx-lens.rr-fx-shown .rr-fx-lens-ring { opacity: 1; transform: none; }
+.rr .rr-fx-lens-plate { position: absolute; inset-block-start: 0; inset-inline-start: 0; display: block; }
+html.style-graphite .rr .rr-fx-lens-plate[data-tone='tonal'] .rr-plate-img { background: var(--rr-plate-paper); }
+.rr .rr-fx-lens::after {
+  content: ''; position: absolute; inline-size: 30px; block-size: 3px; background: var(--rr-ink); box-shadow: 0 0 0 2px var(--rr-ground);
+  inset-inline-start: calc(50% + var(--rr-fx-d) * 0.354 - 1px); inset-block-start: calc(50% + var(--rr-fx-d) * 0.354 + 8px);
+  transform: rotate(45deg); transform-origin: 0 50%; opacity: 0; transition: opacity 150ms ease-out;
+}
+.rr .rr-fx-lens.rr-fx-shown::after { opacity: 1; }
+:root[data-jelly-motion='still'] .rr .rr-fx-lens { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .rr .rr-fx-lens { display: none !important; } }
+@media print { .rr .rr-fx-lens, .rr .rr-fx-read, .rr .rr-fx-judge { display: none !important; } }

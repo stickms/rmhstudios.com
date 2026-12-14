@@ -122,3 +122,16 @@ export function interFontFaces(): SatoriFont[] {
     style: 'normal' as const,
   }));
 }
+
+/** Literata 400 and 600 and the KaTeX math face ("Formula"): the RMH Research cards, drawn in the microsite's own hand. */
+export const OG_FONT_LITERATA = 'Literata';
+export const OG_FONT_FORMULA = 'Formula';
+
+export function researchFontFaces(): { name: string; data: Buffer; weight: 400 | 600; style: 'normal' | 'italic' }[] {
+  return [
+    { name: OG_FONT_LITERATA, data: readFont('Literata-400.ttf'), weight: 400, style: 'normal' },
+    { name: OG_FONT_LITERATA, data: readFont('Literata-600.ttf'), weight: 600, style: 'normal' },
+    // KaTeX Math Italic is italic by design; it is registered as the roman so the kind marks pick it up as drawn.
+    { name: OG_FONT_FORMULA, data: readFont('KaTeXMath-Italic.ttf'), weight: 400, style: 'normal' },
+  ];
+}

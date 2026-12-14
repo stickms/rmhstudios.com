@@ -16,6 +16,7 @@ import type {
   startRIndexBody,
   suggestQuery,
 } from './scholar/schemas';
+import type { countQuery } from './scholar/schemas';
 import type {
   FieldRef,
   ListMode,
@@ -149,3 +150,42 @@ export const suggestApi = endpoint<{
   query: z.infer<typeof suggestQuery>;
   res: { suggestions: Suggestion[] };
 }>()({ method: 'GET', path: '/api/research/suggest' });
+
+/**
+ * A paper's time: how many works citing it, and how many works it cites, per publication year (two
+ * `group_by=publication_year` calls, one credit each, kept 24 hours). `mode: 'uncounted'` when the credit gate
+ * refused both or the record has no OpenAlex id: the page draws the uncounted stub and `until` says when to ask again.
+ */
+export interface WorkTimeResponse {
+  mode: 'full' | 'uncounted';
+  citing: { year: number; count: number }[];
+  references: { year: number; count: number }[];
+  /** ISO time OpenAlex was read for these counts. */
+  readAt: string | null;
+  until: string | null;
+}
+
+export const workTimeApi = endpoint<{
+  query: z.infer<typeof idQuery>;
+  res: WorkTimeResponse;
+}>()({ method: 'GET', path: '/api/research/work/time' });
+
+/**
+ * How many works fall under some conditions, for the composer's live counts. `basis` says what was counted:
+ * 'titles' (OpenAlex's free title match, so the words count works whose title matches), 'filters' (a field, years,
+ * open access or a type, counted by OpenAlex for one credit) or 'pubmed' (PubMed's own count). `count` is null when
+ * it is not counted: `reason` 'budget' (the credit gate is closed) or 'source' (the source cannot count that
+ * condition). The page draws a null count as the uncounted stub and never as a length.
+ */
+export interface CountResponse {
+  count: number | null;
+  /** ISO time the source was read. */
+  readAt: string;
+  basis: 'titles' | 'filters' | 'pubmed';
+  reason?: 'budget' | 'source';
+}
+
+export const countApi = endpoint<{
+  query: z.infer<typeof countQuery>;
+  res: CountResponse;
+}>()({ method: 'GET', path: '/api/research/count' });

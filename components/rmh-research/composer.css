@@ -1,0 +1,154 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   RMH Research — the composer (Concept-script). A question written under a
+   judgement bar, and under it the question drawn as a concept: each condition a
+   branch from the stroke, a measured stroke for the works that remain on one
+   linear scale (Port-Royal's law, drawn as you type), the uncounted stub where
+   a count is not read. The markup is Composer.tsx and ComposerTree.tsx; the
+   strokes themselves are notation.css's (.rr-tree, .rr-branch, .rr-measure,
+   .rr-stub, .rr-arg). Loaded by the layout route, since every page has a way in.
+
+   Variants (data-variant): home (the large field and the worked example), search
+   (the question band; on a phone the tree folds to one formula line), bare (the
+   field alone, in the sheets and on pages that only need a way in).
+
+   Logical properties throughout, so Arabic mirrors; every growing stroke comes
+   from notation.css's one-shot draw-in. Nothing here animates or loops.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.rr .cp { position: relative; display: grid; inline-size: 100%; }
+.rr .cp > * { min-inline-size: 0; }
+
+/* ════ THE QUESTION: bar, stroke, field, Search ════ */
+.rr .cp-row {
+  position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; column-gap: 0;
+}
+.rr .cp-bar { display: block; inline-size: var(--rr-j); block-size: 76px; background: var(--rr-ink); }
+.rr .cp-stroke { display: block; inline-size: calc(var(--rr-gut) - var(--rr-j)); block-size: var(--rr-c); background: var(--rr-ink); }
+.rr .cp-slot { position: relative; display: flex; align-items: center; min-inline-size: 0; }
+/* inline-size 0 and flex 1: the field takes the room the row has and asks for none, so a Literata size can never widen
+   the grid track past a 390px frame */
+.rr .cp-input {
+  flex: 1 1 auto; inline-size: 0; min-inline-size: 0; border: 0; border-radius: 0; border-block-end: var(--rr-h) solid var(--rr-rule);
+  background: transparent; color: var(--rr-ink); caret-color: var(--rr-ink);
+  font-family: inherit; font-size: clamp(24px, 3.1vw, 40px); font-weight: 380; line-height: 1.2; letter-spacing: -0.012em;
+  padding-block: 12px 10px; padding-inline: 10px 4px; text-overflow: ellipsis;
+}
+.rr .cp-input::placeholder { color: var(--rr-ink3); opacity: 1; }
+.rr .cp-input::-webkit-search-cancel-button,
+.rr .cp-input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.rr .cp-input:focus { outline: none; }
+.rr .cp-slot:has(.cp-input:focus-visible) { outline: 2px solid var(--rr-ink); outline-offset: 4px; }
+.rr .cp-go { margin-inline-start: 14px; min-block-size: 56px; padding-inline: 22px; font-size: var(--rr-type-m); }
+.rr .cp-kbd { border-color: currentColor; color: inherit; opacity: 0.85; }
+
+.rr .cp[data-variant='search'] .cp-bar { block-size: 58px; }
+.rr .cp[data-variant='search'] .cp-input { font-size: clamp(22px, 2.6vw, 34px); padding-block: 8px; }
+.rr .cp[data-variant='search'] .cp-go { min-block-size: 48px; }
+.rr .cp[data-variant='bare'] .cp-bar { block-size: 48px; }
+.rr .cp[data-variant='bare'] .cp-stroke { inline-size: 22px; }
+.rr .cp[data-variant='bare'] .cp-input { font-size: var(--rr-type-l); padding-block: 6px; }
+.rr .cp[data-variant='bare'] .cp-go { min-block-size: 44px; padding-inline: 16px; margin-inline-start: 10px; }
+.rr .cp[data-variant='bare'] .cp-kbd { display: none; }
+.rr .cp[data-variant='bare'][data-compact] .cp-input { font-size: var(--rr-type-m); }
+
+.rr .cp-hint { margin: 8px 0 0; padding-inline-start: calc(var(--rr-gut) + 10px); font-size: var(--rr-type-s); color: var(--rr-ink2); min-block-size: 22px; }
+.rr .cp-hint b { color: var(--rr-ink); font-weight: var(--rr-w-label); }
+
+/* ════ AN IDENTIFIER: a name, not a concept ════ */
+.rr .cp-ident { display: grid; gap: 8px; margin-block-start: 6px; padding-inline-start: calc(var(--rr-gut) * 0.5 + 30px); }
+.rr .cp-ident-row { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; font-size: var(--rr-type-xl); overflow-wrap: anywhere; }
+.rr .cp-ident-row small { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+
+/* ════ THE TREE ════ */
+.rr .cp-tree { margin-block-start: 0; }
+.rr .cp-drawn .rr-tree { --rr-nt-tx: calc(var(--rr-gut) * 0.5); --rr-nt-arm: 30px; }
+.rr .cp-drawn .rr-tree--lead > .rr-branch:first-child::before { inset-block-start: -29px; }
+.rr .cp .rr-branch { align-items: center; min-block-size: 46px; }
+.rr .cp-cond {
+  display: grid; grid-template-columns: minmax(0, 16em) minmax(0, 1fr) 7.5em 4.4em; align-items: center; gap: 0 18px; inline-size: 100%;
+  min-inline-size: 0;
+}
+.rr .cp-lab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-inline-size: 0; font-size: var(--rr-type-l); line-height: 1.3; }
+.rr .cp-pre { color: var(--rr-ink2); font-size: var(--rr-type-s); }
+.rr .cp-term { font-weight: 600; overflow-wrap: anywhere; }
+.rr .cp-meas { min-inline-size: 0; }
+.rr .cp-meas .rr-measure__track { min-inline-size: 0; }
+.rr .cp-meas[data-state='uncounted'] { flex-wrap: wrap; row-gap: 0; }
+.rr .cp-n { font-size: var(--rr-type-m); text-align: end; font-variant-numeric: lining-nums tabular-nums; min-inline-size: 7ch; }
+.rr .cp-n small { display: block; font-size: var(--rr-type-xs); color: var(--rr-ink2); line-height: 1.2; }
+.rr .cp-ops { grid-column: 4; display: flex; justify-content: flex-end; }
+.rr .cp-drop {
+  display: inline-grid; place-items: center; min-inline-size: 44px; min-block-size: 44px; padding-inline: 6px; background: none; border: 0; cursor: pointer;
+  color: var(--rr-ink2); font-size: var(--rr-type-s); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+}
+.rr .cp-drop:is(:hover, :focus-visible) { color: var(--rr-ink); text-decoration-thickness: 2px; }
+
+/* the reader's pencil: a field, years, open access. Only --rr-on-pencil text sits on it (notation.css .rr-arg). */
+.rr .cp-arg { font-size: var(--rr-type-l); line-height: 1.3; }
+.rr .cp-arg--static { display: inline-block; min-block-size: 0; padding-block: 2px; }
+.rr select.cp-arg {
+  appearance: none; min-block-size: 44px; max-inline-size: 100%; padding-inline: 0.22em 1.4em;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 0.75em) 55%, calc(100% - 0.45em) 55%; background-size: 0.3em 0.3em; background-repeat: no-repeat; background-color: var(--rr-pencil);
+}
+.rr:dir(rtl) select.cp-arg { padding-inline: 1.4em 0.22em; background-position: 0.45em 55%, 0.75em 55%; }
+.rr .cp-arg option, .rr .cp-arg optgroup { background: var(--rr-ground); color: var(--rr-ink); }
+.rr button.cp-arg--btn { display: inline-flex; align-items: center; }
+
+/* years: two fields and Apply years, in place under the branch */
+.rr .cp-years { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; padding-block: 6px 10px; }
+.rr .cp-years-f { display: grid; gap: 4px; }
+.rr .cp-years-f label { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+.rr .cp-years-f .rr-input { inline-size: 7.5em; font-variant-numeric: lining-nums tabular-nums; }
+
+/* Add a condition: a dashed branch, a word that opens a short list of what can still be added */
+.rr .cp-cond--add { grid-template-columns: minmax(0, 1fr); }
+.rr .cp-add { min-block-size: 44px; padding: 0; background: none; border: 0; cursor: pointer; font-size: var(--rr-type-m); font-weight: 560; text-decoration: underline; text-underline-offset: 0.18em; }
+.rr .cp-add-hint { max-inline-size: 28ch; }
+.rr .cp-add-menu { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; padding: 0; list-style: none; }
+.rr .cp-add-opt { min-block-size: 44px; padding-inline: 4px; background: none; border: 0; cursor: pointer; font-size: var(--rr-type-s); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .cp-add-opt:is(:hover, :focus-visible) { text-decoration-thickness: 2px; }
+
+.rr .cp-foot { padding-inline-start: calc(var(--rr-gut) * 0.5 + 30px); margin-block-start: 14px; display: grid; gap: 2px; }
+.rr .cp-cap { margin: 0; font-size: var(--rr-type-m); }
+.rr .cp-basis { margin: 8px 0 0; font-size: var(--rr-type-s); color: var(--rr-ink2); max-inline-size: 62ch; }
+.rr .cp-legend { margin-block-start: 10px; }
+
+/* ════ THE FOLDED FORMULA (a phone, after a search) ════ */
+.rr .cp-fold { display: none; margin: 12px 0 0; }
+.rr .cp-fold-f { display: inline-flex; align-items: baseline; gap: 8px; min-inline-size: 0; font-size: var(--rr-type-m); line-height: 1.35; }
+.rr .cp-fold-f .rr-tee { align-self: center; }
+.rr .cp-fold-n { font-variant-numeric: lining-nums tabular-nums; color: var(--rr-ink2); font-size: var(--rr-type-s); white-space: nowrap; }
+.rr .cp-edit {
+  min-block-size: 44px; min-inline-size: 44px; padding-inline: 8px; background: none; border: 0; cursor: pointer; font-size: var(--rr-type-s); font-weight: 560;
+  text-decoration: underline; text-underline-offset: 0.18em;
+}
+
+/* ════ A PHONE ════ */
+@media (max-width: 640px) {
+  .rr .cp-row { grid-template-columns: auto auto minmax(0, 1fr); }
+  .rr .cp-bar { block-size: 60px; }
+  .rr .cp[data-variant='search'] .cp-bar { block-size: 52px; }
+  .rr .cp[data-variant='home'] .cp-go { grid-column: 1 / -1; margin: 14px 0 0; inline-size: 100%; justify-content: center; }
+  /* on the search page the button stays on the field's line, so the first result is not pushed down */
+  .rr .cp:is([data-variant='search'], [data-variant='bare']) .cp-row { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+  .rr .cp[data-variant='bare'] .cp-go { padding-inline: 12px; margin-inline-start: 6px; }
+  .rr .cp[data-variant='search'] .cp-go { margin-inline-start: 8px; padding-inline: 14px; }
+  .rr .cp[data-variant='search'] .cp-kbd { display: none; }
+  .rr .cp-drawn .rr-tree { --rr-nt-mid: 23px; }
+  .rr .cp .rr-branch { align-items: flex-start; padding-block: 5px; }
+  .rr .cp-cond { grid-template-columns: minmax(0, 1fr) 5.4em; gap: 2px 8px; }
+  .rr .cp-lab { font-size: var(--rr-type-m); }
+  .rr .cp-n { grid-column: 2; grid-row: 1; }
+  .rr .cp-meas { grid-column: 1; grid-row: 2; margin-block-end: 6px; }
+  .rr .cp-ops { grid-column: 2; grid-row: 2; align-self: center; }
+  .rr .cp-drawn .rr-tree--lead > .rr-branch:first-child::before { inset-block-start: -30px; }
+  /* after a search the tree is the formula, opened in place by Edit */
+  .rr .cp-fold { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding-inline-start: 4px; }
+  .rr .cp-tree[data-fold]:not([data-edit]) { display: none; }
+}
+
+/* ════ FORCED COLOURS ════ */
+@media (forced-colors: active) {
+  .rr :is(.cp-bar, .cp-stroke) { forced-color-adjust: none; background: CanvasText; }
+}

@@ -52,7 +52,7 @@ export interface VentureEntry {
 
 /**
  * The drawer's order is the alternation rule (a light folder beside a dark one, so neighbours never merge), not a
- * ranking: Capital (paper), Datacenter (graphite), Adaptive (chart paper), Deeplink (lapis), Research (vellum),
+ * ranking: Capital (paper), Datacenter (graphite), Adaptive (chart paper), Deeplink (lapis), Research (offprint),
  * PMC (black), Elections (newsprint).
  */
 export const VENTURES: readonly VentureEntry[] = [

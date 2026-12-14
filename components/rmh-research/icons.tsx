@@ -189,3 +189,74 @@ export const TagIcon = (p: IconProps) => (
     <circle cx="8" cy="8" r="1.4" />
   </Svg>
 );
+
+// ── the notation's signs (Concept-script, 2026-12) ───────────────────────
+//
+// Drawn by us on an 18-unit grid with square ends, in the weights of the small ⊢ in notation.css: the content stroke
+// at 1.5 and the judgement bar at 2.5, so a sign beside 15 to 17px Literata reads as part of the notation. The
+// signs ≠ and ∴ are drawn, never typed, so a missing glyph can never break them. Decorative here (`aria-hidden`):
+// the control or the <Differs>/<Therefore> wrapper in notation.tsx gives each its words.
+//
+// Phase B retires, with the pages that still use them: MenuIcon (the phone menu becomes the word "Index"),
+// SparkIcon, BookmarkIcon (Keep is ∈), QuoteIcon (Cite), LockIcon and UnlockIcon (a lock is said in words, open
+// access is a filled square and words), BranchIcon, FilterIcon and AlertIcon (an error is a tick and a sentence),
+// SearchIcon, ArrowIcon and ChevronIcon (the composer and the drawn caret), PersonIcon. CopyIcon and ExternalIcon
+// are redrawn on this grid when the paper page is rebuilt.
+
+const NT_STROKE = 1.5;
+const NT_BAR = 2.5;
+
+type SignProps = Omit<SVGProps<SVGSVGElement>, 'width' | 'height'> & { size?: number | string };
+
+function Sign({ size = 18, box = 18, children, ...rest }: SignProps & { box?: number; children: React.ReactNode }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${box} ${box}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={NT_STROKE}
+      strokeLinecap="square"
+      aria-hidden="true"
+      focusable="false"
+      {...rest}
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** Read: ↦, the judgement bar and a stroke that goes into the text. It points, so it mirrors in Arabic. */
+export const ReadIcon = ({ className, ...p }: SignProps) => (
+  <Sign {...p} className={className ? `rr-ico-flip ${className}` : 'rr-ico-flip'}>
+    <path d="M3 5v8" strokeWidth={NT_BAR} />
+    <path d="M3 9h11M10.5 5.5 14 9l-3.5 3.5" />
+  </Sign>
+);
+/** Cite: two short strokes, a closing quotation drawn in the notation's weight. */
+export const CiteIcon = (p: SignProps) => (
+  <Sign {...p}>
+    <path d="M5 5v4l-1.5 4M11 5v4l-1.5 4" />
+  </Sign>
+);
+/** Keep: ∈, put this object in your library. */
+export const KeepIcon = (p: SignProps) => (
+  <Sign {...p}>
+    <path d="M14 4.5H8.5a4.5 4.5 0 0 0 0 9H14M5 9h8" />
+  </Sign>
+);
+/** Differs: ≠, two counts that should agree and do not. Drawn on a 20-unit grid to sit beside 24px values. */
+export const DiffersIcon = ({ size = 20, ...p }: SignProps) => (
+  <Sign {...p} size={size} box={20}>
+    <path d="M4 8h12M4 12h12M13 4 7 16" />
+  </Sign>
+);
+/** Therefore: ∴, three points; RMH worked this out. */
+export const ThereforeIcon = ({ size = 18, ...p }: SignProps) => (
+  <Sign {...p} size={size} stroke="none" fill="currentColor">
+    <circle cx="9" cy="4.5" r="1.7" />
+    <circle cx="4.25" cy="13" r="1.7" />
+    <circle cx="13.75" cy="13" r="1.7" />
+  </Sign>
+);

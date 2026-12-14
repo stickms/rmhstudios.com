@@ -1,11 +1,14 @@
 /**
- * Open a PDF from this device in the same reader. The file is read by the browser and never sent anywhere: there is
- * no upload, so it works for a paper behind a paywall the reader has access to, or a draft that is not public.
+ * Open a PDF from this device in the same reader (FINAL.md section 8.8, "Local reader"). The file is read by the
+ * browser and never sent anywhere: there is no upload, so it works for a paper behind a paywall the reader has access
+ * to, or a draft that is not public. The drop zone is drawn as an empty sheet with its judgement bar, and is also the
+ * button. The open file gets the same desk; its dock holds the page field.
  */
 import { useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Trail } from '../chrome';
-import { UploadIcon } from '../icons';
+import { KindMark } from '../notation';
+import { Plate } from '../Plate';
+import { ReaderNot } from './not';
 import type { PdfSource } from './pdfjs';
 import { usePdfViewer } from './useViewer';
 
@@ -49,15 +52,22 @@ export default function LocalReaderPage() {
     return (
       <>
         <header className="rd-head">
-          <div className="rr-wrap">
-            <Trail steps={[{ label: t('rr-rd-local-crumb', { defaultValue: 'Your PDF' }) }]} />
-            <div className="rd-head-row">
-              <h1 className="rd-title">{file.name}</h1>
+          <div className="rr-wrap rd-head-in">
+            <span className="rd-back">
+              <span className="rr-tee rr-tee--sm" aria-hidden="true" />
+              {t('rr-rd-local-crumb', { defaultValue: 'Your PDF' })}
+            </span>
+            <div className="rd-head-title">
+              <h1 className="rd-title">
+                <bdi dir="auto">{file.name}</bdi>
+              </h1>
+              <p className="rd-meta">{t('rr-rd-local-private', { defaultValue: 'Read in your browser. The file has not left this device.' })}</p>
+            </div>
+            <div className="rd-head-acts">
               <button type="button" className="rr-btn rr-btn--sm" onClick={() => setFile(null)}>
                 {t('rr-rd-local-another', { defaultValue: 'Open another' })}
               </button>
             </div>
-            <p className="rd-meta">{t('rr-rd-local-private', { defaultValue: 'Read in your browser. The file has not left this device.' })}</p>
           </div>
         </header>
         {Viewer ? (
@@ -69,20 +79,22 @@ export default function LocalReaderPage() {
               setProblem(t('rr-rd-local-broken', { defaultValue: 'The reader could not open that PDF. It may be damaged or locked with a password.' }));
             }}
           />
+        ) : viewerFailed ? (
+          <ReaderNot
+            alert
+            actions={
+              <button type="button" className="rr-btn rr-btn--primary" onClick={retryViewer}>
+                {t('rr-retry', { defaultValue: 'Try again' })}
+              </button>
+            }
+          >
+            {t('rr-rd-chunk-failed', { defaultValue: 'The reader did not load. Check the connection and try again.' })}
+          </ReaderNot>
         ) : (
           <div className="rd">
             <div className="rd-loading" role="status">
               <span className="rd-sheet rd-sheet--ghost" />
-              <p className="rr-label">
-                {viewerFailed
-                  ? t('rr-rd-chunk-failed', { defaultValue: 'The reader did not load. Check the connection and try again.' })
-                  : t('rr-rd-opening', { defaultValue: 'Opening the PDF…' })}
-              </p>
-              {viewerFailed ? (
-                <button type="button" className="rr-btn rr-btn--sm" onClick={retryViewer}>
-                  {t('rr-retry', { defaultValue: 'Try again' })}
-                </button>
-              ) : null}
+              <p className="rr-label">{t('rr-rd-opening', { defaultValue: 'Opening the PDF…' })}</p>
             </div>
           </div>
         )}
@@ -91,9 +103,9 @@ export default function LocalReaderPage() {
   }
 
   return (
-    <div className="rr-wrap">
-      <header className="rr-pagehead">
-        <Trail steps={[{ label: t('rr-rd-local-crumb', { defaultValue: 'Your PDF' }) }]} />
+    <div className="rr-wrap rd-local">
+      <header className="rd-local-head">
+        <KindMark kind="object" detail={t('rr-rdk-local-kind', { defaultValue: 'a PDF from this device' })} />
         <h1 className="rr-h1">{t('rr-rd-local-title', { defaultValue: 'Read a PDF you have' })}</h1>
         <p className="rr-lede">
           {t('rr-rd-local-lede', {
@@ -112,10 +124,6 @@ export default function LocalReaderPage() {
         onDragLeave={() => setOver(false)}
         onDrop={onDrop}
       >
-        <span className="rd-drop-mark" aria-hidden="true">
-          p.
-        </span>
-        <p className="rd-drop-title">{t('rr-rd-local-drop', { defaultValue: 'Drop a PDF here' })}</p>
         <input
           ref={input}
           id="rd-file"
@@ -124,14 +132,26 @@ export default function LocalReaderPage() {
           accept="application/pdf,.pdf"
           onChange={(e) => void take(e.target.files?.[0])}
         />
-        <label htmlFor="rd-file" className="rr-btn rr-btn--primary rr-btn--lg">
-          <UploadIcon />
-          {t('rr-rd-local-choose', { defaultValue: 'Choose a file' })}
+        <label htmlFor="rd-file" className="rd-drop-sheet">
+          <span className="rd-drop-bar" aria-hidden="true" />
+          <span className="rd-drop-title">{t('rr-rdk-open-pdf', { defaultValue: 'Open a PDF' })}</span>
+          <span className="rd-drop-hint">
+            {over ? t('rr-rdk-drop-now', { defaultValue: 'Let go to open it.' }) : t('rr-rd-local-drop', { defaultValue: 'Drop a PDF here' })}
+          </span>
         </label>
-        <p className="rr-status" role="alert">
-          {problem}
-        </p>
       </div>
+      <div className="rd-local-problem" role="alert">
+        {problem ? (
+          <p className="rd-gone-line">
+            <span className="rd-gone-mark" aria-hidden="true">
+              <span className="rd-gone-stroke" />
+              <span className="rr-tick" />
+            </span>
+            <span>{problem}</span>
+          </p>
+        ) : null}
+      </div>
+      <Plate placement="reader" className="rd-plate" />
     </div>
   );
 }

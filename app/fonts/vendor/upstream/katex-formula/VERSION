@@ -1,0 +1,5 @@
+upstream/katex-formula: KaTeX_Main-Regular and KaTeX_Math-Italic from katex@0.18.10 (dist/fonts), the fonts of KaTeX's katex-fonts repository after MathJax's TeX fonts (Computer Modern). Taken 2026-12-13 from the lockfile's katex@0.18.10 (a dependency of mermaid), files copied unchanged.
+KaTeX_Main-Regular.woff2 sha256 c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866 (26,272 bytes)
+KaTeX_Math-Italic.woff2 sha256 7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264 (16,440 bytes)
+Licence: OFL-1.1, read 2026-12-13 in each font's name table (nameID 13 and 14), with Reserved Font Names KaTeX_Main and KaTeX_Math. The npm package's own LICENSE (MIT) covers KaTeX's code, not these fonts.
+Unmodified, so the Reserved Font Names are not engaged. "Formula" is the stylesheet family that joins the two files by unicode-range; it renames nothing inside the fonts. Never subset or edit these files under the KaTeX names: a modified copy must take another name.

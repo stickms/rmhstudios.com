@@ -1,17 +1,22 @@
 /**
- * The ledger's pieces: a row per paper and per researcher, the field chip, the count meter with its inline bar, the
- * open-access mark, the year ruler and the pager. Every list on the site is built from these, so a paper looks the
- * same wherever it appears.
+ * The extension's pieces: a row per paper and per researcher (a branch weighted by citations, the actions as words),
+ * the field chip, the open-access mark, the year ruler (still read by the paper and researcher pages) and the pager.
+ * Every list on the site is built from these, so a paper looks the same wherever it appears.
  */
-import type { ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { summaryToCiteRecord } from '@/lib/rmh-research/cite-record';
 import { fieldById } from '@/lib/rmh-research/scholar/fields';
+import { isWorkAddress } from '@/lib/rmh-research/scholar/ids';
 import { SOURCES } from '@/lib/rmh-research/scholar/sources';
 import type { FieldRef, ResearcherSummary, WorkSummary, WorkVersion, YearCount } from '@/lib/rmh-research/scholar/types';
-import { AlertIcon, PdfIcon, UnlockIcon } from './icons';
+import { CitePanel } from './CitePanel';
+import { CiteIcon, PdfIcon, ReadIcon, UnlockIcon } from './icons';
 import { domainKey, useFieldNames } from './labels';
+import { citationWeight, formatFigure } from './notation';
 import { paperLink } from './paper-link';
+import { KeepButton } from './SaveControl';
 import { useCompact, useListFormat, useNumber } from './shared';
 
 /**
@@ -115,22 +120,24 @@ export function Meter({ value, max, unit }: { value: number; max: number; unit: 
   );
 }
 
-/** "Doudna J, Charpentier E, et al." with each resolved author linked to their page. */
+/** "Doudna J, Charpentier E, et al." with each resolved author linked to their page, every name isolated for bidi. */
 export function Byline({ work, limit = 6 }: { work: Pick<WorkSummary, 'authors' | 'moreAuthors'>; limit?: number }) {
-  const { t } = useTranslation('c-rmh-research');
+  const { t, i18n } = useTranslation('c-rmh-research');
   const shown = work.authors.slice(0, limit);
   const more = work.moreAuthors || work.authors.length > limit;
+  // The Arabic comma between names on an Arabic page.
+  const sep = /^ar(?:-|$)/i.test(i18n.language) ? '\u060c ' : ', ';
   return (
     <span className="rr-row-authors rr-src">
       {shown.map((a, i) => (
         <span key={`${a.id ?? a.name}-${i}`}>
-          {i > 0 ? ', ' : ''}
+          {i > 0 ? sep : ''}
           {a.id ? (
             <Link to="/rmh-research/authors/$authorId" params={{ authorId: a.id }}>
-              {a.name}
+              <bdi dir="auto">{a.name}</bdi>
             </Link>
           ) : (
-            a.name
+            <bdi dir="auto">{a.name}</bdi>
           )}
         </span>
       ))}
@@ -140,36 +147,83 @@ export function Byline({ work, limit = 6 }: { work: Pick<WorkSummary, 'authors' 
 }
 
 /**
- * A paper in a list. A row the index gave thinly (no OpenAlex record behind it) shows only the fields it has. On the
- * joined search it names the indexes that found it, and a merged preprint or published version is one link away.
+ * A paper in a list, as a row of the extension: a branch from the trunk whose weight is its citation class (1 to 9
+ * is 1px, 10 to 99 is 2, 100 to 999 is 3, 1,000 or more is 4), the title (a link, clamped at three lines; its full
+ * text is the accessible name), the byline, the venue, year and type, the access in words, "cited by" as text, and the
+ * three actions as words with drawn signs, always visible: Read here (where the paper may be read here), Cite (a
+ * compact CitePanel under the row) and Keep. A row the index gave thinly shows only the fields it has. On the joined
+ * search it names the indexes that found it, and a merged preprint or published version is one link away.
  */
-export function WorkRow({ work, n, max, i = 0 }: { work: WorkSummary; n?: number; max: number; i?: number }) {
-  const { t } = useTranslation('c-rmh-research');
+export function WorkRow({ work, n, i = 0 }: { work: WorkSummary; n?: number; max?: number; i?: number }) {
+  const { t, i18n } = useTranslation('c-rmh-research');
   const list = useListFormat();
   const pdf = !!work.locations.pdfUrl;
   const version = versionToShow(work);
   const found = [...new Set((work.found ?? []).map((f) => SOURCES[f.source].name))];
+  const [citeOpen, setCiteOpen] = useState(false);
+  const citeBtn = useRef<HTMLButtonElement>(null);
+  const citeId = useId();
+  const weight = citationWeight(work.citedBy);
+  const readHere = work.locations.readable && work.id !== '' && isWorkAddress(work.id);
+  const type = work.type ? work.type.replace(/[-_]/g, ' ') : null;
+  const rec = citeOpen ? summaryToCiteRecord(work) : null;
+
+  // Escape closes the panel and gives focus back to Cite.
+  useEffect(() => {
+    if (!citeOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCiteOpen(false);
+        citeBtn.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [citeOpen]);
+
   return (
-    <li className="rr-row" data-rr-in style={{ ['--i' as string]: i }}>
-      <span className="rr-row-n">{n != null ? String(n).padStart(2, '0') : ''}</span>
-      <div className="rr-row-main">
-        <h3 className="rr-row-title rr-src">
+    <li className="rr-xrow" id={n != null ? `rr-r-${n}` : undefined} data-rr-in data-w={weight} style={{ ['--i' as string]: i }}>
+      <div className="rr-xrow-main">
+        <h3 className="rr-xrow-title rr-src">
           <PaperA id={work.id} landing={work.locations.landingUrl}>
             {work.title || t('rr-untitled', { defaultValue: 'Untitled' })}
           </PaperA>
         </h3>
-        {work.authors.length ? <Byline work={work} /> : null}
-        <div className="rr-row-meta">
+        {work.authors.length ? (
+          <p className="rr-xrow-by">
+            <Byline work={work} />
+          </p>
+        ) : null}
+        <p className="rr-xrow-meta">
+          {n != null ? (
+            <span className="rr-xrow-n rr-num" aria-hidden="true">
+              {formatFigure(n, i18n.language)}
+            </span>
+          ) : null}
           {work.retracted ? (
-            <span className="rr-row-flag">
-              <AlertIcon />
+            <span className="rr-xrow-flag">
+              <span className="rr-tick" aria-hidden="true" />
               {t('rr-row-retracted', { defaultValue: 'Retracted' })}
             </span>
           ) : null}
+          {work.venue ? (
+            <bdi dir="auto" className="rr-src">
+              {work.venue}
+            </bdi>
+          ) : null}
           {work.year ? <span className="rr-num">{work.year}</span> : null}
-          {work.venue ? <span className="rr-src">{work.venue}</span> : null}
-          <FieldChip field={work.field} />
-          {work.locations.isOpenAccess ? <OaMark pdf={pdf} /> : null}
+          {type ? <span>{type}</span> : null}
+          {work.field ? <FieldChip field={work.field} /> : null}
+        </p>
+        <p className="rr-xrow-access">
+          {work.locations.isOpenAccess ? (
+            <span className="rr-xrow-oa">
+              <i className="rr-xrow-sq" aria-hidden="true" />
+              {pdf ? t('rr-xrow-free-pdf', { defaultValue: 'free to read, as a PDF' }) : t('rr-xrow-free', { defaultValue: 'free to read' })}
+            </span>
+          ) : (
+            <span>{t('rr-xrow-publisher', { defaultValue: 'at the publisher' })}</span>
+          )}
           {version ? (
             <PaperA id={version.id} landing={version.url ?? (version.doi ? `https://doi.org/${version.doi}` : null)} className="rr-row-version">
               {version.kind === 'preprint'
@@ -180,57 +234,118 @@ export function WorkRow({ work, n, max, i = 0 }: { work: WorkSummary; n?: number
             </PaperA>
           ) : null}
           {found.length ? <span className="rr-row-found">{t('rr-row-found', { defaultValue: 'Found in {{list}}', list: list(found) })}</span> : null}
+        </p>
+        <div className="rr-xrow-acts">
+          {readHere ? (
+            <Link to="/rmh-research/read/$paperId" params={{ paperId: work.id }} className="rr-xword">
+              <ReadIcon />
+              {t('rr-xrow-read', { defaultValue: 'Read here' })}
+            </Link>
+          ) : null}
+          <button
+            ref={citeBtn}
+            type="button"
+            className="rr-xword"
+            aria-expanded={citeOpen}
+            aria-controls={citeOpen ? citeId : undefined}
+            onClick={() => setCiteOpen((v) => !v)}
+          >
+            <CiteIcon />
+            {t('rr-wk-cite', { defaultValue: 'Cite' })}
+          </button>
+          {work.id ? <KeepButton workId={work.id} rec={summaryToCiteRecord(work)} className="rr-xword rr-xword--keep" /> : null}
         </div>
+        {rec ? (
+          <div id={citeId} className="rr-xrow-cite">
+            <CitePanel rec={rec} headingLevel={3} />
+          </div>
+        ) : null}
       </div>
-      <div className="rr-row-side">
-        {citationsKnown(work) ? <Meter value={work.citedBy} max={max} unit={t('rr-unit-cited', { defaultValue: 'cited' })} /> : null}
-      </div>
+      {citationsKnown(work) ? (
+        <p className="rr-xrow-cited rr-num">
+          {t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: formatFigure(work.citedBy, i18n.language) })}
+        </p>
+      ) : null}
     </li>
   );
 }
 
-export function ResearcherRow({ person, n, max, i = 0 }: { person: ResearcherSummary; n?: number; max: number; i?: number }) {
-  const { t } = useTranslation('c-rmh-research');
-  const num = useNumber();
+/**
+ * A researcher in a list: an object row in the same hand as a paper, with the function line r( name ) = value when
+ * the site has measured them, else the papers and h-index as found.
+ */
+export function ResearcherRow({ person, n, i = 0 }: { person: ResearcherSummary; n?: number; max?: number; i?: number }) {
+  const { t, i18n } = useTranslation('c-rmh-research');
+  const fig = (v: number) => formatFigure(v, i18n.language);
+  const weight = citationWeight(person.citations);
   return (
-    <li className="rr-row" data-rr-in style={{ ['--i' as string]: i }}>
-      <span className="rr-row-n">{n != null ? String(n).padStart(2, '0') : ''}</span>
-      <div className="rr-row-main">
-        <h3 className="rr-row-title rr-src">
+    <li className="rr-xrow" id={n != null ? `rr-r-${n}` : undefined} data-rr-in data-w={weight} style={{ ['--i' as string]: i }}>
+      <div className="rr-xrow-main">
+        <h3 className="rr-xrow-title rr-src">
           <Link to="/rmh-research/authors/$authorId" params={{ authorId: person.id }}>
-            {person.name}
+            <bdi dir="auto">{person.name}</bdi>
           </Link>
         </h3>
-        {person.institution ? <span className="rr-row-authors rr-src">{person.institution.name}</span> : null}
-        <div className="rr-row-meta">
-          <span>{t('rr-works-n', { defaultValue: '{{n}} papers', n: num(person.works) })}</span>
+        {person.institution ? (
+          <p className="rr-xrow-by">
+            <bdi dir="auto" className="rr-src">
+              {person.institution.name}
+            </bdi>
+          </p>
+        ) : null}
+        <p className="rr-xrow-meta">
+          {n != null ? (
+            <span className="rr-xrow-n rr-num" aria-hidden="true">
+              {fig(n)}
+            </span>
+          ) : null}
+          <span>{t('rr-works-n', { defaultValue: '{{n}} papers', n: fig(person.works) })}</span>
           {person.h != null ? <span>{t('rr-h-n', { defaultValue: 'h-index {{n}}', n: person.h })}</span> : null}
           {person.fields.slice(0, 2).map((f) => (
             <FieldChip key={f.id} field={f} />
           ))}
+        </p>
+        {person.r != null ? (
+          <p className="rr-xrow-fn" dir="ltr">
+            <span className="rr-formula" aria-hidden="true">
+              r(
+            </span>
+            <span className="rr-vh">{t('rr-rg-line-of', { defaultValue: 'r-index of' })} </span>
+            <bdi dir="auto">{person.name}</bdi>
+            <span className="rr-formula" aria-hidden="true">
+              ) =
+            </span>
+            <span className="rr-vh"> {t('rr-rg-line-is', { defaultValue: 'is' })} </span>
+            <b className="rr-num">{fig(person.r)}</b>
+          </p>
+        ) : null}
+        <div className="rr-xrow-acts">
+          <Link to="/rmh-research/authors/$authorId" params={{ authorId: person.id }} className="rr-xword">
+            <ReadIcon />
+            {t('rr-xrow-open', { defaultValue: 'Open' })}
+          </Link>
         </div>
       </div>
-      <div className="rr-row-side">
-        <Meter value={person.citations} max={max} unit={t('rr-unit-citations', { defaultValue: 'citations' })} />
-      </div>
+      <p className="rr-xrow-cited rr-num">{t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(person.citations) })}</p>
     </li>
   );
 }
 
-/** A loading ledger: grey rows the shape of real ones. */
+/**
+ * A loading ledger: the rows' own strokes and fixed-height blank lines, so nothing jumps when they arrive. No
+ * spinner and no shimmer: the ink strokes are drawn at rest, the lines are plain blocks.
+ */
 export function LedgerSkeleton({ rows = 6 }: { rows?: number }) {
   const { t } = useTranslation('c-rmh-research');
   return (
-    <ol className="rr-ledger" aria-busy="true" aria-label={t('rr-loading', { defaultValue: 'Loading' })}>
+    <ol className="rr-xrows rr-xrows--wait" aria-busy="true" aria-label={t('rr-loading', { defaultValue: 'Loading' })}>
       {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="rr-row">
-          <span className="rr-row-n" />
-          <div className="rr-row-main">
-            <span className="rr-skel" style={{ width: `${70 - (i % 3) * 12}%`, height: 20 }} />
-            <span className="rr-skel" style={{ width: '40%', marginTop: 8 }} />
-          </div>
-          <div className="rr-row-side">
-            <span className="rr-skel" style={{ width: 90 }} />
+        <li key={i} className="rr-xrow" data-w={(i % 3) + 1}>
+          <div className="rr-xrow-main">
+            <span className="rr-skel rr-xblank" style={{ inlineSize: `${72 - (i % 3) * 12}%`, blockSize: 25 }} />
+            <span className="rr-skel rr-xblank" style={{ inlineSize: '46%', blockSize: 18 }} />
+            <span className="rr-skel rr-xblank" style={{ inlineSize: '34%', blockSize: 18 }} />
+            <span className="rr-xblank" style={{ blockSize: 44 }} />
           </div>
         </li>
       ))}
@@ -238,18 +353,19 @@ export function LedgerSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
+/** The index did not answer: a stroke ending in the tick, one sentence, and Try again. */
 export function SourceError({ onRetry, children }: { onRetry?: () => void; children?: ReactNode }) {
   const { t } = useTranslation('c-rmh-research');
   return (
-    <div className="rr-notice rr-notice--danger" role="alert">
-      <AlertIcon />
+    <div className="rr-fault" role="alert">
+      <span className="rr-fault-mark" aria-hidden="true">
+        <span className="rr-stroke rr-stroke--key" />
+        <span className="rr-tick" />
+      </span>
       <div>
-        <p>
-          {children ??
-            t('rr-source-error', { defaultValue: 'The index did not answer. It is usually back within a minute.' })}
-        </p>
+        <p>{children ?? t('rr-sx-error', { defaultValue: 'The index did not answer. Nothing is cached for this question.' })}</p>
         {onRetry ? (
-          <button type="button" className="rr-btn rr-btn--sm" onClick={onRetry} style={{ marginTop: 10 }}>
+          <button type="button" className="rr-btn rr-btn--sm" onClick={onRetry}>
             {t('rr-retry', { defaultValue: 'Try again' })}
           </button>
         ) : null}

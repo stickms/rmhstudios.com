@@ -99,3 +99,18 @@ const pdfId = z
 export const pdfQuery = z.object({ id: pdfId });
 
 export const pdfPrepareBody = z.object({ id: pdfId });
+
+/**
+ * The composer's count: the filters of a search without its page or order. `q` is the words (at most 300, as in a
+ * search). `source` only changes the answer for `pubmed`, which counts with its own esearch; any other value reads
+ * OpenAlex.
+ */
+export const countQuery = z.object({
+  q: z.string().trim().min(1).max(300).optional(),
+  field: fieldId.optional(),
+  from: year.optional(),
+  to: year.optional(),
+  oa: z.literal('1').optional(),
+  type: z.enum(['article', 'preprint', 'book', 'dataset', 'software']).optional(),
+  source: z.enum(['all', 'openalex', 'crossref', 'pubmed', 'europepmc', 'arxiv', 'datacite']).optional(),
+});

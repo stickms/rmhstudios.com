@@ -16,10 +16,11 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, className, to }: { children?: unknown; className?: string; to?: string }) =>
     createElement('a', { className, href: to }, children as never),
   useRouterState: () => '/rmh-research',
+  useRouter: () => ({ subscribe: () => () => undefined }),
 }));
 
 vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null }) }));
-vi.mock('@/components/rmh-research/SearchBox', () => ({ SearchBox: () => null }));
+vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
 
 const { Foot } = await import('@/components/rmh-research/chrome');
 const { NCBI_COPYRIGHT_URL, NCBI_DISCLAIMER_URL, SOURCE_IDS, SOURCES } = await import('@/lib/rmh-research/scholar/sources');

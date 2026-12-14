@@ -14,7 +14,7 @@ export const Route = createFileRoute('/rmh-research/library')({
       ...buildMeta({
         title: 'Library | RMH Research',
         description:
-          'Your saved papers from any field, with tags, notes and the page you reached, exported to BibTeX, RIS or CSL-JSON.',
+          'The papers you keep from any field, with tags, notes and the page you reached, exported to BibTeX, RIS or CSL-JSON. Kept in this browser until you sign in.',
         path: PATH,
       }),
       { name: 'robots', content: 'noindex, follow' },

@@ -302,3 +302,18 @@ export async function listRegister(q: RegisterQuery): Promise<RegisterPage> {
   });
   return { total, page: q.page, perPage: q.perPage, entries };
 }
+
+/**
+ * The finished r-index of some researchers, by OpenAlex id: what the search page shows beside a name the site has
+ * measured. One indexed read of at most 50 ids; an id with no finished measurement is simply absent.
+ */
+export async function measuredR(ids: readonly string[]): Promise<Map<string, number>> {
+  const wanted = [...new Set(ids.filter((id) => /^A\d{2,12}$/.test(id)))].slice(0, 50);
+  if (!wanted.length) return new Map();
+  const rows = await prisma.researchAuthorMetric.findMany({
+    where: { authorId: { in: wanted }, status: 'done' },
+    select: { authorId: true, r: true },
+    take: 50,
+  });
+  return new Map(rows.map((row) => [row.authorId, row.r]));
+}

@@ -852,6 +852,7 @@ import { route as r_lib_game_api_replays_mine } from '@/lib/game/api/replays.min
 import { route as r_lib_requests_api_requests } from '@/lib/requests/api/requests.server';
 import { route as r_lib_requests_api_requests_id } from '@/lib/requests/api/requests.$id.server';
 import { route as r_lib_requests_api_requests_id_vote } from '@/lib/requests/api/requests.$id.vote.server';
+import { route as r_lib_rmh_research_api_research_count } from '@/lib/rmh-research/api/research.count.server';
 import { route as r_lib_rmh_research_api_research_field } from '@/lib/rmh-research/api/research.field.server';
 import { route as r_lib_rmh_research_api_research_library } from '@/lib/rmh-research/api/research.library.server';
 import { route as r_lib_rmh_research_api_research_library_export } from '@/lib/rmh-research/api/research.library.export.server';
@@ -869,6 +870,7 @@ import { route as r_lib_rmh_research_api_research_sources } from '@/lib/rmh-rese
 import { route as r_lib_rmh_research_api_research_suggest } from '@/lib/rmh-research/api/research.suggest.server';
 import { route as r_lib_rmh_research_api_research_work } from '@/lib/rmh-research/api/research.work.server';
 import { route as r_lib_rmh_research_api_research_work_citations } from '@/lib/rmh-research/api/research.work.citations.server';
+import { route as r_lib_rmh_research_api_research_work_time } from '@/lib/rmh-research/api/research.work.time.server';
 import { route as r_lib_games_api_reviews_id_vote } from '@/lib/games/api/reviews.$id.vote.server';
 import { route as r_lib_rideshare_api_rideshare_directions } from '@/lib/rideshare/api/rideshare.directions.server';
 import { route as r_lib_rideshare_api_rideshare_driver } from '@/lib/rideshare/api/rideshare.driver.server';
@@ -2198,6 +2200,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_requests_api_requests, // /api/requests
   r_lib_requests_api_requests_id, // /api/requests/$id
   r_lib_requests_api_requests_id_vote, // /api/requests/$id/vote
+  r_lib_rmh_research_api_research_count, // /api/research/count
   r_lib_rmh_research_api_research_field, // /api/research/field
   r_lib_rmh_research_api_research_library, // /api/research/library
   r_lib_rmh_research_api_research_library_export, // /api/research/library/export
@@ -2215,6 +2218,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rmh_research_api_research_suggest, // /api/research/suggest
   r_lib_rmh_research_api_research_work, // /api/research/work
   r_lib_rmh_research_api_research_work_citations, // /api/research/work/citations
+  r_lib_rmh_research_api_research_work_time, // /api/research/work/time
   r_lib_games_api_reviews_id_vote, // /api/reviews/$id/vote
   r_lib_rideshare_api_rideshare_directions, // /api/rideshare/directions
   r_lib_rideshare_api_rideshare_driver, // /api/rideshare/driver

@@ -10,11 +10,14 @@
  * The desk bar carries the contents, the page counter, zoom, find, dimming and the download; the paper card
  * (`aside`) sits in the right rail on wide screens and in a sheet on narrow ones.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { readString, writeString } from '@/lib/core/persist';
 import { useArrival } from '../arrive';
-import { CloseIcon, ContentsIcon, CopyIcon, DimIcon, DownloadIcon, SearchIcon, SheetIcon, ZoomInIcon, ZoomOutIcon } from '../icons';
+import { Dock } from '../chrome';
+import { CiteIcon } from '../icons';
+import { formatFigure } from '../notation';
+import { CloseSign, ContentsSign, DimSign, DownloadSign, FindSign, LessSign, MoreSign, PaperSign } from './signs';
 import { foldText, loadPdfjs, openPdf, readOutline, type OutlineEntry, type PdfDocument, type PdfSource, type Pdfjs } from './pdfjs';
 
 export type ReaderFailure = 'password' | 'broken' | 'network';
@@ -34,6 +37,10 @@ export interface PdfViewerProps {
   /** How a copied quote names its source, given its page: "Doudna and Charpentier, 2014, p. 3". */
   quoteSource?: (page: number) => string;
   onFailure?: (kind: ReaderFailure) => void;
+  /** More of the phone dock after the page field: the reader's Cite and Keep. */
+  dock?: ReactNode;
+  /** Bumped by the page (its head's Cite, the dock's Cite) to show the citation: in the rail, or the paper sheet. */
+  citeRequest?: number;
 }
 
 const ZOOMS = [0.5, 0.67, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -72,9 +79,10 @@ function isTyping(el: EventTarget | null): boolean {
   return !!n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName));
 }
 
-/** The page counter: "( 3 / 14 )", with the number a field you can type a page into. */
+/** The page field: "Page 3 of 18", the number a field you can type a page into. On a phone it sits in the dock. */
 function Pager({ page, total, onGo }: { page: number; total: number; onGo: (n: number) => void }) {
-  const { t } = useTranslation('c-rmh-research');
+  const { t, i18n } = useTranslation('c-rmh-research');
+  const id = useId();
   const [draft, setDraft] = useState<string | null>(null);
   return (
     <form
@@ -86,12 +94,11 @@ function Pager({ page, total, onGo }: { page: number; total: number; onGo: (n: n
         setDraft(null);
       }}
     >
-      <span aria-hidden="true">(</span>
-      <label className="rr-vh" htmlFor="rd-page">
+      <label className="rd-pager-k" htmlFor={id}>
         {t('rr-rd-page-field', { defaultValue: 'Page' })}
       </label>
       <input
-        id="rd-page"
+        id={id}
         className="rd-pager-input"
         inputMode="numeric"
         autoComplete="off"
@@ -102,21 +109,21 @@ function Pager({ page, total, onGo }: { page: number; total: number; onGo: (n: n
         size={Math.max(2, String(total).length)}
       />
       <span className="rd-pager-total">
-        <span aria-hidden="true">/</span>
-        <span className="rr-vh">{t('rr-rd-page-of', { defaultValue: 'of' })}</span> {total || '·'}
+        {t('rr-rd-page-of', { defaultValue: 'of' })} {total ? formatFigure(total, i18n.language) : '·'}
       </span>
-      <span aria-hidden="true">)</span>
     </form>
   );
 }
 
-/** A dialog sheet for narrow screens: the contents, or the paper card. */
-function DeskSheet({ label, onClose, children }: { label: string; onClose: () => void; children: ReactNode }) {
+/** A dialog sheet for narrow screens: the contents, or the paper card. `focus` picks what takes focus when it opens. */
+function DeskSheet({ label, onClose, focus, children }: { label: string; onClose: () => void; focus?: string; children: ReactNode }) {
   const { t } = useTranslation('c-rmh-research');
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null;
-    ref.current?.querySelector<HTMLElement>('button, a, input, select, textarea')?.focus();
+    const target = (focus ? ref.current?.querySelector<HTMLElement>(focus) : null) ?? ref.current?.querySelector<HTMLElement>('button, a, input, select, textarea');
+    target?.focus();
+    if (focus && target) target.scrollIntoView({ block: 'start', behavior: 'auto' });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -125,15 +132,19 @@ function DeskSheet({ label, onClose, children }: { label: string; onClose: () =>
       window.removeEventListener('keydown', onKey);
       prev?.focus?.();
     };
-  }, [onClose]);
+  }, [onClose, focus]);
   return (
     <>
       <div className="rr-scrim" onClick={onClose} aria-hidden="true" />
       <div ref={ref} className="rr-sheet rd-sheet-dialog" role="dialog" aria-modal="true" aria-label={label}>
         <div className="rr-sheet-head">
-          <p className="rr-label">{label}</p>
-          <button type="button" className="rr-icon-btn" onClick={onClose} aria-label={t('rr-close', { defaultValue: 'Close' })}>
-            <CloseIcon />
+          <p className="rd-sheet-title">
+            <span className="rr-tee rr-tee--sm" aria-hidden="true" />
+            {label}
+          </p>
+          <button type="button" className="rr-word" onClick={onClose}>
+            <CloseSign />
+            {t('rr-close', { defaultValue: 'Close' })}
           </button>
         </div>
         {children}
@@ -142,8 +153,10 @@ function DeskSheet({ label, onClose, children }: { label: string; onClose: () =>
   );
 }
 
+/** The outline as a tree: each heading a branch off the trunk, deeper headings further in. The heading the reader is
+ *  under is marked by weight, a heavier branch and `aria-current`, never colour alone. */
 function Contents({ outline, page, onGo }: { outline: OutlineEntry[] | null; page: number; onGo: (n: number) => void }) {
-  const { t } = useTranslation('c-rmh-research');
+  const { t, i18n } = useTranslation('c-rmh-research');
   if (outline === null) return <span className="rr-skel" style={{ width: '70%' }} />;
   if (!outline.length) {
     return <p className="rr-mute rd-contents-none">{t('rr-rd-no-outline', { defaultValue: 'This PDF carries no table of contents.' })}</p>;
@@ -156,10 +169,10 @@ function Contents({ outline, page, onGo }: { outline: OutlineEntry[] | null; pag
   return (
     <ol className="rd-contents">
       {outline.map((o, i) => (
-        <li key={`${o.page}-${i}`} data-depth={o.depth}>
+        <li key={`${o.page}-${i}`} data-depth={Math.min(o.depth, 2)}>
           <button type="button" onClick={() => onGo(o.page)} aria-current={i === here ? 'location' : undefined}>
             <span className="rd-contents-title rr-src">{o.title}</span>
-            <span className="rd-contents-page">{o.page}</span>
+            <span className="rd-contents-page rr-num">{t('rr-rd-page-n', { defaultValue: 'p. {{n}}', n: formatFigure(o.page, i18n.language) })}</span>
           </button>
         </li>
       ))}
@@ -167,7 +180,22 @@ function Contents({ outline, page, onGo }: { outline: OutlineEntry[] | null; pag
   );
 }
 
-export default function PdfViewer({ source, title, initialPage, onPage, aside, asideLabel, download, quoteSource, onFailure }: PdfViewerProps) {
+/** What the paper card marks as its citation block, for "show the citation". */
+const CITE_TARGET = '[data-rd-cite]';
+
+export default function PdfViewer({
+  source,
+  title,
+  initialPage,
+  onPage,
+  aside,
+  asideLabel,
+  download,
+  quoteSource,
+  onFailure,
+  dock,
+  citeRequest = 0,
+}: PdfViewerProps) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const arrive = useArrival(status.kind !== 'loading');
@@ -178,7 +206,8 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
   const [page, setPage] = useState(1);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [columnWidth, setColumnWidth] = useState(0);
-  const [sheet, setSheet] = useState<'contents' | 'paper' | null>(null);
+  const [sheet, setSheet] = useState<'contents' | 'paper' | 'cite' | null>(null);
+  const closeSheet = useCallback(() => setSheet(null), []);
   const [findOpen, setFindOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<Hit[]>([]);
@@ -190,6 +219,7 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
   const [said, setSaid] = useState('');
 
   const columnRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLElement>(null);
   const sheetEls = useRef<(HTMLDivElement | null)[]>([]);
   const findRef = useRef<HTMLInputElement>(null);
   const texts = useRef(new Map<number, string>());
@@ -579,6 +609,21 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
     goTo(hits[i]!.page);
   };
 
+  // ── show the citation: in the rail when it is drawn, otherwise in the paper sheet ──
+  const seenCite = useRef(citeRequest);
+  useEffect(() => {
+    if (citeRequest === seenCite.current) return;
+    seenCite.current = citeRequest;
+    const rail = railRef.current;
+    const inRail = rail && rail.offsetParent !== null ? rail.querySelector<HTMLElement>(CITE_TARGET) : null;
+    if (inRail) {
+      inRail.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+      inRail.focus();
+    } else if (aside) {
+      setSheet('cite');
+    }
+  }, [citeRequest, aside]);
+
   // ── keys ───────────────────────────────────────────────────────────────
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -653,36 +698,35 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
 
   if (status.kind === 'failed') return null;
 
+  const pager = <Pager page={page} total={total} onGo={(n) => goTo(n)} />;
+
   return (
     <div className="rd" data-dim={dim ? 'true' : undefined}>
       <div className="rd-desk">
         <div className="rr-wrap rd-desk-in">
           <div className="rd-desk-group" role="group" aria-label={t('rr-rd-where', { defaultValue: 'Where you are' })}>
-            <button
-              type="button"
-              className="rr-icon-btn rd-contents-toggle"
-              onClick={() => setSheet('contents')}
-              aria-label={t('rr-rd-contents', { defaultValue: 'Contents' })}
-              data-tip={t('rr-rd-contents', { defaultValue: 'Contents' })}
-            >
-              <ContentsIcon />
+            <button type="button" className="rr-word rd-word rd-contents-toggle" onClick={() => setSheet('contents')}>
+              <ContentsSign />
+              {t('rr-rd-contents', { defaultValue: 'Contents' })}
             </button>
-            <Pager page={page} total={total} onGo={(n) => goTo(n)} />
+            <div className="rd-desk-pager">{pager}</div>
           </div>
-          <div className="rd-desk-group rd-zoom" role="group" aria-label={t('rr-rd-zoom', { defaultValue: 'Zoom' })}>
+          <div className="rd-desk-group rd-zoom" role="group" aria-labelledby="rd-zoom-k">
+            <span className="rd-desk-k" id="rd-zoom-k">
+              {t('rr-rd-zoom', { defaultValue: 'Zoom' })}
+            </span>
             <button
               type="button"
-              className="rr-icon-btn"
+              className="rr-word rd-word rd-sign"
               onClick={() => setZoom(nearestZoom(scale, -1))}
               disabled={scale <= ZOOMS[0]! + 0.01}
               aria-label={t('rr-rd-zoom-out', { defaultValue: 'Zoom out' })}
-              data-tip={t('rr-rd-zoom-out', { defaultValue: 'Zoom out' })}
             >
-              <ZoomOutIcon />
+              <LessSign />
             </button>
             <button
               type="button"
-              className="rd-zoom-level"
+              className="rr-word rd-word rd-zoom-level rr-num"
               onClick={() => setZoom('fit')}
               aria-pressed={zoom === 'fit'}
               title={t('rr-rd-fit', { defaultValue: 'Fit the page to the width' })}
@@ -692,74 +736,56 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
             </button>
             <button
               type="button"
-              className="rr-icon-btn"
+              className="rr-word rd-word rd-sign"
               onClick={() => setZoom(nearestZoom(scale, 1))}
               disabled={scale >= ZOOMS[ZOOMS.length - 1]! - 0.01}
               aria-label={t('rr-rd-zoom-in', { defaultValue: 'Zoom in' })}
-              data-tip={t('rr-rd-zoom-in', { defaultValue: 'Zoom in' })}
             >
-              <ZoomInIcon />
+              <MoreSign />
             </button>
           </div>
           <div className="rd-desk-group rd-desk-tools" role="group" aria-label={t('rr-rd-tools', { defaultValue: 'Reader tools' })}>
             <button
               type="button"
-              className="rr-icon-btn"
+              className="rr-word rd-word"
               onClick={() => {
                 setFindOpen((o) => !o);
                 window.setTimeout(() => findRef.current?.focus(), 0);
               }}
-              aria-pressed={findOpen}
-              aria-label={t('rr-rd-find', { defaultValue: 'Find in this PDF' })}
-              data-tip={t('rr-rd-find', { defaultValue: 'Find in this PDF' })}
+              aria-expanded={findOpen}
+              aria-controls="rd-find-bar"
             >
-              <SearchIcon />
+              <FindSign />
+              {t('rr-rdk-find', { defaultValue: 'Find' })}
             </button>
-            <button
-              type="button"
-              className="rr-icon-btn"
-              onClick={toggleDim}
-              aria-pressed={dim}
-              aria-label={t('rr-rd-dim', { defaultValue: 'Dim the pages' })}
-              data-tip={t('rr-rd-dim', { defaultValue: 'Dim the pages' })}
-            >
-              <DimIcon />
+            <button type="button" className="rr-word rd-word" onClick={toggleDim} aria-pressed={dim}>
+              <DimSign />
+              {t('rr-rdk-dim', { defaultValue: 'Dim' })}
             </button>
             {download ? (
-              <a
-                className="rr-icon-btn rd-download"
-                href={download.href}
-                download={download.name}
-                aria-label={t('rr-rd-download', { defaultValue: 'Download the PDF' })}
-                data-tip={t('rr-rd-download', { defaultValue: 'Download the PDF' })}
-              >
-                <DownloadIcon />
+              <a className="rr-word rd-word rd-download" href={download.href} download={download.name}>
+                <DownloadSign />
+                {t('rr-rdk-download', { defaultValue: 'Download' })}
               </a>
             ) : null}
             {aside ? (
-              <button
-                type="button"
-                className="rr-icon-btn rd-paper-toggle"
-                onClick={() => setSheet('paper')}
-                aria-label={asideName}
-                data-tip={asideName}
-              >
-                <SheetIcon />
+              <button type="button" className="rr-word rd-word rd-paper-toggle" onClick={() => setSheet('paper')}>
+                <PaperSign />
+                {asideName}
               </button>
             ) : null}
           </div>
         </div>
         {findOpen ? (
-          <div className="rr-wrap rd-find">
+          <div className="rr-wrap rd-find" id="rd-find-bar">
             <div className="rd-find-row">
-              <SearchIcon />
-              <label className="rr-vh" htmlFor="rd-find">
+              <label className="rd-find-k" htmlFor="rd-find">
                 {t('rr-rd-find', { defaultValue: 'Find in this PDF' })}
               </label>
               <input
                 id="rd-find"
                 ref={findRef}
-                className="rd-find-input"
+                className="rr-input rd-find-input"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -774,28 +800,36 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
                 placeholder={t('rr-rd-find-hint', { defaultValue: 'A word or phrase' })}
                 autoComplete="off"
               />
-              <span className="rd-find-count" aria-live="polite">
+              <span className="rd-find-count rr-num" aria-live="polite">
                 {query.trim().length < 2
                   ? ''
                   : scanning
                     ? t('rr-rd-find-scanning', { defaultValue: 'Reading the pages…' })
                     : hits.length
-                      ? t('rr-rd-find-count', { defaultValue: '{{n}} of {{total}}', n: hitIndex + 1, total: hits.length })
+                      ? t('rr-rd-find-count', {
+                          defaultValue: '{{n}} of {{total}}',
+                          n: formatFigure(hitIndex + 1, i18n.language),
+                          total: formatFigure(hits.length, i18n.language),
+                        })
                       : t('rr-rd-find-none', { defaultValue: 'Not found' })}
               </span>
-              <button type="button" className="rr-btn rr-btn--sm" onClick={() => step(-1)} disabled={!hits.length}>
-                {t('rr-rd-find-prev', { defaultValue: 'Previous' })}
-              </button>
-              <button type="button" className="rr-btn rr-btn--sm" onClick={() => step(1)} disabled={!hits.length}>
-                {t('rr-rd-find-next', { defaultValue: 'Next' })}
-              </button>
-              <button type="button" className="rr-icon-btn" onClick={() => setFindOpen(false)} aria-label={t('rr-close', { defaultValue: 'Close' })}>
-                <CloseIcon />
-              </button>
+              <div className="rd-find-steps">
+                <button type="button" className="rr-word rd-word" onClick={() => step(-1)} disabled={!hits.length}>
+                  {t('rr-rd-find-prev', { defaultValue: 'Previous' })}
+                </button>
+                <button type="button" className="rr-word rd-word" onClick={() => step(1)} disabled={!hits.length}>
+                  {t('rr-rd-find-next', { defaultValue: 'Next' })}
+                </button>
+                <button type="button" className="rr-word rd-word" onClick={() => setFindOpen(false)}>
+                  <CloseSign />
+                  {t('rr-close', { defaultValue: 'Close' })}
+                </button>
+              </div>
             </div>
             {hit ? (
               <p className="rd-find-snippet rr-src">
-                <span className="rd-find-where">{t('rr-rd-page-n', { defaultValue: 'p. {{n}}', n: hit.page })}</span> {hit.snippet}
+                <span className="rd-find-where rr-num">{t('rr-rd-page-n', { defaultValue: 'p. {{n}}', n: formatFigure(hit.page, i18n.language) })}</span>{' '}
+                {hit.snippet}
               </p>
             ) : null}
           </div>
@@ -806,8 +840,11 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
       </div>
 
       <div className="rr-wrap rd-body">
-        <nav className="rd-rail rd-rail--contents" aria-label={t('rr-rd-contents', { defaultValue: 'Contents' })}>
-          <p className="rr-label">{t('rr-rd-contents', { defaultValue: 'Contents' })}</p>
+        <nav className="rd-rail rd-rail--contents" aria-labelledby="rd-contents-h">
+          <h2 className="rd-rail-h" id="rd-contents-h">
+            <span className="rr-tee rr-tee--sm" aria-hidden="true" />
+            {t('rr-rd-contents', { defaultValue: 'Contents' })}
+          </h2>
           <Contents outline={outline} page={page} onGo={goTo} />
         </nav>
 
@@ -833,8 +870,8 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
                 >
                   <canvas className="rd-canvas" aria-hidden="true" />
                   <div className="textLayer" />
-                  <span className="rd-sheet-no" aria-hidden="true">
-                    ( {p.n} )
+                  <span className="rd-sheet-no rr-num" aria-hidden="true">
+                    {formatFigure(p.n, i18n.language)}
                   </span>
                 </div>
               ))}
@@ -843,7 +880,7 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
         </div>
 
         {aside ? (
-          <aside className="rd-rail rd-rail--paper" aria-label={asideName}>
+          <aside className="rd-rail rd-rail--paper" aria-label={asideName} ref={railRef}>
             {aside}
           </aside>
         ) : null}
@@ -858,7 +895,7 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => void copyQuote()}
         >
-          <CopyIcon />
+          <CiteIcon />
           {t('rr-rd-quote', { defaultValue: 'Copy as a quote' })}
         </button>
       ) : null}
@@ -866,13 +903,18 @@ export default function PdfViewer({ source, title, initialPage, onPage, aside, a
         {said}
       </p>
 
+      <Dock shown={status.kind === 'ready'} label={t('rr-rdk-dock', { defaultValue: 'Reader' })}>
+        {pager}
+        {dock}
+      </Dock>
+
       {sheet === 'contents' ? (
-        <DeskSheet label={t('rr-rd-contents', { defaultValue: 'Contents' })} onClose={() => setSheet(null)}>
+        <DeskSheet label={t('rr-rd-contents', { defaultValue: 'Contents' })} onClose={closeSheet}>
           <Contents outline={outline} page={page} onGo={goTo} />
         </DeskSheet>
       ) : null}
-      {sheet === 'paper' && aside ? (
-        <DeskSheet label={asideName} onClose={() => setSheet(null)}>
+      {(sheet === 'paper' || sheet === 'cite') && aside ? (
+        <DeskSheet label={asideName} onClose={closeSheet} {...(sheet === 'cite' ? { focus: CITE_TARGET } : {})}>
           {aside}
         </DeskSheet>
       ) : null}

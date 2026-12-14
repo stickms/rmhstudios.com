@@ -1,7 +1,12 @@
 /**
- * Read a paper on the site: the server fetches the open-access PDF the sources list for it (never a URL the browser
- * sends) and keeps a copy; the reader opens it from there with range requests. Beside the pages: the paper's card,
- * its citation in five styles, and, signed in, the reader's own shelf (saved, tags, notes, the page they reached).
+ * Read a paper on the site (FINAL.md section 8.8, kind a: the object seen as its text). The server fetches the
+ * open-access PDF the sources list for it (never a URL the browser sends) and keeps a copy; the reader opens it from
+ * there with range requests.
+ *
+ * The head slims to the tee and the way back to the paper, its title on one line, and Cite and Keep. Beside the pages:
+ * the paper's card, its citation in five styles and the reader's own shelf (kept in the library signed in, in this
+ * browser signed out). On a phone the dock holds the page field, Cite and Keep. When no copy can be opened, each
+ * reason gets the tick, one sentence and where to read it instead.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, getRouteApi } from '@tanstack/react-router';
@@ -10,17 +15,18 @@ import { useTranslation } from 'react-i18next';
 import { readString, writeString } from '@/lib/core/persist';
 import { toCiteRecord, type CiteRecord } from '@/lib/rmh-research/cite-record';
 import { splitName } from '@/lib/rmh-research/cite';
+import type { PdfUnavailableReason } from '@/lib/rmh-research/pdf.contract';
 import { preparePdfQueryOptions, pdfFileUrl } from '@/lib/rmh-research/pdf-queries';
 import { workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { Work } from '@/lib/rmh-research/scholar/types';
 import { CitePanel } from '../CitePanel';
-import { Trail } from '../chrome';
-import { ArrowIcon, ExternalIcon, UploadIcon } from '../icons';
-import { PaperA, SourceError } from '../rows';
-import { SaveControl, useSavedPaper } from '../SaveControl';
+import { CiteIcon, ExternalIcon } from '../icons';
+import { KeepButton, SaveControl, useBrowserKeep, useSavedPaper } from '../SaveControl';
+import { ReaderNot } from './not';
+import { PaperA } from '../rows';
 import type { ReaderFailure } from './PdfViewer';
+import { DownloadSign } from './signs';
 import { usePdfViewer } from './useViewer';
-
 
 const route = getRouteApi('/rmh-research/read/$paperId');
 
@@ -45,88 +51,101 @@ function useLocalPage(id: string) {
   return [page, remember] as const;
 }
 
-/** No copy the site can open: say why in plain words, and where else to look. */
-function Gone({ work, reason, hostUrl }: { work: Work | null; reason: string; hostUrl: string | null }) {
+type GoneReason = PdfUnavailableReason | ReaderFailure;
+
+/** No copy the site can open: the tick, one sentence, and where to read it instead. */
+function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: GoneReason; hostUrl: string | null; onRetry: () => void }) {
   const { t } = useTranslation('c-rmh-research');
   const landing = work?.locations.landingUrl ?? (work?.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
-  const licence = reason === 'licence' && !!hostUrl;
-  const direct = licence ? hostUrl : (work?.locations.pdfUrl ?? hostUrl);
-  const why = licence
-    ? t('rr-rd-gone-licence', {
-        defaultValue: 'This paper is free to read, but its licence does not let the site keep a copy. It opens where it is published.',
-      })
-    : reason === 'too-large'
-      ? t('rr-rd-gone-large', { defaultValue: 'The PDF is larger than the 50 MB the reader opens.' })
-      : reason === 'not-pdf' || reason === 'unreachable'
-        ? t('rr-rd-gone-blocked', { defaultValue: 'The host that holds the free copy would not hand it over to us. It may still open in your own browser.' })
-        : reason === 'broken'
-          ? t('rr-rd-gone-broken', { defaultValue: 'The file the host gave us is not a PDF the reader can open.' })
-          : reason === 'password'
-            ? t('rr-rd-gone-password', { defaultValue: 'The PDF is locked with a password.' })
-            : reason === 'network'
-              ? t('rr-rd-gone-network', { defaultValue: 'The PDF stopped loading part of the way. Try again in a moment.' })
-              : t('rr-rd-gone-none', { defaultValue: 'The sources list no free copy of this paper.' });
+  const direct = hostUrl ?? work?.locations.pdfUrl ?? null;
+  const sentence: Record<GoneReason, string> = {
+    none: t('rr-rdg-none', { defaultValue: 'No free copy is known.' }),
+    licence: t('rr-rdg-licence', { defaultValue: 'Its licence does not allow a copy here.' }),
+    unreachable: t('rr-rdg-unreachable', { defaultValue: 'The host did not answer.' }),
+    'not-pdf': t('rr-rdg-not-pdf', { defaultValue: 'The host sent a page, not a PDF.' }),
+    'too-large': t('rr-rdg-too-large', { defaultValue: 'The file is larger than the reader takes.' }),
+    broken: t('rr-rd-gone-broken', { defaultValue: 'The file the host gave us is not a PDF the reader can open.' }),
+    password: t('rr-rd-gone-password', { defaultValue: 'The PDF is locked with a password.' }),
+    network: t('rr-rd-gone-network', { defaultValue: 'The PDF stopped loading part of the way. Try again in a moment.' }),
+  };
+  const primary =
+    reason === 'licence' && direct ? (
+      <a className="rr-btn rr-btn--primary" href={direct} target="_blank" rel="noopener">
+        <ExternalIcon />
+        {t('rr-rd-read-at-host', { defaultValue: 'Read the free copy' })}
+      </a>
+    ) : reason === 'unreachable' || reason === 'network' ? (
+      <button type="button" className="rr-btn rr-btn--primary" onClick={onRetry}>
+        {t('rr-retry', { defaultValue: 'Try again' })}
+      </button>
+    ) : reason === 'too-large' && direct ? (
+      <a className="rr-btn rr-btn--primary" href={direct} target="_blank" rel="noopener">
+        <DownloadSign />
+        {t('rr-rdg-download', { defaultValue: 'Download it' })}
+      </a>
+    ) : (reason === 'not-pdf' || reason === 'broken') && direct ? (
+      <a className="rr-btn rr-btn--primary" href={direct} target="_blank" rel="noopener">
+        <ExternalIcon />
+        {t('rr-rd-try-direct', { defaultValue: 'Try the PDF at its host' })}
+      </a>
+    ) : null;
   return (
-    <div className="rr-wrap rd-gone">
-      <p className="rr-label">
-        {licence
-          ? t('rr-rd-gone-licence-label', { defaultValue: 'Free to read at its host' })
-          : t('rr-rd-gone-label', { defaultValue: 'No copy to read here' })}
-      </p>
-      <p className="rr-h2">{why}</p>
-      <div className="rr-actions">
-        {licence && direct ? (
-          <a className="rr-btn rr-btn--primary" href={direct} target="_blank" rel="noopener">
-            <ExternalIcon />
-            {t('rr-rd-read-at-host', { defaultValue: 'Read the free copy' })}
-          </a>
-        ) : null}
-        {landing && landing !== direct ? (
-          <a className={`rr-btn${licence ? '' : ' rr-btn--primary'}`} href={landing} target="_blank" rel="noopener">
-            <ExternalIcon />
-            {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
-          </a>
-        ) : null}
-        {!licence && direct ? (
-          <a className="rr-btn" href={direct} target="_blank" rel="noopener">
-            <ExternalIcon />
-            {t('rr-rd-try-direct', { defaultValue: 'Try the PDF at its host' })}
-          </a>
-        ) : null}
-        <Link to="/rmh-research/read" className="rr-btn">
-          <UploadIcon />
-          {t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}
-        </Link>
-      </div>
-    </div>
+    <ReaderNot
+      actions={
+        <>
+          {primary}
+          {landing && landing !== direct ? (
+            <a className={primary ? 'rr-btn' : 'rr-btn rr-btn--primary'} href={landing} target="_blank" rel="noopener">
+              <ExternalIcon />
+              {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
+            </a>
+          ) : null}
+          <Link to="/rmh-research/read" className="rr-btn rr-btn--quiet">
+            {t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}
+          </Link>
+        </>
+      }
+    >
+      {sentence[reason]}
+    </ReaderNot>
   );
 }
 
-function ReaderCard({ work, rec }: { work: Work; rec: CiteRecord }) {
+/** The paper card beside the pages: what the paper is, where else it is, the Keep shelf and its citation. */
+function ReaderCard({ work, rec, download }: { work: Work; rec: CiteRecord; download: { href: string; name: string } }) {
   const { t } = useTranslation('c-rmh-research');
   const landing = work.locations.landingUrl ?? (work.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
   return (
     <div className="rd-card">
       <div className="rd-card-block">
-        <p className="rd-card-title rr-src">{work.title}</p>
+        <p className="rd-card-title rr-src">
+          <bdi dir="auto">{work.title}</bdi>
+        </p>
         <p className="rr-meta">{[work.venue, work.year].filter(Boolean).join(' · ')}</p>
-        <div className="rr-actions">
-          <PaperA id={work.id} className="rr-btn rr-btn--sm">
-            <ArrowIcon />
-            {t('rr-rd-to-paper', { defaultValue: 'The paper’s page' })}
-          </PaperA>
+        <ul className="rd-card-links">
+          <li>
+            <PaperA id={work.id} className="rr-link">
+              {t('rr-rd-to-paper', { defaultValue: 'The paper’s page' })}
+            </PaperA>
+          </li>
           {landing ? (
-            <a className="rr-btn rr-btn--sm" href={landing} target="_blank" rel="noopener">
-              <ExternalIcon />
-              {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
-            </a>
+            <li>
+              <a className="rr-link" href={landing} target="_blank" rel="noopener">
+                {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
+              </a>
+            </li>
           ) : null}
-        </div>
+          <li>
+            <a className="rr-link" href={download.href} download={download.name}>
+              {t('rr-rd-download', { defaultValue: 'Download the PDF' })}
+            </a>
+          </li>
+        </ul>
       </div>
       <div className="rd-card-block">
-        <SaveControl workId={work.id} headingLevel={3} />
+        <SaveControl workId={work.id} rec={rec} headingLevel={3} />
       </div>
-      <div className="rd-card-block">
+      <div className="rd-card-block rd-card-cite" data-rd-cite="" tabIndex={-1}>
         <CitePanel rec={rec} headingLevel={3} />
       </div>
     </div>
@@ -139,8 +158,10 @@ export default function ReaderPage() {
   const work = useQuery(workQueryOptions(paperId));
   const prep = useQuery(preparePdfQueryOptions(paperId));
   const saved = useSavedPaper(work.data?.work.id);
+  const local = useBrowserKeep(work.data?.work.id);
   const [localPage, rememberLocal] = useLocalPage(paperId);
   const [failure, setFailure] = useState<ReaderFailure | null>(null);
+  const [citeRequest, setCiteRequest] = useState(0);
   const viewer = usePdfViewer();
   const source = useMemo(() => ({ kind: 'url' as const, url: pdfFileUrl(paperId) }), [paperId]);
   const rec = useMemo(() => (work.data ? toCiteRecord(work.data.work) : null), [work.data]);
@@ -159,68 +180,102 @@ export default function ReaderPage() {
   useEffect(() => () => window.clearTimeout(pageTimer.current), []);
 
   const w = work.data?.work ?? null;
-  const initialPage = saved.item?.lastPage ?? localPage ?? undefined;
+  // Signed in, the library's page; signed out, the browser keep's; else the page this device last reached.
+  const initialPage = saved.item?.lastPage ?? local?.page ?? localPage ?? undefined;
   // The viewer jumps to the remembered page once, when it opens, so a signed-in reader's place is read first.
   const ready = prep.data?.ready === true && !saved.loading;
-  const goneReason = failure ?? (prep.data && !prep.data.ready ? prep.data.reason : null);
+  const goneReason: GoneReason | null = failure ?? (prep.data && !prep.data.ready ? prep.data.reason : null);
   const hostUrl = prep.data && !prep.data.ready ? prep.data.hostUrl : null;
+  const showing = ready && !!viewer.Viewer && !goneReason;
+  const download = { href: pdfFileUrl(paperId), name: `${paperId.replace(/[^A-Za-z0-9]+/g, '-')}.pdf` };
+  const cite = () => setCiteRequest((n) => n + 1);
 
   return (
     <>
       <header className="rd-head">
-        <div className="rr-wrap">
-          <Trail
-            steps={[
-              { label: t('rr-nav-search', { defaultValue: 'Search' }), to: '/rmh-research/search' },
-              { label: t('rr-rd-crumb', { defaultValue: 'Reading' }) },
-            ]}
-          />
-          <div className="rd-head-row">
-            <div>
-              {w ? <h1 className="rd-title rr-src">{w.title}</h1> : <span className="rr-skel" style={{ width: 'min(60ch, 80%)', height: 30 }} />}
-              {w ? (
-                <p className="rd-meta rr-src">
-                  {[w.authors.slice(0, 3).map((a) => a.name).join(', ') + (w.authors.length > 3 ? ' et al.' : ''), w.venue, w.year]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              ) : null}
-            </div>
+        <div className="rr-wrap rd-head-in">
+          {w ? (
+            <Link to="/rmh-research/paper/$paperId" params={{ paperId: w.id }} className="rd-back">
+              <span className="rr-tee rr-tee--sm" aria-hidden="true" />
+              {t('rr-rdk-back', { defaultValue: 'The paper' })}
+            </Link>
+          ) : (
+            <span className="rd-back" aria-hidden="true">
+              <span className="rr-tee rr-tee--sm" />
+            </span>
+          )}
+          <div className="rd-head-title">
+            {w ? (
+              <h1 className="rd-title rr-src">
+                <bdi dir="auto">{w.title}</bdi>
+              </h1>
+            ) : (
+              <span className="rr-skel" style={{ width: 'min(60ch, 80%)', height: 24 }} />
+            )}
             {prep.isPending ? (
-              <p className="rr-label" role="status">
+              <p className="rd-meta" role="status">
                 {t('rr-rd-fetching', { defaultValue: 'Fetching the free copy…' })}
               </p>
             ) : null}
           </div>
+          {w && rec ? (
+            <div className="rd-head-acts rd-head-acts--docked">
+              {showing ? (
+                <button type="button" className="rr-btn rr-btn--sm" onClick={cite}>
+                  <CiteIcon />
+                  {t('rr-rdk-cite', { defaultValue: 'Cite' })}
+                </button>
+              ) : null}
+              <KeepButton workId={w.id} rec={rec} className="rr-btn--sm" />
+            </div>
+          ) : null}
         </div>
       </header>
       {work.isError && !w ? (
-        <div className="rr-wrap rd-gone">
-          <SourceError onRetry={() => void work.refetch()} />
-        </div>
+        <ReaderNot alert actions={<button type="button" className="rr-btn rr-btn--primary" onClick={() => void work.refetch()}>{t('rr-retry', { defaultValue: 'Try again' })}</button>}>
+          {t('rr-rdg-work-error', { defaultValue: 'The index did not answer for this paper.' })}
+        </ReaderNot>
       ) : goneReason ? (
-        <Gone work={w} reason={goneReason} hostUrl={hostUrl} />
+        <Gone
+          work={w}
+          reason={goneReason}
+          hostUrl={hostUrl}
+          onRetry={() => {
+            setFailure(null);
+            void prep.refetch();
+          }}
+        />
       ) : prep.isError ? (
-        <div className="rr-wrap rd-gone">
-          <SourceError onRetry={() => void prep.refetch()} />
-        </div>
+        <ReaderNot alert actions={<button type="button" className="rr-btn rr-btn--primary" onClick={() => void prep.refetch()}>{t('rr-retry', { defaultValue: 'Try again' })}</button>}>
+          {t('rr-rdg-prep-error', { defaultValue: 'The copy could not be fetched just now.' })}
+        </ReaderNot>
       ) : ready && viewer.Viewer ? (
         <viewer.Viewer
           source={source}
           title={w?.title ?? paperId}
           initialPage={initialPage}
           onPage={onPage}
-          aside={w && rec ? <ReaderCard work={w} rec={rec} /> : null}
-          download={{ href: pdfFileUrl(paperId), name: `${paperId.replace(/[^A-Za-z0-9]+/g, '-')}.pdf` }}
+          aside={w && rec ? <ReaderCard work={w} rec={rec} download={download} /> : null}
+          download={download}
           quoteSource={rec ? (n) => quoteSourceFor(rec, n) : undefined}
           onFailure={setFailure}
+          citeRequest={citeRequest}
+          dock={
+            w && rec ? (
+              <>
+                <button type="button" onClick={cite}>
+                  <CiteIcon />
+                  {t('rr-rdk-cite', { defaultValue: 'Cite' })}
+                </button>
+                <KeepButton workId={w.id} rec={rec} />
+              </>
+            ) : null
+          }
         />
       ) : viewer.failed ? (
-        <div className="rr-wrap rd-gone">
-          <SourceError onRetry={viewer.retry}>
-            {t('rr-rd-chunk-failed', { defaultValue: 'The reader did not load. Check the connection and try again.' })}
-          </SourceError>
-        </div>
+        <ReaderNot alert actions={<button type="button" className="rr-btn rr-btn--primary" onClick={viewer.retry}>{t('rr-retry', { defaultValue: 'Try again' })}</button>}>
+          {t('rr-rd-chunk-failed', { defaultValue: 'The reader did not load. Check the connection and try again.' })}
+        </ReaderNot>
       ) : (
         <div className="rd">
           <div className="rd-loading" role="status">

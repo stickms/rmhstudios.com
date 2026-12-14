@@ -167,6 +167,8 @@ export interface ResearcherSummary {
   /** The researcher's most frequent topics' fields, most frequent first. */
   fields: FieldRef[];
   topTopics: string[];
+  /** The r-index, when the site has measured them (set on a search answer, never stored with the row). */
+  r?: number | null;
 }
 
 export interface Researcher extends ResearcherSummary {

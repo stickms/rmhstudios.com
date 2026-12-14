@@ -60,6 +60,11 @@ interface Source {
    * and the page's `<link>` points at a file that does not exist. A face with no such subset needs nothing here.
    */
   omit?: string[];
+  /**
+   * Keep only the faces whose file name holds one of these Fontsource subset fragments (`-arabic-`), for a face that
+   * stands second in another face's stack and is wanted for one script only. `fonts:vendor` copies only those files.
+   */
+  only?: string[];
 }
 
 interface Group {
@@ -84,6 +89,22 @@ interface Fallback {
   descent: string;
   lineGap: string;
   against?: string;
+}
+
+/**
+ * The metric-matched local stand-ins gen-font-metrics.ts measured for the reader's text faces (`--choice`): one per
+ * face, also read by a group below that sets the same face.
+ */
+const FALLBACKS = JSON.parse(readFileSync(join(ROOT, 'app/fonts/choice-fallbacks.json'), 'utf8')) as Record<
+  string,
+  { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string }
+>;
+
+/** A reader-catalogue face's measured stand-in, for a group that sets the same face. */
+function choiceFallback(id: string, family: string, against: string): Fallback {
+  const m = FALLBACKS[id];
+  if (!m) throw new Error(`app/fonts/choice-fallbacks.json has no ${id}: run gen-font-metrics.ts --choice`);
+  return { family, ...m, against };
 }
 
 const GROUPS: Group[] = [
@@ -287,11 +308,24 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmh-research.css',
     usedBy:
-      'app/routes/rmh-research.tsx (Fraunces for display at its optical sizes, Public Sans for text and controls, JetBrains Mono for identifiers and counts: the whole co-scientist microsite; the upright Fraunces and Public Sans Latin files are preloaded)',
+      'app/routes/rmh-research.tsx (Concept-script: Literata for every word, figure and identifier; Formula, the two unmodified KaTeX faces after Computer Modern, for the kind marks, variables and signs; Noto Naskh Arabic, second in the stack, for Arabic; the upright Literata Latin file is preloaded)',
+    // swap behind a metric-matched 'Literata Fallback': the text face is the whole page, and `optional` would set a
+    // first visit in Times for the visit (design.md section 3). lib/__tests__/fouc-contract.test.ts holds the contract.
+    sources: [
+      { pkg: '@fontsource-variable/literata', css: ['wght.css', 'wght-italic.css'], family: 'Literata', display: 'swap' },
+      // Only the elements set in var(--rr-formula) ask for it; unicode-range joins the two files as one family.
+      { pkg: 'upstream/katex-formula', css: ['400.css'], family: 'Formula', display: 'swap' },
+      { pkg: '@fontsource-variable/noto-naskh-arabic', css: ['wght.css'], family: 'Noto Naskh Arabic', display: 'swap', only: ['-arabic-wght-'] },
+    ],
+    // The numbers gen-font-metrics.ts --choice measured for Literata against Liberation Serif (Times New Roman).
+    fallback: choiceFallback('literata', 'Literata Fallback', 'Liberation Serif'),
+  },
+  {
+    out: 'app/fonts/rmh-research-legacy.css',
+    usedBy:
+      'app/routes/rmh-research/psychology.tsx and the two reports (the folio sheet, components/rmh-research/legacy.css: Fraunces for display and text, JetBrains Mono for data; the upright Fraunces Latin file is preloaded on those three routes only)',
     sources: [
       { pkg: '@fontsource-variable/fraunces', css: ['opsz.css', 'opsz-italic.css'], family: 'Fraunces' },
-      { pkg: '@fontsource-variable/public-sans', css: ['wght.css', 'wght-italic.css'], family: 'Public Sans' },
-      // Data only: DOIs, PMIDs, counts, axis ticks. Never a heading.
       { pkg: '@fontsource-variable/jetbrains-mono', css: ['wght.css'], family: 'JetBrains Mono', latinOnly: true },
     ],
   },
@@ -352,10 +386,6 @@ function rewriteFace(block: string, src: Source, outDir: string): string {
 }
 
 /** The reader's font catalogue (lib/appearance/fonts.ts): one sheet per face, linked only when chosen. */
-const FALLBACKS = JSON.parse(readFileSync(join(ROOT, 'app/fonts/choice-fallbacks.json'), 'utf8')) as Record<
-  string,
-  { local: string[]; sizeAdjust: string; ascent: string; descent: string; lineGap: string }
->;
 const CHOICE_GROUPS: Group[] = FONT_CATALOGUE.map((f) => ({
   out: `app/fonts/choice/${f.id}.css`,
   usedBy:
@@ -409,6 +439,7 @@ function render(group: Group): string {
       if (!blocks?.length) throw new Error(`${src.pkg}/${css}: no @font-face rules`);
       for (const b of blocks) {
         if (src.omit?.some((o) => b.includes(o))) continue;
+        if (src.only && !src.only.some((o) => b.includes(o))) continue;
         faces.push(rewriteFace(b, src, outDir));
         const latin = b.match(/url\(\.\/files\/([^)]+-latin-(?:wght|400)-normal\.woff2)\)/)?.[1];
         if (latin && group.out.startsWith('app/fonts/choice/')) {
@@ -514,9 +545,11 @@ function renderAssets(): string {
 function vendor() {
   const wanted = new Map<string, Set<string>>();
   const latinOnlyPkgs = new Set<string>();
+  const onlyByPkg = new Map<string, string[]>();
   for (const group of [...GROUPS, ...CHOICE_GROUPS]) {
     for (const src of group.sources) {
       if (src.latinOnly) latinOnlyPkgs.add(src.pkg);
+      if (src.only) onlyByPkg.set(src.pkg, src.only);
       const set = wanted.get(src.pkg) ?? new Set<string>();
       src.css.forEach((c) => set.add(c));
       wanted.set(src.pkg, set);
@@ -535,6 +568,7 @@ function vendor() {
       const css = readFileSync(join(from, sheet), 'utf8');
       for (const m of css.matchAll(/url\(\.\/files\/([^)]+\.woff2)\)/g)) {
         if (latinOnlyPkgs.has(pkg) && !isPlainLatin(m[0])) continue;
+        if (onlyByPkg.has(pkg) && !onlyByPkg.get(pkg)!.some((o) => m[0].includes(o))) continue;
         cpSync(join(from, 'files', m[1]), join(to, 'files', m[1]));
         files++;
       }
