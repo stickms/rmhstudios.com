@@ -13,6 +13,10 @@ import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
 import { useGlobeView } from './use-globe-view';
+import { SECTIONS, currentSection, viewerPathFor, type Section } from './sections';
+import { pullOffset, pullOpens, swipeStep } from '@/lib/globe/dock-gesture';
+import { tempoScale } from '@/lib/tempo';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useIsBareDocument } from '@/lib/static-document';
 import './globe-nav.css';
 
@@ -41,6 +45,11 @@ const isDesktop = () => window.matchMedia('(min-width: 1024px)').matches;
  *    With scripting off the same place is a link to `/sections`.
  *  - UNDER IT, WHILE OPEN, is the account bar (GlobeBar, G3a): the profile or Sign in, search, settings, the edition,
  *    every section as a list, and Sign out. It replaced the "Write a post" and "All sections" text links.
+ *  - ON A PHONE THE DOCKED BALL ANSWERS TWO GESTURES (Orbit; lib/globe/dock-gesture.ts has the maths). PULL it up and it
+ *    comes with the finger, growing toward the middle of the screen while the veil rises behind it; let go and it opens
+ *    or falls back by where the release was heading, at the speed the finger left it. SWIPE it sideways and the planet
+ *    turns as ever, a label at its side names the section that way, and letting go steps there (no wrap at the ends),
+ *    as the iPhone's home bar steps between apps. A tap still opens it, and the keyboard path is unchanged.
  *  - It has no canvas, worker or simulation of its own: the one shared renderer (lib/chrome) draws the planet, and the
  *    physics is an idle chunk (`data-globe-live` on the root once it has landed; the pins wait for it).
  */
@@ -91,6 +100,16 @@ export function GlobeNav() {
   const nodesRef = useRef(nodes);
   nodesRef.current = nodes;
 
+  // The sections a sideways swipe steps through, in the sidebar's order; "You" only for a signed-in viewer.
+  const viewerPath = viewerPathFor(session?.user as { id: string; handle?: string | null } | undefined);
+  const ring = useMemo(() => SECTIONS.filter((s) => s.id !== 'you' || signedIn), [signedIn]);
+  const here = ring.findIndex((s) => s.id === currentSection(pathname));
+  const prev: Section | undefined = here > 0 ? ring[here - 1] : undefined;
+  const next: Section | undefined = here < 0 ? ring[0] : ring[here + 1];
+  const swipeRef = useRef({ prev, next, viewerPath });
+  swipeRef.current = { prev, next, viewerPath };
+  const pullRef = useRef<{ travel: number } | null>(null);
+
   const go = useCallback(
     (leaf: NavLeaf | undefined) => {
       if (!leaf) return;
@@ -118,6 +137,67 @@ export function GlobeNav() {
               go(nodesRef.current[i]);
               setOpen(false);
             },
+            dock: {
+              enabled: () => !isDesktop(),
+              pull: (dy) => {
+                const root = rootRef.current;
+                const ball = buttonRef.current;
+                const scene = root?.parentElement;
+                if (!root || !ball || !scene) return;
+                if (!pullRef.current) {
+                  const b = ball.getBoundingClientRect();
+                  pullRef.current = { travel: Math.max(96, b.top + b.height / 2 - window.innerHeight / 2) };
+                  root.setAttribute('data-pulling', '');
+                }
+                const { travel } = pullRef.current;
+                const y = pullOffset(dy, travel);
+                scene.style.setProperty('--pull-y', `${y.toFixed(1)}px`);
+                scene.style.setProperty('--pull', Math.min(1, Math.max(0, -y / travel)).toFixed(3));
+                redraw(120);
+              },
+              swipe: (dx) => {
+                const root = rootRef.current;
+                if (!root) return;
+                const rtl = document.documentElement.dir === 'rtl';
+                const towardNext = dx < 0 !== rtl;
+                const target = towardNext ? swipeRef.current.next : swipeRef.current.prev;
+                root.style.setProperty('--swipe-x', `${Math.round(dx)}px`);
+                if (Math.abs(dx) > 16 && target) root.setAttribute('data-swipe', towardNext ? 'next' : 'prev');
+                else root.removeAttribute('data-swipe');
+              },
+              end: (kind, offset, velocity) => {
+                const root = rootRef.current;
+                if (!root) return;
+                if (kind === 'swipe') {
+                  root.removeAttribute('data-swipe');
+                  root.style.removeProperty('--swipe-x');
+                  const step = swipeStep(offset, velocity, document.documentElement.dir === 'rtl');
+                  const { prev: p, next: n, viewerPath: vp } = swipeRef.current;
+                  const target = step > 0 ? n : step < 0 ? p : undefined;
+                  if (target) void navigate({ to: target.href(vp) });
+                  return;
+                }
+                const scene = root.parentElement;
+                const travel = pullRef.current?.travel ?? 320;
+                pullRef.current = null;
+                const opens = pullOpens(offset, velocity, travel);
+                // The rest of the way at the speed the finger left it (the curve starts fast), within 140 to 380ms.
+                const at = Math.min(1, Math.max(0, -pullOffset(offset, travel) / travel));
+                const rest = (opens ? 1 - at : at) * travel;
+                const speed = Math.abs(velocity);
+                const ms = Math.round(
+                  Math.min(380, Math.max(140, speed > 0.05 ? (rest / speed) * 1.8 : 120 + rest)) * tempoScale(),
+                );
+                root.style.setProperty('--globe-dur', `${ms}ms`);
+                if (opens) root.setAttribute('data-open', '');
+                root.removeAttribute('data-pulling');
+                scene?.style.removeProperty('--pull-y');
+                scene?.style.removeProperty('--pull');
+                redraw(ms + 60);
+                window.setTimeout(() => root.style.removeProperty('--globe-dur'), ms + 80);
+                if (opens) setOpenAnd(true);
+              },
+            },
           }
         : null,
     () => setLive(true),
@@ -126,6 +206,9 @@ export function GlobeNav() {
   useEffect(() => {
     globe.current?.setOpen(open, centreIndex);
   }, [open, live, centreIndex, globe]);
+
+  // The renderer redraws the ball while it moves under a finger, then stops (V9). A dynamic import, never a static one.
+  const redraw = (ms: number) => void import('@/lib/chrome').then((m) => m.animateChrome(ms));
 
   const announce = useCallback(() => {
     // V9: the renderer redraws every frame of the 360 ms move, then stops. A dynamic import, never a static one.
@@ -223,6 +306,21 @@ export function GlobeNav() {
         >
           <GlobeFirstPaint points={nodes.length} />
         </button>
+        {/* The sections either side, named while a swipe heads their way (the label, not the page, is what moves). */}
+        <span className="globe-nav__peek" aria-hidden>
+          {prev && (
+            <span data-side="prev">
+              <ChevronLeft />
+              {labels[prev.id]}
+            </span>
+          )}
+          {next && (
+            <span data-side="next">
+              {labels[next.id]}
+              <ChevronRight />
+            </span>
+          )}
+        </span>
         {inbox > 0 && (
           <span className="globe-nav__dot">
             <span className="sr-only">{unreadText}</span>

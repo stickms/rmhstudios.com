@@ -1,0 +1,251 @@
+/* THE ALTIMETER (Altimeter.tsx says what it is for). The globe bezel's degree ticks turned upright: a graduated ruler,
+   one longer tick per section, and the lit dot of where the page is, which is the page heading's orbit dot again.
+
+   The dot rides on a size container (`cqh`), so following the scroll is one transform on one small element, on the
+   compositor. COST: none at rest; one transform per scroll event. */
+
+.altimeter {
+  display: none;
+}
+
+.altimeter__track {
+  container-type: size;
+  touch-action: none;
+  color: var(--site-text-muted);
+}
+/* The graduations: a hairline spine and a fine tick every 12px. */
+.altimeter__track::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - 3px);
+  inline-size: 6px;
+  background:
+    linear-gradient(currentColor, currentColor) 50% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 12px);
+  opacity: 0.38;
+  transition: opacity calc(0.2s * var(--tempo, 1)) ease;
+}
+/* A section: a longer tick, with its name beside it while the pointer is on the ruler. */
+.altimeter__mark {
+  position: absolute;
+  inset-block-start: calc(var(--at) * 100%);
+  inset-inline-start: calc(50% - 7px);
+  inline-size: 14px;
+  block-size: 1.5px;
+  margin-block-start: -0.75px;
+  background: currentColor;
+}
+.altimeter__mark[data-current] {
+  background: var(--site-accent);
+}
+.altimeter__label {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: calc(100% + 10px);
+  translate: -6px -50%;
+  padding: 3px 9px;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-bg);
+  box-shadow: var(--lq-plate);
+  color: var(--site-text);
+  font: 500 12px/16px var(--site-font-mono);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity calc(0.16s * var(--tempo, 1)) ease,
+    translate calc(0.24s * var(--tempo, 1)) var(--ease-orbit);
+}
+[dir='rtl'] .altimeter__label {
+  translate: 6px -50%;
+}
+/* The section you are in: named in accent ink AND marked with a leading dot, so it is not told by colour alone. */
+.altimeter__mark[data-current] .altimeter__label {
+  color: var(--site-accent);
+  font-weight: 600;
+}
+.altimeter__mark[data-current] .altimeter__label::before {
+  content: '';
+  display: inline-block;
+  inline-size: 5px;
+  block-size: 5px;
+  margin-inline-end: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 2px;
+}
+/* Where the page is: the orbit dot, ringed in the ground and a hairline of accent. */
+.altimeter__dot {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  inline-size: 9px;
+  block-size: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: var(--site-accent);
+  box-shadow:
+    0 0 0 2.5px var(--site-bg),
+    0 0 0 3.5px color-mix(in oklab, var(--site-accent) 55%, transparent);
+  translate: 0 calc(var(--p, 0) * 100cqh);
+}
+.altimeter__bubble {
+  display: none;
+}
+
+/* ── Desktop: in the gutter between the column and the margin, sticky like the margin ───────────────────────────── */
+@media (min-width: 1024px) {
+  .altimeter[data-tall] {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start;
+    position: sticky;
+    inset-block-start: 0;
+    inline-size: 0;
+    block-size: 100dvh;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .altimeter__track {
+    position: absolute;
+    inset-block-start: calc(50% - min(26dvh, 240px));
+    inset-inline-start: calc(var(--shell-gap, 24px) / 2 - min(14px, var(--shell-gap, 24px) / 2));
+    inline-size: min(28px, var(--shell-gap, 24px));
+    block-size: min(52dvh, 480px);
+    pointer-events: auto;
+    cursor: ns-resize;
+  }
+  .altimeter__track:hover::before,
+  .altimeter[data-scrubbing] .altimeter__track::before {
+    opacity: 0.7;
+  }
+  /* While the ruler is in hand, the margin steps back so the section names read clean over it. */
+  .site-shell__frame:has(.altimeter__track:hover, .altimeter[data-scrubbing]) .site-margin {
+    opacity: 0.12;
+  }
+  .site-margin {
+    transition: opacity calc(0.2s * var(--tempo, 1)) ease;
+  }
+  .altimeter__track:hover .altimeter__label,
+  .altimeter[data-scrubbing] .altimeter__label {
+    opacity: 1;
+    translate: 0 -50%;
+  }
+}
+
+/* ── Phone: a grip on the edge that comes up on a fast scroll ────────────────────────────────────────────────────── */
+@media (max-width: 1023.98px) {
+  .altimeter[data-tall] {
+    display: block;
+    position: fixed;
+    z-index: 39;
+    inset-inline-end: 0;
+    inset-block: calc(76px + env(safe-area-inset-top, 0px))
+      calc(150px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px));
+    inline-size: 44px;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity calc(0.24s * var(--tempo, 1)) ease,
+      visibility 0s linear calc(0.24s * var(--tempo, 1));
+  }
+  .altimeter[data-tall][data-active] {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.12s ease;
+  }
+  .altimeter__track {
+    position: absolute;
+    inset: 0;
+  }
+  .altimeter__track::before {
+    inset-inline-start: auto;
+    inset-inline-end: 6px;
+    opacity: 0.32;
+  }
+  .altimeter__mark {
+    inset-inline-start: auto;
+    inset-inline-end: 4px;
+    inline-size: 10px;
+  }
+  .altimeter__label {
+    display: none;
+  }
+  /* The grip: a 44px target round a pill on a plate. */
+  .altimeter__dot {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    inline-size: 44px;
+    block-size: 44px;
+    margin: -22px 0 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .altimeter[data-active] .altimeter__dot {
+    pointer-events: auto;
+  }
+  .altimeter__dot::before {
+    content: '';
+    position: absolute;
+    inset-block: 6px;
+    inset-inline-end: 4px;
+    inline-size: 14px;
+    border-radius: var(--site-radius-pill);
+    background: var(--site-bg);
+    box-shadow: var(--lq-plate);
+  }
+  .altimeter__dot::after {
+    content: '';
+    position: absolute;
+    inset-block: 14px;
+    inset-inline-end: 10px;
+    inline-size: 2px;
+    background: var(--site-accent);
+  }
+  .altimeter[data-scrubbing] .altimeter__dot::before {
+    scale: 1.12;
+  }
+  /* The section you are scrubbing through, named beside the thumb. */
+  .altimeter__bubble {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: calc(100% + 6px);
+    translate: 0 -50%;
+    max-inline-size: 62vw;
+    padding: 8px 14px;
+    border-radius: var(--site-radius-pill);
+    background: var(--site-bg);
+    box-shadow: var(--lq-plate);
+    color: var(--site-text);
+    font: 600 15px/20px var(--site-font-body);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .altimeter[data-scrubbing] .altimeter__bubble:not(:empty) {
+    display: block;
+  }
+}
+
+html[data-jelly-motion='still'] .altimeter,
+html[data-jelly-motion='still'] .altimeter *,
+html[data-jelly-motion='still'] .altimeter *::before {
+  transition: none;
+}
+@media (forced-colors: active) {
+  .altimeter__label,
+  .altimeter__bubble,
+  .altimeter__dot::before {
+    border: 1px solid CanvasText;
+  }
+  .altimeter__dot {
+    forced-color-adjust: none;
+  }
+}

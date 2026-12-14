@@ -201,7 +201,9 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   /* The planet floats: the site's resting depth, a soft shadow that follows the disc. */
   box-shadow: var(--site-depth);
   transform-origin: 50% 50%;
-  transition: transform 0.36s var(--globe-ease);
+  /* `--globe-dur`: a released pull sets how long the rest of the way takes (GlobeNav.tsx); else 360ms times the
+     reader's tempo (lib/tempo.ts). */
+  transition: transform var(--globe-dur, calc(0.36s * var(--tempo, 1))) var(--globe-ease);
 }
 /* THE FIRST PAINT: the planet as an SVG (GlobeFirstPaint.tsx): a matte body lit from the upper left, an even halftone,
    the graticule, the destinations and the ring. It hangs outside the disc by the body's bleed (11% of the diameter) as
@@ -388,7 +390,7 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   pointer-events: none;
   transform: scale(calc(1 / var(--globe-scale, 4.5)));
   transition:
-    transform 0.36s var(--globe-ease),
+    transform var(--globe-dur, calc(0.36s * var(--tempo, 1))) var(--globe-ease),
     opacity 0.28s ease;
 }
 .globe-nav[data-open] .globe-nav__pins {
@@ -694,4 +696,86 @@ html[data-jelly-motion='still'] .globe-nav :is(.globe-nav__globe, .globe-nav__gl
 html[data-jelly-motion='still'] :is(.globe-nav__veil, .globe-nav__pins, .globe-nav__bar),
 html[data-jelly-motion='still'] .globe-nav__dock::before {
   transition: none;
+}
+
+/* ── THE DOCK GESTURES (phone; GlobeNav.tsx, lib/globe/dock-gesture.ts) ───────────────────────────────────────────────
+
+   PULL. While a finger pulls the docked ball up (`data-pulling`), it is where the finger is: `--pull-y` is its offset
+   and `--pull` how far toward the middle it has come (0 to 1), both on the shell so the iOS dimming of .site-main, a
+   sibling, can read them too. It grows on the way as the opening grows it, and the veil rises with it, so the open
+   globe is reached by hand, not by a timer. No transition while held; on release the rule lets go and the ball's own
+   transition carries it on from where it is, over `--globe-dur`.
+
+   SWIPE. A sideways press names the section that way in a label beside the ball (`data-swipe`), drawn toward the finger
+   a third of its travel. Transform and opacity only; nothing here is laid out per move. */
+@media (max-width: 1023.98px) {
+  .globe-nav[data-pulling] .globe-nav__globe {
+    transition: none;
+    transform: translateY(var(--pull-y, 0px)) scale(calc(1 + (var(--globe-scale, 4.5) - 1) * var(--pull, 0)));
+  }
+  .globe-nav[data-pulling] .globe-nav__bezel {
+    opacity: calc(1 - 3 * var(--pull, 0));
+    transition: none;
+  }
+  .globe-nav[data-pulling] .globe-nav__veil {
+    visibility: visible;
+    opacity: calc(0.8 * var(--pull, 0));
+    transition: none;
+  }
+  html.ios-webkit .site-main:has(~ .globe-nav[data-pulling]) {
+    opacity: calc(1 - 0.8 * var(--pull, 0));
+    transition: none;
+  }
+}
+.globe-nav__peek {
+  position: absolute;
+  inset-block-end: calc(100% + 14px);
+  inset-inline: -128px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+@media (min-width: 1024px) {
+  .globe-nav__peek {
+    display: none;
+  }
+}
+.globe-nav__peek > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 32px;
+  padding-inline: 10px 12px;
+  border-radius: var(--site-radius-pill);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+  color: var(--site-text);
+  font-family: var(--site-font-mono);
+  font-size: 13px;
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
+}
+.globe-nav__peek > [data-side='next'] {
+  padding-inline: 12px 10px;
+}
+.globe-nav__peek svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+[dir='rtl'] .globe-nav__peek svg {
+  transform: scaleX(-1);
+}
+.globe-nav[data-swipe='prev'] .globe-nav__peek > [data-side='prev'],
+.globe-nav[data-swipe='next'] .globe-nav__peek > [data-side='next'] {
+  opacity: 1;
+  transform: translateX(calc(var(--swipe-x, 0px) / 3)) scale(1);
+}
+@media (forced-colors: active) {
+  .globe-nav__peek > span {
+    border: 1px solid CanvasText;
+  }
 }

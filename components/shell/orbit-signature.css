@@ -15,6 +15,7 @@
    4. THE POINTER LIGHT. Posts, cards, list rows and store tiles take a soft accent light at the pointer
       (use-site-spotlight.ts), fine pointers only.
    5. THE CLOCK DIAL. The margin's local time is read off a small dial with two hands (LocalClock.tsx).
+   6. THE ORBIT TRANSITION. Moving between places turns the page round the planet (lib/orbit-transition.ts).
 
    COST (design.md section 1). Nothing here paints every frame. The field and the rule are static gradients, one paint
    each. The glyph's turn and the dot's landing run once per page arrival (1.2s, transform only, compositor). The empty
@@ -37,31 +38,15 @@
   block-size: min(820px, 110svh);
   pointer-events: none;
   background:
-    radial-gradient(
-      60% 46% at 50% 0%,
-      color-mix(in oklab, var(--site-accent) 9%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-        circle at 1px 1px,
-        color-mix(in oklab, var(--site-text) 15%, transparent) 0 1px,
-        transparent 1.4px
-      )
+    radial-gradient(60% 46% at 50% 0%, color-mix(in oklab, var(--site-accent) 9%, transparent), transparent 70%),
+    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 15%, transparent) 0 1px, transparent 1.4px)
       0 0 / 22px 22px;
   mask-image: linear-gradient(black, rgb(0 0 0 / 0.55) 45%, transparent);
 }
 .style-graphite .site-shell::before {
   background:
-    radial-gradient(
-      60% 46% at 50% 0%,
-      color-mix(in oklab, var(--site-accent) 14%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-        circle at 1px 1px,
-        color-mix(in oklab, var(--site-text) 13%, transparent) 0 1px,
-        transparent 1.4px
-      )
+    radial-gradient(60% 46% at 50% 0%, color-mix(in oklab, var(--site-accent) 14%, transparent), transparent 70%),
+    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 13%, transparent) 0 1px, transparent 1.4px)
       0 0 / 22px 22px;
 }
 @media (forced-colors: active) {
@@ -150,7 +135,7 @@
   corner-shape: round;
   background: radial-gradient(circle at 50% 0%, var(--site-accent) 0 2.5px, transparent 3px);
   transform: rotate(45deg);
-  animation: orbit-turn 1.2s var(--ease-orbit) both;
+  animation: orbit-turn calc(1.2s * var(--tempo, 1)) var(--ease-orbit) both;
 }
 @keyframes orbit-turn {
   from {
@@ -225,7 +210,9 @@
   background-size:
     100% 100%,
     14px 14px;
-  background-position: 0 0, 7px 7px;
+  background-position:
+    0 0,
+    7px 7px;
 }
 
 /* ── 5. The clock dial (LocalClock.tsx) ─────────────────────────────────────────────────────────────────────────── */
@@ -257,6 +244,120 @@
 .site-margin__dial > span:last-child {
   block-size: 7px;
   background: var(--site-text-muted);
+}
+
+/* ── 6. The orbit transition (lib/orbit-transition.ts) ──────────────────────────────────────────────────────────────
+
+   Moving between places turns the page round the planet: the column you leave swings away to one side, the next swings
+   in from the other, as if the page were the face of a world turning. `--orbit-dir` says which way (1 toward a later
+   place, -1 toward an earlier one, mirrored in Arabic); going deeper within a place the page sinks in, coming back up it
+   rises (`--orbit-depth`). Only the shell's <main> takes part (`orbit-page`): the stem, the margin and the globe stay,
+   and the rest of the window (the root) changes at once rather than cross-fading.
+
+   No type, no motion: a view transition the router starts without one (a browser without types never gets one, see
+   app/router.tsx) does nothing visible. COST: the column's two snapshots composited for 340ms times the tempo. */
+.site-shell .site-main {
+  view-transition-name: orbit-page;
+}
+/* What floats over the page floats over its turn too. A named group paints above the root, so the column's snapshot
+   would cover the docked globe, the cookie notice and the FAB lane mid-turn; each takes its own name, later in the
+   document than <main>, and shows its new state at once. */
+.site-shell .globe-nav__dock {
+  view-transition-name: orbit-dock;
+}
+.site-shell [data-floating='cookie'] {
+  view-transition-name: orbit-cookie;
+}
+.site-shell [data-floating='fab'] {
+  view-transition-name: orbit-fab;
+}
+.site-shell [data-floating='notice'] {
+  view-transition-name: orbit-notice;
+}
+::view-transition-group(orbit-dock),
+::view-transition-group(orbit-cookie),
+::view-transition-group(orbit-fab),
+::view-transition-group(orbit-notice),
+::view-transition-new(orbit-dock),
+::view-transition-new(orbit-cookie),
+::view-transition-new(orbit-fab),
+::view-transition-new(orbit-notice) {
+  animation: none;
+}
+::view-transition-old(orbit-dock),
+::view-transition-old(orbit-cookie),
+::view-transition-old(orbit-fab),
+::view-transition-old(orbit-notice) {
+  display: none;
+}
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(orbit-page),
+::view-transition-new(orbit-page) {
+  animation: none;
+}
+::view-transition-group(orbit-page) {
+  animation-duration: calc(0.34s * var(--tempo, 1));
+  animation-timing-function: var(--ease-orbit);
+}
+html:active-view-transition-type(orbit-next) {
+  --orbit-dir: 1;
+}
+html:active-view-transition-type(orbit-prev) {
+  --orbit-dir: -1;
+}
+html[dir='rtl']:active-view-transition-type(orbit-next) {
+  --orbit-dir: -1;
+}
+html[dir='rtl']:active-view-transition-type(orbit-prev) {
+  --orbit-dir: 1;
+}
+html:active-view-transition-type(orbit-in) {
+  --orbit-depth: 1;
+}
+html:active-view-transition-type(orbit-out) {
+  --orbit-depth: -1;
+}
+html:active-view-transition-type(orbit-next, orbit-prev)::view-transition-image-pair(orbit-page) {
+  perspective: 1600px;
+}
+html:active-view-transition-type(orbit-next, orbit-prev)::view-transition-old(orbit-page) {
+  transform-origin: 50% 50% -40vw;
+  animation: orbit-away calc(0.26s * var(--tempo, 1)) var(--ease-exit-in) both;
+}
+html:active-view-transition-type(orbit-next, orbit-prev)::view-transition-new(orbit-page) {
+  transform-origin: 50% 50% -40vw;
+  animation: orbit-toward calc(0.38s * var(--tempo, 1)) calc(0.04s * var(--tempo, 1)) var(--ease-orbit) both;
+}
+html:active-view-transition-type(orbit-in, orbit-out)::view-transition-old(orbit-page) {
+  animation: orbit-sink calc(0.2s * var(--tempo, 1)) ease-in both;
+}
+html:active-view-transition-type(orbit-in, orbit-out)::view-transition-new(orbit-page) {
+  animation: orbit-surface calc(0.34s * var(--tempo, 1)) var(--ease-orbit) both;
+}
+@keyframes orbit-away {
+  to {
+    opacity: 0;
+    transform: rotateY(calc(var(--orbit-dir, 1) * 28deg)) scale(0.94);
+  }
+}
+@keyframes orbit-toward {
+  from {
+    opacity: 0;
+    transform: rotateY(calc(var(--orbit-dir, 1) * -28deg)) scale(0.94);
+  }
+}
+@keyframes orbit-sink {
+  to {
+    opacity: 0;
+    transform: scale(calc(1 + 0.03 * var(--orbit-depth, 1)));
+  }
+}
+@keyframes orbit-surface {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--orbit-depth, 1) * 20px)) scale(calc(1 - 0.02 * var(--orbit-depth, 1)));
+  }
 }
 
 /* ── Still ──────────────────────────────────────────────────────────────────────────────────────────────────────── */

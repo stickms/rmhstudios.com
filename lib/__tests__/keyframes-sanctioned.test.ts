@@ -58,6 +58,14 @@ export const SANCTIONED: Record<string, string> = {
     "Orbit signature, the title's orbit full stop: scales in once from 0 as a page arrives (0.9s, transform only), for the same first-paint reason. Off under Still and reduced motion (components/shell/orbit-signature.css)",
   'orbit-spin':
     "Orbit signature, the empty state's satellite: one 8px dot circling the outer ring every 14s, the one ambient motion on an otherwise empty screen; a loop has no state change for a transition to follow. Transform only, on the compositor; not run under Still or reduced motion (components/shell/orbit-signature.css)",
+  'orbit-away':
+    "Orbit transition, the column a reader leaves: it swings away round the planet's axis (rotateY, opacity) in a typed view transition between two places; view-transition pseudo-elements are animated only by keyframes. Never under Still, reduced motion or a rushing reader, where no transition starts (components/shell/orbit-signature.css, lib/orbit-transition.ts)",
+  'orbit-toward':
+    "Orbit transition, the column a reader arrives at: it swings in from the other side, for the same view-transition reason and on the same conditions (components/shell/orbit-signature.css)",
+  'orbit-sink':
+    "Orbit transition within a place: the page left for a deeper (or shallower) one scales a little and fades, a view-transition pseudo-element, same conditions (components/shell/orbit-signature.css)",
+  'orbit-surface':
+    "Orbit transition within a place: the page arrived at rises (or settles) 20px into place, same conditions (components/shell/orbit-signature.css)",
   'lib-rise': 'library card rise',
   'lib-spin': 'library spinner',
   'lib-details-in': 'library details enter',
