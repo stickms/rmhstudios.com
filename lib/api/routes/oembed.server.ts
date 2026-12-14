@@ -32,6 +32,11 @@ const HEAD_BYTES = 512 * 1024;
 const OEMBED_BYTES = 64 * 1024;
 const BOT_UA = 'Mozilla/5.0 (compatible; RmhBot/1.0)';
 
+/** Let go of a response body we will not read; a body that is already gone is fine. */
+function discardBody(res: Response): void {
+  void res.body?.cancel().catch(() => {});
+}
+
 /** Ask an oEmbed endpoint for the page's title and picture. Failures are quiet: this is a fallback. */
 async function fetchOembed(endpoint: string): Promise<ParsedMeta | null> {
   try {
@@ -40,7 +45,7 @@ async function fetchOembed(endpoint: string): Promise<ParsedMeta | null> {
       timeoutMs: 4000,
     });
     if (!res.ok) {
-      void res.body?.cancel().catch(() => {});
+      discardBody(res);
       return null;
     }
     return metaFromOembed(JSON.parse(await readCapped(res, OEMBED_BYTES)));
@@ -190,7 +195,7 @@ export const route = apiRoute('/api/oembed', {
               });
               let head: string | null = null;
               if (res.ok) head = await readCapped(res, HEAD_BYTES);
-              else void res.body?.cancel().catch(() => {});
+              else discardBody(res);
               // One parser for every unfurl (lib/unfurl/parse.ts): either quote style, any attribute order, entities
               // decoded, og → twitter → <title> precedence. A bot wall's own title ("Just a moment...") is no title.
               const page: ParsedMeta = head
