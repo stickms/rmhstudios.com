@@ -1,0 +1,472 @@
+{
+ "header": {
+  "type": "esummary",
+  "version": "0.3"
+ },
+ "result": {
+  "uids": [
+   "38308006",
+   "38694604",
+   "33449100",
+   "33010203"
+  ],
+  "38308006": {
+   "uid": "38308006",
+   "pubdate": "2024 Jun",
+   "epubdate": "2024 Feb 2",
+   "source": "Nat Rev Mol Cell Biol",
+   "authors": [
+    {
+     "name": "Villiger L",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Joung J",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Koblan L",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Weissman J",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Abudayyeh OO",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Gootenberg JS",
+     "authtype": "Author",
+     "clusterid": ""
+    }
+   ],
+   "lastauthor": "Gootenberg JS",
+   "title": "CRISPR technologies for genome, epigenome and transcriptome editing.",
+   "sorttitle": "crispr technologies for genome epigenome and transcriptome editing",
+   "volume": "25",
+   "issue": "6",
+   "pages": "464-487",
+   "lang": [
+    "eng"
+   ],
+   "nlmuniqueid": "100962782",
+   "issn": "1471-0072",
+   "essn": "1471-0080",
+   "pubtype": [
+    "Journal Article",
+    "Review"
+   ],
+   "recordstatus": "PubMed - indexed for MEDLINE",
+   "pubstatus": "256",
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "idtypen": 1,
+     "value": "38308006"
+    },
+    {
+     "idtype": "doi",
+     "idtypen": 3,
+     "value": "10.1038/s41580-023-00697-6"
+    },
+    {
+     "idtype": "pii",
+     "idtypen": 4,
+     "value": "10.1038/s41580-023-00697-6"
+    }
+   ],
+   "history": [
+    {
+     "pubstatus": "accepted",
+     "date": "2023/12/18 00:00"
+    },
+    {
+     "pubstatus": "medline",
+     "date": "2024/05/29 00:49"
+    },
+    {
+     "pubstatus": "pubmed",
+     "date": "2024/02/03 00:42"
+    },
+    {
+     "pubstatus": "entrez",
+     "date": "2024/02/02 23:44"
+    }
+   ],
+   "references": [
+    {
+     "refsource": "Nat Rev Mol Cell Biol. 2024 Jun;25(6):510. doi: 10.1038/s41580-024-00745-9.",
+     "reftype": "Erratum in",
+     "pmid": 38740926,
+     "note": ""
+    }
+   ],
+   "attributes": [
+    "Has Abstract"
+   ],
+   "pmcrefcount": "",
+   "fulljournalname": "Nature reviews. Molecular cell biology",
+   "elocationid": "doi: 10.1038/s41580-023-00697-6",
+   "doctype": "citation",
+   "srccontriblist": [],
+   "booktitle": "",
+   "medium": "",
+   "edition": "",
+   "publisherlocation": "",
+   "publishername": "",
+   "srcdate": "",
+   "reportnumber": "",
+   "availablefromurl": "",
+   "locationlabel": "",
+   "doccontriblist": [],
+   "docdate": "",
+   "bookname": "",
+   "chapter": "",
+   "sortpubdate": "2024/06/01 00:00",
+   "sortfirstauthor": "Villiger L",
+   "vernaculartitle": ""
+  },
+  "38694604": {
+   "uid": "38694604",
+   "pubdate": "2024 Mar-Apr",
+   "epubdate": "",
+   "source": "Mo Med",
+   "authors": [
+    {
+     "name": "Davis DJ",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Yeddula SGR",
+     "authtype": "Author",
+     "clusterid": ""
+    }
+   ],
+   "lastauthor": "Yeddula SGR",
+   "title": "CRISPR Advancements for Human Health.",
+   "sorttitle": "crispr advancements for human health",
+   "volume": "121",
+   "issue": "2",
+   "pages": "170-176",
+   "lang": [
+    "eng"
+   ],
+   "nlmuniqueid": "0400744",
+   "issn": "0026-6620",
+   "essn": "",
+   "pubtype": [
+    "Journal Article",
+    "Review"
+   ],
+   "recordstatus": "PubMed - indexed for MEDLINE",
+   "pubstatus": "4",
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "idtypen": 1,
+     "value": "38694604"
+    },
+    {
+     "idtype": "pmc",
+     "idtypen": 8,
+     "value": "PMC11057861"
+    },
+    {
+     "idtype": "pmcid",
+     "idtypen": 5,
+     "value": "pmc-id: PMC11057861;"
+    },
+    {
+     "idtype": "pii",
+     "idtypen": 4,
+     "value": "ms121_p0170"
+    }
+   ],
+   "history": [
+    {
+     "pubstatus": "medline",
+     "date": "2024/05/02 06:43"
+    },
+    {
+     "pubstatus": "pubmed",
+     "date": "2024/05/02 06:42"
+    },
+    {
+     "pubstatus": "entrez",
+     "date": "2024/05/02 04:10"
+    },
+    {
+     "pubstatus": "pmc-release",
+     "date": "2024/03/01 00:00"
+    }
+   ],
+   "references": [],
+   "attributes": [
+    "Has Abstract"
+   ],
+   "pmcrefcount": 51,
+   "fulljournalname": "Missouri medicine",
+   "elocationid": "",
+   "doctype": "citation",
+   "srccontriblist": [],
+   "booktitle": "",
+   "medium": "",
+   "edition": "",
+   "publisherlocation": "",
+   "publishername": "",
+   "srcdate": "",
+   "reportnumber": "",
+   "availablefromurl": "",
+   "locationlabel": "",
+   "doccontriblist": [],
+   "docdate": "",
+   "bookname": "",
+   "chapter": "",
+   "sortpubdate": "2024/03/01 00:00",
+   "sortfirstauthor": "Davis DJ",
+   "vernaculartitle": ""
+  },
+  "33449100": {
+   "uid": "33449100",
+   "pubdate": "2021 Feb 26",
+   "epubdate": "",
+   "source": "Biochem Soc Trans",
+   "authors": [
+    {
+     "name": "Pal M",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Herold MJ",
+     "authtype": "Author",
+     "clusterid": ""
+    }
+   ],
+   "lastauthor": "Herold MJ",
+   "title": "CRISPR base editing applications for identifying cancer-driving mutations.",
+   "sorttitle": "crispr base editing applications for identifying cancer driving mutations",
+   "volume": "49",
+   "issue": "1",
+   "pages": "269-280",
+   "lang": [
+    "eng"
+   ],
+   "nlmuniqueid": "7506897",
+   "issn": "0300-5127",
+   "essn": "1470-8752",
+   "pubtype": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't",
+    "Review"
+   ],
+   "recordstatus": "PubMed - indexed for MEDLINE",
+   "pubstatus": "4",
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "idtypen": 1,
+     "value": "33449100"
+    },
+    {
+     "idtype": "pmc",
+     "idtypen": 8,
+     "value": "PMC7925010"
+    },
+    {
+     "idtype": "pmcid",
+     "idtypen": 5,
+     "value": "pmc-id: PMC7925010;"
+    },
+    {
+     "idtype": "doi",
+     "idtypen": 3,
+     "value": "10.1042/BST20200550"
+    },
+    {
+     "idtype": "pii",
+     "idtypen": 4,
+     "value": "227608"
+    }
+   ],
+   "history": [
+    {
+     "pubstatus": "received",
+     "date": "2020/11/06 00:00"
+    },
+    {
+     "pubstatus": "revised",
+     "date": "2020/12/13 00:00"
+    },
+    {
+     "pubstatus": "accepted",
+     "date": "2020/12/15 00:00"
+    },
+    {
+     "pubstatus": "pubmed",
+     "date": "2021/01/16 06:00"
+    },
+    {
+     "pubstatus": "medline",
+     "date": "2022/01/27 06:00"
+    },
+    {
+     "pubstatus": "entrez",
+     "date": "2021/01/15 12:10"
+    },
+    {
+     "pubstatus": "pmc-release",
+     "date": "2021/01/15 00:00"
+    }
+   ],
+   "references": [],
+   "attributes": [
+    "Has Abstract"
+   ],
+   "pmcrefcount": 81,
+   "fulljournalname": "Biochemical Society transactions",
+   "elocationid": "doi: 10.1042/BST20200550",
+   "doctype": "citation",
+   "srccontriblist": [],
+   "booktitle": "",
+   "medium": "",
+   "edition": "",
+   "publisherlocation": "",
+   "publishername": "",
+   "srcdate": "",
+   "reportnumber": "",
+   "availablefromurl": "",
+   "locationlabel": "",
+   "doccontriblist": [],
+   "docdate": "",
+   "bookname": "",
+   "chapter": "",
+   "sortpubdate": "2021/02/26 00:00",
+   "sortfirstauthor": "Pal M",
+   "vernaculartitle": ""
+  },
+  "33010203": {
+   "uid": "33010203",
+   "pubdate": "2020 Oct 15",
+   "epubdate": "2020 Oct 2",
+   "source": "Mol Cell",
+   "authors": [
+    {
+     "name": "Nieuwkoop T",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Finger-Bou M",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "van der Oost J",
+     "authtype": "Author",
+     "clusterid": ""
+    },
+    {
+     "name": "Claassens NJ",
+     "authtype": "Author",
+     "clusterid": ""
+    }
+   ],
+   "lastauthor": "Claassens NJ",
+   "title": "The Ongoing Quest to Crack the Genetic Code for Protein Production.",
+   "sorttitle": "ongoing quest to crack the genetic code for protein production",
+   "volume": "80",
+   "issue": "2",
+   "pages": "193-209",
+   "lang": [
+    "eng"
+   ],
+   "nlmuniqueid": "9802571",
+   "issn": "1097-2765",
+   "essn": "1097-4164",
+   "pubtype": [
+    "Journal Article",
+    "Research Support, Non-U.S. Gov't",
+    "Review"
+   ],
+   "recordstatus": "PubMed - indexed for MEDLINE",
+   "pubstatus": "256",
+   "articleids": [
+    {
+     "idtype": "pubmed",
+     "idtypen": 1,
+     "value": "33010203"
+    },
+    {
+     "idtype": "doi",
+     "idtypen": 3,
+     "value": "10.1016/j.molcel.2020.09.014"
+    },
+    {
+     "idtype": "pii",
+     "idtypen": 4,
+     "value": "S1097-2765(20)30644-4"
+    }
+   ],
+   "history": [
+    {
+     "pubstatus": "received",
+     "date": "2020/06/02 00:00"
+    },
+    {
+     "pubstatus": "revised",
+     "date": "2020/08/10 00:00"
+    },
+    {
+     "pubstatus": "accepted",
+     "date": "2020/09/10 00:00"
+    },
+    {
+     "pubstatus": "pubmed",
+     "date": "2020/10/04 06:00"
+    },
+    {
+     "pubstatus": "medline",
+     "date": "2020/10/30 06:00"
+    },
+    {
+     "pubstatus": "entrez",
+     "date": "2020/10/03 20:07"
+    }
+   ],
+   "references": [],
+   "attributes": [
+    "Has Abstract"
+   ],
+   "pmcrefcount": "",
+   "fulljournalname": "Molecular cell",
+   "elocationid": "doi: 10.1016/j.molcel.2020.09.014",
+   "doctype": "citation",
+   "srccontriblist": [],
+   "booktitle": "",
+   "medium": "",
+   "edition": "",
+   "publisherlocation": "",
+   "publishername": "",
+   "srcdate": "",
+   "reportnumber": "",
+   "availablefromurl": "",
+   "locationlabel": "",
+   "doccontriblist": [],
+   "docdate": "",
+   "bookname": "",
+   "chapter": "",
+   "sortpubdate": "2020/10/15 00:00",
+   "sortfirstauthor": "Nieuwkoop T",
+   "vernaculartitle": ""
+  }
+ }
+}

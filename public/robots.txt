@@ -24,6 +24,9 @@ Disallow: /rmhcode/auth
 # classic crawl-budget sink. The content behind them is reachable from the
 # sitemap and from the hub pages.
 Disallow: /search
+# RMH Research's results pages, for the same reason, and because each one asks the research indexes and spends their
+# daily allowance. The search page itself (no query) stays crawlable; papers are reachable from their own links.
+Disallow: /rmh-research/search?
 
 # Per-viewer pages. A signed-out crawler only ever gets the login redirect from
 # these, so fetching them is wasted budget on both sides.

@@ -352,6 +352,17 @@ html.style-graphite:has(> body .rr) { background: #0c0e12; }
 .rr .rr-foot :where(a, button):focus-visible { outline-color: currentColor; }
 .rr .rr-foot-small { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: 13px; opacity: 0.8; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); padding-top: 20px; }
 @media (pointer: coarse) { .rr .rr-foot li a { min-height: 44px; } }
+.rr .rr-foot-credits { display: grid; gap: 6px; max-width: 80ch; }
+
+/* ════ SOURCE CREDITS ════
+   The sources named beside their data, and the notices their terms ask for (NCBI's line and links, arXiv's
+   sentence). Links in these sentences are underlined, so they are never told apart by colour alone. */
+.rr .rr-credits { display: grid; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--rr-muted); max-width: 72ch; }
+.rr .rr-credits a { color: var(--rr-ink-2); }
+.rr :is(.rr-credits, .rr-foot-credits) a { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 3px; }
+.rr :is(.rr-credits, .rr-foot-credits) a:hover { text-decoration-color: currentColor; }
+/* A touch takes 44px round each link in these lines without opening the lines up. */
+@media (pointer: coarse) { .rr :is(.rr-credits, .rr-foot-credits) a { display: inline-block; padding-block: 13px; margin-block: -13px; } }
 
 /* ════ CONTROLS ════
    Every control is 44px tall under a coarse pointer; 40px under a fine one. */
@@ -428,7 +439,7 @@ html.style-graphite:has(> body .rr) { background: #0c0e12; }
 }
 .rr .rr-tab:hover { background: var(--rr-ground-2); color: var(--rr-ink); }
 .rr .rr-tab[aria-selected='true'], .rr .rr-tab[aria-current='page'], .rr .rr-tab[aria-pressed='true'] { background: var(--rr-ink); color: var(--rr-ground); }
-@media (pointer: coarse) { .rr .rr-tab { min-height: 40px; } .rr .rr-tabs { padding: 2px; } }
+@media (pointer: coarse) { .rr .rr-tab { min-height: 44px; } .rr .rr-tabs { padding: 2px; } }
 
 .rr .rr-chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding-inline: 10px;
@@ -518,10 +529,19 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
 .rr .rr-row-title a:hover, .rr .rr-row-title a:focus-visible { background-size: 100% 1px; }
 /* the whole row is the title's link target on touch, without nesting links */
 .rr .rr-row-title a::after { content: ''; position: absolute; inset: 0; }
-.rr .rr-row :is(.rr-row-actions a, .rr-row-actions button, .rr-row-authors a) { position: relative; z-index: 1; }
+.rr .rr-row :is(.rr-row-actions a, .rr-row-actions button, .rr-row-authors a, a.rr-row-version) { position: relative; z-index: 1; }
 .rr .rr-row-authors { font-size: 14px; color: var(--rr-ink-2); }
 .rr .rr-row-authors a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .rr .rr-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-family: var(--rr-mono); font-size: 12.5px; color: var(--rr-muted); }
+/* A retracted paper says so in words, with a glyph; the colour only repeats it. */
+.rr .rr-row-flag { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--rr-danger); }
+.rr .rr-row-flag svg { width: 13px; height: 13px; }
+/* The other version of a merged row: an underlined link, so it never reads as plain metadata. */
+.rr .rr-row-version { color: var(--rr-ink-2); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+.rr a.rr-row-version:hover { text-decoration-color: currentColor; }
+/* A touch takes 44px round the link without making the meta line any taller. */
+@media (pointer: coarse) { .rr a.rr-row-version { display: inline-flex; align-items: center; min-height: 44px; margin-block: -14px; } }
+.rr .rr-row-found { font-family: var(--rr-text); font-size: 12.5px; }
 .rr .rr-row-side { display: flex; align-items: center; gap: 12px; }
 @media (min-width: 760px) { .rr .rr-row-side { display: grid; align-content: start; justify-items: end; gap: 8px; text-align: end; } }
 .rr .rr-meter { display: grid; gap: 4px; width: 100%; max-width: 150px; }

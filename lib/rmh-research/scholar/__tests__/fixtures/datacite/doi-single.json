@@ -1,0 +1,227 @@
+{
+ "data": {
+  "id": "10.5281/zenodo.5123296",
+  "type": "dois",
+  "attributes": {
+   "doi": "10.5281/zenodo.5123296",
+   "prefix": "10.5281",
+   "suffix": "zenodo.5123296",
+   "identifiers": [],
+   "alternateIdentifiers": [],
+   "creators": [
+    {
+     "name": "Sergey Ovchinnikov",
+     "nameType": "Personal",
+     "familyName": "Sergey Ovchinnikov",
+     "nameIdentifiers": [],
+     "affiliation": []
+    },
+    {
+     "name": "Martin Steinegger",
+     "nameType": "Personal",
+     "familyName": "Martin Steinegger",
+     "affiliation": [
+      "Seoul National University"
+     ],
+     "nameIdentifiers": []
+    },
+    {
+     "name": "Milot Mirdita",
+     "nameType": "Personal",
+     "familyName": "Milot Mirdita",
+     "nameIdentifiers": [],
+     "affiliation": []
+    }
+   ],
+   "titles": [
+    {
+     "title": "sokrypton/ColabFold: ColabFold 1.6.3"
+    }
+   ],
+   "publisher": "Zenodo",
+   "container": {},
+   "publicationYear": 2026,
+   "subjects": [],
+   "contributors": [],
+   "dates": [
+    {
+     "date": "2026-09-14",
+     "dateType": "Issued"
+    }
+   ],
+   "language": null,
+   "types": {
+    "ris": "COMP",
+    "bibtex": "misc",
+    "citeproc": "article",
+    "schemaOrg": "SoftwareSourceCode",
+    "resourceType": "",
+    "resourceTypeGeneral": "Software"
+   },
+   "relatedIdentifiers": [
+    {
+     "relationType": "IsSupplementTo",
+     "relatedIdentifier": "https://github.com/sokrypton/ColabFold/tree/v1.6.3",
+     "resourceTypeGeneral": "Software",
+     "relatedIdentifierType": "URL"
+    },
+    {
+     "relationType": "HasVersion",
+     "relatedIdentifier": "10.5281/zenodo.7698579",
+     "relatedIdentifierType": "DOI"
+    },
+    {
+     "relationType": "HasVersion",
+     "relatedIdentifier": "10.5281/zenodo.6327725",
+     "relatedIdentifierType": "DOI"
+    }
+   ],
+   "relatedItems": [],
+   "sizes": [],
+   "formats": [],
+   "version": "v1.6.3",
+   "rightsList": [
+    {
+     "rights": "MIT License",
+     "rightsUri": "https://opensource.org/licenses/MIT",
+     "schemeUri": "https://spdx.org/licenses/",
+     "rightsIdentifier": "mit",
+     "rightsIdentifierScheme": "SPDX"
+    }
+   ],
+   "descriptions": [
+    {
+     "description": "ColabFold 1.6.3\n\nHighlights: ColabFold can now be fully installed from pip. Turing/Volta generation GPUs are now much faster with --use-fast-kernels. ColabFold now computes and displays ipSAE/pDockQ2.\n\nBug fixes\n\n\n\n--use-pallas produced wrong results in 1.6.2 Head dimensions below 16 (the extra MSA stack) computed a wrong dot product on NVIDIA\nGPUs, and the key mask was read from the first row only, leaving template pointwise\nattention unmasked. (9b67373)\n\nFix --msa-mode single_sequence using one additional randomly picked homolog per seed when the\ninput is an a3m file or a cached MSA, instead of the query alone (8d4aefe)\n\nFix colabfold_search leaving per-chain a3m stubs behind in paired mode (99a9868)\n\nFix --initial-guess compiling the model a second time (9b67373)\n\n\nNew features and enhancements\n\n\n\nFused kernels for Turing and Volta GPUs New --kernel-backend flag (auto (default),\npallas, cuda_legacy) selects the fused Evoformer implementation (~2x faster on V100; 343b72d, 9b67373, 97ca370, 785b4fa)\n\n--use-fast-kernels replaces --use-pallas. --use-pallas keeps working (f7e9d49)\n\nipSAE and pDockQ2 interface scores are reported for complexes (0c788a0) Thanks @Gyuuul2\n\nLower Evoformer memory Transition subbatching is sized to a 256 MiB intermediate\nrather than 4 rows, and head-8 attention no longer pads q/k/v to 16 (9b67373)\n\nkalign, hhsearch and openmm from pip No conda needed for the local install\n(334057d, a2ce769)",
+     "descriptionType": "Abstract"
+    }
+   ],
+   "geoLocations": [],
+   "fundingReferences": [],
+   "xml": "(trimmed: base64 of the DataCite XML record)",
+   "url": "https://zenodo.org/doi/10.5281/zenodo.5123296",
+   "contentUrl": null,
+   "metadataVersion": 19,
+   "schemaVersion": "http://datacite.org/schema/kernel-4",
+   "source": "mds",
+   "isActive": true,
+   "state": "findable",
+   "reason": null,
+   "viewCount": 0,
+   "viewsOverTime": [],
+   "downloadCount": 0,
+   "downloadsOverTime": [],
+   "referenceCount": 0,
+   "citationCount": 0,
+   "citationsOverTime": [
+    {
+     "year": "2023",
+     "total": 1
+    }
+   ],
+   "partCount": 0,
+   "partOfCount": 0,
+   "versionCount": 13,
+   "versionOfCount": 1,
+   "created": "2021-07-22T19:34:58.000Z",
+   "registered": "2021-07-22T19:34:59.000Z",
+   "published": "2026",
+   "updated": "2026-09-16T01:55:21.000Z"
+  },
+  "relationships": {
+   "client": {
+    "data": {
+     "id": "cern.zenodo",
+     "type": "clients"
+    }
+   },
+   "provider": {
+    "data": {
+     "id": "cern",
+     "type": "providers"
+    }
+   },
+   "media": {
+    "data": {
+     "id": "10.5281/zenodo.5123296",
+     "type": "media"
+    }
+   },
+   "references": {
+    "data": []
+   },
+   "citations": {
+    "data": []
+   },
+   "parts": {
+    "data": []
+   },
+   "partOf": {
+    "data": []
+   },
+   "versions": {
+    "data": [
+     {
+      "id": "10.5281/zenodo.7603600",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.7641555",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.7684467",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.7684442",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.5123297",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.5123302",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.7698579",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.6327725",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.21357043",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.5725970",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.22743657",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.7684456",
+      "type": "dois"
+     },
+     {
+      "id": "10.5281/zenodo.5123296",
+      "type": "dois"
+     }
+    ]
+   },
+   "versionOf": {
+    "data": [
+     {
+      "id": "10.5281/zenodo.5123296",
+      "type": "dois"
+     }
+    ]
+   }
+  }
+ }
+}

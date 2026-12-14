@@ -1,22 +1,40 @@
 /**
- * /rmh-research/search: the ledger. Papers or researchers, from OpenAlex (every field) or PubMed (biomedicine),
- * sorted by relevance, citations or date, narrowed by year, field and open access. Every filter is in the address,
- * so a search is a link. An identifier that resolves (a DOI, a PMID) opens its page instead.
+ * /rmh-research/search: the ledger. Papers or researchers, from one joined list of the open indexes (Crossref,
+ * OpenAlex, PubMed, DataCite and arXiv, merged and ranked) or from one index on its own, sorted by relevance,
+ * citations or date, narrowed by type, year, field and open access. Every filter is in the address, so a search is a
+ * link. An identifier that resolves (a DOI, a PMID) opens its page instead.
+ *
+ * Slow indexes answer in passes: the first answer lists the sources still answering (`pending`), and the page asks
+ * for the next pass until none are left or the third pass has come back. The pass is never in the address.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { ResearchSearch } from '@/lib/rmh-research/params';
+import type { ResearchSearch, ResearchType } from '@/lib/rmh-research/params';
 import { searchQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { DOMAINS, fieldsInDomain } from '@/lib/rmh-research/scholar/fields';
+import {
+  INDEX_IDS,
+  SORTS_BY_SOURCE,
+  SOURCES,
+  sortFor,
+  TYPES_BY_SOURCE,
+  typeFor,
+  type SearchSource,
+  type TypeFilter,
+} from '@/lib/rmh-research/scholar/sources';
+import type { SearchNotice, WorkSearchResult, WorkSort } from '@/lib/rmh-research/scholar/types';
 import { Trail } from './chrome';
 import { ArrowIcon } from './icons';
 import { useFieldNames } from './labels';
+import { paperLink } from './paper-link';
 import { LedgerSkeleton, Pager, ResearcherRow, SourceError, WorkRow, YearRuler } from './rows';
 import { useArrival } from './arrive';
 import { SearchBox } from './SearchBox';
-import { useNumber } from './shared';
+import { nextPass, sameSearch, stillComing as rowsStillComing } from './search-passes';
+import { SourcesNote } from './SourcesNote';
+import { nextUtcMidnight, useLocalTime, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/search');
 
@@ -28,11 +46,51 @@ function withKey(s: ResearchSearch, patch: Partial<ResearchSearch>): ResearchSea
   return next;
 }
 
+/** The search after a new index is picked: sorts, types and the field it cannot serve are dropped. */
+function withSource(s: ResearchSearch, source: SearchSource): ResearchSearch {
+  const sort = sortFor(source, s.sort ?? 'relevance');
+  const type = typeFor(source, s.type ?? 'any');
+  return withKey(s, {
+    source: source === 'all' ? undefined : source,
+    sort: sort === 'relevance' ? undefined : sort,
+    type: type === 'any' ? undefined : type,
+    // The field narrows OpenAlex natively and routes the joined list; the other indexes cannot take it.
+    field: source === 'all' || source === 'openalex' ? s.field : undefined,
+  });
+}
+
+function useSortNames(): Record<WorkSort, string> {
+  const { t } = useTranslation('c-rmh-research');
+  return {
+    relevance: t('rr-sr-relevance', { defaultValue: 'Relevance' }),
+    cited: t('rr-sr-cited', { defaultValue: 'Most cited' }),
+    newest: t('rr-sr-newest', { defaultValue: 'Newest' }),
+  };
+}
+
+function useTypeNames(): Record<TypeFilter, string> {
+  const { t } = useTranslation('c-rmh-research');
+  return {
+    any: t('rr-type-any', { defaultValue: 'Any type' }),
+    article: t('rr-type-article', { defaultValue: 'Articles' }),
+    preprint: t('rr-type-preprint', { defaultValue: 'Preprints' }),
+    book: t('rr-type-book', { defaultValue: 'Books' }),
+    dataset: t('rr-type-dataset', { defaultValue: 'Datasets' }),
+    software: t('rr-type-software', { defaultValue: 'Software' }),
+  };
+}
+
 function Filters({ s }: { s: ResearchSearch }) {
   const { t } = useTranslation('c-rmh-research');
   const names = useFieldNames();
+  const sortNames = useSortNames();
+  const typeNames = useTypeNames();
   const navigate = useNavigate();
   const papers = s.kind !== 'authors';
+  const source: SearchSource = s.source ?? 'all';
+  const sort = sortFor(source, s.sort ?? 'relevance');
+  const types = TYPES_BY_SOURCE[source];
+  const go = (next: ResearchSearch) => void navigate({ to: '/rmh-research/search', search: next });
   return (
     <div className="sr-filters">
       <div className="sr-filter">
@@ -45,7 +103,7 @@ function Filters({ s }: { s: ResearchSearch }) {
           </Link>
           <Link
             to="/rmh-research/search"
-            search={withKey(s, { kind: 'authors', source: undefined, sort: undefined, oa: undefined, from: undefined, to: undefined })}
+            search={withKey(s, { kind: 'authors', source: undefined, type: undefined, sort: undefined, oa: undefined, from: undefined, to: undefined })}
             className="rr-tab"
             aria-current={!papers ? 'page' : undefined}
           >
@@ -56,38 +114,54 @@ function Filters({ s }: { s: ResearchSearch }) {
 
       {papers ? (
         <>
-          <div className="sr-filter">
-            <p className="rr-label" id="sr-source">
-              {t('rr-sr-source', { defaultValue: 'Index' })}
-            </p>
-            <div className="rr-tabs" role="group" aria-labelledby="sr-source">
-              <Link to="/rmh-research/search" search={withKey(s, { source: undefined })} className="rr-tab" aria-current={s.source !== 'pubmed' ? 'page' : undefined}>
-                OpenAlex
-              </Link>
-              <Link
-                to="/rmh-research/search"
-                search={withKey(s, { source: 'pubmed', field: undefined })}
-                className="rr-tab"
-                aria-current={s.source === 'pubmed' ? 'page' : undefined}
-              >
-                PubMed
-              </Link>
-            </div>
+          <div className="sr-filter sr-selects">
+            <label className="rr-field">
+              <span className="rr-label">{t('rr-sr-source', { defaultValue: 'Index' })}</span>
+              <select className="rr-select" value={source} onChange={(e) => go(withSource(s, e.target.value as SearchSource))}>
+                <option value="all">{t('rr-src-all', { defaultValue: 'All indexes' })}</option>
+                {INDEX_IDS.map((id) => (
+                  <option key={id} value={id}>
+                    {SOURCES[id].name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {types.length > 1 ? (
+              <label className="rr-field">
+                <span className="rr-label">{t('rr-sr-type', { defaultValue: 'Type' })}</span>
+                <select
+                  className="rr-select"
+                  value={typeFor(source, s.type ?? 'any')}
+                  onChange={(e) => {
+                    const v = e.target.value as TypeFilter;
+                    go(withKey(s, { type: v === 'any' ? undefined : (v as ResearchType) }));
+                  }}
+                >
+                  {types.map((ty) => (
+                    <option key={ty} value={ty}>
+                      {typeNames[ty]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
           </div>
           <div className="sr-filter">
             <p className="rr-label" id="sr-sort">
               {t('rr-sr-sort', { defaultValue: 'Order' })}
             </p>
             <div className="rr-tabs" role="group" aria-labelledby="sr-sort">
-              <Link to="/rmh-research/search" search={withKey(s, { sort: undefined })} className="rr-tab" aria-current={!s.sort ? 'page' : undefined}>
-                {t('rr-sr-relevance', { defaultValue: 'Relevance' })}
-              </Link>
-              <Link to="/rmh-research/search" search={withKey(s, { sort: 'cited' })} className="rr-tab" aria-current={s.sort === 'cited' ? 'page' : undefined}>
-                {t('rr-sr-cited', { defaultValue: 'Most cited' })}
-              </Link>
-              <Link to="/rmh-research/search" search={withKey(s, { sort: 'newest' })} className="rr-tab" aria-current={s.sort === 'newest' ? 'page' : undefined}>
-                {t('rr-sr-newest', { defaultValue: 'Newest' })}
-              </Link>
+              {SORTS_BY_SOURCE[source].map((o) => (
+                <Link
+                  key={o}
+                  to="/rmh-research/search"
+                  search={withKey(s, { sort: o === 'relevance' ? undefined : o })}
+                  className="rr-tab"
+                  aria-current={sort === o ? 'page' : undefined}
+                >
+                  {sortNames[o]}
+                </Link>
+              ))}
             </div>
           </div>
           <form
@@ -101,7 +175,7 @@ function Filters({ s }: { s: ResearchSearch }) {
                 const v = Number(data.get(k));
                 return Number.isInteger(v) && v >= 1500 && v <= 2100 ? v : undefined;
               };
-              void navigate({ to: '/rmh-research/search', search: withKey(s, { from: n('from'), to: n('to') }) });
+              go(withKey(s, { from: n('from'), to: n('to') }));
             }}
           >
             <p className="rr-label">{t('rr-sr-years', { defaultValue: 'Published' })}</p>
@@ -124,18 +198,14 @@ function Filters({ s }: { s: ResearchSearch }) {
           </form>
           <div className="sr-filter">
             <label className="rr-check">
-              <input
-                type="checkbox"
-                checked={s.oa === '1'}
-                onChange={(e) => void navigate({ to: '/rmh-research/search', search: withKey(s, { oa: e.target.checked ? '1' : undefined }) })}
-              />
+              <input type="checkbox" checked={s.oa === '1'} onChange={(e) => go(withKey(s, { oa: e.target.checked ? '1' : undefined }))} />
               {t('rr-sr-oa', { defaultValue: 'Free to read only' })}
             </label>
           </div>
         </>
       ) : null}
 
-      {s.source !== 'pubmed' ? (
+      {!papers || source === 'all' || source === 'openalex' ? (
         <div className="sr-filter">
           <label className="rr-field">
             <span className="rr-label">{t('rr-sr-field', { defaultValue: 'Field' })}</span>
@@ -144,7 +214,7 @@ function Filters({ s }: { s: ResearchSearch }) {
               value={s.field ?? ''}
               onChange={(e) => {
                 const v = Number(e.target.value);
-                void navigate({ to: '/rmh-research/search', search: withKey(s, { field: v >= 11 && v <= 36 ? v : undefined }) });
+                go(withKey(s, { field: v >= 11 && v <= 36 ? v : undefined }));
               }}
             >
               <option value="">{t('rr-sr-any-field', { defaultValue: 'Any field' })}</option>
@@ -193,14 +263,96 @@ function Intro() {
   );
 }
 
+/** The line over the results: how many, from where, and how sure that count is. */
+function CountLine({ data }: { data: WorkSearchResult }) {
+  const { t } = useTranslation('c-rmh-research');
+  const num = useNumber();
+  const n = num(data.total);
+  let text: string;
+  if (data.source === 'all') {
+    const k = num(data.sources.filter((r) => r.state === 'ok').length);
+    text =
+      data.hasMore || data.pending.length > 0
+        ? t('rr-sr-count-more', { defaultValue: 'First {{n}} best matches from {{k}} indexes', n, k })
+        : t('rr-sr-count-joined', { defaultValue: '{{n}} best matches from {{k}} indexes', n, k });
+  } else if (data.source === 'crossref') {
+    // Crossref counts every record sharing any one word, so its count says so.
+    text = t('rr-sr-count-anyword', { defaultValue: '{{n}} records match at least one word', n });
+  } else {
+    text = t('rr-sr-count-in', { defaultValue: '{{n}} results in {{source}}', n, source: SOURCES[data.source].name });
+  }
+  return (
+    <p className="rr-meta sr-count">
+      {text}
+      {data.source === 'all' && data.sortApplied === 'cited' ? (
+        <> {t('rr-sr-cited-note', { defaultValue: 'The most cited of the best matches.' })}</>
+      ) : null}
+    </p>
+  );
+}
+
+/** What the sources held back, each in a sentence, with the reopening time in the reader's own clock. */
+function Notices({ notices, until }: { notices: readonly SearchNotice[]; until: string | null }) {
+  const { t } = useTranslation('c-rmh-research');
+  const local = useLocalTime();
+  if (!notices.length) return null;
+  const time = local(until ?? nextUtcMidnight());
+  const text = (n: SearchNotice) => {
+    switch (n) {
+      case 'openalex-resting':
+        return t('rr-nt-openalex-resting', {
+          defaultValue: 'OpenAlex has used today’s allowance. Results come from the other indexes until {{time}}.',
+          time,
+        });
+      case 'openalex-search-resting':
+        return t('rr-nt-search-resting', { defaultValue: 'OpenAlex search is resting for today. These are the joined results instead.' });
+      case 'depth-limit':
+        return t('rr-nt-depth', { defaultValue: 'That is as deep as the joined list goes. One index on its own pages further.' });
+      case 'query-not-understood':
+        return t('rr-nt-query-syntax', {
+          defaultValue: 'This index could not read the query. Check its brackets and quotes, or search all indexes.',
+        });
+      default:
+        return t('rr-nt-people-top', { defaultValue: 'Only the ten closest researchers are shown today. More return after {{time}}.', time });
+    }
+  };
+  return (
+    <div className="rr-meta sr-notices" role="status">
+      {notices.map((n) => (
+        <p key={n} suppressHydrationWarning>
+          {text(n)}
+        </p>
+      ))}
+    </div>
+  );
+}
+
 export default function SearchPage() {
   const { t } = useTranslation('c-rmh-research');
   const s = route.useSearch();
   const navigate = useNavigate();
   const num = useNumber();
   const q = s.q ?? '';
-  const res = useQuery({ ...searchQueryOptions({ ...s, q }), enabled: !!q });
-  const arrive = useArrival(!res.isPending);
+  // The pass belongs to the search it was asked for, so a new search starts again at pass 0 in the same render.
+  const searchKey = JSON.stringify({ ...s, q });
+  const [passOf, setPassOf] = useState({ key: searchKey, pass: 0 });
+  const pass = passOf.key === searchKey ? passOf.pass : 0;
+  const opts = searchQueryOptions({ ...s, q }, pass);
+  const res = useQuery({
+    ...opts,
+    enabled: !!q,
+    // While a later pass is asked, the earlier pass's rows stay up; a new search never shows the last one's rows.
+    placeholderData: (prev, prevQuery) => (prevQuery && sameSearch(prevQuery.queryKey, opts.queryKey) ? prev : undefined),
+  });
+  const answer = res.data?.kind === 'works' ? res.data : null;
+  // Sources are still answering: ask the next pass, up to the last one.
+  const next = nextPass(answer, pass, res.isPlaceholderData);
+  useEffect(() => {
+    if (next != null) setPassOf({ key: searchKey, pass: next });
+  }, [next, searchKey]);
+  // Rows are still coming: the loading ledger shows, never the empty state.
+  const stillComing = rowsStillComing(answer);
+  const arrive = useArrival(!res.isPending && !stillComing);
   const resolved = res.data?.resolved;
   const details = useRef<HTMLDetailsElement>(null);
 
@@ -213,13 +365,21 @@ export default function SearchPage() {
   // An identifier that resolved opens its page; the search stays in history behind it.
   useEffect(() => {
     if (!resolved) return;
-    if (resolved.kind === 'author') void navigate({ to: '/rmh-research/authors/$authorId', params: { authorId: resolved.id }, replace: true });
-    else void navigate({ to: '/rmh-research/paper/$paperId', params: { paperId: resolved.id }, replace: true });
+    if (resolved.kind === 'author') {
+      void navigate({ to: '/rmh-research/authors/$authorId', params: { authorId: resolved.id }, replace: true });
+      return;
+    }
+    const link = paperLink(resolved.id);
+    if (!link) return;
+    if (link.kind === 'external') window.location.assign(link.href);
+    else if (link.to === '/rmh-research/paper/doi/$') void navigate({ to: link.to, params: link.params, replace: true });
+    else void navigate({ to: link.to, params: link.params, replace: true });
   }, [resolved, navigate]);
 
   const data = res.data;
-  const pages = data ? Math.min(50, Math.ceil(data.total / data.perPage)) : 0;
+  const works = answer;
   const page = s.page ?? 1;
+  const pages = data ? Math.min(50, Math.max(Math.ceil(data.total / data.perPage), page + (data.hasMore ? 1 : 0))) : 0;
   const max = data
     ? Math.max(1, ...(data.kind === 'works' ? data.results.map((w) => w.citedBy) : data.results.map((p) => p.citations)))
     : 1;
@@ -243,38 +403,53 @@ export default function SearchPage() {
 
       <div className="rr-split rr-split--rail sr-body">
         <aside className="sr-rail rr-sticky" aria-label={t('rr-sr-filters', { defaultValue: 'Filters' })}>
-          {data && data.years.length > 1 ? <YearRuler years={data.years} from={s.from} to={s.to} /> : null}
+          {data && data.years.length > 1 ? (
+            <YearRuler
+              years={data.years}
+              from={s.from}
+              to={s.to}
+              {...(works?.yearsScope === 'results' ? { caption: t('rr-sr-years-results', { defaultValue: 'Years of these results' }) } : {})}
+            />
+          ) : null}
           <details ref={details} className="sr-details">
             <summary className="rr-btn rr-btn--sm sr-details-toggle">{t('rr-sr-filters', { defaultValue: 'Filters' })}</summary>
             <Filters s={s} />
           </details>
         </aside>
 
-        <section aria-live="polite" aria-busy={res.isFetching}>
+        <section aria-live="polite" aria-busy={res.isFetching || stillComing}>
           {!q ? (
             <Intro />
-          ) : res.isPending ? (
+          ) : res.isPending || stillComing ? (
             <LedgerSkeleton />
           ) : res.isError ? (
             <SourceError onRetry={() => void res.refetch()} />
           ) : data && data.results.length === 0 ? (
-            <div className="rr-empty">
-              <p className="rr-empty-title">{t('rr-sr-none', { defaultValue: 'Nothing matched.' })}</p>
-              <p className="rr-mute">
-                {t('rr-sr-none-help', {
-                  defaultValue: 'Fewer words, another spelling, or the other index usually finds it. Filters narrow the search too.',
-                })}
-              </p>
-            </div>
+            <>
+              <Notices notices={data.notices} until={data.until} />
+              <div className="rr-empty">
+                <p className="rr-empty-title">{t('rr-sr-none', { defaultValue: 'Nothing matched.' })}</p>
+                <p className="rr-mute">
+                  {t('rr-sr-none-help-2', {
+                    defaultValue: 'Fewer words or another spelling usually finds it. One index on its own, or fewer filters, can help too.',
+                  })}
+                </p>
+              </div>
+              {works ? <SourcesNote result={works} /> : null}
+            </>
           ) : data ? (
             <>
-              <p className="rr-meta sr-count">
-                {t('rr-sr-count', { defaultValue: '{{n}} results', n: num(data.total) })}
-                {data.source === 'pubmed' ? ` · PubMed` : ' · OpenAlex'}
-              </p>
+              {works ? (
+                <CountLine data={works} />
+              ) : (
+                <p className="rr-meta sr-count">{t('rr-sr-count', { defaultValue: '{{n}} results', n: num(data.total) })}</p>
+              )}
+              <Notices notices={data.notices} until={data.until} />
               <ol className={`rr-ledger ${arrive}`} start={(page - 1) * data.perPage + 1}>
                 {data.kind === 'works'
-                  ? data.results.map((w, i) => <WorkRow key={w.id} work={w} n={(page - 1) * data.perPage + i + 1} max={max} i={i} />)
+                  ? data.results.map((w, i) => (
+                      <WorkRow key={w.id || `${w.title}-${i}`} work={w} n={(page - 1) * data.perPage + i + 1} max={max} i={i} />
+                    ))
                   : data.results.map((p, i) => <ResearcherRow key={p.id} person={p} n={(page - 1) * data.perPage + i + 1} max={max} i={i} />)}
               </ol>
               <Pager
@@ -300,6 +475,7 @@ export default function SearchPage() {
                   )
                 }
               />
+              {works ? <SourcesNote result={works} /> : null}
             </>
           ) : null}
         </section>

@@ -1,0 +1,154 @@
+// @vitest-environment node
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WorkSearchResult } from '@/lib/rmh-research/scholar/types';
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (_k: string, o?: { defaultValue?: string; [k: string]: unknown }) =>
+      (o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(o?.[k] ?? '')),
+    i18n: { language: 'en' },
+  }),
+}));
+
+const search = { q: 'zebrafish heart regeneration' };
+vi.mock('@tanstack/react-router', () => ({
+  getRouteApi: () => ({ useSearch: () => search }),
+  useNavigate: () => () => Promise.resolve(),
+  Link: ({ children, className, to }: { children?: unknown; className?: string; to?: string }) =>
+    createElement('a', { className, 'data-to': to }, children as never),
+}));
+
+/** What the page asked for, and what the query answers. */
+const asked: number[] = [];
+let answer: { data: unknown; isPending: boolean; isPlaceholderData: boolean } = { data: undefined, isPending: true, isPlaceholderData: false };
+vi.mock('@/lib/rmh-research/scholar.queries', () => ({
+  searchQueryOptions: (s: { q: string }, pass = 0) => {
+    asked.push(pass);
+    return { queryKey: ['rr', 'search', s.q, pass] };
+  },
+}));
+vi.mock('@tanstack/react-query', () => ({
+  useQuery: () => ({ ...answer, isError: false, isFetching: false, refetch: () => undefined }),
+}));
+vi.mock('@/components/rmh-research/SearchBox', () => ({ SearchBox: () => null }));
+vi.mock('@/components/rmh-research/chrome', () => ({ Trail: () => null }));
+
+const { LAST_PASS, nextPass, sameSearch, stillComing } = await import('@/components/rmh-research/search-passes');
+const { default: SearchPage } = await import('@/components/rmh-research/SearchPage');
+
+function result(over: Partial<WorkSearchResult>): WorkSearchResult & { resolved: null } {
+  return {
+    kind: 'works',
+    source: 'all',
+    total: 0,
+    exactTotal: false,
+    page: 1,
+    perPage: 20,
+    hasMore: false,
+    results: [],
+    years: [],
+    yearsScope: 'results',
+    sortApplied: 'relevance',
+    typeApplied: 'any',
+    sources: [{ source: 'arxiv', state: 'pending', total: null, reason: 'results' }],
+    pending: ['arxiv'],
+    pass: 0,
+    notices: [],
+    level: 'normal',
+    until: null,
+    resolved: null,
+    ...over,
+  };
+}
+
+describe('the search asks for passes while indexes are still answering', () => {
+  it('asks pass n + 1 while the answer to pass n lists pending indexes', () => {
+    expect(nextPass({ pass: 0, pending: ['arxiv'] }, 0, false)).toBe(1);
+    expect(nextPass({ pass: 1, pending: ['arxiv', 'pubmed'] }, 1, false)).toBe(2);
+    expect(nextPass({ pass: 2, pending: ['arxiv'] }, 2, false)).toBe(3);
+  });
+
+  it('stops at the last pass, and when nothing is pending', () => {
+    expect(LAST_PASS).toBe(3);
+    expect(nextPass({ pass: 3, pending: ['arxiv'] }, 3, false)).toBeNull();
+    expect(nextPass({ pass: 0, pending: [] }, 0, false)).toBeNull();
+  });
+
+  it('never counts a placeholder kept from an earlier pass, or an answer to another pass', () => {
+    expect(nextPass({ pass: 0, pending: ['arxiv'] }, 1, true)).toBeNull();
+    expect(nextPass({ pass: 0, pending: ['arxiv'] }, 1, false)).toBeNull();
+    expect(nextPass(null, 0, false)).toBeNull();
+  });
+
+  it('keeps rows up across the passes of one search, and never across searches', () => {
+    expect(sameSearch(['rr', 'search', 'q', 0], ['rr', 'search', 'q', 1])).toBe(true);
+    expect(sameSearch(['rr', 'search', 'q', 0], ['rr', 'search', 'other', 1])).toBe(false);
+  });
+});
+
+describe('the results while indexes are still answering', () => {
+  beforeEach(() => {
+    asked.length = 0;
+  });
+
+  it('starts every search at pass 0 (the address never holds a pass)', () => {
+    answer = { data: undefined, isPending: true, isPlaceholderData: false };
+    renderToString(createElement(SearchPage));
+    expect(asked).toEqual([0]);
+  });
+
+  it('shows the loading ledger, never the empty state, when there are no rows yet and indexes are pending', () => {
+    expect(stillComing(result({}))).toBe(true);
+    answer = { data: result({}), isPending: false, isPlaceholderData: false };
+    const out = renderToString(createElement(SearchPage));
+    expect(out).toContain('aria-label="Loading"');
+    expect(out).not.toContain('Nothing matched.');
+  });
+
+  it('shows the empty state once nothing is pending', () => {
+    const done = result({ pending: [], pass: 1, sources: [{ source: 'crossref', state: 'empty', total: 0, reason: 'always' }] });
+    expect(stillComing(done)).toBe(false);
+    answer = { data: done, isPending: false, isPlaceholderData: false };
+    const out = renderToString(createElement(SearchPage)).replace(/<!-- -->/g, '');
+    expect(out).toContain('Nothing matched.');
+    expect(out).toContain('Fewer words or another spelling usually finds it.');
+  });
+
+  it('says the joined count is a first look while indexes are still answering', () => {
+    const rows = result({
+      total: 1,
+      pending: ['arxiv'],
+      sources: [
+        { source: 'crossref', state: 'ok', total: 900, reason: 'always' },
+        { source: 'arxiv', state: 'pending', total: null, reason: 'results' },
+      ],
+      results: [
+        {
+          id: 'doi:10.1/x',
+          title: 'Heart regeneration in zebrafish',
+          year: 2002,
+          date: null,
+          type: 'journal-article',
+          venue: 'Science',
+          authors: [],
+          moreAuthors: false,
+          citedBy: 10,
+          field: null,
+          ids: { openalex: null, doi: '10.1/x', pmid: null, pmcid: null, arxiv: null },
+          locations: { pdfUrl: null, landingUrl: 'https://doi.org/10.1/x', isOpenAccess: false, oaStatus: null, readable: false },
+          source: 'crossref',
+          citedBySource: 'crossref',
+          found: [{ source: 'crossref', rank: 1 }],
+        },
+      ],
+    });
+    answer = { data: rows, isPending: false, isPlaceholderData: false };
+    const out = renderToString(createElement(SearchPage)).replace(/<!-- -->/g, '');
+    expect(out).toContain('First 1 best matches from 1 indexes');
+    expect(out).toContain('Found in Crossref');
+    // The row's DOI address goes to the splat route, never into `$paperId`.
+    expect(out).toContain('data-to="/rmh-research/paper/doi/$"');
+  });
+});

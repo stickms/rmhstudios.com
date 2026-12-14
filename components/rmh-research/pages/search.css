@@ -30,6 +30,27 @@
 
 .rr .sr-count { padding-bottom: 10px; }
 
+/* The index and type choosers side by side where the rail has room, stacked where it does not. */
+.rr .sr-selects { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; justify-items: stretch; width: 100%; }
+.rr .sr-selects .rr-field { min-width: 0; }
+
+/* What the sources held back, above the rows: plain sentences under a rule, one per notice. */
+.rr .sr-notices { display: grid; gap: 4px; padding-block: 0 12px; }
+
+/* Under the results: one line per index asked and what it did, the notices the terms ask for, and how the joined list
+   is ordered. */
+.rr .sr-sources { display: grid; gap: 12px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--rr-rule); }
+.rr .sr-runs { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.rr .sr-run-name { color: var(--rr-ink-2); font-weight: 600; }
+.rr .sr-how > summary { list-style: none; width: max-content; padding-inline: 0; }
+.rr .sr-how > summary::-webkit-details-marker { display: none; }
+.rr .sr-how > summary::after {
+  content: ''; width: 7px; height: 7px; margin-inline-start: 6px; border-inline-end: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--rr-t-1) var(--rr-ease);
+}
+.rr .sr-how[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+.rr .sr-how > .rr-prose { margin-top: 8px; font-size: 14.5px; max-width: 64ch; color: var(--rr-ink-2); }
+
 .rr .sr-intro { display: grid; gap: 18px; padding-top: 6px; max-width: 620px; }
 .rr .sr-intro .rr-kv { row-gap: 4px; border-top: 1px solid var(--rr-ink); padding-top: 10px; }
 .rr .sr-intro-row { display: contents; }

@@ -1,0 +1,19 @@
+{
+  "_probe": "SYNTHETIC, not observed. Shape assembled from OpenAlex's documented 429 reasons (help.openalex.org, 'Keeping tabs on your usage') and the observed 400 body shape. Use only to test that a daily_budget 429 is classified, never retried, and closes the gate until X-RateLimit-Reset.",
+  "_status": 429,
+  "_headers": {
+    "content-type": "application/json",
+    "retry-after": "8865",
+    "x-ratelimit-limit": "1000",
+    "x-ratelimit-remaining": "0",
+    "x-ratelimit-credits-used": "0",
+    "x-ratelimit-credits-required": "10",
+    "x-ratelimit-limit-usd": "0.1",
+    "x-ratelimit-remaining-usd": "0",
+    "x-ratelimit-cost-usd": "0",
+    "x-ratelimit-reset": "8865"
+  },
+  "error": "Rate limit exceeded",
+  "reason": "daily_budget",
+  "message": "You have used your daily budget. It resets at midnight UTC."
+}

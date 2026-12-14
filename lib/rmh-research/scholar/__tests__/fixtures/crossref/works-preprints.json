@@ -1,0 +1,200 @@
+{
+ "status": "ok",
+ "message-type": "work-list",
+ "message-version": "1.0.0",
+ "message": {
+  "facets": {},
+  "total-results": 14000,
+  "items": [
+   {
+    "posted": {
+     "date-parts": [
+      [
+       2020,
+       6,
+       10
+      ]
+     ]
+    },
+    "group-title": "Biophysics",
+    "publisher": "openRxiv",
+    "abstract": "<jats:p>The receptor-binding domain (RBD) of the SARS-CoV-2 spike protein plays a crucial role in binding the human cell receptor ACE2 that is required for viral entry. Many studies have been conducted to target the structures of RBD-ACE2 binding and to design RBD-targeting vaccines and drugs. Nevertheless, mutations distal from the SARS-CoV-2 RBD also impact its transmissibility and antibody can target non-RBD regions, suggesting the incomplete role of the RBD region in the spike protein-ACE2 binding. Here, in order to elucidate distant binding mechanisms, we analyze complexes of ACE2 with the wild type spike protein and with key mutants via large-scale all-atom explicit solvent molecular dynamics simulations. We find that though distributed approximately 10 nm away from the RBD, the SARS-CoV-2 polybasic cleavage sites enhance, via electrostatic interactions and hydration, the RBD-ACE2 binding affinity. A negatively charged tetrapeptide (GluGluLeuGlu) is then designed to neutralize the positively charged arginine on the polybasic cleavage sites. We find that the tetrapeptide GluGluLeuGlu binds to one of the three polybasic cleavage sites of the SARS-CoV-2 spike protein lessening by 34% the RBD-ACE2 binding strength. This significant binding energy reduction demonstrates the feasibility to neutralize RBD-ACE2 binding by targeting this specific polybasic cleavage site. Our work enhances understanding of the binding mechanism of SARS-CoV-2 to ACE2, which may aid the design of therapeutics for COVID-19 infection.</jats:p>\n                <jats:sec>\n                  <jats:title>Abstract Figure</jats:title>\n                  <jats:fig id=\"ufig1\" position=\"anchor\" orientation=\"portrait\">\n                    <jats:caption>\n                      <jats:title>TOC:</jats:title>\n                      <jats:p>The SARS-CoV-2 spike protein-ACE2 complex showing the polybasic cleavage sites</jats:p>\n                    </jats:caption>\n                    <jats:graphic xmlns:xlink=\"http://www.w3.org/1999/xlink\" xlink:href=\"142877v1_ufig1\" position=\"float\" orientation=\"portrait\"/>\n                  </jats:fig>\n                </jats:sec>",
+    "DOI": "10.1101/2020.06.09.142877",
+    "type": "posted-content",
+    "is-referenced-by-count": 3,
+    "title": [
+     "The Distal Polybasic Cleavage Sites of SARS-CoV-2 Spike Protein Enhance Spike Protein-ACE2 Binding"
+    ],
+    "author": [
+     {
+      "ORCID": "https://orcid.org/0000-0001-8870-5985",
+      "authenticated-orcid": false,
+      "given": "Baofu",
+      "family": "Qiao",
+      "sequence": "first",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     },
+     {
+      "ORCID": "https://orcid.org/0000-0002-9802-3627",
+      "authenticated-orcid": false,
+      "given": "Monica Olvera",
+      "family": "de la Cruz",
+      "sequence": "additional",
+      "affiliation": [],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     }
+    ],
+    "link": [
+     {
+      "URL": "https://syndication.highwire.org/content/doi/10.1101/2020.06.09.142877",
+      "content-type": "unspecified",
+      "content-version": "vor",
+      "intended-application": "similarity-checking"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2020,
+       6,
+       10
+      ]
+     ]
+    },
+    "references-count": 43,
+    "URL": "https://doi.org/10.1101/2020.06.09.142877",
+    "relation": {
+     "is-preprint-of": [
+      {
+       "id-type": "doi",
+       "id": "10.1021/acsnano.0c04798",
+       "asserted-by": "subject"
+      }
+     ]
+    },
+    "published": {
+     "date-parts": [
+      [
+       2020,
+       6,
+       10
+      ]
+     ]
+    }
+   },
+   {
+    "posted": {
+     "date-parts": [
+      [
+       2020,
+       8,
+       20
+      ]
+     ]
+    },
+    "publisher": "American Chemical Society (ACS)",
+    "license": [
+     {
+      "start": {
+       "date-parts": [
+        [
+         2020,
+         8,
+         20
+        ]
+       ],
+       "date-time": "2020-08-20T00:00:00Z",
+       "timestamp": 1597881600000
+      },
+      "content-version": "unspecified",
+      "delay-in-days": 0,
+      "URL": "https://creativecommons.org/licenses/by-nc-nd/4.0/"
+     }
+    ],
+    "abstract": "<jats:p>The human SARS-CoV-2 spike\n protein sequences from Asia, Africa, Europe, North America, South America and\n Oceania were analyzed by comparing with the reference SARS-CoV-2 protein sequence\n from Wuhan-Hu-1, China. Out of 10,333 spike protein sequences analyzed, 8,155 proteins\n comprised one or more mutations. A total of 9,654 mutations were observed that correspond\n to 400 distinct mutation sites. The receptor binding domain\n (RBD) which is involved in the interactions with human ACE-2 receptor and causes\n infection leading to the COVID-19 disease comprised 44 mutations that included residues\n within 3.2 Å interacting distance from the ACE-2 receptor. The mutations observed\n in the spike proteins are discussed in the context of their distribution\n according to the geographical locations, mutation sites, mutation types, distribution\n of the number of mutations at the mutation sites and mutations at the glycosylation\n sites. The density of mutations in different regions of the spike protein sequence\n and location of the mutations in protein three-dimensional structure corresponding\n to the RBD are discussed. The mutations identified in the present work are important\n considerations for antibody, vaccine and drug development.</jats:p>",
+    "DOI": "10.26434/chemrxiv.12827966.v1",
+    "type": "posted-content",
+    "is-referenced-by-count": 6,
+    "title": [
+     "HUMAN SARS CoV-2 SPIKE PROTEIN MUTATIONS"
+    ],
+    "author": [
+     {
+      "ORCID": "https://orcid.org/0000-0003-1878-6446",
+      "authenticated-orcid": false,
+      "given": "Lalitha",
+      "family": "Guruprasad",
+      "sequence": "first",
+      "affiliation": [
+       {
+        "name": "School of Chemistry, University of Hyderabad",
+        "place": [
+         "INDIA"
+        ]
+       }
+      ],
+      "role": [
+       {
+        "role": "author",
+        "vocabulary": "crossref"
+       }
+      ]
+     }
+    ],
+    "link": [
+     {
+      "URL": "https://chemrxiv.org/doi/pdf/10.26434/chemrxiv.12827966.v1",
+      "content-type": "unspecified",
+      "content-version": "vor",
+      "intended-application": "similarity-checking"
+     }
+    ],
+    "issued": {
+     "date-parts": [
+      [
+       2020,
+       8,
+       20
+      ]
+     ]
+    },
+    "references-count": 0,
+    "URL": "https://doi.org/10.26434/chemrxiv.12827966.v1",
+    "relation": {
+     "is-preprint-of": [
+      {
+       "id-type": "doi",
+       "id": "10.1002/prot.26042",
+       "asserted-by": "subject"
+      }
+     ]
+    },
+    "published": {
+     "date-parts": [
+      [
+       2020,
+       8,
+       20
+      ]
+     ]
+    }
+   }
+  ],
+  "items-per-page": 2,
+  "query": {
+   "start-index": 0,
+   "search-terms": "spike protein"
+  }
+ }
+}

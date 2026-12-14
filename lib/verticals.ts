@@ -293,6 +293,11 @@ export const VERTICALS: readonly Vertical[] = [
         segment: 'r-index',
         cadence: 'yearly',
       },
+      // The open indexes behind the site, their licences and their state today.
+      {
+        segment: 'sources',
+        cadence: 'monthly',
+      },
       // The reader for a PDF on the visitor's own device. `library` (one
       // member's list) and `read/$paperId` (noindex, canonical to the paper)
       // are not pages here: see lib/sitemap.ts.

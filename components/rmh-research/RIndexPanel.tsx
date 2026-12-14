@@ -2,7 +2,8 @@
  * A researcher's r-index, measured from live OpenAlex data: the button that starts a measurement, its progress while
  * the job runs (the page polls every two seconds; the floor of r rises as papers are measured), and the answer. The
  * answer shows the sieve: each core paper's citations, then the live ones, then the carried ones, and where the
- * work travelled by citing field.
+ * work travelled by citing field. A run that waits for the next OpenAlex allowance says when it starts, and the page
+ * stops polling until then.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -12,8 +13,8 @@ import { rIndexQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { RIndexState } from '@/lib/rmh-research/scholar/types';
 import { Link } from '@tanstack/react-router';
 import { AlertIcon } from './icons';
-import { FieldChip } from './rows';
-import { useCompact, useNumber } from './shared';
+import { FieldChip, PaperA } from './rows';
+import { useCompact, useLocalTime, useNumber } from './shared';
 import { useFieldNames } from './labels';
 
 function Sieve({ state }: { state: RIndexState }) {
@@ -63,9 +64,9 @@ function Sieve({ state }: { state: RIndexState }) {
           {rows.map((p, i) => (
             <tr key={p.id} data-rr-in style={{ ['--i' as string]: i }}>
               <th scope="row">
-                <Link to="/rmh-research/paper/$paperId" params={{ paperId: p.id }} className="ri-title rr-src">
+                <PaperA id={p.id} className="ri-title rr-src">
                   {p.title}
-                </Link>
+                </PaperA>
                 <span className="ri-bars" aria-hidden="true">
                   <span className="ri-bar ri-bar--raw" style={{ ['--w' as string]: p.raw / max }} />
                   <span className="ri-bar ri-bar--live" style={{ ['--w' as string]: p.live / max }} />
@@ -99,12 +100,14 @@ function Reach({ state }: { state: RIndexState }) {
   const names = useFieldNames();
   const rows = state.reach.slice(0, 8);
   const total = state.reach.reduce((n, r) => n + r.count, 0);
+  // Reach costs credit, so a run skips it when the day's allowance is low; the figure is left out and says so.
+  if (state.reachFrom === 0) return <p className="rr-meta ri-reach-none">{t('rr-ri-reach-none', { defaultValue: 'Reach was not measured this time.' })}</p>;
   if (!rows.length || total === 0) return null;
   return (
     <figure className="rr-fig ri-reach">
       <figcaption>
         <b>{t('rr-ri-reach-label', { defaultValue: 'Fig. B · Reach' })}</b>
-        <span>{t('rr-ri-reach-caption', { defaultValue: 'Where the resonant citations came from, by the citing paper’s field.' })}</span>
+        <span>{t('rr-ri-reach-caption-2', { defaultValue: 'Fields of the cited papers that cite the twelve strongest papers.' })}</span>
       </figcaption>
       <ul className="ri-reach-list">
         {rows.map((r) => (
@@ -132,8 +135,10 @@ export function RIndexPanel({ authorId, name }: { authorId: string; name: string
   const q = useQuery({
     ...opts,
     refetchInterval: (query) => {
-      const s = query.state.data?.state?.status;
-      return s === 'queued' || s === 'running' ? 2000 : false;
+      const st = query.state.data?.state;
+      // A run waiting for the next allowance will not move before then: no polling.
+      if (st?.waitingUntil) return false;
+      return st?.status === 'queued' || st?.status === 'running' ? 2000 : false;
     },
   });
   const start = useMutation({
@@ -141,7 +146,22 @@ export function RIndexPanel({ authorId, name }: { authorId: string; name: string
     onSuccess: (res) => qc.setQueryData(opts.queryKey, { state: res.state }),
   });
   const state = q.data?.state ?? null;
-  const moving = state?.status === 'queued' || state?.status === 'running';
+  const local = useLocalTime();
+  const waiting = !!state?.waitingUntil && (state.status === 'queued' || state.status === 'running');
+  const moving = !waiting && (state?.status === 'queued' || state?.status === 'running');
+  const failedText = () => {
+    switch (state?.errorCode) {
+      case 'source':
+        return t('rr-ri-err-source', { defaultValue: 'OpenAlex stopped answering. Start it again in a few minutes.' });
+      case 'timeout':
+        return t('rr-ri-err-timeout', { defaultValue: 'The measurement took too long and stopped. Start it again.' });
+      case 'allowance':
+        return t('rr-ri-err-allowance', { defaultValue: 'The day’s allowance ran out twice. Start it again tomorrow.' });
+      default:
+        // A stopped run, or a row stored before the codes.
+        return t('rr-ri-failed', { defaultValue: 'The last measurement did not finish. Start it again.' });
+    }
+  };
   const pct = state && state.progress.total > 0 ? Math.round((100 * state.progress.done) / state.progress.total) : 0;
   const busy = start.error instanceof HttpError && start.error.status === 429;
 
@@ -174,13 +194,13 @@ export function RIndexPanel({ authorId, name }: { authorId: string; name: string
           {state?.status === 'failed' ? (
             <div className="rr-notice rr-notice--danger" role="alert">
               <AlertIcon />
-              <p>{t('rr-ri-failed', { defaultValue: 'The last measurement did not finish. Start it again.' })}</p>
+              <p>{failedText()}</p>
             </div>
           ) : (
             <p className="rr-prose">
-              {t('rr-ri-start-body', {
+              {t('rr-ri-start-body-2', {
                 defaultValue:
-                  'Reads every paper’s citing papers from OpenAlex, sets aside the authors citing themselves and the citations nobody built on, and counts the rest. Most researchers take under a minute; the most cited take a few.',
+                  'Counts each paper’s citing papers in OpenAlex, sets aside authors citing themselves and citations nobody built on, and counts the rest. Most researchers take a few minutes. The most cited can take half an hour.',
               })}
             </p>
           )}
@@ -194,6 +214,15 @@ export function RIndexPanel({ authorId, name }: { authorId: string; name: string
                 : t('rr-ri-start-error', { defaultValue: 'The measurement could not start. Try again.' })}
             </p>
           ) : null}
+        </div>
+      ) : waiting ? (
+        <div className="rr-notice ri-waiting" role="status">
+          <p suppressHydrationWarning>
+            {t('rr-ri-waiting', {
+              defaultValue: 'Waiting for the next OpenAlex allowance. It starts after {{time}}.',
+              time: local(state.waitingUntil),
+            })}
+          </p>
         </div>
       ) : moving ? (
         <div className="ri-progress">
@@ -255,7 +284,7 @@ export function RIndexPanel({ authorId, name }: { authorId: string; name: string
             </p>
           ) : null}
         </>
-      ) : state && moving && state.core.length ? (
+      ) : state && (moving || waiting) && state.core.length ? (
         <div className="ri-figs">
           <Sieve state={state} />
         </div>

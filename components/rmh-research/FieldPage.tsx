@@ -13,7 +13,7 @@ import { domainKey, useFieldNames } from './labels';
 import { LedgerSkeleton, SourceError, WorkRow } from './rows';
 import { useArrival } from './arrive';
 import { SearchBox } from './SearchBox';
-import { useCompact, useNumber } from './shared';
+import { nextUtcMidnight, useCompact, useLocalTime, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/fields/$fieldId');
 
@@ -23,6 +23,7 @@ export default function FieldPage() {
   const names = useFieldNames();
   const num = useNumber();
   const compact = useCompact();
+  const local = useLocalTime();
   const field = fieldBySlug(fieldId);
   const feed = useQuery(fieldFeedQueryOptions(fieldId));
   const arrive = useArrival(!feed.isPending);
@@ -43,7 +44,15 @@ export default function FieldPage() {
             {field.code} · {names.domain(field.domain)}
           </p>
           <h1 className="rr-display fd-title">{name}</h1>
-          {feed.data ? (
+          {feed.data?.mode === 'top' ? (
+            // The full feed could not be fetched today: these are the field's ten most cited, and the count is theirs.
+            <p className="rr-lede" suppressHydrationWarning>
+              {t('rr-rs-works-top', {
+                defaultValue: 'The ten most cited papers. The full list returns after {{time}}.',
+                time: local(feed.data.until ?? nextUtcMidnight()),
+              })}
+            </p>
+          ) : feed.data ? (
             <p className="rr-lede">
               {t('rr-fd-lede', {
                 defaultValue: '{{n}} papers published since {{since}}. Search inside the field, or start from what it cites most.',

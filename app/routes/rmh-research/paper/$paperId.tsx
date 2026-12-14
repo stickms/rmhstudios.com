@@ -3,13 +3,14 @@ import { createServerFn } from '@tanstack/react-start';
 import { stringParam } from '@/lib/route/server-fn-input';
 import WorkPage from '@/components/rmh-research/WorkPage';
 import workCss from '@/components/rmh-research/pages/work.css?url';
+import { paperLink, redirectToPaper } from '@/components/rmh-research/paper-link';
 import { paperMeta } from '@/lib/rmh-research/meta.server';
 import { researchCardPath } from '@/lib/rmh-research/og';
 import { isWorkAddress } from '@/lib/rmh-research/scholar/ids';
 import { articleSchema, jsonLdScript } from '@/lib/schema';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
-// The title and abstract come from OpenAlex or PubMed on the server (lib/rmh-research/meta.server.ts).
+// The title and abstract come from OpenAlex or another index on the server (lib/rmh-research/meta.server.ts).
 const fetchPaperMeta = createServerFn({ method: 'GET' })
   .validator(stringParam)
   .handler(({ data }) => paperMeta(data));
@@ -20,10 +21,16 @@ export const Route = createFileRoute('/rmh-research/paper/$paperId')({
     if (!isWorkAddress(params.paperId)) {
       throw redirect({ to: '/rmh-research/search', search: { q: params.paperId.replace(/-/g, ' ').slice(0, 300) } });
     }
+    // A DOI address lives on the splat route, whose segments keep their slashes.
+    if (/^doi:/i.test(params.paperId)) {
+      const link = paperLink(params.paperId);
+      if (link) redirectToPaper(link);
+    }
     const res = await fetchPaperMeta({ data: params.paperId });
     if (res && !res.found) throw notFound();
     if (res?.found && res.meta.id !== params.paperId) {
-      throw redirect({ to: '/rmh-research/paper/$paperId', params: { paperId: res.meta.id } });
+      const link = paperLink(res.meta.id);
+      if (link) redirectToPaper(link);
     }
     return res?.found ? res.meta : null;
   },

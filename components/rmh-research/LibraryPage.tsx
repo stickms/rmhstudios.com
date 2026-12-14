@@ -16,7 +16,7 @@ import type { LibrarySearch } from '@/lib/rmh-research/params';
 import { useArrival } from './arrive';
 import { Trail } from './chrome';
 import { CopyIcon, DownloadIcon, LockIcon, PdfIcon, SearchIcon } from './icons';
-import { LedgerSkeleton, SourceError } from './rows';
+import { LedgerSkeleton, PaperA, SourceError } from './rows';
 import { ShelfEditor, useStatusNames, type ReadStatus } from './SaveControl';
 import { useNumber } from './shared';
 
@@ -75,9 +75,7 @@ function Row({ item, n }: { item: SavedWorkView; n: number }) {
           {item.lastPage ? <span className="lb-place">{t('rr-lib-place', { defaultValue: 'at p. {{n}}', n: item.lastPage })}</span> : null}
         </p>
         <h2 className="lb-title rr-src">
-          <Link to="/rmh-research/paper/$paperId" params={{ paperId: item.workId }}>
-            {item.title}
-          </Link>
+          <PaperA id={item.workId}>{item.title}</PaperA>
         </h2>
         <p className="lb-by rr-src">{item.authors}</p>
         <p className="rr-meta">{[item.venue, item.year].filter(Boolean).join(' · ')}</p>

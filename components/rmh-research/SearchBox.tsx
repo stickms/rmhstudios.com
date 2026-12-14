@@ -11,6 +11,7 @@ import { parseQuery } from '@/lib/rmh-research/scholar/ids';
 import { suggestQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { ResearchSearch } from '@/lib/rmh-research/params';
 import { ArrowIcon, SearchIcon } from './icons';
+import { paperLink } from './paper-link';
 
 interface SearchBoxProps {
   /** The bar's and the sheet's smaller field. */
@@ -65,7 +66,13 @@ export function SearchBox({ compact = false, initial = '', keep, onDone, autoFoc
     if (!o) return;
     setOpen(false);
     if (o.kind === 'author') void navigate({ to: '/rmh-research/authors/$authorId', params: { authorId: o.id } });
-    else void navigate({ to: '/rmh-research/paper/$paperId', params: { paperId: o.id } });
+    else {
+      // Every paper address goes through paperLink, so a DOI never lands in the `$paperId` segment.
+      const link = paperLink(o.id);
+      if (link?.kind === 'external') window.location.assign(link.href);
+      else if (link?.to === '/rmh-research/paper/doi/$') void navigate({ to: link.to, params: link.params });
+      else if (link) void navigate({ to: link.to, params: link.params });
+    }
     onDone?.();
   };
 

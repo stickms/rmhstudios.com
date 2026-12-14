@@ -7,10 +7,62 @@ import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { fieldById } from '@/lib/rmh-research/scholar/fields';
-import type { FieldRef, ResearcherSummary, WorkSummary, YearCount } from '@/lib/rmh-research/scholar/types';
+import { SOURCES } from '@/lib/rmh-research/scholar/sources';
+import type { FieldRef, ResearcherSummary, WorkSummary, WorkVersion, YearCount } from '@/lib/rmh-research/scholar/types';
 import { AlertIcon, PdfIcon, UnlockIcon } from './icons';
 import { domainKey, useFieldNames } from './labels';
-import { useCompact, useNumber } from './shared';
+import { paperLink } from './paper-link';
+import { useCompact, useListFormat, useNumber } from './shared';
+
+/**
+ * A link to a paper, wherever its address leads (`paperLink`): its page on the site, the DOI splat route, or the
+ * index's own page when the site has no safe address for it. Text with no link when there is nowhere to go.
+ */
+export function PaperA({
+  id,
+  landing,
+  className,
+  children,
+}: {
+  id: string;
+  landing?: string | null;
+  className?: string;
+  children: ReactNode;
+}) {
+  const link = paperLink(id, landing);
+  if (!link) return <span className={className}>{children}</span>;
+  if (link.kind === 'external') {
+    return (
+      <a href={link.href} className={className} target="_blank" rel="noopener">
+        {children}
+      </a>
+    );
+  }
+  if (link.to === '/rmh-research/paper/doi/$') {
+    return (
+      <Link to={link.to} params={link.params} className={className}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <Link to={link.to} params={link.params} className={className}>
+      {children}
+    </Link>
+  );
+}
+
+/** The other version a row points to: the published article of a preprint, or the preprint of an article. */
+function versionToShow(work: WorkSummary): WorkVersion | null {
+  const versions = work.versions ?? [];
+  if (work.kind === 'preprint') return versions.find((v) => v.kind === 'published') ?? null;
+  return versions.find((v) => v.kind === 'preprint') ?? null;
+}
+
+/** Whether a row's citation count is known: OpenAlex counts every row it holds; other indexes say when they count. */
+function citationsKnown(work: WorkSummary): boolean {
+  return work.source === 'openalex' || work.citedBySource != null;
+}
 
 export function FieldChip({ field, link = false }: { field: FieldRef | null; link?: boolean }) {
   const names = useFieldNames();
@@ -87,28 +139,51 @@ export function Byline({ work, limit = 6 }: { work: Pick<WorkSummary, 'authors' 
   );
 }
 
+/**
+ * A paper in a list. A row the index gave thinly (no OpenAlex record behind it) shows only the fields it has. On the
+ * joined search it names the indexes that found it, and a merged preprint or published version is one link away.
+ */
 export function WorkRow({ work, n, max, i = 0 }: { work: WorkSummary; n?: number; max: number; i?: number }) {
   const { t } = useTranslation('c-rmh-research');
+  const list = useListFormat();
   const pdf = !!work.locations.pdfUrl;
+  const version = versionToShow(work);
+  const found = [...new Set((work.found ?? []).map((f) => SOURCES[f.source].name))];
   return (
     <li className="rr-row" data-rr-in style={{ ['--i' as string]: i }}>
       <span className="rr-row-n">{n != null ? String(n).padStart(2, '0') : ''}</span>
       <div className="rr-row-main">
         <h3 className="rr-row-title rr-src">
-          <Link to="/rmh-research/paper/$paperId" params={{ paperId: work.id }}>
+          <PaperA id={work.id} landing={work.locations.landingUrl}>
             {work.title || t('rr-untitled', { defaultValue: 'Untitled' })}
-          </Link>
+          </PaperA>
         </h3>
-        <Byline work={work} />
+        {work.authors.length ? <Byline work={work} /> : null}
         <div className="rr-row-meta">
+          {work.retracted ? (
+            <span className="rr-row-flag">
+              <AlertIcon />
+              {t('rr-row-retracted', { defaultValue: 'Retracted' })}
+            </span>
+          ) : null}
           {work.year ? <span className="rr-num">{work.year}</span> : null}
           {work.venue ? <span className="rr-src">{work.venue}</span> : null}
           <FieldChip field={work.field} />
           {work.locations.isOpenAccess ? <OaMark pdf={pdf} /> : null}
+          {version ? (
+            <PaperA id={version.id} landing={version.url ?? (version.doi ? `https://doi.org/${version.doi}` : null)} className="rr-row-version">
+              {version.kind === 'preprint'
+                ? t('rr-row-preprint', { defaultValue: 'Preprint' })
+                : version.venue
+                  ? t('rr-row-published', { defaultValue: 'Published in {{venue}}', venue: version.venue })
+                  : t('rr-row-published-plain', { defaultValue: 'Published version' })}
+            </PaperA>
+          ) : null}
+          {found.length ? <span className="rr-row-found">{t('rr-row-found', { defaultValue: 'Found in {{list}}', list: list(found) })}</span> : null}
         </div>
       </div>
       <div className="rr-row-side">
-        <Meter value={work.citedBy} max={max} unit={t('rr-unit-cited', { defaultValue: 'cited' })} />
+        {citationsKnown(work) ? <Meter value={work.citedBy} max={max} unit={t('rr-unit-cited', { defaultValue: 'cited' })} /> : null}
       </div>
     </li>
   );
@@ -191,10 +266,13 @@ export function YearRuler({
   years,
   from,
   to,
+  caption,
 }: {
   years: readonly YearCount[];
   from?: number | undefined;
   to?: number | undefined;
+  /** What the ticks count, when it is not the index's own count (a search's gathered rows). */
+  caption?: string;
 }) {
   const { t } = useTranslation('c-rmh-research');
   const num = useNumber();
@@ -207,6 +285,7 @@ export function YearRuler({
   const total = span.reduce((n, y) => n + y.count, 0);
   return (
     <figure className="rr-ruler rr-fig">
+      {caption ? <p className="rr-label">{caption}</p> : null}
       <div
         className="rr-ruler-ticks"
         role="img"

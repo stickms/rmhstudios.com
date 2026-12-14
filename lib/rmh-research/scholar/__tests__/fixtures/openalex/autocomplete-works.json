@@ -1,0 +1,55 @@
+{
+ "meta": {
+  "count": 35,
+  "db_response_time_ms": 137,
+  "page": 1,
+  "per_page": 10,
+  "cost_usd": 0.0
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W3177828909",
+   "short_id": "works/W3177828909",
+   "display_name": "Highly accurate protein structure prediction with AlphaFold",
+   "hint": "John Jumper, Richard Evans, Alexander Pritzel, et al.",
+   "cited_by_count": 51459,
+   "works_count": null,
+   "entity_type": "work",
+   "external_id": "https://doi.org/10.1038/s41586-021-03819-2",
+   "filter_key": "id"
+  },
+  {
+   "id": "https://openalex.org/W3183475563",
+   "short_id": "works/W3183475563",
+   "display_name": "Highly accurate protein structure prediction for the human proteome",
+   "hint": "Kathryn Tunyasuvunakool, Jonas Adler, Zachary Wu, et al.",
+   "cited_by_count": 3216,
+   "works_count": null,
+   "entity_type": "work",
+   "external_id": "https://doi.org/10.1038/s41586-021-03828-1",
+   "filter_key": "id"
+  },
+  {
+   "id": "https://openalex.org/W4361282512",
+   "short_id": "works/W4361282512",
+   "display_name": "HAC-Net: A Hybrid Attention-Based Convolutional Neural Network for Highly Accurate Protein–Ligand Binding Affinity Prediction",
+   "hint": "Gregory W. Kyro, Rafael I. Brent, Víctor S. Batista",
+   "cited_by_count": 83,
+   "works_count": null,
+   "entity_type": "work",
+   "external_id": "https://doi.org/10.1021/acs.jcim.3c00251",
+   "filter_key": "id"
+  },
+  {
+   "id": "https://openalex.org/W2574983585",
+   "short_id": "works/W2574983585",
+   "display_name": "Proteogenomics produces comprehensive and highly accurate protein-coding gene annotation in a complete genome assembly of Malassezia sympodialis",
+   "hint": "Yafeng Zhu, Pär G. Engström, Christian Tellgren‐Roth, et al.",
+   "cited_by_count": 42,
+   "works_count": null,
+   "entity_type": "work",
+   "external_id": "https://doi.org/10.1093/nar/gkx006",
+   "filter_key": "id"
+  }
+ ]
+}

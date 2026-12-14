@@ -1,7 +1,7 @@
 /**
  * /rmh-research/authors/$authorId: a researcher, as OpenAlex holds them. Name, institution and fields; the counts
- * OpenAlex keeps (papers, citations, h-index, i10); their papers, most cited or newest; their topics; and the
- * r-index, measured on request.
+ * OpenAlex keeps (papers, citations, h-index, i10); their papers, most cited or newest; their topics; facts from
+ * Wikidata and ROR when those know them; and the r-index, measured on request.
  */
 import { useState } from 'react';
 import { getRouteApi, Link } from '@tanstack/react-router';
@@ -12,15 +12,17 @@ import { researcherQueryOptions, researcherWorksQueryOptions } from '@/lib/rmh-r
 import type { Researcher } from '@/lib/rmh-research/scholar/types';
 import { Trail } from './chrome';
 import { ArrowIcon, ExternalIcon } from './icons';
+import { ResearcherFacts } from './ResearcherFacts';
 import { RIndexPanel } from './RIndexPanel';
 import { FieldChip, LedgerSkeleton, Pager, SourceError, WorkRow, YearRuler } from './rows';
 import { useArrival } from './arrive';
-import { useNumber } from './shared';
+import { nextUtcMidnight, useLocalTime, useNumber } from './shared';
 
 const route = getRouteApi('/rmh-research/authors/$authorId');
 
 function Works({ person }: { person: Researcher }) {
   const { t } = useTranslation('c-rmh-research');
+  const local = useLocalTime();
   const [sort, setSort] = useState<'cited' | 'newest'>('cited');
   const [page, setPage] = useState(1);
   const list = useQuery({ ...researcherWorksQueryOptions(person.id, page, sort), placeholderData: keepPreviousData });
@@ -54,9 +56,17 @@ function Works({ person }: { person: Researcher }) {
         <SourceError onRetry={() => void list.refetch()} />
       ) : (
         <>
+          {list.data.mode === 'top' ? (
+            <p className="rr-meta" suppressHydrationWarning>
+              {t('rr-rs-works-top', {
+                defaultValue: 'The ten most cited papers. The full list returns after {{time}}.',
+                time: local(list.data.until ?? nextUtcMidnight()),
+              })}
+            </p>
+          ) : null}
           <ol className={`rr-ledger ${arrive}`} aria-busy={list.isFetching}>
             {list.data.results.map((w, i) => (
-              <WorkRow key={w.id} work={w} n={(page - 1) * list.data.perPage + i + 1} max={max} i={i} />
+              <WorkRow key={w.id || `${w.title}-${i}`} work={w} n={(page - 1) * list.data.perPage + i + 1} max={max} i={i} />
             ))}
           </ol>
           <Pager
@@ -149,6 +159,7 @@ function Profile({ person }: { person: Researcher }) {
               <YearRuler years={person.citesByYear} />
             </section>
           ) : null}
+          <ResearcherFacts authorId={person.id} />
           {person.topics.length ? (
             <section className="rr-panel" aria-labelledby="rs-topics">
               <h2 id="rs-topics" className="rr-label">

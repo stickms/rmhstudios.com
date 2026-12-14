@@ -9,6 +9,12 @@ const defined: Record<string, { numberOfKeys: number; lua: string }> = {};
 const rmhRateLimit = vi.fn();
 const rmhIncrByTtl = vi.fn();
 const rmhIncrBySadd = vi.fn();
+const rmhPaceSlot = vi.fn();
+const rmhLeaseAcquire = vi.fn();
+const rmhDelIfValue = vi.fn();
+const rmhMinTtl = vi.fn();
+const rmhReserve = vi.fn();
+const setFn = vi.fn();
 const exec = vi.fn();
 const pipelineCalls: string[] = [];
 const evalFn = vi.fn();
@@ -17,6 +23,12 @@ class FakeRedis {
   rmhRateLimit = rmhRateLimit;
   rmhIncrByTtl = rmhIncrByTtl;
   rmhIncrBySadd = rmhIncrBySadd;
+  rmhPaceSlot = rmhPaceSlot;
+  rmhLeaseAcquire = rmhLeaseAcquire;
+  rmhDelIfValue = rmhDelIfValue;
+  rmhMinTtl = rmhMinTtl;
+  rmhReserve = rmhReserve;
+  set = setFn;
   eval = evalFn;
   on() {
     return this;
@@ -48,7 +60,9 @@ async function load() {
 beforeEach(() => {
   for (const k of Object.keys(defined)) delete defined[k];
   pipelineCalls.length = 0;
-  [rmhRateLimit, rmhIncrByTtl, rmhIncrBySadd, exec, evalFn].forEach((f) => f.mockReset());
+  [rmhRateLimit, rmhIncrByTtl, rmhIncrBySadd, rmhPaceSlot, rmhLeaseAcquire, rmhDelIfValue, rmhMinTtl, rmhReserve, setFn, exec, evalFn].forEach((f) =>
+    f.mockReset(),
+  );
 });
 
 describe('redis round trips', () => {
@@ -114,5 +128,49 @@ describe('redis round trips', () => {
     expect(await r.redisPresenceMark('u1', 'b', 9000)).toBe(false);
     exec.mockRejectedValueOnce(new Error('down'));
     expect(await r.redisPresenceMark('u1', 'b', 9000)).toBe(false);
+  });
+
+  it('paces, leases and keeps minimums with defined state-plane commands, and degrades to null', async () => {
+    const r = await load();
+    rmhPaceSlot.mockResolvedValue(120);
+    expect(await r.redisPaceSlot('rr:pace:openalex', 120, 2000)).toBe(120);
+    expect(rmhPaceSlot).toHaveBeenCalledWith('rr:pace:openalex', '120', '2000');
+    expect(defined.rmhPaceSlot.numberOfKeys).toBe(1);
+    expect(defined.rmhPaceSlot.lua).toContain("redis.call('TIME')");
+    rmhPaceSlot.mockRejectedValue(new Error('down'));
+    expect(await r.redisPaceSlot('rr:pace:openalex', 120, 2000)).toBeNull();
+
+    rmhLeaseAcquire.mockResolvedValueOnce(1).mockResolvedValueOnce(0).mockRejectedValueOnce(new Error('down'));
+    expect(await r.redisLeaseAcquire('rr:lease:arxiv', 't1', 1, 30_000)).toBe(true);
+    expect(rmhLeaseAcquire).toHaveBeenCalledWith('rr:lease:arxiv', 't1', '1', '30000');
+    expect(await r.redisLeaseAcquire('rr:lease:arxiv', 't2', 1, 30_000)).toBe(false);
+    expect(await r.redisLeaseAcquire('rr:lease:arxiv', 't3', 1, 30_000)).toBeNull();
+    expect(defined.rmhLeaseAcquire.lua).toContain('ZREMRANGEBYSCORE');
+
+    await r.redisMinWithTtl('rr:oa:b:20261213:low', 700, 86_400_000);
+    expect(rmhMinTtl).toHaveBeenCalledWith('rr:oa:b:20261213:low', '700', '86400000');
+    expect(defined.rmhMinTtl.lua).toContain('KEEPTTL');
+    await r.redisStateDelIfValue('rr:fill:k', 'tok');
+    expect(rmhDelIfValue).toHaveBeenCalledWith('rr:fill:k', 'tok');
+
+    setFn.mockResolvedValueOnce('OK').mockResolvedValueOnce(null);
+    expect(await r.redisStateSetNx('rr:fill:k', 'tok', 5000)).toBe(true);
+    expect(setFn).toHaveBeenCalledWith('rr:fill:k', 'tok', 'PX', 5000, 'NX');
+    expect(await r.redisStateSetNx('rr:fill:k', 'tok', 5000)).toBe(false);
+    expect(evalFn).not.toHaveBeenCalled();
+  });
+
+  it('reserves a price against three counters in one defined command, and degrades to null', async () => {
+    const r = await load();
+    rmhReserve.mockResolvedValueOnce(1).mockResolvedValueOnce(-2).mockRejectedValueOnce(new Error('down'));
+    const keys = { spent: 'rr:oa:b:d:spent', lane: 'rr:oa:b:d:lane:search', hour: 'rr:oa:b:d:10:search' };
+    const bounds = { spentMax: 500, laneMax: 200, hourMax: null, keepMs: 1000, hourKeepMs: 500 };
+    expect(await r.redisReserve(keys, 10, bounds)).toBe(1);
+    expect(rmhReserve).toHaveBeenCalledWith(keys.spent, keys.lane, keys.hour, '10', '500', '200', '-1', '1000', '500');
+    expect(await r.redisReserve(keys, 10, bounds)).toBe(-2);
+    expect(await r.redisReserve(keys, 10, bounds)).toBeNull();
+    expect(defined.rmhReserve.numberOfKeys).toBe(3);
+    expect(defined.rmhReserve.lua).toContain("redis.call('INCRBY', k, price)");
+    expect(evalFn).not.toHaveBeenCalled();
   });
 });

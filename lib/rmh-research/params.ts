@@ -5,14 +5,24 @@
  * imports is downloaded by every page on the site: no zod, no data, only these few parsers.
  */
 
+import type { SearchSource, TypeFilter } from './scholar/sources';
+
 export type ResearchKind = 'works' | 'authors';
-export type ResearchSource = 'openalex' | 'pubmed';
+/** Which index a search asks; absent means the joined list ('all'). */
+export type ResearchSource = SearchSource;
 export type ResearchSort = 'relevance' | 'cited' | 'newest';
+/** A type filter; absent means any type. */
+export type ResearchType = Exclude<TypeFilter, 'any'>;
+
+const SOURCES: readonly Exclude<SearchSource, 'all'>[] = ['openalex', 'crossref', 'pubmed', 'europepmc', 'arxiv', 'datacite'];
+const TYPES: readonly ResearchType[] = ['article', 'preprint', 'book', 'dataset', 'software'];
 
 export interface ResearchSearch {
   q?: string;
   kind?: ResearchKind;
-  source?: ResearchSource;
+  /** Never 'all': the default stays out of the URL. */
+  source?: Exclude<SearchSource, 'all'>;
+  type?: ResearchType;
   page?: number;
   from?: number;
   to?: number;
@@ -44,8 +54,11 @@ export function parseResearchSearch(raw: Record<string, unknown>): ResearchSearc
   if (q) out.q = q;
   const kind = oneOf(raw.kind, ['works', 'authors'] as const);
   if (kind) out.kind = kind;
-  const source = oneOf(raw.source, ['openalex', 'pubmed'] as const);
+  // 'all' is the default and is left out of the URL, as is the pass (the page asks passes itself).
+  const source = oneOf(raw.source, SOURCES);
   if (source) out.source = source;
+  const type = oneOf(raw.type, TYPES);
+  if (type) out.type = type;
   const page = int(raw.page, 2, 50);
   if (page) out.page = page;
   const from = int(raw.from, 1500, 2100);

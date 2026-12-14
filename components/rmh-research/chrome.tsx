@@ -1,14 +1,17 @@
 /**
  * The microsite's chrome: the bar across the top (wordmark, sections, the find field, the account), the phone menu,
- * the find sheet (type-ahead over the whole index, opened from the bar or with "/"), the page trail and the footer.
+ * the find sheet (type-ahead over the whole index, opened from the bar or with "/"), the page trail and the footer,
+ * which names every source and carries the notices the sources' terms ask for.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
+import { SOURCE_IDS, SOURCES } from '@/lib/rmh-research/scholar/sources';
 import { CloseIcon, MenuIcon, SearchIcon } from './icons';
 import { SECTION_OF, type PageKey } from './page-keys';
 import { SearchBox } from './SearchBox';
+import { RequiredCredits } from './SourceCredits';
 
 type SectionId = 'search' | 'fields' | 'authors' | 'rindex' | 'library';
 
@@ -277,20 +280,15 @@ export function Foot() {
           <div>
             <h2>{t('rr-foot-sources', { defaultValue: 'Sources' })}</h2>
             <ul>
+              {SOURCE_IDS.map((id) => (
+                <li key={id}>
+                  <a href={SOURCES[id].home} rel="noopener" target="_blank">
+                    {SOURCES[id].name}
+                  </a>
+                </li>
+              ))}
               <li>
-                <a href="https://openalex.org" rel="noopener" target="_blank">
-                  OpenAlex
-                </a>
-              </li>
-              <li>
-                <a href="https://pubmed.ncbi.nlm.nih.gov" rel="noopener" target="_blank">
-                  PubMed
-                </a>
-              </li>
-              <li>
-                <a href="https://unpaywall.org" rel="noopener" target="_blank">
-                  Unpaywall
-                </a>
+                <Link to="/rmh-research/sources">{t('rr-foot-about-sources', { defaultValue: 'About the sources' })}</Link>
               </li>
             </ul>
           </div>
@@ -307,11 +305,15 @@ export function Foot() {
           </div>
         </div>
         <div className="rr-foot-small">
-          <span>
-            {t('rr-foot-data', {
-              defaultValue: 'Paper and researcher data from OpenAlex (CC0) and the US National Library of Medicine.',
-            })}
-          </span>
+          <div className="rr-foot-credits">
+            <p>
+              {t('rr-foot-data-2', {
+                defaultValue: 'Paper and researcher data from OpenAlex, Crossref, PubMed, Europe PMC, arXiv, DataCite, OpenCitations, ROR and Wikidata.',
+              })}
+            </p>
+            {/* NCBI's notice and arXiv's sentence: the footer is on every page, so both hold site-wide. */}
+            <RequiredCredits ncbi arxiv />
+          </div>
           <span>© RMH Studios</span>
         </div>
       </div>

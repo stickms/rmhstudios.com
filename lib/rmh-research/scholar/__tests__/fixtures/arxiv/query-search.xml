@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/MN8AKGZAEUmofh8ggNZrTz5yT9g</id>
+  <title>arXiv Query: search_query=all:"diffusion model" AND cat:cs.LG&amp;id_list=&amp;start=0&amp;max_results=2</title>
+  <updated>2026-12-13T21:35:12Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22diffusion+model%22+AND+cat:cs.LG&amp;start=0&amp;max_results=2&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>2</opensearch:itemsPerPage>
+  <opensearch:totalResults>6623</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2310.05264v5</id>
+    <title>The Emergence of Reproducibility and Generalizability in Diffusion Models</title>
+    <updated>2026-06-09T14:55:52Z</updated>
+    <link href="https://arxiv.org/abs/2310.05264v5" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2310.05264v5" rel="related" type="application/pdf" title="pdf"/>
+    <summary>In this work, we investigate an intriguing and prevalent phenomenon of diffusion models which we term as "consistent model reproducibility": given the same starting noise input and a deterministic sampler, different diffusion models often yield remarkably similar outputs. We confirm this phenomenon through comprehensive experiments, implying that different diffusion models consistently reach the same data distribution and scoring function regardless of diffusion model frameworks, model architectures, or training procedures. More strikingly, our further investigation implies that diffusion models are learning distinct distributions affected by the training data size. This is supported by the fact that the model reproducibility manifests in two distinct training regimes: (i) "memorization regime", where the diffusion model overfits to the training data distribution, and (ii) "generalization regime", where the model learns the underlying data distribution. Our study also finds that this valuable property generalizes to many variants of diffusion models, including those for conditional use, solving inverse problems, and model fine-tuning. Finally, our work raises numerous intriguing theoretical questions for future investigation and highlights practical implications regarding training efficiency, model privacy, and the controlled generation of diffusion models.</summary>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-10-08T19:02:46Z</published>
+    <arxiv:comment>NeurIPS Diffusion Model Workshop 2023 (best paper award), the Forty-first International Conference on Machine Learning (ICML 2024)</arxiv:comment>
+    <arxiv:primary_category term="cs.LG"/>
+    <author>
+      <name>Huijie Zhang</name>
+    </author>
+    <author>
+      <name>Jinfan Zhou</name>
+    </author>
+    <author>
+      <name>Yifu Lu</name>
+    </author>
+    <author>
+      <name>Minzhe Guo</name>
+    </author>
+    <author>
+      <name>Peng Wang</name>
+    </author>
+    <author>
+      <name>Liyue Shen</name>
+    </author>
+    <author>
+      <name>Qing Qu</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2303.07909v3</id>
+    <title>Text-to-image Diffusion Models in Generative AI: A Survey</title>
+    <updated>2024-11-08T06:19:33Z</updated>
+    <link href="https://arxiv.org/abs/2303.07909v3" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2303.07909v3" rel="related" type="application/pdf" title="pdf"/>
+    <summary>This survey reviews the progress of diffusion models in generating images from text, ~\textit{i.e.} text-to-image diffusion models. As a self-contained work, this survey starts with a brief introduction of how diffusion models work for image synthesis, followed by the background for text-conditioned image synthesis. Based on that, we present an organized review of pioneering methods and their improvements on text-to-image generation. We further summarize applications beyond image generation, such as text-guided generation for various modalities like videos, and text-guided image editing. Beyond the progress made so far, we discuss existing challenges and promising future directions.</summary>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-03-14T13:49:54Z</published>
+    <arxiv:comment>First survey on the recent progress of text-to-image generation based on the diffusion model</arxiv:comment>
+    <arxiv:primary_category term="cs.CV"/>
+    <author>
+      <name>Chenshuang Zhang</name>
+    </author>
+    <author>
+      <name>Chaoning Zhang</name>
+    </author>
+    <author>
+      <name>Mengchun Zhang</name>
+    </author>
+    <author>
+      <name>In So Kweon</name>
+    </author>
+    <author>
+      <name>Junmo Kim</name>
+    </author>
+  </entry>
+</feed>

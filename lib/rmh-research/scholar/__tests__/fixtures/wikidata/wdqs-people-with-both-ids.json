@@ -1,0 +1,90 @@
+{
+ "head": {
+  "vars": [
+   "person",
+   "personLabel",
+   "orcid",
+   "openalex"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q20942818"
+    },
+    "openalex": {
+     "type": "literal",
+     "value": "A5023747159"
+    },
+    "orcid": {
+     "type": "literal",
+     "value": "0000-0001-6224-2417"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Francis Halzen"
+    }
+   },
+   {
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q106454"
+    },
+    "openalex": {
+     "type": "literal",
+     "value": "a5017158718"
+    },
+    "orcid": {
+     "type": "literal",
+     "value": "0000-0002-6124-1196"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Adam Riess"
+    }
+   },
+   {
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q201452"
+    },
+    "openalex": {
+     "type": "literal",
+     "value": "a5023063594"
+    },
+    "orcid": {
+     "type": "literal",
+     "value": "0000-0001-6589-1287"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Brian Schmidt"
+    }
+   },
+   {
+    "person": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q201452"
+    },
+    "openalex": {
+     "type": "literal",
+     "value": "a5023063594"
+    },
+    "orcid": {
+     "type": "literal",
+     "value": "0000-0002-8538-9195"
+    },
+    "personLabel": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Brian Schmidt"
+    }
+   }
+  ]
+ }
+}

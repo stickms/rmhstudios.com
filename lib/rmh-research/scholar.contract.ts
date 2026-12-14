@@ -1,12 +1,13 @@
 /**
  * Contracts of the research co-scientist's data API. Client-safe: types only. The schemas are in
- * `scholar/schemas.ts`, the handlers in `api/research.*.server.ts`, the sources in `scholar/*.server.ts`
- * (OpenAlex first, PubMed for biomedicine).
+ * `scholar/schemas.ts`, the handlers in `api/research.*.server.ts`, the sources in `scholar/` (OpenAlex, Crossref,
+ * PubMed, Europe PMC, arXiv and DataCite, all keyless; `scholar/sources.ts` lists them).
  */
 import type { z } from 'zod';
 import { endpoint } from '@/lib/contract/endpoint';
 import type {
   citationsQuery,
+  factsQuery,
   fieldQuery,
   idQuery,
   registerQuery,
@@ -17,10 +18,13 @@ import type {
 } from './scholar/schemas';
 import type {
   FieldRef,
+  ListMode,
   RegisterPage,
   Researcher,
+  ResearcherFacts,
   RIndexState,
   SearchResult,
+  SourcesState,
   Work,
   WorkSummary,
 } from './scholar/types';
@@ -30,11 +34,17 @@ export type SearchResponse = SearchResult & {
   resolved: { kind: 'work' | 'author'; id: string } | null;
 };
 
+/**
+ * An OpenAlex list. `mode: 'top'` means the full list could not be fetched (the credit gate is closed and no copy is
+ * kept): `results` are the ten most cited, and `until` is when the full list is back.
+ */
 export interface WorkListResponse {
   total: number;
   page: number;
   perPage: number;
   results: WorkSummary[];
+  mode: ListMode;
+  until: string | null;
 }
 
 export interface FieldFeedResponse {
@@ -44,6 +54,9 @@ export interface FieldFeedResponse {
   total: number;
   results: WorkSummary[];
   topTopics: { name: string; count: number }[];
+  /** 'top': the ten most cited only, no topics, until `until`. */
+  mode: ListMode;
+  until: string | null;
 }
 
 export interface PulseResponse {
@@ -53,6 +66,9 @@ export interface PulseResponse {
   results: WorkSummary[];
   /** Papers published in the window, per field. */
   fields: { id: number; count: number }[];
+  /** 'top': the pulse could not be fetched and has no top form; it is empty and the page hides the figure. */
+  mode: ListMode;
+  until: string | null;
 }
 
 export interface Suggestion {
@@ -89,13 +105,16 @@ export const researcherWorksApi = endpoint<{
   res: WorkListResponse;
 }>()({ method: 'GET', path: '/api/research/researcher/works' });
 
-/** A researcher's stored r-index, finished or in progress; `null` before anyone asked for it. */
+/** A researcher's stored r-index, finished, in progress or waiting; `null` before anyone asked for it. */
 export const rIndexApi = endpoint<{
   query: z.infer<typeof idQuery>;
   res: { state: RIndexState | null };
 }>()({ method: 'GET', path: '/api/research/r-index' });
 
-/** Start measuring a researcher's r-index, or join the run already going. */
+/**
+ * Start measuring a researcher's r-index, or join the run already going. 202 when the run waits for the OpenAlex
+ * daily reset (`state.waitingUntil`); 429 when the site's daily starts are used.
+ */
 export const startRIndexApi = endpoint<{
   body: z.infer<typeof startRIndexBody>;
   res: { state: RIndexState; started: boolean };
@@ -109,6 +128,17 @@ export const fieldFeedApi = endpoint<{
 export const pulseApi = endpoint<{
   res: PulseResponse;
 }>()({ method: 'GET', path: '/api/research/pulse' });
+
+/** Wikidata and ROR facts about a researcher. `facts` is null when OpenAlex does not know them. 503 when Wikidata fails. */
+export const researcherFactsApi = endpoint<{
+  query: z.infer<typeof factsQuery>;
+  res: { facts: ResearcherFacts | null };
+}>()({ method: 'GET', path: '/api/research/researcher/facts' });
+
+/** Each source's state and the OpenAlex credit level. */
+export const sourcesApi = endpoint<{
+  res: SourcesState;
+}>()({ method: 'GET', path: '/api/research/sources' });
 
 export const registerApi = endpoint<{
   query: z.infer<typeof registerQuery>;

@@ -16,7 +16,7 @@ import type { Work } from '@/lib/rmh-research/scholar/types';
 import { CitePanel } from '../CitePanel';
 import { Trail } from '../chrome';
 import { ArrowIcon, ExternalIcon, UploadIcon } from '../icons';
-import { SourceError } from '../rows';
+import { PaperA, SourceError } from '../rows';
 import { SaveControl, useSavedPaper } from '../SaveControl';
 import type { ReaderFailure } from './PdfViewer';
 import { usePdfViewer } from './useViewer';
@@ -111,10 +111,10 @@ function ReaderCard({ work, rec }: { work: Work; rec: CiteRecord }) {
         <p className="rd-card-title rr-src">{work.title}</p>
         <p className="rr-meta">{[work.venue, work.year].filter(Boolean).join(' · ')}</p>
         <div className="rr-actions">
-          <Link to="/rmh-research/paper/$paperId" params={{ paperId: work.id }} className="rr-btn rr-btn--sm">
+          <PaperA id={work.id} className="rr-btn rr-btn--sm">
             <ArrowIcon />
             {t('rr-rd-to-paper', { defaultValue: 'The paper’s page' })}
-          </Link>
+          </PaperA>
           {landing ? (
             <a className="rr-btn rr-btn--sm" href={landing} target="_blank" rel="noopener">
               <ExternalIcon />

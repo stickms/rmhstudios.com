@@ -1,26 +1,35 @@
 /**
- * /rmh-research/paper/$paperId: one paper, as the index holds it. The title and byline, what can be opened (the free
- * copy in the site's reader, the publisher's page), the abstract, its topics, who cites it and what it cites, its
- * citation in five styles, the reader's shelf and its identifiers. OpenAlex first; PubMed fills a missing abstract
- * and carries a PMID that OpenAlex lacks.
+ * /rmh-research/paper/$paperId and /rmh-research/paper/doi/$: one paper, as the indexes hold it. The title and byline,
+ * what can be opened (the free copy in the site's reader, the publisher's page), the abstract, its topics, who cites
+ * it and what it cites (loaded when that part of the page is reached), its other versions, its citation in five
+ * styles, the reader's shelf, its identifiers and the sources each part came from. OpenAlex first; Crossref, DataCite,
+ * arXiv and PubMed hold the papers OpenAlex does not.
  */
-import { useMemo, useState } from 'react';
-import { getRouteApi, Link } from '@tanstack/react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useParams } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toCiteRecord } from '@/lib/rmh-research/cite-record';
-import { citationsQueryOptions, workQueryOptions } from '@/lib/rmh-research/scholar.queries';
-import type { Work } from '@/lib/rmh-research/scholar/types';
+import { isSavedWorkId } from '@/lib/rmh-research/library/model';
+import { citationsQueryOptions, sourcesQueryOptions, workQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { arxivAbsUrl, SOURCES } from '@/lib/rmh-research/scholar/sources';
+import type { Work, WorkVersion } from '@/lib/rmh-research/scholar/types';
 import { HttpError } from '@/lib/http';
 import { CitePanel } from './CitePanel';
 import { Trail } from './chrome';
 import { AlertIcon, ArrowIcon, CheckIcon, CopyIcon, ExternalIcon, PdfIcon } from './icons';
-import { Byline, FieldChip, LedgerSkeleton, OaMark, Pager, SourceError, WorkRow, YearRuler } from './rows';
+import { doiAddressFromSplat } from './paper-link';
+import { Byline, FieldChip, LedgerSkeleton, OaMark, Pager, PaperA, SourceError, WorkRow, YearRuler } from './rows';
 import { useArrival } from './arrive';
 import { SaveButton, SaveControl } from './SaveControl';
-import { useNumber } from './shared';
+import { SourceCredits } from './SourceCredits';
+import { nextUtcMidnight, useLocalTime, useNumber } from './shared';
 
-const route = getRouteApi('/rmh-research/paper/$paperId');
+/** The paper's address from whichever route rendered the page: `$paperId`, or the DOI splat route's segments. */
+function usePaperAddress(): string {
+  const params: { paperId?: string; _splat?: string } = useParams({ strict: false });
+  return params.paperId ?? doiAddressFromSplat(params._splat);
+}
 
 function CopyId({ value }: { value: string }) {
   const { t } = useTranslation('c-rmh-research');
@@ -73,18 +82,62 @@ function Identifiers({ work }: { work: Work }) {
   );
 }
 
+/** True once the element has come within 200px of the viewport (at once where IntersectionObserver is missing). */
+function useNearView<T extends Element>() {
+  const ref = useRef<T>(null);
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (near || !el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNear(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+  return { ref, near };
+}
+
+/**
+ * Who cites the paper and what it cites. The list costs OpenAlex credit, so it loads when this part of the page is
+ * reached, and while the day's allowance is low (reserve or resting) only when the reader asks for it.
+ */
 function Citations({ work }: { work: Work }) {
   const { t } = useTranslation('c-rmh-research');
   const num = useNumber();
+  const local = useLocalTime();
   const [dir, setDir] = useState<'cited-by' | 'references'>(work.citedBy > 0 ? 'cited-by' : 'references');
   const [page, setPage] = useState(1);
-  const list = useQuery({ ...citationsQueryOptions(work.id, dir, page), placeholderData: keepPreviousData, enabled: work.source === 'openalex' });
+  const [asked, setAsked] = useState(false);
+  const { ref, near } = useNearView<HTMLElement>();
+  const sources = useQuery(sourcesQueryOptions());
+  const level = sources.data?.level;
+  const held = level === 'reserve' || level === 'resting';
+  const fromOpenAlex = work.source === 'openalex' && /^W\d+$/i.test(work.id);
+  const list = useQuery({
+    ...citationsQueryOptions(work.id, dir, page),
+    placeholderData: keepPreviousData,
+    enabled: fromOpenAlex && (asked || (near && !sources.isPending && !held)),
+  });
   const arrive = useArrival(!list.isPending);
-  if (work.source !== 'openalex') return null;
+  // Records from the other indexes have no citation lists here: the tabs are not shown for them.
+  if (!fromOpenAlex) return null;
   const pages = list.data ? Math.min(50, Math.ceil(list.data.total / list.data.perPage)) : 0;
   const max = Math.max(1, ...(list.data?.results ?? []).map((w) => w.citedBy));
+  // A tab press counts as asking: the reader chose a list.
+  const waiting = held && !asked && !list.data;
   return (
-    <section className="wk-cites" aria-labelledby="wk-cites">
+    <section ref={ref} className="wk-cites" aria-labelledby="wk-cites">
       <header className="rr-listhead">
         <h2 id="wk-cites" className="rr-h2">
           {t('rr-wk-graph', { defaultValue: 'In the literature' })}
@@ -97,6 +150,7 @@ function Citations({ work }: { work: Work }) {
             onClick={() => {
               setDir('cited-by');
               setPage(1);
+              setAsked(true);
             }}
           >
             {t('rr-wk-cited-by', { defaultValue: 'Cited by' })} <span className="rr-num">{num(work.citedBy)}</span>
@@ -108,13 +162,20 @@ function Citations({ work }: { work: Work }) {
             onClick={() => {
               setDir('references');
               setPage(1);
+              setAsked(true);
             }}
           >
             {t('rr-wk-references', { defaultValue: 'References' })} <span className="rr-num">{num(work.referenceCount)}</span>
           </button>
         </div>
       </header>
-      {list.isPending ? (
+      {waiting ? (
+        <div className="wk-held">
+          <button type="button" className="rr-btn" onClick={() => setAsked(true)}>
+            {t('rr-wk-show-cites', { defaultValue: 'Show citing papers' })}
+          </button>
+        </div>
+      ) : list.isPending ? (
         <LedgerSkeleton rows={4} />
       ) : list.isError ? (
         <SourceError onRetry={() => void list.refetch()} />
@@ -126,36 +187,80 @@ function Citations({ work }: { work: Work }) {
         </p>
       ) : (
         <>
+          {list.data.mode === 'top' ? (
+            <p className="rr-meta wk-top" suppressHydrationWarning>
+              {dir === 'cited-by'
+                ? t('rr-wk-cites-top', {
+                    defaultValue: 'The ten most cited citing papers. The full list returns after {{time}}.',
+                    time: local(list.data.until ?? nextUtcMidnight()),
+                  })
+                : t('rr-rs-works-top', {
+                    defaultValue: 'The ten most cited papers. The full list returns after {{time}}.',
+                    time: local(list.data.until ?? nextUtcMidnight()),
+                  })}
+            </p>
+          ) : null}
           <ol className={`rr-ledger ${arrive}`} aria-busy={list.isFetching}>
             {list.data.results.map((w, i) => (
-              <WorkRow key={w.id} work={w} n={(page - 1) * list.data.perPage + i + 1} max={max} i={i} />
+              <WorkRow key={w.id || `${w.title}-${i}`} work={w} n={(page - 1) * list.data.perPage + i + 1} max={max} i={i} />
             ))}
           </ol>
-          <Pager
-            page={page}
-            pages={pages}
-            prev={
-              page > 1 ? (
-                <button type="button" className="rr-btn" onClick={() => setPage(page - 1)}>
-                  {t('rr-prev', { defaultValue: 'Previous' })}
-                </button>
-              ) : (
-                <span />
-              )
-            }
-            next={
-              page < pages ? (
-                <button type="button" className="rr-btn" onClick={() => setPage(page + 1)}>
-                  {t('rr-next', { defaultValue: 'Next' })}
-                  <ArrowIcon />
-                </button>
-              ) : (
-                <span />
-              )
-            }
-          />
+          {list.data.mode === 'top' ? null : (
+            <Pager
+              page={page}
+              pages={pages}
+              prev={
+                page > 1 ? (
+                  <button type="button" className="rr-btn" onClick={() => setPage(page - 1)}>
+                    {t('rr-prev', { defaultValue: 'Previous' })}
+                  </button>
+                ) : (
+                  <span />
+                )
+              }
+              next={
+                page < pages ? (
+                  <button type="button" className="rr-btn" onClick={() => setPage(page + 1)}>
+                    {t('rr-next', { defaultValue: 'Next' })}
+                    <ArrowIcon />
+                  </button>
+                ) : (
+                  <span />
+                )
+              }
+            />
+          )}
         </>
       )}
+    </section>
+  );
+}
+
+/** The paper's other versions: its preprint, its published article, a copy elsewhere. Each links to its own page. */
+function Versions({ versions }: { versions: readonly WorkVersion[] }) {
+  const { t } = useTranslation('c-rmh-research');
+  if (!versions.length) return null;
+  const kindLabel = (v: WorkVersion) =>
+    v.kind === 'preprint'
+      ? t('rr-wk-version-preprint', { defaultValue: 'Preprint' })
+      : v.kind === 'published'
+        ? t('rr-wk-version-published', { defaultValue: 'Published' })
+        : SOURCES[v.source].name;
+  return (
+    <section className="rr-panel wk-versions" aria-labelledby="wk-versions">
+      <h2 id="wk-versions" className="rr-label">
+        {t('rr-wk-versions', { defaultValue: 'Versions' })}
+      </h2>
+      <ul className="wk-version-list">
+        {versions.map((v, i) => (
+          <li key={`${v.id || v.url || v.doi || ''}-${i}`} className="wk-version">
+            <span className="rr-label">{kindLabel(v)}</span>
+            <PaperA id={v.id} landing={v.url ?? (v.doi ? `https://doi.org/${v.doi}` : null)} className="rr-link wk-version-link rr-src">
+              {[v.venue ?? SOURCES[v.source].name, v.year].filter(Boolean).join(', ')}
+            </PaperA>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -183,7 +288,12 @@ function WorkBody({ work }: { work: Work }) {
   // at its host below.
   const readable = work.locations.readable;
   const rec = useMemo(() => toCiteRecord(work), [work]);
-  const landing = work.locations.landingUrl ?? (work.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
+  const fromArxiv = work.source === 'arxiv';
+  const landing = fromArxiv && work.ids.arxiv
+    ? arxivAbsUrl(work.ids.arxiv)
+    : (work.locations.landingUrl ?? (work.ids.doi ? `https://doi.org/${work.ids.doi}` : null));
+  // The library keeps OpenAlex and PubMed records only; a record from another index cannot be saved yet.
+  const savable = isSavedWorkId(work.id);
   const date = work.date
     ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(work.date))
     : work.year
@@ -221,10 +331,10 @@ function WorkBody({ work }: { work: Work }) {
           {landing ? (
             <a className={`rr-btn${readable ? '' : ' rr-btn--primary'} rr-btn--lg`} href={landing} target="_blank" rel="noopener">
               <ExternalIcon />
-              {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
+              {fromArxiv ? t('rr-wk-arxiv-host', { defaultValue: 'Read at arXiv' }) : t('rr-wk-landing', { defaultValue: 'Publisher page' })}
             </a>
           ) : null}
-          <SaveButton workId={work.id} size="lg" />
+          {savable ? <SaveButton workId={work.id} size="lg" /> : null}
           {pdf ? (
             <a className="rr-btn rr-btn--quiet" href={pdf} target="_blank" rel="noopener">
               {t('rr-wk-pdf-host', { defaultValue: 'The PDF at its host' })}
@@ -274,9 +384,11 @@ function WorkBody({ work }: { work: Work }) {
             <p className="rr-big-num">{num(work.citedBy)}</p>
             {work.citesByYear.length > 1 ? <YearRuler years={work.citesByYear} /> : null}
           </section>
+          <Versions versions={work.versions ?? []} />
           <CitePanel rec={rec} />
-          <SaveControl workId={work.id} withToggle={false} />
+          {savable ? <SaveControl workId={work.id} withToggle={false} /> : null}
           <Identifiers work={work} />
+          <SourceCredits used={[work.source]} provenance={work.provenance} arxivId={work.ids.arxiv} />
         </aside>
       </div>
     </>
@@ -285,8 +397,8 @@ function WorkBody({ work }: { work: Work }) {
 
 export default function WorkPage() {
   const { t } = useTranslation('c-rmh-research');
-  const { paperId } = route.useParams();
-  const q = useQuery(workQueryOptions(paperId));
+  const address = usePaperAddress();
+  const q = useQuery(workQueryOptions(address));
   return (
     <div className="rr-wrap wk">
       {q.isPending ? (
@@ -305,6 +417,10 @@ export default function WorkPage() {
                 {t('rr-nav-search', { defaultValue: 'Search' })}
               </Link>
             </div>
+          ) : q.error instanceof HttpError && q.error.status === 503 ? (
+            <SourceError onRetry={() => void q.refetch()}>
+              {t('rr-wk-source-down', { defaultValue: 'The indexes did not answer. Try again in a minute.' })}
+            </SourceError>
           ) : (
             <SourceError onRetry={() => void q.refetch()} />
           )}
