@@ -347,7 +347,12 @@ const BUDGETS = {
   // "Write a post" no longer drops 124 px when Trending lands) and the Still rule that makes dialogs, scrims, sheets
   // and menus appear and go at once (page-motion.css, design.md section 1). The Docker build measured 32.5 KB, about
   // 100 B over the old line; the selectors were shortened first (about 13 B), and the line keeps about 0.1 KB over.
-  siteCssBrotli: 33_400,
+  // Orbit rollout (2026-12-14): site CSS brotli RAISED 33,400 -> 33,600 B (OPT-01 line, named in the PR body). The
+  // feature that bought the bytes is the Orbit plate on the rule primitives (app/styles/steel-rules.css: Cells and
+  // Definitions on one surface with a hairline ring and --site-depth, and a Notice as a tinted card in its tone) and the
+  // 404 page's new utility classes. CI measured 32.6 KB against 32.6 KB (+0.0%), a few dozen bytes over; the notice's
+  // two tones were folded into one --tone variable first.
+  siteCssBrotli: 33_600,
   // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is "settings change in place": the four /med route loaders read
   // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or

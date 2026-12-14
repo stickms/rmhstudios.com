@@ -273,15 +273,15 @@
   /* Orbit: a notice is a tinted card in its tone, the 3px start edge kept so the tone is not colour alone (it is also
      named by role="alert"/"status" and by its words). */
   .site-shell .rule-notice {
+    --tone: var(--site-danger);
     border-inline-start-width: 3px;
     border-radius: var(--site-radius-field);
-    background: color-mix(in srgb, var(--site-danger) 7%, var(--site-surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--site-danger) 22%, var(--site-border));
+    background: color-mix(in srgb, var(--tone) 7%, var(--site-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 22%, var(--site-border));
     padding-inline: 1rem;
   }
   .site-shell .rule-notice[data-tone='success'] {
-    background: color-mix(in srgb, var(--site-success) 7%, var(--site-surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--site-success) 22%, var(--site-border));
+    --tone: var(--site-success);
   }
   .site-shell .rule-notice::after {
     display: none;
