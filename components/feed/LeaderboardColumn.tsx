@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchJson } from '@/lib/http';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Coins, Zap } from 'lucide-react';
@@ -40,6 +40,13 @@ function rankClass(rank: number): string {
   return 'text-site-text-muted';
 }
 
+/** One scope's board: the panel reads it and the scope strip warms the other one with it. */
+export const leaderboardQuery = (scope: Scope) => ({
+  queryKey: ['leaderboards', 'players', scope] as const,
+  queryFn: () => fetchJson<LeaderboardData>(`/api/leaderboards/players?scope=${scope}`),
+  staleTime: 30_000,
+});
+
 export function LeaderboardColumn({
   initialData,
   signedIn,
@@ -54,11 +61,10 @@ export function LeaderboardColumn({
   const { t } = useTranslation('feed');
   const [scope, setScope] = useState<Scope>('global');
   // The global board is seeded by the route loader; the Friends scope is fetched on demand.
+  const queryClient = useQueryClient();
   const board = useQuery({
-    queryKey: ['leaderboards', 'players', scope],
-    queryFn: () => fetchJson<LeaderboardData>(`/api/leaderboards/players?scope=${scope}`),
+    ...leaderboardQuery(scope),
     ...(scope === 'global' && initialData ? { initialData } : {}),
-    staleTime: 30_000,
   });
   const entries = board.data?.entries ?? [];
   const loading = board.isPending;
@@ -121,6 +127,7 @@ export function LeaderboardColumn({
           tabs={scopeTabs}
           value={scope}
           onChange={(id) => setScope(id as Scope)}
+          prefetch={(id) => void queryClient.prefetchQuery(leaderboardQuery(id as Scope))}
           size="sm"
           aria-label={t('leaderboard-scope-aria', { defaultValue: 'Leaderboard scope' })}
         />

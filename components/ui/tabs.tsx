@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils';
 import { NotificationBadge } from '@/components/ui/notification-badge';
 import { useIsAppTier } from '@/components/ui/app-tier-context';
 import { motionStill } from '@/lib/appearance/prefs';
+import { whenIdle } from '@/lib/shared/platform';
 import {
   canGlide,
   currentGeometry,
@@ -66,6 +67,9 @@ import { GlideIndicator } from '@/components/ui/use-tab-glide';
  * share of a phone's width is narrower than "Collections".
  */
 const EQUAL_SEGMENT_MAX = 4;
+
+/** How many of the other tabs `prefetch` warms once the page is idle, nearest the active tab first. */
+const WARM_AHEAD = 3;
 
 /** How long a glide the press started waits for its selection to commit before it hands back (a route may load). */
 const LEAD_TIMEOUT_MS = 3000;
@@ -170,6 +174,13 @@ interface TabsProps {
   renderTab?: (tab: TabItem, props: TabRenderProps) => React.ReactNode;
   /** Accessible name for the tablist / nav (already translated). */
   'aria-label'?: string;
+  /**
+   * Warm a tab's data before it is picked, so the switch is instant: typically `queryClient.prefetchQuery` with the
+   * same options the tab's panel reads. Called at most once per tab per mount: for the {@link WARM_AHEAD} tabs nearest
+   * the active one once the page is idle (not under Save-Data), and for any tab the pointer rests on, focuses or
+   * presses. Never for the active tab or a disabled one.
+   */
+  prefetch?: (id: string) => void;
 }
 
 export function Tabs({
@@ -184,6 +195,7 @@ export function Tabs({
   idBase,
   renderTab,
   'aria-label': ariaLabel,
+  prefetch,
 }: TabsProps) {
   // Games and apps keep the raised thumb (L8); the main site is Steel's words on a rule (K5).
   const appTier = useIsAppTier();
@@ -205,6 +217,44 @@ export function Tabs({
   const panelId = (id: string) => (idBase ? `${idBase}-panel-${id}` : undefined);
 
   const link = Boolean(renderTab);
+
+  // Prefetch (see the prop): each tab at most once per mount, through a ref so an inline callback does not re-arm it.
+  const prefetchRef = useRef(prefetch);
+  prefetchRef.current = prefetch;
+  const warmedRef = useRef(new Set<string>());
+  const warm = (id: string) => {
+    const tab = tabs.find((t) => t.id === id);
+    if (!prefetchRef.current || !tab || tab.disabled || id === value || warmedRef.current.has(id)) return;
+    warmedRef.current.add(id);
+    prefetchRef.current(id);
+  };
+  const warmRef = useRef(warm);
+  warmRef.current = warm;
+  // A tab that has been open may be warmed again once it is left: what it showed may have changed meanwhile.
+  useEffect(() => {
+    warmedRef.current.delete(value);
+  }, [value]);
+  const hasPrefetch = Boolean(prefetch);
+  useEffect(() => {
+    if (!hasPrefetch) return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    return whenIdle(() => {
+      const ids = tabIdsRef.current;
+      const at = Math.max(0, ids.indexOf(valueRef.current));
+      const near = ids
+        .map((id, i) => ({ id, d: Math.abs(i - at) }))
+        .filter((t) => t.d > 0)
+        .sort((a, b) => a.d - b.d)
+        .slice(0, WARM_AHEAD);
+      for (const t of near) warmRef.current(t.id);
+    });
+  }, [hasPrefetch]);
+  /** Intent handlers for one tab: the pointer resting on it, focus, or a press, whichever comes first. */
+  const intent = (id: string) =>
+    prefetch
+      ? { onPointerEnter: () => warm(id), onFocus: () => warm(id), onPointerDown: () => warm(id) }
+      : undefined;
 
   // Roving keyboard nav (WAI-ARIA tabs pattern): ←/→/↑/↓ move, Home/End jump to
   // the ends, and focus follows. Disabled tabs are skipped. Tablist mode only —
@@ -698,6 +748,7 @@ export function Tabs({
               ? 'relative flex min-w-max shrink-0 rounded-[var(--tab-radius,var(--site-control-radius))]'
               : ruleClass(active)
           }
+          {...intent(tab.id)}
         >
           {capsule(active)}
           {renderTab!(tab, {
@@ -723,6 +774,7 @@ export function Tabs({
         disabled={tab.disabled}
         tabIndex={active ? 0 : -1}
         onClick={() => select(tab.id)}
+        {...intent(tab.id)}
         // A tooltip whenever the label can be hidden — by `iconOnly`, or by the
         // phone breakpoint that hides labels on any icon-bearing tab.
         title={appTier && tab.icon ? tab.label : undefined}

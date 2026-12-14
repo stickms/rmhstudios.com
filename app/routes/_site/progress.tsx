@@ -16,6 +16,7 @@
  * signed-out visitor to sign in.
  */
 import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
@@ -61,6 +62,21 @@ const fetchWrapped = createServerFn({ method: 'GET' }).handler(async () => {
 });
 const fetchToday = createServerFn({ method: 'GET' }).handler(() => getLatestDigest());
 
+/**
+ * A tab's section, as a query the tab strip warms before the tab is picked, so the switch lands on data rather than the
+ * column's own loading state. The panel only reads it from the cache (`enabled: false`): a cold tab is fetched by its
+ * column, as it always was.
+ */
+const pageQuery = <T,>(tab: string, fetch: () => Promise<T>) => ({
+  queryKey: ['progress-page', tab] as const,
+  queryFn: fetch,
+  staleTime: 60_000,
+});
+const achievementsPageQuery = () => pageQuery('achievements', () => fetchAchievements());
+const recapPageQuery = () => pageQuery('week', () => fetchRecap());
+const wrappedPageQuery = () => pageQuery('year', () => fetchWrapped());
+const todayPageQuery = () => pageQuery('today', () => fetchToday());
+
 /** What the loader fetched for the open tab; the other fields stay absent. */
 export interface ProgressLoaderData {
   achievements?: Awaited<ReturnType<typeof fetchAchievements>>;
@@ -78,9 +94,14 @@ export const Route = createFileRoute('/_site/progress')({
   }),
   validateSearch: (search: Record<string, unknown>): { tab?: ProgressTab } =>
     PROGRESS_TABS.includes(search.tab as ProgressTab) ? { tab: search.tab as ProgressTab } : {},
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? 'progress' }),
-  loader: async ({ context, deps }): Promise<ProgressLoaderData> => {
-    switch (deps.tab) {
+  // `?tab=` is read from the location, not through `loaderDeps` (as on /compete and /store): a dep made every tab click a
+  // new match, which showed the pending page over the strip being used. The loader seeds the tab a visit opens on; the
+  // others are warmed by the strip (the `*PageQuery` reads) or fetched by their column.
+  staleTime: 60_000,
+  loader: async ({ context, location }): Promise<ProgressLoaderData> => {
+    const requested = (location.search as { tab?: unknown }).tab;
+    const open: ProgressTab = PROGRESS_TABS.includes(requested as ProgressTab) ? (requested as ProgressTab) : 'progress';
+    switch (open) {
       case 'progress':
         await Promise.all([
           prefetchRouteQuery(context.queryClient, progressSummaryQuery()),
@@ -108,7 +129,29 @@ function ProgressPage() {
   const data: ProgressLoaderData = Route.useLoaderData() ?? {};
   const { tab = 'progress' } = Route.useSearch();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: session, isPending } = useSession();
+  // A warmed tab's data, read from the cache only; the loader's answer wins for the tab the page opened on.
+  const achievements = useQuery({ ...achievementsPageQuery(), enabled: false }).data ?? data.achievements;
+  const recap = useQuery({ ...recapPageQuery(), enabled: false }).data ?? data.recap;
+  const wrapped = useQuery({ ...wrappedPageQuery(), enabled: false }).data ?? data.wrapped;
+  // Today has no column of its own to fetch it, so its query runs when the tab opens cold.
+  const todayQuery = useQuery({ ...todayPageQuery(), enabled: tab === 'today' && !data.digest });
+  const digest = data.digest ?? todayQuery.data;
+  const todayArrival = useArrival(digest !== undefined || tab !== 'today');
+  const prefetchTab = useCallback(
+    (next: string) => {
+      if (next === 'progress') {
+        void queryClient.prefetchQuery(progressSummaryQuery());
+        void queryClient.prefetchQuery(battlepassQuery());
+      } else if (next === 'today') void queryClient.prefetchQuery(todayPageQuery());
+      else if (!session) return;
+      else if (next === 'achievements') void queryClient.prefetchQuery(achievementsPageQuery());
+      else if (next === 'week') void queryClient.prefetchQuery(recapPageQuery());
+      else if (next === 'year') void queryClient.prefetchQuery(wrappedPageQuery());
+    },
+    [queryClient, session],
+  );
   // The section fades in when the session resolves after the spinner (M9).
   const arrival = useArrival(!isPending);
 
@@ -169,14 +212,14 @@ function ProgressPage() {
             userId={userId}
             hideHeader
             own
-            initialData={data.achievements}
+            initialData={achievements}
           />
         )}
         {tab === 'week' && (
-          <RecapColumn initialData={data.recap} />
+          <RecapColumn initialData={recap} />
         )}
         {tab === 'year' && (
-          <WrappedColumn initialData={data.wrapped} />
+          <WrappedColumn initialData={wrapped} />
         )}
       </div>
     );
@@ -188,12 +231,17 @@ function ProgressPage() {
         tabs={tabs}
         value={tab}
         onChange={setTab}
+        prefetch={prefetchTab}
         idBase="progress"
         aria-label={tFeed('journey-sections-label', { defaultValue: 'Journey sections' })}
       />
       <div role="tabpanel" id={`progress-panel-${tab}`} aria-labelledby={`progress-tab-${tab}`}>
         {tab === 'today'
-          ? data.digest && <TodaySection digest={data.digest} />
+          ? digest
+            ? <div className={todayArrival}><TodaySection digest={digest} /></div>
+            : todayQuery.isError
+              ? null
+              : <div className="flex justify-center py-20"><Spinner /></div>
           : personal()}
       </div>
     </PageLayout>

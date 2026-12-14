@@ -14,12 +14,14 @@
  * the same data each old route seeded.
  */
 import { useCallback } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { createServerFn } from '@tanstack/react-start';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
 import { PageTabs } from '@/components/feed/PageTabs';
 import { RankedColumn } from '@/components/feed/RankedColumn';
+import { leaderboardQuery } from '@/components/feed/LeaderboardColumn';
 import { FriendlyChallengesLazy } from '@/components/competitive/FriendlyChallengesLazy';
 import { TournamentsSection } from '@/components/compete/TournamentsSection';
 import { SpeedrunsSection } from '@/components/compete/SpeedrunsSection';
@@ -92,6 +94,16 @@ function CompetePage() {
   const excluded = data.excluded === true;
   const tab = excluded && requested === 'wagers' ? 'ranked' : requested;
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Each tab's first list, warmed before it is picked (the same options its section reads), so a switch is instant.
+  const prefetchTab = useCallback(
+    (next: string) => {
+      if (next === 'tournaments') void queryClient.prefetchQuery(tournamentsQuery('REGISTRATION'));
+      else if (next === 'wagers') void queryClient.prefetchQuery(wagersQuery('open'));
+      else if (next === 'leaderboard') void queryClient.prefetchQuery(leaderboardQuery('global'));
+    },
+    [queryClient],
+  );
 
   const setTab = useCallback(
     (next: string) => {
@@ -119,6 +131,7 @@ function CompetePage() {
         tabs={tabs}
         value={tab}
         onChange={setTab}
+        prefetch={prefetchTab}
         idBase="compete"
         aria-label={t('compete-title', { defaultValue: 'Compete' })}
       />

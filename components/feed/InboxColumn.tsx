@@ -1,3 +1,5 @@
+import { useEffect, useState, type ComponentProps } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import { PageTabs } from './PageTabs';
@@ -6,6 +8,7 @@ import { useNotificationCount } from '@/hooks/useNotificationCount';
 import { MessagesColumn } from './MessagesColumn';
 import { GroupChatsColumn } from './GroupChatsColumn';
 import { NotificationsColumn } from './NotificationsColumn';
+import { dropInboxPage, peekInboxPage, warmInboxTab } from './inbox-warm';
 import './inbox.css';
 
 export type InboxTab = 'messages' | 'groups' | 'notifications';
@@ -41,6 +44,13 @@ export function InboxColumn({
   const { data: session } = useSession();
   const unreadMessages = useUnreadCount(!!session);
   const { count: unreadNotifications } = useNotificationCount(!!session);
+  const queryClient = useQueryClient();
+  // A tab's first page warmed by the strip (./inbox-warm.ts), read at the tab change so the column mounts with it and
+  // never shows its skeleton, then dropped from the cache once the column has it. A cold tab fetches as it always did.
+  const [seed, setSeed] = useState<{ tab: InboxTab; page: unknown }>({ tab, page: undefined });
+  if (seed.tab !== tab) setSeed({ tab, page: peekInboxPage(queryClient, tab) });
+  const page = seed.tab === tab ? seed.page : undefined;
+  useEffect(() => dropInboxPage(queryClient, tab), [queryClient, tab]);
 
   const tabs: { id: InboxTab; label: string; badge?: number }[] = [
     {
@@ -69,14 +79,32 @@ export function InboxColumn({
         aria-label={t('inbox-sections-label', { defaultValue: 'Inbox sections' })}
         value={tab}
         onChange={(id) => onTabChange(id as InboxTab)}
+        prefetch={session ? (id) => warmInboxTab(queryClient, id as InboxTab) : undefined}
         tabs={tabs}
       />
 
       {/* Active section */}
       <div className="flex-1 min-h-0">
-        {tab === 'messages' && <MessagesColumn embedded initialData={initialMessages} />}
-        {tab === 'groups' && <GroupChatsColumn embedded />}
-        {tab === 'notifications' && <NotificationsColumn embedded />}
+        {tab === 'messages' && (
+          <MessagesColumn
+            embedded
+            initialData={
+              (page as NonNullable<ComponentProps<typeof MessagesColumn>>['initialData']) ?? initialMessages
+            }
+          />
+        )}
+        {tab === 'groups' && (
+          <GroupChatsColumn
+            embedded
+            initialData={page as NonNullable<ComponentProps<typeof GroupChatsColumn>>['initialData']}
+          />
+        )}
+        {tab === 'notifications' && (
+          <NotificationsColumn
+            embedded
+            initialData={page as NonNullable<ComponentProps<typeof NotificationsColumn>>['initialData']}
+          />
+        )}
       </div>
     </div>
   );
