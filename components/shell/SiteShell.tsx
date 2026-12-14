@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ShellLayoutContext } from '@/components/feed/shell-context';
+import { AltimeterSlot } from './AltimeterSlot';
 import { FabLane } from './FabLane';
 import { GlobeNav } from './GlobeNav';
 import { MarginColumn } from './MarginColumn';
@@ -25,7 +26,7 @@ interface SiteShellProps {
  *
  * Phone: the 56px bar at the top of the page, one column, and the globe floating bottom-centre in its dish; apart from
  * the globe, the only fixed element is the owner's exception (L1a, 2026-11-20): one floating-actions pill in the
- * bottom-right lane. Desktop: the stem of places with the globe held in its bulb, the content, and the margin, centred
+ * bottom-right lane, and the altimeter's grip, which comes up on the edge only during a fast scroll (Altimeter.tsx). Desktop: the stem of places with the globe held in its bulb, the content, and the margin, centred
  * in the window. The globe is in the stem's own sticky box, so it moves with the stem and nothing on a desktop page is
  * fixed.
  *
@@ -48,6 +49,8 @@ export function SiteShell({ children, overlays }: SiteShellProps) {
               <main id="main-content" tabIndex={-1} className="site-main page-root">
                 {children}
               </main>
+              {/* The page's height as an instrument: in the gutter on desktop, a fast-scroll grip on a phone. */}
+              <AltimeterSlot />
               <MarginColumn />
               {/* Inside the frame: on desktop the globe's box is a grid item laid over the sidebar's cell (globe-nav.css). */}
               <GlobeNav />

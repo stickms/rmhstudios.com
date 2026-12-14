@@ -562,7 +562,12 @@ const BUDGETS = {
   // Orbit sweep (2026-12-14): entry RAISED 843,700 -> 844,300 B (+600, OPT-01, named in the PR body). CI measured
   // 823.9 KB against 823.9 KB, tens of bytes over: the Home route's loader now waits 150 ms for the announcement and
   // otherwise places it under the stations (no first-paint shift), plus about 500 B headroom.
-  entryRaw: 844_300,
+  // Orbit interface (2026-12-14): entry RAISED 844,300 -> 846,000 B (+1,700, OPT-01, named in the PR body). A local
+  // `vite build` measured 825.4 KB against 824.5 KB: the router's view-transition `types` callback
+  // (lib/orbit-transition.ts: the place order read from the stem's links, the app-route check, the motion and tempo
+  // reads) that turns the page between places, plus about 800 B headroom. The gestures, the tempo reader and the
+  // altimeter stay in the shell's chunks (the altimeter in its own idle chunk).
+  entryRaw: 846_000,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -670,7 +675,9 @@ const BUDGETS = {
   // named in the PR body) for the same route record; measured 1,064,029 B.
   // Orbit (2026-12-14): critical path RAISED 1,064,600 -> 1,065,700 B raw (+1,100, OPT-01, named in the PR body) for the
   // same bytes; CI measured 1040.3 KB against 1039.6 KB. Brotli stays within its budget (267.8 KB against 268.2 KB).
-  criticalPathRaw: 1_065_700,
+  // Orbit interface (2026-12-14): critical path RAISED 1,065,700 -> 1,067,900 B raw (+2,200, OPT-01, named in the PR
+  // body) for the same bytes; measured 1042.1 KB against 1040.7 KB.
+  criticalPathRaw: 1_067_900,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -754,7 +761,9 @@ const BUDGETS = {
   // RMH Research papers on a topic (2026-12-14): critical path brotli RAISED 274,300 -> 274,600 B (+300, OPT-01, named
   // in the PR body) for the /rmh-research/topics route record; a local build measured 273,806 B, and CI's image build
   // measures about 300 B above that.
-  criticalPathBrotli: 274_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Orbit interface (2026-12-14): critical path brotli RAISED 274,600 -> 275,200 B (+600, OPT-01, named in the PR body)
+  // for the same bytes; measured 268.3 KB against 268.2 KB.
+  criticalPathBrotli: 275_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

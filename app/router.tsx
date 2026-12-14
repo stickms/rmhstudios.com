@@ -1,4 +1,5 @@
 import { createRouter as createTanStackRouter, lazyRouteComponent } from '@tanstack/react-router';
+import { orbitTransitionTypes, orbitTransitionsSupported } from '@/lib/orbit-transition';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query';
 import { makeQueryClient } from '@/lib/query/make-query-client';
@@ -99,6 +100,11 @@ export function getRouter() {
     // docs/archive/2026/optimization-ideas-2026-08-05.md) would duplicate this, so don't add
     // one without first re-checking that the compiled route options still use
     // `lazyRouteComponent`.
+    // Orbit (lib/orbit-transition.ts): moving between the site's places turns the page round the planet, through a
+    // typed view transition; `types` returns false (no transition) under Still, reduced motion, a rushing reader, or a
+    // move that is not between two of the shell's places. Only where the browser has transition TYPES: without them
+    // the router would run an untyped transition, a plain crossfade, on every navigation, games included.
+    defaultViewTransition: orbitTransitionsSupported() ? { types: orbitTransitionTypes } : undefined,
     defaultPreload: 'intent',
     // Wait until a hover/focus is deliberate (50ms) before prefetching a route,
     // so brushing past links on a slow connection doesn't burn bandwidth.

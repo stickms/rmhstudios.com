@@ -238,10 +238,10 @@
 }
 .home-line > span {
   display: inline-block;
-  animation: home-rise 1.1s var(--ease-orbit) both;
+  animation: home-rise calc(1.1s * var(--tempo, 1)) var(--ease-orbit) both;
 }
 .home-line + .home-line > span {
-  animation-delay: 90ms;
+  animation-delay: calc(90ms * var(--tempo, 1));
 }
 .home-hero__lede {
   display: -webkit-box;
@@ -253,7 +253,7 @@
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  animation: home-fade-up 0.9s 0.22s var(--ease-orbit) both;
+  animation: home-fade-up calc(0.9s * var(--tempo, 1)) calc(0.22s * var(--tempo, 1)) var(--ease-orbit) both;
 }
 .home-hero__actions {
   grid-area: actions;
@@ -262,7 +262,7 @@
   align-items: center;
   gap: 10px;
   margin-block-start: 18px;
-  animation: home-fade-up 0.9s 0.32s var(--ease-orbit) both;
+  animation: home-fade-up calc(0.9s * var(--tempo, 1)) calc(0.32s * var(--tempo, 1)) var(--ease-orbit) both;
 }
 
 /* ── The object: a laptop on a plinth (HomeObject.tsx) ──────────────────────────────────────────────────────── */

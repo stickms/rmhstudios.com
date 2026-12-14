@@ -18,3 +18,25 @@ SR1). Ideas and measurements only: no code, assets or screenshots from any of th
 
 Measurements taken: 44px pills and fields, a 14px field curve, 20px cards, a 28px pool, a 3px tab bar, durations of
 160, 240, 420 and 620ms on one ease-out (`cubic-bezier(0.2, 0.8, 0.2, 1)`) and one spring.
+
+## The Orbit interface (2026-12-14)
+
+The owner asked for a site that does not lay out like every other one, that leaves people amazed, and that still puts
+use first, "speeding up animations … if users are moving quickly, like apple-designed human interfacing with the swipe
+up tab bar". Found through the Awwwards MCP (sites tagged for page transitions, unusual navigation and scroll motion).
+Ideas only:
+
+- FORMAT (Obys, Awwwards): took the idea that moving between pages is the site's signature, carried by the page
+  itself rather than a loading veil. Not taken: its timings, its curtain, its type. Orbit's version turns the column
+  round the planet (`lib/orbit-transition.ts`, orbit-signature.css section 6), in 340ms times the tempo.
+- Mosby's Files (Awwwards): took the navigation as an object you handle rather than a list you read. Orbit already had
+  the globe; the dock gestures (pull up to open, swipe across to step between places, `lib/globe/dock-gesture.ts`) make
+  it handled.
+- Shorthunt (Awwwards): took the page as a measured length, with where you are shown as a position along it. Orbit's
+  altimeter (`Altimeter.tsx`) draws that as the globe bezel's ticks turned upright.
+- Sidewave (above): the index rail again, here as the altimeter's section marks.
+- iOS (not a site): the home indicator's projected release (a flick commits on where it would come to rest, not where
+  the finger lifted) and the Photos fast-scroll grip that comes up only during a fast scroll.
+
+Measurements taken: a decision after 10px of travel with a 1.2 axis margin, a 0.998 deceleration rate for the
+projected release, a third of the travel (or 0.6 px/ms) to commit a pull, 72px or 0.5 px/ms to commit a swipe.

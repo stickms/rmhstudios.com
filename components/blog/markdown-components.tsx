@@ -134,7 +134,10 @@ export const MdImg = ({
 }: El<'img'> & {
   node?: unknown;
 }) => {
-  const source = typeof src === 'string' ? src : '';
+  const raw = typeof src === 'string' ? src : '';
+  // `#size=WxH`: the picture's size, written by the server (lib/blog/image-sizes.server.ts) so the box is reserved.
+  const sized = /#size=(\d+)x(\d+)$/.exec(raw);
+  const source = sized ? raw.slice(0, sized.index) : raw;
   const media = classifyMedia(source);
   const frame = 'my-6 overflow-hidden rounded-site border border-site-border bg-site-bg-subtle';
   const caption = alt ? <figcaption className="t-meta border-t border-site-border px-3 py-2">{alt}</figcaption> : null;
@@ -176,7 +179,15 @@ export const MdImg = ({
 
   return (
     <figure className={frame}>
-      <img className={cn('h-auto w-full', className)} alt={alt} src={src} loading="lazy" {...props} />
+      <img
+        className={cn('h-auto w-full', className)}
+        alt={alt}
+        src={source || src}
+        width={sized ? Number(sized[1]) : undefined}
+        height={sized ? Number(sized[2]) : undefined}
+        loading="lazy"
+        {...props}
+      />
       {caption}
     </figure>
   );

@@ -410,7 +410,8 @@ describe('the globe animates transform and opacity only, in 360 ms (G2, G6)', ()
   const css = read('components/shell/globe-nav.css').replace(/\/\*[\s\S]*?\*\//g, '');
 
   it('opens by transform (4.5x on a phone) in 0.36s on cubic-bezier(0.2, 0, 0, 1), under a flat 80% veil', () => {
-    expect(css).toMatch(/transition: transform 0\.36s var\(--globe-ease\)/);
+    // 360 ms at rest; a quick reader's tempo shortens it (lib/tempo.ts) and a released pull sets the rest (`--globe-dur`).
+    expect(css).toMatch(/transition: transform var\(--globe-dur, calc\(0\.36s \* var\(--tempo, 1\)\)\) var\(--globe-ease\)/);
     expect(css).toContain('--globe-ease: var(--m4-curve)');
     expect(read('app/styles/steel-chrome.css')).toContain('--m4-curve: cubic-bezier(0.2, 0, 0, 1)');
     expect(css).toMatch(/scale\(var\(--globe-scale, 4\.5\)\)/);
@@ -446,7 +447,13 @@ describe('the globe animates transform and opacity only, in 360 ms (G2, G6)', ()
   it('never transitions a layout property', () => {
     const props = [...css.matchAll(/transition:\s*([^;]+);/g)]
       .filter((m) => m[1]!.trim() !== 'none')
-      .flatMap((m) => m[1]!.split(',').map((part) => part.trim().split(/\s+/)[0]));
+      .flatMap((m) =>
+        // Commas inside a calc() or var() are not list separators.
+        m[1]!
+          .replace(/\([^()]*(\([^()]*(\([^()]*\))?[^()]*\))?[^()]*\)/g, '()')
+          .split(',')
+          .map((part) => part.trim().split(/\s+/)[0]),
+      );
     // `background-color` is the hover fill on the bar's items (M1, 90 ms) and `color` a pin's hover ink (M1): colours,
     // not moves. A pin's opacity is written per frame by the globe and is never transitioned.
     expect(new Set(props)).toEqual(new Set(['transform', 'opacity', 'visibility', 'background-color', 'color']));

@@ -19,6 +19,7 @@ import { smoothstep } from '@/lib/fluid';
 import { GlobeEngine, MAX_RIPPLES, RETICLE_FRACTION, kAt, placePoints, type GlobePoint } from './engine';
 import { BALL_BLEED, BALL_FRAGMENT_SHADER, GRID_PITCH, GRID_ROWS, MAX_PINS, PALETTE_SIZE } from './shader';
 import { readPalette } from './palette';
+import { VelocityTracker, classifyDockGesture, type DockGestureKind } from './dock-gesture';
 
 /** Total pointer travel (px) past which a release is a drag, not a click. */
 const DRAG_SLOP = 8;
@@ -65,6 +66,20 @@ export interface GlobeViewOptions {
   onGo?: (index: number) => void;
   /** The destination in the reticle changed (-1: none). */
   onLock?: (index: number) => void;
+  /** The docked ball's pull and swipe on a touch screen (./dock-gesture.ts). */
+  dock?: DockGestureHandlers;
+}
+
+/** What the docked ball's touch gestures report (./dock-gesture.ts has what each one is). */
+export interface DockGestureHandlers {
+  /** May a press on the docked ball become a pull or a swipe now (a phone's dock, not the desktop's)? */
+  enabled: () => boolean;
+  /** The finger is `dy` px from where the pull started (negative: up). */
+  pull: (dy: number) => void;
+  /** The finger is `dx` px from where the swipe started. */
+  swipe: (dx: number) => void;
+  /** The press let go: its offset on the gesture's axis and its velocity there, px per ms. */
+  end: (kind: 'pull' | 'swipe', offset: number, velocity: number) => void;
 }
 
 export class GlobeView {
@@ -82,7 +97,20 @@ export class GlobeView {
   private lastTick = 0;
   private lastScrollY = 0;
   /** The press in flight. */
-  private readonly press = { id: -1, x: 0, y: 0, moved: 0, at: 0, left: 0, top: 0, r: 1 };
+  private readonly press = {
+    id: -1,
+    x: 0,
+    y: 0,
+    sx: 0,
+    sy: 0,
+    moved: 0,
+    at: 0,
+    left: 0,
+    top: 0,
+    r: 1,
+    kind: 'turn' as DockGestureKind,
+  };
+  private readonly tracker = new VelocityTracker();
   private swallow = false;
   private lockShown = -1;
   private fillShown = '';
@@ -237,6 +265,18 @@ export class GlobeView {
       (e: PointerEvent) => {
         const p = this.press;
         if (e.pointerId !== p.id || !this.engine.dragging) return;
+        const now = performance.now();
+        this.tracker.add(e.clientX, e.clientY, now);
+        if (p.kind === 'pending') {
+          p.kind = classifyDockGesture(e.clientX - p.sx, e.clientY - p.sy);
+          if (p.kind === 'pull' || p.kind === 'swipe') this.swallow = true;
+        }
+        if (p.kind === 'pull') {
+          // The ball goes with the finger, not round under it: GlobeNav moves it.
+          this.o.dock?.pull(e.clientY - p.sy);
+          return;
+        }
+        if (p.kind === 'swipe') this.o.dock?.swipe(e.clientX - p.sx);
         p.moved += Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y);
         p.x = e.clientX;
         p.y = e.clientY;
@@ -250,6 +290,21 @@ export class GlobeView {
       const p = this.press;
       if (e.pointerId !== p.id || !this.engine.dragging) return;
       p.id = -1;
+      if (p.kind === 'pull' || p.kind === 'swipe') {
+        const { vx, vy } = this.tracker.velocity(performance.now());
+        const pull = p.kind === 'pull';
+        p.kind = 'turn';
+        if (pull) {
+          this.engine.drop();
+          stage.removeAttribute('data-grabbing');
+          this.wake();
+        }
+        if (commit) {
+          if (pull) this.o.dock?.end('pull', e.clientY - p.sy, vy);
+          else this.o.dock?.end('swipe', e.clientX - p.sx, vx);
+        } else if (pull) this.o.dock?.end('pull', 0, 0);
+        if (pull) return;
+      }
       if (performance.now() - p.at > HOLD_MS) this.swallow = true;
       const go = this.engine.release(commit && this.open);
       if (!commit) this.swallow = false;
@@ -374,6 +429,13 @@ export class GlobeView {
     p.y = e.clientY;
     p.moved = 0;
     p.at = performance.now();
+    p.sx = e.clientX;
+    p.sy = e.clientY;
+    this.tracker.reset(e.clientX, e.clientY, p.at);
+    p.kind =
+      !this.open && e.currentTarget === this.o.stage && e.pointerType !== 'mouse' && this.o.dock?.enabled()
+        ? 'pending'
+        : 'turn';
     p.left = rect.left;
     p.top = rect.top;
     p.r = r;
