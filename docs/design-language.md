@@ -256,18 +256,7 @@ and each has its own document.
   Fields are form lines (a faint pool with a 2px foot of ink at 55%). Menus, popovers and dialogs are paper sheets with
   a 1px ink edge and a hard offset shadow. A tag is mono capitals in a square 1px box. An empty state stacks its title
   three times in outline above the solid one. Every arrival animates once, in transform, clip or mask only, and none of
-  it moves under Still or reduced motion. The shell keeps Meniscus's frame (the same three tracks and widths) in
-  Broadsheet's dress: the stem is an index card (the ground with 2% of ink, a hairline of ink at 14%, cut on the 10px
-  sheet radius), the studio's name in the title face in capitals, every place numbered in mono at the row's end
-  (`01` to `14`, counted down both lists), groups parted by a dashed hairline, and the current place a block of ink
-  with the ground's colour for its words. The globe sits in a printer's registration mark: a hairline circle 14px
-  outside the ball and a hairline cross through its centre, edge to edge, in ink at 20%. The margin's list heads are
-  mono capitals on a 2px ink rule; its rows hover on a square block; Write a post is an outlined block; the foot links
-  are mono capitals over a hairline, closed by a colophon, the studio's name and the reader's own clock to the minute,
-  on a 2px rule (the clock re-arms once a minute and never while the tab is hidden). A profile's head and a
-  community's header are cards in the stem's dress. On a phone the bar's name is set in the title face and Sign in is
-  an outlined block. A site page arrives under a 135° sweep from 40% to full ink in 280ms (`bs-route-wipe`), mirrored
-  in Arabic; nothing is stamped under Still. No shell text is under 12px.
+  it moves under Still or reduced motion.
 
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`).** Liquid poured into
   soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08: "make sure the content is always

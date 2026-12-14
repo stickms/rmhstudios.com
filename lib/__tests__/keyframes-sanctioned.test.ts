@@ -52,9 +52,6 @@ export const SANCTIONED: Record<string, string> = {
   'bs-ink-take':
     'Broadsheet: the page description takes ink left to right once on arrival (a mask sweep); off under Still',
   'bs-ink-take-rtl': 'Broadsheet: bs-ink-take for right-to-left pages, sweeping from the right; off under Still',
-  'bs-route-wipe':
-    "Broadsheet: a site page's one arrival is a 135° sweep from 40% to full ink (a mask), 280 ms inside lib/route-arrival.ts's window; never stamped under Still (components/shell/site-shell.css)",
-  'bs-route-wipe-rtl': 'Broadsheet: bs-route-wipe for right-to-left pages, from the top right; never stamped under Still',
 
   // --- components/ui ----------------------------------------------------------------------------
   'ui-sheet-presence': 'no-op presence animation so Radix keeps a Sheet mounted through its exit transition',

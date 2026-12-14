@@ -347,13 +347,7 @@ const BUDGETS = {
   // "Write a post" no longer drops 124 px when Trending lands) and the Still rule that makes dialogs, scrims, sheets
   // and menus appear and go at once (page-motion.css, design.md section 1). The Docker build measured 32.5 KB, about
   // 100 B over the old line; the selectors were shortened first (about 13 B), and the line keeps about 0.1 KB over.
-  // Broadsheet (2026-12-14): site CSS brotli RAISED 33,400 -> 33,900 B (OPT-01 line, named in the PR body). The feature
-  // that bought the bytes is the site tier's redesign as a printed file index (docs/design-language.md section 11): the
-  // title face's @font-face block (app/fonts/broadsheet.css, imported by the two tier sheets and kept out of the
-  // islands), the page head's crop marks, folio and arrival rules, folder tabs, ink-block buttons and the shell's index
-  // card, registration mark and colophon; the Meniscus rules they replace were deleted in the same commits. Measured on
-  // a plain `vite build` at the shell chunk: 33,501 B. The line keeps about 0.4 KB for Home's masthead and the pages.
-  siteCssBrotli: 33_900,
+  siteCssBrotli: 33_400,
   // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is "settings change in place": the four /med route loaders read
   // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or
@@ -781,10 +775,7 @@ export const ISLAND_BUDGETS: Readonly<Record<string, { jsBrotli: number; cssBrot
   // a session hook mounted in each). Re-measured + 3%: cursed-logic (a new island) JS 125,440 / CSS
   // 19,471 B brotli; signal-forge CSS 19,958 and vega CSS 18,389 B brotli (JS unchanged). To be
   // re-measured when the per-game rework lands (docs/superpowers/plans/2026-11-23-vault-games-migration.md).
-  // 2026-12-14 (Broadsheet): cursed-logic CSS RAISED 21,100 -> 21,400 B (OPT-01 line). Broadsheet's shared controls in
-  // components/ui/liquid.css reach every island through globals.css (the title face's faces do not: they are the tier
-  // sheets'); cursed-logic had the least headroom and measured at its line (+0.0%) on a plain `vite build`.
-  'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_400 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
+  'cursed-logic': { jsBrotli: 136_300, cssBrotli: 21_100 }, // after the rework: JS 132,303 / CSS 20,463 B brotli (+3%)
   'signal-forge': { jsBrotli: 155_650, cssBrotli: 21_100 },
   vega: { jsBrotli: 124_800, cssBrotli: 18_900 }, // after the rework: JS 121,139 / CSS 17,6xx B brotli (+3%)
   'void-breaker': { jsBrotli: 313_750, cssBrotli: 21_700 },
