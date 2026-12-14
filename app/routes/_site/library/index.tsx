@@ -47,9 +47,7 @@ import { ShelfCover } from '@/components/library/ShelfCover';
 import { LibraryChallenge } from '@/components/reading/LibraryChallenge';
 import { ContinueReading } from '@/components/library/ContinueReading';
 import { listContinueReading } from '@/lib/library/reader-sync.server';
-import { continueReadingQuery } from '@/lib/library/reader-sync.queries';
 import { getGoalProgress } from '@/lib/reading/shelves.server';
-import { goalKey } from '@/lib/reading/client';
 import { MyReadingView } from '@/components/reading/MyReadingView';
 import { parseReadingTab, type ReadingTab } from '@/lib/reading/tabs';
 import { LibraryRevealProvider, useReveal } from '@/components/library/LibraryReveal';
@@ -184,6 +182,12 @@ export const Route = createFileRoute('/_site/library/')({
       orFallback(fetchReadingRows(), { reading: null }, { source: 'route:library-reading' }),
     ]);
     if (rows.reading) {
+      // Imported here, not at the top: the loader stays in the route tree every page loads, and these modules (the
+      // reading client above all) would otherwise ride the critical path of every route, not just this one.
+      const [{ continueReadingQuery }, { goalKey }] = await Promise.all([
+        import('@/lib/library/reader-sync.queries'),
+        import('@/lib/reading/client'),
+      ]);
       const { books: continueBooks, goal, year } = rows.reading;
       context.queryClient.setQueryData(continueReadingQuery().queryKey, { books: continueBooks });
       context.queryClient.setQueryData(goalKey(year), { goal });
