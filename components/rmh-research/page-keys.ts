@@ -16,6 +16,7 @@ export type PageKey =
   | 'author'
   | 'fields'
   | 'field'
+  | 'topic'
   | 'rindex'
   | 'reader'
   | 'library'
@@ -45,6 +46,8 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
       return 'fields';
     case '/rmh-research/fields/$fieldId':
       return 'field';
+    case '/rmh-research/topics':
+      return 'topic';
     case '/rmh-research/r-index':
       return 'rindex';
     case '/rmh-research/read/$paperId':
@@ -81,6 +84,7 @@ export const KIND_OF: Readonly<Record<PageKey, PageKind>> = {
   author: 'object',
   fields: 'concept',
   field: 'concept',
+  topic: 'concept',
   rindex: 'function',
   reader: 'object',
   library: 'concept',
@@ -104,6 +108,7 @@ export const SECTION_OF: Readonly<Partial<Record<PageKey, SectionId>>> = {
   paper: 'search',
   fields: 'fields',
   field: 'fields',
+  topic: 'fields',
   authors: 'register',
   author: 'register',
   rindex: 'rindex',

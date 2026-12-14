@@ -243,6 +243,11 @@ function FallsUnderTree({ work }: { work: Work }) {
               <Link to="/rmh-research/search" search={{ q: tp.name }} className="wk-fu">
                 <span className="wk-pre">{t('rr-wk-fu-topic', { defaultValue: 'topic' })}</span> <bdi>{tp.name}</bdi>
               </Link>
+              {/^T\d{1,6}$/.test(tp.id) ? (
+                <Link to="/rmh-research/topics" search={{ pick: tp.id }} className="wk-fu wk-fu--topic">
+                  {t('rr-wk-fu-topic-papers', { defaultValue: 'papers in this topic' })}
+                </Link>
+              ) : null}
             </Branch>
           ))}
           {work.type ? (

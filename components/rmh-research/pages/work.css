@@ -217,6 +217,9 @@
 .rr .wk-fu .wk-pre { min-inline-size: 5.2em; }
 .rr a.wk-fu bdi, .rr a.wk-fu .rr-num { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
 .rr a.wk-fu:hover bdi, .rr a.wk-fu:hover .rr-num { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+/* a topic's own list of papers (F8, members), beside the topic: a smaller word in the second ink */
+.rr a.wk-fu--topic { margin-inline-start: 12px; font-size: var(--rr-type-s); color: var(--rr-ink2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.rr a.wk-fu--topic:hover { color: var(--rr-ink); text-decoration-thickness: 2px; }
 .rr .wk-fu--plain { color: var(--rr-ink2); }
 .rr .wk-kw { margin: 14px 0 0; padding-inline-start: 36px; font-size: var(--rr-type-m); line-height: 1.9; }
 .rr .wk-kwlink { display: inline-block; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; padding-block: 8px; }
