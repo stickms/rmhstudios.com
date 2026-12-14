@@ -1,5 +1,5 @@
 import { createRouter as createTanStackRouter, lazyRouteComponent } from '@tanstack/react-router';
-import { orbitTransitionTypes, orbitTransitionsSupported } from '@/lib/orbit-transition';
+import { installOrbitDeparture, orbitTransitionTypes, orbitTransitionsSupported } from '@/lib/orbit-transition';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query';
 import { makeQueryClient } from '@/lib/query/make-query-client';
@@ -50,6 +50,7 @@ const registerServerReads = createIsomorphicFn()
 let styleTierPreloadInstalled = false;
 let historyTrailInstalled = false;
 let chromeInstalled = false;
+let orbitDepartureInstalled = false;
 let routeAnnouncerInstalled = false;
 
 // The default pending page, in its own chunk: it is drawn only after a navigation has waited 400ms (below), so it never
@@ -189,6 +190,12 @@ export function getRouter() {
     // heldBodyPending is in RoutePending's own chunk; StudyPending is a small chunk of its own.
     void heldBodyPending.preload?.();
     void preloadStudyPending();
+  }
+
+  // The orbit turn starts at the click, not after the next page has loaded (lib/orbit-transition.ts, the departure).
+  if (typeof document !== 'undefined' && !orbitDepartureInstalled) {
+    orbitDepartureInstalled = true;
+    installOrbitDeparture(router as unknown as Parameters<typeof installOrbitDeparture>[0]);
   }
 
   // Steel 4.3: chrome reflections load at idle, on pages that have a chrome element.
