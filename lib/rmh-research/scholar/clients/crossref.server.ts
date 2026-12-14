@@ -228,3 +228,29 @@ export async function crossrefNoticeRecord(doi: string, signal?: AbortSignal): P
   });
   return res?.message ?? null;
 }
+
+/**
+ * The notice fields of up to 50 DOIs in one list request (`filter=doi:a,doi:b,…`): `updated-by` survives the select
+ * in a batch. Keyed by lower-case DOI; a DOI Crossref does not hold is absent. A DOI holding a comma would split the
+ * filter, so the caller asks it singly. Every failure throws the source's `SourceError`. Paced on the list pool.
+ */
+export async function crossrefNoticeBatch(dois: readonly string[], signal?: AbortSignal): Promise<Map<string, RawNoticeRecord>> {
+  const url = new URL(`${BASE}/works`);
+  url.searchParams.set('filter', dois.map((d) => `doi:${d}`).join(','));
+  url.searchParams.set('select', 'DOI,updated-by,update-to');
+  url.searchParams.set('rows', String(dois.length));
+  const res = await sourceJson<{ message?: { items?: (RawNoticeRecord & { DOI?: string | null })[] | null } | null }>(url, {
+    source: 'crossref',
+    pool: 'list',
+    timeoutMs: PACE['crossref:list']!.timeoutMs,
+    maxWaitMs: PACE['crossref:list']!.fillMaxWaitMs,
+    retries: 1,
+    signal,
+  });
+  const out = new Map<string, RawNoticeRecord>();
+  for (const item of res?.message?.items ?? []) {
+    const doi = normDoi(item.DOI);
+    if (doi) out.set(doi, item);
+  }
+  return out;
+}

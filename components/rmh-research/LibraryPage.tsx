@@ -20,11 +20,13 @@ import type { CiteRecord } from '@/lib/rmh-research/cite-record';
 import { CITE_FORMATS, exportCitations, formatCitation, type CiteFormat } from '@/lib/rmh-research/cite';
 import { libraryExportUrl } from '@/lib/rmh-research/library-actions';
 import { highlightExportUrl } from '@/lib/rmh-research/highlights.contract';
+import type { LibraryNotice } from '@/lib/rmh-research/library-notices.contract';
 import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import { libraryInfiniteQueryOptions } from '@/lib/rmh-research/library.queries';
 import type { LibrarySearch } from '@/lib/rmh-research/params';
 import { saveTextFile } from './CitePanel';
 import { CiteIcon, ReadIcon } from './icons';
+import { NoticeMark, NoticesBasis, NoticesSummary, useLibraryNotices } from './LibraryNotices';
 import { formatFigure, KindMark, Tick } from './notation';
 import { BrowserShelfEditor, ShelfEditor, SignInToKeep, StatusStroke, useBrowserKeeps, useStatusNames, type ReadStatus } from './SaveControl';
 import { PaperA } from './rows';
@@ -104,7 +106,7 @@ export function filterKeeps(keeps: readonly BrowserKeep[], s: LibrarySearch): Br
   return out;
 }
 
-function Row({ item, editor }: { item: Kept; editor: ReactNode }) {
+function Row({ item, editor, notice }: { item: Kept; editor: ReactNode; notice?: LibraryNotice | undefined }) {
   const { t, i18n } = useTranslation(NS);
   const names = useStatusNames();
   const [open, setOpen] = useState(false);
@@ -132,6 +134,7 @@ function Row({ item, editor }: { item: Kept; editor: ReactNode }) {
               <bdi dir="auto">{item.title}</bdi>
             </PaperA>
           </h3>
+          {notice ? <NoticeMark item={notice} /> : null}
           <p className="lb-by">
             <bdi dir="auto">{item.byline}</bdi>
             {item.venue || item.year ? (
@@ -412,6 +415,8 @@ function Shelf() {
   const first = list.data?.pages[0];
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const filtered = !!(s.q || s.tag || s.status);
+  const notices = useLibraryNotices(!list.isPending && !list.isError && (first?.total ?? 0) > 0);
+  const noticeOf = useMemo(() => new Map((notices.data?.items ?? []).map((n) => [n.workId, n])), [notices.data]);
 
   return (
     <div className="rr-wrap lb">
@@ -489,11 +494,13 @@ function Shelf() {
         <Empty filtered={filtered} />
       ) : (
         <>
+          <NoticesSummary data={notices.data} />
           <ol className="lb-list" aria-busy={list.isFetching}>
             {items.map((item) => (
               <Row
                 key={item.workId}
                 item={fromAccount(item)}
+                notice={noticeOf.get(item.workId)}
                 // The editor refreshes the whole library after each change, this list included.
                 editor={<ShelfEditor item={item} onChange={() => undefined} inLibrary />}
               />
@@ -506,6 +513,7 @@ function Shelf() {
               </button>
             </div>
           ) : null}
+          <NoticesBasis data={notices.data} failed={notices.isError} />
         </>
       )}
     </div>

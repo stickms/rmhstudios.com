@@ -103,6 +103,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/research/library` | `GET` `POST` | `lib/rmh-research/api/research.library.server.ts` |
 | `/api/research/library/export` | `GET` | `lib/rmh-research/api/research.library.export.server.ts` |
 | `/api/research/library/item` | `DELETE` `GET` `PATCH` | `lib/rmh-research/api/research.library.item.server.ts` |
+| `/api/research/library/notices` | `GET` | `lib/rmh-research/api/research.library.notices.server.ts` |
 | `/api/research/pdf` | `GET` | `lib/rmh-research/api/research.pdf.server.ts` |
 | `/api/research/pdf/prepare` | `POST` | `lib/rmh-research/api/research.pdf.prepare.server.ts` |
 | `/api/research/pulse` | `GET` | `lib/rmh-research/api/research.pulse.server.ts` |

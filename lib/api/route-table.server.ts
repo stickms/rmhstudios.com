@@ -859,6 +859,7 @@ import { route as r_lib_rmh_research_api_research_highlights_export } from '@/li
 import { route as r_lib_rmh_research_api_research_library } from '@/lib/rmh-research/api/research.library.server';
 import { route as r_lib_rmh_research_api_research_library_export } from '@/lib/rmh-research/api/research.library.export.server';
 import { route as r_lib_rmh_research_api_research_library_item } from '@/lib/rmh-research/api/research.library.item.server';
+import { route as r_lib_rmh_research_api_research_library_notices } from '@/lib/rmh-research/api/research.library.notices.server';
 import { route as r_lib_rmh_research_api_research_pdf } from '@/lib/rmh-research/api/research.pdf.server';
 import { route as r_lib_rmh_research_api_research_pdf_prepare } from '@/lib/rmh-research/api/research.pdf.prepare.server';
 import { route as r_lib_rmh_research_api_research_pulse } from '@/lib/rmh-research/api/research.pulse.server';
@@ -2212,6 +2213,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_rmh_research_api_research_library, // /api/research/library
   r_lib_rmh_research_api_research_library_export, // /api/research/library/export
   r_lib_rmh_research_api_research_library_item, // /api/research/library/item
+  r_lib_rmh_research_api_research_library_notices, // /api/research/library/notices
   r_lib_rmh_research_api_research_pdf, // /api/research/pdf
   r_lib_rmh_research_api_research_pdf_prepare, // /api/research/pdf/prepare
   r_lib_rmh_research_api_research_pulse, // /api/research/pulse

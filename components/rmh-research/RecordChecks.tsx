@@ -22,7 +22,7 @@ export function useNotices(work: Pick<Work, 'ids'>) {
   return useQuery(noticesQueryOptions(work.ids.doi ?? null));
 }
 
-function useKindWord() {
+export function useKindWord() {
   const { t } = useTranslation(NS);
   return (n: Notice): string => {
     const words: Record<NoticeKind, string> = {
