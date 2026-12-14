@@ -538,7 +538,10 @@ const BUDGETS = {
   // records of the instrument, methods, ethics and open-problems pages (links to their own sheets and faces); a plain
   // `vite build` measured 804.7 KB.
   // RMH Deeplink (pi/deeplink-3 + lapis A/B) merged after RMH Ladder chunk 2 (2026-12-08): entry 833,900 + Deeplink's 2,500 = 836,400 B (OPT-01, named in the PR body).
-  entryRaw: 836_400,
+  // RMH Research sources (2026-12-14): entry RAISED 836,400 -> 838,700 B (+2,300, OPT-01, named in the PR body). CI
+  // measured 818.5 KB against 816.8 KB: the route records of the new /rmh-research/sources page and the
+  // /rmh-research/paper/doi/$ splat route (head(), canonical, robots), plus about 500 B headroom. Pages stay route chunks.
+  entryRaw: 838_700,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -638,7 +641,9 @@ const BUDGETS = {
   // RMH Deeplink chunk 3 (2026-12-07): critical path RAISED 1,043,900 -> 1,046,800 B raw (+2,900, OPT-01, named in the PR body)
   // for the same route records; measured 1021.4 KB.
   // RMH Deeplink (pi/deeplink-3 + lapis A/B) merged after RMH Ladder chunk 2 (2026-12-08): critical path 1,055,900 + Deeplink's 2,900 = 1,058,800 B raw (OPT-01, named in the PR body).
-  criticalPathRaw: 1_058_800,
+  // RMH Research sources (2026-12-14): critical path RAISED 1,058,800 -> 1,060,600 B raw (+1,800, OPT-01, named in the
+  // PR body) for the same two route records; CI measured 1035.2 KB against 1034.0 KB. Brotli stays within its budget.
+  criticalPathRaw: 1_060_600,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
