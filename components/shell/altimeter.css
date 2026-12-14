@@ -46,6 +46,7 @@
   translate: -6px -50%;
   padding: 3px 9px;
   border-radius: var(--site-radius-pill);
+  corner-shape: round;
   background: var(--site-bg);
   box-shadow: var(--lq-plate);
   color: var(--site-text);
@@ -73,6 +74,7 @@
   block-size: 5px;
   margin-inline-end: 6px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   vertical-align: 2px;
 }
@@ -85,6 +87,7 @@
   block-size: 9px;
   margin: -4.5px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--site-accent);
   box-shadow:
     0 0 0 2.5px var(--site-bg),
@@ -103,10 +106,12 @@
     grid-row: 1;
     justify-self: end;
     align-self: start;
+    /* Off the window's edge by 16px, as the margin is (iOS edge contract), and one window tall less 32px. */
     position: sticky;
-    inset-block-start: 0;
+    inset-block-start: 16px;
+    margin-block-start: 16px;
     inline-size: 0;
-    block-size: 100dvh;
+    block-size: calc(100dvh - 32px);
     z-index: 2;
     pointer-events: none;
   }
@@ -142,7 +147,7 @@
   .altimeter[data-tall] {
     display: block;
     position: fixed;
-    z-index: 39;
+    z-index: var(--z-floating);
     inset-inline-end: 0;
     inset-block: calc(76px + env(safe-area-inset-top, 0px))
       calc(150px + env(safe-area-inset-bottom, 0px) + var(--vv-follow, 0px));
@@ -197,6 +202,7 @@
     inset-inline-end: 4px;
     inline-size: 14px;
     border-radius: var(--site-radius-pill);
+    corner-shape: round;
     background: var(--site-bg);
     box-shadow: var(--lq-plate);
   }
@@ -220,6 +226,7 @@
     max-inline-size: 62vw;
     padding: 8px 14px;
     border-radius: var(--site-radius-pill);
+    corner-shape: round;
     background: var(--site-bg);
     box-shadow: var(--lq-plate);
     color: var(--site-text);

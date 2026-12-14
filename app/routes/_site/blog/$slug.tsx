@@ -40,6 +40,7 @@ import {
   serializeReadingIslandData,
 } from '@/components/reading/island-data';
 import { getPostBySlug } from '@/lib/blog';
+import { withImageSizes } from '@/lib/blog/image-sizes.server';
 import { parsePassageSearch } from '@/lib/library/passage-search';
 import { buildCanonical, buildMeta, ogCardPath, SITE_URL } from '@/lib/seo';
 import { articleSchema, jsonLdScript } from '@/lib/schema';
@@ -75,6 +76,8 @@ const fetchPost = createServerFn({ method: 'GET' })
         ],
         { admin: isAdmin },
       );
+      // Each local picture carries its size, so its figure keeps its place while it loads (lib/blog/image-sizes.server).
+      if (typeof post.content === 'string') post.content = await withImageSizes(post.content);
       if (post.status !== 'published') {
         setResponseHeader('Cache-Control', 'private, no-store');
       }
