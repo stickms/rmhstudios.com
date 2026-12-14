@@ -19,3 +19,9 @@ export const followupsBody = z.object({
     .pipe(z.string().regex(/^W\d{2,12}$/, 'not an OpenAlex work id')),
   sentences: z.array(z.string().trim().min(20).max(600)).min(1).max(6),
 });
+
+/** "Find connections" in the library: an optional tag to read only those papers, and `peek=1` to compute nothing. */
+export const connectionsQuery = z.object({
+  tag: z.string().trim().min(1).max(40).optional(),
+  peek: z.literal('1').optional(),
+});

@@ -130,3 +130,28 @@
 .rr .lb-notices-src,
 .rr .lb-notices-basis { margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
 .rr .lb-notices-basis { padding-top: 16px; }
+
+/* The library's views, and "How they connect" (PR3, F7b). Rows follow "Papers like this one" on the paper page. */
+.rr .lb-views { margin-block: 18px 0; padding-block-end: 10px; border-block-end: var(--rr-h) solid var(--rr-hair); }
+.rr .lb-views .rr-tab { min-block-size: 44px; }
+.rr .rr-cn { display: grid; gap: 14px; margin-block-start: 22px; }
+.rr .rr-cn-title-h { margin: 0; font-size: var(--rr-type-xl); font-weight: var(--rr-w-label); line-height: 1.2; overflow-wrap: anywhere; }
+.rr .rr-cn-method { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); }
+.rr .rr-cn-acts { margin: 0; }
+.rr .rr-cn-basis,
+.rr .rr-cn-note,
+.rr .rr-cn-busy { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
+.rr .rr-cn-result { display: grid; gap: 22px; }
+.rr .rr-cn-list { display: grid; gap: 8px; padding-block-start: 18px; border-block-start: var(--rr-c) solid var(--rr-ink); }
+.rr .rr-cn-h { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
+.rr .rr-cn-tree { --rr-nt-tx: 12px; --rr-nt-arm: 24px; }
+.rr .rr-cn-tree .rr-branch { min-block-size: 46px; }
+.rr .rr-cn-row__main { display: grid; gap: 3px; padding-block: 10px; min-inline-size: 0; }
+.rr .rr-cn-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-l); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
+.rr a.rr-cn-title bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.rr a.rr-cn-title:hover bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+.rr .rr-cn-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-inline-size: 0; }
+.rr .rr-cn-pair .rr-cn-title { font-size: var(--rr-type-m); }
+.rr .rr-cn-and { color: var(--rr-ink2); }
+.rr .rr-cn-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
+.rr .rr-cn-why { display: block; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); overflow-wrap: anywhere; }

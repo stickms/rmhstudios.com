@@ -26,6 +26,7 @@ import { libraryInfiniteQueryOptions } from '@/lib/rmh-research/library.queries'
 import type { LibrarySearch } from '@/lib/rmh-research/params';
 import { saveTextFile } from './CitePanel';
 import { CiteIcon, ReadIcon } from './icons';
+import { LibraryConnections } from './LibraryConnections';
 import { NoticeMark, NoticesBasis, NoticesSummary, useLibraryNotices } from './LibraryNotices';
 import { formatFigure, KindMark, Tick } from './notation';
 import { BrowserShelfEditor, ShelfEditor, SignInToKeep, StatusStroke, useBrowserKeeps, useStatusNames, type ReadStatus } from './SaveControl';
@@ -194,6 +195,12 @@ function Row({ item, editor, notice }: { item: Kept; editor: ReactNode; notice?:
 }
 
 /** Words, status words, the active tag as a condition with Drop, and the order words. */
+/**
+ * The router marks a link current when its search is a part of the page's, so a link that clears a filter
+ * (`status: undefined`) would read as current under every filter. An undefined key has to match too.
+ */
+const FILTER_ACTIVE = { explicitUndefined: true } as const;
+
 function Tools({
   s,
   sorts,
@@ -259,6 +266,7 @@ function Tools({
             key={st ?? 'all'}
             to="/rmh-research/library"
             search={(prev: LibrarySearch) => ({ ...prev, status: st })}
+            activeOptions={FILTER_ACTIVE}
             className="rr-tab"
             aria-current={s.status === st ? 'page' : undefined}
             replace
@@ -277,6 +285,7 @@ function Tools({
             key={o ?? 'default'}
             to="/rmh-research/library"
             search={(prev: LibrarySearch) => ({ ...prev, sort: o })}
+            activeOptions={FILTER_ACTIVE}
             className="rr-tab"
             aria-current={s.sort === o ? 'page' : undefined}
             replace
@@ -293,6 +302,7 @@ function Tools({
           <Link
             to="/rmh-research/library"
             search={(prev: LibrarySearch) => ({ ...prev, tag: undefined })}
+            activeOptions={FILTER_ACTIVE}
             className="rr-word"
             aria-label={t('rr-lbk-drop-tag', { defaultValue: 'Drop the tag {{tag}}', tag: s.tag })}
             replace
@@ -408,6 +418,32 @@ function SignedOut() {
   );
 }
 
+/** The library's two views: the papers as a list, and how they connect (PR3, F7). The tag carries across. */
+function Views({ s }: { s: LibrarySearch }) {
+  const { t } = useTranslation(NS);
+  const views = [
+    [undefined, t('rr-lib-view-papers', { defaultValue: 'Your papers' })],
+    ['connections', t('rr-lib-view-connections', { defaultValue: 'How they connect' })],
+  ] as const;
+  return (
+    <nav className="lb-words lb-views" aria-label={t('rr-lib-views', { defaultValue: 'Views of your library' })}>
+      {views.map(([v, name]) => (
+        <Link
+          key={v ?? 'papers'}
+          to="/rmh-research/library"
+          search={(prev: LibrarySearch) => ({ ...prev, view: v })}
+          activeOptions={FILTER_ACTIVE}
+          className="rr-tab"
+          aria-current={s.view === v ? 'page' : undefined}
+          replace
+        >
+          {name}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 function Shelf() {
   const { t, i18n } = useTranslation(NS);
   const s = route.useSearch();
@@ -417,6 +453,26 @@ function Shelf() {
   const filtered = !!(s.q || s.tag || s.status);
   const notices = useLibraryNotices(!list.isPending && !list.isError && (first?.total ?? 0) > 0);
   const noticeOf = useMemo(() => new Map((notices.data?.items ?? []).map((n) => [n.workId, n])), [notices.data]);
+  const tagCloud = (
+    first?.tags.length ? (
+            <ul className="lb-tagcloud" aria-label={t('rr-lib-tags', { defaultValue: 'Your tags' })}>
+              {first.tags.map(({ tag, count }) => (
+                <li key={tag}>
+                  <Link
+                    to="/rmh-research/library"
+                    search={(prev: LibrarySearch) => ({ ...prev, tag: prev.tag === tag ? undefined : tag })}
+                    activeOptions={FILTER_ACTIVE}
+                    className="lb-tag rr-src"
+                    aria-current={s.tag === tag ? 'true' : undefined}
+                    replace
+                  >
+                    {tag} <span className="rr-num lb-tag-n">{formatFigure(count, i18n.language)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null
+  );
 
   return (
     <div className="rr-wrap lb">
@@ -443,82 +499,70 @@ function Shelf() {
           </div>
         }
       />
-      <Tools
-        s={s}
-        sorts={[undefined, 'added', 'year', 'title']}
-        tags={
-          first?.tags.length ? (
-            <ul className="lb-tagcloud" aria-label={t('rr-lib-tags', { defaultValue: 'Your tags' })}>
-              {first.tags.map(({ tag, count }) => (
-                <li key={tag}>
-                  <Link
-                    to="/rmh-research/library"
-                    search={(prev: LibrarySearch) => ({ ...prev, tag: prev.tag === tag ? undefined : tag })}
-                    className="lb-tag rr-src"
-                    aria-current={s.tag === tag ? 'true' : undefined}
-                    replace
-                  >
-                    {tag} <span className="rr-num lb-tag-n">{formatFigure(count, i18n.language)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null
-        }
-      />
-
-      {list.isPending ? (
-        <ol className="lb-list" aria-busy="true">
-          {[0, 1, 2, 3].map((i) => (
-            <li key={i} className="lb-row lb-row--ghost">
-              <span className="rr-skel" style={{ width: '30%' }} />
-              <span className="rr-skel" style={{ width: '70%', height: 22 }} />
-              <span className="rr-skel" style={{ width: '50%' }} />
-            </li>
-          ))}
-        </ol>
-      ) : list.isError ? (
-        <div className="lb-empty" role="alert">
-          <p className="lb-empty-line">
-            <span className="lb-empty-mark" aria-hidden="true">
-              <span className="lb-empty-stroke" />
-              <Tick />
-            </span>
-            <span>{t('rr-lbk-error', { defaultValue: 'Your library did not load. Try again.' })}</span>
-          </p>
-          <button type="button" className="rr-btn" onClick={() => void list.refetch()}>
-            {t('rr-retry', { defaultValue: 'Try again' })}
-          </button>
-        </div>
-      ) : items.length === 0 ? (
-        <Empty filtered={filtered} />
+      <Views s={s} />
+      {s.view === 'connections' ? (
+        <>
+          {tagCloud}
+          <LibraryConnections tag={s.tag} />
+        </>
       ) : (
         <>
-          <NoticesSummary data={notices.data} />
-          <ol className="lb-list" aria-busy={list.isFetching}>
-            {items.map((item) => (
-              <Row
-                key={item.workId}
-                item={fromAccount(item)}
-                notice={noticeOf.get(item.workId)}
-                // The editor refreshes the whole library after each change, this list included.
-                editor={<ShelfEditor item={item} onChange={() => undefined} inLibrary />}
-              />
-            ))}
-          </ol>
-          {list.hasNextPage ? (
-            <div className="lb-more">
-              <button type="button" className="rr-btn" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                {t('rr-lib-more', { defaultValue: 'Show more' })}
+          <Tools s={s} sorts={[undefined, 'added', 'year', 'title']} tags={tagCloud} />
+          {list.isPending ? (
+            <ol className="lb-list" aria-busy="true">
+              {[0, 1, 2, 3].map((i) => (
+                <li key={i} className="lb-row lb-row--ghost">
+                  <span className="rr-skel" style={{ width: '30%' }} />
+                  <span className="rr-skel" style={{ width: '70%', height: 22 }} />
+                  <span className="rr-skel" style={{ width: '50%' }} />
+                </li>
+              ))}
+            </ol>
+          ) : list.isError ? (
+            <div className="lb-empty" role="alert">
+              <p className="lb-empty-line">
+                <span className="lb-empty-mark" aria-hidden="true">
+                  <span className="lb-empty-stroke" />
+                  <Tick />
+                </span>
+                <span>{t('rr-lbk-error', { defaultValue: 'Your library did not load. Try again.' })}</span>
+              </p>
+              <button type="button" className="rr-btn" onClick={() => void list.refetch()}>
+                {t('rr-retry', { defaultValue: 'Try again' })}
               </button>
             </div>
-          ) : null}
-          <NoticesBasis data={notices.data} failed={notices.isError} />
+          ) : items.length === 0 ? (
+            <Empty filtered={filtered} />
+          ) : (
+            <>
+              <NoticesSummary data={notices.data} />
+              <ol className="lb-list" aria-busy={list.isFetching}>
+                {items.map((item) => (
+                  <Row
+                    key={item.workId}
+                    item={fromAccount(item)}
+                    notice={noticeOf.get(item.workId)}
+                    // The editor refreshes the whole library after each change, this list included.
+                    editor={<ShelfEditor item={item} onChange={() => undefined} inLibrary />}
+                  />
+                ))}
+              </ol>
+              {list.hasNextPage ? (
+                <div className="lb-more">
+                  <button type="button" className="rr-btn" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+                    {t('rr-lib-more', { defaultValue: 'Show more' })}
+                  </button>
+                </div>
+              ) : null}
+              <NoticesBasis data={notices.data} failed={notices.isError} />
+            </>
+          )}
         </>
       )}
     </div>
   );
 }
+
 
 export default function LibraryPage() {
   const { data: session, isPending } = useSession();
