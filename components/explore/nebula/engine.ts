@@ -22,10 +22,13 @@
  *    stream past.
  *
  * COST: one 2D canvas the stage's size at most 2x DPR (1.5x on a phone), a nebula pre-drawn once per size at a quarter
- * of it, 260 stars, 8 planets, at most 144 moons and their links. A frame is one gradient fill, one image, ~260 rects,
- * ~170 line segments, ~160 arcs and ~150 `translate` writes (compositor-only, no layout): about 1.5ms on a 2020
- * laptop, 4ms on a mid phone (Playwright, CPU throttled 4x). The loop runs every frame while the opening, the closing
- * or the pointer is moving something (IDLE-AT-REST), and between those the orbits turn on a 30 Hz tick that stops when
+ * of it, 260 stars, 8 planets, at most 144 moons and their links. A frame is one image, ~260 rects, ~170 line
+ * segments, ~160 arcs for the moons, ~150 `translate` writes (compositor-only, no layout), and the planets: 130 points
+ * each plus 64 on a ring, ~1,250 small arcs filled in about 40 paths (four depth bands per planet) over 16 glows;
+ * measured against the earlier shaded planets in the same harness (dev build, headless Chromium with software
+ * rendering, pointer driving every frame), the two cost the same within noise, about 9ms of script a frame there.
+ * The loop runs every frame while the opening, the closing or the pointer is moving something (IDLE-AT-REST), and
+ * between those the orbits turn on a 30 Hz tick that stops when
  * the stage is off screen, the tab is hidden or unfocused, or motion is Still (IDLE-WHEN-UNSEEN;
  * lib/__tests__/raf-loop-allowlist.test.ts). Under Still, under OS reduced motion and on a low-end device there is no
  * opening, no closing, no orbit and no parallax: one still picture, drawn again only on a resize or when a planet is lit.
@@ -49,6 +52,28 @@ const HUE: Record<HubId, Rgb> = {
 };
 /** Planets that wear a ring. */
 const RINGED: ReadonlySet<HubId> = new Set(['games', 'library', 'communities']);
+
+/**
+ * The unit sphere every planet is drawn from: points spread evenly over it (a Fibonacci lattice), as the chrome globe
+ * and the margin's forms are drawn in dots. x, y, z triples.
+ */
+const CLOUD = (() => {
+  const n = 130;
+  const out = new Float32Array(n * 3);
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < n; i++) {
+    const y = 1 - ((i + 0.5) * 2) / n;
+    const ring = Math.sqrt(1 - y * y);
+    out[i * 3] = Math.cos(golden * i) * ring;
+    out[i * 3 + 1] = y;
+    out[i * 3 + 2] = Math.sin(golden * i) * ring;
+  }
+  return out;
+})();
+/** A planet's points are filled in this many depth bands (one fill each), the far band faintest. */
+const DEPTH_BANDS = 4;
+/** Points round a ringed planet's ring. */
+const RING_POINTS = 64;
 
 const BURST_MS = 1400;
 const COLLAPSE_MS = 520;
@@ -607,31 +632,20 @@ export class Nebula {
       g.fill();
     }
 
-    // The planets: an atmosphere, a lit sphere, and a ring on the ringed ones.
+    // The planets: bodies of pure light, each a turning cloud of points (the globe's and the margin forms' dots), with a
+    // band of points for a ring on the ringed ones. Light is added, never shaded: no sphere is painted under the dots.
+    g.globalCompositeOperation = 'lighter';
     for (const hub of this.hubs) {
       const p = hubPos[hub.n];
       if (!p) continue;
-      const c = HUE[hub.id];
       const on = shown(hub.n);
       const r = hub.size * (on && anyLit ? 1.12 : 1) * (0.6 + 0.4 * Math.min(1, zoom));
       const a = (on ? 1 : 0.4) * fade;
-      const halo = g.createRadialGradient(p[0], p[1], r * 0.6, p[0], p[1], r * 3);
-      halo.addColorStop(0, rgba(c, 0.35 * a));
-      halo.addColorStop(1, rgba(c, 0));
-      g.fillStyle = halo;
-      g.fillRect(p[0] - r * 3, p[1] - r * 3, r * 6, r * 6);
-      const ring = RINGED.has(hub.id);
-      if (ring) this.ring(p[0], p[1], r, c, a, true);
-      const body = g.createRadialGradient(p[0] - r * 0.38, p[1] - r * 0.42, r * 0.08, p[0], p[1], r);
-      body.addColorStop(0, `rgba(255,255,255,${0.95 * a})`);
-      body.addColorStop(0.35, rgba(c, a));
-      body.addColorStop(1, `rgba(${c[0] * 0.18},${c[1] * 0.18},${c[2] * 0.3},${a})`);
-      g.fillStyle = body;
-      g.beginPath();
-      g.arc(p[0], p[1], r, 0, Math.PI * 2);
-      g.fill();
-      if (ring) this.ring(p[0], p[1], r, c, a, false);
+      const dir = hub.n % 2 === 0 ? 1 : -1;
+      const spin = hub.n * 1.7 + dir * this.orbitT * (0.22 + 0.04 * (hub.n % 4));
+      this.planet(p[0], p[1], r, HUE[hub.id], a, spin, 0.32 + 0.14 * (hub.n % 3), RINGED.has(hub.id));
     }
+    g.globalCompositeOperation = 'source-over';
 
     // The opening's light: a white core and a shock ring running out from it.
     if (burst < 1) {
@@ -674,17 +688,79 @@ export class Nebula {
     if (!this.host.hasAttribute('data-xn-drawn')) this.host.setAttribute('data-xn-drawn', '');
   }
 
-  /** A planet's ring: the back half under the sphere, the front half over it. */
-  private ring(x: number, y: number, r: number, c: Rgb, a: number, back: boolean): void {
+  /**
+   * A planet of light at (x, y), radius r: a soft glow, then the points of `CLOUD` turned by `spin` about the planet's
+   * axis and tipped by `tilt` towards the viewer, each brighter and larger the nearer it is, so the cloud reads as a
+   * globe; and, on a ringed planet, a band of points round it. Drawn with additive light (the caller sets `lighter`), in
+   * four depth bands so a planet is a handful of fills, not a fill per point.
+   */
+  private planet(x: number, y: number, r: number, c: Rgb, a: number, spin: number, tilt: number, ringed: boolean): void {
     const g = this.g;
-    g.save();
-    g.translate(x, y);
-    g.rotate(-0.38);
-    g.strokeStyle = rgba(c, (back ? 0.35 : 0.8) * a);
-    g.lineWidth = Math.max(1.2, r * 0.12);
-    g.beginPath();
-    g.ellipse(0, 0, r * 1.85, r * 0.5, 0, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI);
-    g.stroke();
-    g.restore();
+    const glow = g.createRadialGradient(x, y, 0, x, y, r * 2.8);
+    glow.addColorStop(0, rgba(c, 0.3 * a));
+    glow.addColorStop(0.4, rgba(c, 0.1 * a));
+    glow.addColorStop(1, rgba(c, 0));
+    g.fillStyle = glow;
+    g.fillRect(x - r * 2.8, y - r * 2.8, r * 5.6, r * 5.6);
+    // A faint white heart, so the cloud reads as a body of light rather than a cage of dots.
+    const heart = g.createRadialGradient(x, y, 0, x, y, r * 0.8);
+    heart.addColorStop(0, `rgba(255,255,255,${0.22 * a})`);
+    heart.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = heart;
+    g.fillRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
+    // The points take the planet's light, lifted towards white so the dense limb burns brightest.
+    g.fillStyle = `rgb(${c[0] + (255 - c[0]) * 0.45},${c[1] + (255 - c[1]) * 0.45},${c[2] + (255 - c[2]) * 0.45})`;
+    const cs = Math.cos(spin);
+    const sn = Math.sin(spin);
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
+    const dot = Math.max(0.7, r * 0.055);
+    for (let band = 0; band < DEPTH_BANDS; band++) {
+      const lo = band / DEPTH_BANDS;
+      const hi = (band + 1) / DEPTH_BANDS;
+      const f = (lo + hi) / 2;
+      g.globalAlpha = Math.min(1, a * (0.1 + 0.9 * f * f));
+      const s = dot * (0.6 + 0.7 * f);
+      g.beginPath();
+      for (let i = 0; i < CLOUD.length; i += 3) {
+        const px = CLOUD[i]!;
+        const py = CLOUD[i + 1]!;
+        const pz = CLOUD[i + 2]!;
+        const x1 = px * cs + pz * sn;
+        const z1 = pz * cs - px * sn;
+        const y2 = py * ct - z1 * st;
+        const near = (py * st + z1 * ct + 1) / 2;
+        if (near < lo || near >= hi) continue;
+        const dx = x + x1 * r;
+        const dy = y + y2 * r;
+        g.moveTo(dx + s, dy);
+        g.arc(dx, dy, s, 0, Math.PI * 2);
+      }
+      g.fill();
+    }
+    if (ringed) {
+      // The ring: points round a tipped ellipse, drifting slowly along it, the near half brighter than the far.
+      const tip = -0.38;
+      const ctp = Math.cos(tip);
+      const stp = Math.sin(tip);
+      const rs = Math.max(0.6, r * 0.045);
+      for (const nearHalf of [false, true]) {
+        g.globalAlpha = Math.min(1, a * (nearHalf ? 0.9 : 0.35));
+        g.beginPath();
+        for (let k = 0; k < RING_POINTS; k++) {
+          const t = (k / RING_POINTS) * Math.PI * 2 + spin * 0.35;
+          const sy = Math.sin(t);
+          if (sy >= 0 !== nearHalf) continue;
+          const ex = Math.cos(t) * r * 1.9;
+          const ey = sy * r * 0.5;
+          const dx = x + ex * ctp - ey * stp;
+          const dy = y + ex * stp + ey * ctp;
+          g.moveTo(dx + rs, dy);
+          g.arc(dx, dy, rs, 0, Math.PI * 2);
+        }
+        g.fill();
+      }
+    }
+    g.globalAlpha = 1;
   }
 }
