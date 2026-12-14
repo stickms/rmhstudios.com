@@ -15,6 +15,7 @@
  * caller opens the book as before.
  */
 import { motionStill } from '@/lib/appearance/prefs';
+import { ease, settled, timing } from './flight-kit';
 
 const READY_EVENT = 'rmh:book-ready';
 /** Give up waiting for the reader after this long and simply reveal it. */
@@ -26,12 +27,6 @@ let readyAt = 0;
 export function signalBookReady(): void {
   readyAt = performance.now();
   window.dispatchEvent(new Event(READY_EVENT));
-}
-
-/** Reads a timing token (an `--ease-*` custom property) so the motion stays on the site's curves. */
-function ease(name: string, fallback = 'ease-out'): string {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v || fallback;
 }
 
 /** The rectangle the reader's book occupies: its page or spread, contained in the canvas wrap. */
@@ -124,12 +119,8 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   const orbit = ease('--ease-orbit');
   const smooth = ease('--ease-smooth');
   const inOut = ease('--ease-in-out', 'ease-in-out');
-  const opts = (duration: number, delay: number, easing: string): KeyframeAnimationOptions => ({
-    duration,
-    delay,
-    easing,
-    fill: 'both',
-  });
+  const opts = timing;
+
 
   // 1. The flight: from the shelf pose (lifted, three-quarter) to facing the reader, with a swing past square.
   const dx = from.left + from.width / 2 - vw / 2;
@@ -214,7 +205,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   const land = async () => {
     if (landing || gone) return;
     landing = true;
-    await Promise.allSettled(animations.map((a) => a.finished));
+    await settled(animations);
     if (gone) return;
     const target = readerBookRect();
     if (target) {
@@ -229,7 +220,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
         opts(420, 0, orbit),
       );
     }
-    await Promise.allSettled([layer.animate([{ opacity: 1 }, { opacity: 0 }], opts(380, target ? 220 : 0, smooth)).finished]);
+    await settled([layer.animate([{ opacity: 1 }, { opacity: 0 }], opts(380, target ? 220 : 0, smooth))]);
     remove();
   };
   const onReady = () => {
@@ -240,7 +231,7 @@ export function flyBookOpen(cover: HTMLElement, go: () => unknown): boolean {
   window.addEventListener('popstate', remove);
   const capTimer = window.setTimeout(() => void land(), READY_CAP_MS);
   // A reader that was already up (a quick re-open) may have signalled before we listened.
-  void Promise.allSettled(animations.map((a) => a.finished)).then(() => {
+  void settled(animations).then(() => {
     if (readyAt > startedAt) void land();
   });
   return true;

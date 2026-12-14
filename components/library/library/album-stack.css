@@ -1,0 +1,107 @@
+/* THE ALBUM STACK (owner, 2026-12-14: the library's elements should fit the site's 3D scheme, and its animations be
+   "more avant-garde and amazing"). An album is a stack of prints and not a flat square: the cover on top, a little
+   off square, with the next two photos under it at their own angles. Hover or focus fans them out like a hand of
+   photographs while the cover lifts; opening the album deals them into the viewer (album-flight.ts, the
+   `.lib-flight--album` rules below). Under Still the poses are the same and nothing moves between them.
+
+   COST: two extra thumbnails per album (already the viewer's strip images) and transforms on hover; nothing at rest. */
+
+.lib-album__stack {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  /* Room for the fan inside the cell: the prints are drawn smaller than the cover, from its centre. */
+  margin: 6% 8% 2%;
+}
+.lib-album__stack > .lib-album__cover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  rotate: -2deg;
+  box-shadow:
+    0 1px 0 color-mix(in oklab, var(--site-text) 10%, transparent),
+    0 14px 26px -14px color-mix(in oklab, var(--site-text) 45%, transparent);
+  transition:
+    rotate 420ms var(--ease-overshoot),
+    translate 420ms var(--ease-overshoot),
+    border-color 90ms ease;
+}
+
+/* A print: a photograph with a paper border (paper is paper in every theme), lying under the cover. */
+.lib-album__print {
+  position: absolute;
+  inset: 6%;
+  z-index: 1;
+  padding: 4%;
+  border-radius: var(--site-radius-sm);
+  background: rgb(246 244 240);
+  box-shadow: 0 10px 22px -12px color-mix(in oklab, var(--site-text) 50%, transparent);
+  transition:
+    rotate 460ms var(--ease-overshoot),
+    translate 460ms var(--ease-overshoot);
+  pointer-events: none;
+}
+.lib-album__print img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.lib-album__print--1 {
+  rotate: 9deg;
+  translate: 11% -5%;
+}
+.lib-album__print--2 {
+  rotate: -11deg;
+  translate: -11% 2%;
+}
+
+/* The fan: the prints spread from under the cover, the cover lifts and squares up. */
+.lib-album:is(:hover, :focus-visible) .lib-album__stack > .lib-album__cover {
+  rotate: 0deg;
+  translate: 0 -5%;
+}
+.lib-album:is(:hover, :focus-visible) .lib-album__print--1 {
+  rotate: 16deg;
+  translate: 24% -4%;
+  transition-delay: 40ms;
+}
+.lib-album:is(:hover, :focus-visible) .lib-album__print--2 {
+  rotate: -18deg;
+  translate: -24% -1%;
+  transition-delay: 90ms;
+}
+
+html[data-jelly-motion='still'] :is(.lib-album__stack > .lib-album__cover, .lib-album__print) {
+  transition: none;
+}
+
+/* ─── The album flight (album-flight.ts) ─────────────────────────────────────────────────────────────────── */
+
+/* The viewer's own black (album-viewer.css), so the ground does not change when the layer goes. */
+.lib-flight--album .lib-flight__scrim {
+  background:
+    radial-gradient(70% 50% at 50% 42%, color-mix(in oklab, var(--site-accent) 10%, transparent), transparent 70%),
+    rgb(5 5 5);
+}
+.lib-flight__print {
+  position: absolute;
+  overflow: hidden;
+  border-radius: var(--site-radius-sm);
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.7);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.lib-flight__print img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.lib-flight__print--hero {
+  border-radius: 0;
+  background: none;
+}
+.lib-flight__print--hero img {
+  object-fit: contain;
+}

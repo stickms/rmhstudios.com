@@ -33,6 +33,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { Album, AlbumSlide } from '@/lib/albums';
 import { albumCoverVTName } from '@/lib/view-transition';
+import { signalAlbumReady } from './album-flight';
 import { useMenuViewportFit } from '@/hooks/useMenuViewportFit';
 import { usePopPresence } from '@/hooks/usePopPresence';
 import { CaptionFileButton } from '@/components/access/CaptionFileButton';
@@ -376,6 +377,15 @@ export function AlbumViewer({ album }: { album: Album }) {
     void shareUrl(imageAsset(slide, quality).url);
     setMenu(null);
   }
+
+  // Tell an album flight in progress (album-flight.ts) that the first photo is here, so it can land on it.
+  const firstLoaded = loadedKey !== null && loadedKey === order[pos];
+  const signalled = useRef(false);
+  useEffect(() => {
+    if (!firstLoaded || signalled.current) return;
+    signalled.current = true;
+    signalAlbumReady();
+  }, [firstLoaded]);
 
   if (!slide) return null;
 
