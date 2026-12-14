@@ -43,6 +43,16 @@ export const SANCTIONED: Record<string, string> = {
   glitch: 'signal-forge title (.glitch-text)',
   'dr-title-glow': 'dream-rift title glow (game)',
 
+  // --- Broadsheet (2026-12-14): the site tier as a printed file index. One-shot arrivals, transform/clip/mask only,
+  // every one off under Still and prefers-reduced-motion (components/feed/feed/base.css, components/ui/liquid.css).
+  'bs-word-rise':
+    "Broadsheet: a page title's words rise out of their own clip once on arrival, staggered 45 ms; transform only; off under Still",
+  'bs-rule-draw':
+    "Broadsheet: the head's ink rule and folio hairline draw across once on arrival (scaleX); off under Still",
+  'bs-ink-take':
+    'Broadsheet: the page description takes ink left to right once on arrival (a mask sweep); off under Still',
+  'bs-ink-take-rtl': 'Broadsheet: bs-ink-take for right-to-left pages, sweeping from the right; off under Still',
+
   // --- components/ui ----------------------------------------------------------------------------
   'ui-sheet-presence': 'no-op presence animation so Radix keeps a Sheet mounted through its exit transition',
   'ui-dialog-presence': 'no-op presence animation so Radix keeps a Dialog mounted through its exit transition',

@@ -242,6 +242,22 @@ the adapter that draws `surface-*` roles as app panels; `components/shared/AppSh
 Not rules: a description of the current look, so an edit to a shipped page can follow it. Each was the owner's request
 and each has its own document.
 
+- **Broadsheet (2026-12-14; `components/ui/liquid.css`, `components/feed/feed/base.css`, `components/feed/PageLayout.tsx`;
+  references in `components/shell/REFERENCES.md`).** The site tier as a printed file index, replacing Meniscus part by
+  part; where a part below is still described as Meniscus, it has not been converted yet. A page head is a print
+  proof: printer's crop marks at its four corners, a mono folio of where the reader is (`RMH / SETTINGS / APPEARANCE`,
+  from the rendered path, left to right in every language) on a hairline, then the title in Anybody at 62% width, 800
+  and capitals, whose words rise out of their own clip once on arrival (45ms apart), the description taking ink left to
+  right, and a 2px ink rule drawn across under it all. A back link is a mono word beside a boxed arrow. Tab strips
+  (`<Tabs>`, rule appearance) are folder tabs standing on a 2px ink band: the selected tab is the ink itself with the
+  paper's colour for its words and a concave shoulder each side, and the ink glides between tabs. Buttons are blocks
+  cut on 3px with labels in the title face in capitals: the primary is solid ink, the rest a 1px ink outline; on hover a
+  block steps 2px up and back over a hard accent plate (print misregistration), and a press strikes it back down.
+  Fields are form lines (a faint pool with a 2px foot of ink at 55%). Menus, popovers and dialogs are paper sheets with
+  a 1px ink edge and a hard offset shadow. A tag is mono capitals in a square 1px box. An empty state stacks its title
+  three times in outline above the solid one. Every arrival animates once, in transform, clip or mask only, and none of
+  it moves under Still or reduced motion.
+
 - **Meniscus (owner, 2026-12-08; `components/ui/liquid.css`, `components/shell/site-shell.css`).** Liquid poured into
   soft containers, in the theme's own ink. ONE FRAME for every page (owner, 2026-12-08: "make sure the content is always
   centered", "all the main pages have that same width"): three tracks with equal flanks, the end track as wide as the

@@ -212,6 +212,25 @@ const GROUPS: Group[] = [
     },
   },
   {
+    out: 'app/fonts/broadsheet.css',
+    usedBy:
+      'app/globals.css (Broadsheet, the site tier\u2019s display face, 2026-12-14: Anybody across its width and weight axes for page titles, folios and numerals; Noto Naskh Arabic second in the stack for Arabic titles. Every face sits behind its unicode-range and is fetched only when a page sets display type)',
+    // swap behind a metric-matched fallback: a title must be readable at once, and `optional` would set a first visit
+    // in Arial for the whole visit (design.md section 3).
+    sources: [
+      { pkg: '@fontsource-variable/anybody', css: ['wdth.css'], family: 'Anybody', display: 'swap' },
+      { pkg: '@fontsource-variable/noto-naskh-arabic', css: ['wght.css'], family: 'Noto Naskh Arabic', display: 'swap', only: ['-arabic-wght-'] },
+    ],
+    fallback: {
+      family: 'Anybody Fallback',
+      local: ['Arial', 'Helvetica Neue', 'Helvetica', 'Liberation Sans', 'Roboto'],
+      sizeAdjust: '94.81%',
+      ascent: '83.85%',
+      descent: '25.31%',
+      lineGap: '0.00%',
+    },
+  },
+  {
     out: 'app/fonts/rmhcalculator.css',
     usedBy:
       'app/routes/rmhcalculator.tsx (Geist Mono, the weight axis: the instrument, every figure, key and label; STIX Two Math, the one face with an OpenType MATH table: the typeset echo, the exact form and the axis letters; the Latin Geist Mono file is preloaded)',

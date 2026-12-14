@@ -82,6 +82,7 @@ import { resolve } from 'node:path';
  *
  *   pnpm exec tsx scripts/gen-font-metrics.ts                     # Geist Fallback
  *   pnpm exec tsx scripts/gen-font-metrics.ts --font geist-mono   # Geist Mono Fallback (app/fonts/rmhcalculator.css)
+ *   pnpm exec tsx scripts/gen-font-metrics.ts --font anybody      # Anybody Fallback (app/fonts/broadsheet.css)
  */
 const REAL_FONTS: Record<string, { path: string; fallbackFamily: string; mono?: boolean }> = {
   geist: {
@@ -92,6 +93,11 @@ const REAL_FONTS: Record<string, { path: string; fallbackFamily: string; mono?: 
     path: 'app/fonts/vendor/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2',
     fallbackFamily: 'Geist Mono Fallback',
     mono: true,
+  },
+  // Broadsheet's display face (app/fonts/broadsheet.css), measured at its default instance (wdth 100).
+  anybody: {
+    path: 'app/fonts/vendor/@fontsource-variable/anybody/files/anybody-latin-wdth-normal.woff2',
+    fallbackFamily: 'Anybody Fallback',
   },
 };
 

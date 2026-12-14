@@ -226,54 +226,73 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── The shared controls, poured (site tier only) ──────────────────────────────────────────────────────────────── */
+/* ── The shared controls, printed (site tier only; Broadsheet, 2026-12-14) ─────────────────────────────────────── */
 
-/* Buttons: the primary is the ink droplet; default, outline and secondary are quiet pills; danger is a quiet pill in
-   the danger ink. Ghost buttons keep their flush form (steel-surfaces.css) and only take the round end. */
+/* Broadsheet (docs/design-language.md section 11, components/shell/REFERENCES.md) sets the site as a printed file
+   index. A control is a block of ink on paper, cut square (`--site-radius-block`): the primary is solid ink, the rest
+   are a 1px ink outline. Hover is print misregistration (MONOLOG's boxed calls to action): the block steps 2px up and
+   back and the accent plate shows under it as a hard offset, no blur. Ghost buttons keep their flush form
+   (steel-surfaces.css). Labels are set in the display face, condensed and in capitals, so a button reads as a stamp. */
 .site-shell [data-slot='button'] {
-  border-radius: var(--site-radius-pill);
+  --bs-plate: var(--site-accent);
+  border-radius: var(--site-radius-block);
+}
+.site-shell [data-slot='button']:not([data-variant='ghost']):not([data-size^='icon']) {
+  font-family: var(--site-font-title);
+  font-stretch: 88%;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.site-shell [data-slot='button']:not([data-variant='ghost']):not([data-size^='icon']):lang(ar) {
+  font-stretch: 100%;
+  letter-spacing: 0;
 }
 .site-shell [data-slot='button'][data-variant='primary'] {
+  border-color: var(--site-text);
   background: var(--site-text);
   color: var(--site-bg);
-  font-weight: 600;
-}
-.site-shell [data-slot='button'][data-variant='primary']:hover {
-  opacity: 0.9;
 }
 .site-shell [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary']),
 .site-shell [data-slot='button'][data-variant='danger'] {
-  border-color: transparent;
-  background: var(--lq-pool-2);
+  border-color: var(--site-text);
+  background: transparent;
   color: var(--site-text);
-  font-weight: 600;
 }
 .site-shell [data-slot='button'][data-variant='danger'] {
+  --bs-plate: var(--site-danger);
+  border-color: var(--site-danger);
   color: var(--site-danger);
 }
-.site-shell
-  [data-slot='button']:is(
-    [data-variant='default'],
-    [data-variant='outline'],
-    [data-variant='secondary'],
-    [data-variant='danger']
-  ):hover {
-  background: var(--lq-pool-3);
+.site-shell [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary'], [data-variant='danger']):hover {
+  background: var(--lq-pool);
+}
+@media (hover: hover) {
+  .site-shell [data-slot='button']:not([data-variant='ghost']):hover:not(:disabled) {
+    translate: -2px -2px;
+    box-shadow: 3px 3px 0 var(--bs-plate);
+  }
 }
 .site-shell
   [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
   padding-inline: 18px;
 }
 
-/* The switch's off track: the pool-3 pour with a 1px ring in the muted ink, so the track is visible against the ground
-   (at least 3:1, WCAG 1.4.11) and not the 1.2:1 hairline grey it was. On, it is ink (`--site-text`) on the site
-   tier, so the one accent stays for links and focus. */
+/* The switch: a square-cornered slot. Off, the track is a pool with a 1px ring in the muted ink, so it is visible
+   against the ground (at least 3:1, WCAG 1.4.11); on, it is ink (`--site-text`), so the one accent stays for links,
+   focus and the misregistration plate. */
+.site-shell [data-slot='switch'] {
+  border-radius: var(--site-radius-block);
+}
+.site-shell [data-slot='switch'] > * {
+  border-radius: var(--site-radius-sm);
+}
 .site-shell [data-slot='switch'][aria-checked='false'] {
   background: var(--lq-pool-3);
   box-shadow: inset 0 0 0 1px var(--site-text-muted);
 }
 
-/* Every shared button keeps a 44px target on every pointer (spec decision 9), whatever it paints: a 36px pill or icon,
+/* Every shared button keeps a 44px target on every pointer (spec decision 9), whatever it paints: a 36px block or icon,
    a 32px compact tool or a flush ghost word takes the rest on a centred ::after (the hit-slop technique of
    base-interaction.css, here on fine pointers too). The painted size is unchanged. */
 .site-shell [data-slot='button']::after {
@@ -288,116 +307,176 @@
   min-block-size: 44px;
 }
 
-/* Press: in at 90ms to .97, out on the spring. Transform only, so nothing lays out. */
+/* Press: the block is struck. It drops back onto its plate (the offset closes) in 90ms; release eases out. Transform
+   and shadow only, so nothing lays out. */
 .site-shell :is([data-slot='button'], .lq-quiet, .lq-act) {
   transition:
     background-color 90ms ease,
     border-color 90ms ease,
     color 90ms ease,
     opacity 90ms ease,
+    translate 160ms var(--lq-out),
+    box-shadow 160ms var(--lq-out),
     transform 320ms var(--lq-spring);
 }
 .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
-  transform: scale(0.97);
+  translate: 0 0;
+  box-shadow: 0 0 0 var(--bs-plate, transparent);
+  transform: scale(0.98);
   transition-duration: 90ms;
   transition-timing-function: var(--lq-out);
 }
+.site-shell :is(.lq-quiet, .lq-act) {
+  border-radius: var(--site-radius-block);
+}
 
-/* Fields: a pool capsule. A single-line field is a pill; a multi-line one is the 20px media curve. The text field's
-   focus ring stays where design-language section 8 puts it. */
+/* Fields: a line on a printed form. The box is a faint pool cut square, and its foot is a 2px rule of ink at 55% (the
+   form's write-on line), so a field reads as a place to write without a second ring. The text field's focus ring
+   stays where design-language section 8 puts it. */
 .site-shell :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']),
 .site-shell .surface-field {
   border-color: transparent;
   background: var(--lq-pool);
-  border-radius: var(--site-radius-pill);
+  border-radius: var(--site-radius-block);
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--site-text) 55%, transparent);
 }
-/* A single-line field or a select is a 44px target, the same height as the pills beside it (spec decision 9). */
+/* A single-line field or a select is a 44px target, the same height as the blocks beside it (spec decision 9). */
 .site-shell :is(input[data-slot='input'], [data-slot='select-trigger'], [data-slot='select']) {
   min-block-size: 44px;
 }
 .site-shell :is(textarea[data-slot], textarea.surface-field) {
-  border-radius: var(--lq-media-radius);
+  border-radius: var(--site-radius-block);
 }
-/* The search field (components/ui/search-field.tsx) is the same pool capsule, 44px. */
+/* The search field (components/ui/search-field.tsx) is the same form line, 44px. */
 .site-shell [data-slot='search-field'] > input {
   block-size: 44px;
   border-color: transparent;
   background: var(--lq-pool);
-  border-radius: var(--site-radius-pill);
+  border-radius: var(--site-radius-block);
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--site-text) 55%, transparent);
+}
+.site-shell .lq-capsule {
+  border-radius: var(--site-radius-block);
+  box-shadow: inset 0 -2px 0 color-mix(in oklab, var(--site-text) 55%, transparent);
 }
 
-/* Tabs: a segmented capsule. The track is a pool; the selected tab is a pearl droplet with the ink at 600, so the
-   choice is weight and shape as well as tone (never colour alone). The rule under the words is gone. */
+/* Tabs: folder tabs on an ink band (Mosby's Files). The strip stands on a 2px rule of ink; every tab is a file tab
+   with its top corners cut on `--site-radius-tab`, and the selected one is the ink itself, joined to the rule, with
+   the paper's colour for its words and a concave shoulder each side where it meets the rule (a radial gradient on its
+   ::before and ::after). The choice is fill, shape and weight, never colour alone. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+  --bs-tab: var(--site-text);
+  --bs-tab-r: var(--site-radius-tab);
   inline-size: fit-content;
   max-inline-size: 100%;
-  gap: 0;
-  padding: 4px;
+  gap: 2px;
+  padding: 0 calc(var(--bs-tab-r) + 2px);
   border: 0;
-  border-radius: var(--site-radius-pill);
-  background: var(--lq-pool);
+  border-radius: 0;
+  background: linear-gradient(var(--bs-tab), var(--bs-tab)) left bottom / 100% 2px no-repeat;
 }
-/* Every segment is a 44px target, under a mouse too (design.md section 1); the track is 52 with its 4px inset. The
-   16px of inline room belongs to the tab or link itself (tabs.tsx), so the whole pill is its hit area. */
+/* Every tab is a 44px target, under a mouse too (design.md section 1). The 16px of inline room belongs to the tab or
+   link itself (tabs.tsx), so the whole tab is its hit area. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]) {
-  border: 1px solid transparent;
-  border-radius: var(--site-radius-pill);
+  position: relative;
+  border: 0;
+  border-start-start-radius: var(--bs-tab-r);
+  border-start-end-radius: var(--bs-tab-r);
   min-block-size: 44px;
-  transition: background-color 140ms ease;
+  font-family: var(--site-font-title);
+  font-stretch: 85%;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]):lang(ar) {
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator], [data-tab-active='true']):hover {
+  background: var(--lq-pool-2);
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator])::after {
   display: none;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) border-box;
-  font-weight: 600;
+  background: var(--bs-tab);
+  font-weight: 700;
 }
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'],
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] * {
-  font-weight: 600;
+  color: var(--site-bg);
+  font-weight: 700;
 }
-/* The droplet glides (M8, components/ui/tab-glide.ts): while the selection changes, the selected tab gives up its own
-   droplet and the strip's indicator, drawn here from the same thumb, rim and 1px border, travels to it. Three slices so
-   the round ends never squash: two half-round caps that only translate and a straight middle that scales on x (the rim
-   is a vertical gradient, so the scale leaves it as it is). When it lands the tab takes the droplet back; the two are
-   the same pixels, so the hand-back cannot be seen. */
+/* The shoulders: a 10px square outside each lower corner, ink except for a quarter circle cut from its top outer
+   corner, so the tab flares into the rule the way a folder's tab does. */
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true']::before,
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true']::after {
+  content: '';
+  display: block;
+  position: absolute;
+  inset-block-end: 0;
+  inline-size: var(--bs-tab-r);
+  block-size: var(--bs-tab-r);
+  opacity: 1;
+  pointer-events: none;
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true']::before {
+  inset-inline-start: calc(-1 * var(--bs-tab-r));
+  background: radial-gradient(circle at 0 0, transparent calc(var(--bs-tab-r) - 0.5px), var(--bs-tab) var(--bs-tab-r));
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true']::after {
+  inset-inline-end: calc(-1 * var(--bs-tab-r));
+  inset-inline-start: auto;
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--bs-tab-r) - 0.5px), var(--bs-tab) var(--bs-tab-r));
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true']:dir(rtl)::before {
+  background: radial-gradient(circle at 100% 0, transparent calc(var(--bs-tab-r) - 0.5px), var(--bs-tab) var(--bs-tab-r));
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true']:dir(rtl)::after {
+  background: radial-gradient(circle at 0 0, transparent calc(var(--bs-tab-r) - 0.5px), var(--bs-tab) var(--bs-tab-r));
+}
+/* The tab glides (M8, components/ui/tab-glide.ts): while the selection changes, the selected tab gives up its ink and
+   its shoulders and the strip's indicator, drawn here in the same ink, travels to it; its words stay in ink until the
+   tab lands and takes the fill back. Three slices so the cut corners never squash: two caps that only translate and a
+   straight middle that scales on x. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] {
   background: none;
 }
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'],
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] * {
+  color: var(--site-text);
+}
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true']::before,
+.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true']::after {
+  display: none;
+}
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice] {
   display: block;
-  border: 1px solid transparent;
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) border-box;
+  border: 0;
+  background: var(--bs-tab);
 }
-/* The middle tucks 1px under each cap (tab-glide.ts), so each cap leaves the rim off its inner 1px column: the rim is
-   drawn once there, by the middle, and never doubles into a dark notch. */
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='start'] {
-  border-right-width: 0;
-  border-radius: var(--site-radius-pill) 0 0 var(--site-radius-pill);
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) left top / calc(100% - 1px) 100% no-repeat border-box;
-}
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='mid'] {
-  border-inline-width: 0;
+  border-radius: var(--bs-tab-r) 0 0 0;
 }
 .site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='end'] {
-  border-left-width: 0;
-  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
-  background:
-    linear-gradient(var(--lq-thumb), var(--lq-thumb)) padding-box,
-    var(--lq-rim) right top / calc(100% - 1px) 100% no-repeat border-box;
+  border-radius: 0 var(--bs-tab-r) 0 0;
 }
 
-/* Filter chips (components/ui/filter-chips.tsx): the chosen chip's pool-2 droplet glides the same way, borderless. The
-   travelling droplet is the pool-2 tint made opaque over the ground, so the middle slice tucking under the caps
-   cannot darken into a seam; the chip takes its own translucent droplet back when it lands. */
-/* The chips are not positioned, so the row is a stacking context and the droplet sits under their words. */
+/* Filter chips (components/ui/filter-chips.tsx): square-cut index cards. The chosen chip is outlined in ink over a
+   tint that glides between chips the same way the tabs do; the tint is opaque over the ground, so the middle slice
+   tucking under the caps cannot darken into a seam. */
+/* The chips are not positioned, so the row is a stacking context and the tint sits under their words. */
 [data-slot='filter-chips'] {
   isolation: isolate;
+}
+.site-shell [data-slot='filter-chips'] > :not([data-tab-indicator]) {
+  border-radius: var(--site-radius-block);
+}
+.site-shell [data-slot='filter-chips'] > [aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--site-text);
 }
 [data-slot='filter-chips'] > [data-tab-indicator] {
   z-index: -1;
@@ -413,21 +492,20 @@
   background: color-mix(in oklab, var(--site-text) 10%, var(--site-bg));
 }
 [data-slot='filter-chips'] > [data-tab-indicator] > [data-tab-indicator-slice='start'] {
-  border-radius: var(--site-radius-pill) 0 0 var(--site-radius-pill);
+  border-radius: var(--site-radius-block) 0 0 var(--site-radius-block);
 }
 [data-slot='filter-chips'] > [data-tab-indicator] > [data-tab-indicator-slice='end'] {
-  border-radius: 0 var(--site-radius-pill) var(--site-radius-pill) 0;
+  border-radius: 0 var(--site-radius-block) var(--site-radius-block) 0;
 }
 
-/* Menus, popovers and dialogs: a sheet with the pearl rim, on the 20px curve. No shadow (one boundary each). */
+/* Menus, popovers and dialogs: a sheet of paper laid on the page. A 1px ink edge, square-cut, and a hard offset
+   shadow of ink at 16% (no blur: a sheet casts a printed shadow, not a glow). */
 @layer components {
   html:not(.app-route) .surface-overlay {
-    border: 1px solid transparent;
-    border-radius: var(--lq-media-radius);
-    background:
-      linear-gradient(var(--lq-sheet), var(--lq-sheet)) padding-box,
-      var(--lq-rim) border-box;
-    box-shadow: none;
+    border: 1px solid var(--site-text);
+    border-radius: var(--site-radius-block);
+    background: var(--lq-sheet);
+    box-shadow: 6px 6px 0 color-mix(in oklab, var(--site-text) 16%, transparent);
   }
 }
 
@@ -439,47 +517,100 @@
   line-height: 20px;
 }
 
-/* An empty state (components/ui/empty-state.tsx) is the feed's ripple (feed.css): three hairline rings round an 8px ink
-   droplet, above centred words and the one next move. One gradient on the block's own ::before, so the markup is
-   unchanged and a bespoke scope's empty state keeps its own form. Static: one paint. */
+/* Broadsheet's type voice on the site tier (design.md section 3). A section heading is set in the title face, a
+   little condensed and heavy, in its own case (a heading can hold a person's words, so it is never forced to
+   capitals). A label is a typewritten index mark: mono capitals, letterspaced, the way a file's tab is stamped
+   (Carter Ogunsola's telemetry, MONOLOG's step markers). Arabic has no capitals and takes no tracking. */
+.site-shell .t-heading {
+  font-family: var(--site-font-title);
+  font-size: 19px;
+  font-stretch: 88%;
+  font-weight: 750;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+}
+.site-shell .t-label {
+  font-family: var(--site-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+.site-shell :is(.t-heading, .t-label):lang(ar) {
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+/* An empty state (components/ui/empty-state.tsx): the missing thing named three times over, in outline, the way a
+   brutalist poster stacks a word (Brutalism, the Spomenik series). The title is set solid; above it its own words
+   repeat in the display face as hairline outlines that fade up the page. One pseudo-element reading `data-echo`, so
+   the markup carries the words once for a reader (the echo is `alt ""`, decoration only). Static: one paint. */
 .site-shell [data-slot='empty-state'] {
-  --r: color-mix(in oklab, var(--site-text) 13%, transparent);
   align-items: center;
-  padding-block: 32px 48px;
+  padding-block: 24px 48px;
   text-align: center;
 }
-.site-shell [data-slot='empty-state']::before {
-  content: '';
-  inline-size: 96px;
-  block-size: 96px;
-  margin-block-end: 8px;
-  background: radial-gradient(var(--site-text) 0 3.5px, transparent 4px 17.5px, var(--r) 18px 19px, transparent 19.5px 31.5px, var(--r) 32px 33px, transparent 33.5px 46.5px, var(--lq-rule) 47px 48px, transparent 0);
+.site-shell [data-slot='empty-state'][data-echo]::before {
+  content: attr(data-echo) '\A' attr(data-echo) '\A' attr(data-echo) / '';
+  display: block;
+  max-inline-size: 100%;
+  overflow: clip;
+  margin-block-end: 4px;
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--site-text) 42%, transparent);
+  font-family: var(--site-font-title);
+  font-size: clamp(2rem, 5vw + 0.5rem, 3.5rem);
+  font-stretch: 62%;
+  font-weight: 800;
+  line-height: 0.86;
+  text-overflow: clip;
+  text-transform: uppercase;
+  white-space: pre;
+  mask-image: linear-gradient(to top, black, transparent);
+  pointer-events: none;
+}
+.site-shell [data-slot='empty-state'][data-echo]:lang(ar)::before {
+  font-stretch: 100%;
+  line-height: 1.2;
 }
 .site-shell [data-slot='empty-state'] > p {
   margin-inline: auto;
   text-wrap: balance;
 }
+.site-shell [data-slot='empty-state'] > p.t-heading {
+  font-family: var(--site-font-title);
+  font-stretch: 75%;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
 
-/* A tag on the site tier is a small droplet, not a hairline box: 12px text, a pill, and the plain label sits on pool-2.
-   Status tags keep their coloured rim and glyph. */
+/* A tag on the site tier is a typewritten label: mono capitals at 11px in a square-cut 1px box. The plain label is
+   ink on the ground; status tags keep their coloured rim and glyph. */
 .site-shell [data-slot='badge'] {
-  border-radius: var(--site-radius-pill);
-  padding: 2px 8px;
-  font-size: 12px;
+  border-radius: var(--site-radius-block);
+  padding: 2px 6px;
+  font-family: var(--site-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
   line-height: 16px;
+  text-transform: uppercase;
 }
 .site-shell [data-variant='default'][data-slot='badge'] {
-  border-color: transparent;
-  background: var(--lq-pool-2);
+  border-color: color-mix(in oklab, var(--site-text) 60%, transparent);
+  background: transparent;
 }
 
 /* The still path: no press scale, colour changes only. */
 @media (prefers-reduced-motion: reduce) {
-  .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+  .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):is(:hover, :active) {
+    translate: none !important;
     transform: none;
   }
 }
-html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):is(:hover, :active) {
+  translate: none !important;
   transform: none;
 }
 
