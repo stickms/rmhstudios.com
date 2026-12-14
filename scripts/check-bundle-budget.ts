@@ -541,7 +541,12 @@ const BUDGETS = {
   // RMH Research sources (2026-12-14): entry RAISED 836,400 -> 838,700 B (+2,300, OPT-01, named in the PR body). CI
   // measured 818.5 KB against 816.8 KB: the route records of the new /rmh-research/sources page and the
   // /rmh-research/paper/doi/$ splat route (head(), canonical, robots), plus about 500 B headroom. Pages stay route chunks.
-  entryRaw: 838_700,
+  // RMH Research concept-script redesign (2026-12-14): entry RAISED 838,700 -> 841,400 B (+2,700, OPT-01, named in the
+  // PR body). A local `vite build` measured 840,868 B (821.2 KB) against 819.0 KB: the route records of the new
+  // /rmh-research/credits page, the r-index route's loader and researcher head, the layout's four new sheet links
+  // (notation, composer, extension, effects) and the legacy-face links on the three folio routes, plus about 500 B
+  // headroom. Every page's code stays in its route chunk.
+  entryRaw: 841_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -643,7 +648,9 @@ const BUDGETS = {
   // RMH Deeplink (pi/deeplink-3 + lapis A/B) merged after RMH Ladder chunk 2 (2026-12-08): critical path 1,055,900 + Deeplink's 2,900 = 1,058,800 B raw (OPT-01, named in the PR body).
   // RMH Research sources (2026-12-14): critical path RAISED 1,058,800 -> 1,060,600 B raw (+1,800, OPT-01, named in the
   // PR body) for the same two route records; CI measured 1035.2 KB against 1034.0 KB. Brotli stays within its budget.
-  criticalPathRaw: 1_060_600,
+  // RMH Research concept-script redesign (2026-12-14): critical path RAISED 1,060,600 -> 1,063,300 B raw (+2,700,
+  // OPT-01, named in the PR body) for the same route records; measured 1037.9 KB against 1035.7 KB.
+  criticalPathRaw: 1_063_300,
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -719,7 +726,9 @@ const BUDGETS = {
   // RMH Deeplink chunk 3 (2026-12-07): critical path brotli RAISED 269,200 -> 269_800 B (+600, OPT-01, named in the PR body) for the same
   // route records; measured 263.1 KB.
   // RMH Deeplink (pi/deeplink-3 + lapis A/B) merged after RMH Ladder chunk 2 (2026-12-08): critical path brotli 272,600 + Deeplink's 600 = 273,200 B (OPT-01, named in the PR body).
-  criticalPathBrotli: 273_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Research concept-script redesign (2026-12-14): critical path brotli RAISED 273,200 -> 273,900 B (+700, OPT-01,
+  // named in the PR body) for the same route records; measured 267.1 KB against 266.8 KB, plus headroom.
+  criticalPathBrotli: 273_900, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**
