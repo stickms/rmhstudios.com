@@ -29,6 +29,7 @@
  */
 import type { ShopItemKind } from '@/lib/shop/kinds';
 import { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { buildCanonical, buildMeta } from '@/lib/seo';
@@ -57,7 +58,9 @@ import {
   productToListingView,
   type LatestProduct,
 } from '@/lib/listings/views';
-import { ListingRows } from '@/components/market/ListingRows';
+import { ListingRows, ListingRowsPending } from '@/components/market/ListingRows';
+import { useArrival } from '@/components/ui/arrive';
+import { warmDailyTab } from '@/components/wallet/daily-shop-query';
 
 const STORE_TABS = ['membership', 'shop', 'daily', 'market', 'cards', 'products'] as const;
 type StoreTab = (typeof STORE_TABS)[number];
@@ -65,7 +68,9 @@ type StoreTab = (typeof STORE_TABS)[number];
 // Membership tier + shop catalog + active marketplace, all server-side so every
 // tab is present at first paint / prefetched on intent instead of fetching on
 // mount.
-// The Cards and Products tabs are read only when open (`tab`).
+// The Cards and Products tabs are read with the page only when it opens on them (`tab`); otherwise their queries load
+// them, warmed by the tab strip before they are picked (`storeCardsQuery`, `storeProductsQuery`).
+type StoreCards = (MarketGroup & { cardTitle: string })[];
 const fetchStore = createServerFn({ method: 'GET' })
   .validator((tab: StoreTab | null) => (STORE_TABS.includes(tab as StoreTab) ? tab : null))
   .handler(async ({ data: tab }) => {
@@ -75,10 +80,8 @@ const fetchStore = createServerFn({ method: 'GET' })
       userId ? getUserTier(userId) : Promise.resolve('free' as Tier),
       getShopData(userId),
       browse({ sort: 'recent', viewerId: userId }),
-      tab === 'cards'
-        ? storeCardGroups(userId)
-        : Promise.resolve([] as (MarketGroup & { cardTitle: string })[]),
-      tab === 'products' ? latestProducts() : Promise.resolve([] as LatestProduct[]),
+      tab === 'cards' ? storeCardGroups(userId) : Promise.resolve(null as StoreCards | null),
+      tab === 'products' ? latestProducts() : Promise.resolve(null as LatestProduct[] | null),
     ]);
     return {
       tier,
@@ -90,9 +93,32 @@ const fetchStore = createServerFn({ method: 'GET' })
     };
   });
 
+const fetchStoreCards = createServerFn({ method: 'GET' }).handler(async () => {
+  const session = await getRequestSession();
+  return storeCardGroups(session?.user?.id ?? null);
+});
+const fetchStoreProducts = createServerFn({ method: 'GET' }).handler(() => latestProducts());
+const storeCardsQuery = () => ({
+  queryKey: ['store', 'cards'] as const,
+  queryFn: () => fetchStoreCards(),
+  staleTime: 60_000,
+});
+const storeProductsQuery = () => ({
+  queryKey: ['store', 'products'] as const,
+  queryFn: () => fetchStoreProducts(),
+  staleTime: 60_000,
+});
+
 export const Route = createFileRoute('/_site/store/')({
-  loaderDeps: ({ search }) => ({ tab: search.tab ?? null }),
-  loader: ({ deps }) => fetchStore({ data: deps.tab }),
+  // `?tab=` is read from the location, not through `loaderDeps` (as on /compete): a dep made every tab click a new match,
+  // which re-read the whole store (tier, catalog, market) and showed the pending page over the strip being used. The
+  // match now stays: a tab click keeps the page, and the tabs that load on their own (Cards, Products, Daily) are warmed
+  // by the strip before they are picked. A purchase still invalidates the route, so the balance stays one number.
+  staleTime: 60_000,
+  loader: ({ location }) => {
+    const requested = (location.search as { tab?: unknown }).tab;
+    return fetchStore({ data: STORE_TABS.includes(requested as StoreTab) ? (requested as StoreTab) : null });
+  },
   head: () => ({
     meta: buildMeta({
       title: 'Store',
@@ -133,6 +159,28 @@ function Store() {
   const { tab: requestedTab, feature, kind } = Route.useSearch();
   const tab = requestedTab ?? (feature ? 'membership' : 'shop');
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Cards and Products: the loader's rows when the page opened on that tab, else their own query (warmed by the strip).
+  const cardsQuery = useQuery({
+    ...storeCardsQuery(),
+    enabled: tab === 'cards',
+    ...(cards ? { initialData: cards } : {}),
+  });
+  const productsQuery = useQuery({
+    ...storeProductsQuery(),
+    enabled: tab === 'products',
+    ...(products ? { initialData: products } : {}),
+  });
+  const cardsArrival = useArrival(cardsQuery.data !== undefined || cardsQuery.isError);
+  const productsArrival = useArrival(productsQuery.data !== undefined || productsQuery.isError);
+  const prefetchTab = useCallback(
+    (next: string) => {
+      if (next === 'cards') void queryClient.prefetchQuery(storeCardsQuery());
+      else if (next === 'products') void queryClient.prefetchQuery(storeProductsQuery());
+      else if (next === 'daily') warmDailyTab(queryClient);
+    },
+    [queryClient],
+  );
 
   const setTab = useCallback(
     (next: string) => {
@@ -179,6 +227,7 @@ function Store() {
         tabs={tabs}
         value={tab}
         onChange={setTab}
+        prefetch={prefetchTab}
         idBase="store"
         aria-label={t('store-title', { defaultValue: 'Store' })}
       />
@@ -213,22 +262,34 @@ function Store() {
       )}
       {tab === 'cards' && (
         <div role="tabpanel" id="store-panel-cards" aria-labelledby="store-tab-cards">
-          <ListingRows
-            rows={cards.map((g) =>
-              cardGroupToListingView(g, (game) =>
-                t('store-cards-foil', { defaultValue: '{{game}} · Foil', game }),
-              ),
-            )}
-            empty={t('store-cards-empty', { defaultValue: 'No trading cards are for sale right now.' })}
-          />
+          {cardsQuery.data === undefined && !cardsQuery.isError ? (
+            <ListingRowsPending />
+          ) : (
+            <div className={cardsArrival}>
+              <ListingRows
+                rows={(cardsQuery.data ?? []).map((g) =>
+                  cardGroupToListingView(g, (game) =>
+                    t('store-cards-foil', { defaultValue: '{{game}} · Foil', game }),
+                  ),
+                )}
+                empty={t('store-cards-empty', { defaultValue: 'No trading cards are for sale right now.' })}
+              />
+            </div>
+          )}
         </div>
       )}
       {tab === 'products' && (
         <div role="tabpanel" id="store-panel-products" aria-labelledby="store-tab-products">
-          <ListingRows
-            rows={products.map(productToListingView)}
-            empty={t('store-products-empty', { defaultValue: 'No creator products are on sale right now.' })}
-          />
+          {productsQuery.data === undefined && !productsQuery.isError ? (
+            <ListingRowsPending />
+          ) : (
+            <div className={productsArrival}>
+              <ListingRows
+                rows={(productsQuery.data ?? []).map(productToListingView)}
+                empty={t('store-products-empty', { defaultValue: 'No creator products are on sale right now.' })}
+              />
+            </div>
+          )}
         </div>
       )}
     </PageLayout>

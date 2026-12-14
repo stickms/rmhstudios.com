@@ -63,6 +63,7 @@ export function WagersSection() {
           aria-label={t('title', { defaultValue: 'Wager Matches' })}
           value={tab}
           onChange={(id) => setTab(id as 'open' | 'mine')}
+          prefetch={(id) => void queryClient.prefetchQuery(wagersQuery(id as 'open' | 'mine'))}
           tabs={[
             { id: 'open', label: t('tab-open', { defaultValue: 'Open challenges' }) },
             {

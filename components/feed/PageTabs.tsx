@@ -69,6 +69,8 @@ interface PageTabsProps {
    * too, so when a page replaces its pending view the strip stays put and takes no fade (`markRouteArrival('held')`).
    */
   held?: boolean;
+  /** Warm a tab's data before it is picked (see `Tabs`' `prefetch`). */
+  prefetch?: (id: string) => void;
 }
 
 export function PageTabs({
@@ -81,6 +83,7 @@ export function PageTabs({
   search,
   action,
   held,
+  prefetch,
 }: PageTabsProps) {
   return (
     <div data-slot="page-controls" data-route-held={held ? '' : undefined} className="page-controls">
@@ -92,6 +95,7 @@ export function PageTabs({
           idBase={idBase}
           renderTab={renderTab}
           aria-label={ariaLabel}
+          prefetch={prefetch}
         />
         {action && <div className="ms-auto shrink-0">{action}</div>}
       </div>

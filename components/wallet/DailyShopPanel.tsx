@@ -21,20 +21,14 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
-import {
-  BUNDLE_DISCOUNT_PCT,
-  BUNDLE_SIZE,
-  bundlePrice,
-  type DailyShopItem,
-  type DailyShopView,
-} from '@/lib/shop/daily-shop';
+import { BUNDLE_DISCOUNT_PCT, BUNDLE_SIZE, bundlePrice, type DailyShopItem } from '@/lib/shop/daily-shop';
 import { LOADOUT_MAX_PRESETS, type LoadoutView } from '@/lib/shop/loadouts';
 import { ApiError, apiJson, errorCode, newIdempotencyKey } from './api';
 import { ShopWishButton } from './ShopWishButton';
+import { DAILY_KEY, dailyShopQuery } from './daily-shop-query';
 import { DailyItemBody, DailyItemsPending, DailyShopHead, LoadoutRowsPending, LoadoutsHead } from './DailyShopPending';
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 
-const DAILY_KEY = ['economy-plus', 'daily-shop'] as const;
 const LOADOUT_KEY = ['economy-plus', 'loadouts'] as const;
 
 export default function DailyShopPanel({ signedIn }: { signedIn: boolean }) {
@@ -45,11 +39,7 @@ export default function DailyShopPanel({ signedIn }: { signedIn: boolean }) {
   const [selected, setSelected] = useState<string[]>([]);
   const bundleKey = useRef<string | null>(null);
 
-  const { data, isLoading } = useQuery({
-    queryKey: DAILY_KEY,
-    queryFn: () => apiJson<DailyShopView>('/api/shop/daily'),
-    staleTime: 30_000,
-  });
+  const { data, isLoading } = useQuery(dailyShopQuery());
   const arrival = useArrival(!isLoading && !!data);
 
   // After anything that changes ownership, the Shop tab's own loader data is

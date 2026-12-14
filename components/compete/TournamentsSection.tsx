@@ -6,7 +6,7 @@
 import { SwissLabel } from '@/components/competitive/SwissStandings';
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Trophy, Plus, Coins, Users } from 'lucide-react';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -29,6 +29,7 @@ export function TournamentsSection() {
   const viewerId = session?.user?.id ?? null;
   const [status, setStatus] = useState<SectionTab>('REGISTRATION');
   const [creating, setCreating] = useState(false);
+  const queryClient = useQueryClient();
   // "Yours" is signed-in only: after signing out the section falls back to Open rather than a tab that is gone.
   const active: SectionTab = status === 'YOURS' && viewerId == null ? 'REGISTRATION' : status;
   const yours = active === 'YOURS';
@@ -62,6 +63,9 @@ export function TournamentsSection() {
           aria-label={t('title', { defaultValue: 'Tournaments' })}
           value={active}
           onChange={(id) => setStatus(id as SectionTab)}
+          prefetch={(id) => {
+            if (id !== 'YOURS') void queryClient.prefetchQuery(tournamentsQuery(id as Exclude<SectionTab, 'YOURS'>));
+          }}
           tabs={[
             { id: 'REGISTRATION', label: t('tab-open', { defaultValue: 'Open' }) },
             { id: 'LIVE', label: t('tab-live', { defaultValue: 'Live' }) },
