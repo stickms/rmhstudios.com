@@ -47,8 +47,51 @@
     radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 13%, transparent) 0 1px, transparent 1.4px)
       0 0 / 22px 22px;
 }
+/* The sky (owner, 2026-12-14: "more galaxy elements across all the pages but more subtle"). Below the field, the whole
+   length of every page carries a sparse starfield and two faint nebula wisps, the explore sky's matter at a whisper.
+   Three star tiles of co-prime sizes (233, 307 and 419px) never line up into a visible grid; the wisps repeat every
+   1600px, one in the accent and one a third of the wheel round from it, alternating sides. One absolutely placed layer
+   the height of the document, so it scrolls with the page (nothing fixed at a screen edge for Safari's bars to sample).
+   COST: static gradients, painted once per tile and never again; nothing animates, so Still draws it the same. It fades
+   in under the field, so the top of a page keeps the field's halftone alone. */
+.site-shell::after {
+  --sky-star: color-mix(in oklab, var(--site-text) 24%, transparent);
+  --sky-glint: color-mix(in oklab, var(--site-accent) 42%, transparent);
+  --sky-gas: color-mix(in oklab, var(--site-accent) 6%, transparent);
+  --sky-gas-2: color-mix(in oklab, var(--site-accent) 5%, transparent);
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 37px 61px, var(--sky-star) 0 0.8px, transparent 1.3px) 0 0 / 233px 211px,
+    radial-gradient(circle at 171px 149px, var(--sky-star) 0 0.6px, transparent 1.1px) 0 0 / 233px 211px,
+    radial-gradient(circle at 211px 41px, var(--sky-glint) 0 1px, transparent 1.6px) 0 0 / 307px 293px,
+    radial-gradient(circle at 63px 228px, var(--sky-star) 0 0.7px, transparent 1.2px) 0 0 / 307px 293px,
+    radial-gradient(circle at 97px 263px, var(--sky-glint) 0 1.2px, transparent 5px) 0 0 / 419px 389px,
+    radial-gradient(42% 300px at 88% 420px, var(--sky-gas), transparent 70%) 0 0 / 100% 1600px,
+    radial-gradient(38% 260px at 10% 1180px, var(--sky-gas-2), transparent 70%) 0 0 / 100% 1600px;
+  mask-image: linear-gradient(transparent 120px, rgb(0 0 0 / 0.8) 520px, black);
+}
+@supports (color: oklch(from red l c h)) {
+  .site-shell::after {
+    --sky-gas-2: oklch(from var(--site-accent) l c calc(h + 120) / 0.06);
+  }
+}
+.style-graphite .site-shell::after {
+  --sky-star: color-mix(in oklab, var(--site-text) 30%, transparent);
+  --sky-glint: color-mix(in oklab, var(--site-accent) 60%, transparent);
+  --sky-gas: color-mix(in oklab, var(--site-accent) 9%, transparent);
+}
+@supports (color: oklch(from red l c h)) {
+  .style-graphite .site-shell::after {
+    --sky-gas-2: oklch(from var(--site-accent) l c calc(h + 120) / 0.09);
+  }
+}
 @media (forced-colors: active) {
-  .site-shell::before {
+  .site-shell::before,
+  .site-shell::after {
     display: none;
   }
 }

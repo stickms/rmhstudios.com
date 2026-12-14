@@ -43,6 +43,7 @@ import { getAllPosts, type Post } from '@/lib/blog';
 import { PlaylistsColumn } from '@/components/feed/PlaylistsColumn';
 import { LibraryBlogRow } from '@/components/library/LibraryBlogRow';
 import { BookLeaves } from '@/components/library/BookLeaves';
+import { ShelfCover } from '@/components/library/ShelfCover';
 import { LibraryReadingMount } from '@/components/reading/LibraryReadingMount';
 import { ContinueReading } from '@/components/library/ContinueReading';
 import { MyReadingView } from '@/components/reading/MyReadingView';
@@ -834,7 +835,7 @@ function BookSpine({
             <span className="lib-book__edge" aria-hidden="true" />
             <BookLeaves />
             {book.coverUrl ? (
-              <BlurImage
+              <ShelfCover
                 src={book.coverUrl}
                 alt=""
                 fit="cover"

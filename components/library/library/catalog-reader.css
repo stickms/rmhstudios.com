@@ -273,6 +273,9 @@
   line-clamp: 5;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  /* A long word breaks inside the cover rather than running off its edge. */
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .lib-book__mark {

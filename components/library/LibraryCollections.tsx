@@ -14,6 +14,7 @@ import { Cells } from '@/components/ui/rules';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { useEffect, useMemo, useState } from 'react';
 import { BookLeaves } from './BookLeaves';
+import { ShelfCover } from './ShelfCover';
 import { LibraryDialogShell } from './LibraryDialogShell';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +24,6 @@ import type { LibraryBook } from '@/lib/library/library';
 import type { CollectionView } from '@/lib/library/collections';
 import { useReveal } from './LibraryReveal';
 import { LibraryContextMenu, useContextMenu, type MenuItem } from './LibraryContextMenu';
-import { BlurImage } from '@/components/ui/BlurImage';
 import { useConfirm } from '@/components/ui/confirm-dialog';
 import { usePrompt } from '@/components/ui/prompt-dialog';
 import { toast } from '@/lib/toast';
@@ -345,7 +345,7 @@ function CollectionTile({
               aria-hidden="true"
             >
               {b.coverUrl && (
-                <BlurImage
+                <ShelfCover
                   src={b.coverUrl}
                   alt=""
                   fit="cover"
@@ -361,7 +361,7 @@ function CollectionTile({
           <div className={`lib-book__cover ${c.coverUrl ? 'has-cover' : ''}`}>
             <span className="lib-book__edge" aria-hidden="true" />
             {c.coverUrl ? (
-              <BlurImage
+              <ShelfCover
                 src={c.coverUrl}
                 alt={c.title}
                 fit="cover"
@@ -479,7 +479,7 @@ function BookCard({ book, onNavigate }: { book: LibraryBook; onNavigate?: () => 
           <span className="lib-book__edge" aria-hidden="true" />
           <BookLeaves />
           {book.coverUrl ? (
-            <BlurImage
+            <ShelfCover
               src={book.coverUrl}
               alt={book.title}
               fit="cover"
