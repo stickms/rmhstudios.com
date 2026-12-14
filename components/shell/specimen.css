@@ -1,5 +1,5 @@
-/* THE SPECIMEN (MarginSpecimen.tsx) under the margin's notes: the body of points on a faint orbit, with its name and
-   its count as a caption. The margin rides with the page (margin-stick.ts), so it always has the room. */
+/* THE SPECIMEN (MarginSpecimen.tsx) under the margin's notes: the body of points on a faint orbit, with no words
+   beside it. The margin rides with the page (margin-stick.ts), so it always has the room. */
 .site-margin__specimen {
   display: none;
 }

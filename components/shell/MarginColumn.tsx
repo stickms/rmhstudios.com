@@ -99,6 +99,7 @@ export function MarginColumn() {
           </div>
           <MarginSpecimen />
           <MarginDock past={past} />
+          <MarginSpecimen />
         </aside>
       </>
     );
@@ -171,6 +172,7 @@ export function MarginColumn() {
         </div>
         <MarginSpecimen />
         <MarginDock past={past} />
+        <MarginSpecimen />
       </aside>
     </>
   );
