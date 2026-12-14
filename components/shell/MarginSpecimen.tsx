@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Shuffle } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
@@ -129,21 +129,18 @@ export function MarginSpecimen() {
   };
 
   return (
-    <figure className="site-margin__specimen" data-shape={shape} style={{ '--n': SPECIMEN_POINTS } as CSSProperties}>
+    <div className="site-margin__specimen" data-shape={shape}>
       <canvas ref={canvasRef} className="site-margin__specimen-body" aria-hidden />
-      <figcaption className="site-margin__specimen-caption">
-        <span aria-live="polite">
-          <span className="site-margin__specimen-name">{names[shape]}</span>
-          <span className="site-margin__specimen-count">
-            {t('shell-specimen-points', { defaultValue: '{{n}} points', n: SPECIMEN_POINTS })}
-          </span>
-        </span>
-        <IconButton
-          icon={Shuffle}
-          label={t('shell-specimen-next', { defaultValue: 'Next form' })}
-          onClick={next}
-        />
-      </figcaption>
-    </figure>
+      {/* No caption on screen (owner, 2026-12-14: no "sphere, 640 points" text); the form's name is read out. */}
+      <span className="sr-only" aria-live="polite">
+        {names[shape]}
+      </span>
+      <IconButton
+        icon={Shuffle}
+        className="site-margin__specimen-next"
+        label={t('shell-specimen-next', { defaultValue: 'Next form' })}
+        onClick={next}
+      />
+    </div>
   );
 }

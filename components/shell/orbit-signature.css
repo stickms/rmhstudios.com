@@ -5,25 +5,23 @@
    1. THE FIELD. A halftone dot grid, the globe's own dots, over the top of every page, fading out as it falls, with a
       faint warm light from the accent behind the title. Two gradients on the shell's ::before: one paint, it scrolls
       with the page (absolute, never fixed: nothing new at a screen edge for Safari's bars to sample).
-   2. THE INSTRUMENT HEAD. Every page title (PageLayout, ColumnHeader) has a mono readout of where you are above it
-      (`rmhstudios.com/communities`, PageKicker.tsx) with an orbit glyph whose satellite turns once on arrival, the
-      title in the display cut ending on the studio's ORBIT FULL STOP (an accent dot in a hairline ring), and a
-      measuring rule under the whole head: fine ticks every 8px, tall ticks every 64px, an accent zero mark at the
-      inline start, fading out toward the end.
+   2. THE INSTRUMENT HEAD. Every page title (PageLayout, ColumnHeader), with no eyebrow above it, in the display cut
+      ending on the studio's ORBIT FULL STOP (an accent dot in a hairline ring), and a measuring rule under the whole
+      head: fine ticks every 8px, tall ticks every 64px, an accent zero mark at the inline start, fading out toward
+      the end.
    3. THE ORBITING EMPTY STATE. The empty state's rings carry a satellite in the accent that circles the outer ring once
       every 14s.
    4. THE POINTER LIGHT. Posts, cards, list rows and store tiles take a soft accent light at the pointer
       (use-site-spotlight.ts), fine pointers only.
-   5. THE CLOCK DIAL. The margin's local time is read off a small dial with two hands (LocalClock.tsx).
-   6. THE ORBIT TRANSITION. Moving between places turns the page round the planet (lib/orbit-transition.ts).
+   5. THE ORBIT TRANSITION. Moving between places turns the page round the planet (lib/orbit-transition.ts).
 
    COST (design.md section 1). Nothing here paints every frame. The field and the rule are static gradients, one paint
-   each. The glyph's turn and the dot's landing run once per page arrival (1.2s, transform only, compositor). The empty
+   each. The dot's landing runs once per page arrival (1.2s, transform only, compositor). The empty
    state's satellite is a 14s transform-only rotation on one 8px element, on the compositor; it is paused while off
    screen by the browser's own animation throttling and not run at all under Still or reduced motion. The pointer light
    writes two custom properties on one element per pointer move (no layout read but that element's rect).
 
-   STILL (`html[data-jelly-motion='still']`, reduced motion): the glyph, the dot and the satellite rest in place; the
+   STILL (`html[data-jelly-motion='still']`, reduced motion): the dot and the satellite rest in place; the
    light still follows the pointer (it is light, not motion). Every colour is a `--site-*` token, so Day, Night and every
    bought theme draw it; logical properties throughout, so Arabic mirrors. */
 
@@ -80,67 +78,6 @@
 [dir='rtl'] .site-shell .page-heading::after {
   background-position: 100% 100%;
   mask-image: linear-gradient(to left, black 40%, transparent);
-}
-
-/* The readout above the title. Decoration for the eye (the title names the page); the screen reader hears the title. */
-.page-heading__meta {
-  flex-wrap: wrap;
-  gap: 8px 14px;
-}
-.page-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  margin: 0;
-  color: var(--site-text-muted);
-  font-family: var(--site-font-mono);
-  font-size: 12px;
-  line-height: 20px;
-  font-variant-numeric: tabular-nums;
-}
-.page-kicker > bdi {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.page-kicker__path {
-  color: var(--site-text);
-}
-/* The orbit glyph: a hairline ring, an ink core, and the accent satellite on the ring, which makes one turn when the
-   page arrives. */
-.page-kicker__orbit {
-  position: relative;
-  flex: none;
-  inline-size: 14px;
-  block-size: 14px;
-  border: 1px solid var(--site-edge);
-  border-radius: 50%;
-  corner-shape: round;
-}
-.page-kicker__orbit::before {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--site-text);
-}
-.page-kicker__orbit::after {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: radial-gradient(circle at 50% 0%, var(--site-accent) 0 2.5px, transparent 3px);
-  transform: rotate(45deg);
-  animation: orbit-turn calc(1.2s * var(--tempo, 1)) var(--ease-orbit) both;
-}
-@keyframes orbit-turn {
-  from {
-    transform: rotate(-315deg);
-  }
 }
 
 /* The title ends on the orbit full stop, drawn by orbit-stand.css (the pages outside the shell share it). Its size lives
@@ -215,38 +152,7 @@
     7px 7px;
 }
 
-/* ── 5. The clock dial (LocalClock.tsx) ─────────────────────────────────────────────────────────────────────────── */
-
-.site-margin__dial {
-  position: relative;
-  flex: none;
-  inline-size: 18px;
-  block-size: 18px;
-  border: 1px solid var(--site-edge);
-  border-radius: 50%;
-  corner-shape: round;
-  background: radial-gradient(circle, var(--site-accent) 0 1.5px, transparent 2px);
-}
-.site-margin__dial > span {
-  position: absolute;
-  inset-inline-start: calc(50% - 0.75px);
-  inset-block-end: 50%;
-  inline-size: 1.5px;
-  border-radius: var(--site-radius-pill);
-  background: var(--site-text);
-  transform-origin: 50% 100%;
-  transform: rotate(var(--a, 0deg));
-  transition: transform 600ms var(--ease-orbit);
-}
-.site-margin__dial > span:first-child {
-  block-size: 5px;
-}
-.site-margin__dial > span:last-child {
-  block-size: 7px;
-  background: var(--site-text-muted);
-}
-
-/* ── 6. The orbit transition (lib/orbit-transition.ts) ──────────────────────────────────────────────────────────────
+/* ── 5. The orbit transition (lib/orbit-transition.ts) ──────────────────────────────────────────────────────────────
 
    Moving between places turns the page round the planet: the column you leave swings away to one side, the next swings
    in from the other, as if the page were the face of a world turning. `--orbit-dir` says which way (1 toward a later
@@ -362,19 +268,11 @@ html:active-view-transition-type(orbit-in, orbit-out)::view-transition-new(orbit
 
 /* ── Still ──────────────────────────────────────────────────────────────────────────────────────────────────────── */
 
-html[data-jelly-motion='still'] .page-kicker__orbit::after,
 html[data-jelly-motion='still'] .site-shell [data-slot='empty-state']::after {
   animation: none;
 }
-html[data-jelly-motion='still'] .site-margin__dial > span {
-  transition: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  .page-kicker__orbit::after,
   .site-shell [data-slot='empty-state']::after {
     animation: none;
-  }
-  .site-margin__dial > span {
-    transition: none;
   }
 }

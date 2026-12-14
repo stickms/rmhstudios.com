@@ -12,7 +12,7 @@ import { MarginListsReserve } from './MarginListsReserve';
 import { MarginSpecimen } from './MarginSpecimen';
 import { ShellAccount } from './ShellAccount';
 import { TakeoverRail, takeoverFor } from './margin-takeover';
-import { trackNotesMore } from './notes-more';
+import { stickMargin } from './margin-stick';
 import { useMarginSlotRef } from './margin-slot';
 
 /** How far down the page "Back to top" appears; the phone's pill (`FabLane`) uses the same distance. */
@@ -84,10 +84,11 @@ export function MarginColumn() {
       <>
         {sentinel}
         <aside
+          ref={stickMargin}
           className="site-margin"
           aria-label={t('shell-margin-label-settings', { defaultValue: 'Settings pages and your account' })}
         >
-          <div ref={trackNotesMore} className="site-margin__notes">
+          <div className="site-margin__notes">
             <div className="site-margin__top site-margin__top--account">
               <ShellAccount />
             </div>
@@ -96,8 +97,8 @@ export function MarginColumn() {
             </Suspense>
             <div ref={setSlot} className="site-margin__page" />
           </div>
-          <MarginDock past={past} />
           <MarginSpecimen />
+          <MarginDock past={past} />
         </aside>
       </>
     );
@@ -107,6 +108,7 @@ export function MarginColumn() {
     <>
       {sentinel}
       <aside
+        ref={stickMargin}
         className="site-margin"
         aria-label={
           quiet
@@ -116,9 +118,9 @@ export function MarginColumn() {
               })
         }
       >
-        {/* The notes scroll inside themselves when they are taller than the window, so the dock below keeps its own
-            room and never lands on them (owner, 2026-12-06: "right sidebar also has a lot of overlap"). */}
-        <div ref={trackNotesMore} className="site-margin__notes">
+        {/* The whole margin scrolls with the page and holds once its foot is in view (margin-stick.ts), so nothing in
+            it is cut off however long it grows (owner, 2026-12-14). */}
+        <div className="site-margin__notes">
           <div className={quiet ? 'site-margin__top site-margin__top--account' : 'site-margin__top'}>
             {!quiet && (
               <form
@@ -167,8 +169,8 @@ export function MarginColumn() {
             ))}
           <div ref={setSlot} className="site-margin__page" />
         </div>
-        <MarginDock past={past} />
         <MarginSpecimen />
+        <MarginDock past={past} />
       </aside>
     </>
   );

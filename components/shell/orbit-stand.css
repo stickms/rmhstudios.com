@@ -18,16 +18,8 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(
-      50% 40% at 50% 42%,
-      color-mix(in oklab, var(--site-accent) 10%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-        circle at 1px 1px,
-        color-mix(in oklab, var(--site-text) 15%, transparent) 0 1px,
-        transparent 1.4px
-      )
+    radial-gradient(50% 40% at 50% 42%, color-mix(in oklab, var(--site-accent) 10%, transparent), transparent 70%),
+    radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--site-text) 15%, transparent) 0 1px, transparent 1.4px)
       0 0 / 22px 22px;
   mask-image: radial-gradient(62% 52% at 50% 45%, black, transparent);
 }

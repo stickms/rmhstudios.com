@@ -6,7 +6,6 @@ import { Breadcrumbs, type BreadcrumbItem } from '@/components/ui/breadcrumbs';
 import { cn } from '@/lib/utils';
 import { AnimatedMain } from './AnimatedMain';
 import { ContextRail } from './ContextRail';
-import { PageKicker } from './PageKicker';
 
 interface PageFrameProps {
   children: React.ReactNode;
@@ -99,12 +98,9 @@ interface PageLayoutProps {
 /**
  * Compact, mobile-first title block shared by standard routes.
  *
- * Above the title, the meta row: the instrument readout (`PageKicker`, the page's
- * own address in mono, Orbit's signature) and, when the page has somewhere to go
- * back to, the back link. The readout replaced the old "RMH STUDIOS PRESENTS"
- * eyebrow (UI minimalism audit, 2026-10-09: the same words on every page carried
- * nothing); an address is different on every page and says where you are. The
- * title ends on the orbit full stop, and a measuring rule closes the head
+ * Above the title, only the back link, when the page has somewhere to go back
+ * to: no eyebrow (owner, 2026-12-14: "remove all eyebrows or unnecessary text").
+ * The title ends on the orbit full stop, and a measuring rule closes the head
  * (components/shell/orbit-signature.css).
  *
  * Do not put a `{/* … *\/}` comment immediately before a `t()` call in this
@@ -134,9 +130,8 @@ export function PageLayout({
           className="page-heading"
           aria-describedby={description ? descriptionId : undefined}
         >
-          <div className="page-heading__meta">
-            <PageKicker />
-            {backTo && (
+          {backTo && (
+            <div className="page-heading__meta">
               <Link
                 to={backTo.split('?')[0]}
                 search={
@@ -150,8 +145,8 @@ export function PageLayout({
                 <ArrowLeft aria-hidden />
                 <span>{backLabel ?? t('back', { defaultValue: 'Back' })}</span>
               </Link>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* A trail of one unlinked crumb is the page's own title said twice above it: drawn only when it leads somewhere. */}
           {breadcrumbs && breadcrumbs.some((b) => b.to) && (

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { SpineItem } from '@/components/ui/spine';
 import { useSitewideAnnouncement } from '@/hooks/useSitewideAnnouncement';
-import { getBusiness } from '@/lib/businesses';
 import { isAnnouncementLive, type SitewideAnnouncementSummary } from '@/lib/sitewide-announcement';
 import { useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
@@ -34,7 +33,6 @@ export function SitewideAnnouncementRow({
   const live = !!announcement && isAnnouncementLive(announcement);
   const arrival = useArrival(live);
   if (!announcement || !live) return null;
-  const business = getBusiness(announcement.business);
 
   return (
     <SpineItem
@@ -47,10 +45,7 @@ export function SitewideAnnouncementRow({
       suppressHydrationWarning
       aria-label={t('sitewide-announcement-region', { defaultValue: 'Sitewide announcement' })}
     >
-      <p className="t-meta">
-        {business.name} · {t('sitewide-announcement-kind', { defaultValue: 'Announcement' })}
-      </p>
-      <h2 className="t-heading mt-1">
+      <h2 className="t-heading">
         <Link to="/blog/$slug" params={{ slug: announcement.slug }}>
           {announcement.title}
         </Link>

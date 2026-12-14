@@ -5,16 +5,12 @@
  *
  * The name stays because its callers do (the membership panel, the shop, the storefront, recap, wrapped and the
  * long-form editorial pages). `as` is the heading level: pass `h2` on routes that already render their own h1
- * (PageLayout titles, ColumnHeaders) so the page keeps exactly one, see docs/page-consistency.md.
+ * (PageLayout titles, ColumnHeaders) so the page keeps exactly one, see docs/page-consistency.md. No eyebrow above the
+ * headline (owner, 2026-12-14: "remove all eyebrows").
  */
 import type { ReactNode } from 'react';
 
 export interface PinnedHeroProps {
-  /**
-   * A short label above the headline. Optional, and usually better left out: where the hero sits under a page title
-   * or a selected tab, it only repeats it.
-   */
-  eyebrow?: string;
   /** Headline (may include <br/> and an accent <span>). */
   title: ReactNode;
   /** Supporting line under the headline. */
@@ -25,11 +21,10 @@ export interface PinnedHeroProps {
   as?: 'h1' | 'h2';
 }
 
-export function PinnedHero({ eyebrow, title, subtitle, actions, as }: PinnedHeroProps) {
+export function PinnedHero({ title, subtitle, actions, as }: PinnedHeroProps) {
   const Heading = as === 'h2' ? 'h2' : 'h1';
   return (
     <div className="max-w-2xl py-6">
-      {eyebrow && <p className="site-kicker mb-2">{eyebrow}</p>}
       <Heading className={as === 'h2' ? 't-heading' : 't-title'}>{title}</Heading>
       <p className="t-body mt-2 text-site-text-muted">{subtitle}</p>
       {actions && <div className="mt-4 flex flex-wrap items-center gap-3">{actions}</div>}

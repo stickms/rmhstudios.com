@@ -1,17 +1,15 @@
-/* THE SPECIMEN (MarginSpecimen.tsx) at the margin's foot: the body of points on a faint orbit, with its name and its
-   count as a caption. It takes the room under the foot links (`margin-block-start: auto`) and gives way first: on a
-   window under 860px tall the margin's notes need the room, and it is not drawn. */
+/* THE SPECIMEN (MarginSpecimen.tsx) under the margin's notes: the body of points on a faint orbit, with its name and
+   its count as a caption. The margin rides with the page (margin-stick.ts), so it always has the room. */
 .site-margin__specimen {
   display: none;
 }
-@media (min-width: 1280px) and (min-height: 860px) {
+@media (min-width: 1280px) {
   .site-margin__specimen {
     display: flex;
     flex: none;
     flex-direction: column;
     gap: 2px;
-    margin: auto 0 0;
-    padding-block-start: 12px;
+    margin-block-start: 28px;
   }
 }
 .site-margin__specimen-body {
@@ -24,8 +22,8 @@
   touch-action: none;
   /* The orbit it stands on: one hairline ellipse and a soft pool of the signal beneath. */
   background:
-    radial-gradient(closest-side, color-mix(in oklab, var(--site-accent) 9%, transparent), transparent) 50% 62% / 70% 34%
-      no-repeat,
+    radial-gradient(closest-side, color-mix(in oklab, var(--site-accent) 9%, transparent), transparent) 50% 62% / 70%
+      34% no-repeat,
     radial-gradient(
         closest-side,
         transparent calc(100% - 1.5px),
@@ -37,33 +35,18 @@
 .site-margin__specimen-body:active {
   cursor: grabbing;
 }
-.site-margin__specimen-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-inline-start: 4px;
+/* The one control, "Next form", sits in the body's corner; the body itself carries no words. */
+.site-margin__specimen {
+  position: relative;
 }
-.site-margin__specimen-caption > span {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  min-inline-size: 0;
-}
-.site-margin__specimen-name {
-  color: var(--site-text);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 18px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.site-margin__specimen-count {
+.site-shell .site-margin__specimen-next {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
   color: var(--site-text-muted);
-  font: 400 11.5px/18px var(--site-font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+}
+.site-shell .site-margin__specimen-next:hover {
+  color: var(--site-text);
 }
 @media (forced-colors: active) {
   .site-margin__specimen-body {
