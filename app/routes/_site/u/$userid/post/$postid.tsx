@@ -15,6 +15,7 @@ import { postCardContentWarning, postCardShowsContent } from '@/lib/og/post-visi
 import { contentWarningNotice } from '@/lib/feed/content-warning';
 import { prefetchPostDetail } from '@/lib/feed/post-detail-prefetch';
 import { knownSize } from '@/lib/image-aspect';
+import { countsHiddenFrom } from '@/lib/feed/quiet-counts';
 import { postLinkPreviewUrl, textWithoutPreviewedLink } from '@/lib/feed/first-link';
 
 const fetchPostMeta = createServerFn({ method: 'GET' })
@@ -125,8 +126,15 @@ const fetchPostMeta = createServerFn({ method: 'GET' })
         showContent && !rmhark.gifUrl && imageCount === 1 ? (knownSize(rmhark.imageUrls[0] ?? '') ?? null) : null,
       // A paid post shows no context notes until it is unlocked; every other post draws the notes chip.
       hasNotes: (rmhark.unlockPrice ?? 0) === 0,
-      // How many reply rows to reserve (the post's card draws the same count to everyone).
-      replyCount: rmhark.commentCount,
+      // How many reply rows to reserve. This seed is the same for every visitor, so an author who hides their counts
+      // (quiet counts) gives none: it is redacted as for a stranger, and the page reserves the default rows.
+      replyCount: countsHiddenFrom(
+        user.id,
+        (rmhark.user as { profile?: { hideCountsOnMine?: boolean } | null }).profile?.hideCountsOnMine,
+        null,
+      )
+        ? undefined
+        : rmhark.commentCount,
     };
 
     return {

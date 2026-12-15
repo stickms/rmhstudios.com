@@ -96,18 +96,22 @@ function UpdateRow({ item, kindLabel, idBase }: { item: HomeUpdate; kindLabel: s
           </span>
           <time dateTime={item.date}>{day}</time>
         </span>
-        <span id={`${idBase}-t`} className="home-up__title">
+        <span id={`${idBase}-t`} className="home-up__title" dir="auto">
           {item.title}
         </span>
         <div id={`${idBase}-d`} className="home-up__detail">
           {item.bullets.length > 0 ? (
             <ul className="home-up__bullets">
               {item.bullets.map((b) => (
-                <li key={b}>{b}</li>
+                <li key={b} dir="auto">
+                  {b}
+                </li>
               ))}
             </ul>
           ) : item.line ? (
-            <span className="home-up__line">{item.line}</span>
+            <span className="home-up__line" dir="auto">
+              {item.line}
+            </span>
           ) : null}
         </div>
       </div>

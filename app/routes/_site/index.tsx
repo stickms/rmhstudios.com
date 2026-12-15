@@ -15,6 +15,7 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { getTimeline } from '@/lib/feed/timeline';
 import { getCurrentAnnouncement, hasSeenAnnouncement } from '@/lib/sitewide-announcement.server';
 import { getHomeUpdates } from '@/lib/home-updates.server';
+import { orFallback } from '@/lib/errors/settle';
 import type { HomeUpdates } from '@/lib/home-updates';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
 import { trackPromise } from '@/lib/route/tracked-promise';
@@ -83,7 +84,7 @@ const fetchInitialFeed = createServerFn({ method: 'GET' }).handler(async () => {
 const HOME_UPDATES_GRACE_MS = 250;
 
 const fetchHomeUpdates = createServerFn({ method: 'GET' }).handler(async (): Promise<HomeUpdates | null> => {
-  const work = getHomeUpdates().catch(() => null);
+  const work = orFallback(getHomeUpdates, null, { source: 'home-updates' });
   return Promise.race([
     work,
     new Promise<null>((resolve) => setTimeout(() => resolve(null), HOME_UPDATES_GRACE_MS)),

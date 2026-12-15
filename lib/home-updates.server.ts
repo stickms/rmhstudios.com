@@ -12,6 +12,7 @@ import { cached, invalidateTag } from '@/lib/cached.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
 import { parseNoteBody } from '@/lib/developer/release-notes';
 import { getCurrentAnnouncement } from '@/lib/sitewide-announcement.server';
+import { orFallback } from '@/lib/errors/settle';
 import {
   HOME_UPDATES_TAG,
   PATCH_NOTES_HREF,
@@ -52,7 +53,15 @@ export function noteToUpdate(row: NoteRow): HomeUpdate | null {
   };
 }
 
-type CatalogEntry = { id: string; title: string; description: string; href: string; iconPath?: string; hidden?: boolean; unlisted?: boolean };
+type CatalogEntry = {
+  id: string;
+  title: string;
+  description: string;
+  href: string;
+  iconPath?: string;
+  hidden?: boolean;
+  unlisted?: boolean;
+};
 
 /**
  * The games and apps the notes' commits added, as release items dated by the note. An id the catalog no longer has,
@@ -101,7 +110,7 @@ async function loadHomeUpdates(): Promise<HomeUpdates> {
       take: 4,
       select: noteSelect,
     }),
-    getCurrentAnnouncement().catch(() => null),
+    orFallback(getCurrentAnnouncement, null, { source: 'home-updates:announcement' }),
     prisma.blogPost.findMany({
       where: {
         announcement: true,
