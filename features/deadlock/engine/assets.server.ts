@@ -80,7 +80,7 @@ async function load(): Promise<DeadlockAssets> {
 /** The assets, or the repo's own copy when the upstream is down and nothing is cached. */
 export async function getAssets(): Promise<DeadlockAssets> {
   try {
-    return await cached('deadlock:assets:v2', TTL_MS, load, {
+    return await cached('deadlock:assets:v3', TTL_MS, load, {
       shouldCache: (v) => Object.keys((v as DeadlockAssets).heroes).length > 0,
     });
   } catch (err) {

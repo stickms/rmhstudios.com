@@ -135,3 +135,16 @@ export function researchFontFaces(): { name: string; data: Buffer; weight: 400 |
     { name: OG_FONT_FORMULA, data: readFont('KaTeXMath-Italic.ttf'), weight: 400, style: 'normal' },
   ];
 }
+
+/** RMH Deadlock keeps its wordmark and figure faces on its cards (`./deadlock-card.server`), as its pages do (L8). */
+export const OG_FONT_CINZEL = 'Cinzel';
+export const OG_FONT_SOFIA_XC = 'Sofia Sans Extra Condensed';
+
+/** Cinzel 800 (the RMHLOCK wordmark) and Sofia Sans Extra Condensed 500 and 800 (every figure and heading). */
+export function deadlockFontFaces(): SatoriFont[] {
+  return [
+    { name: OG_FONT_CINZEL, data: readFont('Cinzel-800.ttf'), weight: 800, style: 'normal' },
+    { name: OG_FONT_SOFIA_XC, data: readFont('SofiaSansExtraCondensed-500.ttf'), weight: 500, style: 'normal' },
+    { name: OG_FONT_SOFIA_XC, data: readFont('SofiaSansExtraCondensed-800.ttf'), weight: 800, style: 'normal' },
+  ];
+}

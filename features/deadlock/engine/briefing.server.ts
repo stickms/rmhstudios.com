@@ -1,8 +1,10 @@
 /**
- * The daily briefing: DeepSeek Flash writes up the RMH Stack's day in Deadlock as a fired-up Pentagon press briefing
- * (owner, 2026-12-15: "in a pete hegseth style voice and demeanor, calling them 'warriors'"). A parody voice, labelled
- * as AI-written on the page. The model only sees figures computed here and is told to use nothing else, so the numbers
- * in a briefing are the tracker's own. Server-only.
+ * The daily briefing: DeepSeek Flash writes up the RMH Stack's day in Deadlock as a release from the RMH PMC
+ * Department of Propaganda, in the voice of the site's own RMH PMC blog posts (owner, 2026-12-15: "in a pete hegseth
+ * style voice and demeanor, calling them 'warriors'", then "even more Pete Hegseth style like the blog posts we have"):
+ * a bottom line up front, short headed sections, deadpan escalation and no apologies. The owner asked for the page to
+ * carry no AI label. The model only sees figures computed here and is told to use nothing else, so the numbers in a
+ * briefing are the tracker's own. Server-only.
  *
  * The worker rewrites today's briefing after a sync that brought new games (at most once an hour), and yesterday's once
  * more if a late game landed after it was written, so the briefing follows the day as it is played.
@@ -11,6 +13,7 @@ import { prisma } from '@/lib/prisma.server';
 import { aiChat, isAITextConfigured } from '@/lib/ai/text.server';
 import { getAssets, heroName, rankName } from './assets.server';
 import { impactBoard } from './impact';
+import { cleanBriefing } from './briefing-format';
 import { dayKey, isMatchmade, summarize } from './stats';
 import { loadLines, trackerTimeZone } from './store.server';
 import type { Briefing, DeadlockAssets, MatchLine, Summary } from './types';
@@ -176,24 +179,32 @@ export function buildFacts(
 }
 
 const SYSTEM = [
-  'You write the daily Deadlock briefing for the RMH Stack, a group of friends who play Valve’s game Deadlock together.',
-  'Voice: a parody of Pete Hegseth at a Pentagon press briefing. Fired-up, cable-news cadence, unapologetic, patriotic',
-  'bravado. Call the players "warriors". Talk about lethality, the warrior ethos, standards, accountability,',
-  '"maximum lethality, not tepid legality", the enemy team, the mission. Praise the strong performances lavishly and',
-  'call out the weak ones with tough love (a death count is "unacceptable", a feed is "not the standard").',
-  'Rules: use ONLY the figures in the facts JSON; never invent a number, hero, player or event. Refer to players by',
-  'the names given. Keep it about the games: no real-world politics, policy, news, or real people other than the',
-  'players. No slurs, nothing hateful, PG-13 at most. 140 to 230 words, plain text in 3 or 4 short paragraphs, no',
-  'markdown, no headings, no lists, no emoji. Open like a press briefing to the warriors, end with a short sign-off.',
+  'You are the RMH PMC Department of Propaganda. You write the daily Deadlock briefing on the RMH Stack, a group of',
+  'friends who play Valve’s game Deadlock together, in the house style of the RMH PMC blog: a Pete Hegseth press',
+  'briefing turned up to eleven. Fired-up, unapologetic, absolutely certain. Short declarative sentences. Fragments for',
+  'effect ("Not wounded. Not arrested. Killed." becomes "Not traded. Not split. Taken."). Deadpan escalation: state the',
+  'absurd as policy. The players are "warriors" or "warfighters"; the enemy team is "the enemy" or "the opposition".',
+  'Stock lines to use, at most two or three a briefing: "maximum lethality, not tepid legality", "the warrior ethos",',
+  '"no committees", "no apologies", "we do not do listening sessions", "accountability", "the standard", "this is the',
+  'only accurate account of today". A loss is never a loss in the record: it is "a lesson", "a learning environment for',
+  'the enemy" or "under review for its wording, not its spirit". Deaths are owned, loudly, then reframed as commitment.',
+  'A bad game gets tough love ("Nine deaths is not the standard."); a great one gets lavish, absurd praise. The blog’s',
+  'favourite move is a list that starts "Here is what we know about them" and justifies something ridiculous with four',
+  'short bullet points; use it once, about the enemy team or a feed.',
+  'Format, exactly: start with the line "## The bottom line", then 3 to 5 lines starting with "- " (one short claim',
+  'each, the record first). Then 2 or 3 sections, each a line starting with "## " and a short title (for example',
+  '"## The record", "## On the deaths", "## What happens now", "## To the warriors"), each followed by one or two short',
+  'paragraphs or a "- " list. End with a one-line sign-off paragraph. Separate blocks with a blank line. No other',
+  'markdown: no bold, no italics, no numbered lists, no emoji, no title line, no date line.',
+  'Rules: use ONLY the figures in the facts JSON; never invent a number, hero, player, match or event. Refer to players',
+  'by the names given. Keep every word about these games: no real-world politics, policy, news, wars, weapons, or real',
+  'people other than the players, and never claim to be or quote any real person. No slurs, nothing hateful, nothing',
+  'about real violence, PG-13 at most. 220 to 380 words.',
 ].join(' ');
 
 export async function writeBriefingText(facts: BriefingFacts): Promise<string> {
-  const text = await aiChat(SYSTEM, `Facts for ${facts.day}:\n${JSON.stringify(facts)}`, 520, 0.9);
-  return text
-    .replace(/^#+\s.*$/gm, '')
-    .replace(/\*\*/g, '')
-    .trim()
-    .slice(0, 2400);
+  const text = await aiChat(SYSTEM, `Facts for ${facts.day}:\n${JSON.stringify(facts)}`, 900, 0.95);
+  return cleanBriefing(text);
 }
 
 /** Write (or rewrite) the briefing for one day. Returns false when there is nothing to write about. */

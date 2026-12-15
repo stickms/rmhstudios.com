@@ -2,6 +2,7 @@
  * Hero portraits, rank badges and avatars, all served through the tracker's picture proxy. The asset table is
  * fetched once and kept for hours.
  */
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import type { DeadlockAssets } from '@features/deadlock/engine/types';
@@ -60,14 +61,16 @@ export function RankBadge({ badge, size = 'md' }: { badge: number | null | undef
   );
 }
 
+/** A Steam profile picture, or the name's initial when there is none or it fails to load. */
 export function Avatar({ src, name, size = 'md' }: { src: string | null; name: string; size?: 'sm' | 'md' | 'lg' }) {
   const cls = size === 'md' ? 'dl-avatar' : `dl-avatar dl-avatar--${size}`;
-  if (!src) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!src || failed === src) {
     return (
       <span className={`${cls} dl-avatar--blank`} aria-hidden="true">
         {name.slice(0, 1).toUpperCase()}
       </span>
     );
   }
-  return <img className={cls} src={src} alt="" loading="lazy" decoding="async" />;
+  return <img className={cls} src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(src)} />;
 }

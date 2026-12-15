@@ -1,6 +1,7 @@
 /**
- * The daily briefing panel: today's (or the latest) AI-written briefing on the stack's games, with the past two weeks
- * a choice away. Labelled as AI-written, in a parody voice, every time it is shown.
+ * The daily briefing panel: today's (or the latest) release from the RMH PMC Department of Propaganda on the stack's
+ * games, in the house style of the RMH PMC blog posts (a directive line, the bottom line, short headed sections), with
+ * the past two weeks a choice away. The body is drawn as text blocks (`briefingBlocks`), never as HTML.
  */
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -9,6 +10,7 @@ import { api } from '@/lib/contract/client';
 import { toast } from '@/lib/shared/app-toast';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import { deadlockBriefingApi } from '@features/deadlock/engine/deadlock.contract';
+import { briefingBlocks, directiveNumber } from '@features/deadlock/engine/briefing-format';
 import type { StackOverview } from '@features/deadlock/engine/types';
 import { useDlFormat } from './format';
 import { stackQuery } from './queries';
@@ -73,14 +75,37 @@ export function BriefingPanel({ overview, isAdmin }: { overview: StackOverview; 
         </div>
       </div>
       {shown ? (
-        <div className="dl-briefing__body dl-ink" key={shown.day + shown.updatedAt}>
-          {shown.body
-            .split(/\n{2,}|\n/)
-            .filter((p) => p.trim())
-            .map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-        </div>
+        <>
+          <p className="dl-briefing__directive">
+            {t('briefing-directive', {
+              defaultValue: 'Directive · {{n}} · Department of Propaganda · Cleared for release',
+              n: directiveNumber(shown.day),
+            })}
+          </p>
+          <div className="dl-briefing__body dl-ink" key={shown.day + shown.updatedAt}>
+            {briefingBlocks(shown.body).map((b, i) =>
+              b.kind === 'head' ? (
+                <h3 key={i} className="dl-briefing__h">
+                  {b.text}
+                </h3>
+              ) : b.kind === 'list' ? (
+                <ul key={i} className="dl-briefing__list">
+                  {b.items.map((item, j) => (
+                    <li key={j}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p key={i}>{b.text}</p>
+              ),
+            )}
+          </div>
+          <p className="dl-briefing__note">
+            {t('briefing-updated', {
+              defaultValue: 'Updated {{when}}, and again as the day’s games come in.',
+              when: f.relative(Math.floor(shown.updatedAt / 1000)),
+            })}
+          </p>
+        </>
       ) : (
         <p className="dl-briefing__body dl-muted">
           {t('briefing-none', {
@@ -88,17 +113,6 @@ export function BriefingPanel({ overview, isAdmin }: { overview: StackOverview; 
           })}
         </p>
       )}
-      <p className="dl-briefing__note">
-        {shown
-          ? t('briefing-note', {
-              defaultValue:
-                'Written by AI from the day’s stored games, in a parody press-briefing voice. Updated {{when}}, and again as the day’s games come in.',
-              when: f.relative(Math.floor(shown.updatedAt / 1000)),
-            })
-          : t('briefing-note-empty', {
-              defaultValue: 'Written by AI from the day’s stored games, in a parody press-briefing voice.',
-            })}
-      </p>
     </section>
   );
 }

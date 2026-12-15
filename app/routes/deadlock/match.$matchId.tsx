@@ -15,6 +15,9 @@ export const Route = createFileRoute('/deadlock/match/$matchId')({
     path: ({ params }) => `/deadlock/match/${params.matchId}`,
     title: 'Match scoreboard | RMH Deadlock',
     description: 'A Deadlock match scoreboard: both teams, every player’s line and final build.',
+    imageAlt:
+      'A Deadlock match card: the winning side, the length, and both teams’ players with their kills, deaths, assists and souls.',
+    ogCard: ({ params }) => ({ kind: 'deadlock-match', id: params.matchId }),
   }),
   component: function MatchRoute() {
     const { matchId } = Route.useParams();

@@ -37,8 +37,8 @@ broke the rule when it was written, and entries only come out. To see a card bef
 
 ## 1. The design
 
-A card is 1200×630 (1080×1920 for a story), and it is the site's Day palette ([`design.md`](../design.md) section 2) on a
-single page:
+A card is 1200×630 (1080×1920 for a story), and it is the site's Day palette ([`design.md`](../design.md) section 2) on
+a single page:
 
 | Part          | On the card                                                                                                                                                                                                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -49,8 +49,8 @@ single page:
 | The picture   | When the page has one (a post's attachments, a game's key art, a section's `art`, or a section's `gallery`: four catalog cards picked at random per render, as the apps card shows), it is a picture box: `--site-bg-subtle`, a 1px border, the 8px radius, hung on the right edge.             |
 | The footer    | The URL (11px), or stat chips at 0.8×: controls in `--site-surface` with a 1px border and the 8px radius, the headline figure ink-filled (one per card, R4).                                                                                                                                    |
 
-The palette is **the Day `:root` block, restated by hand** in `lib/og/shared.server.ts`, because satori cannot read
-CSS custom properties. That file is the only place in the codebase allowed to restate those tokens; keep it in sync with
+The palette is **the Day `:root` block, restated by hand** in `lib/og/shared.server.ts`, because satori cannot read CSS
+custom properties. That file is the only place in the codebase allowed to restate those tokens; keep it in sync with
 `app/globals/tokens-themes.css`.
 
 Geometry goes through `SCALE = 2`. A card is displayed at roughly half its rendered size in every unfurl that matters
@@ -70,11 +70,18 @@ on the site (L8). So do the RMH Med Schools cards (`lib/og/med-card.server.tsx`:
 tiles and the status colours, with the palette restated from `features/medschools/ui/medschools/palette.css` and held
 equal by `lib/og/__tests__/med-school-card.test.ts`. A family drawn in its own design carries its own version
 (`MED_CARD_VERSION`, through `cardVersionFor` in `lib/og/static-card-index.ts`), so redrawing it moves only its URLs.
-RMH Deeplink's card is `lib/og/deeplink-card.server.tsx` (`DEEPLINK_CARD_VERSION`). Every Adaptive Intelligence page
-has its own card in the microsite's keynote look (`lib/og/ai-card.server.tsx`, `AI_CARD_VERSION`, Inter from
+RMH Deeplink's card is `lib/og/deeplink-card.server.tsx` (`DEEPLINK_CARD_VERSION`). Every Adaptive Intelligence page has
+its own card in the microsite's keynote look (`lib/og/ai-card.server.tsx`, `AI_CARD_VERSION`, Inter from
 `public/fonts/og/Inter-*.ttf`): the page's ground, the swirl mark, the hero line with its grey turn and the page's
 photograph or plate, one `STATIC_CARDS` entry per page under `/adaptive-intelligence` (each model and study included,
-named by its `$param` route), held to the page registry and the palette by `lib/og/__tests__/ai-card.test.ts`.
+named by its `$param` route), held to the page registry and the palette by `lib/og/__tests__/ai-card.test.ts`. RMH
+Deadlock's cards are `lib/og/deadlock-card.server.tsx` (`DEADLOCK_CARD_VERSION`), in the tracker's look: the patina
+night, the RMHLOCK wordmark in Cinzel and every figure in Sofia Sans Extra Condensed (`public/fonts/og/Cinzel-800.ttf`,
+`SofiaSansExtraCondensed-*.ttf`), a hero's collage behind the words and the hero's card cut to the game's card frame in
+brass. The `deadlock` section card is drawn from the live stack (the leader the stack page leads with, today then the
+week, and the stack's figures; the static copy when nobody has played this week), and the player and match pages have
+their own cards. The palette is held equal to `features/deadlock/ui/deadlock.css` by
+`lib/og/__tests__/deadlock-card.test.ts`.
 
 ---
 
@@ -110,8 +117,12 @@ crest or initials, name, degree and place, the newest entering class's MCAT and 
 them, the reported interview invites only when the k floor lets the public page show them, and the newest public event
 the index row shows; absent facts are left out; a 404 for an unknown or inactive slug) · `rmexchange-trade` (a shared
 RMexcHange trade, `lib/og/trade-card.server.ts`: the generic page card with the trade's mini chart drawn as SVG art in
-the gain or loss colour; read as nobody, so a 404 unless the post is public, live and carries no content warning;
-ten minutes, not immutable, so deleting the post takes the card down)
+the gain or loss colour; read as nobody, so a 404 unless the post is public, live and carries no content warning; ten
+minutes, not immutable, so deleting the post takes the card down) · `deadlock-player` (an RMH Deadlock player page, in
+the tracker's design: the name, rank, all-time matchmade win rate, KDA, souls a minute and games, the last ten results
+and the most played hero; a 404 for an id that is not an account or an account the upstream does not know) ·
+`deadlock-match` (an RMH Deadlock match page: the winning side, mode and length, whether the stack took it, and both
+sides' players by souls)
 
 Reference them through **`ogCardPath(kind, id)`** rather than by writing the path — that keeps the set of pages with a
 real card greppable, and stops a route pointing at an endpoint that no longer exists.

@@ -740,6 +740,8 @@ import { route as r_lib_og_api_og_album_albumId } from '@/lib/og/api/og.album.$a
 import { route as r_lib_og_api_og_app_appId } from '@/lib/og/api/og.app.$appId.server';
 import { route as r_lib_og_api_og_blog_slug } from '@/lib/og/api/og.blog.$slug.server';
 import { route as r_lib_og_api_og_build_slug } from '@/lib/og/api/og.build.$slug.server';
+import { route as r_lib_og_api_og_deadlock_match_matchId } from '@/lib/og/api/og.deadlock-match.$matchId.server';
+import { route as r_lib_og_api_og_deadlock_player_accountId } from '@/lib/og/api/og.deadlock-player.$accountId.server';
 import { route as r_lib_og_api_og_elections } from '@/lib/og/api/og.elections.server';
 import { route as r_lib_og_api_og_game_gameId } from '@/lib/og/api/og.game.$gameId.server';
 import { route as r_lib_og_api_og_job_jobId } from '@/lib/og/api/og.job.$jobId.server';
@@ -2100,6 +2102,8 @@ const API_ROUTES_O: readonly ApiRoute[] = [
   r_lib_og_api_og_app_appId, // /api/og/app/$appId
   r_lib_og_api_og_blog_slug, // /api/og/blog/$slug
   r_lib_og_api_og_build_slug, // /api/og/build/$slug
+  r_lib_og_api_og_deadlock_match_matchId, // /api/og/deadlock-match/$matchId
+  r_lib_og_api_og_deadlock_player_accountId, // /api/og/deadlock-player/$accountId
   r_lib_og_api_og_elections, // /api/og/elections
   r_lib_og_api_og_game_gameId, // /api/og/game/$gameId
   r_lib_og_api_og_job_jobId, // /api/og/job/$jobId

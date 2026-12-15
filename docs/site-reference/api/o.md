@@ -32,6 +32,8 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/og/app/:appId` | `GET` | `lib/og/api/og.app.$appId.server.ts` |
 | `/api/og/blog/:slug` | `GET` | `lib/og/api/og.blog.$slug.server.ts` |
 | `/api/og/build/:slug` | `GET` | `lib/og/api/og.build.$slug.server.ts` |
+| `/api/og/deadlock-match/:matchId` | `GET` | `lib/og/api/og.deadlock-match.$matchId.server.ts` |
+| `/api/og/deadlock-player/:accountId` | `GET` | `lib/og/api/og.deadlock-player.$accountId.server.ts` |
 | `/api/og/elections` | `GET` | `lib/og/api/og.elections.server.ts` |
 | `/api/og/game/:gameId` | `GET` | `lib/og/api/og.game.$gameId.server.ts` |
 | `/api/og/job/:jobId` | `GET` | `lib/og/api/og.job.$jobId.server.ts` |

@@ -5,6 +5,8 @@ import { StackPage } from '@features/deadlock/ui/StackPage';
 export const Route = createFileRoute('/deadlock/')({
   head: definePage({
     path: '/deadlock',
+    imageAlt:
+      'The RMH Stack card from the RMH Deadlock tracker: the day’s or week’s leader and the stack’s win rate, KDA and souls.',
     title: 'The RMH Stack | RMH Deadlock',
     description:
       'Deadlock win rates, kills, deaths, assists, souls and ranks for every RMH Stack member, with a leaderboard, match feed and a daily briefing.',
