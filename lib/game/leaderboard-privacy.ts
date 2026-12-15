@@ -302,4 +302,8 @@ export const BOARD_PRIVACY_EXEMPT: Readonly<Record<string, BoardPrivacyExemption
     reason:
       "The caller's own ghosts ranked by speed (which run to send as a challenge) and the caller's own challenges; no list of other members is ranked.",
   },
+  'features/deadlock/api/deadlock.leaderboard.server.ts': {
+    reason:
+      "Valve's public Deadlock leaderboard read from the community API: in-game names, never site members. The only site data it adds is the admin-set name of a matching RMH Stack entry, which is not a site account.",
+  },
 };

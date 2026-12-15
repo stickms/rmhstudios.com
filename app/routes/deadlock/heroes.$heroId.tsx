@@ -3,10 +3,13 @@ import { definePage } from '@/lib/route/define-page';
 import { STACK_CARD_ALT, heroLoader, metaSearch } from '@features/deadlock/ui/route-loaders';
 import { HeroPage } from '@features/deadlock/ui/HeroPage';
 
+type HeroData = { name: string } | undefined;
+type HeroParams = { heroId: string };
+
 export const Route = createFileRoute('/deadlock/heroes/$heroId')({
   validateSearch: metaSearch,
   loader: heroLoader,
-  head: definePage<{ name: string } | undefined, { heroId: string }>({
+  head: definePage<HeroData, HeroParams>({
     path: ({ params }) => `/deadlock/heroes/${params.heroId}`,
     imageAlt: STACK_CARD_ALT,
     title: ({ loaderData }) => `${loaderData?.name ?? 'Hero'} | RMH Deadlock`,
