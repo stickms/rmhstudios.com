@@ -115,6 +115,8 @@ export const SWEEP_REFERENCE_EXEMPT: Readonly<Record<string, string>> = {
     'A route path (`/api/vibe/thumb/<slug>`) over the `vibe-thumbs/` key space, not a feed object.',
   'BlogPost.image':
     'A blog cover an admin sets in the blog editor, whose uploads go to the `blog/` key space (BLOG_MEDIA_PREFIX).',
+  'DeadlockPlayer.avatarUrl':
+    'The Steam avatar address the Deadlock tracker reads from Steam (a third-party address, served through `/api/deadlock/img`); never a stored object.',
   'NewsArticle.image': 'The source article picture: a third-party address from the news pipeline, not stored here.',
   'Song.coverUrl':
     'Slice It song art: read by the game, written only by song imports (a source address); no feed upload is written here.',

@@ -62,6 +62,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // RMH Med Schools: `med.tsx` + `med/**`, the layout and its pages (owner, roadmap item 11;
   // see the note beside `medschools` above).
   'med',
+  // RMH Deadlock tracker (`deadlock.tsx` + `deadlock/**`, features/deadlock/ui): its own Deadlock palette, a scoped
+  // `--dl-*` group in features/deadlock/ui/deadlock.css.
+  'deadlock',
   'rmhmusic',
   'rmhstudy',
   'rmhtube',
@@ -157,6 +160,8 @@ export const FULLSCREEN_TIER_DIRS = new Set([
 /** Top-level route trees that are full-screen experiences, not `_site` pages. */
 export const FULLSCREEN_ROUTE_SEGMENTS = new Set([
   'altair',
+  // RMH Deadlock tracker: `deadlock.tsx` + `deadlock/**` (see FULLSCREEN_TIER_DIRS).
+  'deadlock',
   'daily',
   'discord',
   'cursed-logic',

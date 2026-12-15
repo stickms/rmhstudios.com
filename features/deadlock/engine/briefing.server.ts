@@ -1,0 +1,265 @@
+/**
+ * The daily briefing: DeepSeek Flash writes up the RMH Stack's day in Deadlock as a fired-up Pentagon press briefing
+ * (owner, 2026-12-15: "in a pete hegseth style voice and demeanor, calling them 'warriors'"). A parody voice, labelled
+ * as AI-written on the page. The model only sees figures computed here and is told to use nothing else, so the numbers
+ * in a briefing are the tracker's own. Server-only.
+ *
+ * The worker rewrites today's briefing after a sync that brought new games (at most once an hour), and yesterday's once
+ * more if a late game landed after it was written, so the briefing follows the day as it is played.
+ */
+import { prisma } from '@/lib/prisma.server';
+import { aiChat, isAITextConfigured } from '@/lib/ai/text.server';
+import { getAssets, heroName, rankName } from './assets.server';
+import { impactBoard } from './impact';
+import { dayKey, isMatchmade, summarize } from './stats';
+import { loadLines, trackerTimeZone } from './store.server';
+import type { Briefing, DeadlockAssets, MatchLine, Summary } from './types';
+
+const REWRITE_AFTER_MS = 60 * 60 * 1000;
+
+export interface MemberFacts {
+  name: string;
+  matches: number;
+  wins: number;
+  losses: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  kda: number;
+  soulsPerMin: number;
+  heroes: string[];
+  bestGame: string | null;
+  worstGame: string | null;
+  /** Rank after the day's last ranked game, and the ranked points the day won or lost. */
+  rankAfter: string | null;
+  rankPoints: number;
+  mvps: number;
+  /** The day's impact rating against the other members who played (`impact.ts`), 50 the day's average. */
+  impact: number;
+}
+
+export interface BriefingFacts {
+  day: string;
+  lastMatchAt: number;
+  matches: number;
+  wins: number;
+  losses: number;
+  members: MemberFacts[];
+  partyGames: { players: string[]; won: boolean; heroes: string[] }[];
+  standouts: Record<string, string>;
+}
+
+type Line = MatchLine & { accountId: number };
+
+const fmt = (n: number, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString();
+const kda = (m: MatchLine) => (m.kills + m.assists) / Math.max(1, m.deaths);
+
+/** The figures for one day. Pure apart from the asset lookup it is handed. */
+export function buildFacts(
+  day: string,
+  lines: readonly Line[],
+  names: ReadonlyMap<number, string>,
+  assets: DeadlockAssets,
+): BriefingFacts | null {
+  const today = lines.filter(isMatchmade);
+  if (!today.length) return null;
+  const members: MemberFacts[] = [];
+  const summaries = new Map<MemberFacts, Summary>();
+  for (const [accountId, name] of names) {
+    const mine = today.filter((m) => m.accountId === accountId).sort((a, b) => a.startedAt - b.startedAt);
+    if (!mine.length) continue;
+    const s = summarize(mine);
+    const best = [...mine].sort((a, b) => kda(b) - kda(a))[0]!;
+    const worst = [...mine].sort((a, b) => kda(a) - kda(b))[0]!;
+    const describe = (m: MatchLine) =>
+      `${heroName(assets, m.heroId)} ${m.kills}/${m.deaths}/${m.assists}, ${m.won ? 'won' : 'lost'}`;
+    const ranked = mine.filter((m) => m.rankBadge);
+    const facts: MemberFacts = {
+      name,
+      matches: s.matches,
+      wins: s.wins,
+      losses: s.losses,
+      kills: s.kills,
+      deaths: s.deaths,
+      assists: s.assists,
+      kda: Number(fmt(s.kda, 2)),
+      soulsPerMin: Math.round(s.soulsPerMin),
+      heroes: [...new Set(mine.map((m) => heroName(assets, m.heroId)))],
+      bestGame: describe(best),
+      worstGame: mine.length > 1 ? describe(worst) : null,
+      rankAfter: ranked.length ? rankName(assets, ranked[ranked.length - 1]!.rankBadge!) : null,
+      rankPoints: s.rankDelta,
+      mvps: s.mvps,
+      impact: 50,
+    };
+    members.push(facts);
+    summaries.set(facts, s);
+  }
+  const impact = impactBoard(members, (f) => summaries.get(f)!, 1);
+  for (const line of impact) line.item.impact = line.rating;
+
+  // Games two or more members played on the same side.
+  const byMatch = new Map<number, Line[]>();
+  for (const m of today) byMatch.set(m.matchId, [...(byMatch.get(m.matchId) ?? []), m]);
+  const partyGames: BriefingFacts['partyGames'] = [];
+  for (const group of byMatch.values()) {
+    const sides = new Map<number, Line[]>();
+    for (const m of group) sides.set(m.team, [...(sides.get(m.team) ?? []), m]);
+    for (const side of sides.values()) {
+      if (side.length < 2) continue;
+      partyGames.push({
+        players: side.map((m) => names.get(m.accountId) ?? String(m.accountId)),
+        won: side[0]!.won,
+        heroes: side.map((m) => heroName(assets, m.heroId)),
+      });
+    }
+  }
+
+  const standouts: Record<string, string> = {};
+  // The day's leader, as the stack page's headline names it.
+  if (impact.length > 1) {
+    standouts['led the day by impact (kills, assists, deaths, souls, damage, healing, objectives and wins together)'] =
+      `${impact[0]!.item.name} (impact ${impact[0]!.rating})`;
+  }
+  const top = (pick: (f: MemberFacts) => number, min = 1) =>
+    [...members].filter((f) => f.matches >= min).sort((a, b) => pick(b) - pick(a))[0];
+  const most = (label: string, f: MemberFacts | undefined, value: (f: MemberFacts) => string) => {
+    if (f) standouts[label] = `${f.name} (${value(f)})`;
+  };
+  most(
+    'most kills',
+    top((f) => f.kills),
+    (f) => `${f.kills}`,
+  );
+  most(
+    'most deaths',
+    top((f) => f.deaths),
+    (f) => `${f.deaths}`,
+  );
+  most(
+    'most assists',
+    top((f) => f.assists),
+    (f) => `${f.assists}`,
+  );
+  most(
+    'best KDA, 2+ games',
+    top((f) => f.kda, 2),
+    (f) => `${f.kda}`,
+  );
+  most(
+    'most games',
+    top((f) => f.matches),
+    (f) => `${f.matches}`,
+  );
+  most(
+    'most souls per minute',
+    top((f) => f.soulsPerMin),
+    (f) => `${f.soulsPerMin}`,
+  );
+  if (members.length > 1) {
+    const worst = [...members].sort((a, b) => a.kda - b.kda)[0];
+    most('lowest KDA', worst, (f) => `${f.kda}`);
+  }
+
+  const wins = members.reduce((n, f) => n + f.wins, 0);
+  const losses = members.reduce((n, f) => n + f.losses, 0);
+  return {
+    day,
+    lastMatchAt: Math.max(...today.map((m) => m.startedAt)),
+    matches: byMatch.size,
+    wins,
+    losses,
+    members,
+    partyGames,
+    standouts,
+  };
+}
+
+const SYSTEM = [
+  'You write the daily Deadlock briefing for the RMH Stack, a group of friends who play Valve’s game Deadlock together.',
+  'Voice: a parody of Pete Hegseth at a Pentagon press briefing. Fired-up, cable-news cadence, unapologetic, patriotic',
+  'bravado. Call the players "warriors". Talk about lethality, the warrior ethos, standards, accountability,',
+  '"maximum lethality, not tepid legality", the enemy team, the mission. Praise the strong performances lavishly and',
+  'call out the weak ones with tough love (a death count is "unacceptable", a feed is "not the standard").',
+  'Rules: use ONLY the figures in the facts JSON; never invent a number, hero, player or event. Refer to players by',
+  'the names given. Keep it about the games: no real-world politics, policy, news, or real people other than the',
+  'players. No slurs, nothing hateful, PG-13 at most. 140 to 230 words, plain text in 3 or 4 short paragraphs, no',
+  'markdown, no headings, no lists, no emoji. Open like a press briefing to the warriors, end with a short sign-off.',
+].join(' ');
+
+export async function writeBriefingText(facts: BriefingFacts): Promise<string> {
+  const text = await aiChat(SYSTEM, `Facts for ${facts.day}:\n${JSON.stringify(facts)}`, 520, 0.9);
+  return text
+    .replace(/^#+\s.*$/gm, '')
+    .replace(/\*\*/g, '')
+    .trim()
+    .slice(0, 2400);
+}
+
+/** Write (or rewrite) the briefing for one day. Returns false when there is nothing to write about. */
+export async function writeBriefing(day: string): Promise<boolean> {
+  if (!isAITextConfigured()) return false;
+  const tz = trackerTimeZone();
+  // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
+  const members = await prisma.deadlockStackMember.findMany({
+    select: { accountId: true, displayName: true, player: { select: { personaName: true } } },
+  });
+  if (!members.length) return false;
+  const names = new Map(
+    members.map((m) => [m.accountId, m.displayName ?? m.player.personaName ?? `Player ${m.accountId}`]),
+  );
+  // Two days back covers any day in the window whatever the offset.
+  const since = Math.floor(Date.now() / 1000) - 3 * 86_400;
+  const lines = (await loadLines([...names.keys()], since)).filter((m) => dayKey(m.startedAt, tz) === day);
+  const facts = buildFacts(day, lines, names, await getAssets());
+  if (!facts) return false;
+  const body = await writeBriefingText(facts);
+  if (!body) return false;
+  const date = new Date(`${day}T00:00:00Z`);
+  await prisma.deadlockBriefing.upsert({
+    where: { day: date },
+    create: { day: date, body, facts: facts as object },
+    update: { body, facts: facts as object },
+  });
+  return true;
+}
+
+/**
+ * After a sync: rewrite today's briefing if games were played since it was written (and it is over an hour old), and
+ * yesterday's if a game started before midnight landed after it.
+ */
+export async function refreshBriefings(): Promise<string[]> {
+  if (!isAITextConfigured()) return [];
+  const tz = trackerTimeZone();
+  const now = Math.floor(Date.now() / 1000);
+  const days = [dayKey(now - 86_400, tz), dayKey(now, tz)];
+  // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
+  const ids = (await prisma.deadlockStackMember.findMany({ select: { accountId: true } })).map((m) => m.accountId);
+  if (!ids.length) return [];
+  const lines = (await loadLines(ids, now - 3 * 86_400)).filter(isMatchmade);
+  const written: string[] = [];
+  for (const day of days) {
+    const dayLines = lines.filter((m) => dayKey(m.startedAt, tz) === day);
+    if (!dayLines.length) continue;
+    const latest = Math.max(...dayLines.map((m) => m.startedAt));
+    const existing = await prisma.deadlockBriefing.findUnique({
+      where: { day: new Date(`${day}T00:00:00Z`) },
+      select: { facts: true, updatedAt: true },
+    });
+    const writtenThrough = (existing?.facts as { lastMatchAt?: number } | null)?.lastMatchAt ?? 0;
+    const fresh =
+      !existing || (latest > writtenThrough && Date.now() - existing.updatedAt.getTime() > REWRITE_AFTER_MS);
+    if (!fresh) continue;
+    try {
+      if (await writeBriefing(day)) written.push(day);
+    } catch (err) {
+      console.warn('[deadlock] briefing failed', day, (err as Error).message);
+    }
+  }
+  return written;
+}
+
+export async function recentBriefings(limit = 14): Promise<Briefing[]> {
+  const rows = await prisma.deadlockBriefing.findMany({ orderBy: { day: 'desc' }, take: limit });
+  return rows.map((r) => ({ day: r.day.toISOString().slice(0, 10), body: r.body, updatedAt: r.updatedAt.getTime() }));
+}

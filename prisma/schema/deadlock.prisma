@@ -1,0 +1,88 @@
+// RMH Deadlock tracker (`/deadlock`, features/deadlock). The `jobs` worker reads the community Deadlock API
+// (api.deadlock-api.com) for every account on the RMH Stack and stores what it returns here, so the stack's history is
+// ours: the pages read these tables, never the upstream API, for a stack member. Accounts are SteamID3 numbers (the
+// 32-bit "account id" Deadlock and the Steam client use), stored as Int.
+
+/// The RMH Stack: the accounts the worker follows. Admins add and remove rows from `/deadlock`.
+model DeadlockStackMember {
+  accountId   Int      @id
+  /// Shown instead of the Steam persona name when set.
+  displayName String?  @db.VarChar(48)
+  addedById   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  player DeadlockPlayer @relation(fields: [accountId], references: [accountId], onDelete: Cascade)
+
+  @@map("deadlock_stack_member")
+}
+
+/// One Steam account's profile and aggregates, as of its last sync.
+model DeadlockPlayer {
+  accountId     Int       @id
+  personaName   String?   @db.VarChar(128)
+  avatarUrl     String?   @db.VarChar(512)
+  profileUrl    String?   @db.VarChar(512)
+  countryCode   String?   @db.VarChar(8)
+  /// Rank badge after the latest ranked match: tier * 10 + subrank. 0 when unknown.
+  rankBadge     Int       @default(0)
+  /// Per-hero aggregates from `/v1/players/hero-stats` (damage per minute, accuracy and the rest), trimmed.
+  heroStats     Json?
+  /// Who this account plays with most, from `/v1/players/{id}/mate-stats`, trimmed.
+  mateStats     Json?
+  lastSyncedAt  DateTime?
+  lastSyncError String?   @db.VarChar(300)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  member  DeadlockStackMember?
+  matches DeadlockPlayerMatch[]
+
+  @@map("deadlock_player")
+}
+
+/// One account's line in one match, from its match history. `details` is filled from the match's metadata (damage,
+/// healing, accuracy, MVP rank, final items) for recent stack matches, and is null until then.
+model DeadlockPlayerMatch {
+  accountId  Int
+  matchId    BigInt
+  heroId     Int
+  startedAt  DateTime
+  durationS  Int
+  gameMode   Int
+  matchMode  Int
+  team       Int
+  won        Boolean
+  kills      Int
+  deaths     Int
+  assists    Int
+  netWorth   Int
+  lastHits   Int
+  denies     Int
+  heroLevel  Int
+  abandonedS Int?
+  rankBadge  Int?
+  rankDelta  Int?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  player DeadlockPlayer @relation(fields: [accountId], references: [accountId], onDelete: Cascade)
+
+  @@id([accountId, matchId])
+  @@index([accountId, startedAt(sort: Desc)])
+  @@index([matchId])
+  @@index([startedAt])
+  @@map("deadlock_player_match")
+}
+
+/// The daily AI briefing on the stack's games, one row per UTC day.
+model DeadlockBriefing {
+  day       DateTime @id @db.Date
+  body      String
+  /// The figures the briefing was written from, so the page can show them beside it.
+  facts     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("deadlock_briefing")
+}

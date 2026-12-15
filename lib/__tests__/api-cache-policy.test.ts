@@ -129,6 +129,15 @@ const PUBLIC_BUT_NOT_CACHED: Record<string, string> = {
   '/api/rmhladder/interview-reports': 'user-submitted reports behind a visibility flag; removal must not be stale',
   '/api/slice-it/replay': 'replays have a visibility flag; a flip to private must not be stale',
   '/api/handles/history': 'impersonation signal that changes at a rename; low traffic',
+  '/api/deadlock/stack':
+    "held in the server cache for 60 s under the `deadlock` tag, which an admin's add or remove clears; an HTTP cache would keep a removed member on the page",
+  '/api/deadlock/lookup': 'a search box answer, rate limited per client; nearly every query differs, so a cache would not hit',
+  '/api/deadlock/players/$accountId':
+    "a stack member's report moves with each sync and admin change; another account's is held server-side for 10 minutes, and a second layer would make the two disagree",
+  '/api/deadlock/players/$accountId/matches':
+    'the same source as the player report (stored for stack members, a 10-minute server-side read for anyone else)',
+  '/api/deadlock/matches/$matchId':
+    "a match read live is held server-side for 10 minutes; its stack marks change when an admin adds or removes a member",
 };
 
 describe('public cache declarations are anonymous-invariant (static)', () => {
