@@ -1,17 +1,18 @@
 /**
  * The community Deadlock API (https://api.deadlock-api.com, open, no key) and Steam itself, read by the tracker's
  * worker and its lookups. Names, avatars, profile links and countries come from the Steam Web API
- * (`ISteamUser/GetPlayerSummaries`, with the site's `STEAM_API_KEY`) when the key is set: the community API's copy of
- * Steam profiles is a mirror that lags and misses accounts, so a member could show no picture. Without the key, or
- * for an account Steam does not answer for, the community API's copy stands in. Server-only.
+ * through `lib/steam/web-api.server.ts` when the site's `STEAM_API_KEY` is set: the community API's copy of Steam
+ * profiles is a mirror that lags and misses accounts, so a member could show no picture. Without the key, or for an
+ * account Steam does not answer for, the community API's copy stands in. Steam ids and custom profile names are read
+ * by `lib/steam` too. Server-only.
  *
  * Every call is a fixed host the tracker chose, so plain `fetch` with a deadline is enough; the only caller-supplied
- * parts are numeric ids and an escaped search string or vanity name. Responses are read defensively: the API is a
+ * parts are numeric ids and an escaped search string. Responses are read defensively: the API is a
  * community project, so a field that is missing or the wrong type becomes a zero or a null rather than an exception.
  */
 import type { HeroAggregate } from './stats';
 import type { DeadlockAssets, HeroAsset, ItemAsset, MatchDetails, MatchLine, RankAsset } from './types';
-import { accountIdToSteam64, steam64ToAccountId } from './ids';
+import { getPlayerSummaries, steamApiKey } from '@/lib/steam/web-api.server';
 import { orFallback } from '@/lib/errors/settle';
 
 const API = process.env.DEADLOCK_API_BASE_URL?.trim() || 'https://api.deadlock-api.com';
@@ -114,50 +115,18 @@ function toProfile(r: Row): SteamProfile {
   };
 }
 
-/** The Steam Web API key (the one Steam sign-in uses), or undefined when the site has none. */
-const steamKey = (): string | undefined => process.env.STEAM_API_KEY?.trim() || undefined;
-const STEAM_API = 'https://api.steampowered.com';
-
-/** Read one Steam Web API method. The key is in the URL, so nothing here logs or rethrows the URL. */
-async function steamJson(method: string, params: Record<string, string>, key: string): Promise<unknown> {
-  const url = new URL(`${STEAM_API}/${method}`);
-  url.searchParams.set('key', key);
-  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
-  let res: Response;
-  try {
-    res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(10_000) });
-  } catch (err) {
-    throw new UpstreamError(`steam web api unreachable: ${(err as Error).name}`, null);
-  }
-  if (!res.ok) {
-    if (res.body) await orFallback(res.body.cancel(), undefined, { source: 'deadlock:steam-cancel' });
-    throw new UpstreamError(`steam web api ${res.status}`, res.status);
-  }
-  return res.json();
-}
-
-/** `GetPlayerSummaries` for up to 100 accounts at a time. Private profiles still give a name and picture. */
-async function steamSummaries(accountIds: readonly number[], key: string): Promise<Map<number, SteamProfile>> {
+/** Steam's own profiles (`lib/steam`), in the tracker's shape. */
+async function steamSummaries(accountIds: readonly number[]): Promise<Map<number, SteamProfile>> {
   const out = new Map<number, SteamProfile>();
-  for (let i = 0; i < accountIds.length; i += 100) {
-    const chunk = accountIds.slice(i, i + 100);
-    const data = (await steamJson(
-      'ISteamUser/GetPlayerSummaries/v2/',
-      { steamids: chunk.map(accountIdToSteam64).join(',') },
-      key,
-    )) as { response?: { players?: unknown } };
-    for (const r of rows(data.response?.players)) {
-      const id = steam64ToAccountId(String(r.steamid ?? ''));
-      if (!id) continue;
-      out.set(id, {
-        accountId: id,
-        personaName: str(r.personaname),
-        avatar: str(r.avatarfull) ?? str(r.avatarmedium) ?? str(r.avatar),
-        profileUrl: str(r.profileurl),
-        countryCode: str(r.loccountrycode),
-        matchesLast30d: null,
-      });
-    }
+  for (const [id, p] of await getPlayerSummaries(accountIds)) {
+    out.set(id, {
+      accountId: id,
+      personaName: p.personaName,
+      avatar: p.avatar,
+      profileUrl: p.profileUrl,
+      countryCode: p.countryCode,
+      matchesLast30d: null,
+    });
   }
   return out;
 }
@@ -179,9 +148,8 @@ async function communityProfiles(accountIds: readonly number[]): Promise<Map<num
  * did not answer (or for everything, without a key or while Steam is down).
  */
 export async function fetchSteamProfiles(accountIds: readonly number[]): Promise<Map<number, SteamProfile>> {
-  const key = steamKey();
-  const steam = key
-    ? await orFallback(steamSummaries(accountIds, key), new Map<number, SteamProfile>(), {
+  const steam = steamApiKey()
+    ? await orFallback(steamSummaries(accountIds), new Map<number, SteamProfile>(), {
         source: 'deadlock:steam-summaries',
       })
     : new Map<number, SteamProfile>();
@@ -239,31 +207,6 @@ export async function fetchMateStats(accountId: number, limit = 12): Promise<Mat
     .filter((m) => m.mateId > 0)
     .sort((a, b) => b.matches - a.matches)
     .slice(0, limit);
-}
-
-/** A custom profile link's name to its account id: the Steam Web API with the key, Steam's public profile XML without. */
-export async function resolveVanity(vanity: string): Promise<number | null> {
-  if (!/^[A-Za-z0-9_-]{2,32}$/.test(vanity)) return null;
-  const key = steamKey();
-  if (key) {
-    const data = (await orFallback(steamJson('ISteamUser/ResolveVanityURL/v1/', { vanityurl: vanity }, key), null, {
-      source: 'deadlock:steam-vanity',
-    })) as { response?: { success?: number; steamid?: string } } | null;
-    if (data?.response?.success === 1 && data.response.steamid) return steam64ToAccountId(data.response.steamid);
-    if (data?.response?.success === 42) return null; // Steam's "no match"
-  }
-  try {
-    const res = await fetch(`https://steamcommunity.com/id/${vanity}/?xml=1`, {
-      headers: { 'User-Agent': HEADERS['User-Agent'] },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-    const xml = (await res.text()).slice(0, 20_000);
-    const id64 = xml.match(/<steamID64>(\d{17})<\/steamID64>/)?.[1];
-    return id64 ? steam64ToAccountId(id64) : null;
-  } catch {
-    return null;
-  }
 }
 
 /* ------------------------------------------------------------------ */

@@ -100,6 +100,11 @@ const REAL_FONTS: Record<string, { path: string; fallbackFamily: string; mono?: 
     path: 'app/fonts/vendor/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2',
     fallbackFamily: 'Instrument Serif Fallback',
   },
+  // RMH Deadlock's two Valve faces (app/fonts/deadlock.css); measure each against Liberation Sans Bold:
+  //   pnpm exec tsx scripts/gen-font-metrics.ts --font valve-pulp \
+  //     --fallback /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf
+  'valve-pulp': { path: 'app/fonts/valve/valve-pulp-bold.woff2', fallbackFamily: 'VALVE Pulp Fallback' },
+  'valve-oracle': { path: 'app/fonts/valve/valve-oracle-semibold.woff2', fallbackFamily: 'VALVE Oracle Fallback' },
 };
 
 /**

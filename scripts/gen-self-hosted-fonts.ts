@@ -372,21 +372,8 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource-variable/sofia-sans-extra-condensed', css: ['wght.css'], family: 'Sofia Sans Extra Condensed' },
     ],
   },
-  // RMH Deadlock tracker (features/deadlock): Cinzel for the display caps (the wordmark, names, headings) and Sofia
-  // Sans Extra Condensed for figures and labels; body text stays in the site face.
-  {
-    out: 'app/fonts/deadlock.css',
-    usedBy: 'app/routes/deadlock.tsx (Cinzel: wordmark, names and headings; Sofia Sans Extra Condensed: figures and labels; both Latin only)',
-    sources: [
-      { pkg: '@fontsource-variable/cinzel', css: ['wght.css'], family: 'Cinzel', latinOnly: true },
-      {
-        pkg: '@fontsource-variable/sofia-sans-extra-condensed',
-        css: ['wght.css'],
-        family: 'Sofia Sans Extra Condensed',
-        latinOnly: true,
-      },
-    ],
-  },
+  // RMH Deadlock (app/fonts/deadlock.css) sets Valve's own two faces, which are not on Fontsource: that sheet is
+  // written by hand and swaps behind metric-matched fallbacks (scripts/gen-font-metrics.ts).
   // Rebar & Rutabaga pages still on their own display face (the site scheme moves them onto Besley chunk by chunk).
 ];
 

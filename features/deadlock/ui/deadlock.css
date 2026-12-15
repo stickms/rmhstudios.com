@@ -1,13 +1,13 @@
 /**
  * RMH Deadlock tracker: the palette and layout. Deadlock's own look (references in features/deadlock/REFERENCES.md):
  * a patina-green night, parchment ink, brass and one ember stroke, the game's painted hero cards cut on the slant and
- * its torn-paper hero collages behind the lead. Heavy condensed figures and headings in sentence case; Cinzel only in
- * the RMHLOCK wordmark. Dark only: the game's interface has no day mode, and the tracker follows it.
+ * its torn-paper hero collages behind the lead. The game's own faces (app/fonts/deadlock.css): VALVE Oracle for the
+ * wordmark, titles and headings, VALVE Pulp's small caps for figures and labels, long text in the site's body face. Dark only: the game's interface has no day mode, and the tracker follows it.
  *
  * Every colour is a variable in the `.dl-app` block below and nothing else types one. The signal colours are the
  * game's own. Text pairs measured against --dl-panel-2 (the lightest ground text sits on): --dl-text 14.3:1,
  * --dl-muted 7.2:1, --dl-brass 6.8:1, --dl-gold 13.6:1, --dl-win 10.2:1, --dl-souls 12.2:1, --dl-loss 4.7:1,
- * --dl-amber-text 12.2:1, --dl-sapphire 10.1:1, --dl-ember 4.6:1 (kicker text, on --dl-bg 5.5:1); --dl-edge holds
+ * --dl-amber-text 12.2:1, --dl-sapphire 10.1:1, --dl-ember 4.6:1 (on --dl-bg 5.5:1); --dl-edge holds
  * 4.3:1 as a control boundary on --dl-panel.
  *
  * Motion: the lead rises in on arrival, the ember stroke under its number draws once, its figures rise in turn, the W
@@ -57,8 +57,10 @@
   --dl-heat-3: #92703c;
   --dl-heat-4: #c6a269;
 
-  --dl-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --dl-figure: 'Sofia Sans Extra Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  /* Titles and headings in VALVE Oracle, figures and labels in VALVE Pulp's small caps, long text in the reader's body
+     face (PP Neue Montreal unless they chose another). */
+  --dl-display: 'VALVE Oracle', 'VALVE Oracle Fallback', Arial, sans-serif;
+  --dl-figure: 'VALVE Pulp', 'VALVE Pulp Fallback', Arial, sans-serif;
 
   /* The app shell's own tokens (toasts, focus), on the same palette. */
   --app-bg: var(--dl-bg);
@@ -205,9 +207,9 @@
 /* ---------------------------------------------------------------- type */
 
 .dl-title {
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(40px, 7vw, 76px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(34px, 5.4vw, 60px);
   line-height: 0.95;
   letter-spacing: -0.005em;
   margin: 0;
@@ -216,12 +218,6 @@
 .dl-title em {
   font-style: normal;
   color: var(--dl-brass);
-}
-.dl-kicker {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--dl-brass);
-  margin: 0 0 8px;
 }
 .dl-lede {
   color: var(--dl-muted);
@@ -234,9 +230,9 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(26px, 3.4vw, 34px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(24px, 3vw, 30px);
   line-height: 1;
   color: var(--dl-text);
   margin: 0 0 16px;
@@ -247,13 +243,27 @@
   font-weight: 500;
   color: var(--dl-muted);
 }
+/* A link at the end of a section head (the roster's "Edit the stack"), in the body face, pushed to the far side. */
+.dl-h2__link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--app-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dl-brass);
+  text-underline-offset: 4px;
+}
 .dl-label {
   font-size: 13px;
   font-weight: 500;
   color: var(--dl-muted);
 }
+/* Table numbers stay in the body face, which has tabular digits: VALVE Pulp's are proportional (no tnum), so a column
+   set in it would not line up. Standalone figures use Pulp. */
 .dl-num {
-  font-family: var(--dl-figure);
+  font-family: var(--app-font-body);
   font-variant-numeric: tabular-nums;
 }
 .dl-muted {
@@ -605,9 +615,9 @@ html[data-jelly-motion='still'] .dl-app *::after {
 }
 .dl-briefing__h {
   margin: 20px 0 8px;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: 24px;
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 22px;
   line-height: 1.1;
   color: var(--dl-text);
 }
@@ -911,14 +921,11 @@ html[data-jelly-motion='still'] .dl-app *::after {
   padding-block: 18px;
   border-block: 1px solid var(--dl-rule-2);
 }
-.dl-week-lead .dl-kicker {
-  margin: 0 0 2px;
-}
 .dl-week-lead__name {
   margin: 0;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(30px, 4vw, 40px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(26px, 3.4vw, 34px);
   line-height: 1;
 }
 .dl-week-lead__name a {
@@ -986,11 +993,10 @@ html[data-jelly-motion='still'] .dl-app *::after {
 .dl-roster__row {
   position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.8fr);
   grid-template-areas:
     'art who stats'
-    'art last stats'
-    'art admin admin';
+    'art last stats';
   gap: 4px 22px;
   align-items: center;
   padding: 14px 0;
@@ -1026,9 +1032,9 @@ html[data-jelly-motion='still'] .dl-app *::after {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: 30px;
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 26px;
   line-height: 1;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -1037,6 +1043,22 @@ html[data-jelly-motion='still'] .dl-app *::after {
   text-decoration: underline;
   text-decoration-color: var(--dl-brass);
   text-underline-offset: 4px;
+}
+/* An admin-set callsign under the name: brass, condensed, letter-spaced like a stencil. */
+.dl-roster__callsign {
+  margin: 0;
+  font-family: var(--dl-figure);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dl-brass);
+  overflow-wrap: anywhere;
+}
+.dl-impact-note {
+  font-size: 13px;
+  margin: -4px 0 14px;
+  max-width: 70ch;
 }
 .dl-roster__meta {
   display: flex;
@@ -1065,7 +1087,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   margin: 2px 0 0;
   font-family: var(--dl-figure);
   font-weight: 700;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1082,9 +1104,6 @@ html[data-jelly-motion='still'] .dl-app *::after {
   margin: 0;
   font-size: 13px;
   color: var(--dl-muted);
-}
-.dl-roster__row .dl-row-admin {
-  grid-area: admin;
 }
 
 /* ---------------------------------------------------------------- ranked bars */
@@ -1133,9 +1152,9 @@ html[data-jelly-motion='still'] .dl-app *::after {
   min-height: 44px;
 }
 .dl-bars__name {
-  font-family: var(--dl-figure);
-  font-weight: 700;
-  font-size: 21px;
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 18px;
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1329,6 +1348,84 @@ html[data-jelly-motion='still'] .dl-app *::after {
 }
 
 /* ---------------------------------------------------------------- people */
+
+/* The stack page (/deadlock/stack): one card per member, a profile form under it for an admin. */
+.dl-roster-page__title {
+  margin-bottom: 0;
+}
+.dl-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--dl-rule-2);
+}
+.dl-member {
+  display: grid;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--dl-rule);
+  scroll-margin-top: 96px;
+}
+.dl-member:target {
+  border-inline-start: 2px solid var(--dl-brass);
+  padding-inline-start: 14px;
+}
+.dl-member__head {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 4px 22px;
+  align-items: center;
+}
+.dl-member__art {
+  width: 64px;
+}
+.dl-member__who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.dl-editor {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--dl-panel);
+  border: 1px dashed var(--dl-brass-deep);
+}
+.dl-editor__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.dl-weights {
+  display: grid;
+  gap: 12px;
+}
+.dl-editor__bio {
+  flex-basis: 100%;
+}
+.dl-textarea {
+  min-height: 64px;
+  padding-block: 10px;
+  resize: vertical;
+  line-height: 1.4;
+}
+.dl-editor__count {
+  font-size: 12px;
+}
+.dl-editor__sync {
+  font-size: 12px;
+  align-self: center;
+  margin-inline-start: auto;
+}
+.dl-admin__help {
+  font-size: 13px;
+  margin: 10px 0 0;
+  max-width: 75ch;
+}
+.dl-admin__help--lead {
+  margin: -6px 0 14px;
+}
 
 .dl-row-admin {
   display: flex;
@@ -1696,11 +1793,18 @@ a.dl-who:hover {
   gap: 20px;
 }
 .dl-profile__name {
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(36px, 6vw, 60px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(32px, 5vw, 50px);
   line-height: 1.05;
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.dl-profile__bio {
+  margin: 8px 0 0;
+  max-width: 60ch;
+  color: var(--dl-text);
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .dl-profile__meta {
@@ -1770,8 +1874,8 @@ a.dl-record:hover {
   flex-wrap: wrap;
 }
 .dl-team__name {
-  font-family: var(--dl-figure);
-  font-weight: 800;
+  font-family: var(--dl-display);
+  font-weight: 600;
   font-size: 24px;
   color: var(--dl-amber-text);
 }
@@ -1818,8 +1922,8 @@ a.dl-record:hover {
 }
 .dl-empty h2,
 .dl-empty h3 {
-  font-family: var(--dl-figure);
-  font-weight: 800;
+  font-family: var(--dl-display);
+  font-weight: 600;
   font-size: 28px;
   color: var(--dl-text);
   margin: 0 0 8px;
@@ -1879,8 +1983,7 @@ a.dl-record:hover {
     grid-template-areas:
       'art who'
       'stats stats'
-      'last last'
-      'admin admin';
+      'last last';
     gap: 10px 14px;
   }
   .dl-roster__art .dl-portrait {

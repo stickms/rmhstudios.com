@@ -226,16 +226,14 @@ function ProfileHeader({ report }: { report: PlayerReport }) {
     <section className="dl-hero dl-rise dl-profile" aria-labelledby="dl-player-name">
       <Avatar src={id.avatar} name={id.name} size="lg" />
       <div style={{ minWidth: 0 }}>
-        <p className="dl-kicker">
-          {id.isStack
-            ? t('player-kicker-stack', { defaultValue: 'RMH Stack member' })
-            : t('player-kicker-live', { defaultValue: 'Player lookup' })}
-        </p>
         <h1 className="dl-profile__name" id="dl-player-name">
           {id.name}
         </h1>
+        {id.nickname && <p className="dl-roster__callsign">{id.nickname}</p>}
+        {id.bio && <p className="dl-profile__bio">{id.bio}</p>}
         <div className="dl-profile__meta">
           <RankBadge badge={id.rankBadge} />
+          {id.isStack && <span>{t('tag-stack', { defaultValue: 'RMH Stack' })}</span>}
           {id.personaName && id.personaName !== id.name && (
             <span>{t('player-steam-name', { defaultValue: 'Steam name {{name}}', name: id.personaName })}</span>
           )}
@@ -259,6 +257,11 @@ function ProfileHeader({ report }: { report: PlayerReport }) {
             {t('player-steam', { defaultValue: 'Steam profile' })}
             <span className="dl-visually-hidden">{t('opens-new-tab', { defaultValue: '(opens in a new tab)' })}</span>
           </a>
+        )}
+        {isAdmin && id.isStack && (
+          <Link className="dl-btn dl-btn--quiet" to="/deadlock/stack" hash={`member-${id.accountId}`}>
+            {t('player-edit', { defaultValue: 'Edit profile' })}
+          </Link>
         )}
         {isAdmin && !id.isStack && (
           <button type="button" className="dl-btn dl-btn--brass" onClick={addToStack} disabled={busy}>

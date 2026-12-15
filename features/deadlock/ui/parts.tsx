@@ -3,6 +3,8 @@ import { Tabs } from '@/components/ui/tabs';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRefusalText } from '@/components/errors/useRefusalText';
+import { useSession } from '@/components/session/session-context';
+import type { ImpactMode } from '@features/deadlock/engine/impact';
 import type { WindowKey } from '@features/deadlock/engine/types';
 
 export interface FigureProps {
@@ -113,4 +115,19 @@ export function ErrorPanel({ error, onRetry }: { error: unknown; onRetry?: () =>
 
 export function signed(n: number, fmt: (n: number) => string): string {
   return n > 0 ? `+${fmt(n)}` : fmt(n);
+}
+
+export function useIsAdmin(): boolean {
+  const { data } = useSession();
+  return Boolean((data?.user as { isAdmin?: boolean } | undefined)?.isAdmin);
+}
+
+/** The kinds of game impact weighs apart, as words in a sentence. */
+export function useModeNames(): Record<ImpactMode, string> {
+  const { t } = useTranslation('deadlock');
+  return {
+    ranked: t('kind-ranked', { defaultValue: 'ranked' }),
+    unranked: t('kind-unranked', { defaultValue: 'unranked' }),
+    brawl: t('kind-brawl', { defaultValue: 'Street Brawl' }),
+  };
 }

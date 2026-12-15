@@ -137,14 +137,20 @@ export function researchFontFaces(): { name: string; data: Buffer; weight: 400 |
 }
 
 /** RMH Deadlock keeps its wordmark and figure faces on its cards (`./deadlock-card.server`), as its pages do (L8). */
-export const OG_FONT_CINZEL = 'Cinzel';
-export const OG_FONT_SOFIA_XC = 'Sofia Sans Extra Condensed';
+export const OG_FONT_VALVE_PULP = 'VALVE Pulp';
+export const OG_FONT_VALVE_ORACLE = 'VALVE Oracle';
 
-/** Cinzel 800 (the RMHLOCK wordmark) and Sofia Sans Extra Condensed 500 and 800 (every figure and heading). */
+/**
+ * The game's own two faces (app/fonts/deadlock.css): VALVE Oracle for the RMHLOCK wordmark and headings, and VALVE
+ * Pulp's small caps for every figure. Each file is one weight; it is registered at the weights the card asks
+ * for, so satori never reaches for another face.
+ */
 export function deadlockFontFaces(): SatoriFont[] {
+  const pulp = readFont('ValvePulp-700.ttf');
+  const oracle = readFont('ValveOracle-600.ttf');
   return [
-    { name: OG_FONT_CINZEL, data: readFont('Cinzel-800.ttf'), weight: 800, style: 'normal' },
-    { name: OG_FONT_SOFIA_XC, data: readFont('SofiaSansExtraCondensed-500.ttf'), weight: 500, style: 'normal' },
-    { name: OG_FONT_SOFIA_XC, data: readFont('SofiaSansExtraCondensed-800.ttf'), weight: 800, style: 'normal' },
+    { name: OG_FONT_VALVE_ORACLE, data: oracle, weight: 800, style: 'normal' },
+    { name: OG_FONT_VALVE_PULP, data: pulp, weight: 500, style: 'normal' },
+    { name: OG_FONT_VALVE_PULP, data: pulp, weight: 800, style: 'normal' },
   ];
 }

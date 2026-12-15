@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ogCardPath } from '@/lib/seo';
 import { DEADLOCK_CARD_VERSION, OG_CARD_VERSION, staticCardImageFor } from '@/lib/og/static-card-index';
 import { summarize } from '@features/deadlock/engine/stats';
+import { DEFAULT_MODE_WEIGHTS, impactInput, type ModeInputs } from '@features/deadlock/engine/impact';
 import type {
   MatchBoard,
   MatchLine,
@@ -93,6 +94,14 @@ function member(id: number, name: string, w: Partial<Record<WindowKey, Summary>>
     topHeroes: [{ heroId, matches: 10, winRate: 0.5 }],
     lastMatchAt: null,
     rankWeekAgo: null,
+    // The fixture's games are unranked 6v6 (`line`), so each window's summary is impact's unranked input.
+    impact: Object.fromEntries(
+      (Object.entries(windows(w)) as [WindowKey, Summary][]).map(([k, s]) => [
+        k,
+        s.matches ? { unranked: impactInput(s) } : {},
+      ]),
+    ) as Record<WindowKey, ModeInputs>,
+    sortOrder: 0,
   };
 }
 
@@ -108,6 +117,7 @@ function overview(members: StackMemberCard[]): StackOverview {
     partyWins: 0,
     briefing: null,
     briefings: [],
+    impactWeights: { ...DEFAULT_MODE_WEIGHTS },
     timeZone: 'America/New_York',
     generatedAt: NOW,
   };
@@ -149,6 +159,8 @@ describe('the stack card', () => {
       FALLBACK,
     );
     expect(m.title).toBe('Ana led the stack today');
+    // The figure names the kind of game it came from, as the stack page words it.
+    expect(m.line).toMatch(/^[\d.,%]+ [^,.]+ in unranked/);
     expect(m.figures.map((f) => f.label)).toEqual(['Win rate', 'KDA', 'Souls a minute', 'Games']);
     expect(m.heroId).toBe(13);
     expect(m.caption).toBe('Haze');

@@ -13,6 +13,7 @@ export default defineFeature({
   routes: [
     'app/routes/deadlock.tsx',
     'app/routes/deadlock/index.tsx',
+    'app/routes/deadlock/stack.tsx',
     'app/routes/deadlock/player.$accountId.tsx',
     'app/routes/deadlock/match.$matchId.tsx',
     'features/deadlock/api/deadlock.stack.server.ts',
@@ -25,6 +26,8 @@ export default defineFeature({
     'features/deadlock/api/deadlock.members.server.ts',
     'features/deadlock/api/deadlock.members.$accountId.server.ts',
     'features/deadlock/api/deadlock.members.$accountId.sync.server.ts',
+    'features/deadlock/api/deadlock.stack.order.server.ts',
+    'features/deadlock/api/deadlock.settings.server.ts',
     'features/deadlock/api/deadlock.briefing.server.ts',
   ],
   namespaces: ['deadlock'],

@@ -6,22 +6,24 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { useSession } from '@/components/session/session-context';
 import type { StackMemberCard, StackOverview, Summary, WindowKey } from '@features/deadlock/engine/types';
 import { MATCH_MODE } from '@features/deadlock/engine/stats';
-import { impactBoard, type ImpactKey } from '@features/deadlock/engine/impact';
+import {
+  leadFigure,
+  modeImpactBoard,
+  type ImpactInput,
+  type ImpactKey,
+  type ModeImpactLine,
+  type ModeWeights,
+} from '@features/deadlock/engine/impact';
 import { stackQuery } from './queries';
 import { useDlFormat } from './format';
 import { Avatar, HeroIcon, RankBadge, useAssets, useHeroName } from './assets';
-import { ErrorPanel, FormStrip, Loading, WindowTabs, useWindowLabels } from './parts';
+import { ErrorPanel, FormStrip, Loading, WindowTabs, useIsAdmin, useModeNames, useWindowLabels } from './parts';
 import { BriefingPanel } from './Briefing';
-import { AddMemberPanel, MemberAdmin } from './StackAdmin';
 import { useSouls } from './useSouls';
 
-export function useIsAdmin(): boolean {
-  const { data } = useSession();
-  return Boolean((data?.user as { isAdmin?: boolean } | undefined)?.isAdmin);
-}
+export { useIsAdmin } from './parts';
 
 /** The fewest games that make a rate count for the window: one game today is not a win rate for the month. */
 function minGames(win: WindowKey): number {
@@ -36,8 +38,6 @@ export function StackPage() {
 
   return (
     <>
-      <p className="dl-kicker">{t('stack-kicker-2', { defaultValue: 'The RMH Stack in Deadlock' })}</p>
-
       {q.isPending && <Loading rows={2} />}
       {q.isError && <ErrorPanel error={q.error} onRetry={() => void q.refetch()} />}
 
@@ -54,9 +54,13 @@ export function StackPage() {
             <section className="dl-section dl-empty">
               <h2>{t('members-empty-title', { defaultValue: 'No one on the stack yet' })}</h2>
               <p>
-                {isAdmin
-                  ? t('members-empty-admin', { defaultValue: 'Add the first member with their Steam profile below.' })
-                  : t('members-empty', { defaultValue: 'An admin adds the stack’s Steam accounts here.' })}
+                {isAdmin ? (
+                  <Link to="/deadlock/stack">
+                    {t('members-empty-admin-2', { defaultValue: 'Add the first member on the stack page.' })}
+                  </Link>
+                ) : (
+                  t('members-empty', { defaultValue: 'An admin adds the stack’s Steam accounts here.' })
+                )}
               </p>
             </section>
           ) : (
@@ -67,8 +71,8 @@ export function StackPage() {
                 </p>
                 <WindowTabs value={win} onChange={setWin} />
               </div>
-              <Roster members={q.data.members} win={win} isAdmin={isAdmin} />
-              <Bars members={q.data.members} win={win} />
+              <Roster members={q.data.members} win={win} weights={q.data.impactWeights} isAdmin={isAdmin} />
+              <Bars members={q.data.members} win={win} weights={q.data.impactWeights} />
               <Honours members={q.data.members} win={win} />
               <div className="dl-section dl-split">
                 <Fixtures overview={q.data} />
@@ -76,8 +80,6 @@ export function StackPage() {
               </div>
             </>
           )}
-
-          {isAdmin && <AddMemberPanel />}
         </>
       )}
     </>
@@ -86,16 +88,33 @@ export function StackPage() {
 
 /* ------------------------------------------------------------------ lead */
 
-/** The stack ranked by impact over a window, at that window's game minimum. */
-function useImpact(members: StackMemberCard[], win: WindowKey) {
-  return useMemo(() => impactBoard(members, (m) => m.windows[win], minGames(win)), [members, win]);
+/** The stack ranked by impact over a window, at that window's game minimum, each kind of game weighed as set. */
+function useImpact(members: StackMemberCard[], win: WindowKey, weights: ModeWeights) {
+  return useMemo(() => modeImpactBoard(members, (m) => m.impact[win], weights, minGames(win)), [members, win, weights]);
+}
+
+/** A board line's strongest figure, with the kind of game it came from in its words. */
+function useLeadFigure() {
+  const { t } = useTranslation('deadlock');
+  const figure = useImpactFigure();
+  const modes = useModeNames();
+  return (line: ModeImpactLine<StackMemberCard>, win: WindowKey) => {
+    const lf = leadFigure(line, line.item.impact[win]);
+    const base = figure(lf.key, lf.input ?? line.item.windows[win]);
+    return lf.mode
+      ? {
+          ...base,
+          unit: t('imp-in-mode', { defaultValue: '{{unit}} in {{mode}}', unit: base.unit, mode: modes[lf.mode] }),
+        }
+      : base;
+  };
 }
 
 /** A player's strongest figure, as the number and the words after it. */
 function useImpactFigure() {
   const { t } = useTranslation('deadlock');
   const f = useDlFormat();
-  return (key: ImpactKey | null, s: Summary): { value: string; unit: string } => {
+  return (key: ImpactKey | null, s: ImpactInput): { value: string; unit: string } => {
     switch (key) {
       case 'avgAssists':
         return { value: f.dec(s.avgAssists), unit: t('imp-assists', { defaultValue: 'assists a game' }) };
@@ -149,15 +168,14 @@ function TodayLead({ overview }: { overview: StackOverview }) {
   const f = useDlFormat();
   const assets = useAssets();
   const heroName = useHeroName();
-  const figure = useImpactFigure();
-  const board = useImpact(overview.members, 'today');
+  const leadFigure = useLeadFigure();
+  const board = useImpact(overview.members, 'today', overview.impactWeights);
   const s = overview.totals.today;
   const top = board[0];
   const leader = top?.item;
-  const ls = leader?.windows.today;
   const heroId = leader?.topHeroes[0]?.heroId ?? null;
   const hero = heroId ? assets.heroes[heroId] : undefined;
-  const fig = top && ls ? figure(top.best, ls) : null;
+  const fig = top ? leadFigure(top, 'today') : null;
   const leadRef = useRef<HTMLElement>(null);
   const soulsRef = useRef<HTMLDivElement>(null);
   useSouls(leadRef, soulsRef);
@@ -247,28 +265,27 @@ function TodayLead({ overview }: { overview: StackOverview }) {
 function WeekLead({ overview }: { overview: StackOverview }) {
   const { t } = useTranslation('deadlock');
   const f = useDlFormat();
-  const figure = useImpactFigure();
-  const board = useImpact(overview.members, 'week');
+  const leadFigure = useLeadFigure();
+  const board = useImpact(overview.members, 'week', overview.impactWeights);
   const s = overview.totals.week;
   const top = board[0];
   if (!top) return null;
   const leader = top.item;
-  const ls = leader.windows.week;
-  const fig = figure(top.best, ls);
+  const ls = top.record;
+  const fig = leadFigure(top, 'week');
   const next = board.slice(1, 3);
   return (
     <section className="dl-week-lead dl-rise" style={{ ['--i' as string]: 1 }} aria-labelledby="dl-week-lead">
       <HeroPortrait heroId={leader.topHeroes[0]?.heroId ?? null} size="md" />
       <div className="dl-week-lead__text">
-        <p className="dl-kicker">{t('week-kicker', { defaultValue: 'Leading the week' })}</p>
         <h2 className="dl-week-lead__name" id="dl-week-lead">
           <Link to="/deadlock/player/$accountId" params={{ accountId: String(leader.identity.accountId) }}>
             {leader.identity.name}
           </Link>
         </h2>
         <p className="dl-week-lead__line">
-          {t('week-line', {
-            defaultValue: '{{value}} {{unit}}, {{w}} and {{l}} over {{n}} games, impact {{r}}.',
+          {t('week-line-lead', {
+            defaultValue: 'Leads the week with {{value}} {{unit}}, {{w}} and {{l}} over {{n}} games, impact {{r}}.',
             value: fig.value,
             unit: fig.unit,
             w: f.int(ls.wins),
@@ -312,10 +329,20 @@ function WeekLead({ overview }: { overview: StackOverview }) {
 
 /* ------------------------------------------------------------------ roster */
 
-function Roster({ members, win, isAdmin }: { members: StackMemberCard[]; win: WindowKey; isAdmin: boolean }) {
+function Roster({
+  members,
+  win,
+  weights,
+  isAdmin,
+}: {
+  members: StackMemberCard[];
+  win: WindowKey;
+  weights: ModeWeights;
+  isAdmin: boolean;
+}) {
   const { t } = useTranslation('deadlock');
   const labels = useWindowLabels();
-  const board = useImpact(members, win);
+  const board = useImpact(members, win, weights);
   const ratings = useMemo(() => new Map(board.map((l) => [l.item.identity.accountId, l.rating])), [board]);
   const sorted = useMemo(
     () =>
@@ -335,6 +362,11 @@ function Roster({ members, win, isAdmin }: { members: StackMemberCard[]; win: Wi
             window: labels[win],
           })}
         </small>
+        <Link className="dl-h2__link" to="/deadlock/stack">
+          {isAdmin
+            ? t('roster-edit', { defaultValue: 'Edit the stack' })
+            : t('roster-profiles', { defaultValue: 'Profiles' })}
+        </Link>
       </h2>
       <ol className="dl-roster">
         {sorted.map((m) => (
@@ -342,7 +374,6 @@ function Roster({ members, win, isAdmin }: { members: StackMemberCard[]; win: Wi
             key={m.identity.accountId}
             member={m}
             win={win}
-            isAdmin={isAdmin}
             rating={ratings.get(m.identity.accountId) ?? null}
           />
         ))}
@@ -351,17 +382,7 @@ function Roster({ members, win, isAdmin }: { members: StackMemberCard[]; win: Wi
   );
 }
 
-function RosterRow({
-  member,
-  win,
-  isAdmin,
-  rating,
-}: {
-  member: StackMemberCard;
-  win: WindowKey;
-  isAdmin: boolean;
-  rating: number | null;
-}) {
+function RosterRow({ member, win, rating }: { member: StackMemberCard; win: WindowKey; rating: number | null }) {
   const { t } = useTranslation('deadlock');
   const f = useDlFormat();
   const assets = useAssets();
@@ -387,6 +408,7 @@ function RosterRow({
           {art && <Avatar src={id.avatar} name={id.name} size="sm" />}
           {id.name}
         </Link>
+        {id.nickname && <p className="dl-roster__callsign">{id.nickname}</p>}
         <div className="dl-roster__meta">
           <RankBadge badge={id.rankBadge} />
           {moved !== 0 && (
@@ -430,7 +452,6 @@ function RosterRow({
           ? t('card-last', { defaultValue: 'Last game {{when}}', when: f.relative(member.lastMatchAt) })
           : t('card-never', { defaultValue: 'No games stored yet' })}
       </p>
-      {isAdmin && <MemberAdmin member={member} />}
     </li>
   );
 }
@@ -439,13 +460,14 @@ function RosterRow({
 
 type BarKey = 'impact' | 'winRate' | 'kda' | 'avgKills' | 'avgAssists' | 'soulsPerMin' | 'damagePerMin' | 'matches';
 
-function Bars({ members, win }: { members: StackMemberCard[]; win: WindowKey }) {
+function Bars({ members, win, weights }: { members: StackMemberCard[]; win: WindowKey; weights: ModeWeights }) {
   const { t } = useTranslation('deadlock');
   const f = useDlFormat();
   const labels = useWindowLabels();
   const [key, setKey] = useState<BarKey>('impact');
-  const board = useImpact(members, win);
+  const board = useImpact(members, win, weights);
   const ratings = useMemo(() => new Map(board.map((l) => [l.item.identity.accountId, l.rating])), [board]);
+  const modeNames = useModeNames();
   const [table, setTable] = useState(false);
   const min = key === 'matches' ? 1 : minGames(win);
   const metrics: { key: BarKey; label: string; fmt: (n: number) => string; enough: (s: Summary) => boolean }[] = [
@@ -501,8 +523,11 @@ function Bars({ members, win }: { members: StackMemberCard[]; win: WindowKey }) 
   const metric = metrics.find((m) => m.key === key)!;
   const valueOf = (m: StackMemberCard) =>
     key === 'impact' ? (ratings.get(m.identity.accountId) ?? 0) : (m.windows[win][key] as number);
-  const ranked = members.filter((m) => metric.enough(m.windows[win])).sort((a, b) => valueOf(b) - valueOf(a));
-  const benched = members.filter((m) => !metric.enough(m.windows[win]));
+  // Impact counts every kind of game it weighs, so who has enough is the board's own say.
+  const enough = (m: StackMemberCard) =>
+    key === 'impact' ? ratings.has(m.identity.accountId) : metric.enough(m.windows[win]);
+  const ranked = members.filter(enough).sort((a, b) => valueOf(b) - valueOf(a));
+  const benched = members.filter((m) => !enough(m));
   const values = ranked.map(valueOf);
   // Impact is a rating out of 100, so its bars are drawn on that scale; every other figure on the leader's.
   const max = key === 'impact' ? 100 : Math.max(...values, 0) || 1;
@@ -532,6 +557,20 @@ function Bars({ members, win }: { members: StackMemberCard[]; win: WindowKey }) 
           </button>
         ))}
       </div>
+      {key === 'impact' && (
+        <p className="dl-muted dl-impact-note">
+          {t('impact-weights-note', {
+            defaultValue:
+              'Impact weighs {{ranked}} games ×{{rw}}, {{unranked}} ×{{uw}} and {{brawl}} ×{{bw}}, each compared only with games of its kind.',
+            ranked: modeNames.ranked,
+            unranked: modeNames.unranked,
+            brawl: modeNames.brawl,
+            rw: f.dec(weights.ranked, 2),
+            uw: f.dec(weights.unranked, 2),
+            bw: f.dec(weights.brawl, 2),
+          })}
+        </p>
+      )}
       {ranked.length === 0 ? (
         <p className="dl-muted">
           {t('bars-empty', { defaultValue: 'Nobody has played enough games in this window yet.' })}

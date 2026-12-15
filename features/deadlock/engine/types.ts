@@ -4,6 +4,8 @@
  * Times on the wire are unix seconds. Account ids are SteamID3 numbers (the 32-bit Steam "account id").
  */
 
+import type { ModeInputs, ModeWeights } from './impact';
+
 /** What the match metadata adds to a match line (stored for recent stack matches). */
 export interface MatchDetails {
   playerDamage: number;
@@ -161,6 +163,10 @@ export interface PlayerIdentity {
   isStack: boolean;
   lastSyncedAt: number | null;
   lastSyncError: string | null;
+  /** A stack member's display name, callsign and short bio, as an admin set them on the stack page. */
+  displayName?: string | null;
+  nickname?: string | null;
+  bio?: string | null;
 }
 
 export type WindowKey = 'today' | 'week' | 'month' | 'all';
@@ -196,6 +202,10 @@ export interface StackMemberCard {
   lastMatchAt: number | null;
   /** Rank badge seven days ago, from the match lines, for the movement arrow. */
   rankWeekAgo: number | null;
+  /** Impact's inputs by window and kind of game (`impact.ts`); a kind with no games is absent. */
+  impact: Record<WindowKey, ModeInputs>;
+  /** Where an admin put the member on the stack page. */
+  sortOrder: number;
 }
 
 /** A match two or more stack members played, or one member's match, for the feed. */
@@ -242,6 +252,8 @@ export interface StackOverview {
   briefings: Briefing[];
   timeZone: string;
   generatedAt: number;
+  /** How much each kind of game counts toward impact, as an admin set it. */
+  impactWeights: ModeWeights;
 }
 
 export interface HeroAsset {

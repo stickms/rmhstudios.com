@@ -12,5 +12,5 @@ record of where they come from and how they reach the reader (SR4, SR6). The gam
 | Match data                                                                  | `api.deadlock-api.com` (community API, open, no key)                    | Valve's match data, collected by the Deadlock API project               | Read by the `deadlock.sync` job and stored in our database for stack members; read live and cached for other lookups. Credited in the page footer.                                                                                                                                                   | 2026-12-15 |
 | The stroke under the lead figure (`ui/StackPage.tsx`)                       | Drawn for this feature as inline SVG                                    | RMH Studios                                                             | Inline in the page.                                                                                                                                                                                                                                                                                  | 2026-12-15 |
 
-The game's fonts (Radiance, Reaver, Retail) are commercial faces licensed to Valve and are not shipped. Open stand-ins
-are recorded in `app/fonts/CREDITS.md`.
+The tracker is set in two of Valve's own faces, VALVE Oracle and VALVE Pulp, which the fonts' licence field allows for
+fan art. They live in `app/fonts/valve/` and are recorded in `app/fonts/CREDITS.md`.

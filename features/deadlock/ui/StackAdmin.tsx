@@ -1,23 +1,36 @@
 /**
- * Admin controls for the RMH Stack: add a member by Steam profile, and on each card rename, sync now or remove.
- * The endpoints refuse anyone who is not an admin; these controls only render for one.
+ * Admin controls on the stack page (`/deadlock/stack`): add a member by any Steam id or link, edit each member's
+ * profile (display name, callsign, bio), move them up or down, sync them now or take them off, and set how much each
+ * kind of game counts toward impact. The endpoints refuse anyone who is not an admin; these controls only render for
+ * one.
  */
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api } from '@/lib/contract/client';
 import { toast } from '@/lib/shared/app-toast';
 import { useRefusalText } from '@/components/errors/useRefusalText';
+import { useConfirm } from '@/components/ui/confirm-dialog';
 import {
   deadlockAddMemberApi,
   deadlockRemoveMemberApi,
+  deadlockSettingsApi,
   deadlockSyncMemberApi,
   deadlockUpdateMemberApi,
+  type MemberProfilePatch,
 } from '@features/deadlock/engine/deadlock.contract';
+import {
+  DEFAULT_MODE_WEIGHTS,
+  IMPACT_MODES,
+  MAX_MODE_WEIGHT,
+  type ImpactMode,
+  type ModeWeights,
+} from '@features/deadlock/engine/impact';
 import type { StackMemberCard } from '@features/deadlock/engine/types';
 import { useDlFormat } from './format';
-import { useConfirm } from '@/components/ui/confirm-dialog';
-import { usePrompt } from '@/components/ui/prompt-dialog';
+
+/** The longest each profile field may be; the endpoint holds the same limits. */
+export const PROFILE_LIMITS = { displayName: 48, nickname: 32, bio: 240 } as const;
 
 function useRefresh() {
   const qc = useQueryClient();
@@ -71,6 +84,7 @@ export function AddMemberPanel() {
             placeholder={t('admin-account-ph', { defaultValue: 'steamcommunity.com/profiles/… or 76561198…' })}
             autoComplete="off"
             spellCheck={false}
+            aria-describedby="dl-add-help"
             required
           />
         </div>
@@ -82,7 +96,7 @@ export function AddMemberPanel() {
             id="dl-add-name"
             className="dl-input"
             value={name}
-            maxLength={48}
+            maxLength={PROFILE_LIMITS.displayName}
             onChange={(e) => setName(e.target.value)}
             autoComplete="off"
           />
@@ -93,7 +107,11 @@ export function AddMemberPanel() {
             : t('admin-add', { defaultValue: 'Add to stack' })}
         </button>
       </form>
-      <p className="dl-muted" style={{ fontSize: 13, marginBottom: 0 }}>
+      <p className="dl-muted dl-admin__help" id="dl-add-help">
+        {t('admin-help-ids', {
+          defaultValue:
+            'Any Steam link or ID works: a profile link, a custom URL or just its name, a SteamID64, [U:1:…], STEAM_1:…, a friend code or an s.team invite link.',
+        })}{' '}
         {t('admin-help', {
           defaultValue:
             'Their full match history is read now and every 15 minutes after. Taking someone off keeps their stored games, so adding them back picks up where it left off.',
@@ -103,52 +121,46 @@ export function AddMemberPanel() {
   );
 }
 
-export function MemberAdmin({ member }: { member: StackMemberCard }) {
+/** One member's profile as an editable form, with their order, sync and remove controls. */
+export function MemberEditor({
+  member,
+  position,
+  count,
+  onMove,
+  moving,
+}: {
+  member: StackMemberCard;
+  position: number;
+  count: number;
+  onMove: (accountId: number, by: -1 | 1) => void;
+  moving: boolean;
+}) {
   const { t } = useTranslation('deadlock');
   const f = useDlFormat();
   const refusal = useRefusalText();
   const refresh = useRefresh();
   const confirm = useConfirm();
-  const prompt = usePrompt();
-  const [busy, setBusy] = useState<null | 'sync' | 'rename' | 'remove'>(null);
+  const uid = useId();
   const id = member.identity;
+  const saved = {
+    displayName: id.displayName ?? '',
+    nickname: id.nickname ?? '',
+    bio: id.bio ?? '',
+  };
+  const [form, setForm] = useState(saved);
+  const [busy, setBusy] = useState<null | 'save' | 'sync' | 'remove'>(null);
   const params = { accountId: String(id.accountId) };
+  const changed = (Object.keys(saved) as (keyof typeof saved)[]).filter((k) => form[k].trim() !== saved[k]);
 
-  async function run(kind: 'sync' | 'rename' | 'remove') {
-    if (
-      kind === 'remove' &&
-      !(await confirm({
-        title: t('admin-remove-confirm', { defaultValue: 'Take {{name}} off the stack?', name: id.name }),
-        description: t('admin-remove-detail', {
-          defaultValue: 'Their stored games are kept, so adding them back picks up where it left off.',
-        }),
-        confirmLabel: t('admin-remove-go', { defaultValue: 'Take off' }),
-        danger: true,
-      }))
-    )
-      return;
-    let displayName: string | null = null;
-    if (kind === 'rename') {
-      const next = await prompt({
-        title: t('admin-rename-title', { defaultValue: 'Rename {{name}}', name: id.name }),
-        label: t('admin-rename-prompt', { defaultValue: 'Display name (empty uses the Steam name)' }),
-        initialValue: id.name,
-        confirmLabel: t('admin-rename-go', { defaultValue: 'Save' }),
-      });
-      if (next === null) return;
-      displayName = next.trim() || null;
-    }
-    setBusy(kind);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!changed.length) return;
+    const body: MemberProfilePatch = {};
+    for (const k of changed) body[k] = form[k].trim() || null;
+    setBusy('save');
     try {
-      if (kind === 'sync') {
-        const res = await api(deadlockSyncMemberApi, { params, timeoutMs: 120_000 });
-        toast.success(t('admin-synced', { defaultValue: '{{n}} new games.', n: res.added }));
-      } else if (kind === 'rename') {
-        await api(deadlockUpdateMemberApi, { params, body: { displayName } });
-      } else {
-        await api(deadlockRemoveMemberApi, { params });
-        toast.success(t('admin-removed', { defaultValue: 'Taken off the stack.' }));
-      }
+      await api(deadlockUpdateMemberApi, { params, body });
+      toast.success(t('admin-saved', { defaultValue: 'Profile saved.' }));
       await refresh();
     } catch (err) {
       toast.error(refusal(err));
@@ -157,39 +169,251 @@ export function MemberAdmin({ member }: { member: StackMemberCard }) {
     }
   }
 
+  async function sync() {
+    setBusy('sync');
+    try {
+      const res = await api(deadlockSyncMemberApi, { params, timeoutMs: 120_000 });
+      toast.success(t('admin-synced', { defaultValue: '{{n}} new games.', n: res.added }));
+      await refresh();
+    } catch (err) {
+      toast.error(refusal(err));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove() {
+    const ok = await confirm({
+      title: t('admin-remove-confirm', { defaultValue: 'Take {{name}} off the stack?', name: id.name }),
+      description: t('admin-remove-detail', {
+        defaultValue: 'Their stored games are kept, so adding them back picks up where it left off.',
+      }),
+      confirmLabel: t('admin-remove-go', { defaultValue: 'Take off' }),
+      danger: true,
+    });
+    if (!ok) return;
+    setBusy('remove');
+    try {
+      await api(deadlockRemoveMemberApi, { params });
+      toast.success(t('admin-removed', { defaultValue: 'Taken off the stack.' }));
+      await refresh();
+    } catch (err) {
+      toast.error(refusal(err));
+      setBusy(null);
+    }
+  }
+
+  const field = (k: keyof typeof saved) => ({
+    className: 'dl-input',
+    value: form[k],
+    maxLength: PROFILE_LIMITS[k],
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm((v) => ({ ...v, [k]: e.target.value })),
+    autoComplete: 'off',
+  });
+
   return (
-    <div className="dl-row-admin">
-      <button
-        type="button"
-        className="dl-btn dl-btn--quiet dl-btn--sm"
-        disabled={busy !== null}
-        onClick={() => run('sync')}
-      >
-        {busy === 'sync' ? t('admin-syncing', { defaultValue: 'Syncing' }) : t('admin-sync', { defaultValue: 'Sync' })}
-      </button>
-      <button
-        type="button"
-        className="dl-btn dl-btn--quiet dl-btn--sm"
-        disabled={busy !== null}
-        onClick={() => run('rename')}
-      >
-        {t('admin-rename', { defaultValue: 'Rename' })}
-      </button>
-      <button
-        type="button"
-        className="dl-btn dl-btn--quiet dl-btn--sm dl-btn--danger"
-        disabled={busy !== null}
-        onClick={() => run('remove')}
-      >
-        {t('admin-remove', { defaultValue: 'Remove' })}
-      </button>
-      <span className="dl-muted" style={{ fontSize: 12, alignSelf: 'center' }}>
-        {id.lastSyncError
-          ? t('admin-sync-error', { defaultValue: 'Last sync failed' })
-          : id.lastSyncedAt
-            ? t('admin-sync-at', { defaultValue: 'Synced {{when}}', when: f.relative(id.lastSyncedAt) })
-            : t('admin-sync-never', { defaultValue: 'Not synced yet' })}
-      </span>
-    </div>
+    <form
+      className="dl-editor"
+      onSubmit={save}
+      aria-label={t('admin-edit-label', { defaultValue: 'Edit {{name}}', name: id.name })}
+    >
+      <div className="dl-editor__fields">
+        <div className="dl-field">
+          <label className="dl-label" htmlFor={`${uid}-displayName`}>
+            {t('admin-field-name', { defaultValue: 'Display name' })}
+          </label>
+          <input {...field('displayName')} id={`${uid}-displayName`} aria-describedby={`${uid}-displayName-help`} />
+          <span className="dl-muted dl-editor__count" id={`${uid}-displayName-help`}>
+            {id.personaName
+              ? t('admin-field-name-help', {
+                  defaultValue: 'Empty shows their Steam name, {{name}}.',
+                  name: id.personaName,
+                })
+              : t('admin-field-name-help-none', { defaultValue: 'Empty shows their Steam name.' })}
+          </span>
+        </div>
+        <div className="dl-field">
+          <label className="dl-label" htmlFor={`${uid}-nickname`}>
+            {t('admin-field-callsign', { defaultValue: 'Callsign' })}
+          </label>
+          <input {...field('nickname')} id={`${uid}-nickname`} aria-describedby={`${uid}-nickname-help`} />
+          <span className="dl-muted dl-editor__count" id={`${uid}-nickname-help`}>
+            {t('admin-field-callsign-help', { defaultValue: 'Shown under the name, like “The Hammer”.' })}
+          </span>
+        </div>
+        <div className="dl-field dl-editor__bio">
+          <label className="dl-label" htmlFor={`${uid}-bio`}>
+            {t('admin-field-bio', { defaultValue: 'Bio' })}
+          </label>
+          <textarea {...field('bio')} id={`${uid}-bio`} className="dl-input dl-textarea" rows={2} />
+          <span className="dl-muted dl-editor__count" aria-live="polite">
+            {t('admin-field-left', {
+              defaultValue: '{{n}} characters left',
+              n: PROFILE_LIMITS.bio - form.bio.length,
+            })}
+          </span>
+        </div>
+      </div>
+      <div className="dl-row-admin">
+        <button type="submit" className="dl-btn dl-btn--brass dl-btn--sm" disabled={busy !== null || !changed.length}>
+          {busy === 'save' ? t('admin-saving', { defaultValue: 'Saving' }) : t('admin-save', { defaultValue: 'Save' })}
+        </button>
+        {changed.length > 0 && busy === null && (
+          <button type="button" className="dl-btn dl-btn--quiet dl-btn--sm" onClick={() => setForm(saved)}>
+            {t('admin-undo', { defaultValue: 'Undo changes' })}
+          </button>
+        )}
+        <button
+          type="button"
+          className="dl-btn dl-btn--quiet dl-btn--sm"
+          disabled={moving || position === 0}
+          onClick={() => onMove(id.accountId, -1)}
+        >
+          <span aria-hidden="true">↑ </span>
+          {t('admin-move-up', { defaultValue: 'Move up' })}
+        </button>
+        <button
+          type="button"
+          className="dl-btn dl-btn--quiet dl-btn--sm"
+          disabled={moving || position === count - 1}
+          onClick={() => onMove(id.accountId, 1)}
+        >
+          <span aria-hidden="true">↓ </span>
+          {t('admin-move-down', { defaultValue: 'Move down' })}
+        </button>
+        <button type="button" className="dl-btn dl-btn--quiet dl-btn--sm" disabled={busy !== null} onClick={sync}>
+          {busy === 'sync'
+            ? t('admin-syncing', { defaultValue: 'Syncing' })
+            : t('admin-sync', { defaultValue: 'Sync' })}
+        </button>
+        <button
+          type="button"
+          className="dl-btn dl-btn--quiet dl-btn--sm dl-btn--danger"
+          disabled={busy !== null}
+          onClick={remove}
+        >
+          {t('admin-remove', { defaultValue: 'Remove' })}
+        </button>
+        <span className="dl-muted dl-editor__sync">
+          {id.lastSyncError
+            ? t('admin-sync-error', { defaultValue: 'Last sync failed' })
+            : id.lastSyncedAt
+              ? t('admin-sync-at', { defaultValue: 'Synced {{when}}', when: f.relative(id.lastSyncedAt) })
+              : t('admin-sync-never', { defaultValue: 'Not synced yet' })}
+        </span>
+      </div>
+    </form>
+  );
+}
+
+/** How much ranked, unranked and Street Brawl games count toward impact. */
+export function WeightsPanel({ weights }: { weights: ModeWeights }) {
+  const { t } = useTranslation('deadlock');
+  const refusal = useRefusalText();
+  const refresh = useRefresh();
+  const uid = useId();
+  const [form, setForm] = useState<Record<ImpactMode, string>>({
+    ranked: String(weights.ranked),
+    unranked: String(weights.unranked),
+    brawl: String(weights.brawl),
+  });
+  const [busy, setBusy] = useState(false);
+  const labels: Record<ImpactMode, { name: string; help: string }> = {
+    ranked: {
+      name: t('weight-ranked', { defaultValue: 'Ranked' }),
+      help: t('weight-ranked-help', { defaultValue: 'Ranked and placement games.' }),
+    },
+    unranked: {
+      name: t('weight-unranked', { defaultValue: 'Unranked' }),
+      help: t('weight-unranked-help', { defaultValue: 'Matchmade 6v6 games that do not move rank.' }),
+    },
+    brawl: {
+      name: t('weight-brawl', { defaultValue: 'Street Brawl' }),
+      help: t('weight-brawl-help', {
+        defaultValue: 'The short 4v4 mode. Its figures run high, so it is judged apart.',
+      }),
+    },
+  };
+  const parsed = Object.fromEntries(IMPACT_MODES.map((m) => [m, Number(form[m])])) as ModeWeights;
+  const valid = IMPACT_MODES.every((m) => form[m].trim() !== '' && parsed[m] >= 0 && parsed[m] <= MAX_MODE_WEIGHT);
+  const dirty = IMPACT_MODES.some((m) => parsed[m] !== weights[m]);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!valid) return;
+    setBusy(true);
+    try {
+      await api(deadlockSettingsApi, { body: { weights: parsed } });
+      toast.success(t('weights-saved', { defaultValue: 'Impact weights saved.' }));
+      await refresh();
+    } catch (err) {
+      toast.error(refusal(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="dl-section dl-panel dl-admin" aria-labelledby={`${uid}-title`}>
+      <h2 className="dl-h2" id={`${uid}-title`}>
+        {t('weights-title', { defaultValue: 'How games count toward impact' })}
+        <small>{t('admin-only', { defaultValue: 'Admins only' })}</small>
+      </h2>
+      <p className="dl-muted dl-admin__help dl-admin__help--lead">
+        {t('weights-help', {
+          defaultValue:
+            'Each kind of game is scored on its own, against the others who played it, then the scores are blended by games played times these weights. 1 counts in full, 0.5 half, 0 leaves the kind out; up to {{max}}.',
+          max: MAX_MODE_WEIGHT,
+        })}
+      </p>
+      <form className="dl-weights" onSubmit={save}>
+        <div className="dl-editor__fields">
+          {IMPACT_MODES.map((m) => (
+            <div className="dl-field" key={m}>
+              <label className="dl-label" htmlFor={`${uid}-${m}`}>
+                {labels[m].name}
+              </label>
+              <input
+                id={`${uid}-${m}`}
+                name={`weight-${m}`}
+                className="dl-input"
+                type="number"
+                inputMode="decimal"
+                min={0}
+                max={MAX_MODE_WEIGHT}
+                step={0.05}
+                value={form[m]}
+                onChange={(e) => setForm((v) => ({ ...v, [m]: e.target.value }))}
+                aria-describedby={`${uid}-${m}-help`}
+                required
+              />
+              <span className="dl-muted dl-editor__count" id={`${uid}-${m}-help`}>
+                {labels[m].help}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="dl-row-admin">
+          <button type="submit" className="dl-btn dl-btn--brass" disabled={busy || !valid || !dirty}>
+            {busy ? t('admin-saving', { defaultValue: 'Saving' }) : t('weights-save', { defaultValue: 'Save weights' })}
+          </button>
+          <button
+            type="button"
+            className="dl-btn dl-btn--quiet"
+            disabled={busy}
+            onClick={() =>
+              setForm({
+                ranked: String(DEFAULT_MODE_WEIGHTS.ranked),
+                unranked: String(DEFAULT_MODE_WEIGHTS.unranked),
+                brawl: String(DEFAULT_MODE_WEIGHTS.brawl),
+              })
+            }
+          >
+            {t('weights-defaults', { defaultValue: 'Use the defaults' })}
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }

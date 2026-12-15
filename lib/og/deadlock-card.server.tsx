@@ -3,8 +3,8 @@
  * (`/api/og/deadlock-player/$accountId`) and a match (`/api/og/deadlock-match/$matchId`).
  *
  * They keep the tracker's own look, as the full-screen apps do on the site (L8; the med and deeplink cards are the
- * precedent): the patina-green night, parchment ink, brass rules, the RMHLOCK wordmark in Cinzel, every figure in
- * Sofia Sans Extra Condensed, a hero's torn-paper collage behind the words and the hero's painted card cut to the
+ * precedent): the patina-green night, parchment ink, brass rules, the RMHLOCK wordmark in VALVE Oracle, every figure
+ * in VALVE Pulp, a hero's torn-paper collage behind the words and the hero's painted card cut to the
  * game's card frame (`public/sprites/deadlock/frame/`), in brass. Dark only, as the tracker is.
  *
  * What a card says is what its page says, never more: the stack card names the leader the stack page leads with (today
@@ -22,11 +22,17 @@ import satori from '@/lib/og/satori.server';
 import { lruL1 } from '@/lib/cached.server';
 import { orFallback } from '@/lib/errors/settle';
 import { dedupeOgRender, svgToPng } from './render.server';
-import { deadlockFontFaces, OG_FONT_CINZEL, OG_FONT_SOFIA_XC } from './fonts.server';
+import { deadlockFontFaces, OG_FONT_VALVE_ORACLE, OG_FONT_VALVE_PULP } from './fonts.server';
 import { loadOgImage, readImageSource } from './media.server';
 import { truncate } from './shared.server';
 import { ART_BASE, HERO_ART, RANK_ART_TIERS } from '@features/deadlock/engine/art';
-import { impactBoard, type ImpactKey } from '@features/deadlock/engine/impact';
+import {
+  leadFigure,
+  modeImpactBoard,
+  MODE_NAMES_EN,
+  type ImpactInput,
+  type ImpactKey,
+} from '@features/deadlock/engine/impact';
 import { MATCH_MODE } from '@features/deadlock/engine/stats';
 import type {
   MatchBoard,
@@ -86,7 +92,7 @@ function minGames(win: WindowKey): number {
 }
 
 /** A player's strongest impact figure, as the stack page words it (`useImpactFigure`). */
-export function impactFigure(key: ImpactKey | null, s: Summary): { value: string; unit: string } {
+export function impactFigure(key: ImpactKey | null, s: ImpactInput): { value: string; unit: string } {
   switch (key) {
     case 'avgAssists':
       return { value: en(s.avgAssists, 1), unit: 'assists a game' };
@@ -278,7 +284,7 @@ function frame(collage: string | null, children: React.ReactNode[]): React.React
         height: H,
         backgroundColor: P.bg,
         color: P.text,
-        fontFamily: OG_FONT_SOFIA_XC,
+        fontFamily: OG_FONT_VALVE_PULP,
       }}
     >
       {collage ? (
@@ -345,7 +351,7 @@ function topBar(kicker: string): React.ReactElement {
         <div
           style={{
             display: 'flex',
-            fontFamily: OG_FONT_CINZEL,
+            fontFamily: OG_FONT_VALVE_ORACLE,
             fontWeight: 800,
             fontSize: 36,
             letterSpacing: 5,
@@ -496,7 +502,7 @@ const DEFAULT_BACKDROP = 1;
 /** What the stack card draws, as data. Exported for tests. */
 export function stackCardModel(o: StackOverview, fallback: StackCardFallback) {
   const pick = (win: WindowKey) => {
-    const board = impactBoard<StackMemberCard>(o.members, (m) => m.windows[win], minGames(win));
+    const board = modeImpactBoard<StackMemberCard>(o.members, (m) => m.impact[win], o.impactWeights, minGames(win));
     return board[0] ? { win, board, top: board[0] } : null;
   };
   const lead = pick('today') ?? pick('week');
@@ -523,7 +529,9 @@ export function stackCardModel(o: StackOverview, fallback: StackCardFallback) {
   const { win, board, top } = lead;
   const member = top.item;
   const s = o.totals[win];
-  const fig = impactFigure(top.best, member.windows[win]);
+  const lf = leadFigure(top, member.impact[win]);
+  const base = lf.input ? impactFigure(lf.key, lf.input) : impactFigure(null, member.windows[win]);
+  const fig = lf.mode ? { ...base, unit: `${base.unit} in ${MODE_NAMES_EN[lf.mode]}` } : base;
   const name = member.identity.name;
   const title =
     win === 'today'

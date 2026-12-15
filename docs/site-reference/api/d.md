@@ -41,7 +41,9 @@ See the [API inventory](../api.md) for how to read the tables.
 | `/api/deadlock/members/:accountId/sync` | `POST` | `features/deadlock/api/deadlock.members.$accountId.sync.server.ts` |
 | `/api/deadlock/players/:accountId` | `GET` | `features/deadlock/api/deadlock.players.$accountId.server.ts` |
 | `/api/deadlock/players/:accountId/matches` | `GET` | `features/deadlock/api/deadlock.players.$accountId.matches.server.ts` |
+| `/api/deadlock/settings` | `PUT` | `features/deadlock/api/deadlock.settings.server.ts` |
 | `/api/deadlock/stack` | `GET` | `features/deadlock/api/deadlock.stack.server.ts` |
+| `/api/deadlock/stack/order` | `PUT` | `features/deadlock/api/deadlock.stack.order.server.ts` |
 
 ## `/api/delight`
 

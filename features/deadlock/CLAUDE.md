@@ -8,17 +8,17 @@ other account, and writes a daily AI briefing on the stack's games.
 
 ## Where things are
 
-| Part            | Files                                                                                                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tables          | `prisma/schema/deadlock.prisma`: stack members, players, one row per player per match, one briefing per day                                    |
-| Upstream reads  | `engine/upstream.server.ts`: the community API at `api.deadlock-api.com` (open, no key) and Steam's profile XML for vanity URLs                |
-| Sync job        | `engine/sync.server.ts`: pg-boss cron `deadlock.sync` in the `jobs` worker, every 15 minutes (`7-59/15`), registered in `server/jobs/index.ts` |
-| Derived figures | `engine/stats.ts` (pure, tested in `engine/__tests__/`)                                                                                        |
-| Page data       | `engine/read.server.ts`: the stack overview (cached 60 s, tag `deadlock`), player reports, match boards                                        |
-| Briefing        | `engine/briefing.server.ts`: facts computed from stored games, then `aiChat` (DeepSeek Flash) writes the text                                  |
-| Admin           | `engine/admin.server.ts` and the `deadlock.members*` endpoints (`auth: 'admin'`)                                                               |
-| Endpoints       | `engine/deadlock.contract.ts`, `api/*.server.ts` (run `pnpm api:routes` after adding one)                                                      |
-| UI              | `ui/`, routes `app/routes/deadlock.tsx` and `app/routes/deadlock/`                                                                             |
+| Part            | Files                                                                                                                                            |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tables          | `prisma/schema/deadlock.prisma`: stack members, players, one row per player per match, one briefing per day                                      |
+| Upstream reads  | `engine/upstream.server.ts`: the community API at `api.deadlock-api.com` (open, no key); Steam ids, custom URLs and profiles via `lib/steam`     |
+| Sync job        | `engine/sync.server.ts`: pg-boss cron `deadlock.sync` in the `jobs` worker, every 15 minutes (`7-59/15`), registered in `server/jobs/index.ts`   |
+| Derived figures | `engine/stats.ts` and `engine/impact.ts` (pure, tested in `engine/__tests__/`)                                                                   |
+| Page data       | `engine/read.server.ts`: the stack overview (cached 60 s, tag `deadlock`), player reports, match boards                                          |
+| Briefing        | `engine/briefing.server.ts`: facts computed from stored games, then `aiChat` (DeepSeek Flash) writes the text                                    |
+| Admin           | `engine/admin.server.ts`, the `deadlock.members*`, `deadlock.stack.order` and `deadlock.settings` endpoints (`auth: 'admin'`), `/deadlock/stack` |
+| Endpoints       | `engine/deadlock.contract.ts`, `api/*.server.ts` (run `pnpm api:routes` after adding one)                                                        |
+| UI              | `ui/`, routes `app/routes/deadlock.tsx` and `app/routes/deadlock/` (`/deadlock` stats, `/deadlock/stack` members and editing)                    |
 
 ## Rules the code depends on
 
@@ -26,7 +26,17 @@ other account, and writes a daily AI briefing on the stack's games.
   (`liveSource`), never written. Removing a member keeps their stored games, so adding them back resumes.
 - **A win** is `match_result === player_team`; the upstream `player_match_outcome` is 0 for many old matches.
 - **Which games count.** Figures are over matchmade games: game mode 1 (6v6) and match mode unranked, ranked or
-  placement (`isMatchmade`). Private lobbies, bots and Street Brawl are listed in the history but not counted.
+  placement (`isMatchmade`). Private lobbies, bots and Street Brawl are listed in the history but not counted, except
+  that impact also weighs matchmade Street Brawl games (below).
+- **The stack page.** `/deadlock/stack` (`ui/StackRoster.tsx`, `ui/StackAdmin.tsx`) lists the members in the order an
+  admin set (`sortOrder`) with their callsign and bio, for everyone. An admin edits there, not on the stats page: each
+  member's display name, callsign (`nickname`) and bio, the order, sync and remove, the add form, and the impact
+  weights. The player page links an admin to the member's card (`#member-<accountId>`).
+- **Impact by kind of game** (`engine/impact.ts`). Ranked (with placement), unranked and Street Brawl games
+  (`impactMode`) are scored apart, each player against the others who played that kind, then blended by games played
+  times the kind's weight. The weights live in the one `DeadlockSettings` row (defaults 1, 0.7, 0.3; 0 leaves a kind
+  out) and ride on the stack overview, so the page, the OG card and the briefing rank alike. The other figures on the
+  page stay 6v6 matchmade.
 - **Rank.** A badge is `tier * 10 + subrank`. `ranked_delta` is rank points, not subranks.
 - **Scoreboard detail** (damage, healing, accuracy, MVP, items) comes from `/v1/matches/{id}/metadata`, about 750 KB a
   match, so each sync fetches at most 24, for the last 21 days only. Per-minute damage figures are over those games.
@@ -37,9 +47,15 @@ other account, and writes a daily AI briefing on the stack's games.
   in dev and 404s in production. `engine/assets.server.ts` serves those files and sends anything newer, and Steam
   avatars, through `/api/deadlock/img`, which only fetches the hosts in `engine/img.ts` (`CREDITS.md`).
 - **Profiles** (name, avatar, profile link, country) come from the Steam Web API's `GetPlayerSummaries` when
-  `STEAM_API_KEY` is set, and from the community API for any account Steam gives no avatar. Vanity names resolve through
-  `ResolveVanityURL` with the key, then the public profile XML. The key is in every request URL: never log a Steam URL
-  or put one in an error.
+  `STEAM_API_KEY` is set, and from the community API for any account Steam gives no avatar. Steam ids in every form,
+  custom profile links and bare custom names are read by the shared `lib/steam` (`ids.ts` client-safe,
+  `web-api.server.ts` for `ResolveVanityURL` and summaries); a new Steam feature uses it too. The key is in every
+  request URL: never log a Steam URL or put one in an error.
+- **Type.** Valve's own faces, from the game (`app/fonts/deadlock.css`, files in `app/fonts/valve/`, recorded in
+  `app/fonts/CREDITS.md`): VALVE Oracle (`--dl-display`) for the wordmark, titles, names and headings, VALVE Pulp's
+  small caps (`--dl-figure`) for figures, labels and buttons, and the site's body face (PP Neue Montreal unless the
+  reader chose another) for long text. Both are preloaded and `swap` behind metric-matched fallbacks. Pulp's digits are
+  proportional, so table numbers (`.dl-num`) stay in the body face. Pages carry no kicker line above the title.
 - **Motion.** Everything that animates is CSS on transform and opacity and runs once, except the souls rising behind
   today's leader: `engine/souls.ts` (pure, tested) drawn by `ui/souls.worker.ts` on an OffscreenCanvas at 30 Hz, started
   and stopped by `ui/useSouls.ts` (off screen, hidden or unfocused tab, Still, reduced motion). The main thread requests

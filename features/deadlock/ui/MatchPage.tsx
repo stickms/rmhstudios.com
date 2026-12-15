@@ -30,7 +30,6 @@ function Board({ board }: { board: MatchBoard }) {
   return (
     <>
       <section className="dl-hero dl-rise" aria-labelledby="dl-match-title">
-        <p className="dl-kicker">{t('match-kicker', { defaultValue: 'After-action report' })}</p>
         <h1 className="dl-title" id="dl-match-title">
           {t('match-title', { defaultValue: 'Match {{id}}', id: board.matchId })}
         </h1>

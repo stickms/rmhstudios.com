@@ -8,6 +8,12 @@ model DeadlockStackMember {
   accountId   Int      @id
   /// Shown instead of the Steam persona name when set.
   displayName String?  @db.VarChar(48)
+  /// A callsign shown beside the name ("The Hammer"), set by an admin.
+  nickname    String?  @db.VarChar(32)
+  /// A line or two about the member, shown on the stack page and their player page.
+  bio         String?  @db.VarChar(240)
+  /// Where the member sits on the stack page; lower first, then the order they were added.
+  sortOrder   Int      @default(0)
   addedById   String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -15,6 +21,19 @@ model DeadlockStackMember {
   player DeadlockPlayer @relation(fields: [accountId], references: [accountId], onDelete: Cascade)
 
   @@map("deadlock_stack_member")
+}
+
+/// The tracker's admin settings: one row, id 1. Missing means the defaults in `engine/impact.ts`.
+model DeadlockSettings {
+  id             Int      @id @default(1)
+  /// How much a game of each kind counts toward impact, 0 to 2 (0 leaves the kind out).
+  rankedWeight   Float    @default(1)
+  unrankedWeight Float    @default(0.7)
+  brawlWeight    Float    @default(0.3)
+  updatedById    String?
+  updatedAt      DateTime @updatedAt
+
+  @@map("deadlock_settings")
 }
 
 /// One Steam account's profile and aggregates, as of its last sync.
