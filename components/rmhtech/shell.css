@@ -302,10 +302,8 @@
   border: 0;
   background: var(--p-rule);
 }
-@media (prefers-reduced-motion: reduce) {
-  .ai-spike-run {
-    display: none;
-  }
+.ai-spike-run:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  display: none;
 }
 
 /* Still, the Globe motion setting (design.md section 1, `motionStill()`): the page is still and complete. The spike rule
@@ -709,32 +707,30 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-index[data-state='closing'] {
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .ai-index[data-state='open'] {
-    animation-name: ai-sheet-down;
-    animation-duration: 460ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .ai-index[data-state='closing'] {
-    animation-name: ai-sheet-up;
-    animation-duration: 300ms;
-    animation-timing-function: var(--ai-menu-ease-in);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .ai-index[data-state='open'] :is(.ai-index-h, .ai-index-row, .ai-index-cta) {
-    animation-name: ai-index-in;
-    animation-duration: 520ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-    animation-delay: calc(70ms + var(--i, 0) * 18ms);
-  }
-  html:not([data-jelly-motion='still']) .ai-index[data-state='closing'] :is(.ai-index-h, .ai-index-row, .ai-index-cta) {
-    animation-name: ai-index-out;
-    animation-duration: 160ms;
-    animation-timing-function: ease-out;
-    animation-fill-mode: both;
-  }
+html:not([data-jelly-motion='still']) .ai-index[data-state='open'] {
+  animation-name: ai-sheet-down;
+  animation-duration: 460ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .ai-index[data-state='closing'] {
+  animation-name: ai-sheet-up;
+  animation-duration: 300ms;
+  animation-timing-function: var(--ai-menu-ease-in);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .ai-index[data-state='open'] :is(.ai-index-h, .ai-index-row, .ai-index-cta) {
+  animation-name: ai-index-in;
+  animation-duration: 520ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
+  animation-delay: calc(70ms + var(--i, 0) * 18ms);
+}
+html:not([data-jelly-motion='still']) .ai-index[data-state='closing'] :is(.ai-index-h, .ai-index-row, .ai-index-cta) {
+  animation-name: ai-index-out;
+  animation-duration: 160ms;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
 }
 @keyframes ai-sheet-down {
   from {
@@ -776,35 +772,31 @@ html[data-jelly-motion='still'] .tmc-root *::after {
 .ai-bar-btn[aria-expanded='true'] .ai-burger-x {
   opacity: 1;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .ai-bar-btn > svg {
-    transition-property: opacity, transform;
-    transition-duration: 240ms, 360ms;
-    transition-timing-function: ease, var(--ai-menu-ease);
-  }
-  html:not([data-jelly-motion='still']) .ai-burger-x {
-    transform: rotate(-90deg) scale(0.6);
-  }
-  html:not([data-jelly-motion='still']) .ai-bar-btn[aria-expanded='true'] .ai-burger-menu {
-    transform: rotate(90deg) scale(0.6);
-  }
-  html:not([data-jelly-motion='still']) .ai-bar-btn[aria-expanded='true'] .ai-burger-x {
-    transform: none;
-  }
+html:not([data-jelly-motion='still']) .ai-bar-btn > svg {
+  transition-property: opacity, transform;
+  transition-duration: 240ms, 360ms;
+  transition-timing-function: ease, var(--ai-menu-ease);
+}
+html:not([data-jelly-motion='still']) .ai-burger-x {
+  transform: rotate(-90deg) scale(0.6);
+}
+html:not([data-jelly-motion='still']) .ai-bar-btn[aria-expanded='true'] .ai-burger-menu {
+  transform: rotate(90deg) scale(0.6);
+}
+html:not([data-jelly-motion='still']) .ai-bar-btn[aria-expanded='true'] .ai-burger-x {
+  transform: none;
 }
 
 /* a press: buttons and pills give a little under the finger, then spring back (transform, 120ms down and the pen's
    300ms back) */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .tmc-root :is(.ai-btn, .ai-bar-btn, .ai-index-cta, .ai-brand) {
-    transition-property: background-color, color, border-color, box-shadow, transform;
-    transition-duration: var(--ai-pen-dur);
-    transition-timing-function: var(--ai-pen-ease);
-  }
-  html:not([data-jelly-motion='still']) .tmc-root :is(.ai-btn, .ai-bar-btn, .ai-index-cta, .ai-brand):active {
-    transform: scale(0.96);
-    transition-duration: 120ms;
-  }
+html:not([data-jelly-motion='still']) .tmc-root :is(.ai-btn, .ai-bar-btn, .ai-index-cta, .ai-brand) {
+  transition-property: background-color, color, border-color, box-shadow, transform;
+  transition-duration: var(--ai-pen-dur);
+  transition-timing-function: var(--ai-pen-ease);
+}
+html:not([data-jelly-motion='still']) .tmc-root :is(.ai-btn, .ai-bar-btn, .ai-index-cta, .ai-brand):active {
+  transform: scale(0.96);
+  transition-duration: 120ms;
 }
 
 /* ── footer: small print on the light ground, and the memorial line ───── */

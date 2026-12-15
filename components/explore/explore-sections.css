@@ -301,12 +301,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .xs-art,
-  .xs-art:active {
-    transition: none;
-    transform: none;
-  }
+.xs-art:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .xs-art:active:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
+  transform: none;
 }
 html[data-jelly-motion='still'] .xs-art:active {
   transform: none;

@@ -192,10 +192,8 @@
 .nm-cells.is-armed:not(.is-on) {
   opacity: 0.14;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .nm-cells.is-on {
-    animation: nm-on 600ms steps(4, end);
-  }
+html:not([data-jelly-motion='still']) .nm-cells.is-on {
+  animation: nm-on 600ms steps(4, end);
 }
 @keyframes nm-on {
   from {

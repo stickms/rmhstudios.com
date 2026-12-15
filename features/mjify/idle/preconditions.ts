@@ -62,7 +62,7 @@ export function idlePreconditionsOk(): boolean {
   if (typingInProgress()) return false;
   if (Math.min(root.clientWidth, root.clientHeight) < IDLE_MIN_VIEWPORT) return false;
   if (motionStill()) return false;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (motionStill()) return false;
   if (isLowEndCapability()) return false;
   if (prefersLessData()) return false;
   // A fixed layer touching a landscape iOS Safari bar tints it (ios-edge-contract).

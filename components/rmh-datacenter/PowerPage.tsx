@@ -24,6 +24,7 @@ import {
 import { DcLink, PanelHead } from './chrome';
 import { Segment, type Feed, type DrawingLabels } from './PowerDrawing';
 import { useCampusNames } from './useCampusNames';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** Stated delay before the generator takes the load. */
 const GEN_DELAY_MS = 2400;
@@ -103,7 +104,7 @@ export default function PowerPage() {
       return;
     }
     setFeed('lost');
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionStill();
     timer.current = window.setTimeout(() => setFeed('gen'), reduced ? 0 : GEN_DELAY_MS);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
@@ -119,7 +120,7 @@ export default function PowerPage() {
     return () => mq.removeEventListener('change', on);
   }, []);
   useEffect(() => {
-    if (!wide || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!wide || motionStill()) return;
     const sc = scene.current;
     const tr = track.current;
     if (!sc || !tr) return;

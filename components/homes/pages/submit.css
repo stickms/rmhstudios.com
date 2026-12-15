@@ -74,8 +74,6 @@
 .sg-lede { margin: 0 0 18px; max-inline-size: 36ch; font-size: 18px; line-height: 1.45; }
 .hm-p-submit a.sg-btn { color: #fff; }
 .hm-p-submit a.sg-btn-quiet { color: var(--p-ink); }
-
-@media (prefers-reduced-motion: reduce) { .sg-board { animation: none; } }
 html[data-jelly-motion='still'] .sg-board { animation: none; }
 
 /* ── a phone: the sign is a strip under the bar that stays while the form scrolls ── */

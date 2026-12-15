@@ -10,7 +10,7 @@
    Scoped under `.kowloon-knockout .kk-menu` so the shared `.neon-button`
    (character select, lobby, results) keeps its own look. Motion is CSS-only
    transform/opacity at well under 1 Hz: rain drift, haze drift, one footer
-   breath. All of it stops under prefers-reduced-motion.
+   breath. All of it stops under the site's Still motion setting.
    ============================================================ */
 
 .kowloon-knockout .kk-menu {
@@ -894,10 +894,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .kowloon-knockout .kk-rain,
-  .kowloon-knockout .kk-haze,
-  .kowloon-knockout .kk-menu .menu-footer {
-    animation: none;
-  }
+.kowloon-knockout:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .kk-rain,
+  .kowloon-knockout:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .kk-haze,
+  .kowloon-knockout:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .kk-menu .menu-footer{
+  animation: none;
 }

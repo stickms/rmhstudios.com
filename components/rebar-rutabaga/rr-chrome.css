@@ -414,10 +414,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rrx-wipe {
-    display: none;
-  }
+.rrx-wipe:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  display: none;
 }
 
 /* ── 404 and error: a pearl has rolled off the end of the bar ─────────── */
@@ -457,10 +455,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rrx-status .rrx-pearl {
-    animation: none;
-  }
+.rrx-status:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rrx-pearl {
+  animation: none;
 }
 
 .rrx-status h1 {

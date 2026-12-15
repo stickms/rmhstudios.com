@@ -20,6 +20,7 @@ import { useCollections } from './copy';
 import { FLink } from './shared';
 import { FashionPlate } from './FashionPlate';
 import { PLATES, SILKS } from './plates';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** Twenty-four points of rose for the fireworks of Fêtes de nuit: fixed, so server and client agree. */
 const STARS = Array.from({ length: 24 }, (_, i) => ({
@@ -34,12 +35,7 @@ function useEnter() {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (
-      !el ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      typeof IntersectionObserver === 'undefined'
-    )
-      return;
+    if (!el || motionStill() || typeof IntersectionObserver === 'undefined') return;
     if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
     el.setAttribute('data-pending', 'true');
     const io = new IntersectionObserver(

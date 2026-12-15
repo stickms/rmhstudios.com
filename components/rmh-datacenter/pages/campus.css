@@ -576,9 +576,7 @@
   font: 500 11px var(--cm-mono);
   fill: var(--dcp-muted);
 }
-@media (prefers-reduced-motion: reduce) {
-  .cm-btn,
-  .cm-pager-link {
-    transition: none;
-  }
+.cm-btn:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+.cm-pager-link:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
 }

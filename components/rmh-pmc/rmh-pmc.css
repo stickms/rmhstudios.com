@@ -159,8 +159,8 @@
 }
 @keyframes rmhp-wipe { from { transform: translateX(0); } to { transform: translateX(100%); } }
 @keyframes rmhp-fade { from { opacity: 1; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .rmhp-root .rmhp-wipe { animation: rmhp-fade 120ms linear both; }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rmhp-wipe {
+  animation: rmhp-fade 120ms linear both;
 }
 
 /* ── media: background video, stills, page hero ── */
@@ -193,7 +193,9 @@
 /* ── WebGL effects (motion/webgl/mount.ts): the canvas is added by script, fades in after its second frame ── */
 .rmhp-root .fx-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 600ms ease; pointer-events: none; }
 .rmhp-root .fx-canvas[data-live='true'] { opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .rmhp-root .fx-canvas { transition: none; } }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .fx-canvas {
+  transition: none;
+}
 
 /* ── closing band: the foot of a page (shared.tsx ClosingBand, motion/Tunnel.tsx) ── */
 .rmhp-root .closing { background: var(--p-black); }
@@ -215,11 +217,11 @@
    allowed: a no-JS visit shows every picture whole. Aperture.tsx adds
    .ap-armed on mount and .ap-open when its opening ends; if the script never
    arrives, the failsafe opens the shutter after 3s. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .rmhp-root .ap:not(.ap-open) { clip-path: inset(47% 0% 47% 0%); }
-  .rmhp-root .ap:not(.ap-open) > .ap-in { transform: scale(1.15); }
-  .rmhp-root .ap:not(.ap-armed):not(.ap-open) { animation: ap-failsafe 0.6s ease 3s forwards; }
-  .rmhp-root .ap:not(.ap-armed):not(.ap-open) > .ap-in { animation: ap-failsafe-in 0.6s ease 3s forwards; }
+@media (scripting: enabled) {
+  .rmhp-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ap:not(.ap-open) { clip-path: inset(47% 0% 47% 0%); }
+  .rmhp-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ap:not(.ap-open) > .ap-in { transform: scale(1.15); }
+  .rmhp-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ap:not(.ap-armed):not(.ap-open) { animation: ap-failsafe 0.6s ease 3s forwards; }
+  .rmhp-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ap:not(.ap-armed):not(.ap-open) > .ap-in { animation: ap-failsafe-in 0.6s ease 3s forwards; }
 }
 @keyframes ap-failsafe { to { clip-path: inset(0% 0% 0% 0%); } }
 @keyframes ap-failsafe-in { to { transform: scale(1); } }
@@ -230,8 +232,8 @@
 .rmhp-root .rx-bar { position: absolute; inset: 0; background: var(--p-white); will-change: transform; }
 
 /* Reduced motion shows posters only: the server HTML autoplays the footage before scripts can say otherwise. */
-@media (prefers-reduced-motion: reduce) {
-  .rmhp-root .bgv-video { display: none; }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .bgv-video {
+  display: none;
 }
 
 /* ── cursor ── */
@@ -380,12 +382,12 @@
 .rmhp-root .unit.is-3d .unit-back::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(22, 24, 26, 0.8), rgba(22, 24, 26, 0.94)), var(--unit-img, none) center / cover no-repeat; }
 .rmhp-root .unit.is-3d .unit-line { font-size: 20px; font-size: clamp(18px, 6cqi, 26px); }
 .rmhp-root .unit.is-3d .unit-body { font-size: 15px; font-size: clamp(14px, 4.4cqi, 18px); line-height: 1.5; max-width: none; }
-@media (prefers-reduced-motion: no-preference) {
-  .rmhp-root .unit.is-3d { transition: --unit-turn 800ms cubic-bezier(0.34, 1.45, 0.5, 1); }
+.rmhp-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .unit.is-3d {
+  transition: --unit-turn 800ms cubic-bezier(0.34, 1.45, 0.5, 1);
 }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) {
   /* Hover only leans the card, as a cue that it turns; a click turns it. */
-  .rmhp-root .unit.is-3d[data-flipped='false']:hover { --unit-turn: -0.055; }
+  .rmhp-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .unit.is-3d[data-flipped='false']:hover { --unit-turn: -0.055; }
 }
 
 /* === Home === */
@@ -527,8 +529,8 @@
   .rmhp-root a.cta-line:hover, .rmhp-root a.cta-line:focus-visible { background: transparent; color: var(--p-black); }
   .rmhp-root a.cta-ink:hover, .rmhp-root a.cta-ink:focus-visible { background: var(--p-white); color: var(--p-white); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rmhp-root a.cta, .rmhp-root a.cta::before { transition: none; }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) a.cta, .rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) a.cta::before {
+  transition: none;
 }
 
 /* === Roster hover preview and quiet row state (motion/HoverPreview.tsx, CapabilitiesPage) === */
@@ -546,9 +548,11 @@
   :where([dir='rtl']) .rmhp-root .roster-row:hover .roster-name { transform: translateX(-12px); }
   .rmhp-root .roster-list:has(.roster-row:hover) .roster-row:not(:hover):not(:focus-visible) .roster-name { color: var(--p-concrete); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rmhp-root .roster-row, .rmhp-root .roster-name { transition: none; }
-  .rmhp-root .roster-row:hover .roster-name { transform: none; }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .roster-row, .rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .roster-name {
+  transition: none;
+}
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .roster-row:hover .roster-name {
+  transform: none;
 }
 
 /* === Menu choreography (MenuOverlay and Nav toggle in shared.tsx, motion/menu-math.ts) === */
@@ -560,14 +564,14 @@
 .rmhp-root .menu-pics { position: fixed; inset-block: 0; inset-inline-end: 0; width: clamp(0px, 100% - 900px, 42%); z-index: 0; background: var(--p-black); pointer-events: none; }
 .rmhp-root .menu-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; clip-path: inset(100% 0 0 0); transition: clip-path 600ms cubic-bezier(0.77, 0, 0.18, 1); }
 .rmhp-root .menu-pic[data-active='true'] { clip-path: inset(0); }
-@media (prefers-reduced-motion: reduce) {
-  .rmhp-root .menu-pic { transition: none; }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .menu-pic {
+  transition: none;
 }
 .rmhp-root .nav-toggle-label { display: inline-block; }
 .rmhp-root .nav-toggle-label.is-swap { animation: rmhp-toggle-swap 220ms cubic-bezier(0.77, 0, 0.18, 1) both; }
 @keyframes rmhp-toggle-swap { from { transform: translateY(60%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .rmhp-root .nav-toggle-label.is-swap { animation: none; }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .nav-toggle-label.is-swap {
+  animation: none;
 }
 
 /* keep the scroll cue (and its focus ring) visible while it has keyboard focus, even after the hero scrub fades it */
@@ -581,8 +585,8 @@
 @media (hover: hover) and (pointer: fine) {
   .rmhp-root .footer-brand-glyph:hover { color: var(--p-sodium); transition: color 80ms ease-out 0s; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rmhp-root .footer-brand-glyph, .rmhp-root .footer-brand-glyph:hover { transition: none; }
+.rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .footer-brand-glyph, .rmhp-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .footer-brand-glyph:hover {
+  transition: none;
 }
 
 /* ── hero scroll-out (effect 6): the footage becomes a framed plate; still parallax ── */

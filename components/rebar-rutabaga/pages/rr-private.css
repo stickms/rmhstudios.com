@@ -405,14 +405,12 @@
     max-inline-size: 640px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rp-place,
-  .rp-candle,
-  .rp-tables,
-  .rp-ruler {
-    transition: none;
-  }
-  .rp-place-in {
-    animation: none;
-  }
+.rp-place:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .rp-candle:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .rp-tables:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .rp-ruler:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
+}
+.rp-place-in:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  animation: none;
 }

@@ -184,10 +184,8 @@
 .rmhc-root .rc-menu-foot a:hover {
   color: var(--rc-ink);
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-menu-name {
-    transition: font-stretch 240ms var(--rc-ease);
-  }
+html:not([data-jelly-motion='still']) .rmhc-root .rc-menu-name {
+  transition: font-stretch 240ms var(--rc-ease);
 }
 .rmhc-root .rc-menu-row:hover .rc-menu-name,
 .rmhc-root .rc-menu-row:focus-visible .rc-menu-name {
@@ -641,12 +639,10 @@ html[lang='ar'] .rmhc-root .rc-endp {
 }
 
 /* The bars' change of ground (paper to deep and back) eases over 280ms: the tint (glass.css) and the text. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root :is(.rc-top, .rc-cap),
-  html:not([data-jelly-motion='still']) .rmhc-root :is(.rc-top-link, .rc-brand, .rc-cap-chap, .rc-cap-read) {
-    transition:
-      --rc-bar-tint 280ms var(--rc-ease),
-      background-color 280ms var(--rc-ease),
-      color 280ms var(--rc-ease);
-  }
+html:not([data-jelly-motion='still']) .rmhc-root :is(.rc-top, .rc-cap),
+html:not([data-jelly-motion='still']) .rmhc-root :is(.rc-top-link, .rc-brand, .rc-cap-chap, .rc-cap-read) {
+  transition:
+    --rc-bar-tint 280ms var(--rc-ease),
+    background-color 280ms var(--rc-ease),
+    color 280ms var(--rc-ease);
 }

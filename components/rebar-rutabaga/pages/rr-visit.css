@@ -257,13 +257,11 @@
   stroke: var(--rr-plate);
   stroke-width: 4;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .rv-street[data-march='true'] .rv-march-h {
-    animation: rv-march-h 2s linear infinite;
-  }
-  .rv-street[data-march='true'] .rv-march-v {
-    animation: rv-march-v 2s linear infinite;
-  }
+.rv-street[data-march='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rv-march-h {
+  animation: rv-march-h 2s linear infinite;
+}
+.rv-street[data-march='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rv-march-v {
+  animation: rv-march-v 2s linear infinite;
 }
 @keyframes rv-march-h {
   to {

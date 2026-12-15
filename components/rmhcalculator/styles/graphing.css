@@ -792,50 +792,62 @@
 
 /* ─── Motion (6.6): nothing below exists under Still or the system's reduce-motion setting ─────────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  /* A new graph: the grid and its labels fade in, the axes draw. */
-  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__grid,
-  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ticks {
-    --land-y: 0;
-    animation: rmhcalc-land var(--calc-t-answer) var(--calc-ease) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__axis {
-    animation: rmhcalc-draw var(--calc-t-arrive) var(--calc-ease) both;
-  }
-  /* Each run is drawn through its mask copy: on a linear clock across x, or the whole series on the expo curve. */
-  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ink {
-    animation: rmhcalc-draw var(--dur) linear var(--delay) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ink[data-eased] {
-    animation-timing-function: var(--calc-ease);
-  }
-  /* The pen head rides the run (SMIL): transparent until its run starts, then it fades as the pen lifts. */
-  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__head {
-    --land-x: 0;
-    --land-y: 0;
-    --land-o: 0;
-    visibility: visible;
-    animation:
-      rmhcalc-land 1ms linear var(--at) backwards,
-      rmhcalc-land var(--calc-t-exit) var(--calc-ease-exit) var(--fade-at) reverse forwards;
-  }
-  /* A series' tag lands when its pen reaches the end. */
-  html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__tag {
-    --land-y: 0;
-    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--tag-at) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-pulse {
-    animation: rmhcalc-travel var(--calc-t-travel) linear infinite var(--calc-play, running);
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-pulse[data-phase='b'] {
-    animation-delay: -2s;
-  }
-  /* The reticle follows the pointer directly; it only fades in and out. */
-  html:not([data-jelly-motion='still']) .rmhcalc-reticle {
-    transition: opacity var(--calc-t-hover) var(--calc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-domain__chevron,
-  html:not([data-jelly-motion='still']) .rmhcalc-points__toggle svg {
-    transition: rotate var(--calc-t-answer) var(--calc-ease);
-  }
+/* A new graph: the grid and its labels fade in, the axes draw. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__grid,
+html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ticks {
+  --land-y: 0;
+  animation: rmhcalc-land var(--calc-t-answer) var(--calc-ease) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__axis {
+  animation: rmhcalc-draw var(--calc-t-arrive) var(--calc-ease) both;
+}
+
+/* Each run is drawn through its mask copy: on a linear clock across x, or the whole series on the expo curve. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ink {
+  animation: rmhcalc-draw var(--dur) linear var(--delay) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__ink[data-eased] {
+  animation-timing-function: var(--calc-ease);
+}
+
+/* The pen head rides the run (SMIL): transparent until its run starts, then it fades as the pen lifts. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__head {
+  --land-x: 0;
+  --land-y: 0;
+  --land-o: 0;
+  visibility: visible;
+  animation:
+    rmhcalc-land 1ms linear var(--at) backwards,
+    rmhcalc-land var(--calc-t-exit) var(--calc-ease-exit) var(--fade-at) reverse forwards;
+}
+
+/* A series' tag lands when its pen reaches the end. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-plot[data-draw] .rmhcalc-plot__tag {
+  --land-y: 0;
+  animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--tag-at) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-pulse {
+  animation: rmhcalc-travel var(--calc-t-travel) linear infinite var(--calc-play, running);
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-pulse[data-phase='b'] {
+  animation-delay: -2s;
+}
+
+/* The reticle follows the pointer directly; it only fades in and out. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-reticle {
+  transition: opacity var(--calc-t-hover) var(--calc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-domain__chevron,
+html:not([data-jelly-motion='still']) .rmhcalc-points__toggle svg {
+  transition: rotate var(--calc-t-answer) var(--calc-ease);
 }

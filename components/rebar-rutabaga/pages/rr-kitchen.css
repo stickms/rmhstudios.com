@@ -555,17 +555,18 @@
 
 /* ── the stepped print ──────────────────────────────────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  .rp-rail[data-armed='true'] .rp-dkt {
-    clip-path: inset(0 0 100% 0);
-  }
-  .rp-rail[data-armed='true'][data-printed='true'] .rp-dkt {
-    animation: rp-print 900ms steps(12, end) both;
-    animation-delay: calc(var(--i, 0) * 140ms);
-  }
-  .rp-rail[data-armed='true'] .rp-slot {
-    --i: 0;
-  }
+.rp-rail[data-armed='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-dkt {
+  clip-path: inset(0 0 100% 0);
+}
+
+.rp-rail[data-armed='true'][data-printed='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))
+  .rp-dkt {
+  animation: rp-print 900ms steps(12, end) both;
+  animation-delay: calc(var(--i, 0) * 140ms);
+}
+
+.rp-rail[data-armed='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-slot {
+  --i: 0;
 }
 @keyframes rp-print {
   from {

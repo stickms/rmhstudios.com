@@ -113,11 +113,9 @@
   margin-block-start: clamp(48px, 7vw, 88px);
 }
 /* the first screen arrives on load, one line after another, 1s expo-out; under Still it is simply there */
-@media (prefers-reduced-motion: no-preference) {
-  .ai-hero2-in {
-    animation: ai-hero-in var(--ai-arrive-dur) var(--ai-arrive-ease) both;
-    animation-delay: calc(var(--i, 0) * 90ms + 60ms);
-  }
+.ai-hero2-in:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  animation: ai-hero-in var(--ai-arrive-dur) var(--ai-arrive-ease) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 60ms);
 }
 @keyframes ai-hero-in {
   from {
@@ -534,17 +532,15 @@
   letter-spacing: 0;
 }
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .ai-oversize-line {
-      animation-name: ai-drift;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 100%;
-    }
-    [dir='rtl'] .ai-oversize-line {
-      animation-name: ai-drift-rtl;
-    }
+  .ai-oversize-line:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+    animation-name: ai-drift;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+  [dir='rtl']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ai-oversize-line {
+    animation-name: ai-drift-rtl;
   }
 }
 @keyframes ai-drift {
@@ -605,8 +601,8 @@
   letter-spacing: 0;
 }
 @supports (animation-timeline: view()) and ((-webkit-background-clip: text) or (background-clip: text)) {
-  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-    .ai-fill {
+  @media (forced-colors: none) {
+    .ai-fill:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
       background-image: linear-gradient(to bottom, var(--p-ink) 0 45%, var(--p-mute) 55% 100%);
       background-size: 100% 220%;
       background-position: 0 100%;

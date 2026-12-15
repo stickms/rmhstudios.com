@@ -90,8 +90,6 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) [data-slot='choice-thumb'] {
-    transition: translate var(--choice-t) var(--choice-ease);
-  }
+html:not([data-jelly-motion='still']) [data-slot='choice-thumb'] {
+  transition: translate var(--choice-t) var(--choice-ease);
 }

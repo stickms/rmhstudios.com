@@ -27,8 +27,8 @@
    everywhere, tabular for every count, year and identifier. No capitals, no
    letterspacing, no small caps.
 
-   Under the site's Still motion setting (`html[data-jelly-motion='still']`)
-   and `prefers-reduced-motion`, nothing animates or transitions and every
+   Under the site's Still motion setting (`html[data-jelly-motion='still']`),
+   nothing animates or transitions and every
    stroke is drawn at rest. Nothing loops in either mode.
 
    Logical properties throughout, so Arabic mirrors. Loaded by URL from
@@ -867,11 +867,9 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
   animation: none !important;
   transition: none !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .rr *, .rr *::before, .rr *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+.rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *, .rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::before, .rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::after {
+  animation: none !important;
+  transition: none !important;
 }
 
 /* ════ PAGE HEAD ════ */

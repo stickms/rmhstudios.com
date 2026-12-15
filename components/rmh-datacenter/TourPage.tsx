@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DcLink, PanelHead } from './chrome';
+import { motionStill } from '@/lib/appearance/prefs';
 
 type DoorId = 'lobby' | 'mantrap' | 'hall' | 'cage' | 'meetme' | 'electrical' | 'plant' | 'noc';
 
@@ -175,7 +176,7 @@ export default function TourPage() {
     const el = root.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const sections = Array.from(el.querySelectorAll<HTMLElement>('.tr-door'));
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionStill();
     const vh = window.innerHeight;
     if (!reduced) {
       setArmed(sections.filter((s) => s.getBoundingClientRect().top > vh * 0.6).map((s) => Number(s.dataset.i)));
@@ -212,7 +213,7 @@ export default function TourPage() {
     const n = Math.max(0, Math.min(doors.length - 1, i));
     const h = heads.current[n];
     const sec = document.getElementById(`tour-door-${n + 1}`);
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionStill();
     sec?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     if (focus) h?.focus({ preventScroll: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the door count is fixed

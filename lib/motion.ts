@@ -13,7 +13,7 @@
  * | M8 | Tab marker glide            | 240 ms, cubic-bezier(.2,0,0,1)   | `DURATION.glide`, `EASE.glide` |
  * | -- | Morph menu (ui/morph-menu.css) | 600 ms clip-path, cards from 400 ms, 40 ms stagger | `DURATION.morph*`, `EASE.inOutPower4`, `EASE.outCubic` |
  *
- * The CSS twins are `--m1` to `--m5` in `app/styles/steel-chrome.css`. M7: `prefers-reduced-motion` turns M3 and M4
+ * The CSS twins are `--m1` to `--m5` in `app/styles/steel-chrome.css`. M7: the site's Still setting turns M3 and M4
  * into instant changes; the site's `<MotionConfig reducedMotion="never">` stays, so a consumer that animates M1, M2
  * or M5 needs no preference branch.
  *

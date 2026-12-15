@@ -7,7 +7,7 @@
  * tick. A press, a scroll kick, a keyboard focus or the globe opening wakes it, and it runs until the engine reports
  * rest. The one thing that moves with nobody touching it is the idle drift, as on the liquid globe: a few degrees a
  * second on a low tick (DRIFT_HZ), never per frame, and not at all while the tab is hidden or unfocused, the ball is
- * off screen, the visitor asked for stillness (`html[data-jelly-motion='still']`, or `prefers-reduced-motion`), or
+ * off screen, the visitor asked for stillness (`html[data-jelly-motion='still']`), or
  * someone has taken hold.
  *
  * LAYOUT IS READ ON INPUT, NEVER PER FRAME: the stage's box is read once per press. Pins are placed from a fixed
@@ -20,6 +20,7 @@ import { GlobeEngine, MAX_RIPPLES, RETICLE_FRACTION, kAt, placePoints, type Glob
 import { BALL_BLEED, BALL_FRAGMENT_SHADER, GRID_PITCH, GRID_ROWS, MAX_PINS, PALETTE_SIZE } from './shader';
 import { readPalette } from './palette';
 import { VelocityTracker, classifyDockGesture, type DockGestureKind } from './dock-gesture';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** Total pointer travel (px) past which a release is a drag, not a click. */
 const DRAG_SLOP = 8;
@@ -222,12 +223,9 @@ export class GlobeView {
     else this.engine.face(index);
   }
 
-  /** The visitor asked for stillness (the site's Still setting, or the OS's reduced motion). */
+  /** The visitor asked for stillness (the site's Still setting). */
   private still(): boolean {
-    return (
-      document.documentElement.getAttribute('data-jelly-motion') === 'still' ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    );
+    return motionStill();
   }
 
   dispose(): void {

@@ -12,6 +12,7 @@ import type { Campus } from '@/lib/datacenter/campuses';
 import { hallWireframe } from '@/lib/datacenter/hall-hull';
 import { ROW_FILL, ROW_PITCH_M, rackLayout } from '@/lib/datacenter/campus-model';
 import type { HallParams } from './hall-effect';
+import { motionStill } from '@/lib/appearance/prefs';
 
 const HOME = { yaw: -0.62, pitch: 0.34 };
 const STEP = (15 * Math.PI) / 180;
@@ -30,7 +31,7 @@ export function HallModel({ c, accent, label }: { c: Campus; accent: string; lab
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionStill();
     params.auto = !reduced;
     setEnabled(!reduced);
   }, [params]);

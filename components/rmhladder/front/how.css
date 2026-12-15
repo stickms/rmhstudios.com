@@ -626,10 +626,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lxh-record[data-live] .lxh-pane,
-  .lxh-record[data-live] .lxh-seg::before,
-  .lxh-record[data-live] .lxh-seg::after {
-    transition: none;
-  }
+.lxh-record[data-live]:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .lxh-pane,
+.lxh-record[data-live]:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .lxh-seg::before,
+.lxh-record[data-live]:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .lxh-seg::after {
+  transition: none;
 }

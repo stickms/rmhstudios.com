@@ -562,7 +562,7 @@
 }
 
 /* ── wide, motion allowed: pinned, the doors travel, the pointer is a lantern ── */
-@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) {
+@media (min-width: 900px) and (min-height: 560px) {
   html:not([data-jelly-motion='still']) .rmhc-root .mh-index {
     --k: clamp(34px, 7.2vh, 66px);
   }
@@ -601,17 +601,12 @@
     background: radial-gradient(circle 280px at var(--lx) var(--ly), rgb(255 190 90 / 0.22), transparent 100%);
   }
 }
-@media (min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference) and (max-height: 760px) {
+@media (min-width: 900px) and (min-height: 560px) and (max-height: 760px) {
   html:not([data-jelly-motion='still']) .rmhc-root .mh-fascia-kicker {
     display: none;
   }
   html:not([data-jelly-motion='still']) .rmhc-root .mh-door-meta {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .mh-leaf {
-    transition: none;
   }
 }
 

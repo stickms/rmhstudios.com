@@ -149,13 +149,15 @@
 .em-typed-k {
   color: var(--p-mute);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ai-p-emulator [data-rise].is-armed:not(.is-in) .em-typed-line {
-    inline-size: 0;
-  }
-  .ai-p-emulator [data-rise].is-in .em-typed-line {
-    animation: em-type calc(var(--n) * 14ms) steps(var(--n)) 320ms both;
-  }
+.ai-p-emulator:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))
+  [data-rise].is-armed:not(.is-in)
+  .em-typed-line {
+  inline-size: 0;
+}
+.ai-p-emulator:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))
+  [data-rise].is-in
+  .em-typed-line {
+  animation: em-type calc(var(--n) * 14ms) steps(var(--n)) 320ms both;
 }
 @keyframes em-type {
   from {

@@ -16,6 +16,7 @@ import { accentVar, planRows } from '@/lib/datacenter/campus-model';
 import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels, useSupplyLabels } from './campus-copy';
+import { motionStill } from '@/lib/appearance/prefs';
 
 type SortKey = 'size' | 'pue' | 'opened' | 'committed';
 
@@ -101,7 +102,7 @@ function useDrawIn(ref: React.RefObject<HTMLElement | null>) {
   const [state, setState] = useState<'drawn' | 'armed' | 'in'>('drawn');
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || motionStill()) return;
     if (el.getBoundingClientRect().top < window.innerHeight) return;
     setState('armed');
     const io = new IntersectionObserver(
@@ -245,7 +246,7 @@ export default function FacilitiesPage() {
   useLayoutEffect(() => {
     const el = list.current;
     if (!el) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionStill();
     const next = new Map<string, DOMRect>();
     for (const child of Array.from(el.children) as HTMLElement[]) {
       const id = child.dataset.campus!;

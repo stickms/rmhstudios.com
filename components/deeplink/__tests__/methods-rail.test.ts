@@ -41,9 +41,13 @@ class FakeStage {
 
 let observed: { callback: (e: { target: FakeStage; isIntersecting: boolean }[]) => void; targets: FakeStage[]; disconnected: boolean };
 
-function mount(wide: boolean, reduced = false) {
+function mount(wide: boolean, still = false) {
   observed = { callback: () => {}, targets: [], disconnected: false };
-  vi.stubGlobal('window', { matchMedia: (q: string) => ({ matches: q.includes('min-width') ? wide : reduced }) });
+  // Every other query answers true, so a stray read of the system's reduced-motion preference would show here.
+  vi.stubGlobal('window', { matchMedia: (q: string) => ({ matches: q.includes('min-width') ? wide : true }) });
+  vi.stubGlobal('document', {
+    documentElement: { getAttribute: (n: string) => (n === 'data-jelly-motion' && still ? 'still' : null) },
+  });
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -106,7 +110,7 @@ describe('the Methods stage rail', () => {
     expect(board.dataset.armed).toBeUndefined();
   });
 
-  it('shows every stage at once under reduced motion', () => {
+  it('shows every stage at once under the Still setting', () => {
     const { stages } = mount(true, true);
     expect(stages.every((s) => s.dataset.seen === 'true')).toBe(true);
   });

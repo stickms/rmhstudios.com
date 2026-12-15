@@ -17,6 +17,7 @@ import { useCollections } from './copy';
 import { FLink } from './shared';
 import { FashionPlate } from './FashionPlate';
 import { PLATES } from './plates';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** The walking path through the four places, in the data's own order (1 Glaces, 2 Trianon, 3 Nuit, 4 Orangerie). */
 const WALK = 'M270 320C262 220 230 150 188 76C330 40 700 80 940 250L980 322C900 480 640 600 470 570';
@@ -121,7 +122,7 @@ export default function CollectionsPage() {
   useEffect(() => {
     const el = frame.current;
     const path = walk.current;
-    if (!el || !path || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || !path || motionStill()) return;
     let raf = 0;
     const draw = () => {
       raf = 0;

@@ -161,7 +161,7 @@ const ALLOW = new Set<string>([
   // RMH Med Schools charts (owner O7, 2026-11-23): the y-scale tween when a toggle, program or source changes the
   // scale. Not a loop and not idle: nothing is requested until the target scale differs, ONE frame is requested at a
   // time, the frame that reaches 280 ms (inside R5's 360) requests no successor, and the hook's cleanup cancels the
-  // pending frame on unmount. `prefers-reduced-motion` skips it entirely (M7). Settle proven in
+  // pending frame on unmount. The Still setting skips it entirely (M7). Settle proven in
   // features/medschools/ui/charts/tween.test.ts ("then requests no further frame"). The server render and the first
   // client render never animate.
   'features/medschools/ui/charts/useTween.ts',

@@ -342,8 +342,3 @@ html:active-view-transition-type(orbit-wait)::view-transition-new(orbit-page) {
 html[data-jelly-motion='still'] .site-shell [data-slot='empty-state']::after {
   animation: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .site-shell [data-slot='empty-state']::after {
-    animation: none;
-  }
-}

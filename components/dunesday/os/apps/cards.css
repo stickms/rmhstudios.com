@@ -2,7 +2,7 @@
  * Dunesday card games — Solitaire (.ds-sol) and Spider (.ds-spider), sharing
  * the .ds-cards kit from cards.tsx. Cards are pure DOM: white face with SVG
  * pips, glossy Aero-blue back. Every animation lives inside
- * prefers-reduced-motion: no-preference and is skipped under .ds-os--still.
+ * a not-Still gate (`html[data-jelly-motion='still']`) and is skipped under .ds-os--still.
  */
 
 .ds-cards {

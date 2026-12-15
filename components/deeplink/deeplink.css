@@ -484,7 +484,9 @@ html:active-view-transition-type(dl-open, dl-back)::view-transition-new(root) { 
 @keyframes dl-draw { from { stroke-dashoffset: var(--len, 40); } to { stroke-dashoffset: 0; } }
 
 /* Text at 200%: nothing is a fixed-height box. */
-@media (prefers-reduced-motion: reduce) {
-  .dl-root .dl-scatter .dl-whisker { animation: none; }
-  .dl-root .dl-bar { transition: none; }
+.dl-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .dl-scatter .dl-whisker {
+  animation: none;
+}
+.dl-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .dl-bar {
+  transition: none;
 }

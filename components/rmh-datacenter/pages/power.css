@@ -365,11 +365,9 @@
   fill: var(--dcp-surface);
   stroke: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .pw-line,
-  .pw-sym {
-    transition: stroke 1.2s ease;
-  }
+.pw-line:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
+.pw-sym:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  transition: stroke 1.2s ease;
 }
 
 /* pinned (900px and wider only; PowerPage sets data-pin): the scroll through the scene's height is the walk along the track */

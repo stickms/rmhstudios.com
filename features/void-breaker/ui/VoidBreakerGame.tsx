@@ -796,7 +796,7 @@ export function VoidBreakerGame() { const fmt = useLocaleFormat();
       {cloud.conflictDialog}
 
       {/* Void Breaker UI juice — shared keyframes (consumed by this file + VoidBreakerUI).
-          Disabled under prefers-reduced-motion so resting state stays fully visible. */}
+          Disabled under the site's Still setting so resting state stays fully visible. */}
       <style>{`
         @keyframes vb-fade-in { from { opacity: 0 } to { opacity: 1 } }
         @keyframes vb-scale-in {

@@ -25,12 +25,9 @@ import { startFog, type WarmWorker } from './warm';
 /** The engine's own budget for the closing (520ms times the tempo) and a margin: the navigation is never held longer. */
 const COLLAPSE_HOLD_MS = 900;
 
-let reduce: MediaQueryList | undefined;
-
-/** No opening, closing, orbit or parallax: Globe motion Still, OS reduced motion, or a device that should keep it small. */
+/** No opening, closing, orbit or parallax: Globe motion Still, or a device that should keep it small. */
 function still(): boolean {
-  reduce ??= window.matchMedia('(prefers-reduced-motion: reduce)');
-  return motionStill() || reduce.matches || isLowEndCapability();
+  return motionStill() || isLowEndCapability();
 }
 
 /**
@@ -126,8 +123,6 @@ export class NebulaHost {
       t.addEventListener(type, fn, opts);
       this.offs.push(() => t.removeEventListener(type, fn, opts));
     };
-    reduce ??= window.matchMedia('(prefers-reduced-motion: reduce)');
-    on(reduce, 'change', () => this.sendEnv());
     // The whole window, not the stage: a pointer crossing the header, the controls or the stem still steers the
     // camera, and the camera eases after it, so nothing snaps back when the pointer passes over the page's UI.
     on(

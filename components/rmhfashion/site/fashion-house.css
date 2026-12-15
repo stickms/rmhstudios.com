@@ -298,17 +298,17 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fx-run {
-    animation: fx-run-still 160ms linear both;
+.fx-run:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  animation: fx-run-still 160ms linear both;
+}
+@keyframes fx-run-still {
+
+  from {
+    opacity: 1;
   }
-  @keyframes fx-run-still {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-    }
+
+  to {
+    opacity: 0;
   }
 }
 
@@ -320,10 +320,8 @@
 .rmhf-root:dir(rtl) .fx-stitch-under {
   background: repeating-linear-gradient(270deg, var(--p-accent) 0 7px, transparent 7px 12px) 100% 100% / 100% 2px no-repeat;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .fx-stitch-under {
-    animation: fx-stitch-under 640ms cubic-bezier(0.2, 0, 0, 1) both;
-  }
+.fx-stitch-under:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  animation: fx-stitch-under 640ms cubic-bezier(0.2, 0, 0, 1) both;
 }
 @keyframes fx-stitch-under {
   from {
@@ -751,17 +749,17 @@
 .fx-status-line .thread {
   stroke-dasharray: 7 5;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .fx-status-line .thread {
-    animation: fx-thread 1.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+.fx-status-line:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .thread {
+  animation: fx-thread 1.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes fx-thread {
+
+  from {
+    clip-path: inset(-10px 100% -10px 0);
   }
-  @keyframes fx-thread {
-    from {
-      clip-path: inset(-10px 100% -10px 0);
-    }
-    to {
-      clip-path: inset(-10px 0 -10px 0);
-    }
+
+  to {
+    clip-path: inset(-10px 0 -10px 0);
   }
 }
 .rmhf-root:dir(rtl) .fx-status-line svg {

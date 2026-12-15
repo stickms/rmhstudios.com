@@ -303,18 +303,18 @@
   opacity: 0.25;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .rp-wall {
-    animation: rp-draw 500ms ease-out backwards;
-  }
-  .rp-furn,
-  .rp-chair,
-  .rp-bathbox {
-    animation: rp-draw 400ms ease-out 500ms backwards;
-  }
-  .rp-dim > path:first-child {
-    animation: rp-draw 300ms ease-out backwards;
-  }
+.rp-wall:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  animation: rp-draw 500ms ease-out backwards;
+}
+
+.rp-furn:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
+.rp-chair:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
+.rp-bathbox:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  animation: rp-draw 400ms ease-out 500ms backwards;
+}
+
+.rp-dim:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > path:first-child {
+  animation: rp-draw 300ms ease-out backwards;
 }
 @keyframes rp-draw {
   from {
@@ -570,8 +570,6 @@
     font-size: 16px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rp-room-g {
-    transition: none;
-  }
+.rp-room-g:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
 }

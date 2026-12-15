@@ -90,7 +90,7 @@ export function AiNotFoundPage() {
   const go = useCallback(() => void router.navigate({ to: '/adaptive-intelligence' }), [router]);
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || motionStill()) return;
+    if (motionStill()) return;
     e.preventDefault();
     setFiring(true);
   };

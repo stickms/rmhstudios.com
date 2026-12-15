@@ -320,23 +320,21 @@
 }
 
 /* ── the liquid response: transform only, never under reduced motion or Still ──────────────────────────────────── */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--capsule, .rc-glass--field) {
-    transition-property: transform, background-color, border-color;
-    transition-duration: 420ms, 200ms, 200ms;
-    transition-timing-function: cubic-bezier(0.3, 1.6, 0.4, 1), ease, ease;
-  }
-  html:not([data-jelly-motion='still'])
+html:not([data-jelly-motion='still']) .rmhc-root .rc-glass:not(.rc-glass--bar, .rc-glass--capsule, .rc-glass--field) {
+  transition-property: transform, background-color, border-color;
+  transition-duration: 420ms, 200ms, 200ms;
+  transition-timing-function: cubic-bezier(0.3, 1.6, 0.4, 1), ease, ease;
+}
+html:not([data-jelly-motion='still'])
     .rmhc-root
     .rc-glass:not(.rc-glass--bar, .rc-glass--capsule, .rc-glass--field, [aria-disabled='true'], :disabled):active {
-    transform: scale(0.96, 0.93);
-    transition-duration: 90ms, 200ms, 200ms;
-    /* The squash is the press feedback here: the site-wide tap dim (`a:active { opacity: 0.6 }` in the global sheet,
+  transform: scale(0.96, 0.93);
+  transition-duration: 90ms, 200ms, 200ms;
+  /* The squash is the press feedback here: the site-wide tap dim (`a:active { opacity: 0.6 }` in the global sheet,
        with a specificity no scoped rule reaches) would wash the glass out. Under reduced motion the dim stays. */
-    opacity: 1 !important;
-  }
+  opacity: 1 !important;
 }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+@media (hover: hover) {
   html:not([data-jelly-motion='still'])
     .rmhc-root
     .rc-glass:not(.rc-glass--bar, .rc-glass--capsule, .rc-glass--field, [aria-disabled='true'], :disabled):hover:not(:active) {

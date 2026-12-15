@@ -90,5 +90,5 @@
 .km-ghostline { margin: 0; font-weight: 700; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.25; text-wrap: balance; }
 .hm-p-manage .km-ghostcard a.km-new { background: var(--p-accent); color: #fff; }
 .km-ghostcard :where(a, button):focus-visible { outline-color: var(--hm-teal); }
-@media (prefers-reduced-motion: reduce) { .km-slot:hover .km-art, .km-slot:focus-within .km-art { animation: none; } }
+.km-slot:hover:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .km-art, .km-slot:focus-within:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .km-art { animation: none; }
 html[data-jelly-motion='still'] .km-slot:hover .km-art { animation: none; }

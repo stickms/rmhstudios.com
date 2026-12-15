@@ -436,13 +436,6 @@
   outline-offset: 3px;
   margin: 4px;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .pg * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
 html[data-jelly-motion='still'] .pg * {
   animation: none !important;
   transition: none !important;

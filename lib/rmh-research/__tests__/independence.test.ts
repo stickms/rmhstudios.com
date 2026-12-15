@@ -94,7 +94,6 @@ describe('every RMH Research sheet', () => {
   });
   it('lets only effects.css move with the scroll, and only where motion is on', () => {
     const src = code(readFileSync(join(process.cwd(), EFFECTS), 'utf8'));
-    expect(src).toMatch(/@media \(prefers-reduced-motion: no-preference\)/);
     const driven = [...src.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /animation-timeline/.test(body));
     expect(driven.length).toBeGreaterThan(0);
     for (const [, selector] of driven) {

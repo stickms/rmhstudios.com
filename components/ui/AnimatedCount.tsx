@@ -20,7 +20,7 @@ interface AnimatedCountProps {
  * A count that rolls smoothly from its old value to its new one instead of
  * snapping — so an optimistic like/follow reads as "it happened" rather than a
  * jarring flip. Interruptible (a second change mid-roll continues from wherever
- * the number currently is) and snaps instantly under `prefers-reduced-motion`.
+ * the number currently is) and snaps instantly under the site's Still setting.
  *
  * ## The tween writes to the DOM, not to React state
  *

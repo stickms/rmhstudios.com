@@ -15,7 +15,7 @@ export function Odometer({ cents, size = 'xl' }: { cents: number; size?: 'xl' | 
   const [shown, setShown] = useState(0);
   useEffect(() => {
     // Still: the Globe motion setting, or the OS preference.
-    const still = typeof window === 'undefined' || motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = typeof window === 'undefined' || motionStill();
     if (still) {
       setShown(cents);
       return;

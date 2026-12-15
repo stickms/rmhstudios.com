@@ -8,6 +8,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { BLOCK, FACE_H, FIGURE, TYPE, faceInsets, faceLayout } from './tombstone-math';
 import type { FaceText, Measure } from './tombstone-math';
+import { motionStill } from '@/lib/appearance/prefs';
 
 export interface TombstoneStillProps extends FaceText {
   tone?: 'paper' | 'deep';
@@ -47,7 +48,7 @@ function useArrival() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined' || typeof window.matchMedia !== 'function') return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionStill()) return;
     if (document.documentElement.dataset.jellyMotion === 'still') return;
     el.setAttribute('data-rc-armed', '');
     // The observer reports after the parked position has painted, so the release always transitions.

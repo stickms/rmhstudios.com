@@ -708,12 +708,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .dv-strip {
-    transition: none;
-  }
-}
-
 /* The same still path under the Globe motion setting Still. */
 html[data-jelly-motion='still'] .rmhc-root .dv-strip {
   transition: none;

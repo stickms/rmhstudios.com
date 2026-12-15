@@ -3,7 +3,7 @@ import type { RefObject } from 'react';
 import { isStill, useStill } from './still';
 
 /** Wide enough to pin, motion allowed. Below it, or under reduced motion, the wall is a strip you swipe along. */
-export const WALL_QUERY = '(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)';
+export const WALL_QUERY = '(min-width: 900px) and (min-height: 560px)';
 
 /**
  * The mews wall. Everything here is behaviour on top of server HTML that already reads in full (every door open):

@@ -108,7 +108,7 @@
   .rr .sr-controls { gap: 0 16px; }
   .rr .sr-opt { padding-inline: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { .rr .sr * { transition: none !important; animation: none !important; } }
+.rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .sr * { transition: none !important; animation: none !important; }
 @media (min-width: 640px) {
   .rr .sr-src > summary { pointer-events: none; }
   .rr .sr-src { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 12px; }

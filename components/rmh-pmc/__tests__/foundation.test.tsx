@@ -71,13 +71,14 @@ describe('prefersReducedMotion', () => {
     expect(typeof window).toBe('undefined');
     expect(prefersReducedMotion()).toBe(false);
   });
-  it('mirrors matchMedia', () => {
-    const mm = vi.fn((q: string) => ({ matches: q === '(prefers-reduced-motion: reduce)' }));
-    vi.stubGlobal('window', { matchMedia: mm });
-    expect(prefersReducedMotion()).toBe(true);
-    expect(mm).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+  it('follows the site Still setting, never the system preference', () => {
+    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+    vi.stubGlobal('document', { documentElement: { getAttribute: () => null } });
     expect(prefersReducedMotion()).toBe(false);
+    vi.stubGlobal('document', {
+      documentElement: { getAttribute: (n: string) => (n === 'data-jelly-motion' ? 'still' : null) },
+    });
+    expect(prefersReducedMotion()).toBe(true);
   });
 });
 

@@ -11,6 +11,7 @@
 import { useEffect, useRef } from 'react';
 import { spikeField } from './math/raster';
 import type { SpikeField } from './math/raster';
+import { motionStill } from '@/lib/appearance/prefs';
 
 const SEED = 7;
 const CHANNELS = 64;
@@ -36,7 +37,7 @@ export function HeroRaster({ hero }: { hero: React.RefObject<HTMLElement | null>
     if (!host || !canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionStill();
     const coarse = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 700;
     const ink = getComputedStyle(host).getPropertyValue('--ix-tick').trim() || '#8a8374';
     const hot = getComputedStyle(host).getPropertyValue('--ix-hot').trim() || '#b92d14';

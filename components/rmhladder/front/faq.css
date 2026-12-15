@@ -442,8 +442,6 @@
     background: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .lxq-q::details-content {
-    transition: none;
-  }
+.lxq-q:where([data-jelly-motion='still'], [data-jelly-motion='still'] *)::details-content {
+  transition: none;
 }

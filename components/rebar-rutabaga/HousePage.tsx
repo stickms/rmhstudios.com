@@ -15,6 +15,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RrLink } from './shared';
 import { prefersReducedMotion } from './motion/prefers';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** Spring constants of the swinging plate: stiffness and damping, per second; the largest swing in degrees. */
 export const SWING = { k: 38, c: 5.5, maxDeg: 7 } as const;
@@ -105,7 +106,7 @@ function Load({ img, children, n, first }: { img?: string; children: ReactNode; 
   );
 }
 
-const PIN = '(min-width: 900px) and (prefers-reduced-motion: no-preference)';
+const PIN = '(min-width: 900px)';
 
 /** The bays of the rail, in order: the number of stops the ride makes. */
 const BAYS = 15;
@@ -203,7 +204,10 @@ export function HousePage() {
   ] as const;
 
   // The ride's geometry: where the stage sits on the page, and how far a bay is along the rail.
-  const pinned = useCallback(() => typeof window !== 'undefined' && window.matchMedia(PIN).matches, []);
+  const pinned = useCallback(
+    () => typeof window !== 'undefined' && window.matchMedia(PIN).matches && !motionStill(),
+    [],
+  );
   const range = useCallback(() => {
     const el = tall.current;
     const st = stage.current;
@@ -296,7 +300,7 @@ export function HousePage() {
       if (fill) fill.style.animationDelay = `${-p}s`;
     };
     const onScroll = () => {
-      if (!mq.matches) return;
+      if (!mq.matches || motionStill()) return;
       drive();
       const now = performance.now();
       const dy = window.scrollY - lastY;

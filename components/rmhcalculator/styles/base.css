@@ -18,8 +18,7 @@
    here and that test says whether the page is still readable. No hex and no colour in a class string.
 
    Motion: every `animation` and `transition` in the calculator is declared only inside the gate at the end of this
-   file (and of its sibling sheets), under `prefers-reduced-motion: no-preference` and outside the Globe motion setting
-   Still, so under either no animation exists. The `@keyframes` are top level (they cannot nest); all eight are here.
+   file (and of its sibling sheets), outside the Globe motion setting Still, so under Still no animation exists. The `@keyframes` are top level (they cannot nest); all eight are here.
    The durations are pinned to components/rmhcalculator/motion.ts by __tests__/motion-tokens.test.ts. */
 
 /* ─── The scheme: the Day set ─────────────────────────────────────────────────────────────────────────────────── */
@@ -828,54 +827,68 @@ html.readable-font .rmhcalc-t-label {
 
 /* ─── The motion gate (6.2): nothing below exists under Still or the system's reduce-motion setting ───────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Arrival, once per load: a sheet's registration marks sweep in after 150ms (Paper sets `data-arrive` until it has
+/* Arrival, once per load: a sheet's registration marks sweep in after 150ms (Paper sets `data-arrive` until it has
      arrived, so a panel shown again does not replay it). */
-  html:not([data-jelly-motion='still']) .rmhcalc-paper[data-arrive] .rmhcalc-paper__mark {
-    animation: rmhcalc-draw var(--calc-t-wipe) var(--calc-ease-sweep) 150ms both;
-  }
-  /* The tape's sprocket margin feeds one pitch on arrival. */
-  html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-tape::before {
-    --land-x: 0;
-    --land-y: var(--calc-sprocket-pitch);
-    --land-o: 1;
-    animation: rmhcalc-land var(--calc-t-arrive) var(--calc-ease) both;
-  }
-  /* A row lands with the wash; the margin advances one pitch per row. */
-  html:not([data-jelly-motion='still']) .rmhcalc-tape::before {
-    transition: background-position var(--calc-t-answer) var(--calc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-tape__row:last-child {
-    animation: rmhcalc-wash var(--calc-t-wash) var(--calc-ease) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-tape__row[data-writing] .rmhcalc-tape__text::after {
-    --blink-floor: 0.15;
-    animation: rmhcalc-blink var(--calc-t-caret) steps(2, jump-none) infinite var(--calc-play, running);
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-tape__body {
-    transition: grid-template-rows var(--calc-t-answer) var(--calc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-tape__toggle svg {
-    transition: rotate var(--calc-t-answer) var(--calc-ease);
-  }
-  /* The run chip: the live dot blinks hard, the working dots rise in turn. */
-  html:not([data-jelly-motion='still']) .rmhcalc-live[data-state='live'] .rmhcalc-live__dot {
-    animation: rmhcalc-blink var(--calc-t-live) steps(2, jump-none) infinite var(--calc-play, running);
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span {
-    animation: rmhcalc-dots var(--calc-t-dots) var(--calc-ease-sweep) infinite var(--calc-play, running);
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span:nth-child(2) {
-    animation-delay: 150ms;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span:nth-child(3) {
-    animation-delay: 300ms;
-  }
-  /* A tab's panel lands from 8px along the inline direction toward the tab chosen (6.5). No exit is played. */
-  html:not([data-jelly-motion='still']) .rmhcalc__main[data-land] > .rmhcalc__panel {
-    --land-y: 0;
-    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) both;
-  }
+
+html:not([data-jelly-motion='still']) .rmhcalc-paper[data-arrive] .rmhcalc-paper__mark {
+  animation: rmhcalc-draw var(--calc-t-wipe) var(--calc-ease-sweep) 150ms both;
+}
+
+/* The tape's sprocket margin feeds one pitch on arrival. */
+
+html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-tape::before {
+  --land-x: 0;
+  --land-y: var(--calc-sprocket-pitch);
+  --land-o: 1;
+  animation: rmhcalc-land var(--calc-t-arrive) var(--calc-ease) both;
+}
+
+/* A row lands with the wash; the margin advances one pitch per row. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-tape::before {
+  transition: background-position var(--calc-t-answer) var(--calc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-tape__row:last-child {
+  animation: rmhcalc-wash var(--calc-t-wash) var(--calc-ease) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-tape__row[data-writing] .rmhcalc-tape__text::after {
+  --blink-floor: 0.15;
+  animation: rmhcalc-blink var(--calc-t-caret) steps(2, jump-none) infinite var(--calc-play, running);
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-tape__body {
+  transition: grid-template-rows var(--calc-t-answer) var(--calc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-tape__toggle svg {
+  transition: rotate var(--calc-t-answer) var(--calc-ease);
+}
+
+/* The run chip: the live dot blinks hard, the working dots rise in turn. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-live[data-state='live'] .rmhcalc-live__dot {
+  animation: rmhcalc-blink var(--calc-t-live) steps(2, jump-none) infinite var(--calc-play, running);
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span {
+  animation: rmhcalc-dots var(--calc-t-dots) var(--calc-ease-sweep) infinite var(--calc-play, running);
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span:nth-child(2) {
+  animation-delay: 150ms;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-live__dots > span:nth-child(3) {
+  animation-delay: 300ms;
+}
+
+/* A tab's panel lands from 8px along the inline direction toward the tab chosen (6.5). No exit is played. */
+
+html:not([data-jelly-motion='still']) .rmhcalc__main[data-land] > .rmhcalc__panel {
+  --land-y: 0;
+  animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) both;
 }
 .rmhcalc__main[data-land='next'] {
   --land-x: 8px;
@@ -902,21 +915,17 @@ html[data-jelly-motion='still'] .rmhcalc *::after {
   animation: none;
   transition: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  :root .rmhcalc *,
-  :root .rmhcalc *::before,
-  :root .rmhcalc *::after {
-    animation: none;
-    transition: none;
-  }
+:root:where([data-jelly-motion='still']) .rmhcalc *,
+:root:where([data-jelly-motion='still']) .rmhcalc *::before,
+:root:where([data-jelly-motion='still']) .rmhcalc *::after {
+  animation: none;
+  transition: none;
 }
 /* The kit's ghost button draws its 90ms hover fill on `::before` at (0,4,2) (app/styles/steel-surfaces.css), above the
    guard; the class is named twice to reach past it. */
 html[data-jelly-motion='still'] .rmhcalc.rmhcalc [data-slot='button'][data-variant='ghost']::before {
   transition: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  :root .rmhcalc.rmhcalc [data-slot='button'][data-variant='ghost']::before {
-    transition: none;
-  }
+:root:where([data-jelly-motion='still']) .rmhcalc.rmhcalc [data-slot='button'][data-variant='ghost']::before {
+  transition: none;
 }

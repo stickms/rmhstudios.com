@@ -12,6 +12,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PAGE_GROUNDS } from '@/lib/rebar-rutabaga/pages';
 import type { PageGlyph, PageKey } from '@/lib/rebar-rutabaga/pages';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** The mark: a 1.5 px bar with diagonal ribs every 6 px, and a pearl resting on it. */
 export function Mark({ className = '', pearlX = 30 }: { className?: string; pearlX?: number }) {
@@ -139,7 +140,7 @@ export function PearlWipe() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      if (motionStill()) return;
       const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
       if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
       const url = new URL(a.href, window.location.href);

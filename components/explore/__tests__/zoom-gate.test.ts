@@ -14,7 +14,7 @@ function doc({ ios = false, motion }: { ios?: boolean; motion?: string } = {}): 
 
 describe('the map’s drag gate', () => {
   it('drags wherever motion is on, on any width and on iOS, not with Globe motion Still', () => {
-    expect(DRAG_MEDIA).toBe('(prefers-reduced-motion: no-preference)');
+    expect(DRAG_MEDIA).toBe('all');
     expect(dragAllowed(true, doc())).toBe(true);
     expect(dragAllowed(true, doc({ motion: 'full' }))).toBe(true);
     expect(dragAllowed(true, doc({ ios: true }))).toBe(true);

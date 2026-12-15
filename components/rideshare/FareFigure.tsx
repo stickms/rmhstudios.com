@@ -16,7 +16,7 @@ export function FareFigure({ cents, size = 'xl' }: { cents: number | null; size?
   useEffect(() => {
     if (cents == null) return;
     // Still: the Globe motion setting, or the OS preference.
-    const still = typeof window === 'undefined' || motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = typeof window === 'undefined' || motionStill();
     if (still || from.current === cents) {
       from.current = cents;
       setShown(cents);

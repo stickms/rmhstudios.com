@@ -120,10 +120,8 @@
     transparent min(calc(100% - var(--rc-bb) - var(--rc-foot) + 4px), var(--rc-cut))
   );
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
-    transition: --rc-cut 320ms var(--rc-ease);
-  }
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack:is(.rc-tone-paper, .rc-tone-tint) {
+  transition: --rc-cut 320ms var(--rc-ease);
 }
 /* A native stack with a stage (a drawing, a picture or a scene in its head; useTape reads the same): the aside stays
    pinned under the top bar while the items scroll up under it, one rest per item. It paints its stack's ground so the
@@ -310,26 +308,22 @@
 
   /* Time-based entrance: an item rises in once any of it shows in the window, never scrubbed, so a reader who stops
      never sees half-drawn text. useTape turns it on after its first pass, so what the server already showed stays. */
-  @media (prefers-reduced-motion: no-preference) {
-    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack-item {
-      transition:
-        opacity 420ms var(--rc-ease),
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack-item {
+    transition: opacity 420ms var(--rc-ease),
         translate 520ms var(--rc-ease),
         color 240ms var(--rc-ease);
-    }
-    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack--column .rc-stack-item:not([data-rc-seen]),
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack--column .rc-stack-item:not([data-rc-seen]),
     html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-rc-entrance] .rc-stack--scenes .rc-stack-item:not([data-rc-seen]) {
-      opacity: 0;
-      translate: 0 28px;
-    }
-    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack-link {
-      transition:
-        color 200ms var(--rc-ease),
+    opacity: 0;
+    translate: 0 28px;
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack-link {
+    transition: color 200ms var(--rc-ease),
         font-stretch 200ms var(--rc-ease);
-    }
-    html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack-window {
-      transition: --rc-cut 320ms var(--rc-ease);
-    }
+  }
+  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-stack-window {
+    transition: --rc-cut 320ms var(--rc-ease);
   }
 }
 

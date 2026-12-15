@@ -104,10 +104,8 @@
   stroke-dasharray: 1;
   vector-effect: non-scaling-stroke;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ct-cord path {
-    animation: ct-draw 700ms cubic-bezier(0.3, 0, 0.2, 1) both;
-  }
+.ct-cord:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) path {
+  animation: ct-draw 700ms cubic-bezier(0.3, 0, 0.2, 1) both;
 }
 @keyframes ct-draw {
   from {

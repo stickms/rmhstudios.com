@@ -502,12 +502,10 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .xi-cluster,
-  .xi-lines path,
-  .xi-leaf__label {
-    transition: none;
-  }
+.xi-cluster:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+.xi-lines:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) path,
+.xi-leaf__label:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
 }
 
 /* Explore's own search: the large capsule (56px, direction.md "Controls": 56 for search pages), its glyph and text a step

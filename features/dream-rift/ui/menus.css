@@ -12,7 +12,7 @@
  * Motion: every ambient layer moves by `transform`/`opacity` only, at a pace
  * measured in minutes per turn / px per second. Nothing here repeats faster than
  * once every few seconds (WCAG 2.3.1) and all of it stops under
- * `prefers-reduced-motion` (WCAG 2.2.2).
+ * the site's Still motion setting (WCAG 2.2.2).
  */
 
 @import '../../../components/shared/game-fonts/fonts.css';
@@ -1170,19 +1170,19 @@
 
 /* ═══ Stop all ambient motion when the user asks for less ═══════════════ */
 
-@media (prefers-reduced-motion: reduce) {
-  .drm-bd-stars,
-  .drm-bd-ring,
-  .drm-sprite__body,
-  .drm-sprite__shot,
-  .drm-logo-wrap,
-  .drm-rise {
-    animation: none;
-  }
-  .drm-sprite__shot {
-    opacity: 0.7;
-  }
-  .drm-btn__label {
-    transition: none;
-  }
+.drm-bd-stars:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .drm-bd-ring:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .drm-sprite__body:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .drm-sprite__shot:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .drm-logo-wrap:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .drm-rise:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+  animation: none;
+}
+
+.drm-sprite__shot:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+  opacity: 0.7;
+}
+
+.drm-btn__label:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+  transition: none;
 }

@@ -445,11 +445,9 @@ figure.lq-link .lq-link__text {
 .lq-stream.arrive > :nth-child(n + 6) {
   animation-delay: 120ms;
 }
-@media (prefers-reduced-motion: reduce) {
-  .lq-stream.arrive > *,
-  .lq-stream > .arrive-group > * {
-    animation: arrive 120ms ease backwards;
-  }
+.lq-stream.arrive:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) > *,
+.lq-stream:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) > .arrive-group > * {
+  animation: arrive 120ms ease backwards;
 }
 html[data-jelly-motion='still'] :is(.lq-stream.arrive > *, .lq-stream > .arrive-group > *) {
   animation: arrive 120ms ease backwards;

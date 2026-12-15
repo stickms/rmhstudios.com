@@ -353,10 +353,8 @@
 [dir='rtl'] .rmhr-root .folio-rule { transform-origin: right center; }
 .rmhr-root :is(.walnut, .sec--walnut) .folio-rule { background: linear-gradient(currentColor, currentColor) 0 0 / 100% 1px no-repeat, linear-gradient(var(--on-walnut-2), var(--on-walnut-2)) 0 4px / 100% 1px no-repeat; }
 .rmhr-root .settle-title { display: block; }
-@media (prefers-reduced-motion: no-preference) {
-  .rmhr-root .folio-rule { animation: rmhr-rule 480ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
-  .rmhr-root .settle-title { animation: rmhr-rise 480ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
-}
+.rmhr-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .folio-rule { animation: rmhr-rule 480ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+.rmhr-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .settle-title { animation: rmhr-rise 480ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
 @keyframes rmhr-rule { from { transform: scaleX(0); } }
 @keyframes rmhr-rise { from { opacity: 0; translate: 0 8px; } }
 
@@ -400,12 +398,10 @@
 .rmhr-root .status-form { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
 .rmhr-root .status-form .field { flex: 1 1 14rem; }
 .rmhr-root .status .actions { margin-top: 4px; }
-@media (prefers-reduced-motion: no-preference) { .rmhr-root .status-seal-half { animation: rmhr-crack 900ms var(--ease) both; } }
+.rmhr-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .status-seal-half { animation: rmhr-crack 900ms var(--ease) both; }
 @keyframes rmhr-crack { from { translate: 0 0; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .rmhr-root *, .rmhr-root *::before, .rmhr-root *::after { transition-duration: 1ms !important; scroll-behavior: auto !important; }
-}
+.rmhr-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *, .rmhr-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::before, .rmhr-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::after { transition-duration: 1ms !important; scroll-behavior: auto !important; }
 
 /* phones: links and chips are 44px tall whatever the pointer reports */
 @media (max-width: 719px) {

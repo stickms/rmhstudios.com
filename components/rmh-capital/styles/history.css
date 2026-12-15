@@ -232,36 +232,34 @@
 }
 /* While pinned, the mark shows what stood by the year on the reading line: a later corner, side or spoke waits
    undrawn, then draws on when its year arrives. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-hist-mk-line {
-    transition: stroke-dashoffset 700ms var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-hist-mk-node {
-    transition:
-      scale 420ms var(--rc-ease) 160ms,
-      opacity 240ms var(--rc-ease) 160ms;
-  }
-  html:not([data-jelly-motion='still'])
-    .rmhc-root
-    .rc-tape[data-live]
-    :is(
-      .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
-    ):is(.rc-hist-mk-line) {
-    stroke-dashoffset: 1;
-  }
-  html:not([data-jelly-motion='still'])
-    .rmhc-root
-    .rc-tape[data-live]
-    :is(
-      .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
-      .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
-    ):is(.rc-hist-mk-node) {
-    opacity: 0;
-    scale: 0;
-  }
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-hist-mk-line {
+  transition: stroke-dashoffset 700ms var(--rc-ease);
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-hist-mk-node {
+  transition:
+    scale 420ms var(--rc-ease) 160ms,
+    opacity 240ms var(--rc-ease) 160ms;
+}
+html:not([data-jelly-motion='still'])
+  .rmhc-root
+  .rc-tape[data-live]
+  :is(
+    .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
+    .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
+    .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
+  ):is(.rc-hist-mk-line) {
+  stroke-dashoffset: 1;
+}
+html:not([data-jelly-motion='still'])
+  .rmhc-root
+  .rc-tape[data-live]
+  :is(
+    .rc-hist-ours[data-rc-current='0'] :is(.rc-hist-mk-s1, .rc-hist-mk-s2, .rc-hist-mk-s3),
+    .rc-hist-ours[data-rc-current='1'] :is(.rc-hist-mk-s2, .rc-hist-mk-s3),
+    .rc-hist-ours[data-rc-current='2'] .rc-hist-mk-s3
+  ):is(.rc-hist-mk-node) {
+  opacity: 0;
+  scale: 0;
 }
 
 .rmhc-root .rc-hist-own {

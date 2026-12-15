@@ -9,7 +9,7 @@
    Motion is progressive enhancement: content renders fully visible on the
    server. `.sec-page[data-animate]` (added on mount, only when the visitor has
    not requested reduced motion) opts elements into scroll-reveal. Everything is
-   also force-shown under `prefers-reduced-motion: reduce`.
+   also force-shown under the site's Still setting.
    ───────────────────────────────────────────────────────────────────────────── */
 
 .sec-page {

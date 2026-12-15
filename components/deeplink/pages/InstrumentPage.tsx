@@ -16,6 +16,7 @@ import { chanceThreshold } from '../math/stats';
 import { AliasFold, ChanceThreshold, ChanceThresholdNarrow, ItrRate, MathBlock, Nyquist, QuantisationSnr, ThermalNoise, WolpawItr, WolpawItrNarrow } from '../MathBlock';
 import { Sources } from '../shared';
 import { TitleBand } from '../pieces';
+import { motionStill } from '@/lib/appearance/prefs';
 
 const HISTORY = 40;
 
@@ -322,7 +323,7 @@ export function Module({
             onSelect(id);
             // Under 900px the screen is above the panels: bring it into view so the result is seen.
             if (window.matchMedia('(max-width: 899px)').matches) {
-              const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+              const still = motionStill();
               e.currentTarget.closest('.in')?.querySelector('.in-stage')?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' });
             }
           }}

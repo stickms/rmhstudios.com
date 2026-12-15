@@ -158,5 +158,4 @@
   .ix .maplibregl-ctrl-bottom-right { inset-block-end: auto; inset-block-start: 8px; }
   .ix .maplibregl-ctrl-attrib-button { width: 44px; height: 44px; background-repeat: no-repeat; background-position: center; }
 }
-@media (max-width: 1023px) and (prefers-reduced-motion: reduce) { .ix-sheet { transition: none; } }
 html[data-jelly-motion='still'] .ix-sheet { transition: none; }

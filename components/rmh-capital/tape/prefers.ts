@@ -1,12 +1,10 @@
+import { motionStill } from '@/lib/appearance/prefs';
 /**
- * True when the visitor asked for reduced motion, in the system setting or in the site's own "Motion: Still"
- * setting (`html[data-jelly-motion='still']`). Always false on the server. Read it at the moment of acting, not once:
- * either setting can change while the page is open.
+ * True under the site's own "Motion: Still" setting (`html[data-jelly-motion='still']`). Always false on the server.
+ * Read it at the moment of acting, not once: the setting can change while the page is open.
  */
 export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  if (document.documentElement.dataset.jellyMotion === 'still') return true;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return motionStill();
 }
 
 /** True when `query` matches now. False on the server. */

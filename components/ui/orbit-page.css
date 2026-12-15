@@ -164,11 +164,3 @@ html[data-jelly-motion='still'] :is(.orbit-cards .lq-card, .site-shell .page-hea
 html[data-jelly-motion='still'] .orbit-cards.arrive > * {
   animation: arrive 120ms ease backwards;
 }
-@media (prefers-reduced-motion: reduce) {
-  :is(.orbit-cards .lq-card, .site-shell .page-heading__back) {
-    transition: none;
-  }
-  .orbit-cards.arrive > * {
-    animation: arrive 120ms ease backwards;
-  }
-}

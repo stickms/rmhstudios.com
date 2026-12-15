@@ -126,12 +126,10 @@ html:has(.rr-root) body {
 
 /* ── reduced motion: nothing moves, nothing is hidden ───────────────────── */
 
-@media (prefers-reduced-motion: reduce) {
-  .rr-root *,
-  .rr-root *::before,
-  .rr-root *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
+.rr-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *,
+.rr-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::before,
+.rr-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
 }

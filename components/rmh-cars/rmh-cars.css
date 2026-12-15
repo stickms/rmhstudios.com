@@ -742,21 +742,6 @@ html:has(.rmhc-root) [data-slot='button'][data-variant='primary'] {
 }
 
 /* ── motion preferences ── */
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .rmhc-wipe {
-    display: none;
-  }
-
-  .rmhc-root .rmhc-menu {
-    animation: none;
-  }
-
-  .rmhc-root .rmhc-nav .rmhc-link,
-  .rmhc-root .rmhc-cta,
-  .rmhc-root .rmhc-link {
-    transition: none;
-  }
-}
 
 /* The same still path under the Globe motion setting Still. */
 html[data-jelly-motion='still'] .rmhc-root .rmhc-wipe {

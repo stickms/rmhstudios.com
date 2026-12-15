@@ -272,7 +272,7 @@ function usePinDrop(): number {
       first.current = false;
       return;
     }
-    if (motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionStill()) return;
     setRun((n) => n + 1);
   }, [pathname]);
   return run;

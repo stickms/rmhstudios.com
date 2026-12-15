@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { createTween, type TweenFrame } from './tween';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /**
  * The y scale of a chart, tweened (owner O7). The server render and the first client render return the target as is,
  * so the first paint never animates. A later change of `target` runs one tween (`tween.ts`: 280 ms, ease-out, nothing
- * pending afterwards). Under `prefers-reduced-motion: reduce` the change is instant: this is M7's rule applied to this
- * tween, and no setting or OS override beyond it. See `features/medschools/CLAUDE.md` (O7).
+ * pending afterwards). Under the site's Still setting the change is instant: this is M7's rule applied to this
+ * tween, and no OS override beyond it. See `features/medschools/CLAUDE.md` (O7).
  */
 export function useTween(target: number): TweenFrame {
   const [frame, setFrame] = useState<TweenFrame>({ value: target, from: target, to: target, p: 1 });
@@ -31,8 +32,7 @@ export function useTween(target: number): TweenFrame {
   }, []);
 
   useEffect(() => {
-    const reduce =
-      typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = typeof window.matchMedia === 'function' && motionStill();
     tween.current?.set(target, reduce);
   }, [target]);
 

@@ -722,12 +722,11 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lxb-fl--xl[data-in] {
-    animation: none;
-  }
-  .lxb-btn,
-  .lxb-step__link {
-    transition: none;
-  }
+.lxb-fl--xl[data-in]:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  animation: none;
+}
+
+.lxb-btn:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+.lxb-step__link:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
 }

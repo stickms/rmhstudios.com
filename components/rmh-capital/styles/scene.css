@@ -51,12 +51,6 @@
 .rmhc-root .rc-scene[data-live] > .rc-scene-still {
   opacity: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .rc-scene-still,
-  .rmhc-root .rc-scene > .rc-scene-canvas {
-    transition: none;
-  }
-}
 html[data-jelly-motion='still'] .rmhc-root .rc-scene-still,
 html[data-jelly-motion='still'] .rmhc-root .rc-scene > .rc-scene-canvas {
   transition: none;

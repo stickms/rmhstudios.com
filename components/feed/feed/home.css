@@ -432,11 +432,6 @@ a.home-composer__prompt:hover {
   transform: scale(0.97);
   transition-duration: 90ms;
 }
-@media (prefers-reduced-motion: reduce) {
-  .site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link, .home-composer__tools [data-variant='primary']):active {
-    transform: none;
-  }
-}
 html[data-jelly-motion='still'] .site-shell :is(.feed-actions .feed-action, .lq-release__pool, .lq-shelf__tile, .lq-chip, .lq-qotd__pool, .lq-link, .home-composer__tools [data-variant='primary']):active {
   transform: none;
 }

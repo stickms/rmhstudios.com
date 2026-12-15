@@ -1952,14 +1952,12 @@
 
 /* ─── Reduced motion: nothing moves that does not have to ───────── */
 
-@media (prefers-reduced-motion: reduce) {
-  .lx-root *,
-  .lx-root *::before,
-  .lx-root *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
+.lx-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *,
+  .lx-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::before,
+  .lx-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
 }
 
 

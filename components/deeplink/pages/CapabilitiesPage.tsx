@@ -14,6 +14,7 @@ import { useCapabilityList } from '../data/capabilities';
 import type { RackReadouts } from '../math/readouts';
 import { DlLink } from '../shared';
 import { TitleBand, ViewToggle } from '../pieces';
+import { motionStill } from '@/lib/appearance/prefs';
 
 interface Cable {
   d: string;
@@ -106,7 +107,7 @@ export function CapabilitiesPage({ readouts }: { readouts: RackReadouts }) {
   const go = (i: number) => {
     const n = Math.max(0, Math.min(caps.length - 1, i));
     const plate = track.current?.querySelectorAll<HTMLElement>('.cb-plate')[n];
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = motionStill();
     plate?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', inline: 'center', block: 'nearest' });
   };
   const onKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {

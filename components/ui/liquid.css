@@ -518,22 +518,12 @@
 }
 
 /* The still path: no press scale, colour changes only. */
-@media (prefers-reduced-motion: reduce) {
-  .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
-    transform: none;
-  }
-}
 html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: none;
 }
 /* Still: the sheen stays parked, so hover changes colour only. */
 html[data-jelly-motion='still'] .site-shell [data-slot='button'][data-variant='primary']::before {
   display: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .site-shell [data-slot='button'][data-variant='primary']::before {
-    display: none;
-  }
 }
 
 @media (forced-colors: active) {

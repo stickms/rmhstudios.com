@@ -356,8 +356,8 @@
 }
 
 /* ── the ride: 900px and wider, motion allowed ─────────────────────────── */
-@media (min-width: 900px) and (prefers-reduced-motion: no-preference) {
-  .rp-p-house {
+@media (min-width: 900px) {
+  .rp-p-house:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     --w-i: 46cqw;
     --w-a: calc(100cqw - 2 * var(--p-gutter));
     --w-d: 66cqw;
@@ -365,25 +365,25 @@
     --w-k: 66cqw;
     --w-e: calc(100cqw - 2 * var(--p-gutter));
   }
-  .rp-tall {
+  .rp-tall:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: relative;
     /* one stage of height plus 56svh of scroll for each of the fourteen moves between the fifteen stops */
     block-size: calc(var(--bay-h) + 14 * 56svh);
     view-timeline-name: --rp-tall;
     view-timeline-axis: block;
   }
-  .rp-stage {
+  .rp-stage:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: sticky;
     inset-block-start: var(--nav-h);
     block-size: var(--bay-h);
     container-type: inline-size;
     overflow: clip;
   }
-  .rp-track {
+  .rp-track:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     block-size: 100%;
     overflow: clip;
   }
-  .rp-bays {
+  .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     display: flex;
     inline-size: max-content;
     block-size: 100%;
@@ -411,21 +411,21 @@
     animation-play-state: paused;
   }
   @supports (animation-timeline: view()) {
-    .rp-bays {
+    .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
       animation-duration: auto;
       animation-play-state: running;
       animation-timeline: --rp-tall;
       /* from the stage reaching the bar under the nav, to the tall block's end reaching the stage's foot */
       animation-range: cover calc(100vh - var(--nav-h)) cover calc(100% - var(--nav-h) - var(--bay-h));
     }
-    .rp-prog > span {
+    .rp-prog:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > span {
       animation-duration: auto;
       animation-play-state: running;
       animation-timeline: --rp-tall;
       animation-range: cover calc(100vh - var(--nav-h)) cover calc(100% - var(--nav-h) - var(--bay-h));
     }
   }
-  .rp-bays::before {
+  .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before {
     inset-block: auto;
     inset-block-start: 56px;
     inset-inline: 0;
@@ -435,47 +435,47 @@
     border-block: 2px solid var(--rib);
     background: repeating-linear-gradient(62deg, transparent 0 6px, var(--rib) 6px 7px);
   }
-  .rp-bay {
+  .rp-bay:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     flex: none;
     block-size: 100%;
     padding-block: 0;
     border-block-end: 0;
   }
-  .rp-bay-intro {
+  .rp-bay-intro:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     inline-size: var(--w-i);
   }
-  .rp-bay-aa {
+  .rp-bay-aa:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     inline-size: var(--w-a);
   }
-  .rp-bay-date,
-  .rp-bay-kept {
+  .rp-bay-date:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
+  .rp-bay-kept:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     inline-size: var(--w-d);
   }
-  .rp-bay-keptintro {
+  .rp-bay-keptintro:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     inline-size: var(--w-ki);
   }
-  .rp-bay-end {
+  .rp-bay-end:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     inline-size: var(--w-e);
   }
-  .rp-trolley {
+  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     inset-block-start: 46px;
     inset-inline-start: 74%;
     translate: -50% 0;
     inline-size: 44px;
     block-size: 40px;
   }
-  .rp-trolley::before,
-  .rp-trolley::after {
+  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before,
+  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::after {
     inline-size: 12px;
     block-size: 12px;
   }
-  .rp-trolley::before {
+  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before {
     inset-inline-start: 4px;
   }
-  .rp-trolley::after {
+  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::after {
     inset-inline-end: 4px;
   }
-  .rp-load {
+  .rp-load:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: absolute;
     inset-block-start: 84px;
     inset-inline-start: calc(74% - 190px);
@@ -486,26 +486,26 @@
     z-index: 1;
   }
   /* the first load hangs beside the intro, so the first screen already has text and a photograph */
-  .rp-bay-first .rp-load {
+  .rp-bay-first:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-load {
     inset-inline-start: 6%;
   }
-  .rp-bay-first .rp-trolley {
+  .rp-bay-first:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-trolley {
     inset-inline-start: calc(6% + 190px);
   }
-  .rp-bay-kept .rp-load {
+  .rp-bay-kept:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-load {
     inset-inline-start: calc(70% - 190px);
   }
-  .rp-bay-kept .rp-trolley {
+  .rp-bay-kept:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-trolley {
     inset-inline-start: 70%;
   }
-  .rp-cable {
+  .rp-cable:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: static;
     display: block;
     margin-inline: auto;
     inline-size: 2px;
     block-size: 84px;
   }
-  .rp-load::before {
+  .rp-load:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before {
     content: '';
     position: absolute;
     inset-inline-start: calc(50% - 7px);
@@ -516,16 +516,16 @@
     corner-shape: round;
     background: var(--p-ink);
   }
-  .rp-year {
+  .rp-year:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: absolute;
     inset-inline-start: 0;
     inset-block-end: 22px;
     margin: 0;
     font-size: clamp(104px, 17vw, 240px);
   }
-  .rp-intro,
-  .rp-kept-head,
-  .rp-end {
+  .rp-intro:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
+  .rp-kept-head:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
+  .rp-end:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: absolute;
     inset-block: 120px 40px;
     inset-inline: 0;
@@ -534,14 +534,14 @@
     justify-content: center;
     padding-inline-end: 40px;
   }
-  .rp-end {
+  .rp-end:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     gap: 26px;
     padding-inline-end: 0;
   }
-  .rp-hint {
+  .rp-hint:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     display: flex;
   }
-  .rp-aa {
+  .rp-aa:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: absolute;
     inset-block: 112px 28px;
     inset-inline: 0;
@@ -549,17 +549,17 @@
     gap: clamp(20px, 3vw, 48px);
     align-items: center;
   }
-  .rp-aa-live {
+  .rp-aa-live:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     display: block;
     margin: 0;
   }
-  .rp-aa-still {
+  .rp-aa-still:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     display: none;
   }
-  .rp-wipe-img img {
+  .rp-wipe-img:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) img {
     max-block-size: calc(var(--bay-h) - 260px);
   }
-  .rp-controls {
+  .rp-controls:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: absolute;
     inset-block-start: 6px;
     inset-inline-end: 24px;
@@ -567,7 +567,7 @@
     gap: 8px;
     z-index: 3;
   }
-  .rp-prog {
+  .rp-prog:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     position: absolute;
     inset-block-end: 0;
     inset-inline: 0;
@@ -575,7 +575,7 @@
     block-size: 4px;
     background: var(--rr-rule);
   }
-  .rp-prog > span {
+  .rp-prog:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > span {
     display: block;
     block-size: 100%;
     background: var(--rr-violet);
@@ -587,44 +587,44 @@
     animation-fill-mode: both;
     animation-play-state: paused;
   }
-  .rp-prog:dir(rtl) > span {
+  .rp-prog:dir(rtl):where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > span {
     transform-origin: 100% 50%;
   }
 }
 
 /* The list on a wide screen under reduced motion: the year on the left, its load on the right. */
-@media (min-width: 900px) and (prefers-reduced-motion: reduce) {
-  .rp-bay-date,
-  .rp-bay-kept {
+@media (min-width: 900px) {
+  .rp-bay-date:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .rp-bay-kept:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
     align-items: end;
     gap: 32px;
   }
-  .rp-bay-date .rp-year,
-  .rp-bay-kept .rp-year {
+  .rp-bay-date:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-year,
+  .rp-bay-kept:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-year {
     margin: 0;
     font-size: clamp(120px, 16vw, 240px);
   }
-  .rp-bay-date .rp-trolley,
-  .rp-bay-kept .rp-trolley {
+  .rp-bay-date:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-trolley,
+  .rp-bay-kept:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-trolley {
     inset-block-start: 56px;
   }
 }
 
 /* No scroll timelines and no script: a native sideways scroller, nothing hidden. */
-@media (min-width: 900px) and (prefers-reduced-motion: no-preference) and (scripting: none) {
+@media (min-width: 900px) and (scripting: none) {
   @supports not (animation-timeline: view()) {
-    .rp-tall {
+    .rp-tall:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
       block-size: var(--bay-h);
     }
-    .rp-stage {
+    .rp-stage:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
       position: static;
     }
-    .rp-track {
+    .rp-track:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
       overflow-x: auto;
     }
-    .rp-bays {
+    .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
       animation: none;
     }
   }

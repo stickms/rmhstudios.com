@@ -433,8 +433,6 @@
     display: block;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rp-p-cellar .rp-bottles-lit {
-    clip-path: none;
-  }
+.rp-p-cellar:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-bottles-lit {
+  clip-path: none;
 }

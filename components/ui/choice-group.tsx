@@ -16,7 +16,7 @@
  *  - Colours are `--choice-*` custom properties (choice-group.css) whose defaults hold 3:1 on any site ground; a page
  *    with its own scheme sets them (RMH Calculator: bench, edge, ink and the ground as the thumb's ink).
  *
- * The thumb's slide is gated on `prefers-reduced-motion: no-preference` and the Globe motion setting, so under Still
+ * The thumb's slide is gated on the Globe motion setting, so under Still
  * the thumb jumps.
  */
 import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';

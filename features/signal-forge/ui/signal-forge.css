@@ -2,8 +2,7 @@
    SIGNAL FORGE: forge heat on charred metal, copper circuit traces, oscilloscope phosphor.
    Scheme: docs/game-design-schemes/signal-forge.json. Full-screen game tier (L8): its own palette and type.
    Motion: every effect is a response to input and ends within 450 ms; nothing flashes. The two loops are the
-   timed-mode beat sweep (the rhythm itself) and the backdrop embers, which stop under Globe motion: Still and
-   prefers-reduced-motion.
+   timed-mode beat sweep (the rhythm itself) and the backdrop embers, which stop under Globe motion: Still.
    ========================================================================== */
 @font-face { font-family: 'Audiowide'; src: url('../../../components/shared/game-fonts/Audiowide/Audiowide-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 @font-face { font-family: 'Barlow Condensed'; src: url('../../../components/shared/game-fonts/BarlowCondensed/BarlowCondensed-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
@@ -42,7 +41,6 @@
 .sf-ember { position: absolute; bottom: -10px; width: 3px; height: 3px; border-radius: 50%; background: var(--sf-amber-hi); opacity: .55; animation: sf-ember 11s linear infinite; }
 @keyframes sf-ember { from { transform: translate(0, 0); opacity: 0; } 15% { opacity: .6; } to { transform: translate(40px, -95vh); opacity: 0; } }
 html[data-jelly-motion='still'] .sf-ember { animation: none; opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .sf-ember { animation: none; opacity: 0; } }
 
 /* ── Buttons: stamped steel plates with a chamfer ─────────────────────────── */
 .sf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; font-family: 'Audiowide', sans-serif; font-size: 14px; letter-spacing: .03em; color: var(--sf-ink) !important; background: var(--sf-plate2) !important; border: 1px solid var(--sf-copper) !important; clip-path: var(--sf-chamfer); transition: background-color 90ms, transform 90ms; }

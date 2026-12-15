@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
-
-const REDUCED = '(prefers-reduced-motion: reduce)';
+import { motionStill } from '@/lib/appearance/prefs';
 
 function query(q: string): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return window.matchMedia(q).matches;
 }
 
-/** True when the visitor asked for reduced motion. Always false on the server. */
+/** True under the site's Still motion setting. Always false on the server. */
 export function prefersReducedMotion(): boolean {
-  return query(REDUCED);
+  return motionStill();
 }
 
 /** True for a mouse-like primary pointer (hover and precision). False on the server. */
@@ -24,21 +23,17 @@ export function isRtl(el: Element | null): boolean {
 }
 
 /**
- * Reduced motion as React state: `null` on the server and on the first client render (so markup always matches),
+ * The Still setting as React state: `null` on the server and on the first client render (so markup always matches),
  * then the live answer, updated if the visitor changes the setting.
  */
 export function useReducedMotion(): boolean | null {
   const [reduced, setReduced] = useState<boolean | null>(null);
   useEffect(() => {
-    if (typeof window.matchMedia !== 'function') {
-      setReduced(false);
-      return;
-    }
-    const mq = window.matchMedia(REDUCED);
-    const update = () => setReduced(mq.matches);
+    const update = () => setReduced(motionStill());
     update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
+    const mo = new MutationObserver(update);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion'] });
+    return () => mo.disconnect();
   }, []);
   return reduced;
 }

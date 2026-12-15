@@ -75,9 +75,7 @@
 .at-sounding[data-side='below'] .at-name { inset-block-start: calc(50% + 17px); inset-inline-start: 50%; translate: -50% 0; }
 [dir='rtl'] .at-sounding[data-side='above'] .at-name, [dir='rtl'] .at-sounding[data-side='below'] .at-name { translate: 50% 0; }
 
-@media (prefers-reduced-motion: no-preference) {
-  .at-sounding { animation: at-drop 360ms var(--dl-ease-draw) calc(var(--i) * 40ms + 200ms) both; }
-}
+.at-sounding:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) { animation: at-drop 360ms var(--dl-ease-draw) calc(var(--i) * 40ms + 200ms) both; }
 @keyframes at-drop { from { opacity: 0; translate: -50% -140%; } }
 
 /* At 390 the chart shows one projection at a time, as a two-button group. */

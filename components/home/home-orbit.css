@@ -4,7 +4,7 @@
 
    Tokens only: `--site-*` for colour, radius and depth, `--lq-plate` for a card's rim and resting depth, `--ease-orbit`
    and `--lq-spring` for motion. Logical properties throughout, so `ar` mirrors. Every motion here has a still path:
-   under `html[data-jelly-motion='still']` and `prefers-reduced-motion: reduce` nothing animates or transitions, the
+   under `html[data-jelly-motion='still']` nothing animates or transitions, the
    arrival is already landed and the laptop's lid is open, the CSS one too (the block at the end of this file). */
 
 .home-orbit {
@@ -804,32 +804,4 @@ html[data-jelly-motion='still'][dir='rtl'] .home-orbit .home-laptop-css__lid {
 }
 html[data-jelly-motion='still'] .home-orbit .home-laptop-css__screen {
   opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .home-orbit .home-laptop-css__lid {
-    transform: rotateY(-14deg) rotateX(8deg);
-    background: var(--chrome-4);
-  }
-  [dir='rtl'] .home-orbit .home-laptop-css__lid {
-    transform: rotateY(14deg) rotateX(8deg);
-  }
-  .home-orbit .home-laptop-css__screen {
-    opacity: 1;
-  }
-  .home-orbit :is(.home-line > span, .home-hero__lede, .home-hero__actions) {
-    animation: none;
-  }
-  .home-orbit :is(*, *::before, *::after) {
-    transition: none;
-  }
-  .home-orbit .home-st:hover {
-    translate: none;
-  }
-  .home-orbit .home-st .home-st__planet {
-    translate: none;
-    scale: none;
-  }
-  .home-orbit .home-st .home-st__ring {
-    rotate: -18deg;
-  }
 }

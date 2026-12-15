@@ -231,11 +231,6 @@
 .rmhc-root .rc-tomb-still[data-rc-armed]:not([data-rc-shown]) .rc-tomb-scale-dot {
   inset-inline-start: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .rc-tomb-still[data-rc-armed] .rc-tomb-scale-dot {
-    transition: none;
-  }
-}
 html[data-jelly-motion='still'] .rmhc-root .rc-tomb-still[data-rc-armed] .rc-tomb-scale-dot {
   transition: none;
 }

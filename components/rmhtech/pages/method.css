@@ -241,11 +241,9 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 4px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .mt-v-glyph,
-  .mt-v-word {
-    transition: color var(--ai-pen-dur) var(--ai-pen-ease);
-  }
+.mt-v-glyph:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
+.mt-v-word:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  transition: color var(--ai-pen-dur) var(--ai-pen-ease);
 }
 
 /* ── the paragraph and its link ────────────────────────────────────────── */

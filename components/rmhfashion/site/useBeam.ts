@@ -14,13 +14,14 @@
 import { useEffect } from 'react';
 import type { RefObject } from 'react';
 import { clamp } from '@/lib/core/math';
+import { motionStill } from '@/lib/appearance/prefs';
 
 
 export function useBeam(scene: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const root = scene.current;
     if (!root || typeof window === 'undefined') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (motionStill()) return;
     const figures = Array.from(root.querySelectorAll<HTMLElement>('[data-spot]'));
     if (!figures.length) return;
 

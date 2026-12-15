@@ -116,7 +116,9 @@
 .rmhdc-root:dir(rtl) .dcb-line, [dir='rtl'] .rmhdc-root .dcb-line { transform-origin: right center; }
 @keyframes dcb-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes dcb-gone { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rmhdc-root .dcb-line { display: none; } }
+.rmhdc-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .dcb-line {
+  display: none;
+}
 
 /* ── the bar ── */
 .rmhdc-root .dcb-bar {
@@ -259,19 +261,23 @@
 @keyframes dc-seg { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dc-fill-ltr { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes dc-fill-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
-@media (prefers-reduced-motion: no-preference) {
-  @media (scripting: enabled) {
-    .rmhdc-root [data-dc-light]:not([data-lit]) :is(.dc-seg:not([data-on='false']), .dc-fill) { opacity: 0; }
-    .rmhdc-root [data-dc-light][data-lit] .dc-seg:not([data-on='false']) {
-      animation: dc-seg var(--dc-step) steps(1, jump-start) both;
-      animation-delay: calc(var(--i, 0) * var(--dc-step));
-    }
-    .rmhdc-root [data-dc-light][data-lit] .dc-fill {
-      animation: dc-fill-ltr calc(var(--n, 10) * var(--dc-step)) steps(var(--n, 10), end) both;
-    }
-    .rmhdc-root:dir(rtl) [data-dc-light][data-lit] .dc-fill, [dir='rtl'] .rmhdc-root [data-dc-light][data-lit] .dc-fill {
-      animation-name: dc-fill-rtl;
-    }
+@media (scripting: enabled) {
+
+  .rmhdc-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) [data-dc-light]:not([data-lit]) :is(.dc-seg:not([data-on='false']), .dc-fill) {
+    opacity: 0;
+  }
+
+  .rmhdc-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) [data-dc-light][data-lit] .dc-seg:not([data-on='false']) {
+    animation: dc-seg var(--dc-step) steps(1, jump-start) both;
+    animation-delay: calc(var(--i, 0) * var(--dc-step));
+  }
+
+  .rmhdc-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) [data-dc-light][data-lit] .dc-fill {
+    animation: dc-fill-ltr calc(var(--n, 10) * var(--dc-step)) steps(var(--n, 10), end) both;
+  }
+
+  .rmhdc-root:dir(rtl):where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) [data-dc-light][data-lit] .dc-fill, [dir='rtl']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rmhdc-root [data-dc-light][data-lit] .dc-fill {
+    animation-name: dc-fill-rtl;
   }
 }
 .rmhdc-root .dc-led { display: flex; gap: 2px; }

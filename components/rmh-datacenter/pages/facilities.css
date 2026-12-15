@@ -285,18 +285,16 @@
     grid-template-rows: 1fr;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fs-sheet,
-  .fs-more {
-    transition: none;
-  }
-  .fs-sheet:hover,
-  .fs-sheet:focus-within {
-    translate: none;
-    box-shadow: none;
-    outline: 3px solid var(--dcp-text);
-    outline-offset: -3px;
-  }
+.fs-sheet:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .fs-more:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
+}
+.fs-sheet:hover:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .fs-sheet:focus-within:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  translate: none;
+  box-shadow: none;
+  outline: 3px solid var(--dcp-text);
+  outline-offset: -3px;
 }
 .fs-link:focus-visible {
   outline: 3px solid var(--dcp-text);
@@ -304,26 +302,24 @@
 }
 
 /* draw-in: armed only for a sheet that arrives below the fold; the server HTML is fully drawn */
-@media (prefers-reduced-motion: no-preference) {
-  .fs-sheet[data-draw='armed'] .fs-line {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-  }
-  .fs-sheet[data-draw='in'] .fs-line {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 900ms ease-out;
-  }
-  .fs-sheet[data-draw='armed'] .fs-stamp,
-  .fs-sheet[data-draw='armed'] .fs-fill {
-    opacity: 0;
-  }
-  .fs-sheet[data-draw='in'] .fs-fill {
-    transition: opacity 400ms ease 500ms;
-  }
-  .fs-sheet[data-draw='in'] .fs-stamp {
-    transition: opacity 300ms ease 700ms;
-  }
+.fs-sheet[data-draw='armed']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .fs-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.fs-sheet[data-draw='in']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .fs-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 900ms ease-out;
+}
+.fs-sheet[data-draw='armed']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .fs-stamp,
+  .fs-sheet[data-draw='armed']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .fs-fill {
+  opacity: 0;
+}
+.fs-sheet[data-draw='in']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .fs-fill {
+  transition: opacity 400ms ease 500ms;
+}
+.fs-sheet[data-draw='in']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .fs-stamp {
+  transition: opacity 300ms ease 700ms;
 }
 
 /* ── security section ── */

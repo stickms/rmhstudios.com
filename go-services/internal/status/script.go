@@ -16,7 +16,7 @@ const themeBootJS = `(function () {
     var q = /[?&]motion=(still|moving)/.exec(location.search);
     if (q) s.setItem('rmh-status:motion', q[1]);
     var m = s.getItem('rmh-status:motion');
-    if (m === 'still' || (m !== 'moving' && window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) d.setAttribute('data-motion', 'still');
+    if (m === 'still') d.setAttribute('data-motion', 'still');
   } catch (e) { document.documentElement.classList.add('js'); }
 })();`
 
@@ -36,7 +36,7 @@ const enhanceJS = `
   function $$(sel, ctx) { return Array.prototype.slice.call((ctx || doc).querySelectorAll(sel)); }
   /* Still is the reader's motion setting (html[data-motion='still']), set before
      paint by themeBootJS from rmh-status:motion, ?motion=still|moving (how
-     rmhstudios.com hands its Globe setting across) or prefers-reduced-motion. */
+     rmhstudios.com hands its Globe setting across). The OS setting is not read. */
   function still() { return root.getAttribute('data-motion') === 'still'; }
 
   /* ── Toast and copy ────────────────────────────────────────────────── */

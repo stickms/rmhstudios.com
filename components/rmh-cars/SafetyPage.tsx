@@ -19,7 +19,7 @@ import { Cta } from './shared';
 import { useStill } from './motion/still';
 
 /** Wide and tall enough to pin, motion allowed. Otherwise the signs are stacked. */
-export const GANTRY_QUERY = '(min-width: 1000px) and (min-height: 720px) and (prefers-reduced-motion: no-preference)';
+export const GANTRY_QUERY = '(min-width: 1000px) and (min-height: 720px)';
 /** The camera's stops: the approach (0), then the four signs. */
 const STOPS = 5;
 const smooth = (x: number) => {

@@ -680,19 +680,17 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
 }
 
 /* M7: reduced motion turns the move into an instant change. The globe still opens. */
-@media (prefers-reduced-motion: reduce) {
-  .globe-nav .globe-nav__globe,
-  .globe-nav .globe-nav__globe > canvas,
-  .globe-nav .globe-nav__first,
-  .globe-nav__first-pin,
-  .globe-nav__bezel,
-  .globe-nav__veil,
-  .globe-nav__pins,
-  .globe-nav__bar,
-  .globe-nav__dot,
-  .globe-nav__dock::before {
-    transition: none;
-  }
+.globe-nav:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .globe-nav__globe,
+  .globe-nav:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .globe-nav__globe > canvas,
+  .globe-nav:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .globe-nav__first,
+  .globe-nav__first-pin:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .globe-nav__bezel:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .globe-nav__veil:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .globe-nav__pins:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .globe-nav__bar:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .globe-nav__dot:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .globe-nav__dock:where([data-jelly-motion='still'], [data-jelly-motion='still'] *)::before {
+  transition: none;
 }
 /* The same under the site's own Still setting (design.md section 1), which is what the visitor sets here: the globe opens
    and closes in one frame, complete, with no fly. */
