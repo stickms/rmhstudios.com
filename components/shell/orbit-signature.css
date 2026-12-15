@@ -6,9 +6,8 @@
       faint warm light from the accent behind the title. Two gradients on the shell's ::before: one paint, it scrolls
       with the page (absolute, never fixed: nothing new at a screen edge for Safari's bars to sample).
    2. THE INSTRUMENT HEAD. Every page title (PageLayout, ColumnHeader), with no eyebrow above it, in the display cut
-      ending on the studio's ORBIT FULL STOP (an accent dot in a hairline ring), and a measuring rule under the whole
-      head: fine ticks every 8px, tall ticks every 64px, an accent zero mark at the inline start, fading out toward
-      the end.
+      with a measuring rule under the whole head: fine ticks every 8px, tall ticks every 64px, an accent zero mark at
+      the inline start, fading out toward the end.
    3. THE ORBITING EMPTY STATE. The empty state's rings carry a satellite in the accent that circles the outer ring once
       every 14s.
    4. THE POINTER LIGHT. Posts, cards, list rows and store tiles take a soft accent light at the pointer
@@ -123,8 +122,7 @@
   mask-image: linear-gradient(to left, black 40%, transparent);
 }
 
-/* The title ends on the orbit full stop, drawn by orbit-stand.css (the pages outside the shell share it). Its size lives
-   in one place, components/feed/feed/base.css: two rules of the same weight in two files fought whenever a later chunk
+/* The title's size lives in one place, components/feed/feed/base.css: two rules of the same weight in two files fought whenever a later chunk
    re-inserted base.css, and the title flicked 52px to 42px. */
 :is(:lang(ar), :lang(ur), :lang(fa)) .site-shell .page-heading .t-title {
   letter-spacing: 0;

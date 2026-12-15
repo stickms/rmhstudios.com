@@ -66,7 +66,6 @@ export function ColumnHeader({
             <h1 className="t-title">
               <span className="block min-w-0 break-words">
                 {title}
-                <span className="page-heading__dot" aria-hidden />
               </span>
             </h1>
           </div>

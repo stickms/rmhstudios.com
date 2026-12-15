@@ -6,7 +6,7 @@ import { SHAPE_IDS, SPECIMEN_POINTS, shapePoints, type ShapeId } from './shapes'
  *
  * What moves it:
  *  - a new form: each point travels from where it is to its place in the new form, the points leaving in a sweep
- *    from top to bottom (900ms, times the reader's tempo);
+ *    from top to bottom (900ms, times the site's tempo);
  *  - a drag: it turns under the pointer and keeps turning when let go, slowing on its own (inertia);
  *  - the pointer passing over it: the points under it are pushed aside and spring back;
  *  - a press: it bursts outward and gathers into the next form;
@@ -37,7 +37,7 @@ const SWEEP = 0.35;
 export interface SpecimenOptions {
   /** Motion is Still (the site's setting or the OS's reduced motion). */
   still: () => boolean;
-  /** The reader's tempo multiplier (lib/tempo.ts), 1 at rest. */
+  /** The site's tempo multiplier (lib/tempo.ts). */
   tempo?: () => number;
 }
 

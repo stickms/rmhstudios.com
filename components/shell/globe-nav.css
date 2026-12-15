@@ -202,7 +202,7 @@ html.ios-webkit .site-main:has(~ .globe-nav[data-open]) {
   box-shadow: var(--site-depth);
   transform-origin: 50% 50%;
   /* `--globe-dur`: a released pull sets how long the rest of the way takes (GlobeNav.tsx); else 360ms times the
-     reader's tempo (lib/tempo.ts). */
+     site's fixed tempo (lib/tempo.ts). */
   transition: transform var(--globe-dur, calc(0.36s * var(--tempo, 1))) var(--globe-ease);
 }
 /* THE FIRST PAINT: the planet as an SVG (GlobeFirstPaint.tsx): a matte body lit from the upper left, an even halftone,

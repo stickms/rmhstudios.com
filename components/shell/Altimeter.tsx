@@ -8,6 +8,8 @@ import './altimeter.css';
 /** How long the phone's scrub handle stays after the last fast scroll, ms. */
 const LINGER_MS = 1400;
 const PHONE = '(max-width: 1023.98px)';
+/** Scroll speed, px per ms, that brings the phone grip up. */
+const FAST_SCROLL = 1.8;
 
 /**
  * THE ALTIMETER (Orbit, owner 2026-12-14: "i want RMH Studios to truly be unique… still prioritize usage, … like
@@ -17,7 +19,7 @@ const PHONE = '(max-width: 1023.98px)';
  *  - Desktop: it stands in the gutter between the column and the margin, sticky like the margin. At rest it is the
  *    ticks and the dot; under the pointer the section names open beside it, and pressing or dragging anywhere on it
  *    scrubs the page there (a click near a section lands on that section's heading).
- *  - Phone: nothing at rest. A fast scroll (the reader's tempo is brisk or rush, lib/tempo.ts) brings a grip up on the
+ *  - Phone: nothing at rest. A fast scroll (over 1.8px per ms) brings a grip up on the
  *    edge, the way a photo library's fast-scroll handle comes up: hold it and drag, and the page follows the thumb, with
  *    the section you are in named beside it and a tick of haptics at each section where the device has a motor. It
  *    goes again 1.4s after the scrolling stops.
@@ -83,11 +85,19 @@ export function Altimeter() {
   useEffect(() => {
     const phone = window.matchMedia(PHONE);
     let linger: ReturnType<typeof setTimeout> | null = null;
+    let lastY = window.scrollY;
+    let lastT = 0;
     const onScroll = () => {
       placeDot(trackRef.current, dotRef.current, bubbleRef.current, live.current);
       const root = rootRef.current;
+      // A fast scroll is over 1.8px per ms between two events close together (a pause has no speed worth reading).
+      const y = window.scrollY;
+      const t = performance.now();
+      const dt = t - lastT;
+      const fast = lastT > 0 && dt > 0 && dt <= 120 && Math.abs(y - lastY) / dt > FAST_SCROLL;
+      lastY = y;
+      lastT = t;
       if (!root || !phone.matches) return;
-      const fast = document.documentElement.hasAttribute('data-tempo');
       if (fast && !root.hasAttribute('data-active') && root.hasAttribute('data-tall')) root.setAttribute('data-active', '');
       if (!root.hasAttribute('data-active')) return;
       if (linger) clearTimeout(linger);
@@ -147,7 +157,7 @@ export function Altimeter() {
         let p = fractionAt(ev.clientY, rect.top, rect.height);
         const near = live.current.marks.find((m) => Math.abs(m.at - p) * rect.height < 14);
         if (near) p = near.at;
-        const still = motionStill() || document.documentElement.getAttribute('data-tempo') === 'rush';
+        const still = motionStill();
         goTo(p, !still);
       }
     };

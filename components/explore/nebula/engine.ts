@@ -128,6 +128,9 @@ const COLLAPSE_MS = 520;
 const AMBIENT_MS = 33;
 /** The loop keeps running every frame this long after the pointer last moved. */
 const POINTER_LINGER = 900;
+/** How long after a scroll the loop draws every frame, ms: the scroll's zoom follows the page at the display's rate
+ * instead of stepping on the ambient tick, which read as judder against the page scrolling at 60 to 120Hz. */
+const SCROLL_LINGER = 150;
 /** How fast the camera's lean catches the pointer, per second (an exponential ease: ~90% in a quarter second). */
 const POINTER_EASE = 9;
 /** A painted sky that arrives after the sky has been seen without it fades in this long. */
@@ -318,6 +321,7 @@ export class Nebula {
   private cy0 = 0;
   private pointerKnown = false;
   private pointerAt = -Infinity;
+  private scrollAt = -Infinity;
   /** The camera's lean towards the pointer, eased after it (canvas px from the core), and whether it is still easing. */
   private ex = 0;
   private ey = 0;
@@ -405,6 +409,7 @@ export class Nebula {
         break;
       case 'scroll':
         this.scrollY = m.scrollY;
+        this.scrollAt = performance.now();
         // Drawn on the scroll even when the loop is not running (an unfocused window scrolled by the wheel).
         this.wake(!this.env.still);
         break;
@@ -701,7 +706,8 @@ export class Nebula {
       this.collapseAt >= 0 ||
       this.settling ||
       this.fogIn > 0 ||
-      now - this.pointerAt < POINTER_LINGER;
+      now - this.pointerAt < POINTER_LINGER ||
+      (this.env.seen && !this.env.still && now - this.scrollAt < SCROLL_LINGER);
     const alive = this.alive();
     if (!busy && !alive) {
       this.looping = false;

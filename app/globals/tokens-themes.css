@@ -182,6 +182,9 @@ html {
   --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1); /* overshoot pop; WebKit fallback of --spring-snappy */
   --ease-morph: cubic-bezier(0.32, 0.72, 0, 1); /* scoped View Transition group morph */
   --ease-orbit: cubic-bezier(0.2, 0.8, 0.2, 1); /* Orbit's ease-out: fast away, soft landing (controls, the stem) */
+  /* The site's one motion speed: every Orbit duration multiplies by it. Fixed, and kept equal to TEMPO in lib/tempo.ts
+     (owner 2026-12-15: fast by default, never changing with the reader's pace). */
+  --tempo: 0.6;
 
   /* Neue Montreal for everything, DM Mono for data, unless the reader chose otherwise (choice-rules.css). The
      metric-matched 'PP Neue Montreal Fallback' (inside --font-default-sans) then the OS face cover the first paint

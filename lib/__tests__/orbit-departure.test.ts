@@ -79,7 +79,7 @@ describe('the orbit departure', () => {
     router.emit('onBeforeNavigate', move('/news', '/store'));
     expect(doc.child.running()).toHaveLength(1);
     expect(doc.child.running()[0]?.to.transform).toContain('translateX(-10px)');
-    expect(doc.child.running()[0]?.duration).toBe(220);
+    expect(doc.child.running()[0]?.duration).toBeCloseTo(132);
     router.emit('onLoad', move('/news', '/store'));
     expect(doc.child.running()).toHaveLength(0);
     router.emit('onBeforeNavigate', move('/store', '/'));
@@ -88,14 +88,14 @@ describe('the orbit departure', () => {
     expect(doc.child.running()).toHaveLength(0);
   });
 
-  it('mirrors the swing in Arabic and follows the tempo', () => {
+  it('mirrors the swing in Arabic and runs at the fixed tempo', () => {
     const router = fakeRouter();
     installOrbitDeparture(router);
     doc.documentElement.setAttribute('dir', 'rtl');
-    doc.documentElement.style.setProperty('--tempo', '0.55');
     router.emit('onBeforeNavigate', move('/news', '/store'));
     expect(doc.child.running()[0]?.to.transform).toContain('translateX(10px)');
-    expect(doc.child.running()[0]?.duration).toBeCloseTo(121);
+    // 220ms times the fixed tempo (lib/tempo.ts), whatever the reader's pace.
+    expect(doc.child.running()[0]?.duration).toBeCloseTo(132);
   });
 
   it('starts one swing at a time: a second click replaces the first', () => {

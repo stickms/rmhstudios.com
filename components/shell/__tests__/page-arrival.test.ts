@@ -21,8 +21,8 @@ describe('page arrival', () => {
 
   it('fades the content column only, opacity only, and never under Still', () => {
     const src = read('components/shell/ShellEffects.tsx');
-    // Not under Still, nor when the reader is rushing (lib/tempo.ts) or the orbit transition just turned the page.
-    expect(src).toMatch(/if \(!motionStill\(\) && !rushing\(\) && !orbitTransitionRecent\(\)\) markRouteArrival\('site'\);/);
+    // Not under Still, nor when the orbit transition just turned the page; never skipped for a quick reader.
+    expect(src).toMatch(/if \(!motionStill\(\) && !orbitTransitionRecent\(\)\) markRouteArrival\('site'\);/);
     expect(src).toContain('useLayoutEffect');
     const css = read('app/globals/components-reveal.css');
     expect(css).toMatch(/html\[data-route-arrival='site'\] #main-content > \*/);

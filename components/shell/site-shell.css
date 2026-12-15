@@ -352,7 +352,7 @@
   transition: translate 240ms var(--ease-orbit);
 }
 /* Hover turns the icon toward the word in depth, like a page leaning to you, and nudges it 2px: the row is live.
-   A spring's overshoot, scaled by the reader's tempo (lib/tempo.ts). */
+   A spring's overshoot, scaled by the site's fixed tempo (lib/tempo.ts). */
 .site-sidebar__link > svg {
   transition:
     translate calc(240ms * var(--tempo, 1)) var(--ease-orbit),
