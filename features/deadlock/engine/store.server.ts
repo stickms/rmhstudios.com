@@ -4,6 +4,7 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
 import { isValidZone } from '@/lib/toolbox/timezones';
+import { cleanWeights, type ModeWeights } from './impact';
 import type { HeroAggregate } from './stats';
 import type { MateAggregate } from './upstream.server';
 import type { MatchDetails, MatchLine } from './types';
@@ -138,4 +139,13 @@ export async function stackAccountIds(): Promise<number[]> {
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
   const rows = await prisma.deadlockStackMember.findMany({ select: { accountId: true } });
   return rows.map((r) => r.accountId);
+}
+
+/** How much each kind of game counts toward impact: the settings row an admin saves, or the defaults. */
+export async function readImpactWeights(): Promise<ModeWeights> {
+  const row = await prisma.deadlockSettings.findUnique({
+    where: { id: 1 },
+    select: { rankedWeight: true, unrankedWeight: true, brawlWeight: true },
+  });
+  return cleanWeights(row ? { ranked: row.rankedWeight, unranked: row.unrankedWeight, brawl: row.brawlWeight } : null);
 }

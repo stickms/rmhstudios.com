@@ -15,6 +15,7 @@ import {
   heroTable,
   hourOfWeek,
   inWindow,
+  impactMode,
   isMatchmade,
   isRanked,
   newestFirst,
@@ -23,7 +24,8 @@ import {
   summarize,
   type HeroAggregate,
 } from './stats';
-import { loadLines, readHeroAggregates, readMates, trackerTimeZone } from './store.server';
+import { loadLines, readHeroAggregates, readImpactWeights, readMates, trackerTimeZone } from './store.server';
+import { impactInput, type ImpactMode, type ModeInputs } from './impact';
 import { DEADLOCK_CACHE_TAG } from './sync.server';
 import {
   fetchHeroStats,
@@ -32,13 +34,13 @@ import {
   fetchMateStats,
   fetchRanks,
   fetchSteamProfiles,
-  resolveVanity,
   searchSteam,
   UpstreamError,
   type MateAggregate,
   type SteamProfile,
 } from './upstream.server';
-import { parseSteamInput } from './ids';
+import { parseSteamId } from '@/lib/steam/ids';
+import { resolveSteamAccount, resolveVanityUrl } from '@/lib/steam/web-api.server';
 import type {
   LookupHit,
   MatchBoard,
@@ -63,6 +65,28 @@ function windows(lines: readonly MatchLine[], at: number, tz: string): Record<Wi
   >;
 }
 
+/** Impact's inputs for each window, one summary per kind of game the player has games of in it. */
+function modeWindows(lines: readonly MatchLine[], at: number, tz: string): Record<WindowKey, ModeInputs> {
+  const byMode = new Map<ImpactMode, MatchLine[]>();
+  for (const l of lines) {
+    const mode = impactMode(l);
+    if (!mode) continue;
+    const list = byMode.get(mode);
+    if (list) list.push(l);
+    else byMode.set(mode, [l]);
+  }
+  const out = {} as Record<WindowKey, ModeInputs>;
+  for (const w of WINDOWS) {
+    const inputs: ModeInputs = {};
+    for (const [mode, list] of byMode) {
+      const s = summarize(inWindow(list, w, at, tz));
+      if (s.matches > 0) inputs[mode] = impactInput(s);
+    }
+    out[w] = inputs;
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ */
 /*  The stack                                                          */
 /* ------------------------------------------------------------------ */
@@ -70,10 +94,13 @@ function windows(lines: readonly MatchLine[], at: number, tz: string): Record<Wi
 async function memberRows() {
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
   return prisma.deadlockStackMember.findMany({
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
     select: {
       accountId: true,
       displayName: true,
+      nickname: true,
+      bio: true,
+      sortOrder: true,
       player: {
         select: {
           personaName: true,
@@ -103,13 +130,20 @@ function identityOf(m: MemberRow): PlayerIdentity {
     isStack: true,
     lastSyncedAt: m.player.lastSyncedAt ? Math.floor(m.player.lastSyncedAt.getTime() / 1000) : null,
     lastSyncError: m.player.lastSyncError,
+    displayName: m.displayName,
+    nickname: m.nickname,
+    bio: m.bio,
   };
 }
 
 async function buildOverview(): Promise<StackOverview> {
   const tz = trackerTimeZone();
   const at = now();
-  const [members, briefings] = await Promise.all([memberRows(), recentBriefings(14)]);
+  const [members, briefings, impactWeights] = await Promise.all([
+    memberRows(),
+    recentBriefings(14),
+    readImpactWeights(),
+  ]);
   const lines = await loadLines(members.map((m) => m.accountId));
   const cards: StackMemberCard[] = members.map((m) => {
     const mine = lines.filter((l) => l.accountId === m.accountId);
@@ -124,6 +158,8 @@ async function buildOverview(): Promise<StackOverview> {
         .map((h) => ({ heroId: h.heroId, matches: h.matches, winRate: h.winRate })),
       lastMatchAt: mine[0]?.startedAt ?? null,
       rankWeekAgo: badgeAt(mine, at - 7 * 86_400),
+      impact: modeWindows(mine, at, tz),
+      sortOrder: m.sortOrder,
     };
   });
   const matchmade = lines.filter(isMatchmade);
@@ -141,11 +177,12 @@ async function buildOverview(): Promise<StackOverview> {
     briefings,
     timeZone: tz,
     generatedAt: at,
+    impactWeights,
   };
 }
 
 export function getStackOverview(): Promise<StackOverview> {
-  return cached('deadlock:stack:v1', 60_000, buildOverview, { tags: [DEADLOCK_CACHE_TAG] });
+  return cached('deadlock:stack:v2', 60_000, buildOverview, { tags: [DEADLOCK_CACHE_TAG] });
 }
 
 /* ------------------------------------------------------------------ */
@@ -163,7 +200,7 @@ interface PlayerSource {
 async function storedSource(accountId: number): Promise<PlayerSource | null> {
   const player = await prisma.deadlockPlayer.findUnique({
     where: { accountId },
-    include: { member: { select: { displayName: true } } },
+    include: { member: { select: { displayName: true, nickname: true, bio: true } } },
   });
   if (!player?.member) return null;
   const lines = await loadLines([accountId]);
@@ -179,6 +216,8 @@ async function storedSource(accountId: number): Promise<PlayerSource | null> {
       isStack: true,
       lastSyncedAt: player.lastSyncedAt ? Math.floor(player.lastSyncedAt.getTime() / 1000) : null,
       lastSyncError: player.lastSyncError,
+      nickname: player.member.nickname,
+      bio: player.member.bio,
     },
     lines,
     heroAggregates: readHeroAggregates(player.heroStats),
@@ -312,28 +351,42 @@ export async function getPlayerMatches(
 /*  Lookup                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * The lookup box. Any Steam id form or profile link names one account (`lib/steam`); a custom profile link is asked
+ * of Steam; anything else is a name search, and a single word is also tried as a custom profile name, whose account
+ * then comes first.
+ */
 export async function lookup(q: string): Promise<LookupHit[]> {
-  const parsed = parseSteamInput(q);
+  const parsed = parseSteamId(q);
   if (parsed.kind === 'empty') return [];
-  let profiles: SteamProfile[];
-  if (parsed.kind === 'account' || parsed.kind === 'vanity') {
-    const id = parsed.kind === 'account' ? parsed.accountId : await resolveVanity(parsed.vanity);
-    if (!id) return [];
-    const found = (await fetchSteamProfiles([id]).catch(() => new Map<number, SteamProfile>())).get(id);
-    profiles = [
-      found ?? {
-        accountId: id,
-        personaName: null,
-        avatar: null,
-        profileUrl: null,
-        countryCode: null,
-        matchesLast30d: null,
-      },
-    ];
-  } else {
-    profiles = await cached(`deadlock:search:${parsed.query.toLowerCase()}`, 10 * 60_000, () =>
-      searchSteam(parsed.query, 12),
-    );
+  const blank = (accountId: number): SteamProfile => ({
+    accountId,
+    personaName: null,
+    avatar: null,
+    profileUrl: null,
+    countryCode: null,
+    matchesLast30d: null,
+  });
+  const exactId = async (): Promise<number | null> => {
+    if (parsed.kind !== 'name') return (await resolveSteamAccount(q))?.accountId ?? null;
+    const vanity = parsed.vanity;
+    return vanity
+      ? cached(`deadlock:vanity:${vanity.toLowerCase()}`, 10 * 60_000, () => resolveVanityUrl(vanity))
+      : null;
+  };
+  const [exact, found] = await Promise.all([
+    exactId(),
+    parsed.kind === 'name'
+      ? cached(`deadlock:search:${parsed.query.toLowerCase()}`, 10 * 60_000, () => searchSteam(parsed.query, 12))
+      : Promise.resolve<SteamProfile[]>([]),
+  ]);
+  let profiles = found;
+  if (exact) {
+    const own =
+      found.find((p) => p.accountId === exact) ??
+      (await fetchSteamProfiles([exact]).catch(() => new Map<number, SteamProfile>())).get(exact) ??
+      blank(exact);
+    profiles = [own, ...found.filter((p) => p.accountId !== exact)];
   }
   const stack = new Set(
     // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)

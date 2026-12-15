@@ -108,6 +108,10 @@ A Vite plugin (`stubServerFiles()` in `vite.config.ts`) replaces any module matc
   (`isLowEndCapability()`, `softRenderDetected()`) for games and RUM; it is never a class on `<html>`
   (`lib/__tests__/no-perf-lite.test.ts`). The Globe motion setting (`lib/appearance/prefs.ts`: `motionStill()`,
   `html[data-jelly-motion='still']`) stops the globe's idle drift and the games' ambient canvases.
+- **Steam:** `steam/ids.ts` (client-safe: every Steam id form, profile and invite links, custom names, conversions) and
+  `steam/web-api.server.ts` (`getPlayerSummaries`, `resolveVanityUrl`, `resolveSteamAccount`; `STEAM_API_KEY`, which
+  rides in the URL, so never log one). Any feature that reads Steam accounts goes through these; sign-in with Steam is
+  `auth/steam.server.ts`.
 - **Moderation/admin:** `moderation.server.ts`, `admin-audit.server.ts`, `admin-review.server.ts`,
   `security-reports.ts`.
 - **Webhooks (outbound developer API):** `webhooks/` (emit, events, signature).

@@ -19,6 +19,7 @@
     "lib/appearance/fonts.ts",
     "lib/auth/providers.ts",
     "lib/auth/steam-openid.ts",
+    "lib/steam/**/*.ts",
     "lib/auth/merge-rules.ts",
     "lib/auth/redirect.ts",
     "lib/admin/census.ts",

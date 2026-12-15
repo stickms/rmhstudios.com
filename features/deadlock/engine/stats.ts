@@ -3,6 +3,7 @@
  * client-safe; the server runs it over stored lines (a stack member) or a live history (a looked-up account).
  */
 import { getZonedParts } from '@/lib/core/zoned-time';
+import type { ImpactMode } from './impact';
 import type {
   ActivityDay,
   Best,
@@ -35,6 +36,14 @@ const MATCHMADE = new Set<number>([MATCH_MODE.unranked, MATCH_MODE.ranked, MATCH
 /** A 6v6 game found by matchmaking: what every figure on the tracker counts unless it says otherwise. */
 export function isMatchmade(m: Pick<MatchLine, 'gameMode' | 'matchMode'>): boolean {
   return m.gameMode === GAME_MODE.normal && MATCHMADE.has(m.matchMode);
+}
+
+/** Which kind of game impact counts this as, or null for one it never counts (lobbies, bots, Hero Labs). */
+export function impactMode(m: Pick<MatchLine, 'gameMode' | 'matchMode'>): ImpactMode | null {
+  if (m.gameMode === GAME_MODE.streetBrawl) return MATCHMADE.has(m.matchMode) ? 'brawl' : null;
+  if (m.gameMode !== GAME_MODE.normal) return null;
+  if (m.matchMode === MATCH_MODE.ranked || m.matchMode === MATCH_MODE.placement) return 'ranked';
+  return m.matchMode === MATCH_MODE.unranked ? 'unranked' : null;
 }
 
 export function isRanked(m: Pick<MatchLine, 'gameMode' | 'matchMode'>): boolean {

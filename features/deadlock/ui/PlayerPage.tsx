@@ -234,6 +234,8 @@ function ProfileHeader({ report }: { report: PlayerReport }) {
         <h1 className="dl-profile__name" id="dl-player-name">
           {id.name}
         </h1>
+        {id.nickname && <p className="dl-roster__callsign">{id.nickname}</p>}
+        {id.bio && <p className="dl-profile__bio">{id.bio}</p>}
         <div className="dl-profile__meta">
           <RankBadge badge={id.rankBadge} />
           {id.personaName && id.personaName !== id.name && (
@@ -259,6 +261,11 @@ function ProfileHeader({ report }: { report: PlayerReport }) {
             {t('player-steam', { defaultValue: 'Steam profile' })}
             <span className="dl-visually-hidden">{t('opens-new-tab', { defaultValue: '(opens in a new tab)' })}</span>
           </a>
+        )}
+        {isAdmin && id.isStack && (
+          <Link className="dl-btn dl-btn--quiet" to="/deadlock/stack" hash={`member-${id.accountId}`}>
+            {t('player-edit', { defaultValue: 'Edit profile' })}
+          </Link>
         )}
         {isAdmin && !id.isStack && (
           <button type="button" className="dl-btn dl-btn--brass" onClick={addToStack} disabled={busy}>

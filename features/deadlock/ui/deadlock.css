@@ -247,6 +247,18 @@
   font-weight: 500;
   color: var(--dl-muted);
 }
+/* A link at the end of a section head (the roster's "Edit the stack"), in the body face, pushed to the far side. */
+.dl-h2__link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--app-font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dl-brass);
+  text-underline-offset: 4px;
+}
 .dl-label {
   font-size: 13px;
   font-weight: 500;
@@ -989,8 +1001,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.5fr);
   grid-template-areas:
     'art who stats'
-    'art last stats'
-    'art admin admin';
+    'art last stats';
   gap: 4px 22px;
   align-items: center;
   padding: 14px 0;
@@ -1038,6 +1049,22 @@ html[data-jelly-motion='still'] .dl-app *::after {
   text-decoration-color: var(--dl-brass);
   text-underline-offset: 4px;
 }
+/* An admin-set callsign under the name: brass, condensed, letter-spaced like a stencil. */
+.dl-roster__callsign {
+  margin: 0;
+  font-family: var(--dl-figure);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dl-brass);
+  overflow-wrap: anywhere;
+}
+.dl-impact-note {
+  font-size: 13px;
+  margin: -4px 0 14px;
+  max-width: 70ch;
+}
 .dl-roster__meta {
   display: flex;
   flex-wrap: wrap;
@@ -1082,9 +1109,6 @@ html[data-jelly-motion='still'] .dl-app *::after {
   margin: 0;
   font-size: 13px;
   color: var(--dl-muted);
-}
-.dl-roster__row .dl-row-admin {
-  grid-area: admin;
 }
 
 /* ---------------------------------------------------------------- ranked bars */
@@ -1329,6 +1353,84 @@ html[data-jelly-motion='still'] .dl-app *::after {
 }
 
 /* ---------------------------------------------------------------- people */
+
+/* The stack page (/deadlock/stack): one card per member, a profile form under it for an admin. */
+.dl-roster-page__title {
+  margin-bottom: 0;
+}
+.dl-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--dl-rule-2);
+}
+.dl-member {
+  display: grid;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--dl-rule);
+  scroll-margin-top: 96px;
+}
+.dl-member:target {
+  border-inline-start: 2px solid var(--dl-brass);
+  padding-inline-start: 14px;
+}
+.dl-member__head {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 4px 22px;
+  align-items: center;
+}
+.dl-member__art {
+  width: 64px;
+}
+.dl-member__who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.dl-editor {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  background: var(--dl-panel);
+  border: 1px dashed var(--dl-brass-deep);
+}
+.dl-editor__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+}
+.dl-weights {
+  display: grid;
+  gap: 12px;
+}
+.dl-editor__bio {
+  flex-basis: 100%;
+}
+.dl-textarea {
+  min-height: 64px;
+  padding-block: 10px;
+  resize: vertical;
+  line-height: 1.4;
+}
+.dl-editor__count {
+  font-size: 12px;
+}
+.dl-editor__sync {
+  font-size: 12px;
+  align-self: center;
+  margin-inline-start: auto;
+}
+.dl-admin__help {
+  font-size: 13px;
+  margin: 10px 0 0;
+  max-width: 75ch;
+}
+.dl-admin__help--lead {
+  margin: -6px 0 14px;
+}
 
 .dl-row-admin {
   display: flex;
@@ -1703,6 +1805,13 @@ a.dl-who:hover {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.dl-profile__bio {
+  margin: 8px 0 0;
+  max-width: 60ch;
+  color: var(--dl-text);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .dl-profile__meta {
   display: flex;
   flex-wrap: wrap;
@@ -1879,8 +1988,7 @@ a.dl-record:hover {
     grid-template-areas:
       'art who'
       'stats stats'
-      'last last'
-      'admin admin';
+      'last last';
     gap: 10px 14px;
   }
   .dl-roster__art .dl-portrait {

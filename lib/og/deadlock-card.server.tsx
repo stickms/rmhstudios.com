@@ -26,7 +26,13 @@ import { deadlockFontFaces, OG_FONT_CINZEL, OG_FONT_SOFIA_XC } from './fonts.ser
 import { loadOgImage, readImageSource } from './media.server';
 import { truncate } from './shared.server';
 import { ART_BASE, HERO_ART, RANK_ART_TIERS } from '@features/deadlock/engine/art';
-import { impactBoard, type ImpactKey } from '@features/deadlock/engine/impact';
+import {
+  leadFigure,
+  modeImpactBoard,
+  MODE_NAMES_EN,
+  type ImpactInput,
+  type ImpactKey,
+} from '@features/deadlock/engine/impact';
 import { MATCH_MODE } from '@features/deadlock/engine/stats';
 import type {
   MatchBoard,
@@ -86,7 +92,7 @@ function minGames(win: WindowKey): number {
 }
 
 /** A player's strongest impact figure, as the stack page words it (`useImpactFigure`). */
-export function impactFigure(key: ImpactKey | null, s: Summary): { value: string; unit: string } {
+export function impactFigure(key: ImpactKey | null, s: ImpactInput): { value: string; unit: string } {
   switch (key) {
     case 'avgAssists':
       return { value: en(s.avgAssists, 1), unit: 'assists a game' };
@@ -496,7 +502,7 @@ const DEFAULT_BACKDROP = 1;
 /** What the stack card draws, as data. Exported for tests. */
 export function stackCardModel(o: StackOverview, fallback: StackCardFallback) {
   const pick = (win: WindowKey) => {
-    const board = impactBoard<StackMemberCard>(o.members, (m) => m.windows[win], minGames(win));
+    const board = modeImpactBoard<StackMemberCard>(o.members, (m) => m.impact[win], o.impactWeights, minGames(win));
     return board[0] ? { win, board, top: board[0] } : null;
   };
   const lead = pick('today') ?? pick('week');
@@ -523,7 +529,9 @@ export function stackCardModel(o: StackOverview, fallback: StackCardFallback) {
   const { win, board, top } = lead;
   const member = top.item;
   const s = o.totals[win];
-  const fig = impactFigure(top.best, member.windows[win]);
+  const lf = leadFigure(top, member.impact[win]);
+  const base = lf.input ? impactFigure(lf.key, lf.input) : impactFigure(null, member.windows[win]);
+  const fig = lf.mode ? { ...base, unit: `${base.unit} in ${MODE_NAMES_EN[lf.mode]}` } : base;
   const name = member.identity.name;
   const title =
     win === 'today'

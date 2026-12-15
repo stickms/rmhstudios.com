@@ -12,11 +12,11 @@
 import { prisma } from '@/lib/prisma.server';
 import { aiChat, isAITextConfigured } from '@/lib/ai/text.server';
 import { getAssets, heroName, rankName } from './assets.server';
-import { impactBoard } from './impact';
+import { DEFAULT_MODE_WEIGHTS, impactInput, modeImpactBoard, type ModeInputs, type ModeWeights } from './impact';
 import { cleanBriefing } from './briefing-format';
-import { dayKey, isMatchmade, summarize } from './stats';
-import { loadLines, trackerTimeZone } from './store.server';
-import type { Briefing, DeadlockAssets, MatchLine, Summary } from './types';
+import { dayKey, impactMode, isMatchmade, summarize } from './stats';
+import { loadLines, readImpactWeights, trackerTimeZone } from './store.server';
+import type { Briefing, DeadlockAssets, MatchLine } from './types';
 
 const REWRITE_AFTER_MS = 60 * 60 * 1000;
 
@@ -39,6 +39,8 @@ export interface MemberFacts {
   mvps: number;
   /** The day's impact rating against the other members who played (`impact.ts`), 50 the day's average. */
   impact: number;
+  /** The day's Street Brawl games (a short 4v4 mode), apart from the figures above, which are 6v6 only. */
+  streetBrawl: { games: number; wins: number; losses: number; kills: number; deaths: number; assists: number } | null;
 }
 
 export interface BriefingFacts {
@@ -48,6 +50,8 @@ export interface BriefingFacts {
   wins: number;
   losses: number;
   members: MemberFacts[];
+  /** Street Brawl games the stack played, counted apart from `matches`. */
+  streetBrawlGames: number;
   partyGames: { players: string[]; won: boolean; heroes: string[] }[];
   standouts: Record<string, string>;
 }
@@ -63,17 +67,21 @@ export function buildFacts(
   lines: readonly Line[],
   names: ReadonlyMap<number, string>,
   assets: DeadlockAssets,
+  weights: ModeWeights = DEFAULT_MODE_WEIGHTS,
 ): BriefingFacts | null {
   const today = lines.filter(isMatchmade);
-  if (!today.length) return null;
+  const brawl = lines.filter((m) => impactMode(m) === 'brawl');
+  if (!today.length && !brawl.length) return null;
   const members: MemberFacts[] = [];
-  const summaries = new Map<MemberFacts, Summary>();
+  const inputs = new Map<MemberFacts, ModeInputs>();
   for (const [accountId, name] of names) {
     const mine = today.filter((m) => m.accountId === accountId).sort((a, b) => a.startedAt - b.startedAt);
-    if (!mine.length) continue;
+    const myBrawl = brawl.filter((m) => m.accountId === accountId);
+    if (!mine.length && !myBrawl.length) continue;
     const s = summarize(mine);
-    const best = [...mine].sort((a, b) => kda(b) - kda(a))[0]!;
-    const worst = [...mine].sort((a, b) => kda(a) - kda(b))[0]!;
+    const b = myBrawl.length ? summarize(myBrawl) : null;
+    const best = [...mine].sort((x, y) => kda(y) - kda(x))[0];
+    const worst = [...mine].sort((x, y) => kda(x) - kda(y))[0];
     const describe = (m: MatchLine) =>
       `${heroName(assets, m.heroId)} ${m.kills}/${m.deaths}/${m.assists}, ${m.won ? 'won' : 'lost'}`;
     const ranked = mine.filter((m) => m.rankBadge);
@@ -88,17 +96,25 @@ export function buildFacts(
       kda: Number(fmt(s.kda, 2)),
       soulsPerMin: Math.round(s.soulsPerMin),
       heroes: [...new Set(mine.map((m) => heroName(assets, m.heroId)))],
-      bestGame: describe(best),
-      worstGame: mine.length > 1 ? describe(worst) : null,
+      bestGame: best ? describe(best) : null,
+      worstGame: worst && mine.length > 1 ? describe(worst) : null,
       rankAfter: ranked.length ? rankName(assets, ranked[ranked.length - 1]!.rankBadge!) : null,
       rankPoints: s.rankDelta,
       mvps: s.mvps,
       impact: 50,
+      streetBrawl: b
+        ? { games: b.matches, wins: b.wins, losses: b.losses, kills: b.kills, deaths: b.deaths, assists: b.assists }
+        : null,
     };
     members.push(facts);
-    summaries.set(facts, s);
+    const byMode: ModeInputs = {};
+    for (const mode of ['ranked', 'unranked', 'brawl'] as const) {
+      const ofMode = (mode === 'brawl' ? myBrawl : mine).filter((m) => impactMode(m) === mode);
+      if (ofMode.length) byMode[mode] = impactInput(summarize(ofMode));
+    }
+    inputs.set(facts, byMode);
   }
-  const impact = impactBoard(members, (f) => summaries.get(f)!, 1);
+  const impact = modeImpactBoard(members, (f) => inputs.get(f)!, weights, 1);
   for (const line of impact) line.item.impact = line.rating;
 
   // Games two or more members played on the same side.
@@ -121,8 +137,9 @@ export function buildFacts(
   const standouts: Record<string, string> = {};
   // The day's leader, as the stack page's headline names it.
   if (impact.length > 1) {
-    standouts['led the day by impact (kills, assists, deaths, souls, damage, healing, objectives and wins together)'] =
-      `${impact[0]!.item.name} (impact ${impact[0]!.rating})`;
+    standouts[
+      'led the day by impact (kills, assists, deaths, souls, damage, healing, objectives and wins together; ranked games count most, Street Brawl least)'
+    ] = `${impact[0]!.item.name} (impact ${impact[0]!.rating})`;
   }
   const top = (pick: (f: MemberFacts) => number, min = 1) =>
     [...members].filter((f) => f.matches >= min).sort((a, b) => pick(b) - pick(a))[0];
@@ -168,11 +185,12 @@ export function buildFacts(
   const losses = members.reduce((n, f) => n + f.losses, 0);
   return {
     day,
-    lastMatchAt: Math.max(...today.map((m) => m.startedAt)),
+    lastMatchAt: Math.max(...today.map((m) => m.startedAt), ...brawl.map((m) => m.startedAt)),
     matches: byMatch.size,
     wins,
     losses,
     members,
+    streetBrawlGames: new Set(brawl.map((m) => m.matchId)).size,
     partyGames,
     standouts,
   };
@@ -200,6 +218,8 @@ const SYSTEM = [
   'by the names given. Keep every word about these games: no real-world politics, policy, news, wars, weapons, or real',
   'people other than the players, and never claim to be or quote any real person. No slurs, nothing hateful, nothing',
   'about real violence, PG-13 at most. 220 to 380 words.',
+  'The figures are 6v6 games; "streetBrawl" is the short 4v4 Street Brawl mode, counted apart: a side show worth a',
+  'line at most, never mixed into the 6v6 record.',
 ].join(' ');
 
 export async function writeBriefingText(facts: BriefingFacts): Promise<string> {
@@ -222,7 +242,8 @@ export async function writeBriefing(day: string): Promise<boolean> {
   // Two days back covers any day in the window whatever the offset.
   const since = Math.floor(Date.now() / 1000) - 3 * 86_400;
   const lines = (await loadLines([...names.keys()], since)).filter((m) => dayKey(m.startedAt, tz) === day);
-  const facts = buildFacts(day, lines, names, await getAssets());
+  const [assets, weights] = await Promise.all([getAssets(), readImpactWeights()]);
+  const facts = buildFacts(day, lines, names, assets, weights);
   if (!facts) return false;
   const body = await writeBriefingText(facts);
   if (!body) return false;
@@ -247,7 +268,7 @@ export async function refreshBriefings(): Promise<string[]> {
   // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
   const ids = (await prisma.deadlockStackMember.findMany({ select: { accountId: true } })).map((m) => m.accountId);
   if (!ids.length) return [];
-  const lines = (await loadLines(ids, now - 3 * 86_400)).filter(isMatchmade);
+  const lines = (await loadLines(ids, now - 3 * 86_400)).filter((m) => impactMode(m) !== null);
   const written: string[] = [];
   for (const day of days) {
     const dayLines = lines.filter((m) => dayKey(m.startedAt, tz) === day);

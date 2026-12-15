@@ -5,8 +5,17 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { Summary } from '../types';
-import { impactBoard } from '../impact';
-import { summarize } from '../stats';
+import {
+  cleanWeights,
+  DEFAULT_MODE_WEIGHTS,
+  impactBoard,
+  impactInput,
+  leadFigure,
+  MAX_MODE_WEIGHT,
+  modeImpactBoard,
+  type ModeInputs,
+} from '../impact';
+import { impactMode, summarize } from '../stats';
 
 function s(over: Partial<Summary>): Summary {
   return { ...summarize([]), matches: 10, wins: 5, winRate: 0.5, ...over };
@@ -82,5 +91,95 @@ describe('impactBoard', () => {
     const out = board([...many, ['freak', s({ matches: 40, avgKills: 60, avgAssists: 10 })]]);
     expect(out[0]!.parts.avgKills).toBe(2.5);
     expect(out[0]!.rating).toBeLessThanOrEqual(100);
+  });
+});
+
+describe('modeImpactBoard', () => {
+  const inp = (over: Partial<Summary>) => impactInput(s(over));
+  type P = { name: string; modes: ModeInputs };
+  const run = (list: P[], weights = DEFAULT_MODE_WEIGHTS, min = 1) =>
+    modeImpactBoard(list, (p) => p.modes, weights, min);
+
+  it('compares a kind of game only with the same kind, so Street Brawl kill counts do not swamp 6v6', () => {
+    // Bo's 30 kills a game came in Street Brawl, where everyone kills more; in ranked he is the stack's weakest.
+    const out = run([
+      { name: 'ana', modes: { ranked: inp({ avgKills: 9 }), brawl: inp({ avgKills: 20 }) } },
+      { name: 'bo', modes: { ranked: inp({ avgKills: 4 }), brawl: inp({ avgKills: 30 }) } },
+      { name: 'cy', modes: { ranked: inp({ avgKills: 7 }), brawl: inp({ avgKills: 25 }) } },
+    ]);
+    expect(out[0]!.item.name).toBe('ana');
+    expect(out[0]!.modes.ranked!.score).toBeGreaterThan(0);
+    expect(out[0]!.modes.brawl!.score).toBeLessThan(0);
+  });
+
+  it('weighs each kind by its weight times the games played', () => {
+    const list: P[] = [
+      { name: 'ranked-ace', modes: { ranked: inp({ avgKills: 10 }), brawl: inp({ avgKills: 10 }) } },
+      { name: 'brawl-ace', modes: { ranked: inp({ avgKills: 5 }), brawl: inp({ avgKills: 30 }) } },
+    ];
+    expect(run(list)[0]!.item.name).toBe('ranked-ace');
+    expect(run(list, { ranked: 0.2, unranked: 0.7, brawl: 2 })[0]!.item.name).toBe('brawl-ace');
+  });
+
+  it('leaves a kind with weight 0 out of the score, the record and who is eligible', () => {
+    const list: P[] = [
+      { name: 'brawler', modes: { brawl: inp({ avgKills: 30, wins: 8, losses: 2, matches: 10 }) } },
+      { name: 'regular', modes: { unranked: inp({ avgKills: 6 }) } },
+    ];
+    const out = run(list, { ranked: 1, unranked: 1, brawl: 0 });
+    expect(out.map((l) => l.item.name)).toEqual(['regular']);
+    expect(out[0]!.record.matches).toBe(10);
+  });
+
+  it('sums the counted record and names the kind its best figure came from', () => {
+    const out = run([
+      {
+        name: 'ana',
+        modes: {
+          ranked: inp({ avgKills: 12, matches: 4, wins: 3, losses: 1 }),
+          unranked: inp({ matches: 6, wins: 2, losses: 4 }),
+        },
+      },
+      { name: 'bo', modes: { ranked: inp({ avgKills: 4 }), unranked: inp({}) } },
+    ]);
+    const ana = out.find((l) => l.item.name === 'ana')!;
+    expect(ana.record).toEqual({ matches: 10, wins: 5, losses: 5 });
+    expect(ana.best).toEqual({ key: 'avgKills', mode: 'ranked' });
+    expect(leadFigure(ana, ana.item.modes)).toMatchObject({ key: 'avgKills', mode: 'ranked' });
+  });
+
+  it('applies the game minimum across the counted kinds together', () => {
+    const out = run(
+      [
+        { name: 'split', modes: { ranked: inp({ matches: 2 }), brawl: inp({ matches: 2 }) } },
+        { name: 'few', modes: { ranked: inp({ matches: 2 }) } },
+      ],
+      DEFAULT_MODE_WEIGHTS,
+      3,
+    );
+    expect(out.map((l) => l.item.name)).toEqual(['split']);
+  });
+});
+
+describe('cleanWeights', () => {
+  it('keeps weights within 0 to the maximum and fills what is missing with the defaults', () => {
+    expect(cleanWeights({ ranked: 5, unranked: -1, brawl: 'x' })).toEqual({
+      ranked: MAX_MODE_WEIGHT,
+      unranked: 0,
+      brawl: DEFAULT_MODE_WEIGHTS.brawl,
+    });
+    expect(cleanWeights(null)).toEqual(DEFAULT_MODE_WEIGHTS);
+  });
+});
+
+describe('impactMode', () => {
+  it('sorts games into ranked (with placement), unranked and Street Brawl, and leaves out the rest', () => {
+    expect(impactMode({ gameMode: 1, matchMode: 4 })).toBe('ranked');
+    expect(impactMode({ gameMode: 1, matchMode: 8 })).toBe('ranked');
+    expect(impactMode({ gameMode: 1, matchMode: 1 })).toBe('unranked');
+    expect(impactMode({ gameMode: 4, matchMode: 1 })).toBe('brawl');
+    expect(impactMode({ gameMode: 4, matchMode: 2 })).toBeNull(); // a private Street Brawl lobby
+    expect(impactMode({ gameMode: 1, matchMode: 2 })).toBeNull();
+    expect(impactMode({ gameMode: 1, matchMode: 7 })).toBeNull();
   });
 });

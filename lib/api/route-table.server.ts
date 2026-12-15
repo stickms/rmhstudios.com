@@ -373,7 +373,9 @@ import { route as r_features_deadlock_api_deadlock_members_accountId } from '@/f
 import { route as r_features_deadlock_api_deadlock_members_accountId_sync } from '@/features/deadlock/api/deadlock.members.$accountId.sync.server';
 import { route as r_features_deadlock_api_deadlock_players_accountId } from '@/features/deadlock/api/deadlock.players.$accountId.server';
 import { route as r_features_deadlock_api_deadlock_players_accountId_matches } from '@/features/deadlock/api/deadlock.players.$accountId.matches.server';
+import { route as r_features_deadlock_api_deadlock_settings } from '@/features/deadlock/api/deadlock.settings.server';
 import { route as r_features_deadlock_api_deadlock_stack } from '@/features/deadlock/api/deadlock.stack.server';
+import { route as r_features_deadlock_api_deadlock_stack_order } from '@/features/deadlock/api/deadlock.stack.order.server';
 import { route as r_lib_delight_api_delight_config } from '@/lib/delight/api/delight.config.server';
 import { route as r_lib_developer_api_developer_keys } from '@/lib/developer/api/developer.keys.server';
 import { route as r_lib_developer_api_developer_keys_id } from '@/lib/developer/api/developer.keys.$id.server';
@@ -1702,7 +1704,9 @@ const API_ROUTES_D: readonly ApiRoute[] = [
   r_features_deadlock_api_deadlock_members_accountId_sync, // /api/deadlock/members/$accountId/sync
   r_features_deadlock_api_deadlock_players_accountId, // /api/deadlock/players/$accountId
   r_features_deadlock_api_deadlock_players_accountId_matches, // /api/deadlock/players/$accountId/matches
+  r_features_deadlock_api_deadlock_settings, // /api/deadlock/settings
   r_features_deadlock_api_deadlock_stack, // /api/deadlock/stack
+  r_features_deadlock_api_deadlock_stack_order, // /api/deadlock/stack/order
   r_lib_delight_api_delight_config, // /api/delight/config
   r_lib_developer_api_developer_keys, // /api/developer/keys
   r_lib_developer_api_developer_keys_id, // /api/developer/keys/$id

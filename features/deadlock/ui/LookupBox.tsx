@@ -7,7 +7,7 @@ import { useNavigate, Link } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useRefusalText } from '@/components/errors/useRefusalText';
-import { parseSteamInput } from '@features/deadlock/engine/ids';
+import { parseSteamId } from '@/lib/steam/ids';
 import type { LookupHit } from '@features/deadlock/engine/types';
 import { Avatar } from './assets';
 import { lookupQuery } from './queries';
@@ -38,7 +38,7 @@ export function LookupBox() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const parsed = parseSteamInput(q);
+    const parsed = parseSteamId(q);
     if (parsed.kind === 'empty') return;
     if (parsed.kind === 'account') {
       setHits(null);

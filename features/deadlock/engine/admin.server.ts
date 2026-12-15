@@ -1,11 +1,11 @@
 /**
- * Admin changes to the RMH Stack: add, rename, remove, and sync one member now. Server-only; the endpoints are
- * `auth: 'admin'`.
+ * Admin changes to the RMH Stack: add, edit a profile (name, callsign, bio), reorder, remove, sync one member now, and
+ * the impact weights. Server-only; the endpoints are `auth: 'admin'`.
  */
 import { prisma } from '@/lib/prisma.server';
 import { invalidateTag } from '@/lib/cached.server';
-import { parseSteamInput } from './ids';
-import { resolveVanity } from './upstream.server';
+import { resolveSteamAccount } from '@/lib/steam/web-api.server';
+import { cleanWeights, type ModeWeights } from './impact';
 import { DEADLOCK_CACHE_TAG, enrichDetails, refreshProfiles, syncAccount } from './sync.server';
 
 export const MAX_STACK = 40;
@@ -13,12 +13,12 @@ export const MAX_STACK = 40;
 export type AddResult =
   { ok: true; accountId: number; added: number } | { ok: false; reason: 'unreadable' | 'exists' | 'full' };
 
-/** Resolve what an admin typed to an account id: an id, a SteamID64, a SteamID3 or a profile link. */
+/**
+ * Resolve what an admin typed to an account id: any Steam id form or profile link, a custom profile link, or a bare
+ * custom profile name (`lib/steam`).
+ */
 export async function resolveAccount(input: string): Promise<number | null> {
-  const parsed = parseSteamInput(input);
-  if (parsed.kind === 'account') return parsed.accountId;
-  if (parsed.kind === 'vanity') return resolveVanity(parsed.vanity);
-  return null;
+  return (await resolveSteamAccount(input))?.accountId ?? null;
 }
 
 export async function addMember(input: string, displayName: string | null, userId: string): Promise<AddResult> {
@@ -51,10 +51,48 @@ export async function removeMember(accountId: number): Promise<boolean> {
   return res.count > 0;
 }
 
-export async function renameMember(accountId: number, displayName: string | null): Promise<boolean> {
-  const res = await prisma.deadlockStackMember.updateMany({ where: { accountId }, data: { displayName } });
+export interface ProfilePatch {
+  displayName?: string | null;
+  nickname?: string | null;
+  bio?: string | null;
+}
+
+/** Change what the stack shows for a member: their name, callsign and bio. Blank clears a field. */
+export async function updateMember(accountId: number, patch: ProfilePatch): Promise<boolean> {
+  const clean = (v: string | null | undefined) => (v === undefined ? undefined : v?.trim() || null);
+  const data = {
+    ...(patch.displayName !== undefined && { displayName: clean(patch.displayName) }),
+    ...(patch.nickname !== undefined && { nickname: clean(patch.nickname) }),
+    ...(patch.bio !== undefined && { bio: clean(patch.bio) }),
+  };
+  const res = await prisma.deadlockStackMember.updateMany({ where: { accountId }, data });
   await invalidateTag(DEADLOCK_CACHE_TAG);
   return res.count > 0;
+}
+
+/** Put the stack page in this order, top first; members not named follow, in their old order. */
+export async function reorderMembers(accountIds: readonly number[]): Promise<void> {
+  // bounded: the RMH Stack, at most MAX_STACK rows
+  const rows = await prisma.deadlockStackMember.findMany({
+    orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+    select: { accountId: true },
+  });
+  const known = new Set(rows.map((r) => r.accountId));
+  const listed = [...new Set(accountIds)].filter((id) => known.has(id));
+  const order = [...listed, ...rows.map((r) => r.accountId).filter((id) => !listed.includes(id))];
+  await prisma.$transaction(
+    order.map((accountId, i) => prisma.deadlockStackMember.update({ where: { accountId }, data: { sortOrder: i } })),
+  );
+  await invalidateTag(DEADLOCK_CACHE_TAG);
+}
+
+/** Save how much each kind of game counts toward impact. */
+export async function saveImpactWeights(weights: ModeWeights, userId: string): Promise<ModeWeights> {
+  const w = cleanWeights(weights);
+  const data = { rankedWeight: w.ranked, unrankedWeight: w.unranked, brawlWeight: w.brawl, updatedById: userId };
+  await prisma.deadlockSettings.upsert({ where: { id: 1 }, create: { id: 1, ...data }, update: data });
+  await invalidateTag(DEADLOCK_CACHE_TAG);
+  return w;
 }
 
 export async function syncMemberNow(accountId: number): Promise<{ added: number } | null> {

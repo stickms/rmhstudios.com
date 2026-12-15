@@ -38,6 +38,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/deadlock` | The RMH Stack \| RMH Deadlock | public | `app/routes/deadlock/index.tsx` |
 | `/deadlock/match/:matchId` | Match scoreboard \| RMH Deadlock | public | `app/routes/deadlock/match.$matchId.tsx` |
 | `/deadlock/player/:accountId` | Player record \| RMH Deadlock | public | `app/routes/deadlock/player.$accountId.tsx` |
+| `/deadlock/stack` | The stack’s members \| RMH Deadlock | public | `app/routes/deadlock/stack.tsx` |
 | `/deeplink` | — | public | `app/routes/deeplink/index.tsx` |
 | `/deeplink/:page` | — | public | `app/routes/deeplink.$page.tsx` |
 | `/deeplink/atlas` | — | public | `app/routes/deeplink/atlas/index.tsx` |

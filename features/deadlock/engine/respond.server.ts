@@ -1,6 +1,6 @@
 /** Helpers the tracker's endpoints share. Server-only. */
 import { refusalBody } from '@/lib/errors/codes';
-import { isAccountId } from '@features/deadlock/engine/ids';
+import { isAccountId } from '@/lib/steam/ids';
 import { UpstreamError } from '@features/deadlock/engine/upstream.server';
 
 export function accountParam(raw: string | undefined): number | null {
