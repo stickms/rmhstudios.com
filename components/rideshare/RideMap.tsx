@@ -137,7 +137,7 @@ export function RideMap({ pickup, dropoff, driverLocation, className, fill }: Ri
     const map = mapRef.current?.getMap();
     if (!route || !map) return;
     // Still: the Globe motion setting, or the OS preference.
-    const still = typeof window === 'undefined' || motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = typeof window === 'undefined' || motionStill();
     const paint = (p: number) => {
       if (!map.getLayer('route-line')) return;
       map.setPaintProperty('route-line', 'line-gradient', ['step', ['line-progress'], '#d4af5a', p, 'rgba(212,175,90,0)']);

@@ -123,12 +123,7 @@
 .rr:dir(rtl) :is(.rx-cv-live, .rx-cv-carried) { transform-origin: 100% 50%; }
 .rr .rx-cv-score { text-align: end; }
 .rr .rx-cv-row[data-in] .rx-cv-score { font-weight: var(--rr-w-label); }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-jelly-motion='still']) .rr .rx-cv.rr-draw :is(.rx-cv-live, .rx-cv-carried) {
-    animation: rr-nt-grow-x 620ms var(--rr-ease) both;
-    animation-delay: calc(min(var(--i, 0), 12) * 40ms);
-  }
-}
+:root:not([data-jelly-motion='still']) .rr .rx-cv.rr-draw :is(.rx-cv-live, .rx-cv-carried) { animation: rr-nt-grow-x 620ms var(--rr-ease) both; animation-delay: calc(min(var(--i, 0), 12) * 40ms); }
 @media (max-width: 860px) {
   .rr .rx-cv-row { grid-template-columns: 2em minmax(0, 1fr) 3em; gap: 2px 10px; }
   .rr .rx-cv-strokes { grid-column: 2 / 4; grid-row: 2; margin-block-end: 6px; }

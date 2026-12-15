@@ -96,20 +96,19 @@
   pointer-events: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) [data-slot='keycap'] {
-    transition:
-      background-color var(--keycap-t-release) var(--keycap-ease),
-      box-shadow var(--keycap-t-release) var(--keycap-ease),
-      translate var(--keycap-t-release) var(--keycap-ease),
-      border-color var(--keycap-t-hover) var(--keycap-ease);
-  }
-  html:not([data-jelly-motion='still']) [data-slot='keycap']:active:not(:disabled),
-  html:not([data-jelly-motion='still']) [data-slot='keycap'][data-pressed],
-  html:not([data-jelly-motion='still']) [data-slot='keycap'][aria-pressed='true'] {
-    translate: 0 2px;
-    box-shadow: 0 0 0 0 var(--keycap-skirt);
-    transition-duration: var(--keycap-t-press);
-    transition-timing-function: linear;
-  }
+html:not([data-jelly-motion='still']) [data-slot='keycap'] {
+  transition:
+    background-color var(--keycap-t-release) var(--keycap-ease),
+    box-shadow var(--keycap-t-release) var(--keycap-ease),
+    translate var(--keycap-t-release) var(--keycap-ease),
+    border-color var(--keycap-t-hover) var(--keycap-ease);
+}
+
+html:not([data-jelly-motion='still']) [data-slot='keycap']:active:not(:disabled),
+html:not([data-jelly-motion='still']) [data-slot='keycap'][data-pressed],
+html:not([data-jelly-motion='still']) [data-slot='keycap'][aria-pressed='true'] {
+  translate: 0 2px;
+  box-shadow: 0 0 0 0 var(--keycap-skirt);
+  transition-duration: var(--keycap-t-press);
+  transition-timing-function: linear;
 }

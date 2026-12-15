@@ -545,8 +545,8 @@ function RootDocument({ children }: { children: ReactNode }) {
           </>
         ) : null}
         {/* Reveals are now pure CSS (`animation-timeline: view()`), and their
-            hidden start state lives only inside `@supports` + `@media not
-            (prefers-reduced-motion)` — so a no-JS render was never hiding
+            hidden start state lives only inside `@supports` and outside the
+            Still setting — so a no-JS render was never hiding
             anything and this rule is belt-and-braces rather than load-bearing.
             It is KEPT because it costs nothing and it still covers the case the
             CSS cannot: a third-party or future surface that sets its own

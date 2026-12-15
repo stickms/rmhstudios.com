@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mountWebglEffect, pixelRatioFor, webglAvailable, webglSkipReason } from '../webgl/mount';
 
-const media = (reduced: boolean) => (q: string) => ({ matches: q.includes('prefers-reduced-motion') ? reduced : false });
+const media = () => () => ({ matches: false });
 const canvasWith = (gl: unknown) => () => ({ getContext: () => gl });
 const goodGl = { getExtension: () => ({ loseContext: vi.fn() }) };
 
@@ -42,14 +42,14 @@ describe('webglAvailable', () => {
 describe('webglSkipReason', () => {
   it('skips under reduced motion before probing WebGL', () => {
     const createCanvas = vi.fn(canvasWith(goodGl));
-    expect(webglSkipReason({ matchMedia: media(true), createCanvas })).toBe('reduced-motion');
+    expect(webglSkipReason({ matchMedia: media(), still: () => true, createCanvas })).toBe('reduced-motion');
     expect(createCanvas).not.toHaveBeenCalled();
   });
   it('skips without WebGL', () => {
-    expect(webglSkipReason({ matchMedia: media(false), createCanvas: canvasWith(null) })).toBe('no-webgl');
+    expect(webglSkipReason({ matchMedia: media(), createCanvas: canvasWith(null) })).toBe('no-webgl');
   });
   it('lets an effect run when motion is allowed and WebGL exists', () => {
-    expect(webglSkipReason({ matchMedia: media(false), createCanvas: canvasWith(goodGl) })).toBeNull();
+    expect(webglSkipReason({ matchMedia: media(), createCanvas: canvasWith(goodGl) })).toBeNull();
   });
   it('skips on the server', () => {
     expect(webglSkipReason()).toBe('server');

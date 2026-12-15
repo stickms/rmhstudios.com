@@ -13,7 +13,7 @@
  *
  * Motion: `transform`/`opacity` only, a few px or a few degrees per many
  * seconds. Nothing repeats faster than once per 5s (WCAG 2.3.1) and all of it
- * stops under `prefers-reduced-motion` (WCAG 2.2.2). No backdrop-filter.
+ * stops under the site's Still motion setting (WCAG 2.2.2). No backdrop-filter.
  */
 
 @import '../../../components/shared/game-fonts/fonts.css';
@@ -456,16 +456,15 @@
   animation-delay: -3s;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ghm-stars,
-  .ghm-rays,
-  .ghm-bob,
-  .ghm-note,
-  .ghm-fan {
-    animation: none;
-  }
-  .ghm-scene [data-horn-variant],
-  .ghm-scene .ghm-link-btn {
-    transition: none;
-  }
+.ghm-stars:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .ghm-rays:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .ghm-bob:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .ghm-note:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .ghm-fan:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+  animation: none;
+}
+
+.ghm-scene:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) [data-horn-variant],
+  .ghm-scene:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .ghm-link-btn{
+  transition: none;
 }

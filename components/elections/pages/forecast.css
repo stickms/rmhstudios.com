@@ -438,11 +438,6 @@ button.fc-btn[data-sel] {
     font-size: 56px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  button.fc-btn:active {
-    transform: none;
-  }
-}
 html[data-jelly-motion='still'] button.fc-btn:active {
   transform: none;
 }

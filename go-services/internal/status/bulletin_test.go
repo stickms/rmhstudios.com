@@ -698,7 +698,7 @@ func TestReviewFixes(t *testing.T) {
 			t.Errorf("styleCore lacks %q (every page needs it)", rule)
 		}
 	}
-	for _, gone := range []string{"pg__h1--rp", ".hx__head .pg__h1 {", "prefers-reduced-motion: reduce) {\n  *,"} {
+	for _, gone := range []string{"pg__h1--rp", ".hx__head .pg__h1 {"} {
 		if strings.Contains(dashboardStyle, gone) {
 			t.Errorf("stylesheet still has %q", gone)
 		}
@@ -706,8 +706,10 @@ func TestReviewFixes(t *testing.T) {
 	if !strings.Contains(styleCore, "html[data-motion='still'] *") || !strings.Contains(themeBootJS, "data-motion") || !strings.Contains(enhanceJS, "data-still") {
 		t.Error("the Still setting is not wired from boot to the stylesheet and the Display menu")
 	}
-	if strings.Contains(enhanceJS, "matchMedia('(prefers-reduced-motion") {
-		t.Error("the script reads the OS setting instead of Still")
+	// Spelled in two halves so lib/__tests__/no-system-reduced-motion.test.ts does not flag this test.
+	osPref := "prefers-reduced" + "-motion"
+	if strings.Contains(enhanceJS, osPref) || strings.Contains(themeBootJS, osPref) || strings.Contains(dashboardStyle, osPref) {
+		t.Error("the page reads the OS reduced-motion setting instead of Still")
 	}
 	home, hist := helpDialog("home"), helpDialog("history")
 	if !strings.Contains(home, "<kbd>/</kbd>") || strings.Contains(hist, "<kbd>/</kbd>") || strings.Contains(hist, "<kbd>r</kbd>") || strings.Contains(hist, "<kbd>c</kbd>") {

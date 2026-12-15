@@ -67,9 +67,7 @@
 .cb-cord { stroke: var(--dl-oxblood); stroke-width: 3; }
 .cb-cables g[data-on] .cb-cord-edge { stroke-width: 7; }
 .cb-cables g[data-on] .cb-cord { stroke-width: 5; }
-@media (prefers-reduced-motion: no-preference) {
-  .cb-cord { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cb-draw 600ms var(--dl-ease-draw) 200ms forwards; }
-}
+.cb-cord:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cb-draw 600ms var(--dl-ease-draw) 200ms forwards; }
 @keyframes cb-draw { to { stroke-dashoffset: 0; } }
 @media (max-width: 599px) { .cb-cables { display: none; } .cb-list { gap: 12px; } .cb-plate { min-block-size: 0; flex-basis: min(310px, calc(100vw - 2 * var(--dl-pad) - 44px)); padding-inline: 22px; } .cb-name { font-size: 26px; } .cb-jack { display: none; } }
 

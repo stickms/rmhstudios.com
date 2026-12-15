@@ -385,7 +385,7 @@
     translate: none !important;
   }
 }
-@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) and (prefers-reduced-motion: no-preference) {
+@media (pointer: fine) and (min-width: 820px) and (min-height: 31.25em) {
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deal-item::before {
     transition: transform 1000ms var(--rc-ease) 150ms;
   }

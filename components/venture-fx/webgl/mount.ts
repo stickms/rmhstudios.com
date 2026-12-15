@@ -18,6 +18,7 @@
  * An effect implements `WebglEffect` and keeps its frame loop free of allocations.
  */
 import { registerCanvasRedraw } from '@/lib/render/canvas-redraw';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** What an effect hands back to the mount. */
 export interface WebglEffect {
@@ -53,6 +54,8 @@ export type FallbackReason = SkipReason | 'load-failed' | 'context-lost';
 
 export interface Environment {
   matchMedia?: (query: string) => { matches: boolean };
+  /** The site's Still motion setting (lib/appearance/prefs.ts). */
+  still?: () => boolean;
   createCanvas?: () => { getContext(kind: string): unknown };
 }
 
@@ -72,7 +75,7 @@ export function isPhone(env: Environment = defaultEnv()): boolean {
 
 function defaultEnv(): Environment {
   if (typeof window === 'undefined') return {};
-  const env: Environment = { createCanvas: () => document.createElement('canvas') };
+  const env: Environment = { createCanvas: () => document.createElement('canvas'), still: motionStill };
   if (typeof window.matchMedia === 'function') env.matchMedia = (q) => window.matchMedia(q);
   return env;
 }
@@ -105,7 +108,7 @@ export function webglAvailable(env?: Environment): boolean {
 export function webglSkipReason(env?: Environment): SkipReason | null {
   if (!env && typeof window === 'undefined') return 'server';
   const e = env ?? defaultEnv();
-  if (e.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 'reduced-motion';
+  if (e.still?.()) return 'reduced-motion';
   if (!webglAvailable(env)) return 'no-webgl';
   return null;
 }

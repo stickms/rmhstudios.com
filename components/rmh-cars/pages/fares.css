@@ -365,14 +365,6 @@
     font-size: 12.5px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .fr-strip {
-    animation: none;
-  }
-  .rmhc-root .fr-seg {
-    transition: none;
-  }
-}
 
 /* The same still path under the Globe motion setting Still. */
 html[data-jelly-motion='still'] .rmhc-root .fr-strip {

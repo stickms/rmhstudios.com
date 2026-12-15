@@ -1,7 +1,7 @@
 /* RMH Research effects (Concept-script, 2026-12-14). Each acts out a point of the notation; the spec, its measurements
    and the reasons for the gate changes are in REFERENCES.md and effects.ts. Rules every effect keeps:
    - The default CSS here is the finished, still state. Motion is added only inside @supports (scroll timelines),
-     @media (prefers-reduced-motion: no-preference) and :root:not([data-jelly-motion='still']).
+     outside the site's Still setting, :root:not([data-jelly-motion='still']).
    - Only transform and opacity move. E3's mark is a static repaint of one row's background.
    - Scroll-linked rules write the animation longhands, never the shorthand: Lightning CSS folds a shorthand and a
      timeline into one declaration browsers drop (lib/__tests__/scroll-timeline-minify.test.ts).
@@ -11,7 +11,6 @@
 /* Read by effects.ts so the script never reads the Still setting itself: 1 when motion is on. */
 .rr { --rr-fx-motion: 1; --rr-fx-draw: 30svh; --rr-fx-ease: cubic-bezier(0.22, 0.61, 0.36, 1); }
 :root[data-jelly-motion='still'] .rr { --rr-fx-motion: 0; }
-@media (prefers-reduced-motion: reduce) { .rr { --rr-fx-motion: 0; } }
 
 /* ── E1 measured strokes draw at one rate ──
    Each row of a drawn list is its own view timeline. A stroke starts when its row is wholly in view and ends
@@ -19,33 +18,12 @@
    visibly longer: the drawing compares the magnitudes. Strokes in the first screen are already drawn. Where scroll
    timelines are missing, notation.css's one-shot draw-in stays; under Still nothing draws (it is drawn). */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-jelly-motion='still']) .rr .rr-draw > li {
-      view-timeline-name: --rr-fx-row;
-      view-timeline-axis: block;
-    }
-    :root:not([data-jelly-motion='still']) .rr .rr-draw > li .rr-measure__v,
-    :root:not([data-jelly-motion='still']) .rr .rr-draw > li.rx-cv-row .rx-cv-live {
-      animation-name: rr-fx-measure;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-delay: 0s;
-      animation-timeline: --rr-fx-row;
-      animation-range: entry 100% entry calc(100% + var(--v, 1) * var(--rr-fx-draw));
-    }
-    /* the carried part continues the live part at the same rate, so a score is drawn as one stroke (li.rx-cv-row
+  :root:not([data-jelly-motion='still']) .rr .rr-draw > li { view-timeline-name: --rr-fx-row; view-timeline-axis: block; }
+  :root:not([data-jelly-motion='still']) .rr .rr-draw > li .rr-measure__v,
+    :root:not([data-jelly-motion='still']) .rr .rr-draw > li.rx-cv-row .rx-cv-live { animation-name: rr-fx-measure; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-delay: 0s; animation-timeline: --rr-fx-row; animation-range: entry 100% entry calc(100% + var(--v, 1) * var(--rr-fx-draw)); }
+  /* the carried part continues the live part at the same rate, so a score is drawn as one stroke (li.rx-cv-row
        outweighs r-index.css's one-shot draw, which loads after this sheet) */
-    :root:not([data-jelly-motion='still']) .rr .rr-draw > li.rx-cv-row .rx-cv-carried {
-      animation-name: rr-fx-measure;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-delay: 0s;
-      animation-timeline: --rr-fx-row;
-      animation-range: entry calc(100% + var(--o, 0) * var(--rr-fx-draw)) entry calc(100% + (var(--o, 0) + var(--v, 1)) * var(--rr-fx-draw));
-    }
-  }
+  :root:not([data-jelly-motion='still']) .rr .rr-draw > li.rx-cv-row .rx-cv-carried { animation-name: rr-fx-measure; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-delay: 0s; animation-timeline: --rr-fx-row; animation-range: entry calc(100% + var(--o, 0) * var(--rr-fx-draw)) entry calc(100% + (var(--o, 0) + var(--v, 1)) * var(--rr-fx-draw)); }
 }
 @keyframes rr-fx-measure { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
@@ -61,16 +39,8 @@
   margin-inline-start: -1px; background: var(--rr-ink);
 }
 @supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-jelly-motion='still']) .rr .rr-fx-read { display: block; }
-    :root:not([data-jelly-motion='still']) .rr .rr-fx-read > i {
-      animation-name: rr-fx-measure;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: scroll(root block);
-    }
-  }
+  :root:not([data-jelly-motion='still']) .rr .rr-fx-read { display: block; }
+  :root:not([data-jelly-motion='still']) .rr .rr-fx-read > i { animation-name: rr-fx-measure; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block); }
 }
 
 /* ── E3 the row is asserted ──
@@ -96,9 +66,7 @@
 }
 .rr .rr-fx-probe:dir(rtl) { transform: translateX(calc(-1 * var(--rr-fx-x, 0px))) scaleY(var(--rr-fx-h, 1)); }
 .rr .rx-cv[data-rr-fx-k] .rr-fx-probe { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-jelly-motion='still']) .rr .rr-fx-probe { transition: transform 160ms var(--rr-fx-ease), opacity 100ms linear; }
-}
+:root:not([data-jelly-motion='still']) .rr .rr-fx-probe { transition: transform 160ms var(--rr-fx-ease), opacity 100ms linear; }
 .rr .rx-cv-row[data-rr-fx-fail] .rx-cv-score::before {
   content: ''; display: inline-block; inline-size: 11px; block-size: 7px; margin-inline-end: 6px; vertical-align: 0.18em;
   border-block-start: 2px solid var(--rr-pencil-ink); border-inline-end: 2px solid var(--rr-pencil-ink);
@@ -138,26 +106,9 @@
 .rr .rr-fx-judge-words { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; font-weight: var(--rr-w-label); }
 .rr[data-rr-fx-judged] .rr-fx-judge { opacity: 1; }
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-jelly-motion='still']) .rr .rr-fx-judge {
-      animation-name: rr-fx-judge-in;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --rr-fx-judge;
-      animation-range: exit 0% exit 100%;
-    }
-    :root:not([data-jelly-motion='still']) .rr [data-rr-judge] {
-      animation-name: rr-fx-judge-out;
-      animation-duration: auto;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --rr-fx-judge;
-      animation-range: exit 0% exit 100%;
-      transform-origin: 0 0;
-    }
-    :root:not([data-jelly-motion='still']) .rr [data-rr-judge]:dir(rtl) { transform-origin: 100% 0; }
-  }
+  :root:not([data-jelly-motion='still']) .rr .rr-fx-judge { animation-name: rr-fx-judge-in; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --rr-fx-judge; animation-range: exit 0% exit 100%; }
+  :root:not([data-jelly-motion='still']) .rr [data-rr-judge] { animation-name: rr-fx-judge-out; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --rr-fx-judge; animation-range: exit 0% exit 100%; transform-origin: 0 0; }
+  :root:not([data-jelly-motion='still']) .rr [data-rr-judge]:dir(rtl) { transform-origin: 100% 0; }
 }
 @keyframes rr-fx-judge-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes rr-fx-judge-out { from { transform: none; } to { transform: translateY(-8px) scale(0.96); } }
@@ -197,5 +148,5 @@ html.style-graphite .rr .rr-fx-lens-plate[data-tone='tonal'] .rr-plate-img { bac
 }
 .rr .rr-fx-lens.rr-fx-shown::after { opacity: 1; }
 :root[data-jelly-motion='still'] .rr .rr-fx-lens { display: none !important; }
-@media (prefers-reduced-motion: reduce) { .rr .rr-fx-lens { display: none !important; } }
+.rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rr-fx-lens { display: none !important; }
 @media print { .rr .rr-fx-lens, .rr .rr-fx-read, .rr .rr-fx-judge { display: none !important; } }

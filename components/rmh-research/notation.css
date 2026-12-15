@@ -44,8 +44,8 @@
    Motion   .rr-draw on an ancestor: strokes draw in once (one short
             animation each, staggered by --i, capped, never a loop).
 
-   Still path: the draw-in exists only under prefers-reduced-motion:
-   no-preference and outside html[data-jelly-motion='still']; everywhere else
+   Still path: the draw-in exists only outside
+   html[data-jelly-motion='still']; everywhere else
    (Still, reduced motion, print) every stroke is drawn at rest. Logical
    properties throughout, and every growing stroke takes its origin from the
    inline start, so Arabic mirrors.
@@ -309,19 +309,17 @@
    The stagger stops at 12, so the last stroke is whole within 2 seconds. Transforms only; nothing loops. */
 @keyframes rr-nt-grow-x { from { transform: scaleX(0); } }
 @keyframes rr-nt-grow-y { from { transform: scaleY(0); } }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-jelly-motion='still']) .rr .rr-draw .rr-measure__v {
-    animation: rr-nt-grow-x 620ms var(--rr-ease) both;
-    animation-delay: calc(min(var(--i, 0), 12) * 110ms);
-  }
-  :root:not([data-jelly-motion='still']) .rr .rr-draw .rr-branch::before {
-    animation: rr-nt-grow-y 160ms var(--rr-ease) both;
-    animation-delay: calc(min(var(--i, 0), 12) * 90ms);
-  }
-  :root:not([data-jelly-motion='still']) .rr .rr-draw .rr-branch::after {
-    animation: rr-nt-grow-x 160ms var(--rr-ease) both;
-    animation-delay: calc(min(var(--i, 0), 12) * 90ms + 80ms);
-  }
+:root:not([data-jelly-motion='still']) .rr .rr-draw .rr-measure__v {
+  animation: rr-nt-grow-x 620ms var(--rr-ease) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 110ms);
+}
+:root:not([data-jelly-motion='still']) .rr .rr-draw .rr-branch::before {
+  animation: rr-nt-grow-y 160ms var(--rr-ease) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 90ms);
+}
+:root:not([data-jelly-motion='still']) .rr .rr-draw .rr-branch::after {
+  animation: rr-nt-grow-x 160ms var(--rr-ease) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 90ms + 80ms);
 }
 /* every growing stroke grows from the inline start (:dir() follows the nearest dir, so LTR islands keep theirs) */
 .rr .rr-measure__v:dir(rtl),

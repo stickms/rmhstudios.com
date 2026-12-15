@@ -22,6 +22,7 @@ import { useCollections, type CollectionWithCopy } from './copy';
 import { FLink } from './shared';
 import { FashionPlate } from './FashionPlate';
 import { SILKS } from './plates';
+import { motionStill } from '@/lib/appearance/prefs';
 
 const mmOf = (id: string) => Math.round((getGarment(id)?.offset ?? 0) * 1000);
 
@@ -101,7 +102,7 @@ function Frame({
 
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
-  const canLens = () => typeof window !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canLens = () => typeof window !== 'undefined' && !motionStill();
   const onMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === 'touch' || !canLens()) return;
     const box = e.currentTarget.getBoundingClientRect();

@@ -198,15 +198,13 @@
 .hr-star:is(:hover, :focus-visible) .hr-cross line {
   stroke: var(--p-accent-2);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .hr-star {
-    animation: hr-in 560ms var(--ai-plot-ease) both;
-    animation-delay: calc(var(--i) * 90ms + 120ms);
-  }
-  @keyframes hr-in {
-    from {
-      opacity: 0;
-    }
+.hr-star:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  animation: hr-in 560ms var(--ai-plot-ease) both;
+  animation-delay: calc(var(--i) * 90ms + 120ms);
+}
+@keyframes hr-in {
+  from {
+    opacity: 0;
   }
 }
 .tmc-root .ai-p-simulations .hr-cap {

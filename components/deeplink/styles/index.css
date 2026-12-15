@@ -18,10 +18,10 @@
   .dl-root .ix-astro { position: absolute; z-index: -1; order: 0; inset-inline-end: -5%; inset-block-start: 31%; inline-size: clamp(480px, 46vw, 640px); margin: 0; opacity: 0.66; }
 }
 @supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .dl-root .ix-astro { animation-name: ix-turn; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block); animation-range: 0 120vh; }
-    @keyframes ix-turn { to { rotate: 40deg; } }
-  }
+  .dl-root:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-astro { animation-name: ix-turn; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block); animation-range: 0 120vh; }
+  @keyframes ix-turn {
+
+  to { rotate: 40deg; } }
 }
 .ix-hero-inner { display: grid; gap: clamp(14px, 1.8vw, 22px); justify-items: start; min-inline-size: 0; }
 .dl-root .ix-title {

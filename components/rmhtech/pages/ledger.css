@@ -302,10 +302,8 @@
   letter-spacing: 0;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .lg-new {
-    animation: none;
-  }
+.lg-new:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  animation: none;
 }
 
 /* the launch line: the title, then its turn on a line of its own */

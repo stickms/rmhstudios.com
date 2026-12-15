@@ -1,7 +1,7 @@
 /* /deeplink/glossary: the lexicon with a tab rail on the inline end, one tab per letter. The current tab is white and stands out 44px, so it is marked by position and by aria-current. Colours are the clinic tokens (deeplink.css). */
 
 .dl-root[data-dl-page='gloss'] { --pg-accent: var(--dl-gilt); --gl-top: calc(var(--dl-bar-h) + env(safe-area-inset-top,0px)); --gl-rail: 56px; --gl-stand: 44px; }
-@media (prefers-reduced-motion: no-preference) { html:has(.dl-root[data-dl-page='gloss']) { scroll-behavior: smooth; } }
+html:has(.dl-root[data-dl-page='gloss']):where(:not([data-jelly-motion='still'])) { scroll-behavior: smooth; }
 
 .gl-title .gl-h1 { display: block; }
 .dl-root .gl-title .dl-band-title { font-size: clamp(3rem, 14vw, 7rem); }

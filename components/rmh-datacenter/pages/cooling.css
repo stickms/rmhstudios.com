@@ -556,11 +556,9 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .co-page * {
-    transition: none !important;
-    animation: none !important;
-  }
+.co-page:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) * {
+  transition: none !important;
+  animation: none !important;
 }
 
 /* the hall is a picture of a room: rack 1 stays on the same side as the shader's field in a right-to-left page */

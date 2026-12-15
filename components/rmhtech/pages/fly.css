@@ -602,49 +602,47 @@
 .fly-gate[data-state='closing'] {
   pointer-events: none;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .fly-seg-opt::before {
-    transform: scale(0.92);
-    transition-property: opacity, transform;
-    transition-duration: 300ms, 460ms;
-    transition-timing-function: ease, var(--ai-menu-ease);
-  }
-  html:not([data-jelly-motion='still']) .fly-seg-opt:has(input:checked)::before {
-    transform: none;
-  }
-  html:not([data-jelly-motion='still']) .fly-seg-opt {
-    transition-property: transform;
-    transition-duration: var(--ai-pen-dur);
-    transition-timing-function: var(--ai-pen-ease);
-  }
-  html:not([data-jelly-motion='still']) .fly-seg-opt:active {
-    transform: scale(0.96);
-    transition-duration: 120ms;
-  }
-  html:not([data-jelly-motion='still']) .fly-gate[data-state='closing'] {
-    animation-name: fly-gate-out;
-    animation-duration: 300ms;
-    animation-timing-function: var(--ai-menu-ease-in);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .fly-doing {
-    animation-name: fly-rise-in;
-    animation-duration: 460ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .fly-doing-word {
-    animation-name: fly-word-in;
-    animation-duration: 460ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .fly-stim-state:not(:empty) {
-    animation-name: fly-word-in;
-    animation-duration: 300ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-  }
+html:not([data-jelly-motion='still']) .fly-seg-opt::before {
+  transform: scale(0.92);
+  transition-property: opacity, transform;
+  transition-duration: 300ms, 460ms;
+  transition-timing-function: ease, var(--ai-menu-ease);
+}
+html:not([data-jelly-motion='still']) .fly-seg-opt:has(input:checked)::before {
+  transform: none;
+}
+html:not([data-jelly-motion='still']) .fly-seg-opt {
+  transition-property: transform;
+  transition-duration: var(--ai-pen-dur);
+  transition-timing-function: var(--ai-pen-ease);
+}
+html:not([data-jelly-motion='still']) .fly-seg-opt:active {
+  transform: scale(0.96);
+  transition-duration: 120ms;
+}
+html:not([data-jelly-motion='still']) .fly-gate[data-state='closing'] {
+  animation-name: fly-gate-out;
+  animation-duration: 300ms;
+  animation-timing-function: var(--ai-menu-ease-in);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .fly-doing {
+  animation-name: fly-rise-in;
+  animation-duration: 460ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .fly-doing-word {
+  animation-name: fly-word-in;
+  animation-duration: 460ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .fly-stim-state:not(:empty) {
+  animation-name: fly-word-in;
+  animation-duration: 300ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
 }
 @keyframes fly-gate-out {
   to {

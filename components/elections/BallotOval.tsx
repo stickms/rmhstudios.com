@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import type { BallotMeasure } from '@/lib/elections/measures';
 import type { OtherRace } from '@/lib/elections/downballot';
 import { fmtInt } from './hooks';
+import { motionStill } from '@/lib/appearance/prefs';
 
 type Phase = 'still' | 'armed' | 'in';
 
@@ -22,7 +23,7 @@ function useFillOnView<T extends HTMLElement>() {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
     const calm =
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      motionStill() ||
       document.documentElement.dataset.jellyMotion === 'still';
     if (calm || el.getBoundingClientRect().top < window.innerHeight) return;
     setPhase('armed');

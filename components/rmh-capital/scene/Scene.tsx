@@ -119,8 +119,8 @@ export function Scene<P extends object = Record<string, unknown>>({
     two.observe(host);
     seen.observe(host);
 
-    // Either motion setting can change while the page is open; so can the pointer and the width.
-    const queries = ['(prefers-reduced-motion: reduce)', '(pointer: fine)'].map((q) => window.matchMedia(q));
+    // The motion setting can change while the page is open; so can the pointer and the width.
+    const queries = ['(pointer: fine)'].map((q) => window.matchMedia(q));
     for (const q of queries) q.addEventListener('change', decide);
     window.addEventListener('resize', decide, { passive: true });
     const mo = new MutationObserver(decide);

@@ -35,6 +35,7 @@ import { useCitationLists } from './work-data';
 import { Plate } from './Plate';
 import { fieldById } from '@/lib/rmh-research/scholar/fields';
 import AbstractMarks from './AbstractMarks';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** The paper's address from whichever route rendered the page: `$paperId`, or the DOI splat route's segments. */
 function usePaperAddress(): string {
@@ -300,7 +301,7 @@ function FallsUnderTree({ work }: { work: Work }) {
 function focusCite() {
   const el = document.getElementById(sectionId('1.3'));
   if (!el) return;
-  const reduce = document.documentElement.dataset.jellyMotion === 'still' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = motionStill();
   el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   el.querySelector<HTMLElement>('[data-cite-focus]')?.focus({ preventScroll: true });
 }

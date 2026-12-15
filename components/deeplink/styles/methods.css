@@ -78,6 +78,6 @@
   .mt-stage::before { inset-inline-start: 26px; }
   .mt-numeral { font-size: 30px; }
 }
-@media (prefers-reduced-motion: reduce) { .mt-stage::before, .mt-ly { transition: none; } }
+.mt-stage:where([data-jelly-motion='still'], [data-jelly-motion='still'] *)::before, .mt-ly:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) { transition: none; }
 /* Under reduced motion the plate is not sticky: all six stages are drawn, and nothing follows the reader. */
-@media (prefers-reduced-motion: reduce) { .mt-side { position: static !important; } }
+.mt-side:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) { position: static !important; }

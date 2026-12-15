@@ -740,11 +740,6 @@ const stylePages = `
 
 const stylePrefs = `
 /* ═══ Preferences ══════════════════════════════════════════════════════════ */
-/* Without a script, the OS setting stands in for Still. */
-@media (prefers-reduced-motion: reduce) {
-  html:not(.js) *, html:not(.js) *::before, html:not(.js) *::after { animation: none !important; transition: none !important; }
-  html:not(.js)::view-transition-new(root) { animation: none !important; }
-}
 @media (prefers-contrast: more) {
   :root { --rule: var(--ctrl); --muted: var(--ink); }
 }

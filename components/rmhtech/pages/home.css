@@ -260,12 +260,6 @@
 .ai-home-over {
   padding-block: clamp(24px, 4vw, 56px) 0;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .ai-p-index .ai-w-strip {
-    transition: none;
-  }
-}
 html[data-jelly-motion='still'] .ai-p-index .ai-w-strip {
   transition: none;
 }

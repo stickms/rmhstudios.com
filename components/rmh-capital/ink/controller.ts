@@ -79,7 +79,6 @@ export function inkEligible(): boolean {
   if (typeof window === 'undefined' || failed) return false;
   if (!('WebGL2RenderingContext' in window)) return false;
   if (document.documentElement.dataset.jellyMotion === 'still') return false;
-  if (!mq('(prefers-reduced-motion: no-preference)')) return false;
   if (mq('(forced-colors: active)')) return false;
   // The same rule the 3D scenes follow: not on a low-end device, and not on a phone (a coarse pointer under 820px).
   // The CSS gradient is the still for them, and three plus fiber are never fetched.
@@ -324,7 +323,7 @@ export function startInk(): () => void {
   const offTape = tapeStore.subscribe((s) => {
     if (s.moving) wake = true;
   });
-  const queries = ['(prefers-reduced-motion: no-preference)', '(forced-colors: active)'].map((q) => matchMedia(q));
+  const queries = ['(forced-colors: active)'].map((q) => matchMedia(q));
   for (const q of queries) q.addEventListener('change', update);
   const mo = new MutationObserver(update);
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion'] });

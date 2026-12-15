@@ -51,14 +51,12 @@
 }
 /* The print develops under the neurons: once the canvas says the portrait is gathered it fades up over 900ms. With no
    script, or a slow one, it develops by itself after 4.5s (the same animation), so the photograph never waits on JS. */
-@media (prefers-reduced-motion: no-preference) {
-  .kn-mem-photo {
-    animation: kn-develop 900ms var(--ai-stage-ease) 4.5s both;
-  }
-  .kn-memorial[data-developed] .kn-mem-photo {
-    animation-name: kn-develop-now;
-    animation-delay: 0s;
-  }
+.kn-mem-photo:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  animation: kn-develop 900ms var(--ai-stage-ease) 4.5s both;
+}
+.kn-memorial[data-developed]:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .kn-mem-photo {
+  animation-name: kn-develop-now;
+  animation-delay: 0s;
 }
 @keyframes kn-develop-now {
   from {
@@ -171,10 +169,8 @@
 .kn-mem-cue-arrow {
   display: inline-block;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .kn-mem-cue:hover .kn-mem-cue-arrow {
-    animation: kn-nudge 900ms var(--ai-stage-ease) both;
-  }
+.kn-mem-cue:hover:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .kn-mem-cue-arrow {
+  animation: kn-nudge 900ms var(--ai-stage-ease) both;
 }
 @keyframes kn-nudge {
   50% {

@@ -954,45 +954,43 @@
 }
 
 /* ── motion: only transform, opacity and clip-path; none under reduced motion or Still ───── */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .ai-p-lab .lb-unfold[data-state='open'] {
-    animation-name: lb-unfold;
-    animation-duration: 460ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .ai-p-lab .lb-unfold[data-state='closing'] {
-    animation-name: lb-fold;
-    animation-duration: 300ms;
-    animation-timing-function: var(--ai-menu-ease-in);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .ai-p-lab .lb-node {
-    animation-name: lb-node-in;
-    animation-duration: 420ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .ai-p-lab .lb-brain {
-    animation-name: lb-fade;
-    animation-duration: 300ms;
-    animation-timing-function: var(--ai-menu-ease);
-    animation-fill-mode: both;
-  }
-  html:not([data-jelly-motion='still']) .ai-p-lab :is(.lb-seg-opt, .lb-act) {
-    transition-property: transform, color, background-color;
-    transition-duration: 300ms;
-    transition-timing-function: var(--ai-pen-ease);
-  }
-  html:not([data-jelly-motion='still']) .ai-p-lab :is(.lb-seg-opt, .lb-act):active {
-    transform: scale(0.96);
-    transition-duration: 120ms;
-  }
-  html:not([data-jelly-motion='still']) .ai-p-lab .lb-toggle-track::after {
-    transition-property: transform;
-    transition-duration: 300ms;
-    transition-timing-function: var(--ai-menu-ease);
-  }
+html:not([data-jelly-motion='still']) .ai-p-lab .lb-unfold[data-state='open'] {
+  animation-name: lb-unfold;
+  animation-duration: 460ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .ai-p-lab .lb-unfold[data-state='closing'] {
+  animation-name: lb-fold;
+  animation-duration: 300ms;
+  animation-timing-function: var(--ai-menu-ease-in);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .ai-p-lab .lb-node {
+  animation-name: lb-node-in;
+  animation-duration: 420ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .ai-p-lab .lb-brain {
+  animation-name: lb-fade;
+  animation-duration: 300ms;
+  animation-timing-function: var(--ai-menu-ease);
+  animation-fill-mode: both;
+}
+html:not([data-jelly-motion='still']) .ai-p-lab :is(.lb-seg-opt, .lb-act) {
+  transition-property: transform, color, background-color;
+  transition-duration: 300ms;
+  transition-timing-function: var(--ai-pen-ease);
+}
+html:not([data-jelly-motion='still']) .ai-p-lab :is(.lb-seg-opt, .lb-act):active {
+  transform: scale(0.96);
+  transition-duration: 120ms;
+}
+html:not([data-jelly-motion='still']) .ai-p-lab .lb-toggle-track::after {
+  transition-property: transform;
+  transition-duration: 300ms;
+  transition-timing-function: var(--ai-menu-ease);
 }
 @keyframes lb-unfold {
   from {

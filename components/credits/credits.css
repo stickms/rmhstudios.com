@@ -219,10 +219,3 @@ html[data-jelly-motion='still'] .credits *,
 html[data-jelly-motion='still'] .credits {
   transition: none;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .credits,
-  .credits * {
-    transition: none;
-  }
-}

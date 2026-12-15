@@ -317,28 +317,28 @@
 }
 
 /* ── the scene, live layout: sticky, one caption at a time ── */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .ix-scene[data-still='false'] .ix-track {
+@media (scripting: enabled) {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-track {
     block-size: calc(var(--ix-h) + (var(--ix-n) - 1) * 62svh);
   }
-  .ix-scene[data-still='false'] .ix-stick {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-stick {
     position: sticky;
     inset-block-start: 0;
     block-size: var(--ix-h);
     overflow: clip;
   }
-  .ix-scene[data-still='false'] .ix-canvas {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-canvas {
     block-size: 100%;
   }
-  .ix-scene[data-still='false'] .ix-cover {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-cover {
     inline-size: max(100%, calc(var(--ix-h) * 1.7778));
   }
-  .ix-scene[data-still='false'] .ix-stages {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-stages {
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
-  .ix-scene[data-still='false'] .ix-stage {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-stage {
     position: absolute;
     inset: 0;
     padding: 0;
@@ -349,21 +349,23 @@
       opacity 240ms ease,
       visibility 0s 240ms;
   }
-  .ix-scene[data-still='false'] .ix-stage[data-on='true'] {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))
+    .ix-stage[data-on='true'] {
     opacity: 1;
     visibility: visible;
     pointer-events: auto;
     transition: opacity 240ms ease;
   }
-  .ix-scene[data-still='false'] .ix-stage[data-kind='orbit'] {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))
+    .ix-stage[data-kind='orbit'] {
     min-block-size: 0;
     padding-block: calc(var(--dcb-h) + clamp(20px, 5vh, 56px)) clamp(20px, 5vh, 48px);
     padding-inline: var(--ix-pad);
   }
-  .ix-scene[data-still='false'] .ix-hero {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-hero {
     block-size: 100%;
   }
-  .ix-scene[data-still='false'] .ix-card {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-card {
     position: absolute;
     inset-inline-start: var(--ix-pad);
     inset-block-end: clamp(20px, 5vh, 48px);
@@ -374,7 +376,7 @@
     max-block-size: calc(var(--ix-h) - var(--dcb-h) - 40px);
     overflow-y: auto;
   }
-  .ix-scene[data-still='false'] .ix-ruler {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-ruler {
     display: grid;
     gap: 10px;
     justify-items: end;
@@ -385,7 +387,7 @@
     z-index: 2;
     pointer-events: none;
   }
-  .ix-alt {
+  .ix-alt:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     font: 500 12px var(--ix-mono);
     letter-spacing: 0.08em;
     color: var(--dcp-text);
@@ -393,16 +395,16 @@
     padding: 4px 8px;
     white-space: nowrap;
   }
-  .ix-alt b {
+  .ix-alt:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) b {
     color: var(--dcp-accent);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
-  .ix-ruler ul {
+  .ix-ruler:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) ul {
     display: grid;
     gap: 8px;
   }
-  .ix-ruler li {
+  .ix-ruler:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) li {
     block-size: 2px;
     inline-size: 12px;
     background: var(--dcp-rule);
@@ -411,22 +413,22 @@
       background 200ms ease;
     justify-self: end;
   }
-  .ix-ruler li[data-kind='story'] {
+  .ix-ruler:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) li[data-kind='story'] {
     inline-size: 6px;
   }
-  .ix-ruler li[data-on='true'] {
+  .ix-ruler:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) li[data-on='true'] {
     inline-size: 32px;
     background: var(--dcp-accent);
   }
 }
 /* a wide viewport seats the globe on the right; the caption stays left in both directions */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-width: 761px) {
-  .ix-scene[data-still='false'] .ix-card {
+@media (scripting: enabled) and (min-width: 761px) {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-card {
     inset-inline-start: auto;
     left: var(--ix-pad);
   }
-  .ix-scene[data-still='false'] .ix-hero-copy,
-  .ix-hero-copy {
+  .ix-scene[data-still='false']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .ix-hero-copy,
+  .ix-hero-copy:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     margin-inline-end: auto;
   }
 }

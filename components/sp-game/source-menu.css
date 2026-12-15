@@ -759,14 +759,13 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .gui-background,
-  .gui-menu li,
-  .gui-modal,
-  .gui-frame {
-    animation: none;
-  }
-  .gui-menu-item::before {
-    transition: none;
-  }
+.gui-background:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .gui-menu:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) li,
+  .gui-modal:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+  .gui-frame:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+  animation: none;
+}
+
+.gui-menu-item:where([data-jelly-motion='still'], [data-jelly-motion='still'] *)::before{
+  transition: none;
 }

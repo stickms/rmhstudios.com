@@ -75,6 +75,4 @@
 .bb-empty { padding-block: 48px; font-style: italic; font-size: 20px; }
 
 @keyframes bb-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-@media (prefers-reduced-motion: no-preference) {
-  .bb-bar { transform-origin: bottom; animation: bb-grow 360ms var(--dl-ease-draw) both; }
-}
+.bb-bar:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) { transform-origin: bottom; animation: bb-grow 360ms var(--dl-ease-draw) both; }

@@ -17,7 +17,6 @@ export function useSpotlight(root: RefObject<HTMLElement | null>) {
     const host = root.current;
     if (!host || typeof window === 'undefined') return;
     const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     let hot: HTMLElement | null = null;
 
     const cool = (el: HTMLElement) => {
@@ -39,7 +38,7 @@ export function useSpotlight(root: RefObject<HTMLElement | null>) {
       el.style.setProperty('--home-my', `${(y * 100).toFixed(1)}%`);
       el.setAttribute('data-hot', '');
       const art = el.querySelector<HTMLElement>('[data-home-tilt]');
-      if (art && !motionStill() && !reduce.matches) {
+      if (art && !motionStill()) {
         art.style.setProperty('--home-rx', `${((0.5 - y) * 2 * TILT_MAX_DEG).toFixed(2)}deg`);
         art.style.setProperty('--home-ry', `${((x - 0.5) * 2 * TILT_MAX_DEG).toFixed(2)}deg`);
       }

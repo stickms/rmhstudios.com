@@ -82,21 +82,19 @@ export const CSS_TWINS: Record<string, number> = {
 /** SMIL `keySplines` for the pen head: the expo-out curve as four numbers. */
 export const KEY_SPLINES = EASE.outExpo.join(' ');
 
-const REDUCE = '(prefers-reduced-motion: reduce)';
-
 /**
- * The still path (spec 6.2, 6.7): the Globe motion setting Still (`html[data-jelly-motion='still']`) or the system's
- * reduce-motion setting. The stylesheets gate every animation and transition on the same two, so script that starts
+ * The still path (spec 6.2, 6.7): the Globe motion setting Still (`html[data-jelly-motion='still']`). The stylesheets
+ * gate every animation and transition on the same setting, so script that starts
  * motion (the SMIL pen head, the plotting pulses, the keystroke echo, the elapsed clock's rate, a smooth scroll) reads
  * this first.
  */
 export function calcStill(): boolean {
   if (typeof window === 'undefined') return true;
-  return motionStill() || (typeof window.matchMedia === 'function' && window.matchMedia(REDUCE).matches);
+  return motionStill();
 }
 
 /**
- * `calcStill()` as state, updated when the setting or the preference changes. It drives effects and timers only, never
+ * `calcStill()` as state, updated when the setting changes. It drives effects and timers only, never
  * markup the server renders, so the first client render agrees with the server (false) and the effect corrects it.
  */
 export function useCalcStill(): boolean {
@@ -104,12 +102,9 @@ export function useCalcStill(): boolean {
   useEffect(() => {
     const read = () => setStill(calcStill());
     read();
-    const mq = typeof window.matchMedia === 'function' ? window.matchMedia(REDUCE) : null;
-    mq?.addEventListener('change', read);
     const obs = typeof MutationObserver === 'undefined' ? null : new MutationObserver(read);
     obs?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion'] });
     return () => {
-      mq?.removeEventListener('change', read);
       obs?.disconnect();
     };
   }, []);

@@ -2,7 +2,7 @@
  * Adds a canvas to `layer` (an empty element React renders and never fills, so the canvas is not React's to reconcile),
  * starts the souls worker (./souls.worker.ts) on
  * it and keeps it to the IDLE-WHEN-UNSEEN rule: it runs only while
- * the canvas is on screen, the tab is visible and focused, and motion is not Still or reduced. Without `Worker`,
+ * the canvas is on screen, the tab is visible and focused, and motion is not Still. Without `Worker`,
  * `OffscreenCanvas` or `transferControlToOffscreen` nothing starts and no canvas is added; the lead is complete
  * without it. No frame is requested on the main thread: the worker keeps its own 30 Hz timer, and the page only posts
  * state changes and, at most every 33 ms, where the pointer is.
@@ -33,7 +33,6 @@ export function useSouls(hostRef: RefObject<HTMLElement | null>, layerRef: RefOb
     const canvas = document.createElement('canvas');
     layer.append(canvas);
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let worker: Worker | null = null;
     let seen = false;
     let running = false;
@@ -41,7 +40,7 @@ export function useSouls(hostRef: RefObject<HTMLElement | null>, layerRef: RefOb
 
     const post = (message: SoulsMessage, transfer: Transferable[] = []) => worker?.postMessage(message, transfer);
     const dpr = () => Math.min(window.devicePixelRatio || 1, MAX_DPR);
-    const quiet = () => motionStill() || reduced.matches;
+    const quiet = () => motionStill();
 
     const start = () => {
       if (worker || quiet()) return;
@@ -66,7 +65,7 @@ export function useSouls(hostRef: RefObject<HTMLElement | null>, layerRef: RefOb
         running = want;
         post({ type: 'run', on: want });
       }
-      // Still or reduced: the motes leave with the motion, not frozen mid-air.
+      // Still: the motes leave with the motion, not frozen mid-air.
       canvas.style.visibility = quiet() ? 'hidden' : '';
     };
 
@@ -96,7 +95,6 @@ export function useSouls(hostRef: RefObject<HTMLElement | null>, layerRef: RefOb
     document.addEventListener('visibilitychange', sync);
     window.addEventListener('focus', sync);
     window.addEventListener('blur', sync);
-    reduced.addEventListener('change', sync);
     host.addEventListener('pointermove', onMove);
     host.addEventListener('pointerleave', onLeave);
 
@@ -107,7 +105,6 @@ export function useSouls(hostRef: RefObject<HTMLElement | null>, layerRef: RefOb
       document.removeEventListener('visibilitychange', sync);
       window.removeEventListener('focus', sync);
       window.removeEventListener('blur', sync);
-      reduced.removeEventListener('change', sync);
       host.removeEventListener('pointermove', onMove);
       host.removeEventListener('pointerleave', onLeave);
       worker?.terminate();

@@ -12,10 +12,9 @@ vi.mock('../motion/gsap', () => ({ gsap: { context: vi.fn() }, ScrollTrigger: {}
 const { Still } = await import('../motion/Still');
 
 describe('hero scroll-out math', () => {
-  it('only runs from 760px with motion allowed', () => {
+  it('only runs from 760px (Still is checked by the scope, not the query)', () => {
     expect(HERO_OUT_MIN_WIDTH).toBe(760);
-    expect(HERO_OUT_QUERY).toContain('min-width: 760px');
-    expect(HERO_OUT_QUERY).toContain('no-preference');
+    expect(HERO_OUT_QUERY).toBe('(min-width: 760px)');
   });
   it('keeps the still covered at full travel', () => {
     const t = stillTravelPercent();

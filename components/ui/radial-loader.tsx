@@ -15,7 +15,7 @@ interface RadialLoaderProps {
 /**
  * The site's one loading mark (Steel M6): a plain ring with one ink quarter turning. It is a response to a wait, shown
  * only while something loads, and it stops being drawn when the wait ends. Colour is `currentColor`, so it inherits
- * whatever context it lands in. `prefers-reduced-motion` holds the ring still (the ring itself still reads as busy).
+ * whatever context it lands in. The Still setting holds the ring still (the ring itself still reads as busy).
  *
  * The file keeps its name because `Spinner` and a dozen call sites import `RadialLoader`; there is no radial loader any
  * more.

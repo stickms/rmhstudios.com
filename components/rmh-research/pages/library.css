@@ -193,6 +193,4 @@
 .rr .rr-map-arc[data-state='off'] { opacity: 0.12; }
 .rr .rr-map-arc[data-state='on'] { stroke-opacity: 1; }
 .rr .rr-map-row[data-state='on'] .rr-map-dot { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not([data-jelly-motion='still']) .rr .rr-map-arc { transition: opacity var(--rr-t-hover) linear; }
-}
+:root:not([data-jelly-motion='still']) .rr .rr-map-arc { transition: opacity var(--rr-t-hover) linear; }

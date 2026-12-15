@@ -90,31 +90,29 @@
 
 /* the strike draws as the claim crosses the middle; the claim dims to grey and the truth arrives under it */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .et-line {
-      view-timeline: --et-line block;
-    }
-    html:not([data-jelly-motion='still']) .et-struck {
-      animation-name: et-strike;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --et-line;
-      animation-range: cover 30% cover 44%;
-    }
-    html:not([data-jelly-motion='still']) .tmc-root .ai-p-ethics .et-claim {
-      animation-name: et-dim;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --et-line;
-      animation-range: cover 40% cover 52%;
-    }
-    html:not([data-jelly-motion='still']) .et-rule {
-      animation-name: et-arrive;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --et-line;
-      animation-range: cover 44% cover 56%;
-    }
+  .et-line:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+    view-timeline: --et-line block;
+  }
+  html:not([data-jelly-motion='still']) .et-struck {
+    animation-name: et-strike;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --et-line;
+    animation-range: cover 30% cover 44%;
+  }
+  html:not([data-jelly-motion='still']) .tmc-root .ai-p-ethics .et-claim {
+    animation-name: et-dim;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --et-line;
+    animation-range: cover 40% cover 52%;
+  }
+  html:not([data-jelly-motion='still']) .et-rule {
+    animation-name: et-arrive;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --et-line;
+    animation-range: cover 44% cover 56%;
   }
 }
 @keyframes et-strike {

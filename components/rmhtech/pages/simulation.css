@@ -32,15 +32,13 @@
 .lp-banner-svg rect {
   rx: 0.18px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .lp-banner-svg rect {
-    animation: lp-print 1ms steps(1) both;
-    animation-delay: calc(var(--y) * 80ms + 420ms);
-  }
-  @keyframes lp-print {
-    from {
-      opacity: 0;
-    }
+.lp-banner-svg:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) rect {
+  animation: lp-print 1ms steps(1) both;
+  animation-delay: calc(var(--y) * 80ms + 420ms);
+}
+@keyframes lp-print {
+  from {
+    opacity: 0;
   }
 }
 

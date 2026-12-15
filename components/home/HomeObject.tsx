@@ -24,7 +24,7 @@ import './home-orbit.css';
 
 function readStill(): boolean {
   if (typeof window === 'undefined') return false;
-  return motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return motionStill();
 }
 
 /** The page's tokens, for the object's materials and its screen. */

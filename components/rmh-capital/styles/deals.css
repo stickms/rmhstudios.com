@@ -820,153 +820,185 @@ html[dir='rtl'] .rmhc-root .rc-deals {
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  /* ── 1. the lead */
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-jump > .rc-col {
-    transition: opacity 240ms var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-jump > .rc-col::before {
-    transition: background-color 240ms var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump > .rc-col:has(> .rc-deals-jump-link[data-rc-seen])::before {
-    transition:
-      scale 700ms var(--rc-ease) calc(var(--rank, 0) * 90ms),
+/* ── 1. the lead */
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-jump > .rc-col {
+  transition: opacity 240ms var(--rc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-jump > .rc-col::before {
+  transition: background-color 240ms var(--rc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump > .rc-col:has(> .rc-deals-jump-link[data-rc-seen])::before {
+  transition: scale 700ms var(--rc-ease) calc(var(--rank, 0) * 90ms),
       background-color 240ms var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump-link[data-rc-seen] .rc-deals-jump-who {
-    transition:
-      opacity 480ms var(--rc-ease) calc(var(--rank, 0) * 90ms + 850ms),
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump-link[data-rc-seen] .rc-deals-jump-who {
+  transition: opacity 480ms var(--rc-ease) calc(var(--rank, 0) * 90ms + 850ms),
       translate 480ms var(--rc-ease) calc(var(--rank, 0) * 90ms + 850ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump > .rc-col:has(> .rc-deals-jump-link:not([data-rc-seen]))::before {
-    scale: 0 1;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump-link:not([data-rc-seen]) .rc-deals-jump-who {
-    opacity: 0;
-    translate: 0 12px;
-  }
+}
 
-  /* ── 2. the axis */
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-ruler[data-rc-seen] .rc-deals-minor {
-    transition: scale 420ms var(--rc-ease) calc(var(--f, 0) * 520ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-ruler:not([data-rc-seen]) .rc-deals-minor {
-    scale: 1 0;
-  }
-  /* The axis break: its slashes start upright and a little further apart, then tip into their slant and close up
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump > .rc-col:has(> .rc-deals-jump-link:not([data-rc-seen]))::before {
+  scale: 0 1;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-jump-link:not([data-rc-seen]) .rc-deals-jump-who {
+  opacity: 0;
+  translate: 0 12px;
+}
+
+/* ── 2. the axis */
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-ruler[data-rc-seen] .rc-deals-minor {
+  transition: scale 420ms var(--rc-ease) calc(var(--f, 0) * 520ms);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-ruler:not([data-rc-seen]) .rc-deals-minor {
+  scale: 1 0;
+}
+
+/* The axis break: its slashes start upright and a little further apart, then tip into their slant and close up
      (the path morphs, so the start and the finish share their commands). */
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals .rc-break[data-rc-seen] .rc-break-slashes path {
-    transition: d 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals .rc-break.rc-draw:not([data-rc-seen]) .rc-break-slashes path {
-    d: path('M7 26L7 6M25 26L25 6');
-  }
 
-  /* A ticket is planted (its dot pops), its staff grows up from the axis, and the slip unfurls from the staff like a
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals .rc-break[data-rc-seen] .rc-break-slashes path {
+  transition: d 500ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals .rc-break.rc-draw:not([data-rc-seen]) .rc-break-slashes path {
+  d: path('M7 26L7 6M25 26L25 6');
+}
+
+/* A ticket is planted (its dot pops), its staff grows up from the axis, and the slip unfurls from the staff like a
      flag: the clip opens from the staff's edge while it swings about the staff. The amount rolls, the other lines
      rise one by one, and the published figure's rule draws after the ticket has opened. */
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen]::before {
-    transition: scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--rc-d);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen]::after {
-    transition: scale 600ms var(--rc-ease) calc(var(--rc-d) + 120ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-pin .rc-deals-ticket {
-    transition:
-      translate 240ms var(--rc-ease),
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen]::before {
+  transition: scale 320ms cubic-bezier(0.34, 1.56, 0.64, 1) var(--rc-d);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen]::after {
+  transition: scale 600ms var(--rc-ease) calc(var(--rc-d) + 120ms);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-pin .rc-deals-ticket {
+  transition: translate 240ms var(--rc-ease),
       box-shadow 240ms var(--rc-ease);
-  }
-  /* The unfurl is an animation, not a transition: a clip-path cannot ease to `none`, and the slip must end with no clip and
+}
+
+/* The unfurl is an animation, not a transition: a clip-path cannot ease to `none`, and the slip must end with no clip and
      no transform at all. It holds the start state through its delay (`backwards`) and lets go at the end, where the
      two look the same. */
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-ticket {
-    animation: rc-deals-unfurl 720ms var(--rc-ease) calc(var(--rc-d) + 480ms) backwards;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-ticket :is(.rc-ticket-parties, .rc-ticket-what, .rc-ticket-role) {
-    transition:
-      opacity 480ms var(--rc-ease) calc(var(--rc-d) + 700ms + var(--ln, 0) * 60ms),
-      translate 480ms var(--rc-ease) calc(var(--rc-d) + 700ms + var(--ln, 0) * 60ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-note::before {
-    transition: scale 600ms var(--rc-ease) calc(var(--rc-d) + 1100ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-note :is(.rc-deals-note-who, .rc-figure-k) {
-    transition:
-      opacity 400ms var(--rc-ease) calc(var(--rc-d) + 1400ms),
-      translate 400ms var(--rc-ease) calc(var(--rc-d) + 1400ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen])::before {
-    scale: 0;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen])::after {
-    scale: 1 0;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-ticket {
-    clip-path: var(--rc-wipe-from);
-    transform: perspective(900px) rotateY(calc(-55deg * var(--rc-dir)));
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-ticket :is(.rc-ticket-parties, .rc-ticket-what, .rc-ticket-role) {
-    opacity: 0;
-    translate: 0 8px;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-note::before {
-    scale: 1 0;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-note :is(.rc-deals-note-who, .rc-figure-k) {
-    opacity: 0;
-    translate: 0 8px;
-  }
 
-  /* ── 3. all transactions */
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] thead th {
-    transition: opacity 300ms var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-table tbody tr {
-    transition: opacity 240ms var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-rule {
-    transition: scale 800ms var(--rc-ease) var(--rc-row);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] tbody :is(th, .rc-deals-when, .rc-deals-role) {
-    transition:
-      opacity 480ms var(--rc-ease) calc(var(--rc-row) + 100ms),
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-ticket {
+  animation: rc-deals-unfurl 720ms var(--rc-ease) calc(var(--rc-d) + 480ms) backwards;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-ticket :is(.rc-ticket-parties, .rc-ticket-what, .rc-ticket-role) {
+  transition: opacity 480ms var(--rc-ease) calc(var(--rc-d) + 700ms + var(--ln, 0) * 60ms),
+      translate 480ms var(--rc-ease) calc(var(--rc-d) + 700ms + var(--ln, 0) * 60ms);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-note::before {
+  transition: scale 600ms var(--rc-ease) calc(var(--rc-d) + 1100ms);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin[data-rc-seen] .rc-deals-note :is(.rc-deals-note-who, .rc-figure-k) {
+  transition: opacity 400ms var(--rc-ease) calc(var(--rc-d) + 1400ms),
+      translate 400ms var(--rc-ease) calc(var(--rc-d) + 1400ms);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen])::before {
+  scale: 0;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen])::after {
+  scale: 1 0;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-ticket {
+  clip-path: var(--rc-wipe-from);
+  transform: perspective(900px) rotateY(calc(-55deg * var(--rc-dir)));
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-ticket :is(.rc-ticket-parties, .rc-ticket-what, .rc-ticket-role) {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-note::before {
+  scale: 1 0;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-pin:not([data-rc-seen]) .rc-deals-note :is(.rc-deals-note-who, .rc-figure-k) {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+/* ── 3. all transactions */
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] thead th {
+  transition: opacity 300ms var(--rc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-table tbody tr {
+  transition: opacity 240ms var(--rc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-rule {
+  transition: scale 800ms var(--rc-ease) var(--rc-row);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] tbody :is(th, .rc-deals-when, .rc-deals-role) {
+  transition: opacity 480ms var(--rc-ease) calc(var(--rc-row) + 100ms),
       translate 480ms var(--rc-ease) calc(var(--rc-row) + 100ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-at {
-    transition: opacity 240ms var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-run {
-    transition: scale 1100ms var(--rc-ease) calc(var(--rc-row) + 600ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-dot {
-    transition: scale 360ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--rc-row) + 1700ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) thead th {
-    opacity: 0;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-rule {
-    scale: 0 1;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) tbody :is(th, .rc-deals-when, .rc-deals-role) {
-    opacity: 0;
-    translate: 0 14px;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-run {
-    scale: 0 1;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-dot {
-    scale: 0;
-  }
-  /* The headings are wiped in from the start of their own direction. They are not watched themselves (the observer
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-at {
+  transition: opacity 240ms var(--rc-ease);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-run {
+  transition: scale 1100ms var(--rc-ease) calc(var(--rc-row) + 600ms);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table[data-rc-seen] .rc-deals-dot {
+  transition: scale 360ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--rc-row) + 1700ms);
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) thead th {
+  opacity: 0;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-rule {
+  scale: 0 1;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) tbody :is(th, .rc-deals-when, .rc-deals-role) {
+  opacity: 0;
+  translate: 0 14px;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-run {
+  scale: 0 1;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-table:not([data-rc-seen]) .rc-deals-dot {
+  scale: 0;
+}
+
+/* The headings are wiped in from the start of their own direction. They are not watched themselves (the observer
      sees nothing of an element clipped to nothing), so each wipes when what is beside it is seen. */
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-lead:has(.rc-deals-jump-link[data-rc-seen]) .rc-deals-h1,
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-lead:has(.rc-deals-jump-link[data-rc-seen]) .rc-deals-h1,
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-book:has(.rc-deals-table[data-rc-seen]) .rc-deals-book-h {
-    animation: rc-deals-wipe 900ms var(--rc-ease) 80ms backwards;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-lead:has(.rc-deals-jump-link:not([data-rc-seen])) .rc-deals-h1,
+  animation: rc-deals-wipe 900ms var(--rc-ease) 80ms backwards;
+}
+
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-lead:has(.rc-deals-jump-link:not([data-rc-seen])) .rc-deals-h1,
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] .rc-deals-book:has(.rc-deals-table:not([data-rc-seen])) .rc-deals-book-h {
-    clip-path: var(--rc-wipe-from);
-  }
+  clip-path: var(--rc-wipe-from);
 }
 /* The axis break carries `rc-draw` only to be watched (the tape stamps `data-rc-seen` on it; Break takes no data
    attribute). The wipe that class brings is switched off, and its own start state is the slashes' above. */
@@ -974,7 +1006,7 @@ html[dir='rtl'] .rmhc-root .rc-deals {
   clip-path: none !important;
 }
 
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (pointer: fine) {
   html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-deals-pin:has(.rc-ticket:is(:hover, :focus-visible))::before {
     animation: rc-deals-ring 600ms ease-out;
   }

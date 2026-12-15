@@ -172,15 +172,13 @@
   stroke: var(--p-accent-2);
 }
 /* grown once when it arrives (the kit's arrival marks it .is-in); not armed under Still or without script, so drawn */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-edge,
+html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-edge,
   html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-twig {
-    animation: cr-grow 1.5s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
-    animation-delay: calc(var(--d, 0) * 240ms);
-  }
-  html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-bulb {
-    animation: cr-appear 400ms var(--ai-pen-ease) 1.5s backwards;
-  }
+  animation: cr-grow 1.5s cubic-bezier(0.3, 0.7, 0.2, 1) backwards;
+  animation-delay: calc(var(--d, 0) * 240ms);
+}
+html:not([data-jelly-motion='still']) .cr-arbor.is-in .cr-bulb {
+  animation: cr-appear 400ms var(--ai-pen-ease) 1.5s backwards;
 }
 @keyframes cr-grow {
   from {

@@ -78,4 +78,4 @@
   .et-seal-wax, .et-seal-word { position: relative; z-index: 1; }
   .dl-root:dir(rtl) .et-seal-ribbon { inset-inline-start: 0; }
 }
-@media (prefers-reduced-motion: no-preference) { .et-seal-half { transition: transform 420ms var(--dl-ease-draw); } }
+.et-seal-half:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) { transition: transform 420ms var(--dl-ease-draw); }

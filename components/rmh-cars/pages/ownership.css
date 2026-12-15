@@ -234,11 +234,9 @@
   transform: rotate(-8deg);
   background: color-mix(in srgb, var(--pg-paper) 40%, transparent);
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .ow-approved {
-    filter: var(--ow-ink, none);
-    animation: ow-approve var(--c-t-hover) var(--c-door) 260ms both;
-  }
+html:not([data-jelly-motion='still']) .rmhc-root .ow-approved {
+  filter: var(--ow-ink, none);
+  animation: ow-approve var(--c-t-hover) var(--c-door) 260ms both;
 }
 @keyframes ow-approve {
   from {
@@ -401,12 +399,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .ow-stamp {
-    filter: var(--ow-ink, none);
-    animation: ow-stamp var(--c-t-hover) var(--c-door) both;
-    animation-delay: calc(var(--i) * 140ms);
-  }
+html:not([data-jelly-motion='still']) .rmhc-root .ow-stamp {
+  filter: var(--ow-ink, none);
+  animation: ow-stamp var(--c-t-hover) var(--c-door) both;
+  animation-delay: calc(var(--i) * 140ms);
 }
 @keyframes ow-stamp {
   from {

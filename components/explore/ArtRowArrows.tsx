@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { IconButton } from '@/components/ui/icon-button';
+import { motionStill } from '@/lib/appearance/prefs';
 
 export function ArtRowArrows({ rowId }: { rowId: string }) {
   const { t } = useTranslation('site');
@@ -40,7 +41,7 @@ export function ArtRowArrows({ rowId }: { rowId: string }) {
     const row = document.getElementById(rowId);
     if (!row) return;
     const rtl = getComputedStyle(row).direction === 'rtl';
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce = motionStill();
     row.scrollBy({ left: dir * (rtl ? -1 : 1) * row.clientWidth * 0.9, behavior: reduce ? 'auto' : 'smooth' });
   };
 

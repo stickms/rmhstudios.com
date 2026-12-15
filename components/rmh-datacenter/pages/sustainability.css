@@ -437,18 +437,18 @@
 }
 
 /* wide, with motion: the sticky panel replaces the inline charts */
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
-  .su-page .su-grid {
+@media (min-width: 1024px) {
+  .su-page:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .su-grid {
     grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
     gap: 0 clamp(40px, 6vw, 96px);
   }
-  .su-page .su-chapter {
+  .su-page:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .su-chapter {
     min-block-size: 78svh;
   }
-  .su-page .su-inline {
+  .su-page:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .su-inline {
     display: none;
   }
-  .su-page .su-panel {
+  .su-page:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .su-panel {
     display: block;
     position: sticky;
     inset-block-start: calc(var(--su-top) + 32px);
@@ -458,7 +458,7 @@
     padding: 28px 0 0 clamp(20px, 3vw, 40px);
     border-inline-start: 1px solid var(--dcp-rule);
   }
-  .su-page .su-chart {
+  .su-page:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .su-chart {
     position: absolute;
     inset: 28px 0 0 clamp(20px, 3vw, 40px);
     margin: 0;
@@ -468,7 +468,7 @@
       opacity 300ms linear,
       visibility 0s linear 300ms;
   }
-  .su-page .su-chart[data-active='true'] {
+  .su-page:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .su-chart[data-active='true'] {
     opacity: 1;
     visibility: visible;
     transition: opacity 300ms linear;

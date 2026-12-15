@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { motionStill } from '@/lib/appearance/prefs';
 import type { CitationId } from '../data/citations';
 import { AliasFigure, ChanceFigure, IntervalFigure, OscilloscopeFigure } from '../figures/figures';
 import { kalmanDemo } from '../math/kalman';
@@ -244,7 +245,6 @@ export function useStageRail(board: React.RefObject<HTMLElement | null>) {
     const el = board.current;
     if (!el) return;
     const wide = window.matchMedia('(min-width: 1024px)');
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     if (!wide.matches) return;
     el.dataset.armed = 'true';
     el.dataset.stage = '1';
@@ -266,7 +266,7 @@ export function useStageRail(board: React.RefObject<HTMLElement | null>) {
       { rootMargin: '-40% 0px -50% 0px' },
     );
     items.forEach((i) => {
-      if (still.matches) i.dataset.seen = 'true';
+      if (motionStill()) i.dataset.seen = 'true';
       io.observe(i);
     });
     return () => {

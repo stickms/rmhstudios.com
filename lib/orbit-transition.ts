@@ -1,4 +1,5 @@
 import { isAppRoute } from '@/lib/prepaint/route';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /**
  * THE ORBIT TRANSITION (Orbit, owner 2026-12-14: "I want people to be AMAZED"). Moving between the site's places turns
@@ -101,8 +102,7 @@ export interface MoveInfo {
 export function orbitTypeNow(info: MoveInfo): OrbitType | false {
   if (!info.pathChanged || typeof document === 'undefined') return false;
   const html = document.documentElement;
-  if (html.getAttribute('data-jelly-motion') === 'still') return false;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (motionStill()) return false;
   // Only a page drawn in the site's shell turns, into another: a full-screen app (the games library, a game) is left to
   // its own entrance. The app routes are the pre-paint config's list (lib/prepaint/theme-routes.ts), already in the page.
   if (!document.querySelector('.site-shell') || appRoute(info.toLocation.pathname)) return false;

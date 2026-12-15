@@ -157,10 +157,8 @@
 .ct-stamp::before {
   content: '✓';
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .ct-stamp {
-    animation: ct-stamp 420ms var(--ai-arrive-ease) backwards;
-  }
+html:not([data-jelly-motion='still']) .ct-stamp {
+  animation: ct-stamp 420ms var(--ai-arrive-ease) backwards;
 }
 @keyframes ct-stamp {
   from {

@@ -61,4 +61,4 @@
   .rr .rr-xrow-cited { white-space: normal; }
   .rr .rr-xrow-title { font-size: 18px; }
 }
-@media (prefers-reduced-motion: reduce) { .rr .rr-xrow { animation: none; } }
+.rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rr-xrow { animation: none; }

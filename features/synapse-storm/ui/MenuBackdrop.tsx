@@ -9,7 +9,7 @@ import React from 'react';
  *
  * Everything here is decoration: `aria-hidden`, pointer-events off, and animated
  * with CSS `transform` / `opacity` only (see SynapseStormMenu.css, which also
- * stops it all for `prefers-reduced-motion`). The geometry is computed once at
+ * stops it all under the site's Still setting). The geometry is computed once at
  * module load, so rendering costs a handful of static SVG paths.
  */
 

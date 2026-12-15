@@ -342,14 +342,6 @@ html[data-jelly-motion='still'] .dl-app *::after {
   animation: none !important;
   transition: none !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  .dl-app *,
-  .dl-app *::before,
-  .dl-app *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
 
 /* ---------------------------------------------------------------- controls */
 

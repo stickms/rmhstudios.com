@@ -6,6 +6,7 @@ import { nextShape, shapeForPath, SPECIMEN_POINTS, type ShapeId } from '@/lib/sp
 import type { Specimen } from '@/lib/specimen/engine';
 import { usePathname } from './shell-router-state';
 import './specimen.css';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /**
  * THE SPECIMEN (owner, 2026-12-14: "play with the sidebars a lot, … more interactivity and fun changing elements like
@@ -45,9 +46,7 @@ export function MarginSpecimen() {
         const canvas = canvasRef.current;
         if (gone || !canvas) return;
         engine.current = new Engine(canvas, shapeRef.current, {
-          still: () =>
-            document.documentElement.getAttribute('data-jelly-motion') === 'still' ||
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          still: () => document.documentElement.getAttribute('data-jelly-motion') === 'still' || motionStill(),
           tempo: () => Number(getComputedStyle(document.documentElement).getPropertyValue('--tempo')) || 1,
         });
       });

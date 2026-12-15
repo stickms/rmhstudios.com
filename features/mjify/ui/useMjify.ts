@@ -717,7 +717,7 @@ export function useMjify() {
         const preset = await loadPreset(ref.id);
         if (!alive || !preset) return;
         resize(m.cssSize || canvas.clientWidth);
-        const still = motionStill() || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const still = motionStill();
         setApp('ready');
         showPreset(preset, still ? 'still' : 'play');
       } catch {

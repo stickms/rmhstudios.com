@@ -98,43 +98,41 @@
 }
 /* Drawing on: the line, then the stems from the newest, once the page is live. Whole without script, under reduced
    motion and under Still. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-ins-time-base {
-    stroke-dasharray: 1;
-    transition: stroke-dashoffset 0.9s var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still'])
-    .rmhc-root
-    .rc-tape[data-live]
-    .rc-ins-time-draw:not([data-rc-drawn])
-    .rc-ins-time-base {
-    stroke-dashoffset: 1;
-  }
-  html:not([data-jelly-motion='still'])
-    .rmhc-root
-    .rc-tape[data-live]
-    .rc-ins-time-draw:not([data-rc-drawn])
-    .rc-ins-time-piece {
-    opacity: 0;
-    scale: 1 0;
-    transition-delay: 0s;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-draw[data-rc-drawn] .rc-ins-time-piece {
-    transition-delay: calc(0.3s + var(--rc-i, 0) * 45ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-draw[data-rc-drawn] .rc-ins-time-piece[data-rc-match] {
-    transition-delay: 0s;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-piece {
-    transition:
-      opacity 0.35s var(--rc-ease),
-      scale 0.45s var(--rc-ease);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-piece :is(.rc-ins-time-stem, .rc-ins-time-dot) {
-    transition:
-      stroke 0.35s var(--rc-ease),
-      fill 0.35s var(--rc-ease);
-  }
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live] .rc-ins-time-base {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 0.9s var(--rc-ease);
+}
+html:not([data-jelly-motion='still'])
+  .rmhc-root
+  .rc-tape[data-live]
+  .rc-ins-time-draw:not([data-rc-drawn])
+  .rc-ins-time-base {
+  stroke-dashoffset: 1;
+}
+html:not([data-jelly-motion='still'])
+  .rmhc-root
+  .rc-tape[data-live]
+  .rc-ins-time-draw:not([data-rc-drawn])
+  .rc-ins-time-piece {
+  opacity: 0;
+  scale: 1 0;
+  transition-delay: 0s;
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-draw[data-rc-drawn] .rc-ins-time-piece {
+  transition-delay: calc(0.3s + var(--rc-i, 0) * 45ms);
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-draw[data-rc-drawn] .rc-ins-time-piece[data-rc-match] {
+  transition-delay: 0s;
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-piece {
+  transition:
+    opacity 0.35s var(--rc-ease),
+    scale 0.45s var(--rc-ease);
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-ins-time-piece :is(.rc-ins-time-stem, .rc-ins-time-dot) {
+  transition:
+    stroke 0.35s var(--rc-ease),
+    fill 0.35s var(--rc-ease);
 }
 
 /* "All insights" across the top, then the eight subjects two by two: every chip the same width. */
@@ -512,10 +510,8 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .rc-ins-card::before,
-  .rmhc-root .rc-ins-card .rc-ins-dek,
-  .rmhc-root .rc-ins-card .rc-ins-author {
-    transition: none;
-  }
+.rmhc-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rc-ins-card::before,
+.rmhc-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rc-ins-card .rc-ins-dek,
+.rmhc-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rc-ins-card .rc-ins-author {
+  transition: none;
 }

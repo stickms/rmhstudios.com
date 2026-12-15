@@ -15,9 +15,7 @@
 .cs-sk-n { font-family: var(--dl-fell); font-size: 14px; fill: var(--dl-gilt); }
 .cs-sk-t { font-family: var(--dl-fell); font-size: 20px; fill: var(--dl-text); }
 .dl-root:lang(ar) .cs-sk-t, .dl-root:lang(ar) .cs-sk-n { font-family: var(--dl-serif); }
-@media (prefers-reduced-motion: no-preference) {
-  .cs-sketch .cs-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cs-draw 520ms var(--dl-ease-draw) var(--d, 0ms) forwards; }
-}
+.cs-sketch:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .cs-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cs-draw 520ms var(--dl-ease-draw) var(--d, 0ms) forwards; }
 @keyframes cs-draw { to { stroke-dashoffset: 0; } }
 @media (max-width: 640px) { .cs-sketch { display: none; } }
 
@@ -103,11 +101,9 @@
 .cs-refs { margin-block-start: clamp(36px, 5vw, 64px); padding-block-start: 20px; border-block-start: 3px double var(--dl-gilt-lo); max-inline-size: none; }
 
 /* The pen plots as the page scrolls, where the browser can; elsewhere figures.css draws each trace once on load. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .cs .dl-trace { animation-name: dl-plot; animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto; animation-timeline: view(); animation-range: entry 5% cover 38%; }
-  }
-}
+@supports (animation-timeline: view()) {
+
+ .cs:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .dl-trace { animation-name: dl-plot; animation-timing-function: linear; animation-fill-mode: both; animation-duration: auto; animation-timeline: view(); animation-range: entry 5% cover 38%; } }
 
 /* The neighbours, on the lapis under the book. */
 .cs-foot { max-inline-size: 1164px; margin-inline: auto; padding-inline: var(--dl-pad); padding-block-start: clamp(28px, 4vw, 48px); }

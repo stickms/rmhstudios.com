@@ -25,7 +25,7 @@
  *
  * Motion: every transition is short, eased out, and driven by transform and
  * opacity only — nothing that triggers layout sits on a hot path. The whole
- * motion layer collapses under `prefers-reduced-motion`, and again under the
+ * motion layer collapses under the site's Still setting, and again under the
  * in-game "reduced flourish" switch, which sets `data-flourish="off"`.
  *
  * Everything is scoped under `.toj` so it cannot leak into whatever embeds it.

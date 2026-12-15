@@ -653,53 +653,61 @@
 
 /* ─── Motion (gated as in styles/base.css: nothing here exists under Still or reduce-motion) ─────────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  /* Arrival, once per load (6.3). Text is on screen from the first frame: the rule draws and the keys rise, nothing
+/* Arrival, once per load (6.3). Text is on screen from the first frame: the rule draws and the keys rise, nothing
      fades in. The perforated rule draws from the inline start after 270ms. */
-  html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-readout__rule {
-    animation: rmhcalc-wipe var(--calc-t-arrive) var(--calc-ease) 270ms both;
-  }
-  /* The keypad rows rise 6px, a row every 40ms (0 to 160ms); the two blocks rise together. */
-  html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-key {
-    --land-x: 0;
-    --land-y: 6px;
-    --land-o: 1;
-    animation: rmhcalc-land var(--calc-t-wipe) var(--calc-ease) both;
-    animation-delay: calc(var(--key-row-n, 0) * var(--calc-stagger-row));
-  }
 
-  /* A new answer (6.5): the old value leaves fast, the new one wipes in a stagger later, the meta line lands a
-     stagger after that. Opened steps land a stagger apart. The ledger's new row lands with the wash. */
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__leaving {
-    animation: rmhcalc-leave var(--calc-t-exit) var(--calc-ease-exit) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__value[data-fresh] {
-    animation: rmhcalc-wipe var(--calc-t-wipe) var(--calc-ease) var(--calc-stagger-line) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__flag[data-fresh],
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__meta[data-fresh] > *,
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__steps[data-fresh] > .rmhcalc-readout__step,
-  html:not([data-jelly-motion='still']) .rmhcalc-ledger__row[data-fresh] {
-    --land-x: 0;
-    --land-y: 8px;
-    --land-o: 0;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__flag[data-fresh] {
-    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--calc-stagger-line) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__meta[data-fresh] > * {
-    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) calc(2 * var(--calc-stagger-line)) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-readout__steps[data-fresh] > .rmhcalc-readout__step {
-    animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) calc(var(--i, 0) * var(--calc-stagger-line)) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-ledger__row[data-fresh] {
-    animation:
-      rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--calc-stagger-line) both,
-      rmhcalc-wash var(--calc-t-wash) var(--calc-ease) var(--calc-stagger-line) both;
-  }
+html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-readout__rule {
+  animation: rmhcalc-wipe var(--calc-t-arrive) var(--calc-ease) 270ms both;
 }
-@media (prefers-reduced-motion: no-preference) and (min-width: 720px) {
+
+/* The keypad rows rise 6px, a row every 40ms (0 to 160ms); the two blocks rise together. */
+
+html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-key {
+  --land-x: 0;
+  --land-y: 6px;
+  --land-o: 1;
+  animation: rmhcalc-land var(--calc-t-wipe) var(--calc-ease) both;
+  animation-delay: calc(var(--key-row-n, 0) * var(--calc-stagger-row));
+}
+
+/* A new answer (6.5): the old value leaves fast, the new one wipes in a stagger later, the meta line lands a
+     stagger after that. Opened steps land a stagger apart. The ledger's new row lands with the wash. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-readout__leaving {
+  animation: rmhcalc-leave var(--calc-t-exit) var(--calc-ease-exit) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-readout__value[data-fresh] {
+  animation: rmhcalc-wipe var(--calc-t-wipe) var(--calc-ease) var(--calc-stagger-line) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-readout__flag[data-fresh],
+html:not([data-jelly-motion='still']) .rmhcalc-readout__meta[data-fresh] > *,
+html:not([data-jelly-motion='still']) .rmhcalc-readout__steps[data-fresh] > .rmhcalc-readout__step,
+html:not([data-jelly-motion='still']) .rmhcalc-ledger__row[data-fresh] {
+  --land-x: 0;
+  --land-y: 8px;
+  --land-o: 0;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-readout__flag[data-fresh] {
+  animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--calc-stagger-line) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-readout__meta[data-fresh] > * {
+  animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) calc(2 * var(--calc-stagger-line)) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-readout__steps[data-fresh] > .rmhcalc-readout__step {
+  animation: rmhcalc-land var(--calc-t-land) var(--calc-ease) calc(var(--i, 0) * var(--calc-stagger-line)) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-ledger__row[data-fresh] {
+  animation:
+    rmhcalc-land var(--calc-t-land) var(--calc-ease) var(--calc-stagger-line) both,
+    rmhcalc-wash var(--calc-t-wash) var(--calc-ease) var(--calc-stagger-line) both;
+}
+@media (min-width: 720px) {
   html:not([data-jelly-motion='still']) .rmhcalc[data-arrival] .rmhcalc-key {
     animation-delay: calc(var(--key-row, 0) * var(--calc-stagger-row));
   }

@@ -145,10 +145,8 @@
     background: CanvasText;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .lq-notif {
-    transition: none;
-  }
+.lq-notif:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
 }
 
 /* The DM inbox's one row: the search capsule takes the room, then Unread and the "…". */

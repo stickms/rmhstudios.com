@@ -386,24 +386,21 @@
   /* The font's kerning to the next character, which a box of its own loses; Figure.tsx measures it. */
   margin-inline-end: calc(var(--k, 0) * 1em);
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch] .rc-figure-n:has(> .rc-fig-roll) {
-    /* Clips what rises from below the box; room on the other three sides and below for the dollar sign's descender. */
-    clip-path: inset(-1em -1em -0.14em -1em);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch][data-rc-seen] .rc-fig-c {
-    transition:
-      translate 620ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--c, 0) * 28ms),
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch] .rc-figure-n:has(> .rc-fig-roll) {
+  /* Clips what rises from below the box; room on the other three sides and below for the dollar sign's descender. */
+  clip-path: inset(-1em -1em -0.14em -1em);
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch][data-rc-seen] .rc-fig-c {
+  transition: translate 620ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--c, 0) * 28ms),
       opacity 400ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--c, 0) * 28ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch][data-rc-seen] .rc-fig-roll .rc-figure-unit {
-    transition: opacity 400ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--rc-roll-n, 1) * 28ms + 200ms);
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch]:not([data-rc-seen]) .rc-fig-c {
-    translate: 0 110%;
-    opacity: 0;
-  }
-  html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch]:not([data-rc-seen]) .rc-fig-roll .rc-figure-unit {
-    opacity: 0;
-  }
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch][data-rc-seen] .rc-fig-roll .rc-figure-unit {
+  transition: opacity 400ms var(--rc-ease) calc(var(--rc-roll-delay, 0ms) + var(--rc-roll-n, 1) * 28ms + 200ms);
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch]:not([data-rc-seen]) .rc-fig-c {
+  translate: 0 110%;
+  opacity: 0;
+}
+html:not([data-jelly-motion='still']) .rmhc-root .rc-tape[data-live][data-rc-entrance] [data-rc-watch]:not([data-rc-seen]) .rc-fig-roll .rc-figure-unit {
+  opacity: 0;
 }

@@ -99,9 +99,7 @@
   .lp-frame { width: 84vw; }
   .lp-plate { height: 240px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .lp-frame { transition: none; }
-}
+.lp-frame:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) { transition: none; }
 
 
 @media (min-width: 1000px) {

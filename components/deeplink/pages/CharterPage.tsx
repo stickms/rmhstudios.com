@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { plateNumeral } from '../palette';
 import { Ornament, TitleBand } from '../pieces';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** Arms the fill once, in the browser, unless the reader asked for less motion; returns the index of the band at the centre. */
 function useCentreBand(root: React.RefObject<HTMLElement | null>) {
@@ -15,7 +16,7 @@ function useCentreBand(root: React.RefObject<HTMLElement | null>) {
   const [current, setCurrent] = useState(0);
   useEffect(() => {
     const el = root.current;
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!el || motionStill()) return;
     el.dataset.armed = 'true';
     const bands = Array.from(el.querySelectorAll<HTMLElement>('[data-band]'));
     const io = new IntersectionObserver(

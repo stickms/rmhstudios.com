@@ -24,6 +24,7 @@ import { DcLink, LedBar, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy } from './campus-copy';
 import type { GlobeParams } from './globe/globe-effect';
+import { motionStill } from '@/lib/appearance/prefs';
 
 // NASA Black Marble (public/rmh-datacenter/CREDITS.md) and two stills of the same view the shader draws at the orbit
 // stop, one per seating (a wide viewport seats the globe beside the caption, a tall one above it).
@@ -203,7 +204,7 @@ export default function HomePage() {
   // After hydration: a weak device keeps the poster, and everything else may arm the globe and the scroll.
   useEffect(() => {
     const weak = isLowEndCapability();
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = motionStill();
     // Nothing is sticky below 900px: a phone keeps the still poster and the stops as a plain list. The seating is read
     // again when the window crosses 900px, so a resized desktop window and a rotated tablet switch mode.
     const wide = window.matchMedia('(min-width: 900px)');
@@ -230,7 +231,7 @@ export default function HomePage() {
 
   // The scroll names the stop; the globe eases toward it and the caption follows.
   useEffect(() => {
-    if (still || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (still || motionStill()) return;
     const el = track.current;
     if (!el) return;
     let raf = 0;

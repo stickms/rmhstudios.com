@@ -101,8 +101,9 @@ export const STATIC_DOCUMENT_SPECULATION_RULES = JSON.stringify({
 /**
  * Cross-document view transitions between static documents: moving from one to
  * another cross-fades instead of flashing blank. Both documents must opt in,
- * so this only ever animates static page to static page, and it is off for
- * visitors who ask for reduced motion.
+ * so this only ever animates static page to static page. Under the site's
+ * Still motion setting (`html[data-jelly-motion='still']`, set by the pre-paint
+ * script) the transition runs with no animation: the next page is simply there.
  */
 export const STATIC_DOCUMENT_VIEW_TRANSITION_CSS =
-  '@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}}';
+  "@view-transition{navigation:auto}html[data-jelly-motion='still']::view-transition-group(*),html[data-jelly-motion='still']::view-transition-old(*),html[data-jelly-motion='still']::view-transition-new(*){animation:none}";

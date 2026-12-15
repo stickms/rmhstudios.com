@@ -58,11 +58,9 @@
     clip-path: inset(-20px 0 -20px 0);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ai-status-fire.is-firing {
-    animation: none;
-    clip-path: none;
-  }
+.ai-status-fire.is-firing:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  animation: none;
+  clip-path: none;
 }
 /* the trace is drawn in a 1000-unit box: on a phone its labels are set larger so they still read at about 12px */
 @media (max-width: 599px) {

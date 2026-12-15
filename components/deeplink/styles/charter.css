@@ -71,8 +71,6 @@
   .ch-band { padding-block: clamp(28px, 8vw, 56px); }
   .ch-sign-rule { margin-block-end: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ch-num-f, .ch-tick { transition: none; }
-}
+.ch-num-f:where([data-jelly-motion='still'], [data-jelly-motion='still'] *), .ch-tick:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) { transition: none; }
 
 .dl-root .ch-boss { display: none; }

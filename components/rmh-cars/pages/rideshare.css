@@ -508,11 +508,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .rmhc-root .rk-car {
-    transition: none;
-  }
-}
 
 /* The same still path under the Globe motion setting Still. */
 html[data-jelly-motion='still'] .rmhc-root .rk-car {

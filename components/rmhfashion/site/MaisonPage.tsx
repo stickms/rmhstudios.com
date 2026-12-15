@@ -16,6 +16,7 @@ import { ALL_LOOKS, COLLECTION_IDS } from '@/lib/fashion/collections';
 import { useFashionLabels } from '../labels';
 import { FLink } from './shared';
 import { ROBE } from './plates';
+import { motionStill } from '@/lib/appearance/prefs';
 
 /** Every place on the body that holds one thing (`Slot` in lib/fashion/garments.ts). */
 const SLOT_COUNT = new Set(GARMENTS.flatMap((g) => g.slots)).size;
@@ -60,12 +61,7 @@ function DyeBook() {
   // The deck closes and opens once, as it first enters the viewport.
   useEffect(() => {
     const el = root.current;
-    if (
-      !el ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      typeof IntersectionObserver === 'undefined'
-    )
-      return;
+    if (!el || motionStill() || typeof IntersectionObserver === 'undefined') return;
     if (el.getBoundingClientRect().top < window.innerHeight * 0.85) return;
     el.setAttribute('data-pending', 'true');
     const io = new IntersectionObserver(

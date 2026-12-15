@@ -172,8 +172,3 @@
 html[data-jelly-motion='still'] .post-page__back .page-heading__back {
   transition: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .post-page__back .page-heading__back {
-    transition: none;
-  }
-}

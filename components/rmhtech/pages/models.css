@@ -262,13 +262,12 @@
   max-inline-size: 26ch;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ai-rack-item .ai-trace {
-    transition: none;
-  }
-  .ai-rack-item.is-armed:not(.is-in) .ai-trace {
-    stroke-dashoffset: 0;
-  }
+.ai-rack-item:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .ai-trace {
+  transition: none;
+}
+
+.ai-rack-item.is-armed:not(.is-in):where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .ai-trace {
+  stroke-dashoffset: 0;
 }
 
 /* ── Arabic: Inter has no Arabic glyphs ─────────────────────────────── */

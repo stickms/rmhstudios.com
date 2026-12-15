@@ -416,13 +416,11 @@
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .bo-oval__fill {
-    transition: none;
-  }
-  .bo-stamp {
-    animation: none;
-  }
+.bo-oval__fill:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
+}
+.bo-stamp:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  animation: none;
 }
 
 .el-root [data-page='ballot'] h1,

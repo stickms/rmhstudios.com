@@ -190,10 +190,8 @@
   text-decoration-thickness: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rp-page * {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
+.rp-page:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) * {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
 }

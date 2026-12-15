@@ -37,6 +37,7 @@ import type { ThermalField } from './cooling/thermal-effect';
 import { DcLink, PanelHead } from './chrome';
 import { useCampusNames } from './useCampusNames';
 import { useCampusCopy, useCoolingLabels } from './campus-copy';
+import { motionStill } from '@/lib/appearance/prefs';
 
 const TALL = '(max-width: 700px)';
 
@@ -149,7 +150,7 @@ function Camera() {
     let ro: ResizeObserver | null = null;
     void import('./cooling/thermal-effect').then(({ createThermalField }) => {
       if (cancelled) return;
-      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const still = motionStill();
       const field = createThermalField(canvas, { still, dprMax: 1.5 });
       if (!field) {
         setGl('off');

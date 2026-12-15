@@ -729,12 +729,10 @@
     transform: translateY(-62vh) translateX(18px) scale(1);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .el-room__emoji {
-    animation: none;
-    opacity: 1;
-    bottom: 64px;
-  }
+.el-room__emoji:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  animation: none;
+  opacity: 1;
+  bottom: 64px;
 }
 
 
@@ -1893,13 +1891,11 @@ html:has(.el-root) body {
 /* The colophon is drawn by chrome.css: flat ink, the same as the bar. */
 
 /* ── reduced motion: nothing moves, nothing is hidden ─── */
-@media (prefers-reduced-motion: reduce) {
-  .el-root .el-skel {
-    animation: none;
-  }
-  .el-root .el-btn {
-    transition: none;
-  }
+.el-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .el-skel {
+  animation: none;
+}
+.el-root:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .el-btn {
+  transition: none;
 }
 
 /* ═══ Effects (venture-fx), skinned for the returns edition ═══════════════════════════════════════════

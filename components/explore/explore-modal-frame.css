@@ -75,12 +75,10 @@ html.ios-webkit .xm-frame-scrim {
 }
 
 /* Reduced motion and Globe motion Still: the sheet and its scrim appear and go at once. */
-@media (prefers-reduced-motion: reduce) {
-  .xm,
-  .xm-scrim {
-    transition: none;
-    animation: none;
-  }
+.xm:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+.xm-scrim:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
+  transition: none;
+  animation: none;
 }
 html[data-jelly-motion='still'] :is(.xm, .xm-scrim) {
   transition: none;

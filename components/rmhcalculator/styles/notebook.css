@@ -296,17 +296,17 @@
 
 /* ─── Motion (6.5, 6.7): nothing below exists under Still or the system's reduce-motion setting ────────────────── */
 
-@media (prefers-reduced-motion: no-preference) {
-  /* A changed result prints in: a 4px land under the wash. */
-  html:not([data-jelly-motion='still']) .rmhcalc-nb__row[data-printed] {
-    --land-x: 0;
-    --land-y: 4px;
-    --land-o: 1;
-    animation:
-      rmhcalc-land var(--calc-t-land) var(--calc-ease) both,
-      rmhcalc-wash var(--calc-t-wash) var(--calc-ease) both;
-  }
-  html:not([data-jelly-motion='still']) .rmhcalc-nb__results::before {
-    transition: background-position var(--calc-t-answer) var(--calc-ease);
-  }
+/* A changed result prints in: a 4px land under the wash. */
+
+html:not([data-jelly-motion='still']) .rmhcalc-nb__row[data-printed] {
+  --land-x: 0;
+  --land-y: 4px;
+  --land-o: 1;
+  animation:
+    rmhcalc-land var(--calc-t-land) var(--calc-ease) both,
+    rmhcalc-wash var(--calc-t-wash) var(--calc-ease) both;
+}
+
+html:not([data-jelly-motion='still']) .rmhcalc-nb__results::before {
+  transition: background-position var(--calc-t-answer) var(--calc-ease);
 }

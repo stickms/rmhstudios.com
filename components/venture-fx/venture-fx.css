@@ -151,20 +151,25 @@
   position: absolute;
   inset: 0;
 }
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .vfx-clip:not(.vfx-clip-open) {
+@media (scripting: enabled) {
+  .vfx-clip:not(.vfx-clip-open):where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
     clip-path: var(--vfx-clip-from);
   }
-  [dir='rtl'] .vfx-clip:not(.vfx-clip-open) {
+  [dir='rtl']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .vfx-clip:not(.vfx-clip-open) {
     clip-path: var(--vfx-clip-from-rtl, var(--vfx-clip-from));
   }
-  .vfx-clip:not(.vfx-clip-open) > .vfx-clip-in {
+  .vfx-clip:not(.vfx-clip-open):where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > .vfx-clip-in {
     transform: scale(var(--vfx-clip-zoom, 1));
   }
-  .vfx-clip:not(.vfx-clip-armed):not(.vfx-clip-open) {
+  .vfx-clip:not(.vfx-clip-armed):not(.vfx-clip-open):where(
+      :not([data-jelly-motion='still'], [data-jelly-motion='still'] *)
+    ) {
     animation: vfx-clip-failsafe 0.6s ease 3s forwards;
   }
-  .vfx-clip:not(.vfx-clip-armed):not(.vfx-clip-open) > .vfx-clip-in {
+  .vfx-clip:not(.vfx-clip-armed):not(.vfx-clip-open):where(
+      :not([data-jelly-motion='still'], [data-jelly-motion='still'] *)
+    )
+    > .vfx-clip-in {
     animation: vfx-unscale 0.6s ease 3s forwards;
   }
 }
@@ -256,7 +261,7 @@
 .vfx-flip[data-trigger='hover'][data-axis='x']:not(.vfx-flip-armed):is(:hover, :focus-within) .vfx-flip-card {
   transform: rotateX(180deg);
 }
-@media (scripting: none), (prefers-reduced-motion: reduce) {
+@media (scripting: none) {
   .vfx-flip-card {
     display: flex;
     flex-direction: column;
@@ -270,6 +275,17 @@
     backface-visibility: visible;
     -webkit-backface-visibility: visible;
   }
+}
+html[data-jelly-motion='still'] .vfx-flip-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--vfx-flip-gap, 16px);
+  transform: none !important;
+}
+:where(html[data-jelly-motion='still']) :is(.vfx-flip-face, .vfx-flip-back, .vfx-flip[data-axis='x'] .vfx-flip-back) {
+  transform: none;
+  backface-visibility: visible;
+  -webkit-backface-visibility: visible;
 }
 
 /* ── Genie: sliced copies over the (invisible, still readable) real content while warping ── */
@@ -297,11 +313,15 @@
 .vfx-build {
   position: relative;
 }
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .vfx-build:not(.vfx-build-done) [data-fx-build] {
+@media (scripting: enabled) {
+  .vfx-build:not(.vfx-build-done):where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))
+    [data-fx-build] {
     opacity: 0;
   }
-  .vfx-build:not(.vfx-build-armed):not(.vfx-build-done) [data-fx-build] {
+  .vfx-build:not(.vfx-build-armed):not(.vfx-build-done):where(
+      :not([data-jelly-motion='still'], [data-jelly-motion='still'] *)
+    )
+    [data-fx-build] {
     animation: vfx-build-failsafe 0.6s ease 3s forwards;
   }
 }

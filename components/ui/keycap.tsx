@@ -17,7 +17,7 @@
  * surface, the legend the ink, the pressed fill the ink 10% into the surface, and the edge the ink 60% into the ground
  * (3:1 or more against the ground and the surface of Day, Night and every official theme; `--site-border` is 1.25:1). A
  * page with its own scheme sets the properties per tone. The press (fill, skirt and 2px travel) is gated on
- * `prefers-reduced-motion: no-preference` and the Globe motion setting: under Still the pressed fill shows and the key
+ * the Globe motion setting: under Still the pressed fill shows and the key
  * does not move.
  */
 import type * as React from 'react';

@@ -2,7 +2,7 @@
 
 /** The hero hands off only from this viewport width up (CSS px). */
 export const HERO_OUT_MIN_WIDTH = 760;
-export const HERO_OUT_QUERY = `(min-width: ${HERO_OUT_MIN_WIDTH}px) and (prefers-reduced-motion: no-preference)`;
+export const HERO_OUT_QUERY = `(min-width: ${HERO_OUT_MIN_WIDTH}px)`;
 
 export const HERO_PLATE_FROM = 'inset(0vw 0vw 0vh 0vw)';
 export const HERO_PLATE_TO = 'inset(0vw 4vw 10vh 4vw)';

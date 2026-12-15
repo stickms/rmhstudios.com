@@ -144,10 +144,8 @@
     stroke-dashoffset: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .nw-page .nw-route-line {
-    animation: none;
-  }
+.nw-page:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .nw-route-line {
+  animation: none;
 }
 .nw-page .nw-tag-box {
   fill: var(--dcp-surface);

@@ -9,7 +9,7 @@
    motifs and a neural-core backdrop.
 
    Presentation only. All ambient motion is CSS transform / opacity, no faster
-   than once per second, and stops under prefers-reduced-motion. No
+   than once per second, and stops under the Still setting. No
    backdrop-filter anywhere: panels are opaque-ish surfaces, the glow is
    box-shadow on small elements.
    ========================================================================= */
@@ -1303,19 +1303,16 @@
 /* ---------------------------------------------------------------------------
    Reduced motion: every ambient animation above stops.
    ------------------------------------------------------------------------- */
-@media (prefers-reduced-motion: reduce) {
-    .ssm-backdrop__spiral,
-    .ssm-backdrop__forks,
-    .ssm-backdrop__core,
-    .ssm-orn,
-    .ssm-spinner {
-        animation: none;
-    }
-
-    .ssm-btn,
-    .ssm-toggle {
-        transition-duration: 0.01s;
-    }
+.ssm-backdrop__spiral:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+    .ssm-backdrop__forks:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+    .ssm-backdrop__core:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+    .ssm-orn:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+    .ssm-spinner:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+    animation: none;
+}
+.ssm-btn:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+    .ssm-toggle:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+    transition-duration: 0.01s;
 }
 
 /* ---------------------------------------------------------------------------

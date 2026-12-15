@@ -844,10 +844,8 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 .site-margin__foot-link:hover {
   color: var(--site-text);
 }
-@media (prefers-reduced-motion: reduce) {
-  .site-margin__to-top {
-    transition: none;
-  }
+.site-margin__to-top:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+  transition: none;
 }
 
 /* ── Page heads and the content's pools ──────────────────────────────────────────────────────────────────────────── */

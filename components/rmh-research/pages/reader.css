@@ -238,7 +238,9 @@ html.style-graphite .rr .rd[data-dim] { --rd-mark: var(--rr-pencil); }
 .rr .rd-local-problem .rd-gone-line { font-size: var(--rr-type-l); }
 
 :root[data-jelly-motion='still'] .rr .rd-progress span { transition: none; }
-@media (prefers-reduced-motion: reduce) { .rr .rd-progress span { transition: none; } }
+.rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rd-progress span {
+  transition: none;
+}
 
 /* ── pdf.js's text layer, the part this reader uses (pdfjs-dist web/pdf_viewer.css, Apache-2.0): transparent words
    laid over the canvas so they can be selected and found. It sizes itself from --total-scale-factor on the sheet. ── */

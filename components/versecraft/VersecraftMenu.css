@@ -745,18 +745,16 @@
     transform: translate3d(0, var(--rest, 30vh), 0) rotate(40deg);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .vc-petal,
-    .vc-verse {
-        animation: none;
-    }
+.vc-petal:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+    .vc-verse:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+    animation: none;
+}
 
-    .vc-petal {
-        transform: translate3d(0, var(--rest, 30vh), 0) rotate(40deg);
-    }
+.vc-petal:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+    transform: translate3d(0, var(--rest, 30vh), 0) rotate(40deg);
+}
 
-    .vc-btn,
-    .vc-slot__main {
-        transition-duration: 0.01s;
-    }
+.vc-btn:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
+    .vc-slot__main:where([data-jelly-motion='still'], [data-jelly-motion='still'] *){
+    transition-duration: 0.01s;
 }

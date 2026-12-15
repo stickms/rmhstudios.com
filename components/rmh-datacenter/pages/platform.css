@@ -361,10 +361,8 @@
   text-underline-offset: 4px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .pf-page .pf-slab {
-    transition: none;
-  }
+.pf-page:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .pf-slab {
+  transition: none;
 }
 
 @media (max-width: 960px) {
