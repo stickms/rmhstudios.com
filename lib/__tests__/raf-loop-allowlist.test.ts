@@ -197,15 +197,12 @@ const ALLOW = new Set<string>([
   // off screen, or motion is Still / reduced; the same rules as the globe's drift. Its cost is stated in the file.
   'lib/specimen/engine.ts',
   // Explore's nebula (owner, 2026-12-14: "a full-screen 'nebula' experience [...] that react and scroll", with a
-  // supernova opening and a black-hole closing). IDLE-AT-REST through the opening, the closing, a scroll, the pointer's
+  // supernova opening and a black-hole closing). Its loop runs in a worker that owns the canvas (2026-12-15), on the
+  // worker's own frame clock, so the page's work cannot drop its frames; the rules are the same. IDLE-AT-REST through the opening, the closing, a scroll, the pointer's
   // linger and a lit planet's change; between those its orbits turn on a 30 Hz timer, one frame per tick, and not at all
   // while the tab is hidden or unfocused, the stage is off screen, or motion is Still / reduced / a low-end device (one
   // still picture then, redrawn only on a resize or a lit planet). Its cost is stated in the file.
   'components/explore/nebula/engine.ts',
-  // The arrival handoff (owner, 2026-12-14: "the site nav interrupts our animations"). Not a loop that idles: it polls
-  // one frame at a time only while a view transition or the orbit departure is running (both end within ~0.5s), and
-  // stops at 1.5s whatever is still running, then waits for one idle moment and resolves.
-  'lib/route/arrival.ts',
   // The TF2 HUD editor's preview canvas. Not a loop: it requests ONE frame per
   // change (scene, zoom, selection) to coalesce redraws, and the effect's cleanup
   // cancels any pending frame on re-run and on unmount. Nothing is scheduled at rest.

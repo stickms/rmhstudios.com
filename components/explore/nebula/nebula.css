@@ -264,8 +264,10 @@
   pointer-events: none;
 }
 
-/* The opening: the words arrive after the bodies have been thrown out to their seats. The closing: they go first. */
-.xn:is([data-xn-phase='burst'], [data-xn-phase='blast']) .xn-label {
+/* The opening: the words and the moons' pictures arrive after the bodies have been thrown out to their seats. The
+   canvas is drawn in a worker on its own frames (engine.ts) and the links follow it from the page, a frame behind at
+   best, so while the bodies fly the canvas shows them all and the links show nothing. The closing: they go first. */
+.xn:is([data-xn-phase='burst'], [data-xn-phase='blast']) :is(.xn-label, .xn-moon__pic) {
   opacity: 0;
 }
 /* The blast has weight: the head and the controls take its shove and ring back (transform only). */
