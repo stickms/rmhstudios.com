@@ -66,6 +66,13 @@ export const CALC_CARD_VERSION = 'calc-1';
  */
 export const AI_CARD_VERSION = 'ai-1';
 
+/**
+ * The RMH Deadlock cards in the tracker's own look (`lib/og/deadlock-card.server.tsx`), 2026-12-15: the patina night,
+ * the RMHLOCK wordmark in Cinzel, figures in Sofia Sans Extra Condensed, a hero's collage and framed card. `dlk-1`
+ * replaces the generic section card on `/deadlock` and adds the player and match cards.
+ */
+export const DEADLOCK_CARD_VERSION = 'dlk-1';
+
 /** The microsite every Adaptive Intelligence card answers for. */
 export const AI_CARD_BASE = '/adaptive-intelligence';
 
@@ -192,6 +199,9 @@ const CARD_VERSIONS: Readonly<Record<string, string>> = {
   med: MED_CARD_VERSION,
   'med-live': MED_CARD_VERSION,
   'med-school': MED_CARD_VERSION,
+  deadlock: DEADLOCK_CARD_VERSION,
+  'deadlock-player': DEADLOCK_CARD_VERSION,
+  'deadlock-match': DEADLOCK_CARD_VERSION,
   // Every card that answers for an Adaptive Intelligence page, read off the index so a new page's card is covered.
   ...Object.fromEntries(STATIC_CARD_INDEX.filter(([p]) => isAiCardPath(p)).map(([, f]) => [f, AI_CARD_VERSION])),
 };

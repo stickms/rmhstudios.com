@@ -384,6 +384,7 @@ function RosterRow({
       </div>
       <div className="dl-roster__who">
         <Link className="dl-roster__name" to="/deadlock/player/$accountId" params={{ accountId: String(id.accountId) }}>
+          {art && <Avatar src={id.avatar} name={id.name} size="sm" />}
           {id.name}
         </Link>
         <div className="dl-roster__meta">

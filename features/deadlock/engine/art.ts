@@ -3,7 +3,14 @@
  * rank tier and item id, as the record says they were made. Client-safe.
  */
 
-export const ART_BASE = '/sprites/deadlock';
+import { asset } from '@/lib/storage/asset';
+
+/**
+ * Where the art is served: `/sprites` is not in the app's image. In production it is published to the CDN under a
+ * content hash (`asset()`, `lib/storage/asset.ts`), and a bare `/sprites/...` path is a 404 there; locally it resolves
+ * to `public/` as it is.
+ */
+export const ART_BASE = asset('/sprites/deadlock');
 
 /** Hero id to [name, file slug]. Each slug has `-card.webp`, `-icon.webp`, `-bg.webp` and `-name.svg`. */
 export const HERO_ART: Readonly<Record<number, readonly [string, string]>> = {

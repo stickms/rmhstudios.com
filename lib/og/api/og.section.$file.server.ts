@@ -7,6 +7,8 @@ import { renderPageCard } from '@/lib/og/page-card.server';
 import { renderMedSectionCard } from '@/lib/og/med-card.server';
 import { renderDeeplinkCard } from '@/lib/og/deeplink-card.server';
 import { renderAiCard } from '@/lib/og/ai-card.server';
+import { renderDeadlockStackCard } from '@/lib/og/deadlock-card.server';
+import { getStackOverview } from '@features/deadlock/engine/read.server';
 import { isAiCardPath } from '@/lib/og/static-card-index';
 import { apps } from '@/lib/catalog';
 import { CpuGateFullError } from '@/lib/images/cpu-gate.server';
@@ -74,6 +76,20 @@ export const route = apiRoute('/api/og/section/$file', {
           headers: {
             'Content-Type': 'image/png',
             'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
+          },
+        });
+      }
+      // RMH Deadlock too: the stack card in the tracker's look, naming the leader the stack page leads with
+      // (`lib/og/deadlock-card.server.tsx`). It changes through the day, so the CDN keeps it a quarter of an hour.
+      if (card.file === 'deadlock') {
+        const png = await renderDeadlockStackCard(await getStackOverview(), {
+          title: card.title,
+          subtitle: card.subtitle,
+        });
+        return new Response(new Uint8Array(png), {
+          headers: {
+            'Content-Type': 'image/png',
+            'Cache-Control': 'public, max-age=900, s-maxage=900, stale-while-revalidate=3600',
           },
         });
       }

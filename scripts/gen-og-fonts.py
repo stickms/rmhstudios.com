@@ -16,8 +16,11 @@ Fontsource WOFF2 files re-wrapped as TTF with no change to the outlines or the n
 Literata 400 and 600 (static instances) and the KaTeX Math Italic face ("Formula", decoded only), for the RMH
 Research cards (lib/og/research-card.server.tsx), which are drawn in the microsite's own hand.
 
-Run (needs `pip install fonttools brotli`):  python3 scripts/gen-og-fonts.py [research]
-With the argument `research` only the RMH Research faces are written; with none, every job runs.
+Cinzel 800 and Sofia Sans Extra Condensed 500 and 800 (static instances of the vendored Latin variable files), for the
+RMH Deadlock cards (lib/og/deadlock-card.server.tsx), which keep the tracker's wordmark and figure faces.
+
+Run (needs `pip install fonttools brotli`):  python3 scripts/gen-og-fonts.py [research | deadlock]
+With the argument `research` (or `deadlock`) only those faces are written; with none, every job runs.
 """
 import sys
 from pathlib import Path
@@ -35,8 +38,26 @@ JOBS = [
 ]
 
 ONLY_RESEARCH = "research" in sys.argv[1:]
+ONLY_DEADLOCK = "deadlock" in sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)
 VENDOR = ROOT / "app" / "fonts" / "vendor"
+
+# RMH Deadlock: Cinzel (the RMHLOCK wordmark) and Sofia Sans Extra Condensed (every figure and heading), pinned.
+DEADLOCK_JOBS = [
+    ("cinzel", "cinzel-latin-wght-normal.woff2", "Cinzel", [800]),
+    ("sofia-sans-extra-condensed", "sofia-sans-extra-condensed-latin-wght-normal.woff2", "SofiaSansExtraCondensed", [500, 800]),
+]
+if not ONLY_RESEARCH:
+    for pkg, file, stem, weights in DEADLOCK_JOBS:
+        for w in weights:
+            font = TTFont(VENDOR / "@fontsource-variable" / pkg / "files" / file)
+            font.flavor = None
+            inst = instantiateVariableFont(font, {"wght": w}, inplace=False)
+            dest = OUT / f"{stem}-{w}.ttf"
+            inst.save(dest)
+            print(dest.relative_to(ROOT), dest.stat().st_size)
+if ONLY_DEADLOCK:
+    raise SystemExit(0)
 if ONLY_RESEARCH:
     JOBS = []
 for pkg, stem, weights in JOBS:

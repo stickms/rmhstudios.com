@@ -2,18 +2,29 @@
  * The tracker's full-screen frame: the Deadlock palette (deadlock.css), the header with the wordmark, the nav and
  * the player lookup, and the footer that credits the data. Rendered by the layout route `app/routes/deadlock.tsx`.
  */
+import type * as React from 'react';
 import type { ReactNode } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import AppShell from '@/components/shared/AppShell';
+import { ART_BASE } from '@features/deadlock/engine/art';
 import { LookupBox } from './LookupBox';
+
+/**
+ * The card frame's two masks (deadlock.css `.dl-portrait`), as variables: in production the art is on the CDN
+ * (`asset()`), and a stylesheet cannot ask where.
+ */
+const FRAME_VARS = {
+  '--dl-frame-backer': `url("${ART_BASE}/frame/card-backer.webp")`,
+  '--dl-frame-border': `url("${ART_BASE}/frame/card-border.webp")`,
+} as React.CSSProperties;
 
 export function DeadlockApp({ children }: { children: ReactNode }) {
   const { t } = useTranslation('deadlock');
   const onStack = useLocation({ select: (l) => l.pathname.replace(/\/+$/, '') === '/deadlock' });
   return (
     <AppShell appClassName="dl-app">
-      <div className="app-page dl-page">
+      <div className="app-page dl-page" style={FRAME_VARS}>
         <a className="dl-skip" href="#main-content">
           {t('skip', { defaultValue: 'Skip to content' })}
         </a>

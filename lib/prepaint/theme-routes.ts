@@ -33,6 +33,10 @@ export const THEME_EXCLUDED_ROUTES = [
   // RMH Med Schools: a full-screen app (owner, roadmap item 11) with its own paper palette and its own light/dark.
   // In no catalog, so nothing above derives it; `/med/**` is the whole tree.
   '/med',
+  // RMH Deadlock: a full-screen app with its own night palette, dark only, and in no catalog. Without this entry the
+  // body kept the site's Day ground under the dark page, and iOS Safari filled the strip behind its floating tab bar
+  // with it (APP_ROUTE_THEME_BG in stores/themeStore.ts holds its ground).
+  '/deadlock',
 ].filter((href) => href.startsWith('/'));
 
 /**

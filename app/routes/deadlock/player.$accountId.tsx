@@ -15,6 +15,8 @@ export const Route = createFileRoute('/deadlock/player/$accountId')({
     path: ({ params }) => `/deadlock/player/${params.accountId}`,
     title: 'Player record | RMH Deadlock',
     description: 'A Deadlock player’s record: win rate, KDA, souls, rank over time, heroes and every match.',
+    imageAlt: 'A Deadlock player’s record card: rank, win rate, KDA, souls a minute, recent form and most played hero.',
+    ogCard: ({ params }) => ({ kind: 'deadlock-player', id: params.accountId }),
   }),
   component: function PlayerRoute() {
     const { accountId } = Route.useParams();

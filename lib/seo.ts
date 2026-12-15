@@ -45,6 +45,8 @@ export function ogCardPath(
     | 'album'
     | 'music'
     | 'med-school'
+    | 'deadlock-player'
+    | 'deadlock-match'
     | 'rmexchange-trade',
   id: string,
 ): string {

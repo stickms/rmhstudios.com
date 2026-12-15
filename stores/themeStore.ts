@@ -162,6 +162,17 @@ export const APP_ROUTE_THEME_BG: Record<
     dark: '#0b1241',
     light: '#0b1241',
   },
+  // RMH Deadlock is dark only (`--dl-bg` in `features/deadlock/ui/deadlock.css`), as the game's interface is, so both
+  // grounds are its night. Without this the body kept the site's Day ground, and Safari filled the strip behind its
+  // floating tab bar with it: a pale band under a dark page. Nothing stores a toggle; the key and flag are reserved
+  // only because an entry must name them.
+  '/deadlock': {
+    key: 'deadlock-theme',
+    darkFlag: 'dark',
+    defaultDark: true,
+    dark: '#0b100f',
+    light: '#0b100f',
+  },
   // The Dunesday marathon planner. Grounds mirror `--ds-ground` in
   // `components/dunesday/dunesday.css` — Aero sky blue by day, deep night blue
   // with the page's Night toggle on. The toggle lives in the page's own stored

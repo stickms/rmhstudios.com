@@ -587,10 +587,52 @@ html[data-jelly-motion='still'] .dl-app *::after {
 .dl-briefing__body p {
   margin: 0 0 12px;
 }
-.dl-briefing__body p:first-child {
+.dl-briefing__body > p:first-child {
   font-size: 20px;
   line-height: 1.45;
   color: var(--dl-text);
+}
+/* The release's own furniture, as the RMH PMC blog posts set it: a directive line, then short sections under heavy
+   condensed heads, with lists marked by a brass rule rather than a bullet. */
+.dl-briefing__directive {
+  margin: 0 0 14px;
+  font-family: var(--dl-figure);
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dl-brass);
+}
+.dl-briefing__h {
+  margin: 20px 0 8px;
+  font-family: var(--dl-figure);
+  font-weight: 800;
+  font-size: 24px;
+  line-height: 1.1;
+  color: var(--dl-text);
+}
+.dl-briefing__body > .dl-briefing__h:first-child {
+  margin-top: 0;
+}
+.dl-briefing__list {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+}
+.dl-briefing__list li {
+  position: relative;
+  padding-inline-start: 20px;
+}
+.dl-briefing__list li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.72em;
+  width: 10px;
+  height: 2px;
+  background: var(--dl-brass);
 }
 .dl-briefing__note {
   font-size: 13px;
@@ -799,7 +841,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   background:
     radial-gradient(ellipse 90% 60% at 50% 30%, var(--dl-rule-2), transparent 75%),
     linear-gradient(180deg, var(--dl-panel-2), var(--dl-bg-2));
-  mask: url('/sprites/deadlock/frame/card-backer.webp') center / 100% 100% no-repeat;
+  mask: var(--dl-frame-backer) center / 100% 100% no-repeat;
   /* The mask clips the paint, not the layout: without this the waiting sheen widens the page in right-to-left. */
   overflow: hidden;
 }
@@ -821,7 +863,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   z-index: 2;
   inset: 0;
   background: var(--dl-brass);
-  mask: url('/sprites/deadlock/frame/card-border.webp') center / 100% 100% no-repeat;
+  mask: var(--dl-frame-border) center / 100% 100% no-repeat;
   pointer-events: none;
 }
 .dl-portrait--lg {
@@ -982,6 +1024,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
 .dl-roster__name {
   display: inline-flex;
   align-items: center;
+  gap: 10px;
   min-height: 44px;
   font-family: var(--dl-figure);
   font-weight: 800;
