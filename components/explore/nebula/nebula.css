@@ -47,6 +47,16 @@
     radial-gradient(120% 90% at 50% 40%, var(--nebula-deep-1), var(--nebula-deep-2) 55%, var(--nebula-deep-3));
   mask-image: var(--xn-fade-mask);
 }
+/* With script, the engine's first frame is the opening's deep space: the flat deepest dusk, from the frame's top down.
+   The stand-in and the frame's sky (below) are that same flat colour until then, so nothing changes when the engine
+   takes over, and no edge shows where the stage's top meets the frame's sky, in the gutters on either side of the stem
+   (recorded frame by frame, 2026-12-15: a lighter stand-in under a darker frame drew a hard line there, then the whole
+   sky dropped to dark on the engine's first frame). Without script the gradients above stay: nothing replaces them. */
+@media (scripting: enabled) {
+  .xn::before {
+    background: var(--nebula-deep-3);
+  }
+}
 
 /* From 1024px the stage runs from 16px past the stem to the window's far edge (the margin is off on this page,
    `NoMargin`), with the stem's card curve on its start corners. */
@@ -104,6 +114,11 @@
    first screen (the stage covers all of it below its own top). */
 .site-shell__frame:has(.xn) {
   background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-2)) 0 0 / 100% calc(100svh - 24px) no-repeat;
+}
+@media (scripting: enabled) {
+  .site-shell__frame:has(.xn) {
+    background: linear-gradient(var(--nebula-deep-3), var(--nebula-deep-3)) 0 0 / 100% calc(100svh - 24px) no-repeat;
+  }
 }
 /* Over the sky: the stem's card and the page's head stand in front of it. */
 .site-shell__frame:has(.xn) .site-sidebar__inner {
@@ -274,6 +289,14 @@
    best, so while the bodies fly the canvas shows them all and the links show nothing. The closing: they go first. */
 .xn:is([data-xn-phase='burst'], [data-xn-phase='blast']) :is(.xn-label, .xn-moon__pic) {
   opacity: 0;
+}
+/* And before the engine is up (host.ts `open`, `data-xn-up`), where it will play the opening: the server's page would
+   otherwise show every word and picture at its seat until hydration, and the opening would then pull them into the
+   core (recorded frame by frame, 2026-12-15). Under Still and without script they are at their seats from the start. */
+@media (scripting: enabled) {
+  html:not([data-jelly-motion='still']) .xn:not([data-xn-up]) :is(.xn-label, .xn-moon__pic) {
+    opacity: 0;
+  }
 }
 /* The blast has weight: the head and the controls take its shove and ring back (transform only). */
 @keyframes xn-shove {

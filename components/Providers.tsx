@@ -456,21 +456,26 @@ export function Providers({
     // not use. A stored "compact" is cleared here rather than left applied with no control to undo it.
     html.removeAttribute('data-density');
     removeKey(DENSITY_KEY);
-    html.classList.toggle('readable-font', readableFont);
-    if (readableFont) writeString(READABLE_FONT_KEY, '1');
+    // The three comfort settings below are read from the store as it is NOW, not from this render: on the first mount
+    // the hydrate effect above has just set them from storage, and this render still holds the defaults. Applying
+    // those would strip the pre-painted attributes for one commit (and delete the stored keys): a page mounted in the
+    // store's re-render read no Still, and Explore's opening played under Still (recorded frame by frame, 2026-12-15).
+    const live = useThemeStore.getState();
+    html.classList.toggle('readable-font', live.readableFont);
+    if (live.readableFont) writeString(READABLE_FONT_KEY, '1');
     else removeKey(READABLE_FONT_KEY);
     // Colour-vision mode retints the semantic tokens via a data attribute the
     // theme cascade reads (see globals.css). Cached in localStorage so the
     // no-flash script in __root.tsx can apply it before first paint — without
     // that, a viewer who can't distinguish the default palette would see the
     // wrong status colours for a frame on every navigation.
-    applyColorVision(html, colorVision);
-    if (colorVision !== 'none') writeString(COLOR_VISION_KEY, colorVision);
+    applyColorVision(html, live.colorVision);
+    if (live.colorVision !== 'none') writeString(COLOR_VISION_KEY, live.colorVision);
     else removeKey(COLOR_VISION_KEY);
     // Globe motion: stamped on <html> for the globe and the games' ambient canvases and cached for the pre-paint
     // script; the default is expressed by absence.
-    applyJellyMotion(html, jellyMotion);
-    if (jellyMotion !== DEFAULT_JELLY_MOTION) writeString(JELLY_MOTION_KEY, jellyMotion);
+    applyJellyMotion(html, live.jellyMotion);
+    if (live.jellyMotion !== DEFAULT_JELLY_MOTION) writeString(JELLY_MOTION_KEY, live.jellyMotion);
     else removeKey(JELLY_MOTION_KEY);
     // Excluded app/game routes keep their own document background so the browser
     // bar tint and overscroll match their :root-token chrome — same gate as the

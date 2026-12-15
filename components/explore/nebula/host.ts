@@ -159,8 +159,15 @@ export class NebulaHost {
     on(window, 'blur', () => this.sendEnv());
   }
 
-  /** Play the opening (at once: the engine is not on this thread, so it needs no quiet moment to start in). */
+  /**
+   * Play the opening (at once: the engine is not on this thread, so it needs no quiet moment to start in). The burst's
+   * phase is set here too, in the same task as `data-xn-up`, so the words and pictures the first paint kept back
+   * (nebula.css) stay back until the bodies are thrown out, instead of showing at their seats for the worker's first
+   * frames. The engine sends the same phase when it starts.
+   */
   open(): void {
+    if (!still()) this.setPhase('burst');
+    this.host.setAttribute('data-xn-up', '');
     this.send({ type: 'open' });
   }
 
