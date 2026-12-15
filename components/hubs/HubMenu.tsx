@@ -84,6 +84,7 @@ export function HubPanel({ chip }: { chip: ChipId }) {
     med: t('services-verb-medschools', { defaultValue: 'Check a med school' }),
     cars: t('services-verb-cars', { defaultValue: 'Look at a car' }),
     fashion: t('services-verb-fashion', { defaultValue: 'Dress a figure' }),
+    exchange: t('services-verb-rmexchange', { defaultValue: 'Trade with play money' }),
   };
 
   // Keyed `<chip>/<page id>`; the keys are `hub-menu-<chip>-<page id>`.
@@ -155,6 +156,10 @@ export function HubPanel({ chip }: { chip: ChipId }) {
     'fashion/atelier': t('hub-menu-fashion-atelier', { defaultValue: 'Atelier' }),
     'fashion/studio': t('hub-menu-fashion-studio', { defaultValue: 'Studio' }),
     'fashion/lookbook': t('hub-menu-fashion-lookbook', { defaultValue: 'Lookbook' }),
+    'exchange/trade': t('hub-menu-exchange-trade', { defaultValue: 'Trade' }),
+    'exchange/leaderboard': t('hub-menu-exchange-leaderboard', { defaultValue: 'Leaderboard' }),
+    'exchange/street': t('hub-menu-exchange-street', { defaultValue: 'Street' }),
+    'exchange/api': t('hub-menu-exchange-api', { defaultValue: 'API' }),
   };
 
   const pages = MENU_DESTINATIONS[chip].pages;

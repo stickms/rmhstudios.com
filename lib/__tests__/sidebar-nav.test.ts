@@ -94,20 +94,10 @@ describe('SIDEBAR_NAV', () => {
   });
 });
 
-describe('a place added after a viewer saved their arrangement (RMexcHange, 2026-12-04)', () => {
-  // A saved Layout from before /rmexchange existed: a full custom order and a hidden place.
+describe('a place added after a viewer saved their arrangement', () => {
+  // A saved Layout from before /news was in the sidebar (2026-11-23): a full custom order and a hidden place.
   const saved = parseSidebarPref({
-    order: [
-      '/store',
-      '/games',
-      '/news',
-      '/library',
-      '/communities',
-      '/predictions',
-      '/developer',
-      '/services',
-      '/ventures',
-    ],
+    order: ['/store', '/games', '/library', '/communities', '/predictions', '/developer', '/services', '/ventures'],
     hidden: ['/communities'],
   });
 
@@ -116,24 +106,48 @@ describe('a place added after a viewer saved their arrangement (RMexcHange, 2026
     expect(placed).toEqual([
       '/store',
       '/games',
-      '/news',
       '/library',
       '/predictions',
       '/developer',
       '/services',
       '/ventures',
-      '/rmexchange',
+      '/news',
       // Admin is never in a saved order and stays last; the rail drops it for non-admins.
       '/admin',
     ]);
   });
 
-  it('sits next to Predictions by default, and a viewer can move or hide it', () => {
+  it('sits in its default place for a viewer with no arrangement, and a viewer can move or hide it', () => {
     const fresh = sidebarPlaces([], []).map((i) => i.id);
-    expect(fresh[fresh.indexOf('/predictions') + 1]).toBe('/rmexchange');
-    const pref = parseSidebarPref({ order: ['/rmexchange', '/games'], hidden: ['/rmexchange'] });
-    expect(pref.order).toEqual(['/rmexchange', '/games']);
-    expect(pref.hidden).toEqual(['/rmexchange']);
-    expect(sidebarPlaces(pref.order, pref.hidden).map((i) => i.id)).not.toContain('/rmexchange');
+    expect(fresh[fresh.indexOf('/games') + 1]).toBe('/news');
+    const pref = parseSidebarPref({ order: ['/news', '/games'], hidden: ['/news'] });
+    expect(pref.order).toEqual(['/news', '/games']);
+    expect(pref.hidden).toEqual(['/news']);
+    expect(sidebarPlaces(pref.order, pref.hidden).map((i) => i.id)).not.toContain('/news');
+  });
+});
+
+describe('a place taken out of the sidebar after a viewer saved their arrangement (RMexcHange, 2026-12-15)', () => {
+  // RMexcHange had a pin from 2026-12-04 to 2026-12-15 and moved to the /services hub. A Layout saved meanwhile still
+  // names it in its order and its hidden set.
+  const raw = {
+    order: ['/predictions', '/rmexchange', '/store', '/games'],
+    hidden: ['/rmexchange', '/library'],
+    pinned: ['/rmexchange'],
+  };
+
+  it('drops the gone place when the saved Layout is read, and keeps the rest of it', () => {
+    const pref = parseSidebarPref(raw);
+    expect(pref.order).toEqual(['/predictions', '/store', '/games']);
+    expect(pref.hidden).toEqual(['/library']);
+    expect(pref.pinned).toEqual([]);
+  });
+
+  it('draws no pin for it, even when the unparsed arrangement reaches the sidebar', () => {
+    const placed = sidebarPlaces(raw.order, raw.hidden).map((i) => i.id);
+    expect(placed).not.toContain('/rmexchange');
+    expect(placed.slice(0, 3)).toEqual(['/predictions', '/store', '/games']);
+    expect(placed).not.toContain('/library');
+    expect(SIDEBAR_NAV.some((i) => i.id === '/rmexchange')).toBe(false);
   });
 });

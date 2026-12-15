@@ -1,19 +1,20 @@
 /* THE ORBIT SHELF (owner, 2026-12-14, looking at the library with sample books: "the book elements themselves dont fit
-   our 3D UI scheme"). A volume is an object standing in space, the way the specimen and the globe are, and not a flat
-   cover letterboxed in a grey box:
+   our 3D UI scheme"). A volume is an object standing in space, and not a flat cover letterboxed in a grey box:
 
-   - no box: the grey ground and its 1px frame are gone; the book stands on the site's orbit plinth, the specimen's
-     hairline ellipse with a pool of the signal under it (specimen.css), and casts a soft contact shadow on it;
+   - no box: the grey ground and its 1px frame are gone; the book stands on the shelf line and casts a short contact
+     shadow there. The orbit plinth (a hairline ellipse and a pool of the signal) went with the bound-book redesign
+     (owner, 2026-12-15: "books look ugly"): bound-books.css has the object and why;
    - at rest it is turned a little (three-quarter, `--tilt`), so its page block shows and it reads as a volume before
-     anything moves; hover or focus lifts it and turns it further, and the shadow shrinks as it leaves the plinth;
+     anything moves; hover or focus lifts it and turns it further, and the shadow shrinks as it leaves the shelf. In a
+     right-to-left page every turn is mirrored (`--side`, bound-books.css), so the page block shows on the left;
    - a collection is a stack of real volumes in depth behind its cover (translateZ under the stage's perspective)
      instead of two covers fanned flat, so it stays inside its cell.
 
    The same markup and tokens; only this layer moves. Under the Globe motion setting Still the pose is the same and
-   nothing animates between poses. COST: transforms and two gradients per tile, composited; nothing per frame. */
+   nothing animates between poses. COST: transforms and one gradient per tile, composited; nothing per frame. */
 
 .lib--glass-playground :is(.lib-volume, .lib-coll-tile) .lib-book__3d {
-  --tilt: -16deg;
+  --tilt: -20deg;
   --plinth: 22px;
   position: relative;
   height: var(--cover-h);
@@ -24,26 +25,16 @@
   border-radius: 0;
   perspective: 900px;
   align-items: flex-end;
-  /* The plinth: a pool of the signal, then the orbit's hairline ellipse, centred on the base the book stands on. */
-  background:
-    radial-gradient(closest-side, color-mix(in oklab, var(--site-accent) 11%, transparent), transparent) 50%
-      calc(100% - 4px) / 74% 36px no-repeat,
-    radial-gradient(
-        closest-side,
-        transparent calc(100% - 1.5px),
-        color-mix(in oklab, var(--site-text) 20%, transparent) calc(100% - 1px),
-        transparent 100%
-      )
-      50% calc(100% - 2px) / 88% 40px no-repeat;
+  background: none;
 }
-/* The contact shadow on the plinth. */
+/* The contact shadow where the book meets the shelf: black in every theme (ink would be a light pool on Night). */
 .lib--glass-playground :is(.lib-volume, .lib-coll-tile) .lib-book__3d::before {
   content: '';
   position: absolute;
-  inset-inline: 22%;
+  inset-inline: 26%;
   inset-block-end: calc(var(--plinth) - 7px);
   block-size: 14px;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--site-text) 34%, transparent), transparent);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.3), transparent);
   pointer-events: none;
   transition:
     transform 320ms var(--ease-overshoot),
@@ -67,15 +58,15 @@
   max-width: none;
   height: auto;
   aspect-ratio: var(--cover-aspect, 0.707);
-  transform: rotateX(4deg) rotateY(var(--tilt));
+  transform: rotateX(4deg) rotateY(calc(var(--tilt) * var(--side, 1)));
 }
 .lib--glass-playground .lib-volume .lib-book:is(:hover, :focus-visible) .lib-book__cover,
 .lib--glass-playground .lib-coll-tile__btn:is(:hover, :focus-visible) .lib-book__cover {
-  transform: translateY(-14px) rotateX(7deg) rotateY(-30deg);
+  transform: translateY(-14px) rotateX(7deg) rotateY(calc(-30deg * var(--side, 1)));
 }
 .lib--glass-playground .lib-volume .lib-book:active .lib-book__cover,
 .lib--glass-playground .lib-coll-tile__btn:active .lib-book__cover {
-  transform: translateY(-5px) rotateX(6deg) rotateY(-32deg);
+  transform: translateY(-5px) rotateX(6deg) rotateY(calc(-32deg * var(--side, 1)));
 }
 
 /* A collection: the members stand behind the cover in depth, each further back and up the shelf, turned the same. */
@@ -91,20 +82,20 @@
   transition: transform 320ms var(--ease-overshoot);
 }
 .lib--glass-playground .lib-coll-tile .lib-coll-tile__back--1 {
-  transform: rotateX(4deg) rotateY(var(--tilt)) translate3d(8px, -6px, -60px);
+  transform: rotateX(4deg) rotateY(calc(var(--tilt) * var(--side, 1))) translate3d(calc(8px * var(--side, 1)), -6px, -60px);
 }
 .lib--glass-playground .lib-coll-tile .lib-coll-tile__back--2 {
-  transform: rotateX(4deg) rotateY(var(--tilt)) translate3d(16px, -12px, -120px);
+  transform: rotateX(4deg) rotateY(calc(var(--tilt) * var(--side, 1))) translate3d(calc(16px * var(--side, 1)), -12px, -120px);
 }
 /* Opening the stack: the members spread back along the shelf as the cover lifts. */
 .lib--glass-playground .lib-coll-tile__btn:is(:hover, :focus-visible) .lib-coll-tile__back--1 {
-  transform: rotateX(6deg) rotateY(-24deg) translate3d(18px, -12px, -60px);
+  transform: rotateX(6deg) rotateY(calc(-24deg * var(--side, 1))) translate3d(calc(18px * var(--side, 1)), -12px, -60px);
 }
 .lib--glass-playground .lib-coll-tile__btn:is(:hover, :focus-visible) .lib-coll-tile__back--2 {
-  transform: rotateX(6deg) rotateY(-24deg) translate3d(34px, -24px, -120px);
+  transform: rotateX(6deg) rotateY(calc(-24deg * var(--side, 1))) translate3d(calc(34px * var(--side, 1)), -24px, -120px);
 }
 
-/* The caption sits under the plinth with no reserved empty band below it. */
+/* The caption sits under the shelf line with no reserved empty band below it. */
 .lib--glass-playground .lib-coll-tile__btn .lib-book__meta {
   min-height: 0;
 }

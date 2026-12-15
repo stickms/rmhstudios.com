@@ -4,7 +4,7 @@ Each destination's name, drawn as an SVG path in the face of that destination's 
 `/services`), by `scripts/outline-wordmarks.mjs` into `outlines.gen.ts`. No font file is shipped: the outlines are
 artwork made from OFL-1.1 fonts, whose licence text is in `OFL.txt` beside this file. Source files are the copies
 vendored under `app/fonts/vendor/`. Faces chosen 2026-12-07 and re-cut 2026-12-09 to the sibling schemes; outlined
-2026-12-09. The licence was read in each source's licence file.
+2026-12-09; RMexcHange added 2026-12-15. The licence was read in each source's licence file.
 
 | Wordmark | Source face | Package | Author (as in the font) | Licence | Changes |
 | -------- | ----------- | ------- | ----------------------- | ------- | ------- |
@@ -25,4 +25,5 @@ vendored under `app/fonts/vendor/`. Faces chosen 2026-12-07 and re-cut 2026-12-0
 | `med` ("RMH Med Schools") | DM Sans 700 | `@fontsource-variable/dm-sans` (Fontsource, from Google Fonts) | Colophon Foundry | OFL-1.1 | Static instance with fontTools, the name shaped with the face's kerning, glyph outlines drawn as one SVG path |
 | `cars` ("RMH Cars") | Marcellus SC 400 | `@fontsource/marcellus-sc` (Fontsource, from Google Fonts) | Astigmatic (Brian J. Bonislawsky) | OFL-1.1 | Static instance with fontTools, the name shaped with the face's kerning, glyph outlines drawn as one SVG path |
 | `fashion` ("Fashion") | Instrument Serif 400 | `@fontsource/instrument-serif` (Fontsource, from Google Fonts) | Rodrigo Fuenzalida, Jordan Egstad | OFL-1.1 | Static instance with fontTools, the name shaped with the face's kerning, glyph outlines drawn as one SVG path |
+| `exchange` ("RMexcHange") | DM Sans 600 | `@fontsource-variable/dm-sans` (Fontsource, from Google Fonts) | Colophon Foundry | OFL-1.1 | Static instance with fontTools, the name shaped with the face's kerning, glyph outlines drawn as one SVG path |
 | `fashion` ("RMH") | Newsreader 600 | `@fontsource-variable/newsreader` (Fontsource, from Google Fonts) | Production Type | OFL-1.1 | Static instance with fontTools, the name shaped with the face's kerning, glyph outlines drawn as one SVG path |

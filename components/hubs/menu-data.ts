@@ -118,4 +118,12 @@ export const MENU_DESTINATIONS: Readonly<Record<ChipId, MenuDestination>> = {
     ['studio', '/rmh-fashion/studio'],
     ['lookbook', '/rmh-fashion/lookbook'],
   ]),
+  // The exchange's own pages (features/rmexchange/ui/RmExchangeLayout.tsx RMX_PAGES); Account is the viewer's own and
+  // is left out.
+  exchange: pages('/rmexchange', [
+    ['trade', '/rmexchange'],
+    ['leaderboard', '/rmexchange/leaderboard'],
+    ['street', '/rmexchange/street'],
+    ['api', '/rmexchange/api'],
+  ]),
 };

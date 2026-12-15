@@ -15,7 +15,7 @@ import { PostArticle } from './post-detail/PostArticle';
 import { PostArticleSkeleton, ReplyListSkeleton } from './post-detail/PostSkeleton';
 import type { PostSeed } from './post-detail/PostSkeleton';
 import { ReplyComposer } from './post-detail/ReplyComposer';
-import { ReplyList } from './post-detail/ReplyList';
+import { RepliesSection, ReplyList } from './post-detail/ReplyList';
 import { AuthorRail } from './post-detail/AuthorRail';
 import { withResolvedIdentity } from './post-detail/post-detail-state';
 import { useFeedSync } from './post-detail/useFeedSync';
@@ -23,6 +23,8 @@ import { usePostData } from './post-detail/usePostData';
 import { usePostTranslation } from './post-detail/usePostTranslation';
 import { useReplyComposer } from './post-detail/useReplyComposer';
 import { useReplyThread } from './post-detail/useReplyThread';
+import '@/components/ui/orbit-page.css';
+import './post-detail/post-page.css';
 
 interface PostDetailProps {
   postId: string;
@@ -74,7 +76,9 @@ export function PostPagePending() {
       </span>
       <PostArticleSkeleton />
       <PendingReplyComposer />
-      <ReplyListSkeleton count={2} />
+      <RepliesSection>
+        <ReplyListSkeleton count={2} />
+      </RepliesSection>
     </PostPageFrame>
   );
 }
@@ -249,7 +253,7 @@ export function PostDetail({ postId, seed }: PostDetailProps) {
           comments={comments}
           // The replies wait for the post too: their order (the pinned one first) comes from it.
           loadingComments={loadingComments || !post}
-          expectedCount={post?.commentCount}
+          expectedCount={post?.commentCount ?? seed?.replyCount}
           sessionUser={sessionUserForReplies}
           thread={thread}
         />

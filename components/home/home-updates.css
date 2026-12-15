@@ -1,0 +1,233 @@
+/* "What's new" on Home (HomeUpdates.tsx, 2026-12-15): the live announcement, patch notes and new games and apps, as one
+   Orbit card under the Stations row. Loaded with Home's route chunk only.
+
+   References (docs/design-sources.md SR1, ideas and measurements only, SR2):
+   - Dorot, the Jewish Timeline (https://dorot.tali.org.il, Awwwards): one lane colour per kind of event and a dot on a
+     continuous line for each. Here: a thin rail down the card's start edge, each item's mark sitting on it in its
+     kind's pastel, so a run of updates reads as a timeline, newest at the top.
+   - The New York Times R&D AR library (https://rd.nytimes.com/projects/augmented-reality-storytelling, Awwwards): a
+     small dateline in a quieter face above each headline. Here: the kind and the day on one mono line over the title.
+   - Eye On (https://www.eye-on.ai, Awwwards honorable mention): a news list for a fast-moving field, short headlines
+     and one line of context each, nothing more. Here: one line under each title, and only the newest patch note shows
+     its bullets (one on a phone, which also shows three items, not four), so the card's height barely moves from one
+     deploy to the next and the feed stays near the first screen.
+
+   Tokens only: `--site-*`, `--lq-*`, `--pastel-*`, `--ease-orbit`. Logical properties, so `ar` mirrors (the arrow
+   flips with `.flip`). The kind is a word beside its icon and tint, never the tint alone. Each item is one 44px-plus
+   link with the kit's focus ring. Motion: the rows rise in once, 40ms apart, on first paint (transform and opacity
+   only, nothing runs after); the mark lifts on hover. Under Still (`html[data-jelly-motion='still']`) neither runs
+   (the block at the end). */
+
+.home-updates {
+  margin-block: 0 calc(var(--home-gap, 20px) + 12px);
+  padding: 14px 8px 8px;
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+}
+.home-updates__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 12px 8px;
+  margin-block-end: 4px;
+}
+.home-updates__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 620;
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+}
+/* "All updates" is the kit's ghost button: words flush and underlined at rest, and the kit lays its 44px target on
+   ::after (components/ui/liquid.css), so nothing here sizes it. */
+
+.home-updates__list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* The rail: one hairline through every mark's centre (marks are 36px, inset 12px: the centre is 30px in). */
+.home-updates__list::before {
+  content: '';
+  position: absolute;
+  inset-block: 26px 26px;
+  inset-inline-start: 29.5px;
+  inline-size: 1px;
+  background: var(--lq-rule);
+  pointer-events: none;
+}
+.home-updates__list > li {
+  animation: home-fade-up 520ms var(--ease-orbit) both;
+  animation-delay: calc(var(--home-up-i, 0) * 40ms + 80ms);
+}
+
+.home-up {
+  position: relative;
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 16px;
+  align-items: start;
+  column-gap: 12px;
+  min-block-size: 44px;
+  padding: 10px 12px;
+  border-radius: calc(var(--site-radius-card) - 6px);
+  color: var(--site-text);
+  text-decoration: none;
+  transition: background-color 160ms var(--ease-orbit);
+}
+.home-up:hover {
+  background: var(--lq-pool);
+}
+.home-up[data-kind='patch'] {
+  --up-tint: var(--pastel-sky);
+}
+.home-up[data-kind='game'] {
+  --up-tint: var(--pastel-lilac);
+}
+.home-up[data-kind='app'] {
+  --up-tint: var(--pastel-mint);
+}
+.home-up[data-kind='announcement'] {
+  --up-tint: var(--pastel-peach);
+}
+
+/* The mark: the kind's glyph on its pastel, or the release's own icon, as a rounded tile on the rail. */
+.home-up__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: var(--site-radius);
+  background: color-mix(in oklab, var(--up-tint) 55%, var(--site-surface));
+  box-shadow:
+    0 0 0 3px var(--site-surface),
+    inset 0 0 0 1px color-mix(in oklab, var(--site-text) 8%, transparent);
+  overflow: hidden;
+  transition: translate 320ms var(--lq-spring);
+}
+.style-graphite .home-up__mark {
+  background: color-mix(in oklab, var(--up-tint) 22%, var(--site-surface));
+}
+.home-up__mark img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+.home-up__icon {
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--site-text);
+}
+.home-up:hover .home-up__mark {
+  translate: 0 -2px;
+}
+
+.home-up__main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.home-up__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  font-family: var(--site-font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--site-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.home-up__kind {
+  font-weight: 600;
+  color: var(--site-text);
+}
+.home-up__title {
+  font-size: 15px;
+  font-weight: 620;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+}
+.home-up__line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--site-text-muted);
+}
+.home-up__bullets {
+  margin: 2px 0 0;
+  padding-inline-start: 18px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--site-text-muted);
+  list-style: disc;
+}
+.home-up__bullets > li {
+  display: list-item;
+}
+.home-up__bullets > li::marker {
+  color: var(--site-text-muted);
+}
+.home-up__bullets > li + li {
+  margin-block-start: 2px;
+}
+.home-up__go {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: 2px;
+  color: var(--site-text-muted);
+  transition:
+    translate 320ms var(--ease-orbit),
+    color 160ms var(--ease-orbit);
+}
+.home-up:hover .home-up__go {
+  color: var(--site-text);
+  translate: 2px -2px;
+}
+[dir='rtl'] .home-up:hover .home-up__go {
+  translate: -2px -2px;
+}
+:is(:lang(ar), :lang(ur), :lang(fa)) :is(.home-updates__title, .home-up__title) {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+@media (max-width: 639.98px) {
+  .home-updates {
+    padding: 12px 4px 6px;
+  }
+  .home-up {
+    padding: 10px 10px;
+  }
+  .home-updates__list::before {
+    inset-inline-start: 27.5px;
+  }
+  .home-up__go {
+    display: none;
+  }
+  .home-up {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  /* A phone keeps the feed close to its first screen (owner, 2026-12-14): three items, and the newest patch note's
+     first bullet only. "All updates" has the rest. */
+  .home-updates__list > li:nth-child(n + 4),
+  .home-up__bullets > li:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+/* The still path: no arrival, no lift. */
+html[data-jelly-motion='still'] .home-updates__list > li {
+  animation: none;
+}
+html[data-jelly-motion='still'] .home-up:hover :is(.home-up__mark, .home-up__go) {
+  translate: none;
+}

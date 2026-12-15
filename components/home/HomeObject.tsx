@@ -10,7 +10,7 @@ import './home-orbit.css';
 /**
  * The hero's object (Home, Orbit 2026-12-14): a modern laptop on a plinth, its screen showing the release the hero
  * names (owner: "you should still integrate 3D objects"). The lid opens once as the page arrives; after that it turns
- * toward a fine pointer, up to about 14 degrees. Pointing at a station card below (HomeStations.tsx, `home:station`)
+ * toward a mouse anywhere in the window, up to about 14 degrees. Pointing at a station card below (HomeStations.tsx, `home:station`)
  * puts that station on the screen until the pointer leaves.
  *
  * Progressive, and the box never changes size (no layout shift): the server draws a CSS laptop whose screen is the
@@ -83,7 +83,8 @@ export function HomeObject({ banner }: { banner: string | null }) {
   const { t } = useTranslation('feed');
   const boxRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [mode, setMode] = useState<'css' | 'gl'>('css');
+  // css: the closed stand-in the server draws; gl: the 3D laptop has drawn; flat: no 3D here, the CSS lid opens.
+  const [mode, setMode] = useState<'css' | 'gl' | 'flat'>('css');
   const copy = useStationCopy();
   const brand = t('home-st-brand', { defaultValue: 'RMH Studios' });
   const kickers = [0, 1, 2, 3].map((i) =>
@@ -97,17 +98,26 @@ export function HomeObject({ banner }: { banner: string | null }) {
     const box = boxRef.current;
     const canvas = canvasRef.current;
     if (!box || !canvas) return;
-    if (isLowEndCapability() || !hasWebGL()) return;
+    if (isLowEndCapability() || !hasWebGL()) {
+      setMode('flat');
+      return;
+    }
     let cancelled = false;
     let scene: LaptopScene | null = null;
     let picture: HTMLImageElement | null = null;
     let themeMo: MutationObserver | null = null;
     let ro: ResizeObserver | null = null;
     let visIo: IntersectionObserver | null = null;
+    // The laptop turns toward the mouse wherever it is in the window (owner, 2026-12-15), not only over its own box:
+    // the pointer's offset from the laptop's centre, over half the window, so the window's edges are the full turn.
     const onPointer = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || !scene) return;
       const r = box.getBoundingClientRect();
-      scene?.setPointer(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      scene.setPointer(
+        clamp((e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2)),
+        clamp((e.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2)),
+      );
     };
     const onLeave = () => scene?.setPointer(0, 0);
     const onStation = (e: Event) => {
@@ -153,7 +163,8 @@ export function HomeObject({ banner }: { banner: string | null }) {
         });
         if (picture) scene.setImage(picture);
         else onStation(new CustomEvent(STATION_EVENT, { detail: 0 }));
-        scene.open(1400);
+        // Closed while the canvas fades in over the closed CSS stand-in (620ms, home-orbit.css), then it opens.
+        scene.open(1400, 420);
         ro = new ResizeObserver(() => scene?.resize());
         ro.observe(canvas);
         visIo = new IntersectionObserver(([e]) => scene?.setVisible(e.isIntersecting));
@@ -168,15 +179,16 @@ export function HomeObject({ banner }: { banner: string | null }) {
         });
         themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'dir', 'lang'] });
         if (!still) {
-          box.addEventListener('pointermove', onPointer, { passive: true });
-          box.addEventListener('pointerleave', onLeave);
+          window.addEventListener('pointermove', onPointer, { passive: true });
+          document.documentElement.addEventListener('pointerleave', onLeave);
         }
         window.addEventListener(STATION_EVENT, onStation);
         if (import.meta.env.DEV) (window as unknown as { __homeLaptop?: LaptopScene }).__homeLaptop = scene;
       } catch {
-        // No context, or the chunk failed: the CSS laptop stays.
+        // No context, or the chunk failed: the CSS laptop stays, and opens.
         scene?.dispose();
         scene = null;
+        if (!cancelled) setMode('flat');
       }
     };
     // After the page has settled, so the object never competes with the hero's words or the feed's first posts.
@@ -191,8 +203,8 @@ export function HomeObject({ banner }: { banner: string | null }) {
       ro?.disconnect();
       visIo?.disconnect();
       themeMo?.disconnect();
-      box.removeEventListener('pointermove', onPointer);
-      box.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('pointermove', onPointer);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener(STATION_EVENT, onStation);
       scene?.dispose();
     };

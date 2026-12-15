@@ -72,9 +72,10 @@ describe('hub identity registry', () => {
    * A chip is evidence: its ground is the destination's page ground, read from that site's own stylesheet, so a site
    * that changes its ground fails here instead of leaving the hub showing the wrong door. Two schemes have not landed
    * on main yet (Adaptive Intelligence, Cars and Rideshare); their stylesheet may still hold the value before the
-   * scheme, named here, and fails once it holds anything else.
+   * scheme, named here, and fails once it holds anything else. A ground that is one theme's of several is read after
+   * that theme's block (`after`).
    */
-  const GROUNDS: Record<string, { file: string; token: string; before?: string }> = {
+  const GROUNDS: Record<string, { file: string; token: string; before?: string; after?: string }> = {
     capital: { file: 'components/rmh-capital/styles/core.css', token: '--rc-paper' },
     adaptive: { file: 'components/rmhtech/shell.css', token: '--ai-paper' },
     datacenter: { file: 'components/rmh-datacenter/theme.css', token: '--dc-graphite' },
@@ -89,11 +90,16 @@ describe('hub identity registry', () => {
     cars: { file: 'components/rmh-cars/rmh-cars.css', token: '--c-lacquer', before: '#14070a' },
     rideshare: { file: 'components/rmh-cars/rmh-cars.css', token: '--c-lacquer', before: '#14070a' },
     fashion: { file: 'components/rmhfashion/site/fashion-house.css', token: '--f-blush' },
+    // RMexcHange draws in the site's tokens; its folder is Night's page, read in the Night block.
+    exchange: { file: 'app/globals/tokens-themes.css', token: '--site-bg', after: '/* Night (§2).' },
   };
 
   it("takes each chip's ground from that site's own stylesheet", () => {
     for (const [id, g] of Object.entries(GROUNDS)) {
-      const src = readFileSync(join(root, '../..', g.file), 'utf8');
+      const whole = readFileSync(join(root, '../..', g.file), 'utf8');
+      const at = g.after ? whole.indexOf(g.after) : 0;
+      expect(at, `${g.after} in ${g.file}`).toBeGreaterThanOrEqual(0);
+      const src = whole.slice(at);
       const m = src.match(new RegExp(`${g.token}:\\s*(#[0-9a-fA-F]{6})`));
       expect(m, `${g.token} in ${g.file}`).toBeTruthy();
       const site = m![1]!.toLowerCase();

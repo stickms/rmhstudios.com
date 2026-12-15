@@ -318,8 +318,9 @@ export const USER_TEXT_RENDERERS: readonly UserTextRenderer[] = [
   { file: 'components/rmhcalculator/NotebookTab.tsx', kind: 'input' },
   { file: 'components/rmhcalculator/Readout.tsx', kind: 'input' },
 
-  // Orbit Home (2026-12-14): the lead release's title (<bdi>) and lede (dir="auto").
-  { file: 'components/home/HomeHero.tsx', kind: 'block' },
+  // Orbit Home (2026-12-15): the What's new card's titles and summaries (patch notes, releases, announcements). The
+  // hero it replaced shows no member text any more.
+  { file: 'components/home/HomeUpdates.tsx', kind: 'block' },
 ];
 
 /**

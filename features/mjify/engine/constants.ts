@@ -129,6 +129,7 @@ export const IDLE_STILL_SECTIONS = [
   '/design',
   '/black-lives-matter',
   '/rmhcode',
+  '/rmexchange',
 ] as const;
 /**
  * Pages that never take part: MJify itself, and pages that are a game, a live tool or a sign-in step even though a
@@ -146,6 +147,8 @@ export const IDLE_SUPPRESSED_PATHS = [
   '/med/live',
   '/med/practice',
   '/rmhcode/auth',
+  // A live order book: the exchange's front pages are documents, a trade screen is a tool.
+  '/rmexchange/trade',
 ] as const;
 export const CAPTURE_MAX_NODES = 1500;
 /** The clone yields to the event loop after this many elements. */

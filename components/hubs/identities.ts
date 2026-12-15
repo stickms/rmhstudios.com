@@ -23,7 +23,7 @@ export type VentureTab = (typeof VENTURE_TABS)[number];
 
 export const SERVICE_TABS = ['homes', 'rmhladder', 'rideshare', 'restaurant', 'cars', 'fashion'] as const;
 export type ServiceTab = (typeof SERVICE_TABS)[number];
-export type ServiceId = ServiceTab | 'medschools';
+export type ServiceId = ServiceTab | 'medschools' | 'rmexchange';
 
 export type ChipId =
   | 'capital'
@@ -39,7 +39,8 @@ export type ChipId =
   | 'rebar'
   | 'med'
   | 'cars'
-  | 'fashion';
+  | 'fashion'
+  | 'exchange';
 
 export interface VentureEntry {
   /** The `?tab=` value, and the fragment the folder answers to. */
@@ -66,7 +67,7 @@ export const VENTURES: readonly VentureEntry[] = [
 ];
 
 export interface ServiceEntry {
-  /** The `?tab=` value (`medschools` has none), and the fragment the entry answers to. */
+  /** The `?tab=` value (`medschools` and `rmexchange` have none), and the fragment the entry answers to. */
   id: ServiceId;
   chip: ChipId;
   href: string;
@@ -81,6 +82,9 @@ export const SERVICES: readonly ServiceEntry[] = [
   { id: 'medschools', chip: 'med', href: '/med', name: 'RMH Med Schools' },
   { id: 'cars', chip: 'cars', href: '/rmh-cars', name: 'RMH Cars' },
   { id: 'fashion', chip: 'fashion', href: '/rmh-fashion', name: 'RMH Fashion' },
+  // The play-money exchange (owner, 2026-12-15: "keep it in services"; it left the sidebar and the globe that day).
+  // Last: it is the one listing in play money, and its dark folder follows Fashion's light one.
+  { id: 'rmexchange', chip: 'exchange', href: '/rmexchange', name: 'RMexcHange' },
 ];
 
 /**
@@ -102,4 +106,5 @@ export const CHIP_FACE: Record<ChipId, string> = {
   med: 'DM Sans',
   cars: 'Marcellus SC',
   fashion: 'Instrument Serif',
+  exchange: 'DM Sans',
 };

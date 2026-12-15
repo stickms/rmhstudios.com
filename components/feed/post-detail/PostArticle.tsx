@@ -45,9 +45,9 @@ interface PostArticleProps {
 }
 
 /**
- * The post, the first item on the thread's spine (Steel section 10, Post and replies): author, the text at 19px, its
- * picture, the full time and the K8 action words. No box and no morph (S1, M8): the replies that follow hang on the same
- * spine.
+ * The opened post, the page's largest card (Orbit, post-detail/post-page.css): author, the text at 21px, its picture,
+ * then the card's footer under one hairline with the full time and the action icons. The reply field, the replies and
+ * the related posts follow as cards of the same family.
  */
 export function PostArticle({
   post,
@@ -135,7 +135,7 @@ export function PostArticle({
       {bodyText && (
         <RMHarkContent
           text={bodyText}
-          className="post-page__text mt-3 break-words whitespace-pre-wrap text-site-text"
+          className="post-page__text mt-4 break-words whitespace-pre-wrap text-site-text"
         />
       )}
 
@@ -194,7 +194,7 @@ export function PostArticle({
 
       {/* Image / GIF: hidden behind a content warning when marked sensitive. */}
       {(post.gifUrl || (post.imageUrls && post.imageUrls.length > 0)) && (
-        <SensitiveMedia sensitive={post.isSensitive} className="mt-3">
+        <SensitiveMedia sensitive={post.isSensitive} className="mt-4">
           {post.gifUrl && <GifEmbed url={post.gifUrl} gifAlt={post.gifAlt ?? null} className="mb-1" />}
           {post.imageUrls && post.imageUrls.length > 0 && (
             <PostImageGrid
@@ -212,7 +212,7 @@ export function PostArticle({
 
       {/* Link preview: only when no poll, gif, or image */}
       {linkPreviewUrl && (
-        <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
+        <LinkPreview url={linkPreviewUrl} className="mt-4" onUnavailable={() => setPreviewFailed(true)} />
       )}
       </ContentWarningCover>
 
@@ -245,7 +245,7 @@ export function PostArticle({
         </div>
       )}
 
-      {/* The full time and the counts, in one pool strip (Meniscus thread). "Reply" takes you to the field below
+      {/* The full time and the counts, the card's footer under one hairline. "Reply" takes you to the field below
           instead of reloading this page. */}
       <div className="lq-focal__strip">
         <p className="t-meta">

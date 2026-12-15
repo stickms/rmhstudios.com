@@ -96,4 +96,6 @@ export const QUIET_COUNT_READ_PATHS = [
   'lib/discovery/today.server.ts',
   'lib/digest/assemble.server.ts',
   'lib/communities/insights.server.ts',
+  // The post page's loading seed reserves one row per reply; it is shared by every visitor, so it redacts as for a stranger.
+  'app/routes/_site/u/$userid/post/$postid.tsx',
 ] as const;

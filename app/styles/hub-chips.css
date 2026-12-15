@@ -43,3 +43,6 @@
 [data-chip='med'] { --chip-bg: #f6f1e7; --chip-ink: #0b0d10; --chip-accent: #2563eb; --chip-muted: #4b5058; --chip-link: var(--chip-ink); }
 [data-chip='cars'] { --chip-bg: #180a0e; --chip-ink: #f2ead6; --chip-accent: #d4af5a; --chip-muted: #c2b39a; }
 [data-chip='fashion'] { --chip-bg: #f6dfe3; --chip-ink: #22141c; --chip-accent: #9e2450; --chip-muted: #6b5059; }
+/* RMexcHange draws in the site's own tokens: Night's page, ink and muted text (app/globals/tokens-themes.css
+   `.style-graphite`), and its success green, the colour of a rising price on its screen. */
+[data-chip='exchange'] { --chip-bg: #0a0c0f; --chip-ink: #e9ecef; --chip-accent: #3fb26b; --chip-muted: #949ca7; }

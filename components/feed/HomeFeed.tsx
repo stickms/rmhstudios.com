@@ -22,9 +22,10 @@ import { FeedRow } from './FeedRow';
 import { HomeComposer } from './HomeComposer';
 import { ResumeRail } from './ResumeRail';
 import { SitewideAnnouncementRow } from './SitewideAnnouncementRow';
-import { HomeHero, HomeHeroSkeleton } from '@/components/home/HomeHero';
+import { HomeHero } from '@/components/home/HomeHero';
 import { HomeStations } from '@/components/home/HomeStations';
-import { leadIds, pickLead, type HomeLead } from '@/components/home/home-lead';
+import { HomeUpdatesCard } from '@/components/home/HomeUpdates';
+import type { HomeUpdates } from '@/lib/home-updates';
 import { useSpotlight } from '@/components/home/use-spotlight';
 
 /** The server-streamed first page (For You / all), resolved via <Await>. */
@@ -103,17 +104,14 @@ export function buildEntries(
     caughtUpBeforeId,
     divider,
     qotdAfter,
-    leadTaken = false,
   }: {
     caughtUpBeforeId: string | null;
     divider: () => React.ReactNode;
     qotdAfter: number | null;
-    /** Home drew the leading release as its hero (`components/home/home-lead.ts`): no release in the feed leads. */
-    leadTaken?: boolean;
   },
 ): Entry[] {
   const out: Entry[] = [];
-  let releases = leadTaken ? 1 : 0;
+  let releases = 0;
   let posts = 0;
   let run: FeedItem[] = [];
   const single = (item: FeedItem) => {
@@ -156,16 +154,7 @@ export function buildEntries(
  * first page hydrates the store, live SSE ticks flow through (`useFeedSSE`), and reaching the end of the loaded set
  * fetches the next page.
  */
-function FeedBody({
-  initial,
-  onCaughtUp,
-  exclude,
-}: {
-  initial: InitialFeed;
-  onCaughtUp?: (c: CaughtUp) => void;
-  /** The releases Home already shows above the feed (its hero and featured games), left out of the For You feed. */
-  exclude: ReadonlySet<string>;
-}) {
+function FeedBody({ initial, onCaughtUp }: { initial: InitialFeed; onCaughtUp?: (c: CaughtUp) => void }) {
   const { t } = useTranslation('feed');
   const storeItems = useFeedStore((s) => s.items);
   const loading = useFeedStore((s) => s.loading);
@@ -187,12 +176,7 @@ function FeedBody({
     search,
     streamedCount: initial.items.length,
   });
-  const allItems = usingInitial ? initial.items : storeItems;
-  const lifted = exclude.size > 0 && filter === 'all' && !search;
-  const items = useMemo(
-    () => (lifted ? allItems.filter((item) => !exclude.has(item.id)) : allItems),
-    [allItems, exclude, lifted],
-  );
+  const items = usingInitial ? initial.items : storeItems;
   const hasMore = usingInitial ? initial.hasMore : storeHasMore;
 
   // Live real-time stream (likes, comments, reposts, new posts).
@@ -240,9 +224,8 @@ function FeedBody({
         caughtUpBeforeId,
         divider: () => <CaughtUpDivider since={caught.since} newCount={caught.newCount} />,
         qotdAfter: showQotd ? qotdAfter : null,
-        leadTaken: lifted,
       }),
-    [items, caughtUpBeforeId, caught.since, caught.newCount, showQotd, qotdAfter, lifted],
+    [items, caughtUpBeforeId, caught.since, caught.newCount, showQotd, qotdAfter],
   );
 
   // On a page switch, the first screen of the feed is built in the click's own commit and the rest a moment later in a
@@ -285,9 +268,7 @@ function FeedBody({
   // the announcement vanished and came back and the composer lost its state (owner, 2026-11-23: "switching between
   // for you/following tab also resets announcements ... and the compose box"). Only the posts area changes.
   let posts: React.ReactNode;
-  // Every item of the page may have been lifted into the hero and the games row: that is a feed that has ended (or will
-  // load more), not an empty one.
-  if (entries.length === 0 && allItems.length === 0) {
+  if (entries.length === 0) {
     if (error && initialized) {
       posts = <FeedState kind="error" onRetry={() => retry()} />;
     } else if (initialized && !loading) {
@@ -372,25 +353,11 @@ function FeedSkeletonRows() {
 }
 
 /**
- * The lead Home last drew, kept for a return visit within the session: coming back to `/` with the timeline in the
- * store renders at once, and the hero is the same one the reader left. Client only (never written on the server,
- * where a module is shared by every request).
- */
-let lastLead: HomeLead | null = null;
-
-/** The lead for a return visit: the one last drawn, else what the store's For You page holds. */
-function leadFromStore(): HomeLead {
-  if (lastLead) return lastLead;
-  const s = useFeedStore.getState();
-  return s.filter === 'all' && !s.search ? pickLead(s.items) : { hero: null };
-}
-
-/**
  * Home's body once the first page is known: the hero deck and the Stations row, then the feed under its own
  * heading with the For you / Following tabs (signed in only: signed out there is one feed, and a one-segment control is
  * a pill pretending to be a choice), the composer and the posts.
  */
-function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
+function HomeBody({ initial, noticeInCard = false }: { initial: InitialFeed; noticeInCard?: boolean }) {
   const { t } = useTranslation('feed');
   const { data: session } = useSession();
   const filter = useFeedStore((s) => s.filter);
@@ -399,10 +366,6 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
   const tab = filter === 'friends' ? 'friends' : 'all';
   // The previous visit, as the feed below found it: set after mount, so the server and hydration render no line.
   const [caught, setCaught] = useState<CaughtUp | null>(null);
-  const exclude = useMemo(() => leadIds(lead), [lead]);
-  useEffect(() => {
-    lastLead = lead;
-  }, [lead]);
 
   const search = useFeedStore((s) => s.search);
   // Streamed into the server HTML after the shell: the class `useSuspenseArrival` writes there (FeedBody has why).
@@ -411,15 +374,15 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
 
   return (
     <>
-      {/* The live sitewide announcement heads the page, above the hero, where it cannot be missed. Not in a search. One
-          the first page went without (the loader's grace ran out) is fetched after hydration, and landing up here it
-          would push the whole page down, so it waits under the Stations row instead. */}
-      {search || !preloaded ? null : (
+      {/* The live sitewide announcement is an item of the "What's new" card above when the card is there
+          (`noticeInCard`). Without the card (its read missed the loader's grace) it heads the streamed part as before,
+          under the hero and the Stations row (which do not wait for the feed: HomeFeed). Not in a search. One the
+          first page went without (the loader's grace ran out) is fetched after hydration in the same place. */}
+      {search || noticeInCard ? null : preloaded ? (
         <SitewideAnnouncementRow initial={initial.announcementState?.announcement} className={cn('home-notice', streamedArrival)} />
+      ) : (
+        <SitewideAnnouncementRow className="home-notice" />
       )}
-      <HomeHero item={lead.hero} />
-      <HomeStations />
-      {search || preloaded ? null : <SitewideAnnouncementRow className="home-notice" />}
       <FeedSection
         tabs={session ? tab : null}
         onTab={(id) => setFilter(id === 'friends' ? 'friends' : 'all')}
@@ -431,7 +394,7 @@ function HomeBody({ initial, lead }: { initial: InitialFeed; lead: HomeLead }) {
         }
         label={t('home-feed-title', { defaultValue: 'Feed' })}
       >
-        <FeedBody initial={initial} onCaughtUp={setCaught} exclude={exclude} />
+        <FeedBody initial={initial} onCaughtUp={setCaught} />
       </FeedSection>
     </>
   );
@@ -491,14 +454,11 @@ function FeedSection({
   );
 }
 
-/** While the first page streams: the hero's frame, the Stations row (it needs no data), then the feed's heading, the
- * composer and rows. */
+/** While the first page streams: the feed's heading, the composer and rows (the hero and Stations are already drawn). */
 function HomeSkeleton() {
   const { t } = useTranslation('feed');
   return (
     <>
-      <HomeHeroSkeleton />
-      <HomeStations />
       <FeedSection tabs={null} label={t('home-feed-title', { defaultValue: 'Feed' })}>
         <FeedSkeleton />
       </FeedSection>
@@ -507,40 +467,48 @@ function HomeSkeleton() {
 }
 
 /**
- * The home page (Orbit, 2026-12-14, second cut): the studio's latest release as a compact hero deck with a 3D laptop
- * showing it, a row of four Stations, then the feed, which starts on a phone's first screen. The hero is lifted out
- * of the first page of the For You timeline (`components/home/home-lead.ts`), which streams in from the route loader;
- * the feed below leaves it out, so nothing shows twice. More pages load as you reach the end.
+ * The home page (Orbit): the studio's own line, "RMH Studios Presents", as a compact hero deck with a 3D laptop (owner,
+ * 2026-12-15: no release hero; releases and patch notes have their own announcements card), a row of four Stations,
+ * the "What's new" card (patch notes, new games and apps, the live announcement: components/home/HomeUpdates.tsx), then
+ * the feed. The hero and the Stations need no data, and the card's items come with the loader, so all three are drawn
+ * at once and never wait for, or remount with, the streamed first page of the For You timeline; the laptop is never
+ * restarted by the feed's arrival. More pages load as you reach the end.
  */
-export function HomeFeed({ initialFeed }: { initialFeed?: Promise<InitialFeed> | null }) {
+export function HomeFeed({
+  initialFeed,
+  updates = null,
+}: {
+  initialFeed?: Promise<InitialFeed> | null;
+  /** The "What's new" card's items, from the loader (null: the read missed its grace, and there is no card). */
+  updates?: HomeUpdates | null;
+}) {
   const rootRef = useRef<HTMLElement | null>(null);
   useSpotlight(rootRef);
   // Coming back to `/` within a visit, the store already holds the timeline, and FeedBody renders from the store
   // whenever it has items, ignoring the streamed page. Waiting on `<Await>` for that page anyway put the skeleton up for
   // the fetch in front of posts that were already in memory. Read once at mount, so the branch can never flip and
   // remount the feed; always false under SSR and hydration, where the store is pristine.
-  const [storeLead] = useState<HomeLead | null>(() => {
+  const [fromStore] = useState<boolean>(() => {
     const s = useFeedStore.getState();
-    return s.initialized && s.items.length > 0 ? leadFromStore() : null;
+    return s.initialized && s.items.length > 0;
   });
+  // The card carries the live announcement (it is pinned first there), so the feed's own notice row stands down.
+  const noticeInCard = !!updates?.items.some((item) => item.live);
 
   return (
     <section ref={rootRef} data-slot="site-main-column" className="home-orbit">
-      {storeLead ? (
-        <HomeBody initial={NO_STREAMED_PAGE} lead={storeLead} />
+      <HomeHero />
+      <HomeStations />
+      {updates && updates.items.length > 0 ? <HomeUpdatesCard items={updates.items} /> : null}
+      {fromStore ? (
+        <HomeBody initial={NO_STREAMED_PAGE} noticeInCard={noticeInCard} />
       ) : initialFeed ? (
         <ArrivalSuspense fallback={<HomeSkeleton />} wrap={false}>
-          <Await promise={initialFeed}>{(data) => <StreamedHome data={data} />}</Await>
+          <Await promise={initialFeed}>{(data) => <HomeBody initial={data} noticeInCard={noticeInCard} />}</Await>
         </ArrivalSuspense>
       ) : (
         <HomeSkeleton />
       )}
     </section>
   );
-}
-
-/** The streamed first page: its lead is picked once, from that page, so the server and hydration agree. */
-function StreamedHome({ data }: { data: InitialFeed }) {
-  const lead = useMemo(() => pickLead(data.items), [data]);
-  return <HomeBody initial={data} lead={lead} />;
 }

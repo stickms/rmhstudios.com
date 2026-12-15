@@ -1,8 +1,8 @@
 import { SEARCH_TABS, type SearchTab } from '@/lib/search/types';
 
 /**
- * Explore's tabs: the search corpora plus "All sections" at the end (owner, 2026-12-02: the link left the sidebar for
- * a tab). `sections` is a page of links, not a corpus, so it lives here rather than in `SEARCH_TAB_KINDS`, which the
+ * Explore's tabs: the search corpora plus "Everything" at the end (owner, 2026-12-02: the link left the sidebar for a
+ * tab; named "Everything", once "All sections", 2026-12-15). `sections` is a page of links, not a corpus, so it lives here rather than in `SEARCH_TAB_KINDS`, which the
  * search API and its result renderer share; nothing there changes.
  */
 export const SECTIONS_TAB = 'sections' as const;

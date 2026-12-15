@@ -10,6 +10,7 @@ import { repostPostApi } from '@/lib/feed/rmhark-actions.contract';
 import { getNewsDiscussionApi, openNewsDiscussionApi } from '@/lib/news-wire/news-wire.contract';
 import type { NewsDiscussionState } from '@/lib/news-wire/discussion';
 import { toast } from '@/lib/toast';
+import '@/components/ui/orbit-page.css';
 
 interface NewsDiscussionProps {
   slug: string;
@@ -90,7 +91,7 @@ export function NewsDiscussion({ slug, initial }: NewsDiscussionProps) {
   };
 
   return (
-    <section aria-labelledby="news-discussion-heading" className="space-y-3 border-t border-(--lq-rule) pt-6">
+    <section aria-labelledby="news-discussion-heading" className="orbit-panel space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="news-discussion-heading" className="t-heading">
           {t('discussion-heading', { defaultValue: 'Discussion' })}

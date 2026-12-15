@@ -185,7 +185,6 @@ export const SIDEBAR_NAV_IDS = [
   '/communities',
   '/store',
   '/predictions',
-  '/rmexchange',
   '/developer',
   // Both hubs are plain links now (§15.7) — their ids are hrefs, not `group:`
   // keys. An older saved order still naming the groups simply drops those
@@ -212,7 +211,6 @@ export const SIDEBAR_HIDEABLE_IDS = [
   '/communities',
   '/store',
   '/predictions',
-  '/rmexchange',
   '/developer',
 ] as const;
 

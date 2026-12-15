@@ -28,6 +28,9 @@
   perspective: 2000px;
   perspective-origin: 50% 46%;
   contain: strict;
+  /* The reader's spread is a left-bound document in every language, so the flown book is too: its board hinges on
+     the left and its cover's spine band (bound-books.css, logical) stays on the left in a right-to-left page. */
+  direction: ltr;
 }
 
 /* The ground: the reader's background, with the shelf's plinth grown into a pool of light under the book. */

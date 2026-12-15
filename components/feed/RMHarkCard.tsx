@@ -490,7 +490,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                   viewer, hidden behind a content warning when marked sensitive. `post-media` lets a wide panel set
                   the picture beside the words. */}
               {(item.gifUrl || (item.imageUrls && item.imageUrls.length > 0)) && (
-                <div data-slot="post-media" className="mt-3">
+                <div data-slot="post-media" className="mt-4">
                   <SensitiveMedia sensitive={item.isSensitive}>
                     <FeedMedia
                       imageUrls={item.imageUrls}
@@ -507,7 +507,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
 
               {/* Link preview: only when no poll, gif, or image */}
               {linkPreviewUrl && (
-                <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
+                <LinkPreview url={linkPreviewUrl} className="mt-4" onUnavailable={() => setPreviewFailed(true)} />
               )}
               </ContentWarningCover>
             </>
@@ -533,7 +533,7 @@ export function RMHarkCard({ item }: RMHarkCardProps) {
                   navigate({ to: postHref(freshOriginalUser, item.original.id), resetScroll: false });
                 }
               }}
-              className="mt-3 cursor-pointer border-s-2 border-site-border ps-3"
+              className="mt-4 cursor-pointer border-s-2 border-site-border ps-3"
             >
               <div className="t-body mb-1 flex items-center gap-2">
                 {freshOriginalUser ? (

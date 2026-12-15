@@ -29,7 +29,7 @@ interface FeedMediaProps {
   heroName?: string;
   /** Wrap the GIF in a link to its source. Off in the home row, which is itself one link (no anchor in an anchor). */
   linkGif?: boolean;
-  /** The block's gutter above it; `mt-3` under a post's text. */
+  /** The block's gutter above it; `mt-4` (16px) under a post's text, so the words and the picture read as two things (owner, 2026-12-15). */
   className?: string;
 }
 
@@ -59,7 +59,7 @@ export const FeedMedia = memo(function FeedMedia({
   priority = false,
   heroName,
   linkGif = false,
-  className = 'mt-3',
+  className = 'mt-4',
 }: FeedMediaProps) {
   const { t } = useTranslation('feed');
   const [open, setOpen] = useState<number | null>(null);

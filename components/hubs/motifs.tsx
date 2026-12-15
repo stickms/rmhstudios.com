@@ -1,8 +1,8 @@
 /**
  * The motif of each display ad on /services: information drawn from the destination's own facts (a plat of lots, the
- * seven pipeline steps, a cab rank, nine spheres to scale, a twelve-month cycle) or, for the two destinations that are
- * about a thing you look at, a found picture treated in that site's palette (public/hubs, recipes beside it).
- * All `aria-hidden`: the entry's text carries the meaning.
+ * seven pipeline steps, a cab rank, nine spheres to scale, a twelve-month cycle, the trading screen's candles) or, for
+ * the two destinations that are about a thing you look at, a found picture treated in that site's palette (public/hubs,
+ * recipes beside it). All `aria-hidden`: the entry's text carries the meaning.
  */
 import type { ServiceId } from './identities';
 
@@ -150,6 +150,60 @@ function Med() {
   );
 }
 
+/** A session's twelve candles as open, close, high and low (0 to 100), rising to the last. Drawn, not market data. */
+const CANDLES: readonly (readonly [number, number, number, number])[] = [
+  [30, 38, 41, 27],
+  [38, 34, 40, 31],
+  [34, 44, 47, 33],
+  [44, 41, 49, 39],
+  [41, 52, 54, 40],
+  [52, 48, 55, 45],
+  [48, 47, 51, 42],
+  [47, 58, 60, 46],
+  [58, 63, 67, 56],
+  [63, 57, 65, 55],
+  [57, 68, 70, 56],
+  [68, 78, 82, 66],
+];
+
+function Exchange() {
+  // The trading screen's candles: a rising candle hollow, a falling one filled (so the direction is a shape, not only a
+  // colour), the last one lit, with the dashed last-price line the screen draws across the chart.
+  const y = (p: number) => Math.round((112 - (p - 20) * 1.55) * 10) / 10;
+  const last = CANDLES.length - 1;
+  return (
+    <svg viewBox="0 0 240 118" aria-hidden="true" className="hs-motif">
+      <path d={`M12 ${y(CANDLES[last]![1])}H232`} stroke={ACCENT} strokeWidth="1" strokeDasharray="3 4" />
+      {CANDLES.map(([o, c, h, l], i) => {
+        const x = 21 + i * 17;
+        const up = c >= o;
+        const ink = i === last ? ACCENT : INK;
+        return (
+          <g key={i}>
+            <path
+              d={`M${x + 5.5} ${y(h)}V${y(Math.max(o, c))}M${x + 5.5} ${y(Math.min(o, c))}V${y(l)}`}
+              stroke={ink}
+              strokeWidth="1.5"
+            />
+            <rect
+              x={x}
+              y={y(Math.max(o, c))}
+              width="11"
+              height={Math.round(Math.abs(o - c) * 15.5) / 10}
+              fill={up ? 'none' : ink}
+              stroke={ink}
+              strokeWidth="1.5"
+              pathLength={1}
+              className={up ? 'hub-draw' : undefined}
+            />
+          </g>
+        );
+      })}
+      <path d="M12 112H232" stroke={INK} strokeWidth="1" />
+    </svg>
+  );
+}
+
 /** A treated picture at 480 and 720px: 2x in the 200px desktop ad and in a phone's full-width ad. */
 function Picture({ src }: { src: string }) {
   return (
@@ -183,5 +237,7 @@ export function Motif({ id }: { id: ServiceId }) {
       return <Picture src="/hubs/bentley" />;
     case 'fashion':
       return <Picture src="/hubs/velvet" />;
+    case 'rmexchange':
+      return <Exchange />;
   }
 }
