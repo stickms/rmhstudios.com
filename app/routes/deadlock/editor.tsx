@@ -1,7 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { definePage } from '@/lib/route/define-page';
-import { STACK_CARD_ALT, assetsLoader } from '@features/deadlock/ui/route-loaders';
-import { BuildEditorPage, editorSearch } from '@features/deadlock/ui/BuildEditor';
+import { STACK_CARD_ALT, assetsLoader, editorSearch } from '@features/deadlock/ui/route-loaders';
+import { BuildEditorPage } from '@features/deadlock/ui/BuildEditor';
 
 export const Route = createFileRoute('/deadlock/editor')({
   validateSearch: editorSearch,

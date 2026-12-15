@@ -21,22 +21,11 @@ import {
 } from '@features/deadlock/engine/build';
 import type { BuildPhase } from '@features/deadlock/engine/meta';
 import { memberBuildQuery } from './queries';
+import type { EditorSearch } from './route-loaders';
 import { ErrorPanel, Loading } from './parts';
 import { useAssets } from './assets';
 import { HeroSelect, ItemIcon } from './meta-parts';
 import { SignInPanel, clearDraft, useAbilities, useStashedDraft, useVisibilityNames } from './member-builds';
-
-export interface EditorSearch {
-  build?: string;
-  draft?: string;
-}
-
-export function editorSearch(raw: Record<string, unknown>): EditorSearch {
-  const out: EditorSearch = {};
-  if (typeof raw.build === 'string' && /^[a-z0-9]{6,16}$/.test(raw.build)) out.build = raw.build;
-  if (raw.draft === '1' || raw.draft === 1) out.draft = '1';
-  return out;
-}
 
 export function BuildEditorPage({ search }: { search: EditorSearch }) {
   const { t } = useTranslation('deadlock');
