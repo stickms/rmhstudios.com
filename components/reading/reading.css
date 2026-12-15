@@ -3,12 +3,14 @@
  * popovers and the reading ruler. Everything reads from the --site-* contract.
  */
 
-/* ── L1 / L8: painted with the CSS Custom Highlight API (no DOM mutation) ── */
-::highlight(rf-mine) {
+/* ── L1 / L8: painted with the CSS Custom Highlight API (no DOM mutation) ──
+   Scoped to <html>'s descendants, not <html> itself: a highlight style on the root makes every restyle of <html> (a
+   view transition, an attribute) restyle the whole page (app/globals/base-interaction.css, the ::selection rule). */
+html ::highlight(rf-mine) {
   background-color: color-mix(in oklab, var(--site-accent) 30%, transparent);
   color: inherit;
 }
-::highlight(rf-note) {
+html ::highlight(rf-note) {
   background-color: color-mix(in oklab, var(--site-accent) 30%, transparent);
   text-decoration: underline;
   text-decoration-style: solid;
@@ -16,20 +18,20 @@
   text-underline-offset: 3px;
   color: inherit;
 }
-::highlight(rf-popular) {
+html ::highlight(rf-popular) {
   text-decoration: underline;
   text-decoration-style: dotted;
   text-decoration-thickness: 2px;
   text-decoration-color: color-mix(in oklab, var(--site-accent) 75%, transparent);
   text-underline-offset: 4px;
 }
-::highlight(rf-flash) {
+html ::highlight(rf-flash) {
   background-color: color-mix(in oklab, var(--site-accent) 55%, transparent);
   color: inherit;
 }
 
 /* A linked passage (?p=): static mark on arrival, the same quiet fill the Find match uses. */
-::highlight(rf-passage) {
+html ::highlight(rf-passage) {
   background-color: var(--site-bg-subtle);
   color: var(--site-text);
   text-decoration: underline;
@@ -39,7 +41,7 @@
 }
 
 /* Find in book: the match the reader's Find panel last jumped to. */
-::highlight(rf-find) {
+html ::highlight(rf-find) {
   background-color: var(--site-bg-subtle);
   color: var(--site-text);
   text-decoration: underline;

@@ -64,6 +64,8 @@ export const SANCTIONED: Record<string, string> = {
     "Orbit transition, the column a reader arrives at: it swings in from the other side, for the same view-transition reason and on the same conditions (components/shell/orbit-signature.css)",
   'orbit-sink':
     "Orbit transition within a place: the page left for a deeper (or shallower) one scales a little and fades, a view-transition pseudo-element, same conditions (components/shell/orbit-signature.css)",
+  'orbit-hold':
+    "Orbit transition, the wait: the new page's live snapshot is held hidden while the router commits under the turn (lib/orbit-turn.ts), and its never-ending animation keeps the view transition open until it can swing in; a view-transition pseudo-element, animated only by keyframes. Same conditions as the turn (components/shell/orbit-signature.css)",
   'orbit-surface':
     "Orbit transition within a place: the page arrived at rises (or settles) 20px into place, same conditions (components/shell/orbit-signature.css)",
   'lib-rise': 'library card rise',

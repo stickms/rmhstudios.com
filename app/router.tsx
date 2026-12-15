@@ -1,6 +1,6 @@
 import { createRouter as createTanStackRouter, lazyRouteComponent, type ParsedLocation } from '@tanstack/react-router';
 import type {} from '@/lib/route/arrival';
-import { installOrbitDeparture, orbitTransitionTypes, orbitTransitionsSupported } from '@/lib/orbit-transition';
+import { orbitTransitionTypes, orbitTransitionsSupported } from '@/lib/orbit-transition';
 import { createIsomorphicFn } from '@tanstack/react-start';
 import { dehydrate, hydrate, type DehydratedState } from '@tanstack/react-query';
 import { makeQueryClient } from '@/lib/query/make-query-client';
@@ -201,10 +201,13 @@ export function getRouter() {
     void preloadStudyPending();
   }
 
-  // The orbit turn starts at the click, not after the next page has loaded (lib/orbit-transition.ts, the departure).
+  // The orbit turn starts at the click, not after the next page has loaded, and the next page renders under the turn's
+  // snapshots rather than inside the transition's held frame (lib/orbit-turn.ts). Its own chunk, off the entry.
   if (typeof document !== 'undefined' && !orbitDepartureInstalled) {
     orbitDepartureInstalled = true;
-    installOrbitDeparture(router as unknown as Parameters<typeof installOrbitDeparture>[0]);
+    void import('@/lib/orbit-turn').then(({ installOrbitTurn }) =>
+      installOrbitTurn(router as unknown as Parameters<typeof installOrbitTurn>[0]),
+    );
   }
 
   // Steel 4.3: chrome reflections load at idle, on pages that have a chrome element.

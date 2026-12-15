@@ -280,7 +280,8 @@
     "patchedDependencies": {
       "@discord/embedded-app-sdk@2.5.0": "patches/@discord__embedded-app-sdk@2.5.0.patch",
       "@react-three/drei@10.7.9": "patches/@react-three__drei@10.7.9.patch",
-      "picomatch@4.0.7": "patches/picomatch@4.0.7.patch"
+      "picomatch@4.0.7": "patches/picomatch@4.0.7.patch",
+      "@tanstack/react-router@1.170.46": "patches/@tanstack__react-router@1.170.46.patch"
     },
     "auditConfig": {
       "ignoreGhsas": [

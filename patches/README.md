@@ -53,3 +53,14 @@ The ignore hides every copy of picomatch, not only the patched one, so two thing
 is overridden to 4.0.7 in `package.json` (i18next-cli's chain used to pull an unpatched picomatch 2.3.2 that the
 ignore was hiding), and `lib/__tests__/audit-ignores.test.ts` fails if an ignored advisory has no patch or if any
 picomatch version in the lockfile is not the patched one.
+
+# TanStack Router `<Script>`: nonce-hidden inline scripts ran again on every navigation
+
+`@tanstack/react-router@1.170.46` `Asset.tsx` `Script` keeps a head script from running twice by looking for an inline
+script in the document with the same text, type and nonce. It read the nonce with `getAttribute('nonce')`, but browsers
+blank a connected element's `nonce` content attribute (nonce hiding; the value stays on the `.nonce` property), so on a
+page served with a CSP nonce no script ever matched. Root `head()` returns new `attrs` objects on each navigation, so the
+effect re-ran and appended the pre-paint script (`lib/prepaint`) again: every client navigation re-ran every pre-paint
+step inside the view transition's update. Its `lang` and `dir` writes restyled the whole page, and the media-reveal step
+added another pair of capture listeners on `document` each time. The patch compares `el.nonce` (falling back to the
+attribute). Drop it once upstream reads the property.

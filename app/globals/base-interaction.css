@@ -377,8 +377,13 @@ body {
 }
 
 /* Selection styling — accent fill with the accent's own foreground so text stays
-   legible on light-foreground accents (cyan/teal/lime/amber, Sepia, Nocturne). */
-::selection {
+   legible on light-foreground accents (cyan/teal/lime/amber, Sepia, Nocturne).
+   On <html>'s descendants, never on <html> itself: Chrome's highlight inheritance gives each element's ::selection
+   its parent's as the base, so while the ROOT has a selection style, any restyle of <html> (every view transition, at
+   its start and at its end, and an attribute on <html>) rebuilt the style of every element on the page: 600 to 1,700
+   elements, 50 to 85ms on a mid-range phone, landing inside the page turn. No text sits in <html> itself, so the
+   look is the same. */
+html ::selection {
   background: var(--site-accent);
   color: var(--site-accent-fg);
 }
