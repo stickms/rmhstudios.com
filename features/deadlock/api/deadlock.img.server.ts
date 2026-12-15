@@ -5,6 +5,7 @@ import { lruL1 } from '@/lib/cached.server';
 import { readBytesCapped, safeFetch } from '@/lib/ssrf-guard.server';
 import { deadlockImageApi } from '@features/deadlock/engine/deadlock.contract';
 import { IMG_HOSTS, isAllowedImage } from '@features/deadlock/engine/img';
+import { orFallback } from '@/lib/errors/settle';
 
 const query = z.object({ src: z.string().min(1).max(600) });
 const MAX_BYTES = 1_500_000;
@@ -36,7 +37,7 @@ export const route = apiRoute('/api/deadlock/img', {
           const res = await safeFetch(q.src, { allowedHosts: [...IMG_HOSTS], timeoutMs: 8000 });
           const type = (res.headers.get('content-type') ?? '').split(';')[0]!.trim();
           if (!res.ok || !TYPES.test(type)) {
-            await res.body?.cancel().catch(() => {});
+            if (res.body) await orFallback(res.body.cancel(), undefined, { source: 'deadlock:img-cancel' });
             return new Response('Not found', { status: 404 });
           }
           const body = await readBytesCapped(res, MAX_BYTES);

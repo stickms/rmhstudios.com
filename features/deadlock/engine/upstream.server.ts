@@ -9,6 +9,7 @@
 import type { HeroAggregate } from './stats';
 import type { DeadlockAssets, HeroAsset, ItemAsset, MatchDetails, MatchLine, RankAsset } from './types';
 import { steam64ToAccountId } from './ids';
+import { orFallback } from '@/lib/errors/settle';
 
 const API = process.env.DEADLOCK_API_BASE_URL?.trim() || 'https://api.deadlock-api.com';
 /** Identifies the client without saying who runs it. */
@@ -33,7 +34,7 @@ async function getJson<T>(path: string, timeoutMs = 20_000): Promise<T> {
   }
   if (res.status === 404) throw new UpstreamError('not found', 404);
   if (!res.ok) {
-    await res.body?.cancel().catch(() => {});
+    if (res.body) await orFallback(res.body.cancel(), undefined, { source: 'deadlock:upstream-cancel' });
     throw new UpstreamError(`deadlock-api ${res.status}`, res.status);
   }
   return (await res.json()) as T;

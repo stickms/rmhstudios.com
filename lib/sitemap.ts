@@ -102,6 +102,12 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     changefreq: 'daily',
     priority: 0.6,
   },
+  // RMH Deadlock: the RMH Stack's figures, the leaders and the daily briefing; it changes with every game.
+  {
+    loc: '/deadlock',
+    changefreq: 'daily',
+    priority: 0.5,
+  },
   // Ranked, tournaments, speedruns, wagers and the player leaderboard, one tab each.
   {
     loc: '/compete',
@@ -907,6 +913,8 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/library/albums/$albumId': 'content',
   '/games/$gameId': 'pages', // from the catalog, not the DB
   '/rmh-research/fields/$fieldId': 'pages', // the 26 OpenAlex fields (lib/rmh-research/sitemap.ts), not the DB
+  '/deadlock/player/$accountId': null, // any Deadlock account, read live from the community API; too many to list
+  '/deadlock/match/$matchId': null, // any Deadlock match, read live; too many to list
   '/rmh-research/authors/$authorId': null, // any of OpenAlex's ~100M author records, looked up live; too many to list
   '/rmh-research/paper/$paperId': null, // any of OpenAlex's ~250M works, looked up live; too many to list
   '/rmh-research/paper/doi/$': null, // a paper OpenAlex does not hold, by its DOI (Crossref, DataCite); looked up live

@@ -1,7 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { definePage } from '@/lib/route/define-page';
-import { prefetchRouteQuery } from '@/lib/route/route-query';
-import { assetsQuery, stackQuery } from '@features/deadlock/ui/queries';
 import { StackPage } from '@features/deadlock/ui/StackPage';
 
 export const Route = createFileRoute('/deadlock/')({
@@ -11,11 +9,10 @@ export const Route = createFileRoute('/deadlock/')({
     description:
       'Deadlock win rates, kills, deaths, assists, souls and ranks for every RMH Stack member, with a leaderboard, match feed and a daily briefing.',
   }),
+  // The loader's code is fetched on demand, so it stays out of the entry every page downloads (ui/load.ts).
   loader: async ({ context }) => {
-    await Promise.all([
-      prefetchRouteQuery(context.queryClient, stackQuery()),
-      prefetchRouteQuery(context.queryClient, assetsQuery()),
-    ]);
+    const { loadStack } = await import('@features/deadlock/ui/load');
+    await loadStack(context.queryClient);
     return undefined;
   },
   component: StackPage,

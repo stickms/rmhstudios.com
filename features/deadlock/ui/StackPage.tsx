@@ -2,7 +2,7 @@
  * `/deadlock`: the RMH Stack. A team sheet, not a dashboard: the page opens on what happened (the window's leader and
  * the stack's record in one sentence), then the roster, the ranked bars, the honours ledger, the duos and the fixtures.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ import { Avatar, HeroIcon, RankBadge, useAssets, useHeroName } from './assets';
 import { ErrorPanel, FormStrip, Loading, WindowTabs, useWindowLabels } from './parts';
 import { BriefingPanel } from './Briefing';
 import { AddMemberPanel, MemberAdmin } from './StackAdmin';
+import { useSouls } from './useSouls';
 
 export function useIsAdmin(): boolean {
   const { data } = useSession();
@@ -157,10 +158,14 @@ function TodayLead({ overview }: { overview: StackOverview }) {
   const heroId = leader?.topHeroes[0]?.heroId ?? null;
   const hero = heroId ? assets.heroes[heroId] : undefined;
   const fig = top && ls ? figure(top.best, ls) : null;
+  const leadRef = useRef<HTMLElement>(null);
+  const soulsRef = useRef<HTMLDivElement>(null);
+  useSouls(leadRef, soulsRef);
 
   return (
-    <section className="dl-lead dl-rise" aria-labelledby="dl-lead-title">
+    <section ref={leadRef} className="dl-lead dl-rise" aria-labelledby="dl-lead-title">
       {hero?.bg && <img className="dl-lead__bg" src={hero.bg} alt="" width={1280} height={723} decoding="async" />}
+      <div className="dl-lead__souls" ref={soulsRef} aria-hidden="true" />
       <div className="dl-lead__text">
         <h1 className="dl-title" id="dl-lead-title">
           {leader

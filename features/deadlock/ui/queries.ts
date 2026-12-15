@@ -2,6 +2,7 @@
 import { contractQuery } from '@/lib/route/route-query';
 import {
   deadlockAssetsApi,
+  deadlockLookupApi,
   deadlockMatchApi,
   deadlockPlayerApi,
   deadlockStackApi,
@@ -31,6 +32,18 @@ export const matchQuery = (matchId: string) =>
     { params: { matchId }, timeoutMs: 60_000 },
     {
       staleTime: 60 * 60_000,
+      retry: false,
+    },
+  );
+
+/** A lookup from the search box: the same text asked again within five minutes reads the cache. */
+export const lookupQuery = (q: string) =>
+  contractQuery(
+    ['deadlock', 'lookup', q.trim().toLowerCase()],
+    deadlockLookupApi,
+    { query: { q } },
+    {
+      staleTime: 5 * 60_000,
       retry: false,
     },
   );

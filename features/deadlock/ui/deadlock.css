@@ -10,9 +10,17 @@
  * --dl-amber-text 12.2:1, --dl-sapphire 10.1:1, --dl-ember 4.6:1 (kicker text, on --dl-bg 5.5:1); --dl-edge holds
  * 4.3:1 as a control boundary on --dl-panel.
  *
- * Motion: the lead rises in on arrival, the ember stroke under its number draws once, the bars grow from zero and the
- * figures cross-fade when the window changes. All of it is CSS and runs once; nothing paints every frame. Under Still
- * every animation and transition is off and the page is complete as it stands.
+ * Motion: the lead rises in on arrival, the ember stroke under its number draws once, its figures rise in turn, the W
+ * and L tiles stamp down one after another, the bars grow from zero and the figures cross-fade when the window
+ * changes. A portrait lifts and a brass sheen crosses its frame on hover, a roster row lights a brass rail, and
+ * buttons and chips press down. All of that is CSS on transform and opacity (the compositor's), and runs once per
+ * arrival or hover.
+ *
+ * One thing paints every frame: the souls rising behind today's leader (engine/souls.ts). They are drawn in a worker
+ * on an OffscreenCanvas (ui/souls.worker.ts), at most 36 sprite copies 30 times a second at a pixel ratio held to
+ * 1.5, and only while the lead is on screen in a visible, focused tab (ui/useSouls.ts). The main thread requests no
+ * frames for it. Under Still, or with reduced motion asked for, the souls are not drawn, every animation and
+ * transition is off, and the page is complete as it stands.
  */
 
 @import '../../../components/shared/app-theme.css';
@@ -324,6 +332,14 @@ html[data-jelly-motion='still'] .dl-app *::after {
   animation: none !important;
   transition: none !important;
 }
+@media (prefers-reduced-motion: reduce) {
+  .dl-app *,
+  .dl-app *::before,
+  .dl-app *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
 
 /* ---------------------------------------------------------------- controls */
 
@@ -345,10 +361,30 @@ html[data-jelly-motion='still'] .dl-app *::after {
   text-transform: uppercase;
   cursor: pointer;
   text-decoration: none;
+}
+/* Controls press down a pixel, like the game's brass buttons; a chip that becomes the choice settles in. */
+.dl-btn,
+.dl-chip,
+.dl-sort {
   transition:
     background-color 160ms ease,
     border-color 160ms ease,
-    color 160ms ease;
+    color 160ms ease,
+    transform 90ms ease-out;
+}
+:is(.dl-btn, .dl-chip, .dl-sort):active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+}
+.dl-chip[aria-pressed='true'] {
+  animation: dl-settle 260ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+@keyframes dl-settle {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: none;
+  }
 }
 .dl-btn:hover {
   border-color: var(--dl-brass);
@@ -577,7 +613,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
    ground before it reaches the words. In right-to-left pages it is mirrored so the torn edge still faces the text. */
 .dl-lead__bg {
   position: absolute;
-  z-index: -1;
+  z-index: -2;
   inset-block: 0;
   inset-inline-end: calc(-1 * clamp(14px, 3vw, 32px));
   width: min(86%, 1100px);
@@ -597,6 +633,25 @@ html[data-jelly-motion='still'] .dl-app *::after {
 }
 .dl-lead__text {
   min-width: 0;
+}
+/* The souls rising behind the lead, over its collage and under its words (ui/useSouls.ts adds it). */
+.dl-lead__souls {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.dl-lead__souls[data-live] {
+  opacity: 1;
+}
+.dl-lead__souls canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .dl-lead .dl-title {
   max-width: 17ch;
@@ -677,6 +732,19 @@ html[data-jelly-motion='still'] .dl-app *::after {
   font-size: 13px;
   color: var(--dl-muted);
 }
+.dl-tally > div {
+  animation: dl-rise 480ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: 420ms;
+}
+.dl-tally > div:nth-child(2) {
+  animation-delay: 490ms;
+}
+.dl-tally > div:nth-child(3) {
+  animation-delay: 560ms;
+}
+.dl-tally > div:nth-child(4) {
+  animation-delay: 630ms;
+}
 .dl-tally dd {
   margin: 2px 0 0;
   font-family: var(--dl-figure);
@@ -732,6 +800,8 @@ html[data-jelly-motion='still'] .dl-app *::after {
     radial-gradient(ellipse 90% 60% at 50% 30%, var(--dl-rule-2), transparent 75%),
     linear-gradient(180deg, var(--dl-panel-2), var(--dl-bg-2));
   mask: url('/sprites/deadlock/frame/card-backer.webp') center / 100% 100% no-repeat;
+  /* The mask clips the paint, not the layout: without this the waiting sheen widens the page in right-to-left. */
+  overflow: hidden;
 }
 .dl-portrait img,
 .dl-portrait .dl-avatar {
@@ -748,6 +818,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
 .dl-portrait::after {
   content: '';
   position: absolute;
+  z-index: 2;
   inset: 0;
   background: var(--dl-brass);
   mask: url('/sprites/deadlock/frame/card-border.webp') center / 100% 100% no-repeat;
@@ -755,6 +826,36 @@ html[data-jelly-motion='still'] .dl-app *::after {
 }
 .dl-portrait--lg {
   width: 190px;
+}
+/* On hover the card lifts and a band of light crosses it, as the hero-select cards do; the card's own mask clips the
+   band to its notched shape. Transform and opacity only. */
+.dl-portrait {
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.dl-portrait::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--dl-gold) 45%, transparent) 50%,
+    transparent 70%
+  );
+  transform: translateX(-110%);
+  opacity: 0;
+  pointer-events: none;
+}
+:is(.dl-roster__row, .dl-week-lead, .dl-lead__art, a):hover .dl-portrait {
+  transform: translateY(-3px);
+}
+:is(.dl-roster__row, .dl-week-lead, .dl-lead__art, a):hover .dl-portrait::before {
+  opacity: 1;
+  transform: translateX(110%);
+  transition:
+    transform 700ms cubic-bezier(0.3, 0.6, 0.2, 1),
+    opacity 120ms linear;
 }
 
 /* ---------------------------------------------------------------- the week's leader, under today's */
@@ -841,6 +942,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   border-top: 1px solid var(--dl-rule-2);
 }
 .dl-roster__row {
+  position: relative;
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.5fr);
   grid-template-areas:
@@ -851,6 +953,20 @@ html[data-jelly-motion='still'] .dl-app *::after {
   align-items: center;
   padding: 14px 0;
   border-bottom: 1px solid var(--dl-rule);
+}
+/* A brass rail lights at the row's edge while it is hovered or holds focus. */
+.dl-roster__row::before {
+  content: '';
+  position: absolute;
+  inset-block: 12px;
+  inset-inline-start: -10px;
+  width: 3px;
+  background: var(--dl-brass);
+  transform: scaleY(0);
+  transition: transform 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.dl-roster__row:is(:hover, :focus-within)::before {
+  transform: scaleY(1);
 }
 .dl-roster__art {
   grid-area: art;
@@ -981,6 +1097,8 @@ html[data-jelly-motion='still'] .dl-app *::after {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-height: 44px;
+  line-height: 44px;
 }
 .dl-bars__name:hover {
   text-decoration: underline;
@@ -1056,7 +1174,10 @@ html[data-jelly-motion='still'] .dl-app *::after {
   font-size: 26px;
   line-height: 1.1;
   text-decoration: none;
-  min-height: 32px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
 }
 .dl-ledger__row a:hover {
   text-decoration: underline;
@@ -1082,7 +1203,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
 }
 .dl-duos li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 5ch;
+  grid-template-columns: minmax(0, 1fr) auto 4.5em;
   gap: 14px;
   align-items: baseline;
   padding: 11px 0;
@@ -1266,6 +1387,21 @@ html[data-jelly-motion='still'] .dl-app *::after {
   font-weight: 800;
   border: 1px solid;
 }
+/* Newest first, each tile stamps down a beat after the one before. */
+.dl-form__tile {
+  animation: dl-stamp 340ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  animation-delay: calc(var(--i, 0) * 32ms + 200ms);
+}
+@keyframes dl-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
 .dl-form__tile--w {
   color: var(--dl-win);
   border-color: color-mix(in srgb, var(--dl-win) 55%, transparent);
@@ -1356,7 +1492,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   border-bottom: 0;
 }
 .dl-sort {
-  min-height: 36px;
+  min-height: 44px;
   background: none;
   border: 0;
   padding: 0;
@@ -1374,7 +1510,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   align-items: center;
   gap: 8px;
   text-decoration: none;
-  min-height: 36px;
+  min-height: 44px;
 }
 a.dl-who:hover {
   color: var(--dl-brass);
@@ -1576,6 +1712,8 @@ a.dl-record:hover {
 
 .dl-team {
   border-top: 3px solid var(--dl-amber);
+  /* A grid item, so it can shrink below its table; the scoreboard scrolls inside .dl-table-wrap. */
+  min-width: 0;
 }
 .dl-team--sapphire {
   border-top-color: var(--dl-sapphire-edge);
@@ -1598,10 +1736,10 @@ a.dl-record:hover {
   color: var(--dl-sapphire);
 }
 .dl-items {
-  display: flex;
+  /* Six to a row: a wrapping flex row in a table cell shrinks to one item a line. */
+  display: grid;
+  grid-template-columns: repeat(6, 22px);
   gap: 2px;
-  flex-wrap: wrap;
-  max-width: 260px;
 }
 .dl-items img {
   width: 22px;

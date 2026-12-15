@@ -16,6 +16,8 @@ import {
 } from '@features/deadlock/engine/deadlock.contract';
 import type { StackMemberCard } from '@features/deadlock/engine/types';
 import { useDlFormat } from './format';
+import { useConfirm } from '@/components/ui/confirm-dialog';
+import { usePrompt } from '@/components/ui/prompt-dialog';
 
 function useRefresh() {
   const qc = useQueryClient();
@@ -106,6 +108,8 @@ export function MemberAdmin({ member }: { member: StackMemberCard }) {
   const f = useDlFormat();
   const refusal = useRefusalText();
   const refresh = useRefresh();
+  const confirm = useConfirm();
+  const prompt = usePrompt();
   const [busy, setBusy] = useState<null | 'sync' | 'rename' | 'remove'>(null);
   const id = member.identity;
   const params = { accountId: String(id.accountId) };
@@ -113,15 +117,24 @@ export function MemberAdmin({ member }: { member: StackMemberCard }) {
   async function run(kind: 'sync' | 'rename' | 'remove') {
     if (
       kind === 'remove' &&
-      !window.confirm(t('admin-remove-confirm', { defaultValue: 'Take {{name}} off the stack?', name: id.name }))
+      !(await confirm({
+        title: t('admin-remove-confirm', { defaultValue: 'Take {{name}} off the stack?', name: id.name }),
+        description: t('admin-remove-detail', {
+          defaultValue: 'Their stored games are kept, so adding them back picks up where it left off.',
+        }),
+        confirmLabel: t('admin-remove-go', { defaultValue: 'Take off' }),
+        danger: true,
+      }))
     )
       return;
     let displayName: string | null = null;
     if (kind === 'rename') {
-      const next = window.prompt(
-        t('admin-rename-prompt', { defaultValue: 'Display name (empty uses the Steam name)' }),
-        id.name,
-      );
+      const next = await prompt({
+        title: t('admin-rename-title', { defaultValue: 'Rename {{name}}', name: id.name }),
+        label: t('admin-rename-prompt', { defaultValue: 'Display name (empty uses the Steam name)' }),
+        initialValue: id.name,
+        confirmLabel: t('admin-rename-go', { defaultValue: 'Save' }),
+      });
       if (next === null) return;
       displayName = next.trim() || null;
     }

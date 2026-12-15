@@ -1822,6 +1822,12 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
       'The member\'s own "removed from this chat" marks. They exist only to stop an invite link bringing the member back; an erased account cannot be brought back.',
   },
   CommunityCensus: { decision: 'deidentify', columns: ['createdById'], reason: STAFF_CONTENT_TOMBSTONE },
+  DeadlockStackMember: {
+    decision: 'deidentify',
+    columns: ['addedById'],
+    reason:
+      'The RMH Stack list in the Deadlock tracker stays; the admin who added a member is nulled (`addedById` is optional; nothing shows it).',
+  },
   ExchangeAccount: {
     decision: 'deidentify',
     columns: ['userId'],

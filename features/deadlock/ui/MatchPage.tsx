@@ -54,7 +54,7 @@ function Board({ board }: { board: MatchBoard }) {
           <TeamTable key={team} board={board} team={team} />
         ))}
       </div>
-      <p className="dl-muted" style={{ fontSize: 13 }}>
+      <p className="dl-muted" style={{ fontSize: 13, marginTop: 14 }}>
         {t('match-items-note', { defaultValue: 'Items are the final build, without anything sold along the way.' })}
       </p>
     </>

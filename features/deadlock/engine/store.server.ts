@@ -3,6 +3,7 @@
  */
 import type { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
+import { isValidZone } from '@/lib/toolbox/timezones';
 import type { HeroAggregate } from './stats';
 import type { MateAggregate } from './upstream.server';
 import type { MatchDetails, MatchLine } from './types';
@@ -10,12 +11,7 @@ import type { MatchDetails, MatchLine } from './types';
 /** The tracker's day boundary ("today", the daily briefing). */
 export function trackerTimeZone(): string {
   const tz = process.env.DEADLOCK_TIMEZONE?.trim() || 'America/New_York';
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: tz });
-    return tz;
-  } catch {
-    return 'UTC';
-  }
+  return isValidZone(tz) ? tz : 'UTC';
 }
 
 export const LINE_SELECT = {
@@ -74,6 +70,7 @@ export async function loadLines(
   sinceSec?: number,
 ): Promise<(MatchLine & { accountId: number })[]> {
   if (!accountIds.length) return [];
+  // bounded: stored games exist only for stack members (a handful), a few thousand each at most; every figure needs them all
   const rows = await prisma.deadlockPlayerMatch.findMany({
     where: {
       accountId: { in: [...accountIds] },
@@ -88,6 +85,7 @@ export async function loadLines(
 /** Insert the lines this account does not have yet. Returns how many were new. */
 export async function storeNewLines(accountId: number, lines: readonly MatchLine[]): Promise<number> {
   const have = new Set(
+    // bounded: one stack member's stored games (a few thousand ids at most)
     (await prisma.deadlockPlayerMatch.findMany({ where: { accountId }, select: { matchId: true } })).map((r) =>
       Number(r.matchId),
     ),
@@ -137,6 +135,7 @@ export function readMates(json: unknown): StoredMates | null {
 }
 
 export async function stackAccountIds(): Promise<number[]> {
+  // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
   const rows = await prisma.deadlockStackMember.findMany({ select: { accountId: true } });
   return rows.map((r) => r.accountId);
 }

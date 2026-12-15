@@ -26,6 +26,7 @@ import {
 } from './upstream.server';
 import { readMates, stackAccountIds, storeNewLines } from './store.server';
 import type { HeroAggregate } from './stats';
+import { orFallback } from '@/lib/errors/settle';
 
 export const DEADLOCK_SYNC_QUEUE = 'deadlock.sync';
 /** Every 15 minutes, off the quarter hours the other sweeps use. */
@@ -86,9 +87,15 @@ export async function syncAccount(accountId: number): Promise<number> {
     });
     return added;
   } catch (err) {
-    await prisma.deadlockPlayer
-      .update({ where: { accountId }, data: { lastSyncError: (err as Error).message.slice(0, 300) } })
-      .catch(() => {});
+    // Recording the error is best effort; the sync's own error is what the caller sees.
+    await orFallback(
+      prisma.deadlockPlayer.update({
+        where: { accountId },
+        data: { lastSyncError: (err as Error).message.slice(0, 300) },
+      }),
+      undefined,
+      { source: 'deadlock:sync-error-note' },
+    );
     throw err;
   }
 }

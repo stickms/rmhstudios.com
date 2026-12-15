@@ -1,16 +1,14 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { definePage } from '@/lib/route/define-page';
-import { prefetchRouteQuery } from '@/lib/route/route-query';
-import { assetsQuery } from '@features/deadlock/ui/queries';
 import { PlayerPage } from '@features/deadlock/ui/PlayerPage';
 
 type PlayerParams = { accountId: string };
 
 export const Route = createFileRoute('/deadlock/player/$accountId')({
-  // Only the assets are awaited: a lookup of an account off the stack is read live and can take seconds, so the
-  // page renders its loading state at once and fills in.
+  // Only the picture list is awaited, and the loader's code is fetched on demand (ui/load.ts).
   loader: async ({ context }) => {
-    await prefetchRouteQuery(context.queryClient, assetsQuery());
+    const { loadAssets } = await import('@features/deadlock/ui/load');
+    await loadAssets(context.queryClient);
     return undefined;
   },
   head: definePage<undefined, PlayerParams>({

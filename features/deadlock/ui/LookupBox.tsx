@@ -4,18 +4,19 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, Link } from '@tanstack/react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { api } from '@/lib/contract/client';
 import { useRefusalText } from '@/components/errors/useRefusalText';
-import { deadlockLookupApi } from '@features/deadlock/engine/deadlock.contract';
 import { parseSteamInput } from '@features/deadlock/engine/ids';
 import type { LookupHit } from '@features/deadlock/engine/types';
 import { Avatar } from './assets';
+import { lookupQuery } from './queries';
 
 export function LookupBox() {
   const { t } = useTranslation('deadlock');
   const refusal = useRefusalText();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<LookupHit[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -48,7 +49,7 @@ export function LookupBox() {
     setBusy(true);
     setError(null);
     try {
-      const res = await api(deadlockLookupApi, { query: { q } });
+      const res = await queryClient.fetchQuery(lookupQuery(q));
       if (parsed.kind === 'vanity' && res.hits.length === 1) {
         setHits(null);
         setQ('');

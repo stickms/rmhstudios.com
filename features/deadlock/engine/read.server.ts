@@ -68,6 +68,7 @@ function windows(lines: readonly MatchLine[], at: number, tz: string): Record<Wi
 /* ------------------------------------------------------------------ */
 
 async function memberRows() {
+  // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
   return prisma.deadlockStackMember.findMany({
     orderBy: { createdAt: 'asc' },
     select: {
@@ -233,6 +234,7 @@ async function mateLines(mates: readonly MateAggregate[]): Promise<MateLine[]> {
   if (!mates.length) return [];
   const ids = mates.map((m) => m.mateId);
   const [stack, profiles] = await Promise.all([
+    // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
     prisma.deadlockStackMember.findMany({ where: { accountId: { in: ids } }, select: { accountId: true } }),
     cached(`deadlock:profiles:${ids.join(',')}`, 6 * 60 * 60_000, async () => [
       ...(await fetchSteamProfiles(ids).catch(() => new Map<number, SteamProfile>())).values(),
@@ -334,6 +336,7 @@ export async function lookup(q: string): Promise<LookupHit[]> {
     );
   }
   const stack = new Set(
+    // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
     (
       await prisma.deadlockStackMember.findMany({
         where: { accountId: { in: profiles.map((p) => p.accountId) } },
@@ -408,6 +411,7 @@ export async function getMatchBoard(matchId: number): Promise<MatchBoard | null>
   }
   if (!board) return null;
   const stack = new Set(
+    // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
     (
       await prisma.deadlockStackMember.findMany({
         where: { accountId: { in: board.players.map((p) => p.accountId) } },

@@ -40,7 +40,7 @@ export function ActivityCalendar({ days }: { days: ActivityDay[] }) {
       <div
         className="dl-heat"
         style={{
-          gridTemplateColumns: `repeat(${Math.max(1, Math.ceil((offset + days.length) / 7))}, minmax(10px, 1fr))`,
+          gridTemplateColumns: `repeat(${Math.max(1, Math.ceil((offset + days.length) / 7))}, minmax(6px, 1fr))`,
         }}
         role="img"
         aria-label={t('activity-summary', {

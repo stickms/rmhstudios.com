@@ -2,6 +2,7 @@
  * Everything the tracker derives from match lines: summaries, hero tables, activity, streaks, duos. Pure and
  * client-safe; the server runs it over stored lines (a stack member) or a live history (a looked-up account).
  */
+import { getZonedParts } from '@/lib/core/zoned-time';
 import type {
   ActivityDay,
   Best,
@@ -44,10 +45,8 @@ const DAY = 86_400;
 
 /** 'YYYY-MM-DD' of a unix time in a time zone. */
 export function dayKey(tSec: number, timeZone: string): string {
-  // en-CA formats as YYYY-MM-DD.
-  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-    new Date(tSec * 1000),
-  );
+  const { year, month, day } = getZonedParts(new Date(tSec * 1000), timeZone);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
 /** Which lines fall in a window, ending at `now`. 'today' is the calendar day in `timeZone`. */

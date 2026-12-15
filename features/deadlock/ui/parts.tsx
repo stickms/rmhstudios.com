@@ -1,6 +1,6 @@
 /** Small pieces every tracker page uses: figures, W/L tiles, window tabs, loading and error panels, glyphs. */
 import { Tabs } from '@/components/ui/tabs';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useRefusalText } from '@/components/errors/useRefusalText';
 import type { WindowKey } from '@features/deadlock/engine/types';
@@ -48,6 +48,7 @@ export function FormStrip({ form }: { form: boolean[] }) {
         <span
           key={i}
           className={won ? 'dl-form__tile dl-form__tile--w' : 'dl-form__tile dl-form__tile--l'}
+          style={{ '--i': Math.min(i, 20) } as CSSProperties}
           aria-hidden="true"
         >
           {won ? w : l}

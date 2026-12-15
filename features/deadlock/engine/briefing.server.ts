@@ -200,6 +200,7 @@ export async function writeBriefingText(facts: BriefingFacts): Promise<string> {
 export async function writeBriefing(day: string): Promise<boolean> {
   if (!isAITextConfigured()) return false;
   const tz = trackerTimeZone();
+  // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
   const members = await prisma.deadlockStackMember.findMany({
     select: { accountId: true, displayName: true, player: { select: { personaName: true } } },
   });
@@ -232,6 +233,7 @@ export async function refreshBriefings(): Promise<string[]> {
   const tz = trackerTimeZone();
   const now = Math.floor(Date.now() / 1000);
   const days = [dayKey(now - 86_400, tz), dayKey(now, tz)];
+  // bounded: the RMH Stack, a list an admin keeps by hand (a handful of members)
   const ids = (await prisma.deadlockStackMember.findMany({ select: { accountId: true } })).map((m) => m.accountId);
   if (!ids.length) return [];
   const lines = (await loadLines(ids, now - 3 * 86_400)).filter(isMatchmade);
