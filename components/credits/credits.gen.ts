@@ -255,6 +255,7 @@ export const CREDIT_ROWS: readonly CreditRow[] = [
   {"k":"fonts","n":"Big Shoulders Display (Patric King / Chicago Design Initiative)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/bigshouldersdisplay","r":5},
   {"k":"fonts","n":"Big Shoulders Stencil Display","a":"Patric King","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/bigshouldersstencildisplay","r":5},
   {"k":"fonts","n":"Cinzel","a":"@fontsource-variable/cinzel","l":"OFL 1.1","u":"https://fontsource.org/fonts/cinzel","r":0},
+  {"k":"fonts","n":"Cinzel-800.ttf, SofiaSansExtraCondensed-500.ttf, SofiaSansExtraCondensed-800.ttf","a":"The Cinzel Project Authors; the Sofia Sans Project Authors","l":"OFL 1.1","u":"https://github.com/NDISCOVER/Cinzel","r":12},
   {"k":"fonts","n":"Deeplink Garamond (EB Garamond, upstream)","a":"Google Fonts repository, ofl/ebgaramond","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/ebgaramond","r":0},
   {"k":"fonts","n":"DM Mono","a":"Colophon Foundry","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/dmmono","r":5},
   {"k":"fonts","n":"DM Mono (Colophon Foundry)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/dmmono","r":5},
