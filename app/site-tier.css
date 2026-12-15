@@ -341,6 +341,9 @@
    render. The engine is not excluded: the public routes import its pure search parsers and read rules, and
    lib/__tests__/style-tiers.test.ts fails a site page that reaches an excluded folder. It holds no fixtures. */
 @source not "../features/medschools/scrape";
+/* RMH Deadlock: the tracker's engine and UI render only under /deadlock (the full-screen tier). */
+@source not "../features/deadlock/engine";
+@source not "../features/deadlock/ui";
 @source not "../lib/velum2099";
 @source not "../lib/versecraft";
 
@@ -357,6 +360,8 @@
 @source not "./routes/design.tsx";
 @source not "./routes/discord";
 @source not "./routes/dream-rift.tsx";
+@source not "./routes/deadlock.tsx";
+@source not "./routes/deadlock";
 @source not "./routes/dunesday.tsx";
 @source not "./routes/embed.replay.$id.tsx";
 @source not "./routes/gabriels-horn.tsx";

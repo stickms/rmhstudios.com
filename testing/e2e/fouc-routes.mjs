@@ -42,6 +42,16 @@ const ROUTE_TREE = join(REPO_ROOT, 'app/routeTree.gen.ts');
  * to the same thing while still claiming `'content'`.
  */
 export const DYNAMIC_ROUTE_FIXTURES = {
+  '/deadlock/player/$accountId': {
+    path: '/deadlock/player/1',
+    fidelity: 'shell',
+    why: 'Account 1 has no Deadlock games, and the live read goes to the community API, which the audit does not reach, so it paints the tracker frame and the player error state.',
+  },
+  '/deadlock/match/$matchId': {
+    path: '/deadlock/match/1',
+    fidelity: 'shell',
+    why: 'Match 1 does not exist and the board is read from the community API, which the audit does not reach, so it paints the tracker frame and the not-found state.',
+  },
   '/rmh-research/fields/$fieldId': {
     path: '/rmh-research/fields/medicine',
     fidelity: 'shell',

@@ -247,6 +247,13 @@ export const STATIC_CARDS: StaticCard[] = [
     title: 'Live reported events.',
     subtitle: 'The latest interview invites and decisions reported across schools, with no names.',
   },
+  {
+    path: '/deadlock',
+    file: 'deadlock',
+    eyebrow: 'RMH Deadlock',
+    title: 'The RMH Stack, game by game.',
+    subtitle: 'Win rates, kills, deaths, assists and souls for every member, and a daily briefing on the day.',
+  },
 
   // ── Sections that used to unfurl as the home card ───────────────────────────────────────────────────────────
   // Every entry below answers for a page that had no card of its own, so a link to `/tf2/workshop` and a link to

@@ -528,6 +528,30 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
       return t('tournamentBadWinner', { ns: 'errors', defaultValue: 'Winner must be in this match', ...p });
     case 'EVENT_NOT_FOUND':
       return t('eventNotFound', { ns: 'errors', defaultValue: 'Not found', ...p });
+    case 'DEADLOCK_UPSTREAM_UNAVAILABLE':
+      return t('deadlockUpstreamUnavailable', {
+        ns: 'errors',
+        defaultValue: 'The Deadlock stats service is not answering. Try again in a few minutes.',
+        ...p,
+      });
+    case 'DEADLOCK_ACCOUNT_UNREADABLE':
+      return t('deadlockAccountUnreadable', {
+        ns: 'errors',
+        defaultValue: 'Enter a Steam profile link, a SteamID64 or an account id.',
+        ...p,
+      });
+    case 'DEADLOCK_ALREADY_TRACKED':
+      return t('deadlockAlreadyTracked', {
+        ns: 'errors',
+        defaultValue: 'That account is already on the RMH Stack.',
+        ...p,
+      });
+    case 'DEADLOCK_STACK_FULL':
+      return t('deadlockStackFull', {
+        ns: 'errors',
+        defaultValue: 'The RMH Stack is full. Remove a member first.',
+        ...p,
+      });
     case 'MEDSCHOOLS_SHARING_UNAVAILABLE':
       return t('medschoolsSharingUnavailable', {
         ns: 'errors',

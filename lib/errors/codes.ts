@@ -981,6 +981,27 @@ export const ERROR_CODES = {
     i18n: 'errors:eventNotFound',
     text: 'Not found',
   },
+  // --- RMH Deadlock tracker ---------------------------------------------------------
+  DEADLOCK_UPSTREAM_UNAVAILABLE: {
+    http: 503,
+    i18n: 'errors:deadlockUpstreamUnavailable',
+    text: 'The Deadlock stats service is not answering. Try again in a few minutes.',
+  },
+  DEADLOCK_ACCOUNT_UNREADABLE: {
+    http: 400,
+    i18n: 'errors:deadlockAccountUnreadable',
+    text: 'Enter a Steam profile link, a SteamID64 or an account id.',
+  },
+  DEADLOCK_ALREADY_TRACKED: {
+    http: 409,
+    i18n: 'errors:deadlockAlreadyTracked',
+    text: 'That account is already on the RMH Stack.',
+  },
+  DEADLOCK_STACK_FULL: {
+    http: 409,
+    i18n: 'errors:deadlockStackFull',
+    text: 'The RMH Stack is full. Remove a member first.',
+  },
   // --- med schools tracker (phase 4) ----------------------------------------------
   MEDSCHOOLS_SHARING_UNAVAILABLE: {
     http: 503,

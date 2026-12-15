@@ -17,6 +17,13 @@ Removed from the Elections routes on 2026-12-07 (scheme pass, `docs/superpowers/
 Space Grotesk, Alumni Sans, Epilogue, Domine, Overpass, Inconsolata, Alfa Slab One, Podkova, Oswald and Noticia Text.
 No other route used them, so their vendor folders were deleted. Rozha One was removed earlier, in Elections chunk 3.
 
+## RMH Deadlock (`/deadlock` and every page under it, 2026-12-15)
+
+| Family                     | Package                                           | Version | Licence                            | Used by (loaded only there, `app/fonts/deadlock.css`)                     | Subset shipped | Taken on   | Note                                                                                                                                                                                  |
+| -------------------------- | ------------------------------------------------- | ------- | ---------------------------------- | ------------------------------------------------------------------------- | -------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cinzel                     | `@fontsource-variable/cinzel`                     | 5.3.0   | OFL-1.1 (Google Fonts, Fontsource) | wordmark, player names and section headings, wght 400-900                  | Latin only     | 2026-12-15 | Already vendored; licence read beside the files. Stands in for the game's own display faces (Radiance, Reaver), which are commercial and licensed to Valve, so they are not shipped. |
+| Sofia Sans Extra Condensed | `@fontsource-variable/sofia-sans-extra-condensed` | 5.3.1   | OFL-1.1 (Google Fonts, Fontsource) | every figure, label, tab and table cell, wght 1-1000, tabular numerals     | Latin only     | 2026-12-15 | Already vendored; licence read beside the files. Stands in for the game's Retail face for the same reason.                                                                          |
+
 ## RMH Rebar & Rutabaga (site scheme, 2026-12-07)
 
 | Family | Package                        | Version      | Licence | Used by (loaded only there)                                                    | Subset shipped | Taken on   | Note                                                                                                         |

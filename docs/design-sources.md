@@ -569,6 +569,7 @@ called by that name. Ship the licence text with the files.
 | [Superpowers Asset Packs](https://github.com/sparklinlabs/superpowers-asset-packs) | Pixel-art sprites, tilesets and backgrounds in themed packs | CC0-1.0           | `ship`     | Unchanged since 2019. Kenney, in the models table, is the other whole-pack CC0 source for 2D                     |
 | [Adrian Kennard's playing cards](https://www.me.uk/cards/)                         | A full deck of playing cards as SVG, in several styles      | CC0               | `ship`     | For the card and casino games. Take the standard decks: the page warns that one novelty deck may need permission |
 | [itch.io asset packs](https://itch.io/game-assets)                                 | Game art packs from independent makers                      | Set by each maker | `per item` | A `cc0` tag is not the licence: the maker's own text is                                                          |
+| [Deadlock API assets](https://api.deadlock-api.com/v1/assets/heroes)              | Valve's Deadlock hero cards, portraits, collages, name lettering, rank badges and item icons, as WebP and SVG | Valve's; no licence is given | `ask`      | The owner chose to use them for the RMH Deadlock tracker (2026-12-15, `public/sprites/deadlock/CREDITS.md`). Take them through the community API's own listing, never the wiki |
 
 ### Pictures, illustration and patterns
 

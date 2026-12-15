@@ -42,6 +42,7 @@ import { STUDY_BUDDY_QUEUE, registerStudyBuddyCron } from '@/lib/calendar/study-
 import { ANALYSIS_QUEUE, registerAnalysisWorker } from '@features/slice-it/engine/analysis-queue.server';
 import { REGEN_QUEUE, registerRegenCron } from '@features/slice-it/engine/regen.server';
 import { DUNESDAY_DAILY_QUEUE, registerDunesdayDailyCron } from '@/lib/dunesday/sync.server';
+import { DEADLOCK_SYNC_QUEUE, registerDeadlockSyncCron } from '@features/deadlock/engine/sync.server';
 import { EXCHANGE_ARCHIVE_QUEUE, registerExchangeArchiveCron } from '@/lib/exchange/archive.server';
 import {
   SOHUMTRACKER_ALERT_QUEUE,
@@ -188,6 +189,9 @@ const REGISTRATIONS: ReadonlyArray<Registration<PgBoss>> = [
   { queue: VERIFY_SOLO_QUEUE, register: registerAltairSoloWorker },
   // /dunesday "tonight's lineup" Discord posts (every 10 min, idempotent per plan date).
   { queue: DUNESDAY_DAILY_QUEUE, register: registerDunesdayDailyCron },
+  // RMH Deadlock tracker: the RMH Stack's matches from the community Deadlock API every 15 minutes, and the daily
+  // briefing (features/deadlock/engine/sync.server.ts).
+  { queue: DEADLOCK_SYNC_QUEUE, register: registerDeadlockSyncCron },
   // RMexcHange research archive: hourly, uploads each finished UTC day to R2 and records it once verified.
   { queue: EXCHANGE_ARCHIVE_QUEUE, register: registerExchangeArchiveCron },
   // /sohumtracker voice alert: minute-by-minute sweep of the open voice session; push stays in Node.

@@ -363,6 +363,17 @@ import { route as r_lib_daily_puzzles_api_daily_puzzles_results } from '@/lib/da
 import { route as r_lib_daily_puzzles_api_daily_puzzles_score } from '@/lib/daily-puzzles/api/daily-puzzles.score.server';
 import { route as r_lib_daily_puzzles_api_daily_puzzles_stats } from '@/lib/daily-puzzles/api/daily-puzzles.stats.server';
 import { route as r_lib_datacenter_api_datacenter_compute } from '@/lib/datacenter/api/datacenter.compute.server';
+import { route as r_features_deadlock_api_deadlock_assets } from '@/features/deadlock/api/deadlock.assets.server';
+import { route as r_features_deadlock_api_deadlock_briefing } from '@/features/deadlock/api/deadlock.briefing.server';
+import { route as r_features_deadlock_api_deadlock_img } from '@/features/deadlock/api/deadlock.img.server';
+import { route as r_features_deadlock_api_deadlock_lookup } from '@/features/deadlock/api/deadlock.lookup.server';
+import { route as r_features_deadlock_api_deadlock_matches_matchId } from '@/features/deadlock/api/deadlock.matches.$matchId.server';
+import { route as r_features_deadlock_api_deadlock_members } from '@/features/deadlock/api/deadlock.members.server';
+import { route as r_features_deadlock_api_deadlock_members_accountId } from '@/features/deadlock/api/deadlock.members.$accountId.server';
+import { route as r_features_deadlock_api_deadlock_members_accountId_sync } from '@/features/deadlock/api/deadlock.members.$accountId.sync.server';
+import { route as r_features_deadlock_api_deadlock_players_accountId } from '@/features/deadlock/api/deadlock.players.$accountId.server';
+import { route as r_features_deadlock_api_deadlock_players_accountId_matches } from '@/features/deadlock/api/deadlock.players.$accountId.matches.server';
+import { route as r_features_deadlock_api_deadlock_stack } from '@/features/deadlock/api/deadlock.stack.server';
 import { route as r_lib_delight_api_delight_config } from '@/lib/delight/api/delight.config.server';
 import { route as r_lib_developer_api_developer_keys } from '@/lib/developer/api/developer.keys.server';
 import { route as r_lib_developer_api_developer_keys_id } from '@/lib/developer/api/developer.keys.$id.server';
@@ -1679,6 +1690,17 @@ const API_ROUTES_D: readonly ApiRoute[] = [
   r_lib_daily_puzzles_api_daily_puzzles_score, // /api/daily-puzzles/score
   r_lib_daily_puzzles_api_daily_puzzles_stats, // /api/daily-puzzles/stats
   r_lib_datacenter_api_datacenter_compute, // /api/datacenter/compute
+  r_features_deadlock_api_deadlock_assets, // /api/deadlock/assets
+  r_features_deadlock_api_deadlock_briefing, // /api/deadlock/briefing
+  r_features_deadlock_api_deadlock_img, // /api/deadlock/img
+  r_features_deadlock_api_deadlock_lookup, // /api/deadlock/lookup
+  r_features_deadlock_api_deadlock_matches_matchId, // /api/deadlock/matches/$matchId
+  r_features_deadlock_api_deadlock_members, // /api/deadlock/members
+  r_features_deadlock_api_deadlock_members_accountId, // /api/deadlock/members/$accountId
+  r_features_deadlock_api_deadlock_members_accountId_sync, // /api/deadlock/members/$accountId/sync
+  r_features_deadlock_api_deadlock_players_accountId, // /api/deadlock/players/$accountId
+  r_features_deadlock_api_deadlock_players_accountId_matches, // /api/deadlock/players/$accountId/matches
+  r_features_deadlock_api_deadlock_stack, // /api/deadlock/stack
   r_lib_delight_api_delight_config, // /api/delight/config
   r_lib_developer_api_developer_keys, // /api/developer/keys
   r_lib_developer_api_developer_keys_id, // /api/developer/keys/$id

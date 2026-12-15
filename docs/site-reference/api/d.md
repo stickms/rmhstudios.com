@@ -27,6 +27,22 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/datacenter/compute` | `GET` `POST` | `lib/datacenter/api/datacenter.compute.server.ts` |
 
+## `/api/deadlock`
+
+| Route | Methods | Source |
+| ----- | ------- | ------ |
+| `/api/deadlock/assets` | `GET` | `features/deadlock/api/deadlock.assets.server.ts` |
+| `/api/deadlock/briefing` | `POST` | `features/deadlock/api/deadlock.briefing.server.ts` |
+| `/api/deadlock/img` | `GET` | `features/deadlock/api/deadlock.img.server.ts` |
+| `/api/deadlock/lookup` | `GET` | `features/deadlock/api/deadlock.lookup.server.ts` |
+| `/api/deadlock/matches/:matchId` | `GET` | `features/deadlock/api/deadlock.matches.$matchId.server.ts` |
+| `/api/deadlock/members` | `POST` | `features/deadlock/api/deadlock.members.server.ts` |
+| `/api/deadlock/members/:accountId` | `DELETE` `PATCH` | `features/deadlock/api/deadlock.members.$accountId.server.ts` |
+| `/api/deadlock/members/:accountId/sync` | `POST` | `features/deadlock/api/deadlock.members.$accountId.sync.server.ts` |
+| `/api/deadlock/players/:accountId` | `GET` | `features/deadlock/api/deadlock.players.$accountId.server.ts` |
+| `/api/deadlock/players/:accountId/matches` | `GET` | `features/deadlock/api/deadlock.players.$accountId.matches.server.ts` |
+| `/api/deadlock/stack` | `GET` | `features/deadlock/api/deadlock.stack.server.ts` |
+
 ## `/api/delight`
 
 | Route | Methods | Source |

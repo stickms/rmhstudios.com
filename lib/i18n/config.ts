@@ -188,6 +188,7 @@ export const NAMESPACES = [
   "conversation-controls",
   "daily-following",
   "daily-stats",
+  "deadlock",
   "deck-coeditors",
   "deck-folders",
   "deck-ratings",
