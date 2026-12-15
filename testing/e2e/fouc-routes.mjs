@@ -52,6 +52,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Match 1 does not exist and the board is read from the community API, which the audit does not reach, so it paints the tracker frame and the not-found state.',
   },
+  '/deadlock/heroes/$heroId': {
+    path: '/deadlock/heroes/15',
+    fidelity: 'shell',
+    why: 'Hero figures are read from the community API, which the audit does not reach, so it paints the tracker frame, the filters and the loading or error state.',
+  },
   '/rmh-research/fields/$fieldId': {
     path: '/rmh-research/fields/medicine',
     fidelity: 'shell',

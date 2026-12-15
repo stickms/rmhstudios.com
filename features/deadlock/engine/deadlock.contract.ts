@@ -1,6 +1,20 @@
 /** Contracts for the Deadlock tracker's endpoints. Client-safe. */
 import { endpoint } from '@/lib/contract/endpoint';
 import type { ModeWeights } from './impact';
+import type {
+  BuildLanguage,
+  BuildPage,
+  BuildSort,
+  HeroDetail,
+  HeroMetaBoard,
+  ItemMetaBoard,
+  Leaderboard,
+  LeaderboardRegion,
+  MetaWindow,
+  PatchNote,
+  RankBracket,
+  RankShare,
+} from './meta';
 import type { Briefing, DeadlockAssets, LookupHit, MatchBoard, MatchLine, PlayerReport, StackOverview } from './types';
 
 export type MatchFilterParam = 'all' | 'matchmade' | 'ranked' | 'unranked' | 'private';
@@ -94,4 +108,53 @@ export const deadlockBriefingApi = endpoint<{ res: { ok: true; briefing: Briefin
 export const deadlockImageApi = endpoint<{ query: { src: string }; res: Blob }>()({
   method: 'GET',
   path: '/api/deadlock/img',
+});
+
+/* The global pages: figures over every parsed game, community builds, leaderboards and patch notes (`meta.ts`). */
+
+type MetaQuery = { rank?: RankBracket | undefined; window?: MetaWindow | undefined };
+
+export const deadlockHeroesApi = endpoint<{ query: MetaQuery; res: HeroMetaBoard }>()({
+  method: 'GET',
+  path: '/api/deadlock/heroes',
+});
+
+export const deadlockHeroApi = endpoint<{ query: MetaQuery; res: HeroDetail }>()({
+  method: 'GET',
+  path: '/api/deadlock/heroes/$heroId',
+});
+
+export const deadlockItemsApi = endpoint<{
+  query: { rank?: RankBracket | undefined; window?: MetaWindow | undefined; hero?: number | undefined };
+  res: ItemMetaBoard;
+}>()({
+  method: 'GET',
+  path: '/api/deadlock/items',
+});
+
+export const deadlockBuildsApi = endpoint<{
+  query: {
+    hero?: number | undefined;
+    sort?: BuildSort | undefined;
+    lang?: BuildLanguage | 'any' | undefined;
+    q?: string | undefined;
+    start?: number | undefined;
+  };
+  res: BuildPage;
+}>()({
+  method: 'GET',
+  path: '/api/deadlock/builds',
+});
+
+export const deadlockLeaderboardApi = endpoint<{
+  query: { region?: LeaderboardRegion | undefined; hero?: number | undefined };
+  res: Leaderboard & { ranks: RankShare[] };
+}>()({
+  method: 'GET',
+  path: '/api/deadlock/leaderboard',
+});
+
+export const deadlockPatchesApi = endpoint<{ res: { notes: PatchNote[] } }>()({
+  method: 'GET',
+  path: '/api/deadlock/patches',
 });

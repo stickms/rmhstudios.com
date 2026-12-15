@@ -5,7 +5,8 @@
  */
 import type { QueryClient } from '@tanstack/react-query';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
-import { assetsQuery, stackQuery } from './queries';
+import { DEFAULT_META_FILTERS } from '@features/deadlock/engine/meta';
+import { assetsQuery, heroesQuery, patchesQuery, stackQuery } from './queries';
 
 /** The stack page: the overview and the picture list, together. */
 export async function loadStack(queryClient: QueryClient): Promise<void> {
@@ -18,4 +19,32 @@ export async function loadStack(queryClient: QueryClient): Promise<void> {
  */
 export async function loadAssets(queryClient: QueryClient): Promise<void> {
   await prefetchRouteQuery(queryClient, assetsQuery());
+}
+
+/**
+ * Wait for `work` on the server for at most `ms`, so a page whose upstream read is slow still answers quickly (the
+ * page then fills in on the client); in the browser, start it and move on.
+ */
+async function within(work: Promise<unknown>, ms: number): Promise<void> {
+  if (typeof window !== 'undefined') return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([work, new Promise((r) => (timer = setTimeout(r, ms)))]);
+  clearTimeout(timer);
+}
+
+/** A global page: the picture list, and on the server the default figures when they come back quickly. */
+export async function loadMeta(queryClient: QueryClient, pathname: string): Promise<void> {
+  await prefetchRouteQuery(queryClient, assetsQuery());
+  if (/\/deadlock\/heroes\/?$/.test(pathname)) {
+    await within(prefetchRouteQuery(queryClient, heroesQuery(DEFAULT_META_FILTERS)), 2500);
+  } else if (pathname.endsWith('/patches')) {
+    await within(prefetchRouteQuery(queryClient, patchesQuery()), 2500);
+  }
+}
+
+/** A hero's page: the picture list, and the hero's name for its title (undefined for an id the game lacks). */
+export async function loadHero(queryClient: QueryClient, heroId: string): Promise<{ name: string } | undefined> {
+  await prefetchRouteQuery(queryClient, assetsQuery());
+  const name = queryClient.getQueryData(assetsQuery().queryKey)?.heroes[Number(heroId)]?.name;
+  return name ? { name } : undefined;
 }

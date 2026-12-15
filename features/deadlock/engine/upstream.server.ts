@@ -29,7 +29,7 @@ export class UpstreamError extends Error {
   }
 }
 
-async function getJson<T>(path: string, timeoutMs = 20_000): Promise<T> {
+export async function getJson<T>(path: string, timeoutMs = 20_000): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API}${path}`, { headers: HEADERS, signal: AbortSignal.timeout(timeoutMs) });
