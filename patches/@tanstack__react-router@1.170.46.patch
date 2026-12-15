@@ -1,0 +1,40 @@
+diff --git a/dist/cjs/Asset.cjs b/dist/cjs/Asset.cjs
+index 4e5f0e97c9da27d1c3b25913ccfaef98c9d2cb13..45675e351d9edbf7536762338c9a5ac66cec16cf 100644
+--- a/dist/cjs/Asset.cjs
++++ b/dist/cjs/Asset.cjs
+@@ -91,7 +91,7 @@ function Script({ attrs, children, preventScriptHoist }) {
+ 			for (const el of document.scripts) {
+ 				if (el.hasAttribute("src")) continue;
+ 				const sType = el.getAttribute("type") ?? "text/javascript";
+-				const sNonce = el.getAttribute("nonce") ?? void 0;
++				const sNonce = el.nonce || el.getAttribute("nonce") || void 0;
+ 				if (el.textContent === children && sType === typeAttr && sNonce === nonceAttr) return;
+ 			}
+ 			const script = document.createElement("script");
+diff --git a/dist/esm/Asset.js b/dist/esm/Asset.js
+index bb376da79ee2812c03d437bf62f048f4173e64b7..4679c1757f2cd2e4b1af6141d18dc96d5784075b 100644
+--- a/dist/esm/Asset.js
++++ b/dist/esm/Asset.js
+@@ -89,7 +89,7 @@ function Script({ attrs, children, preventScriptHoist }) {
+ 			for (const el of document.scripts) {
+ 				if (el.hasAttribute("src")) continue;
+ 				const sType = el.getAttribute("type") ?? "text/javascript";
+-				const sNonce = el.getAttribute("nonce") ?? void 0;
++				const sNonce = el.nonce || el.getAttribute("nonce") || void 0;
+ 				if (el.textContent === children && sType === typeAttr && sNonce === nonceAttr) return;
+ 			}
+ 			const script = document.createElement("script");
+diff --git a/src/Asset.tsx b/src/Asset.tsx
+index 04cbac906403ca55f9eb9419cce234994e7d6a4d..a3994e594a5d35e36f766d8515a3f9b4b9e136e9 100644
+--- a/src/Asset.tsx
++++ b/src/Asset.tsx
+@@ -201,7 +201,8 @@ function Script({
+         }
+ 
+         const sType = el.getAttribute('type') ?? 'text/javascript'
+-        const sNonce = el.getAttribute('nonce') ?? undefined
++        // The nonce IDL attribute: browsers blank a connected script's nonce content attribute (nonce hiding)
++        const sNonce = el.nonce || el.getAttribute('nonce') || undefined
+         if (
+           el.textContent === children &&
+           sType === typeAttr &&
