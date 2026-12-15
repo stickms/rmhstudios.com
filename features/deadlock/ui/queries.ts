@@ -2,7 +2,13 @@
 import { contractQuery } from '@/lib/route/route-query';
 import type { BuildLanguage, BuildSort, LeaderboardRegion, MetaFilters } from '@features/deadlock/engine/meta';
 import {
+  deadlockAbilitiesApi,
   deadlockAssetsApi,
+  deadlockCommunityBuildsApi,
+  deadlockGameBuildsApi,
+  deadlockMemberBuildApi,
+  deadlockMyBuildsApi,
+  type CommunitySort,
   deadlockBuildsApi,
   deadlockHeroApi,
   deadlockHeroesApi,
@@ -110,3 +116,49 @@ export const leaderboardQuery = (region: LeaderboardRegion, hero: number | undef
 
 export const patchesQuery = () =>
   contractQuery(['deadlock', 'meta', 'patches'], deadlockPatchesApi, { timeoutMs: 30_000 }, META);
+
+/* Members' builds: the reader's own lists change with every save, so they are kept briefly. */
+
+export const communityBuildsQuery = (q: { hero?: number | undefined; sort: CommunitySort; q: string; start: number }) =>
+  contractQuery(
+    ['deadlock', 'member-builds', 'community', q.hero ?? 0, q.sort, q.q.toLowerCase(), q.start],
+    deadlockCommunityBuildsApi,
+    { query: { hero: q.hero, sort: q.sort, q: q.q || undefined, start: q.start || undefined } },
+    { staleTime: 30_000, retry: false },
+  );
+
+export const myBuildsQuery = () =>
+  contractQuery(['deadlock', 'member-builds', 'mine'], deadlockMyBuildsApi, undefined, {
+    staleTime: 15_000,
+    retry: false,
+  });
+
+export const gameBuildsQuery = () =>
+  contractQuery(
+    ['deadlock', 'member-builds', 'game'],
+    deadlockGameBuildsApi,
+    { timeoutMs: 45_000 },
+    {
+      staleTime: 5 * 60_000,
+      retry: false,
+    },
+  );
+
+export const memberBuildQuery = (slug: string) =>
+  contractQuery(
+    ['deadlock', 'member-builds', 'one', slug],
+    deadlockMemberBuildApi,
+    { params: { slug } },
+    {
+      staleTime: 15_000,
+      retry: false,
+    },
+  );
+
+export const abilitiesQuery = (heroId: number) =>
+  contractQuery(
+    ['deadlock', 'abilities', heroId],
+    deadlockAbilitiesApi,
+    { params: { heroId: String(heroId) }, timeoutMs: 45_000 },
+    { staleTime: 6 * 60 * 60_000, retry: false },
+  );

@@ -35,6 +35,7 @@ import {
   type HeroDetail,
   type HeroMetaBoard,
   type ItemMetaBoard,
+  type ItemMetaRow,
   type Leaderboard,
   type LeaderboardRegion,
   type Matchup,
@@ -105,7 +106,7 @@ export function getHeroBoard(filters: MetaFilters): Promise<HeroMetaBoard> {
   );
 }
 
-interface MatchupTable {
+export interface MatchupTable {
   good: Record<number, Matchup[]>;
   bad: Record<number, Matchup[]>;
   with: Record<number, Matchup[]>;
@@ -115,7 +116,7 @@ interface MatchupTable {
  * Every hero's best and worst matchups and best teammates, from the two whole-roster matrices (about 1 MB together),
  * kept as five of each per hero. A pairing counts once it has a fifth of the hero's typical pairing's games.
  */
-function getMatchups(filters: MetaFilters): Promise<MatchupTable> {
+export function getMatchups(filters: MetaFilters): Promise<MatchupTable> {
   return cached(key('matchups', filters), 2 * HOUR, async () => {
     const since = await windowStart(filters);
     const q = scopeQuery(filters, since);
@@ -151,7 +152,7 @@ function getMatchups(filters: MetaFilters): Promise<MatchupTable> {
 }
 
 /** A hero's abilities, ultimate last, for its ability-order grid. */
-function getAbilities(heroId: number): Promise<AbilityInfo[]> {
+export function getAbilities(heroId: number): Promise<AbilityInfo[]> {
   return cached(`deadlock:meta:abilities:v1:${heroId}`, 12 * HOUR, async () => {
     const raw = await getJson<unknown>(`/v1/assets/items/by-hero-id/${heroId}`, 30_000);
     const abilities = rowsOf(raw)
@@ -200,6 +201,36 @@ export function getItemBoard(filters: MetaFilters, heroId: number | null): Promi
       return { ...scopeOf(board), heroId, baseWinRate: hero ? hero.winRate : 0.5, items };
     },
     { shouldCache: (v) => (v as ItemMetaBoard).items.length > 0 },
+  );
+}
+
+/**
+ * Items over the games in which any of `enemyIds` was on the other team, for one hero (or every hero), for the build
+ * advisor's counter questions. Win rates only mean something side by side, so the rows keep their game counts.
+ */
+export function getItemsAgainst(
+  filters: MetaFilters,
+  heroId: number | null,
+  enemyIds: readonly number[],
+): Promise<{ items: ItemMetaRow[]; baseWinRate: number }> {
+  const enemies = [...new Set(enemyIds)].sort((a, b) => a - b).slice(0, 5);
+  return cached(
+    `${key('items-vs', filters)}:${heroId ?? 'all'}:${enemies.join(',')}`,
+    HOUR,
+    async () => {
+      const since = await windowStart(filters);
+      const raw = await getJson<unknown>(
+        `/v1/analytics/item-stats?${scopeQuery(filters, since)}&min_matches=50&enemy_hero_ids=${enemies.join(',')}${
+          heroId ? `&hero_id=${heroId}` : ''
+        }`,
+        45_000,
+      );
+      const rows = itemBoard(raw, 0);
+      const total = rows.reduce((s, r) => s + r.games, 0);
+      const wins = rows.reduce((s, r) => s + r.games * r.winRate, 0);
+      return { items: rows, baseWinRate: total > 0 ? wins / total : 0.5 };
+    },
+    { shouldCache: (v) => (v as { items: ItemMetaRow[] }).items.length > 0 },
   );
 }
 

@@ -12,9 +12,12 @@
   "figure-plays_other": "{{count}} plays",
   "figure-releases_one": "{{count}} release",
   "figure-releases_other": "{{count}} releases",
+  "figure-saves_one": "{{count}} save",
+  "figure-saves_other": "{{count}} saves",
   "kind-build": "Build",
   "kind-chart": "Slice It chart",
   "kind-connections": "Connections grid",
+  "kind-deadlock-build": "Deadlock build",
   "kind-deck": "Deck",
   "kind-lights-out": "Lights Out board",
   "settings-heading": "Show in Made here"

@@ -145,6 +145,7 @@ export function MyReportsPanel() {
     'tf2-hud': t('kind-tf2-hud', { defaultValue: 'TF2 HUD' }),
     'tf2-loadout': t('kind-tf2-loadout', { defaultValue: 'TF2 loadout' }),
     'versecraft-seed': t('kind-versecraft-seed', { defaultValue: 'Versecraft story' }),
+    'deadlock-build': t('kind-deadlock-build', { defaultValue: 'Deadlock build' }),
 
     // s15-05 prediction-comments
     'prediction-comment': t('kind-prediction-comment', { defaultValue: 'Market comment' }),
@@ -207,6 +208,7 @@ export function MyReportsPanel() {
     'tf2-hud': t('gone-tf2-hud', { defaultValue: 'A TF2 HUD that is no longer available' }),
     'tf2-loadout': t('gone-tf2-loadout', { defaultValue: 'A TF2 loadout that is no longer available' }),
     'versecraft-seed': t('gone-versecraft-seed', { defaultValue: 'A Versecraft story that is no longer available' }),
+    'deadlock-build': t('gone-deadlock-build', { defaultValue: 'A Deadlock build that is no longer available' }),
 
     // s15-05 prediction-comments
     'prediction-comment': t('gone-prediction-comment', { defaultValue: 'A comment that is no longer available' }),

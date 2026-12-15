@@ -36,12 +36,16 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/daily/spectrum` | Spectrum \| Daily Puzzles | public | `app/routes/daily/spectrum.tsx` |
 | `/daily/stats` | — | public | `app/routes/daily/stats.tsx` |
 | `/deadlock` | The RMH Stack \| RMH Deadlock | public | `app/routes/deadlock/index.tsx` |
+| `/deadlock/ask` | Ask the build advisor \| RMH Deadlock | public | `app/routes/deadlock/ask.tsx` |
+| `/deadlock/b/:slug` | — | public | `app/routes/deadlock/b.$slug.tsx` |
 | `/deadlock/builds` | Builds \| RMH Deadlock | public | `app/routes/deadlock/builds.tsx` |
+| `/deadlock/editor` | Build editor \| RMH Deadlock | public | `app/routes/deadlock/editor.tsx` |
 | `/deadlock/heroes` | Hero stats \| RMH Deadlock | public | `app/routes/deadlock/heroes.index.tsx` |
 | `/deadlock/heroes/:heroId` | — | public | `app/routes/deadlock/heroes.$heroId.tsx` |
 | `/deadlock/items` | Item stats \| RMH Deadlock | public | `app/routes/deadlock/items.tsx` |
 | `/deadlock/leaderboard` | Leaderboard \| RMH Deadlock | public | `app/routes/deadlock/leaderboard.tsx` |
 | `/deadlock/match/:matchId` | Match scoreboard \| RMH Deadlock | public | `app/routes/deadlock/match.$matchId.tsx` |
+| `/deadlock/my-builds` | My builds \| RMH Deadlock | public | `app/routes/deadlock/my-builds.tsx` |
 | `/deadlock/patches` | Patch notes \| RMH Deadlock | public | `app/routes/deadlock/patches.tsx` |
 | `/deadlock/player/:accountId` | Player record \| RMH Deadlock | public | `app/routes/deadlock/player.$accountId.tsx` |
 | `/deadlock/stack` | Members \| RMH Deadlock | public | `app/routes/deadlock/stack.tsx` |

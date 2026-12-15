@@ -552,6 +552,42 @@ function sentence(t: Translate, code: ErrorCode, p: Record<string, string | numb
         defaultValue: 'The RMH Stack is full. Remove a member first.',
         ...p,
       });
+    case 'DEADLOCK_BUILD_NO_HERO':
+      return t('deadlockBuildNoHero', {
+        ns: 'errors',
+        defaultValue: 'Pick a hero for the build.',
+        ...p,
+      });
+    case 'DEADLOCK_BUILD_NO_NAME':
+      return t('deadlockBuildNoName', {
+        ns: 'errors',
+        defaultValue: 'Give the build a name.',
+        ...p,
+      });
+    case 'DEADLOCK_BUILD_NO_ITEMS':
+      return t('deadlockBuildNoItems', {
+        ns: 'errors',
+        defaultValue: 'Add at least one item to the build.',
+        ...p,
+      });
+    case 'DEADLOCK_BUILD_LIMIT':
+      return t('deadlockBuildLimit', {
+        ns: 'errors',
+        defaultValue: 'You have {{max}} builds, the most one member can keep. Delete one to make another.',
+        ...p,
+      });
+    case 'DEADLOCK_BUILD_IMPORT_UNREADABLE':
+      return t('deadlockBuildImportUnreadable', {
+        ns: 'errors',
+        defaultValue: 'Paste an in-game build id, a share code or a link to a build here.',
+        ...p,
+      });
+    case 'DEADLOCK_BUILD_NOT_FOUND':
+      return t('deadlockBuildNotFound', {
+        ns: 'errors',
+        defaultValue: 'No build matches that. An in-game build may be private or deleted.',
+        ...p,
+      });
     case 'MEDSCHOOLS_SHARING_UNAVAILABLE':
       return t('medschoolsSharingUnavailable', {
         ns: 'errors',

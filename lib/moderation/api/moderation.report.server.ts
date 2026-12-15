@@ -168,7 +168,8 @@ async function resolveTargetUser(entityType: string, entityId: string): Promise<
       case 'tf2-hud':
       case 'tf2-loadout':
       case 'versecraft-seed':
-        // The owner; null for a missing item, a private HUD or loadout and anything a moderator already removed.
+      case 'deadlock-build':
+        // The owner; null for a missing item, a private HUD, loadout or build and anything a moderator already removed.
         return await (
           await import('@/lib/moderation/workshop-moderation.server')
         ).workshopReportAuthor(entityType, entityId);

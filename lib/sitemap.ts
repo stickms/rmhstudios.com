@@ -567,6 +567,9 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   '/rmh-research/library': 'auth-gated', // the member's own saved papers; signed out, a crawler sees only the sign-in panel (noindex)
   '/rmh-research/topics': 'auth-gated', // a member's topic lists; signed out, a crawler sees only the sign-in panel (noindex)
   '/med/ask': 'personal', // signed-in Q&A (noindex)
+  '/deadlock/ask': 'personal', // the signed-in build advisor (noindex)
+  '/deadlock/my-builds': 'personal', // the member's own builds and saves (noindex)
+  '/deadlock/editor': 'personal', // the signed-in build editor (noindex)
   '/med/practice': 'noindex', // interview practice (noindex)
   '/med/lists': 'personal', // the member's private saved lists and preferences (noindex)
   '/med/lists/build': 'personal', // the signed-in AI list builder (noindex)
@@ -928,6 +931,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/deadlock/player/$accountId': null, // any Deadlock account, read live from the community API; too many to list
   '/deadlock/match/$matchId': null, // any Deadlock match, read live; too many to list
   '/deadlock/heroes/$heroId': null, // one page per hero, linked from /deadlock/heroes; the roster changes with patches
+  '/deadlock/b/$slug': null, // a member's build; public ones are listed on /deadlock/builds, the rest are private or shared by link
   '/rmh-research/authors/$authorId': null, // any of OpenAlex's ~100M author records, looked up live; too many to list
   '/rmh-research/paper/$paperId': null, // any of OpenAlex's ~250M works, looked up live; too many to list
   '/rmh-research/paper/doi/$': null, // a paper OpenAlex does not hold, by its DOI (Crossref, DataCite); looked up live

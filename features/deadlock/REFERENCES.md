@@ -52,3 +52,21 @@ copy came from any of the websites. The hero, rank and item pictures are Valve's
   grid of points. Our hero page follows that order (figures, matchups, ability order, items, builds) and draws the skill
   order as a row per ability and a column per point. Left its ads, tier letters and colour-only tiers: every rate here
   is a number first, its bar only repeating it.
+
+## Members' builds, the editor and the advisor, 2026-12-15
+
+- [pobb.in](https://pobb.in/): took the import box. Path of Building's sharing site opens on one field that takes a
+  pasted build or a link to one, beside "Create". My builds puts the same single field first, taking an in-game build
+  id, a share code or a link to a build here, with a line saying where each comes from. Left its pastebin route: a share
+  code here carries the whole build, so nothing is stored elsewhere.
+- [d4builds.gg](https://www.d4builds.gg/): took the build row and the "My Builds" tab. Each build in its lists is a
+  class icon, the build's name and one row of skill icons, and its own builds sit in the top navigation beside the
+  public lists. A member build here is a row of hero portrait, name and facts, with its first eight items to the end of
+  the row, and My builds is a tab beside Builds. Left its tier scores: a member build is ranked by saves, a count.
+- [Deadlock's own build format, through the community API](https://api.deadlock-api.com/v1/builds?only_latest=true):
+  took the shape of a build. The game files a build as named categories of items, each item with an optional note, and
+  an ability order spent point by point. The editor and the build page keep exactly that (phases, notes, the order as
+  numbered steps), so an in-game build imports without loss and the text export can be typed back into the game's
+  editor. Left its currency changes (souls spent per point), which the game's editor fills in itself.
+- The advisor's conversation follows OP.GG's champion page, named above for the hero page: what the figures are over is
+  said first, and every rate the answer gives is one the page could show.

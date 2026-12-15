@@ -101,6 +101,7 @@ export const REPORT_ENTITY_TYPES = [
   'tf2-hud',
   'tf2-loadout',
   'versecraft-seed',
+  'deadlock-build',
 
   // s15-05 prediction-comments
   // A comment on a prediction market (the `PredictionComment` id). Filed from the comment's menu in a market's discussion.
@@ -150,6 +151,7 @@ export const MEMBER_ITEM_REPORT_TYPES: ReadonlySet<string> = new Set([
   'tf2-hud',
   'tf2-loadout',
   'versecraft-seed',
+  'deadlock-build',
 
   // s15-05 prediction-comments
   // A comment on a market the reporter can see, by someone else they have not blocked (`predictionCommentReportable`).
@@ -228,6 +230,7 @@ export const REMOVABLE_REPORT_ENTITY_TYPES: readonly ReportEntityType[] = [
   'tf2-hud',
   'tf2-loadout',
   'versecraft-seed',
+  'deadlock-build',
 
   // s15-05 prediction-comments
   // A comment on a prediction market (the `PredictionComment` id): deleted on removal, like its author's own delete.

@@ -23,6 +23,7 @@ const h = vi.hoisted(() => ({
   huds: [] as Row[],
   loadouts: [] as Row[],
   seeds: [] as Row[],
+  builds: [] as Row[],
   reports: [] as Row[],
 }));
 
@@ -68,6 +69,7 @@ vi.mock('@/lib/prisma.server', async () => {
       tf2Hud: model(() => h.huds, 'owner'),
       tf2Loadout: model(() => h.loadouts, 'owner'),
       versecraftSeedListing: model(() => h.seeds, 'author'),
+      deadlockBuild: model(() => h.builds, 'owner'),
       contentReport: {
         findFirst: vi.fn(async () => null),
         create: vi.fn(async ({ data }: { data: Row }) => {
@@ -118,6 +120,19 @@ beforeEach(() => {
     { id: 'l2', ownerId: 'u1', visibility: 'UNLISTED', moderatedAt: null, title: 'Link kit', description: '' },
     { id: 'l3', ownerId: 'u1', visibility: 'PRIVATE', moderatedAt: null, title: 'Secret kit', description: '' },
   ];
+  h.builds = [
+    {
+      id: 'b1',
+      slug: 'abc123xyz',
+      ownerId: 'u1',
+      visibility: 'PUBLIC',
+      moderatedAt: null,
+      name: 'Spirit Bebop',
+      description: 'Bombs',
+    },
+    { id: 'b2', ownerId: 'u1', visibility: 'UNLISTED', moderatedAt: null, name: 'Link build', description: '' },
+    { id: 'b3', ownerId: 'u1', visibility: 'PRIVATE', moderatedAt: null, name: 'Secret build', description: '' },
+  ];
   h.seeds = [{ id: 's1', authorId: 'u1', moderatedAt: null, title: 'A story' }];
   h.reports = [];
 });
@@ -126,11 +141,12 @@ const CASES = [
   ['tf2-hud', 'h1'],
   ['tf2-loadout', 'l1'],
   ['versecraft-seed', 's1'],
+  ['deadlock-build', 'b1'],
 ] as const;
 
-describe('the three types', () => {
+describe('the four types', () => {
   it('are reportable, removable and held to the member-item rule', () => {
-    expect([...WORKSHOP_REPORT_TYPES].sort()).toEqual(['tf2-hud', 'tf2-loadout', 'versecraft-seed']);
+    expect([...WORKSHOP_REPORT_TYPES].sort()).toEqual(['deadlock-build', 'tf2-hud', 'tf2-loadout', 'versecraft-seed']);
     for (const type of WORKSHOP_REPORT_TYPES) {
       expect(REPORT_ENTITY_TYPES).toContain(type);
       expect(REMOVABLE_REPORT_ENTITY_TYPES).toContain(type);
@@ -149,6 +165,7 @@ describe('filing a report', () => {
   it.each([
     ['tf2-hud', 'h2'],
     ['tf2-loadout', 'l2'],
+    ['deadlock-build', 'b2'],
   ] as const)('%s: an unlisted one can be reported (a reporter can open it by link)', async (type, id) => {
     expect((await report('reporter', type, id)).status).toBe(200);
     expect(h.reports).toHaveLength(1);
@@ -157,6 +174,7 @@ describe('filing a report', () => {
   it.each([
     ['tf2-hud', 'h3'],
     ['tf2-loadout', 'l3'],
+    ['deadlock-build', 'b3'],
   ] as const)('%s: a private one is a 404, as a missing one is', async (type, id) => {
     expect((await report('reporter', type, id)).status).toBe(404);
     expect(h.reports).toHaveLength(0);
@@ -177,6 +195,7 @@ describe('filing a report', () => {
     ['tf2-hud', 'h1', 'huds'],
     ['tf2-loadout', 'l1', 'loadouts'],
     ['versecraft-seed', 's1', 'seeds'],
+    ['deadlock-build', 'b1', 'builds'],
   ] as const)('%s: an item already taken down cannot be reported again', async (type, id, store) => {
     (h[store].find((r) => r.id === id) as Row).moderatedAt = new Date();
     expect((await report('reporter', type, id)).status).toBe(404);
@@ -204,6 +223,14 @@ describe('the takedown', () => {
     expect(await takeDownWorkshopItem('tf2-loadout', 'l2')).toBe(false);
   });
 
+  it('stamps a Deadlock build and makes it private in one write, once', async () => {
+    const { takeDownWorkshopItem } = await import('@/lib/moderation/workshop-moderation.server');
+    expect(await takeDownWorkshopItem('deadlock-build', 'b1')).toBe(true);
+    expect(h.builds[0]).toMatchObject({ visibility: 'PRIVATE', moderatedAt: expect.any(Date) });
+    expect(await takeDownWorkshopItem('deadlock-build', 'b1')).toBe(false);
+    expect(h.builds[1]).toMatchObject({ visibility: 'UNLISTED', moderatedAt: null });
+  });
+
   it('stamps a story and leaves nothing else to change (its world stays)', async () => {
     const { takeDownWorkshopItem } = await import('@/lib/moderation/workshop-moderation.server');
     expect(await takeDownWorkshopItem('versecraft-seed', 's1')).toBe(true);
@@ -227,28 +254,41 @@ describe('the queue preview and "Your reports"', () => {
   it('gives a moderator the kind, title, author and text of each reported item, whatever its state', async () => {
     const { workshopPreviews } = await import('@/lib/moderation/workshop-moderation.server');
     (h.huds[0] as Row).moderatedAt = new Date();
-    const out = await workshopPreviews({ 'tf2-hud': ['h1'], 'tf2-loadout': ['l1'], 'versecraft-seed': ['s1'] });
+    const out = await workshopPreviews({
+      'tf2-hud': ['h1'],
+      'tf2-loadout': ['l1'],
+      'versecraft-seed': ['s1'],
+      'deadlock-build': ['b1'],
+    });
     expect(out.get('tf2-hud:h1')).toBe('TF2 HUD "Neon HUD" by Name u1 (public): Clean');
     expect(out.get('tf2-loadout:l1')).toBe('TF2 loadout "Spy kit" by Name u1 (public): Hi');
     expect(out.get('versecraft-seed:s1')).toBe('Versecraft story "A story" by Name u1');
+    expect(out.get('deadlock-build:b1')).toBe('Deadlock build "Spirit Bebop" by Name u1 (public): Bombs');
     assertJsonSafe([...out.entries()]);
   });
 
   it('shows the reporter an item only while it is live, public or unlisted and by someone they have not blocked', async () => {
     const { workshopTargets } = await import('@/lib/moderation/workshop-moderation.server');
-    const ids = { 'tf2-hud': ['h1'], 'tf2-loadout': ['l1'], 'versecraft-seed': ['s1'] };
+    const ids = { 'tf2-hud': ['h1'], 'tf2-loadout': ['l1'], 'versecraft-seed': ['s1'], 'deadlock-build': ['b1'] };
     const live = await workshopTargets(ids, []);
     expect(live.map((t) => [t.type, t.id])).toEqual([
       ['tf2-hud', 'h1'],
       ['tf2-loadout', 'l1'],
       ['versecraft-seed', 's1'],
+      ['deadlock-build', 'b1'],
     ]);
-    expect(live.map((t) => t.href)).toEqual(['/tf2/hud-editor/h/neon-1', '/tf2/loadout/l/spy-1', null]);
+    expect(live.map((t) => t.href)).toEqual([
+      '/tf2/hud-editor/h/neon-1',
+      '/tf2/loadout/l/spy-1',
+      null,
+      '/deadlock/b/abc123xyz',
+    ]);
     // A blocked author, a removed item and a private one read as unavailable.
     expect(await workshopTargets(ids, ['u1'])).toEqual([]);
     (h.huds[0] as Row).moderatedAt = new Date();
     (h.loadouts[0] as Row).visibility = 'PRIVATE';
     (h.seeds[0] as Row).moderatedAt = new Date();
+    (h.builds[0] as Row).moderatedAt = new Date();
     expect(await workshopTargets(ids, [])).toEqual([]);
   });
 

@@ -590,7 +590,12 @@ const BUDGETS = {
   // lazy page chunks' dependency lists and the one shared search reader) and the nav's five new tabs. Their loaders
   // share two functions in ui/route-loaders.ts and load their query code on demand; a local `vite build` measured
   // 835.2 KB, which CI reads about 600 B higher.
-  entryRaw: 856_400,
+  // RMH Deadlock members' builds and advisor (2026-12-15): entry RAISED 856,400 -> 859,300 B (+2,900, OPT-01, named in
+  // the PR body). Four route records (/deadlock/b/$slug, /editor, /my-builds, /ask: paths, titles, descriptions, the
+  // lazy page chunks' dependency lists, the build page's noindex head and the editor's search reader) and the nav's two
+  // new tabs. The editor's search reader was first moved out of the page module into ui/route-loaders.ts, which had
+  // pulled the whole editor into the entry (-54 KB); a local `vite build` then measured 838.0 KB.
+  entryRaw: 859_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -706,7 +711,9 @@ const BUDGETS = {
   // OPT-01, named in the PR body) for the same entry bytes; measured 1047.9 KB locally.
   // RMH Deadlock game-wide tabs (2026-12-15): critical path RAISED 1,074,100 -> 1,078,300 B raw (+4,200, OPT-01, named
   // in the PR body) for the same entry bytes; measured 1051.9 KB locally.
-  criticalPathRaw: 1_078_300, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // RMH Deadlock members' builds and advisor (2026-12-15): critical path RAISED 1,078,300 -> 1,081,200 B raw (+2,900,
+  // OPT-01, named in the PR body) for the same entry bytes; measured 1054.7 KB locally.
+  criticalPathRaw: 1_081_200, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -801,7 +808,9 @@ const BUDGETS = {
   // OPT-01, named in the PR body) for the same bytes as entryRaw's note; measured 270.0 KB against 270.0 KB locally.
   // RMH Deadlock game-wide tabs (2026-12-15): critical path brotli RAISED 276,900 -> 277,500 B (+600, OPT-01, named in
   // the PR body) for the same bytes as entryRaw's note; measured 270.6 KB locally, which CI reads about 200 B higher.
-  criticalPathBrotli: 277_500, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Deadlock members' builds and advisor (2026-12-15): critical path brotli RAISED 277,500 -> 278,200 B (+700,
+  // OPT-01, named in the PR body) for the same bytes as entryRaw's note; measured 271.2 KB locally.
+  criticalPathBrotli: 278_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

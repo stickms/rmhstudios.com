@@ -347,6 +347,8 @@ Kept for a stated reason: a ledger, an audit trail, another member's record, or 
 | `CreatorTier` | keep | Rule 4: the coin ledger, payouts, purchases and stakes stay for accounting and the other party's record. |
 | `CustomFeedMember` | keep | Rule 2: a record shared with another member (their match, call, membership or entry) that the other side still sees; entries on boards stay as history under the tombstone. |
 | `DailyWheelSpin` | keep | Rule 4: the coin ledger, payouts, purchases and stakes stay for accounting and the other party's record. |
+| `DeadlockBuild` | keep | Rule 3: published content others use (a link, a save, a copy) stays under "Deleted user". |
+| `DeadlockBuildSave` | keep | Rule 2: the member's bookmark of someone else's build, shown to others only as the build's save count; the row is needed for that count's integrity. |
 | `DoctrineAccessLog` | keep | Rule 4: access and incident logs are a security and moderation record. |
 | `DoctrineIncidentReport` | keep | Rule 4: access and incident logs are a security and moderation record. |
 | `DoctrineReaction` | keep | Rule 2: the member's interaction with someone else's thing, shown to others only as an aggregate (counts go through quiet counts); the row is needed for the aggregate's integrity. |

@@ -101,7 +101,7 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
   {
     id: 'draft-keys',
     kind: 'localstorage-prefix',
-    names: ['rmh-compose-draft', 'rmh-tf2-loadout-drafts', 'rmh-wiki-draft:'],
+    names: ['rmh-compose-draft', 'rmh-tf2-loadout-drafts', 'rmh-wiki-draft:', 'dl-build-draft'],
     personal: true,
     unsent: 'drafts',
   },

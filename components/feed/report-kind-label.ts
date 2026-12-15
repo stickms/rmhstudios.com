@@ -61,6 +61,7 @@ export function reportKindLabel(t: TFunction, kind: unknown): string {
     'tf2-hud': t('kind-tf2-hud', { ns: 'my-reports', defaultValue: 'TF2 HUD' }),
     'tf2-loadout': t('kind-tf2-loadout', { ns: 'my-reports', defaultValue: 'TF2 loadout' }),
     'versecraft-seed': t('kind-versecraft-seed', { ns: 'my-reports', defaultValue: 'Versecraft story' }),
+    'deadlock-build': t('kind-deadlock-build', { ns: 'my-reports', defaultValue: 'Deadlock build' }),
 
     // s15-05 prediction-comments
     'prediction-comment': t('kind-prediction-comment', { ns: 'my-reports', defaultValue: 'Market comment' }),

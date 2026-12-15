@@ -6,6 +6,8 @@ model User {
   tf2HudBlobs      Tf2HudUserBlob[]
   tf2Loadouts      Tf2Loadout[]     @relation("Tf2LoadoutOwner")
   tf2LoadoutLikes  Tf2LoadoutLike[]
+  deadlockBuilds   DeadlockBuild[]  @relation("DeadlockBuildOwner")
+  deadlockSaves    DeadlockBuildSave[]
   name             String?
   username         String?          @unique // Added for username login
   handle           String?          @unique // Unique user handle for @mentions and URLs

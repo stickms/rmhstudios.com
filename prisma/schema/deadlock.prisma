@@ -105,3 +105,71 @@ model DeadlockBriefing {
 
   @@map("deadlock_briefing")
 }
+
+/// Who can open a member's Deadlock build: only its owner, anyone with the link, or everyone (listed).
+enum DeadlockBuildVisibility {
+  PRIVATE
+  UNLISTED
+  PUBLIC
+
+  @@map("deadlock_build_visibility")
+}
+
+/// A Deadlock build a member made on the site, imported from the game or saved from the build advisor. Builds are the
+/// member's own text and choices: shown to others only when UNLISTED (by link) or PUBLIC (listed), never once a
+/// moderator removed it (`moderatedAt`), which also makes it PRIVATE so a restore never republishes it.
+model DeadlockBuild {
+  id           String                  @id @default(cuid())
+  ownerId      String
+  owner        User                    @relation("DeadlockBuildOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  /// URL slug (`/deadlock/b/<slug>`): a short random id.
+  slug         String                  @unique @db.VarChar(16)
+  heroId       Int
+  name         String                  @db.VarChar(80)
+  description  String                  @default("") @db.VarChar(2000)
+  /// [{ name, note, items: [{ itemId, note }] }], checked by `engine/build.ts` (`normalizeBuild`).
+  phases       Json
+  /// Ability ids in the order points go in, unlocks included.
+  abilityOrder BigInt[]
+  /// Every item id in `phases`, so a search for an item can find builds that use it.
+  itemIds      BigInt[]
+  visibility   DeadlockBuildVisibility @default(PRIVATE)
+  /// site | game | advisor | code: where the build first came from.
+  source       String                  @default("site") @db.VarChar(12)
+  /// The in-game build it was imported from, and that build's version at the time.
+  gameBuildId  Int?
+  gameVersion  Int?
+  forkOfId     String?
+  forkOf       DeadlockBuild?          @relation("DeadlockBuildForks", fields: [forkOfId], references: [id], onDelete: SetNull)
+  forks        DeadlockBuild[]         @relation("DeadlockBuildForks")
+  saveCount    Int                     @default(0)
+  forkCount    Int                     @default(0)
+  /// Set when a moderator removes the build after a report; the owner cannot undo it.
+  moderatedAt  DateTime?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  saves DeadlockBuildSave[]
+
+  @@index([visibility, updatedAt(sort: Desc)])
+  @@index([visibility, saveCount(sort: Desc)])
+  @@index([visibility, heroId])
+  @@index([ownerId, updatedAt(sort: Desc)])
+  @@index([forkOfId])
+  @@index([itemIds], type: Gin)
+  @@map("deadlock_build")
+}
+
+/// A member's saved copy of someone else's build: a bookmark, counted on the build as `saveCount`.
+model DeadlockBuildSave {
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  buildId   String
+  build     DeadlockBuild @relation(fields: [buildId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@id([userId, buildId])
+  @@index([buildId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("deadlock_build_save")
+}

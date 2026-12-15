@@ -1,19 +1,19 @@
 /**
  * "Made here" — the profile module that lists what a member has made (sprint 12, feature 07).
  *
- * Client-safe: the five kinds, the per-kind cap and the row shape the endpoint answers with. The module's saved
+ * Client-safe: the kinds, the per-kind cap and the row shape the endpoint answers with. The module's saved
  * config (`kinds`, in `./modules-schema`) and the endpoint's `?kinds=` read the same list.
  */
 
 /** The kinds of work the module can list, in the order the rows are grouped. */
-export const MADE_KINDS = ['connections', 'lights-out', 'deck', 'chart', 'build'] as const;
+export const MADE_KINDS = ['connections', 'lights-out', 'deck', 'chart', 'build', 'deadlock-build'] as const;
 export type MadeKind = (typeof MADE_KINDS)[number];
 
 /** At most this many rows of each kind. */
 export const MADE_PER_KIND = 4;
 
 /** What a row's one figure counts. `difficulty` carries the chart's tier name as its value. */
-export type MadeFigureUnit = 'plays' | 'cards' | 'releases' | 'difficulty';
+export type MadeFigureUnit = 'plays' | 'cards' | 'releases' | 'difficulty' | 'saves';
 
 export interface MadeFigure {
   unit: MadeFigureUnit;

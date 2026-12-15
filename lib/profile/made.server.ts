@@ -5,7 +5,7 @@ import { MADE_PER_KIND, type MadeItem, type MadeKind } from '@/lib/profile/made'
 /**
  * What a member has made, for the "Made here" profile module (sprint 12, feature 07).
  *
- * Five bounded queries run together, one per kind, each with the rule that keeps unfinished, hidden, private and
+ * Six bounded queries run together, one per kind, each with the rule that keeps unfinished, hidden, private and
  * moderated work out; every row is mapped to one shape. The one visibility rule per kind:
  *
  * - Connections grid: not a draft, not hidden by a moderator.
@@ -14,8 +14,10 @@ import { MADE_PER_KIND, type MadeItem, type MadeKind } from '@/lib/profile/made'
  * - Slice It chart: `status` public (legacy rows still say ranked) on a song that is public and not taken down (an
  *   archived song stays in the library, as the library itself treats it).
  * - Build: PUBLIC with a `publishedAt`; an UNLISTED or PRIVATE build is never listed.
+ * - Deadlock build: PUBLIC and not removed by a moderator; an UNLISTED or PRIVATE one is never listed.
  *
- * Nothing here reads a post count. The figures are plays, cards, a chart's tier and a build's releases.
+ * Nothing here reads a post count. The figures are plays, cards, a chart's tier, a build's releases and a Deadlock
+ * build's saves.
  */
 
 /** `null` means the caller answers 404: nobody to show, or a pair that cannot see each other. */
@@ -53,7 +55,7 @@ export async function madeBy(
 
   const want = new Set(kinds);
   const take = MADE_PER_KIND;
-  const [grids, boards, decks, charts, builds] = await Promise.all([
+  const [grids, boards, decks, charts, builds, deadlockBuilds] = await Promise.all([
     want.has('connections')
       ? prisma.connectionsGrid.findMany({
           where: { authorId: profileUserId, draft: false, hidden: false },
@@ -96,6 +98,14 @@ export async function madeBy(
           orderBy: { publishedAt: 'desc' },
           take,
           select: { id: true, slug: true, title: true, _count: { select: { versions: true } } },
+        })
+      : [],
+    want.has('deadlock-build')
+      ? prisma.deadlockBuild.findMany({
+          where: { ownerId: profileUserId, visibility: 'PUBLIC', moderatedAt: null },
+          orderBy: { updatedAt: 'desc' },
+          take,
+          select: { id: true, slug: true, name: true, saveCount: true },
         })
       : [],
   ]);
@@ -145,6 +155,15 @@ export async function madeBy(
       title: b.title,
       href: `/builds/${b.slug}`,
       figure: { unit: 'releases', value: b._count.versions },
+    });
+  }
+  for (const b of deadlockBuilds) {
+    items.push({
+      kind: 'deadlock-build',
+      id: b.id,
+      title: b.name,
+      href: `/deadlock/b/${b.slug}`,
+      figure: { unit: 'saves', value: b.saveCount },
     });
   }
   return items;

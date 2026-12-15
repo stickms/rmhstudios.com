@@ -57,6 +57,11 @@ export const DYNAMIC_ROUTE_FIXTURES = {
     fidelity: 'shell',
     why: 'Hero figures are read from the community API, which the audit does not reach, so it paints the tracker frame, the filters and the loading or error state.',
   },
+  '/deadlock/b/$slug': {
+    path: '/deadlock/b/zzzzzzzzzz',
+    fidelity: 'shell',
+    why: 'Member builds need seeded data; a slug no build has paints the tracker frame and the build not-found state.',
+  },
   '/rmh-research/fields/$fieldId': {
     path: '/rmh-research/fields/medicine',
     fidelity: 'shell',

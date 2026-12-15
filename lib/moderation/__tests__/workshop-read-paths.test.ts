@@ -43,14 +43,14 @@ function code(file: string): string {
 
 // Any client name (`prisma`, `tx`, `db`, …), so a reader cannot dodge the scan by renaming the transaction client.
 const READ_CALL =
-  /\b[A-Za-z_$][\w$]*\.(?:tf2Hud|tf2Loadout|versecraftSeedListing)\.(?:findMany|findFirst|findUnique|findFirstOrThrow|findUniqueOrThrow|count|aggregate|groupBy)\(/g;
+  /\b[A-Za-z_$][\w$]*\.(?:tf2Hud|tf2Loadout|versecraftSeedListing|deadlockBuild)\.(?:findMany|findFirst|findUnique|findFirstOrThrow|findUniqueOrThrow|count|aggregate|groupBy)\(/g;
 
 /**
  * A read that reaches the three tables some other way: through a relation of another model (`User.tf2Huds`,
  * `User.tf2Loadouts`, `User.versecraftSeedListings`, `VersecraftWorld.seedListing`) or by raw SQL on the mapped table.
  */
 const INDIRECT_READ =
-  /\b(?:tf2Huds|tf2Loadouts|versecraftSeedListings|seedListing)\b|\b(?:tf2_hud|tf2_loadout|versecraft_seed_listing)\b/;
+  /\b(?:tf2Huds|tf2Loadouts|versecraftSeedListings|seedListing|deadlockBuilds)\b|\b(?:tf2_hud|tf2_loadout|versecraft_seed_listing|deadlock_build)\b/;
 
 /** The text of each read call's arguments, up to its closing parenthesis. */
 function readCalls(text: string): string[] {
@@ -81,6 +81,7 @@ describe('the read-path registry', () => {
     expect(readers).toContain('lib/tf2-hud/hud.server.ts');
     expect(readers).toContain('lib/tf2-loadout/loadout.server.ts');
     expect(readers).toContain('lib/versecraft/api/versecraft.seeds.server.ts');
+    expect(readers).toContain('features/deadlock/engine/builds.server.ts');
   });
 
   it('every file that reads the three tables is listed or exempt, never both', () => {
@@ -135,6 +136,7 @@ describe('the read-path registry', () => {
       ['lib/tf2-hud/hud.server.ts', 'getHiddenAuthorIds'],
       ['lib/tf2-loadout/loadout.server.ts', 'getHiddenAuthorIds'],
       ['lib/versecraft/api/versecraft.seeds.server.ts', 'getHiddenAuthorIds'],
+      ['features/deadlock/engine/builds.server.ts', 'getHiddenAuthorIds'],
     ] as const) {
       const text = code(file);
       expect(text, file).toContain(hint);

@@ -19,26 +19,43 @@ const FRAME_VARS = {
   '--dl-frame-border': `url("${ART_BASE}/frame/card-border.webp")`,
 } as React.CSSProperties;
 
-/** The tabs, in order. `exact` for a page that has others under its path. */
-const NAV = [
+/** The tabs, in order. `exact` for a page that has others under its path; `also` for pages that belong to a tab. */
+const NAV: readonly { to: NavPath; exact: boolean; also?: readonly string[] }[] = [
   { to: '/deadlock', exact: true },
   { to: '/deadlock/stack', exact: true },
   { to: '/deadlock/heroes', exact: false },
   { to: '/deadlock/items', exact: false },
-  { to: '/deadlock/builds', exact: false },
+  { to: '/deadlock/builds', exact: false, also: ['/deadlock/b'] },
+  { to: '/deadlock/my-builds', exact: false, also: ['/deadlock/editor'] },
+  { to: '/deadlock/ask', exact: false },
   { to: '/deadlock/leaderboard', exact: false },
   { to: '/deadlock/patches', exact: false },
-] as const;
+];
+
+type NavPath =
+  | '/deadlock'
+  | '/deadlock/stack'
+  | '/deadlock/heroes'
+  | '/deadlock/items'
+  | '/deadlock/builds'
+  | '/deadlock/my-builds'
+  | '/deadlock/ask'
+  | '/deadlock/leaderboard'
+  | '/deadlock/patches';
+
+const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
 export function DeadlockApp({ children }: { children: ReactNode }) {
   const { t } = useTranslation('deadlock');
   const path = useLocation({ select: (l) => l.pathname.replace(/\/+$/, '') });
-  const labels: Record<(typeof NAV)[number]['to'], string> = {
+  const labels: Record<NavPath, string> = {
     '/deadlock': t('nav-stack', { defaultValue: 'The Stack' }),
     '/deadlock/stack': t('nav-members', { defaultValue: 'Members' }),
     '/deadlock/heroes': t('nav-heroes', { defaultValue: 'Heroes' }),
     '/deadlock/items': t('nav-items', { defaultValue: 'Items' }),
     '/deadlock/builds': t('nav-builds', { defaultValue: 'Builds' }),
+    '/deadlock/my-builds': t('nav-my-builds', { defaultValue: 'My builds' }),
+    '/deadlock/ask': t('nav-ask', { defaultValue: 'Ask' }),
     '/deadlock/leaderboard': t('nav-leaderboard', { defaultValue: 'Leaderboard' }),
     '/deadlock/patches': t('nav-patches', { defaultValue: 'Patches' }),
   };
@@ -63,7 +80,8 @@ export function DeadlockApp({ children }: { children: ReactNode }) {
           </div>
           <nav className="dl-wrap dl-nav" aria-label={t('nav-label', { defaultValue: 'Tracker' })}>
             {NAV.map((n) => {
-              const current = n.exact ? path === n.to : path === n.to || path.startsWith(`${n.to}/`);
+              const current =
+                (n.exact ? path === n.to : under(path, n.to)) || (n.also ?? []).some((a) => under(path, a));
               return (
                 // Matched here, not by the router, which marks /deadlock current on every page under it.
                 <Link key={n.to} to={n.to} activeOptions={{ exact: true }} aria-current={current ? 'page' : undefined}>

@@ -83,9 +83,9 @@ describe('MadeSettings', () => {
   it('names every kind switch and reflects the ticked kinds', () => {
     const html = renderToStaticMarkup(<MadeSettings kinds={['deck']} onChange={() => {}} />);
     expect(html).toContain('role="group"');
-    for (const label of ['Connections grid', 'Lights Out board', 'Deck', 'Slice It chart', 'Build'])
+    for (const label of ['Connections grid', 'Lights Out board', 'Deck', 'Slice It chart', 'Build', 'Deadlock build'])
       expect(html).toContain(`aria-label="${label}"`);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
-    expect(html.match(/aria-checked="false"/g)).toHaveLength(4);
+    expect(html.match(/aria-checked="false"/g)).toHaveLength(5);
   });
 });

@@ -1,16 +1,17 @@
 /**
  * Reports of the TF2 workshop and Versecraft's story gallery (sprint 15, feature 04), client-safe half.
  *
- * Three kinds of member-made, publicly listed item have a report path: a HUD (`tf2-hud`, the `Tf2Hud` id), a loadout
- * (`tf2-loadout`, the `Tf2Loadout` id) and a shared story (`versecraft-seed`, the `VersecraftSeedListing` id). A
- * moderator's removal stamps `moderatedAt`; a HUD or a loadout is also made `PRIVATE` in the same write, so a later
- * restore that clears the stamp never republishes it on the owner's behalf. Every reader of the three tables shows only
- * rows where the stamp is null to anyone but the owner, who still sees the row, marked, and cannot make it public,
- * rename it or fork it again. A listing leaves the gallery and its world stays (other players' saves may be on it); a
+ * Four kinds of member-made, publicly listed item have a report path: a HUD (`tf2-hud`, the `Tf2Hud` id), a loadout
+ * (`tf2-loadout`, the `Tf2Loadout` id), a shared story (`versecraft-seed`, the `VersecraftSeedListing` id) and a
+ * Deadlock build (`deadlock-build`, the `DeadlockBuild` id, added later on the same terms as a loadout). A moderator's
+ * removal stamps `moderatedAt`; a HUD, a loadout or a build is also made `PRIVATE` in the same write, so a later restore
+ * that clears the stamp never republishes it on the owner's behalf. Every reader of the four tables shows only rows
+ * where the stamp is null to anyone but the owner, who still sees the row, marked, and cannot make it public, rename it
+ * or fork it again. A listing leaves the gallery and its world stays (other players' saves may be on it); a
  * HUD's content-addressed blobs are never deleted by a takedown, other HUDs may share them.
  */
 
-export const WORKSHOP_REPORT_TYPES = ['tf2-hud', 'tf2-loadout', 'versecraft-seed'] as const;
+export const WORKSHOP_REPORT_TYPES = ['tf2-hud', 'tf2-loadout', 'versecraft-seed', 'deadlock-build'] as const;
 export type WorkshopReportType = (typeof WORKSHOP_REPORT_TYPES)[number];
 
 export function isWorkshopReportType(type: string): type is WorkshopReportType {
@@ -48,6 +49,8 @@ export const WORKSHOP_READ_PATHS = [
   'lib/versecraft/api/versecraft.seeds.$id.server.ts',
   'lib/versecraft/api/versecraft.seeds.rate.server.ts',
   'lib/versecraft/api/versecraft.seeds.server.ts',
+  'features/deadlock/engine/builds.server.ts',
+  'lib/profile/made.server.ts',
 ] as const satisfies readonly string[];
 
 /** Files that touch the tables without showing a row to anyone but its owner or an admin, each with its real reason. */
@@ -62,7 +65,7 @@ export const WORKSHOP_EXEMPT_PATHS: Readonly<Record<string, string>> = {
  */
 export const WORKSHOP_UNFILTERED_READS: Readonly<Record<string, { calls: number; reason: string }>> = {
   'lib/moderation/workshop-moderation.server.ts': {
-    calls: 3,
+    calls: 4,
     reason:
       "The moderator's queue previews (one read per kind) read a reported item whatever its state (admin only; a removed item is what a moderator reads), and nothing they return is shown to a player.",
   },
@@ -75,5 +78,10 @@ export const WORKSHOP_UNFILTERED_READS: Readonly<Record<string, { calls: number;
     calls: 3,
     reason:
       "findRow returns the whole row and every public path then asks canRead, which refuses a removed row for anyone but its owner; the owner's own loadout count and slug check cannot show a row.",
+  },
+  'features/deadlock/engine/builds.server.ts': {
+    calls: 4,
+    reason:
+      "findRow returns the whole row and every path then asks canRead, which refuses a removed build for anyone but its owner; the owner's own build list and build count, and the slug check, cannot show another member's row.",
   },
 };
