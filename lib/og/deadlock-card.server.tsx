@@ -3,8 +3,8 @@
  * (`/api/og/deadlock-player/$accountId`) and a match (`/api/og/deadlock-match/$matchId`).
  *
  * They keep the tracker's own look, as the full-screen apps do on the site (L8; the med and deeplink cards are the
- * precedent): the patina-green night, parchment ink, brass rules, the RMHLOCK wordmark in Cinzel, every figure in
- * Sofia Sans Extra Condensed, a hero's torn-paper collage behind the words and the hero's painted card cut to the
+ * precedent): the patina-green night, parchment ink, brass rules, the RMHLOCK wordmark in VALVE Oracle, every figure
+ * in VALVE Pulp, a hero's torn-paper collage behind the words and the hero's painted card cut to the
  * game's card frame (`public/sprites/deadlock/frame/`), in brass. Dark only, as the tracker is.
  *
  * What a card says is what its page says, never more: the stack card names the leader the stack page leads with (today
@@ -22,7 +22,7 @@ import satori from '@/lib/og/satori.server';
 import { lruL1 } from '@/lib/cached.server';
 import { orFallback } from '@/lib/errors/settle';
 import { dedupeOgRender, svgToPng } from './render.server';
-import { deadlockFontFaces, OG_FONT_CINZEL, OG_FONT_SOFIA_XC } from './fonts.server';
+import { deadlockFontFaces, OG_FONT_VALVE_ORACLE, OG_FONT_VALVE_PULP } from './fonts.server';
 import { loadOgImage, readImageSource } from './media.server';
 import { truncate } from './shared.server';
 import { ART_BASE, HERO_ART, RANK_ART_TIERS } from '@features/deadlock/engine/art';
@@ -284,7 +284,7 @@ function frame(collage: string | null, children: React.ReactNode[]): React.React
         height: H,
         backgroundColor: P.bg,
         color: P.text,
-        fontFamily: OG_FONT_SOFIA_XC,
+        fontFamily: OG_FONT_VALVE_PULP,
       }}
     >
       {collage ? (
@@ -351,7 +351,7 @@ function topBar(kicker: string): React.ReactElement {
         <div
           style={{
             display: 'flex',
-            fontFamily: OG_FONT_CINZEL,
+            fontFamily: OG_FONT_VALVE_ORACLE,
             fontWeight: 800,
             fontSize: 36,
             letterSpacing: 5,

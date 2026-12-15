@@ -1,13 +1,13 @@
 /**
  * RMH Deadlock tracker: the palette and layout. Deadlock's own look (references in features/deadlock/REFERENCES.md):
  * a patina-green night, parchment ink, brass and one ember stroke, the game's painted hero cards cut on the slant and
- * its torn-paper hero collages behind the lead. Heavy condensed figures and headings in sentence case; Cinzel only in
- * the RMHLOCK wordmark. Dark only: the game's interface has no day mode, and the tracker follows it.
+ * its torn-paper hero collages behind the lead. The game's own faces (app/fonts/deadlock.css): VALVE Oracle for the
+ * wordmark, titles and headings, VALVE Pulp's small caps for figures and labels, long text in the site's body face. Dark only: the game's interface has no day mode, and the tracker follows it.
  *
  * Every colour is a variable in the `.dl-app` block below and nothing else types one. The signal colours are the
  * game's own. Text pairs measured against --dl-panel-2 (the lightest ground text sits on): --dl-text 14.3:1,
  * --dl-muted 7.2:1, --dl-brass 6.8:1, --dl-gold 13.6:1, --dl-win 10.2:1, --dl-souls 12.2:1, --dl-loss 4.7:1,
- * --dl-amber-text 12.2:1, --dl-sapphire 10.1:1, --dl-ember 4.6:1 (kicker text, on --dl-bg 5.5:1); --dl-edge holds
+ * --dl-amber-text 12.2:1, --dl-sapphire 10.1:1, --dl-ember 4.6:1 (on --dl-bg 5.5:1); --dl-edge holds
  * 4.3:1 as a control boundary on --dl-panel.
  *
  * Motion: the lead rises in on arrival, the ember stroke under its number draws once, its figures rise in turn, the W
@@ -57,8 +57,10 @@
   --dl-heat-3: #92703c;
   --dl-heat-4: #c6a269;
 
-  --dl-display: 'Cinzel', 'Trajan Pro', Georgia, serif;
-  --dl-figure: 'Sofia Sans Extra Condensed', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+  /* Titles and headings in VALVE Oracle, figures and labels in VALVE Pulp's small caps, long text in the reader's body
+     face (PP Neue Montreal unless they chose another). */
+  --dl-display: 'VALVE Oracle', 'VALVE Oracle Fallback', Arial, sans-serif;
+  --dl-figure: 'VALVE Pulp', 'VALVE Pulp Fallback', Arial, sans-serif;
 
   /* The app shell's own tokens (toasts, focus), on the same palette. */
   --app-bg: var(--dl-bg);
@@ -205,9 +207,9 @@
 /* ---------------------------------------------------------------- type */
 
 .dl-title {
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(40px, 7vw, 76px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(34px, 5.4vw, 60px);
   line-height: 0.95;
   letter-spacing: -0.005em;
   margin: 0;
@@ -216,12 +218,6 @@
 .dl-title em {
   font-style: normal;
   color: var(--dl-brass);
-}
-.dl-kicker {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--dl-brass);
-  margin: 0 0 8px;
 }
 .dl-lede {
   color: var(--dl-muted);
@@ -234,9 +230,9 @@
   align-items: baseline;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(26px, 3.4vw, 34px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(24px, 3vw, 30px);
   line-height: 1;
   color: var(--dl-text);
   margin: 0 0 16px;
@@ -264,8 +260,10 @@
   font-weight: 500;
   color: var(--dl-muted);
 }
+/* Table numbers stay in the body face, which has tabular digits: VALVE Pulp's are proportional (no tnum), so a column
+   set in it would not line up. Standalone figures use Pulp. */
 .dl-num {
-  font-family: var(--dl-figure);
+  font-family: var(--app-font-body);
   font-variant-numeric: tabular-nums;
 }
 .dl-muted {
@@ -617,9 +615,9 @@ html[data-jelly-motion='still'] .dl-app *::after {
 }
 .dl-briefing__h {
   margin: 20px 0 8px;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: 24px;
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 22px;
   line-height: 1.1;
   color: var(--dl-text);
 }
@@ -923,14 +921,11 @@ html[data-jelly-motion='still'] .dl-app *::after {
   padding-block: 18px;
   border-block: 1px solid var(--dl-rule-2);
 }
-.dl-week-lead .dl-kicker {
-  margin: 0 0 2px;
-}
 .dl-week-lead__name {
   margin: 0;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(30px, 4vw, 40px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(26px, 3.4vw, 34px);
   line-height: 1;
 }
 .dl-week-lead__name a {
@@ -998,7 +993,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
 .dl-roster__row {
   position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1.8fr);
   grid-template-areas:
     'art who stats'
     'art last stats';
@@ -1037,9 +1032,9 @@ html[data-jelly-motion='still'] .dl-app *::after {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: 30px;
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 26px;
   line-height: 1;
   text-decoration: none;
   overflow-wrap: anywhere;
@@ -1092,7 +1087,7 @@ html[data-jelly-motion='still'] .dl-app *::after {
   margin: 2px 0 0;
   font-family: var(--dl-figure);
   font-weight: 700;
-  font-size: 24px;
+  font-size: 20px;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1157,9 +1152,9 @@ html[data-jelly-motion='still'] .dl-app *::after {
   min-height: 44px;
 }
 .dl-bars__name {
-  font-family: var(--dl-figure);
-  font-weight: 700;
-  font-size: 21px;
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 18px;
   text-decoration: none;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1798,9 +1793,9 @@ a.dl-who:hover {
   gap: 20px;
 }
 .dl-profile__name {
-  font-family: var(--dl-figure);
-  font-weight: 800;
-  font-size: clamp(36px, 6vw, 60px);
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: clamp(32px, 5vw, 50px);
   line-height: 1.05;
   margin: 0;
   overflow-wrap: anywhere;
@@ -1879,8 +1874,8 @@ a.dl-record:hover {
   flex-wrap: wrap;
 }
 .dl-team__name {
-  font-family: var(--dl-figure);
-  font-weight: 800;
+  font-family: var(--dl-display);
+  font-weight: 600;
   font-size: 24px;
   color: var(--dl-amber-text);
 }
@@ -1927,8 +1922,8 @@ a.dl-record:hover {
 }
 .dl-empty h2,
 .dl-empty h3 {
-  font-family: var(--dl-figure);
-  font-weight: 800;
+  font-family: var(--dl-display);
+  font-weight: 600;
   font-size: 28px;
   color: var(--dl-text);
   margin: 0 0 8px;

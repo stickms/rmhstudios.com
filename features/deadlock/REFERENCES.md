@@ -13,8 +13,8 @@ copy came from any of the websites. The hero, rank and item pictures are Valve's
   `#70f8c1` (souls), warning red `#ee5945` (losses), enemy `#ff410d` (the kicker), and team one `#d4860b` / `#fbdca0`
   and team two `#4d75c3` / `#bdcbff` for the Hidden King and the Archmother. Each was measured on our panel, and the
   ones under 4.5:1 are used only for rules and fills, never for text (`ui/deadlock.css` header). The same service's
-  `/v1/assets/fonts` lists the game's faces (Radiance, Reaver, Retail). They are Valve's commercial licences, so none is
-  shipped; Cinzel and Sofia Sans Extra Condensed stand in for them.
+  `/v1/assets/fonts` lists the game's faces (Radiance, Reaver, Retail). Those are not shipped; since 2026-12-15 the tracker
+  is set in Valve's VALVE Oracle and VALVE Pulp, whose licence field allows fan art (`app/fonts/CREDITS.md`).
 - [Statlocker](https://statlocker.gg/): took the condensed figure face. Its stats are set in narrow faces (Saira
   Condensed, Rajdhani) so that a row of seven or eight numbers fits a phone without shrinking. That is the reason for
   Sofia Sans Extra Condensed on every figure, label and table cell here, with tabular numerals so columns align. Its

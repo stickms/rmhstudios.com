@@ -608,12 +608,16 @@ describe('FOUC contract: fonts', () => {
     // metric-matched 'Literata Fallback' (design.md section 3), with the two Formula faces and Noto Naskh Arabic beside
     // it; the RMH Research test below holds that contract. The folio sheet's faces stay `optional`
     // (`rmh-research-legacy.css`).
+    // `deadlock.css` is `swap` too (owner, 2026-12-15: under `optional` a first visit kept the fallback for the whole
+    // visit, and Valve's two faces are the tracker's look): each behind a metric-matched fallback; the RMH Deadlock test
+    // below holds that contract.
     const exempt = new Set([
       'choice-rules.css',
       'rmh-capital.css',
       'rmhcalculator.css',
       'deeplink-clinic.css',
       'rmh-research.css',
+      'deadlock.css',
     ]);
     for (const file of readdirSync(dir).filter((f) => f.endsWith('.css') && !exempt.has(f))) {
       const css = readFileSync(join(dir, file), 'utf8');
@@ -836,3 +840,20 @@ function grepRepo(needle: string): string[] {
     .filter((f) => !f.path.startsWith('hooks/') && f.text.includes(needle))
     .map((f) => f.path);
 }
+
+describe('FOUC contract: RMH Deadlock swaps behind metric-matched fallbacks', () => {
+  it('VALVE Oracle and VALVE Pulp are swap, each with a fallback face carrying size and metric overrides', () => {
+    const css = readFileSync(join(REPO, 'app/fonts/deadlock.css'), 'utf8');
+    const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
+    for (const family of ['VALVE Oracle', 'VALVE Pulp']) {
+      const real = faces.filter((f) => new RegExp(`font-family:\\s*'${family}';`).test(f));
+      expect(real.length, `missing ${family}`).toBeGreaterThan(0);
+      for (const face of real) expect(face).toMatch(/font-display:\s*swap;/);
+      const fallback = faces.find((f) => new RegExp(`font-family:\\s*'${family} Fallback';`).test(f));
+      expect(fallback, `missing the ${family} Fallback face`).toBeDefined();
+      expect(fallback).toMatch(/size-adjust:/);
+      expect(fallback).toMatch(/ascent-override:/);
+      expect(fallback).toMatch(/descent-override:/);
+    }
+  });
+});

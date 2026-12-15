@@ -38,7 +38,12 @@ export function DeadlockApp({ children }: { children: ReactNode }) {
               <span className="dl-mark__name">{t('wordmark', { defaultValue: 'RMHLOCK' })}</span>
             </Link>
             <nav className="dl-nav" aria-label={t('nav-label', { defaultValue: 'Tracker' })}>
-              <Link to="/deadlock" aria-current={path === '/deadlock' ? 'page' : undefined}>
+              {/* Exact: the router otherwise marks /deadlock current on every page under it. */}
+              <Link
+                to="/deadlock"
+                activeOptions={{ exact: true }}
+                aria-current={path === '/deadlock' ? 'page' : undefined}
+              >
                 {t('nav-stack', { defaultValue: 'The Stack' })}
               </Link>
               <Link to="/deadlock/stack" aria-current={path === '/deadlock/stack' ? 'page' : undefined}>

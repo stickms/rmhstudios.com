@@ -48,6 +48,7 @@ export function plainColumnErasureOps(userId: string) {
     prisma.ladderReviewTask.updateMany({ where: { resolvedById: userId }, data: { resolvedById: null } }),
     prisma.botWorkerSettings.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
     prisma.deadlockStackMember.updateMany({ where: { addedById: userId }, data: { addedById: null } }),
+    prisma.deadlockSettings.updateMany({ where: { updatedById: userId }, data: { updatedById: null } }),
 
     // RMexcHange: the play-money account stays and names nobody; the per-day volume behind the fee tier goes.
     prisma.exchangeAccount.updateMany({ where: { userId }, data: { userId: null } }),

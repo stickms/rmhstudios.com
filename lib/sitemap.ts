@@ -108,6 +108,12 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     changefreq: 'daily',
     priority: 0.5,
   },
+  // The stack's members: callsigns, bios and records.
+  {
+    loc: '/deadlock/stack',
+    changefreq: 'weekly',
+    priority: 0.4,
+  },
   // Ranked, tournaments, speedruns, wagers and the player leaderboard, one tab each.
   {
     loc: '/compete',

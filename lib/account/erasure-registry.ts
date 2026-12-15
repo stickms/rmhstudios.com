@@ -1828,6 +1828,12 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
     reason:
       'The RMH Stack list in the Deadlock tracker stays; the admin who added a member is nulled (`addedById` is optional; nothing shows it).',
   },
+  DeadlockSettings: {
+    decision: 'deidentify',
+    columns: ['updatedById'],
+    reason:
+      'The Deadlock tracker\'s single settings row (the impact weights) stays; the admin who last saved it is nulled (`updatedById` is optional; nothing shows it).',
+  },
   ExchangeAccount: {
     decision: 'deidentify',
     columns: ['userId'],

@@ -51,6 +51,11 @@ other account, and writes a daily AI briefing on the stack's games.
   custom profile links and bare custom names are read by the shared `lib/steam` (`ids.ts` client-safe,
   `web-api.server.ts` for `ResolveVanityURL` and summaries); a new Steam feature uses it too. The key is in every
   request URL: never log a Steam URL or put one in an error.
+- **Type.** Valve's own faces, from the game (`app/fonts/deadlock.css`, files in `app/fonts/valve/`, recorded in
+  `app/fonts/CREDITS.md`): VALVE Oracle (`--dl-display`) for the wordmark, titles, names and headings, VALVE Pulp's
+  small caps (`--dl-figure`) for figures, labels and buttons, and the site's body face (PP Neue Montreal unless the
+  reader chose another) for long text. Both are preloaded and `swap` behind metric-matched fallbacks. Pulp's digits are
+  proportional, so table numbers (`.dl-num`) stay in the body face. Pages carry no kicker line above the title.
 - **Motion.** Everything that animates is CSS on transform and opacity and runs once, except the souls rising behind
   today's leader: `engine/souls.ts` (pure, tested) drawn by `ui/souls.worker.ts` on an OffscreenCanvas at 30 Hz, started
   and stopped by `ui/useSouls.ts` (off screen, hidden or unfocused tab, Still, reduced motion). The main thread requests

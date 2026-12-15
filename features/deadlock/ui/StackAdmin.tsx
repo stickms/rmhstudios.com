@@ -204,7 +204,6 @@ export function MemberEditor({
   }
 
   const field = (k: keyof typeof saved) => ({
-    id: `${uid}-${k}`,
     className: 'dl-input',
     value: form[k],
     maxLength: PROFILE_LIMITS[k],
@@ -224,7 +223,7 @@ export function MemberEditor({
           <label className="dl-label" htmlFor={`${uid}-displayName`}>
             {t('admin-field-name', { defaultValue: 'Display name' })}
           </label>
-          <input {...field('displayName')} aria-describedby={`${uid}-displayName-help`} />
+          <input {...field('displayName')} id={`${uid}-displayName`} aria-describedby={`${uid}-displayName-help`} />
           <span className="dl-muted dl-editor__count" id={`${uid}-displayName-help`}>
             {id.personaName
               ? t('admin-field-name-help', {
@@ -238,7 +237,7 @@ export function MemberEditor({
           <label className="dl-label" htmlFor={`${uid}-nickname`}>
             {t('admin-field-callsign', { defaultValue: 'Callsign' })}
           </label>
-          <input {...field('nickname')} aria-describedby={`${uid}-nickname-help`} />
+          <input {...field('nickname')} id={`${uid}-nickname`} aria-describedby={`${uid}-nickname-help`} />
           <span className="dl-muted dl-editor__count" id={`${uid}-nickname-help`}>
             {t('admin-field-callsign-help', { defaultValue: 'Shown under the name, like “The Hammer”.' })}
           </span>
@@ -247,7 +246,7 @@ export function MemberEditor({
           <label className="dl-label" htmlFor={`${uid}-bio`}>
             {t('admin-field-bio', { defaultValue: 'Bio' })}
           </label>
-          <textarea {...field('bio')} className="dl-input dl-textarea" rows={2} />
+          <textarea {...field('bio')} id={`${uid}-bio`} className="dl-input dl-textarea" rows={2} />
           <span className="dl-muted dl-editor__count" aria-live="polite">
             {t('admin-field-left', {
               defaultValue: '{{n}} characters left',
@@ -377,6 +376,7 @@ export function WeightsPanel({ weights }: { weights: ModeWeights }) {
               </label>
               <input
                 id={`${uid}-${m}`}
+                name={`weight-${m}`}
                 className="dl-input"
                 type="number"
                 inputMode="decimal"

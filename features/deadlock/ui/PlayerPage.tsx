@@ -226,11 +226,6 @@ function ProfileHeader({ report }: { report: PlayerReport }) {
     <section className="dl-hero dl-rise dl-profile" aria-labelledby="dl-player-name">
       <Avatar src={id.avatar} name={id.name} size="lg" />
       <div style={{ minWidth: 0 }}>
-        <p className="dl-kicker">
-          {id.isStack
-            ? t('player-kicker-stack', { defaultValue: 'RMH Stack member' })
-            : t('player-kicker-live', { defaultValue: 'Player lookup' })}
-        </p>
         <h1 className="dl-profile__name" id="dl-player-name">
           {id.name}
         </h1>
@@ -238,6 +233,7 @@ function ProfileHeader({ report }: { report: PlayerReport }) {
         {id.bio && <p className="dl-profile__bio">{id.bio}</p>}
         <div className="dl-profile__meta">
           <RankBadge badge={id.rankBadge} />
+          {id.isStack && <span>{t('tag-stack', { defaultValue: 'RMH Stack' })}</span>}
           {id.personaName && id.personaName !== id.name && (
             <span>{t('player-steam-name', { defaultValue: 'Steam name {{name}}', name: id.personaName })}</span>
           )}

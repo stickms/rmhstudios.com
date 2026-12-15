@@ -38,8 +38,6 @@ export function StackPage() {
 
   return (
     <>
-      <p className="dl-kicker">{t('stack-kicker-2', { defaultValue: 'The RMH Stack in Deadlock' })}</p>
-
       {q.isPending && <Loading rows={2} />}
       {q.isError && <ErrorPanel error={q.error} onRetry={() => void q.refetch()} />}
 
@@ -280,15 +278,14 @@ function WeekLead({ overview }: { overview: StackOverview }) {
     <section className="dl-week-lead dl-rise" style={{ ['--i' as string]: 1 }} aria-labelledby="dl-week-lead">
       <HeroPortrait heroId={leader.topHeroes[0]?.heroId ?? null} size="md" />
       <div className="dl-week-lead__text">
-        <p className="dl-kicker">{t('week-kicker', { defaultValue: 'Leading the week' })}</p>
         <h2 className="dl-week-lead__name" id="dl-week-lead">
           <Link to="/deadlock/player/$accountId" params={{ accountId: String(leader.identity.accountId) }}>
             {leader.identity.name}
           </Link>
         </h2>
         <p className="dl-week-lead__line">
-          {t('week-line', {
-            defaultValue: '{{value}} {{unit}}, {{w}} and {{l}} over {{n}} games, impact {{r}}.',
+          {t('week-line-lead', {
+            defaultValue: 'Leads the week with {{value}} {{unit}}, {{w}} and {{l}} over {{n}} games, impact {{r}}.',
             value: fig.value,
             unit: fig.unit,
             w: f.int(ls.wins),

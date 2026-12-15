@@ -25,7 +25,6 @@ export function StackRosterPage() {
 
   return (
     <>
-      <p className="dl-kicker">{t('stack-kicker-2', { defaultValue: 'The RMH Stack in Deadlock' })}</p>
       <h1 className="dl-title dl-roster-page__title">
         {isAdmin
           ? t('members-title-admin', { defaultValue: 'Edit the stack' })
