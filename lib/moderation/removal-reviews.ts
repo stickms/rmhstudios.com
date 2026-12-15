@@ -24,6 +24,7 @@ export const REVERSIBLE_REMOVAL_TYPES = [
   'tf2-hud',
   'tf2-loadout',
   'versecraft-seed',
+  'deadlock-build',
 ] as const;
 
 export type ReversibleRemovalType = (typeof REVERSIBLE_REMOVAL_TYPES)[number];
@@ -40,6 +41,7 @@ const RESTORE_LEAVES_OFF: ReadonlySet<string> = new Set<ReversibleRemovalType>([
   'rmhbox-pack',
   'tf2-hud',
   'tf2-loadout',
+  'deadlock-build',
 ]);
 
 /** Whether a restored item of this type waits for its owner to publish it again. */

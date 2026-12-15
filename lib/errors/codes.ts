@@ -1002,6 +1002,36 @@ export const ERROR_CODES = {
     i18n: 'errors:deadlockStackFull',
     text: 'The RMH Stack is full. Remove a member first.',
   },
+  DEADLOCK_BUILD_NO_HERO: {
+    http: 400,
+    i18n: 'errors:deadlockBuildNoHero',
+    text: 'Pick a hero for the build.',
+  },
+  DEADLOCK_BUILD_NO_NAME: {
+    http: 400,
+    i18n: 'errors:deadlockBuildNoName',
+    text: 'Give the build a name.',
+  },
+  DEADLOCK_BUILD_NO_ITEMS: {
+    http: 400,
+    i18n: 'errors:deadlockBuildNoItems',
+    text: 'Add at least one item to the build.',
+  },
+  DEADLOCK_BUILD_LIMIT: {
+    http: 409,
+    i18n: 'errors:deadlockBuildLimit',
+    text: 'You have {{max}} builds, the most one member can keep. Delete one to make another.',
+  },
+  DEADLOCK_BUILD_IMPORT_UNREADABLE: {
+    http: 400,
+    i18n: 'errors:deadlockBuildImportUnreadable',
+    text: 'Paste an in-game build id, a share code or a link to a build here.',
+  },
+  DEADLOCK_BUILD_NOT_FOUND: {
+    http: 404,
+    i18n: 'errors:deadlockBuildNotFound',
+    text: 'No build matches that. An in-game build may be private or deleted.',
+  },
   // --- med schools tracker (phase 4) ----------------------------------------------
   MEDSCHOOLS_SHARING_UNAVAILABLE: {
     http: 503,

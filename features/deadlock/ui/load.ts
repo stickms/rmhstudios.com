@@ -6,7 +6,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { DEFAULT_META_FILTERS } from '@features/deadlock/engine/meta';
-import { assetsQuery, heroesQuery, patchesQuery, stackQuery } from './queries';
+import { assetsQuery, heroesQuery, memberBuildQuery, patchesQuery, stackQuery } from './queries';
 
 /** The stack page: the overview and the picture list, together. */
 export async function loadStack(queryClient: QueryClient): Promise<void> {
@@ -47,4 +47,33 @@ export async function loadHero(queryClient: QueryClient, heroId: string): Promis
   await prefetchRouteQuery(queryClient, assetsQuery());
   const name = queryClient.getQueryData(assetsQuery().queryKey)?.heroes[Number(heroId)]?.name;
   return name ? { name } : undefined;
+}
+
+/** What a member build's page head needs: its name, hero and who may see it. */
+export interface MemberBuildHead {
+  name: string;
+  hero: string;
+  ownerName: string;
+  shared: boolean;
+}
+
+/**
+ * A member build's page: the picture list, and the build as the reader may see it (the server reads it with the page
+ * request's cookie, so an owner's private build has its title too). A build the reader may not see leaves the head
+ * generic and the page says so.
+ */
+export async function loadMemberBuild(queryClient: QueryClient, slug: string): Promise<MemberBuildHead | undefined> {
+  await prefetchRouteQuery(queryClient, assetsQuery());
+  if (!/^[a-z0-9]{6,16}$/.test(slug)) return undefined;
+  // A database read, quick on both sides: awaited, so a client navigation gets the title too.
+  await prefetchRouteQuery(queryClient, memberBuildQuery(slug));
+  const build = queryClient.getQueryData(memberBuildQuery(slug).queryKey);
+  if (!build) return undefined;
+  const hero = queryClient.getQueryData(assetsQuery().queryKey)?.heroes[build.heroId]?.name ?? 'Deadlock';
+  return {
+    name: build.name,
+    hero,
+    ownerName: build.owner.name,
+    shared: build.visibility === 'PUBLIC' && !build.removed,
+  };
 }

@@ -2,9 +2,11 @@
 import { endpoint } from '@/lib/contract/endpoint';
 import type { ModeWeights } from './impact';
 import type {
+  AbilityInfo,
   BuildLanguage,
   BuildPage,
   BuildSort,
+  HeroBuild,
   HeroDetail,
   HeroMetaBoard,
   ItemMetaBoard,
@@ -15,6 +17,8 @@ import type {
   RankBracket,
   RankShare,
 } from './meta';
+import type { BuildDraft, BuildVisibility, MemberBuild, MemberBuildPage, MemberBuildSummary } from './build';
+import type { AdvisorAnswer, AdvisorTurn } from './advisor';
 import type { Briefing, DeadlockAssets, LookupHit, MatchBoard, MatchLine, PlayerReport, StackOverview } from './types';
 
 export type MatchFilterParam = 'all' | 'matchmade' | 'ranked' | 'unranked' | 'private';
@@ -157,4 +161,101 @@ export const deadlockLeaderboardApi = endpoint<{
 export const deadlockPatchesApi = endpoint<{ res: { notes: PatchNote[] } }>()({
   method: 'GET',
   path: '/api/deadlock/patches',
+});
+
+/* ------------------------------------------------------------------ */
+/*  Members' builds and the build advisor                              */
+/* ------------------------------------------------------------------ */
+
+export type CommunitySort = 'top' | 'new';
+
+export const deadlockCommunityBuildsApi = endpoint<{
+  query: {
+    hero?: number | undefined;
+    sort?: CommunitySort | undefined;
+    q?: string | undefined;
+    author?: string | undefined;
+    start?: number | undefined;
+  };
+  res: MemberBuildPage;
+}>()({
+  method: 'GET',
+  path: '/api/deadlock/community-builds',
+});
+
+export interface MyBuilds {
+  mine: MemberBuildSummary[];
+  saved: MemberBuildSummary[];
+  /** The member's Deadlock account, when a Steam sign-in is linked to their RMH account. */
+  accountId: number | null;
+}
+
+export const deadlockMyBuildsApi = endpoint<{ res: MyBuilds }>()({
+  method: 'GET',
+  path: '/api/deadlock/my-builds',
+});
+
+export const deadlockCreateBuildApi = endpoint<{
+  body: { draft: BuildDraft; visibility?: BuildVisibility | undefined; source?: 'site' | 'advisor' | undefined };
+  res: MemberBuild;
+}>()({
+  method: 'POST',
+  path: '/api/deadlock/my-builds',
+});
+
+export const deadlockImportBuildApi = endpoint<{ body: { input: string }; res: MemberBuild }>()({
+  method: 'POST',
+  path: '/api/deadlock/my-builds/import',
+});
+
+export const deadlockGameBuildsApi = endpoint<{ res: { accountId: number | null; builds: HeroBuild[] } }>()({
+  method: 'GET',
+  path: '/api/deadlock/my-builds/game',
+});
+
+export const deadlockMemberBuildApi = endpoint<{ res: MemberBuild }>()({
+  method: 'GET',
+  path: '/api/deadlock/member-builds/$slug',
+});
+
+export const deadlockUpdateBuildApi = endpoint<{
+  body: { draft?: BuildDraft | undefined; visibility?: BuildVisibility | undefined };
+  res: MemberBuild;
+}>()({
+  method: 'PATCH',
+  path: '/api/deadlock/member-builds/$slug',
+});
+
+export const deadlockDeleteBuildApi = endpoint<{ res: { ok: true } }>()({
+  method: 'DELETE',
+  path: '/api/deadlock/member-builds/$slug',
+});
+
+export const deadlockForkBuildApi = endpoint<{ res: MemberBuild }>()({
+  method: 'POST',
+  path: '/api/deadlock/member-builds/$slug/fork',
+});
+
+export const deadlockSaveBuildApi = endpoint<{ res: { saved: boolean; saveCount: number } }>()({
+  method: 'POST',
+  path: '/api/deadlock/member-builds/$slug/save',
+});
+
+/** A hero's four abilities, slot 1 to 4, for the build editor and a build's ability order. */
+export const deadlockAbilitiesApi = endpoint<{ res: AbilityInfo[] }>()({
+  method: 'GET',
+  path: '/api/deadlock/heroes/$heroId/abilities',
+});
+
+export const deadlockAdvisorApi = endpoint<{
+  body: {
+    question: string;
+    heroId?: number | undefined;
+    history?: AdvisorTurn[] | undefined;
+    locale?: string | undefined;
+  };
+  res: AdvisorAnswer;
+}>()({
+  method: 'POST',
+  path: '/api/deadlock/advisor',
 });

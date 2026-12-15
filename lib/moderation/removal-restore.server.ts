@@ -64,6 +64,10 @@ export async function restoreRemovedItem(db: Db, type: ReversibleRemovalType, id
       const done = await db.versecraftSeedListing.updateMany({ where: stamped, data: cleared });
       return done.count === 1;
     }
+    case 'deadlock-build': {
+      const done = await db.deadlockBuild.updateMany({ where: stamped, data: cleared });
+      return done.count === 1;
+    }
   }
 }
 
@@ -87,7 +91,7 @@ export async function removedItemTitles(
   const out = new Map<string, string>();
   const idsOf = (type: string): string[] => targets.filter((t) => t.entityType === type).map((t) => t.entityId);
   const key = (type: string, id: string): string => `${type}:${id}`;
-  const [decks, personas, listings, packs, guides, huds, loadouts, seeds] = await Promise.all([
+  const [decks, personas, listings, packs, guides, huds, loadouts, seeds, deadlockBuilds] = await Promise.all([
     idsOf('study-deck').length
       ? prisma.flashcardDeck.findMany({
           where: { id: { in: idsOf('study-deck') }, ...(authorId ? { userId: authorId } : {}) },
@@ -136,6 +140,12 @@ export async function removedItemTitles(
           select: { id: true, title: true },
         })
       : [],
+    idsOf('deadlock-build').length
+      ? prisma.deadlockBuild.findMany({
+          where: { id: { in: idsOf('deadlock-build') }, ...(authorId ? { ownerId: authorId } : {}) },
+          select: { id: true, name: true },
+        })
+      : [],
   ]);
   for (const r of decks) out.set(key('study-deck', r.id), r.title);
   for (const r of personas) out.set(key('persona', r.id), r.name);
@@ -145,5 +155,6 @@ export async function removedItemTitles(
   for (const r of huds) out.set(key('tf2-hud', r.id), r.title);
   for (const r of loadouts) out.set(key('tf2-loadout', r.id), r.title);
   for (const r of seeds) out.set(key('versecraft-seed', r.id), r.title);
+  for (const r of deadlockBuilds) out.set(key('deadlock-build', r.id), r.name);
   return out;
 }

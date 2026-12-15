@@ -1,5 +1,5 @@
 /**
- * Reports of a TF2 HUD, a TF2 loadout and a Versecraft story (sprint 15, feature 04), server half. The types, the
+ * Reports of a TF2 HUD, a TF2 loadout, a Versecraft story (sprint 15, feature 04) and a Deadlock build, server half. The types, the
  * registry of readers and the account filter are in `lib/moderation/workshop-moderation.ts`.
  *
  * - `workshopReportAuthor`: whose item a report is about, `null` for anything a member may not report (missing, a
@@ -40,6 +40,13 @@ export async function workshopReportAuthor(type: WorkshopReportType, id: string)
       });
       return row && !row.moderatedAt ? row.authorId : null;
     }
+    case 'deadlock-build': {
+      const row = await prisma.deadlockBuild.findUnique({
+        where: { id },
+        select: { ownerId: true, visibility: true, moderatedAt: true },
+      });
+      return row && row.visibility !== 'PRIVATE' && !row.moderatedAt ? row.ownerId : null;
+    }
   }
 }
 
@@ -71,6 +78,13 @@ export async function takeDownWorkshopItem(
       });
       return done.count === 1;
     }
+    case 'deadlock-build': {
+      const done = await prisma.deadlockBuild.updateMany({
+        where: { id, moderatedAt: null },
+        data: { moderatedAt: now, visibility: 'PRIVATE' },
+      });
+      return done.count === 1;
+    }
   }
 }
 
@@ -78,6 +92,7 @@ const KIND_LABEL: Record<WorkshopReportType, string> = {
   'tf2-hud': 'TF2 HUD',
   'tf2-loadout': 'TF2 loadout',
   'versecraft-seed': 'Versecraft story',
+  'deadlock-build': 'Deadlock build',
 };
 
 function previewLine(
@@ -96,7 +111,8 @@ export async function workshopPreviews(
   const hudIds = byType['tf2-hud'] ?? [];
   const loadoutIds = byType['tf2-loadout'] ?? [];
   const seedIds = byType['versecraft-seed'] ?? [];
-  const [huds, loadouts, seeds] = await Promise.all([
+  const buildIds = byType['deadlock-build'] ?? [];
+  const [huds, loadouts, seeds, builds] = await Promise.all([
     hudIds.length
       ? prisma.tf2Hud.findMany({
           where: { id: { in: [...hudIds] } },
@@ -115,6 +131,12 @@ export async function workshopPreviews(
           select: { id: true, title: true, author: { select: userDisplaySelect } },
         })
       : [],
+    buildIds.length
+      ? prisma.deadlockBuild.findMany({
+          where: { id: { in: [...buildIds] } },
+          select: { id: true, name: true, description: true, visibility: true, owner: { select: userDisplaySelect } },
+        })
+      : [],
   ]);
   for (const r of huds) {
     out.set(`tf2-hud:${r.id}`, previewLine('tf2-hud', { ...r, author: resolveUser(r.owner).name ?? 'Unknown' }));
@@ -129,6 +151,12 @@ export async function workshopPreviews(
     out.set(
       `versecraft-seed:${r.id}`,
       previewLine('versecraft-seed', { ...r, author: resolveUser(r.author).name ?? 'Unknown' }),
+    );
+  }
+  for (const r of builds) {
+    out.set(
+      `deadlock-build:${r.id}`,
+      previewLine('deadlock-build', { ...r, title: r.name, author: resolveUser(r.owner).name ?? 'Unknown' }),
     );
   }
   return out;
@@ -155,9 +183,10 @@ export async function workshopTargets(
   const hudIds = byType['tf2-hud'] ?? [];
   const loadoutIds = byType['tf2-loadout'] ?? [];
   const seedIds = byType['versecraft-seed'] ?? [];
+  const buildIds = byType['deadlock-build'] ?? [];
   const notBanned = notBannedWhere(now);
   const hidden = [...hiddenAuthorIds];
-  const [huds, loadouts, seeds] = await Promise.all([
+  const [huds, loadouts, seeds, builds] = await Promise.all([
     hudIds.length
       ? prisma.tf2Hud.findMany({
           where: {
@@ -188,6 +217,18 @@ export async function workshopTargets(
           select: { id: true, title: true },
         })
       : [],
+    buildIds.length
+      ? prisma.deadlockBuild.findMany({
+          where: {
+            id: { in: [...buildIds] },
+            moderatedAt: null,
+            visibility: { not: 'PRIVATE' },
+            ownerId: { notIn: hidden },
+            owner: notBanned,
+          },
+          select: { id: true, slug: true, name: true },
+        })
+      : [],
   ]);
   return [
     ...huds.map((r) => ({
@@ -203,5 +244,11 @@ export async function workshopTargets(
       href: `/tf2/loadout/l/${r.slug}`,
     })),
     ...seeds.map((r) => ({ type: 'versecraft-seed' as const, id: r.id, title: r.title, href: null })),
+    ...builds.map((r) => ({
+      type: 'deadlock-build' as const,
+      id: r.id,
+      title: r.name,
+      href: `/deadlock/b/${r.slug}`,
+    })),
   ];
 }

@@ -251,7 +251,12 @@ export async function takedownReportedContent(entityType: string, entityId: stri
 
   // Sprint 15 (docs/autonomous/sprint-15/plan.md §Anchors)
   // s15-04 workshop-reports
-  if (entityType === 'tf2-hud' || entityType === 'tf2-loadout' || entityType === 'versecraft-seed') {
+  if (
+    entityType === 'tf2-hud' ||
+    entityType === 'tf2-loadout' ||
+    entityType === 'versecraft-seed' ||
+    entityType === 'deadlock-build'
+  ) {
     // s15-04: stamp `moderatedAt` (a HUD or a loadout is made private in the same write). Idempotent. A HUD's
     // content-addressed blobs and a story's world are left alone: other HUDs and other players' saves may use them.
     await (await import('@/lib/moderation/workshop-moderation.server')).takeDownWorkshopItem(entityType, entityId, now);
@@ -774,12 +779,16 @@ async function previewsFor(targets: readonly DecideTarget[]): Promise<Map<string
     // Sprint 15 (docs/autonomous/sprint-15/plan.md §Anchors)
     // s15-04 workshop-reports
     // The kind, title, author and text of each reported HUD, loadout or story, whatever its state.
-    idsOf('tf2-hud').length || idsOf('tf2-loadout').length || idsOf('versecraft-seed').length
+    idsOf('tf2-hud').length ||
+    idsOf('tf2-loadout').length ||
+    idsOf('versecraft-seed').length ||
+    idsOf('deadlock-build').length
       ? (await import('@/lib/moderation/workshop-moderation.server'))
           .workshopPreviews({
             'tf2-hud': idsOf('tf2-hud'),
             'tf2-loadout': idsOf('tf2-loadout'),
             'versecraft-seed': idsOf('versecraft-seed'),
+            'deadlock-build': idsOf('deadlock-build'),
           })
           .then((texts) => {
             for (const [key, text] of texts) {

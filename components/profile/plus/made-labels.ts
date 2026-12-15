@@ -13,10 +13,11 @@ export function madeKindLabels(t: TFunction): Record<MadeKind, string> {
     deck: t('kind-deck', { ns: 'profile-made', defaultValue: 'Deck' }),
     chart: t('kind-chart', { ns: 'profile-made', defaultValue: 'Slice It chart' }),
     build: t('kind-build', { ns: 'profile-made', defaultValue: 'Build' }),
+    'deadlock-build': t('kind-deadlock-build', { ns: 'profile-made', defaultValue: 'Deadlock build' }),
   };
 }
 
-/** A row's one figure as text: plays, cards, releases, or a chart's tier. */
+/** A row's one figure as text: plays, cards, releases, saves, or a chart's tier. */
 export function madeFigureText(t: TFunction, figure: MadeFigure): string {
   const count = typeof figure.value === 'number' ? figure.value : 0;
   switch (figure.unit) {
@@ -26,6 +27,8 @@ export function madeFigureText(t: TFunction, figure: MadeFigure): string {
       return t('figure-cards', { ns: 'profile-made', count, defaultValue: '{{count}} cards' });
     case 'releases':
       return t('figure-releases', { ns: 'profile-made', count, defaultValue: '{{count}} releases' });
+    case 'saves':
+      return t('figure-saves', { ns: 'profile-made', count, defaultValue: '{{count}} saves' });
     case 'difficulty':
       switch (figure.value) {
         case 'easy':

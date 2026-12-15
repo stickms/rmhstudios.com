@@ -347,8 +347,9 @@ async function targetsFor(viewerId: string, rows: Row[]): Promise<Map<string, Re
     'tf2-hud': ids(rows, 'tf2-hud'),
     'tf2-loadout': ids(rows, 'tf2-loadout'),
     'versecraft-seed': ids(rows, 'versecraft-seed'),
+    'deadlock-build': ids(rows, 'deadlock-build'),
   };
-  if (workshopIds['tf2-hud'].length || workshopIds['tf2-loadout'].length || workshopIds['versecraft-seed'].length) {
+  if (Object.values(workshopIds).some((list) => list.length > 0)) {
     const hiddenAuthors = [...new Set(await getBlockedAuthorIds(viewerId))];
     const items = await (
       await import('@/lib/moderation/workshop-moderation.server')
@@ -439,6 +440,7 @@ const LOOKED_UP: ReadonlySet<string> = new Set([
   'tf2-hud',
   'tf2-loadout',
   'versecraft-seed',
+  'deadlock-build',
 
   // s15-05 prediction-comments
   'prediction-comment',

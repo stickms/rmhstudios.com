@@ -54,6 +54,7 @@ vi.mock('@/lib/prisma.server', () => ({
     flashcardDeck: table('flashcardDeck'),
     chart: table('chart'),
     userBuild: table('userBuild'),
+    deadlockBuild: table('deadlockBuild'),
   },
 }));
 
@@ -169,6 +170,44 @@ function seed() {
         _count: { versions: 0 },
       },
     ],
+    deadlockBuild: [
+      {
+        id: 'dl-pub',
+        ownerId: ME,
+        slug: 'abc123xyz',
+        name: 'Spirit Bebop',
+        visibility: 'PUBLIC',
+        moderatedAt: null,
+        saveCount: 5,
+      },
+      {
+        id: 'dl-unlisted',
+        ownerId: ME,
+        slug: 'unl123xyz',
+        name: 'Link',
+        visibility: 'UNLISTED',
+        moderatedAt: null,
+        saveCount: 0,
+      },
+      {
+        id: 'dl-private',
+        ownerId: ME,
+        slug: 'prv123xyz',
+        name: 'Mine',
+        visibility: 'PRIVATE',
+        moderatedAt: null,
+        saveCount: 0,
+      },
+      {
+        id: 'dl-removed',
+        ownerId: ME,
+        slug: 'rem123xyz',
+        name: 'Gone',
+        visibility: 'PUBLIC',
+        moderatedAt: new Date(),
+        saveCount: 9,
+      },
+    ],
   };
 }
 
@@ -179,7 +218,7 @@ describe('madeBy visibility', () => {
 
   it('lists published grids, a board, a public deck, charts and a public build, linked, with one figure each', async () => {
     const items = (await madeBy(ME, VISITOR, MADE_KINDS)) ?? [];
-    expect(ids(items)).toEqual(['b-pub', 'c-pub', 'c-ranked', 'd-pub', 'g-pub-1', 'g-pub-2', 'u-pub'].sort());
+    expect(ids(items)).toEqual(['b-pub', 'c-pub', 'c-ranked', 'd-pub', 'dl-pub', 'g-pub-1', 'g-pub-2', 'u-pub'].sort());
     const by = (id: string) => items.find((i) => i.id === id);
     expect(by('g-pub-1')).toEqual({
       kind: 'connections',
@@ -193,6 +232,12 @@ describe('madeBy visibility', () => {
     expect(by('c-pub')).toMatchObject({ title: 'Song A', figure: { unit: 'difficulty', value: 'hard' } });
     expect(by('c-pub')?.href).toBe('/slice-it?q=Song%20A');
     expect(by('u-pub')).toMatchObject({ href: '/builds/my-build', figure: { unit: 'releases', value: 3 } });
+    expect(by('dl-pub')).toMatchObject({
+      kind: 'deadlock-build',
+      title: 'Spirit Bebop',
+      href: '/deadlock/b/abc123xyz',
+      figure: { unit: 'saves', value: 5 },
+    });
   });
 
   it('never lists a draft grid', async () => {
@@ -210,6 +255,9 @@ describe('madeBy visibility', () => {
   });
   it('never lists an UNLISTED, PRIVATE or unpublished build', async () => {
     expect(ids(await madeBy(ME, VISITOR, ['build']))).toEqual(['u-pub']);
+  });
+  it('never lists an UNLISTED, PRIVATE or removed Deadlock build', async () => {
+    expect(ids(await madeBy(ME, VISITOR, ['deadlock-build']))).toEqual(['dl-pub']);
   });
   it('shows the owner the same list, never their drafts', async () => {
     const own = ids(await madeBy(ME, ME, MADE_KINDS));
@@ -231,7 +279,7 @@ describe('madeBy refusals', () => {
     db.tables.userBlock = [{ blockerId: VISITOR, blockedId: ME }];
     expect(await madeBy(ME, VISITOR, MADE_KINDS)).toBeNull();
   });
-  it('does not run the five queries for a refused viewer', async () => {
+  it('does not run the six queries for a refused viewer', async () => {
     db.tables.userBlock = [{ blockerId: ME, blockedId: VISITOR }];
     await madeBy(ME, VISITOR, MADE_KINDS);
     expect(db.calls).toEqual({});
@@ -271,6 +319,7 @@ describe('madeBy kinds and the cap', () => {
       flashcardDeck: 4,
       chart: 4,
       userBuild: 4,
+      deadlockBuild: 4,
     });
     expect(Object.values(db.calls).every((n) => n === 1)).toBe(true);
   });

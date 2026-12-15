@@ -448,6 +448,15 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
     decision: 'keep',
     reason: "Rule 4: the coin ledger, payouts, purchases and stakes stay for accounting and the other party's record.",
   },
+  DeadlockBuild: {
+    decision: 'keep',
+    reason: 'Rule 3: published content others use (a link, a save, a copy) stays under "Deleted user".',
+  },
+  DeadlockBuildSave: {
+    decision: 'keep',
+    reason:
+      "Rule 2: the member's bookmark of someone else's build, shown to others only as the build's save count; the row is needed for that count's integrity.",
+  },
   DeckEditor: {
     decision: 'erase',
     scope:
@@ -1018,8 +1027,14 @@ export const ERASURE_REGISTRY: Record<string, ErasureEntry> = {
   MusicShare: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   MusicSocial: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   MusicSongBest: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
-  MusicSong: { decision: 'erase', reason: 'A member\'s own songs are theirs: erased with the account (owner decision Q4).' },
-  MusicFolder: { decision: 'erase', reason: 'A member\'s own folders are theirs: erased with the account (owner decision Q4).' },
+  MusicSong: {
+    decision: 'erase',
+    reason: "A member's own songs are theirs: erased with the account (owner decision Q4).",
+  },
+  MusicFolder: {
+    decision: 'erase',
+    reason: "A member's own folders are theirs: erased with the account (owner decision Q4).",
+  },
   MusicSprintBest: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   MusicSprintDaily: { decision: 'erase', reason: 'Every RMH Music learning table (owner decision Q4).' },
   NdwLivery: {
@@ -1832,7 +1847,7 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
     decision: 'deidentify',
     columns: ['updatedById'],
     reason:
-      'The Deadlock tracker\'s single settings row (the impact weights) stays; the admin who last saved it is nulled (`updatedById` is optional; nothing shows it).',
+      "The Deadlock tracker's single settings row (the impact weights) stays; the admin who last saved it is nulled (`updatedById` is optional; nothing shows it).",
   },
   ExchangeAccount: {
     decision: 'deidentify',
@@ -1950,7 +1965,7 @@ export const PLAIN_MEMBER_COLUMNS: Record<string, PlainMemberEntry> = {
     decision: 'not-member',
     columns: ['authorId'],
     reason:
-      "An OpenAlex author id (`A…`, a researcher in the scholarly record), not a site account: the row is the r-index RMH Research measured from public citation data, and holds nothing about who asked for it.",
+      'An OpenAlex author id (`A…`, a researcher in the scholarly record), not a site account: the row is the r-index RMH Research measured from public citation data, and holds nothing about who asked for it.',
   },
   RMHboxMatch: {
     decision: 'deidentify',

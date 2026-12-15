@@ -363,19 +363,28 @@ import { route as r_lib_daily_puzzles_api_daily_puzzles_results } from '@/lib/da
 import { route as r_lib_daily_puzzles_api_daily_puzzles_score } from '@/lib/daily-puzzles/api/daily-puzzles.score.server';
 import { route as r_lib_daily_puzzles_api_daily_puzzles_stats } from '@/lib/daily-puzzles/api/daily-puzzles.stats.server';
 import { route as r_lib_datacenter_api_datacenter_compute } from '@/lib/datacenter/api/datacenter.compute.server';
+import { route as r_features_deadlock_api_deadlock_advisor } from '@/features/deadlock/api/deadlock.advisor.server';
 import { route as r_features_deadlock_api_deadlock_assets } from '@/features/deadlock/api/deadlock.assets.server';
 import { route as r_features_deadlock_api_deadlock_briefing } from '@/features/deadlock/api/deadlock.briefing.server';
 import { route as r_features_deadlock_api_deadlock_builds } from '@/features/deadlock/api/deadlock.builds.server';
+import { route as r_features_deadlock_api_deadlock_community_builds } from '@/features/deadlock/api/deadlock.community-builds.server';
 import { route as r_features_deadlock_api_deadlock_heroes } from '@/features/deadlock/api/deadlock.heroes.server';
 import { route as r_features_deadlock_api_deadlock_heroes_heroId } from '@/features/deadlock/api/deadlock.heroes.$heroId.server';
+import { route as r_features_deadlock_api_deadlock_heroes_heroId_abilities } from '@/features/deadlock/api/deadlock.heroes.$heroId.abilities.server';
 import { route as r_features_deadlock_api_deadlock_img } from '@/features/deadlock/api/deadlock.img.server';
 import { route as r_features_deadlock_api_deadlock_items } from '@/features/deadlock/api/deadlock.items.server';
 import { route as r_features_deadlock_api_deadlock_leaderboard } from '@/features/deadlock/api/deadlock.leaderboard.server';
 import { route as r_features_deadlock_api_deadlock_lookup } from '@/features/deadlock/api/deadlock.lookup.server';
 import { route as r_features_deadlock_api_deadlock_matches_matchId } from '@/features/deadlock/api/deadlock.matches.$matchId.server';
+import { route as r_features_deadlock_api_deadlock_member_builds_slug } from '@/features/deadlock/api/deadlock.member-builds.$slug.server';
+import { route as r_features_deadlock_api_deadlock_member_builds_slug_fork } from '@/features/deadlock/api/deadlock.member-builds.$slug.fork.server';
+import { route as r_features_deadlock_api_deadlock_member_builds_slug_save } from '@/features/deadlock/api/deadlock.member-builds.$slug.save.server';
 import { route as r_features_deadlock_api_deadlock_members } from '@/features/deadlock/api/deadlock.members.server';
 import { route as r_features_deadlock_api_deadlock_members_accountId } from '@/features/deadlock/api/deadlock.members.$accountId.server';
 import { route as r_features_deadlock_api_deadlock_members_accountId_sync } from '@/features/deadlock/api/deadlock.members.$accountId.sync.server';
+import { route as r_features_deadlock_api_deadlock_my_builds } from '@/features/deadlock/api/deadlock.my-builds.server';
+import { route as r_features_deadlock_api_deadlock_my_builds_game } from '@/features/deadlock/api/deadlock.my-builds.game.server';
+import { route as r_features_deadlock_api_deadlock_my_builds_import } from '@/features/deadlock/api/deadlock.my-builds.import.server';
 import { route as r_features_deadlock_api_deadlock_patches } from '@/features/deadlock/api/deadlock.patches.server';
 import { route as r_features_deadlock_api_deadlock_players_accountId } from '@/features/deadlock/api/deadlock.players.$accountId.server';
 import { route as r_features_deadlock_api_deadlock_players_accountId_matches } from '@/features/deadlock/api/deadlock.players.$accountId.matches.server';
@@ -1700,19 +1709,28 @@ const API_ROUTES_D: readonly ApiRoute[] = [
   r_lib_daily_puzzles_api_daily_puzzles_score, // /api/daily-puzzles/score
   r_lib_daily_puzzles_api_daily_puzzles_stats, // /api/daily-puzzles/stats
   r_lib_datacenter_api_datacenter_compute, // /api/datacenter/compute
+  r_features_deadlock_api_deadlock_advisor, // /api/deadlock/advisor
   r_features_deadlock_api_deadlock_assets, // /api/deadlock/assets
   r_features_deadlock_api_deadlock_briefing, // /api/deadlock/briefing
   r_features_deadlock_api_deadlock_builds, // /api/deadlock/builds
+  r_features_deadlock_api_deadlock_community_builds, // /api/deadlock/community-builds
   r_features_deadlock_api_deadlock_heroes, // /api/deadlock/heroes
   r_features_deadlock_api_deadlock_heroes_heroId, // /api/deadlock/heroes/$heroId
+  r_features_deadlock_api_deadlock_heroes_heroId_abilities, // /api/deadlock/heroes/$heroId/abilities
   r_features_deadlock_api_deadlock_img, // /api/deadlock/img
   r_features_deadlock_api_deadlock_items, // /api/deadlock/items
   r_features_deadlock_api_deadlock_leaderboard, // /api/deadlock/leaderboard
   r_features_deadlock_api_deadlock_lookup, // /api/deadlock/lookup
   r_features_deadlock_api_deadlock_matches_matchId, // /api/deadlock/matches/$matchId
+  r_features_deadlock_api_deadlock_member_builds_slug, // /api/deadlock/member-builds/$slug
+  r_features_deadlock_api_deadlock_member_builds_slug_fork, // /api/deadlock/member-builds/$slug/fork
+  r_features_deadlock_api_deadlock_member_builds_slug_save, // /api/deadlock/member-builds/$slug/save
   r_features_deadlock_api_deadlock_members, // /api/deadlock/members
   r_features_deadlock_api_deadlock_members_accountId, // /api/deadlock/members/$accountId
   r_features_deadlock_api_deadlock_members_accountId_sync, // /api/deadlock/members/$accountId/sync
+  r_features_deadlock_api_deadlock_my_builds, // /api/deadlock/my-builds
+  r_features_deadlock_api_deadlock_my_builds_game, // /api/deadlock/my-builds/game
+  r_features_deadlock_api_deadlock_my_builds_import, // /api/deadlock/my-builds/import
   r_features_deadlock_api_deadlock_patches, // /api/deadlock/patches
   r_features_deadlock_api_deadlock_players_accountId, // /api/deadlock/players/$accountId
   r_features_deadlock_api_deadlock_players_accountId_matches, // /api/deadlock/players/$accountId/matches

@@ -19,6 +19,8 @@ leaderboard, patches) read the whole game, not just the stack.
 | Briefing        | `engine/briefing.server.ts`: facts computed from stored games, then `aiChat` (DeepSeek Flash) writes the text                                                           |
 | Admin           | `engine/admin.server.ts`, the `deadlock.members*`, `deadlock.stack.order` and `deadlock.settings` endpoints (`auth: 'admin'`), `/deadlock/stack`                        |
 | Game-wide pages | `engine/meta.ts` (pure shaping, tested), `engine/meta.server.ts` (cached reads); `/deadlock/heroes`, `/heroes/$heroId`, `/items`, `/builds`, `/leaderboard`, `/patches` |
+| Members' builds | `engine/build.ts` (pure: cleanup, share code, import parsing, text export), `engine/builds.server.ts` (store), `/deadlock/b/$slug`, `/editor`, `/my-builds`             |
+| Build advisor   | `engine/advisor.ts` (pure: heroes named, reply parsing), `engine/advisor.server.ts` (facts, prompt, `aiChat`), `/deadlock/ask`                                          |
 | Endpoints       | `engine/deadlock.contract.ts`, `api/*.server.ts` (run `pnpm api:routes` after adding one)                                                                               |
 | UI              | `ui/`, routes `app/routes/deadlock.tsx` and `app/routes/deadlock/` (`/deadlock` stats, `/deadlock/stack` members and editing)                                           |
 
@@ -77,12 +79,29 @@ leaderboard, patches) read the whole game, not just the stack.
   and `engine/briefing-format.ts` turns the body into heads, lists and paragraphs, drawn as text, never HTML. It is
   rewritten through the day when new games arrive, at most once an hour; without `DEEPSEEK_API_KEY` nothing is written
   and the panel says so.
+- **Members' builds.** A signed-in member makes builds (hero, name, notes, up to eight phases of items with notes, an
+  ability order) and keeps up to 200. Each is private, unlisted (anyone with the link) or public (listed on the builds
+  tab's "From members" view and on the owner's profile under Made here). Others save a build or copy it into their own
+  (a fork, counted on the source). Item and ability ids are unsigned 32-bit numbers, so their columns are `BIGINT[]`;
+  convert at the store's edge and nowhere else. Reports, takedowns and restores go through the workshop moderation path
+  (`deadlock-build`, `lib/moderation/workshop-moderation.ts`): a takedown stamps `moderatedAt` and makes it private.
+- **Import and export.** Valve has no API that writes a build into the game, so nothing here pushes one there. Import
+  reads an in-game build id (the community API's `/v1/builds?build_id=`), a `DLB1.` share code or a link to a build here
+  (`parseImportInput`); with a Steam sign-in linked to the RMH account, the member's own published in-game builds are
+  listed (`author_id`) and import in one press. Export is the link, the share code, plain text to rebuild it in the
+  game's editor, and the in-game id of an imported build. In-game builds are cached 10 minutes; nothing else is kept.
+- **The build advisor** (`/deadlock/ask`, members only). The server finds the heroes a question names (`readQuestion`),
+  reads their game-wide figures (matchups, items, items against the named enemies, ability order) and hands those to
+  `aiChat` as the only facts the answer may use; the member's words go in as data. A build in the reply is kept only
+  with items the game has, then may be saved (private) or opened in the editor. Limits: 6 a minute per member, 120 a
+  minute and `DEADLOCK_ADVISOR_DAILY_CAP` a day across the site, and the site-wide AI budget.
 
 ## Settings
 
-| Variable                | Default                        | Meaning                                                      |
-| ----------------------- | ------------------------------ | ------------------------------------------------------------ |
-| `DEADLOCK_TIMEZONE`     | `America/New_York`             | the tracker's day: "today", the activity calendar, briefings |
-| `DEADLOCK_API_BASE_URL` | `https://api.deadlock-api.com` | the community API                                            |
-| `DEEPSEEK_API_KEY`      | unset                          | needed for the daily briefing only                           |
-| `STEAM_API_KEY`         | unset                          | Steam Web API profiles and vanity names (falls back without) |
+| Variable                     | Default                        | Meaning                                                      |
+| ---------------------------- | ------------------------------ | ------------------------------------------------------------ |
+| `DEADLOCK_TIMEZONE`          | `America/New_York`             | the tracker's day: "today", the activity calendar, briefings |
+| `DEADLOCK_API_BASE_URL`      | `https://api.deadlock-api.com` | the community API                                            |
+| `DEEPSEEK_API_KEY`           | unset                          | needed for the daily briefing and the build advisor          |
+| `STEAM_API_KEY`              | unset                          | Steam Web API profiles and vanity names (falls back without) |
+| `DEADLOCK_ADVISOR_DAILY_CAP` | `4000`                         | build advisor questions a day, across the site               |
