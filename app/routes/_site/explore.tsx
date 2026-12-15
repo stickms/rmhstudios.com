@@ -11,6 +11,7 @@ import { buildExploreIndex } from '@/lib/explore-index.server';
 import { getExploreStats } from '@/lib/explore-stats.server';
 import { getSidebarData } from '@/lib/sidebar-data';
 import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
+import { warmNebula } from '@/components/explore/nebula/warm';
 
 /**
  * The one discovery destination.
@@ -52,12 +53,18 @@ export const Route = createFileRoute('/_site/explore')({
   // round trip before the first byte of the page (docs/archive/2026/ui-perf-audit-2026-10-09.md,
   // LOAD-1). Stripping them makes `/explore` its own canonical address.
   search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId })] },
-  loader: () => fetchExplore(),
+  // The loader also runs on a link's intent (the router preloads on hover, focus and touch), so it starts the nebula's
+  // renderer then: its worker's code is loaded and waiting when the stage mounts (components/explore/nebula/warm.ts,
+  // which imports nothing, since this module's imports are in the entry). A no-op on the server.
+  loader: () => {
+    warmNebula();
+    return fetchExplore();
+  },
   // Discovery moves on the scale of minutes, so a preload (a link's intent) stays good for five rather than the
   // router's thirty seconds, and a reader who browses the feed a while still lands on Explore without a wait.
   preloadStaleTime: 5 * 60_000,
-  // The nebula's supernova is the page's entrance: the orbit turn only swings the old page away over it, and the
-  // supernova waits for the turn to finish (lib/route/arrival.ts).
+  // The nebula's supernova is the page's entrance: the orbit turn only swings the old page away over it (lib/route/
+  // arrival.ts). The supernova starts as the page lands, drawn in a worker, so the turn cannot stall it.
   staticData: { ownEntrance: true },
   head: () => ({
     meta: buildMeta({

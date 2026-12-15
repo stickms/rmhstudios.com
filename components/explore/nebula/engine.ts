@@ -2,12 +2,22 @@
  * THE NEBULA (components/explore/nebula/ExploreNebula.tsx): Explore's landing view drawn as a region of space. Every kind
  * of place on the site is a planet (a hub of `lib/explore-index.ts`), the things in it are moons on orbits around it,
  * and filaments of light tie the planets together, over a field of stars and a nebula's gas. Hand-written 2D canvas,
- * no library, loaded off the critical path (`./ref.ts`).
+ * no library.
+ *
+ * OFF THE MAIN THREAD (owner, 2026-12-15: "a lot of the navigation animations are choppy or need to 'load' first [...]
+ * remove this choppiness completely, not just masking it"). This file touches no DOM. It runs in a worker
+ * (./render.worker.ts) that owns the canvas (`transferControlToOffscreen`) and has its own frame loop, so React
+ * mounting the page, the router, hydration and the sections that build after arrival cannot drop one of its frames,
+ * and the opening no longer waits for the page to go quiet before it starts. The page side (./host.ts) measures,
+ * forwards the pointer, the scroll and the lit planets, and moves the links; where a browser cannot hand a canvas to a
+ * worker, the page runs this same class itself (./protocol.ts says what the two say to each other).
  *
  * The links are the map (one per planet and moon, in reading order, placed by CSS at the layout's seats). The canvas
- * draws under them, and every frame writes each link's offset from its seat (`translate`), so a moon and its link are
- * one thing wherever it has moved to. A link is a real link: the keyboard and a screen reader get the whole map as a
- * list, and with no script the links sit at their seats over a still gradient.
+ * draws under them, and each frame sends the page every link whose body has moved from it (`translate`), so a moon and
+ * its link are one thing wherever it has moved to. A link is a real link: the keyboard and a screen reader get the whole
+ * map as a list, and with no script the links sit at their seats over a still gradient. The page moves a link a frame
+ * behind the canvas at best, so while the bodies are thrown (the opening) and pulled in (the closing) the links show
+ * nothing (nebula.css): every body is drawn, and the words and pictures arrive once the bodies have settled.
  *
  * What moves it:
  *  - the opening, a SUPERNOVA with weight (owner, 2026-12-14: "make the supernova have 'weight' actually make it
@@ -41,10 +51,10 @@
  * its body has moved from where its link stands by a fifth of a pixel (a third of a link, for a moon with nothing
  * drawn on it, which is only a target), so the orbits write a few dozen a tick and the pointer almost none. No layout
  * read per frame: the stage's place is measured on a resize and the scroll is read in its event. The painted sky is
- * painted in a worker (./fog.worker.ts) and never on a frame; where workers have no OffscreenCanvas, in idle slices.
- * Measured in a harness of this page (headless Chromium, software raster, 1280x900 at 2x, the pointer driving every
+ * painted in a worker of its own (./fog.worker.ts), never on a frame; where workers have no OffscreenCanvas, in idle
+ * slices on the page (./host.ts). Measured in a harness of this page (headless Chromium, software raster, 1280x900 at 2x, the pointer driving every
  * frame), the frame rate rose from about 26 to 50 and the main thread's busy share fell from 99% to about 60%; the
- * opening's longest frame from 70ms to 25ms. The opening adds, for its 2.6s only, 220 debris strokes in four paths,
+ * opening's longest frame from 70ms to 25ms; those frames are now the worker's, not the page's. The opening adds, for its 2.6s only, 220 debris strokes in four paths,
  * five gradients and one full-sky fill.
  * The loop runs every frame while the opening, the closing or the pointer is moving something (IDLE-AT-REST), and
  * between those the orbits turn on a 30 Hz tick that stops when
@@ -55,17 +65,8 @@
 import { clamp01 } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 import { TALL_H, WIDE_H, type ExploreIndexModel, type HubId } from '@/lib/explore-index';
-import {
-  CREAM,
-  DUSK,
-  mix,
-  paintFogSteps,
-  rgba,
-  type FogReply,
-  type FogSeat,
-  type FogSurface,
-  type Rgb,
-} from './fog';
+import { CREAM, DUSK, mix, rgba, type FogSeat, type Rgb } from './fog';
+import type { FogImage, NebulaEmit, NebulaEnv, NebulaIn, NebulaLayout } from './protocol';
 
 /**
  * Each planet's colour: pastels, as if mixed with white on a palette (the owner, 2026-12-14: "more pastel and i want an
@@ -129,8 +130,6 @@ const AMBIENT_MS = 33;
 const POINTER_LINGER = 900;
 /** How fast the camera's lean catches the pointer, per second (an exponential ease: ~90% in a quarter second). */
 const POINTER_EASE = 9;
-/** The ms of a gather frame given to the sky's painting, where it is painted on the page. */
-const FOG_FRAME_MS = 5;
 /** A painted sky that arrives after the sky has been seen without it fades in this long. */
 const FOG_IN_MS = 420;
 /** How far (CSS px) a body moves from where its link stands before the link is moved: a moon with a picture, a
@@ -161,15 +160,7 @@ const STAR_LAYERS = [
   { n: 35, depth: 1, size: 1.9 },
 ] as const;
 
-export interface NebulaOptions {
-  /** Motion Still, OS reduced motion or a low-end device: one still picture. */
-  still: () => boolean;
-  /** The reader's tempo (lib/tempo.ts), 1 at rest. */
-  tempo: () => number;
-}
-
 interface Node {
-  el: HTMLElement | null;
   hub: number;
   /** Seat in layout units (both layouts). */
   wide: readonly [number, number];
@@ -208,14 +199,20 @@ const STAR_FILL = STAR_INK.map((c) => rgba(c, 1));
 const easeOutExpo = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 const easeInCubic = (t: number) => t * t * t;
 
-type Sprite = HTMLCanvasElement;
+type Sprite = HTMLCanvasElement | OffscreenCanvas;
+/** A surface to pre-draw on: an OffscreenCanvas where there is one (always, in the worker), else an element. */
+function surface(w: number, h: number): Sprite {
+  if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
 /** A soft round sprite: `stops` (offset, colour, alpha) from the centre out, `r` CSS px at `dpr`. */
 function sprite(r: number, dpr: number, stops: ReadonlyArray<readonly [number, Rgb, number]>): Sprite {
-  const c = document.createElement('canvas');
   const size = Math.max(2, Math.ceil(2 * r * dpr));
-  c.width = size;
-  c.height = size;
-  const g = c.getContext('2d');
+  const c = surface(size, size);
+  const g = c.getContext('2d') as CanvasRenderingContext2D | null;
   if (!g) return c;
   const grad = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
   for (const [at, col, a] of stops) grad.addColorStop(at, rgba(col, a));
@@ -224,7 +221,24 @@ function sprite(r: number, dpr: number, stops: ReadonlyArray<readonly [number, R
   return c;
 }
 
-type FogImage = FogSurface | ImageBitmap;
+/**
+ * The frame clock: the worker's own `requestAnimationFrame` (a dedicated worker has one, in step with the display, where
+ * it can own a canvas), the page's on the page; a 60 Hz timer where neither has one.
+ */
+type FrameScope = {
+  requestAnimationFrame?: (cb: (t: number) => void) => number;
+  cancelAnimationFrame?: (id: number) => void;
+};
+const scope = globalThis as unknown as FrameScope;
+function requestFrame(cb: (t: number) => void): number {
+  if (typeof scope.requestAnimationFrame === 'function') return scope.requestAnimationFrame(cb);
+  return setTimeout(() => cb(performance.now()), 16) as unknown as number;
+}
+function cancelFrame(id: number): void {
+  if (!id) return;
+  if (typeof scope.cancelAnimationFrame === 'function') scope.cancelAnimationFrame(id);
+  else clearTimeout(id);
+}
 
 /**
  * Fill the ring between `r0` and `r1` with the current paint. For a radial gradient clear inside `r0` and outside `r1`
@@ -248,21 +262,21 @@ export class Nebula {
   /** Each planet's moons are `nodes[moonsFrom[i]]` up to `nodes[moonsTo[i]]` (exclusive). */
   private readonly moonsFrom: number[] = [];
   private readonly moonsTo: number[] = [];
-  /** Whether a link has something drawn on it (a planet's name, a moon's picture), so it must track its body closely. */
-  private readonly drawnOn: boolean[] = [];
-  /** The wrapper of the links that carries the parallax and the shake, and what it was last given. */
-  private readonly drift: HTMLElement | null;
+  /** Per body (./protocol.ts `init`): 0 with no link, 1 for a link that is only a target, 2 for one with something
+   *  drawn on it (a planet's name, a moon's picture), which must track its body closely. */
+  private readonly links: readonly number[];
+  /** What the links' wrapper (the parallax and the shake) was last given, and the links that moved this frame. */
   private driftX = 0;
   private driftY = 0;
+  private driftMoved = false;
+  private moved: number[] = [];
   private live = false;
   private drawn = false;
+  private env: NebulaEnv;
   /** The painted sky, and the size and stage it was painted for (a stale one is drawn stretched until the new one). */
   private fog: FogImage | null = null;
   private fogKey = '';
   private wantKey = '';
-  private worker: Worker | null = null;
-  private workerBroken = false;
-  private fogReq = 0;
   private fogPending = false;
   /** The sky was drawn while its painting was still on its way: it fades in when it comes (`fogIn`, a timestamp). */
   private fogLate = false;
@@ -274,8 +288,8 @@ export class Nebula {
   private spark: Sprite | null = null;
   private shade: CanvasGradient | null = null;
   private fade: CanvasGradient | null = null;
-  /** Where the canvas and the stage are on the page (CSS px, document coordinates), measured on a resize, and the
-   *  scroll, read in its event: no layout is read while drawing. */
+  /** The page's last measurement (./host.ts), and the canvas's place and the scroll from it: no layout is read here. */
+  private layout: NebulaLayout | null = null;
   private canvasLeft = 0;
   private canvasTop = 0;
   private hostTop = 0;
@@ -298,7 +312,6 @@ export class Nebula {
   private looping = false;
   private lastFrame = 0;
   private orbitT = 0;
-  private seen = false;
   private lit = new Set<HubId>();
   /** The pointer, in the window's coordinates, wherever it is on the screen (over the stage, the header or the stem). */
   private cx0 = 0;
@@ -312,60 +325,54 @@ export class Nebula {
   /** The smoothed pointer on the canvas, for the moons that lean away from it. */
   private px = 0;
   private py = 0;
-  /** The opening is set at its first frame and waits for the navigation to settle (`open(gate)`). */
-  private holding = false;
   private gone = false;
-  /** The painted sky is painted at the first frame that shows it, not while the page is still arriving. */
+  /** The painted sky is asked for at the first frame that wants it. */
   private fogWanted = false;
-  private fogJob: Generator<void, FogSurface, void> | null = null;
-  private fogIdle = 0;
   private scrollP = 0;
   private burstAt = -1;
   private blasted = false;
   private ejecta: Array<{ a: number; v: number; k: number; life: number }> = [];
   private collapseAt = -1;
+  private collapseSent = false;
   /** The stage (the map's box) inside the canvas, which reaches past it to the frame's top and start edges. CSS px. */
   private sx = 0;
   private sy = 0;
   private sw = 0;
   private sh = 0;
-  private sky = -1;
   private started = false;
-  private collapseDone: (() => void) | null = null;
-  private readonly offs: Array<() => void> = [];
-  private readonly ro: ResizeObserver;
-  private readonly io: IntersectionObserver;
+  /** The opening was asked for before the stage had a size: it starts at the first measurement. */
+  private burstPending = false;
 
   constructor(
-    private readonly canvas: HTMLCanvasElement,
-    private readonly host: HTMLElement,
+    private readonly canvas: HTMLCanvasElement | OffscreenCanvas,
     model: ExploreIndexModel,
-    private readonly o: NebulaOptions,
+    links: readonly number[],
+    env: NebulaEnv,
+    private readonly emit: NebulaEmit,
   ) {
     // Not opaque: the sky's foot fades into the page (`fadeFoot`); everything above it is painted opaque every frame.
-    this.g = canvas.getContext('2d')!;
-    this.drift = host.querySelector<HTMLElement>('.xn-map__drift');
+    // An OffscreenCanvas's context has the same drawing API as an element's; it is typed as the element's here so the
+    // drawing code has one type (TypeScript cannot call an overloaded method such as drawImage on a union of the two).
+    this.g = canvas.getContext('2d') as unknown as CanvasRenderingContext2D;
+    this.env = env;
+    this.links = links;
     this.ties = model.ties;
-    const links = new Map<string, HTMLElement>();
-    for (const el of Array.from(host.querySelectorAll<HTMLElement>('[data-xn-node]'))) {
-      links.set(el.dataset.xnNode!, el);
-    }
     this.hubs = model.hubs.map((hub, i) => ({ id: hub.id, n: i, size: 15 + Math.min(17, Math.sqrt(hub.count) * 3.4) }));
+    // The same order as the page's links (./host.ts `linkOrder`): every planet, then each planet's moons.
     model.hubs.forEach((hub, i) => {
-      this.nodes.push(this.node(links.get(`h${i}`) ?? null, i, hub.wide, hub.tall, hub.wide, hub.tall, 0));
+      this.nodes.push(this.node(i, hub.wide, hub.tall, hub.wide, hub.tall, 0));
     });
     model.hubs.forEach((hub, i) => {
       const dir = i % 2 === 0 ? 1 : -1;
       this.moonsFrom[i] = this.nodes.length;
-      hub.leaves.forEach((leaf, j) => {
+      hub.leaves.forEach((leaf) => {
         const r = Math.hypot(leaf.wide.x - hub.wide.x, leaf.wide.y - hub.wide.y);
         // Kepler's flavour: the inner moons run faster.
         const w = dir * (0.05 + 0.5 / Math.sqrt(Math.max(30, r)));
-        this.nodes.push(this.node(links.get(`h${i}l${j}`) ?? null, i, leaf.wide, leaf.tall, hub.wide, hub.tall, w));
+        this.nodes.push(this.node(i, leaf.wide, leaf.tall, hub.wide, hub.tall, w));
       });
       this.moonsTo[i] = this.nodes.length;
     });
-    for (const n of this.nodes) this.drawnOn.push(n.w === 0 || Boolean(n.el?.querySelector('img')));
     const rand = mulberry32(0x5eed); // seeded: the sky is the same on every visit
     this.stars = STAR_LAYERS.map((layer) =>
       Array.from({ length: layer.n }, () => ({
@@ -381,78 +388,59 @@ export class Nebula {
     // Painted ink by ink, so a layer changes its paint four times, not once a star (the order only decides which of two
     // touching dabs is on top).
     for (const layer of this.stars) layer.sort((a, b) => a.ink - b.ink);
-
-    this.scrollY = window.scrollY;
-    this.ro = new ResizeObserver(() => {
-      this.measureSky();
-      this.resize();
-    });
-    this.ro.observe(canvas);
-    this.ro.observe(host);
-    const frame = host.closest<HTMLElement>('.site-shell__frame');
-    if (frame) this.ro.observe(frame);
-    this.io = new IntersectionObserver(([entry]) => {
-      this.seen = Boolean(entry?.isIntersecting);
-      this.wake();
-    });
-    this.io.observe(host);
-    const on = <K extends string>(t: EventTarget, type: K, fn: (e: Event) => void, opts?: AddEventListenerOptions) => {
-      t.addEventListener(type, fn, opts);
-      this.offs.push(() => t.removeEventListener(type, fn, opts));
-    };
-    // The whole window, not the stage: a pointer crossing the header, the controls or the stem still steers the
-    // camera, and the camera eases after it, so nothing snaps back when the pointer passes over the page's UI.
-    on(window, 'pointermove', (e) => this.onPointer(e as PointerEvent), { passive: true });
-    on(document, 'pointerout', (e) => {
-      if ((e as PointerEvent).relatedTarget) return;
-      // Out of the window: the camera eases home.
-      this.pointerKnown = false;
-      this.pointerAt = performance.now();
-      this.wake();
-    });
-    on(host, 'pointerover', () => this.onLit());
-    on(host, 'pointerout', () => this.onLit());
-    on(host, 'focusin', () => this.onLit());
-    on(host, 'focusout', () => this.onLit());
-    on(
-      window,
-      'scroll',
-      () => {
-        this.scrollY = window.scrollY;
-        // Drawn on the scroll even when the loop is not running (an unfocused window scrolled by the wheel).
-        this.wake(!this.o.still());
-      },
-      { passive: true },
-    );
-    on(document, 'visibilitychange', () => this.wake());
-    on(window, 'focus', () => this.wake());
-    this.measureSky();
-    this.resize();
   }
 
-  /**
-   * The sky runs from the top of the shell's frame down to the stage's foot (nebula.css, `--xn-sky`): how tall that is
-   * depends on the head above the stage, so it is measured. It sets only the height of the canvas, which is out of flow
-   * and whose corner is fixed at the frame's: nothing moves. Until it is written the frame's own background is the same
-   * dusk (nebula.css), so nothing flashes either.
-   */
-  private measureSky(): void {
-    const cr = this.canvas.getBoundingClientRect();
-    const r = this.host.getBoundingClientRect();
-    this.scrollY = window.scrollY;
-    this.canvasLeft = cr.left;
-    this.canvasTop = cr.top + this.scrollY;
-    this.hostTop = r.top + this.scrollY;
-    this.hostH = Math.max(1, r.height);
-    const sky = Math.max(0, Math.round(r.bottom - cr.top));
-    if (sky !== this.sky) {
-      this.sky = sky;
-      this.host.style.setProperty('--xn-sky', `${sky}px`);
+  /** A message from the page (./host.ts), through the worker or called directly. */
+  receive(m: NebulaIn): void {
+    if (this.gone) return;
+    switch (m.type) {
+      case 'layout':
+        this.layout = m.layout;
+        this.scrollY = m.layout.scrollY;
+        this.canvasLeft = m.layout.canvasLeft;
+        this.canvasTop = m.layout.canvasTop;
+        this.hostTop = m.layout.hostTop;
+        this.hostH = Math.max(1, m.layout.hostH);
+        this.resize();
+        break;
+      case 'scroll':
+        this.scrollY = m.scrollY;
+        // Drawn on the scroll even when the loop is not running (an unfocused window scrolled by the wheel).
+        this.wake(!this.env.still);
+        break;
+      case 'pointer':
+        this.pointerKnown = m.known;
+        this.cx0 = m.x;
+        this.cy0 = m.y;
+        this.pointerAt = performance.now();
+        this.wake();
+        break;
+      case 'lit':
+        this.lit = new Set(m.hubs);
+        this.wake(true);
+        break;
+      case 'env':
+        this.env = m.env;
+        this.wake();
+        break;
+      case 'fog':
+        this.setFog(m.key, m.image);
+        break;
+      case 'open':
+        this.open();
+        break;
+      case 'collapse':
+        this.collapse();
+        break;
+      case 'destroy':
+        this.destroy();
+        break;
+      case 'init':
+        break;
     }
   }
 
   private node(
-    el: HTMLElement | null,
     hub: number,
     wide: { x: number; y: number },
     tall: { x: number; y: number },
@@ -461,7 +449,6 @@ export class Nebula {
     w: number,
   ): Node {
     return {
-      el,
       hub,
       wide: [wide.x, wide.y],
       tall: [tall.x, tall.y],
@@ -478,21 +465,20 @@ export class Nebula {
   }
 
   /**
-   * Play the opening, if motion allows it. With a `gate` (lib/route/arrival.ts `whenArrived()`), the first frame of the
-   * gather is drawn now and the rest waits for it, so the opening starts on a quiet main thread once the navigation that
-   * brought the page has settled, and is seen whole.
+   * Play the opening, if motion allows it, from now: the page asks as soon as the stage mounts, while the navigation that
+   * brought it is still turning (the route declares `ownEntrance`), so the gather plays as the old page swings away and
+   * the blast lands as it clears. Nothing here waits for the page's main thread: this runs in the worker.
    */
-  open(gate?: Promise<void>): void {
+  private open(): void {
     this.started = true;
-    if (this.o.still()) {
+    if (this.env.still) {
       // One picture: drawn when its painting is ready (the stage's CSS dusk shows until then, so nothing flashes).
-      this.startFog();
-      if (!this.fogPending) this.ensureFog();
+      this.wantFog();
       this.draw(performance.now(), 0);
       return;
     }
     this.blasted = false;
-    this.host.setAttribute('data-xn-phase', 'burst');
+    this.emit({ type: 'phase', phase: 'burst' });
     const rand = mulberry32(0xb1a57);
     this.ejecta = Array.from({ length: EJECTA }, () => ({
       a: rand() * Math.PI * 2,
@@ -500,32 +486,19 @@ export class Nebula {
       k: 2 + rand() * 1.8,
       life: 1.1 + rand() * 1.1,
     }));
-    // The sky is painted (in the worker, or in idle moments) while the opening waits.
-    this.startFog();
-    if (gate) {
-      this.holding = true;
-      // Drawn now, in this task, so the first frame on screen is the gather and not a blank canvas.
-      this.draw(performance.now(), 0);
-      void gate.then(() => this.release());
-    } else {
-      this.holding = true;
-      this.release();
-    }
+    // The sky is painted (in the painter's worker) while the core gathers; it is all but hidden until the blast.
+    this.wantFog();
+    this.startBurst();
   }
 
-  private release(): void {
-    if (this.gone || !this.holding) return;
-    this.holding = false;
-    this.startFog();
+  /** Start the opening's clock: now if the stage has a size, else at the first measurement (`resize`), so no part of
+   *  the opening passes before it can be drawn. */
+  private startBurst(): void {
+    this.burstPending = this.w === 0;
+    if (this.burstPending) return;
     this.burstAt = performance.now();
     this.draw(this.burstAt, 0);
     this.wake();
-  }
-
-  /** Finish painting the sky on the page now (no worker: Still, or a frame that shows the sky before the slices end). */
-  private ensureFog(): void {
-    this.startFog();
-    while (this.fogJob) this.stepFog();
   }
 
   /** The size and stage a painting is for: the planets' pools sit at their seats. */
@@ -543,188 +516,69 @@ export class Nebula {
   }
 
   /**
-   * Begin painting the sky for this size, unless it is painted or on its way: in the worker where it can be, else on the
-   * page in slices in idle moments. A painting for an older size stays on screen, stretched, until the new one is in.
+   * Ask the page for the sky's painting at this size, unless it is painted or on its way. A painting for an older size
+   * stays on screen, stretched, until the new one is in.
    */
-  private startFog(): void {
+  private wantFog(): void {
     this.fogWanted = true;
     if (this.w === 0) return;
     const key = this.sizeKey();
     if (this.fogKey === key || this.wantKey === key) return;
     this.wantKey = key;
-    this.fogJob = null;
-    const id = ++this.fogReq;
-    if (this.fogWorker()) {
-      this.fogPending = true;
-      this.worker!.postMessage({ id, w: this.w, h: this.h, seats: this.fogSeats() });
+    this.fogPending = true;
+    this.emit({ type: 'fog', key, w: this.w, h: this.h, seats: this.fogSeats() });
+  }
+
+  private setFog(key: string, image: FogImage | null): void {
+    if (key !== this.wantKey || !image) {
+      if (image && 'close' in image) image.close();
       return;
     }
-    this.fogPending = false;
-    this.fogJob = paintFogSteps((w, h) => this.surface(w, h), this.w, this.h, this.fogSeats());
-    this.idleFog();
-  }
-
-  private surface(w: number, h: number): HTMLCanvasElement {
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    return c;
-  }
-
-  /** The painter's worker, started on the first painting and ended when it answers; null where there is none. */
-  private fogWorker(): boolean {
-    if (this.worker) return true;
-    if (this.workerBroken || typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return false;
-    try {
-      const worker = new Worker(new URL('./fog.worker.ts', import.meta.url), { type: 'module', name: 'nebula-fog' });
-      worker.onmessage = (e: MessageEvent<FogReply>) => this.onFog(e.data);
-      worker.onerror = () => this.fogFailed();
-      this.worker = worker;
-      return true;
-    } catch {
-      this.workerBroken = true;
-      return false;
-    }
-  }
-
-  private onFog({ id, image }: FogReply): void {
-    if (this.gone || id !== this.fogReq) {
-      image?.close();
-      return;
-    }
-    if (!image) {
-      this.fogFailed();
-      return;
-    }
-    this.worker?.terminate();
-    this.worker = null;
-    this.fogPending = false;
-    this.setFog(image);
-  }
-
-  /** The worker could not paint: paint on the page instead. */
-  private fogFailed(): void {
-    this.worker?.terminate();
-    this.worker = null;
-    this.workerBroken = true;
-    this.fogPending = false;
-    this.wantKey = '';
-    if (!this.gone) this.startFog();
-  }
-
-  private setFog(image: FogImage): void {
-    if (this.fog && 'close' in this.fog && this.fog !== image) (this.fog as ImageBitmap).close();
+    if (this.fog && 'close' in this.fog && this.fog !== image) this.fog.close();
     this.fog = image;
-    this.fogKey = this.wantKey;
+    this.fogKey = key;
     this.wantKey = '';
+    this.fogPending = false;
     // Seen without it: it fades in, unless the picture is still.
-    if (this.fogLate && !this.o.still()) this.fogIn = performance.now();
+    if (this.fogLate && !this.env.still) this.fogIn = performance.now();
     this.fogLate = false;
     this.wake(true);
   }
 
-  private idleFog(): void {
-    if (!this.fogJob || this.gone || this.fogIdle) return;
-    const w = window as Window & {
-      requestIdleCallback?: (cb: (d: { timeRemaining(): number }) => void, o?: { timeout: number }) => number;
-    };
-    const step = (left: () => number) => {
-      this.fogIdle = 0;
-      while (this.fogJob && left() > 2) this.stepFog();
-      this.idleFog();
-    };
-    if (typeof w.requestIdleCallback === 'function') {
-      this.fogIdle = w.requestIdleCallback((d) => step(() => d.timeRemaining()));
-    } else {
-      // No idle callbacks (Safari): a slice of about 8ms a task.
-      this.fogIdle = window.setTimeout(() => {
-        const until = performance.now() + 8;
-        step(() => until - performance.now() + 2);
-      }, 16);
-    }
-  }
-
-  private stepFog(): void {
-    const r = this.fogJob!.next();
-    if (r.done) {
-      this.fogJob = null;
-      this.setFog(r.value);
-    }
-  }
-
   /**
-   * Play the closing and resolve when the horizon has closed (or at once when there is nothing to see: Still, or the
-   * stage out of sight). The links stay where the reader left them until the page changes.
+   * Play the closing; the page hears `collapsed` when the horizon has closed. The page asks only when there is something
+   * to see (motion on, the stage on screen, the tab shown) and holds the navigation until then.
    */
-  collapse(): Promise<void> {
-    if (this.o.still() || !this.seen || document.hidden || this.collapseAt >= 0) return Promise.resolve();
+  private collapse(): void {
+    if (this.collapseAt >= 0) return;
+    if (this.env.still || !this.started) {
+      this.emit({ type: 'collapsed' });
+      return;
+    }
     this.collapseAt = performance.now();
-    this.host.setAttribute('data-xn-phase', 'collapse');
+    this.emit({ type: 'phase', phase: 'collapse' });
     this.wake();
-    return new Promise((resolve) => {
-      this.collapseDone = resolve;
-    });
   }
 
-  destroy(): void {
+  private destroy(): void {
     this.gone = true;
-    this.fogJob = null;
-    this.worker?.terminate();
-    this.worker = null;
-    if (this.fog && 'close' in this.fog) (this.fog as ImageBitmap).close();
+    if (this.fog && 'close' in this.fog) this.fog.close();
     this.fog = null;
-    cancelAnimationFrame(this.raf);
+    cancelFrame(this.raf);
     this.raf = 0;
     this.looping = false;
-    this.ro.disconnect();
-    this.io.disconnect();
-    for (const off of this.offs) off();
-    this.collapseDone?.();
-    for (const n of this.nodes) n.el?.style.removeProperty('translate');
-    this.drift?.style.removeProperty('transform');
-    this.host.removeAttribute('data-xn-drawn');
-    this.host.removeAttribute('data-xn-phase');
-    this.host.removeAttribute('data-xn-live');
-    this.host.style.removeProperty('--xn-sky');
+    if (this.collapseAt >= 0 && !this.collapseSent) this.emit({ type: 'collapsed' });
   }
 
-  private onPointer(e: PointerEvent): void {
-    // A finger has no hover: a touch leaves the camera where it is. Off screen, nothing to steer.
-    if (e.pointerType === 'touch' || !this.seen) return;
-    this.cx0 = e.clientX;
-    this.cy0 = e.clientY;
-    this.pointerKnown = true;
-    this.pointerAt = performance.now();
-    this.wake();
-  }
-
-  private onLit(): void {
-    // After the event has settled the hover and focus states, read which clusters are lit, as the stylesheet does.
-    queueMicrotask(() => {
-      const next = new Set<HubId>();
-      const hovered = this.host.querySelectorAll<HTMLElement>('[data-hub]:hover, [data-hub]:focus-within');
-      for (const el of Array.from(hovered)) next.add(el.dataset.hub as HubId);
-      const same = next.size === this.lit.size && [...next].every((id) => this.lit.has(id));
-      if (!same) {
-        this.lit = next;
-        this.wake(true);
-      }
-    });
-  }
-
+  /** Fit the drawing to the page's last measurement, at this device's DPR (capped, `pace`). */
   private resize(): void {
-    const w = this.canvas.clientWidth;
-    const h = this.canvas.clientHeight;
-    const sw = this.host.clientWidth;
-    const sh = this.host.clientHeight;
+    const L = this.layout;
+    if (!L) return;
+    const { w, h, sw, sh, sx, sy } = L;
     if (w === 0 || h === 0 || sw === 0 || sh === 0) return;
-    const cr = this.canvas.getBoundingClientRect();
-    const hr = this.host.getBoundingClientRect();
-    const sx = Math.round(hr.left - cr.left);
-    const sy = Math.round(hr.top - cr.top);
     // The sky is soft paint and soft light: 1.5x is as sharp as it gets, and it keeps a full-bleed canvas to about the
     // pixels the stage alone had at 2x (1x on a device that could not keep up, `pace`).
-    const dpr = Math.min(window.devicePixelRatio || 1, this.dprCap);
+    const dpr = Math.min(L.dpr || 1, this.dprCap);
     if (w !== this.w || h !== this.h || dpr !== this.dpr || sx !== this.sx || sy !== this.sy || sw !== this.sw || sh !== this.sh) {
       const dprChanged = dpr !== this.dpr || this.moonGlow.length === 0;
       if (w !== this.w || h !== this.h || dpr !== this.dpr) {
@@ -753,10 +607,11 @@ export class Nebula {
       if (dprChanged) this.paintSprites();
       this.shade = null;
       this.fade = null;
-      // The painting for the new size comes from the worker or idle slices; the old one is drawn stretched meanwhile.
-      if (this.fogWanted) this.startFog();
-      // Reallocating cleared the canvas: paint it again in this task, so no blank frame shows.
-      if (this.started) this.draw(performance.now(), 0);
+      // The painting for the new size comes from the painter; the old one is drawn stretched meanwhile.
+      if (this.fogWanted) this.wantFog();
+      // Reallocating cleared the canvas: paint it again now, so no blank frame shows.
+      if (this.burstPending) this.startBurst();
+      else if (this.started) this.draw(performance.now(), 0);
     }
     this.wake(true);
   }
@@ -774,27 +629,30 @@ export class Nebula {
 
   /** Whether the stage may move by itself now (IDLE-WHEN-UNSEEN). */
   private alive(): boolean {
-    return this.seen && !document.hidden && document.hasFocus() && !this.o.still();
+    const e = this.env;
+    return e.seen && !e.hidden && e.focused && !e.still;
   }
 
   /** Start the loop if anything can move, or draw once (`force`) when only a still picture can change. */
   private wake(force = false): void {
+    if (this.gone) return;
     const run = this.burstAt >= 0 || this.collapseAt >= 0 || this.alive();
     if (this.raf) {
       // A loop is already running, or nothing more than the one draw already asked for is needed.
       if (this.looping || !run) return;
       // A one-off draw is waiting and now the loop must run (the opening began before the page had focus).
-      cancelAnimationFrame(this.raf);
+      cancelFrame(this.raf);
       this.raf = 0;
     }
     if (run) {
       this.looping = true;
       this.setLive(true);
-      this.raf = requestAnimationFrame((t) => this.frame(t));
+      this.raf = requestFrame((t) => this.frame(t));
     } else if (force || !this.drawn) {
-      this.raf = requestAnimationFrame((t) => {
+      this.raf = requestFrame((t) => {
         this.raf = 0;
         this.draw(t, 0);
+        this.flush();
       });
     }
   }
@@ -802,7 +660,8 @@ export class Nebula {
   /**
    * A device that cannot keep up (the median frame of two windows in a row slower than ~45 fps) draws the sky at
    * `DPR_SLOW` from then on: under half the pixels to fill per frame of 1.5x, once, never back up (no flicker
-   * between sizes). The weak-device fallback design.md section 1 asks of a canvas, measured rather than guessed.
+   * between sizes). The weak-device fallback design.md section 1 asks of a canvas, measured rather than guessed. In the
+   * worker the intervals are the worker's own frames, so a busy page does not count against the canvas.
    */
   private pace(now: number): void {
     if (this.lastRaf) this.intervals.push(now - this.lastRaf);
@@ -812,7 +671,7 @@ export class Nebula {
     const slow = sorted[sorted.length >> 1]! > SLOW_FRAME_MS;
     this.intervals = [];
     this.slowWindows = slow ? this.slowWindows + 1 : 0;
-    if (this.slowWindows >= 2 && (window.devicePixelRatio || 1) > DPR_SLOW) {
+    if (this.slowWindows >= 2 && (this.layout?.dpr || 1) > DPR_SLOW) {
       this.dprCap = DPR_SLOW;
       this.resize();
     }
@@ -822,7 +681,17 @@ export class Nebula {
   private setLive(on: boolean): void {
     if (on === this.live) return;
     this.live = on;
-    this.host.toggleAttribute('data-xn-live', on);
+    this.emit({ type: 'live', on });
+  }
+
+  /** Send the page the links that moved in this frame's drawing, in one message. */
+  private flush(): void {
+    if (this.moved.length === 0 && !this.driftMoved) return;
+    const links = this.moved.length > 0 ? new Float32Array(this.moved) : null;
+    const drift: [number, number] | null = this.driftMoved ? [this.driftX, this.driftY] : null;
+    this.moved = [];
+    this.driftMoved = false;
+    this.emit({ type: 'frame', links, drift }, links ? [links.buffer] : undefined);
   }
 
   private frame(now: number): void {
@@ -839,6 +708,7 @@ export class Nebula {
       this.lastRaf = 0;
       this.setLive(false);
       this.draw(now, 0);
+      this.flush();
       return;
     }
     this.pace(now);
@@ -847,17 +717,18 @@ export class Nebula {
       const dt = this.lastFrame ? Math.min(0.1, (now - this.lastFrame) / 1000) : 0;
       this.lastFrame = now;
       this.draw(now, dt);
+      this.flush();
     }
-    this.raf = requestAnimationFrame((t) => this.frame(t));
+    if (!this.gone) this.raf = requestFrame((t) => this.frame(t));
   }
 
   private draw(now: number, dt: number): void {
     const { g, w, h } = this;
     if (w === 0) return;
-    const still = this.o.still();
+    const still = this.env.still;
     // A still picture waits for its painting (the stage's CSS dusk shows meanwhile), rather than flashing a flat one.
     if (still && !this.fog && this.fogPending) return;
-    const tempo = this.o.tempo();
+    const tempo = this.env.tempo;
     // The core: the stage's centre, inside a canvas that reaches past the stage.
     const cx = this.sx + this.sw / 2;
     const cy = this.sy + this.sh / 2;
@@ -869,40 +740,29 @@ export class Nebula {
     let burst = 1;
     let gather = 1;
     let after = Infinity;
-    if (this.holding || this.burstAt >= 0) {
-      const t = this.holding ? 0 : (now - this.burstAt) / tempo;
+    if (this.burstAt >= 0) {
+      const t = Math.max(0, now - this.burstAt) / tempo;
       gather = clamp01(t / GATHER_MS);
       after = t - GATHER_MS;
       burst = after < 0 ? 0 : clamp01(after / (BURST_MS - GATHER_MS));
       if (after >= 0 && !this.blasted) {
         this.blasted = true;
-        this.host.setAttribute('data-xn-phase', 'blast');
+        this.emit({ type: 'phase', phase: 'blast' });
       }
       if (burst >= 1) {
         this.burstAt = -1;
         after = Infinity;
-        this.host.removeAttribute('data-xn-phase');
+        this.emit({ type: 'phase', phase: null });
       }
     }
-    const opening = this.holding || this.burstAt >= 0;
+    const opening = this.burstAt >= 0;
     const gathering = opening && after < 0;
-    // Painted on the page (no worker): a few ms of each frame while the core gathers (the sky is all but hidden then),
-    // and the rest at once by the first frame that shows it, unless an older painting can stand in until the slices end.
-    if (this.fogJob) {
-      if (gathering) {
-        const until = performance.now() + FOG_FRAME_MS;
-        while (this.fogJob && performance.now() < until) this.stepFog();
-      } else if (!this.fog) {
-        this.ensureFog();
-      }
-    }
     let fall = 0;
     if (this.collapseAt >= 0) {
       fall = clamp01((now - this.collapseAt) / (COLLAPSE_MS * tempo));
-      if (fall >= 1 && this.collapseDone) {
-        const done = this.collapseDone;
-        this.collapseDone = null;
-        queueMicrotask(done);
+      if (fall >= 1 && !this.collapseSent) {
+        this.collapseSent = true;
+        this.emit({ type: 'collapsed' });
       }
     }
 
@@ -1096,13 +956,13 @@ export class Nebula {
     const { kx, ky } = this;
     const wx = shx - pdx * PARALLAX.planets * punch;
     const wy = shy - pdy * PARALLAX.planets * punch;
-    if (this.drift && (Math.abs(wx - this.driftX) > 0.05 || Math.abs(wy - this.driftY) > 0.05)) {
+    if (Math.abs(wx - this.driftX) > 0.05 || Math.abs(wy - this.driftY) > 0.05) {
       this.driftX = wx;
       this.driftY = wy;
-      this.drift.style.transform = `translate3d(${wx.toFixed(2)}px,${wy.toFixed(2)}px,0)`;
+      this.driftMoved = true;
     }
-    const ox0 = this.drift ? wx : 0;
-    const oy0 = this.drift ? wy : 0;
+    const ox0 = this.driftX;
+    const oy0 = this.driftY;
     const anyLit = this.lit.size > 0;
     const hubPos: Array<[number, number]> = [];
     const wd = SPRING_W * Math.sqrt(1 - SPRING_Z * SPRING_Z);
@@ -1157,15 +1017,15 @@ export class Nebula {
       n.x = x;
       n.y = y;
       if (n.w === 0) hubPos[n.hub] = [x, y];
-      if (n.el) {
+      if (this.links[i]) {
         // Where the link goes: the body as the camera shows it, from its seat, less what the wrapper carries.
         const dx = cam(x) - (this.ox + seat[0] * kx) - ox0;
         const dy = camY(y) - (this.oy + seat[1] * ky) - oy0;
-        const step = this.drawnOn[i] || (anyLit && this.lit.has(this.hubs[n.hub]!.id)) ? SHOWN_STEP : TARGET_STEP;
+        const step = this.links[i] === 2 || (anyLit && this.lit.has(this.hubs[n.hub]!.id)) ? SHOWN_STEP : TARGET_STEP;
         if (Math.abs(dx - n.dx) > step || Math.abs(dy - n.dy) > step) {
           n.dx = dx;
           n.dy = dy;
-          n.el.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
+          this.moved.push(i, dx, dy);
         }
       }
     }
@@ -1300,7 +1160,7 @@ export class Nebula {
 
     if (!this.drawn) {
       this.drawn = true;
-      this.host.setAttribute('data-xn-drawn', '');
+      this.emit({ type: 'drawn' });
     }
   }
 
