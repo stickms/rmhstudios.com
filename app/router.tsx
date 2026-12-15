@@ -109,7 +109,7 @@ export function getRouter() {
     // move that is not between two of the shell's places. Only where the browser has transition TYPES: without them
     // the router would run an untyped transition, a plain crossfade, on every navigation, games included.
     // A route that plays its own entrance (`staticData.ownEntrance`, lib/route/arrival.ts) is not swung in as well: the
-    // old page swings away over it, and the page starts its entrance once the turn has settled (`whenArrived`).
+    // old page swings away over it while the page's entrance (drawn off the main thread) is already playing.
     defaultViewTransition: orbitTransitionsSupported()
       ? {
           types: (info) => orbitTransitionTypes(info, ownEntrance(info.toLocation)),

@@ -1,41 +1,23 @@
 /**
  * The nebula's canvas (`ExploreNebula`): `nebulaCanvas(model)` is the ref callback for its `<canvas>`, and
  * `collapseNebula()` plays the black hole on the stage that is up, for the page to await before it leaves. The engine
- * (`./engine`) loads on the first canvas that mounts, off the critical path; until it has drawn, and always without
- * script, the stage is its CSS gradient with the links at their seats.
+ * draws in a worker (./engine.ts), started ahead of time on a link's intent (./warm.ts) or here at mount. Until the
+ * engine has drawn, and always without script, the stage is its CSS gradient with the links at their seats.
  */
 import type { ExploreIndexModel } from '@/lib/explore-index';
-import { orFallback } from '@/lib/errors/settle';
-import { motionStill } from '@/lib/appearance/prefs';
-import { isLowEndCapability } from '@/lib/low-end';
-import { tempoScale } from '@/lib/tempo';
-import { whenArrived } from '@/lib/route/arrival';
-import type { Nebula } from './engine';
+import { NebulaHost } from './host';
+import { takeFog, takeRender } from './warm';
 
 type CanvasRef = (canvas: HTMLCanvasElement | null) => (() => void) | undefined;
-type Engine = typeof import('./engine');
 
-let engine: Promise<Engine | undefined> | undefined;
-/** The stage on screen now, if its engine has loaded. */
-let live: Nebula | null = null;
+/** The stage on screen now. */
+let live: NebulaHost | null = null;
 
-/** Loaded once. A failed load (a stale chunk after a deploy) is reported and not kept, so the next mount tries again. */
-function loadEngine(): Promise<Engine | undefined> {
-  engine ??= orFallback(import('./engine'), undefined, { source: 'explore-nebula' }).then((m) => {
-    if (!m) engine = undefined;
-    return m;
-  });
-  return engine;
-}
-
-let reduce: MediaQueryList | undefined;
-
-/** No opening, closing, orbit or parallax: Globe motion Still, OS reduced motion, or a device that should keep it small.
- *  Asked a few times a frame, so the media query is made once (a live list: it follows the OS setting). */
-function still(): boolean {
-  reduce ??= window.matchMedia('(prefers-reduced-motion: reduce)');
-  return motionStill() || reduce.matches || isLowEndCapability();
-}
+/**
+ * A canvas's host, and its pending teardown. A canvas given to a worker cannot be given again, so a ref that is
+ * detached and attached again in the same moment (React's development double-invoke) keeps the host it had.
+ */
+const mounted = new WeakMap<HTMLCanvasElement, { host: NebulaHost; teardown: number }>();
 
 const refs = new WeakMap<ExploreIndexModel, CanvasRef>();
 
@@ -44,21 +26,27 @@ export function nebulaCanvas(model: ExploreIndexModel): CanvasRef {
   if (ref) return ref;
   ref = (canvas) => {
     if (!canvas) return undefined;
-    const host = canvas.closest<HTMLElement>('[data-xn]');
-    if (!host) return undefined;
-    let neb: Nebula | null = null;
-    let gone = false;
-    void loadEngine().then((m) => {
-      if (!m || gone) return;
-      neb = new m.Nebula(canvas, host, model, { still, tempo: tempoScale });
-      live = neb;
-      // The opening waits for the navigation that brought the page to settle (the route declares `ownEntrance`).
-      neb.open(whenArrived());
-    });
+    const stage = canvas.closest<HTMLElement>('[data-xn]');
+    if (!stage) return undefined;
+    let entry = mounted.get(canvas);
+    if (entry) {
+      window.clearTimeout(entry.teardown);
+      entry.teardown = 0;
+    } else {
+      const host = new NebulaHost(canvas, stage, model, takeRender(), takeFog);
+      entry = { host, teardown: 0 };
+      mounted.set(canvas, entry);
+      // The opening plays from now: the engine is off this thread, so it does not wait for the navigation to settle.
+      host.open();
+    }
+    const current = entry;
+    live = current.host;
     return () => {
-      gone = true;
-      if (live === neb) live = null;
-      neb?.destroy();
+      current.teardown = window.setTimeout(() => {
+        mounted.delete(canvas);
+        if (live === current.host) live = null;
+        current.host.destroy();
+      }, 0);
     };
   };
   refs.set(model, ref);
