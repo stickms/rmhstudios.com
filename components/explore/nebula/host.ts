@@ -113,12 +113,15 @@ export class NebulaHost {
     if (frame) this.ro.observe(frame);
     this.io = new IntersectionObserver(([entry]) => {
       this.seen = Boolean(entry?.isIntersecting);
+      // Scrolls are not posted while the stage is out of sight (below); back in sight, the engine hears where the page
+      // is before it draws.
+      if (this.seen) this.send({ type: 'scroll', scrollY: window.scrollY });
       this.sendEnv();
     });
     this.io.observe(host);
-    // The motion setting and the tempo are attributes on <html> (lib/appearance/prefs.ts, lib/tempo.ts).
+    // The motion setting is an attribute on <html> (lib/appearance/prefs.ts).
     this.mo = new MutationObserver(() => this.sendEnv());
-    this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion', 'data-tempo'] });
+    this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-jelly-motion'] });
     const on = <K extends string>(t: EventTarget, type: K, fn: (e: Event) => void, opts?: AddEventListenerOptions) => {
       t.addEventListener(type, fn, opts);
       this.offs.push(() => t.removeEventListener(type, fn, opts));
@@ -147,7 +150,15 @@ export class NebulaHost {
     on(host, 'pointerout', () => this.onLit());
     on(host, 'focusin', () => this.onLit());
     on(host, 'focusout', () => this.onLit());
-    on(window, 'scroll', () => this.send({ type: 'scroll', scrollY: window.scrollY }), { passive: true });
+    // Only while the stage is in sight: scrolled past it, the sky has nothing to draw for a scroll.
+    on(
+      window,
+      'scroll',
+      () => {
+        if (this.seen) this.send({ type: 'scroll', scrollY: window.scrollY });
+      },
+      { passive: true },
+    );
     on(document, 'visibilitychange', () => this.sendEnv());
     on(window, 'focus', () => this.sendEnv());
     on(window, 'blur', () => this.sendEnv());

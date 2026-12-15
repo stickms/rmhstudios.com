@@ -1,3 +1,4 @@
+import { tempoScale } from '@/lib/tempo';
 import { orbitTransitionsSupported, orbitTypeNow, setOrbitTurn, type MoveInfo, type OrbitType } from '@/lib/orbit-transition';
 
 /**
@@ -61,8 +62,7 @@ export function installOrbitDeparture(router: {
         : type === 'orbit-out'
           ? 'scale(0.994)'
           : `perspective(2400px) translateX(${-10 * d}px) rotateY(${3 * d}deg) scale(0.99)`;
-    // lib/tempo.ts writes `--tempo` on <html> while the reader hurries (absent when calm).
-    const duration = 220 * (Number(html.style.getPropertyValue('--tempo')) || 1);
+    const duration = 220 * tempoScale();
     for (const el of main.children) {
       leaving.push(el.animate({ transform, opacity: 0.7 }, { duration, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }));
     }

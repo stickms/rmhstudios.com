@@ -100,8 +100,8 @@ interface PageLayoutProps {
  *
  * Above the title, only the back link, when the page has somewhere to go back
  * to: no eyebrow (owner, 2026-12-14: "remove all eyebrows or unnecessary text").
- * The title ends on the orbit full stop, and a measuring rule closes the head
- * (components/shell/orbit-signature.css).
+ * A measuring rule closes the head (components/shell/orbit-signature.css). No
+ * full stop after the title (owner, 2026-12-15: removed).
  *
  * Do not put a `{/* … *\/}` comment immediately before a `t()` call in this
  * file's JSX: `i18next-cli` silently skips the call that follows one, the key
@@ -162,7 +162,6 @@ export function PageLayout({
                   }
                 >
                   {title}
-                  <span className="page-heading__dot" aria-hidden />
                 </span>
               </h1>
               {description && (

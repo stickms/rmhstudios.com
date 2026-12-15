@@ -33,7 +33,7 @@ export interface NebulaEnv {
   focused: boolean;
   /** Globe motion Still, OS reduced motion or a low-end device: one still picture. */
   still: boolean;
-  /** The reader's tempo (lib/tempo.ts), 1 at rest. */
+  /** The site's fixed tempo (lib/tempo.ts). */
   tempo: number;
 }
 

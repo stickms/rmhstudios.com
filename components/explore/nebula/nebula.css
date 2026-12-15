@@ -153,6 +153,11 @@
   color: inherit;
   text-decoration: none;
 }
+/* Each link is a layer of its own while the engine's loop runs, so the offsets it writes every frame (the orbits, the
+   scroll's zoom) move layers on the compositor instead of repainting the whole map layer (about 150 links). */
+.xn[data-xn-live] .xn-node {
+  will-change: translate;
+}
 /* A planet and its name stand over every moon; the moon pointed at or focused stands over both. */
 .xn-hub {
   z-index: 2;

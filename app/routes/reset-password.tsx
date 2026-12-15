@@ -17,7 +17,7 @@ import { ArrowLeft, Lock } from 'lucide-react';
 import { authClient } from '@/lib/auth-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { OrbitDot } from '@/components/shell/OrbitDot';
+import { OrbitStand } from '@/components/shell/OrbitStand';
 
 export const Route = createFileRoute('/reset-password')({
   validateSearch: (search: Record<string, unknown>): { token?: string; error?: string } => ({
@@ -89,11 +89,10 @@ function ResetPasswordPage() {
   const fieldIcon = 'pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-site-text-muted z-10';
 
   return (
-    <main className="orbit-stand flex min-h-dvh flex-col items-center justify-center px-5 py-8">
+    <OrbitStand className="flex min-h-dvh flex-col items-center justify-center px-5 py-8">
       <div className="w-full max-w-sm space-y-4">
         <h1 className="t-title text-center">
           {t('reset-title', { defaultValue: 'Choose a new password' })}
-          <OrbitDot />
         </h1>
 
         {done ? (
@@ -179,6 +178,6 @@ function ResetPasswordPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </OrbitStand>
   );
 }

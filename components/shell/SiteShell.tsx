@@ -12,7 +12,6 @@ import { Sidebar } from './Sidebar';
 import { SkipLink } from './SkipLink';
 import '@/components/ui/liquid.css';
 import './site-shell.css';
-import './orbit-stand.css';
 import './orbit-signature.css';
 
 interface SiteShellProps {

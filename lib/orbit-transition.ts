@@ -1,4 +1,3 @@
-import type { TempoLevel } from '@/lib/tempo';
 import { isAppRoute } from '@/lib/prepaint/route';
 
 /**
@@ -12,7 +11,6 @@ import { isAppRoute } from '@/lib/prepaint/route';
  * the globe stay where they are. `false` means no transition at all, and the page changes as it did before:
  *
  *  - a browser without view transition types, a pointer or setting that asks for no motion (Still, reduced motion);
- *  - the reader is rushing (lib/tempo.ts): a second navigation hard on the first is simply there;
  *  - either end is not one of the site's places (a full-screen game or app has its own way in);
  *  - only the query or the hash changed, or the place and the depth are the same (a tab under one place keeps its own
  *    motion).
@@ -51,7 +49,7 @@ export function placeIndex(pathname: string, order: readonly string[]): number {
 
 const depth = (pathname: string) => pathname.split('/').filter(Boolean).length;
 
-/** Which transition a move from `from` to `to` takes, or false for none. Pure: the caller checks motion and tempo. */
+/** Which transition a move from `from` to `to` takes, or false for none. Pure: the caller checks motion. */
 export function orbitTypeFor(from: string | undefined, to: string, order: readonly string[]): OrbitType | false {
   if (!from || from === to) return false;
   const a = placeIndex(from, order);
@@ -105,7 +103,6 @@ export function orbitTypeNow(info: MoveInfo): OrbitType | false {
   const html = document.documentElement;
   if (html.getAttribute('data-jelly-motion') === 'still') return false;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  if ((html.getAttribute('data-tempo') as TempoLevel | null) === 'rush') return false;
   // Only a page drawn in the site's shell turns, into another: a full-screen app (the games library, a game) is left to
   // its own entrance. The app routes are the pre-paint config's list (lib/prepaint/theme-routes.ts), already in the page.
   if (!document.querySelector('.site-shell') || appRoute(info.toLocation.pathname)) return false;
