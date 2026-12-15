@@ -6,8 +6,8 @@
  * is waiting for the canvas and the opening starts in the frame the page arrives (./ref.ts takes them). A warm worker
  * nobody mounts is ended after `WARM_IDLE_MS`.
  *
- * Imported by the route module, whose top-level imports land in the entry every page loads (vite.config.ts, on Start's
- * splitter), so this file imports nothing: it is two `new Worker` calls and their bookkeeping, and the workers' code is
+ * The route imports it dynamically at the intent (a top-level import would land in the entry every page loads), and it
+ * imports nothing, so that fetch is one small chunk: two `new Worker` calls and their bookkeeping. The workers' code is
  * fetched only when one starts.
  */
 

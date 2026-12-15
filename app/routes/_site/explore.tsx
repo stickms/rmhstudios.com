@@ -11,8 +11,6 @@ import { buildExploreIndex } from '@/lib/explore-index.server';
 import { getExploreStats } from '@/lib/explore-stats.server';
 import { getSidebarData } from '@/lib/sidebar-data';
 import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
-import { warmNebula } from '@/components/explore/nebula/warm';
-
 /**
  * The one discovery destination.
  *
@@ -54,10 +52,11 @@ export const Route = createFileRoute('/_site/explore')({
   // LOAD-1). Stripping them makes `/explore` its own canonical address.
   search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId })] },
   // The loader also runs on a link's intent (the router preloads on hover, focus and touch), so it starts the nebula's
-  // renderer then: its worker's code is loaded and waiting when the stage mounts (components/explore/nebula/warm.ts,
-  // which imports nothing, since this module's imports are in the entry). A no-op on the server.
+  // renderer then: its worker's code is loaded and waiting when the stage mounts (components/explore/nebula/warm.ts).
+  // Imported dynamically, beside the data, because this module's top-level imports are in the entry every page loads
+  // and the entry's budget is exact (scripts/check-bundle-budget.ts). Not on the server, where there is nothing to warm.
   loader: () => {
-    warmNebula();
+    if (typeof window !== 'undefined') void import('@/components/explore/nebula/warm').then((m) => m.warmNebula());
     return fetchExplore();
   },
   // Discovery moves on the scale of minutes, so a preload (a link's intent) stays good for five rather than the
