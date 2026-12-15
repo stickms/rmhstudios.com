@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { MessageCircle } from 'lucide-react';
 import { SpineItem } from '@/components/ui/spine';
 import { useArrival } from '@/components/ui/arrive';
 import { CommentItem } from '../CommentItem';
@@ -23,6 +24,36 @@ interface ReplyListProps {
   expectedCount?: number | null;
   sessionUser: ReplySessionUser | undefined;
   thread: ReplyThread;
+}
+
+/**
+ * The replies' section on the post page (components/ui/orbit-page.css, post-page.css): the "Replies" head with the
+ * count at its inline end, and one card that holds the reply rows. The loading page, the page while the replies load and
+ * the loaded page all draw it, so the card is in place from the first frame and only its rows change.
+ */
+export function RepliesSection({ count, children }: { count?: number | null; children: ReactNode }) {
+  const { t } = useTranslation('feed');
+  const headingId = useId();
+  return (
+    <section className="orbit-section" aria-labelledby={headingId}>
+      <div className="orbit-section__head">
+        <h2 id={headingId} className="orbit-section__title">
+          {t('replies-heading', { defaultValue: 'Replies' })}
+        </h2>
+        {count != null && count > 0 ? (
+          <span className="orbit-section__count">
+            {t('replies-count', {
+              count: Number(count),
+              defaultValue_one: '{{n}} reply',
+              defaultValue: '{{n}} replies',
+              n: count,
+            })}
+          </span>
+        ) : null}
+      </div>
+      <div className="orbit-rows post-replies">{children}</div>
+    </section>
+  );
 }
 
 /**
@@ -67,26 +98,39 @@ export function ReplyList({
   const { visible, hidden } = orderReplies(comments, pinnedReplyId);
   if (loadingComments && !knownEmpty) {
     // As many rows as the post says it has replies, up to about one screen; three when the count is not known yet.
-    return <ReplyListSkeleton count={expectedCount == null ? 3 : Math.min(expectedCount, 4)} />;
+    return (
+      <RepliesSection count={expectedCount}>
+        <ReplyListSkeleton count={expectedCount == null ? 3 : Math.min(expectedCount, 4)} />
+      </RepliesSection>
+    );
   }
   // The empty lines sit in a `bdi`: an English fallback on an Arabic page keeps its own punctuation and still aligns to
   // the page's start.
-  return arrive(
-    comments.length === 0 ? (
-      <SpineItem dot={false}>
-        <p className="t-body font-semibold">
-          <bdi>{t('no-replies-title', { defaultValue: 'No replies yet' })}</bdi>
-        </p>
-        <p className="t-body mt-1 text-site-text-muted">
-          <bdi>{t('no-replies-hint', { defaultValue: 'Be the first to reply.' })}</bdi>
-        </p>
-      </SpineItem>
-    ) : (
-      <>
-        <ThreadSummary postId={postId} commentCount={comments.length} />
-        {visible.map(renderComment)}
-        <HiddenRepliesGroup count={hidden.length}>{hidden.map(renderComment)}</HiddenRepliesGroup>
-      </>
-    ),
+  return (
+    <RepliesSection count={expectedCount ?? comments.length}>
+      {arrive(
+        comments.length === 0 ? (
+          <SpineItem dot={false} className="post-replies__empty">
+            <span aria-hidden className="post-replies__glyph">
+              <MessageCircle />
+            </span>
+            <div className="min-w-0">
+              <p className="t-body font-semibold text-site-text">
+                <bdi>{t('no-replies-title', { defaultValue: 'No replies yet' })}</bdi>
+              </p>
+              <p className="t-body text-site-text-muted">
+                <bdi>{t('no-replies-hint', { defaultValue: 'Be the first to reply.' })}</bdi>
+              </p>
+            </div>
+          </SpineItem>
+        ) : (
+          <>
+            <ThreadSummary postId={postId} commentCount={comments.length} />
+            {visible.map(renderComment)}
+            <HiddenRepliesGroup count={hidden.length}>{hidden.map(renderComment)}</HiddenRepliesGroup>
+          </>
+        ),
+      )}
+    </RepliesSection>
   );
 }

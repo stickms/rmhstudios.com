@@ -26,7 +26,6 @@ import {
   Rocket,
   Gamepad2,
   Newspaper,
-  ChartCandlestick,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -171,16 +170,10 @@ export const SIDEBAR_NAV: NavItem[] = [
     label: 'Predictions',
     icon: TrendingUp,
   },
-  // RMexcHange (owner, 2026-12-04): the play-money exchange, next to Predictions, its closest neighbour. It was
-  // reachable only from Games & Apps or by typing /rmexchange. The page draws full-screen outside the site shell, so the
-  // rail is not on screen there to light this pin (it lights on /rmexchange/* through isNavLeafActive as usual).
-  {
-    id: '/rmexchange',
-    href: '/rmexchange',
-    tKey: 'nav-rmexchange',
-    label: 'RMexcHange',
-    icon: ChartCandlestick,
-  },
+  // RMexcHange is not a place here (owner, 2026-12-15: "remove 'rmhexchange' out of the main sidebar and out of the
+  // globe, and keep it in services"). It had a pin next to Predictions from 2026-12-04; it is now a listing on the
+  // /services hub (components/hubs/identities.ts SERVICES) and stays in the Games & Apps catalog. A saved Layout that
+  // still names /rmexchange drops it when parsed (lib/home-widgets.ts SIDEBAR_NAV_IDS).
   {
     id: '/developer',
     href: '/developer',
@@ -189,8 +182,8 @@ export const SIDEBAR_NAV: NavItem[] = [
     icon: Terminal,
   },
   // §15.7: Services is a plain link to the /services hub page (the former
-  // expanding group died per §12.8). Its verticals (/homes, /rmhladder,
-  // /rideshare) live as tabs on that page and stay reachable directly.
+  // expanding group died per §12.8). Its listings (/homes, /rmhladder,
+  // /rideshare, /rmexchange and the rest) live on that page and stay reachable directly.
   {
     id: '/services',
     href: '/services',
@@ -306,7 +299,7 @@ export function sidebarPlaces(order: readonly string[], hidden: readonly string[
  */
 export const NAV_CLUSTERS: readonly (readonly string[])[] = [
   ['/games', '/news', '/library', '/communities'],
-  ['/store', '/predictions', '/rmexchange'],
+  ['/store', '/predictions'],
   ['/developer', '/services', '/ventures', '/admin'],
 ];
 

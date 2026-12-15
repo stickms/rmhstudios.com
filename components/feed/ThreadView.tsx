@@ -3,10 +3,12 @@ import { PageLayout } from './PageLayout';
 import { RMHarkCard } from './RMHarkCard';
 import { Spine } from '@/components/ui/spine';
 import type { FeedItem } from '@/lib/feed-types';
+import '@/components/ui/orbit-page.css';
 
 /**
- * Renders an authored thread as the author's posts on one spine (Steel section 10): a titled page, one dot per post,
- * oldest first. The page frame is `PageLayout`'s, so the route does not wrap this in a second one.
+ * Renders an authored thread as the author's posts, oldest first, as the home feed's cards (`.orbit-cards`,
+ * components/ui/orbit-page.css) under a titled page. The page frame is `PageLayout`'s, so the route does not wrap this
+ * in a second one.
  */
 export function ThreadView({ items }: { items: FeedItem[] }) {
   const { t } = useTranslation('feed');
@@ -21,7 +23,7 @@ export function ThreadView({ items }: { items: FeedItem[] }) {
         </span>
       }
     >
-      <Spine>
+      <Spine className="orbit-cards">
         {items.map((item) => (
           <RMHarkCard key={item.id} item={item} />
         ))}

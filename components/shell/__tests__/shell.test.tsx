@@ -209,7 +209,7 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     expect(/<nav class="site-sidebar__sections"[\s\S]*?<\/nav>/.exec(html('/u/rmh'))![0]).not.toContain('aria-current');
   });
 
-  it('signed out, the stem\'s tools are search and Sign in: "All sections" is the last tab of Explore', () => {
+  it('signed out, the stem\'s tools are search and Sign in: "Everything" is the last tab of Explore', () => {
     const row = /<div class="site-sidebar__tools">([\s\S]*?)<\/div>/.exec(html())![1]!;
     expect(row).toMatch(/<a [^>]*href="\/explore"[^>]*aria-label="Search"/);
     expect(row).toMatch(/<a [^>]*href="\/login"[^>]*>Sign in<\/a>/);
@@ -227,7 +227,9 @@ describe('the sidebar lists the sections as words, and "You" is the account row 
     const out = html('/library');
     const nav = /<nav class="site-sidebar__more" aria-label="More places">([\s\S]*?)<\/nav>/.exec(out)![1]!;
     const hrefs = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-    for (const href of ['/games', '/library', '/communities', '/store', '/rmexchange']) expect(hrefs).toContain(href);
+    for (const href of ['/games', '/library', '/communities', '/store', '/predictions']) expect(hrefs).toContain(href);
+    // RMexcHange is a listing on /services, not a place (owner, 2026-12-15).
+    expect(hrefs).not.toContain('/rmexchange');
     // Games leads the places (owner, 2026-12-02).
     expect(hrefs[0]).toBe('/games');
     // Nothing the four words already lead to, and nothing that needs an account or an admin when signed out.
@@ -305,6 +307,8 @@ describe('the phone globe (G1 to G8)', () => {
     for (const href of ['/', '/explore', '/games', '/library', '/store']) {
       expect(links.some((l) => l.includes(`href="${href}"`)), href).toBe(true);
     }
+    // RMexcHange left the globe for the /services hub (owner, 2026-12-15).
+    expect(links.some((l) => l.includes('href="/rmexchange"'))).toBe(false);
     const current = links.filter((l) => l.includes('aria-current="page"'));
     expect(current).toHaveLength(1);
     expect(current[0]).toContain('href="/games"');

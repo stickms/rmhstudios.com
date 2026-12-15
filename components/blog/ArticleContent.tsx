@@ -20,6 +20,7 @@ import { ShareButton } from '@/components/blog/ShareButton';
 import { ArticleTakeaways } from '@/components/blog/ArticleTakeaways';
 import { ArticleBody } from '@/components/reading/ArticleBody';
 import { liquidVTName } from '@/lib/view-transition';
+import '@/components/ui/orbit-page.css';
 
 /** What the article needs of a post: the fields the loader picks, as plain data (the island receives them as JSON). */
 export interface ArticlePost {
@@ -62,7 +63,7 @@ export function ArticleContent({
   const minutes = readingTimeMinutes(post.content);
 
   return (
-    <article className="space-y-6 pb-12">
+    <article className="orbit-article space-y-6 pb-12">
       {/* Admins only: a Log that is not live shows to them at its real address, under this banner. Nobody
           else can reach it (the loader answers 404), and the page is never cached. */}
       {post.status && post.status !== 'published' ? (
@@ -101,7 +102,7 @@ export function ArticleContent({
       </div>
 
       {image && (
-        <div className="overflow-hidden rounded-site border border-site-border bg-site-bg-subtle">
+        <div className="orbit-figure">
           <BlurImage
             src={image}
             alt={post.title}

@@ -66,13 +66,21 @@ export function ServicesPage() {
         defaultValue: 'A 3D wardrobe built around a figure you design.',
       }),
     },
+    rmexchange: {
+      verb: t('services-verb-rmexchange', { defaultValue: 'Trade with play money' }),
+      desc: t('services-rmexchange-desc', {
+        defaultValue:
+          'A simulated stock and crypto exchange. Twenty parody stocks and three RMH coins trade on a live order book, from the screen or from code.',
+      }),
+    },
   };
 
   return (
     <PageLayout
       title={t('nav-services', { ns: 'feed', defaultValue: 'Services' })}
-      description={t('services-subtitle-v2', {
-        defaultValue: 'Housing, jobs, rides, a restaurant, med school cycles, cars and clothes, each run by RMH Studios.',
+      description={t('services-subtitle-v3', {
+        defaultValue:
+          'Housing, jobs, rides, a restaurant, med school cycles, cars, clothes and a play-money exchange, each run by RMH Studios.',
       })}
     >
       <div className="hs" data-hub="services">

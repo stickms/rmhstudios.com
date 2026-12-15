@@ -28,13 +28,13 @@ function loadEngine(): Promise<Engine | undefined> {
   return engine;
 }
 
-/** No opening, closing, orbit or parallax: Globe motion Still, OS reduced motion, or a device that should keep it small. */
+let reduce: MediaQueryList | undefined;
+
+/** No opening, closing, orbit or parallax: Globe motion Still, OS reduced motion, or a device that should keep it small.
+ *  Asked a few times a frame, so the media query is made once (a live list: it follows the OS setting). */
 function still(): boolean {
-  return (
-    motionStill() ||
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-    isLowEndCapability()
-  );
+  reduce ??= window.matchMedia('(prefers-reduced-motion: reduce)');
+  return motionStill() || reduce.matches || isLowEndCapability();
 }
 
 const refs = new WeakMap<ExploreIndexModel, CanvasRef>();

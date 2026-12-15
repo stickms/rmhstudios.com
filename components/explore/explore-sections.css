@@ -317,3 +317,35 @@ html[data-jelly-motion='still'] .xs-art:active {
     border: 1px solid CanvasText;
   }
 }
+
+/* The releases rows run to the window's edge (owner, 2026-12-15: "use more of the right side of the screen, the
+   carousels can go all the way there"). From 1024px Explore leaves the shell's end track empty (`NoMargin`), so the
+   games and apps rows reach past the column, through the empty gutter and end track, to the window's inline end, and
+   the fade sits on the window's edge where the row is really cut. Each section's head runs with its row, so "See all"
+   and the arrows land at the row's end, 32px in from the window's edge. The width is the
+   window less the column's start (the frame's start edge, the stem's track and the gutter: site-shell.css), so it is
+   right at every width without script; `100vw` counts a classic scrollbar's gutter, and that sliver is under the
+   scrollbar and clipped by <body>. Logical sizes, so Arabic runs to the left edge. Static: nothing per frame. */
+@media (min-width: 1024px) {
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section:is([data-hub='games'], [data-hub='apps']) {
+    --xs-reach: calc(100vw - var(--frame-start) - var(--shell-nav) - var(--shell-gap));
+  }
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section:is([data-hub='games'], [data-hub='apps']) .xs-head {
+    inline-size: calc(var(--xs-reach) - 32px);
+  }
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section:is([data-hub='games'], [data-hub='apps']) .xs-cards--art {
+    inline-size: calc(var(--xs-reach) + 4px);
+    max-inline-size: none;
+  }
+  .site-shell__frame:has([data-shell-margin='off'])
+    .xs-section:is([data-hub='games'], [data-hub='apps'])
+    .xs-cards--art:not([data-end]) {
+    mask-image: linear-gradient(to right, black calc(100% - 96px), transparent);
+  }
+  [dir='rtl']
+    .site-shell__frame:has([data-shell-margin='off'])
+    .xs-section:is([data-hub='games'], [data-hub='apps'])
+    .xs-cards--art:not([data-end]) {
+    mask-image: linear-gradient(to left, black calc(100% - 96px), transparent);
+  }
+}

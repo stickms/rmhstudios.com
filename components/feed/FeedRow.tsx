@@ -350,8 +350,8 @@ export const FeedRow = memo(function FeedRow({
         <div className="lq-post__tail">
           {/* The link card is the row link's sibling: an anchor cannot sit inside another. */}
           {linkPreviewUrl && !pending ? (
-            <ArrivalSuspense fallback={<LinkPreviewSkeleton className="mt-3" />}>
-              <LinkPreview url={linkPreviewUrl} className="mt-3" onUnavailable={() => setPreviewFailed(true)} />
+            <ArrivalSuspense fallback={<LinkPreviewSkeleton className="mt-4" />}>
+              <LinkPreview url={linkPreviewUrl} className="mt-4" onUnavailable={() => setPreviewFailed(true)} />
             </ArrivalSuspense>
           ) : null}
           {take}

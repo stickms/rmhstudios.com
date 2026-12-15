@@ -56,8 +56,9 @@ Terraform DNS config.
    `prisma migrate deploy` in a throwaway container → DB pool sizing → the new web container is **prepared** in the
    background (`hotswap-web.sh prepare`) while `docker compose up -d --scale web=0` (everything except web) runs → **blue/green flip** (`hotswap-web.sh flip`) → smoke gate → health checks → Apache vhost sync →
    **validated** → success notifications (the card in the background, the on-call resolves inline) → the rest of the
-   **bake** (still under the lock; a rollback in it is reported as one) → the best-effort tail's join, a wiki rebuild
-   when one is due, prune stale/rollback images (each giving way to a rollback or deploy waiting for the lock).
+   **bake** (still under the lock; a rollback in it is reported as one) → the best-effort tail's join, the **patch
+   notes** for the merged pull requests the release landed, a wiki rebuild when one is due, prune stale/rollback images
+   (each giving way to a rollback or deploy waiting for the lock).
 
 ### The swap: prepared early, flipped on Apache's word, validated at the smoke gate
 
@@ -204,7 +205,16 @@ Three things keep merge-to-live short without weakening a gate:
   (the tree hash in `.deploy/wiki-built-tree`), when that build is `DEPLOY_WIKI_REBUILD_DAYS` (7) old, which still
   re-checks the pinned base image weekly, or with `DEPLOY_WIKI_REBUILD=1`; otherwise the tail only runs
   `up -d --no-build` on the image on disk, and a failed start falls back to the rebuild. The prunes (step 6) and the
-  CSP and host-tuning nags also run after `validated`. The Apache vhost sync stays before it, after the bake.
+  CSP and host-tuning nags also run after `validated`.
+- **Patch notes, once per merged pull request, after `validated`** (`write_patch_notes`). The host reads the
+  first-parent commits since the previous successful release (at most 5) and the catalog files they added from its
+  checkout, and pipes the release's `scripts/gen-patch-notes.mjs` into the live web container (`docker exec`, as the
+  pool sizing does), which has `pg`, the database and `DEEPSEEK_API_KEY`. For each squash-merged commit (`(#NNNN)`)
+  without a note it asks DeepSeek for a title and plain bullets (the commit text is data, under the shared safety
+  frame), and stores a published `ReleaseNote` keyed by the commit SHA, so nothing is written twice. No key, a timeout
+  or a bad answer falls back to the pull request's title; it always exits 0, and `DEPLOY_PATCH_NOTES_TIMEOUT_SECONDS`
+  (60) bounds it. Home's "What's new" card and `/site-history#changes` read the notes. `DEPLOY_PATCH_NOTES=0` turns it
+  off. The Apache vhost sync stays before it, after the bake.
   This work still holds the deploy lock (so a newer deploy never pulls beside the prunes, and the prunes never remove
   the stopped container a newer bake keeps for its rollback), but the post-deploy guard has already started, and its
   rollback is a `deploy.sh` run that waits for that lock. So the work **gives way** as soon as any request waits for

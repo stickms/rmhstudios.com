@@ -6,7 +6,8 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma.server';
 import { publishedLogWhere } from '@/lib/blog/publication';
-import { cached, invalidateCached } from '@/lib/cached.server';
+import { cached, invalidateCached, invalidateTag } from '@/lib/cached.server';
+import { HOME_UPDATES_TAG } from '@/lib/home-updates';
 import { getBusiness, type BusinessId } from '@/lib/businesses';
 import { announcementExpiry, type SitewideAnnouncementSummary } from '@/lib/sitewide-announcement';
 import type { SaveAnnouncementFields } from '@/lib/sitewide-announcement-schema';
@@ -67,7 +68,8 @@ export async function getCurrentAnnouncement(): Promise<CurrentAnnouncement | nu
 }
 
 export async function invalidateCurrentAnnouncement(): Promise<void> {
-  await invalidateCached(CURRENT_ANNOUNCEMENT_CACHE_KEY);
+  // Home's "What's new" card shows the live announcement and the recently announced posts (lib/home-updates.server.ts).
+  await Promise.all([invalidateCached(CURRENT_ANNOUNCEMENT_CACHE_KEY), invalidateTag(HOME_UPDATES_TAG)]);
 }
 
 export async function hasSeenAnnouncement(userId: string, postId: string): Promise<boolean> {

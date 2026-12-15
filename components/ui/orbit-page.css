@@ -1,0 +1,174 @@
+/* Orbit's single pages (2026-12-15): the pieces a page about one thing (a post, a thread, a news article, a Log) shares
+   with the home feed's cards (components/home/home-orbit.css, "The feed under its own heading"). Built once here, so a
+   page names a class instead of hand-writing the box (components/CLAUDE.md, "Surfaces are roles"):
+
+   - `.orbit-section`, `__head`, `__title`, `__count`: a section's head, a 20px heading with a mono count or a quiet link
+     at its inline end.
+   - `.orbit-panel`: one card (the surface, the `--lq-plate` hairline and resting depth, the 20px card radius) holding a
+     group: a summary, a source, a discussion.
+   - `.orbit-rows`: one card whose rows sit on its hairlines (a list of stories, a page of replies).
+   - `.orbit-cards`: a list whose `.lq-card` posts become the home feed's cards, 12px apart, with its hover depth.
+   - `.orbit-figure`: a page's lead picture at the card's radius and rim.
+   - On a page that draws any of these (`.orbit-article` marks a page with no list of them), the page's back link is a
+     plate pill, as the shell's search and Sign in pills are.
+
+   References (SR1, docs/design-sources.md). Ideas and measurements only, no markup, styles, pictures or copy:
+   - RuntimeWire, https://runtimewire.com: a section head with a small mono figure at its inline end, and the article's
+     meta line set in mono. Left its capitals and its newspaper grid.
+   - Bestyn, https://gbksoft.com/cases/bestyn/: a post and its counts in one card split by a hairline, comments as a
+     quieter stacked sheet under it. Left its gradients, emoji and glass.
+   - The Boring Blog, http://www.theboringblog.ai/: a warm pale ground with one signal colour, a single dark pill as the
+     only primary, and generous air between a heading and what follows. Left its serif and illustration.
+
+   Tokens only (`--site-*`, `--lq-*`), logical properties so `ar` mirrors. Motion: a card's hover depth eases over 240ms
+   on `--ease-orbit`, and a list of cards that lands after paint rises in once (the feed's `lq-arrive`, posts.css).
+   Nothing loops and nothing paints at rest. Under Still and reduced motion nothing transitions and the arrival is the
+   site's 120ms fade (the block at the end). */
+
+/* ── The back pill ────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.site-shell [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure) .page-heading__back {
+  min-block-size: 40px;
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+  transition: box-shadow 240ms var(--ease-orbit);
+}
+.site-shell [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure) .page-heading__back:hover {
+  background: var(--site-surface);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--site-edge) 45%, var(--site-border)),
+    var(--site-depth);
+}
+/* 40px and 2px each side: a 44px target. */
+.site-shell [data-slot='site-main-column']:has(.orbit-cards, .orbit-article, .orbit-panel, .orbit-figure) .page-heading__back::after {
+  inset: -2px;
+}
+
+/* ── Section heads ────────────────────────────────────────────────────────────────────────────────────────────────── */
+
+.orbit-section {
+  margin-block-start: 36px;
+}
+.orbit-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-block-end: 12px;
+  padding-inline: 4px;
+}
+.orbit-section__title {
+  margin: 0;
+  color: var(--site-text);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.orbit-section__count {
+  color: var(--site-text-muted);
+  font-family: var(--site-font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+:is(:lang(ar), :lang(ur), :lang(fa)) .orbit-section__title {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/* ── A group in one card ──────────────────────────────────────────────────────────────────────────────────────────── */
+
+.site-shell :is(.orbit-panel, .orbit-rows) {
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+}
+.site-shell .orbit-panel {
+  padding: 20px 22px;
+}
+.site-shell .orbit-rows {
+  padding: 2px 20px;
+}
+
+/* A page's lead picture (a Log's cover): the card's radius and rim, the placeholder ground until it paints. */
+.orbit-figure {
+  overflow: hidden;
+  border-radius: var(--site-radius-card);
+  background: var(--site-bg-subtle);
+  box-shadow: var(--lq-plate);
+}
+
+/* ── A list of posts as the home feed's cards ─────────────────────────────────────────────────────────────────────── */
+
+.site-shell .orbit-cards .lq-card {
+  margin-block-end: 12px;
+  padding: 18px 18px 6px;
+  border-block-end: 0;
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+  transition: box-shadow 240ms var(--ease-orbit);
+}
+.site-shell .orbit-cards .lq-card:hover {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--site-edge) 45%, var(--site-border)),
+    var(--site-depth);
+}
+.site-shell .orbit-cards .lq-card::after {
+  display: none;
+}
+.site-shell .orbit-cards .lq-card .feed-actions > .feed-action:last-child {
+  margin-inline-end: -8px;
+}
+/* A list that lands after the page has painted (the related posts) rises 10px as it fades in, its head first and each
+   card 40ms after the one before, the first four only: the feed's arrival, once, nothing pending after. */
+.orbit-cards.arrive {
+  animation-name: none;
+}
+.orbit-cards.arrive > * {
+  animation: lq-arrive calc(340ms * var(--tempo, 1)) var(--lq-spring) backwards;
+}
+.orbit-cards.arrive > :nth-child(2) {
+  animation-delay: 40ms;
+}
+.orbit-cards.arrive > :nth-child(3) {
+  animation-delay: 80ms;
+}
+.orbit-cards.arrive > :nth-child(n + 4) {
+  animation-delay: 120ms;
+}
+
+@media (max-width: 639.98px) {
+  .orbit-section {
+    margin-block-start: 28px;
+  }
+  .orbit-section__title {
+    font-size: 18px;
+  }
+  .site-shell .orbit-panel {
+    padding: 16px;
+  }
+  .site-shell .orbit-rows {
+    padding-inline: 14px;
+  }
+  .site-shell .orbit-cards .lq-card {
+    padding: 16px 14px 4px;
+  }
+}
+
+/* ── The still path ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+html[data-jelly-motion='still'] :is(.orbit-cards .lq-card, .site-shell .page-heading__back) {
+  transition: none;
+}
+html[data-jelly-motion='still'] .orbit-cards.arrive > * {
+  animation: arrive 120ms ease backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.orbit-cards .lq-card, .site-shell .page-heading__back) {
+    transition: none;
+  }
+  .orbit-cards.arrive > * {
+    animation: arrive 120ms ease backwards;
+  }
+}

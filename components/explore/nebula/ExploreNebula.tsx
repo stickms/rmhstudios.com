@@ -129,9 +129,12 @@ export function ExploreNebula({ model }: { model: ExploreIndexModel }) {
         {t('explore-index-title', { defaultValue: 'Everything on RMH Studios' })}
       </h2>
       <nav className="xn-map" aria-label={t('explore-index-map', { defaultValue: 'Map of the site' })}>
-        {model.hubs.map((hub, i) => (
-          <Planet key={hub.id} hub={hub} n={i} label={labels[hub.id]} />
-        ))}
+        {/* The engine moves this wrapper with the camera's parallax and shake, on the compositor (nebula.css). */}
+        <div className="xn-map__drift">
+          {model.hubs.map((hub, i) => (
+            <Planet key={hub.id} hub={hub} n={i} label={labels[hub.id]} />
+          ))}
+        </div>
       </nav>
       {model.stats.length > 0 && (
         <ul className="xn-stats">

@@ -150,7 +150,7 @@ function NewsArticlePage() {
       wrapTitle
       userText
     >
-      <article className="space-y-6 pb-12">
+      <article className="orbit-article space-y-6 pb-12">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2" style={{ viewTransitionName: liquidVTName('news', slug) }}>
           <NewsMeta category={article.category} publisher={article.sourcePublisher} publishedAt={article.publishedAt} />
           {minutes > 0 ? (
@@ -166,12 +166,7 @@ function NewsArticlePage() {
         <NewsSummary slug={slug} initial={article.summary} publisher={article.sourcePublisher} />
 
         {wire ? (
-          <section
-            aria-labelledby="news-excerpt-heading"
-            className="space-y-3 border-t border-(--lq-rule) pt-6"
-
-           
-          >
+          <section aria-labelledby="news-excerpt-heading" className="orbit-panel space-y-3">
             <h2 id="news-excerpt-heading" className="t-label">
               {tn('excerpt-heading', { defaultValue: 'From {{publisher}}', publisher: article.sourcePublisher })}
             </h2>
@@ -186,7 +181,7 @@ function NewsArticlePage() {
         ) : (
           <>
             {article.sourceUrl ? (
-              <div className="border-t border-(--lq-rule) pt-4">
+              <div className="orbit-panel">
                 <p className="t-label">{t('original-source', { defaultValue: 'Original Source' })}</p>
                 <p className="t-heading mt-1">{article.sourceTitle || article.title}</p>
                 <a
@@ -212,9 +207,9 @@ function NewsArticlePage() {
         <AdSlot placement="article-end" />
 
         {article.related.length > 0 ? (
-          <section aria-labelledby="news-related-heading" className="border-t border-(--lq-rule) pt-6">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 id="news-related-heading" className="t-heading">
+          <section aria-labelledby="news-related-heading" className="orbit-section">
+            <div className="orbit-section__head">
+              <h2 id="news-related-heading" className="orbit-section__title">
                 {tn('more-in-category', {
                   defaultValue: 'More in {{category}}',
                   category: category ? categoryLabel(tn, category) : article.category,
@@ -224,7 +219,7 @@ function NewsArticlePage() {
                 {tn('see-all', { defaultValue: 'See all' })}
               </Link>
             </div>
-            <ul>
+            <ul className="orbit-rows">
               {article.related.map((story) => (
                 <NewsStoryRow key={story.slug} story={story} />
               ))}

@@ -216,8 +216,8 @@ export function GlobeNav() {
     void import('@/lib/chrome').then((m) => m.animateChrome(360));
   }, []);
 
-  // Opening is a supernova and closing a black hole (globe-cosmos.ts): the close is held while the hole swallows the
-  // planet, and a navigation from a pin runs underneath it. Under Still both are instant, as before.
+  // Opening is a supernova and closing a black hole at the dock (globe-cosmos.ts). Nothing is held: the close happens
+  // at once and the hole is decoration over it. Under Still both are instant, as before.
   const openRef = useRef(false);
   const closing = useRef<(() => void) | null>(null);
   const apply = useCallback(
@@ -234,25 +234,23 @@ export function GlobeNav() {
   const setOpenAnd = useCallback(
     (next: boolean) => {
       if (!next && openRef.current) {
-        if (closing.current) return;
+        // The hole is read from the ball while it still stands open, then the globe closes at once: the page takes
+        // input again on the first frame and the hole plays over the ordinary close move (globe-cosmos.ts).
+        closing.current?.();
         const ball = buttonRef.current;
         const root = rootRef.current;
-        const cancel =
+        closing.current =
           ball && root
             ? globeBlackHole(ball, root, () => {
                 closing.current = null;
-                apply(false);
               })
             : null;
-        if (cancel) {
-          closing.current = cancel;
-          return;
-        }
+        apply(false);
+        return;
       }
       if (next && closing.current) {
         closing.current();
         closing.current = null;
-        return;
       }
       apply(next);
     },

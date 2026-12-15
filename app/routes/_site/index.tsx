@@ -1,9 +1,10 @@
 /**
  * Home / Feed Page Route (/)
  *
- * Home (Orbit, 2026-12-14): the studio's latest release as the hero, its games, Stations and the feed
+ * Home (Orbit, 2026-12-14): the "RMH Studios Presents" hero, Stations, the "What's new" card and the feed
  * (components/feed/HomeFeed.tsx). The first timeline page is streamed UNAWAITED from the loader so the page paints
- * immediately; the hero and the games are lifted out of that page, and the feed fills as it resolves.
+ * immediately, and the feed fills as it resolves. The card's items are awaited, briefly (HOME_UPDATES_GRACE_MS), so the
+ * card is in the server HTML and never lands later to push the feed down.
  */
 
 import { createFileRoute } from '@tanstack/react-router';
@@ -13,6 +14,8 @@ import { HomeFeed } from '@/components/feed/HomeFeed';
 import { getRequestSession } from '@/lib/auth-session.server';
 import { getTimeline } from '@/lib/feed/timeline';
 import { getCurrentAnnouncement, hasSeenAnnouncement } from '@/lib/sitewide-announcement.server';
+import { getHomeUpdates } from '@/lib/home-updates.server';
+import type { HomeUpdates } from '@/lib/home-updates';
 import type { SitewideAnnouncementResponse } from '@/lib/sitewide-announcement';
 import { trackPromise } from '@/lib/route/tracked-promise';
 // The hero's one serif italic accent word (Instrument Serif italic, Latin only, `font-display: swap` over a
@@ -71,6 +74,22 @@ const fetchInitialFeed = createServerFn({ method: 'GET' }).handler(async () => {
   };
 });
 
+/**
+ * The read for the "What's new" card gets this long. It is one cached read for every visitor
+ * (lib/home-updates.server.ts), well under a millisecond once warm; a cold read that runs past the grace sends the page
+ * without the card (null), never with a card that arrives later and moves the feed. The read goes on and warms the
+ * cache.
+ */
+const HOME_UPDATES_GRACE_MS = 250;
+
+const fetchHomeUpdates = createServerFn({ method: 'GET' }).handler(async (): Promise<HomeUpdates | null> => {
+  const work = getHomeUpdates().catch(() => null);
+  return Promise.race([
+    work,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), HOME_UPDATES_GRACE_MS)),
+  ]);
+});
+
 export const Route = createFileRoute('/_site/')({
   // `?q=` is preserved so existing shareable search/hashtag links still resolve.
   validateSearch: (search: Record<string, unknown>): { q?: string } => {
@@ -80,7 +99,11 @@ export const Route = createFileRoute('/_site/')({
   staleTime: 60_000,
   // Tracked so a preloaded (hover) or still-fresh feed renders in the click's
   // own commit instead of suspending into the skeleton — see trackPromise.
-  loader: () => ({ initialFeed: trackPromise(fetchInitialFeed()) }),
+  // The feed starts first and streams; the card's items (capped at HOME_UPDATES_GRACE_MS) are awaited.
+  loader: async () => {
+    const initialFeed = trackPromise(fetchInitialFeed());
+    return { initialFeed, updates: await fetchHomeUpdates() };
+  },
   head: () => ({
     meta: buildMeta({
       title: 'RMH Studios',
@@ -93,7 +116,7 @@ export const Route = createFileRoute('/_site/')({
 });
 
 function Home() {
-  const { initialFeed } = Route.useLoaderData();
+  const { initialFeed, updates } = Route.useLoaderData();
   // On first load the loader never ran here: this is the router's copy of the
   // streamed promise, deserialized from the SSR payload and untracked. Tracking
   // it before `<Await>` reads it lets hydration take the already-streamed page
@@ -101,5 +124,5 @@ function Home() {
   // suspending and being client-rendered over (docs/archive/2026/performance-audit-2026-10-21.md
   // §Home LCP). Idempotent, and a no-op on the server.
   trackPromise(initialFeed);
-  return <HomeFeed initialFeed={initialFeed} />;
+  return <HomeFeed initialFeed={initialFeed} updates={updates} />;
 }

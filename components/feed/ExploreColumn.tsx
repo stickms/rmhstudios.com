@@ -112,7 +112,7 @@ function useTabLabel(): (tab: ExploreTabId) => string {
       case 'library':
         return t('tab-library', { defaultValue: 'Library' });
       case SECTIONS_TAB:
-        return t('tab-sections', { defaultValue: 'All sections' });
+        return t('tab-everything', { defaultValue: 'Everything' });
       case 'places':
         return t('tab-places', { defaultValue: 'Games & Apps' });
     }
@@ -156,7 +156,8 @@ export function ExploreColumn({
   const navigate = useNavigate();
   const [query, setQuery] = useState(initialQuery);
   const [activeTab, setTabState] = useState<ExploreTabId>(initialTab);
-  // "All sections" is a page of links, not a search: the search machinery keeps seeing the Top tab while it is open.
+  // "Everything" (owner, 2026-12-15; once "All sections") is a page of links, not a search: the search machinery keeps
+  // seeing the Top tab while it is open.
   const onSections = activeTab === SECTIONS_TAB;
   const tab: SearchTab = onSections ? 'top' : activeTab;
   const [results, setResults] = useState<SearchResponse>(EMPTY);

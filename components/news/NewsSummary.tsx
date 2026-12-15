@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
+import '@/components/ui/orbit-page.css';
 import { api } from '@/lib/contract/client';
 import { requestNewsSummaryApi } from '@/lib/news-wire/news-wire.contract';
 import type { NewsSummary as Summary, SummaryResult, SummaryUnavailableReason } from '@/lib/news-wire/summary';
@@ -48,7 +49,11 @@ export function NewsSummary({ slug, initial, publisher }: NewsSummaryProps) {
   const arrival = useArrival(state.kind !== 'loading');
 
   return (
-    <section aria-labelledby="news-summary-heading" aria-busy={state.kind === 'loading'} className="space-y-3">
+    <section
+      aria-labelledby="news-summary-heading"
+      aria-busy={state.kind === 'loading'}
+      className="orbit-panel space-y-3"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="news-summary-heading" className="t-heading">
           {t('summary-heading', { defaultValue: 'Summary' })}

@@ -1,5 +1,10 @@
 import { prisma } from '@/lib/prisma.server';
 import type { ReleaseNoteView } from '@/lib/developer/release-notes';
+import { invalidateTag } from '@/lib/cached.server';
+import { HOME_UPDATES_TAG } from '@/lib/home-updates';
+
+/** Home's "What's new" card lists the published notes (lib/home-updates.server.ts): every write drops its cache. */
+const refreshHome = () => invalidateTag(HOME_UPDATES_TAG);
 
 type Row = {
   id: string;
@@ -45,6 +50,7 @@ export async function createNote(
       publishedAt: d.publish ? new Date() : null,
     },
   });
+  await refreshHome();
   return view(r);
 }
 
@@ -69,9 +75,12 @@ export async function updateNote(
         : { publishedAt: d.publish ? (existing.publishedAt ?? new Date()) : null }),
     },
   });
+  await refreshHome();
   return view(r);
 }
 
 export async function deleteNote(id: string): Promise<boolean> {
-  return (await prisma.releaseNote.deleteMany({ where: { id } })).count > 0;
+  const deleted = (await prisma.releaseNote.deleteMany({ where: { id } })).count > 0;
+  if (deleted) await refreshHome();
+  return deleted;
 }

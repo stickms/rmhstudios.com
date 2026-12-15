@@ -2704,10 +2704,52 @@ fi
 # wiki build under way is stopped, and what has not started (the wiki rebuild, the prunes, the hard reclaim) is left
 # to the next deploy, which reclaims before its pull when the disk is short and rebuilds the wiki for the same reason.
 # The longest a waiting rollback then waits is a `compose up` or a prune already under way.
+#
+# Patch notes (scripts/gen-patch-notes.mjs). The merged pull requests this release landed (first-parent commits since
+# the previous successful release, at most 5; HEAD alone when there is none) get their member-facing notes, written
+# by DeepSeek ONCE per commit and stored as published release notes, which Home's "What's new" card and
+# /site-history#changes read. The host reads the commits from its checkout (the container has no .git) and pipes the
+# release's copy of the script into the live web container, as the pool-sizing step does: it has `pg`, the database
+# and DEEPSEEK_API_KEY. The script skips a commit that already has notes, falls back to the pull request's title when
+# there is no key or the call fails, and always exits 0; this wrapper bounds it with DEPLOY_PATCH_NOTES_TIMEOUT_SECONDS
+# (60) and never changes the result. DEPLOY_PATCH_NOTES=0 turns it off.
+write_patch_notes() {
+    local script="$REPO_DIR/scripts/gen-patch-notes.mjs" name prev out rc=0 commits added
+    local -a range
+    [ -f "$script" ] || return 0
+    [ "${DEPLOY_PATCH_NOTES:-1}" = 1 ] || { log "Patch notes: DEPLOY_PATCH_NOTES=0, not written."; return 0; }
+    [ -n "${GIT_SHA_FULL:-}" ] || return 0
+    prev="${PREV_DEPLOYED_SHA:-}"
+    if [ -n "$prev" ] && [ "$prev" != "$GIT_SHA_FULL" ] && "$GIT_BIN" cat-file -e "${prev}^{commit}" 2>/dev/null; then
+        range=("${prev}..${GIT_SHA_FULL}")
+    else
+        range=("$GIT_SHA_FULL")
+    fi
+    # The bodies are capped before encoding, so the variable stays far under the kernel's 128 KiB argument limit.
+    commits=$("$GIT_BIN" log --first-parent -n 5 --format='%x1e%H%x1f%cI%x1f%s%x1f%b' "${range[@]}" 2>/dev/null \
+        | head -c 60000 | base64 -w0 2>/dev/null || true)
+    added=$("$GIT_BIN" log --first-parent -n 5 -M --diff-filter=A --name-only --format='%x1e%H' "${range[@]}" \
+        -- lib/catalog features 2>/dev/null | head -c 20000 | base64 -w0 2>/dev/null || true)
+    [ -n "$commits" ] || { log "Patch notes: no commits could be read from the checkout; not written."; return 0; }
+    name=$(live_web_container_name)
+    step_start "Writing patch notes for the merged pull requests (best-effort)..." patch-notes
+    out=$(timeout "${DEPLOY_PATCH_NOTES_TIMEOUT_SECONDS:-60}" "$DOCKER_BIN" exec -i -w /app \
+        -e "PATCH_NOTES_COMMITS=$commits" -e "PATCH_NOTES_ADDED=$added" "$name" \
+        node --input-type=module - < "$script" 2>&1) || rc=$?
+    [ -z "$out" ] || printf '%s\n' "$out" | tail -n 12 | while IFS= read -r line; do log "  $line"; done
+    [ "$rc" = 0 ] || log "WARNING: the patch notes step ended with exit ${rc} in ${name}; the site deploy is unaffected."
+    step_done
+}
+
 post_validated_work() {
     local why
     BEST_EFFORT_WATCH_QUEUE=1
     join_best_effort_tail
+    if why=$(best_effort_stop_reason); then
+        log "Not writing patch notes for this release: ${why}."
+    else
+        write_patch_notes 2>/dev/null || log "WARNING: the patch notes step failed; the site deploy is unaffected."
+    fi
     if [ -n "$WIKI_REBUILD_REASON" ] && [ "$ENVIRONMENT" = "production" ]; then
         if why=$(best_effort_stop_reason); then
             log "Not rebuilding the wiki now (${WIKI_REBUILD_REASON}): ${why}. The next deploy rebuilds it."

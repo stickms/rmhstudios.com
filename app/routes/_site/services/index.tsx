@@ -23,7 +23,7 @@ export const Route = createFileRoute('/_site/services/')({
     meta: buildMeta({
       title: 'Services | RMH Studios',
       description:
-        'RMHHomes, RMHLadder, RMH Rideshare, Rebar & Rutabaga, RMH Med Schools, RMH Cars and RMH Fashion, the services of RMH Studios.',
+        'RMHHomes, RMHLadder, RMH Rideshare, Rebar & Rutabaga, RMH Med Schools, RMH Cars, RMH Fashion and RMexcHange, the services of RMH Studios.',
       path: '/services',
     }),
     links: [

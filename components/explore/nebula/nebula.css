@@ -74,11 +74,12 @@
   inset-block-start: 0;
   inset-inline: 0;
   inline-size: 100%;
-  /* Down to the stage's foot and on through the fade (the engine paints whatever height the canvas has). */
+  /* Down to the stage's foot and on through the fade (the engine paints whatever height the canvas has). The fade is
+     drawn by the engine (engine.ts `fadeFoot`, the same ramp as --xn-fade-mask): a CSS mask here made the whole sky a
+     separate render surface on every frame. */
   block-size: calc(var(--xn-sky, 0px) + var(--xn-fade));
   display: block;
   pointer-events: none;
-  mask-image: var(--xn-fade-mask);
 }
 
 .xn-map {
@@ -87,6 +88,16 @@
   /* Clipped sideways only, at the window's edge: a body near the stage's foot (the scroll leans the map) runs on into
      the sky's fade instead of being cut on a line. */
   overflow: clip visible;
+}
+/* The links' wrapper, the map's own box: the engine moves it with the pointer's parallax and the opening's shake
+   (`transform`, so the clip above stays at the window's edge). It is a layer of its own only while the engine's loop
+   runs (`data-xn-live`), so those moves are the compositor's, with no paint; at rest and under Still it is not. */
+.xn-map__drift {
+  position: absolute;
+  inset: 0;
+}
+.xn[data-xn-live] .xn-map__drift {
+  will-change: transform;
 }
 
 /* The sky above the stage before the engine has drawn it, and always without script: the frame takes the dusk for the

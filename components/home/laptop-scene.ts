@@ -85,9 +85,11 @@ export interface LaptopScene {
   setProgress(progress: number, station: number): void;
   /**
    * Open the lid and bring the camera round in one bounded move of `ms` milliseconds (the hero's arrival), then stop.
-   * Under Still the lid is simply open.
+   * The move's clock starts at the first frame actually drawn, `delayMs` after it, never at this call: the first frame
+   * can land well after the scene is made (shaders compile), and a clock started here would show the lid already part
+   * open, a jump from the closed stand-in. Under Still the lid is simply open.
    */
-  open(ms: number): void;
+  open(ms: number, delayMs?: number): void;
   /** Show a picture (a release's banner) on the screen, cover-fit, in place of a station. `null` goes back. */
   setImage(image: CanvasImageSource | null): void;
   setPointer(x: number, y: number): void;
@@ -245,7 +247,7 @@ export function createLaptopScene(
   let palette = opts.palette;
   let screen: ScreenStation | null = null;
   let image: CanvasImageSource | null = null;
-  let opening: { from: number; to: number; t0: number; ms: number } | null = null;
+  let opening: { from: number; to: number; t0: number; ms: number; delay: number } | null = null;
   let progress = opts.still ? 1 : 0;
   let station = 0;
   let px = 0;
@@ -405,7 +407,9 @@ export function createLaptopScene(
     if (disposed) return;
     const t0 = performance.now();
     if (opening) {
-      const k = Math.min(1, (t0 - opening.t0) / opening.ms);
+      // The first drawn frame starts the clock (`open`).
+      if (opening.t0 < 0) opening.t0 = t0 + opening.delay;
+      const k = Math.max(0, Math.min(1, (t0 - opening.t0) / opening.ms));
       progress = lerp(opening.from, opening.to, k);
       if (k >= 1) opening = null;
     }
@@ -469,14 +473,14 @@ export function createLaptopScene(
       station = s;
       request();
     },
-    open(ms) {
+    open(ms, delayMs = 0) {
       const to = OPEN_END * 1.6;
       if (opts.still || ms <= 0) {
         progress = to;
         request();
         return;
       }
-      opening = { from: 0, to, t0: performance.now(), ms };
+      opening = { from: 0, to, t0: -1, ms, delay: delayMs };
       request();
     },
     setImage(next) {

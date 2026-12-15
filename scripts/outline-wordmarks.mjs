@@ -42,6 +42,8 @@ const FACES = {
   med: { file: '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2', axes: { wght: 700 }, family: 'DM Sans', pkg: '@fontsource-variable/dm-sans', weight: '700', author: 'Colophon Foundry' },
   cars: { file: '@fontsource/marcellus-sc/files/marcellus-sc-latin-400-normal.woff2', family: 'Marcellus SC', pkg: '@fontsource/marcellus-sc', weight: '400', author: 'Astigmatic (Brian J. Bonislawsky)' },
   fashion: { file: '@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2', family: 'Instrument Serif', pkg: '@fontsource/instrument-serif', weight: '400', author: 'Rodrigo Fuenzalida, Jordan Egstad' },
+  // RMexcHange draws in the site's own tokens, so its face is the site's: DM Sans at the 600 its header sets the name in.
+  exchange: { file: '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2', axes: { wght: 600 }, family: 'DM Sans', pkg: '@fontsource-variable/dm-sans', weight: '600', author: 'Colophon Foundry' },
   'fashion-rmh': { file: '@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2', axes: { wght: 600 }, family: 'Newsreader', pkg: '@fontsource-variable/newsreader', weight: '600', author: 'Production Type' },
 };
 
@@ -65,6 +67,7 @@ const WORDMARKS = {
   med: [['med', 'RMH Med Schools']],
   cars: [['cars', 'RMH Cars']],
   fashion: [['fashion-rmh', 'RMH'], ['fashion', ' Fashion']],
+  exchange: [['exchange', 'RMexcHange']],
 };
 
 /*
@@ -285,7 +288,7 @@ writeFileSync(
     '`/services`), by `scripts/outline-wordmarks.mjs` into `outlines.gen.ts`. No font file is shipped: the outlines are',
     'artwork made from OFL-1.1 fonts, whose licence text is in `OFL.txt` beside this file. Source files are the copies',
     'vendored under `app/fonts/vendor/`. Faces chosen 2026-12-07 and re-cut 2026-12-09 to the sibling schemes; outlined',
-    "2026-12-09. The licence was read in each source's licence file.",
+    "2026-12-09; RMexcHange added 2026-12-15. The licence was read in each source's licence file.",
     '',
     '| Wordmark | Source face | Package | Author (as in the font) | Licence | Changes |',
     '| -------- | ----------- | ------- | ----------------------- | ------- | ------- |',

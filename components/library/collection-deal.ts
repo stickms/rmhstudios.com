@@ -44,7 +44,7 @@ export function dealCollection(panel: HTMLElement, stack: HTMLElement | null): v
   covers(panel).forEach((cover, i) => {
     const r = cover.getBoundingClientRect();
     const turn = i % 2 ? 1 : -1;
-    cover.animate(
+    const deal = cover.animate(
       [
         { transform: from(r, at, `rotateY(-30deg) rotate(${turn * 4}deg)`), opacity: 0 },
         { transform: from(r, at, `rotateY(-30deg) rotate(${turn * 4}deg)`), opacity: 1, offset: 0.08 },
@@ -53,6 +53,8 @@ export function dealCollection(panel: HTMLElement, stack: HTMLElement | null): v
       ],
       timing(620, 120 + i * 70, overshoot),
     );
+    // Landed square, which is the volume's rest pose (bound-books.css): let go of it, so the hover turn can run.
+    void deal.finished.then(() => deal.cancel(), () => undefined);
   });
 }
 

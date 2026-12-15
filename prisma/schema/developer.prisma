@@ -550,7 +550,9 @@ model ExperimentExposure {
   @@map("experiment_exposure")
 }
 
-// Admin-authored changelog entries (drafted with AI, edited by a human).
+// Changelog entries: admin-authored (drafted with AI, edited by a human), and the patch notes deploy.sh writes once per
+// merged pull request (scripts/gen-patch-notes.mjs: `commitSha` set, `version` is "#<PR>"). Home's "What's new" card
+// and /site-history#changes read the published ones (lib/home-updates.server.ts).
 model ReleaseNote {
   id          String    @id @default(cuid())
   version     String    @db.VarChar(40)
@@ -559,6 +561,13 @@ model ReleaseNote {
   authorId    String?
   publishedAt DateTime?
   createdAt   DateTime  @default(now())
+  /// The squash-merge commit a deploy wrote this note for; unique, so a note is made once per commit. Null for an
+  /// admin's note.
+  commitSha   String?   @unique @db.VarChar(40)
+  /// The pull request number from the commit subject's "(#NNNN)".
+  prNumber    Int?
+  /// Catalog ids (lib/catalog) of the games and apps this commit added: Home shows each as a release.
+  catalogIds  String[]  @default([])
 
   @@index([publishedAt])
   @@map("release_note")

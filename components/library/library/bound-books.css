@@ -1,0 +1,316 @@
+/* BOUND BOOKS (owner, 2026-12-15: "books look ugly, do a full redesign on their models", "make it suitable for any
+   aspect ratio and also any type of book color"). The pill (one card radius round every face, a pastel slab, a lilac
+   bloom, a halftone dot cloud and an ellipse plinth) read as a plastic toy. A volume is a bound book now:
+
+   - THE BOARD IS THE COVER. The picture fills the front board edge to edge: no padding, no feathered mask, no pastel
+     ground showing round it. The board takes the cover's own proportions (`--cover-aspect`, which ShelfCover reads
+     from the picture; orbit-books.css sizes the volume from it inside a stage of fixed height, so a row never moves
+     when a picture arrives), so a tall novel, a square album, a landscape deck and an A4 PDF are each their own shape.
+   - CRISP CORNERS. The fore-edge corners are 3px, the spine corners half that, as a case-bound book is cut.
+   - NOTHING OVER THE PICTURE (owner, 2026-12-15: "i dont like how the 'edge' or the crease on the cover overlaps the
+     page content"). The first cut drew a spine roll and a hinge groove down the spine side of the board, over the
+     art, and covered the start of every cover's title. The board now carries only what sits on its very edge: the
+     rim below and a soft top-lit gradient at low alpha (white over the top fifth, black over the bottom fifth), which
+     takes the colour of whatever cover is under it and darkens no lettering.
+   - A RIM IN EVERY THEME. A 1px hairline of the page's own ink at 20% runs round the board (`--book-rim`): dark on
+     Day, light on Night, so a paper-white cover on the white card (or a black one on the Night card) still has an edge.
+   - THE PAGE BLOCK. Behind the board, the fore-edge and the head are paper with fine page lines, set in from the
+     boards by the squares (`--book-sq`, the 2px a hardback's boards stand past its pages), with the boards' own
+     edges showing as dark lines at front and back. The hover riffle (book-riffle.css) fans these same pages.
+   - CLOTH WHEN THERE IS NO PICTURE. A book with no cover is bound in cloth of its own hue (`--book-hue`, in OKLCH at a
+     fixed lightness, so every hue is as deep as every other), with a fine weave, a blind-stamped frame and the title
+     in a pale foil of the same hue. Foil on cloth is about 8:1 (oklch 95% on 36%); the imprint at 82% foil is over
+     5:1. The cloth is a physical object and the same in every theme, so the pair holds in Day and Night alike.
+   - GROUNDED. No glow, no dots, no plinth: a short contact shadow where the book meets the shelf (orbit-books.css)
+     and a cast shadow from the board.
+   - MIRRORED. In a right-to-left page (`:dir(rtl)`) the spine is on the right, the page block on the left and the book
+     turns the other way (`--side: -1`). The flight (book-flight.css) stays left to right, because the reader's spread
+     is a left-bound document.
+
+   The flown book (book-flight.css) is the same object: its cover is a clone of this one, scaled, and its pages and
+   endpapers are this paper and this cloth.
+
+   References (docs/design-sources.md, SR1/SR2, ideas and measurements only; no code or assets taken):
+   - Aardvark Book Club, https://aardvarkbookclub.com (Awwwards SOTD, 2026-08-30): took the hardback as an object,
+     the cream page block showing behind square boards with near-square corners, and a square book in its scroll
+     reveal (any proportion is still a book). Left its hinge groove (it crossed the cover art here), 3D models, colours
+     and type.
+   - Codapress Publishing, https://codapress.co.uk (Awwwards Honorable Mention, 2026-07-24): took the cover art as
+     the whole front board with nothing round it, a hairline rim that keeps a white cover distinct on its ground,
+     the spine as the cover's own colour wrapping round, and a tilt on hover in place of decoration. Left its
+     carousel, dither and type.
+   - The Fold, https://thefold.news (Awwwards nominee, 2026-11): took paper-white made visible by its edges and its
+     light (a lit top edge, a shaded underside, a thin dark edge line) rather than by a coloured frame. Left its WebGL
+     press and its newspaper.
+
+   COST: static gradients and box shadows per book, painted once; no mask, no filter, nothing per frame. The hover
+   sheen repaints one layer for 0.9s on the hovered book. Under Still: the same picture, no sheen, no movement
+   between poses. */
+
+/* ── The book's materials, on the element that carries its hue ─────────────────────────────────────────────────── */
+
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book,
+.lib-flight {
+  --side: 1;
+  --to-fore: to right;
+  --book-r: 3px;
+  --book-sq: 2px;
+  --book-cloth: oklch(37% 0.085 var(--book-hue, 250));
+  --book-cloth-2: oklch(31% 0.075 var(--book-hue, 250));
+  --book-board-edge: oklch(26% 0.03 var(--book-hue, 250));
+  --book-paper: oklch(96.5% 0.012 85);
+  --book-paper-line: oklch(86% 0.016 80);
+  --book-foil: oklch(95% 0.035 var(--book-hue, 250));
+  --book-rim: color-mix(in oklab, var(--site-text) 20%, transparent);
+  --book-cast: 0 1px 1.5px rgb(0 0 0 / 0.2), 0 16px 20px -14px rgb(0 0 0 / 0.5);
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book:dir(rtl) {
+  --side: -1;
+  --to-fore: to left;
+}
+.style-graphite :is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book {
+  --book-cast: 0 1px 1.5px rgb(0 0 0 / 0.5), 0 16px 20px -12px rgb(0 0 0 / 0.8);
+}
+
+/* ── The front board ───────────────────────────────────────────────────────────────────────────────────────────── */
+
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover,
+.lib--glass-playground .lib-coll-tile .lib-coll-tile__back,
+.lib-flight .lib-flight__cover {
+  --thick: 26px;
+  border-start-start-radius: calc(var(--book-r) * 0.5);
+  border-end-start-radius: calc(var(--book-r) * 0.5);
+  border-start-end-radius: var(--book-r);
+  border-end-end-radius: var(--book-r);
+  padding-block: 18px 12px;
+  padding-inline: 16px 14px;
+  /* Cloth: a fine weave over the book's own hue. A cover picture paints over all of it. */
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.04) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgb(0 0 0 / 0.06) 0 1px, transparent 1px 3px),
+    linear-gradient(172deg, var(--book-cloth), var(--book-cloth-2));
+  box-shadow: var(--book-cast);
+}
+/* Under a picture (and while it loads) the board is paper, so a transparent cover sits on a page, not on cloth. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover.has-cover,
+.lib-flight .lib-flight__cover.has-cover {
+  padding: 0;
+  background: var(--book-paper);
+}
+
+/* The picture: edge to edge, cut to the board's corners. ShelfCover's BlurImage root, or the closing flight's frame. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) :is(.lib-book__cover, .lib-coll-tile__back) > .contents > *,
+.lib-flight .lib-flight__cover > .contents > * {
+  border-radius: inherit;
+  corner-shape: inherit;
+  mask-image: none;
+}
+/* A member's board behind a collection has no overlay, so its rim is its outline (painted over the picture). */
+.lib--glass-playground .lib-coll-tile .lib-coll-tile__back {
+  overflow: hidden;
+  outline: 1px solid var(--book-rim);
+  outline-offset: -1px;
+}
+
+/* The light, over the picture: the rim and a soft top light only, so no line or band crosses the art (see the header).
+   The old spine band's element, grown to the whole board. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__edge,
+.lib-flight .lib-flight__cover .lib-book__edge {
+  inset: 0;
+  width: auto;
+  z-index: 2;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(255 255 255 / 0.1), transparent 18%, transparent 82%, rgb(0 0 0 / 0.08));
+  box-shadow:
+    inset 0 0 0 1px var(--book-rim),
+    inset 0 1px 0 rgb(255 255 255 / 0.14);
+}
+
+/* A cloth book: a blind-stamped frame inside the boards, and the title and imprint in foil. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover:not(.has-cover) .lib-book__edge::before,
+.lib-flight .lib-flight__cover:not(.has-cover) .lib-book__edge::before {
+  content: '';
+  position: absolute;
+  inset-block: 7px;
+  inset-inline: 7px;
+  border: 1px solid color-mix(in oklab, var(--book-foil) 34%, transparent);
+  border-radius: calc(var(--book-r) * 0.5);
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__title,
+.lib-flight .lib-flight__cover .lib-book__title {
+  color: var(--book-foil);
+  text-wrap: balance;
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__mark,
+.lib-flight .lib-flight__cover .lib-book__mark {
+  color: color-mix(in oklab, var(--book-foil) 82%, var(--book-cloth-2));
+}
+
+/* The count on a collection sits on the spine side in either direction. */
+.lib--glass-playground .lib-coll-tile .lib-coll-tile__badge {
+  left: auto;
+  inset-inline-start: 10px;
+  inset-block-start: 7px;
+}
+
+/* ── The page block: the fore-edge and the head, behind the board ─────────────────────────────────────────────────
+   Each face spans the book's thickness: a dark line for the front board's edge, the paper (set in by the squares),
+   a dark line for the back board's edge. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover::after {
+  top: 0;
+  bottom: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(var(--book-board-edge), var(--book-board-edge)) 0 0 / 2px 100% no-repeat,
+    linear-gradient(var(--book-board-edge), var(--book-board-edge)) 100% 0 / 2px 100% no-repeat,
+    linear-gradient(to right, rgb(0 0 0 / 0.12), transparent 30%, transparent 70%, rgb(0 0 0 / 0.14)) 50% 50% /
+      100% calc(100% - 2 * var(--book-sq)) no-repeat,
+    repeating-linear-gradient(to right, var(--book-paper) 0 1px, var(--book-paper-line) 1px 1.6px) 50% 50% /
+      100% calc(100% - 2 * var(--book-sq)) no-repeat;
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover:dir(rtl)::after {
+  left: auto;
+  right: 100%;
+  transform-origin: right center;
+  transform: rotateY(-90deg);
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover::before {
+  left: 0;
+  right: 0;
+  background:
+    linear-gradient(var(--book-board-edge), var(--book-board-edge)) 0 100% / 100% 2px no-repeat,
+    linear-gradient(var(--book-board-edge), var(--book-board-edge)) 0 0 / 100% 2px no-repeat,
+    linear-gradient(to bottom, rgb(0 0 0 / 0.1), transparent 60%) 50% 50% / calc(100% - 2 * var(--book-sq)) 100%
+      no-repeat,
+    linear-gradient(var(--book-paper), var(--book-paper)) 50% 50% / calc(100% - 2 * var(--book-sq)) 100% no-repeat;
+}
+
+/* The loose pages (BookLeaves): paper inside the boards, shaded toward the gutter, hinged on the spine. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__leaf {
+  inset-block: var(--book-sq);
+  inset-inline: 0 var(--book-sq);
+  border-radius: 0;
+  border-start-end-radius: var(--book-r);
+  border-end-end-radius: var(--book-r);
+  background:
+    linear-gradient(var(--to-fore), rgb(0 0 0 / 0.16), transparent 20%),
+    var(--book-paper);
+  box-shadow: inset 0 0 0 0.5px var(--book-paper-line);
+  transform-origin: 0 50%;
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book:dir(rtl) .lib-book__leaf {
+  transform-origin: 100% 50%;
+}
+/* The deepest slice is the back board: cloth, the board's size, and it stays with the book when the pages fan. */
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__edge ~ .lib-book__leaf:nth-child(7) {
+  inset: 0;
+  border-start-start-radius: calc(var(--book-r) * 0.5);
+  border-end-start-radius: calc(var(--book-r) * 0.5);
+  background: linear-gradient(172deg, var(--book-cloth), var(--book-cloth-2));
+  box-shadow: inset 0 0 0 1px var(--book-board-edge);
+}
+
+/* ── The hover (book-riffle.css holds the pages' timing) ───────────────────────────────────────────────────────────
+   The book lifts and turns its fore-edge to you (orbit-books.css), the pages riffle apart about the spine inside the
+   boards, the nearest first, and a highlight crosses the cover once. Leaving settles everything back from where it
+   is. COST: five leaf transforms and one sheen layer for 0.9s on the hovered book; nothing at rest. Under Still the
+   pose changes with no movement and the sheen does not run. */
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book:is(:hover, :focus-visible) .lib-book__leaf {
+  transform: translateZ(calc(var(--thick) * var(--z))) rotateY(calc((4deg + var(--leaf) * 3.4deg) * var(--side)));
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book:is(:hover, :focus-visible) .lib-book__edge ~ .lib-book__leaf:nth-child(7) {
+  transform: translateZ(calc(var(--thick) * var(--z)));
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book .lib-book__edge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  background: linear-gradient(105deg, transparent 44%, rgb(255 255 255 / 0.22) 50%, transparent 56%) 100% 0 / 260%
+    100% no-repeat;
+}
+:is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book:is(:hover, :focus-visible) .lib-book__edge::after {
+  background-position: 0% 0;
+  transition: background-position 900ms var(--ease-smooth) 80ms;
+}
+html[data-jelly-motion='still'] :is(.lib--glass-playground .lib-volume, .lib-coll-modal .lib-book__wrap) .lib-book .lib-book__edge::after {
+  display: none;
+}
+
+/* ── The ground: no plinth, no bloom, no dots ─────────────────────────────────────────────────────────────────── */
+
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__3d {
+  background: none;
+}
+:is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__3d::after {
+  content: none;
+}
+
+/* ── The collection modal: the same volume at the cover's own proportions, standing on the dialog's shelf ledge ────
+   The deal (collection-deal.ts) lands each volume square to the reader, so that is its rest pose here too, under
+   Still as well; hover lifts it and turns its fore-edge to you, as on the page. */
+
+.lib-coll-modal .lib-book__wrap .lib-book__3d {
+  overflow: visible;
+}
+.lib-coll-modal .lib-book__wrap .lib-book__cover {
+  width: min(78%, calc((var(--cover-h) - 40px) * var(--cover-aspect, 0.707)));
+  max-width: none;
+  height: auto;
+  aspect-ratio: var(--cover-aspect, 0.707);
+  transform: none;
+}
+.lib-coll-modal .lib-book__wrap .lib-book:is(:hover, :focus-visible) .lib-book__cover {
+  transform: translateY(-10px) rotateX(6deg) rotateY(calc(-28deg * var(--side)));
+}
+.lib-coll-modal .lib-book__wrap .lib-book:active .lib-book__cover {
+  transform: translateY(-4px) rotateX(5deg) rotateY(calc(-30deg * var(--side)));
+}
+html[data-jelly-motion='still'] .lib-coll-modal .lib-book__wrap .lib-book__cover {
+  transition: none;
+}
+
+/* ── The flown book: the same boards, paper and cloth (book-flight.ts scales --book-r with the board) ─────────────── */
+
+/* The clone is flat: its page-block faces are hidden in the flight, and a preserve-3d clone is rasterised at the
+   shelf's size and then scaled up (a soft cover), and shows through the board's back face as the board swings over. */
+.lib-flight .lib-flight__cover {
+  box-shadow: none;
+  transform-style: flat;
+}
+.lib-flight :is(.lib-flight__block, .lib-flight__leaf, .lib-flight__front, .lib-flight__inside) {
+  border-radius: calc(var(--book-r) * 0.5) var(--book-r) var(--book-r) calc(var(--book-r) * 0.5);
+}
+.lib-flight .lib-flight__block,
+.lib-flight .lib-flight__leaf {
+  background:
+    linear-gradient(to right, rgb(0 0 0 / 0.16), transparent 16%),
+    var(--book-paper);
+}
+.lib-flight .lib-flight__front {
+  box-shadow: 0 0 0 1px var(--book-rim);
+}
+/* The inside of the front board: a cloth endpaper of the book's hue. */
+.lib-flight .lib-flight__inside {
+  background:
+    linear-gradient(to left, rgb(0 0 0 / 0.3), transparent 18%),
+    linear-gradient(172deg, var(--book-cloth), var(--book-cloth-2));
+}
+/* The light from between the pages is paper-warm, not a coloured bloom. */
+.lib-flight .lib-flight__glow {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--pastel-cream) 55%, transparent),
+    color-mix(in oklab, var(--pastel-cream) 16%, transparent) 55%,
+    transparent
+  );
+}
+
+@media (forced-colors: active) {
+  :is(.lib--glass-playground :is(.lib-volume, .lib-coll-tile), .lib-coll-modal .lib-book__wrap) .lib-book__cover {
+    border: 1px solid CanvasText;
+  }
+}

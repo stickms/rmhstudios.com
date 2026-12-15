@@ -1,0 +1,179 @@
+/* The post page in Orbit (2026-12-15, owner: "post-specific pages should be updated"). The opened post, the reply field,
+   the replies and the related posts are cards of the home feed's family (components/home/home-orbit.css, "The feed under
+   its own heading"): the surface, the `--lq-plate` hairline and resting depth, the 20px card radius, 12px apart. The
+   focal post is the largest card on the page; its time and counts are the card's own footer under one hairline, not a
+   second grey box. The section heads, the replies' card and the related posts' cards are the shared pieces in
+   components/ui/orbit-page.css (whose header names the same references); this sheet holds what only this page has.
+
+   References (SR1, docs/design-sources.md). Ideas and measurements only, no markup, styles, pictures or copy:
+   - RuntimeWire, https://runtimewire.com: a section head with a small mono figure at its inline end, and the article's
+     meta line set in mono under the headline. Left its capitals and its newspaper grid.
+   - Bestyn, https://gbksoft.com/cases/bestyn/: the post and its counts in one card, the counts split from the body by a
+     hairline, and the comments as a quieter stacked sheet under the post. Left its gradients, emoji and glass.
+   - The Boring Blog, http://www.theboringblog.ai/: a warm pale ground with one signal colour, a single dark pill as the
+     only primary, and generous air between a headline and its first line. Left its serif and illustration.
+
+   Tokens only (`--site-*`, `--lq-*`), logical properties throughout so `ar` mirrors. Motion: a card's hover depth eases
+   over 240ms on `--ease-orbit`; nothing loops and nothing paints at rest. Under Still and reduced motion nothing
+   transitions (the block at the end). */
+
+.site-shell .post-page__back {
+  margin-block-end: 14px;
+}
+/* The raw back control on this page (PostPageFrame) takes the plate pill too. */
+.site-shell .post-page__back .page-heading__back {
+  min-block-size: 40px;
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+  transition: box-shadow 240ms var(--ease-orbit);
+}
+.site-shell .post-page__back .page-heading__back:hover {
+  background: var(--site-surface);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--site-edge) 45%, var(--site-border)),
+    var(--site-depth);
+}
+.site-shell .post-page__back .page-heading__back::after {
+  inset: -2px;
+}
+
+/* ── The opened post: the page's largest card ─────────────────────────────────────────────────────────────────────── */
+
+.site-shell .post-page .lq-focal {
+  --post-card-pad: 24px;
+  padding: 22px var(--post-card-pad) 6px;
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+}
+/* The text is the page's display line: a step up from the feed's 17px, tracked in a touch, in its own direction. */
+.site-shell .post-page .post-page__text {
+  font-size: 21px;
+  line-height: 32px;
+  letter-spacing: -0.012em;
+}
+/* The time and the counts: the card's footer, under one hairline that runs the card's full width. */
+.site-shell .post-page .lq-focal__strip {
+  margin-block-start: 20px;
+  margin-inline: calc(var(--post-card-pad) * -1);
+  padding: 14px var(--post-card-pad) 2px;
+  border-block-start: 1px solid var(--lq-rule);
+  border-radius: 0;
+  background: none;
+}
+.site-shell .post-page .lq-focal__strip > .t-meta {
+  font-family: var(--site-font-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.site-shell .post-page .lq-focal__strip .feed-actions > .feed-action:last-child {
+  margin-inline-end: -8px;
+}
+
+/* The text before it arrives (PostSkeleton): filler of each line's length, in the text's own type, drawn as one bar per
+   line it wraps to, so the reserved height is the real one at any width. The filler is transparent. */
+.post-skeleton-ink {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: linear-gradient(var(--site-bg-subtle), var(--site-bg-subtle)) 0 50% / 100% 0.72em no-repeat;
+  color: transparent;
+  user-select: none;
+}
+.post-skeleton-ink::before {
+  content: attr(data-fill);
+}
+
+/* ── The reply field: the home composer's card ────────────────────────────────────────────────────────────────────── */
+
+.site-shell .post-page .lq-reply {
+  margin-block: 12px 0;
+  padding: 16px 18px 10px;
+  border: 0;
+  border-radius: var(--site-radius-card);
+  background: var(--site-surface);
+  box-shadow: var(--lq-plate);
+}
+/* Signed out the card holds one line that is a link, as Home's composer does. */
+.site-shell .post-page .lq-reply:has(> a.home-composer__prompt) {
+  padding-block: 8px;
+}
+/* The field inside is bare (`field-bare`); the card draws its focus ring. */
+.site-shell .post-page .lq-reply:has(textarea:focus-visible) {
+  outline: 2px solid var(--site-text);
+  outline-offset: -1px;
+}
+.site-shell .post-page .lq-reply__count {
+  font-family: var(--site-font-mono);
+  font-size: 12.5px;
+}
+
+/* ── The replies: one card, the replies as rows on its hairlines ──────────────────────────────────────────────────── */
+
+.site-shell .post-replies {
+  padding-block: 4px;
+}
+.site-shell .post-replies > .spine-item,
+.site-shell .post-replies > .arrive-group > .spine-item {
+  border-block-end: 0;
+}
+/* Every row after the first opens on a hairline from its text column (avatar 32 + gap 10), as the feed's do. */
+.site-shell .post-replies :is(.lq-comment, [data-slot='reply-row-skeleton']) {
+  position: relative;
+}
+.site-shell .post-replies [data-slot='reply-row-skeleton'] + [data-slot='reply-row-skeleton']::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 42px 0;
+  border-block-start: 1px solid var(--lq-rule);
+}
+/* No replies: one quiet row, a glyph in a pool beside two lines. */
+.site-shell .post-replies .post-replies__empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 16px;
+}
+.post-replies__glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--lq-pool-2);
+  color: var(--site-text-muted);
+}
+.post-replies__glyph svg {
+  inline-size: 20px;
+  block-size: 20px;
+  stroke-width: 1.5;
+}
+
+@media (max-width: 639.98px) {
+  .site-shell .post-page .lq-focal {
+    --post-card-pad: 16px;
+    padding-block-start: 18px;
+  }
+  .site-shell .post-page .post-page__text {
+    font-size: 18px;
+    line-height: 28px;
+    letter-spacing: -0.006em;
+  }
+  .site-shell .post-page .lq-reply {
+    padding: 14px 14px 8px;
+  }
+}
+
+/* ── The still path ───────────────────────────────────────────────────────────────────────────────────────────────── */
+
+html[data-jelly-motion='still'] .post-page__back .page-heading__back {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-page__back .page-heading__back {
+    transition: none;
+  }
+}
