@@ -21,5 +21,30 @@ export async function assetsLoader({ context }: LoaderArgs): Promise<undefined> 
   return undefined;
 }
 
-/** The stack card (`/api/og/section/deadlock`), shared by both stack pages. */
+/** The global pages' search (rank bracket, window, hero, sort, name, region, language), kept as strings; each page reads its own. */
+export type MetaSearch = Partial<Record<'rank' | 'window' | 'hero' | 'sort' | 'q' | 'region' | 'lang', string>>;
+
+export function metaSearch(raw: Record<string, unknown>): MetaSearch {
+  const out: MetaSearch = {};
+  for (const k of ['rank', 'window', 'hero', 'sort', 'q', 'region', 'lang'] as const) {
+    const v = raw[k];
+    if ((typeof v === 'string' && v) || typeof v === 'number') out[k] = String(v).slice(0, 60);
+  }
+  return out;
+}
+
+/** A global page (heroes, items, builds, leaderboard, patches): the picture list, and its figures when quick. */
+export async function metaLoader({ context, location }: LoaderArgs & { location: { pathname: string } }) {
+  const { loadMeta } = await import('./load');
+  await loadMeta(context.queryClient, location.pathname);
+  return undefined;
+}
+
+/** A hero's page: also its name, for the title. */
+export async function heroLoader({ context, params }: LoaderArgs & { params: { heroId: string } }) {
+  const { loadHero } = await import('./load');
+  return loadHero(context.queryClient, params.heroId);
+}
+
+/** The stack card (`/api/og/section/deadlock`), shared by every tracker page without a card of its own. */
 export const STACK_CARD_ALT = 'The RMH Stack card: the day’s or week’s leader and the stack’s win rate, KDA and souls.';

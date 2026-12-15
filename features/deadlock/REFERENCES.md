@@ -13,8 +13,8 @@ copy came from any of the websites. The hero, rank and item pictures are Valve's
   `#70f8c1` (souls), warning red `#ee5945` (losses), enemy `#ff410d` (the kicker), and team one `#d4860b` / `#fbdca0`
   and team two `#4d75c3` / `#bdcbff` for the Hidden King and the Archmother. Each was measured on our panel, and the
   ones under 4.5:1 are used only for rules and fills, never for text (`ui/deadlock.css` header). The same service's
-  `/v1/assets/fonts` lists the game's faces (Radiance, Reaver, Retail). Those are not shipped; since 2026-12-15 the tracker
-  is set in Valve's VALVE Oracle and VALVE Pulp, whose licence field allows fan art (`app/fonts/CREDITS.md`).
+  `/v1/assets/fonts` lists the game's faces (Radiance, Reaver, Retail). Those are not shipped; since 2026-12-15 the
+  tracker is set in Valve's VALVE Oracle and VALVE Pulp, whose licence field allows fan art (`app/fonts/CREDITS.md`).
 - [Statlocker](https://statlocker.gg/): took the condensed figure face. Its stats are set in narrow faces (Saira
   Condensed, Rajdhani) so that a row of seven or eight numbers fits a phone without shrinking. That is the reason for
   Sofia Sans Extra Condensed on every figure, label and table cell here, with tabular numerals so columns align. Its
@@ -37,3 +37,18 @@ copy came from any of the websites. The hero, rank and item pictures are Valve's
 - [Jaguar TCS Racing](https://www.jaguarracing.com/): took the race-weekend ledger. Results stated as one sentence with
   one number marked, then a short row of figures under it, instead of a grid of equal tiles. Left its motion and its
   video.
+
+## The game-wide pages (heroes, items, builds, leaderboard, patches), 2026-12-15
+
+- [Statlocker, ranked win rates](https://statlocker.gg/heroes/ranked-winrates): took the hero table. One row per hero,
+  win rate first and pick rate beside it, sorted by win rate, scoped to the current patch with the sample stated in a
+  line above. That is `/deadlock/heroes`, with the window defaulting to "since the patch" and the count of matches over
+  the table. Left its separate page per mode: here the rank and window are chips on one page.
+- [Deadlock Tracker, heroes](https://deadlocktracker.gg/heroes): took the rank bracket filter. A row of rank tiles from
+  "every rank" to the top brackets, which became the four bracket chips (every rank, Emissary, Oracle and Ascendant and
+  up) shared by the hero, hero detail and item pages.
+- [OP.GG, champions](https://op.gg/lol/champions): took the shape of a hero's page. Filter chips over the table, a
+  "total analysed samples" line, and on a champion's page the three counters, the item build and the skill order as a
+  grid of points. Our hero page follows that order (figures, matchups, ability order, items, builds) and draws the skill
+  order as a row per ability and a column per point. Left its ads, tier letters and colour-only tiers: every rate here
+  is a number first, its bar only repeating it.

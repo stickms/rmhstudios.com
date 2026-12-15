@@ -114,6 +114,12 @@ export const STATIC_ROUTES: SitemapEntry[] = [
     changefreq: 'weekly',
     priority: 0.4,
   },
+  // The game-wide pages: hero and item figures, community builds, leaderboards and patch notes.
+  { loc: '/deadlock/heroes', changefreq: 'daily', priority: 0.4 },
+  { loc: '/deadlock/items', changefreq: 'daily', priority: 0.3 },
+  { loc: '/deadlock/builds', changefreq: 'daily', priority: 0.3 },
+  { loc: '/deadlock/leaderboard', changefreq: 'daily', priority: 0.3 },
+  { loc: '/deadlock/patches', changefreq: 'weekly', priority: 0.3 },
   // Ranked, tournaments, speedruns, wagers and the player leaderboard, one tab each.
   {
     loc: '/compete',
@@ -921,6 +927,7 @@ export const DYNAMIC_ROUTES: Record<string, SitemapSectionName | null> = {
   '/rmh-research/fields/$fieldId': 'pages', // the 26 OpenAlex fields (lib/rmh-research/sitemap.ts), not the DB
   '/deadlock/player/$accountId': null, // any Deadlock account, read live from the community API; too many to list
   '/deadlock/match/$matchId': null, // any Deadlock match, read live; too many to list
+  '/deadlock/heroes/$heroId': null, // one page per hero, linked from /deadlock/heroes; the roster changes with patches
   '/rmh-research/authors/$authorId': null, // any of OpenAlex's ~100M author records, looked up live; too many to list
   '/rmh-research/paper/$paperId': null, // any of OpenAlex's ~250M works, looked up live; too many to list
   '/rmh-research/paper/doi/$': null, // a paper OpenAlex does not hold, by its DOI (Crossref, DataCite); looked up live

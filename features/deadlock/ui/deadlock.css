@@ -56,6 +56,11 @@
   --dl-heat-2: #5f5030;
   --dl-heat-3: #92703c;
   --dl-heat-4: #c6a269;
+  /* The shop's three item kinds, from the same table (weapon_color, armor_color_medium, spirit_bright_color). They
+     edge an item's picture only; the kind is always also a filter chip's word. */
+  --dl-slot-weapon: #e58a00;
+  --dl-slot-vitality: #00a664;
+  --dl-slot-spirit: #ce90ff;
 
   /* Titles and headings in VALVE Oracle, figures and labels in VALVE Pulp's small caps, long text in the reader's body
      face (PP Neue Montreal unless they chose another). */
@@ -158,10 +163,16 @@
   letter-spacing: 0.12em;
   color: var(--dl-brass);
 }
+/* The tabs, a row of their own under the wordmark: on a phone the row scrolls sideways rather than wrapping. */
 .dl-nav {
   display: flex;
   gap: 4px;
-  margin-inline-start: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.dl-nav a {
+  flex: none;
 }
 .dl-nav a {
   display: inline-flex;
@@ -2016,9 +2027,6 @@ a.dl-record:hover {
     grid-column: 1 / -1;
     grid-row: 2;
   }
-  .dl-nav {
-    margin-inline-start: 0;
-  }
 }
 
 /* Text tones. The number beside them always carries the meaning; the tone only repeats it. */
@@ -2027,4 +2035,345 @@ a.dl-record:hover {
 }
 .dl-loss {
   color: var(--dl-loss);
+}
+
+/* ---------------------------------------------------------------- global pages (heroes, items, builds, leaderboard,
+   patches): figures over every parsed game, not the stack's */
+
+.dl-meta-filters {
+  margin-top: 22px;
+  display: grid;
+  gap: 2px;
+}
+.dl-meta-filters .dl-chips {
+  margin-bottom: 8px;
+}
+.dl-meta-filters .dl-form-row,
+.dl-form-row.dl-meta-filters,
+.dl-meta-hero {
+  max-width: 640px;
+  margin-bottom: 14px;
+}
+.dl-scope {
+  color: var(--dl-muted);
+  font-size: 14px;
+  margin: 0 0 14px;
+  max-width: 72ch;
+}
+.dl-more {
+  margin-top: 10px;
+}
+
+/* A win rate, then a short track with the even line in its middle; the bar runs right of it for above even and left for
+   below. The number carries the meaning. */
+.dl-wr {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dl-wr__track {
+  position: relative;
+  width: 64px;
+  height: 8px;
+  background: var(--dl-bg-2);
+  flex: none;
+}
+.dl-wr__track::before {
+  content: '';
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-start: calc(50% - 1px);
+  width: 2px;
+  background: var(--dl-edge);
+}
+.dl-wr__track i {
+  position: absolute;
+  inset-block: 0;
+}
+.dl-wr__up {
+  background: var(--dl-win);
+}
+.dl-wr__down {
+  background: var(--dl-loss);
+}
+.dl-thin {
+  font-size: 12px;
+  color: var(--dl-muted);
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.dl-table--meta td,
+.dl-table--meta th {
+  padding-block: 4px;
+}
+.dl-heroes-inline {
+  display: inline-flex;
+  gap: 4px;
+  min-height: 44px;
+  align-items: center;
+}
+
+.dl-item {
+  display: inline-block;
+  flex: none;
+  object-fit: contain;
+  background: var(--dl-bg-2);
+  border-bottom: 2px solid var(--dl-rule-2);
+}
+.dl-item--md {
+  width: 40px;
+  height: 40px;
+}
+.dl-item--sm {
+  width: 28px;
+  height: 28px;
+}
+.dl-item--weapon {
+  border-bottom-color: var(--dl-slot-weapon);
+}
+.dl-item--vitality {
+  border-bottom-color: var(--dl-slot-vitality);
+}
+.dl-item--spirit {
+  border-bottom-color: var(--dl-slot-spirit);
+}
+.dl-item--blank {
+  display: inline-grid;
+  place-items: center;
+  font-size: 11px;
+  color: var(--dl-muted);
+}
+
+/* A hero's page: its card beside the name, then the figures. */
+.dl-hero-head {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+.dl-hero-head__art {
+  width: 112px;
+  flex: none;
+}
+.dl-grid--three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.dl-matchups__title {
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+.dl-matchups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.dl-matchups li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--dl-rule);
+}
+.dl-matchups li:last-child {
+  border-bottom: 0;
+}
+.dl-matchups .dl-who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dl-matchups--stack {
+  max-width: 560px;
+}
+
+.dl-abilities th,
+.dl-abilities td {
+  text-align: center;
+}
+.dl-abilities tbody th {
+  text-align: start;
+  font-weight: 600;
+}
+.dl-abilities__n {
+  min-width: 34px;
+}
+.dl-abilities__on {
+  background: color-mix(in srgb, var(--dl-brass) 22%, transparent);
+  color: var(--dl-gold);
+  font-family: var(--dl-figure);
+  font-weight: 700;
+}
+.dl-ability-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  background: var(--dl-bg-2);
+  border-radius: 50%;
+}
+
+/* Builds: a column of cards, two across on a hero's page when there is room. */
+.dl-builds {
+  display: grid;
+  gap: 14px;
+  margin-top: 8px;
+}
+.dl-builds--two {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr));
+}
+.dl-builds__more {
+  justify-self: start;
+}
+.dl-build__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dl-build__who {
+  min-width: 0;
+  flex: 1;
+}
+.dl-build__name {
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 22px;
+  line-height: 1.1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.dl-build__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--dl-muted);
+}
+.dl-build__id {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.dl-build__desc {
+  margin: 12px 0 0;
+  color: var(--dl-muted);
+  max-width: 72ch;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.dl-build__phases {
+  list-style: none;
+  margin: 14px 0 10px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.dl-build__phase h4 {
+  margin: 0 0 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dl-build__note {
+  margin: 0 0 8px;
+  font-size: 14px;
+  color: var(--dl-muted);
+  max-width: 72ch;
+}
+.dl-build__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* A hero's lines in recent patches, and the patch notes page. */
+.dl-changes,
+.dl-patches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.dl-changes__title {
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.dl-changes ul,
+.dl-patch__list {
+  margin: 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 4px;
+  max-width: 80ch;
+}
+.dl-patch__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 8px;
+}
+.dl-patch__title {
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 24px;
+  margin: 0;
+}
+.dl-patch__link {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--dl-brass);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+.dl-patch__body p {
+  max-width: 80ch;
+  color: var(--dl-muted);
+}
+.dl-patch__h {
+  font-family: var(--dl-display);
+  font-weight: 600;
+  font-size: 20px;
+  margin: 18px 0 8px;
+}
+.dl-patch__sub {
+  margin: 14px 0 6px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dl-spread__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.dl-spread__name img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+@media (max-width: 640px) {
+  .dl-hero-head__art {
+    width: 72px;
+  }
+  .dl-wr__track {
+    width: 40px;
+  }
+  .dl-build__head {
+    flex-wrap: wrap;
+  }
 }

@@ -4,21 +4,23 @@
 > [`features/CLAUDE.md`](../CLAUDE.md).
 
 A full-screen app that tracks the **RMH Stack** (the members an admin adds) in Valve's Deadlock, lets anyone look up any
-other account, and writes a daily AI briefing on the stack's games.
+other account, and writes a daily AI briefing on the stack's games. Its game-wide tabs (heroes, items, builds,
+leaderboard, patches) read the whole game, not just the stack.
 
 ## Where things are
 
-| Part            | Files                                                                                                                                            |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Tables          | `prisma/schema/deadlock.prisma`: stack members, players, one row per player per match, one briefing per day                                      |
-| Upstream reads  | `engine/upstream.server.ts`: the community API at `api.deadlock-api.com` (open, no key); Steam ids, custom URLs and profiles via `lib/steam`     |
-| Sync job        | `engine/sync.server.ts`: pg-boss cron `deadlock.sync` in the `jobs` worker, every 15 minutes (`7-59/15`), registered in `server/jobs/index.ts`   |
-| Derived figures | `engine/stats.ts` and `engine/impact.ts` (pure, tested in `engine/__tests__/`)                                                                   |
-| Page data       | `engine/read.server.ts`: the stack overview (cached 60 s, tag `deadlock`), player reports, match boards                                          |
-| Briefing        | `engine/briefing.server.ts`: facts computed from stored games, then `aiChat` (DeepSeek Flash) writes the text                                    |
-| Admin           | `engine/admin.server.ts`, the `deadlock.members*`, `deadlock.stack.order` and `deadlock.settings` endpoints (`auth: 'admin'`), `/deadlock/stack` |
-| Endpoints       | `engine/deadlock.contract.ts`, `api/*.server.ts` (run `pnpm api:routes` after adding one)                                                        |
-| UI              | `ui/`, routes `app/routes/deadlock.tsx` and `app/routes/deadlock/` (`/deadlock` stats, `/deadlock/stack` members and editing)                    |
+| Part            | Files                                                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tables          | `prisma/schema/deadlock.prisma`: stack members, players, one row per player per match, one briefing per day                                                             |
+| Upstream reads  | `engine/upstream.server.ts`: the community API at `api.deadlock-api.com` (open, no key); Steam ids, custom URLs and profiles via `lib/steam`                            |
+| Sync job        | `engine/sync.server.ts`: pg-boss cron `deadlock.sync` in the `jobs` worker, every 15 minutes (`7-59/15`), registered in `server/jobs/index.ts`                          |
+| Derived figures | `engine/stats.ts` and `engine/impact.ts` (pure, tested in `engine/__tests__/`)                                                                                          |
+| Page data       | `engine/read.server.ts`: the stack overview (cached 60 s, tag `deadlock`), player reports, match boards                                                                 |
+| Briefing        | `engine/briefing.server.ts`: facts computed from stored games, then `aiChat` (DeepSeek Flash) writes the text                                                           |
+| Admin           | `engine/admin.server.ts`, the `deadlock.members*`, `deadlock.stack.order` and `deadlock.settings` endpoints (`auth: 'admin'`), `/deadlock/stack`                        |
+| Game-wide pages | `engine/meta.ts` (pure shaping, tested), `engine/meta.server.ts` (cached reads); `/deadlock/heroes`, `/heroes/$heroId`, `/items`, `/builds`, `/leaderboard`, `/patches` |
+| Endpoints       | `engine/deadlock.contract.ts`, `api/*.server.ts` (run `pnpm api:routes` after adding one)                                                                               |
+| UI              | `ui/`, routes `app/routes/deadlock.tsx` and `app/routes/deadlock/` (`/deadlock` stats, `/deadlock/stack` members and editing)                                           |
 
 ## Rules the code depends on
 
@@ -51,6 +53,14 @@ other account, and writes a daily AI briefing on the stack's games.
   custom profile links and bare custom names are read by the shared `lib/steam` (`ids.ts` client-safe,
   `web-api.server.ts` for `ResolveVanityURL` and summaries); a new Steam feature uses it too. The key is in every
   request URL: never log a Steam URL or put one in an error.
+- **Game-wide pages.** Hero, item, matchup and ability-order figures come from the community API's `/v1/analytics/*`
+  over matchmade 6v6 games (ranked and unranked) in a rank bracket (by the match's average badge) and a window (since
+  the last big patch, 7 or 30 days); builds from `/v1/builds`, leaderboards from `/v1/leaderboard/*`, patch notes from
+  Steam's news feed through `lib/steam/news.server.ts`. Nothing is stored: each read is cached an hour or so, keyed only
+  by those fixed choices. The API sheds load when uncached queries pile up, so a hero's page asks for its sections one
+  after another and a failed section is left empty, not cached. Rates are over player-games (`meta.ts` header); a row
+  under 1,000 games is marked. Builds follow the reader's language (`buildLanguageFor`), with every language one chip
+  away. A leaderboard entry is matched to the stack when one of its possible accounts is a member, and says "maybe".
 - **Type.** Valve's own faces, from the game (`app/fonts/deadlock.css`, files in `app/fonts/valve/`, recorded in
   `app/fonts/CREDITS.md`): VALVE Oracle (`--dl-display`) for the wordmark, titles, names and headings, VALVE Pulp's
   small caps (`--dl-figure`) for figures, labels and buttons, and the site's body face (PP Neue Montreal unless the
