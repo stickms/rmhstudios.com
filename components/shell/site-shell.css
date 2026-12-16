@@ -864,21 +864,21 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
 }
 
 /* The spine gives way to the column: no line, no dots. A station is a quiet head in the body face. */
-.site-shell .spine {
+:is(.site-shell, [data-orbit-scope]) .spine {
   padding-inline-start: 0;
 }
-.site-shell .spine::before,
-.site-shell .spine .spine-item::before {
+:is(.site-shell, [data-orbit-scope]) .spine::before,
+:is(.site-shell, [data-orbit-scope]) .spine .spine-item::before {
   display: none;
 }
-.site-shell .spine-station {
+:is(.site-shell, [data-orbit-scope]) .spine-station {
   padding-inline-start: 0;
   margin-block: 32px 12px;
   color: var(--site-text);
   font-size: 15px;
   font-weight: 600;
 }
-.site-shell .spine-station::before {
+:is(.site-shell, [data-orbit-scope]) .spine-station::before {
   display: none;
 }
 .site-shell .rf-article .spine-station {

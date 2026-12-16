@@ -12,6 +12,11 @@
    carry it. Radii are --site-radius-sm (tags), --site-radius-field (fields), --site-radius-card (cards and overlays),
    --site-radius-pool and --site-radius-pill.
 
+   Scope: the controls take Orbit's form inside `.site-shell`. A dialog is portalled to <body>, outside the shell, so a
+   dialog that is designed in Orbit opts in with `data-orbit-scope` on its content (the sitewide announcement dialog,
+   2026-12-16): its buttons, fields, tab strip, meta and spine stations then draw as they do on the page beneath it,
+   and it floats on the pool curve. The two are matched with `:is()`, so the specificity is that of `.site-shell`.
+
    Cost: every paint here is static. The motion is a press (90ms in, a 320ms spring out), the primary's sheen (one
    transform on hover, 760ms, then still) and the tab bar's glide; nothing runs at rest. */
 
@@ -244,10 +249,10 @@
    that crosses it once on hover. Default, outline and secondary are plates: the surface, a 1px edge and the resting
    depth; the edge darkens to the ink on hover. Danger is a plate in the danger ink. Ghost keeps its flush form
    (steel-surfaces.css) and only takes the round end. */
-.site-shell [data-slot='button'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'] {
   border-radius: var(--site-radius-pill);
 }
-.site-shell [data-slot='button'][data-variant='primary'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary'] {
   isolation: isolate;
   background: var(--site-accent);
   color: var(--site-accent-fg);
@@ -256,7 +261,7 @@
     inset 0 1px 0 color-mix(in oklab, white 25%, transparent),
     0 6px 16px -6px color-mix(in oklab, var(--site-accent) 80%, transparent);
 }
-.site-shell [data-slot='button'][data-variant='primary']:hover:not(:disabled) {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']:hover:not(:disabled) {
   background: var(--site-accent-hover);
   opacity: 1;
   box-shadow:
@@ -266,7 +271,7 @@
 /* The sheen: a soft band of light parked off the start edge of a gradient three times the button's width, swept across
    once on hover by moving the gradient. Clipped by the pseudo-element's own round box, so the button needs no overflow
    clip and keeps its 44px hit area. Paints only during the 760ms after a hover. */
-.site-shell [data-slot='button'][data-variant='primary']::before {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -283,22 +288,22 @@
   )
     100% 0 / 300% 100% no-repeat;
 }
-.site-shell [data-slot='button'][data-variant='primary']:hover:not(:disabled)::before {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']:hover:not(:disabled)::before {
   background-position: 0 0;
   transition: background-position 760ms var(--lq-ease);
 }
-.site-shell [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary']),
-.site-shell [data-slot='button'][data-variant='danger'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button']:is([data-variant='default'], [data-variant='outline'], [data-variant='secondary']),
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='danger'] {
   border: 1px solid var(--site-edge);
   background: var(--site-surface);
   color: var(--site-text);
   font-weight: 600;
   box-shadow: var(--site-depth);
 }
-.site-shell [data-slot='button'][data-variant='danger'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='danger'] {
   color: var(--site-danger);
 }
-.site-shell
+:is(.site-shell, [data-orbit-scope])
   [data-slot='button']:is(
     [data-variant='default'],
     [data-variant='outline'],
@@ -308,7 +313,7 @@
   border-color: currentColor;
   background: var(--site-surface);
 }
-.site-shell
+:is(.site-shell, [data-orbit-scope])
   [data-slot='button']:not([data-variant='ghost']):is([data-size='default'], [data-size='sm'], [data-size='lg']) {
   padding-inline: 18px;
 }
@@ -326,7 +331,7 @@
 /* Every shared button keeps a 44px target on every pointer (spec decision 9), whatever it paints: a 36px pill or icon,
    a 32px compact tool or a flush ghost word takes the rest on a centred ::after (the hit-slop technique of
    base-interaction.css, here on fine pointers too). The painted size is unchanged. */
-.site-shell [data-slot='button']::after {
+:is(.site-shell, [data-orbit-scope]) [data-slot='button']::after {
   content: '';
   position: absolute;
   top: 50%;
@@ -339,7 +344,7 @@
 }
 
 /* Press: in at 90ms to .97, out on the spring. Transform only, so nothing lays out. */
-.site-shell :is([data-slot='button'], .lq-quiet, .lq-act) {
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='button'], .lq-quiet, .lq-act) {
   transition:
     background-color 90ms ease,
     border-color 90ms ease,
@@ -348,7 +353,7 @@
     box-shadow 240ms var(--lq-ease),
     transform 320ms var(--lq-spring);
 }
-.site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: scale(0.97);
   transition-duration: 90ms;
   transition-timing-function: var(--lq-out);
@@ -356,22 +361,22 @@
 
 /* Fields: an instrument well. The surface with a 1px control edge (3:1 on the page) on the 14px field curve; the edge
    turns to the ink on hover. The focus ring stays where design-language section 8 puts it. */
-.site-shell :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']),
-.site-shell .surface-field {
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']),
+:is(.site-shell, [data-orbit-scope]) .surface-field {
   border-color: var(--site-edge);
   background: var(--site-surface);
   border-radius: var(--site-radius-field);
   transition: border-color 160ms var(--lq-ease);
 }
-.site-shell :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']):hover,
-.site-shell .surface-field:hover {
+:is(.site-shell, [data-orbit-scope]) :is([data-slot='input'], [data-slot='select-trigger'], [data-slot='select']):hover,
+:is(.site-shell, [data-orbit-scope]) .surface-field:hover {
   border-color: var(--site-text-muted);
 }
 /* A single-line field or a select is a 44px target, the same height as the pills beside it (spec decision 9). */
-.site-shell :is(input[data-slot='input'], [data-slot='select-trigger'], [data-slot='select']) {
+:is(.site-shell, [data-orbit-scope]) :is(input[data-slot='input'], [data-slot='select-trigger'], [data-slot='select']) {
   min-block-size: 44px;
 }
-.site-shell :is(textarea[data-slot], textarea.surface-field) {
+:is(.site-shell, [data-orbit-scope]) :is(textarea[data-slot], textarea.surface-field) {
   border-radius: var(--site-radius-field);
 }
 /* The search field (components/ui/search-field.tsx) is a pill well, 44px. */
@@ -385,7 +390,7 @@
 /* Tabs: words on a hairline, and a 3px ink bar under the chosen one. The chosen tab is the ink at 600 over the bar,
    so the choice is weight and a mark as well as tone (never colour alone). The bar is painted as a background on the
    tab itself, so it costs nothing at rest. */
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] {
   max-inline-size: 100%;
   gap: 4px;
   padding: 0;
@@ -395,7 +400,7 @@
   background: none;
 }
 /* Every tab is a 44px target, under a mouse too (design.md section 1). */
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]) {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]) {
   border: 0;
   border-radius: var(--site-radius-sm) var(--site-radius-sm) 0 0;
   min-block-size: 44px;
@@ -405,36 +410,36 @@
     background-color 160ms var(--lq-ease),
     color 160ms var(--lq-ease);
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]):hover {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator]):hover {
   background-color: var(--lq-pool);
   color: var(--site-text);
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator])::after {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > :not([data-tab-indicator])::after {
   display: none;
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] {
   background: linear-gradient(var(--site-text), var(--site-text)) bottom / 100% 3px no-repeat;
   color: var(--site-text);
   font-weight: 600;
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] * {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] > [data-tab-active='true'] * {
   font-weight: 600;
 }
 /* The bar glides (M8, components/ui/tab-glide.ts): while the selection changes, the chosen tab gives up its own bar and
    the strip's indicator, drawn here as the same 3px of ink, travels to it on the spring. Three slices, so the round ends
    never squash. When it lands the tab takes the bar back; the two are the same pixels. */
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'][data-tab-gliding] > [data-tab-active='true'] {
   background: none;
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice] {
   display: block;
   border: 0;
   background: linear-gradient(var(--site-text), var(--site-text)) bottom / 100% 3px no-repeat;
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='start'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='start'] {
   border-radius: 0;
 }
-.site-shell [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='end'] {
+:is(.site-shell, [data-orbit-scope]) [data-slot='liquid-tabs'][data-tab-appearance='rule'] [data-tab-indicator] > [data-tab-indicator-slice='end'] {
   border-radius: 0;
 }
 
@@ -474,10 +479,18 @@
     box-shadow: var(--site-depth-lift);
   }
 }
+/* A dialog designed in Orbit sits on the pool curve (design.md section 2: "the hero, dialogs and sheets") once it floats
+   as a dialog; on a phone it is a full-screen sheet with square corners. Unlayered, so it outranks the primitive's
+   `sm:rounded-site` utility. */
+@media (min-width: 640px) {
+  [data-orbit-scope][data-slot='dialog-content'] {
+    border-radius: var(--site-radius-pool);
+  }
+}
 
 /* Meta in the body face at the meta size, 13.6/20, on every site-tier page (spec decision 13: DM Mono is for code
    only). Steel's `t-meta` set times, kinds and handles in mono; a bespoke scope outside the shell keeps its own. */
-.site-shell .t-meta {
+:is(.site-shell, [data-orbit-scope]) .t-meta {
   font-family: var(--site-font-body);
   font-size: 13.6px;
   line-height: 20px;
@@ -518,11 +531,11 @@
 }
 
 /* The still path: no press scale, colour changes only. */
-html[data-jelly-motion='still'] .site-shell :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
+html[data-jelly-motion='still'] :is(.site-shell, [data-orbit-scope]) :is([data-slot='button'], .lq-quiet, .lq-act):active:not(:disabled) {
   transform: none;
 }
 /* Still: the sheen stays parked, so hover changes colour only. */
-html[data-jelly-motion='still'] .site-shell [data-slot='button'][data-variant='primary']::before {
+html[data-jelly-motion='still'] :is(.site-shell, [data-orbit-scope]) [data-slot='button'][data-variant='primary']::before {
   display: none;
 }
 

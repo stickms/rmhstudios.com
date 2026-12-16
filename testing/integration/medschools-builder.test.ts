@@ -129,7 +129,10 @@ describe('medschools stats: private', () => {
       const signedOut = await anon.get(p);
       const signedIn = await a.client.get(p);
       expect(JSON.stringify(signedIn.body)).toBe(JSON.stringify(signedOut.body));
-      expect(JSON.stringify(signedIn.body)).not.toMatch(/512|3\.81|zzz-private/);
+      // A public body may carry the time it was read (`/live`'s `asOf`). Its digits are not the member's stats, and
+      // a read at 17:29:43.813 matched `3\.81`, so timestamps are blanked before the search.
+      const publicBytes = JSON.stringify(signedIn.body).replace(/"\d{4}-\d{2}-\d{2}T[\d:.]+Z"/g, '"<time>"');
+      expect(publicBytes).not.toMatch(/512|3\.81|zzz-private/);
     }
   });
 
