@@ -1,5 +1,7 @@
 # RMH Study: the lamp (2026-12-09)
 
+> Superseded on 2026-12-16 before it was built: RMH Study wears the wash (`components/shared/app-wash.css`, references in `components/rmhstudy/REFERENCES.md`). Kept as a record.
+
 The owner asked for "a full UI and visual redesign overhaul" of RMH Study, using the shelf and the Awwwards MCP, with
 the direction "design forward company" and "motion leads". This file is the design and the build plan. It binds the four
 chunks in section 10. It was revised on 2026-12-09 after an adversarial review; the review's issues and what was done

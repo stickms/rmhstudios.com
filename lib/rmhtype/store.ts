@@ -36,7 +36,7 @@ export interface RmhTypeUserSettings {
 }
 
 const DEFAULT_SETTINGS: RmhTypeUserSettings = {
-  theme: 'dark',
+  theme: 'light',
   showChat: true,
   soundEffects: true,
   soloDifficulty: 'medium',

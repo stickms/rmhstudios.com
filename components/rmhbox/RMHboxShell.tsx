@@ -15,7 +15,7 @@ export default function RMHboxShell({ children }: { children: React.ReactNode })
   const status = useRMHboxStore((s) => s.connectionStatus);
   return (
     <AppShell
-      appClassName="rmhbox-theme"
+      appClassName="app-wash rmhbox-theme"
       theme={theme}
       realtime={{
         status,

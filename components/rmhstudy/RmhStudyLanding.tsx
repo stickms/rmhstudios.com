@@ -324,7 +324,7 @@ export default function RmhStudyLanding() {
           <div className="text-center py-8">
             <div className="inline-flex items-center gap-2 mb-4">
               <BookOpen className="h-8 w-8 text-app-accent" />
-              <h2 className="text-3xl font-bold">
+              <h2 className="wash-ul text-3xl font-bold">
                 RMH
                 Study
               </h2>

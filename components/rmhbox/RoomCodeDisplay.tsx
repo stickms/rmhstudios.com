@@ -58,7 +58,7 @@ export default function RoomCodeDisplay({ code, onLeave }: RoomCodeDisplayProps)
       )}
 
       <span
-        className="font-mono text-4xl font-bold tracking-[0.3em] text-app-text select-all"
+        className="wash-ring font-mono text-4xl font-bold tracking-[0.3em] text-app-text select-all"
         aria-label={t('room-code-label', {
           defaultValue: 'Room code: {{code}}',
           code: code.split('').join(' '),

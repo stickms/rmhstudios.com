@@ -352,6 +352,15 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    out: 'app/fonts/app-wash.css',
+    usedBy:
+      'app/routes/rmhstudy.tsx, rmhtype.tsx, rmhbox.tsx, rmhtube.tsx and discord/rmhbox.tsx (the wash scheme, components/shared/app-wash.css: Newsreader is the title face of RMH Study and RMH Type, Fraunces of RMH Box and RMH Tube; with the site’s body and mono faces each app sets three families, and a face downloads only on the app that sets it)',
+    sources: [
+      { pkg: '@fontsource-variable/fraunces', css: ['opsz.css'], family: 'Fraunces' },
+      { pkg: '@fontsource-variable/newsreader', css: ['wght.css'], family: 'Newsreader' },
+    ],
+  },
+  {
     out: 'app/fonts/rebar-rutabaga.css',
     usedBy:
       'app/routes/rebar-rutabaga.tsx (Alegreya sets the reading text of the whole banquet site and Besley, a Clarendon, its display lines at a weight per page; both Latin files are preloaded; UnifrakturMaguntia is for the wordmark ampersand only)',

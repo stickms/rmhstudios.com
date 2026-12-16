@@ -12,6 +12,12 @@ import { getRequestSession } from '@/lib/auth-session.server';
 import { redirect } from '@tanstack/react-router';
 import { GameLoadingFallback } from '@/components/shared/GameLoadingFallback';
 import rmhboxCss from '@/components/rmhbox/rmhbox.css?url';
+// The wash's display faces (Newsreader, Fraunces), self-hosted; each app sets one of them, so only that
+// face downloads. See components/shared/app-wash.css.
+import washFontsCss from '@/app/fonts/app-wash.css?url';
+// The display face is `font-display: optional`, so it is preloaded or a first visit never shows it.
+import displayLatin from '@/app/fonts/vendor/@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';
+import { preloadFont } from '@/lib/fonts/self-hosted';
 
 // Static, not `lazy()`: Start already splits this route's component into its own
 // chunk and loads it BEFORE hydrating. An inner `lazy()` can still be pending at
@@ -48,6 +54,10 @@ function RMHboxLayout() {
 
 export const Route = createFileRoute('/rmhbox')({
   beforeLoad: () => checkAuth(),
-  head: () => gameRouteHead('rmhbox', { links: [{ rel: 'stylesheet', href: rmhboxCss }] }),
+  head: () => gameRouteHead('rmhbox', { links: [
+      { rel: 'stylesheet', href: washFontsCss },
+      preloadFont(displayLatin),
+      { rel: 'stylesheet', href: rmhboxCss },
+    ] }),
   component: RMHboxLayout,
 });

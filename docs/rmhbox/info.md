@@ -755,8 +755,9 @@ All RMHbox-specific colors, fonts, and spacing use the `--rmhbox-` prefix:
 
 ### Dark/Light Theme
 
-- Default is dark theme (`.rmhbox-theme`)
-- Light theme activated by adding `.rmhbox-light` class (`.rmhbox-theme.rmhbox-light`)
+- The palette is `--app-*` tokens on `.rmhbox-theme` in `components/rmhbox/rmhbox.css`, and the look is the shared wash
+  (`components/shared/app-wash.css`): the sketchbook in Day, the night watercolour in Night
+- Default is Day (`.rmhbox-theme.app-light`, set by `AppShell` from the stored theme); Night is `.rmhbox-theme` alone
 - Theme toggle is in user settings, persisted via Zustand
 
 ### Usage in Components

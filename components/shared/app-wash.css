@@ -1,0 +1,274 @@
+/**
+ * The wash: the shared look of RMH Study, RMH Type, RMH Box and RMH Tube.
+ *
+ * Paper with a fine grain, two watercolour blooms behind the content, cards as solid sheets of paper, primary
+ * buttons with a painted edge, and a few pencil marks (underline, ring, highlight) a screen can use on a word.
+ * Each app keeps its own pigments, light by default: RMH Study is ink and sage wash, RMH Type periwinkle and butter,
+ * RMH Box an apricot sketchbook with pencil-framed cards, RMH Tube rose and lilac. The dark appearance of every app is
+ * the night watercolour, a soft dusk in that app's pigments.
+ *
+ *   <AppShell appClassName="app-wash rmhstudy-theme" …>
+ *
+ * An app sets the `--app-wash-*` pigments beside its `--app-*` palette (components/<app>/<app>.css); every value
+ * here is a token, so a fifth app gets the look by setting its own.
+ *
+ * Cost: nothing here paints per frame. No keyframes, no transitions, no blend modes, no `filter`. The textures are
+ * SVG images (public/textures/wash/, CREDITS.md there): the browser rasterises each once per size it is drawn at and
+ * caches it. The two blooms are two pseudo-elements of the app root. High contrast, forced colours and print drop all
+ * of it and keep the plain palette.
+ *
+ * Imported by each app's stylesheet after `app-theme.css`, so the rules below win the ties with the gel coat there
+ * on source order. Every decorative rule is scoped to `.app-wash:not(.app-high-contrast)`.
+ */
+
+/* ── Pigment defaults (each app overrides them) ─────────────────────────── */
+
+.app-wash {
+  --app-wash-grain: url('/textures/wash/grain-dark.svg');
+  --app-wash-bloom-a: var(--app-accent);
+  --app-wash-bloom-b: var(--app-info);
+  /* Opacity of the strongest part of a bloom (its rim). Contrast is checked against the ground mixed at this share. */
+  --app-wash-bloom-alpha: 0.16;
+  /* Pencil and brush marks: the underline, the ring and the highlight behind a word. */
+  --app-wash-mark: var(--app-accent);
+  --app-wash-highlight: var(--app-surface-active);
+  /* The selected tab's paper. */
+  --app-wash-tab: var(--app-surface-active);
+  /* The pigment a card's shadow is mixed from. */
+  --app-wash-shadow: #000000;
+  /* Primary buttons: a pastel wash with deep ink, outlined in ink (the outline is the control's 3:1 edge). */
+  --app-wash-fill: var(--app-accent);
+  --app-wash-fill-ink: var(--app-accent-fg);
+  --app-wash-fill-hover: var(--app-accent-hover);
+  --app-wash-fill-edge: var(--app-accent);
+  /* An optional drawn frame on cards (RMH Box: a pencil outline). */
+  --app-wash-card-frame: none;
+  /* Cards and panels are paper: opaque, never the tier's translucent glass, and flat (the gel coat's vertical
+     body-to-depth gradient is set clear). */
+  --app-glass-bg: var(--app-surface);
+  --app-gel-body: transparent;
+  --app-gel-depth: transparent;
+}
+
+.app-wash.app-light {
+  --app-wash-grain: url('/textures/wash/grain-light.svg');
+  --app-wash-bloom-alpha: 0.38;
+  --app-gel-body: transparent;
+  --app-gel-depth: transparent;
+}
+
+/* ── The paper and its blooms ──────────────────────────────────────────── */
+
+.app-wash:not(.app-high-contrast) {
+  /* The blooms sit behind the content (z-index -1), which needs the root to be their stacking context. */
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background-image: var(--app-wash-grain);
+  background-size: 260px 260px;
+}
+
+.app-wash:not(.app-high-contrast)::before,
+.app-wash:not(.app-high-contrast)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  aspect-ratio: 1;
+  opacity: var(--app-wash-bloom-alpha);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+/* One bloom off the top trailing corner, one lower on the leading edge. Logical insets, so Arabic mirrors them. */
+.app-wash:not(.app-high-contrast)::before {
+  inset-block-start: -14vmin;
+  inset-inline-end: -12vmin;
+  inline-size: min(78vmin, 46rem);
+  background-color: var(--app-wash-bloom-a);
+  -webkit-mask-image: url('/textures/wash/bloom-1.svg');
+  mask-image: url('/textures/wash/bloom-1.svg');
+}
+
+.app-wash:not(.app-high-contrast)::after {
+  inset-block-start: min(48vh, 30rem);
+  inset-inline-start: -18vmin;
+  inline-size: min(64vmin, 38rem);
+  background-color: var(--app-wash-bloom-b);
+  -webkit-mask-image: url('/textures/wash/bloom-2.svg');
+  mask-image: url('/textures/wash/bloom-2.svg');
+}
+
+/* ── Type ──────────────────────────────────────────────────────────────── */
+
+/* Page and section titles take the app's display face; body and data keep the reader's site faces. Body text sits
+   at 500, one step up from the site's 400, so small grey lines on paper stay easy to read. In the base layer, so a
+   `font-mono` or `font-normal` utility still wins. */
+@layer base {
+  .app-wash {
+    font-weight: 500;
+  }
+  .app-wash :is(h1, h2) {
+    font-family: var(--app-font-display);
+  }
+}
+
+/* ── Cards: sheets of paper ────────────────────────────────────────────── */
+
+/* Replaces the gel coat of app-theme.css §7 (same selector weight plus the scope, later in the cascade). The fill is
+   `--app-glass-bg`, set opaque above. A soft shadow in the app's own pigment lifts the sheet; RMH Box adds a pencil
+   frame through `--app-wash-card-frame`. Play-fields keep their plain fill (the rule after this one). */
+.app-wash:not(.app-high-contrast) :is([class~='bg-app-surface'], [data-liquid-surface]) {
+  --jelly-floor: none, none;
+  background-image: none;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--app-wash-shadow) 6%, transparent),
+    0 14px 28px -20px color-mix(in srgb, var(--app-wash-shadow) 55%, transparent);
+}
+
+/* Panels (`.app-glass`) are paper too: no haze floor, no gel gradient. */
+.app-wash:not(.app-high-contrast) .app-glass {
+  background-image: none;
+  box-shadow: 0 14px 28px -20px color-mix(in srgb, var(--app-wash-shadow) 55%, transparent);
+}
+
+/* The drawn frame is for sheets (cards, panels), not for a control that happens to use the surface fill. It is a
+   border image: the corners keep their size and the sides stretch, and it paints over the padding (the image width is
+   its own length), so the sheet's layout and its 1px border box do not move. */
+.app-wash:not(.app-high-contrast) :is([class~='bg-app-surface'], [data-liquid-surface], .app-glass):not(button, a, input) {
+  border-image-source: var(--app-wash-card-frame);
+  border-image-slice: 30;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+}
+
+.app-wash:not(.app-high-contrast) [data-jelly-zone='playfield'] :is([class~='bg-app-surface'], [data-liquid-surface]),
+.app-wash:not(.app-high-contrast) :is([class~='bg-app-surface'], [data-liquid-surface])[data-jelly-zone='playfield'] {
+  background-image: none;
+  box-shadow: none;
+}
+
+@layer components {
+  .app-wash:not(.app-high-contrast) :is(.surface-card, .surface-panel) {
+    background-color: var(--app-surface);
+    background-image: none;
+    border-image-source: var(--app-wash-card-frame);
+    border-image-slice: 30;
+    border-image-width: 10px;
+    box-shadow: 0 14px 28px -20px color-mix(in srgb, var(--app-wash-shadow) 55%, transparent);
+  }
+}
+
+/* ── Primary buttons: a pastel wash with an ink line ───────────────────── */
+
+/* A primary button is a light wash of the app's pastel with its label in deep ink (4.5:1 or more), and an ink line
+   just inside a ragged watercolour rim (the mask). The line is the control's edge against the paper (3:1 or more);
+   the mask breaks it here and there, as a pen line over a wash would be. The face stays solid, so the label keeps its
+   contrast. A mask clips an outside focus ring, so the ring moves inside, in the label's ink. Unlayered, so the
+   accent utilities on these buttons give way; a disabled button keeps its own opacity. */
+.app-wash:not(.app-high-contrast) :is(button, a)[class~='bg-app-accent'] {
+  background-color: var(--app-wash-fill);
+  color: var(--app-wash-fill-ink);
+  /* The line sits 4px in, past the mask's ragged rim: a ring of the fill over a slightly wider ring of ink. */
+  box-shadow:
+    inset 0 0 0 4px var(--app-wash-fill),
+    inset 0 0 0 5.5px var(--app-wash-fill-edge);
+  -webkit-mask-image: url('/textures/wash/paint-edge.svg');
+  mask-image: url('/textures/wash/paint-edge.svg');
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.app-wash:not(.app-high-contrast) :is(button, a)[class~='bg-app-accent']:hover:not(:disabled) {
+  background-color: var(--app-wash-fill-hover);
+  box-shadow:
+    inset 0 0 0 4px var(--app-wash-fill-hover),
+    inset 0 0 0 5.5px var(--app-wash-fill-edge);
+}
+
+.app-wash:not(.app-high-contrast) :is(button, a)[class~='bg-app-accent']:focus-visible {
+  outline-color: var(--app-wash-fill-ink);
+  outline-offset: -5px;
+}
+
+/* ── Tabs ──────────────────────────────────────────────────────────────── */
+
+.app-wash:not(.app-high-contrast) [data-slot='liquid-tabs'] {
+  --tab-thumb-bg: var(--app-wash-tab);
+  --tab-thumb-ink: var(--app-text);
+  --tab-thumb-border: var(--app-border-bright);
+}
+
+/* ── Marks a screen can put on a word ──────────────────────────────────── */
+
+/* `.wash-ul`: a double pencil underline. `.wash-ring`: a loose ring drawn round a word or number. `.wash-hl`: a
+   brush of highlight behind a phrase. All three are decoration on text that already says what it means; none carries
+   state on its own. In high contrast they are not drawn. */
+.app-wash :is(.wash-ul, .wash-ring, .wash-hl) {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-wash:not(.app-high-contrast) :is(.wash-ul, .wash-ring, .wash-hl)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.app-wash:not(.app-high-contrast) .wash-ul::after {
+  inset-inline: -0.1em;
+  inset-block-end: -0.32em;
+  block-size: 0.42em;
+  background-color: var(--app-wash-mark);
+  -webkit-mask-image: url('/textures/wash/underline.svg');
+  mask-image: url('/textures/wash/underline.svg');
+}
+
+.app-wash:not(.app-high-contrast) .wash-ring::after {
+  inset-inline: -0.65em;
+  inset-block: -0.32em;
+  background-color: var(--app-wash-mark);
+  -webkit-mask-image: url('/textures/wash/circle.svg');
+  mask-image: url('/textures/wash/circle.svg');
+}
+
+.app-wash:not(.app-high-contrast) .wash-hl::after {
+  inset-inline: -0.2em;
+  inset-block: 0.38em -0.06em;
+  background-color: var(--app-wash-highlight);
+  -webkit-mask-image: url('/textures/wash/brush.svg');
+  mask-image: url('/textures/wash/brush.svg');
+}
+
+/* ── Forced colours and print ─────────────────────────────────────────── */
+
+@media (forced-colors: active) {
+  .app-wash::before,
+  .app-wash::after,
+  .app-wash :is(.wash-ul, .wash-ring, .wash-hl)::after {
+    display: none;
+  }
+  .app-wash :is(button, a)[class~='bg-app-accent'] {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+@media print {
+  .app-wash::before,
+  .app-wash::after {
+    display: none;
+  }
+  .app-wash {
+    background-image: none;
+  }
+}

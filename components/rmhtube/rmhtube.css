@@ -1,22 +1,53 @@
 /**
  * RMHTube — palette + watch-party specifics.
  *
- * Structure comes from the shared app chrome (see
- * `components/shared/app-theme.css`); RMHTube contributes a warm red accent
- * over the default neutral ramp, and the handful of rules that only exist
- * because this app plays video: theater mode, floating reactions, chat
- * affordances and the shortcut sheet.
+ * Structure comes from the shared app chrome (`components/shared/app-theme.css`) and the wash
+ * (`components/shared/app-wash.css`). RMHTube is rose and lilac: blush paper with rose and lilac blooms and rose
+ * buttons by day (the default), and the night watercolour, a soft plum dusk in the same pigments, for watching with
+ * the lights down. Below the palette are the rules that only exist because this app plays video:
+ * theater mode, floating reactions, chat affordances and the shortcut sheet.
  */
 
 @import '../shared/app-theme.css';
+@import '../shared/app-wash.css';
 
-/* ─── Dark (default) ─────────────────────────────────────────────── */
+/* ─── Night: the night watercolour ───────────────────────────────── */
 
 .rmhtube-theme {
-  --app-accent: #d96e6e;
-  /* Ink paired to the accent fill (white on this red measures 3.28:1). */
-  --app-accent-fg: #1c0808;
-  --app-accent-hover: #c85b5b;
+  --app-bg: #252038;
+  --app-bg-subtle: #2a243f;
+  --app-surface: #2f2946;
+  --app-surface-hover: #383152;
+  --app-surface-active: #41395d;
+  --app-border: #463e66;
+  --app-border-bright: #8f83bc;
+  --app-text: #f4eff9;
+  --app-text-muted: #c0b7d4;
+  --app-text-dim: #afa5c6;
+
+  --app-accent: #f6bfce;
+  /* Ink paired to the accent fill. */
+  --app-accent-fg: #3a0f22;
+  --app-accent-hover: #f9d0db;
+  --app-success: #97dba7;
+  --app-danger: #f4a8a8;
+  --app-warning: #f2d382;
+  --app-info: #a6caf2;
+  --app-rare: #dcc3ef;
+
+  --app-font-display: 'Fraunces', Georgia, serif;
+
+  --app-wash-bloom-a: #cf7b9c;
+  --app-wash-bloom-b: #a589d6;
+  --app-wash-bloom-alpha: 0.22;
+  --app-wash-mark: #f6bfce;
+  --app-wash-highlight: #4e3150;
+  --app-wash-tab: #433660;
+  --app-wash-shadow: #000000;
+  --app-wash-fill: #f6bfce;
+  --app-wash-fill-ink: #3a0f22;
+  --app-wash-fill-hover: #f9d0db;
+  --app-wash-fill-edge: #f6bfce;
 
   /* Video chrome wants a slimmer, quieter scrollbar than the app default. */
   --app-scrollbar-size: 6px;
@@ -36,12 +67,40 @@
   color: var(--app-text);
 }
 
-/* ─── Light ──────────────────────────────────────────────────────── */
+/* ─── Day: blush paper (the default) ─────────────────────────────── */
 
 .rmhtube-theme.app-light {
-  --app-accent: #b54f4f;
+  --app-bg: #fdf8f9;
+  --app-bg-subtle: #f7f0f2;
+  --app-surface: #ffffff;
+  --app-surface-hover: #f8f1f4;
+  --app-surface-active: #f6e6ec;
+  --app-border: #e4d6dc;
+  --app-border-bright: #84707b;
+  --app-text: #2a1a24;
+  --app-text-muted: #5a4652;
+  --app-text-dim: #64505c;
+
+  --app-accent: #9a3460;
   --app-accent-fg: #ffffff;
-  --app-accent-hover: #a04040;
+  --app-accent-hover: #852c53;
+  --app-success: #1f6a43;
+  --app-danger: #b3261e;
+  --app-warning: #7d5100;
+  --app-info: #2a5d9a;
+  --app-rare: #6a4fa8;
+
+  --app-wash-bloom-a: #f6bccb;
+  --app-wash-bloom-b: #ddc6f0;
+  --app-wash-bloom-alpha: 0.5;
+  --app-wash-mark: #9a3460;
+  --app-wash-highlight: #f9dbe4;
+  --app-wash-tab: #f8e1e8;
+  --app-wash-shadow: #6b2445;
+  --app-wash-fill: #f6bfce;
+  --app-wash-fill-ink: #4d1028;
+  --app-wash-fill-hover: #f2adc0;
+  --app-wash-fill-edge: #9a3460;
 }
 
 /* ─── High contrast ──────────────────────────────────────────────── */

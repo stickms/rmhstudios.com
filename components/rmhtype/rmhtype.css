@@ -1,38 +1,49 @@
 /**
  * RMHType — palette + typing-surface specifics.
  *
- * Structure comes from the shared app chrome (see
- * `components/shared/app-theme.css`). RMHType contributes an emerald accent, a
- * cooler blue-slate ramp than the app default, and the rules that only a
- * typing test needs: the passage itself, per-character states, the caret, and
- * the short-viewport layout for a phone with the keyboard up.
+ * Structure comes from the shared app chrome (`components/shared/app-theme.css`) and the wash
+ * (`components/shared/app-wash.css`). RMHType is a botanical wash: indigo ink on white paper with periwinkle and
+ * butter blooms, periwinkle buttons and Newsreader titles; the dark appearance is the night watercolour in the same pigments. Below the palette are the rules
+ * only a typing test needs: the passage, per-character states, the caret, and the short-viewport layout for a phone
+ * with the keyboard up. A typed character is the accent ink, an untyped one the dim ink, and a mistake the danger ink
+ * with an underline, so a mistake never reads by colour alone.
  */
 
 @import '../shared/app-theme.css';
+@import '../shared/app-wash.css';
 
-/* ─── Dark (default) ─────────────────────────────────────────────── */
+/* ─── Night: the night watercolour ───────────────────────────────── */
 
 .rmhtype-theme {
-  --app-bg: #0f1419;
-  --app-bg-subtle: #151b22;
-  --app-surface: #1c2530;
-  --app-surface-hover: #243040;
-  --app-surface-active: #2c3a4c;
-  --app-border: #2c3a4c;
-  --app-border-bright: #3a4d64;
-  --app-text: #e8edf2;
-  --app-text-muted: #8a9bb0;
-  --app-text-dim: #5a6d82;
+  --app-bg: #20223b;
+  --app-bg-subtle: #252841;
+  --app-surface: #2a2d4a;
+  --app-surface-hover: #333756;
+  --app-surface-active: #3b4061;
+  --app-border: #3d4266;
+  --app-border-bright: #7f86bb;
+  --app-text: #f0f2fb;
+  --app-text-muted: #b8bde0;
+  --app-text-dim: #a7acd2;
 
-  --app-accent: #34d399;
-  --app-accent-fg: #05231a;
-  --app-accent-hover: #2cc08a;
-  --app-success: #34d399;
-  --app-danger: #f87171;
-  --app-warning: #fbbf24;
-  --app-info: #38bdf8;
+  --app-accent: #c1ccf7;
+  --app-accent-fg: #161b40;
+  --app-accent-hover: #d2dbfa;
+  --app-success: #97dba7;
+  --app-danger: #f4a8a8;
+  --app-warning: #f2d382;
+  --app-info: #a6caf2;
+  --app-rare: #d0c3f4;
 
-  --app-shadow: 0 4px 24px rgb(0 0 0 / 0.4);
+  --app-font-display: 'Newsreader', Georgia, serif;
+
+  --app-wash-bloom-a: #7d8cd8;
+  --app-wash-bloom-b: #d9c06a;
+  --app-wash-bloom-alpha: 0.18;
+  --app-wash-mark: #c1ccf7;
+  --app-wash-highlight: #45412a;
+  --app-wash-tab: #383e6c;
+  --app-wash-shadow: #000000;
 
   /* Typing surface */
   --rmhtype-cursor: var(--app-accent);
@@ -40,31 +51,46 @@
   --rmhtype-incorrect: var(--app-danger);
   --rmhtype-untyped: var(--app-text-dim);
   --rmhtype-ghost: var(--app-text-muted);
+  --app-wash-fill: #c1ccf7;
+  --app-wash-fill-ink: #161b40;
+  --app-wash-fill-hover: #d2dbfa;
+  --app-wash-fill-edge: #c1ccf7;
 }
 
-/* ─── Light ──────────────────────────────────────────────────────── */
+/* ─── Light: botanical wash (the default) ────────────────────────── */
 
 .rmhtype-theme.app-light {
-  --app-bg: #f0fdf4;
-  --app-bg-subtle: #e8f8ee;
+  --app-bg: #fbfbf6;
+  --app-bg-subtle: #f3f3ec;
   --app-surface: #ffffff;
-  --app-surface-hover: #f0f9f4;
-  --app-surface-active: #e4f2ea;
-  --app-border: #c8e6d2;
-  --app-border-bright: #a8d4b8;
-  --app-text: #1a2e24;
-  --app-text-muted: #5a7a6a;
-  --app-text-dim: #8aa89a;
+  --app-surface-hover: #f4f4ee;
+  --app-surface-active: #eceefa;
+  --app-border: #dadbe6;
+  --app-border-bright: #74769a;
+  --app-text: #1d2040;
+  --app-text-muted: #4a4e73;
+  --app-text-dim: #565a7e;
 
-  --app-accent: #059669;
+  --app-accent: #34419a;
   --app-accent-fg: #ffffff;
-  --app-accent-hover: #047857;
-  --app-success: #059669;
-  --app-danger: #dc2626;
-  --app-warning: #d97706;
-  --app-info: #0284c7;
+  --app-accent-hover: #2b3783;
+  --app-success: #1f6a43;
+  --app-danger: #b3261e;
+  --app-warning: #7d5100;
+  --app-info: #2a5d9a;
+  --app-rare: #5f45a0;
 
-  --rmhtype-untyped: #8aa89a;
+  --app-wash-bloom-a: #b7c4f4;
+  --app-wash-bloom-b: #f7e3a0;
+  --app-wash-bloom-alpha: 0.5;
+  --app-wash-mark: #34419a;
+  --app-wash-highlight: #f7e08f;
+  --app-wash-tab: #e5eafc;
+  --app-wash-shadow: #2a3570;
+  --app-wash-fill: #c3cff7;
+  --app-wash-fill-ink: #18205a;
+  --app-wash-fill-hover: #b3c2f3;
+  --app-wash-fill-edge: #34419a;
 }
 
 /* ══ Typing surface ══════════════════════════════════════════════════ */

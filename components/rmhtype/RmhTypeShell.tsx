@@ -13,7 +13,7 @@ export default function RmhTypeShell({ children }: { children: React.ReactNode }
 
   return (
     <AppShell
-      appClassName="rmhtype-theme"
+      appClassName="app-wash rmhtype-theme"
       theme={theme}
       realtime={{
         status,

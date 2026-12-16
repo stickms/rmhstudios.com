@@ -4,6 +4,7 @@ import { TriangleAlert } from 'lucide-react';
 import { useTranslation } from "react-i18next";
 import { useDiscordSdk } from '@/lib/discord-sdk';
 import rmhboxCss from '@/components/rmhbox/rmhbox.css?url';
+import washFontsCss from '@/app/fonts/app-wash.css?url';
 import { ArrivalSuspense, useArrival } from '@/components/ui/arrive';
 import { cn } from '@/lib/utils';
 
@@ -60,7 +61,10 @@ function DiscordRMHboxPage() {
 export const Route = createFileRoute('/discord/rmhbox')({
     head: () => ({
         meta: [{ title: 'RMHBox — RMH Studios' }],
-        links: [{ rel: 'stylesheet', href: rmhboxCss }],
+        links: [
+            { rel: 'stylesheet', href: washFontsCss },
+            { rel: 'stylesheet', href: rmhboxCss },
+        ],
     }),
     component: DiscordRMHboxPage,
 });
