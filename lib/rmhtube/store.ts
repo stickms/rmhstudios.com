@@ -72,7 +72,7 @@ const DEFAULT_SETTINGS: RmhTubeUserSettings = {
   masterVolume: 0.7,
   muted: false,
   captionsEnabled: false,
-  theme: 'dark',
+  theme: 'light',
   layoutDensity: 'comfortable',
   theaterMode: false,
   showTimestamps: true,

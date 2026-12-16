@@ -1,71 +1,93 @@
 /**
  * RMHStudy — palette + pomodoro specifics.
  *
- * Structure comes from the shared app chrome (see
- * `components/shared/app-theme.css`). RMHStudy contributes a warm amber ramp —
- * lamplight rather than screen-glow, because the app is meant to be sat in
- * front of for an hour at a time — plus the three phase colours the timer
- * cycles through.
+ * Structure comes from the shared app chrome (`components/shared/app-theme.css`) and the wash
+ * (`components/shared/app-wash.css`). RMHStudy is ink and wash: deep green ink on warm paper, with sage and lavender
+ * blooms, quiet enough to sit in front of for an hour. The dark appearance is the night watercolour in the same
+ * pigments. The three phase colours the timer cycles through are the accent, info and rare inks, so each already
+ * meets 4.5:1 as text on every ground below.
  */
 
 @import '../shared/app-theme.css';
+@import '../shared/app-wash.css';
 
-/* ─── Dark (default) ─────────────────────────────────────────────── */
+/* ─── Night: the night watercolour ───────────────────────────────── */
 
 .rmhstudy-theme {
-  --app-bg: #1a1510;
-  --app-bg-subtle: #211c14;
-  --app-surface: #2a2318;
-  --app-surface-hover: #352c1e;
-  --app-surface-active: #403526;
-  --app-border: #403526;
-  --app-border-bright: #544832;
-  --app-text: #f2ece4;
-  --app-text-muted: #b0a490;
-  --app-text-dim: #7a6e5a;
+  --app-bg: #1e2629;
+  --app-bg-subtle: #232c2f;
+  --app-surface: #283235;
+  --app-surface-hover: #303b3e;
+  --app-surface-active: #384448;
+  --app-border: #3c484c;
+  --app-border-bright: #7e8c91;
+  --app-text: #f1f3ee;
+  --app-text-muted: #b7c1bb;
+  --app-text-dim: #a9b3ad;
 
-  --app-accent: #f59e0b;
-  /* Ink paired to the accent fill. White on this amber measures 2.15:1. */
-  --app-accent-fg: #1a1205;
-  --app-accent-hover: #d97706;
-  --app-success: #34d399;
-  --app-danger: #f87171;
-  --app-warning: #fbbf24;
-  --app-info: #38bdf8;
+  --app-accent: #b2dcb7;
+  --app-accent-fg: #10261a;
+  --app-accent-hover: #c4e5c8;
+  --app-success: #97dba7;
+  --app-danger: #f4a8a8;
+  --app-warning: #f2d382;
+  --app-info: #a6caf2;
+  --app-rare: #d0c3f4;
 
-  --app-shadow: 0 4px 24px rgb(0 0 0 / 0.4);
+  --app-font-display: 'Newsreader', Georgia, serif;
+
+  --app-wash-bloom-a: #7fb489;
+  --app-wash-bloom-b: #9d92d4;
+  --app-wash-bloom-alpha: 0.2;
+  --app-wash-mark: #b2dcb7;
+  --app-wash-highlight: #33493b;
+  --app-wash-tab: #34463b;
+  --app-wash-shadow: #000000;
 
   /* Pomodoro phases */
-  --rmhstudy-work: #f59e0b;
-  --rmhstudy-break: #34d399;
-  --rmhstudy-long-break: #818cf8;
+  --rmhstudy-work: var(--app-accent);
+  --rmhstudy-break: var(--app-info);
+  --rmhstudy-long-break: var(--app-rare);
+  --app-wash-fill: #b2dcb7;
+  --app-wash-fill-ink: #10261a;
+  --app-wash-fill-hover: #c4e5c8;
+  --app-wash-fill-edge: #b2dcb7;
 }
 
-/* ─── Light ──────────────────────────────────────────────────────── */
+/* ─── Light: ink and wash (the default) ──────────────────────────── */
 
 .rmhstudy-theme.app-light {
-  --app-bg: #fffbeb;
-  --app-bg-subtle: #fef3c7;
+  --app-bg: #fbfaf5;
+  --app-bg-subtle: #f4f2ea;
   --app-surface: #ffffff;
-  --app-surface-hover: #fef9e8;
-  --app-surface-active: #fef3d0;
-  --app-border: #e8d8a8;
-  --app-border-bright: #d4c088;
-  --app-text: #2a2010;
-  --app-text-muted: #6a5a3a;
-  --app-text-dim: #9a8a6a;
+  --app-surface-hover: #f5f3ec;
+  --app-surface-active: #ecf2ea;
+  --app-border: #dcd8cc;
+  --app-border-bright: #7d766a;
+  --app-text: #1f2a24;
+  --app-text-muted: #4f574f;
+  --app-text-dim: #5c635b;
 
-  --app-accent: #d97706;
+  --app-accent: #2f6a4c;
   --app-accent-fg: #ffffff;
-  --app-accent-hover: #b45309;
-  --app-success: #059669;
-  --app-danger: #dc2626;
-  --app-warning: #d97706;
-  --app-info: #0284c7;
+  --app-accent-hover: #265a40;
+  --app-success: #1f6a43;
+  --app-danger: #b3261e;
+  --app-warning: #7d5100;
+  --app-info: #2a5d9a;
+  --app-rare: #6a4fa8;
 
-  --rmhstudy-work: #d97706;
-  --rmhstudy-break: #059669;
-  --rmhstudy-long-break: #6366f1;
+  --app-wash-bloom-a: #b5dcb6;
+  --app-wash-bloom-b: #d6ccf2;
+  --app-wash-bloom-alpha: 0.5;
+  --app-wash-mark: #2f6a4c;
+  --app-wash-highlight: #dcefd8;
+  --app-wash-tab: #e1f0dd;
+  --app-wash-shadow: #24493a;
+  --app-wash-fill: #b9dcbb;
+  --app-wash-fill-ink: #173326;
+  --app-wash-fill-hover: #a8d2ab;
+  --app-wash-fill-edge: #2f6a4c;
 }
 
 /* ══ Timer ═══════════════════════════════════════════════════════════ */

@@ -30,7 +30,7 @@ export interface RmhStudyUserSettings {
 }
 
 const DEFAULT_SETTINGS: RmhStudyUserSettings = {
-  theme: 'dark',
+  theme: 'light',
   showChat: true,
   soundEffects: true,
   ambientSound: null,

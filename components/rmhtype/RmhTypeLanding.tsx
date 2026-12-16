@@ -486,7 +486,7 @@ export default function RmhTypeLanding() {
             <div className="inline-flex items-center gap-2 mb-4">
               <Keyboard className="h-8 w-8 text-app-accent" />
               <h2
-                className="text-3xl font-bold"
+                className="wash-hl text-3xl font-bold"
                 style={{
                   fontFamily:
                     'var(--app-font-display)',

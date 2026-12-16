@@ -237,6 +237,17 @@ extractor skips it. A new namespace goes in `NAMESPACES` in `lib/i18n/config.ts`
 Games and the `--app-*` apps keep their own look. `components/shared/app-theme.css` is the app tier's token contract and
 the adapter that draws `surface-*` roles as app panels; `components/shared/AppShell.tsx` mounts it.
 
+RMH Study, RMH Type, RMH Box and RMH Tube share a second layer, the wash (`components/shared/app-wash.css`, owner's
+pick of directions 01, 02, 05 and 08 on 2026-12-16): paper grain, two watercolour blooms behind the content, opaque
+paper cards with a soft shadow in the app's own pigment, primary buttons as a pastel wash with deep ink and an ink line
+inside a painted edge, body text at 500, and the `.wash-ul`,
+`.wash-ring` and `.wash-hl` pencil marks. An app opts in with `appClassName="app-wash <app>-theme"` and sets its
+pigments as `--app-wash-*` tokens beside its palette; RMH Box adds a pencil frame on cards. Day is each app's own paper
+(Study ink and sage, Type periwinkle and butter, Box apricot sketchbook, Tube rose and lilac), and the default for all
+four (owner, 2026-12-16: lighter colours, readable faces); Night is the night watercolour, a soft dusk in that app's
+pigments. Titles are Newsreader (Study, Type) or Fraunces (Box, Tube). High contrast, forced colours and print drop the layer. Nothing in it paints per
+frame. The textures and their record are in `public/textures/wash/`.
+
 ## 11. What the pages ship today
 
 Not rules: a description of the current look, so an edit to a shipped page can follow it. Each was the owner's request

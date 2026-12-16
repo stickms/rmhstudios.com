@@ -16,7 +16,7 @@ export default function RmhTubeShell({ children }: { children: React.ReactNode }
 
   return (
     <AppShell
-      appClassName="rmhtube-theme"
+      appClassName="app-wash rmhtube-theme"
       theme={theme}
       realtime={{
         status,

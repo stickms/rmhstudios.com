@@ -1,37 +1,98 @@
 /**
  * RMHbox — palette.
  *
- * The structure (surfaces, scrollbars, focus, toasts, modals, glass, motion,
- * reduced-motion + forced-colors fallbacks) is the shared app chrome imported
- * below. This file is only the colours that make RMHbox *RMHbox*: a calm
- * slate-blue accent over the default neutral ramp, plus the violet "rare"
- * signal its cosmetics and rarity chips use.
+ * The structure (surfaces, scrollbars, focus, toasts, modals, motion, forced-colors fallbacks) is the shared app
+ * chrome, and the look is the wash (`components/shared/app-wash.css`). RMHbox is the sketchbook: warm pencil on
+ * cream paper, apricot and coral blooms, cards framed by a drawn pencil line, apricot buttons, and titles in Fraunces, a
+ * book face that stays easy to read. The dark appearance is the night watercolour, with the frame in chalk. The violet "rare" ink is what its cosmetics and
+ * rarity chips use.
  *
  * See `components/shared/app-theme.css` for the full `--app-*` contract.
  */
 
 @import '../shared/app-theme.css';
+@import '../shared/app-wash.css';
 
-/* ─── Dark (default) ─────────────────────────────────────────────── */
+/* ─── Night: the night watercolour ───────────────────────────────── */
 
 .rmhbox-theme {
-  --app-accent: #6ea8d9;
-  /* Ink paired to the accent fill. White on this accent measures 2.15:1 —
-     never hardcode `text-white` on an accent surface, use the pair. */
-  --app-accent-fg: #06121c;
-  --app-accent-hover: #5b96c8;
-  --app-rare: #b58ad9;
+  --app-bg: #29221d;
+  --app-bg-subtle: #2e2621;
+  --app-surface: #332b25;
+  --app-surface-hover: #3c332c;
+  --app-surface-active: #463c34;
+  --app-border: #4a3f36;
+  --app-border-bright: #978b7d;
+  --app-text: #f7efe6;
+  --app-text-muted: #cbbfb0;
+  --app-text-dim: #b9ac9c;
+
+  --app-accent: #f9c99c;
+  /* Ink paired to the accent fill. Never hardcode `text-white` on an accent surface, use the pair. */
+  --app-accent-fg: #3a1c08;
+  --app-accent-hover: #fbd6b2;
+  --app-success: #97dba7;
+  --app-danger: #f4a8a8;
+  --app-warning: #f2d382;
+  --app-info: #a6caf2;
+  --app-rare: #d8bcef;
+
+  --app-font-display: 'Fraunces', Georgia, serif;
+
+  --app-wash-bloom-a: #d08b55;
+  --app-wash-bloom-b: #d07a72;
+  --app-wash-bloom-alpha: 0.18;
+  --app-wash-mark: #f9c99c;
+  --app-wash-highlight: #55392a;
+  --app-wash-tab: #4b3628;
+  --app-wash-shadow: #000000;
+  --app-wash-card-frame: url('/textures/wash/frame-chalk.svg');
+
+  /* Sketchbook sheets: smaller corners than the tier's, so the drawn frame meets them. */
+  --app-radius-lg: 10px;
+  --app-radius: 10px;
+  --app-radius-sm: 8px;
+  --app-wash-fill: #f9c99c;
+  --app-wash-fill-ink: #3a1c08;
+  --app-wash-fill-hover: #fbd6b2;
+  --app-wash-fill-edge: #f9c99c;
 }
 
-/* ─── Light ──────────────────────────────────────────────────────── */
+/* ─── Light: sketchbook (the default) ────────────────────────────── */
 
 .rmhbox-theme.app-light {
-  /* #3a78a4 under white ink is 4.7:1; the earlier #4a8aba was 3.6:1 on every
-     primary button in the light theme. */
-  --app-accent: #3a78a4;
+  --app-bg: #fcf8f0;
+  --app-bg-subtle: #f5f0e5;
+  --app-surface: #fffefa;
+  --app-surface-hover: #f7f2e8;
+  --app-surface-active: #f3ebdc;
+  --app-border: #ddd4c2;
+  --app-border-bright: #4a4540;
+  --app-text: #2b2722;
+  --app-text-muted: #554d45;
+  --app-text-dim: #5f564d;
+
+  --app-accent: #9a4a18;
   --app-accent-fg: #ffffff;
-  --app-accent-hover: #2f6a94;
-  --app-rare: #9364ba;
+  --app-accent-hover: #843f13;
+  --app-success: #1f6a43;
+  --app-danger: #b3261e;
+  --app-warning: #7d5100;
+  --app-info: #2a5d9a;
+  --app-rare: #6e4596;
+
+  --app-wash-bloom-a: #fbc89a;
+  --app-wash-bloom-b: #f6b2ac;
+  --app-wash-bloom-alpha: 0.5;
+  --app-wash-mark: #9a4a18;
+  --app-wash-highlight: #fde0c4;
+  --app-wash-tab: #fde8d4;
+  --app-wash-shadow: #6e3510;
+  --app-wash-card-frame: url('/textures/wash/frame-ink.svg');
+  --app-wash-fill: #f9c99c;
+  --app-wash-fill-ink: #4a2208;
+  --app-wash-fill-hover: #f6bb86;
+  --app-wash-fill-edge: #8a3f12;
 }
 
 /* Site roles (.glass-*) and the Switch wear this palette through the shared app-route adapter in

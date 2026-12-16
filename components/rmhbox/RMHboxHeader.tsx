@@ -143,7 +143,7 @@ interface RMHboxHeaderProps {
 export default function RMHboxHeader({ context = 'landing', title, backHref, backLabel }: RMHboxHeaderProps) {
   const { t } = useTranslation('c-rmhbox');
   const connectionStatus = useRMHboxStore((s) => s.connectionStatus);
-  const theme = useRMHboxStore((s) => s.settings.theme) ?? 'dark';
+  const theme = useRMHboxStore((s) => s.settings.theme) ?? 'light';
   const updateSettings = useRMHboxStore((s) => s.updateSettings);
   const timerInfo = useRMHboxStore((s) => s.timerInfo);
   const lobby = useRMHboxStore((s) => s.lobby);

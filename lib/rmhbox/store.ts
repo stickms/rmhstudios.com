@@ -46,7 +46,7 @@ export interface RMHboxUserSettings {
   musicVolume: number;   // 0–1, default 0.5
   showChat: boolean;     // default true
   chatPosition: 'left' | 'right'; // default 'right'
-  theme: 'dark' | 'light'; // default 'dark'
+  theme: 'dark' | 'light'; // default 'light' (the sketchbook); dark is the night watercolour
 }
 
 const DEFAULT_SETTINGS: RMHboxUserSettings = {
@@ -55,7 +55,7 @@ const DEFAULT_SETTINGS: RMHboxUserSettings = {
   musicVolume: 0.5,
   showChat: true,
   chatPosition: 'right',
-  theme: 'dark',
+  theme: 'light',
 };
 
 // ─── Store Interface ─────────────────────────────────────────────

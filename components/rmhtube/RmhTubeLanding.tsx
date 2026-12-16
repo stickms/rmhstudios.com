@@ -158,7 +158,7 @@ export default function RmhTubeLanding() {
             <div className="inline-flex items-center gap-3 mb-2">
               <MonitorPlay className="h-8 w-8 text-app-accent" />
               <h2
-                className="text-3xl font-bold"
+                className="wash-ul text-3xl font-bold"
                 style={{ fontFamily: 'var(--app-font-display)' }}
               >
                 {t("watch-together", { defaultValue: "Watch Together" })}
