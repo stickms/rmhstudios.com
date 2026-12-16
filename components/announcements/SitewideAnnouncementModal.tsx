@@ -44,6 +44,9 @@ const AnnouncementDiscussion = lazy(() =>
 const AnnouncementRelatedPosts = lazy(() =>
   loadBody().then((m) => ({ default: m.AnnouncementRelatedPosts })),
 );
+const AnnouncementDiscussionStatus = lazy(() =>
+  loadBody().then((m) => ({ default: m.AnnouncementDiscussionStatus })),
+);
 
 /**
  * The post's markdown without its opening `# Title` line: the dialog sets the title itself, so a post that starts with
@@ -221,6 +224,17 @@ export function SitewideAnnouncementModal() {
           if (e.currentTarget instanceof HTMLElement) e.currentTarget.focus();
         }}
       >
+        {/* Whether there is a discussion, and its count: kept outside the pane, which goes when there is none. */}
+        {!isError ? (
+          <Suspense fallback={null}>
+            <AnnouncementDiscussionStatus
+              slug={announcement.slug}
+              onTotal={onTotal}
+              onUnavailable={onUnavailable}
+            />
+          </Suspense>
+        ) : null}
+
         {/* Below lg: the tabs share the top row with the close button. */}
         <div className="flex shrink-0 items-center gap-2 ps-3 pe-2 pb-1 sm:pt-2 lg:hidden">
           <div className="min-w-0 flex-1">
@@ -328,12 +342,7 @@ export function SitewideAnnouncementModal() {
             </div>
             {/* Posting here does not dismiss the announcement. */}
             <Suspense fallback={null}>
-              <AnnouncementDiscussion
-                slug={announcement.slug}
-                variant="panel"
-                onTotal={onTotal}
-                onUnavailable={onUnavailable}
-              />
+              <AnnouncementDiscussion slug={announcement.slug} variant="panel" />
             </Suspense>
           </aside>
         ) : null}

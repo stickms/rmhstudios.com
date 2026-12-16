@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowUp, Trash2 } from 'lucide-react';
@@ -31,10 +31,6 @@ interface AnnouncementDiscussionProps {
    * at the bottom; the dialog draws the heading itself, so the panel's heading is for screen readers only.
    */
   variant?: 'section' | 'panel';
-  /** The number of comments, once known. The dialog shows it in its tab and pane heading. */
-  onTotal?: (total: number) => void;
-  /** Called when the slug has no discussion (the endpoint answered 404), so the dialog can drop the pane. */
-  onUnavailable?: () => void;
 }
 
 /**
@@ -42,7 +38,7 @@ interface AnnouncementDiscussionProps {
  * announcement posts have one (the endpoint answers 404 for any other slug, and nothing renders then). Used under the
  * post on /blog/$slug and as the announcement dialog's discussion pane.
  */
-export function AnnouncementDiscussion({ slug, variant = 'section', onTotal, onUnavailable }: AnnouncementDiscussionProps) {
+export function AnnouncementDiscussion({ slug, variant = 'section' }: AnnouncementDiscussionProps) {
   const { t } = useTranslation('feed');
   const { data: session } = useSession();
   const queryClient = useQueryClient();
@@ -119,12 +115,6 @@ export function AnnouncementDiscussion({ slug, variant = 'section', onTotal, onU
   });
 
   const total = data?.total ?? 0;
-  useEffect(() => {
-    if (data) onTotal?.(data.total);
-  }, [data, onTotal]);
-  useEffect(() => {
-    if (isError) onUnavailable?.();
-  }, [isError, onUnavailable]);
 
   // Not an announcement (or gone): there is no discussion to show.
   if (isError) return null;
