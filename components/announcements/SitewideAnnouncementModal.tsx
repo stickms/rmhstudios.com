@@ -202,12 +202,14 @@ export function SitewideAnnouncementModal() {
       <DialogContent
         mobileFullscreen
         hideClose
+        // Orbit's buttons, fields, tabs, meta and spine stations, as on the page beneath (components/ui/liquid.css, "Scope").
+        data-orbit-scope
         // The base dialog is a grid, and a grid track grows to its widest child: a long word, a table or a wide picture
         // in the post pushed the whole dialog past the screen's edge. Here it is a column of rows on a phone and two
         // fixed panes on a wide screen, every pane `min-w-0`, and only the panes scroll.
         className={cn(
           'flex flex-col gap-0 overflow-hidden p-0 pt-[max(0.25rem,env(safe-area-inset-top))] outline-none',
-          'sm:h-[min(48rem,calc(100dvh-3rem))] sm:max-h-none sm:max-w-2xl sm:p-0',
+          'sm:h-[min(48rem,calc(100dvh-3rem))] sm:max-h-none sm:max-w-2xl sm:gap-0 sm:p-0',
           'lg:grid lg:grid-rows-[minmax(0,1fr)]',
           hasDiscussion ? 'lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_23.75rem]' : 'lg:max-w-3xl lg:grid-cols-1',
         )}
@@ -239,7 +241,9 @@ export function SitewideAnnouncementModal() {
 
         <div
           className={cn(
-            'flex min-h-0 min-w-0 flex-1 flex-col border-t border-site-border lg:border-t-0',
+            // Below lg the tab strip draws its own rule; with no tabs, a rule sets the post off the close button's row.
+            'flex min-h-0 min-w-0 flex-1 flex-col',
+            !hasDiscussion && 'border-t border-site-border lg:border-t-0',
             tab !== 'article' && 'max-lg:hidden',
           )}
         >
@@ -271,10 +275,10 @@ export function SitewideAnnouncementModal() {
                 loadingSpinner
               ) : (
                 <ArrivalSuspense fallback={loadingSpinner}>
-                  {/* The post's section headings are spine stations; here there is no spine, so they keep no dot. */}
+                  {/* The post's section headings are spine stations, drawn by the Orbit scope as quiet heads. */}
                   <div
                     className={cn(
-                      't-prose max-w-[65ch] [overflow-wrap:anywhere] [&_.spine-station]:before:hidden [&_img]:max-w-full',
+                      't-prose max-w-[65ch] [overflow-wrap:anywhere] [&_img]:max-w-full',
                       bodyArrival,
                     )}
                   >
@@ -302,7 +306,7 @@ export function SitewideAnnouncementModal() {
               {t('sitewide-announcement-view', { defaultValue: 'View' })}
               <ArrowUpRight className="size-4" aria-hidden />
             </Link>
-            <Button variant="primary" className="h-11 flex-1 rounded-[var(--site-radius-pill)] px-6 sm:ms-auto sm:flex-none" onClick={dismiss}>
+            <Button variant="primary" className="h-11 flex-1 px-6 sm:ms-auto sm:flex-none" onClick={dismiss}>
               {t('sitewide-announcement-dismiss', { defaultValue: 'Got it' })}
             </Button>
           </div>
@@ -312,7 +316,7 @@ export function SitewideAnnouncementModal() {
           <aside
             aria-label={discussionLabel}
             className={cn(
-              'flex min-h-0 min-w-0 flex-1 flex-col border-t border-site-border lg:border-t-0 lg:border-s lg:bg-site-bg',
+              'flex min-h-0 min-w-0 flex-1 flex-col lg:border-s lg:border-site-border lg:bg-site-bg',
               tab !== 'discussion' && 'max-lg:hidden',
             )}
           >
