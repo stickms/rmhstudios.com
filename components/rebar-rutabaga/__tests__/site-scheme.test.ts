@@ -42,6 +42,21 @@ describe('the Rebar & Rutabaga site scheme tokens', () => {
     expect(ratio(token('ink'), '#0e0c12')).toBeGreaterThanOrEqual(15);
     expect(ratio(token('muted'), '#0e0c12')).toBeGreaterThanOrEqual(7);
   });
+  // The chrome's own palette (nav strip, scrapbook menu, stamped footer): every text pair it sets at 4.5:1 or better,
+  // and every control edge it draws (a lumpy patch against the strip or the ground) at 3:1 or better.
+  it('hold the chrome palette pairs', () => {
+    const c = (n: string) => token(`c-${n}`);
+    for (const field of ['acid', 'lemon', 'cyan', 'candy', 'tang', 'lilac', 'hot']) {
+      expect(ratio(c('ground'), c(field)), `aubergine on ${field}`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(ratio(c('white'), c('cobalt')), 'white on cobalt').toBeGreaterThanOrEqual(4.5);
+    for (const ink of ['lemon', 'acid', 'cyan', 'candy']) expect(ratio(c(ink), c('ground')), `${ink} on aubergine`).toBeGreaterThanOrEqual(4.5);
+    // the nav's patches against the acid strip, and the focus rings
+    expect(ratio(c('cobalt'), c('acid')), 'reserve patch edge').toBeGreaterThanOrEqual(3);
+    expect(ratio(c('ground'), c('acid')), 'menu patch edge, focus on the strip').toBeGreaterThanOrEqual(3);
+    expect(ratio(c('lemon'), c('ground')), 'focus on aubergine').toBeGreaterThanOrEqual(3);
+    expect(ratio(c('lemon'), c('cobalt')), 'focus on cobalt').toBeGreaterThanOrEqual(3);
+  });
   // The maximalist redesign (owner, 2026-12-17; docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md)
   // retired the one-room scheme's two page rules: "keep the candle out of UI" and "no page ground, no per-page face".
   // Every page now has its own clashing palette and its own display faces. What replaces the face rule: each page's
