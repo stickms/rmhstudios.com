@@ -1,0 +1,2646 @@
+[
+ {
+  "id": "rrp-hals",
+  "source": "public/rebar-rutabaga/collage/private/src-hals.jpg",
+  "width": 900,
+  "seed": 3,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0,
+    "y": 0.18,
+    "w": 0.72,
+    "h": 0.74
+   },
+   {
+    "op": "resize",
+    "width": 900
+   },
+   {
+    "op": "levels",
+    "black": 6,
+    "white": 170,
+    "gamma": 1.4
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1d0612",
+    "mid": "#d2133a",
+    "highlight": "#ffd36b"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/hals",
+    "widths": [
+     450,
+     900
+    ],
+    "quality": {
+     "webp": 66,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-deheem",
+  "source": "public/rebar-rutabaga/collage/private/src-deheem.jpg",
+  "width": 820,
+  "seed": 5,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.15,
+    "w": 0.84,
+    "h": 0.75
+   },
+   {
+    "op": "resize",
+    "width": 820
+   },
+   {
+    "op": "levels",
+    "black": 4,
+    "white": 160,
+    "gamma": 1.5
+   },
+   {
+    "op": "tritone",
+    "shadow": "#063d4f",
+    "mid": "#0b6f8f",
+    "highlight": "#ff9ebb"
+   },
+   {
+    "op": "grain",
+    "amount": 0.08,
+    "size": 1.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/deheem",
+    "widths": [
+     410,
+     820
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-flegel",
+  "source": "public/rebar-rutabaga/collage/private/src-flegel.jpg",
+  "width": 600,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.1,
+    "w": 0.9,
+    "h": 0.85
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 10,
+    "white": 170,
+    "gamma": 1.4
+   },
+   {
+    "op": "posterize",
+    "levels": 5
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/flegel",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-meissonnier",
+  "source": "public/rebar-rutabaga/collage/private/src-meissonnier.jpg",
+  "width": 700,
+  "seed": 9,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.2,
+    "y": 0.03,
+    "w": 0.6,
+    "h": 0.82
+   },
+   {
+    "op": "resize",
+    "width": 700
+   },
+   {
+    "op": "inkAlpha",
+    "low": 70,
+    "high": 215,
+    "fill": "#d2133a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/meissonnier",
+    "widths": [
+     350,
+     700
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-auguste",
+  "source": "public/rebar-rutabaga/collage/private/src-auguste.jpg",
+  "width": 700,
+  "seed": 11,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.06,
+    "y": 0.08,
+    "w": 0.88,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 700
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "levels",
+    "black": 100,
+    "white": 200,
+    "gamma": 0.8
+   },
+   {
+    "op": "inkAlpha",
+    "low": 60,
+    "high": 210,
+    "fill": "#0b6f8f"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/auguste",
+    "widths": [
+     350,
+     700
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-boyvin",
+  "source": "public/rebar-rutabaga/collage/private/src-boyvin.jpg",
+  "width": 460,
+  "seed": 13,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.06,
+    "w": 0.9,
+    "h": 0.86
+   },
+   {
+    "op": "resize",
+    "width": 460
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "levels",
+    "black": 60,
+    "white": 215,
+    "gamma": 0.9
+   },
+   {
+    "op": "inkAlpha",
+    "low": 70,
+    "high": 205,
+    "fill": "#f6b10a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/boyvin",
+    "widths": [
+     230,
+     460
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-strada",
+  "source": "public/rebar-rutabaga/collage/private/src-strada.jpg",
+  "width": 420,
+  "seed": 15,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.06,
+    "y": 0.02,
+    "w": 0.88,
+    "h": 0.95
+   },
+   {
+    "op": "resize",
+    "width": 420
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "levels",
+    "black": 130,
+    "white": 215,
+    "gamma": 0.7
+   },
+   {
+    "op": "inkAlpha",
+    "low": 60,
+    "high": 210,
+    "fill": "#1d0612"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/strada",
+    "widths": [
+     210,
+     420
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-gumley",
+  "source": "public/rebar-rutabaga/collage/private/src-gumley.jpg",
+  "width": 600,
+  "seed": 17,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.02,
+    "w": 0.84,
+    "h": 0.94
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "cutout",
+    "tolerance": 40,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 6,
+    "keylineColor": "#ff9ebb"
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1d0612",
+    "mid": "#d2133a",
+    "highlight": "#ffe08a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/gumley",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-brass",
+  "source": "public/rebar-rutabaga/collage/private/src-brass.jpg",
+  "width": 600,
+  "seed": 19,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0,
+    "y": 0,
+    "w": 1,
+    "h": 1
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "cutout",
+    "tolerance": 24,
+    "drift": 0.1,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "holes": true,
+    "keyline": 5,
+    "keylineColor": "#fff4df"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/brass",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-festoon",
+  "source": "public/rebar-rutabaga/collage/private/src-festoon.jpg",
+  "width": 300,
+  "seed": 21,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.3,
+    "w": 0.92,
+    "h": 0.68
+   },
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "inkAlpha",
+    "low": 70,
+    "high": 190,
+    "fill": "#ff9ebb"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/festoon",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-eagle",
+  "source": "public/rebar-rutabaga/collage/private/src-eagle.jpg",
+  "width": 800,
+  "seed": 23,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.12,
+    "w": 0.96,
+    "h": 0.66
+   },
+   {
+    "op": "resize",
+    "width": 800
+   },
+   {
+    "op": "halftone",
+    "mode": "cmyk",
+    "cells": 120,
+    "paper": "#fff4df"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/eagle",
+    "widths": [
+     400,
+     800
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-peacock",
+  "source": "public/rebar-rutabaga/collage/private/src-peacock.jpg",
+  "width": 520,
+  "seed": 25,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 520
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   },
+   {
+    "op": "tritone",
+    "shadow": "#063d4f",
+    "mid": "#0b9bb5",
+    "highlight": "#f6b10a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/peacock",
+    "widths": [
+     260,
+     520
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-pineapple",
+  "source": "public/rebar-rutabaga/collage/private/src-pineapple.jpg",
+  "width": 300,
+  "seed": 27,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 4,
+    "keylineColor": "#f6b10a"
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1d0612",
+    "mid": "#17553a",
+    "highlight": "#e9ffd0"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/pineapple",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-horn",
+  "source": "public/rebar-rutabaga/collage/private/src-horn.jpg",
+  "width": 560,
+  "seed": 29,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.1,
+    "w": 0.96,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 560
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   },
+   {
+    "op": "tone",
+    "preset": "sepia",
+    "strength": 0.8
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/horn",
+    "widths": [
+     280,
+     560
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-lute",
+  "source": "public/rebar-rutabaga/collage/private/src-lute.jpg",
+  "width": 380,
+  "seed": 31,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 380
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   },
+   {
+    "op": "contrast",
+    "amount": 0.25
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/lute",
+    "widths": [
+     190,
+     380
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-flame",
+  "source": "public/rebar-rutabaga/collage/private/src-flame.jpg",
+  "width": 560,
+  "seed": 33,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.045,
+    "y": 0.12,
+    "w": 0.91,
+    "h": 0.72
+   },
+   {
+    "op": "resize",
+    "width": 560
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/flame",
+    "widths": [
+     280,
+     560
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-harbour",
+  "source": "public/rebar-rutabaga/collage/private/src-harbour.jpg",
+  "width": 480,
+  "seed": 35,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.06,
+    "w": 0.47,
+    "h": 0.84
+   },
+   {
+    "op": "resize",
+    "width": 480
+   },
+   {
+    "op": "levels",
+    "black": 20,
+    "white": 230,
+    "gamma": 1
+   },
+   {
+    "op": "duotone",
+    "shadow": "#063d4f",
+    "highlight": "#ff9ebb"
+   },
+   {
+    "op": "grain",
+    "amount": 0.1,
+    "size": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/harbour",
+    "widths": [
+     240,
+     480
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-toast",
+  "source": "public/rebar-rutabaga/collage/private/src-toast.jpg",
+  "width": 480,
+  "seed": 37,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.06,
+    "w": 0.47,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 480
+   },
+   {
+    "op": "levels",
+    "black": 25,
+    "white": 235,
+    "gamma": 1
+   },
+   {
+    "op": "duotone",
+    "shadow": "#1d0612",
+    "highlight": "#f6b10a"
+   },
+   {
+    "op": "grain",
+    "amount": 0.1,
+    "size": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/toast",
+    "widths": [
+     240,
+     480
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-lobster",
+  "source": "public/rebar-rutabaga/collage/private/src-lobster.jpg",
+  "width": 600,
+  "seed": 39,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "cutout",
+    "tolerance": 36,
+    "drift": 0.2,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 5,
+    "keylineColor": "#f6b10a"
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1d0612",
+    "mid": "#d2133a",
+    "highlight": "#ffc2d2"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/lobster",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-tulips",
+  "source": "public/rebar-rutabaga/collage/private/src-tulips.jpg",
+  "width": 520,
+  "seed": 41,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.08,
+    "w": 0.48,
+    "h": 0.86
+   },
+   {
+    "op": "resize",
+    "width": 520
+   },
+   {
+    "op": "cutout",
+    "tolerance": 28,
+    "drift": 0.12,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keepLargest": false
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/tulips",
+    "widths": [
+     260,
+     520
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-fireworks",
+  "source": "public/rebar-rutabaga/collage/private/src-fireworks.jpg",
+  "width": 800,
+  "seed": 43,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.03,
+    "w": 0.94,
+    "h": 0.42
+   },
+   {
+    "op": "resize",
+    "width": 800
+   },
+   {
+    "op": "inkAlpha",
+    "low": 60,
+    "high": 190,
+    "fill": "#f6b10a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/fireworks",
+    "widths": [
+     400,
+     800
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-rose",
+  "source": "public/rebar-rutabaga/collage/private/src-rose.jpg",
+  "width": 460,
+  "seed": 45,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.1,
+    "y": 0.05,
+    "w": 0.8,
+    "h": 0.85
+   },
+   {
+    "op": "resize",
+    "width": 460
+   },
+   {
+    "op": "cutout",
+    "tolerance": 26,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keepLargest": false
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/rose",
+    "widths": [
+     230,
+     460
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-candlesticks",
+  "source": "public/rebar-rutabaga/collage/private/src-candlesticks.jpg",
+  "width": 520,
+  "seed": 47,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.04,
+    "w": 0.84,
+    "h": 0.94
+   },
+   {
+    "op": "resize",
+    "width": 520
+   },
+   {
+    "op": "cutout",
+    "tolerance": 40,
+    "drift": 0.22,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keepLargest": false,
+    "keyline": 5,
+    "keylineColor": "#0b6f8f"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/candlesticks",
+    "widths": [
+     260,
+     520
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-snyders",
+  "source": "public/rebar-rutabaga/collage/private/src-snyders.jpg",
+  "width": 1200,
+  "seed": 101,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "levels",
+    "black": 6,
+    "white": 190,
+    "gamma": 1.3
+   },
+   {
+    "op": "tritone",
+    "shadow": "#5c0b22",
+    "mid": "#d2133a",
+    "highlight": "#f6b10a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/snyders",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 52,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-diningroom",
+  "source": "public/rebar-rutabaga/collage/private/src-diningroom.jpg",
+  "width": 1200,
+  "seed": 103,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0,
+    "y": 0.05,
+    "w": 1,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "tritone",
+    "shadow": "#063d4f",
+    "mid": "#0b9bb5",
+    "highlight": "#ffd36b"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/diningroom",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 52,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-garthwaite",
+  "source": "public/rebar-rutabaga/collage/private/src-garthwaite.jpg",
+  "width": 430,
+  "seed": 105,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.05,
+    "w": 0.9,
+    "h": 0.85
+   },
+   {
+    "op": "resize",
+    "width": 430
+   },
+   {
+    "op": "tritone",
+    "shadow": "#5c0b22",
+    "mid": "#e0148c",
+    "highlight": "#ff9ebb"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/garthwaite",
+    "widths": [
+     215,
+     430
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-linen",
+  "source": "public/rebar-rutabaga/collage/private/src-linen.jpg",
+  "width": 800,
+  "seed": 107,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.04,
+    "w": 0.9,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 800
+   },
+   {
+    "op": "duotone",
+    "shadow": "#4b1fa8",
+    "highlight": "#19c3b1"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/linen",
+    "widths": [
+     400,
+     800
+    ],
+    "quality": {
+     "webp": 50,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-bnapkin",
+  "source": "public/rebar-rutabaga/collage/private/src-bnapkin.jpg",
+  "width": 800,
+  "seed": 109,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.06,
+    "w": 0.92,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 800
+   },
+   {
+    "op": "duotone",
+    "shadow": "#1d0612",
+    "highlight": "#ff6a13"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/bnapkin",
+    "widths": [
+     400,
+     800
+    ],
+    "quality": {
+     "webp": 50,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-orion",
+  "source": "public/rebar-rutabaga/collage/private/src-orion.jpg",
+  "width": 1000,
+  "seed": 111,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1000
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/orion",
+    "widths": [
+     500,
+     1000
+    ],
+    "quality": {
+     "webp": 55,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-napkin",
+  "source": "public/rebar-rutabaga/collage/private/src-napkin.jpg",
+  "width": 900,
+  "seed": 113,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.08,
+    "w": 0.84,
+    "h": 0.84
+   },
+   {
+    "op": "resize",
+    "width": 900
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "levels",
+    "black": 150,
+    "white": 245,
+    "gamma": 0.8
+   },
+   {
+    "op": "contrast",
+    "amount": 0.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#e0c896",
+    "highlight": "#fffaf0"
+   },
+   {
+    "op": "grain",
+    "amount": 0.32,
+    "size": 1.8
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/napkin",
+    "widths": [
+     450,
+     900
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-senses",
+  "source": "public/rebar-rutabaga/collage/private/src-senses.jpg",
+  "width": 900,
+  "seed": 115,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.05,
+    "w": 0.9,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 900
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "levels",
+    "black": 90,
+    "white": 230,
+    "gamma": 1
+   },
+   {
+    "op": "contrast",
+    "amount": 0.4
+   },
+   {
+    "op": "duotone",
+    "shadow": "#f2b6c9",
+    "highlight": "#fff4f7"
+   },
+   {
+    "op": "grain",
+    "amount": 0.32,
+    "size": 1.8
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/senses",
+    "widths": [
+     450,
+     900
+    ],
+    "quality": {
+     "webp": 72,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-oudry",
+  "source": "public/rebar-rutabaga/collage/private/src-oudry.jpg",
+  "width": 600,
+  "seed": 117,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 8,
+    "white": 200,
+    "gamma": 1.2
+   },
+   {
+    "op": "posterize",
+    "levels": 6
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/oudry",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-moillon",
+  "source": "public/rebar-rutabaga/collage/private/src-moillon.jpg",
+  "width": 600,
+  "seed": 119,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.1,
+    "y": 0.08,
+    "w": 0.82,
+    "h": 0.85
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 6,
+    "white": 180,
+    "gamma": 1.4
+   },
+   {
+    "op": "tritone",
+    "shadow": "#17553a",
+    "mid": "#b8e000",
+    "highlight": "#fff4df"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/moillon",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-partridge",
+  "source": "public/rebar-rutabaga/collage/private/src-partridge.jpg",
+  "width": 360,
+  "seed": 121,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/partridge",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-centerpiece",
+  "source": "public/rebar-rutabaga/collage/private/src-centerpiece.jpg",
+  "width": 360,
+  "seed": 123,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 22,
+    "drift": 0.1,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 4,
+    "keylineColor": "#e0148c"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/centerpiece",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-export",
+  "source": "public/rebar-rutabaga/collage/private/src-export.jpg",
+  "width": 360,
+  "seed": 125,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/export",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-siren",
+  "source": "public/rebar-rutabaga/collage/private/src-siren.jpg",
+  "width": 360,
+  "seed": 127,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "holes": true,
+    "keyline": 4,
+    "keylineColor": "#b8e000"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/siren",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-boulton",
+  "source": "public/rebar-rutabaga/collage/private/src-boulton.jpg",
+  "width": 360,
+  "seed": 129,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "holes": true
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/boulton",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-schongauer",
+  "source": "public/rebar-rutabaga/collage/private/src-schongauer.jpg",
+  "width": 600,
+  "seed": 131,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.04,
+    "w": 0.94,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "inkAlpha",
+    "low": 70,
+    "high": 190,
+    "fill": "#e0148c"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/schongauer",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-parrot",
+  "source": "public/rebar-rutabaga/collage/private/src-parrot.jpg",
+  "width": 360,
+  "seed": 133,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 4,
+    "keylineColor": "#19c3b1"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/parrot",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-hurdygurdy",
+  "source": "public/rebar-rutabaga/collage/private/src-hurdygurdy.jpg",
+  "width": 500,
+  "seed": 135,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.05,
+    "w": 0.9,
+    "h": 0.88
+   },
+   {
+    "op": "resize",
+    "width": 500
+   },
+   {
+    "op": "duotone",
+    "shadow": "#4b1fa8",
+    "highlight": "#ff9ebb"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/hurdygurdy",
+    "widths": [
+     250,
+     500
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-dusart",
+  "source": "public/rebar-rutabaga/collage/private/src-dusart.jpg",
+  "width": 500,
+  "seed": 137,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.04,
+    "w": 0.9,
+    "h": 0.86
+   },
+   {
+    "op": "resize",
+    "width": 500
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "inkAlpha",
+    "low": 60,
+    "high": 200,
+    "fill": "#5c0b22"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/dusart",
+    "widths": [
+     250,
+     500
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-goblet",
+  "source": "public/rebar-rutabaga/collage/private/src-goblet.jpg",
+  "width": 360,
+  "seed": 139,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.04,
+    "w": 0.84,
+    "h": 0.92
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "levels",
+    "black": 40,
+    "white": 230,
+    "gamma": 1
+   },
+   {
+    "op": "tritone",
+    "shadow": "#063d4f",
+    "mid": "#19c3b1",
+    "highlight": "#e6fff9"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/goblet",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-dice",
+  "source": "public/rebar-rutabaga/collage/private/src-dice.jpg",
+  "width": 360,
+  "seed": 141,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 18,
+    "drift": 0.12,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   },
+   {
+    "op": "tritone",
+    "shadow": "#4b1fa8",
+    "mid": "#e0148c",
+    "highlight": "#ffe6f3"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/dice",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-nautilus",
+  "source": "public/rebar-rutabaga/collage/private/src-nautilus.jpg",
+  "width": 360,
+  "seed": 143,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/nautilus",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-shell",
+  "source": "public/rebar-rutabaga/collage/private/src-shell.jpg",
+  "width": 500,
+  "seed": 145,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.04,
+    "w": 0.92,
+    "h": 0.84
+   },
+   {
+    "op": "resize",
+    "width": 500
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "inkAlpha",
+    "low": 60,
+    "high": 180,
+    "fill": "#ff6a13"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/shell",
+    "widths": [
+     250,
+     500
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-pheasant",
+  "source": "public/rebar-rutabaga/collage/private/src-pheasant.jpg",
+  "width": 500,
+  "seed": 147,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.04,
+    "w": 0.9,
+    "h": 0.92
+   },
+   {
+    "op": "resize",
+    "width": 500
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/pheasant",
+    "widths": [
+     250,
+     500
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-verdure",
+  "source": "public/rebar-rutabaga/collage/private/src-verdure.jpg",
+  "width": 300,
+  "seed": 149,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/verdure",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-fishmarket",
+  "source": "public/rebar-rutabaga/collage/private/src-fishmarket.jpg",
+  "width": 480,
+  "seed": 151,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.06,
+    "w": 0.47,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 480
+   },
+   {
+    "op": "duotone",
+    "shadow": "#1d0612",
+    "highlight": "#19c3b1"
+   },
+   {
+    "op": "grain",
+    "amount": 0.1,
+    "size": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/fishmarket",
+    "widths": [
+     240,
+     480
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-square",
+  "source": "public/rebar-rutabaga/collage/private/src-square.jpg",
+  "width": 480,
+  "seed": 153,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.06,
+    "w": 0.47,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 480
+   },
+   {
+    "op": "duotone",
+    "shadow": "#4b1fa8",
+    "highlight": "#fff4df"
+   },
+   {
+    "op": "grain",
+    "amount": 0.1,
+    "size": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/square",
+    "widths": [
+     240,
+     480
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-market",
+  "source": "public/rebar-rutabaga/collage/private/src-market.jpg",
+  "width": 480,
+  "seed": 155,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.06,
+    "w": 0.47,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 480
+   },
+   {
+    "op": "duotone",
+    "shadow": "#17553a",
+    "highlight": "#b8e000"
+   },
+   {
+    "op": "grain",
+    "amount": 0.1,
+    "size": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/market",
+    "widths": [
+     240,
+     480
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-crayfish",
+  "source": "public/rebar-rutabaga/collage/private/src-crayfish.jpg",
+  "width": 360,
+  "seed": 157,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1d0612",
+    "mid": "#ff6a13",
+    "highlight": "#ffe08a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/crayfish",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-punch",
+  "source": "public/rebar-rutabaga/collage/private/src-punch.jpg",
+  "width": 360,
+  "seed": 159,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.25,
+    "w": 0.9,
+    "h": 0.5
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1d0612",
+    "mid": "#4b1fa8",
+    "highlight": "#f3e8ff"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/punch",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-dietzsch",
+  "source": "public/rebar-rutabaga/collage/private/src-dietzsch.jpg",
+  "width": 500,
+  "seed": 161,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.05,
+    "w": 0.9,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 500
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/dietzsch",
+    "widths": [
+     250,
+     500
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-bosschaert",
+  "source": "public/rebar-rutabaga/collage/private/src-bosschaert.jpg",
+  "width": 500,
+  "seed": 163,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.02,
+    "w": 0.9,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 500
+   },
+   {
+    "op": "posterize",
+    "levels": 7
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/bosschaert",
+    "widths": [
+     250,
+     500
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-peeters",
+  "source": "public/rebar-rutabaga/collage/private/src-peeters.jpg",
+  "width": 500,
+  "seed": 165,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.03,
+    "w": 0.9,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 500
+   },
+   {
+    "op": "levels",
+    "black": 4,
+    "white": 200,
+    "gamma": 1.3
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/peeters",
+    "widths": [
+     250,
+     500
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-tulipvase",
+  "source": "public/rebar-rutabaga/collage/private/src-tulipvase.jpg",
+  "width": 360,
+  "seed": 167,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/tulipvase",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-luster",
+  "source": "public/rebar-rutabaga/collage/private/src-luster.jpg",
+  "width": 360,
+  "seed": 169,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   },
+   {
+    "op": "tritone",
+    "shadow": "#5c0b22",
+    "mid": "#d2133a",
+    "highlight": "#ffe1a0"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/luster",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-salt",
+  "source": "public/rebar-rutabaga/collage/private/src-salt.jpg",
+  "width": 360,
+  "seed": 171,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/salt",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-orionflame",
+  "source": "public/rebar-rutabaga/collage/private/src-orionflame.jpg",
+  "width": 600,
+  "seed": 173,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.12,
+    "w": 0.84,
+    "h": 0.7
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/orionflame",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-moreau",
+  "source": "public/rebar-rutabaga/collage/private/src-moreau.jpg",
+  "width": 700,
+  "seed": 175,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.03,
+    "y": 0.04,
+    "w": 0.94,
+    "h": 0.82
+   },
+   {
+    "op": "resize",
+    "width": 700
+   },
+   {
+    "op": "duotone",
+    "shadow": "#4b1fa8",
+    "highlight": "#fff0c8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/moreau",
+    "widths": [
+     350,
+     700
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-hiroshige",
+  "source": "public/rebar-rutabaga/collage/private/src-hiroshige.jpg",
+  "width": 600,
+  "seed": 177,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.06,
+    "y": 0.08,
+    "w": 0.88,
+    "h": 0.6
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/hiroshige",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-ladle",
+  "source": "public/rebar-rutabaga/collage/private/src-ladle.jpg",
+  "width": 300,
+  "seed": 183,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 4,
+    "keylineColor": "#f6b10a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/ladle",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-grapes",
+  "source": "public/rebar-rutabaga/collage/private/src-grapes.jpg",
+  "width": 240,
+  "seed": 185,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.03,
+    "w": 0.92,
+    "h": 0.94
+   },
+   {
+    "op": "resize",
+    "width": 240
+   },
+   {
+    "op": "levels",
+    "black": 70,
+    "white": 175,
+    "gamma": 1.1
+   },
+   {
+    "op": "tritone",
+    "shadow": "#4b1fa8",
+    "mid": "#e0148c",
+    "highlight": "#b8e000"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/grapes",
+    "widths": [
+     120,
+     240
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-key",
+  "source": "public/rebar-rutabaga/collage/private/src-key.jpg",
+  "width": 240,
+  "seed": 187,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 240
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 4,
+    "keylineColor": "#b8e000"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/key",
+    "widths": [
+     120,
+     240
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-coin",
+  "source": "public/rebar-rutabaga/collage/private/src-coin.jpg",
+  "width": 360,
+  "seed": 189,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/coin",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrp-purse",
+  "source": "public/rebar-rutabaga/collage/private/src-purse.jpg",
+  "width": 300,
+  "seed": 191,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.16,
+    "cleanup": 2,
+    "choke": 1,
+    "feather": 1,
+    "keyline": 4,
+    "keylineColor": "#19c3b1"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/private/purse",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 78
+    }
+   }
+  ]
+ }
+]
