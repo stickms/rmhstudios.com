@@ -1,20 +1,68 @@
 /* ==========================================================================
-   /rebar-rutabaga/rooms: a drawing sheet laid on the steel. The site scheme. The plan is an ink drawing on the plate
-   (--rr-plate): lilac-white ink and muted hairlines, violet for the dimensions and the chosen or hovered room, candle
-   only for the flames. No blue; the room texts and the schedule are on the steel. Display: Besley 600 in capitals tracked +0.06em (no synthesised small caps). Grid
-   labels, dimensions and the title block: DM Mono 12 caps. Body: Alegreya. The candles are drawn light.
-   Line weights are set in screen pixels through --k (metres per pixel), so they hold when the sheet zooms.
+   /rebar-rutabaga/rooms: an atlas of the sky and the earth (maximalist redesign,
+   docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md, "Rooms"). Its own palette, faces and motion;
+   nothing here is shared with another page.
+
+   Palette (every text pair measured at its flat field, WCAG 2.x):
+     ink #14031f on lime #c3ff2a 16.6 · on safety orange #ff6a13 6.9 · on hot pink #ff2e93 5.7
+     lime on deep violet #24073f 15.0 · paper #fff7ec on deep violet 16.8
+     paper on ultramarine #1c2fe6 7.6 · lime on ultramarine 6.8
+   Text never sits on a picture or on moving matter: each block has its own flat field with a torn outline
+   (`.ro-field-bg`, a jitterPolygonCss clip on a decorative child); the plan's labels carry a halo of the sheet's own
+   ultramarine (paint-order stroke), so the constellations drifting under the plan never touch a letter. Controls carry
+   their shape on a child, so the focus ring is never clipped.
+
+   Faces: Cinzel Decorative (titles), Syncopate (labels and kickers), Codystar (the star ticker and the constellation
+   names, decorative and duplicated in reading text). Every display stack ends in Alegreya and Noto Naskh Arabic, so
+   Arabic and Cyrillic still read. The plan and the readouts stay DM Mono.
+
+   Motion, all gated on `html:not([data-jelly-motion='still'])`:
+     - at rest: pictures bob and sway (`ro-bob`), the constellations drift over the plan and the foot (`ro-drift-*`),
+       stars twinkle, the ticker crawls, the fields lean, today's sun breathes, the chosen room blooms;
+     - on scroll (CSS scroll-driven, `@supports` so a browser without it keeps the finished pose): the head's sky
+       turns with the page, four parallax depths (`.ro-d1`..`.ro-d4`), the sheet unfolds, the cards fly in from
+       alternating sides, the horizon slab sweeps, the schedule's rows slide in, the title tilts as it leaves;
+     - JS (RoomsPage's one useLiveLoop): the glide between rooms, and the plan's ink boiling (full tier).
+   Cost: transforms and opacity only on the CSS side, plus the SVG twinkle (a few dozen small paths).
    ========================================================================== */
 
-.rp-p-rooms {
-  --line: var(--rr-rule);
+.rp-page.rp-p-rooms {
+  --ro-violet: #24073f;
+  --ro-ink: #14031f;
+  --ro-lime: #c3ff2a;
+  --ro-orange: #ff6a13;
+  --ro-pink: #ff2e93;
+  --ro-ultra: #1c2fe6;
+  --ro-paper: #fff7ec;
+
+  --ro-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Naskh Arabic', serif;
+  --ro-cinzel: 'Cinzel Decorative', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --ro-sync: 'Syncopate', 'Alegreya', Georgia, 'Noto Naskh Arabic', sans-serif;
+  --ro-cody: 'Codystar', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --ro-mono: var(--rr-mono, ui-monospace, Menlo, monospace);
+
+  --p-bg: var(--ro-violet);
+  --p-ink: var(--ro-lime);
+  --p-muted: var(--ro-paper);
+  --p-accent: var(--ro-lime);
+  --p-focus: var(--ro-lime);
+  --p-display: var(--ro-cinzel);
+  --p-body: var(--ro-body);
+  --p-mono: var(--ro-mono);
+  --p-gutter: clamp(14px, 3.4vw, 52px);
+  --dir: 1;
+
+  background: var(--ro-violet);
+  color: var(--ro-lime);
+  font-family: var(--ro-body);
   font-size: 18px;
+  overflow-x: clip;
 }
-.rp-p-rooms .rp-kicker {
-  font-size: 12px;
-  letter-spacing: 0.08em;
+.rp-p-rooms:dir(rtl) {
+  --dir: -1;
 }
-.rp-p-rooms .rp-sr {
+
+.ro-sr {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -23,553 +71,1696 @@
   white-space: nowrap;
 }
 
-.rp-rooms-head {
-  max-inline-size: 1500px;
-  margin-inline: auto;
+/* ── tones: a flat field and the ink that reads on it ──────────────── */
+
+.ro-t-lime {
+  --f: var(--ro-lime);
+  --p-focus: var(--ro-ink);
+  --shape: var(--ro-violet);
+  --shape-ink: var(--ro-lime);
+  color: var(--ro-ink);
+}
+.ro-t-orange {
+  --f: var(--ro-orange);
+  --p-focus: var(--ro-ink);
+  --shape: var(--ro-violet);
+  --shape-ink: var(--ro-lime);
+  color: var(--ro-ink);
+}
+.ro-t-pink {
+  --f: var(--ro-pink);
+  --p-focus: var(--ro-ink);
+  --shape: var(--ro-violet);
+  --shape-ink: var(--ro-paper);
+  color: var(--ro-ink);
+}
+.ro-t-ultra {
+  --f: var(--ro-ultra);
+  --p-focus: var(--ro-lime);
+  --shape: var(--ro-lime);
+  --shape-ink: var(--ro-ink);
+  color: var(--ro-paper);
+}
+.ro-t-violet {
+  --f: var(--ro-violet);
+  --p-focus: var(--ro-lime);
+  color: var(--ro-lime);
+}
+.ro-t-paper {
+  --f: var(--ro-paper);
+  --p-focus: var(--ro-ink);
+  color: var(--ro-ink);
+}
+
+.ro-field {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  padding: clamp(12px, 1.6vw, 22px) clamp(14px, 2vw, 28px);
+}
+.ro-field-bg {
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  background: var(--f);
+  pointer-events: none;
+}
+.rp-p-rooms :focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
+}
+
+/* the blobs behind everything */
+.ro-blob {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.ro-blob path {
+  fill: currentColor;
+}
+
+/* ── pictures ───────────────────────────────────────────────────────── */
+
+.ro-cut {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+.ro-bob {
+  display: block;
+  --bd: 9s;
+  --by: 10px;
+  --br: 2deg;
+}
+.ro-cut img,
+.ro-card-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  rotate: var(--tilt, 0deg);
+}
+
+/* ── the head ───────────────────────────────────────────────────────── */
+
+.ro-head {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 24px clamp(24px, 6vw, 96px);
-  align-items: end;
-  padding: clamp(32px, 5vw, 64px) var(--p-gutter) clamp(20px, 3vw, 36px);
+  align-content: center;
+  min-block-size: max(620px, calc(100svh - var(--rrx-nav-h, 56px)));
+  padding: clamp(28px, 4vw, 60px) var(--p-gutter) clamp(120px, 12vw, 170px);
+  overflow: clip;
 }
-.rp-rooms-head .rp-rule {
-  margin-block-end: 14px;
+.ro-b-head-a {
+  inset-block-start: -14%;
+  inset-inline-start: -16%;
+  inline-size: 64%;
+  block-size: 86%;
+  color: var(--ro-ultra);
 }
-.rp-title {
-  margin-block: 12px 0;
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: clamp(32px, 4.6vw, 64px);
-  line-height: 1.04;
-  letter-spacing: 0.06em;
+.ro-b-head-b {
+  inset-block-end: -20%;
+  inset-inline-end: 14%;
+  inline-size: 46%;
+  block-size: 64%;
+  color: var(--ro-pink);
+}
+.ro-b-head-c {
+  inset-block-start: 34%;
+  inset-inline-start: 34%;
+  inline-size: 22%;
+  block-size: 30%;
+  color: var(--ro-orange);
+}
+.ro-headsky {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -6%;
+  inset-inline-end: -5%;
+  inline-size: min(64vw, 820px);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.ro-headsky-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.ro-headsky-ground {
+  fill: var(--ro-violet);
+}
+.ro-fig-line {
+  fill: none;
+  stroke: var(--ro-pink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ro-star {
+  fill: var(--ro-lime);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ro-headsky .ro-star:nth-child(odd of .ro-star) {
+  fill: var(--ro-orange);
+}
+
+.ro-c-coeli {
+  inset-block-start: 8%;
+  inset-inline-end: 24%;
+  inline-size: min(26vw, 330px);
+  z-index: 2;
+  --tilt: 6deg;
+}
+.ro-c-urania {
+  inset-block-end: 6%;
+  inset-inline-start: 1%;
+  inline-size: clamp(90px, 12vw, 170px);
+  z-index: 4;
+  --tilt: -8deg;
+}
+.ro-c-ant {
+  inset-block-start: 46%;
+  inset-inline-end: 4%;
+  inline-size: min(28vw, 340px);
+  z-index: 2;
+  --tilt: -14deg;
+}
+.ro-c-ant .ro-bob {
+  --bd: 13s;
+  --by: 18px;
+  --br: 6deg;
+}
+.ro-c-goteborg {
+  inset-block-end: 3%;
+  inset-inline-start: 14%;
+  inline-size: min(78vw, 1000px);
+  z-index: 2;
+  --tilt: -1.5deg;
+}
+.ro-c-goteborg img {
+  clip-path: polygon(0% 18%, 6% 8%, 13% 14%, 21% 4%, 30% 12%, 38% 2%, 47% 10%, 55% 1%, 63% 9%, 72% 3%, 80% 12%, 89% 5%, 96% 13%, 100% 8%, 98% 52%, 100% 88%, 92% 96%, 81% 90%, 70% 98%, 58% 91%, 46% 97%, 34% 90%, 22% 99%, 11% 92%, 2% 97%, 3% 55%) !important;
+}
+
+.ro-head-text {
+  position: relative;
+  z-index: 5;
+  display: grid;
+  justify-items: start;
+  max-inline-size: min(780px, 70vw);
+}
+.ro-kicker-f {
+  rotate: calc(var(--dir) * -4deg);
+  margin-inline-start: 18px;
+  z-index: 6;
+}
+.ro-kicker {
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
 }
-.rp-p-rooms .rp-lede {
-  max-inline-size: 48ch;
-  font-size: 20px;
+.ro-title-f {
+  margin-block-start: -6px;
+  padding: clamp(14px, 2vw, 26px) clamp(18px, 2.6vw, 36px) clamp(18px, 2.4vw, 30px);
+  rotate: calc(var(--dir) * 1.2deg);
+}
+.ro-title {
+  font-family: var(--ro-cinzel);
+  font-weight: 900;
+  font-size: clamp(42px, 7vw, 108px);
+  line-height: 0.98;
+  letter-spacing: -0.01em;
+  max-inline-size: 11ch;
+}
+.ro-lede-f {
+  margin-block-start: -14px;
+  margin-inline-start: clamp(30px, 8vw, 120px);
+  max-inline-size: 46ch;
+  rotate: calc(var(--dir) * -1.4deg);
+  z-index: 6;
+}
+.ro-lede {
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.45;
+}
+.ro-skynote-f {
+  margin-block-start: -4px;
+  margin-inline-start: 8px;
+  rotate: calc(var(--dir) * 2deg);
+  max-inline-size: 34ch;
+}
+.ro-skynote {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+.ro-ticker {
+  position: absolute;
+  z-index: 6;
+  inset-inline: -2%;
+  inset-block-end: clamp(16px, 2vw, 30px);
+  direction: ltr;
+  overflow: clip;
+  rotate: -1.6deg;
+  padding-block: 12px 10px;
+  color: var(--ro-ink);
+  pointer-events: none;
+}
+.ro-ticker-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--ro-pink);
+}
+.ro-ticker-run {
+  position: relative;
+  display: flex;
+  inline-size: max-content;
+  white-space: nowrap;
+  font-family: var(--ro-cody);
+  font-size: clamp(22px, 2.6vw, 34px);
+  line-height: 1.1;
+}
+.ro-ticker-run span {
+  padding-inline-end: 3em;
 }
 
 /* ── the sheet ──────────────────────────────────────────────────────── */
 
-.rp-sheetwrap {
-  padding-inline: var(--p-gutter);
-  max-inline-size: 1500px;
-  margin-inline: auto;
+.ro-sheetwrap {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(60px, 7vw, 110px) var(--p-gutter) clamp(40px, 5vw, 80px);
 }
-.rp-sheet {
-  --p-bg: var(--rr-plate);
-  --p-ink: var(--rr-ink);
-  --p-muted: var(--rr-muted);
-  --line: var(--rr-edge);
-  background: var(--rr-plate);
-  color: var(--p-ink);
+.ro-b-sheet-a {
+  inset-block-start: -6%;
+  inset-inline-end: -12%;
+  inline-size: 52%;
+  block-size: 70%;
+  color: var(--ro-orange);
+}
+.ro-b-sheet-b {
+  inset-block-end: -8%;
+  inset-inline-start: -10%;
+  inline-size: 44%;
+  block-size: 56%;
+  color: var(--ro-lime);
+}
+.ro-c-foundry {
+  inset-block-start: -1%;
+  inset-inline-start: 18%;
+  inline-size: min(62vw, 820px);
+  z-index: 1;
+  --tilt: -3deg;
+}
+.ro-c-hevelius {
+  inset-block-end: -4%;
+  inset-inline-start: -3%;
+  inline-size: min(30vw, 360px);
+  z-index: 4;
+  --tilt: 12deg;
+}
+.ro-c-crane {
+  inset-block-start: 2%;
+  inset-inline-end: -2%;
+  inline-size: min(24vw, 300px);
+  z-index: 4;
+  --tilt: -6deg;
+}
+
+.ro-sheet {
+  position: relative;
+  z-index: 3;
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  grid-template-rows: 30px auto auto;
-  border: 2px solid var(--p-ink);
-  outline: 1px solid var(--line);
-  outline-offset: 5px;
+  grid-template-columns: 26px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: 4px 6px;
+  padding: clamp(14px, 2vw, 28px);
+  color: var(--ro-paper);
+  rotate: calc(var(--dir) * -0.6deg);
 }
-.rp-refs {
-  display: grid;
-  margin: 0;
-  font-family: var(--p-mono);
-  font-weight: 400;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--p-muted);
+.ro-sheet-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ro-ultra);
+  pointer-events: none;
 }
-.rp-refs li {
-  display: grid;
-  place-items: center;
+.ro-refs {
+  display: flex;
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ro-lime);
 }
-.rp-refs-top {
+.ro-refs-top {
   grid-column: 2;
   grid-row: 1;
-  grid-template-columns: repeat(6, 1fr);
-  border-block-end: 1px solid var(--line);
+  justify-content: space-around;
 }
-.rp-refs-top li + li {
-  border-inline-start: 1px solid var(--line);
-}
-.rp-refs-side {
+.ro-refs-side {
   grid-column: 1;
   grid-row: 2;
-  grid-template-rows: repeat(4, 1fr);
-  border-inline-end: 1px solid var(--line);
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
 }
-.rp-refs-side li + li {
-  border-block-start: 1px solid var(--line);
+.ro-refs li:nth-child(odd) {
+  rotate: -9deg;
 }
-.rp-sheet-draw {
+.ro-refs li:nth-child(even) {
+  rotate: 7deg;
+}
+.ro-sheet-draw {
   position: relative;
   grid-column: 2;
   grid-row: 2;
   overflow: hidden;
-  background: var(--p-bg);
 }
-.rp-plan {
+.ro-plan-holder {
+  position: relative;
+}
+.ro-plansky {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.ro-plansky .ro-fig-line {
+  stroke: var(--ro-pink);
+  stroke-width: 2;
+  opacity: 0.75;
+}
+.ro-plansky .ro-star {
+  fill: var(--ro-orange);
+}
+.ro-plan {
+  position: relative;
+  z-index: 1;
   display: block;
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 50.4 / 20;
   cursor: crosshair;
   touch-action: pan-y;
-}
-.rp-whole {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-end: 10px;
-  min-block-size: 44px;
-  padding-inline: 16px;
-  background: var(--p-bg);
-  color: var(--p-ink);
-  border: 1px solid var(--p-ink);
-  font-family: var(--p-mono);
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-.rp-whole:hover {
-  background: var(--p-ink);
-  color: var(--p-bg);
-}
-
-.rp-titleblock {
-  grid-column: 1 / -1;
-  grid-row: 3;
-  display: grid;
-  grid-template-columns: minmax(150px, 0.8fr) 1.2fr 1.3fr 1fr;
-  border-block-start: 1px solid var(--p-ink);
-}
-.rp-titleblock > * {
-  padding: 10px 14px;
-  border-inline-start: 1px solid var(--line);
-  min-inline-size: 0;
-}
-.rp-titleblock > :first-child {
-  border-inline-start: 0;
-}
-.rp-scale {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-}
-.rp-scalebar {
-  display: block;
-  inline-size: 220px;
-  max-inline-size: 70%;
-  block-size: 8px;
-  border: 1.5px solid var(--p-ink);
-  border-block-start-width: 0;
-  background: linear-gradient(90deg, var(--p-ink) 50%, transparent 50%) 0 0 / 20% 3px repeat-x;
-}
-.rp-tb-cell {
-  display: grid;
-  gap: 2px;
-  font-family: var(--p-mono);
-  font-weight: 400;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.rp-tb-k {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--p-muted);
-}
-.rp-tb-read span:last-child {
-  font-family: var(--p-mono);
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: pre;
-  font-variant-numeric: tabular-nums;
-}
-
-/* the drawing */
-.rp-plan {
   --k: 0.044;
 }
-.rp-grid path {
+
+.ro-grid path {
   fill: none;
-  stroke: rgb(168 159 146 / 0.14);
+  stroke: rgb(255 247 236 / 0.2);
   stroke-width: calc(var(--k) * 1px);
 }
-.rp-grid path[data-major='true'] {
-  stroke: rgb(168 159 146 / 0.3);
-}
-.rp-wall {
-  fill: var(--p-bg);
-  stroke: var(--p-ink);
-  stroke-width: calc(var(--k) * 3px);
-  stroke-linejoin: miter;
-}
-.rp-furn,
-.rp-chair,
-.rp-bathbox {
+.ro-wall {
   fill: none;
-  stroke: var(--p-ink);
-  stroke-width: calc(var(--k) * 1.5px);
-}
-.rp-bathbox {
-  fill: rgb(168 159 146 / 0.14);
-  stroke-width: calc(var(--k) * 2px);
-}
-.rp-chair {
-  stroke: var(--p-muted);
-  stroke-width: calc(var(--k) * 1.2px);
-}
-.rp-flame {
-  fill: var(--rr-candle);
-}
-.rp-hair {
-  fill: none;
-  stroke: var(--p-muted);
-  stroke-width: calc(var(--k) * 1.1px);
-}
-.rp-door {
-  stroke: var(--p-bg);
-  stroke-width: calc(var(--k) * 5px);
-}
-.rp-crane path {
-  fill: none;
-  stroke: var(--p-muted);
-  stroke-width: calc(var(--k) * 1.1px);
-  stroke-dasharray: calc(var(--k) * 14px) calc(var(--k) * 4px) calc(var(--k) * 2px) calc(var(--k) * 4px);
-}
-.rp-lamps circle {
-  fill: none;
-  stroke: var(--p-muted);
-  stroke-width: calc(var(--k) * 1.1px);
-  stroke-dasharray: calc(var(--k) * 2.5px) calc(var(--k) * 2.5px);
-}
-.rp-templates {
-  fill: none;
-  stroke: var(--p-muted);
-  stroke-width: calc(var(--k) * 7px);
-  stroke-dasharray: calc(var(--k) * 1.4px) calc(var(--k) * 4px);
-  opacity: 0.6;
-}
-.rp-label {
-  font-family: var(--p-mono);
-  font-weight: 500;
-  font-size: calc(var(--k) * 13px);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  fill: var(--p-ink);
-}
-.rp-note {
-  font-family: var(--p-mono);
-  font-weight: 400;
-  font-size: calc(var(--k) * 12px);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  fill: var(--p-muted);
-  /* a halo of the sheet's own plate, so a note breaks the furniture lines behind it instead of crossing them */
-  paint-order: stroke;
-  stroke: var(--p-bg);
-  stroke-width: calc(var(--k) * 4px);
+  stroke: var(--ro-lime);
+  stroke-width: calc(var(--k) * 3.2px);
+  stroke-linecap: round;
   stroke-linejoin: round;
 }
-.rp-dim path {
+.ro-furn {
   fill: none;
-  stroke: var(--rr-violet);
-  stroke-width: calc(var(--k) * 1.3px);
+  stroke: var(--ro-paper);
+  stroke-width: calc(var(--k) * 1.7px);
+  stroke-linecap: round;
 }
-.rp-dim .rp-dim-head {
-  fill: var(--rr-violet);
+.ro-bathbox {
+  fill: none;
+  stroke: var(--ro-lime);
+  stroke-width: calc(var(--k) * 2.2px);
+  stroke-linecap: round;
+}
+.ro-chair {
+  fill: var(--ro-pink);
+}
+.ro-flame {
+  fill: var(--ro-orange);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ro-lamps path {
+  fill: var(--ro-lime);
+  opacity: 0.85;
+}
+.ro-hair {
+  fill: none;
+  stroke: var(--ro-paper);
+  stroke-width: calc(var(--k) * 1.1px);
+}
+.ro-water {
+  stroke: var(--ro-lime);
+}
+.ro-door {
+  fill: none;
+  stroke: var(--ro-orange);
+  stroke-width: calc(var(--k) * 6px);
+  stroke-linecap: round;
+}
+.ro-crane path {
+  fill: none;
+  stroke: var(--ro-paper);
+  stroke-width: calc(var(--k) * 1.2px);
+  stroke-dasharray: calc(var(--k) * 14px) calc(var(--k) * 5px) calc(var(--k) * 2px) calc(var(--k) * 5px);
+}
+.ro-templates {
+  fill: none;
+  stroke: var(--ro-pink);
+  stroke-width: calc(var(--k) * 7px);
+  stroke-dasharray: calc(var(--k) * 1.6px) calc(var(--k) * 4px);
+}
+.ro-label,
+.ro-note,
+.ro-dim text {
+  paint-order: stroke fill;
+  stroke: var(--ro-ultra);
+  stroke-linejoin: round;
+  font-family: var(--ro-mono);
+}
+.ro-label {
+  font-weight: 500;
+  font-size: calc(var(--k) * 14px);
+  stroke-width: calc(var(--k) * 5px);
+  fill: var(--ro-paper);
+}
+.ro-note {
+  font-size: calc(var(--k) * 12px);
+  stroke-width: calc(var(--k) * 4.5px);
+  fill: var(--ro-lime);
+}
+.ro-room-g {
+  transition: opacity 400ms ease;
+}
+.ro-plan:not([data-sel='']) .ro-room-g[data-on='false'] {
+  opacity: 0.28;
+}
+.ro-dim path {
+  fill: none;
+  stroke: var(--ro-orange);
+  stroke-width: calc(var(--k) * 1.8px);
+  stroke-linecap: round;
+}
+.ro-dim .ro-dim-head {
+  fill: var(--ro-orange);
   stroke: none;
 }
-.rp-dim text {
-  font-family: var(--p-mono);
+.ro-dim text {
   font-size: calc(var(--k) * 14px);
-  fill: var(--rr-violet);
+  font-weight: 500;
+  fill: var(--ro-paper);
+  stroke-width: calc(var(--k) * 5px);
 }
-.rp-room-g {
-  transition: opacity 400ms ease-out;
-}
-.rp-room-g .rp-wall {
-  transition: stroke 200ms ease-out;
-}
-.rp-room-g:hover .rp-wall,
-.rp-plan:not([data-sel='']) .rp-room-g[data-on='true'] .rp-wall {
-  stroke: var(--rr-violet);
-}
-.rp-plan:not([data-sel='']) .rp-room-g[data-on='false'] {
-  opacity: 0.25;
-}
-
-.rp-wall:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
-  animation: rp-draw 500ms ease-out backwards;
+.ro-bloom {
+  fill: none;
+  stroke: var(--ro-pink);
+  stroke-width: calc(var(--k) * 9px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
-.rp-furn:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
-.rp-chair:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
-.rp-bathbox:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
-  animation: rp-draw 400ms ease-out 500ms backwards;
-}
-
-.rp-dim:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > path:first-child {
-  animation: rp-draw 300ms ease-out backwards;
-}
-@keyframes rp-draw {
-  from {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dasharray: 1;
-    stroke-dashoffset: 0;
-  }
-}
-
-/* ── room notes ─────────────────────────────────────────────────────── */
-
-.rp-notes {
-  padding: clamp(32px, 4vw, 56px) var(--p-gutter) 0;
-}
-.rp-notes-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(16px, 2.4vw, 36px);
-}
-.rp-note-card {
-  padding-block-start: 14px;
-  border-block-start: 2px solid var(--rr-edge);
-  transition: border-color 200ms ease-out;
-}
-.rp-note-card[data-on='true'] {
-  border-block-start-color: var(--rr-violet);
-}
-.rp-no {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-.rp-pick {
-  display: flex;
+/* a control's drawn shape is on a child; the button keeps a plain box for its ring */
+.ro-whole,
+.ro-pick,
+.ro-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  inline-size: 100%;
   min-block-size: 44px;
-  margin-block: 2px 8px;
-  padding: 0;
-  background: none;
+  min-inline-size: 44px;
+  padding: 8px 18px;
+  margin: 0;
   border: 0;
-  color: var(--p-ink);
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: 19px;
-  line-height: 1.15;
-  letter-spacing: 0.06em;
-  text-align: start;
-  text-transform: uppercase;
+  background: transparent;
+  color: var(--shape-ink, var(--ro-ink));
+  font: inherit;
   cursor: pointer;
 }
-.rp-pick:hover {
-  color: var(--rr-violet);
+.ro-btn-shape {
+  position: absolute;
+  inset: -2px -4px;
+  z-index: -1;
+  background: var(--shape, var(--ro-lime));
 }
-.rp-pick-state {
-  flex: none;
-  color: var(--rr-violet);
-  font-size: 18px;
+.ro-btn-label {
+  position: relative;
 }
-.rp-note-body {
-  font-size: 17.5px;
-  line-height: 1.5;
-}
-.rp-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  margin-block-start: 12px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  color: var(--p-muted);
-}
-.rp-meta span + span::before {
-  content: '·';
-  margin-inline-end: 14px;
-  color: var(--p-muted);
-}
-
-/* ── schedule ───────────────────────────────────────────────────────── */
-
-.rp-sched {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
-  gap: 24px clamp(24px, 5vw, 80px);
-  padding: clamp(48px, 7vw, 96px) var(--p-gutter) 0;
-}
-.rp-h2 {
-  margin-block: 10px 14px;
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: var(--rr-fs-h2);
-  line-height: 1.08;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.rp-sched-lede {
-  max-inline-size: 40ch;
-  color: var(--p-ink);
-}
-.rp-sched-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  border: 1px solid var(--rr-edge);
-  font-size: 17px;
-  line-height: 1.4;
-}
-.rp-sched-table th,
-.rp-sched-table td {
-  padding: 10px 14px;
-  border: 1px solid var(--rr-rule);
-  text-align: start;
-  vertical-align: top;
-  font-weight: 400;
-}
-.rp-sched-table thead th {
-  font-family: var(--p-mono);
-  font-weight: 500;
-  font-size: 12px;
+.ro-whole {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 10px;
+  inset-inline-end: 12px;
+  --shape: var(--ro-lime);
+  --shape-ink: var(--ro-ink);
+  --p-focus: var(--ro-paper);
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--p-muted);
-  border-block-end: 1px solid var(--rr-edge);
 }
-.rp-sched-table tbody th {
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: 14px;
-  letter-spacing: 0.06em;
+.ro-pan-hint {
+  display: none;
+  grid-column: 2;
+  grid-row: 3;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  color: var(--ro-lime);
+}
+.ro-pan-arrow {
+  font-size: 20px;
+}
+.ro-titleblock {
+  position: relative;
+  z-index: 5;
+  grid-column: 1 / -1;
+  grid-row: 3;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 4px 0;
+  margin-block: 8px calc(-1 * clamp(30px, 4vw, 54px));
+  margin-inline-end: calc(-1 * clamp(4px, 2vw, 34px));
+}
+.ro-titleblock > .ro-field {
+  display: grid;
+  gap: 2px;
+  padding: 10px 18px 12px;
+  min-inline-size: 140px;
+}
+.ro-titleblock > .ro-field:nth-child(1) {
+  rotate: calc(var(--dir) * -2deg);
+}
+.ro-titleblock > .ro-field:nth-child(2) {
+  rotate: calc(var(--dir) * 1.5deg);
+  margin-block-start: 10px;
+}
+.ro-titleblock > .ro-field:nth-child(3) {
+  rotate: calc(var(--dir) * -1deg);
+  margin-inline-start: -10px;
+}
+.ro-titleblock > .ro-field:nth-child(4) {
+  rotate: calc(var(--dir) * 2.4deg);
+  margin-block-start: 14px;
+  margin-inline-start: -8px;
+}
+.ro-tb-k {
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
-.rp-ref {
-  font-family: var(--p-mono);
-  font-size: 13px;
-  color: var(--p-muted);
-  white-space: nowrap;
+.ro-tb-v {
+  font-family: var(--ro-mono);
+  font-size: 15px;
+  line-height: 1.35;
+  white-space: pre;
+}
+.ro-tb-scale {
+  align-content: end;
+}
+.ro-scalebar {
+  display: block;
+  inline-size: 227px;
+  max-inline-size: 100%;
+  block-size: 12px;
+}
+.ro-scalebar svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.ro-scalebar path {
+  fill: none;
+  stroke: var(--ro-ink);
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
 }
 
-.rp-rooms-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px 40px;
-  margin-block-start: clamp(48px, 7vw, 96px);
-  padding: clamp(28px, 4vw, 52px) var(--p-gutter) clamp(64px, 8vw, 112px);
-  max-inline-size: 1500px;
-  margin-inline: auto;
-  border-block-start: 1px solid var(--rr-rule);
+/* ── the four rooms ─────────────────────────────────────────────────── */
+
+.ro-rooms {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(40px, 5vw, 70px) var(--p-gutter) 0;
 }
-.rp-closing {
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: clamp(26px, 3.6vw, 48px);
-  line-height: 1.05;
-  letter-spacing: 0.06em;
+.ro-b-rooms-a {
+  inset-block-start: 4%;
+  inset-inline-start: 30%;
+  inline-size: 50%;
+  block-size: 40%;
+  color: var(--ro-ultra);
+}
+.ro-b-rooms-b {
+  inset-block-end: 2%;
+  inset-inline-start: -14%;
+  inline-size: 56%;
+  block-size: 44%;
+  color: var(--ro-pink);
+}
+.ro-c-needles {
+  inset-block-start: 40%;
+  inset-inline-start: 46%;
+  inline-size: clamp(110px, 13vw, 190px);
+  z-index: 5;
+  --tilt: 22deg;
+}
+.ro-cards {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+}
+.ro-card {
+  padding: clamp(20px, 2.4vw, 34px) clamp(20px, 2.6vw, 38px) clamp(24px, 2.6vw, 36px);
+  rotate: calc(var(--dir) * var(--rot, 0deg));
+  translate: calc(var(--dir) * var(--dx, 0px)) 0;
+  --fx: 1;
+}
+.ro-card-1 {
+  --rot: -1.8deg;
+  --dx: 0px;
+  z-index: 4;
+}
+.ro-card-2 {
+  --rot: 2.2deg;
+  --dx: -36px;
+  margin-block-start: 120px;
+  z-index: 5;
+  --fx: -1;
+}
+.ro-card-3 {
+  --rot: 1.4deg;
+  --dx: 50px;
+  margin-block-start: -70px;
+  z-index: 6;
+}
+.ro-card-4 {
+  --rot: -2.6deg;
+  --dx: -10px;
+  margin-block-start: 40px;
+  z-index: 4;
+  --fx: -1;
+}
+.ro-card-top {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 8px;
+  margin-block: calc(-1 * clamp(34px, 4vw, 60px)) 6px;
+  margin-inline: calc(-1 * clamp(10px, 2vw, 30px));
+}
+.ro-card-pic {
+  display: block;
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+  --tilt: -4deg;
+}
+.ro-card-2 .ro-card-pic {
+  --tilt: 5deg;
+}
+.ro-card-3 .ro-card-pic {
+  inline-size: 78%;
+  --tilt: -7deg;
+}
+.ro-card-sky {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ro-card-sky-ground {
+  fill: var(--ro-violet);
+}
+.ro-card-sky .ro-fig-line {
+  stroke: var(--ro-pink);
+  stroke-width: 1.6;
+}
+.ro-card-latin {
+  position: absolute;
+  inset-block-end: -6px;
+  inset-inline-end: 6px;
+  font-family: var(--ro-cody);
+  font-size: clamp(26px, 3vw, 40px);
+  line-height: 1;
+  color: inherit;
+  rotate: -6deg;
+  direction: ltr;
+}
+.ro-no {
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
 }
-.rp-foot-links {
+.ro-card-h {
+  margin-block: 6px 10px;
+}
+.ro-pick {
+  font-family: var(--ro-cinzel);
+  font-weight: 700;
+  font-size: clamp(22px, 2.3vw, 30px);
+  line-height: 1.1;
+  padding: 10px 20px;
+  text-align: start;
+}
+.ro-pick-state {
+  position: relative;
+  font-family: var(--ro-body);
+  font-size: 0.9em;
+}
+.ro-pick[aria-pressed='true'] .ro-btn-shape {
+  background: var(--ro-ink);
+}
+.ro-pick[aria-pressed='true'] {
+  color: var(--ro-lime);
+}
+.ro-body {
+  font-size: 18px;
+  line-height: 1.5;
+  max-inline-size: 60ch;
+}
+.ro-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 6px 14px;
+  margin-block: 10px 12px;
+  font-family: var(--ro-mono);
+  font-size: 15px;
 }
-@media (max-width: 1000px) {
-  .rp-notes-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+.ro-meta span {
+  position: relative;
+  padding-inline-start: 18px;
+}
+.ro-meta span::before {
+  content: '✶';
+  position: absolute;
+  inset-inline-start: 0;
+}
+.ro-facts {
+  display: grid;
+  gap: 8px;
+  font-size: 16.5px;
+  line-height: 1.45;
+}
+.ro-facts > div {
+  display: grid;
+  grid-template-columns: minmax(7.5em, auto) minmax(0, 1fr);
+  gap: 0 12px;
+}
+.ro-facts dt {
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding-block-start: 4px;
+}
+.ro-facts dd {
+  margin: 0;
+}
+.ro-cap {
+  margin-block-start: 12px;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.35;
+}
+.ro-card-2 .ro-facts > div:nth-child(even),
+.ro-card-4 .ro-facts > div:nth-child(odd) {
+  translate: calc(var(--dir) * 8px) 0;
+}
+
+/* ── seven in the evening ───────────────────────────────────────────── */
+
+.ro-seven {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  align-items: center;
+  gap: 0;
+  margin-block-start: -30px;
+  padding: clamp(20px, 3vw, 40px) var(--p-gutter) clamp(30px, 3vw, 50px);
+}
+.ro-sweep {
+  position: absolute;
+  z-index: 0;
+  inset-block: 14% 10%;
+  inset-inline: -10% 30%;
+  background: var(--ro-orange);
+  pointer-events: none;
+  rotate: -3deg;
+}
+.ro-c-trifid {
+  inset-block-start: 2%;
+  inset-inline-start: 36%;
+  inline-size: min(22vw, 260px);
+  z-index: 2;
+  --tilt: 8deg;
+}
+.ro-c-arateum {
+  inset-block-end: -4%;
+  inset-inline-start: 2%;
+  inline-size: min(36vw, 460px);
+  z-index: 2;
+  --tilt: -5deg;
+}
+.ro-c-quartz {
+  inset-block-start: -6%;
+  inset-inline-end: 2%;
+  inline-size: clamp(100px, 13vw, 190px);
+  z-index: 5;
+  --tilt: -16deg;
+}
+.ro-seven-text {
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  margin-block-end: 90px;
+  rotate: calc(var(--dir) * -1.5deg);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.ro-h2 {
+  font-family: var(--ro-cinzel);
+  font-weight: 900;
+  font-size: clamp(30px, 3.6vw, 54px);
+  line-height: 1.02;
+  max-inline-size: 16ch;
+}
+.ro-seven-today {
+  font-size: clamp(20px, 1.8vw, 24px);
+  font-weight: 700;
+}
+.ro-method {
+  font-size: 15px;
+  font-style: italic;
+}
+.ro-sun-f {
+  z-index: 4;
+  margin: 0;
+  margin-inline-start: -40px;
+  margin-block-start: 60px;
+  rotate: calc(var(--dir) * 2deg);
+  padding: 14px;
+}
+.ro-sun {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ro-sun-sky {
+  fill: var(--ro-ultra);
+}
+.ro-sun-stars {
+  fill: var(--ro-paper);
+  opacity: 0.85;
+}
+.ro-sun-horizon {
+  fill: none;
+  stroke: var(--ro-lime);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ro-sun-band {
+  fill: none;
+  stroke: var(--ro-pink);
+  stroke-width: 2;
+  stroke-dasharray: 10 6;
+}
+.ro-sun-label {
+  font-family: var(--ro-mono);
+  font-size: 15px;
+  fill: var(--ro-paper);
+  paint-order: stroke fill;
+  stroke: var(--ro-violet);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.ro-sun-label-now {
+  font-size: 18px;
+  font-weight: 700;
+  fill: var(--ro-lime);
+}
+.ro-sun-mark {
+  fill: var(--ro-lime);
+}
+.ro-sun-now {
+  fill: var(--ro-orange);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* ── the materials schedule ─────────────────────────────────────────── */
+
+.ro-sched {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: clamp(-110px, -7vw, -40px);
+  padding: clamp(150px, 15vw, 220px) var(--p-gutter) clamp(10px, 2vw, 30px);
+}
+.ro-clips {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+}
+.ro-c-erdrinde {
+  inset-block-start: 10px;
+  inset-inline: -4% auto;
+  inline-size: min(112vw, 1500px);
+  z-index: 1;
+  --tilt: 1.5deg;
+}
+.ro-c-arduino {
+  inset-block-end: 2%;
+  inset-inline-end: -4%;
+  inline-size: min(56vw, 760px);
+  z-index: 1;
+  --tilt: -4deg;
+}
+.ro-sched-head {
+  max-inline-size: 640px;
+  margin-block-end: 18px;
+  margin-inline-start: clamp(0px, 6vw, 90px);
+  rotate: calc(var(--dir) * 1.6deg);
+  display: grid;
+  gap: 6px;
+}
+.ro-sched-lede {
+  font-size: 18px;
+  line-height: 1.45;
+}
+.ro-table {
+  position: relative;
+  z-index: 3;
+  inline-size: 100%;
+  max-inline-size: 1180px;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+.ro-table thead th {
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: start;
+  color: var(--ro-lime);
+  padding: 6px 16px;
+  background: var(--ro-violet);
+}
+.ro-table tbody td,
+.ro-table tbody th {
+  padding: 12px 16px;
+  text-align: start;
+  vertical-align: top;
+  background: var(--f);
+  color: var(--ro-ink);
+}
+.ro-table tbody th {
+  font-family: var(--ro-cinzel);
+  font-weight: 700;
+  font-size: 19px;
+  white-space: nowrap;
+}
+.ro-ref {
+  font-family: var(--ro-mono);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ro-row-0 {
+  --f: var(--ro-lime);
+}
+.ro-row-0 > * {
+  clip-path: url(#ro-torn-0);
+}
+.ro-row-1 {
+  --f: var(--ro-orange);
+}
+.ro-row-1 > * {
+  clip-path: url(#ro-torn-1);
+}
+.ro-row-2 {
+  --f: var(--ro-pink);
+}
+.ro-row-2 > * {
+  clip-path: url(#ro-torn-2);
+}
+.ro-row-3 {
+  --f: var(--ro-paper);
+}
+.ro-row-3 > * {
+  clip-path: url(#ro-torn-3);
+}
+.ro-row:nth-child(odd) {
+  translate: calc(var(--dir) * 14px) 0;
+}
+.ro-row:nth-child(3n) {
+  translate: calc(var(--dir) * -10px) 0;
+}
+
+/* ── closing ────────────────────────────────────────────────────────── */
+
+.ro-foot {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: clamp(40px, 5vw, 80px) var(--p-gutter) clamp(50px, 6vw, 90px);
+  overflow: clip;
+}
+.ro-b-foot-a {
+  inset-block: 2% 0;
+  inset-inline: 10% 8%;
+  color: var(--ro-ultra);
+}
+.ro-c-serpent {
+  inset-block-start: 6%;
+  inset-inline-start: -2%;
+  inline-size: min(40vw, 520px);
+  z-index: 2;
+  --tilt: -7deg;
+}
+.ro-foot-sky {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: min(46vw, 520px);
+  block-size: auto;
+  pointer-events: none;
+  overflow: visible;
+}
+.ro-foot-sky .ro-star {
+  fill: var(--ro-orange);
+}
+.ro-closing-f {
+  rotate: calc(var(--dir) * -2deg);
+  padding: clamp(18px, 2.4vw, 30px) clamp(22px, 3vw, 44px);
+}
+.ro-closing {
+  font-family: var(--ro-cinzel);
+  font-weight: 900;
+  font-size: clamp(30px, 4.6vw, 68px);
+  line-height: 1.05;
+  text-align: center;
+}
+.ro-foot-links {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 26px;
+}
+.rr-root .ro-btn {
+  --shape: var(--ro-lime);
+  --shape-ink: var(--ro-ink);
+  --p-focus: var(--ro-paper);
+  color: var(--ro-ink);
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 14px 28px;
+}
+.rr-root .ro-btn-solid {
+  --shape: var(--ro-orange);
+  rotate: calc(var(--dir) * -3deg);
+}
+.rr-root .ro-btn:not(.ro-btn-solid) {
+  rotate: calc(var(--dir) * 2deg);
+}
+
+/* ── motion at rest ─────────────────────────────────────────────────── */
+
+@keyframes ro-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
   }
-  .rp-sched {
-    grid-template-columns: minmax(0, 1fr);
+  33% {
+    transform: translate3d(calc(var(--by) * 0.6), calc(var(--by) * -1), 0) rotate(var(--br));
   }
-  .rp-rooms-head {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rp-titleblock {
-    grid-template-columns: 1fr 1fr;
-  }
-  .rp-titleblock > :nth-child(odd) {
-    border-inline-start: 0;
-  }
-  .rp-titleblock > :nth-child(n + 3) {
-    border-block-start: 1px solid var(--line);
+  66% {
+    transform: translate3d(calc(var(--by) * -0.5), calc(var(--by) * 0.4), 0) rotate(calc(var(--br) * -0.7));
   }
 }
-.rp-pan-hint {
-  display: none;
+@keyframes ro-twinkle {
+  from {
+    transform: scale(0.65) rotate(0deg);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.18) rotate(24deg);
+    opacity: 1;
+  }
 }
+@keyframes ro-drift-a {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(14px, -10px) rotate(3deg);
+  }
+}
+@keyframes ro-drift-b {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(-18px, 8px) rotate(-4deg);
+  }
+}
+@keyframes ro-crawl {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes ro-lean {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(0.8deg) scale(1.01);
+  }
+}
+@keyframes ro-breathe {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.22) rotate(18deg);
+  }
+}
+@keyframes ro-bloom {
+  0% {
+    opacity: 0.95;
+    stroke-width: calc(var(--k) * 3px);
+    transform: scale(0.98);
+  }
+  40% {
+    opacity: 0.9;
+    stroke-width: calc(var(--k) * 16px);
+    transform: scale(1.04);
+  }
+  100% {
+    opacity: 0.55;
+    stroke-width: calc(var(--k) * 9px);
+    transform: scale(1);
+  }
+}
+@keyframes ro-flicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.25) rotate(-12deg);
+  }
+  60% {
+    transform: scale(0.85) rotate(9deg);
+  }
+}
+
+html:not([data-jelly-motion='still']) .rp-p-rooms {
+  .ro-bob {
+    animation: ro-bob var(--bd) ease-in-out infinite;
+  }
+  .ro-c-coeli .ro-bob {
+    --bd: 11s;
+  }
+  .ro-c-urania .ro-bob {
+    --bd: 7s;
+    --br: -3deg;
+  }
+  .ro-c-goteborg .ro-bob {
+    --bd: 15s;
+    --by: 6px;
+    --br: 0.6deg;
+  }
+  .ro-c-crane .ro-bob {
+    --bd: 8s;
+    --br: 4deg;
+  }
+  .ro-c-hevelius .ro-bob {
+    --bd: 12s;
+    --by: 14px;
+    --br: -5deg;
+  }
+  .ro-card-pic .ro-bob {
+    --bd: 10s;
+    --by: 7px;
+  }
+  .ro-c-needles .ro-bob,
+  .ro-c-quartz .ro-bob {
+    --bd: 6s;
+    --by: 12px;
+    --br: 8deg;
+  }
+  .ro-star:nth-child(odd of .ro-star) {
+    animation: ro-twinkle var(--tw, 3s) ease-in-out infinite alternate;
+  }
+  .ro-drift-1,
+  .ro-drift-3 {
+    animation: ro-drift-a 17s ease-in-out infinite;
+  }
+  .ro-drift-2,
+  .ro-drift-4 {
+    animation: ro-drift-b 21s ease-in-out infinite;
+  }
+  .ro-drift-3 {
+    animation-duration: 25s;
+  }
+  .ro-drift-4 {
+    animation-duration: 14s;
+  }
+  .ro-ticker-run {
+    animation: ro-crawl 48s linear infinite;
+  }
+  /* Only the three headline fields lean: every torn field leaning at once made dozens of clip-pathed layers and
+     cost 50 to 120 ms long tasks on a software-rendered phone. */
+  .ro-title-f > .ro-field-bg,
+  .ro-seven-text > .ro-field-bg,
+  .ro-closing-f > .ro-field-bg {
+    animation: ro-lean 9s ease-in-out infinite;
+  }
+  .ro-title-f > .ro-field-bg {
+    animation-duration: 12s;
+    animation-direction: reverse;
+  }
+  .ro-flame {
+    animation: ro-flicker 2.4s ease-in-out infinite;
+  }
+  .ro-sun-now {
+    animation: ro-breathe 4s ease-in-out infinite;
+  }
+  .ro-bloom {
+    animation: ro-bloom 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ro-b-rooms-a,
+  .ro-b-foot-a {
+    animation: ro-lean 19s ease-in-out infinite;
+  }
+}
+
+/* On a phone the stars, the drifting figures, the flames and the sun stop moving inside their drawings and each sky
+   drifts whole instead: an animation inside an SVG repaints the drawing on the main thread every frame, which cost a
+   throttled phone 50 to 70 ms long tasks; a whole element drifts on the compositor. */
 @media (max-width: 640px) {
-  .rp-sheet {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto;
+  html:not([data-jelly-motion='still']) .rp-p-rooms {
+    .ro-star:nth-child(odd of .ro-star),
+    .ro-drift,
+    .ro-flame,
+    .ro-sun-now {
+      animation: none;
+    }
+    .ro-plansky,
+    .ro-foot-sky {
+      animation: ro-drift-a 17s ease-in-out infinite;
+    }
+    .ro-card-sky {
+      animation: ro-drift-b 21s ease-in-out infinite;
+    }
   }
-  .rp-refs {
+}
+
+/* the lite tier keeps the drifts and the bob, not the twinkle or the flicker */
+.rp-p-rooms[data-tier='lite'] .ro-star,
+.rp-p-rooms[data-tier='lite'] .ro-flame,
+.rp-p-rooms[data-tier='lite'] .ro-field-bg {
+  animation: none;
+}
+
+/* ── motion on scroll ───────────────────────────────────────────────── */
+
+@keyframes ro-turn {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(calc(var(--dir) * 140deg));
+  }
+}
+@keyframes ro-par {
+  from {
+    translate: 0 var(--pd);
+  }
+  to {
+    translate: 0 calc(var(--pd) * -1);
+  }
+}
+@keyframes ro-unfold {
+  from {
+    transform: perspective(1400px) rotateX(16deg) scale(0.9);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ro-flyin {
+  from {
+    transform: translate3d(calc(var(--dir) * var(--fx) * 140px), 60px, 0) rotate(calc(var(--dir) * var(--fx) * 9deg));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ro-sweep {
+  from {
+    transform: translate3d(calc(var(--dir) * -40%), 0, 0);
+  }
+  to {
+    transform: translate3d(calc(var(--dir) * 40%), 0, 0);
+  }
+}
+@keyframes ro-slide {
+  from {
+    transform: translate3d(calc(var(--dir) * var(--sx) * 90px), 0, 0);
+    opacity: 0.35;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes ro-tilt {
+  from {
+    transform: none;
+  }
+  to {
+    transform: rotate(calc(var(--dir) * -7deg)) translate3d(0, -40px, 0);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .rp-p-rooms {
+    .ro-headsky-svg {
+      animation-name: ro-turn;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: scroll(root block);
+    }
+    .ro-d1,
+    .ro-d2,
+    .ro-d3,
+    .ro-d4 {
+      animation-name: ro-par;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+    .ro-d1 {
+      --pd: 20px;
+    }
+    .ro-d2 {
+      --pd: 50px;
+    }
+    .ro-d3 {
+      --pd: 90px;
+    }
+    .ro-d4 {
+      --pd: 140px;
+    }
+    .ro-sheet {
+      animation-name: ro-unfold;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+    .ro-card {
+      animation-name: ro-flyin;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+    .ro-sweep {
+      animation-name: ro-sweep;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+    .ro-row {
+      animation-name: ro-slide;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+      --sx: 1;
+    }
+    .ro-row:nth-child(even) {
+      --sx: -1;
+    }
+    .ro-title-f {
+      animation-name: ro-tilt;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+  }
+}
+
+/* ── phone ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 900px) {
+  .ro-cards {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .ro-card {
+    margin-block-start: 0;
+    max-inline-size: 640px;
+  }
+  .ro-card + .ro-card {
+    margin-block-start: 34px;
+  }
+  .ro-card-1 {
+    --dx: 0px;
+  }
+  .ro-card-2 {
+    --dx: 18px;
+    margin-block-start: 34px;
+  }
+  .ro-card-3 {
+    --dx: -6px;
+  }
+  .ro-card-4 {
+    --dx: 12px;
+  }
+  .ro-seven {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ro-seven-text {
+    margin-block-end: 0;
+  }
+  .ro-sun-f {
+    margin-inline-start: 10px;
+    margin-block-start: -10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .rp-page.rp-p-rooms {
+    font-size: 17px;
+  }
+  .ro-head {
+    min-block-size: 0;
+    padding-block: 150px 150px;
+  }
+  .ro-headsky {
+    inline-size: 92vw;
+    inset-block-start: -40px;
+    inset-inline-end: -26vw;
+  }
+  .ro-head-text {
+    max-inline-size: 100%;
+  }
+  .ro-title {
+    font-size: clamp(36px, 11vw, 52px);
+  }
+  .ro-lede-f {
+    margin-inline-start: 18px;
+  }
+  .ro-c-coeli {
+    inset-block-start: 10px;
+    inset-inline-end: auto;
+    inset-inline-start: 2%;
+    inline-size: 40vw;
+  }
+  .ro-c-ant {
+    inset-block-start: auto;
+    inset-block-end: 70px;
+    inset-inline-end: -6%;
+    inline-size: 42vw;
+    z-index: 2;
+  }
+  .ro-c-urania {
+    inset-block-end: 56px;
+    inline-size: 24vw;
+    z-index: 2;
+  }
+  .ro-c-goteborg {
+    inset-inline-start: 0;
+    inline-size: 120vw;
+    inset-block-end: 40px;
+  }
+  .ro-sheet {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px 10px 16px;
+  }
+  .ro-refs {
     display: none;
   }
-  /* one legible scale (28 px to the metre), panned inside a labelled region with an edge shadow either side */
-  .rp-sheet-draw {
+  .ro-sheet-draw {
     grid-column: 1;
     grid-row: 1;
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
-    scrollbar-color: var(--p-ink) transparent;
+    scrollbar-color: var(--ro-lime) transparent;
   }
-  .rp-plan {
+  .ro-plan-holder {
+    inline-size: 1400px;
+  }
+  .ro-plan {
     inline-size: 1400px;
     max-inline-size: none;
-    aspect-ratio: 50.4 / 20;
     touch-action: pan-x pan-y;
     cursor: grab;
   }
-  .rp-whole {
+  .ro-whole {
     display: none;
   }
-  .rp-pan-hint {
+  .ro-pan-hint {
+    display: flex;
     grid-column: 1;
     grid-row: 2;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    padding: 8px 12px;
-    font-family: var(--p-mono);
-    font-size: 12px;
-    letter-spacing: 0.04em;
-    color: var(--p-muted);
-    border-block-start: 1px solid var(--line);
   }
-  .rp-pan-arrow {
-    flex: none;
-    inline-size: 28px;
-    block-size: 10px;
-    background:
-      linear-gradient(var(--p-ink), var(--p-ink)) 50% 50% / 100% 1.5px no-repeat,
-      conic-gradient(from 135deg at 0 50%, var(--p-ink) 90deg, transparent 0) 0 0 / 6px 10px no-repeat,
-      conic-gradient(from -45deg at 100% 50%, var(--p-ink) 90deg, transparent 0) 100% 0 / 6px 10px no-repeat;
+  .ro-titleblock {
+    grid-column: 1;
+    justify-content: flex-start;
+    margin-inline-end: 0;
   }
-  .rp-titleblock {
-    grid-row: 3;
+  .ro-titleblock > .ro-field {
+    min-inline-size: 0;
   }
-  .rp-notes-grid {
+  .ro-c-foundry {
+    inline-size: 96vw;
+    inset-inline-start: 0;
+  }
+  .ro-c-hevelius {
+    inline-size: 42vw;
+  }
+  .ro-c-crane {
+    inline-size: 34vw;
+    inset-block-start: 0;
+  }
+  .ro-facts > div {
     grid-template-columns: minmax(0, 1fr);
   }
-  .rp-sched-table th,
-  .rp-sched-table td {
-    padding: 8px 10px;
-    font-size: 16px;
+  .ro-card-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-}
-.rp-room-g:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
-  transition: none;
+  .ro-c-needles {
+    inset-block-start: auto;
+    inset-block-end: 2%;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    inline-size: 26vw;
+  }
+  .ro-c-trifid {
+    inline-size: 34vw;
+    inset-inline-start: auto;
+    inset-inline-end: 4%;
+    inset-block-start: 0;
+  }
+  .ro-c-arateum {
+    inline-size: 60vw;
+  }
+  .ro-c-quartz {
+    inline-size: 24vw;
+    inset-block-start: auto;
+    inset-block-end: 4%;
+    inset-inline-end: 0;
+  }
+  .ro-table,
+  .ro-table thead,
+  .ro-table tbody {
+    display: block;
+  }
+  .ro-table thead tr {
+    display: flex;
+  }
+  .ro-table thead th:not(:first-child) {
+    display: none;
+  }
+  .ro-table tbody tr {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    margin-block: 10px;
+    padding: 0;
+  }
+  .ro-table tbody td,
+  .ro-table tbody th {
+    display: block;
+  }
+  .ro-table tbody td:last-child {
+    grid-column: 1 / -1;
+    padding-block-start: 0;
+  }
+  .ro-table tbody th {
+    white-space: normal;
+  }
+  .ro-table tbody tr > * {
+    clip-path: none;
+  }
+  .ro-table tbody tr {
+    background: var(--f);
+    clip-path: url(#ro-torn-1);
+  }
+  .ro-foot {
+    padding-block: 40px 190px;
+  }
+  .ro-c-serpent {
+    inset-block-start: auto;
+    inset-block-end: -2%;
+    inset-inline-start: 6%;
+    inline-size: 88vw;
+  }
+  .ro-foot-sky {
+    inline-size: 70vw;
+  }
 }
