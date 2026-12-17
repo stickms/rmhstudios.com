@@ -1,21 +1,86 @@
 /* ==========================================================================
-   /rebar-rutabaga/visit: a sign on the weighbridge. The site scheme: a board of panels in the two materials the room
-   has, lilac card (card ink 15.13:1) and raised steel plate (ink 13.30:1), laid with 4px gutters of steel between them.
-   Display: Besley 900 in capitals, a painted sign in the house face. Labels and readouts: DM Mono. Body: Alegreya.
-   The candle lights the sign's lamp (a background, never a text colour); the chevrons that walk you to the door are
-   violet (8.0:1 on plate). The hazard hatch on the weighbridge apron is muted, not yellow.
+   /rebar-rutabaga/visit, maximalist (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md, "Visit").
+   A travel-poster wall: harbour photochroms and stereographs of Göteborg, steamship and railway posters, the 1755 map,
+   a tram ticket, Audubon's birds and a swallow study, Hiroshige's Tokaido ferries, tobacco trade cards, minerals, a
+   scarab, a Chicago plan, a handkerchief print, and the Earth from orbit, pasted three deep.
+
+   Palette (lib/rebar-rutabaga/visit-palette.ts; every text pair measured there, 4.5:1 or more): the spec's sea green,
+   coral, sunflower, navy and fuchsia, fought by fuchsia-deep, tangerine, cobalt, lime, lilac, oxblood and mint, over
+   ink and paper. Words sit on paper, newsprint and card scans toned into the palette (`.rv-paper`), never on a
+   picture and never on a flat fill; fuchsia carries no text.
+
+   Faces (app/fonts/rr-visit.css): Rubik Mono One for the address, the numerals and the stop names, Lobster for the
+   title ribbon, the balloons and the section heads, Limelight for the enamel sign, the tags and the ticker. Each stack
+   ends in Alegreya, which carries every word a reader must parse.
+
+   Shapes: no straight rule, no rounded box, no circle. Slips are torn, taped, tagged, ticketed, shielded, blobbed or
+   burst (inline clip-paths from organic.ts and VisitPage.tsx); the plan is ribbons, torn blocks and a starburst.
+
+   Layers: a fly-posted wall of torn posters of every size (`.rv-wall`), posters (`.rv-mid`), the words on their slips, and cut-outs
+   (`.rv-cut`) over the slip edges at the gutters, never over words.
+
+   Motion, all gated off under Still (html[data-jelly-motion='still']), the scroll part under @supports: at rest posters
+   flap and peel, cut-outs bob and drift, swallows cross the head, the departures board crawls, the sign's lamp blinks
+   while the doors are open; on scroll the street plan unrolls. The chevrons
+   march by script (VisitPage.tsx, `useLiveLoop`, full tier only). Cost: transforms and clip-path only, compositor
+   work; the one script loop writes 30 transform attributes a frame while the plan is on screen.
    ========================================================================== */
 
 .rp-p-visit {
-  font-size: 19px;
+  --v-sea: #0f9d83;
+  --v-coral: #ff6b57;
+  --v-sun: #ffc61a;
+  --v-navy: #14205a;
+  --v-fuchsia: #e3167f;
+  --v-fuchsia-deep: #b8005f;
+  --v-tangerine: #ff8a00;
+  --v-cobalt: #2747e0;
+  --v-lime: #b8e62e;
+  --v-lilac: #c59bff;
+  --v-oxblood: #6d0f2a;
+  --v-mint: #a8f0d8;
+  --v-ink: #0a0f2e;
+  --v-paper: #fff3d6;
+
+  --v-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
+  --v-rubik: 'Rubik Mono One', var(--v-body);
+  --v-lob: 'Lobster', var(--v-body);
+  --v-lime-face: 'Limelight', var(--v-body);
+
+  --p-bg: var(--v-navy);
+  --p-ink: var(--v-ink);
+  --p-muted: var(--v-ink);
+  --p-accent: var(--v-sun);
+  --p-focus: var(--v-ink);
+  --p-display: var(--v-rubik);
+  --p-body: var(--v-body);
+  --p-mono: var(--v-lime-face);
+  --p-gutter: clamp(12px, 3.4vw, 48px);
+  --v-pad: clamp(14px, 15vw, 230px);
+
+  /* a hand-cut outline for small chips and stamps */
+  --v-jag: polygon(2% 8%, 14% 2%, 31% 6%, 47% 0%, 63% 5%, 79% 1%, 97% 6%, 100% 27%, 96% 49%, 100% 72%, 97% 94%, 81% 99%, 64% 95%, 48% 100%, 30% 96%, 13% 100%, 1% 93%, 4% 71%, 0% 49%, 3% 27%);
+
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
+  background: url('/rebar-rutabaga/collage/visit/paper-navy-900.webp') center / cover no-repeat var(--v-navy);
+  color: var(--v-ink);
+  font-family: var(--v-body);
+  font-size: 18px;
   line-height: 1.5;
-  min-block-size: 0;
-  --gap: 4px;
 }
-.rv :where(h1, h2, p) {
-  margin: 0;
+.rp-p-visit ::selection {
+  background: var(--v-sun);
+  color: var(--v-ink);
 }
-.rv-sr {
+/* The ring is ink on the light slips and sunflower on the dark ones; it is never hidden. */
+.rp-p-visit :focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
+}
+
+.rp-p-visit .rv-sr {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -23,389 +88,1411 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.rv-k,
-.rv-sign-k {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--p-mono);
-  font-weight: 400;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  line-height: 1.4;
-  color: var(--p-muted);
+
+/* ── papers: scans behind words ─────────────────────────────────────── */
+
+.rp-p-visit .rv-paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.rp-p-visit .rv-paper-cream {
+  background: url('/rebar-rutabaga/collage/visit/paper-cream-900.webp') center / cover no-repeat #fff8e8;
+}
+.rp-p-visit .rv-paper-news {
+  background: url('/rebar-rutabaga/collage/visit/paper-news-900.webp') center / cover no-repeat #fffaf0;
+}
+.rp-p-visit .rv-paper-pink {
+  background: url('/rebar-rutabaga/collage/visit/paper-pink-900.webp') center / cover no-repeat #fff0f6;
+}
+.rp-p-visit .rv-paper-mint {
+  background: url('/rebar-rutabaga/collage/visit/paper-mint-900.webp') center / cover no-repeat #effff8;
+}
+.rp-p-visit .rv-paper-sun {
+  background: url('/rebar-rutabaga/collage/visit/paper-sun-900.webp') center / cover no-repeat #ffe98f;
+}
+.rp-p-visit .rv-paper-navy {
+  background: url('/rebar-rutabaga/collage/visit/paper-navy-900.webp') center / cover no-repeat #14205a;
 }
 
-.rv-board {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  grid-auto-flow: dense;
-  gap: var(--gap);
-  max-inline-size: 1500px;
-  margin-inline: auto;
-  padding-block: clamp(12px, 3vw, 40px) clamp(24px, 4vw, 64px);
-  padding-inline: clamp(12px, 4vw, 56px);
-}
-.rv-board > * {
-  min-inline-size: 0;
-  padding: clamp(18px, 2.6vw, 36px);
-}
-/* a steel plate: raised one step, a hairline edge, no shadow */
-.rv-board > :not(.rp-card) {
-  background: var(--rr-plate);
-  box-shadow: inset 0 0 0 1px var(--rr-rule);
-}
-.rv-board > .rp-card {
-  box-shadow: none;
-}
+/* ── sections and their collage ─────────────────────────────────────── */
 
-/* the live sign: the lamp is lit while the doors are open or a seating is under way */
-.rv-sign {
-  grid-column: 1 / span 8;
-  display: grid;
-  align-content: end;
-  gap: 10px;
-  min-block-size: clamp(220px, 26vw, 330px);
+.rp-p-visit .rv-sec {
+  position: relative;
+  isolation: isolate;
+  padding-block: clamp(56px, 7vw, 110px);
+  padding-inline: var(--v-pad);
 }
-.rv-lamp {
-  flex: none;
-  inline-size: 12px;
-  block-size: 12px;
-  border-radius: 50%;
-  corner-shape: round;
-  border: 1.5px solid var(--rr-edge);
-  background: transparent;
+.rp-p-visit .rv-collage {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
 }
-.rv-lamp[data-lit='true'] {
-  border-color: transparent;
-  background: var(--p-ink);
+.rp-p-visit .rv-loose {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  rotate: var(--r);
+  pointer-events: none;
 }
-.rv-sign-main {
-  font-family: var(--p-display);
-  font-weight: 900;
-  font-size: clamp(34px, 5.2vw, 72px);
-  line-height: 0.98;
-  text-transform: uppercase;
-  letter-spacing: 0.005em;
-  text-wrap: balance;
-}
-[lang='ar'] .rv-sign-main,
-[lang='ar'] .rv-ph,
-[lang='ar'] .rv-close-l,
-[lang='ar'] .rv-fact dd {
-  letter-spacing: 0;
-}
-.rv-sign-sub {
-  font-family: var(--p-mono);
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-.rv-hours {
-  grid-column: 9 / span 4;
-  display: grid;
-  align-content: end;
-  gap: 8px;
-}
-.rv-hours-t {
-  display: grid;
-  font-family: var(--p-display);
-  font-weight: 900;
-  font-size: clamp(48px, 5.4vw, 76px);
-  line-height: 0.92;
-  letter-spacing: 0.02em;
-}
-.rv-hours-s {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-
-/* the address: one painted line on the big card */
-.rv-head {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: 14px;
-  padding-block: clamp(24px, 4vw, 56px) clamp(24px, 3.4vw, 48px);
-}
-.rv-address {
-  font-family: var(--p-display);
-  font-weight: 900;
-  font-size: clamp(40px, 10.4vw, 150px);
-  line-height: 0.9;
-  letter-spacing: -0.015em;
-  text-transform: uppercase;
-  margin-block: 6px 4px;
-}
-.rv-hy {
-  display: none;
-}
-.rv-a1,
-.rv-a2 {
-  display: block;
-}
-@media (max-width: 639px) {
-  .rv-address {
-    font-size: 9vw;
-  }
-  .rv-hy {
-    display: inline;
-  }
-}
-.rv-town {
-  font-family: var(--p-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-.rv-title {
-  display: none;
-}
-.rv-lede {
-  max-inline-size: 52ch;
-  font-size: 22px;
-  margin-block-start: 6px;
-}
-
-/* the street diagram: ink line on plate, the route walked in violet */
-.rv-map {
-  grid-column: 1 / span 8;
-  display: grid;
-  gap: 14px;
-  align-content: start;
-}
-.rv-map-fig {
-  min-inline-size: 0;
-}
-.rv-street {
-  direction: ltr;
+.rp-p-visit .rv-loose img,
+.rp-p-visit .rv-poster img,
+.rp-p-visit .rv-card-pic img,
+.rp-p-visit .rv-lede-pic img,
+.rp-p-visit .rv-bird img {
   display: block;
   inline-size: 100%;
   block-size: auto;
 }
-.rv-road {
-  fill: var(--rr-steel);
+.rp-p-visit .rv-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
 }
-.rv-centre {
-  stroke: var(--rr-edge);
-  stroke-width: 2;
-  stroke-dasharray: 22 16;
-  fill: none;
+/* A fly-posted sheet: placed, sized and turned by VisitPage.tsx, torn by one of the eight outlines below. */
+.rp-p-visit .rv-wall-c {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  rotate: var(--r);
 }
-.rv-block {
-  fill: none;
-  stroke: var(--p-ink);
-  stroke-width: 4;
+.rp-p-visit .rv-wall-c img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
 }
-.rv-hazard {
-  fill: url(#rv-hatch);
+/* a corner peeling off: the back of the sheet, folded over */
+.rp-p-visit .rv-wall-peel {
+  position: absolute;
+  inset-block-start: -2px;
+  inset-inline-end: -2px;
+  inline-size: 24%;
+  aspect-ratio: 1;
+  background: url('/rebar-rutabaga/collage/visit/paper-cream-900.webp') center / cover no-repeat #fff8e8;
+  clip-path: polygon(100% 0%, 100% 18%, 97% 34%, 99% 52%, 96% 70%, 98% 100%, 78% 96%, 60% 99%, 42% 95%, 24% 98%, 0% 100%, 30% 74%, 52% 50%, 70% 31%, 88% 12%);
 }
-.rv-street pattern path {
-  stroke: var(--p-muted);
-  stroke-width: 2;
-  opacity: 0.55;
+.rp-p-visit .rv-wc-0 {
+  clip-path: polygon(1.0% 1.0%, 6.2% 1.5%, 11.3% 1.3%, 16.5% 0.0%, 21.6% 0.9%, 26.8% 1.6%, 31.9% 0.8%, 37.1% 0.3%, 42.3% 0.6%, 47.4% 0.7%, 52.6% 0.0%, 57.7% 0.1%, 62.9% 1.1%, 68.0% 0.0%, 73.2% 1.3%, 78.4% 0.0%, 83.5% 0.0%, 88.7% 1.8%, 93.8% 0.8%, 99.0% 0.0%, 98.9% 5.2%, 100.0% 10.4%, 99.0% 15.6%, 99.0% 20.8%, 98.2% 26.1%, 99.6% 31.3%, 100.0% 36.5%, 98.5% 41.7%, 99.9% 46.9%, 99.9% 52.1%, 100.0% 57.3%, 99.7% 62.5%, 100.0% 67.7%, 97.6% 73.0%, 99.7% 78.2%, 99.9% 83.4%, 99.7% 88.6%, 98.2% 93.8%, 100.0% 99.0%, 95.0% 99.6%, 90.0% 96.5%, 85.0% 98.5%, 80.0% 98.8%, 75.0% 100.0%, 70.0% 100.0%, 65.0% 98.3%, 60.0% 99.1%, 55.0% 98.6%, 50.0% 98.8%, 45.0% 98.6%, 40.0% 100.0%, 35.0% 99.2%, 30.0% 99.2%, 25.0% 100.0%, 20.0% 99.0%, 15.0% 100.0%, 10.0% 98.9%, 5.0% 100.0%, 0.0% 100.0%, 2.0% 94.8%, 0.0% 89.6%, 0.0% 84.4%, 0.0% 79.1%, 1.9% 74.0%, 1.2% 68.7%, 2.1% 63.5%, 0.9% 58.3%, 1.0% 53.1%, 0.0% 47.9%, 0.0% 42.7%, 0.6% 37.5%, 1.5% 32.3%, 1.1% 27.1%, 1.0% 21.8%, 1.9% 16.6%, 0.9% 11.4%, 0.0% 6.2%);
 }
-.rv-apron {
-  fill: none;
-  stroke: var(--p-muted);
-  stroke-width: 2.5;
+.rp-p-visit .rv-wc-1 {
+  clip-path: polygon(0.0% 0.0%, 5.0% 0.3%, 10.0% 0.8%, 15.0% 0.8%, 20.0% 0.0%, 25.0% 0.3%, 30.0% 0.9%, 35.0% 1.1%, 40.0% 0.0%, 45.0% 0.0%, 50.0% 0.1%, 55.0% 2.9%, 60.0% 1.3%, 65.0% 1.8%, 70.0% 2.3%, 75.0% 2.3%, 80.0% 2.2%, 85.0% 2.0%, 90.0% 3.1%, 95.0% 2.4%, 100.0% 2.0%, 99.5% 7.1%, 98.8% 12.3%, 99.7% 17.5%, 98.6% 22.6%, 99.1% 27.8%, 98.6% 32.9%, 98.8% 38.1%, 100.0% 43.3%, 100.0% 48.4%, 99.7% 53.6%, 98.3% 58.7%, 99.3% 63.9%, 96.0% 69.0%, 98.3% 74.2%, 96.1% 79.3%, 97.8% 84.5%, 97.6% 89.7%, 97.9% 94.8%, 98.0% 100.0%, 92.9% 100.0%, 87.9% 99.6%, 82.8% 99.8%, 77.8% 98.7%, 72.8% 98.7%, 67.7% 99.5%, 62.6% 100.0%, 57.6% 99.3%, 52.5% 100.0%, 47.5% 99.2%, 42.4% 97.8%, 37.4% 97.7%, 32.3% 98.6%, 27.3% 98.7%, 22.2% 98.3%, 17.2% 97.6%, 12.1% 98.7%, 7.1% 97.3%, 2.0% 98.0%, 2.9% 92.8%, 2.3% 87.7%, 2.0% 82.5%, 1.6% 77.4%, 0.8% 72.2%, 1.2% 67.1%, 0.5% 61.9%, 0.5% 56.8%, 1.3% 51.6%, 0.0% 46.4%, 1.8% 41.2%, 1.8% 36.1%, 0.0% 31.0%, 2.2% 25.8%, 0.8% 20.6%, 0.0% 15.5%, 0.9% 10.3%, 0.0% 5.2%);
 }
-.rv-door {
-  stroke: var(--p-ink);
-  stroke-width: 10;
+.rp-p-visit .rv-wc-2 {
+  clip-path: polygon(0.0% 2.0%, 5.2% 1.6%, 10.4% 4.0%, 15.5% 1.6%, 20.7% 1.4%, 25.9% 1.7%, 31.0% 1.4%, 36.2% 1.5%, 41.3% 0.0%, 46.5% 1.0%, 51.7% 0.0%, 56.9% 0.9%, 62.0% 0.0%, 65.9% 3.3%, 69.7% 6.7%, 73.2% 10.4%, 77.4% 13.4%, 81.1% 16.8%, 85.4% 19.7%, 89.3% 23.0%, 91.7% 28.0%, 96.9% 29.8%, 100.0% 34.0%, 99.4% 39.1%, 99.6% 44.1%, 99.7% 49.2%, 100.0% 54.3%, 100.0% 59.4%, 97.2% 64.4%, 99.0% 69.5%, 99.1% 74.6%, 100.0% 79.7%, 98.2% 84.8%, 99.0% 89.8%, 98.1% 94.9%, 99.0% 100.0%, 93.9% 97.3%, 88.7% 98.9%, 83.5% 100.0%, 78.3% 100.0%, 73.2% 100.0%, 68.0% 100.0%, 62.9% 100.0%, 57.7% 99.1%, 52.6% 100.0%, 47.4% 99.5%, 42.3% 97.0%, 37.1% 100.0%, 31.9% 99.8%, 26.8% 100.0%, 21.6% 99.3%, 16.5% 100.0%, 11.3% 99.1%, 6.2% 99.8%, 1.0% 99.0%, 1.7% 93.9%, 1.8% 88.8%, 0.9% 83.7%, 1.4% 78.6%, 0.6% 73.5%, 0.0% 68.4%, 0.3% 63.3%, 1.2% 58.2%, 0.6% 53.1%, 1.1% 47.9%, 0.0% 42.8%, 0.0% 37.7%, 0.0% 32.6%, 1.3% 27.5%, 0.7% 22.4%, 2.2% 17.3%, 2.1% 12.2%, 0.8% 7.1%);
 }
-.rv-bays {
-  stroke: var(--p-ink);
-  stroke-width: 2.5;
-  fill: none;
+.rp-p-visit .rv-wc-3 {
+  clip-path: polygon(0.0% 0.0%, 5.0% 0.0%, 10.0% 0.0%, 15.0% 0.0%, 20.0% 0.0%, 25.0% 0.0%, 30.0% 1.6%, 35.0% 1.4%, 40.0% 2.4%, 45.0% 2.1%, 50.0% 0.8%, 55.0% 1.0%, 60.0% 1.6%, 65.0% 0.3%, 70.0% 0.8%, 75.0% 1.6%, 80.0% 0.0%, 85.0% 0.6%, 90.0% 0.5%, 95.0% 0.8%, 100.0% 1.0%, 100.0% 6.2%, 98.9% 11.4%, 99.6% 16.6%, 99.0% 21.8%, 98.7% 27.0%, 99.2% 32.3%, 99.1% 37.5%, 99.6% 42.7%, 99.2% 47.9%, 98.5% 53.1%, 98.7% 58.3%, 98.8% 63.5%, 98.7% 68.7%, 100.0% 74.0%, 100.0% 79.2%, 99.6% 84.4%, 99.2% 89.6%, 100.0% 94.8%, 99.0% 100.0%, 93.6% 100.0%, 88.3% 99.5%, 82.9% 99.4%, 77.5% 100.0%, 72.2% 100.0%, 66.8% 99.7%, 61.5% 97.0%, 56.1% 98.7%, 50.7% 98.8%, 45.4% 99.0%, 40.0% 99.0%, 37.0% 94.7%, 32.2% 92.1%, 30.6% 86.4%, 25.2% 84.3%, 21.8% 80.4%, 17.5% 77.3%, 14.8% 72.7%, 10.3% 69.8%, 6.6% 66.1%, 3.3% 62.1%, 0.0% 58.0%, 0.0% 52.7%, 0.1% 47.5%, 0.0% 42.2%, 0.5% 36.9%, 0.0% 31.6%, 0.0% 26.4%, 2.5% 21.1%, 0.0% 15.8%, 0.0% 10.5%, 0.0% 5.3%);
 }
-.rv-lab text {
-  fill: var(--p-ink);
-  font-family: var(--p-mono);
-  font-weight: 500;
-  font-size: 28px;
+.rp-p-visit .rv-wc-4 {
+  clip-path: polygon(0.0% 0.0%, 5.0% 0.0%, 10.0% 0.9%, 15.0% 0.7%, 20.0% 0.0%, 25.0% 0.0%, 30.0% 0.0%, 35.0% 0.0%, 40.0% 0.0%, 45.0% 2.2%, 50.0% 0.0%, 55.0% 0.8%, 60.0% 1.8%, 65.0% 0.0%, 70.0% 0.0%, 75.0% 0.4%, 80.0% 0.0%, 85.0% 0.0%, 90.0% 0.0%, 95.0% 0.9%, 100.0% 0.0%, 100.0% 5.0%, 100.0% 10.0%, 99.4% 15.0%, 100.0% 20.0%, 99.2% 25.0%, 99.2% 30.0%, 99.2% 35.0%, 99.7% 40.0%, 100.0% 45.0%, 95.3% 47.0%, 90.8% 49.5%, 86.1% 51.2%, 80.8% 51.7%, 76.4% 54.5%, 71.7% 56.3%, 66.3% 56.4%, 61.4% 57.7%, 57.2% 61.1%, 52.4% 62.8%, 47.3% 63.5%, 42.5% 65.2%, 38.1% 68.0%, 33.6% 70.4%, 28.2% 70.4%, 23.5% 72.4%, 19.4% 76.0%, 14.1% 76.2%, 9.8% 79.3%, 4.4% 79.3%, 0.0% 82.0%, 0.0% 76.9%, 0.0% 71.8%, 0.0% 66.6%, 0.3% 61.5%, 0.3% 56.4%, 0.0% 51.2%, 0.0% 46.1%, 1.0% 41.0%, 0.9% 35.9%, 0.0% 30.8%, 0.0% 25.6%, 0.0% 20.5%, 0.4% 15.4%, 0.0% 10.2%, 0.8% 5.1%);
+}
+.rp-p-visit .rv-wc-5 {
+  clip-path: polygon(0.0% 1.0%, 5.0% 1.0%, 10.0% 0.1%, 15.0% 3.1%, 20.0% 2.9%, 25.0% 1.6%, 30.0% 1.4%, 35.0% 0.6%, 40.0% 0.3%, 45.0% 2.5%, 50.0% 1.2%, 55.0% 0.5%, 60.0% 0.0%, 65.0% 0.0%, 70.0% 0.0%, 69.0% 5.1%, 66.8% 9.9%, 65.9% 15.1%, 63.0% 19.7%, 63.4% 25.3%, 61.9% 30.3%, 58.7% 34.8%, 57.8% 39.9%, 57.3% 45.2%, 55.0% 50.0%, 55.7% 55.1%, 58.0% 59.8%, 58.4% 65.0%, 59.9% 69.9%, 60.6% 75.0%, 61.2% 80.1%, 61.5% 85.3%, 63.4% 90.1%, 65.3% 94.9%, 66.0% 100.0%, 60.9% 100.0%, 55.8% 100.0%, 50.8% 98.9%, 45.7% 99.3%, 40.6% 99.3%, 35.5% 100.0%, 30.5% 99.8%, 25.4% 100.0%, 20.3% 98.8%, 15.2% 99.8%, 10.1% 100.0%, 5.1% 99.9%, 0.0% 99.0%, 0.0% 93.8%, 0.0% 88.7%, 0.0% 83.5%, 1.2% 78.4%, 0.0% 73.2%, 0.0% 68.1%, 1.0% 62.9%, 0.1% 57.7%, 0.0% 52.6%, 0.0% 47.4%, 0.0% 42.3%, 0.0% 37.1%, 0.0% 31.9%, 0.7% 26.8%, 1.0% 21.6%, 0.0% 16.5%, 0.7% 11.3%, 0.0% 6.2%);
+}
+.rp-p-visit .rv-wc-6 {
+  clip-path: polygon(1.0% 0.0%, 6.2% 0.7%, 11.4% 1.3%, 16.6% 0.0%, 21.8% 0.3%, 27.1% 0.0%, 32.2% 2.6%, 37.5% 0.3%, 42.7% 1.3%, 47.9% 1.1%, 53.1% 0.0%, 58.3% 1.1%, 63.5% 0.0%, 68.7% 0.7%, 74.0% 0.3%, 79.2% 0.8%, 84.4% 1.7%, 89.6% 0.3%, 94.8% 0.0%, 100.0% 1.0%, 100.0% 6.2%, 99.2% 11.4%, 99.1% 16.6%, 98.8% 21.8%, 99.8% 27.1%, 100.0% 32.3%, 99.4% 37.5%, 99.6% 42.7%, 97.7% 47.9%, 100.0% 53.1%, 100.0% 58.3%, 99.3% 63.5%, 99.9% 68.7%, 99.0% 73.9%, 98.7% 79.2%, 100.0% 84.4%, 98.9% 89.6%, 99.3% 94.8%, 99.0% 100.0%, 93.8% 99.9%, 88.6% 99.3%, 83.4% 99.9%, 78.2% 100.0%, 72.9% 100.0%, 67.7% 98.8%, 62.5% 98.6%, 57.3% 98.5%, 52.1% 98.9%, 46.9% 100.0%, 41.7% 99.7%, 36.5% 98.4%, 31.3% 98.5%, 26.1% 98.5%, 20.8% 99.6%, 15.6% 98.4%, 10.4% 100.0%, 5.2% 99.1%, 0.0% 99.0%, 1.1% 93.8%, 0.0% 88.6%, 0.0% 83.4%, 1.3% 78.2%, 0.0% 72.9%, 0.6% 67.7%, 0.3% 62.5%, 0.6% 57.3%, 0.9% 52.1%, 0.1% 46.9%, 1.2% 41.7%, 0.0% 36.5%, 0.0% 31.3%, 1.5% 26.1%, 1.3% 20.8%, 1.4% 15.6%, 1.7% 10.4%, 1.4% 5.2%);
+}
+.rp-p-visit .rv-wc-7 {
+  clip-path: polygon(30.0% 0.0%, 35.0% 0.0%, 40.0% 0.1%, 45.0% 0.0%, 50.0% 0.0%, 55.0% 0.0%, 60.0% 0.0%, 65.0% 0.5%, 70.0% 1.2%, 75.0% 0.1%, 80.0% 0.2%, 85.0% 1.6%, 90.0% 1.6%, 95.0% 0.1%, 100.0% 1.0%, 99.0% 6.2%, 100.0% 11.4%, 99.5% 16.6%, 100.0% 21.8%, 100.0% 27.1%, 99.8% 32.3%, 100.0% 37.5%, 99.2% 42.7%, 100.0% 47.9%, 99.5% 53.1%, 100.0% 58.3%, 99.9% 63.5%, 99.9% 68.7%, 97.5% 73.9%, 100.0% 79.2%, 99.8% 84.4%, 99.7% 89.6%, 99.9% 94.8%, 100.0% 100.0%, 95.0% 100.0%, 90.0% 100.0%, 85.0% 99.4%, 80.0% 100.0%, 75.0% 100.0%, 70.0% 100.0%, 65.0% 100.0%, 60.0% 98.7%, 55.0% 100.0%, 50.0% 99.9%, 45.0% 98.4%, 40.0% 98.7%, 35.0% 98.5%, 30.0% 100.0%, 25.0% 99.5%, 20.0% 100.0%, 15.0% 96.8%, 10.0% 99.1%, 5.0% 98.1%, 0.0% 99.0%, 0.7% 93.6%, 2.6% 88.3%, 0.0% 82.9%, 0.2% 77.5%, 0.0% 72.2%, 0.9% 66.8%, 0.0% 61.5%, 0.0% 56.1%, 0.2% 50.7%, 0.0% 45.4%, 0.0% 40.0%, 2.5% 35.7%, 5.7% 31.7%, 10.5% 29.1%, 11.3% 23.5%, 15.2% 20.1%, 18.7% 16.5%, 21.7% 12.5%, 24.6% 8.5%, 27.6% 4.4%);
+}
+.rp-p-visit .rv-mid {
+  z-index: 1;
+}
+.rp-p-visit .rv-cut {
+  z-index: 3;
+}
+/* A still picture casts a hard shadow; a moving one does not, so its motion stays a plain 2D transform on the compositor. */
+.rp-p-visit .rv-move {
+  display: block;
+}
+.rp-p-visit .rv-mid:not(.rv-m-flap, .rv-m-peel, .rv-m-bob, .rv-m-drift) .rv-move {
+  filter: drop-shadow(6px 8px 0 rgb(10 15 46 / 0.45));
+}
+.rp-p-visit .rv-cut:not(.rv-m-flap, .rv-m-peel, .rv-m-bob, .rv-m-drift) .rv-move {
+  filter: drop-shadow(4px 6px 0 rgb(10 15 46 / 0.35));
+}
+
+/* every grid of words sits over the posters and under the cut-outs */
+.rp-p-visit :is(.rv-head-grid, .rv-map-grid, .rv-ways-grid, .rv-walks-grid, .rv-sun-grid, .rv-panels-grid) {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+  align-items: start;
+}
+
+/* a slip of words: its paper behind it */
+.rp-p-visit :is(
+    .rv-vert,
+    .rv-addr,
+    .rv-town,
+    .rv-lede,
+    .rv-sign,
+    .rv-hours,
+    .rv-h,
+    .rv-map-fig,
+    .rv-note,
+    .rv-fact,
+    .rv-stop,
+    .rv-park,
+    .rv-toll,
+    .rv-card-t,
+    .rv-tonight,
+    .rv-balloon,
+    .rv-p,
+    .rv-cap,
+    .rv-rw,
+    .rv-ticker
+  ) {
+  position: relative;
+  isolation: isolate;
+}
+
+/* ── section heads ──────────────────────────────────────────────────── */
+
+.rp-p-visit .rv-h {
+  justify-self: start;
+  padding: 18px 34px 22px;
+  font-family: var(--v-lob);
+  font-weight: 400;
+  font-size: clamp(30px, 4.2vw, 58px);
+  line-height: 1.05;
+  color: var(--v-ink);
+}
+.rp-p-visit .rv-h-map {
+  padding: 46px 64px;
+  rotate: -4deg;
+}
+.rp-p-visit .rv-h-ways {
+  padding: 40px 56px;
+  rotate: 3deg;
+}
+.rp-p-visit .rv-h-walks {
+  rotate: -2deg;
+}
+.rp-p-visit .rv-h-year {
+  rotate: 2deg;
+  grid-column: 1 / -1;
+}
+
+/* ── 1. the head ────────────────────────────────────────────────────── */
+
+.rp-p-visit .rv-head {
+  padding-block: clamp(40px, 5vw, 80px) clamp(70px, 8vw, 120px);
+}
+.rp-p-visit .rv-head-grid {
+  grid-template-columns: auto repeat(6, minmax(0, 1fr));
+}
+.rp-p-visit .rv-vert {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: stretch;
+  writing-mode: vertical-rl;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 26px 14px;
+  font-family: var(--v-rubik);
+  font-size: clamp(22px, 2.4vw, 34px);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--v-sun);
+}
+.rp-p-visit .rv-addr {
+  grid-column: 2 / span 4;
+  grid-row: 1;
+  padding: clamp(18px, 2.4vw, 34px) clamp(18px, 2.6vw, 40px) clamp(54px, 5vw, 70px);
+  rotate: -1.5deg;
+}
+.rp-p-visit .rv-address {
+  font-family: var(--v-rubik);
+  font-weight: 400;
+  font-size: clamp(26px, 4.7vw, 80px);
+  line-height: 0.98;
+  letter-spacing: -0.02em;
+  color: var(--v-navy);
+}
+.rp-p-visit .rv-a1,
+.rp-p-visit .rv-a2 {
+  display: block;
+}
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .rp-p-visit .rv-address-fill {
+    display: block;
+    background: url('/rebar-rutabaga/collage/visit/fill-map-900.webp') center / cover no-repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--v-navy);
+  }
+}
+.rp-p-visit .rv-town {
+  position: absolute;
+  inset-block-end: -20px;
+  inset-inline-end: -12px;
+  padding: 10px 22px 10px 40px;
+  font-family: var(--v-lime-face);
+  font-size: 18px;
+  rotate: 4deg;
+  color: var(--v-ink);
+}
+.rp-p-visit .rv-title {
+  grid-column: 2 / span 4;
+  grid-row: 2;
+  position: relative;
+  isolation: isolate;
+  padding: 18px 46px 22px;
+  margin-block-start: 8px;
+  font-family: var(--v-lob);
+  font-size: clamp(22px, 2.6vw, 38px);
+  line-height: 1.15;
+  color: var(--v-paper);
+  rotate: 1.5deg;
+}
+.rp-p-visit .rv-ribbon {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.rp-p-visit .rv-ribbon svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+.rp-p-visit .rv-ribbon path {
+  fill: var(--v-fuchsia-deep);
+}
+.rp-p-visit .rv-lede {
+  grid-column: 2 / span 3;
+  grid-row: 3;
+  padding: 22px 26px 26px;
+  rotate: -1deg;
+}
+.rp-p-visit .rv-lede-pic {
+  float: inline-start;
+  inline-size: 118px;
+  margin-inline-end: 10px;
+  shape-margin: 8px;
+}
+.rp-p-visit .rv-lede p {
+  font-size: 19px;
+}
+.rp-p-visit .rv-sign {
+  grid-column: 6 / span 2;
+  grid-row: 1 / span 2;
+  padding: 34px 30px 92px;
+  color: var(--v-paper);
+  --p-focus: var(--v-sun);
+  text-align: center;
+  rotate: 2deg;
+}
+.rp-p-visit .rv-sign-k {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--v-lime-face);
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--v-mint);
+}
+.rp-p-visit .rv-lamp {
+  inline-size: 26px;
+  block-size: 26px;
+  background: var(--v-coral);
+}
+.rp-p-visit .rv-lamp[data-lit='true'] {
+  background: var(--v-lime);
+}
+.rp-p-visit .rv-sign-main {
+  margin-block-start: 14px;
+  font-family: var(--v-lime-face);
+  font-size: clamp(26px, 2.8vw, 42px);
+  line-height: 1.1;
+  color: var(--v-sun);
+}
+.rp-p-visit .rv-sign-sub {
+  margin-block-start: 10px;
+  font-size: 18px;
+}
+.rp-p-visit .rv-stamp {
+  display: inline-block;
+  margin-block-start: 16px;
+  padding: 8px 16px;
+  font-family: var(--v-rubik);
+  font-size: 14px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  background: var(--v-coral);
+  color: var(--v-navy);
+  clip-path: var(--v-jag);
+  rotate: -7deg;
 }
-.rv-lab .rv-lab-l {
-  font-size: 32px;
+.rp-p-visit .rv-hours {
+  grid-column: 5 / span 3;
+  grid-row: 3;
+  padding: 20px 30px 22px 56px;
+  rotate: 2.5deg;
 }
-.rv-lab .rv-lab-b {
-  font-size: 26px;
-  paint-order: stroke;
-  stroke: var(--rr-plate);
-  stroke-width: 8px;
+.rp-p-visit .rv-k {
+  font-family: var(--v-lime-face);
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
-.rv-lab .rv-lab-road {
-  fill: var(--p-muted);
-  font-size: 26px;
+.rp-p-visit .rv-hours-t {
+  display: flex;
+  gap: 18px;
+  font-family: var(--v-rubik);
+  font-size: clamp(28px, 3vw, 44px);
+  line-height: 1.1;
+  color: var(--v-navy);
 }
-.rv-chev {
+.rp-p-visit .rv-hours-s {
+  font-family: var(--v-lob);
+  font-size: 20px;
+}
+
+/* the departures board */
+.rp-p-visit .rv-ticker {
+  position: relative;
+  z-index: 2;
+  margin-block-start: clamp(34px, 4vw, 56px);
+  margin-inline: calc(-1 * var(--v-pad) + 8px);
+  padding-block: 14px;
+  overflow: clip;
+  font-family: var(--v-lime-face);
+  font-size: 20px;
+  white-space: nowrap;
+  rotate: -1.2deg;
+}
+.rp-p-visit .rv-ticker-run {
+  display: flex;
+  inline-size: max-content;
+}
+.rp-p-visit .rv-tick {
+  display: inline-block;
+  padding-inline: 18px;
+}
+.rp-p-visit .rv-tick-0 {
+  color: var(--v-sun);
+}
+.rp-p-visit .rv-tick-1 {
+  color: var(--v-mint);
+}
+.rp-p-visit .rv-tick-2 {
+  color: var(--v-paper);
+}
+.rp-p-visit .rv-tick-3 {
+  color: var(--v-sun);
+}
+
+/* swallows crossing the head */
+.rp-p-visit .rv-birds {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: clip;
+  pointer-events: none;
+}
+.rp-p-visit .rv-bird {
+  position: absolute;
+  inline-size: clamp(54px, 7vw, 96px);
+}
+.rp-p-visit .rv-bird-0 {
+  inset-block-start: 8%;
+  inset-inline-start: 38%;
+}
+.rp-p-visit .rv-bird-1 {
+  inset-block-start: 4%;
+  inset-inline-start: 55%;
+  inline-size: clamp(40px, 5vw, 70px);
+}
+.rp-p-visit .rv-bird-2 {
+  inset-block-start: 54%;
+  inset-inline-start: 46%;
+}
+.rp-p-visit .rv-bird-3 {
+  inset-block-start: 88%;
+  inset-inline-start: 30%;
+  inline-size: clamp(40px, 5vw, 70px);
+}
+[dir='rtl'] .rp-p-visit .rv-bird img {
+  transform: scaleX(-1);
+}
+
+/* ── 2. getting here ────────────────────────────────────────────────── */
+
+.rp-p-visit .rv-h-map {
+  grid-column: 1 / span 3;
+}
+.rp-p-visit .rv-map-fig {
+  grid-column: 1 / span 4;
+  grid-row: 2 / span 3;
+  padding: 22px;
+}
+.rp-p-visit .rv-street {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rp-p-visit .rv-river {
+  fill: var(--v-sea);
+}
+.rp-p-visit .rv-road {
+  fill: var(--v-navy);
+}
+.rp-p-visit .rv-none {
   fill: none;
-  stroke: var(--rr-violet);
-  stroke-width: 6;
-  stroke-linecap: square;
+}
+.rp-p-visit .rv-block {
+  fill: var(--v-coral);
+}
+.rp-p-visit .rv-block-b {
+  fill: var(--v-lilac);
+}
+.rp-p-visit .rv-hazard {
+  fill: var(--v-sun);
+}
+.rp-p-visit .rv-hatch {
+  fill: none;
+  stroke: var(--v-ink);
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+.rp-p-visit .rv-door {
+  fill: none;
+  stroke: var(--v-fuchsia);
+  stroke-width: 9;
+}
+.rp-p-visit .rv-bays {
+  fill: none;
+  stroke: var(--v-ink);
+  stroke-width: 3;
+}
+.rp-p-visit .rv-trail {
+  fill: none;
+  stroke: var(--v-mint);
+  stroke-width: 2;
+  stroke-dasharray: 2 7;
+}
+.rp-p-visit .rv-chev {
+  fill: none;
+  stroke: var(--v-sun);
+  stroke-width: 4.5;
   stroke-linejoin: miter;
 }
-.rv-here {
-  fill: var(--p-ink);
-  stroke: var(--rr-plate);
-  stroke-width: 4;
+.rp-p-visit .rv-here {
+  fill: var(--v-fuchsia);
+  stroke: var(--v-ink);
+  stroke-width: 2;
 }
-.rv-street[data-march='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rv-march-h {
-  animation: rv-march-h 2s linear infinite;
+.rp-p-visit .rv-arrow {
+  fill: var(--v-cobalt);
 }
-.rv-street[data-march='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rv-march-v {
-  animation: rv-march-v 2s linear infinite;
+.rp-p-visit .rv-lab {
+  font-family: var(--v-rubik);
+  font-size: 15px;
+  fill: var(--v-ink);
 }
-@keyframes rv-march-h {
-  to {
-    transform: translateX(-36px);
-  }
+.rp-p-visit .rv-lab-l {
+  font-size: 22px;
 }
-@keyframes rv-march-v {
-  to {
-    transform: translateY(-36px);
-  }
+.rp-p-visit .rv-lab-b {
+  font-size: 13px;
 }
-.rv-cap {
-  font-size: 17px;
-  max-inline-size: 62ch;
-  color: var(--p-muted);
-}
-
-/* facts: three stacked blocks, plate and card by turns */
-.rv-facts {
-  grid-column: 9 / span 4;
-  display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  gap: var(--gap);
-  margin: 0;
-  padding: 0 !important;
-  background: none !important;
-  box-shadow: none !important;
-}
-.rv-fact {
-  display: grid;
-  align-content: end;
-  gap: 6px;
-  padding: clamp(18px, 2.4vw, 30px);
-}
-.rv-fact:not(.rp-card) {
-  background: var(--rr-plate);
-  box-shadow: inset 0 0 0 1px var(--rr-rule);
-}
-.rv-fact.rp-card {
-  box-shadow: none;
-}
-.rv-fact dt {
-  font-family: var(--p-mono);
-  font-size: 12px;
+.rp-p-visit .rv-lab-road {
+  font-family: var(--v-lime-face);
+  font-size: 22px;
+  fill: var(--v-sun);
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
 }
-.rv-fact dd {
-  margin: 0;
-  font-family: var(--p-display);
-  font-weight: 900;
-  font-size: clamp(22px, 2.3vw, 30px);
-  line-height: 1.05;
+.rp-p-visit .rv-lab-here {
+  font-family: var(--v-lob);
+  font-size: 26px;
+  fill: var(--v-ink);
+}
+.rp-p-visit .rv-note {
+  padding: 22px 24px 24px;
+  font-size: 17px;
+  font-style: italic;
+}
+.rp-p-visit .rv-note-arrow {
+  display: block;
+  inline-size: 96px;
+  margin-block-end: 4px;
+}
+.rp-p-visit .rv-note-arrow svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rp-p-visit .rv-note-arrow path {
+  fill: var(--v-fuchsia-deep);
+}
+[dir='rtl'] .rp-p-visit .rv-note-arrow svg {
+  transform: scaleX(-1);
+}
+.rp-p-visit .rv-note-route {
+  grid-column: 5 / span 2;
+  grid-row: 2;
+  rotate: 3deg;
+}
+.rp-p-visit .rv-facts {
+  grid-column: 5 / span 2;
+  grid-row: 3;
+  display: grid;
+  gap: 16px;
+}
+.rp-p-visit .rv-fact {
+  padding: 14px 22px 16px 44px;
+}
+.rp-p-visit .rv-fact-0 {
+  rotate: -3deg;
+}
+.rp-p-visit .rv-fact-1 {
+  rotate: 2deg;
+  margin-inline-start: 18px;
+  padding-inline: 30px;
+}
+.rp-p-visit .rv-fact-2 {
+  rotate: -1deg;
+  padding-inline: 28px;
+}
+.rp-p-visit .rv-fact dt {
+  font-family: var(--v-lime-face);
+  font-size: 15px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+.rp-p-visit .rv-fact dd {
+  font-family: var(--v-lob);
+  font-size: 22px;
+  line-height: 1.2;
+}
+.rp-p-visit .rv-pos-timetable {
+  grid-column: 5 / span 2;
+  grid-row: 4;
 }
 
-/* pictogram panels: different widths, card and plate by turns */
-.rv-p {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  grid-template-columns: 56px minmax(0, 1fr);
-  column-gap: 20px;
+/* posters in the flow: a picture and its caption slip */
+.rp-p-visit .rv-poster {
+  position: relative;
+  filter: drop-shadow(6px 8px 0 rgb(10 15 46 / 0.4));
 }
-.rv-p > p {
-  grid-column: 2;
-  max-inline-size: 46ch;
+.rp-p-visit .rv-poster-pic {
+  display: block;
 }
-.rv-pic {
-  grid-row: 1 / span 2;
-  inline-size: 56px;
-  block-size: 56px;
+.rp-p-visit .rv-cap {
+  margin-block-start: -18px;
+  margin-inline: 12px 0;
+  padding: 12px 18px 14px;
+  font-size: 15px;
+  line-height: 1.35;
+  rotate: -1.5deg;
 }
-.rv-ph {
-  font-family: var(--p-display);
-  font-weight: 900;
-  font-size: clamp(26px, 2.8vw, 38px);
+
+/* ── 3. tram, bus and ferry ─────────────────────────────────────────── */
+
+.rp-p-visit .rv-h-ways {
+  grid-column: 1 / span 4;
+}
+.rp-p-visit .rv-stop {
+  grid-column: span 2;
+  padding: 26px 30px 30px;
+}
+.rp-p-visit .rv-stop-0 {
+  rotate: -2deg;
+}
+.rp-p-visit .rv-stop-1 {
+  rotate: 1.5deg;
+  margin-block-start: 34px;
+}
+.rp-p-visit .rv-stop-2 {
+  rotate: -1deg;
+  margin-block-start: 8px;
+}
+.rp-p-visit .rv-stop-name {
+  font-family: var(--v-rubik);
+  font-weight: 400;
+  font-size: clamp(20px, 1.8vw, 26px);
+  color: var(--v-navy);
+}
+.rp-p-visit .rv-walk {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-block-start: 6px;
+}
+.rp-p-visit .rv-num {
+  font-family: var(--v-rubik);
+  font-size: clamp(54px, 5.4vw, 84px);
   line-height: 1;
-  text-transform: uppercase;
-  grid-column: 2;
-  text-wrap: balance;
+  color: var(--v-navy);
+  text-shadow:
+    2px 0 0 var(--v-fuchsia),
+    -2px 0 0 var(--v-fuchsia),
+    0 2px 0 var(--v-fuchsia),
+    0 -2px 0 var(--v-fuchsia),
+    2px 2px 0 var(--v-fuchsia),
+    -2px -2px 0 var(--v-fuchsia),
+    2px -2px 0 var(--v-fuchsia),
+    -2px 2px 0 var(--v-fuchsia),
+    6px 6px 0 var(--v-lime);
 }
-.rv-p-access {
-  grid-column: 1 / span 7;
+.rp-p-visit .rv-num-s {
+  display: inline-block;
+  min-inline-size: 1.6em;
+  margin-inline-end: 10px;
+  font-size: 26px;
+  text-shadow:
+    1px 0 0 var(--v-fuchsia),
+    -1px 0 0 var(--v-fuchsia),
+    0 1px 0 var(--v-fuchsia),
+    0 -1px 0 var(--v-fuchsia),
+    3px 3px 0 var(--v-lime);
 }
-.rv-p-coat {
-  grid-column: 8 / span 5;
+.rp-p-visit .rv-walk-l {
+  font-family: var(--v-lob);
+  font-size: 22px;
 }
-.rv-p-lamp {
-  grid-column: 1 / span 5;
+.rp-p-visit .rv-metres {
+  font-size: 16px;
+  font-style: italic;
 }
-.rv-p-cal {
-  grid-column: 6 / span 7;
-}
-.rv-close {
-  grid-column: 1 / -1;
+.rp-p-visit .rv-lines {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px 48px;
-  padding-block: clamp(32px, 5vw, 72px);
+  gap: 8px;
+  margin-block-start: 14px;
 }
-.rv-close-l {
-  font-family: var(--p-display);
-  font-weight: 900;
-  font-size: clamp(32px, 5vw, 72px);
-  line-height: 0.96;
-  text-transform: uppercase;
-  max-inline-size: 18ch;
-  text-wrap: balance;
+.rp-p-visit .rv-line {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 44px;
+  padding: 8px 16px;
+  font-family: var(--v-lime-face);
+  font-size: 15px;
+  color: var(--v-ink);
+}
+.rp-p-visit .rv-line-bg {
+  position: absolute;
+  inset: -6px -8px;
+  z-index: -1;
+}
+.rp-p-visit .rv-line-tram .rv-line-bg {
+  background: var(--v-coral);
+}
+.rp-p-visit .rv-line-bus .rv-line-bg {
+  background: var(--v-lime);
+}
+.rp-p-visit .rv-line-boat {
+  color: var(--v-paper);
+}
+.rp-p-visit .rv-line-boat .rv-line-bg {
+  background: var(--v-cobalt);
+}
+.rp-p-visit .rv-line-n {
+  font-family: var(--v-rubik);
+  font-size: 17px;
+}
+.rp-p-visit .rv-pos-calypso {
+  grid-column: 1 / span 2;
+  rotate: 2deg;
+}
+.rp-p-visit .rv-park {
+  grid-column: 3 / span 2;
+  padding: 24px 28px 28px;
+  rotate: -1.5deg;
+}
+.rp-p-visit .rv-park-h,
+.rp-p-visit .rv-toll-h {
+  font-family: var(--v-lob);
+  font-weight: 400;
+  font-size: 28px;
+}
+.rp-p-visit .rv-park-l {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 10px;
+  font-size: 17px;
+}
+.rp-p-visit .rv-park-l li {
+  display: flex;
+  align-items: baseline;
+}
+.rp-p-visit .rv-toll {
+  grid-column: 5 / span 2;
+  padding: clamp(56px, 6vw, 80px) clamp(48px, 5vw, 70px);
+  text-align: center;
+  font-size: 17px;
+  rotate: 4deg;
+}
+.rp-p-visit .rv-note-check {
+  grid-column: 1 / span 3;
+  rotate: -2deg;
+  margin-inline-start: 10%;
+}
+.rp-p-visit .rv-pos-farewell {
+  grid-column: 4 / span 3;
+  rotate: -3deg;
 }
 
-@media (max-width: 899px) {
-  .rv-sign,
-  .rv-hours,
-  .rv-map,
-  .rv-facts,
-  .rv-p-access,
-  .rv-p-coat,
-  .rv-p-lamp,
-  .rv-p-cal {
-    grid-column: 1 / -1;
+/* ── 4. a short walk away ───────────────────────────────────────────── */
+
+.rp-p-visit .rv-h-walks {
+  grid-column: 1 / span 4;
+}
+.rp-p-visit .rv-card {
+  grid-column: span 2;
+  display: grid;
+}
+.rp-p-visit .rv-card-pic {
+  display: block;
+  inline-size: 82%;
+  justify-self: center;
+  filter: drop-shadow(5px 7px 0 rgb(10 15 46 / 0.4));
+}
+.rp-p-visit .rv-card-t {
+  margin-block-start: -34px;
+  padding: 18px 22px 22px;
+  font-size: 16px;
+}
+.rp-p-visit .rv-card-t h3 {
+  font-family: var(--v-lob);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 1.1;
+}
+.rp-p-visit .rv-card-d {
+  display: flex;
+  align-items: baseline;
+  margin-block: 4px 6px;
+  font-family: var(--v-lime-face);
+  font-size: 15px;
+}
+.rp-p-visit .rv-card-0 {
+  rotate: -2deg;
+}
+.rp-p-visit .rv-card-1 {
+  rotate: 2deg;
+  margin-block-start: 40px;
+}
+.rp-p-visit .rv-card-2 {
+  rotate: -1deg;
+}
+.rp-p-visit .rv-card-3 {
+  rotate: 1.5deg;
+}
+.rp-p-visit .rv-card-4 {
+  rotate: -2.5deg;
+  margin-block-start: 30px;
+}
+.rp-p-visit .rv-card-5 {
+  rotate: 2deg;
+}
+.rp-p-visit .rv-card-2 .rv-card-t {
+  padding-inline-start: 44px;
+}
+.rp-p-visit .rv-note-walk {
+  grid-column: 1 / span 3;
+  rotate: 2deg;
+}
+.rp-p-visit .rv-pos-packhus {
+  grid-column: 4 / span 3;
+  rotate: -2deg;
+}
+
+/* ── 5. sunset tonight, the year ────────────────────────────────────── */
+
+.rp-p-visit .rv-tonight {
+  grid-column: 1 / span 3;
+  grid-row: 1 / span 2;
+  padding: clamp(70px, 8vw, 110px) clamp(50px, 6vw, 90px);
+  text-align: center;
+  color: var(--v-paper);
+  --p-focus: var(--v-sun);
+}
+.rp-p-visit .rv-tonight-h {
+  font-family: var(--v-lob);
+  font-weight: 400;
+  font-size: clamp(28px, 3vw, 44px);
+  color: var(--v-mint);
+}
+.rp-p-visit .rv-sunset {
+  font-family: var(--v-rubik);
+  font-size: clamp(64px, 8vw, 128px);
+  line-height: 1;
+  color: var(--v-sun);
+  -webkit-text-stroke: 2px var(--v-ink);
+  paint-order: stroke fill;
+  text-shadow: 7px 7px 0 var(--v-fuchsia-deep);
+}
+.rp-p-visit .rv-sun-l {
+  margin-block-start: 10px;
+  font-size: 18px;
+}
+.rp-p-visit .rv-pos-mitsuke {
+  grid-column: 4 / span 3;
+  rotate: 3deg;
+}
+.rp-p-visit .rv-pos-geese {
+  grid-column: 4 / span 3;
+  rotate: -2deg;
+}
+.rp-p-visit .rv-balloon {
+  grid-column: span 3;
+  margin-block: 18px;
+  padding: 72px 16% 78px;
+  font-size: 16px;
+}
+.rp-p-visit .rv-balloon-tail {
+  position: absolute;
+  inset-block-end: -18px;
+  inset-inline-start: 22%;
+  inline-size: 48px;
+  block-size: 40px;
+  z-index: -2;
+  background: var(--v-oxblood);
+}
+.rp-p-visit .rv-balloon-0 {
+  rotate: -2deg;
+}
+.rp-p-visit .rv-balloon-1 {
+  rotate: 2deg;
+}
+.rp-p-visit .rv-balloon-2 {
+  rotate: 1deg;
+}
+.rp-p-visit .rv-balloon-3 {
+  rotate: -1.5deg;
+}
+.rp-p-visit .rv-balloon-h {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--v-lob);
+  font-weight: 400;
+  font-size: 28px;
+}
+.rp-p-visit .rv-now {
+  padding: 4px 12px;
+  font-family: var(--v-rubik);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--v-ink);
+  color: var(--v-lime);
+  clip-path: var(--v-jag);
+  rotate: -6deg;
+}
+.rp-p-visit .rv-balloon-sun {
+  margin-block-start: 6px;
+  font-family: var(--v-lime-face);
+  font-size: 15px;
+  color: var(--v-oxblood);
+}
+.rp-p-visit .rv-balloon-3 .rv-balloon-sun,
+.rp-p-visit .rv-balloon-1 .rv-balloon-sun {
+  color: var(--v-ink);
+}
+.rp-p-visit .rv-pos-aurora {
+  grid-column: 2 / span 4;
+  rotate: -1deg;
+}
+
+/* ── 6. the four panels, four treatments ────────────────────────────── */
+
+.rp-p-visit .rv-panels-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.rp-p-visit .rv-p {
+  padding: 30px 32px 34px;
+  font-size: 17px;
+}
+.rp-p-visit .rv-pic {
+  display: block;
+  inline-size: 64px;
+  block-size: 64px;
+  margin-block-end: 8px;
+}
+.rp-p-visit .rv-pic-blot {
+  fill: var(--v-lime);
+}
+.rp-p-visit .rv-pic-ink {
+  fill: none;
+  stroke: var(--v-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rp-p-visit .rv-ph {
+  font-weight: 400;
+  line-height: 1.1;
+  margin-block-end: 8px;
+}
+/* an index card */
+.rp-p-visit .rv-p-access {
+  rotate: -2deg;
+}
+.rp-p-visit .rv-p-access .rv-ph {
+  font-family: var(--v-rubik);
+  font-size: 24px;
+  color: var(--v-navy);
+}
+/* a luggage tag */
+.rp-p-visit .rv-p-coat {
+  padding-inline-start: 64px;
+  rotate: 3deg;
+  margin-block-start: 40px;
+}
+.rp-p-visit .rv-p-coat .rv-ph {
+  font-family: var(--v-lob);
+  font-size: 32px;
+}
+.rp-p-visit .rv-p-coat .rv-pic-blot {
+  fill: var(--v-sun);
+}
+/* a ticket, its words broken into two columns */
+.rp-p-visit .rv-p-lamp {
+  color: var(--v-paper);
+  --p-focus: var(--v-sun);
+  rotate: 1deg;
+}
+.rp-p-visit .rv-p-lamp .rv-ph {
+  font-family: var(--v-lime-face);
+  font-size: 30px;
+  color: var(--v-sun);
+}
+.rp-p-visit .rv-p-lamp p:not(.rv-ph) {
+  column-count: 2;
+  column-gap: 22px;
+}
+.rp-p-visit .rv-p-lamp .rv-pic-blot {
+  fill: var(--v-mint);
+}
+/* a stamped notice */
+.rp-p-visit .rv-p-cal {
+  rotate: -1.5deg;
+  margin-block-start: 30px;
+}
+.rp-p-visit .rv-p-cal .rv-ph {
+  font-family: var(--v-lob);
+  font-size: 30px;
+  color: var(--v-oxblood);
+}
+.rp-p-visit .rv-p-cal .rv-pic-blot {
+  fill: var(--v-coral);
+}
+.rp-p-visit .rv-stamp-cal {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-end: 18px;
+  margin: 0;
+  font-size: 18px;
+  background: var(--v-oxblood);
+  color: var(--v-paper);
+  rotate: 12deg;
+}
+.rp-p-visit .rv-pos-brewer {
+  rotate: 2deg;
+}
+.rp-p-visit .rv-pos-gull {
+  inline-size: 72%;
+  justify-self: center;
+  rotate: -3deg;
+}
+.rp-p-visit .rv-pos-hamn {
+  grid-column: 2;
+  rotate: 1.5deg;
+}
+
+/* ── 7. the close ───────────────────────────────────────────────────── */
+
+.rp-p-visit .rv-close {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+  padding-block: clamp(70px, 9vw, 140px);
+  text-align: center;
+}
+.rp-p-visit .rv-ransom {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 8px;
+  max-inline-size: 900px;
+}
+.rp-p-visit .rv-rw {
+  display: inline-block;
+  padding: 16px 26px 18px;
+  font-size: clamp(26px, 3.4vw, 46px);
+  line-height: 1.1;
+  color: var(--v-ink);
+}
+.rp-p-visit .rv-rw-0 {
+  font-family: var(--v-rubik);
+  rotate: -4deg;
+}
+.rp-p-visit .rv-rw-1 {
+  font-family: var(--v-lob);
+  rotate: 3deg;
+}
+.rp-p-visit .rv-rw-2 {
+  font-family: var(--v-lime-face);
+  color: var(--v-sun);
+  rotate: -2deg;
+}
+.rp-p-visit .rv-rw-3 {
+  font-style: italic;
+  font-weight: 700;
+  rotate: 5deg;
+}
+.rp-p-visit .rv-rw-4 {
+  font-family: var(--v-rubik);
+  font-size: clamp(20px, 2.6vw, 34px);
+  rotate: -6deg;
+}
+.rp-p-visit .rv-rw-5 {
+  font-family: var(--v-lob);
+  rotate: 2deg;
+}
+.rr-root .rp-p-visit .rp-btn.rv-btn,
+.rp-p-visit .rp-btn.rv-btn {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  min-block-size: 60px;
+  padding-inline: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--v-sun);
+  font-family: var(--v-lime-face);
+  font-size: 20px;
+  letter-spacing: 0.06em;
+}
+.rp-p-visit .rv-btn-f {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--v-ink);
+  clip-path: var(--v-jag);
+}
+.rr-root .rp-p-visit .rp-btn.rv-btn:hover,
+.rp-p-visit .rp-btn.rv-btn:hover {
+  background: transparent;
+  color: var(--v-ink);
+}
+.rp-p-visit .rp-btn.rv-btn:hover .rv-btn-f {
+  background: var(--v-sun);
+}
+.rp-p-visit .rp-btn.rv-btn:focus-visible {
+  outline-color: var(--v-sun);
+}
+.rp-p-visit .rv-bolt {
+  position: relative;
+  z-index: 2;
+  inline-size: min(320px, 70vw);
+}
+.rp-p-visit .rv-bolt svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rp-p-visit .rv-bolt path {
+  fill: var(--v-tangerine);
+}
+
+/* ── the phone ──────────────────────────────────────────────────────── */
+
+@media (max-width: 860px) {
+  .rp-p-visit {
+    --v-pad: 14px;
   }
-  .rv-facts {
-    grid-template-rows: none;
+  .rp-p-visit .rv-loose {
+    inset-inline-start: var(--mx);
+    inset-block-start: var(--my);
+    inline-size: var(--mw);
   }
-  .rv-sign {
-    min-block-size: 0;
+  .rp-p-visit .rv-wall-c {
+    inset-inline-start: var(--mx);
+    inline-size: var(--mw);
+  }
+  .rp-p-visit :is(.rv-head-grid, .rv-map-grid, .rv-ways-grid, .rv-walks-grid, .rv-sun-grid, .rv-panels-grid) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+  .rp-p-visit :is(.rv-head-grid, .rv-map-grid, .rv-ways-grid, .rv-walks-grid, .rv-sun-grid, .rv-panels-grid) > * {
+    grid-column: 1;
+    grid-row: auto;
+    margin-block-start: 0;
+    margin-inline-start: 0;
+  }
+  .rp-p-visit .rv-head-grid {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 40px 10px;
+  }
+  .rp-p-visit .rv-head-grid > * {
+    grid-column: 2;
+  }
+  .rp-p-visit .rv-head-grid > .rv-vert {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    padding: 18px 4px;
+    font-size: 22px;
+  }
+  .rp-p-visit .rv-addr {
+    padding-block-end: 64px;
+  }
+  .rp-p-visit .rv-town {
+    inset-inline-end: 0;
+    font-size: 15px;
+  }
+  .rp-p-visit .rv-sign {
+    padding: 30px 24px 70px;
+  }
+  .rp-p-visit .rv-sign-main {
+    font-size: 24px;
+  }
+  .rp-p-visit .rv-sign-sub {
+    font-size: 16px;
+  }
+  .rp-p-visit .rv-lede-pic {
+    inline-size: 96px;
+  }
+  .rp-p-visit .rv-lede p {
+    font-size: 17px;
+  }
+  .rp-p-visit .rv-title {
+    font-size: 21px;
+  }
+  .rp-p-visit .rv-bird {
+    inline-size: 46px;
+  }
+  .rp-p-visit .rv-bird-0 {
+    inset-block-start: 0.6%;
+    inset-inline-start: 62%;
+  }
+  .rp-p-visit .rv-bird-1 {
+    inset-block-start: 1.2%;
+    inset-inline-start: 82%;
+  }
+  .rp-p-visit .rv-bird-2 {
+    inset-block-start: 97.5%;
+    inset-inline-start: 40%;
+  }
+  .rp-p-visit .rv-bird-3 {
+    inset-block-start: 98%;
+    inset-inline-start: 74%;
+  }
+  .rp-p-visit .rv-ticker {
+    margin-inline: -14px;
+    font-size: 17px;
+  }
+  .rp-p-visit .rv-map-fig {
+    padding: 10px;
+  }
+  .rp-p-visit .rv-h-map,
+.rp-p-visit .rv-h-ways {
+    padding: 30px 40px;
+  }
+  .rp-p-visit .rv-toll {
+    padding: 64px 50px;
+  }
+  .rp-p-visit .rv-note-check {
+    margin-inline-start: 0;
+  }
+  .rp-p-visit .rv-card-pic {
+    inline-size: 70%;
+  }
+  .rp-p-visit .rv-balloon {
+    inline-size: 92%;
+    padding: 60px 14% 64px;
+    font-size: 15px;
+  }
+  .rp-p-visit .rv-sun-grid > .rv-balloon {
+    margin-block: 28px;
+  }
+  .rp-p-visit .rv-balloon-1,
+.rp-p-visit .rv-balloon-3 {
+    justify-self: end;
+  }
+  .rp-p-visit .rv-p-lamp p:not(.rv-ph) {
+    column-count: 1;
+  }
+  .rp-p-visit .rv-pos-gull {
+    inline-size: 50%;
+  }
+  .rp-p-visit .rv-poster {
+    inline-size: 88%;
+    justify-self: center;
   }
 }
-@media (max-width: 519px) {
-  .rv-p {
-    grid-template-columns: minmax(0, 1fr);
+
+/* ── motion at rest: only in a section on screen (`data-live`, set by VisitPage.tsx) ── */
+
+@keyframes rv-flap {
+  0%,
+  100% {
+    transform: skewX(0deg) scaleY(1);
   }
-  .rv-p > p,
-  .rv-ph {
-    grid-column: 1;
+  40% {
+    transform: skewX(-4deg) scaleY(0.94);
   }
-  .rv-pic {
-    grid-row: auto;
+  70% {
+    transform: skewX(2deg) scaleY(1.02);
   }
-  .rv-board > * {
-    padding: 18px;
+}
+@keyframes rv-peel {
+  0%,
+  100% {
+    transform: rotate(0deg) skewY(0deg);
   }
+  50% {
+    transform: rotate(5deg) skewY(-3deg);
+  }
+}
+@keyframes rv-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(4deg);
+  }
+}
+@keyframes rv-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(10px, -8px) rotate(-5deg);
+  }
+  66% {
+    transform: translate(-6px, 6px) rotate(3deg);
+  }
+}
+@keyframes rv-cross {
+  from {
+    transform: translateX(-70vw) translateY(0);
+  }
+  50% {
+    transform: translateX(0) translateY(-30px);
+  }
+  to {
+    transform: translateX(80vw) translateY(10px);
+  }
+}
+@keyframes rv-cross-rtl {
+  from {
+    transform: translateX(70vw) translateY(0);
+  }
+  50% {
+    transform: translateX(0) translateY(-30px);
+  }
+  to {
+    transform: translateX(-80vw) translateY(10px);
+  }
+}
+@keyframes rv-crawl {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rv-crawl-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+@keyframes rv-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-m-flap .rv-move {
+  transform-origin: 50% 0;
+  animation: rv-flap 7s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-m-peel .rv-move {
+  transform-origin: 0 0;
+  animation: rv-peel 9s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-m-bob .rv-move {
+  animation: rv-bob 5s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-m-drift .rv-move {
+  animation: rv-drift 11s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-loose:nth-child(odd) .rv-move {
+  animation-delay: -3s;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-bird {
+  animation: rv-cross 19s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-bird-1 {
+  animation-duration: 23s;
+  animation-delay: -7s;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-bird-2 {
+  animation-duration: 27s;
+  animation-delay: -15s;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-bird-3 {
+  animation-duration: 21s;
+  animation-delay: -4s;
+}
+html[dir='rtl']:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-bird {
+  animation-name: rv-cross-rtl;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-ticker-run {
+  animation: rv-crawl 60s linear infinite;
+}
+html[dir='rtl']:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-ticker-run {
+  animation-name: rv-crawl-rtl;
+}
+html:not([data-jelly-motion='still']) .rp-p-visit .rv-sec[data-live] .rv-lamp[data-lit='true'] {
+  animation: rv-blink 1.6s steps(2, jump-none) infinite;
+}
+
+/* ── motion on scroll ───────────────────────────────────────────────── */
+
+@keyframes rv-unroll {
+  from {
+    transform: perspective(900px) rotateX(-70deg) scaleY(0.3);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .rp-p-visit .rv-street {
+    transform-origin: 50% 0;
+    animation-name: rv-unroll;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 40%;
+  }
+}
+
+/* ── Still: everything in its still pose ────────────────────────────── */
+
+html[data-jelly-motion='still'] .rp-p-visit :is(.rv-move, .rv-bird, .rv-ticker-run, .rv-lamp, .rv-street) {
+  animation: none;
+  transform: none;
 }
