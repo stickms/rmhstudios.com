@@ -1185,11 +1185,23 @@ tr:nth-child(3n) .rk-tool-blot {
 /* ── the second pass: grounds, papers, pictures beside the words, cut-outs, shapes ───── */
 
 /* the grounds: large toned pictures under each section, each cut to a different outline from the one beside it */
+/* The grounds reach past the section's foot (--rk-spill), so the pieces at its foot lie under the torn tops of the next
+   section's and no join between two sections is a straight line. The next section paints over the spill; the head,
+   which sits above the service, spills only into the service's top padding. */
+.rk-head,
+.rk-service,
+.rk-rails2,
+.rk-rails3 {
+  --rk-spill: clamp(60px, 9vw, 150px);
+}
+.rp-p-kitchen .rk-head {
+  --rk-spill: clamp(24px, 4.5vw, 56px);
+}
 .rk-grounds {
   position: absolute;
-  inset: 0;
+  inset: 0 0 calc(-1 * var(--rk-spill, 0px));
   z-index: -2;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
 }
 .rk-ground {
@@ -1200,6 +1212,7 @@ tr:nth-child(3n) .rk-tool-blot {
   inline-size: var(--w);
   block-size: var(--h);
   clip-path: var(--cw);
+  rotate: var(--r, 0deg);
 }
 .rk-ground img {
   display: block;
@@ -1784,7 +1797,8 @@ tr:nth-child(2n) .rk-card {
 .rk-row-pic {
   position: relative;
   float: inline-end;
-  inline-size: 76px;
+  inline-size: calc(76px * var(--mk, 1));
+  rotate: var(--mr, 0deg);
   margin-block-end: 8px;
   margin-inline-start: 8px;
 }
@@ -2077,15 +2091,16 @@ tr:nth-child(3n + 2) .rk-balloon {
   .rk-ground {
     position: relative;
     inset: auto;
-    flex: 1 1 0;
-    inline-size: 106%;
+    flex: var(--pg, 1) 1 0;
+    inline-size: var(--pw, 106%);
     block-size: auto;
-    margin-inline-start: -3%;
-    margin-block: -70px;
+    margin-inline-start: var(--px, -3%);
+    margin-block: -110px;
     clip-path: var(--ct);
+    rotate: var(--pr, 0deg);
   }
   .rk-ground:first-child {
-    margin-block-start: 0;
+    margin-block-start: 8px;
   }
   .rk-ground:last-child {
     margin-block-end: 0;
@@ -2134,6 +2149,7 @@ tr:nth-child(3n + 2) .rk-balloon {
   .rk-pair3 {
     gap: 90px;
   }
+  /* the same width as before so the words keep their measure; the tilt alone keeps a run from reading as a column */
   .rk-row-pic,
   .rk-dkt-pic {
     inline-size: 34vw;

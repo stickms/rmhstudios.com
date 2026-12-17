@@ -37,8 +37,8 @@ import type { Producer } from '@/lib/rebar-rutabaga/producers';
 import { MAP_KM, MAP_UNITS, NEIGHBOUR_PATHS, SWEDEN_PATH } from '@/lib/rebar-rutabaga/sweden-outline';
 import { clockText, type Ymd } from '@/lib/rebar-rutabaga/hours';
 import { LEAVES_PASS_MIN, SEATING_MIN, crowKm, nextDocket, passBoard, type DocketState, type PassBoard } from '@/lib/rebar-rutabaga/kitchen-pass';
-import { arrowPath, blobPath, boltPath, jitterPolygonCss, polygonCss, ribbonPath, scribblePath, splatCss, splatPath, starburstCss, starburstPath, tapeCss, wobbleLine, type Pt } from '@/lib/rebar-rutabaga/organic';
-import { balloonCss, tagCss } from '@/lib/rebar-rutabaga/kitchen-shapes';
+import { arrowPath, blobPath, boltPath, jitterPolygonCss, polygonCss, ribbonPath, rng, scribblePath, splatCss, splatPath, starburstCss, starburstPath, tapeCss, wobbleLine, type Pt } from '@/lib/rebar-rutabaga/organic';
+import { balloonCss, groundQuad, groundStackPlace, groundTilt, tagCss, type GroundBox } from '@/lib/rebar-rutabaga/kitchen-shapes';
 import { courseText, techniqueText } from './copy';
 import { kitchenCaptions, stationTools, supplierStory, type KitchenPic, type ToolId } from './kitchen-copy';
 import { RrLink } from './shared';
@@ -282,16 +282,25 @@ type GroundShape = 'torn' | 'blob' | 'star' | 'splat';
 interface GroundSpec {
   name: Extra;
   /** Box in per cent of the section: inline start, block start, inline size, block size. */
-  at: readonly [number, number, number, number];
+  at: GroundBox;
   shape: GroundShape;
   seed: number;
+  /** A large piece, thousands of pixels tall, torn finely and tilted less so a tilt opens no gap. */
+  big?: boolean;
 }
 
-const groundClip = (g: GroundSpec, base: boolean) => {
+/**
+ * A section's ground as four overlapping torn pieces of different sizes (owner, 2026-12-17: one full-bleed rectangle per
+ * section stacked the page into strips). The positions come from a seed; the pictures are the section's own.
+ */
+const quad = (names: readonly [Extra, Extra, Extra, Extra], seed: number): GroundSpec[] =>
+  groundQuad(seed).map((at, i) => ({ name: names[i]!, at, shape: 'torn', seed: seed + i, big: true }));
+
+const groundClip = (g: GroundSpec) => {
   switch (g.shape) {
     case 'torn':
-      // the base ground spans a whole section, thousands of pixels tall: a small tear in per cent is still a ragged edge
-      return jitterPolygonCss({ seed: g.seed, tear: base ? 0.7 : 3.5, perSide: 24 });
+      // a big piece is thousands of pixels tall: a small tear in per cent is still a ragged edge
+      return jitterPolygonCss({ seed: g.seed, tear: g.big ? 1.4 : 3.5, perSide: 24 });
     case 'blob':
       return polygonCss({ seed: g.seed, roughness: 0.2, spikes: 0.05 });
     case 'star':
@@ -302,31 +311,41 @@ const groundClip = (g: GroundSpec, base: boolean) => {
 };
 
 /**
- * The grounds: large toned pictures under a section's slips, each cut to its own shape (no two neighbours share one),
- * the first torn to the section's whole box so no flat colour shows. They move only by CSS scroll-driven transforms.
+ * The grounds: large toned pictures under a section's slips, each cut to its own shape and tilted its own way, of
+ * different sizes, hanging off either edge and overlapping one another and the top of the next section, so they read
+ * as a collage and never as a stack of strips. They never move.
  */
 function Grounds({ items, eager = false }: { items: readonly GroundSpec[]; eager?: boolean }) {
   return (
     <div className="rk-grounds" aria-hidden="true">
-      {items.map((g, i) => (
-        <span
-          key={g.name}
-          className={`rk-ground rk-ground-${g.shape}`}
-          style={
-            {
-              '--x': `${g.at[0]}%`,
-              '--y': `${g.at[1]}%`,
-              '--w': `${g.at[2]}%`,
-              '--h': `${g.at[3]}%`,
-              '--cw': groundClip(g, i === 0),
-              // on a phone the grounds stack down the section, each torn top and bottom into the next
-              '--ct': jitterPolygonCss({ seed: g.seed + 50, tear: 2.4, perSide: 16 }),
-            } as CSSProperties
-          }
-        >
-          <Img name={g.name} sizes={i === 0 ? (eager ? '100vw' : '(max-width: 800px) 100vw, 55vw') : `(max-width: 800px) 100vw, ${Math.min(45, Math.round(g.at[2] * 0.75))}vw`} eager={eager && i < 2} />
-        </span>
-      ))}
+      {items.map((g, i) => {
+        const ph = groundStackPlace(g.seed);
+        return (
+          <span
+            key={`${g.name}-${i}`}
+            className={`rk-ground rk-ground-${g.shape}`}
+            style={
+              {
+                '--x': `${g.at[0]}%`,
+                '--y': `${g.at[1]}%`,
+                '--w': `${g.at[2]}%`,
+                '--h': `${g.at[3]}%`,
+                '--r': `${groundTilt(g.seed + 400, g.big ? 1.8 : 2.5, g.big ? 3.4 : 6)}deg`,
+                '--cw': groundClip(g),
+                // on a phone the grounds stack down the section, each of its own width, hung off the edge by its own
+                // amount, tilted its own way and torn top and bottom into the next
+                '--pw': `${ph.w}%`,
+                '--px': `${ph.x}%`,
+                '--pg': ph.grow,
+                '--pr': `${ph.tilt}deg`,
+                '--ct': jitterPolygonCss({ seed: g.seed + 50, tear: 2.4, perSide: 16 }),
+              } as CSSProperties
+            }
+          >
+            <Img name={g.name} sizes={g.big || i === 0 ? (eager ? '100vw' : '(max-width: 800px) 100vw, 55vw') : `(max-width: 800px) 100vw, ${Math.min(45, Math.round(g.at[2] * 0.75))}vw`} eager={eager && i < 2} />
+          </span>
+        );
+      })}
     </div>
   );
 }
@@ -418,7 +437,12 @@ function Mid({ name, shape, seed, className, sizes = '(max-width: 800px) 40vw, 1
   // would only shape the float once the file has loaded, and lazy pictures load late).
   const wrap = clip ?? 'none';
   return (
-    <span className={`rk-mid ${className}`} aria-hidden="true" style={{ '--wrap': wrap } as CSSProperties}>
+    <span
+      className={`rk-mid ${className}`}
+      aria-hidden="true"
+      // a tilt and a size of its own, so a run of these down a narrow table never lines up into a column
+      style={{ '--wrap': wrap, '--mr': `${groundTilt(seed + 77, 2, 7)}deg`, '--mk': Math.round((0.86 + rng(seed + 78)() * 0.3) * 100) / 100 } as CSSProperties}
+    >
       <Img name={name} sizes={sizes} style={clip ? { clipPath: clip } : undefined} />
     </span>
   );
@@ -555,10 +579,10 @@ function Head({ board }: { board: PassBoard }) {
       <Grounds
         eager
         items={[
-          { name: 'bg-market', at: [-2, -1, 104, 102], shape: 'torn', seed: 101 },
-          { name: 'bg-cotan', at: [52, -6, 54, 62], shape: 'blob', seed: 102 },
+          { name: 'bg-market', at: [-16, 0.5, 84, 96], shape: 'torn', seed: 101, big: true },
+          { name: 'bg-cotan', at: [40, -3, 72, 64], shape: 'torn', seed: 102 },
+          { name: 'bg-centralmarket', at: [30, 50, 80, 47.5], shape: 'torn', seed: 104 },
           { name: 'bg-fishfleet', at: [-10, 46, 52, 60], shape: 'star', seed: 103 },
-          { name: 'bg-centralmarket', at: [44, 60, 66, 48], shape: 'splat', seed: 104 },
         ]}
       />
       <div className="rk-collage rk-collage-head">
@@ -666,7 +690,7 @@ function Service({ board }: { board: PassBoard }) {
     <section className="rk-service" aria-labelledby="rp-service">
       <Grounds
         items={[
-          { name: 'bg-balaklava', at: [-2, -1, 104, 102], shape: 'torn', seed: 201 },
+          ...quad(['bg-balaklava', 'bg-gotacanal', 'bg-kitchenscene', 'bg-fishsl'], 201),
           { name: 'bg-tokyotrain', at: [58, -2, 46, 34], shape: 'splat', seed: 202 },
           { name: 'bg-customhouse', at: [-8, 30, 50, 40], shape: 'blob', seed: 203 },
           { name: 'bg-hucksters', at: [46, 62, 60, 40], shape: 'star', seed: 204 },
@@ -1309,7 +1333,7 @@ export function KitchenPage() {
       <section className="rk-rails2" aria-label={t('kitchen.sheetsLabel', { defaultValue: 'Prep sheet and stations' })}>
         <Grounds
           items={[
-            { name: 'bg-kitchenscene', at: [-2, -1, 104, 102], shape: 'torn', seed: 1001 },
+            ...quad(['bg-kitchenscene', 'bg-hucksters', 'bg-balaklava', 'bg-sampler'], 1001),
             { name: 'bg-breakfast', at: [50, 8, 56, 34], shape: 'star', seed: 1002 },
             { name: 'bg-kitchensl', at: [-8, 40, 54, 30], shape: 'splat', seed: 1003 },
             { name: 'bg-jupiter', at: [40, 70, 66, 32], shape: 'blob', seed: 1004 },
@@ -1340,7 +1364,7 @@ export function KitchenPage() {
       <section className="rk-rails3">
         <Grounds
           items={[
-            { name: 'bg-gotacanal', at: [-2, -1, 104, 102], shape: 'torn', seed: 1101 },
+            ...quad(['bg-gotacanal', 'bg-kitchensl', 'bg-eggs', 'bg-jupiter'], 1101),
             { name: 'bg-sampler', at: [56, 6, 50, 36], shape: 'blob', seed: 1102 },
             { name: 'bg-fishsl', at: [-8, 46, 56, 34], shape: 'star', seed: 1103 },
             { name: 'bg-centralmarket', at: [44, 74, 62, 28], shape: 'splat', seed: 1104 },
@@ -1372,7 +1396,8 @@ export function KitchenPage() {
       <footer className="rk-foot">
         <Grounds
           items={[
-            { name: 'bg-eggs', at: [-2, -2, 104, 104], shape: 'torn', seed: 1201 },
+            { name: 'bg-eggs', at: [-14, 0.5, 74, 100], shape: 'torn', seed: 1201, big: true },
+            { name: 'bg-kitchenscene', at: [36, 1, 78, 99], shape: 'torn', seed: 1204, big: true },
             { name: 'bg-hucksters', at: [60, 0, 44, 70], shape: 'star', seed: 1202 },
             { name: 'bg-tokyotrain', at: [-6, 30, 40, 74], shape: 'blob', seed: 1203 },
           ]}

@@ -3119,14 +3119,20 @@ html:not([data-jelly-motion='still']) .rp-p-menu[data-tier='lite'] :is(.rm-bubbl
   background: none;
 }
 .rm-ground {
+  /* the ground reaches up over the section before by --rm-lap, its top torn (an inline clip-path), so the join
+     between two sections is a ragged line and never a straight one; it stays at z -1, under every word */
+  --rm-lap: 96px;
+
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--rm-lap)) 0 0;
   z-index: -1;
-  display: flex;
-  justify-content: center;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
   background-color: var(--m-cobalt);
+}
+/* the boards sit in their own layer above the labels' words, so their grounds never reach up out of it */
+.rm-board > .rm-ground {
+  --rm-lap: 0px;
 }
 .rm-ground::after {
   content: '';
@@ -3134,13 +3140,30 @@ html:not([data-jelly-motion='still']) .rp-p-menu[data-tier='lite'] :is(.rm-bubbl
   inset: 0;
   background: var(--m-grain) 0 0 / 100% 100% no-repeat;
 }
-.rp-p-menu .rm-ground img {
-  flex: none;
+/* four torn pieces of different sizes, each tilted its own way and hung off one edge or the other; they never move */
+.rm-gp {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: var(--h);
+  rotate: var(--r, 0deg);
+}
+/* on a phone a section is several screens tall, so a tilted piece swings far at its ends: tilt less, reach wider */
+@media (max-width: 800px) {
+  .rm-gp {
+    inset-inline-start: calc(var(--x) - 8%);
+    inline-size: calc(var(--w) + 16%);
+    rotate: calc(var(--r, 0deg) * 0.7);
+  }
+}
+.rp-p-menu .rm-gp img {
+  display: block;
   inline-size: 100%;
   block-size: 100%;
   max-inline-size: none;
   object-fit: cover;
-  object-position: 50% 50%;
+  object-position: var(--op, 50% 50%);
 }
 .rm-labels > .rm-ground,
 .rm-board-2 > .rm-ground {
@@ -3155,17 +3178,6 @@ html:not([data-jelly-motion='still']) .rp-p-menu[data-tier='lite'] :is(.rm-bubbl
 }
 .rm-close > .rm-ground {
   background-color: var(--m-rust);
-}
-.rp-p-menu .rm-labels > .rm-ground img {
-  align-self: flex-start;
-  inline-size: max(100%, 900px);
-  block-size: auto;
-}
-.rp-p-menu .rm-board-0 > .rm-ground img {
-  object-position: 50% 40%;
-}
-.rp-p-menu .rm-ledger > .rm-ground img {
-  object-position: 0% 50%;
 }
 /* the ledger's pictures keep off its words: the pot beside the heading, the market under the table */
 @media (min-width: 801px) {

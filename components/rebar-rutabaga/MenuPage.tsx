@@ -25,7 +25,7 @@
  * nothing moves and nothing is hidden.
  */
 import { useMemo, useRef, useState } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { COURSES, JUICE_PAIRING_SEK, MENU_PRICE_SEK, WINE_PAIRING_SEK } from '@/lib/rebar-rutabaga/menu';
@@ -45,6 +45,7 @@ import {
   wobbleLine,
 } from '@/lib/rebar-rutabaga/organic';
 import type { Pt } from '@/lib/rebar-rutabaga/organic';
+import { groundQuad, groundTilt } from '@/lib/rebar-rutabaga/kitchen-shapes';
 import { courseText, juicePairing, techniqueText } from './copy';
 import { glossary, menuCaptions, specimenText } from './menu-copy';
 import { M } from './menu-palette';
@@ -127,25 +128,66 @@ type PicName = keyof typeof PICS;
 /** The toned scan under a section: a lazy picture, so a ground far down the page is fetched only as it nears. Decorative. */
 const GROUNDS = { quilt: 1146, cranes: 2611, market: 785, sea: 834, zodiaque: 1074, weave: 822, treasures: 444 } as const;
 
-function Ground({ name }: { name: keyof typeof GROUNDS }) {
+type GroundName = keyof typeof GROUNDS;
+
+/** The top edge of a ground: a ragged line inside the lap it reaches up over the section before, in pixels. */
+const groundTop = (seed: number) => {
+  const r = rng(seed);
+  const pts: string[] = [];
+  for (let i = 0; i <= 28; i++) pts.push(`${Math.round((i / 28) * 1000) / 10}% ${Math.round(6 + r() * 58 + (i % 3 === 1 ? r() * 30 : 0))}px`);
+  return `polygon(${pts.join(', ')}, 100% 100%, 0% 100%)`;
+};
+
+/**
+ * A section's ground (owner, 2026-12-17: the backgrounds were "laid out too regularly and grid-oriented"): in place of
+ * one full-bleed scan, four overlapping torn pieces of different sizes, each tilted its own way and hung off one edge or
+ * the other, two of the section's own scan at different crops and two of a second scan that is already on the page
+ * (the same file and size, so no new bytes). The whole ground reaches up over the section before with a ragged top, so
+ * no join between two sections is a straight line; it stays under every word (z -1).
+ */
+function Ground({ name, also, seed }: { name: GroundName; also: GroundName; seed: number }) {
+  const boxes = useMemo(() => groundQuad(seed), [seed]);
   return (
-    <span className="rm-ground" aria-hidden="true">
-      <img
-        src={`${DIR}/bg-${name}-1200.webp`}
-        srcSet={`${DIR}/bg-${name}-600.webp 600w, ${DIR}/bg-${name}-1200.webp 1200w`}
-        sizes="(max-width: 800px) 200px, 100vw"
-        width={1200}
-        height={GROUNDS[name]}
-        loading="lazy"
-        decoding="async"
-        alt=""
-        suppressHydrationWarning
-      />
+    <span className="rm-ground" aria-hidden="true" style={{ clipPath: groundTop(seed + 9) } as CSSProperties}>
+      {boxes.map((b, i) => {
+        const pic = i % 2 === 0 ? name : also;
+        const r = rng(seed + 20 + i);
+        return (
+          <span
+            key={i}
+            className="rm-gp"
+            style={
+              {
+                '--x': `${b[0]}%`,
+                '--y': `${b[1]}%`,
+                '--w': `${b[2]}%`,
+                '--h': `${b[3]}%`,
+                '--r': `${groundTilt(seed + 40 + i, 1.8, 3.6)}deg`,
+                '--op': `${Math.round(r() * 100)}% ${Math.round(r() * 100)}%`,
+                clipPath: jitterPolygonCss({ seed: seed + 60 + i, tear: 1.6, perSide: 22 }),
+              } as CSSProperties
+            }
+          >
+            <img
+              src={`${DIR}/bg-${pic}-1200.webp`}
+              srcSet={`${DIR}/bg-${pic}-600.webp 600w, ${DIR}/bg-${pic}-1200.webp 1200w`}
+              sizes="(max-width: 800px) 200px, 100vw"
+              width={1200}
+              height={GROUNDS[pic]}
+              loading="lazy"
+              decoding="async"
+              alt=""
+              suppressHydrationWarning
+            />
+          </span>
+        );
+      })}
     </span>
   );
 }
 
 const BOARD_GROUNDS = ['cranes', 'sea', 'quilt'] as const;
+const BOARD_ALSO = ['market', 'weave', 'zodiaque'] as const;
 
 /** A cut-out or blob-masked picture with its caption on a flat torn tag. The picture itself is decorative. */
 function Pic({
@@ -566,7 +608,7 @@ function Board({ n, hot, onHot }: { n: number; hot: string | null; onHot: (id: s
           <Pic key={name} name={name} seed={seed} caption={key ? c[key] : undefined} className={cls} sizes="(max-width: 800px) 40vw, 14vw" />
         ))}
       </div>
-      <Ground name={BOARD_GROUNDS[n] ?? 'quilt'} />
+      <Ground name={BOARD_GROUNDS[n] ?? 'quilt'} also={BOARD_ALSO[n] ?? 'market'} seed={3100 + n * 37} />
     </div>
   );
 }
@@ -615,7 +657,7 @@ function InterludeCards() {
         <Field seed={66} clip={balloonCss(66, 4, 98)} />
         <span>{t('menu.max.orderNote', { defaultValue: 'Pinned in the order they are served, cold to hot to cold.' })}</span>
       </p>
-      <Ground name="market" />
+      <Ground name="market" also="cranes" seed={3210} />
     </div>
   );
 }
@@ -660,7 +702,7 @@ function IndexCards() {
         <span>{t('menu.max.trueNote', { defaultValue: 'Every disc on these tags is drawn to the plate’s scale. One millimetre of sphere is 3.78 pixels, a CSS millimetre.' })}</span>
         <Arrow seed={88} className="rm-arrow-true" x1={170} y1={20} x2={30} y2={130} />
       </p>
-      <Ground name="zodiaque" />
+      <Ground name="zodiaque" also="sea" seed={3260} />
     </aside>
   );
 }
@@ -711,7 +753,7 @@ function Labels({ hot, onHot, boardsRef }: { hot: string | null; onHot: (id: str
         <IndexCards />
         <Board n={2} hot={hot} onHot={onHot} />
       </div>
-      <Ground name="quilt" />
+      <Ground name="quilt" also="treasures" seed={3310} />
     </section>
   );
 }
@@ -801,7 +843,7 @@ function Ledger({ hot, onHot }: { hot: string | null; onHot: (id: string | null)
           })}
         </tbody>
       </table>
-      <Ground name="market" />
+      <Ground name="market" also="quilt" seed={3360} />
     </section>
   );
 }
@@ -940,7 +982,7 @@ function Bath() {
           </li>
         ))}
       </ol>
-      <Ground name="sea" />
+      <Ground name="sea" also="market" seed={3410} />
     </section>
   );
 }
@@ -1070,7 +1112,7 @@ function Cost() {
           </div>
         ))}
       </dl>
-      <Ground name="weave" />
+      <Ground name="weave" also="treasures" seed={3460} />
     </section>
   );
 }
@@ -1137,7 +1179,7 @@ export function MenuPage() {
           <Field seed={1401} tear={5} />
           <span>{t('menu.closingLine', { defaultValue: 'Course three has been in the bath since you parked.' })}</span>
         </p>
-        <Ground name="treasures" />
+        <Ground name="treasures" also="weave" seed={3510} />
       </div>
     </div>
   );
