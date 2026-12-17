@@ -20,6 +20,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { stockholmNow } from '@/lib/rebar-rutabaga/hours';
 import type { TFunction } from 'i18next';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import type { CourseId } from '@/lib/rebar-rutabaga/course-ids';
@@ -299,8 +300,9 @@ export function CoursePage({ id }: { id: CourseId }) {
   const { t, i18n } = useTranslation('c-rebar-rutabaga');
   const [bitten, setBitten] = useState(false);
   const tier = useMotionTier();
-  const [month, setMonth] = useState(() => new Date().getMonth() + 1);
-  useEffect(() => setMonth(new Date().getMonth() + 1), []);
+  // The restaurant's month, in Stockholm time on server and client alike; refreshed after mount in case the page sat open.
+  const [month, setMonth] = useState(() => stockholmNow(new Date()).m);
+  useEffect(() => setMonth(stockholmNow(new Date()).m), []);
   const index = COURSES.findIndex((c) => c.id === id);
   const course = COURSES[index]!;
   const text = courseText(id, t);
@@ -494,7 +496,7 @@ export function CoursePage({ id }: { id: CourseId }) {
                 <span>{t('course.max.noteMonths', { defaultValue: 'Its months are the filled lumps, named in bold.' })}</span>
               </p>
               <p>{notes.season}</p>
-              <p className="rc-now rc-stamp" data-in={season.inSeason ? 'true' : 'false'}>
+              <p className="rc-now rc-stamp" data-in={season.inSeason ? 'true' : 'false'} suppressHydrationWarning>
                 {season.inSeason
                   ? t('course.max.seasonIn', { defaultValue: '✱ In its months now, in {{month}}.', month: monthName })
                   : season.monthsUntil === 1

@@ -879,7 +879,7 @@ function TonightLine({ now }: { now: Date }) {
     }
     return (
       <p suppressHydrationWarning>
-        <span className="ix-glyph" aria-hidden="true">
+        <span className="ix-glyph" aria-hidden="true" suppressHydrationWarning>
           ◆{' '}
         </span>
         {head} {phase}
@@ -895,7 +895,7 @@ function TonightLine({ now }: { now: Date }) {
   else why = t('home.max.closedWeekday', { defaultValue: 'Closed tonight. Sunday and Monday the hall is dark.' });
   return (
     <p suppressHydrationWarning>
-      <span className="ix-glyph" aria-hidden="true">
+      <span className="ix-glyph" aria-hidden="true" suppressHydrationWarning>
         ◇{' '}
       </span>
       {why} {t('home.max.nextDoors', { defaultValue: 'Next doors on {{next}} at {{d1}}.', next, d1: times.d1 })}

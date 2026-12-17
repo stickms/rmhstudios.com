@@ -1291,7 +1291,7 @@ html:not([data-jelly-motion='still']) .rr-root[data-rr-tier='full'] .rps-btn-fie
 
 @supports (animation-timeline: view()) {
   /* The machine's cut-outs ride at their own depths as the stage scrolls away. */
-  html:not([data-jelly-motion='still']) .rps-machine .rps-pic {
+  html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-machine .rps-pic.rps-pic {
     animation-name: rps-bob, rps-depth;
     animation-duration: 4.6s, auto;
     animation-timing-function: ease-in-out, linear;

@@ -1693,7 +1693,7 @@ html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rrx-
   }
 
   /* The footer's cut-outs ride at their own depths. */
-  html:not([data-jelly-motion='still']) .rrx-fdeb {
+  html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rrx-fdeb.rrx-fdeb {
     animation-name: rrx-bob, rrx-depth;
     animation-duration: 5.2s, auto;
     animation-timing-function: ease-in-out, linear;

@@ -406,7 +406,7 @@ function Head({ caps, t, todayIso }: { caps: Record<CaptionedPic, string>; t: TF
           <div>
             <dt>{t('reservations.max.cardMoon', { ns: 'c-rebar-rutabaga', defaultValue: 'Moon tonight' })}</dt>
             <dd suppressHydrationWarning>
-              {moonName(moon.phase, t)}, <bdi>{moon.lit}%</bdi>
+              {moonName(moon.phase, t)}, <bdi suppressHydrationWarning>{moon.lit}%</bdi>
             </dd>
           </div>
         </dl>

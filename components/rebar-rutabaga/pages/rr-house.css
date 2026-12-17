@@ -1624,7 +1624,7 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
       animation-timeline: auto, view();
       animation-range: normal, entry 0% cover 45%;
     }
-    html:not([data-jelly-motion='still']) .rph-cut {
+    html:not([data-jelly-motion='still']) .rph .rph-cut {
       animation-name: rph-fly;
       animation-duration: auto;
       animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
