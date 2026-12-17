@@ -163,3 +163,12 @@ html:has(.rr-root) body {
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* A page band well off screen holds its animations (motion/useOffscreenPause.ts: it costs most of a scroll's frame
+   budget to tick 260 animations nobody can see). The band moves again 300px before it shows. */
+.rr-root [data-rr-off],
+.rr-root [data-rr-off] *,
+.rr-root [data-rr-off] *::before,
+.rr-root [data-rr-off] *::after {
+  animation-play-state: paused !important;
+}

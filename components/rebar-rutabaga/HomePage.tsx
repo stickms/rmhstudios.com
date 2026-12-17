@@ -489,7 +489,7 @@ function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
   const morphs = useRef(new Map<string, Morph>());
   const visible = useRef(new Set<Element>());
   const stretchy = useRef(new Set<HTMLElement | SVGElement>());
-  const state = useRef({ y: 0, v: 0, shown: 0, frame: 0 });
+  const state = useRef({ y: 0, v: 0, shown: 0, frame: 0, turn: 0 });
   const full = useRef(false);
 
   const register = useCallback((key: string, m: Omit<Morph, 'el' | 'host'>) => (el: SVGPathElement | null) => {
@@ -518,13 +518,16 @@ function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
         }
       }
       // boil the visible outlines at 20 fps, and not while the page is moving fast (a rewritten clip path repaints
-      // the picture inside it, and nobody watches a blob boil mid-flick)
+      // the picture inside it, and nobody watches a blob boil mid-flick). Two outlines per tick, taking turns: every
+      // visible outline rewritten each tick cost about 1 s of a full scroll in the production build.
       s.frame++;
-      if (s.frame % 3 || Math.abs(s.v) > 0.05) return;
-      for (const m of morphs.current.values()) {
-        if (!visible.current.has(m.host)) continue;
+      if (s.frame % 3 || Math.abs(s.v) > 0.01) return;
+      const due = [...morphs.current.values()].filter((m) => visible.current.has(m.host));
+      for (let i = 0; i < Math.min(2, due.length); i++) {
+        const m = due[(s.turn + i) % due.length]!;
         m.el.setAttribute('d', blobPath({ seed: m.seed, cx: 50, cy: 50, r: m.r, roughness: m.rough, spikes: m.spikes, t: seconds * m.speed }));
       }
+      s.turn = (s.turn + 2) % Math.max(1, due.length);
     },
     {
       onStill: () => {
