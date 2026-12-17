@@ -416,7 +416,8 @@
 .ro-c-hevelius {
   inset-block-end: -4%;
   inset-inline-start: -3%;
-  inline-size: min(30vw, 360px);
+  /* small enough to stay clear of the title block's first cell */
+  inline-size: min(16vw, 200px);
   z-index: 4;
   --tilt: 12deg;
 }
@@ -1917,9 +1918,9 @@
   z-index: 2;
 }
 .ro-m-seven-b {
-  inline-size: 26%;
-  margin-inline-start: 58%;
-  margin-block: -50px -60px;
+  inline-size: 20%;
+  margin-inline-start: 80%;
+  margin-block: -90px -40px;
   --tilt: 8deg;
   z-index: 2;
 }
@@ -2698,16 +2699,28 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
     inline-size: 96vw;
     inset-inline-start: 0;
   }
+  /* phones: the title block fills the sheet's foot, so the two cut-outs there move to its head */
   .ro-c-hevelius {
-    inline-size: 42vw;
+    inset-block-start: 0;
+    inset-block-end: auto;
+    inline-size: 26vw;
+  }
+  .ro-c-bridgedeck {
+    inset-block-start: 1%;
+    inset-block-end: auto;
+    inline-size: 22vw;
+  }
+  /* the caption slip leaves its end clear for the card's second cut-out */
+  .ro-cap {
+    padding-inline-end: 26vw;
   }
   .ro-c-crane {
     inline-size: 34vw;
     inset-block-start: 0;
   }
   .ro-c-needles {
-    inset-block-start: auto;
-    inset-block-end: 2%;
+    inset-block-start: 1%;
+    inset-block-end: auto;
     inset-inline-start: auto;
     inset-inline-end: 0;
     inline-size: 26vw;
