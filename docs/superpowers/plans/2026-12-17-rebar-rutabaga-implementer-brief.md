@@ -167,6 +167,12 @@ images." Read the spec's "Second pass" section (under "Decisions after review") 
   most 12% of a viewport with no flat region over 5%, at least six pictures in view, text covering at most 30%, no
   block over 45 words. Iterate until it passes, then look at the screenshots yourself; a stop you cannot pass is named
   and argued in your hand-back.
+- **Scroll-driven animations survive the build only as longhands.** Lightning CSS folds an `animation` shorthand
+  plus `animation-timeline` into one shorthand the browser drops, so in production nothing scroll-driven moves. In any
+  rule with a timeline write `animation-name`, `animation-duration`, `animation-timing-function`,
+  `animation-fill-mode`, `animation-timeline`, `animation-range` separately, never `animation:`. Add
+  `lib/__tests__/scroll-timeline-minify.test.ts` to your test run; on 2026-12-17 it failed for the chrome, status,
+  course, home, kitchen, menu and cellar sheets.
 - **Cost:** WebP at two widths, cut-outs at 360 px, lazy below the first screen; first screen under 1.5 MB, the whole
   page under 6 MB. Background pictures do not move per frame below the full tier, and then only by transform.
 
