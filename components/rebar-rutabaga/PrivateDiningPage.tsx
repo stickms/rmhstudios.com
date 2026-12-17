@@ -219,21 +219,74 @@ function Layer({ spots, seed, className, captions }: { spots: readonly Spot[]; s
   );
 }
 
-/** A section's ground: one large toned picture, never tiled. */
-function Ground({ name, eager }: { name: PrivatePic; eager?: boolean }) {
+/** Outlines for the ground pieces, written once on the page root: torn sheets with deep bites (even) and broad lumps
+ * (odd). Each ground names three, a different trio per section. */
+const GROUND_SHAPES = 6;
+const GROUND_VARS = (() => {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < GROUND_SHAPES; i++)
+    out[`--pg${i}`] = i % 2 === 0 ? jitterPolygonCss({ seed: 6100 + i * 13, tear: 3.6 + i * 0.7, perSide: 15 }) : polygonCss({ seed: 6100 + i * 13, roughness: 0.15, spikes: 0.05 });
+  return out as CSSProperties;
+})();
+
+/** Where a ground's three pieces lie (per cent of the ground's frame), how each leans and which part of the picture
+ * shows: a large torn sheet hanging off one side at the top, a lump of the picture flipped lower down on that side, and
+ * a sheet hanging off the other side at the foot. Drawn from the section's seed, so no two sections repeat. */
+function groundPieces(seed: number) {
+  const r = rng(seed);
+  const lean = () => {
+    const a = 3 + r() * 3;
+    return Math.round((r() < 0.5 ? -a : a) * 10) / 10;
+  };
+  const side = r() < 0.5;
+  const w0 = 92 + r() * 30;
+  const w1 = 66 + r() * 26;
+  const w2 = 74 + r() * 30;
+  const h0 = 66 + r() * 14;
+  const h1 = 50 + r() * 14;
+  const h2 = 58 + r() * 14;
+  const k = seed % (GROUND_SHAPES / 2);
+  const f = (n: number) => Math.round(n * 10) / 10;
+  return [
+    { x: f(side ? -4 - r() * 16 : 100 - w0 + 4 + r() * 16), y: f(-12 + r() * 4), w: f(w0), h: f(h0), rot: lean(), shape: 2 * k, pos: `${Math.round(r() * 100)}% ${Math.round(70 + r() * 30)}%`, flip: false },
+    { x: f(side ? -12 + r() * 14 : 100 - w1 - 2 + r() * 14), y: f(38 + r() * 12), w: f(w1), h: f(h1), rot: lean(), shape: 2 * k + 1, pos: `${Math.round(r() * 100)}% ${Math.round(r() * 100)}%`, flip: true },
+    { x: f(side ? 100 - w2 + 4 + r() * 16 : -4 - r() * 16), y: f(100 - h2 + 1 + r() * 7), w: f(w2), h: f(h2), rot: lean(), shape: (2 * k + 2) % GROUND_SHAPES, pos: `${Math.round(r() * 100)}% ${Math.round(r() * 100)}%`, flip: r() < 0.4 },
+  ];
+}
+
+/** A section's ground: three overlapping torn pieces of one large toned picture (one file, so no extra bytes), each a
+ * different size, lean and outline, over the section's colour and a textured scan. Never one full-bleed rectangle. */
+function Ground({ name, seed, eager }: { name: PrivatePic; seed: number; eager?: boolean }) {
   const p = PICS[name];
   return (
     <span className={`rpd-ground rpd-ground-${name}`} aria-hidden="true">
-      <img
-        src={`${DIR}/${name}-${p.w[0]}.webp`}
-        srcSet={`${DIR}/${name}-${p.w[0]}.webp ${p.w[0]}w, ${DIR}/${name}-${p.w[1]}.webp ${p.w[1]}w`}
-        sizes="100vw"
-        width={p.w[1]}
-        height={p.h}
-        alt=""
-        loading={eager ? 'eager' : 'lazy'}
-        decoding="async"
-      />
+      <span className="rpd-gframe">
+        {groundPieces(seed).map((g, j) => (
+          <img
+            key={j}
+            className={`rpd-gpiece${g.flip ? ' rpd-gpiece-flip' : ''}`}
+            style={
+              {
+                insetInlineStart: `${g.x}%`,
+                insetBlockStart: `${g.y}%`,
+                inlineSize: `${g.w}%`,
+                blockSize: `${g.h}%`,
+                objectPosition: g.pos,
+                rotate: `${g.rot}deg`,
+                clipPath: `var(--pg${g.shape})`,
+              } as CSSProperties
+            }
+            src={`${DIR}/${name}-${p.w[0]}.webp`}
+            srcSet={`${DIR}/${name}-${p.w[0]}.webp ${p.w[0]}w, ${DIR}/${name}-${p.w[1]}.webp ${p.w[1]}w`}
+            sizes="100vw"
+            width={p.w[1]}
+            height={p.h}
+            alt=""
+            loading={eager ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        ))}
+      </span>
     </span>
   );
 }
@@ -269,11 +322,13 @@ interface SlabSpec {
  */
 function Slabs({ slabs }: { slabs: readonly SlabSpec[] }) {
   return (
-    <svg className="rpd-slabs" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      {slabs.map((s) => (
-        <path key={s.seed} className={`rpd-slab rpd-f-${s.fill}`} d={blobPath({ seed: s.seed, cx: s.cx, cy: s.cy, r: s.r, aspect: s.aspect, roughness: 0.3, spikes: 0.04, points: 110 })} />
-      ))}
-    </svg>
+    <span className="rpd-slabs-wrap" aria-hidden="true">
+      <svg className="rpd-slabs" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        {slabs.map((s) => (
+          <path key={s.seed} className={`rpd-slab rpd-f-${s.fill}`} d={blobPath({ seed: s.seed, cx: s.cx, cy: s.cy, r: s.r, aspect: s.aspect, roughness: 0.3, spikes: 0.04, points: 110 })} />
+        ))}
+      </svg>
+    </span>
   );
 }
 
@@ -670,10 +725,10 @@ export function PrivateDiningPage() {
   );
 
   return (
-    <div ref={root} className="rp-page rp-p-private">
+    <div ref={root} className="rp-page rp-p-private" style={GROUND_VARS}>
       {/* ── the head: the ceiling of the banquet ── */}
       <header className="rpd-sec rpd-head">
-        <Ground name="diningroom" eager />
+        <Ground name="diningroom" seed={11} eager />
         <Slabs
           slabs={[
             { seed: 101, cx: 16, cy: 30, r: 22, aspect: 1.5, fill: 'cherry' },
@@ -730,7 +785,7 @@ export function PrivateDiningPage() {
 
       {/* ── the table and the rooms ── */}
       <div className="rpd-sec rp-split" style={{ clipPath: tornTop(211) }}>
-        <Ground name="bnapkin" />
+        <Ground name="bnapkin" seed={24} />
         <Slabs
           slabs={[
             { seed: 201, cx: 88, cy: 12, r: 18, aspect: 1.5, fill: 'forest' },
@@ -839,7 +894,7 @@ export function PrivateDiningPage() {
 
       {/* ── the menu card for this many, and what the deposit covers ── */}
       <section className="rpd-sec rpd-feast" aria-labelledby="rpd-card-h" style={{ clipPath: tornTop(311) }}>
-        <Ground name="snyders" />
+        <Ground name="snyders" seed={37} />
         <Slabs
           slabs={[
             { seed: 301, cx: 14, cy: 16, r: 18, aspect: 1.4, fill: 'peacock' },
@@ -940,7 +995,7 @@ export function PrivateDiningPage() {
 
       {/* ── the toast ── */}
       <section className="rpd-sec rpd-toast" aria-labelledby="rpd-toast-h" style={{ clipPath: tornTop(411) }}>
-        <Ground name="orion" />
+        <Ground name="orion" seed={42} />
         <span className="rpd-ground-strip" aria-hidden="true">
           <Img name="garthwaite" seed={400} sizes="20vw" />
         </span>
@@ -1014,7 +1069,7 @@ export function PrivateDiningPage() {
 
       {/* ── the four steps and the way to write ── */}
       <section aria-labelledby="rp-ask" className="rpd-sec rp-ask" style={{ clipPath: tornTop(511) }}>
-        <Ground name="linen" />
+        <Ground name="linen" seed={58} />
         <Slabs
           slabs={[
             { seed: 501, cx: 82, cy: 20, r: 18, aspect: 1.4, fill: 'cherry' },

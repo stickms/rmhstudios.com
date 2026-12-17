@@ -147,12 +147,21 @@
   overflow: clip;
   background: var(--pd-deep);
 }
-.rp-p-private .rpd-ground img {
+/* the ground's pieces (groundPieces in the page): three torn, leaning cuts of the picture, never one rectangle */
+.rp-p-private .rpd-gframe {
+  position: absolute;
+  inset: 0;
   display: block;
-  inline-size: 100%;
-  block-size: 100%;
+}
+.rp-p-private .rpd-gpiece {
+  position: absolute;
+  display: block;
+  max-inline-size: none;
   object-fit: cover;
   opacity: 0.78;
+}
+.rp-p-private .rpd-gpiece-flip {
+  scale: -1 1;
 }
 .rp-p-private .rpd-ground::after {
   /* a textured scan laid over the toned ground, so no stretch of it reads as flat colour (owner, 2026-12-17) */
@@ -174,24 +183,36 @@
 }
 .rp-p-private .rpd-ground-diningroom { background: var(--pd-wine); }
 .rp-p-private .rpd-ground-bnapkin { background: var(--pd-forest); }
-.rp-p-private .rpd-ground-bnapkin img { opacity: 0.62; }
+.rp-p-private .rpd-ground-bnapkin .rpd-gpiece { opacity: 0.62; }
 .rp-p-private .rpd-ground-snyders { background: var(--pd-violet); }
 .rp-p-private .rpd-ground-orion { background: var(--pd-ink); }
 .rp-p-private .rpd-ground-linen { background: var(--pd-cherry); }
-.rp-p-private .rpd-ground-linen img { opacity: 0.6; mix-blend-mode: multiply; }
+.rp-p-private .rpd-ground-linen .rpd-gpiece { opacity: 0.6; mix-blend-mode: multiply; }
 .rp-p-private .rpd-ground-strip {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: 0;
+  inset-inline-end: -3%;
   z-index: -2;
-  inline-size: 13%;
-  overflow: hidden;
+  inline-size: 16%;
+  overflow: visible;
   pointer-events: none;
 }
 .rp-p-private .rpd-ground-strip img {
+  /* a torn, leaning sheet down the edge, short of the section's ends, not a straight band */
+  display: block;
   inline-size: 100%;
-  block-size: 100%;
+  block-size: 78%;
+  margin-block-start: 30%;
   object-fit: cover;
+  rotate: -3.4deg;
+  clip-path: var(--pg2);
+}
+/* the wrap takes no z-index, so the slabs still blend with the ground under them */
+.rp-p-private .rpd-slabs-wrap {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
 }
 .rp-p-private .rpd-slabs {
   position: absolute;
@@ -1397,12 +1418,29 @@
     inline-size: 100%;
     margin-inline-start: 0;
   }
-  /* A phone's sections run to thousands of pixels: a ground stretched over one blurs into flat colour, so the ground
-     picture and its texture ride along at the viewport's size instead (sticky, composited; no script). */
-  .rp-p-private .rpd-ground img {
+  /* A phone's sections run to thousands of pixels: a ground stretched over one blurs into flat colour, so the ground's
+     pieces and its texture ride along at the viewport's size instead (sticky, composited; no script). */
+  .rp-p-private .rpd-gframe {
     position: sticky;
+    inset: auto;
     inset-block-start: 0;
     block-size: 100svh;
+  }
+  /* the colour slabs ride along with the ground too: stretched over a section thousands of pixels tall their outlines
+     turned into straight vertical bands */
+  .rp-p-private .rpd-slabs {
+    position: sticky;
+    inset: auto;
+    inset-block-start: 0;
+    display: block;
+    block-size: 100svh;
+  }
+  /* on a phone the pieces stand out from the textured ground, so their torn edges read as edges */
+  .rp-p-private .rpd-gpiece {
+    opacity: 0.9;
+  }
+  .rp-p-private .rpd-ground-bnapkin .rpd-gpiece {
+    opacity: 0.82;
   }
   .rp-p-private .rpd-ground::after {
     position: sticky;
@@ -1503,7 +1541,15 @@
     margin-inline-start: 0;
   }
   .rp-p-private .rpd-ground-strip {
-    inline-size: 22%;
+    inline-size: 38%;
+    inset-inline-end: -11%;
+  }
+  .rp-p-private .rpd-ground-strip img {
+    position: sticky;
+    inset-block-start: 16svh;
+    block-size: 58svh;
+    margin-block-start: 40svh;
+    rotate: 4.2deg;
   }
 }
 
