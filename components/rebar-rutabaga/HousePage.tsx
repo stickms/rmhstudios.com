@@ -86,6 +86,58 @@ const TORNS = 10;
 const SEAMS = 6;
 /** How far, in px, a bay's torn top bites down into it; the bay before shows through the bites (stacked list only). */
 const SEAM_DEPTH = 26;
+/** Outlines for the pieces of each bay's ground, shared round the bays so no neighbours cut alike. */
+const GROUND_SHAPES = 8;
+
+/** One piece of a bay's ground: where it lies in the bay (per cent of the bay), how it leans, which outline cuts it
+ * and which part of the picture shows. Inline offsets are logical, so Arabic mirrors them. */
+export interface GroundPiece {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rot: number;
+  shape: number;
+  pos: string;
+  flip: boolean;
+}
+
+/** The ground of a bay as a collage of three pieces, never a full-bleed rectangle: a large torn sheet of the bay's own
+ * picture leaning off one side at the top, a lump of the same picture flipped and cropped elsewhere lower down, and a
+ * sheet of the next stop's picture hanging off the other side at the foot. Widths, heights, offsets and leans are
+ * drawn from the bay's seed, so no two bays repeat and none sits square on the bay's edges. */
+export function groundPieces(seed: number): GroundPiece[] {
+  const r = rng(seed * 7 + 3);
+  const lean = (most = 5.8) => {
+    const a = 1.8 + r() * (most - 1.8);
+    return Math.round((r() < 0.5 ? -a : a) * 10) / 10;
+  };
+  const side = r() < 0.5;
+  const w0 = 92 + r() * 30;
+  const w1 = 74 + r() * 30;
+  const w2 = 66 + r() * 26;
+  const h0 = 70 + r() * 14;
+  const h1 = 58 + r() * 14;
+  const h2 = 50 + r() * 14;
+  const pieces: GroundPiece[] = [
+    // the top sheet shows its picture's lower part: most of these pictures keep a plain sky at the top
+    { x: side ? -4 - r() * 16 : 100 - w0 + 4 + r() * 16, y: -12 + r() * 4, w: w0, h: h0, rot: lean(3.4), shape: 0, pos: `${Math.round(r() * 100)}% ${Math.round(85 + r() * 15)}%`, flip: false },
+    // the lump lies low on the side the foot sheet leaves open
+    { x: side ? -12 + r() * 14 : 100 - w2 - 2 + r() * 14, y: 40 + r() * 12, w: w2, h: h2, rot: lean(), shape: 1, pos: `${Math.round(r() * 100)}% ${Math.round(r() * 100)}%`, flip: true },
+    { x: side ? 100 - w1 + 4 + r() * 16 : -4 - r() * 16, y: 100 - h1 + 1 + r() * 7, w: w1, h: h1, rot: lean(), shape: 2, pos: `${Math.round(r() * 100)}% ${Math.round(r() * 100)}%`, flip: r() < 0.4 },
+  ];
+  // pieces 0 and 2 take torn sheets (even outlines), piece 1 a lump (odd); each bay starts at a different pair
+  const k = seed % (GROUND_SHAPES / 2);
+  const shapes = [2 * k, 2 * k + 1, (2 * k + 4) % GROUND_SHAPES];
+  return pieces.map((p, j) => ({
+    ...p,
+    x: Math.round(p.x * 10) / 10,
+    y: Math.round(p.y * 10) / 10,
+    w: Math.round(p.w * 10) / 10,
+    h: Math.round(p.h * 10) / 10,
+    shape: shapes[j]!,
+  }));
+}
 
 /** The clip of a bay in the stacked list: a torn top edge (bites up to SEAM_DEPTH px, some wide, some sharp), straight
  * sides, and a bottom that the next bay's torn top covers. Built from the same seeded randomness as the torn sheets. */
@@ -109,6 +161,13 @@ const SHAPES: CSSProperties = (() => {
   for (let i = 0; i < SEAMS; i++) out[`--s${i}`] = seamCss(7550 + i * 11);
   for (let i = 0; i < 3; i++) out[`--sb${i}`] = starburstCss({ seed: 7600 + i * 9, rays: 13 + i * 3, inner: 0.8, jitter: 0.12 });
   for (let i = 0; i < 4; i++) out[`--tp${i}`] = tapeCss({ seed: 7650 + i * 5 });
+  // the ground pieces: torn sheets with deep bites (even) and broad lumps (odd), and the ride's lapped edge
+  for (let i = 0; i < GROUND_SHAPES; i++)
+    out[`--gs${i}`] =
+      i % 2 === 0
+        ? jitterPolygonCss({ seed: 7700 + i * 17, tear: 3.5 + (i % 3) * 1.4, perSide: 15 })
+        : polygonCss({ seed: 7700 + i * 17, points: 96, roughness: 0.16, spikes: 0.05 }).replace(/(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%/g, (_, x: string, y: string) => `${(50 + (+x - 50) * 1.18).toFixed(1)}% ${(50 + (+y - 50) * 1.18).toFixed(1)}%`);
+  out['--glap'] = jitterPolygonCss({ seed: 7790, tear: 2.4, perSide: 15 });
   return out as CSSProperties;
 })();
 
@@ -363,22 +422,42 @@ function Bay({
   bg: PicKey;
   fg?: readonly PicKey[];
 }) {
-  const pic = PICS[bg];
+  // the third piece is the next stop's picture (the first stop's for the last), fetched by that stop anyway; the
+  // stops on the first screen keep to their own, so the first screen gains no bytes
+  const eager = seed < 12;
+  const next = eager ? bg : BGS[(BGS.indexOf(bg) + 1) % BGS.length]!;
   return (
     <div role="listitem" className={`rp-bay rph-${decade} ${className ?? ''}`} style={{ '--g': ground, '--seam': `var(--s${seed % SEAMS})` } as CSSProperties}>
       <span className="rph-ground" aria-hidden="true">
-        <img
-          className="rph-bg"
-          src={`${PIC}/${pic.id}-${pic.w}.webp`}
-          srcSet={`${PIC}/${pic.id}-${pic.w}.webp ${pic.w}w, ${PIC}/${pic.id}-${pic.big}.webp ${pic.big}w`}
-          sizes="(max-width: 899px) 100vw, 66vw"
-          width={pic.w}
-          height={pic.h}
-          alt=""
-          loading={seed < 12 ? undefined : 'lazy'}
-          decoding="async"
-          suppressHydrationWarning
-        />
+        {groundPieces(seed).map((g, j) => {
+          const p = PICS[j === 2 ? next : bg];
+          return (
+            <img
+              key={j}
+              className={`rph-bg${g.flip ? ' rph-bg-flip' : ''}`}
+              style={
+                {
+                  insetInlineStart: `${g.x}%`,
+                  insetBlockStart: `${g.y}%`,
+                  inlineSize: `${g.w}%`,
+                  blockSize: `${g.h}%`,
+                  objectPosition: g.pos,
+                  '--gr': `${g.rot}deg`,
+                  '--gc': `var(--gs${g.shape})`,
+                } as CSSProperties
+              }
+              src={`${PIC}/${p.id}-${p.w}.webp`}
+              srcSet={`${PIC}/${p.id}-${p.w}.webp ${p.w}w, ${PIC}/${p.id}-${p.big}.webp ${p.big}w`}
+              sizes="(max-width: 899px) 100vw, 66vw"
+              width={p.w}
+              height={p.h}
+              alt=""
+              loading={eager ? undefined : 'lazy'}
+              decoding="async"
+              suppressHydrationWarning
+            />
+          );
+        })}
         <Blobs seed={seed} />
       </span>
       <Rail seed={seed * 31} />

@@ -994,18 +994,41 @@
   --pp-weave: url('/rebar-rutabaga/collage/house/paper-weave-640.webp');
 }
 
-/* the ground: a toned picture under the lumps; it takes the stop's torn top in the list */
+/* the ground: toned pictures under the lumps; it takes the stop's torn top in the list. Where the pieces leave a gap
+   the stop's colour shows as a sheet of the decade's paper (pictures the slips already load), never as flat colour. */
 .rph-ground {
   overflow: clip;
+  background-image: var(--gpp);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
 }
+.rph-d60 > .rph-ground {
+  --gpp: var(--pp-textile);
+}
+.rph-d70 > .rph-ground {
+  --gpp: var(--pp-muster);
+}
+.rph-d90 > .rph-ground {
+  --gpp: var(--pp-sampler);
+}
+.rph-dnow > .rph-ground {
+  --gpp: var(--pp-weave);
+}
+/* The ground is a collage of three pieces (groundPieces in HousePage.tsx), never one full-bleed rectangle: each a
+   different size, hanging off a different side, leaning at its own angle and cut by its own torn or lumpy outline.
+   They never move. */
 .rph-bg {
   position: absolute;
-  inset: 0;
   display: block;
-  inline-size: 100%;
-  block-size: 100%;
   max-inline-size: none;
   object-fit: cover;
+  rotate: var(--gr);
+  clip-path: var(--gc);
+}
+.rph-bg-flip {
+  scale: -1 1;
 }
 .rph-blob::before {
   background-color: var(--bk);
@@ -1776,6 +1799,17 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
     padding: 0;
     overflow: visible;
     background: transparent;
+    isolation: auto;
+  }
+  /* On the ride each stop's ground laps 56px past both sides under its neighbours' words, cut by a torn edge, so two
+     stops never meet on a straight vertical line. The bays give up their own stacking context for this, and the
+     strip takes it, so every ground stays under every stop's content. */
+  html:not([data-jelly-motion='still']) .rph .rp-bays {
+    isolation: isolate;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-ground {
+    inset-inline: -56px;
+    clip-path: var(--glap);
   }
   html:not([data-jelly-motion='still']) .rph .rp-bay-intro {
     inline-size: var(--w-i);
@@ -2050,6 +2084,32 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
   }
   html[data-jelly-motion='still'] .rph .rp-intro {
     max-inline-size: 760px;
+  }
+  /* every other stop mirrors the columns, and the loads and pinned photographs sit off the grid by different
+     amounts, so the plates never stack in one column down the page */
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rp-year {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rp-load {
+    grid-area: 1 / 1;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rph-pinned {
+    grid-area: 2 / 3;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rph-world {
+    grid-area: 2 / 1;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n) > .rp-load {
+    translate: 34px 22px;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n + 1) > .rp-load {
+    translate: -12px 48px;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n + 2) > .rph-pinned {
+    translate: 46px 18px;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n) > .rph-pinned {
+    translate: -8px 40px;
   }
 }
 
