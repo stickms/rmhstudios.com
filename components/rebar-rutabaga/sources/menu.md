@@ -111,3 +111,35 @@ their source and the date they were read (2026-12-17). House facts, internal to 
 
 - Each caption (`menu.max.cap.*`) restates the title, maker and date of its picture from the museum or library record.
   The records, links and licences are in `public/rebar-rutabaga/collage/menu/CREDITS.md`, read 2026-12-17.
+- Second pass (2026-12-17), each read from its record on 2026-12-17:
+  - Manet, Boy Blowing Soap Bubbles, late 1868/early 1869: https://www.artic.edu/artworks/103108
+  - Redon, The Egg, 1885: https://www.artic.edu/artworks/106589
+  - Hokusai, Cranes on snow-covered pine, c. 1834: https://www.artic.edu/artworks/21720
+  - Hokusai, Under the Wave off Kanagawa, 1830/33: https://www.artic.edu/artworks/24645
+  - Hiroshige, Pocket watch, c. 1823: https://www.artic.edu/artworks/88628
+  - The Comet of 1811, published by T. Moon: https://www.artic.edu/artworks/89985
+  - Jupiter Great Red Spot, NASA/JPL PIA01370: https://images.nasa.gov/details/PIA01370
+  - Codfish, Allen & Ginter, 1889: https://www.metmuseum.org/art/collection/search/420105
+  - Herring, Knapp & Company for Duke, 1888: https://www.metmuseum.org/art/collection/search/423299
+  - Reindeer, Allen & Ginter, 1890: https://www.metmuseum.org/art/collection/search/421889
+  - Winslow Homer, Life-Size Black Bass, 1904: https://www.artic.edu/artworks/189152
+  - François Bonvin, Still Life with a Copper Pot and Ladle, 1879: https://www.artic.edu/artworks/197867
+  - Mucha, Zodiaque (La Plume), 1896–97: https://www.artic.edu/artworks/111986
+  - Toulouse-Lautrec, La revue blanche, 1895: https://www.artic.edu/artworks/13606
+  - W. W. Denslow, Chicago Times-Herald poster: https://www.loc.gov/pictures/item/93504469/
+  - Frans Snyders, Still Life with Dead Game, Fruits, and Vegetables in a Market, 1614: https://www.artic.edu/artworks/62042
+  - Hans Makart, Treasures of the Sea, c. 1870–75: https://www.artic.edu/artworks/39510
+  - Rembrandt, The Shell, 1650: https://www.artic.edu/artworks/29253
+  - Still Life with Eggs and a Leg of Mutton, France, 1780–90: https://www.artic.edu/artworks/111041
+  - Raphaelle Peale, Still Life—Strawberries, Nuts, &c., 1822: https://www.artic.edu/artworks/120154
+  - Landseer, Head of a Roebuck and Two Ptarmigan, c. 1830: https://www.artic.edu/artworks/71018
+  - Moon Jar, Korea, Joseon dynasty: https://www.artic.edu/artworks/158472
+  - Nautilus Shell Cup, c. 1600: https://www.artic.edu/artworks/61494
+  - Ostrich Cup, marked by John Spilman, 1590–91: https://www.artic.edu/artworks/198902
+  - Paperweights, France or Czech Republic, c. 1870: https://www.artic.edu/artworks/107288 (and its five neighbours
+    in CREDITS.md)
+
+## Notes on the page (house)
+
+- `menu.max.plateArrow` describes this page's own behaviour (pointing at or focusing a disc lights its label), not an
+  outside fact.

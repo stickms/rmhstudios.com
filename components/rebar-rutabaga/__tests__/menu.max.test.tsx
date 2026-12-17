@@ -30,7 +30,7 @@ const text = (html: string) =>
 const { MenuPage } = await import('../MenuPage');
 const { COURSE_IDS } = await import('@/lib/rebar-rutabaga/course-ids');
 const { COURSES } = await import('@/lib/rebar-rutabaga/menu');
-const { MENU_PALETTE, ratio } = await import('../menu-palette');
+const { MENU_PALETTE, ratio, shade } = await import('../menu-palette');
 
 const html = renderToString(createElement(MenuPage));
 const t = text(html);
@@ -106,5 +106,10 @@ describe('the maximalist menu', () => {
 
   it('holds 4.5:1 for every text pair on its palette', () => {
     for (const [fg, bg] of MENU_PALETTE.pairs) expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    // the papered fields, at the darkest pixel of their scans
+    for (const [fg, bg] of MENU_PALETTE.papered) {
+      expect(ratio(fg, shade(bg, MENU_PALETTE.paperFloor)), `${fg} on ${bg} under paper`).toBeGreaterThanOrEqual(4.5);
+    }
+    expect(Object.keys(MENU_PALETTE.colours).length).toBeGreaterThanOrEqual(16);
   });
 });

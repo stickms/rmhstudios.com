@@ -16,7 +16,7 @@ export function countJsxA11y() {
     { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 },
   );
   if (run.error || !run.stdout) throw new Error(`oxlint did not run: ${run.error?.message ?? run.stderr}`);
-  return JSON.parse(run.stdout).diagnostics.filter((d) => d.code.startsWith('jsx-a11y(')).length;
+  return JSON.parse(run.stdout).diagnostics.filter((d) => d.code?.startsWith('jsx-a11y(')).length;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
