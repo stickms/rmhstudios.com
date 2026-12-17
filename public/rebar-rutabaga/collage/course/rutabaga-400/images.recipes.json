@@ -1,0 +1,765 @@
+[
+  {
+    "id": "rutabaga-400-salt",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/salt.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.02,
+        "w": 0.82,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#ff2bd6"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3a0050",
+        "highlight": "#c8ff00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/salt",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-astrolabe",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/astrolabe.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 28,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#3a0050"
+        }
+      },
+      {
+        "op": "tritone",
+        "shadow": "#3a0050",
+        "mid": "#ff4d00",
+        "highlight": "#ffe7a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/astrolabe",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-ox",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/ox.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 6,
+        "keylineColor": "#00c2ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/ox",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-saltcellar",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/saltcellar.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.25,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/saltcellar",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-flare",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/flare.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 0.5,
+        "h": 0.95
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3a0050",
+        "highlight": "#c8ff00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/flare",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-calendar",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/calendar.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.3,
+        "y": 0.15,
+        "w": 0.35,
+        "h": 0.7
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "tritone",
+        "shadow": "#3a0050",
+        "mid": "#ff4d00",
+        "highlight": "#ffe7a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/calendar",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-museum",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/museum.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.25,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/museum",
+        "widths": [
+          400,
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-bg1",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/bg1.jpg",
+    "width": 1280,
+    "seed": 8,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "tritone",
+        "shadow": "#3a0050",
+        "mid": "#ff8a00",
+        "highlight": "#ffe7a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/bg1",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-bg2",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/bg2.jpg",
+    "width": 1280,
+    "seed": 9,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3a0050",
+        "highlight": "#2f5bff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/bg2",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-bg3",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/bg3.jpg",
+    "width": 1280,
+    "seed": 10,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      },
+      {
+        "op": "tritone",
+        "shadow": "#3a0050",
+        "mid": "#ffe600",
+        "highlight": "#ffe7a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/bg3",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-paper1",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/paper1.jpg",
+    "width": 1280,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.05,
+        "w": 0.8,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 70,
+        "white": 215,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/paper1",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-paper2",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/paper2.jpg",
+    "width": 1280,
+    "seed": 12,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 70,
+        "white": 215,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/paper2",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-scraper",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/scraper.jpg",
+    "width": 1280,
+    "seed": 13,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3a0050",
+        "highlight": "#ff8a00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/scraper",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-wasp",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/wasp.jpg",
+    "width": 1280,
+    "seed": 14,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "tritone",
+        "shadow": "#3a0050",
+        "mid": "#ff3b6b",
+        "highlight": "#ffe7a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/wasp",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-vanitas",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/vanitas.jpg",
+    "width": 1280,
+    "seed": 15,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "halftone",
+        "cells": 70,
+        "ink": "#3a0050",
+        "paper": "#ff3b6b",
+        "angle": 30
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/vanitas",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-picklejar",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/picklejar.jpg",
+    "width": 1280,
+    "seed": 16,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ff8a00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/picklejar",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-rockcrystal",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/rockcrystal.jpg",
+    "width": 1280,
+    "seed": 17,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.05,
+        "w": 0.8,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/rockcrystal",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-turnipdish",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/turnipdish.jpg",
+    "width": 1280,
+    "seed": 18,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#3a0050"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/turnipdish",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-globetable",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/globetable.jpg",
+    "width": 1280,
+    "seed": 19,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3a0050",
+        "highlight": "#00ffd5"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/globetable",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-candlestick",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/candlestick.jpg",
+    "width": 1280,
+    "seed": 20,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#ffe7a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/candlestick",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-tureen",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/tureen.jpg",
+    "width": 1280,
+    "seed": 21,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/tureen",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rutabaga-400-digger",
+    "source": "public/rebar-rutabaga/collage/course/rutabaga-400/digger.jpg",
+    "width": 1280,
+    "seed": 22,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "duotone",
+        "shadow": "#ffe600",
+        "highlight": "#ffe7a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rutabaga-400/digger",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  }
+]

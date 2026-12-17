@@ -1,0 +1,51 @@
+/**
+ * The chrome's (nav, menu overlay, footer) pictures, as built by `pnpm shelf:build --recipe public/rebar-rutabaga/collage/chrome/images.recipes.json`:
+ * each name's small width, its height at that width, and its large width. Files are `<name>-<width>.webp` in
+ * `public/rebar-rutabaga/collage/chrome/`. Keep in step with the recipes when a picture is added or recropped.
+ */
+export const CHROME_PICS = {
+  'lamp': [180, 225, 360],
+  'radiolaria': [180, 180, 360],
+  'kochi-fish': [180, 101, 360],
+  'alabastron': [180, 450, 360],
+  'foundry': [180, 135, 360],
+  'heart': [180, 180, 360],
+  'decanter': [180, 135, 360],
+  'turtle-bell': [180, 113, 360],
+  'map-1866': [180, 180, 360],
+  'rutabaga': [180, 180, 360],
+  'cloud': [180, 120, 360],
+  'green-beetle': [180, 135, 360],
+  'pearl-tray': [180, 90, 360],
+  'stag-beetle': [180, 180, 360],
+  'crab-nebula': [180, 180, 360],
+  'bg-herring-net': [640, 360, 1280],
+  'bg-rainy-paris': [640, 480, 1280],
+  'bg-harbor': [640, 480, 1280],
+  'bg-spring-rain': [640, 213, 1280],
+  'bg-comet-1811': [360, 180, 720],
+  'paper-sketches': [480, 360, 960],
+  'paper-snails': [480, 360, 960],
+  'paper-butterfly': [480, 360, 960],
+  'paper-sheet-music': [480, 360, 960],
+  'pocket-watch': [180, 180, 360],
+  'compass-quilt': [180, 180, 360],
+  'friendship-quilt': [180, 180, 360],
+  'seven-sleepers': [180, 199, 360],
+  'umbrella': [180, 540, 360],
+  'ace-spades': [180, 240, 360],
+  'scale': [180, 45, 360],
+  'barometer': [180, 540, 360],
+  'compass-sundial': [180, 180, 360],
+  'teapot': [180, 135, 360],
+  'door-key': [180, 540, 360],
+  'lighthouse-clock': [180, 270, 360],
+  'snail': [180, 120, 360],
+  'frog-pendant': [180, 120, 360],
+  'owl': [180, 270, 360],
+  'moon-jar': [180, 180, 360],
+  'frog-vessel': [180, 180, 360],
+  'coin-athena': [180, 180, 360],
+} as const satisfies Record<string, readonly [number, number, number]>;
+
+export type ChromePic = keyof typeof CHROME_PICS;

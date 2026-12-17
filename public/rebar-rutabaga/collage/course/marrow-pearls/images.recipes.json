@@ -1,0 +1,768 @@
+[
+  {
+    "id": "marrow-pearls-lingon",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/lingon.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#c6ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/lingon",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-flayed",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/flayed.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.6,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "duotone",
+        "shadow": "#4a0010",
+        "highlight": "#00c7b7"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/flayed",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-lingonstudy",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/lingonstudy.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.25,
+        "y": 0.05,
+        "w": 0.5,
+        "h": 0.6
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2b0a6b",
+        "mid": "#e3122f",
+        "highlight": "#fff4d1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/lingonstudy",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-jujube",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/jujube.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#4a0010"
+        }
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/jujube",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-skeletons",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/skeletons.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.6,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b0a6b",
+        "highlight": "#c6ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/skeletons",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-mars",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/mars.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.35,
+        "y": 0,
+        "w": 0.4,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a0010",
+        "mid": "#e3122f",
+        "highlight": "#ff8a00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/mars",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-museum",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/museum.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/museum",
+        "widths": [
+          400,
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-bg1",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/bg1.jpg",
+    "width": 1280,
+    "seed": 8,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.03,
+        "w": 0.9,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2b0a6b",
+        "mid": "#ff00a8",
+        "highlight": "#fff4d1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/bg1",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-bg2",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/bg2.jpg",
+    "width": 1280,
+    "seed": 9,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b0a6b",
+        "highlight": "#00e6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/bg2",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-bg3",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/bg3.jpg",
+    "width": 1280,
+    "seed": 10,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2b0a6b",
+        "mid": "#ffe100",
+        "highlight": "#fff4d1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/bg3",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-paper1",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/paper1.jpg",
+    "width": 1280,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 70,
+        "white": 215,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/paper1",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-paper2",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/paper2.jpg",
+    "width": 1280,
+    "seed": 12,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.1,
+        "w": 0.42,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 70,
+        "white": 215,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/paper2",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-skull",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/skull.jpg",
+    "width": 1280,
+    "seed": 13,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b0a6b",
+        "highlight": "#ff00a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/skull",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-cowamulet",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/cowamulet.jpg",
+    "width": 1280,
+    "seed": 14,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ff00a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/cowamulet",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-bonecarving",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/bonecarving.jpg",
+    "width": 1280,
+    "seed": 15,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#2b0a6b"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/bonecarving",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-dragonjar",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/dragonjar.jpg",
+    "width": 1280,
+    "seed": 16,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b0a6b",
+        "highlight": "#7bff6b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/dragonjar",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-redring",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/redring.jpg",
+    "width": 1280,
+    "seed": 17,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#fff4d1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/redring",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-marrowspoon",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/marrowspoon.jpg",
+    "width": 1280,
+    "seed": 18,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/marrowspoon",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-berrybowl",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/berrybowl.jpg",
+    "width": 1280,
+    "seed": 19,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ff00a8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/berrybowl",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-cherrygirl",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/cherrygirl.jpg",
+    "width": 1280,
+    "seed": 20,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2b0a6b",
+        "mid": "#3d5cff",
+        "highlight": "#fff4d1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/cherrygirl",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-cowcalf",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/cowcalf.jpg",
+    "width": 1280,
+    "seed": 21,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.1,
+        "w": 0.9,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "halftone",
+        "cells": 70,
+        "ink": "#2b0a6b",
+        "paper": "#3d5cff",
+        "angle": 30
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/cowcalf",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "marrow-pearls-bracelet",
+    "source": "public/rebar-rutabaga/collage/course/marrow-pearls/bracelet.jpg",
+    "width": 1280,
+    "seed": 22,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#2b0a6b"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/marrow-pearls/bracelet",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  }
+]

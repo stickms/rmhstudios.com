@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Rebar & Rutabaga: the shell. The site scheme "blackened steel, one candle" is declared here once, as tokens on
-   `.rr-root` (docs/superpowers/specs/2026-12-07-rebar-site-scheme.md). Every page reads them; a page may vary its
-   layout, its figure, the weight of the display face and one tint, never the ground, the accents, the faces, the card
-   or the focus ring.
+   Rebar & Rutabaga: the shell. The tokens on `.rr-root`. Since the maximalist redesign (owner, 2026-12-17;
+   docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md) every page brings its own clashing palette
+   and faces in its own sheet; the steel tokens below stay because page sheets still read them, and the chrome's own
+   palette (`--rr-c-*`: nav strip, scrapbook menu, stamped footer, splash wipe) is declared here beside them.
 
    Dark only; it ignores the main site's Day and Night editions. Every rule is scoped under `.rr-root`.
    Type: Besley (display, a weight per page), Alegreya (reading), DM Mono (readouts), UnifrakturMaguntia for the
@@ -13,6 +13,12 @@
      violet #c6a8ea on steel  8.93 / plate  8.02     edge   #77707f on steel 3.86 / plate 3.47 (control boundaries)
      steel on ink 14.80, steel on violet 8.93         candle #f2a24a is drawn light, never UI
      card #eeebf2: card ink #1a1714 15.13, card muted #5a544b 6.35, deep violet #5e2f86 7.99, card rule #837d8a 3.38
+
+   The chrome (measured in __tests__/site-scheme.test.ts):
+     aubergine #1c0430 on acid #d7ff1f 16.42, on lemon #fff36b 16.48, on cyan #00e0ff 11.81, on candy #ff9ad1 9.73,
+       on tangerine #ff7a00 7.24, on lilac #b46bff 5.85, on hot #ff1f8f 5.27
+     white #ffffff on cobalt #1238ff 6.92; lemon, acid and cyan on aubergine as above
+     focus: aubergine on the light fields, lemon on aubergine and cobalt
    ========================================================================== */
 
 /* The document behind the page, so an overscroll bounce or a short page shows the steel, not the site's paper.
@@ -42,6 +48,30 @@ html:has(.rr-root) body {
   --rr-card-rule: #837d8a;
   /* light, never UI */
   --rr-candle: #f2a24a;
+
+  /* the chrome's own clashing palette (nav strip, scrapbook menu, stamped footer) */
+  --rr-c-ground: #1c0430;
+  --rr-c-acid: #d7ff1f;
+  --rr-c-lemon: #fff36b;
+  --rr-c-cyan: #00e0ff;
+  --rr-c-candy: #ff9ad1;
+  --rr-c-tang: #ff7a00;
+  --rr-c-lilac: #b46bff;
+  --rr-c-hot: #ff1f8f;
+  --rr-c-cobalt: #1238ff;
+  --rr-c-white: #ffffff;
+  /* Second pass (owner, 2026-12-17: "even more colors"): six more that clash with the nine above. */
+  --rr-c-mint: #4dffb8;
+  --rr-c-peach: #ffb48a;
+  --rr-c-mustard: #e3b505;
+  --rr-c-violet: #6a00ff;
+  --rr-c-forest: #0d5c2c;
+  --rr-c-scarlet: #ff2d1f;
+  --rr-shout: 'Bagel Fat One', 'Besley', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  /* a hand-drawn underline: one wobbling stroke, never a ruled line (stretched under a link with background-size) */
+  --rr-wobble-underline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5L8 5L16 5L24 5L32 5L40 5L48 6L56 6L64 6L72 6L80 6L88 5L96 5L104 5L112 5L120 5L128 5L136 6L144 5L152 5L160 5L168 4L176 4L184 3L192 3L200 3L208 3L216 4L224 4L232 4L240 4L248 4L256 4L264 4L272 4L280 4L288 4L296 5L304 5L312 4L320 5L328 5L336 5L344 5L352 5L360 5L368 5L376 5L384 5L392 5L400 5' fill='none' stroke='black' stroke-width='2.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  /* the ribbed rule redrawn by hand: a wandering bar with uneven ribs */
+  --rr-wobble-rule: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 12' preserveAspectRatio='none'%3E%3Cpath d='M0 8L20 8L40 8L60 7L80 7L100 7L120 8L140 8L160 8L180 8L200 8L220 8L240 8L260 8L280 8L300 7L320 7L340 7L360 8L380 8L400 8L420 8L440 8L460 8L480 8L500 8L520 8L540 8L560 8L580 8L600 8L620 8L640 8L660 8L680 8L700 8L720 8L740 8L760 8L780 8L800 8M3 12L6 8L8 1M17 12L19 7L22 2M30 12L34 6L35 2M45 12L48 6L50 1M56 12L60 7L61 2M71 12L74 6L76 2M81 12L84 6L86 1M98 12L100 6L103 3M109 12L112 8L114 1M121 12L123 8L126 2M137 12L140 8L142 2M147 12L150 7L152 1M163 12L166 6L168 3M175 12L178 8L180 1M185 12L189 7L190 3M194 12L197 8L199 1M208 12L210 6L213 2M221 12L224 8L226 0M236 12L240 7L241 2M252 12L256 7L257 3M267 12L270 6L272 1M280 12L282 7L285 2M290 12L292 7L295 2M304 12L307 6L309 1M321 12L324 7L326 2M330 12L334 8L335 2M340 12L343 7L345 0M352 12L356 7L357 2M361 12L365 6L366 2M377 12L379 7L382 0M389 12L392 7L394 2M400 12L403 8L405 2M413 12L416 6L418 2M427 12L429 6L432 1M439 12L442 8L444 2M455 12L459 7L460 0M465 12L467 6L470 3M478 12L480 8L483 2M489 12L493 8L494 3M499 12L502 8L504 1M510 12L514 6L515 2M523 12L526 6L528 2M539 12L542 7L544 2M551 12L554 6L556 0M563 12L566 6L568 2M576 12L579 7L581 2M588 12L591 7L593 2M602 12L605 6L607 2M611 12L614 7L616 0M621 12L625 6L626 2M633 12L635 6L638 3M645 12L647 7L650 2M660 12L663 6L665 1M676 12L680 7L681 0M691 12L694 7L696 0M704 12L708 7L709 1M715 12L719 6L720 2M730 12L733 6L735 1M747 12L749 8L752 1M761 12L764 7L766 2M777 12L780 7L782 0M788 12L792 7L793 3' fill='none' stroke='%23ece6da' stroke-opacity='.45' stroke-width='1.2' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
 
   --rr-display: 'Besley', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Naskh Arabic', serif;
   --rr-serif: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
@@ -132,4 +162,20 @@ html:has(.rr-root) body {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
+}
+
+/* A page band well off screen holds its animations (motion/useOffscreenPause.ts: it costs most of a scroll's frame
+   budget to tick 260 animations nobody can see). The band moves again 300px before it shows. */
+.rr-root [data-rr-off],
+.rr-root [data-rr-off] *,
+.rr-root [data-rr-off] *::before,
+.rr-root [data-rr-off] *::after {
+  animation-play-state: paused !important;
+}
+
+/* Text set along an SVG path follows the path from its start. The paths are all drawn left to right, so in an rtl page
+   the words would start at the path's far end and run off it (the curved text vanished in Arabic). Arabic set on the
+   path still reads right to left within its own run. */
+.rr-root svg:has(textPath) {
+  direction: ltr;
 }

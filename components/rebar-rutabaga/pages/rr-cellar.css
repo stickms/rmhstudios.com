@@ -1,438 +1,2242 @@
 /* ==========================================================================
-   /rebar-rutabaga/cellar: a descent, 0.0 to 3.2 m. The site scheme; the steel deepens to violet-black #0e0c12 at the
-   oil store (ink 15.65:1, muted 7.44:1, violet 9.44:1 there). The candle paints only the lit bottle dots.
-   Display: Besley, wine names at 500 italic, heads at 500. Depth numerals: DM Mono, tabular. Body: Alegreya.
+   /rebar-rutabaga/cellar, maximalist (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md,
+   "Cellar"). A descent from the hall's slab to the oil store 3.2 m down, through Göteborg's fill, clay and groundwater,
+   crossed with geological sections, fossils, caves, a mine shaft and Haeckel's deep sea.
+
+   Palette (lib/rebar-rutabaga/cellar-strata.ts, every text pair measured there and held to 4.5:1 by
+   cellar.max.test.tsx): ochre #eaa31b, rust #a5340e, umber ink #2a1204, cream #fff1cc and a cobalt clash #2440d8 at
+   the slab; clay lilac #b9a6d6, plum #5a1a6e and petrol #0a5a68 in the clay; neon cyan #1ae9ff, magenta #ff2bd1 and
+   acid green #b9ff1f on black-violet #12061f at the store. Text always sits on a flat torn field (`.rc-field`), never
+   on a picture, a band or a bubble.
+
+   Faces (app/fonts/rr-cellar.css): Pirata One for the title and heads, Rubik Glitch for the stamped depth labels and
+   the deep numerals, Nabla (a COLRv1 colour face) for the gauge readout and the store's count. Each stack ends in
+   Alegreya, which carries every word a reader must parse: body, prices, the racks.
+
+   Shapes: no straight rule, no rounded box, no circle. Strata are bands with wandering edges, fields are torn polygons,
+   pictures are cut-outs or blob-masked, bubbles and specks are lumps, the gauge is a wobbling stroke, underlines are a
+   hand-drawn mask.
+
+   Motion, all gated off under Still (html[data-jelly-motion='still']) and the scroll part under @supports: at rest the
+   strata sway, bubbles rise, creatures drift, pulse, spin and swim, the deep lights glow, captions bob, the deep
+   numerals flicker; on scroll the title's words sink, pictures ride three parallax depths, racks slide in from
+   alternating sides and layer cards swing in. CellarPage.tsx adds the gauge (one loop, `--pd`, and `--lit`, which
+   lights the bottle field from the top).
+   Cost: transforms and opacity on small elements, one mask-position on the bottle field, no filters.
    ========================================================================== */
 
 .rp-p-cellar {
-  --p-rule: var(--rr-rule);
-  --p: 0;
+  --c-ochre: #eaa31b;
+  --c-rust: #a5340e;
+  --c-umber: #2a1204;
+  --c-cream: #fff1cc;
+  --c-cobalt: #2440d8;
+  --c-clay: #b9a6d6;
+  --c-plum: #5a1a6e;
+  --c-petrol: #0a5a68;
+  --c-night: #12061f;
+  --c-deep: #24093d;
+  --c-cyan: #1ae9ff;
+  --c-magenta: #ff2bd1;
+  --c-acid: #b9ff1f;
+
+  --c-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
+  --c-pirata: 'Pirata One', var(--c-body);
+  --c-glitch: 'Rubik Glitch', var(--c-body);
+  --c-nabla: 'Nabla', var(--c-body);
+
+  --p-bg: var(--c-night);
+  --p-ink: var(--c-cream);
+  --p-muted: var(--c-cream);
+  --p-accent: var(--c-acid);
+  --p-focus: var(--c-acid);
+  --p-display: var(--c-pirata);
+  --p-body: var(--c-body);
+  --p-mono: var(--c-body);
+  --p-gutter: clamp(12px, 3.4vw, 48px);
+  --f: var(--c-cream);
+  --pd: 0;
   --lit: 1;
-  font-size: 19px;
-  background: linear-gradient(180deg, var(--rr-steel) 0%, #120f19 45%, #0e0c12 100%);
+
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
+  background: var(--c-night);
+  color: var(--c-cream);
+  font-family: var(--c-body);
+  font-size: 18px;
+  line-height: 1.5;
 }
-.rp-p-cellar .rp-depth {
-  font-family: var(--p-mono);
-  font-size: 13px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-  font-variant-numeric: tabular-nums;
-  margin-block-end: 18px;
+.rp-p-cellar ::selection {
+  background: var(--c-acid);
+  color: var(--c-night);
 }
-.rp-title {
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: clamp(40px, 5.6vw, 84px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  margin-block: 0 22px;
+.rp-p-cellar :focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
 }
-.rp-h2 {
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: var(--rr-fs-h2);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-  margin-block-end: 16px;
+/* On the light fields the ring is umber; on the dark ones acid. */
+.rp-p-cellar :where(.rc-hero-text, .rc-racks, .rc-layer-crust, .rc-layer-clay, .rc-layer-fill, .rc-cap) {
+  --p-focus: var(--c-umber);
 }
-.rp-p-cellar .rp-lede,
-.rp-p-cellar .rp-body {
-  max-inline-size: 58ch;
-  font-size: 20px;
-}
-.rp-p-cellar .rp-lede {
-  color: var(--p-ink);
-}
-.rp-p-cellar .rp-body + .rp-body {
-  margin-block-start: 1em;
+[lang='ar'] .rp-p-cellar :where(h1, h2, h3, .rc-depth, .rc-layer-kicker) {
+  letter-spacing: 0;
 }
 
-/* ── the gauge ──────────────────────────────────────────────────────── */
+/* ── fields: flat torn colour behind text ───────────────────────────── */
+
+.rc-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--f);
+  pointer-events: none;
+}
+
+/* a hand-drawn underline for links: a wobbling stroke as a mask, in the text's own colour */
+.rr-root .rp-p-cellar .rp-rack-course a,
+.rp-p-cellar .rp-rack-course a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-block: 6px 10px;
+  color: var(--c-umber);
+  font-family: var(--c-pirata);
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.05;
+}
+.rp-p-cellar .rp-rack-course a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 2px;
+  block-size: 7px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M0 5L6 4.2L12 5.6L19 4.4L25 6L31 4.8L38 5.4L44 3.9L51 5.2L57 6.1L63 4.6L70 5.5L76 4.1L83 5.8L89 4.7L95 5.3L100 4.4' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+.rp-p-cellar .rp-rack-course a:hover::after {
+  block-size: 10px;
+}
+
+/* ── sections, their ground and their collage ───────────────────────── */
 
 .rp-cel-wrap {
   display: block;
 }
+.rp-cel-body {
+  min-inline-size: 0;
+}
+.rc-sec {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.rc-back {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+.rc-strata {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.rc-band {
+  stroke: none;
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+}
+.rc-f-ochre {
+  fill: var(--c-ochre);
+}
+.rc-f-rust {
+  fill: var(--c-rust);
+}
+.rc-f-umber {
+  fill: #4a220c;
+}
+.rc-f-cream {
+  fill: var(--c-cream);
+}
+.rc-f-cobalt {
+  fill: var(--c-cobalt);
+}
+.rc-f-clay {
+  fill: var(--c-clay);
+}
+.rc-f-plum {
+  fill: var(--c-plum);
+}
+.rc-f-petrol {
+  fill: var(--c-petrol);
+}
+.rc-f-night {
+  fill: var(--c-night);
+}
+.rc-f-deep {
+  fill: var(--c-deep);
+}
+.rc-f-cyan {
+  fill: var(--c-cyan);
+}
+.rc-f-magenta {
+  fill: var(--c-magenta);
+}
+.rc-f-acid {
+  fill: var(--c-acid);
+}
+
+.rc-bubbles {
+  position: absolute;
+  inset: 0;
+}
+.rc-bubble {
+  position: absolute;
+  background: rgb(255 241 204 / 0.5);
+}
+.rc-bubbles-cold .rc-bubble {
+  background: rgb(26 233 255 / 0.45);
+}
+.rc-bubbles-cold .rc-bubble:nth-child(3n) {
+  background: rgb(185 255 31 / 0.5);
+}
+.rc-bubbles-cold .rc-bubble:nth-child(4n + 1) {
+  background: rgb(255 43 209 / 0.45);
+}
+
+.rc-deep-n {
+  position: absolute;
+  inset-inline-end: 2%;
+  inset-block-start: 30%;
+  font-family: var(--c-glitch);
+  font-size: clamp(120px, 22vw, 340px);
+  line-height: 0.8;
+  color: var(--c-magenta);
+  opacity: 0.85;
+}
+.rc-deep-n-top {
+  inset-block-start: auto;
+  inset-block-end: 4%;
+  inset-inline-end: auto;
+  inset-inline-start: 1%;
+  color: var(--c-cobalt);
+}
+
+.rc-collage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.rc-front {
+  position: relative;
+  padding: clamp(24px, 4vw, 56px) var(--p-gutter) clamp(56px, 8vw, 120px);
+}
+
+/* ── pictures and captions ──────────────────────────────────────────── */
+
+.rc-pic {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+.rc-pic-move {
+  position: relative;
+  display: block;
+}
+.rc-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rc-cap {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  display: block;
+  inline-size: max-content;
+  max-inline-size: min(28ch, 60vw);
+  margin-block-start: -10px;
+  margin-inline-start: 8%;
+  padding: 6px 10px 7px;
+  --f: var(--c-cream);
+  color: var(--c-umber);
+  font-size: 14px;
+  line-height: 1.3;
+  rotate: -1.2deg;
+}
+.rc-pic:nth-of-type(2n) .rc-cap {
+  rotate: 1.6deg;
+  margin-inline-start: 22%;
+}
+.rc-water .rc-cap,
+.rc-down .rc-cap {
+  --f: var(--c-cyan);
+  color: var(--c-night);
+}
+.rc-down .rc-pic:nth-of-type(3n) .rc-cap {
+  --f: var(--c-acid);
+}
+.rc-water .rc-pic:nth-of-type(2n) .rc-cap {
+  --f: var(--c-clay);
+  color: var(--c-umber);
+}
+/* the deep lights: a lumpy glow behind a creature */
+.rc-glow .rc-pic-move::before {
+  content: '';
+  position: absolute;
+  inset: -12%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(26 233 255 / 0.55), rgb(255 43 209 / 0.25) 60%, transparent);
+  clip-path: polygon(50% 0%, 63% 9%, 79% 4%, 84% 19%, 99% 27%, 91% 42%, 100% 57%, 87% 66%, 90% 84%, 72% 86%, 60% 100%, 47% 90%, 31% 98%, 24% 83%, 6% 80%, 11% 63%, 0% 49%, 10% 37%, 3% 20%, 20% 15%, 28% 2%, 40% 9%);
+}
+
+/* positions, wide screens (the phone overrides below) */
+.rc-p-hamngatan {
+  inset-inline-start: 50%;
+  inset-block-start: 60%;
+  inline-size: 30%;
+  rotate: 3deg;
+}
+.rc-p-headframe {
+  inset-inline-start: 1%;
+  inset-block-start: 74%;
+  inline-size: 30%;
+}
+.rc-p-grapes {
+  inset-inline-start: 88%;
+  inset-block-start: 56%;
+  inline-size: 11%;
+  rotate: -5deg;
+}
+.rc-p-nautilus {
+  inset-inline-start: 40%;
+  inset-block-start: 4%;
+  inline-size: 11%;
+}
+.rc-p-whitescave {
+  inset-inline-start: -2%;
+  inset-block-start: 15%;
+  inline-size: 16%;
+  rotate: -4deg;
+}
+.rc-p-ammonite {
+  inset-inline-start: 84%;
+  inset-block-start: 28%;
+  inline-size: 17%;
+}
+.rc-p-trilobite {
+  inset-inline-start: 1%;
+  inset-block-start: 44%;
+  inline-size: 9%;
+  rotate: 12deg;
+}
+.rc-p-crystal {
+  inset-inline-start: 89%;
+  inset-block-start: 56%;
+  inline-size: 9%;
+}
+.rc-p-mammoth {
+  inset-inline-start: -3%;
+  inset-block-start: 70%;
+  inline-size: 17%;
+  rotate: 3deg;
+}
+.rc-p-trilobite2 {
+  inset-inline-start: 88%;
+  inset-block-start: 84%;
+  inline-size: 8%;
+  rotate: -18deg;
+}
+.rc-p-bothnia {
+  inset-inline-start: 62%;
+  inset-block-start: 2%;
+  inline-size: 36%;
+  rotate: 2deg;
+}
+.rc-p-medusa {
+  inset-inline-start: 74%;
+  inset-block-start: 36%;
+  inline-size: 17%;
+}
+.rc-p-siphon {
+  inset-inline-start: 0%;
+  inset-block-start: 58%;
+  inline-size: 16%;
+}
+.rc-p-ophio {
+  inset-inline-start: 46%;
+  inset-block-start: 62%;
+  inline-size: 16%;
+}
+.rc-p-aurora {
+  inset-inline-start: 34%;
+  inset-block-start: 0%;
+  inline-size: 52%;
+  rotate: -2deg;
+}
+.rc-p-tracho {
+  inset-inline-start: 86%;
+  inset-block-start: 12%;
+  inline-size: 14%;
+}
+.rc-p-radiolaria {
+  inset-inline-start: 0%;
+  inset-block-start: 44%;
+  inline-size: 13%;
+}
+.rc-p-ascidia {
+  inset-inline-start: 54%;
+  inset-block-start: 74%;
+  inline-size: 17%;
+}
+.rc-p-boxfish {
+  inset-inline-start: 86%;
+  inset-block-start: 64%;
+  inline-size: 14%;
+}
+.rc-p-ceratias {
+  inset-inline-start: 2%;
+  inset-block-start: 86%;
+  inline-size: 24%;
+}
+.rc-p-caulophryne {
+  inset-inline-start: 36%;
+  inset-block-start: 88%;
+  inline-size: 12%;
+}
+
+/* ── depth lines, layers and asides ─────────────────────────────────── */
+
+.rp-p-cellar .rc-depth {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin-block: 0 18px;
+  padding: 8px 16px 9px;
+  --f: var(--c-umber);
+  color: var(--c-ochre);
+  font-family: var(--c-glitch);
+  font-size: clamp(16px, 1.6vw, 22px);
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  rotate: -1.5deg;
+}
+.rc-layer {
+  position: relative;
+  isolation: isolate;
+  inline-size: min(420px, 100%);
+  padding: 18px 22px 20px;
+  --f: var(--c-cream);
+  color: var(--c-umber);
+}
+.rc-layer-kicker {
+  font-family: var(--c-glitch);
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.rc-layer-name {
+  margin-block: 4px 8px;
+  font-family: var(--c-pirata);
+  font-weight: 400;
+  font-size: clamp(26px, 2.6vw, 36px);
+  line-height: 1;
+}
+.rc-layer-fact {
+  font-size: 17px;
+  line-height: 1.45;
+}
+.rc-layer-fill {
+  margin-block: 24px 0;
+  margin-inline: calc(var(--p-gutter) + 32%) var(--p-gutter);
+  rotate: 1.5deg;
+}
+.rc-layer-crust {
+  margin-inline-start: auto;
+  margin-block: -40px 36px;
+  --f: var(--c-ochre);
+  rotate: -2deg;
+}
+.rc-layer-clay {
+  margin-block: 40px 0;
+  margin-inline-start: 14%;
+  --f: var(--c-clay);
+  rotate: 1.4deg;
+}
+.rc-layer-water {
+  margin-inline-start: auto;
+  margin-block: -30px 0;
+  --f: var(--c-petrol);
+  color: var(--c-cream);
+  rotate: 2.4deg;
+}
+.rc-layer-store {
+  margin-block-start: 28px;
+  --f: var(--c-cyan);
+  color: var(--c-night);
+  rotate: -1.4deg;
+}
+.rc-layer-rock {
+  --f: var(--c-acid);
+  color: var(--c-night);
+  rotate: 1.2deg;
+}
+.rc-aside {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 36ch;
+  padding: 12px 16px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.rc-aside-shells {
+  margin-block-start: -20px;
+  margin-inline-start: auto;
+  --f: var(--c-plum);
+  color: var(--c-cream);
+  rotate: -2deg;
+}
+.rc-aside-rule {
+  margin-block-start: 22px;
+  margin-inline-start: 6%;
+  --f: var(--c-magenta);
+  color: var(--c-night);
+  rotate: -1.8deg;
+}
+.rc-aside-shore {
+  margin-block-start: 14px;
+  margin-inline-start: 30%;
+  --f: var(--c-acid);
+  color: var(--c-night);
+  rotate: 1.6deg;
+}
+
+/* ── the gauge (added by script) ────────────────────────────────────── */
+
 .rp-gauge {
   display: none;
 }
-/* The gauge belongs to the descent: a sticky column inside the wrap, so it scrolls away with the last section and never
-   prints over the closing line or the footer. */
+/* The gauge belongs to the descent: a sticky column inside the wrap, so it scrolls away with the last section. */
 .rp-p-cellar[data-live='true'] .rp-cel-wrap {
   display: grid;
   grid-template-columns: 84px minmax(0, 1fr);
 }
 .rp-p-cellar[data-live='true'] .rp-gauge {
-  display: block;
   position: sticky;
   z-index: 5;
-  inset-block-start: calc(var(--rrx-nav-h, 56px) + 24px);
+  inset-block-start: calc(var(--rrx-nav-h, 56px) + 16px);
   align-self: start;
-  block-size: calc(100svh - var(--rrx-nav-h, 56px) - 48px);
+  display: block;
+  block-size: calc(100svh - var(--rrx-nav-h, 56px) - 32px);
   inline-size: 84px;
   pointer-events: none;
 }
-.rp-gauge-ruler {
-  position: absolute;
-  inset-block: 8px 84px;
-  inset-inline-start: 14px;
-  inline-size: 62px;
-  border-inline-start: 2px solid var(--p-ink);
-}
-.rp-gauge-ruler::before {
+.rc-gauge::before {
   content: '';
   position: absolute;
-  inset: 0;
-  inline-size: 14px;
-  background: linear-gradient(180deg, rgb(236 230 218 / 0.6) 1px, transparent 1px) 0 0 / 14px calc(100% / 32) repeat-y;
+  inset: 0 4px;
+  z-index: -1;
+  background: var(--c-night);
+  clip-path: polygon(8% 0%, 40% 1%, 72% 0%, 96% 2%, 92% 14%, 98% 28%, 93% 42%, 99% 57%, 94% 71%, 98% 86%, 95% 100%, 60% 98%, 28% 100%, 4% 99%, 7% 85%, 1% 70%, 6% 56%, 2% 41%, 7% 27%, 1% 13%);
+}
+.rp-gauge-ruler {
+  position: absolute;
+  inset-block: 14px 112px;
+  inset-inline-start: 12px;
+  inline-size: 64px;
+}
+.rc-gauge-svg {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 40px;
+  block-size: 100%;
+  overflow: visible;
+}
+.rc-gauge-spine,
+.rc-gauge-ticks {
+  fill: none;
+  stroke: var(--c-cream);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.rc-gauge-ticks {
+  stroke: var(--c-cyan);
+  stroke-width: 1.5;
+}
+[dir='rtl'] .rc-gauge-svg {
+  scale: -1 1;
 }
 .rp-gauge-n {
   position: absolute;
-  inset-inline-start: 22px;
+  inset-inline-start: 34px;
   translate: 0 -50%;
-  font-family: var(--p-mono);
   font-size: 12px;
-  color: var(--p-muted);
+  color: var(--c-cream);
   font-variant-numeric: tabular-nums;
 }
-.rp-gauge-mark {
+.rc-gauge-bob {
   position: absolute;
-  inset-inline-start: -2px;
-  inset-block-start: calc(var(--p) * 100%);
-  inline-size: 18px;
-  block-size: 2px;
-  background: var(--p-ink);
-  box-shadow: 0 0 0 1px var(--rr-steel);
+  inset-inline-start: -8px;
+  inset-block-start: calc(var(--pd) * 100%);
+  inline-size: 28px;
+  block-size: 28px;
+  translate: 0 -50%;
   z-index: 2;
+}
+.rc-gauge-bob svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.rc-gauge-bob path {
+  fill: var(--c-magenta);
+  stroke: var(--c-cream);
+  stroke-width: 2;
 }
 .rp-gauge-read {
   position: absolute;
-  inset-block-end: 0;
-  inset-inline-start: 14px;
+  inset-block-end: 10px;
+  inset-inline-start: 12px;
   display: grid;
-  gap: 2px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  color: var(--p-ink);
+  gap: 0;
+  color: var(--c-acid);
   font-variant-numeric: tabular-nums;
 }
+.rc-gauge-k {
+  font-size: 11px;
+  color: var(--c-cream);
+}
 .rp-gauge-read b {
-  font-weight: 500;
-  font-size: 18px;
-  color: var(--p-ink);
+  font-family: var(--c-nabla);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.1;
 }
 
-/* ── hero: the slab and the vault ───────────────────────────────────── */
+/* ── the hero: the slab, the title, the vault ───────────────────────── */
 
-.rp-cel-hero {
+.rc-hero {
+  padding-block-end: clamp(260px, 26vw, 380px);
+}
+.rp-p-cellar .rc-slab {
   position: relative;
-  padding-block-end: clamp(40px, 6vw, 88px);
-}
-.rp-slab {
+  isolation: isolate;
   display: flex;
   align-items: flex-end;
-  padding: 8px var(--p-gutter);
-  min-block-size: 72px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-ink);
-  text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+  min-block-size: 92px;
+  padding: 10px var(--p-gutter) 22px;
+}
+.rc-slab-ground {
+  position: absolute;
+  inset: 0 0 -6px;
+  z-index: -1;
   background:
-    linear-gradient(180deg, rgb(22 18 32 / 0.2), rgb(22 18 32 / 0.55)),
-    url('/images/rebar-rutabaga/cellar-slab-512.webp') 0 0 / 256px 256px;
-  border-block-end: 3px solid #0e0c12;
-  box-shadow: 0 12px 24px rgb(0 0 0 / 0.4);
+    linear-gradient(180deg, rgb(42 18 4 / 0.15), rgb(42 18 4 / 0.5)),
+    url('/images/rebar-rutabaga/cellar-slab-512.webp') center / cover no-repeat;
 }
-.rp-cel-hero-grid {
+.rc-slab-label {
+  position: relative;
+  isolation: isolate;
+  padding: 6px 12px;
+  --f: var(--c-umber);
+  color: var(--c-ochre);
+  font-family: var(--c-glitch);
+  font-size: 15px;
+  rotate: 1deg;
+}
+.rc-hero-grid {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  gap: clamp(24px, 4vw, 64px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: clamp(20px, 3vw, 48px);
   align-items: start;
-  padding: clamp(36px, 5vw, 72px) 0 0 var(--p-gutter);
+  padding: clamp(28px, 4vw, 56px) var(--p-gutter) 0;
 }
-.rp-cel-hero-text {
-  padding-block-start: clamp(0px, 3vw, 40px);
-  padding-inline-end: 0;
+.rc-title {
+  position: relative;
+  isolation: isolate;
+  margin-block: 0 22px;
+  padding: 22px 28px 28px;
+  --f: var(--c-cream);
+  color: var(--c-umber);
+  font-family: var(--c-pirata);
+  font-weight: 400;
+  font-size: clamp(46px, 6.6vw, 104px);
+  line-height: 0.95;
+  letter-spacing: 0;
+  rotate: -1deg;
 }
-.rp-vault {
+.rc-word {
+  display: inline-block;
+  rotate: var(--rot);
+}
+.rc-word:nth-child(4n + 1) {
+  color: var(--c-rust);
+}
+.rc-word:nth-child(6n + 3) {
+  color: var(--c-cobalt);
+}
+.rc-lede {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 46ch;
+  margin-inline-start: 8%;
+  padding: 16px 20px;
+  --f: var(--c-ochre);
+  color: var(--c-umber);
+  font-size: 20px;
+  rotate: 1deg;
+}
+.rc-vault {
   position: relative;
   margin: 0;
+  margin-block-start: 30px;
 }
-.rp-vault img {
+.rc-vault-move {
+  display: block;
+}
+.rc-vault img {
   display: block;
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  background: #0e0c12;
 }
-.rp-vault figcaption {
-  padding: 10px 0 0;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
+.rc-hero .rc-collage {
+  z-index: 0;
 }
-
-/* ── sections ───────────────────────────────────────────────────────── */
-
-.rp-cel-sec {
-  padding: 0 var(--p-gutter) clamp(48px, 7vw, 104px);
-}
-.rp-cel-sec > .rp-rule,
-.rp-cel-rule {
-  margin-block: clamp(24px, 4vw, 56px);
-}
-.rp-cel-rule {
-  margin-inline: var(--p-gutter);
-  margin-block-end: 0;
+.rc-hero .rc-hero-grid,
+.rc-hero .rc-layer,
+.rc-hero .rc-slab {
+  z-index: 1;
 }
 
-/* the racks */
-.rp-racks {
+/* ── the racks ──────────────────────────────────────────────────────── */
+
+.rc-racks-head {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 760px;
+  padding: 22px 28px 26px;
+  --f: var(--c-cream);
+  color: var(--c-umber);
+  rotate: -0.8deg;
+}
+.rp-p-cellar .rc-h2 {
+  font-family: var(--c-pirata);
+  font-weight: 400;
+  font-size: clamp(38px, 4.6vw, 70px);
+  line-height: 1;
+  margin-block: 0 12px;
+}
+.rc-racks-head .rp-lede {
+  max-inline-size: 56ch;
+  font-size: 19px;
+  color: var(--c-umber);
+}
+
+.rp-p-cellar .rc-racks,
+.rc-racks thead,
+.rc-racks tbody,
+.rc-racks caption {
+  display: block;
   inline-size: 100%;
-  margin-block-start: 36px;
-  border-collapse: collapse;
 }
-.rp-racks caption {
-  caption-side: bottom;
-  padding-block-start: 16px;
-  text-align: start;
-  font-size: 16px;
-  color: var(--p-muted);
+.rc-racks {
+  border-collapse: separate;
 }
-.rp-racks thead th {
-  padding: 0 16px 10px 0;
-  text-align: start;
-  font-family: var(--p-mono);
-  font-weight: 400;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-.rp-racks tbody tr {
-  border-block-start: 1px solid var(--p-rule);
-}
-.rp-racks tbody tr:last-child {
-  border-block-end: 1px solid var(--p-rule);
-}
-.rp-racks td,
-.rp-racks tbody th {
-  padding: 14px 16px 14px 0;
-  text-align: start;
-  vertical-align: middle;
-  font-weight: 400;
-}
-.rp-rack-course {
-  inline-size: 24%;
+.rc-racks caption {
+  position: relative;
+  isolation: isolate;
+  inline-size: auto;
+  max-inline-size: 640px;
+  margin-block-end: 16px;
+  margin-inline-start: 4%;
+  padding: 10px 16px;
+  --f: var(--c-umber);
+  color: var(--c-cream);
   font-size: 17px;
-  line-height: 1.2;
+  text-align: start;
+  rotate: 1deg;
 }
-.rp-rack-course a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  text-decoration-color: var(--p-edge);
+.rc-racks tr {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 14px 22px;
+  align-items: start;
 }
-.rp-rack-course a:hover {
-  text-decoration-color: var(--p-accent);
+.rc-racks thead tr {
+  inline-size: 84%;
+  margin-inline-start: 6%;
+  padding: 8px 24px;
+  color: var(--c-cream);
+  font-family: var(--c-glitch);
+  font-size: 15px;
+}
+.rc-racks thead tr::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--c-plum);
+  clip-path: polygon(0% 12%, 20% 0%, 47% 8%, 71% 0%, 100% 10%, 98% 52%, 100% 92%, 70% 100%, 44% 92%, 18% 100%, 1% 90%, 2% 50%);
+}
+.rc-racks thead th {
+  font-weight: 400;
+  text-align: start;
+}
+.rc-racks tbody {
+  display: grid;
+  gap: 18px;
+}
+.rc-rack {
+  inline-size: 84%;
+  padding: 20px 26px 22px;
+  color: var(--c-umber);
+  --f: var(--c-cream);
+  rotate: -0.6deg;
+}
+.rc-rack-1 {
+  margin-inline-start: 8%;
+  --f: var(--c-ochre);
+  rotate: 0.8deg;
+}
+.rc-rack-2 {
+  margin-inline-start: 15%;
+  --f: var(--c-clay);
+  rotate: -0.4deg;
+}
+.rc-rack:nth-child(n + 7) {
+  --f: var(--c-clay);
+}
+.rc-rack:nth-child(n + 7).rc-rack-1 {
+  --f: var(--c-cream);
+}
+.rc-rack-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--f);
+  pointer-events: none;
+}
+.rc-rack th,
+.rc-rack td {
+  padding: 0;
+  font-weight: 400;
+  text-align: start;
+}
+.rc-rack-bottle {
+  position: absolute;
+  inset-inline-end: -22px;
+  inset-block-start: -18px;
+  inline-size: 54px;
+  block-size: 54px;
+  rotate: 18deg;
+  pointer-events: none;
+}
+.rc-rack-bottle path {
+  stroke: var(--c-umber);
+  stroke-width: 2.5;
+}
+.rc-bottle-ochre path {
+  fill: var(--c-ochre);
+}
+.rc-bottle-rust path {
+  fill: var(--c-rust);
+}
+.rc-bottle-cobalt path {
+  fill: var(--c-cobalt);
+}
+.rc-bottle-umber path {
+  fill: #4a220c;
+}
+.rc-bottle-plum path {
+  fill: var(--c-plum);
+}
+.rc-bottle-petrol path {
+  fill: var(--c-petrol);
 }
 .rp-rack-no {
-  display: block;
-  margin-block-end: 2px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  color: var(--p-muted);
+  display: inline-block;
+  margin-inline-end: 10px;
+  font-family: var(--c-glitch);
+  font-size: 24px;
+  line-height: 1;
+  color: var(--c-umber);
 }
-.rp-rack-wine,
-.rp-rack-juice {
-  inline-size: 38%;
-}
-.rp-rack-wine,
-.rp-rack-juice {
-  display: table-cell;
+.rc-rack-depth {
+  display: inline-block;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
 .rp-pour {
-  display: inline-block;
-  vertical-align: middle;
-  font-family: var(--p-display);
+  display: block;
+  font-family: var(--c-body);
   font-style: italic;
-  font-weight: 500;
-  font-size: clamp(20px, 2.2vw, 30px);
-  line-height: 1.1;
+  font-weight: 700;
+  font-size: clamp(20px, 1.8vw, 26px);
+  line-height: 1.15;
 }
 .rp-pour-juice {
-  font-size: clamp(17px, 1.8vw, 24px);
-  color: var(--p-ink);
-  opacity: 1;
-}
-.rp-rack-wine > span .rp-pour {
-  display: block;
-  max-inline-size: none;
+  font-size: clamp(18px, 1.5vw, 22px);
 }
 .rp-place {
   display: block;
-  margin-block-start: 4px;
-  letter-spacing: 0.08em;
-  font-size: 18px;
-  color: var(--p-muted);
+  margin-block-start: 2px;
+  font-size: 17px;
 }
-.rp-rack-wine[data-none='true'] .rp-pour {
-  font-size: clamp(17px, 1.8vw, 24px);
-  color: var(--p-muted);
+.rc-facet {
+  display: block;
+  margin-block-start: 6px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.rc-facet b {
+  font-family: var(--c-glitch);
+  font-weight: 400;
+  margin-inline-end: 4px;
+}
+.rc-rack-note {
+  font-size: 15px;
   font-style: italic;
+  line-height: 1.4;
 }
 
-/* downstairs */
-.rp-down-grid {
+/* ── the water table ────────────────────────────────────────────────── */
+
+.rc-water .rc-front {
+  min-block-size: 860px;
+}
+.rc-water-text {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 640px;
+  padding: 24px 28px 28px;
+  --f: var(--c-petrol);
+  color: var(--c-cream);
+  rotate: 1deg;
+}
+.rc-water-text .rp-body {
+  font-size: 19px;
+}
+
+/* ── the oil store ──────────────────────────────────────────────────── */
+
+.rc-down .rc-front {
+  padding-block-start: clamp(120px, 14vw, 200px);
+}
+.rp-p-cellar .rc-down .rc-depth {
+  --f: var(--c-acid);
+  color: var(--c-night);
+}
+.rc-down-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: clamp(28px, 5vw, 80px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+  gap: clamp(24px, 4vw, 64px);
   align-items: start;
 }
-.rp-facts {
-  display: grid;
-  margin: 32px 0 0;
-  max-inline-size: 520px;
+.rc-down-copy,
+.rc-facts-box {
+  position: relative;
+  isolation: isolate;
+  padding: 22px 26px 24px;
+  --f: var(--c-night);
+  color: var(--c-cream);
 }
-.rp-facts > div {
+.rc-down-copy {
+  rotate: -0.6deg;
+}
+.rc-down-copy .rp-body + .rp-body {
+  margin-block-start: 1em;
+}
+.rc-facts-box {
+  margin-block-start: 22px;
+  inline-size: min(520px, 100%);
+  --f: var(--c-deep);
+  rotate: 1deg;
+}
+.rc-facts {
+  display: grid;
+  gap: 2px;
+}
+.rc-facts > div {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 10px;
-  border-block-start: 1px solid var(--p-rule);
+  padding-block: 6px;
 }
-.rp-facts dt {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--p-muted);
+.rc-facts dt {
+  color: var(--c-cyan);
+  font-size: 15px;
   align-self: center;
 }
-.rp-facts dd {
+.rc-facts dd {
   margin: 0;
   text-align: end;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: 22px;
-}
-.rp-bottles-fig {
-  margin: 0;
-}
-.rp-bottles {
-  position: relative;
-  inline-size: 100%;
-  max-inline-size: 460px;
-  aspect-ratio: 35 / 40;
-  background: radial-gradient(circle, rgb(168 159 146 / 0.38) 0 1.6px, transparent 2.2px) 0 0 / calc(100% / 35)
-    calc(100% / 40);
-}
-.rp-bottles-lit {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, var(--rr-candle) 0 2.2px, transparent 2.8px) 0 0 / calc(100% / 35) calc(100% / 40);
-  clip-path: inset(0 0 calc((1 - var(--lit)) * 100%) 0);
-}
-.rp-bottles-fig figcaption {
-  margin-block-start: 12px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
+  font-family: var(--c-body);
+  font-weight: 700;
+  font-size: 21px;
 }
 
-.rp-cel-end {
+.rc-bottles-fig {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding: 18px;
+}
+.rc-bottles-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--c-night);
+}
+.rc-bottles {
+  position: relative;
+  inline-size: 100%;
+  max-inline-size: 560px;
+  aspect-ratio: 724 / 824;
+}
+.rc-bottles-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+/* Until the gauge is there, the field is fully lit. With it, the field lights from the top as you reach it. */
+.rp-p-cellar[data-live='true'] .rc-bottles {
+  mask-image: linear-gradient(180deg, #000 0%, #000 calc(var(--lit) * 100%), rgb(0 0 0 / 0.24) calc(var(--lit) * 100% + 7%), rgb(0 0 0 / 0.24) 100%);
+}
+.rc-bottles-fig figcaption {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: 10px;
+  padding: 8px 12px;
+  --f: var(--c-cyan);
+  color: var(--c-night);
+  font-size: 15px;
+}
+.rc-regions-box {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: 14px;
+  padding: 16px 20px;
+  --f: var(--c-deep);
+  color: var(--c-cream);
+  rotate: -0.8deg;
+}
+.rc-regions-title {
+  font-family: var(--c-pirata);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1;
+  margin-block: 0 10px;
+}
+.rc-regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 4px 18px;
+}
+.rc-regions li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+.rc-region-speck {
+  inline-size: 18px;
+  block-size: 18px;
+  flex: none;
+}
+.rc-region-n {
+  margin-inline-start: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rc-regions-note {
+  margin-block-start: 8px;
+  font-size: 14px;
+  font-style: italic;
+}
+
+.rc-under {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 32px;
+  align-items: start;
+  margin-block-start: 48px;
+}
+.rc-deep {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 560px;
+  margin-block-start: 60px;
+  padding: 22px 26px;
+  --f: var(--c-magenta);
+  color: var(--c-night);
+  font-size: 18px;
+  rotate: -1.6deg;
+}
+.rc-deep-title {
+  font-family: var(--c-pirata);
+  font-weight: 400;
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1;
+  margin-block: 0 8px;
+}
+
+/* ── the end ────────────────────────────────────────────────────────── */
+
+.rp-p-cellar .rc-end {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 24px 48px;
   padding: clamp(40px, 6vw, 88px) var(--p-gutter) clamp(72px, 9vw, 130px);
-  border-block-start: 1px solid var(--p-rule);
 }
-.rp-closing {
-  max-inline-size: 18ch;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-style: italic;
-  font-size: clamp(30px, 4vw, 54px);
-  line-height: 1.06;
+.rc-closing {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 20ch;
+  padding: 18px 24px 22px;
+  --f: var(--c-night);
+  color: var(--c-acid);
+  font-family: var(--c-pirata);
+  font-weight: 400;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.04;
+  rotate: -1.2deg;
+}
+.rr-root .rp-p-cellar .rp-btn.rc-btn,
+.rp-p-cellar .rp-btn.rc-btn {
+  position: relative;
+  isolation: isolate;
+  min-block-size: 56px;
+  padding-inline: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--c-night);
+  font-family: var(--c-pirata);
+  font-size: 24px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  rotate: 2deg;
+}
+.rc-btn-field {
+  --f: var(--c-acid);
+}
+.rr-root .rp-p-cellar .rp-btn.rc-btn:hover,
+.rp-p-cellar .rp-btn.rc-btn:hover {
+  background: transparent;
+  color: var(--c-night);
+}
+.rp-p-cellar .rp-btn.rc-btn:hover .rc-btn-field {
+  --f: var(--c-cyan);
+}
+.rp-p-cellar .rc-btn:focus-visible {
+  outline-color: var(--c-cyan);
 }
 
+/* ── the phone ──────────────────────────────────────────────────────── */
+
 @media (max-width: 900px) {
-  .rp-cel-hero-grid {
-    grid-template-columns: minmax(0, 1fr);
-    padding-inline-end: var(--p-gutter);
-  }
-  .rp-vault {
-    order: -1;
-  }
-  .rp-down-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .rp-p-cellar[data-live='true'] .rp-cel-wrap {
-    grid-template-columns: 46px minmax(0, 1fr);
+    grid-template-columns: 40px minmax(0, 1fr);
   }
   .rp-p-cellar[data-live='true'] .rp-gauge {
-    inline-size: 46px;
+    inline-size: 40px;
   }
   .rp-gauge-ruler {
-    inline-size: 40px;
-    inset-inline-start: 8px;
+    inset-inline-start: 6px;
+    inline-size: 34px;
+    inset-block-end: 60px;
   }
   .rp-gauge-n {
-    inset-inline-start: 12px;
-    font-size: 12px;
+    inset-inline-start: 14px;
+    font-size: 11px;
   }
   .rp-gauge-read {
+    inset-inline-start: 4px;
+  }
+  .rc-gauge-k {
     display: none;
   }
-  .rp-gauge-ruler {
-    inset-block-end: 8px;
+  .rp-gauge-read b {
+    font-size: 15px;
   }
-}
-@media (max-width: 700px) {
-  .rp-racks thead {
+  .rc-hero-grid,
+  .rc-down-grid,
+  .rc-under {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rc-hero {
+    padding-block-end: 420px;
+  }
+  .rc-vault {
+    margin-block-start: 0;
+    inline-size: 80%;
+    margin-inline-start: auto;
+  }
+  .rc-lede {
+    margin-inline-start: 0;
+  }
+  .rc-layer-fill {
+    margin-inline: var(--p-gutter);
+  }
+  .rc-layer-crust {
+    margin-block: 18px 24px;
+  }
+  .rc-racks thead {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .rp-racks,
-  .rp-racks caption,
-  .rp-racks tbody,
-  .rp-racks tr,
-  .rp-racks th,
-  .rp-racks td {
-    display: block;
-    inline-size: auto;
+  .rc-racks tr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
-  .rp-racks tbody tr {
-    padding-block: 14px;
+  .rc-rack,
+  .rc-rack-1,
+  .rc-rack-2 {
+    inline-size: 92%;
+    padding: 16px 18px 18px;
   }
-  .rp-racks td,
-  .rp-racks tbody th {
-    padding: 6px 0;
-    inline-size: auto;
+  .rc-rack-1 {
+    margin-inline-start: 4%;
   }
-  .rp-rack-course {
-    font-size: 18px;
+  .rc-rack-2 {
+    margin-inline-start: 8%;
   }
-  .rp-rack-wine,
-  .rp-rack-juice {
-    display: block;
+  .rc-rack-bottle {
+    inset-inline-end: -10px;
+    inline-size: 40px;
+    block-size: 40px;
+  }
+  .rc-layer-clay {
+    margin-inline-start: 4%;
+  }
+  .rc-aside-shore,
+  .rc-aside-rule {
+    margin-inline-start: 0;
+  }
+  .rc-water .rc-front {
+    min-block-size: 0;
+    padding-block-end: 360px;
+  }
+  .rc-layer-water {
+    margin-block-start: 16px;
+  }
+  .rc-down .rc-front {
+    padding-block: 150px 380px;
+  }
+  .rc-deep {
+    margin-block-start: 0;
+  }
+  .rc-cap {
+    font-size: 13px;
+    max-inline-size: min(22ch, 44vw);
+    margin-inline-start: 0;
+  }
+  .rc-pic:nth-of-type(2n) .rc-cap {
+    margin-inline-start: 0;
+  }
+  .rc-deep-n {
+    font-size: 120px;
+  }
+
+  .rc-p-hamngatan {
+    inset-inline-start: 34%;
+    inset-block-start: auto;
+    inset-block-end: 150px;
+    inline-size: 62%;
+  }
+  .rc-p-headframe {
+    inset-inline-start: 0;
+    inset-block-start: auto;
+    inset-block-end: 20px;
+    inline-size: 54%;
+  }
+  .rc-p-grapes {
+    inset-inline-start: 2%;
+    inset-block-start: auto;
+    inset-block-end: 200px;
+    inline-size: 22%;
+  }
+  .rc-p-nautilus {
+    inset-inline-start: 72%;
+    inset-block-start: auto;
+    inset-block-end: 10px;
+    inline-size: 26%;
+  }
+  .rc-p-whitescave {
+    inline-size: 30%;
+    inset-block-start: 1%;
+    inset-inline-start: 68%;
+  }
+  .rc-p-ammonite {
+    inline-size: 34%;
+    inset-inline-start: 70%;
+    inset-block-start: 30%;
+  }
+  .rc-p-trilobite {
+    inline-size: 18%;
+    inset-block-start: 50%;
+  }
+  .rc-p-crystal {
+    inline-size: 18%;
+    inset-inline-start: 82%;
+    inset-block-start: 62%;
+  }
+  .rc-p-mammoth {
+    inline-size: 32%;
+    inset-block-start: 74%;
+  }
+  .rc-p-trilobite2 {
+    inline-size: 16%;
+    inset-inline-start: 82%;
+    inset-block-start: 90%;
+  }
+  .rc-p-bothnia {
+    inset-inline-start: 40%;
+    inset-block-start: auto;
+    inset-block-end: 210px;
+    inline-size: 58%;
+  }
+  .rc-p-medusa {
+    inset-inline-start: 2%;
+    inset-block-start: auto;
+    inset-block-end: 40px;
+    inline-size: 30%;
+  }
+  .rc-p-siphon {
+    inset-inline-start: 36%;
+    inset-block-start: auto;
+    inset-block-end: 10px;
+    inline-size: 30%;
+  }
+  .rc-p-ophio {
+    inset-inline-start: 70%;
+    inset-block-start: auto;
+    inset-block-end: 30px;
+    inline-size: 28%;
+  }
+  .rc-p-aurora {
+    inset-inline-start: 4%;
+    inline-size: 92%;
+  }
+  .rc-p-tracho {
+    inset-inline-start: 74%;
+    inset-block-start: 9%;
+    inline-size: 26%;
+  }
+  .rc-p-radiolaria {
+    inline-size: 26%;
+    inset-block-start: auto;
+    inset-block-end: 230px;
+  }
+  .rc-p-ascidia {
+    inset-inline-start: 36%;
+    inset-block-start: auto;
+    inset-block-end: 250px;
+    inline-size: 32%;
+  }
+  .rc-p-boxfish {
+    inset-inline-start: 72%;
+    inset-block-start: auto;
+    inset-block-end: 200px;
+    inline-size: 28%;
+  }
+  .rc-p-ceratias {
+    inset-block-start: auto;
+    inset-block-end: 40px;
+    inline-size: 52%;
+  }
+  .rc-p-caulophryne {
+    inset-inline-start: 62%;
+    inset-block-start: auto;
+    inset-block-end: 20px;
+    inline-size: 28%;
   }
 }
-.rp-p-cellar:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-bottles-lit {
-  clip-path: none;
+
+/* ── motion at rest ─────────────────────────────────────────────────── */
+
+@keyframes rc-sway {
+  0%,
+  100% {
+    transform: translateX(0) skewY(0deg);
+  }
+  50% {
+    transform: translateX(-1.2px) skewY(0.7deg);
+  }
+}
+@keyframes rc-rise {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(0.6);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(var(--dx), -70vh, 0) rotate(160deg) scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes rc-drift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(10px, -14px) rotate(1.5deg);
+  }
+  66% {
+    transform: translate(-8px, 8px) rotate(-1.2deg);
+  }
+}
+@keyframes rc-pulse {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+  }
+  45% {
+    transform: scale(1.06, 0.95) translateY(-10px);
+  }
+  60% {
+    transform: scale(0.97, 1.04) translateY(-14px);
+  }
+}
+@keyframes rc-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rc-crawl {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(6px, -10px) rotate(4deg);
+  }
+  50% {
+    transform: translate(0, -18px) rotate(-2deg);
+  }
+  75% {
+    transform: translate(-6px, -8px) rotate(3deg);
+  }
+}
+@keyframes rc-swim {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(40px, -12px) rotate(-3deg);
+  }
+}
+@keyframes rc-swing {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes rc-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+@keyframes rc-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -4px;
+  }
+}
+@keyframes rc-flicker {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  41% {
+    opacity: 0.85;
+  }
+  42% {
+    opacity: 0.3;
+  }
+  44% {
+    opacity: 0.9;
+  }
+  71% {
+    opacity: 0.6;
+  }
+}
+@keyframes rc-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.015, 0.99);
+  }
+}
+
+/* The strata sway as one drawing (a compositor transform on the whole svg): animating each band inside the svg
+   would repaint the section, and the toned grounds above it, every frame. */
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-strata {
+  animation: rc-strata-sway 9s ease-in-out infinite;
+  transform-origin: 50% 0%;
+}
+.rp-p-cellar .rc-strata {
+  will-change: transform;
+}
+@keyframes rc-strata-sway {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateX(-6px) skewY(0.5deg) scaleY(1.01);
+  }
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-bubble {
+  animation: rc-rise var(--dur) linear var(--delay) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-drift .rc-pic-move {
+  animation: rc-drift 13s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-pulse .rc-pic-move {
+  animation: rc-pulse 4.6s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-spin .rc-pic-move {
+  animation: rc-turn 60s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-spin:nth-of-type(2n) .rc-pic-move {
+  animation-direction: reverse;
+  animation-duration: 44s;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-crawl .rc-pic-move {
+  animation: rc-crawl 7s steps(12) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-swim .rc-pic-move {
+  animation: rc-swim 9s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-sway .rc-pic-move {
+  animation: rc-swing 6s ease-in-out infinite;
+  transform-origin: 50% 0%;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-glow .rc-pic-move::before {
+  animation: rc-glow 3.2s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-cap {
+  animation: rc-bob 5s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-pic:nth-of-type(2n) .rc-cap {
+  animation-duration: 6.4s;
+  animation-direction: reverse;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-deep-n {
+  animation: rc-flicker 5.5s steps(1) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-bottles-ground {
+  animation: rc-breathe 6s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-vault-move {
+  animation: rc-drift 17s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-gauge-bob svg {
+  animation: rc-swing 2.4s ease-in-out infinite;
+  transform-origin: 50% 0%;
+}
+
+/* ── motion on scroll ───────────────────────────────────────────────── */
+
+@keyframes rc-depth {
+  from {
+    translate: 0 var(--d-from);
+  }
+  to {
+    translate: 0 var(--d-to);
+  }
+}
+@keyframes rc-sink {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translateY(calc(40px + var(--i) * 14px)) rotate(calc(var(--rot) * 2.4));
+  }
+}
+@keyframes rc-slide-a {
+  from {
+    transform: translateX(-70px) rotate(-2deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rc-slide-b {
+  from {
+    transform: translateX(70px) rotate(2deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rc-swing-in {
+  from {
+    transform: rotate(-9deg) translateY(50px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  .rp-p-cellar .rc-d1 {
+    --d-from: 40px;
+    --d-to: -40px;
+  }
+  .rp-p-cellar .rc-d2 {
+    --d-from: 100px;
+    --d-to: -100px;
+  }
+  .rp-p-cellar .rc-d3 {
+    --d-from: 170px;
+    --d-to: -170px;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-cellar :is(.rc-d1, .rc-d2, .rc-d3) {
+    animation-name: rc-depth;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-cellar .rc-word {
+    animation-name: rc-sink;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-cellar .rc-layer {
+    animation-name: rc-swing-in;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
+  @media (min-width: 901px) {
+    html:not([data-jelly-motion='still']) .rp-p-cellar .rc-racks tbody tr {
+      animation-name: rc-slide-a;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    html:not([data-jelly-motion='still']) .rp-p-cellar .rc-racks tbody tr:nth-child(2n) {
+      animation-name: rc-slide-b;
+    }
+  }
+}
+
+/* Under Still nothing moves: the composition above is the still one. */
+html[data-jelly-motion='still'] .rp-p-cellar *,
+html[data-jelly-motion='still'] .rp-p-cellar *::before,
+html[data-jelly-motion='still'] .rp-p-cellar *::after {
+  animation: none !important;
+}
+
+/* ==========================================================================
+   Second pass (owner, 2026-12-17: "way more assets ... no wall of text ... fill all available space ... minimise
+   plain filled colour"). Three layers of picture (cellar-decor.tsx, positions in cellar-spots.ts): toned grounds under
+   the strata, middle pictures in the gaps under the fields, foreground cut-outs over the fields' edges. Paper scans
+   (screened marbled bookbinding papers) behind every text field. Six more colours: orange, yellow, pink, violet, mint
+   and tomato. Text treatments: a ransom-note title, stamped depth lines, words on a wobbling path, vertical runs, a
+   ticker, a thought balloon and a speech balloon, picture-filled outlined numerals, outlined rack numbers, a luggage
+   tag for the prices, text flowing round a cut-out, an index card, margin notes with arrows and a column broken into
+   fragments. Cost: the grounds and papers are static; motion stays transforms on small elements.
+   ========================================================================== */
+
+.rp-p-cellar {
+  --c-orange: #ff8a00;
+  --c-yellow: #ffe500;
+  --c-pink: #ff8fc7;
+  --c-violet: #8a3cff;
+  --c-mint: #4dffb8;
+  --c-tomato: #ff4a1c;
+  --pp-cream: url('/rebar-rutabaga/collage/cellar/paper-cream-450.webp');
+  --pp-marble: url('/rebar-rutabaga/collage/cellar/paper-marble-450.webp');
+  --pp-dark: url('/rebar-rutabaga/collage/cellar/paper-dark-450.webp');
+  --pp-warm: url('/rebar-rutabaga/collage/cellar/paper-warm-450.webp');
+  --pp-acid: url('/rebar-rutabaga/collage/cellar/paper-acid-450.webp');
+  --pp-cyan: url('/rebar-rutabaga/collage/cellar/paper-cyan-450.webp');
+  --pp-pink: url('/rebar-rutabaga/collage/cellar/paper-pink-450.webp');
+  --paper: var(--pp-cream);
+  --blend: multiply;
+}
+
+/* ── paper behind text: the scan multiplied into the field's colour (lightened into it on the dark fields) ── */
+.rc-field,
+.rc-rack-field {
+  background-color: var(--f);
+  background-image: var(--paper);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-blend-mode: var(--blend);
+}
+.rp-p-cellar :is(.rc-lede, .rc-layer-crust, .rc-rack-1) {
+  --paper: var(--pp-warm);
+}
+.rp-p-cellar :is(.rc-layer, .rc-layer-clay, .rc-rack-2, .rc-water .rc-pic:nth-of-type(2n) .rc-cap) {
+  --paper: var(--pp-marble);
+}
+.rp-p-cellar :is(.rc-layer-store, .rc-water .rc-cap, .rc-down .rc-cap, .rc-bottles-fig figcaption) {
+  --paper: var(--pp-cyan);
+}
+.rp-p-cellar :is(.rc-layer-rock, .rc-down .rc-pic:nth-of-type(3n) .rc-cap, .rc-btn, .rc-down .rc-depth, .rc-ticker) {
+  --paper: var(--pp-acid);
+  --blend: multiply;
+}
+.rp-p-cellar :is(.rc-deep, .rc-aside-shore) {
+  --paper: var(--pp-pink);
+  --blend: multiply;
+}
+.rp-p-cellar .rc-layer-fill,
+.rp-p-cellar .rc-title {
+  --paper: var(--pp-cream);
+}
+.rp-p-cellar.rp-p-cellar :is(.rc-depth, .rc-slab-label, .rc-water-text, .rc-down-copy, .rc-regions-box, .rc-closing, .rc-layer-water, .rc-aside-shells) {
+  --paper: var(--pp-dark);
+  --blend: lighten;
+}
+/* the water table's slip took the marble scan (from .rc-layer, which shares its element) lightened into petrol, which
+   left a pale lavender field under cream words (1.02:1 at the lightest point); multiplied in, the field stays petrol */
+.rp-p-cellar.rp-p-cellar.rp-p-cellar .rc-layer-water {
+  --blend: multiply;
+}
+
+/* ── grounds, middle and foreground pictures, shapes ── */
+.rc-ground {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: var(--h);
+  max-inline-size: none;
+  object-fit: cover;
+  opacity: 0.78;
+  rotate: var(--r);
+}
+.rc-mid,
+.rc-fore,
+.rc-marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.rc-mid {
+  z-index: -1;
+}
+.rc-fore {
+  z-index: 2;
+}
+.rc-deco {
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  rotate: var(--r);
+}
+.rc-tape {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-start: 26%;
+  inline-size: 48%;
+  block-size: 22px;
+  background: rgb(255 229 0 / 0.78);
+  rotate: -4deg;
+}
+.rc-mark {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+  rotate: var(--r);
+  fill: var(--mc);
+}
+.rc-mark .rc-mark-stroke {
+  fill: none;
+  stroke: var(--mc);
+  stroke-width: 3.2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* ── picture-filled, outlined giant numerals ── */
+.rp-p-cellar .rc-deep-n {
+  color: transparent;
+  background: url('/rebar-rutabaga/collage/cellar/bg-milky-640.webp') center / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 3px var(--c-magenta);
+  opacity: 1;
+}
+.rp-p-cellar .rc-deep-n-top {
+  background-image: url('/rebar-rutabaga/collage/cellar/bg-market-500.webp');
+  -webkit-text-stroke-color: var(--c-cobalt);
+}
+
+/* ── a ransom-note title: every word its own face, colour and scrap ── */
+.rp-p-cellar .rc-word {
+  padding: 0 0.08em;
+}
+.rp-p-cellar .rc-word:nth-child(4n + 1) {
+  color: var(--c-rust);
+  font-family: var(--c-pirata);
+}
+.rp-p-cellar .rc-word:nth-child(4n + 2) {
+  color: var(--c-cream);
+  background: var(--c-cobalt);
+  font-family: var(--c-glitch);
+  font-size: 0.78em;
+  clip-path: polygon(0% 8%, 18% 0%, 41% 6%, 66% 0%, 88% 5%, 100% 0%, 97% 38%, 100% 70%, 96% 100%, 72% 94%, 50% 100%, 27% 95%, 4% 100%, 0% 66%, 3% 35%);
+}
+.rp-p-cellar .rc-word:nth-child(4n + 3) {
+  color: var(--c-rust);
+  background: var(--c-yellow);
+  font-family: var(--c-body);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 0.84em;
+  clip-path: polygon(2% 0%, 30% 5%, 58% 0%, 84% 6%, 100% 2%, 98% 46%, 100% 92%, 76% 100%, 52% 94%, 24% 100%, 0% 95%, 3% 52%);
+}
+.rp-p-cellar .rc-word:nth-child(4n) {
+  color: var(--c-umber);
+  font-family: var(--c-nabla), var(--c-pirata);
+  font-size: 0.9em;
+}
+
+/* ── stamped depth lines: a rubber stamp's double frame ── */
+.rp-p-cellar .rc-depth {
+  text-transform: uppercase;
+  padding: 10px 20px 11px;
+}
+.rp-p-cellar .rc-depth::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -2;
+  background: var(--c-tomato);
+  clip-path: polygon(
+    evenodd,
+    0% 4%, 22% 0%, 48% 3%, 76% 0%, 100% 5%, 99% 50%, 100% 96%, 74% 100%, 50% 97%, 25% 100%, 1% 96%, 0% 50%,
+    3% 12%, 3% 88%, 26% 91%, 50% 88%, 74% 91%, 97% 88%, 96% 50%, 97% 12%, 76% 9%, 48% 12%, 22% 9%
+  );
+}
+
+/* ── the ticker of the ground's layers ── */
+.rc-ticker {
+  position: relative;
+  isolation: isolate;
+  z-index: 3;
+  margin-block: -24px -20px;
+  padding-block: 12px;
+  overflow: clip;
+  color: var(--c-umber);
+  font-family: var(--c-glitch);
+  font-size: clamp(16px, 1.8vw, 24px);
+  white-space: nowrap;
+  rotate: -1.6deg;
+  --f: var(--c-acid);
+}
+.rc-ticker-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--f);
+  background-image: var(--paper);
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+}
+.rc-ticker-run {
+  display: inline-flex;
+}
+.rc-ticker-run > span {
+  padding-inline-end: 0.6em;
+}
+
+/* ── words along a wobbling path ── */
+.rc-pathtext {
+  margin: 0;
+}
+.rc-pathtext svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.rc-pathtext text {
+  font-family: var(--c-pirata);
+  font-size: 84px;
+  fill: currentColor;
+}
+.rp-p-cellar .rc-regions-title {
+  margin-block-end: 6px;
+}
+
+/* ── the racks: outlined numbers, a vertical depth, margin notes with arrows, a luggage tag ── */
+.rp-p-cellar .rp-rack-no {
+  color: transparent;
+  -webkit-text-stroke: 1.6px var(--c-umber);
+  font-size: clamp(38px, 3.4vw, 52px);
+  rotate: -6deg;
+}
+.rp-p-cellar .rc-rack-depth {
+  position: absolute;
+  inset-block-start: 14px;
+  inset-inline-start: -30px;
+  padding: 8px 4px;
+  writing-mode: vertical-rl;
+  background: var(--c-umber);
+  color: var(--c-yellow);
+  font-family: var(--c-body);
+  font-weight: 700;
+  font-size: 14px;
+  clip-path: polygon(0% 2%, 50% 0%, 100% 3%, 96% 50%, 100% 97%, 48% 100%, 3% 98%, 6% 50%);
+}
+.rp-p-cellar .rc-rack-note {
+  position: relative;
+  padding-block-start: 26px;
+  font-family: var(--c-body);
+  rotate: 2.4deg;
+}
+.rc-note-arrow {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-start: -18px;
+  inline-size: 64px;
+  block-size: auto;
+  overflow: visible;
+  fill: var(--c-tomato);
+}
+[dir='rtl'] .rc-note-arrow {
+  scale: -1 1;
+}
+.rp-p-cellar .rc-racks caption.rc-tag {
+  --f: var(--c-yellow);
+  --paper: var(--pp-warm);
+  --blend: multiply;
+  color: var(--c-umber);
+  padding: 14px 22px 14px 46px;
+  font-weight: 700;
+  rotate: -2deg;
+}
+.rc-tag-hole {
+  position: absolute;
+  inset-block-start: calc(50% - 9px);
+  inset-inline-start: 14px;
+  inline-size: 18px;
+  block-size: 18px;
+  background: var(--c-umber);
+}
+.rc-tag-string {
+  position: absolute;
+  inset-block-start: calc(50% - 30px);
+  inset-inline-start: -96px;
+  inline-size: 120px;
+  block-size: auto;
+  overflow: visible;
+}
+.rc-tag-string path {
+  fill: none;
+  stroke: var(--c-cream);
+  stroke-width: 2.4;
+}
+[dir='rtl'] .rc-tag-string {
+  scale: -1 1;
+}
+
+/* ── balloons ── */
+.rc-balloon {
+  position: relative;
+  isolation: isolate;
+}
+.rp-p-cellar .rc-aside-shells {
+  padding: 30px 36px;
+  color: var(--c-cream);
+  --f: var(--c-plum);
+}
+.rc-balloon-lump {
+  position: absolute;
+  z-index: -1;
+  background: var(--c-plum);
+}
+.rc-lump-1 {
+  inset-block-end: -22px;
+  inset-inline-start: 12%;
+  inline-size: 26px;
+  block-size: 22px;
+}
+.rc-lump-2 {
+  inset-block-end: -42px;
+  inset-inline-start: 7%;
+  inline-size: 15px;
+  block-size: 13px;
+}
+.rp-p-cellar .rc-deep.rc-balloon {
+  padding: 9% 12% 15%;
+  color: var(--c-night);
+  --f: var(--c-magenta);
+}
+
+/* ── the oil store: text round a cut-out, fragments, an index card ── */
+.rc-flow {
+  float: inline-end;
+  inline-size: 150px;
+  margin-inline-start: 12px;
+  shape-outside: polygon(6% 30%, 30% 8%, 58% 4%, 82% 18%, 100% 44%, 92% 78%, 62% 98%, 26% 96%, 4% 76%);
+  shape-margin: 6px;
+}
+.rc-flow img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rc-frags .rc-frag {
+  margin-block: 0 0.7em;
+}
+.rc-frag-1 {
+  color: var(--c-acid);
+  font-family: var(--c-pirata);
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: 1.05;
+  margin-inline-start: 10%;
+}
+.rc-frag-2 {
+  color: var(--c-pink);
+  font-style: italic;
+  font-weight: 700;
+  max-inline-size: 88%;
+  rotate: -1deg;
+}
+.rp-p-cellar .rc-facts-box.rc-card {
+  --f: var(--c-cream);
+  --paper: var(--pp-cream);
+  --blend: multiply;
+  color: var(--c-umber);
+  padding-inline-start: 18%;
+  rotate: 2deg;
+}
+.rp-p-cellar .rc-card .rc-facts dt {
+  color: var(--c-rust);
+  font-variant: small-caps;
+  font-size: 17px;
+}
+.rc-card-rules {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.rc-card-rules path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.rc-card-margin {
+  stroke: var(--c-tomato);
+  stroke-width: 2;
+}
+.rc-card-lines {
+  stroke: rgb(36 64 216 / 0.35);
+  stroke-width: 1;
+}
+
+/* ── the gauge's ground: the Milky Way, toned ── */
+.rp-p-cellar .rc-gauge::before {
+  background: var(--c-night) url('/rebar-rutabaga/collage/cellar/bg-milky-640.webp') center / cover no-repeat;
+}
+
+/* ── rest motion for the new pieces ── */
+@keyframes rc-ticker {
+  to {
+    translate: -50% 0;
+  }
+}
+@keyframes rc-ticker-rtl {
+  to {
+    translate: 50% 0;
+  }
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-ticker-run {
+  animation: rc-ticker 46s linear infinite;
+}
+html:not([data-jelly-motion='still']) [dir='rtl'] .rp-p-cellar .rc-ticker-run {
+  animation-name: rc-ticker-rtl;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-mark-star {
+  animation: rc-turn 40s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-mark-splat {
+  animation: rc-pulse 5.2s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-mark-bolt {
+  animation: rc-flicker 4.4s steps(1) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar :is(.rc-mark-confetti, .rc-mark-ribbon) {
+  animation: rc-drift 15s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-cellar .rc-mark-arrow {
+  animation: rc-swim 7s ease-in-out infinite;
+}
+
+@media (max-width: 900px) {
+  .rc-ground {
+    inset-inline-start: var(--xm);
+    inset-block-start: var(--ym);
+    inline-size: var(--wm);
+    block-size: var(--hm);
+    /* a phone's grounds run thousands of pixels tall: a gentler tilt keeps their overhang covering both edges */
+    rotate: calc(var(--r) * 0.45);
+  }
+  .rc-deco {
+    inset-inline-start: var(--xm);
+    inset-block-start: var(--ym);
+    inline-size: var(--wm);
+  }
+  .rc-wide {
+    display: none;
+  }
+  .rc-flow {
+    inline-size: 110px;
+  }
+  .rp-p-cellar .rc-rack-depth {
+    inset-inline-start: -8px;
+  }
+  .rc-tag-string {
+    display: none;
+  }
+  /* Phones: narrower fields, staggered, with air between the lines, so pictures show beside every block. */
+  .rp-p-cellar :is(.rc-layer, .rc-aside, .rc-water-text, .rc-down-copy, .rc-lede, .rc-racks-head, .rc-deep, .rc-regions-box, .rc-facts-box, .rc-closing) {
+    max-inline-size: 82%;
+  }
+  .rp-p-cellar :is(.rc-layer:nth-of-type(2n), .rc-aside:nth-of-type(2n), .rc-deep, .rc-regions-box) {
+    margin-inline-start: auto;
+  }
+  .rp-p-cellar .rc-rack {
+    inline-size: 84%;
+    margin-inline-start: 2%;
+  }
+  .rp-p-cellar .rc-rack:nth-child(2n) {
+    margin-inline-start: 14%;
+  }
+  .rp-p-cellar .rc-racks tbody {
+    gap: 104px;
+  }
+  .rp-p-cellar :is(.rp-body, .rc-layer-fact, .rc-facet, .rc-rack-note, .rc-lede, .rc-aside, .rc-cap, .rc-facts, .rc-racks caption, .rp-place) {
+    line-height: 1.8;
+  }
+  .rp-p-cellar :is(.rc-layer, .rc-aside, .rc-racks-head, .rc-water-text, .rc-facts-box, .rc-deep, .rc-regions-box) {
+    margin-block: 72px;
+  }
+  .rp-p-cellar :is(.rp-body, .rc-layer-fact, .rc-lede, .rc-rack-note, .rc-facts dd, .rp-place) {
+    font-size: 15.5px;
+  }
+  .rp-p-cellar :is(.rc-facet, .rc-aside, .rc-racks caption) {
+    font-size: 14px;
+  }
+  .rp-p-cellar .rc-cap {
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .rp-p-cellar .rp-gauge-ruler {
+    inset-block-end: 78px;
+  }
+  .rp-p-cellar .rp-gauge-read {
+    inset-inline-start: 2px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .rp-p-cellar .rp-gauge-read bdi {
+    display: block;
+  }
+  .rp-p-cellar .rp-gauge-read b {
+    font-size: 13px;
+  }
+}
+
+html[data-jelly-motion='still'] .rp-p-cellar .rc-ticker-run {
+  animation: none !important;
+}
+.rp-p-cellar .rc-bottles-ground {
+  background: var(--c-night) var(--pp-dark) center / cover no-repeat;
+  background-blend-mode: lighten;
+}
+
+/* Sections below the first screen are skipped by layout, paint and their animations until they come near the
+   viewport; `auto` remembers each one's real height once it has been seen, so the gauge's geometry settles. */
+.rp-p-cellar :is(.rc-racks-sec, .rc-water, .rc-down, .rc-end) {
+  content-visibility: auto;
+}
+.rp-p-cellar .rc-racks-sec {
+  contain-intrinsic-size: auto 2700px;
+}
+.rp-p-cellar .rc-water {
+  contain-intrinsic-size: auto 880px;
+}
+.rp-p-cellar .rc-down {
+  contain-intrinsic-size: auto 1740px;
+}
+.rp-p-cellar .rc-end {
+  contain-intrinsic-size: auto 390px;
+}
+@media (max-width: 900px) {
+  .rp-p-cellar .rc-racks-sec {
+    contain-intrinsic-size: auto 6290px;
+  }
+  .rp-p-cellar .rc-water {
+    contain-intrinsic-size: auto 1720px;
+  }
+  .rp-p-cellar .rc-down {
+    contain-intrinsic-size: auto 4140px;
+  }
+  .rp-p-cellar .rc-end {
+    contain-intrinsic-size: auto 330px;
+  }
 }

@@ -16,21 +16,45 @@ const ratio = (a: string, b: string) => {
 };
 
 describe('the nine course palettes', () => {
-  it('hold ink 7:1, accent 4.5:1 and muted 4.5:1 on their ground', () => {
+  // The maximalist redesign (2026-12-17): each course page is its own loud world. Every text pair still holds, and the
+  // page's ground fights the stage it grew from.
+  const hue = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max === min) return { h: 0, s: 0 };
+    const d = max - min;
+    const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { h: h * 60, s: d / max };
+  };
+  it('hold every text pair: stage ink 7:1, stage muted 4.5:1, field ink 7:1, strip ink 4.5:1, the sphere 3:1', () => {
     for (const id of COURSE_IDS) {
       const t = COURSE_THEME[id];
       expect(ratio(t.ink, t.bg), `${id} ink`).toBeGreaterThanOrEqual(7);
-      expect(ratio(t.accent, t.bg), `${id} accent`).toBeGreaterThanOrEqual(4.5);
       expect(ratio(t.muted, t.bg), `${id} muted`).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(t.accent, t.bg), `${id} sphere`).toBeGreaterThanOrEqual(3);
+      expect(ratio(t.fieldInk, t.field), `${id} field`).toBeGreaterThanOrEqual(7);
+      expect(ratio(t.field2Ink, t.field2), `${id} strip`).toBeGreaterThanOrEqual(4.5);
+      // a lumpy button is field ink on the field: its boundary holds 3:1 too
+      expect(ratio(t.fieldInk, t.field), `${id} button`).toBeGreaterThanOrEqual(3);
     }
   });
-  it('are nine different stage tints, each a dark that stays beside the steel', () => {
+  it('are nine different worlds, each ground clashing with its stage and loud enough to fight', () => {
     expect(new Set(COURSE_IDS.map((id) => COURSE_THEME[id].bg)).size).toBe(9);
+    expect(new Set(COURSE_IDS.map((id) => COURSE_THEME[id].ground)).size).toBe(9);
     for (const id of COURSE_IDS) {
-      const bg = COURSE_THEME[id].bg;
-      // the stage is the one tinted surface: dark enough that the steel datasheet beside it stays the room
-      expect(lum(bg), id).toBeLessThan(0.02);
-      expect(ratio('#161220', bg), `${id} against steel`).toBeLessThan(1.4);
+      const t = COURSE_THEME[id];
+      const g = hue(t.ground);
+      expect(g.s, `${id} ground saturation`).toBeGreaterThan(0.6);
+      // the stage stays dark enough for its light ink, the ground stays bright beside it
+      expect(lum(t.bg), id).toBeLessThan(0.1);
+      // at least five saturated hues on the page: the ground, the strips and the three matter colours
+      const loud = [t.ground, t.field2, ...t.hot].filter((c) => hue(c).s > 0.55);
+      expect(loud.length, `${id} loud colours`).toBeGreaterThanOrEqual(5);
+      if (hue(t.bg).s > 0.3) {
+        const d = Math.abs(((hue(t.bg).h - g.h + 540) % 360) - 180);
+        expect(d, `${id} ground against stage hue`).toBeGreaterThanOrEqual(60);
+      }
     }
   });
   it('gives every page its menu glyph, once, and a path under the site', () => {

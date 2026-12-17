@@ -1,58 +1,410 @@
 /* ==========================================================================
-   /rebar-rutabaga/menu: a calibration plate laid on steel. The site scheme, with the plate and the ledger on one card.
-   Steel page, lilac-white card (card ink 15.13:1, deep violet 7.99:1, card rule 3.38:1).
-   Display: Besley 400 numerals and 500 sentence-case heads; ticks, table and legend are DM Mono.
+   /rebar-rutabaga/menu, maximalist (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md, "Menu").
+   A seed catalogue crashes into a chemistry lab, an apothecary's shelf, a mineral cabinet, the deep sea and orbit.
+
+   Palette (menu-palette.ts; every text pair measured there, 4.5:1 or more): turquoise #14b8b0, mustard #f0b41c,
+   magenta #c8106a, moss #4a6612, tangerine #ff6a13, lime #c6e04a, with aubergine ink #1d0a22, cream #fff4d4,
+   plum #3d0a33 and teal #073f45. Text always sits on a flat torn field (`.rm-field`), never on a picture.
+
+   Faces: Shrikhand (title and section heads), Major Mono Display (kickers and specimen numbers), Bodoni Moda (the
+   giant nine, course names, the price). Each display stack ends in Alegreya, which carries every word a reader must
+   parse: body, prices, times, the table, the plate's numbers.
+
+   Shapes: no straight rule, no rounded box, no circle. Fields are torn polygons (inline clip-paths from organic.ts),
+   pictures are cut-outs or blob-masked, underlines are a hand-drawn mask.
+
+   Motion, all gated off under Still (html[data-jelly-motion='still']) and the scroll part under @supports:
+   at rest jars bob, radiolaria turn, insects crawl, bubbles rise, the binomial strip crawls, colour slabs drift;
+   on scroll the title's words break away, pictures ride four parallax depths, labels peel in, ledger rows slide in
+   from alternating sides, the plate's ground swings. Cost: transforms and opacity only (compositor), plus the plate's
+   boil (Plate.tsx) and the board's lean (MenuPage.tsx). The lite tier keeps the parallax and the bob only.
    ========================================================================== */
 
 .rp-p-menu {
+  --m-turq: #14b8b0;
+  --m-mustard: #f0b41c;
+  --m-magenta: #c8106a;
+  --m-moss: #4a6612;
+  --m-tang: #ff6a13;
+  --m-lime: #c6e04a;
+  --m-ink: #1d0a22;
+  --m-cream: #fff4d4;
+  --m-plum: #3d0a33;
+  --m-teal: #073f45;
+  --m-plate-in: #fff4d4;
+
+  --m-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
+  --m-shrik: 'Shrikhand', var(--m-body);
+  --m-mono: 'Major Mono Display', var(--m-body);
+  --m-bodoni: 'Bodoni Moda', var(--m-body);
+
+  --p-bg: var(--m-moss);
+  --p-ink: var(--m-cream);
+  --p-muted: var(--m-cream);
+  --p-accent: var(--m-mustard);
+  --p-focus: var(--m-cream);
+  --p-display: var(--m-shrik);
+  --p-body: var(--m-body);
+  --p-mono: var(--m-mono);
+  --p-gutter: clamp(14px, 3.4vw, 48px);
+  --f: var(--m-cream);
+
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
+  background: var(--m-moss);
+  color: var(--m-cream);
+  font-family: var(--m-body);
   font-size: 18px;
-}
-/* The signature disc is deep violet on the card; the label "The one on the sign" travels with it. */
-.rp-p-menu .rp-sheet {
-  --p-fill: var(--rr-card-violet);
-  margin: 0 clamp(12px, 3.75vw, 48px) clamp(12px, 3.75vw, 48px);
+  line-height: 1.5;
 }
 
-.rp-menu-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: clamp(16px, 4vw, 56px);
-  padding: clamp(24px, 4vw, 48px) var(--p-gutter) clamp(28px, 4vw, 48px);
-  max-inline-size: 1500px;
-  margin-inline: auto;
+/* every focusable thing: a 2px ring with a cream halo, readable on every field of the palette */
+.rp-p-menu :focus-visible {
+  outline: 2px solid var(--m-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--m-cream);
 }
-.rp-menu-head > .rp-rule {
-  grid-column: 1 / -1;
-  margin-block-end: clamp(12px, 2vw, 28px);
+.rp-p-menu a {
+  color: inherit;
 }
-.rp-big-nine {
-  font-family: var(--p-display);
-  font-weight: 400;
-  font-size: clamp(120px, 14vw, 200px);
-  line-height: 0.74;
-  letter-spacing: -0.03em;
-  color: var(--p-ink);
+
+/* ── shared pieces ──────────────────────────────────────────────────── */
+
+/* A flat torn field behind a block of text: the block is `position: relative; isolation: isolate` and the field is
+   its first child, so links and focus rings inside are never clipped. */
+.rp-p-menu .rm-field {
+  position: absolute;
+  inset: -0.35em -0.6em;
+  z-index: -1;
+  background: var(--f);
+  pointer-events: none;
 }
-.rp-menu-title {
+
+.rm-slab {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.rm-collage {
+  display: contents;
+}
+.rm-pic {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  pointer-events: none;
+}
+.rm-pic-drift {
+  display: block;
+}
+.rm-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+/* only a cut-out casts the offset shadow: on a blob-masked picture the clip-path would cut it off anyway */
+.rm-pic-cut img {
+  filter: drop-shadow(5px 7px 0 rgb(29 10 34 / 0.45));
+}
+.rm-cap {
+  position: relative;
+  z-index: 2;
+  inline-size: fit-content;
+  max-inline-size: 26ch;
+  margin-block-start: -6px;
+  margin-inline-start: 10%;
+  padding: 5px 12px 6px;
+  background: var(--m-cream);
+  color: var(--m-ink);
+  clip-path: var(--rm-tear);
+  font-family: var(--m-body);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.25;
+  rotate: -2deg;
+}
+.rm-p-crystal .rm-cap,
+.rm-p-quartz .rm-cap,
+.rm-p-cabbage .rm-cap,
+.rm-p-coal .rm-cap,
+.rm-p-maule .rm-cap,
+.rm-p-jargreen .rm-cap {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+  inline-size: max-content;
   max-inline-size: 18ch;
-  margin-block: 10px 14px;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: clamp(32px, 4.8vw, 64px);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  translate: -30% 0;
 }
-.rp-menu-lede {
-  max-inline-size: 60ch;
+.rm-pic:nth-of-type(3n + 1) .rm-cap {
+  background: var(--m-mustard);
+  rotate: 2.5deg;
+}
+.rm-pic:nth-of-type(3n + 2) .rm-cap {
+  background: var(--m-lime);
+  rotate: -3.5deg;
 }
 
-/* ── the plate ──────────────────────────────────────────────────────── */
+/* a hand-drawn underline: a wobbling stroke as a mask, painted in the text's own colour */
+.rm-ul,
+.rm-label-name a,
+.rp-t-name a {
+  position: relative;
+}
+.rm-label-name a::after,
+.rp-t-name a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -3px;
+  block-size: 7px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20200%208'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M0%203.2L4%205.4L8%204.8L12%204.6L16%204.8L20%203.6L24%202.7L28%203.2L32%203.7L36%204.1L40%205.1L44%205.4L48%205.5L52%204.0L56%203.4L60%203.3L64%203.1L68%202.5L72%204.3L76%204.8L80%205.9L84%205.5L88%203.8L92%203.6L96%203.6L100%203.1L104%203.5L108%204.2L112%205.5L116%205.8L120%204.8L124%204.1L128%204.1L132%202.7L136%202.3L140%203.0L144%204.0L148%204.5L152%205.9L156%205.1L160%204.7L164%204.1L168%202.2L172%202.5L176%203.4L180%204.1L184%204.7L188%204.7L192%205.6L196%203.6L200%203.3'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")
+    no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+
+.rm-kicker {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 4px 10px;
+  font-family: var(--m-mono);
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+}
+.rm-h2 {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin: 0;
+  padding: 6px 14px 10px;
+  font-family: var(--m-shrik);
+  font-weight: 400;
+  font-size: clamp(30px, 4.6vw, 64px);
+  line-height: 1.02;
+  letter-spacing: 0;
+}
+.rm-h2 > span,
+.rm-kicker > span,
+.rm-lede > span,
+.rm-head-note > span,
+.rm-close-line > span {
+  position: relative;
+}
+
+/* ── the head ───────────────────────────────────────────────────────── */
+
+.rm-head {
+  position: relative;
+  min-block-size: max(780px, 100svh);
+  padding: clamp(24px, 4vw, 56px) var(--p-gutter) 150px;
+}
+.rm-slab-head-a {
+  inset: -8% 40% 35% -12%;
+  background: var(--m-magenta);
+}
+.rm-slab-head-b {
+  inset: 30% -10% 10% 48%;
+  background: var(--m-turq);
+}
+.rm-slab-head-c {
+  inset: 55% 30% -6% 12%;
+  background: var(--m-tang);
+}
+.rm-nine {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: -0.08em;
+  inset-inline-start: 0.6vw;
+  margin: 0;
+  font-family: var(--m-bodoni);
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(200px, 31vw, 470px);
+  line-height: 1;
+  color: var(--m-mustard);
+  text-shadow:
+    9px 9px 0 var(--m-plum),
+    -7px 5px 0 var(--m-turq);
+  pointer-events: none;
+}
+.rm-title-block {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  margin-inline-start: clamp(120px, 21vw, 300px);
+  max-inline-size: min(64vw, 900px);
+  padding-block-start: clamp(30px, 6vw, 90px);
+}
+.rm-kick-head {
+  --f: var(--m-plum);
+  color: var(--m-mustard);
+  rotate: -3deg;
+}
+.rm-title {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding: 0.18em 0.32em 0.26em;
+  --f: var(--m-mustard);
+  color: var(--m-ink);
+  font-family: var(--m-shrik);
+  font-weight: 400;
+  font-size: clamp(44px, 7.2vw, 108px);
+  line-height: 1.02;
+  letter-spacing: 0;
+  rotate: -1.5deg;
+}
+.rm-title-words {
+  position: relative;
+}
+.rm-word {
+  display: inline-block;
+  white-space: pre;
+}
+.rm-lede {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 52ch;
+  margin-inline-start: 6%;
+  padding: 14px 18px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  font-size: 20px;
+  line-height: 1.5;
+  rotate: 1deg;
+}
+.rm-head-note {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 44ch;
+  margin-inline-start: 22%;
+  padding: 10px 16px;
+  --f: var(--m-turq);
+  color: var(--m-ink);
+  font-size: 16px;
+  font-style: italic;
+  rotate: -2deg;
+}
+.rm-crawl {
+  position: absolute;
+  z-index: 4;
+  inset-inline: -2vw;
+  inset-block-end: 40px;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: 10px;
+  --f: var(--m-magenta);
+  color: var(--m-cream);
+  rotate: -2.2deg;
+}
+.rm-crawl .rm-field {
+  inset: 0;
+}
+.rm-crawl-track {
+  position: relative;
+  display: flex;
+  inline-size: max-content;
+  font-size: 19px;
+  white-space: nowrap;
+}
+.rm-crawl-run {
+  padding-inline-end: 1em;
+}
+.rm-crawl-item b {
+  color: var(--m-mustard);
+  font-weight: 400;
+}
+
+.rm-p-maule {
+  inset-block-start: 2vw;
+  inset-inline-end: 1.5vw;
+  inline-size: clamp(150px, 20vw, 280px);
+  rotate: 7deg;
+}
+.rm-p-iss {
+  inset-block-start: clamp(260px, 30vw, 430px);
+  inset-inline-start: 1vw;
+  inline-size: clamp(130px, 17vw, 240px);
+  rotate: -6deg;
+}
+.rm-p-jardeer {
+  inset-block-end: 120px;
+  inset-inline-start: 13vw;
+  inline-size: clamp(110px, 14vw, 210px);
+}
+.rm-p-crystal {
+  inset-block-start: clamp(200px, 24vw, 330px);
+  inset-inline-end: 3vw;
+  inline-size: clamp(70px, 8vw, 120px);
+}
+.rm-p-insects {
+  inset-block-end: 130px;
+  inset-inline-end: 1vw;
+  inline-size: clamp(220px, 32vw, 460px);
+}
+/* above the title block (z 3), whose box reaches under their captions */
+.rm-p-crystal,
+.rm-p-cloud {
+  z-index: 4;
+}
+.rm-p-cloud {
+  inset-block-start: clamp(330px, 36vw, 520px);
+  inset-inline-end: 20vw;
+  inline-size: clamp(90px, 11vw, 160px);
+  rotate: 12deg;
+}
+
+/* ── the plate on its turquoise sheet ───────────────────────────────── */
+
+.rm-plate-zone {
+  position: relative;
+  padding: 40px var(--p-gutter) 90px;
+}
+.rm-slab-plate-swing {
+  inset: -4% 4% -6% -8%;
+  background: var(--m-plum);
+}
+.rm-sheet {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  max-inline-size: 1040px;
+  margin-inline: auto;
+  --f: var(--m-turq);
+  color: var(--m-ink);
+  rotate: -0.6deg;
+}
+.rm-sheet > .rm-field {
+  inset: -14px -18px;
+}
+.rm-p-spum {
+  inset-block-start: -60px;
+  inset-inline-start: -2vw;
+  inline-size: clamp(160px, 22vw, 330px);
+}
+.rm-p-lavgas {
+  inset-block-start: -150px;
+  inset-inline-end: 4vw;
+  inline-size: clamp(240px, 34vw, 480px);
+  z-index: 2;
+}
+.rm-p-geode {
+  inset-block-end: -20px;
+  inset-inline-end: -1vw;
+  inline-size: clamp(150px, 18vw, 260px);
+  rotate: -9deg;
+}
 
 .rp-plate {
   margin: 0;
-  padding-block: 20px 8px;
-  border-block-end: 1px solid var(--p-rule);
+  padding-block: 18px 10px;
 }
 .rp-plate-head {
   display: flex;
@@ -60,42 +412,62 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  padding-inline: var(--p-gutter);
+  padding-inline: 22px;
+}
+.rp-plate .rp-kicker {
+  margin: 0;
+  font-family: var(--m-mono);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--m-ink);
 }
 .rp-sort {
   display: flex;
   flex-wrap: wrap;
-  border: 1px solid var(--p-ink);
+  gap: 8px;
 }
 .rp-sort-btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-block-size: 44px;
-  padding-inline: 16px;
+  min-block-size: 46px;
+  padding-inline: 18px;
   border: 0;
   background: transparent;
-  color: var(--p-ink);
-  font-family: var(--p-mono);
-  font-size: 13px;
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
 }
-.rp-sort-btn + .rp-sort-btn {
-  border-inline-start: 1px solid var(--p-ink);
+.rp-sort-patch {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--m-cream);
+  transition: background-color 160ms ease-out;
+}
+.rp-sort-btn:hover .rp-sort-patch {
+  background: var(--m-lime);
 }
 .rp-sort-btn[aria-pressed='true'] {
-  background: var(--p-accent);
-  color: var(--rr-card);
+  color: var(--m-mustard);
+}
+.rp-sort-btn[aria-pressed='true'] .rp-sort-patch {
+  background: var(--m-plum);
 }
 .rp-sort-mark {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .rp-plate-scroll {
   direction: ltr;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-inline: var(--p-gutter);
+  padding-inline: 22px;
   margin-block-start: 8px;
 }
 .rp-plate-clip {
@@ -115,12 +487,17 @@
   display: block;
   inline-size: 928px;
   max-inline-size: none;
-  color: var(--p-ink);
-  font-family: var(--p-mono);
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   overflow: visible;
 }
 .rp-disc {
   cursor: pointer;
+}
+.rp-disc:focus-visible {
+  box-shadow: none;
 }
 .rp-disc-g {
   transition: transform 500ms cubic-bezier(0.65, 0, 0.35, 1);
@@ -133,16 +510,8 @@
 .rp-disc:focus-visible .rp-disc-ring {
   opacity: 1;
 }
-.rp-disc:focus-visible {
-  outline: none;
-}
-.rp-disc:focus-visible .rp-disc-ring {
-  stroke: var(--rr-card-violet);
-  stroke-width: 2;
-  stroke-dasharray: none;
-}
 .rp-disc-no {
-  fill: var(--p-ink);
+  fill: var(--m-ink);
 }
 
 .rp-vernier {
@@ -150,25 +519,27 @@
   grid-template-columns: auto minmax(160px, 320px) 1fr;
   align-items: center;
   gap: 8px 20px;
-  padding: 12px var(--p-gutter) 8px;
-  font-family: var(--p-mono);
-  font-size: 13px;
+  padding: 12px 22px 8px;
+  font-size: 16px;
+  font-weight: 700;
 }
 .rp-vernier input[type='range'] {
   min-block-size: 44px;
-  accent-color: var(--p-accent);
+  accent-color: var(--m-plum);
 }
 .rp-vernier-out {
   min-block-size: 2.8em;
-  color: var(--p-ink);
+  margin: 0;
+  font-weight: 400;
 }
 .rp-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
-  padding: 8px var(--p-gutter) 16px;
-  font-family: var(--p-mono);
-  font-size: 12px;
+  gap: 6px 26px;
+  margin: 0;
+  padding: 8px 22px 16px;
+  list-style: none;
+  font-size: 15px;
 }
 .rp-legend li {
   display: inline-flex;
@@ -176,177 +547,2041 @@
   gap: 8px;
 }
 
-/* ── ledger ─────────────────────────────────────────────────────────── */
+/* ── specimen labels and the glossary ───────────────────────────────── */
 
-.rp-ledger,
-.rp-bath,
-.rp-cost {
-  padding: clamp(32px, 5vw, 72px) var(--p-gutter);
+.rm-labels {
+  position: relative;
+  padding: 60px var(--p-gutter) 40px;
 }
-.rp-ledger {
-  padding-block-end: clamp(40px, 6vw, 88px);
+/* the glossary's terms crawl on a torn band across the board, under the tags */
+.rm-band {
+  position: absolute;
+  z-index: 1;
+  inset-inline: -4vw;
+  inset-block-start: 47%;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: 12px;
+  --f: var(--m-tang);
+  color: var(--m-ink);
+  rotate: 7deg;
+  font-family: var(--m-shrik);
+  font-size: 34px;
+  line-height: 1.1;
 }
-.rp-table {
-  inline-size: 100%;
-  margin-block-start: 16px;
-  border-collapse: collapse;
-  font-family: var(--p-mono);
+.rm-band .rm-field {
+  inset: 0;
+}
+.rm-band .rm-crawl-item b {
+  color: var(--m-plum);
+  font-weight: 400;
+}
+.rm-labels-head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 40px;
+  margin-block-end: 36px;
+  margin-inline-start: 8vw;
+  max-inline-size: 70vw;
+}
+.rm-labels-head .rm-h2 {
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  rotate: 2deg;
+}
+.rm-labels-lede {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 46ch;
+  padding: 10px 16px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  rotate: -1.4deg;
+}
+.rm-labels-lede > span {
+  position: relative;
+}
+.rm-label {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  align-self: start;
+  padding: 20px 20px 22px;
+  color: var(--m-ink);
+  rotate: var(--tilt, 0deg);
+  font-size: 16px;
+  line-height: 1.42;
+}
+/* nine tags pinned at odd places and widths: they overlap at their margins, never over each other's words */
+.rm-note {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  align-self: start;
+  margin: 0;
+  padding: 12px 16px;
+  font-family: var(--m-mono);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.rm-note .rm-field {
+  inset: 0;
+}
+.rm-note > span {
+  position: relative;
+}
+/* a strip of tape on each tag, torn, at its own angle */
+.rm-label::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -17px;
+  inset-inline-start: calc(30% + var(--k) * 4%);
+  inline-size: 74px;
+  block-size: 22px;
+  background: rgb(255 244 212 / 0.72);
+  clip-path: polygon(0 12%, 9% 0, 18% 14%, 30% 2%, 44% 10%, 58% 0, 70% 12%, 84% 3%, 100% 10%, 96% 30%, 100% 52%, 95% 74%, 100% 92%, 86% 100%, 72% 88%, 57% 100%, 43% 90%, 29% 100%, 15% 87%, 0 96%, 4% 72%, 0 50%, 5% 30%);
+  rotate: calc(var(--tilt) * -3);
+  pointer-events: none;
+}
+.rm-label .rm-field {
+  inset: 0;
+}
+.rm-label[data-hot='true'] {
+  z-index: 2;
+}
+.rm-label[data-hot='true'] .rm-field {
+  filter: drop-shadow(0 0 0 var(--m-ink));
+}
+.rm-skin-mustard {
+  --f: var(--m-mustard);
+}
+.rm-skin-turq {
+  --f: var(--m-turq);
+}
+.rm-skin-magenta {
+  --f: var(--m-magenta);
+  color: var(--m-cream);
+}
+.rm-skin-tang {
+  --f: var(--m-tang);
+}
+.rm-skin-lime {
+  --f: var(--m-lime);
+}
+.rm-skin-cream {
+  --f: var(--m-cream);
+}
+.rm-skin-moss {
+  --f: var(--m-teal);
+  color: var(--m-cream);
+}
+.rm-label-name {
+  margin: 0 0 10px;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1.1;
+}
+.rm-label-name a {
+  display: inline-block;
+  min-block-size: 44px;
+  padding-block: 6px;
+}
+.rm-latin {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.rm-latin li {
+  margin-block: 2px;
+}
+.rm-latin i {
+  font-weight: 700;
+}
+.rm-label-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.rm-label-facts dt {
+  font-family: var(--m-mono);
   font-size: 13px;
-  line-height: 1.4;
+}
+.rm-label-facts dd {
+  margin: 0;
+}
+.rm-size dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.rm-size dd > span {
+  flex: 1 1 14ch;
+}
+.rm-truesize {
+  flex: none;
+  color: currentColor;
+}
+.rm-bathline {
+  display: block;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.rp-table th,
-.rp-table td {
-  padding: 12px 14px 12px 0;
-  border-block-end: 1px solid var(--p-ink);
+
+
+.rm-p-jargreen {
+  inset-block-start: 10px;
+  inset-inline-end: 2vw;
+  inline-size: clamp(90px, 12vw, 180px);
+  z-index: 4;
+}
+.rm-p-burpee {
+  inset-block-start: -40px;
+  inset-inline-start: -1vw;
+  inline-size: clamp(120px, 15vw, 220px);
+  rotate: -8deg;
+}
+.rm-p-burpeead {
+  inset-block-end: -40px;
+  inset-inline-start: 6vw;
+  inline-size: clamp(220px, 26vw, 380px);
+  rotate: -9deg;
+  z-index: 2;
+}
+/* pictures pinned on the board itself, each to a grid cell: they cross a tag's edge only into a margin that tag keeps
+   clear of words for them */
+.rm-board .rm-pic .rm-cap {
+  inline-size: max-content;
+  max-inline-size: 20ch;
+  font-size: 12px;
+}
+
+/* ── the ledger ─────────────────────────────────────────────────────── */
+
+.rm-ledger {
+  position: relative;
+  padding: 50px var(--p-gutter) 80px;
+}
+.rm-slab-ledger {
+  inset: 6% 10% 0 -6%;
+  background: var(--m-turq);
+}
+.rm-ledger-h {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  display: inline-block;
+  margin: 0 0 18px 4vw;
+  padding: 6px 14px;
+  --f: var(--m-plum);
+  color: var(--m-mustard);
+  font-family: var(--m-mono);
+  font-size: 20px;
+  font-weight: 400;
+  rotate: -2deg;
+}
+.rm-ledger-h > span {
+  position: relative;
+}
+.rm-p-chall {
+  inset-block-start: -30px;
+  inset-inline-end: 0;
+  inline-size: clamp(160px, 20vw, 290px);
+}
+.rm-table {
+  position: relative;
+  z-index: 3;
+  inline-size: min(100%, 1180px);
+  margin-inline: auto;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-size: 16px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.rm-table thead th {
+  padding: 6px 14px;
+  color: var(--m-cream);
+  font-family: var(--m-mono);
+  font-size: 13px;
+  font-weight: 400;
   text-align: start;
-  color: var(--p-ink);
+}
+.rm-table thead tr,
+.rm-table tbody tr {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: 0 0;
+}
+.rm-table tbody tr[data-hot='true'] {
+  color: var(--m-cream);
+}
+.rm-table tbody th,
+.rm-table tbody td {
+  padding: 10px 14px 14px;
+  text-align: start;
   font-weight: 400;
   vertical-align: baseline;
 }
-.rp-table thead th {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-  border-block-end: 2px solid var(--p-ink);
-}
-.rp-table .rp-num {
+.rm-table .rp-num {
   text-align: end;
   inline-size: 4.5em;
 }
-.rp-table tbody tr[data-hot='true'] {
-  background: color-mix(in oklab, var(--p-accent) 10%, transparent);
-}
-.rp-t-no {
-  inline-size: 3.5em;
-  color: var(--p-muted);
+.rm-table .rp-t-no {
+  inline-size: 3em;
+  font-weight: 700;
 }
 .rp-t-name a {
   display: inline-block;
   min-block-size: 44px;
-  line-height: 44px;
-  font-family: var(--p-body);
-  font-size: 19px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  padding-block: 9px 7px;
+  line-height: 1.15;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 21px;
+}
+.rp-t-name a::after {
+  inset-block-end: 2px;
 }
 .rp-sig {
   display: block;
-  margin-block-start: -10px;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-accent);
+  margin-block-start: -6px;
+  font-family: var(--m-mono);
+  font-size: 13px;
 }
 .rp-sig::before {
-  content: '● ';
+  content: '✻ ';
 }
-
-/* ── bath ───────────────────────────────────────────────────────────── */
-
-.rp-bath {
-  padding-block-start: 0;
-}
-.rp-bath > .rp-rule,
-.rp-cost > .rp-rule {
-  margin-block-end: clamp(24px, 4vw, 48px);
-}
-.rp-h2 {
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: var(--rr-fs-h2);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  max-inline-size: 24ch;
-}
-.rp-bath .rp-kicker {
-  margin-block-start: 8px;
-}
-.rp-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  margin-block-start: 32px;
-}
-.rp-steps li {
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--p-edge);
-}
-.rp-steps svg {
+.rm-juice {
   display: block;
-  margin-block-end: 12px;
-}
-.rp-step-n {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  color: var(--p-accent);
-}
-.rp-h3 {
-  font-family: var(--p-display);
-  font-size: var(--rr-fs-h3);
-  font-weight: 600;
-  margin-block: 2px 8px;
+  font-size: 14px;
+  font-style: italic;
 }
 
-/* ── cost ───────────────────────────────────────────────────────────── */
+/* ── the bath ───────────────────────────────────────────────────────── */
 
-.rp-cost {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 40px 72px;
-  padding-block-start: 0;
+.rm-bath {
+  position: relative;
+  padding: 60px var(--p-gutter) 90px;
 }
-.rp-cost > .rp-rule {
-  grid-column: 1 / -1;
-  margin-block-end: 0;
+.rm-slab-bath {
+  inset: -2% -8% 8% 26%;
+  background: var(--m-mustard);
 }
-.rp-cost-actions {
+.rm-bath-head {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 24px;
-  margin-block-start: 24px;
+  gap: 14px 28px;
+  margin-block-end: 40px;
 }
-.rp-leaders {
-  font-family: var(--p-mono);
-  font-size: 14px;
-  align-self: end;
+.rm-bath-head .rm-h2 {
+  --f: var(--m-magenta);
+  color: var(--m-cream);
+  max-inline-size: 20ch;
+  rotate: -1.5deg;
 }
-.rp-leaders div {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding-block: 10px;
+.rm-kick-bath {
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  rotate: 4deg;
 }
-.rp-leaders div::after {
-  content: '';
-  order: 1;
-  flex: 1;
-  border-block-end: 2px dotted var(--p-muted);
-  min-inline-size: 24px;
-  transform: translateY(-4px);
+.rm-steps {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.rp-leaders dt {
-  order: 0;
+.rm-step {
+  position: relative;
+  isolation: isolate;
+  padding: 22px 24px 26px;
+  color: var(--m-ink);
+  rotate: var(--tilt, 0deg);
+  font-size: 17px;
 }
-.rp-leaders dd {
-  order: 2;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.rm-step .rm-field {
+  inset: 0;
 }
-.rp-menu-close {
-  padding: clamp(28px, 4vw, 56px) var(--p-gutter) clamp(56px, 8vw, 112px);
-  font-family: var(--p-display);
+.rm-step:nth-child(2) {
+  margin-block-start: 50px;
+}
+.rm-step svg {
+  display: block;
+  inline-size: 168px;
+  block-size: auto;
+  margin-block-end: 8px;
+  overflow: visible;
+}
+.rm-step-n {
+  margin: 0;
+  font-family: var(--m-mono);
+  font-size: 18px;
+}
+.rm-h3 {
+  margin: 0 0 6px;
+  font-family: var(--m-shrik);
   font-weight: 400;
-  font-style: italic;
-  font-size: clamp(22px, 3vw, 36px);
-  line-height: 1.2;
-  max-inline-size: 30ch;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.rm-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rm-drop {
+  fill: var(--m-magenta);
+  stroke: currentColor;
+}
+.rm-hand {
+  transform-box: view-box;
+  transform-origin: 70px 56px;
+}
+.rm-p-bench {
+  inset-block-start: -20px;
+  inset-inline-end: -2vw;
+  inline-size: clamp(260px, 44vw, 640px);
+  z-index: 2;
+  opacity: 0.95;
+}
+/* the etching sits behind the three step cards, so its caption is pinned to its top corner, clear of them */
+.rm-p-bench .rm-cap {
+  position: absolute;
+  inset-block-start: 34px;
+  inset-inline-end: 4vw;
+}
+.rm-p-kutt {
+  inset-block-end: -50px;
+  inset-inline-start: 2vw;
+  inline-size: clamp(80px, 10vw, 150px);
+  z-index: 4;
+}
+.rm-p-fizz {
+  inset-block-start: -40px;
+  inset-inline-start: 58vw;
+  inline-size: clamp(110px, 13vw, 190px);
+  z-index: 4;
 }
 
+/* ── what it costs ──────────────────────────────────────────────────── */
+
+.rm-cost {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px 64px;
+  align-items: center;
+  padding: 180px var(--p-gutter) 250px;
+}
+.rm-slab-cost-a {
+  inset: 0 45% 0 -10%;
+  background: var(--m-tang);
+}
+.rm-slab-cost-b {
+  inset: 20% -10% -10% 50%;
+  background: var(--m-magenta);
+}
+.rm-cost-head {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  padding: 26px 28px 30px;
+  --f: var(--m-plum);
+  color: var(--m-cream);
+  rotate: -1.6deg;
+}
+.rm-cost-head > .rm-field {
+  inset: 0;
+}
+.rm-kick-cost {
+  padding: 0;
+  color: var(--m-mustard);
+}
+.rm-h2-cost {
+  display: block;
+  padding: 0;
+  color: var(--m-cream);
+}
+.rm-bigprice {
+  margin: 8px 0 0;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(52px, 7.4vw, 112px);
+  line-height: 1;
+  color: var(--m-mustard);
+  font-variant-numeric: lining-nums;
+}
+.rm-cost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  margin-block-start: 22px;
+}
+.rm-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 50px;
+  padding-inline: 26px;
+  font-family: var(--m-body);
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.rm-btn-patch {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: background-color 160ms ease-out, scale 200ms ease-out;
+}
+.rm-btn-word {
+  position: relative;
+}
+.rr-root .rp-p-menu .rm-btn-solid {
+  color: var(--m-ink);
+}
+.rm-btn-solid .rm-btn-patch {
+  background: var(--m-mustard);
+}
+.rr-root .rp-p-menu .rm-btn-ghost {
+  color: var(--m-ink);
+}
+.rm-btn-ghost .rm-btn-patch {
+  background: var(--m-turq);
+}
+.rm-btn:hover .rm-btn-patch {
+  background: var(--m-lime);
+  scale: 1.06;
+}
+.rm-btn:focus-visible {
+  outline-color: var(--m-cream);
+  box-shadow: 0 0 0 5px var(--m-ink);
+}
+.rm-leaders {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  margin: 0;
+  padding: 22px 28px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  font-size: 18px;
+  rotate: 1deg;
+}
+.rm-leaders > .rm-field {
+  inset: 0;
+}
+.rm-leaders > div {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-block: 9px;
+}
+.rm-leaders dt {
+  flex: none;
+  max-inline-size: 60%;
+}
+.rm-leader {
+  flex: 1;
+  min-inline-size: 24px;
+  block-size: 14px;
+  align-self: center;
+}
+.rm-leaders dd {
+  flex: none;
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rm-p-melon {
+  inset-block-end: -20px;
+  inset-inline-end: 27vw;
+  inline-size: clamp(180px, 20vw, 290px);
+  z-index: 2;
+}
+.rm-p-wpa {
+  inset-block-end: -40px;
+  inset-inline-start: 2vw;
+  inline-size: clamp(180px, 21vw, 300px);
+  z-index: 4;
+  rotate: 4deg;
+}
+.rm-p-cabbage {
+  inset-block-start: -40px;
+  inset-inline-end: 4vw;
+  inline-size: clamp(70px, 8vw, 120px);
+  z-index: 4;
+}
+.rm-p-jarblue {
+  inset-block-start: 14px;
+  inset-inline-start: 40vw;
+  inline-size: clamp(50px, 5.5vw, 84px);
+  z-index: 4;
+}
+.rm-p-coal {
+  inset-block-end: 10px;
+  inset-inline-end: 3vw;
+  inline-size: clamp(70px, 8vw, 120px);
+  z-index: 4;
+}
+
+/* ── the closing line ───────────────────────────────────────────────── */
+
+.rm-close {
+  position: relative;
+  padding: 90px var(--p-gutter) 130px;
+}
+.rm-slab-close {
+  inset: 6% 8% 0 14%;
+  background: var(--m-teal);
+}
+.rm-close-line {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  max-inline-size: 26ch;
+  margin-inline: auto;
+  padding: 16px 24px;
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  font-family: var(--m-bodoni);
+  font-weight: 800;
+  font-style: italic;
+  font-size: clamp(26px, 3.6vw, 46px);
+  line-height: 1.15;
+  rotate: -2deg;
+}
+.rm-close-line .rm-field {
+  inset: 0;
+}
+
+/* ══ second pass (owner, 2026-12-17: "way more assets … minimize areas with just plain filled color") ══════════
+   Three layers: a toned scan under every section and block (cover, no-repeat, never moved per frame), pictures
+   beside the text, cut-outs on the seams (`.rm-seam`, 360 px files at most). Every text field and slab has a paper,
+   newsprint, lace or fabric scan multiplied into its colour; the papers' darkest pixel is 0.71 of white, and
+   menu-palette.ts holds every papered pair to 4.5:1 at that floor. */
+
+.rp-p-menu {
+  --m-cobalt: #2236ff;
+  --m-lilac: #c4a3ff;
+  --m-scarlet: #c41420;
+  --m-bubblegum: #ff8ad0;
+  --m-sky: #79d2ff;
+  --m-rust: #a0400c;
+  --m-typed: 'Courier Prime', 'Courier New', Courier, ui-monospace, monospace;
+  /* print grain over the grounds: an SVG noise drawn once at the block's own size (vector, so it never blurs when a
+     ground is scaled up on a tall phone block, and one image, never tiled) */
+  /* the same grain in ink, for the dark text fields: it only darkens them, so their light words gain contrast */
+  --m-grain-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.05 0 0 0 0 0.02 0 0 0 0 0.08 0 0 0 0.6 -0.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  --m-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100%25' height='100%25'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.96 0 0 0 0 0.86 0 0 0 0.3 -0.06'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* papers in the text fields */
+.rp-p-menu .rm-field {
+  background: var(--paper, none) center / cover no-repeat, var(--f);
+  background-blend-mode: multiply;
+}
+.rp-p-menu .rm-field[data-p='0'] {
+  --paper: url('/rebar-rutabaga/collage/menu/paper-weave-900.webp');
+}
+.rp-p-menu .rm-field[data-p='1'] {
+  --paper: url('/rebar-rutabaga/collage/menu/paper-lace-900.webp');
+}
+.rp-p-menu .rm-field[data-p='2'] {
+  --paper: url('/rebar-rutabaga/collage/menu/paper-quilt-900.webp');
+}
+
+/* fabrics in the slabs */
+.rp-p-menu .rm-slab {
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+}
+.rp-p-menu .rm-slab[data-tex='0'] {
+  background-image: url('/rebar-rutabaga/collage/menu/tex-weave-900.webp');
+}
+.rp-p-menu .rm-slab[data-tex='1'] {
+  background-image: url('/rebar-rutabaga/collage/menu/tex-quilt-900.webp');
+}
+.rp-p-menu .rm-slab[data-tex='2'] {
+  background-image: url('/rebar-rutabaga/collage/menu/tex-lace-900.webp');
+}
+
+/* the grounds: one toned scan per section or block */
+.rm-head {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-wave-1200.webp') center / cover no-repeat var(--m-teal);
+}
+.rm-plate-zone {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-comet-1200.webp') center / cover no-repeat var(--m-plum);
+}
+.rm-labels {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-quilt-1200.webp') center top / max(100%, 900px) auto no-repeat var(--m-moss);
+}
+.rm-board-0 {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-cranes-1200.webp') center 40% / cover no-repeat var(--m-cobalt);
+}
+.rm-inter-a {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-market-1200.webp') center / cover no-repeat var(--m-plum);
+}
+.rm-board-1 {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-sea-1200.webp') center / cover no-repeat var(--m-cobalt);
+}
+.rm-cards {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-zodiaque-1200.webp') center / cover no-repeat var(--m-cobalt);
+}
+.rm-board-2 {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-quilt-1200.webp') center / cover no-repeat var(--m-moss);
+}
+.rm-ledger {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-market-1200.webp') left center / cover no-repeat var(--m-plum);
+}
+.rm-bath {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-sea-1200.webp') center / cover no-repeat var(--m-cobalt);
+}
+.rm-cost {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-weave-1200.webp') center / cover no-repeat var(--m-scarlet);
+}
+.rm-close {
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat, url('/rebar-rutabaga/collage/menu/bg-treasures-1200.webp') center / cover no-repeat var(--m-rust);
+}
+
+/* fields that were turquoise or tangerine under text move to colours that hold 4.5:1 under paper */
+.rm-head-note,
+.rm-sheet {
+  --f: var(--m-sky);
+}
+.rm-band {
+  --f: var(--m-mustard);
+}
+.rm-skin-sky {
+  --f: var(--m-sky);
+}
+.rm-skin-lilac {
+  --f: var(--m-lilac);
+}
+.rm-skin-cobalt {
+  --f: var(--m-cobalt);
+  color: var(--m-cream);
+}
+.rm-skin-scarlet {
+  --f: var(--m-scarlet);
+  color: var(--m-cream);
+}
+.rm-skin-teal {
+  --f: var(--m-teal);
+  color: var(--m-cream);
+}
+
+/* cut-outs on the seams: over a block's edge, never over words */
+.rm-seam {
+  z-index: 5;
+}
+
+/* confetti over the head's slabs, under its pictures */
+.rm-confetti {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+
+/* ── the head ── */
+
+/* the giant nine is cut out of a Flemish market stall */
+.rp-p-menu .rm-nine {
+  background: url('/rebar-rutabaga/collage/menu/market-600.webp') 40% 30% / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--m-mustard);
+  text-shadow: none;
+  filter: drop-shadow(9px 9px 0 var(--m-plum)) drop-shadow(-6px 4px 0 var(--m-turq));
+}
+.rm-p-comet {
+  inset-block-start: clamp(430px, 46vw, 600px);
+  inset-inline-start: 1vw;
+  inline-size: clamp(170px, 18vw, 250px);
+  rotate: 5deg;
+  z-index: 2;
+}
+.rm-p-watch {
+  inset-block-start: 1vw;
+  inset-inline-end: 23vw;
+  inline-size: clamp(80px, 9vw, 130px);
+  rotate: -8deg;
+}
+.rm-p-pwa {
+  inset-block-start: clamp(470px, 42vw, 590px);
+  inset-inline-end: 27vw;
+  inline-size: clamp(80px, 8vw, 120px);
+}
+/* the lede, fragmented: one torn scrap per sentence, each in its own face and tilt */
+.rp-p-menu .rm-frags {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0;
+  rotate: none;
+}
+.rm-frag {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  max-inline-size: 34ch;
+  padding: 8px 14px;
+}
+.rm-frag > span:not(.rm-field) {
+  position: relative;
+}
+.rm-frag .rm-field {
+  inset: 0;
+}
+.rm-frag-0 {
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  font-size: 20px;
+  rotate: -1.5deg;
+}
+.rm-frag-1 {
+  --f: var(--m-cobalt);
+  color: var(--m-cream);
+  margin-inline-start: 12%;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 700;
+  font-size: 21px;
+  rotate: 1.8deg;
+}
+.rm-frag-2 {
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  margin-inline-start: 4%;
+  font-family: var(--m-typed);
+  font-size: 17px;
+  rotate: -0.8deg;
+}
+
+/* ── the plate ── */
+
+.rm-p-jupiter {
+  inset-block-end: -70px;
+  inset-inline-start: 13vw;
+  inline-size: clamp(110px, 12vw, 170px);
+  z-index: 4;
+  rotate: -7deg;
+}
+.rm-p-straw {
+  inset-block-end: -40px;
+  inset-inline-start: 34vw;
+  inline-size: clamp(150px, 17vw, 240px);
+  z-index: 2;
+  rotate: 4deg;
+}
+.rm-p-pwb {
+  inset-block-start: -6px;
+  inset-inline-start: 30vw;
+  inline-size: clamp(70px, 7vw, 110px);
+}
+.rm-note-plate {
+  position: absolute;
+  z-index: 5;
+  inset-block-end: 20px;
+  inset-inline-end: 6vw;
+  max-inline-size: 26ch;
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  rotate: -3deg;
+}
+.rm-arrow {
+  position: absolute;
+  pointer-events: none;
+}
+.rm-arrow-plate {
+  inset-block-start: 60%;
+  inset-inline-start: -110px;
+  inline-size: 120px;
+  color: var(--m-mustard);
+  rotate: 50deg;
+}
+
+/* ── the labels: a ransom-note heading, three boards, an interlude and the index cards ── */
+
+.rm-labels {
+  padding-block-end: 0;
+}
+.rm-ransom {
+  margin: 0;
+  max-inline-size: 18ch;
+  font-weight: 400;
+  font-size: clamp(34px, 4.8vw, 66px);
+  line-height: 1.25;
+}
+.rm-rw {
+  display: inline-block;
+  padding: 2px 14px 6px;
+  background: url('/rebar-rutabaga/collage/menu/paper-news-450.webp') center / cover no-repeat;
+  background-blend-mode: multiply;
+}
+.rm-rw-0 {
+  background-color: var(--m-mustard);
+  color: var(--m-ink);
+  font-family: var(--m-shrik);
+  rotate: -4deg;
+}
+.rm-rw-1 {
+  background-color: var(--m-cobalt);
+  color: var(--m-cream);
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 900;
+  rotate: 3deg;
+  translate: 0 8px;
+}
+.rm-rw-2 {
+  background-color: var(--m-lime);
+  color: var(--m-ink);
+  font-family: var(--m-typed);
+  font-weight: 700;
+  rotate: -2deg;
+}
+.rm-rw-3 {
+  background-color: var(--m-scarlet);
+  color: var(--m-cream);
+  font-family: var(--m-shrik);
+  rotate: 5deg;
+}
+.rm-rw-4 {
+  background-color: var(--m-cream);
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-weight: 800;
+  text-transform: uppercase;
+  rotate: -3deg;
+}
+
+/* a giant outlined numeral opens each board */
+.rm-outline {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(150px, 22vw, 330px);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--m-mustard);
+  pointer-events: none;
+}
+.rm-outline-c {
+  inset-block-start: -20px;
+  inset-inline-end: 2vw;
+  -webkit-text-stroke-color: var(--m-cream);
+}
+.rm-labels-head {
+  margin-inline-start: 4vw;
+  max-inline-size: none;
+  margin-block-end: 30px;
+}
+
+.rm-boards {
+  position: relative;
+  z-index: 3;
+  margin-inline: calc(var(--p-gutter) * -1);
+}
+.rm-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 0 16px;
+  padding: 150px var(--p-gutter) 150px;
+  will-change: transform;
+}
+.rm-slab-board-0 {
+  inset: 8% 50% 10% -6%;
+  background-color: var(--m-magenta);
+}
+.rm-slab-board-1 {
+  inset: 30% -6% 4% 56%;
+  background-color: var(--m-mustard);
+}
+.rm-board-1 .rm-slab-board-0 {
+  background-color: var(--m-lime);
+  inset: 4% 30% 40% 20%;
+}
+.rm-board-1 .rm-slab-board-1 {
+  background-color: var(--m-bubblegum);
+}
+.rm-board-2 .rm-slab-board-0 {
+  background-color: var(--m-turq);
+}
+.rm-board-2 .rm-slab-board-1 {
+  background-color: var(--m-tang);
+  inset: 0 10% 50% 40%;
+}
+.rm-label {
+  padding-inline-end: 42px;
+  margin-inline: 34px;
+  font-size: 15px;
+  line-height: 1.36;
+}
+.rm-label-no > span {
+  display: block;
+  writing-mode: vertical-rl;
+}
+.rm-slot-0 {
+  grid-column: 1 / 5;
+}
+.rm-slot-1 {
+  grid-column: 5 / 9;
+}
+.rm-slot-2 {
+  grid-column: 9 / 13;
+}
+.rm-board-0 .rm-slot-0 {
+  --tilt: -4deg;
+  margin-inline-end: 20px;
+}
+.rm-board-0 .rm-slot-1 {
+  --tilt: 3deg;
+  margin-block-start: 140px;
+}
+.rm-board-0 .rm-slot-2 {
+  --tilt: -2deg;
+  margin-block-start: 30px;
+  margin-inline-start: 24px;
+}
+.rm-board-1 .rm-slot-0 {
+  --tilt: 2deg;
+  margin-block-start: 90px;
+}
+.rm-board-1 .rm-slot-1 {
+  --tilt: -3deg;
+  margin-inline: 10px 30px;
+}
+.rm-board-1 .rm-slot-2 {
+  --tilt: 4deg;
+  margin-block-start: 170px;
+  margin-inline-start: -10px;
+}
+.rm-board-2 .rm-slot-0 {
+  --tilt: -2deg;
+  margin-block-start: 40px;
+  margin-inline-end: 30px;
+}
+.rm-board-2 .rm-slot-1 {
+  --tilt: 4deg;
+  margin-block-start: 180px;
+}
+.rm-board-2 .rm-slot-2 {
+  --tilt: -5deg;
+  margin-inline-start: 20px;
+}
+/* the specimen number runs down the tag's edge */
+.rm-label-no {
+  position: absolute;
+  inset-block-start: 22px;
+  inset-inline-end: 10px;
+  margin: 0;
+  font-family: var(--m-mono);
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+}
+/* the technique as a rubber stamp */
+.rm-stamp {
+  position: relative;
+  display: inline-block;
+  margin: 0 0 6px;
+  padding: 7px 14px 8px;
+  rotate: var(--st, -4deg);
+  font-family: var(--m-mono);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  line-height: 1.2;
+}
+.rm-stamp-frame {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  opacity: 0.85;
+}
+.rm-stamp > span {
+  position: relative;
+}
+
+/* board pictures sit in each board's top and bottom margins and on its seams */
+.rm-board .rm-pic .rm-cap {
+  inline-size: max-content;
+  max-inline-size: 20ch;
+  font-size: 12px;
+}
+.rm-p-flask {
+  inset-block-start: -10px;
+  inset-inline-start: 41%;
+  inline-size: clamp(80px, 8vw, 104px);
+  z-index: 4;
+  rotate: 8deg;
+}
+.rm-p-orc {
+  inset-block-start: 4px;
+  inset-inline-end: 6vw;
+  inline-size: clamp(90px, 9vw, 130px);
+  z-index: 4;
+  rotate: -6deg;
+}
+.rm-p-orc .rm-cap,
+.rm-p-flask .rm-cap,
+.rm-p-quartz .rm-cap,
+.rm-p-nautilus .rm-cap,
+.rm-p-moonjar .rm-cap {
+  position: absolute;
+  inset-block-start: 20%;
+  inset-inline-start: 96%;
+  margin: 0;
+}
+.rm-p-pwc {
+  inset-block-end: -70px;
+  inset-inline-start: 22%;
+  inline-size: clamp(80px, 8vw, 116px);
+}
+.rm-p-quartz {
+  inset-block-start: 8px;
+  inset-inline-start: 6vw;
+  inline-size: clamp(70px, 7vw, 96px);
+  z-index: 4;
+}
+.rm-p-seedcat {
+  inset-block-end: -10px;
+  inset-inline-start: 30%;
+  inline-size: clamp(180px, 18vw, 250px);
+  z-index: 1;
+  rotate: -5deg;
+}
+.rm-p-naut {
+  inset-block-start: -60px;
+  inset-inline-end: 30%;
+  inline-size: clamp(80px, 8vw, 112px);
+}
+.rm-p-naut .rm-cap {
+  position: absolute;
+  inset-block-start: 30%;
+  inset-inline-start: 96%;
+  margin: 0;
+}
+.rm-p-seedcorn {
+  inset-block-end: -20px;
+  inset-inline-end: 8%;
+  inline-size: clamp(120px, 12vw, 170px);
+  z-index: 1;
+  rotate: 5deg;
+}
+.rm-p-moonjar {
+  inset-block-start: -60px;
+  inset-inline-start: 10%;
+  inline-size: clamp(80px, 8vw, 116px);
+}
+
+/* the interlude: the soap-bubble boy, his balloon, a fan of cigarette cards, the glossary ticker */
+.rm-inter {
+  position: relative;
+  min-block-size: 640px;
+  padding: 40px var(--p-gutter);
+  overflow: clip;
+  overflow-clip-margin: 60px;
+}
+.rm-inter .rm-band {
+  inset-block-start: 70%;
+  z-index: 3;
+}
+.rm-scribble {
+  position: absolute;
+  z-index: 1;
+  inset-block-end: 10px;
+  inset-inline: 6vw;
+  inline-size: 88vw;
+  block-size: 150px;
+  pointer-events: none;
+}
+.rm-outline-a {
+  inset-block-start: 10px;
+  inset-inline-end: 3vw;
+}
+.rm-outline-b {
+  inset-block-start: 10px;
+  inset-inline-end: 4vw;
+  -webkit-text-stroke-color: var(--m-lime);
+}
+/* the etching's ink is dark: it gets its own torn sheet of lace paper */
+.rm-pic-ground .rm-pic-drift {
+  padding: 14px;
+  background: url('/rebar-rutabaga/collage/menu/paper-lace-450.webp') center / cover no-repeat var(--m-cream);
+  background-blend-mode: multiply;
+  clip-path: var(--ground);
+}
+.rm-p-bubbles {
+  inset-block-start: 40px;
+  inset-inline-start: 2vw;
+  inline-size: clamp(170px, 20vw, 270px);
+  z-index: 2;
+}
+.rm-p-cod,
+.rm-p-herring,
+.rm-p-reindeer {
+  inline-size: clamp(160px, 16vw, 230px);
+  z-index: 2;
+}
+.rm-p-cod {
+  inset-block-start: 70px;
+  inset-inline-start: 44vw;
+  rotate: -12deg;
+}
+.rm-p-herring {
+  inset-block-start: 190px;
+  inset-inline-start: 54vw;
+  rotate: 4deg;
+  z-index: 4;
+}
+.rm-p-reindeer {
+  inset-block-start: 300px;
+  inset-inline-start: 30vw;
+  rotate: 14deg;
+}
+.rm-p-ptarm {
+  inset-block-end: 30px;
+  inset-inline-end: 6vw;
+  inline-size: clamp(190px, 20vw, 280px);
+  z-index: 4;
+  rotate: -4deg;
+}
+.rm-balloon {
+  position: absolute;
+  z-index: 5;
+  isolation: isolate;
+  inset-block-start: 30px;
+  inset-inline-start: 19vw;
+  inline-size: 360px;
+  margin: 0;
+  padding: 58px 66px 92px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  font-family: var(--m-shrik);
+  font-size: 20px;
+  line-height: 1.15;
+  text-align: center;
+  rotate: -3deg;
+}
+.rm-balloon .rm-field {
+  inset: 0;
+}
+.rm-balloon > span:not(.rm-field) {
+  position: relative;
+}
+
+/* the glossary, typed on index cards between six pictures */
+.rm-cards {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: start;
+  gap: 34px 22px;
+  padding: 70px var(--p-gutter) 120px;
+}
+.rm-cards-dl,
+.rm-cards .rm-collage {
+  display: contents;
+}
+.rm-gloss-h {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  grid-column: 1 / 8;
+  order: -1;
+  justify-self: start;
+  margin: 0 0 20px;
+  padding: 6px 16px 10px;
+  --f: var(--m-plum);
+  color: var(--m-mustard);
+  font-family: var(--m-shrik);
+  font-weight: 400;
+  font-size: clamp(30px, 4vw, 56px);
+  line-height: 1.05;
+  rotate: -2deg;
+}
+.rm-gloss-h > span:not(.rm-field) {
+  position: relative;
+}
+.rm-card {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  grid-column: span 3;
+  order: calc(var(--k) * 10);
+  padding: 16px 18px 20px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  font-family: var(--m-typed);
+  font-size: 15px;
+  line-height: 1.45;
+  rotate: calc((mod(var(--k), 5) - 2) * 1.7deg);
+  translate: 0 calc((mod(var(--k), 3) - 1) * 18px);
+}
+.rm-card .rm-field {
+  inset: 0;
+}
+.rm-card:nth-child(4n + 2) {
+  --f: var(--m-lilac);
+}
+.rm-card:nth-child(4n + 3) {
+  --f: var(--m-sky);
+}
+.rm-card:nth-child(4n) {
+  --f: var(--m-lime);
+}
+.rm-card dt {
+  position: relative;
+  margin-block-end: 4px;
+  font-weight: 700;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.rm-card dd {
+  position: relative;
+  margin: 0;
+}
+.rm-cards .rm-pic {
+  position: relative;
+  z-index: 2;
+  grid-column: span 3;
+}
+.rm-cards .rm-pic:nth-child(1) {
+  order: 15;
+  rotate: -4deg;
+}
+.rm-cards .rm-pic:nth-child(2) {
+  order: 45;
+  rotate: 3deg;
+}
+.rm-cards .rm-pic:nth-child(3) {
+  order: 65;
+  rotate: -2deg;
+}
+.rm-cards .rm-pic:nth-child(4) {
+  order: 85;
+  rotate: 5deg;
+}
+.rm-cards .rm-pic:nth-child(5) {
+  order: 105;
+  rotate: -5deg;
+}
+.rm-cards .rm-pic:nth-child(6) {
+  order: 115;
+  rotate: 2deg;
+}
+.rm-cards .rm-pic img {
+  max-block-size: 340px;
+  inline-size: auto;
+  max-inline-size: 100%;
+  margin-inline: auto;
+}
+.rm-note-true {
+  grid-column: span 3;
+  order: 55;
+  align-self: center;
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  rotate: 4deg;
+}
+.rm-arrow-true {
+  inset-block-start: -110px;
+  inset-inline-end: -20px;
+  inline-size: 120px;
+  color: var(--m-cream);
+  rotate: -20deg;
+}
+
+/* ── the ledger ── */
+
+.rp-p-menu .rm-table thead tr,
+.rp-p-menu .rm-table tbody tr {
+  background-image: url('/rebar-rutabaga/collage/menu/paper-lace-900.webp'), var(--strip);
+  background-blend-mode: multiply;
+}
+.rm-p-copper {
+  inset-block-start: -40px;
+  inset-inline-start: 30vw;
+  inline-size: clamp(150px, 15vw, 220px);
+  z-index: 4;
+  rotate: -5deg;
+}
+.rm-p-bass {
+  inset-block-end: 10px;
+  inset-inline-start: 40vw;
+  inline-size: clamp(170px, 18vw, 260px);
+  z-index: 4;
+  rotate: 6deg;
+}
+.rm-p-market {
+  inset-block-start: 10px;
+  inset-inline-end: 14vw;
+  inline-size: clamp(160px, 16vw, 230px);
+  z-index: 4;
+  rotate: -3deg;
+}
+.rm-p-lstrip {
+  inset-block-start: 40px;
+  inset-inline-start: 0;
+  inline-size: 46px;
+  z-index: 2;
+  rotate: 2deg;
+}
+.rm-ledger {
+  padding-block-end: 230px;
+}
+
+/* ── the bath ── */
+
+.rm-splat {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -80px;
+  inset-inline-start: -6vw;
+  inline-size: 640px;
+  block-size: 540px;
+  background: url('/rebar-rutabaga/collage/menu/tex-lace-900.webp') center / cover no-repeat var(--m-lilac);
+  background-blend-mode: multiply;
+  pointer-events: none;
+}
+.rp-p-menu .rm-pathed {
+  inline-size: min(520px, 82vw);
+  padding: 4px 10px;
+}
+.rm-pathed .rm-field {
+  inset: 0;
+}
+.rm-path-svg {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.rm-path-svg text {
+  fill: var(--m-ink);
+  font-family: var(--m-mono);
+  font-size: 40px;
+}
+.rm-wrap {
+  float: inline-end;
+  inline-size: 92px;
+  block-size: auto;
+  margin: 0 -8px 4px 10px;
+  shape-outside: var(--wrap);
+  shape-image-threshold: 0.3;
+  shape-margin: 8px;
+  filter: drop-shadow(4px 5px 0 rgb(29 10 34 / 0.45));
+}
+.rm-wrap-start {
+  float: inline-start;
+  margin: 0 10px 4px -8px;
+}
+.rp-p-menu .rm-step .rm-bolt {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 8%;
+  inset-inline-end: -36px;
+  inline-size: 36px;
+  block-size: 130px;
+  margin: 0;
+  fill: var(--m-mustard);
+  rotate: 9deg;
+  pointer-events: none;
+  filter: drop-shadow(3px 4px 0 rgb(29 10 34 / 0.5));
+}
+.rp-p-menu .rm-step:nth-child(2) .rm-bolt {
+  fill: var(--m-bubblegum);
+  rotate: -12deg;
+}
+.rm-p-wave {
+  inset-block-start: -30px;
+  inset-inline-start: 50vw;
+  inline-size: clamp(170px, 18vw, 250px);
+  z-index: 4;
+  rotate: -4deg;
+}
+.rm-p-treasures {
+  inset-block-start: 90px;
+  inset-inline-end: 22vw;
+  inline-size: clamp(150px, 16vw, 230px);
+  z-index: 2;
+  rotate: 5deg;
+}
+.rm-p-shell {
+  inset-block-end: -10px;
+  inset-inline-end: 2vw;
+  inline-size: clamp(120px, 13vw, 190px);
+  z-index: 4;
+}
+.rm-bath {
+  padding-block-end: 140px;
+}
+
+/* ── what it costs: the price and the rows as luggage tags ── */
+
+.rm-pricetag {
+  position: relative;
+  display: inline-block;
+  margin-block: 26px 10px;
+  margin-inline-start: 10px;
+}
+.rm-burst {
+  position: absolute;
+  inset: -55% -22%;
+  background: url('/rebar-rutabaga/collage/menu/tex-weave-900.webp') center / cover no-repeat var(--m-scarlet);
+  background-blend-mode: multiply;
+  rotate: -8deg;
+}
+.rp-p-menu .rm-bigprice {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding: 6px 26px 8px 64px;
+  --f: var(--m-mustard);
+  color: var(--m-ink);
+  font-size: clamp(44px, 5.4vw, 80px);
+  rotate: -4deg;
+}
+.rm-tagfield {
+  inset: 0;
+}
+.rm-eyelet {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 12px;
+  inline-size: 44px;
+  block-size: 30px;
+  translate: 0 -50%;
+  overflow: visible;
+  pointer-events: none;
+}
+.rm-leaders {
+  padding: 0;
+  rotate: none;
+}
+.rp-p-menu .rm-leaders > .rm-tag:nth-child(n) {
+  position: relative;
+  isolation: isolate;
+  margin-block: 10px;
+  padding: 12px 22px 12px 62px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  rotate: calc((mod(var(--k), 3) - 1) * 1.6deg);
+  translate: calc((mod(var(--k), 2) - 0.5) * 24px) 0;
+}
+.rm-tag > .rm-field {
+  inset: 0;
+}
+.rp-p-menu .rm-leaders > .rm-tag:nth-child(2) {
+  --f: var(--m-mustard);
+}
+.rp-p-menu .rm-leaders > .rm-tag:nth-child(3) {
+  --f: var(--m-lime);
+}
+.rp-p-menu .rm-leaders > .rm-tag:nth-child(4) {
+  --f: var(--m-sky);
+}
+.rp-p-menu .rm-leaders > .rm-tag:nth-child(5) {
+  --f: var(--m-lilac);
+}
+.rm-tag > :is(dt, dd, .rm-leader) {
+  position: relative;
+}
+[dir='rtl'] .rm-tag > .rm-field,
+[dir='rtl'] .rm-tagfield {
+  scale: -1 1;
+}
+.rm-p-berry {
+  inset-block-start: -50px;
+  inset-inline-end: 30vw;
+  inline-size: clamp(110px, 11vw, 160px);
+}
+.rm-p-ostrich {
+  inset-block-end: -80px;
+  inset-inline-start: 40vw;
+  inline-size: clamp(70px, 7vw, 100px);
+}
+.rm-p-ladle {
+  inset-block-start: 50px;
+  inset-inline-start: 11vw;
+  inline-size: clamp(110px, 11vw, 160px);
+  rotate: -14deg;
+}
+.rm-p-lacquer {
+  inset-block-start: 40px;
+  inset-inline-start: 24vw;
+  inline-size: clamp(80px, 8vw, 110px);
+}
+
+/* ── the close: a ribbon, two cut-outs and a still life ── */
+
+.rm-ribbon {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 22%;
+  inset-inline-start: -2vw;
+  inline-size: 104vw;
+  block-size: 170px;
+  pointer-events: none;
+}
+.rm-ribbon-tex {
+  mix-blend-mode: multiply;
+}
+.rm-p-globe {
+  inset-block-start: -40px;
+  inset-inline-start: 6vw;
+  inline-size: clamp(80px, 8vw, 116px);
+}
+.rm-p-notebook {
+  inset-block-end: 10px;
+  inset-inline-end: 8vw;
+  inline-size: clamp(80px, 8vw, 116px);
+  rotate: 12deg;
+}
+.rm-p-closeeggs {
+  inset-block-end: 20px;
+  inset-inline-start: 4vw;
+  inline-size: clamp(150px, 15vw, 220px);
+  rotate: -6deg;
+  z-index: 2;
+}
+.rm-close {
+  min-block-size: 420px;
+}
+
+/* ── motion at rest ─────────────────────────────────────────────────── */
+
+@keyframes rm-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(3deg);
+  }
+}
+@keyframes rm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rm-crawl {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rm-crawl-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+@keyframes rm-creep {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(-22px, 8px) rotate(-3deg);
+  }
+  66% {
+    transform: translate(14px, -10px) rotate(2deg);
+  }
+}
+@keyframes rm-rise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--rise, -30px)) scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes rm-drift {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.04);
+  }
+}
+@keyframes rm-nine {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4deg) translateY(10px);
+  }
+}
+@keyframes rm-drip {
+  0%,
+  100% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+@keyframes rm-tick {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-bob .rm-pic-drift {
+  animation: rm-bob 5.4s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-bob:nth-of-type(2n) .rm-pic-drift {
+  animation-duration: 6.8s;
+  animation-delay: -2s;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-spin .rm-pic-drift {
+  animation: rm-spin 90s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-spin-slow .rm-pic-drift {
+  animation: rm-spin 140s linear infinite reverse;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-crawler .rm-pic-drift {
+  animation: rm-creep 11s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-pic:not(.rm-bob, .rm-spin, .rm-spin-slow, .rm-crawler) .rm-pic-drift {
+  animation: rm-drift 9s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-pic:nth-of-type(2n):not(.rm-bob, .rm-spin, .rm-spin-slow, .rm-crawler) .rm-pic-drift {
+  animation-duration: 12s;
+  animation-direction: reverse;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-crawl-track {
+  animation: rm-crawl 70s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu[dir='rtl'] .rm-crawl-track,
+html:not([data-jelly-motion='still']) [dir='rtl'] .rp-p-menu .rm-crawl-track {
+  animation-name: rm-crawl-rtl;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-bubble {
+  animation: rm-rise 3.4s ease-in var(--d, 0s) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-drop {
+  animation: rm-drip 2.6s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-hand {
+  animation: rm-tick 12s steps(60) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-slab {
+  animation: rm-drift 16s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-slab:nth-of-type(2n) {
+  animation-duration: 21s;
+  animation-direction: reverse;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-nine {
+  animation: rm-nine 8s ease-in-out infinite;
+}
+
+/* the lite tier: keep the bob and the parallax, drop the rest */
+html:not([data-jelly-motion='still']) .rp-p-menu[data-tier='lite'] :is(.rm-bubble, .rm-crawl-track, .rm-slab, .rm-hand, .rm-crawler .rm-pic-drift, .rm-spin .rm-pic-drift, .rm-spin-slow .rm-pic-drift) {
+  animation: none;
+}
+
+/* ── motion on scroll (CSS scroll-driven; without support the finished pose stands) ── */
+
+@keyframes rm-par-1 {
+  from {
+    translate: 0 calc(var(--pk, 1) * 70px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * -70px);
+  }
+}
+@keyframes rm-par-2 {
+  from {
+    translate: 0 calc(var(--pk, 1) * 130px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * -130px);
+  }
+}
+@keyframes rm-par-3 {
+  from {
+    translate: 0 calc(var(--pk, 1) * -40px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * 60px);
+  }
+}
+@keyframes rm-par-4 {
+  from {
+    translate: 0 calc(var(--pk, 1) * 200px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * -200px);
+  }
+}
+@keyframes rm-break {
+  to {
+    translate: calc(var(--dx) * 18px) -160px;
+    rotate: var(--rot);
+    scale: 1.25;
+  }
+}
+@keyframes rm-peel {
+  from {
+    transform: perspective(700px) rotateX(-72deg) skewX(8deg) translateY(-30px);
+    opacity: 0.25;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes rm-slide-a {
+  from {
+    translate: -18% 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes rm-slide-b {
+  from {
+    translate: 18% 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes rm-swing {
+  from {
+    rotate: -9deg;
+    scale: 0.85;
+  }
+  to {
+    rotate: 8deg;
+    scale: 1.08;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-1 {
+    animation-name: rm-par-1;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-2 {
+    animation-name: rm-par-2;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-3 {
+    animation-name: rm-par-3;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-4 {
+    animation-name: rm-par-4;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-word {
+    animation-name: rm-break;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: exit -10% exit 90%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-label {
+    transform-origin: 50% 0;
+    animation-name: rm-peel;
+    animation-duration: auto;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-table tbody tr {
+    animation-name: rm-slide-a;
+    animation-duration: auto;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-table tbody tr:nth-child(2n) {
+    animation-name: rm-slide-b;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-slab-plate-swing {
+    animation-name: rm-swing;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-step {
+    animation-name: rm-peel;
+    animation-duration: auto;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+    transform-origin: 0 0;
+  }
+}
+
+/* ── phone ──────────────────────────────────────────────────────────── */
+
 @media (max-width: 800px) {
-  /* the three sort buttons share one row, equal columns, full width */
+  .rp-p-menu {
+    font-size: 17px;
+    --pk: 0.3;
+  }
+  /* each section's pictures gather into one band that wraps, each tilted and nudged into its neighbours, each
+     caption kept under its own picture so no text is covered */
+  .rp-p-menu .rm-collage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-around;
+    gap: 4px 0;
+    margin-block: 8px 18px;
+  }
+  .rp-p-menu .rm-collage .rm-pic {
+    position: relative;
+    inset: auto;
+    inline-size: 42vw;
+    margin-inline: -2vw;
+  }
+  .rp-p-menu .rm-collage .rm-pic:nth-child(2n) {
+    margin-block-start: 34px;
+    rotate: 4deg;
+  }
+  .rp-p-menu .rm-collage .rm-pic:nth-child(2n + 1) {
+    rotate: -3deg;
+  }
+  .rp-p-menu .rm-collage .rm-pic .rm-cap {
+    font-size: 12px;
+    max-inline-size: 20ch;
+    position: relative;
+    inset: auto;
+    translate: none;
+    margin-inline: 4px 0;
+  }
+  .rp-p-menu .rm-collage :is(.rm-p-crystal, .rm-p-quartz, .rm-p-jarblue, .rm-p-coal, .rm-p-kutt, .rm-p-cabbage) {
+    inline-size: 28vw;
+  }
+  .rp-p-menu .rm-collage :is(.rm-p-insects, .rm-p-lavgas, .rm-p-bench, .rm-p-wpa, .rm-p-melon, .rm-p-chall) {
+    inline-size: 62vw;
+  }
+  .rm-collage-head {
+    order: 2;
+  }
+  .rm-collage-cost {
+    grid-row: 2;
+  }
+  .rm-head {
+    display: flex;
+    flex-direction: column;
+  }
+  .rm-head .rm-title-block {
+    order: 1;
+  }
+  .rm-head {
+    min-block-size: 0;
+    padding-block-end: 90px;
+  }
+  .rm-plate-zone,
+  .rm-labels,
+  .rm-ledger,
+  .rm-bath {
+    padding-block: 24px 36px;
+  }
+  .rm-close {
+    padding-block: 40px 70px;
+  }
+  .rm-nine {
+    font-size: 200px;
+    inset-inline-start: auto;
+    inset-inline-end: 4vw;
+    inset-block-start: 0;
+  }
+  .rm-title-block {
+    margin-inline-start: 0;
+    max-inline-size: none;
+    padding-block-start: 150px;
+    gap: 18px;
+  }
+  .rm-title {
+    font-size: 44px;
+  }
+  .rm-lede,
+  .rm-head-note {
+    margin-inline-start: 0;
+  }
+  .rm-crawl {
+    inset-block-end: 30px;
+  }
+  .rm-sheet > .rm-field {
+    inset: -8px -6px;
+  }
+  .rp-plate-head,
+  .rp-vernier,
+  .rp-legend,
+  .rp-plate-scroll {
+    padding-inline: 8px;
+  }
   .rp-sort {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -354,61 +2589,606 @@
   }
   .rp-sort-btn {
     justify-content: center;
-    padding-inline: 8px;
-  }
-  .rp-menu-head {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-  .rp-big-nine {
-    font-size: 96px;
-  }
-  .rp-p-menu .rp-sheet {
-    margin-inline: 12px;
-    margin-block-end: 12px;
-  }
-  .rp-steps {
-    grid-template-columns: 1fr;
-  }
-  .rp-cost {
-    grid-template-columns: 1fr;
+    padding-inline: 6px;
+    font-size: 14px;
   }
   .rp-vernier {
     grid-template-columns: 1fr;
   }
+  .rm-labels-head {
+    margin-inline-start: 0;
+  }
+  .rm-band {
+    font-size: 22px;
+    inset-block-start: 40%;
+    rotate: -8deg;
+  }
+  .rp-p-menu .rm-collage-board {
+    margin-block: 18px 0;
+  }
+  .rm-steps {
+    grid-template-columns: 1fr;
+  }
+  .rm-step:nth-child(2) {
+    margin-block-start: 0;
+  }
+  .rm-cost {
+    grid-template-columns: 1fr;
+    padding-block: 40px 70px;
+  }
+  .rm-leaders dt {
+    max-inline-size: 58%;
+  }
   /* the ledger becomes one block per course: no sideways scroll */
-  .rp-table thead {
+  .rm-table thead {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .rp-table,
-  .rp-table tbody,
-  .rp-table tr,
-  .rp-table td,
-  .rp-table th {
+  .rm-table,
+  .rm-table tbody,
+  .rm-table tr,
+  .rm-table td,
+  .rm-table th {
     display: block;
   }
-  .rp-table tr {
-    padding-block: 12px;
-    border-block-end: 1px solid var(--p-ink);
+  .rm-table tbody tr {
+    margin-block-end: 8px;
+    padding: 8px 12px 14px;
   }
-  .rp-table th,
-  .rp-table td {
-    border: 0;
-    padding: 2px 0;
+  .rm-table tbody th,
+  .rm-table tbody td {
+    padding: 1px 0;
     inline-size: auto !important;
     text-align: start !important;
   }
-  .rp-table .rp-num {
+  .rm-table .rp-num {
     display: inline-block;
   }
-  .rp-table .rp-num::after {
+  .rm-table .rp-num::after {
     content: attr(data-unit);
   }
-  .rp-table .rp-num + .rp-num {
+  .rm-table .rp-num + .rp-num {
     margin-inline-start: 14px;
+  }
+}
+
+/* ── phone, second pass ─────────────────────────────────────────────── */
+
+@media (max-width: 800px) {
+  .rp-p-menu .rm-field[data-p='0'] {
+    --paper: url('/rebar-rutabaga/collage/menu/paper-weave-450.webp');
+  }
+  .rp-p-menu .rm-field[data-p='1'] {
+    --paper: url('/rebar-rutabaga/collage/menu/paper-lace-450.webp');
+  }
+  .rp-p-menu .rm-field[data-p='2'] {
+    --paper: url('/rebar-rutabaga/collage/menu/paper-quilt-450.webp');
+  }
+  .rp-p-menu .rm-slab[data-tex='0'] {
+    background-image: url('/rebar-rutabaga/collage/menu/tex-weave-450.webp');
+  }
+  .rp-p-menu .rm-slab[data-tex='1'] {
+    background-image: url('/rebar-rutabaga/collage/menu/tex-quilt-450.webp');
+  }
+  .rp-p-menu .rm-slab[data-tex='2'] {
+    background-image: url('/rebar-rutabaga/collage/menu/tex-lace-450.webp');
+  }
+  .rm-head {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-wave-600.webp');
+  }
+  .rm-plate-zone {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-comet-600.webp');
+  }
+  .rm-labels,
+  .rm-board-2 {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-quilt-600.webp');
+  }
+  .rm-board-0 {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-cranes-600.webp');
+  }
+  .rm-cost {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-weave-600.webp');
+  }
+  .rm-inter-a,
+  .rm-ledger {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-market-600.webp');
+  }
+  .rm-board-1,
+  .rm-bath {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-sea-600.webp');
+  }
+  .rm-cards {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-zodiaque-600.webp');
+  }
+  .rm-close {
+    background-image: var(--m-grain), url('/rebar-rutabaga/collage/menu/bg-treasures-600.webp');
+  }
+  .rp-p-menu .rm-collage .rm-seam {
+    inline-size: 24vw;
+  }
+  .rm-p-comet,
+  .rm-p-watch {
+    rotate: none;
+  }
+  .rm-board {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 40px 30px;
+  }
+  /* one column, never a tidy one: sides and tilts change, each tag overlaps the margin of the one before */
+  .rm-board .rm-label {
+    grid-column: 1;
+    margin-block: -10px 0;
+    margin-inline: 4px 34px;
+    --tilt: calc((mod(var(--k), 3) - 1) * 2.6deg);
+  }
+  .rm-board .rm-label:nth-child(2n) {
+    margin-inline: 30px 4px;
+  }
+  .rm-board .rm-label:first-of-type {
+    margin-block-start: 0;
+  }
+  .rp-p-menu .rm-board .rm-collage-board {
+    grid-column: 1;
+    margin-block: 18px 0;
+  }
+  .rm-board .rm-pic .rm-cap,
+  .rp-p-menu .rm-collage .rm-pic.rm-p-naut .rm-cap {
+    position: relative;
+    inset: auto;
+  }
+  .rm-inter {
+    min-block-size: 0;
+    padding-block: 30px;
+    display: flex;
+    flex-direction: column;
+  }
+  .rm-inter .rm-band {
+    position: relative;
+    inset: auto;
+    order: 3;
+    margin-inline: -6vw;
+    rotate: -4deg;
+  }
+  .rm-balloon {
+    position: relative;
+    inset: auto;
+    order: 1;
+    align-self: flex-end;
+    inline-size: min(300px, 82vw);
+    margin-block-end: -20px;
+    font-size: 21px;
+  }
+  .rp-p-menu .rm-collage-inter {
+    order: 2;
+  }
+  .rm-outline {
+    font-size: 150px;
+  }
+  .rm-outline-a,
+  .rm-outline-b,
+  .rm-outline-c {
+    inset-block-start: 0;
+  }
+  .rm-scribble {
+    inline-size: 90vw;
+    block-size: 90px;
+  }
+  .rm-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 10px;
+    padding-block: 40px 70px;
+  }
+  .rm-gloss-h,
+  .rm-card,
+  .rm-note-true {
+    grid-column: 1 / -1;
+  }
+  .rm-card {
+    margin-inline: calc((mod(var(--k), 2)) * 22px) calc((1 - mod(var(--k), 2)) * 22px);
+    translate: none;
+  }
+  .rm-cards .rm-pic {
+    grid-column: span 1;
+  }
+  .rm-cards .rm-pic img {
+    max-block-size: 260px;
+  }
+  .rm-note-plate {
+    position: relative;
+    inset: auto;
+    margin: 18px 4px 0;
+  }
+  .rm-arrow-plate {
+    inset-inline-start: auto;
+    inset-inline-end: -10px;
+  }
+  .rm-arrow-true {
+    inset-block-start: -60px;
+    inline-size: 60px;
+  }
+  .rm-splat {
+    inline-size: 90vw;
+    block-size: 380px;
+  }
+  .rm-bolt {
+    inset-block-start: auto;
+    inset-block-end: -60px;
+    inset-inline-end: 40%;
+    rotate: 80deg;
+  }
+  .rm-pricetag {
+    margin-inline-start: 0;
+  }
+  .rm-burst {
+    inset: -40% -10%;
+  }
+  .rp-p-menu .rm-leaders > .rm-tag:nth-child(n) {
+    translate: none;
+    padding-inline-end: 14px;
+  }
+  .rm-ribbon {
+    block-size: 110px;
+  }
+  .rm-close {
+    min-block-size: 0;
+  }
+  .rp-p-menu .rm-collage .rm-p-lstrip {
+    inline-size: 12vw;
+  }
+  .rm-frag {
+    max-inline-size: none;
+  }
+}
+
+/* ── phone: never a wall of words. Every text block is narrower than the screen, with the ground showing beside it,
+   its lines set loose, and the pictures interleaved between the tags. ── */
+
+@media (max-width: 800px) {
+  .rm-board .rm-label,
+  .rm-step,
+  .rm-card,
+  .rm-board .rm-label:nth-child(2n) {
+    max-inline-size: 76vw;
+    line-height: 1.4;
+  }
+  .rm-board .rm-label:nth-child(2n),
+  .rm-card:nth-child(2n) {
+    margin-inline-start: auto;
+  }
+  .rp-p-menu .rm-board .rm-collage-board,
+  .rp-p-menu .rm-cards .rm-collage {
+    display: contents;
+  }
+  .rm-board .rm-label:nth-of-type(1) {
+    order: 0;
+  }
+  .rm-board .rm-label:nth-of-type(2) {
+    order: 2;
+  }
+  .rm-board .rm-label:nth-of-type(3) {
+    order: 4;
+  }
+  .rp-p-menu .rm-board .rm-pic {
+    position: relative;
+    inset: auto;
+    grid-column: 1;
+    inline-size: 44vw;
+    margin-block: 10px;
+  }
+  .rp-p-menu .rm-board .rm-pic:nth-child(1) {
+    order: 1;
+    justify-self: end;
+    margin-inline-end: 8vw;
+  }
+  .rp-p-menu .rm-board .rm-pic:nth-child(2) {
+    order: 3;
+    justify-self: start;
+    margin-inline-start: 10vw;
+  }
+  .rp-p-menu .rm-board .rm-pic:nth-child(3) {
+    order: 5;
+    justify-self: center;
+  }
+  .rp-p-menu .rm-board .rm-pic.rm-seam {
+    inline-size: 26vw;
+  }
+  .rm-steps {
+    gap: 40px;
+  }
+  .rm-step:nth-child(2n) {
+    margin-inline-start: auto;
+  }
+  .rm-table tbody tr {
+    max-inline-size: 80vw;
+    margin-block-end: 22px;
+    line-height: 1.35;
+  }
+  .rm-table tbody tr:nth-child(2n) {
+    margin-inline-start: auto;
+  }
+  .rp-p-menu .rm-leaders > .rm-tag:nth-child(n) {
+    max-inline-size: 88vw;
+  }
+  .rm-frag,
+  .rm-head-note,
+  .rm-labels-lede {
+    max-inline-size: 74vw;
+    line-height: 1.4;
+  }
+  .rp-p-menu .rm-title {
+    font-size: 40px;
+  }
+}
+@media (max-width: 800px) {
+  .rm-head {
+    gap: 16px;
+  }
+  .rm-head .rm-title-block {
+    display: contents;
+  }
+  .rm-kick-head {
+    align-self: flex-start;
+    margin-block-start: 150px;
+    order: 1;
+  }
+  .rm-head .rm-title,
+  .rm-head .rm-lede {
+    order: 1;
+    align-self: flex-start;
+  }
+  .rm-head .rm-head-note {
+    order: 3;
+    align-self: flex-end;
+    margin-block-end: 40px;
+  }
+  .rp-p-menu .rm-cards .rm-pic {
+    grid-column: 1 / -1;
+    inline-size: 58vw;
+    justify-self: start;
+    margin-inline-start: 6vw;
+  }
+  .rp-p-menu .rm-cards .rm-pic:nth-child(2n) {
+    justify-self: end;
+    margin-inline: 0 6vw;
+  }
+  .rm-card {
+    margin-inline: 0;
+  }
+  .rm-card:nth-child(2n + 1) {
+    margin-inline-end: auto;
+  }
+}
+.rm-confetti {
+  z-index: 0;
+}
+@media (max-width: 800px) {
+  .rm-confetti {
+    block-size: 900px;
+  }
+  .rm-head .rm-kicker,
+  .rm-head .rm-title,
+  .rm-head .rm-lede,
+  .rm-head .rm-head-note {
+    z-index: 3;
+  }
+  .rm-frag-0,
+  .rm-frag-1 {
+    font-size: 17px;
+  }
+  .rm-frag-2 {
+    font-size: 15px;
+  }
+}
+
+/* dark fields under light words: an ink grain over the paper, which only darkens */
+.rm-skin-teal > .rm-field,
+.rm-skin-cobalt > .rm-field,
+.rm-skin-scarlet > .rm-field,
+.rm-skin-magenta > .rm-field,
+.rm-kick-head > .rm-field,
+.rm-gloss-h > .rm-field,
+.rm-cost-head > .rm-field,
+.rm-frag-1 > .rm-field,
+.rm-ledger-h > .rm-field,
+.rm-bath-head .rm-h2 > .rm-field,
+.rm-crawl > .rm-field {
+  background-image: var(--m-grain-ink), var(--paper, none);
+  background-size: 100% 100%, cover;
+  background-position: 0 0, center;
+  background-repeat: no-repeat;
+  background-blend-mode: normal, multiply;
+}
+@media (max-width: 800px) {
+  .rm-board .rm-label {
+    font-size: 14.5px;
+  }
+  .rm-card {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .rm-step {
+    font-size: 15px;
+  }
+}
+@media (max-width: 800px) {
+  .rm-card,
+  .rm-card:nth-child(n) {
+    max-inline-size: 68vw;
+  }
+  .rm-board .rm-label:nth-child(n) {
+    max-inline-size: 74vw;
+  }
+  .rm-board .rm-label {
+    padding-inline-end: 36px;
+  }
+  .rp-p-menu .rm-frags {
+    gap: 22px;
+  }
+}
+@media (max-width: 800px) {
+  .rp-p-menu .rm-board .rm-pic {
+    inline-size: 60vw;
+  }
+  .rp-p-menu .rm-board .rm-pic.rm-seam {
+    inline-size: 36vw;
+  }
+  .rp-p-menu .rm-cards .rm-pic {
+    inline-size: 66vw;
+  }
+  .rp-p-menu .rm-collage .rm-pic {
+    inline-size: 46vw;
+  }
+  .rm-step + .rm-step {
+    margin-block-start: 30px;
+  }
+}
+@media (max-width: 800px) {
+  .rp-p-menu .rm-collage .rm-pic.rm-p-lstrip {
+    inline-size: 12vw;
+  }
+  .rp-p-menu .rm-table tbody tr {
+    max-inline-size: 72vw;
+  }
+}
+@media (max-width: 800px) {
+  .rm-board {
+    row-gap: 36px;
+  }
+  .rm-board .rm-label,
+  .rm-board .rm-label:first-of-type {
+    margin-block: 0;
+  }
+  .rm-cards {
+    row-gap: 40px;
+  }
+  .rp-p-menu .rm-table tbody tr {
+    margin-block-end: 34px;
+  }
+  .rm-labels-head {
+    gap: 30px;
+    margin-block-end: 50px;
+  }
+}
+@media (max-width: 800px) {
+  .rm-board {
+    row-gap: 46px;
+  }
+  .rm-cards {
+    row-gap: 52px;
+  }
+}
+@media (max-width: 800px) {
+  .rm-labels-head {
+    margin-block-end: 90px;
+  }
+  .rp-p-menu .rm-table tbody tr {
+    margin-block-end: 48px;
+    max-inline-size: 68vw;
+  }
+}
+/* the outlined numeral never crosses words: the lede sits above it */
+.rm-labels-lede,
+.rm-labels-head .rm-h2 {
+  z-index: 3;
+}
+.rm-labels-head {
+  margin-block-end: 64px;
+}
+@media (max-width: 800px) {
+  .rm-labels-head {
+    margin-block-end: 90px;
+  }
+}
+/* the leaders' seed shapes: defined once, never painted where they stand */
+.rm-seed-defs {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+}
+
+/* the grounds below the first screen are lazy pictures, not backgrounds: a background is fetched for every
+   section at once, a lazy picture only as it nears. The span carries the section's colour and the grain, and
+   sits under everything the section holds (z -1, so no section becomes a stacking context and the seams
+   still hang over their neighbours). */
+.rp-p-menu :is(.rm-labels, .rm-board, .rm-inter-a, .rm-cards, .rm-ledger, .rm-bath, .rm-cost, .rm-close) {
+  background: none;
+}
+.rm-ground {
+  /* the ground reaches up over the section before by --rm-lap, its top torn (an inline clip-path), so the join
+     between two sections is a ragged line and never a straight one; it stays at z -1, under every word */
+  --rm-lap: 96px;
+
+  position: absolute;
+  inset: calc(-1 * var(--rm-lap)) 0 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+  background-color: var(--m-cobalt);
+}
+/* the boards sit in their own layer above the labels' words, so their grounds never reach up out of it */
+.rm-board > .rm-ground {
+  --rm-lap: 0px;
+}
+.rm-ground::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--m-grain) 0 0 / 100% 100% no-repeat;
+}
+/* four torn pieces of different sizes, each tilted its own way and hung off one edge or the other; they never move */
+.rm-gp {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: var(--h);
+  rotate: var(--r, 0deg);
+}
+/* on a phone a section is several screens tall, so a tilted piece swings far at its ends: tilt less, reach wider */
+@media (max-width: 800px) {
+  .rm-gp {
+    inset-inline-start: calc(var(--x) - 8%);
+    inline-size: calc(var(--w) + 16%);
+    rotate: calc(var(--r, 0deg) * 0.7);
+  }
+}
+.rp-p-menu .rm-gp img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+  object-position: var(--op, 50% 50%);
+}
+.rm-labels > .rm-ground,
+.rm-board-2 > .rm-ground {
+  background-color: var(--m-moss);
+}
+.rm-inter-a > .rm-ground,
+.rm-ledger > .rm-ground {
+  background-color: var(--m-plum);
+}
+.rm-cost > .rm-ground {
+  background-color: var(--m-scarlet);
+}
+.rm-close > .rm-ground {
+  background-color: var(--m-rust);
+}
+/* the ledger's pictures keep off its words: the pot beside the heading, the market under the table */
+@media (min-width: 801px) {
+  .rp-p-menu .rm-p-copper {
+    inset-block-start: -84px;
+    inset-inline-start: 54vw;
+    inline-size: clamp(130px, 12vw, 170px);
+  }
+  .rp-p-menu .rm-p-market {
+    inset-block-start: auto;
+    inset-block-end: 14px;
+    inset-inline-end: 3vw;
+    inline-size: clamp(130px, 13vw, 170px);
   }
 }

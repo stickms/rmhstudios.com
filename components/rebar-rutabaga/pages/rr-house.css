@@ -1,363 +1,1706 @@
 /* ==========================================================================
-   /rebar-rutabaga/house: a crane rail ridden sideways. The site scheme: steel ground, the ribbed rule as the rail, each
-   load a lilac card hung on a cable (card ink 15.13:1). The years are Besley 900 in ink. The one accent is violet (the
-   A-A wipe handle and track, the progress bar). The pictures follow the site's silver recipe (scripts/rebar-images.mjs),
-   so both halves of the wipe are the same grade. Labels: DM Mono. Body: Alegreya.
+   /rebar-rutabaga/house (HousePage.tsx): the crane rail ridden sideways, and a scrapbook of the decades.
 
-   Two layouts from one DOM. The base is the still path: a vertical list, a cable down the side, each load a dated card.
-   At 900px and wider with motion allowed the list becomes a tall block with a sticky stage and vertical scroll rides the
-   rail (scroll-driven animation, longhands only: the minifier folds a timeline into the shorthand and the browser drops
-   it, see lib/__tests__/scroll-timeline-minify.test.ts). Without scroll timelines HousePage.tsx pauses the same
-   keyframes and sets their delay from the scroll position.
+   Faces (app/fonts/rr-house.css, linked and preloaded by the route only): Monoton for the years (sixties neon tube
+   lettering), Abril Fatface for the headlines and the world's clippings (a seventies poster fat face), VT323 for the
+   stubs, the tags and the departure board (a nineties terminal). Latin only, so every stack ends in Alegreya, which
+   also sets every line a reader must parse.
+
+   Palette: one per decade, each a clash, scoped to `.rph-d60`, `.rph-d70`, `.rph-d90`, `.rph-dnow` on the bays. The
+   ground of each stop is `--g` (GROUNDS in HousePage.tsx); on the ride the stage floods from one to the next.
+   Text never sits on a picture or on the ground: every text block is a flat torn field. Pairs (WCAG 2.x):
+     sixties   plate #2a1a05 on #fff1c9 14.96, Göteborg #1d2405 on #c7d64a 10.06, world #1a1208 on #fff7e0 17.31,
+               stub #1a0010 on #ff4fa3 6.56, year #fff1c9 on #3c4a0a 8.58, caption #fff1c9 on #1d2405 14.29
+     seventies plate #2b1408 on #ffe7a8 14.30, Göteborg #ffd76a on #4a2412 9.78, world #2b1408 on #f6ecd2 14.80,
+               stub #fff3dc on #8f3210 7.26, year #ffcf3f on #4a2412 9.18, caption #fff3dc on #2b1408 16.4
+     nineties  plate #1e0a3c on #f2ffd0 17.18, Göteborg #f2ffd0 on #5b2a91 9.15, world #1e0a3c on #fffbe6 17.35,
+               stub #1e0a3c on #b5e61d 12.29, year #2ee6c8 on #1e0a3c 11.40, caption #ffe600 on #1e0a3c 14.24
+     now       plate #0b0014 on #f5ff00 18.73, Göteborg #0b0014 on #00f0ff 14.55, world #0b0014 on #f0fff4 19.83,
+               stub #0b0014 on #ff1fd6 6.27, year #39ff14 on #0b0014 15.12, caption #0b0014 on #39ff14 15.12
+   Focus: a dark ring inside a lemon halo (#0b0014 / #f5ff00, 18.73), readable on every field and ground.
+
+   Outlines: the lumps (`--l<n>`, `--m<n>`) and torn sheets (`--t<n>`) are custom properties written on the page root
+   by HousePage.tsx from lib/rebar-rutabaga/organic.ts. Rails, cables, trolleys, arrows, the wipe's edge and the
+   progress line are SVG paths of many short steps from the same module.
+
+   Motion. At rest (not Still): blobs drift, cut-outs bob, clippings sway, the year digits hop, trolleys jiggle, the
+   departure board crawls; on the full tier the first blob of each bay boils (one clip-path morph per bay). The plates
+   swing and flutter and the years lean from HousePage.tsx's one useLiveLoop. Scroll: on the ride (900px and wider)
+   the track, the decade flood and the scrapbook pile run on one scroll timeline; in the stacked list each bay's
+   colour swells in, the cut-outs fly in and the year digits scatter and come back (view timelines). Every timeline
+   rule sits under @supports and outside Still; without timelines HousePage.tsx drives the ride's keyframes.
+
+   Two layouts from one DOM. The base is the stacked list (phones, Still, no script). At 900px and wider with motion
+   allowed it becomes a tall block with a sticky stage (scroll-driven animation, longhands only: the minifier folds a
+   timeline into the shorthand and the browser drops it, see lib/__tests__/scroll-timeline-minify.test.ts).
    ========================================================================== */
 
 @property --swing {
   syntax: '<angle>';
-  inherits: true;
+  inherits: false;
   initial-value: 0deg;
 }
+@property --flut {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --lean {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --flood {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: #ff6a13;
+}
 
-.rp-p-house {
-  --swing: 0deg;
+.rph {
+  --ink: #0b0014;
+  --lemon: #f5ff00;
+  --neon: 'Monoton', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --fat: 'Abril Fatface', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --term: 'VT323', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --body: var(--rr-serif);
   --dir: 1;
   --nav-h: var(--rrx-nav-h, 56px);
   --bay-h: max(600px, calc(100svh - var(--nav-h)));
-  --rib: rgb(236 230 218 / 0.4);
+  --p-focus: var(--ink);
+  font-family: var(--body);
   font-size: 18px;
   min-block-size: 0;
+  background: #ff6a13;
+  color: var(--ink);
+  overflow-x: clip;
 }
-.rp-p-house:dir(rtl) {
+.rph:dir(rtl) {
   --dir: -1;
 }
-.rp-p-house .rp-kicker {
-  font-size: 12px;
+.rph :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--lemon);
 }
-.rp-track:focus-visible {
-  outline-offset: -4px;
+.rph .rp-track:focus-visible {
+  outline-offset: -8px;
+  box-shadow: inset 0 0 0 4px var(--lemon);
+}
+.rph ::selection {
+  background: var(--ink);
+  color: var(--lemon);
+}
+
+/* ── decades ───────────────────────────────────────────────────────────── */
+.rph-d60 {
+  --b1: #8a9a24;
+  --b2: #ff4fa3;
+  --b3: #19c3c3;
+  --pf: #fff1c9;
+  --pi: #2a1a05;
+  --gf: #c7d64a;
+  --gi: #1d2405;
+  --wf: #fff7e0;
+  --wi: #1a1208;
+  --sf: #ff4fa3;
+  --si: #1a0010;
+  --yf: #3c4a0a;
+  --yi: #fff1c9;
+  --cf: #1d2405;
+  --ci: #fff1c9;
+}
+.rph-d70 {
+  --b1: #4a2412;
+  --b2: #c4501b;
+  --b3: #737a1e;
+  --pf: #ffe7a8;
+  --pi: #2b1408;
+  --gf: #4a2412;
+  --gi: #ffd76a;
+  --wf: #f6ecd2;
+  --wi: #2b1408;
+  --sf: #8f3210;
+  --si: #fff3dc;
+  --yf: #4a2412;
+  --yi: #ffcf3f;
+  --cf: #2b1408;
+  --ci: #fff3dc;
+}
+.rph-d90 {
+  --b1: #5b2a91;
+  --b2: #e6007e;
+  --b3: #b5e61d;
+  --pf: #f2ffd0;
+  --pi: #1e0a3c;
+  --gf: #5b2a91;
+  --gi: #f2ffd0;
+  --wf: #fffbe6;
+  --wi: #1e0a3c;
+  --sf: #b5e61d;
+  --si: #1e0a3c;
+  --yf: #1e0a3c;
+  --yi: #2ee6c8;
+  --cf: #1e0a3c;
+  --ci: #ffe600;
+}
+.rph-dnow {
+  --b1: #39ff14;
+  --b2: #ff1fd6;
+  --b3: #00f0ff;
+  --pf: #f5ff00;
+  --pi: #0b0014;
+  --gf: #00f0ff;
+  --gi: #0b0014;
+  --wf: #f0fff4;
+  --wi: #0b0014;
+  --sf: #ff1fd6;
+  --si: #0b0014;
+  --yf: #0b0014;
+  --yi: #39ff14;
+  --cf: #39ff14;
+  --ci: #0b0014;
+}
+
+/* ── the departure board ───────────────────────────────────────────────── */
+.rph-ticker {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  padding-block: 6px 4px;
+  overflow: clip;
+  white-space: nowrap;
+  font-family: var(--term);
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--lemon);
+  clip-path: var(--t3);
+}
+.rph-ticker > span {
+  display: inline-block;
+  padding-inline-start: 100%;
 }
 
 /* ── the list (base) ───────────────────────────────────────────────────── */
-.rp-bays {
+.rph .rp-bays {
   position: relative;
   margin: 0;
-  padding-block: 28px 56px;
-  padding-inline: calc(var(--p-gutter) + 46px) var(--p-gutter);
+  padding: 0;
 }
-/* the rail, standing: two flanges and a rebar-ribbed web, down the side */
-.rp-bays::before {
+.rph .rp-bay {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  padding-block: 44px 52px;
+  padding-inline: calc(var(--p-gutter) + 40px) var(--p-gutter);
+}
+.rph-ground {
+  background: var(--g);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.rph-blob {
+  position: absolute;
+  rotate: var(--rot);
+}
+.rph-blob::before {
   content: '';
   position: absolute;
+  inset: 0;
+  clip-path: var(--la);
+  background: var(--bk);
+}
+.rph-ink1 {
+  --bk: var(--b1);
+}
+.rph-ink2 {
+  --bk: var(--b2);
+}
+.rph-ink3 {
+  --bk: var(--b3);
+}
+.rph-rail {
+  position: absolute;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.rph-rail path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.rph-rail-h {
+  display: none;
+}
+.rph-rail-v {
   inset-block: 0;
   inset-inline-start: var(--p-gutter);
-  inline-size: 22px;
-  border-inline: 2px solid var(--rib);
-  background: repeating-linear-gradient(28deg, transparent 0 6px, var(--rib) 6px 7px);
-  box-sizing: border-box;
-}
-.rp-bay {
-  position: relative;
-  padding-block: 30px 34px;
-  border-block-end: 1px solid var(--rr-rule);
-}
-.rp-bay:last-child {
-  border-block-end: 0;
-}
-.rp-trolley {
-  position: absolute;
-  inset-block-start: 40px;
-  inset-inline-start: -52px;
-  inline-size: 30px;
-  block-size: 28px;
-  background: var(--rr-plate);
-  border: 2px solid var(--p-ink);
-  z-index: 2;
-}
-.rp-trolley::before,
-.rp-trolley::after {
-  content: '';
-  position: absolute;
-  inset-block-end: -5px;
-  inline-size: 10px;
-  block-size: 10px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: var(--p-ink);
-  border: 2px solid var(--p-bg);
-}
-.rp-trolley::before {
-  inset-inline-start: 2px;
-}
-.rp-trolley::after {
-  inset-inline-end: 2px;
-}
-.rp-year {
-  margin: 0 0 10px;
-  font-family: var(--p-display);
-  font-weight: 900;
-  font-size: clamp(96px, 28vw, 170px);
-  line-height: 0.8;
-  letter-spacing: -0.05em;
-  color: var(--p-ink);
-  white-space: nowrap;
-}
-.rp-year-kept {
-  font-style: italic;
-}
-.rp-load {
-  position: relative;
-  max-inline-size: 460px;
-}
-/* the load hangs from the rail by a cable that runs across to it */
-.rp-cable {
-  position: absolute;
-  inset-inline-end: 100%;
-  inset-block-start: 14px;
   inline-size: 24px;
-  block-size: 2px;
-  background: var(--p-ink);
+  block-size: 100%;
 }
-.rp-plate {
-  display: grid;
-  gap: 10px;
-  padding: 18px 20px 22px;
+.rph .rp-trolley {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: 40px;
+  inset-inline-start: calc(var(--p-gutter) - 10px);
+  inline-size: 44px;
+  block-size: 48px;
+  overflow: visible;
 }
-.rp-plate-img {
-  display: block;
-  inline-size: calc(100% + 40px);
-  max-inline-size: none;
-  margin: -18px -20px 6px;
-  justify-self: center;
-  block-size: 150px;
-  object-fit: cover;
-  background: var(--rr-plate);
+.rph-trolley-box {
+  fill: var(--yf);
+  stroke: var(--ink);
+  stroke-width: 2.5;
 }
-.rp-tag {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-.rp-plate-title {
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: 26px;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-.rp-plate-body {
-  font-size: 19px;
-  line-height: 1.5;
+.rph-trolley-wheels {
+  fill: var(--ink);
+  stroke: var(--lemon);
+  stroke-width: 1.5;
 }
 
-.rp-h1 {
-  margin-block: 14px 22px;
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: clamp(40px, 11vw, 88px);
-  line-height: 0.95;
-  letter-spacing: -0.02em;
-  max-inline-size: 9ch;
-}
-.rp-p-house .rp-lede {
-  max-inline-size: 46ch;
+/* every text field: flat, torn, its own pair */
+.rph-kick,
+.rph .rp-kicker,
+.rph .rp-tag,
+.rph-clip-k,
+.rph-stub-k {
+  font-family: var(--term);
   font-size: 20px;
-}
-.rp-hint {
-  display: none;
-  margin-block-start: 22px;
-  align-items: center;
-  gap: 14px;
-  font-family: var(--p-mono);
-  font-size: 13px;
+  line-height: 1.1;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.rp-hint-arrow,
-.rp-ctl-arrow {
-  display: inline-block;
-  inline-size: 48px;
-  block-size: 2px;
-  background: var(--p-ink);
-  position: relative;
-  flex: none;
+[lang='ar'] .rph :is(.rph-kick, .rp-kicker, .rp-tag, .rph-clip-k, .rph-stub-k, .rph-ticker) {
+  letter-spacing: 0;
 }
-.rp-hint-arrow::after,
-.rp-ctl-arrow::after {
-  content: '';
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block-start: -5px;
-  inline-size: 10px;
-  block-size: 10px;
-  border-block-start: 2px solid var(--p-ink);
-  border-inline-end: 2px solid var(--p-ink);
-  rotate: 45deg;
+.rph-kick {
+  display: inline-block;
+  padding: 6px 14px 4px;
+  background: var(--ink);
+  color: var(--lemon);
+  rotate: -3deg;
+}
+.rph-h1 {
+  margin-block: 6px 0;
+  font-family: var(--fat);
+  font-weight: 400;
+  font-size: clamp(44px, 11vw, 92px);
+  line-height: 0.95;
+  letter-spacing: -0.01em;
+  max-inline-size: 10ch;
+}
+.rph-h1 > span {
+  /* a block of its own: a clip-path on a broken inline box clips to its first line */
+  display: inline-block;
+  padding: 0.06em 0.2em 0.14em;
+  background: var(--lemon);
+  color: var(--ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.rph-lede,
+.rph-scrap,
+.rph .rp-hint {
+  max-inline-size: 44ch;
+  padding: 14px 18px 16px;
+  background: var(--pf);
+  color: var(--pi);
+}
+.rph-lede {
+  font-size: 19px;
+  line-height: 1.5;
+  rotate: 1deg;
+}
+.rph-scrap {
+  font-size: 16px;
+  line-height: 1.45;
+  background: var(--b3);
+  color: var(--ink);
+  rotate: -1.5deg;
+}
+.rph-d60 .rph-scrap {
+  background: #19c3c3;
+}
+.rph .rp-hint {
+  display: none;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--term);
+  font-size: 20px;
+  text-transform: uppercase;
+  background: var(--ink);
+  color: var(--lemon);
+}
+.rp-hint-arrow,
+.rph .rp-ctl-arrow {
+  inline-size: 48px;
+  block-size: 24px;
+  flex: none;
+  overflow: visible;
+}
+.rp-hint-arrow path,
+.rph .rp-ctl-arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .rp-hint-arrow:dir(rtl),
-.rp-ctl-arrow:dir(rtl) {
+.rph .rp-ctl-arrow:dir(rtl) {
   scale: -1 1;
 }
-.rp-h2 {
-  margin-block: 10px 16px;
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: clamp(30px, 8vw, 48px);
-  line-height: 1.02;
-  letter-spacing: -0.015em;
+.rph .rp-ctl-back {
+  scale: -1 1;
 }
-.rp-aa {
+.rph .rp-ctl-back:dir(rtl) {
+  scale: 1;
+}
+.rph-intro-wrap,
+.rph .rp-intro {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+/* the year: Monoton digits on a field, a screen reader hears the whole number */
+.rph-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.rph .rp-year {
+  position: relative;
+  z-index: 2;
+  order: -2;
+  margin: 0;
+  line-height: 1;
+}
+.rph-yearfield {
+  display: inline-grid;
+  gap: 2px;
+  padding: 10px 18px 12px;
+  /* the decade's field over a blueprint, the drawing showing faintly through (digits stay 9:1 or better on its lightest line) */
+  background:
+    linear-gradient(color-mix(in srgb, var(--yf) 84%, transparent), color-mix(in srgb, var(--yf) 84%, transparent)),
+    var(--yf) url('/rebar-rutabaga/collage/house/bg-circuits-640.webp') center / cover no-repeat;
+  color: var(--yi);
+}
+.rph-year,
+.rph-yearfield > bdi {
+  display: block;
+  font-family: var(--neon);
+  font-weight: 400;
+  font-size: clamp(60px, 19vw, 150px);
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  transform: skewX(var(--lean));
+}
+.rph-digits {
+  /* a year reads left to right in every language; the spans would otherwise flow right to left under Arabic */
+  display: inline-flex;
+  direction: ltr;
+}
+.rph-digits > span {
+  display: inline-block;
+}
+.rph-decade {
+  font-family: var(--term);
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rph .rp-year-kept .rph-yearfield > bdi {
+  font-size: clamp(56px, 16vw, 130px);
+}
+
+/* the load: cable, plate, stub */
+.rph .rp-load {
+  position: relative;
+  z-index: 3;
+  order: -1;
+  inline-size: min(100%, 440px);
+  transform-origin: 0 0;
+  rotate: calc(var(--swing) * (0.5 + var(--n, 0) * 0.02));
+  perspective: 900px;
+}
+.rph .rp-load:dir(rtl) {
+  transform-origin: 100% 0;
+}
+.rph .rp-cable {
+  display: none;
+}
+.rph .rp-plate {
+  display: grid;
+  gap: 10px;
+  padding: 18px 22px 24px;
+  background: var(--pf);
+  color: var(--pi);
+  transform-origin: 50% 0;
+  transform: rotateY(calc(var(--flut) * 7)) skewY(calc(var(--flut) * 0.6));
+}
+.rph .rp-plate-img {
+  display: block;
+  inline-size: calc(100% + 20px);
+  max-inline-size: none;
+  margin: -8px -10px 2px;
+  block-size: 160px;
+  object-fit: cover;
+  clip-path: var(--l4);
+}
+.rph .rp-tag {
+  color: var(--pi);
+}
+.rph .rp-plate-title {
+  font-family: var(--fat);
+  font-weight: 400;
+  font-size: 30px;
+  line-height: 1;
+}
+.rph .rp-plate-body {
+  font-size: 19px;
+  line-height: 1.5;
+}
+.rph-stub {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  max-inline-size: 300px;
+  margin-block: -12px 0;
+  margin-inline-start: 28%;
+  padding: 10px 18px 12px;
+  background: var(--sf);
+  color: var(--si);
+  font-size: 15px;
+  line-height: 1.35;
+  rotate: -4deg;
+  position: relative;
+}
+.rph-stub-k {
+  font-size: 18px;
+}
+
+/* the clippings beside the date */
+.rph-clip {
+  position: relative;
+  z-index: 2;
+  max-inline-size: 34ch;
+  padding: 14px 18px 16px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.rph-clip > p + p {
+  margin-block-start: 6px;
+}
+.rph-gbg {
+  background: var(--gf);
+  color: var(--gi);
+  rotate: -2deg;
+  margin-inline-start: 6%;
+}
+.rph-world {
+  background: var(--wf);
+  color: var(--wi);
+  rotate: 1.6deg;
+  margin-inline-start: 18%;
+}
+.rph-world .rph-clip-k {
+  font-family: var(--fat);
+  font-size: 22px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* the pictures */
+.rph-cut {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  rotate: var(--r);
+}
+.rph-cut img,
+.rph-pinned-pic img,
+.rph-pile img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  clip-path: var(--la);
+}
+.rph-free img {
+  clip-path: none;
+}
+.rph-slot-a {
+  inset-inline-end: -6%;
+  inset-block-start: 6%;
+  inline-size: min(38vw, 220px);
+}
+.rph-slot-b {
+  inset-inline-end: -4%;
+  inset-block-start: 34%;
+  inline-size: min(42vw, 230px);
+}
+.rph-slot-c {
+  inset-inline-start: 30%;
+  inset-block-end: -2%;
+  inline-size: min(40vw, 210px);
+}
+.rph-pinned {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  inline-size: min(70%, 280px);
+  margin: 0;
+  margin-inline-start: auto;
+  rotate: var(--r);
+}
+.rph-pinned-pic {
+  display: block;
+  inline-size: 100%;
+}
+.rph-cap {
+  margin-block-start: -14px;
+  max-inline-size: 30ch;
+  padding: 8px 14px 10px;
+  background: var(--cf);
+  color: var(--ci);
+  font-size: 14px;
+  line-height: 1.35;
+  rotate: 2deg;
+}
+
+/* In the stacked list a bay far off screen skips style, layout and paint, its running animations included: the
+   page holds fifteen bays of moving cut-outs and only one or two are ever in view. Nothing is hidden from find or
+   from assistive technology by this. */
+@media (max-width: 899px) {
+  .rph .rp-bay {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100vw auto 1000px;
+  }
+}
+@media (min-width: 900px) {
+  html[data-jelly-motion='still'] .rph .rp-bay {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 100vw auto 900px;
+  }
+}
+
+/* Bays in the list meet on torn seams: each bay's ground (picture and lumps) has a torn top (the --s<n> polygons, bites up to 26px) and laps 26px
+   over the bay before, whose colour shows through the bites. Never on the ride, where bays are transparent. */
+@media (max-width: 899px) {
+  .rph .rph-ground {
+    clip-path: var(--seam);
+  }
+  .rph .rp-bay + .rp-bay {
+    margin-block-start: -26px;
+  }
+}
+@media (min-width: 900px) {
+  html[data-jelly-motion='still'] .rph .rph-ground {
+    clip-path: var(--seam);
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay + .rp-bay {
+    margin-block-start: -26px;
+  }
+}
+
+/* The stacked list is a scrapbook page, not a column: cards overlap, lean and step in and out, differently in each bay. */
+@media (max-width: 899px) {
+  .rph :is(.rp-bay-date, .rp-bay-kept) {
+    row-gap: 0;
+  }
+  .rph :is(.rp-bay-date, .rp-bay-kept) > * + * {
+    margin-block-start: 14px;
+  }
+  .rph .rp-bay:nth-child(even) .rp-load {
+    inline-size: min(91%, 420px);
+    margin-inline-start: 7%;
+    rotate: calc(1.6deg + var(--swing) * 0.5);
+  }
+  .rph .rp-bay:nth-child(odd) .rp-load {
+    margin-inline-start: -3%;
+    rotate: calc(-1.2deg + var(--swing) * 0.5);
+  }
+  .rph .rp-bay .rph-world {
+    margin-block-start: -22px;
+    inline-size: 84%;
+  }
+  .rph .rp-bay:nth-child(odd) .rph-world {
+    inline-size: 80%;
+    rotate: -2.6deg;
+    margin-inline-start: 16%;
+  }
+  .rph .rp-bay:nth-child(3n) .rph-gbg {
+    rotate: 2.4deg;
+    margin-inline-start: -4%;
+    inline-size: 92%;
+  }
+  .rph .rp-bay:nth-child(3n + 1) .rph-gbg {
+    inline-size: 76%;
+  }
+  .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-year {
+    margin-block-start: -10px;
+    margin-inline-start: 5%;
+    rotate: -3deg;
+    z-index: 4;
+  }
+  .rph .rp-bay:nth-child(even) > .rp-year {
+    margin-inline-start: 0;
+    rotate: 2.5deg;
+  }
+  .rph .rp-bay .rph-pinned {
+    margin-block-start: -18px;
+  }
+  .rph .rph-pinned .rph-cap {
+    max-inline-size: 100%;
+  }
+  .rph .rp-bay:nth-child(even) .rph-pinned {
+    margin-inline-start: 4%;
+    margin-inline-end: auto;
+  }
+}
+
+/* ── the section, A–A ──────────────────────────────────────────────────── */
+.rph .rp-h2 {
+  margin-block: 8px 12px;
+  font-family: var(--fat);
+  font-weight: 400;
+  font-size: clamp(32px, 8vw, 54px);
+  line-height: 1.02;
+}
+.rph .rp-aa {
+  position: relative;
+  z-index: 2;
   display: grid;
   gap: 22px;
+  inline-size: 100%;
 }
-.rp-aa-p {
-  max-inline-size: 40ch;
+.rph .rp-aa-text,
+.rph .rp-kept-head {
+  position: relative;
+  z-index: 2;
+  max-inline-size: 46ch;
+  padding: 18px 22px 22px;
+  background: var(--pf);
+  color: var(--pi);
+}
+.rph .rp-aa-p {
   font-size: 18px;
   line-height: 1.5;
 }
-.rp-aa-p + .rp-aa-p {
+.rph .rp-aa-p + .rp-aa-p {
   margin-block-start: 0.8em;
 }
-.rp-aa-live {
+.rph .rp-aa-live {
   display: none;
 }
-.rp-aa-still {
+.rph .rp-aa-still {
   display: grid;
   gap: 14px;
 }
-.rp-aa-still figure {
+.rph .rp-aa-still figure {
   display: grid;
-  gap: 6px;
+  gap: 0;
+  justify-items: start;
 }
-.rp-aa-still img,
-.rp-wipe-img img {
+.rph .rp-aa-still img,
+.rph .rp-wipe-img img {
   display: block;
   inline-size: 100%;
   block-size: auto;
   aspect-ratio: 16 / 10;
   object-fit: cover;
 }
-.rp-photo-note {
-  margin-block-start: 10px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--p-muted);
+.rph .rp-aa-still img {
+  clip-path: var(--l6);
+}
+.rph .rp-aa-still figcaption,
+.rph .rp-photo-note {
+  padding: 6px 12px 8px;
+  background: var(--ink);
+  color: var(--lemon);
+  font-family: var(--term);
+  font-size: 18px;
+}
+.rph .rp-photo-note {
+  justify-self: start;
   max-inline-size: 60ch;
+  rotate: -1deg;
 }
 @media (min-width: 640px) {
-  .rp-aa-still {
+  .rph .rp-aa-still {
     grid-template-columns: 1fr 1fr;
   }
 }
-
-.rp-wipe-img {
+.rph .rp-wipe-img {
   position: relative;
   overflow: hidden;
-  background: var(--rr-plate);
+  clip-path: var(--l9);
 }
-.rp-wipe-img img {
+.rph .rp-wipe-img img {
   position: absolute;
   inset: 0;
   block-size: 100%;
 }
-.rp-wipe-img img:first-child {
+.rph .rp-wipe-img img:first-child {
   position: static;
 }
-.rp-wipe-now {
-  clip-path: inset(0 0 0 var(--wipe, 50%));
+/* the dining room shows from the torn edge to the far side; the edge follows the slider through --wipe */
+.rph .rp-wipe-now {
+  clip-path: var(--wclip);
 }
-.rp-wipe-img:dir(rtl) .rp-wipe-now {
-  clip-path: inset(0 var(--wipe, 50%) 0 0);
+.rph:dir(rtl) .rp-wipe-now {
+  clip-path: var(--wclip-rtl);
 }
-.rp-wipe-line {
+/* the seam along the tear: a lemon strip six pixels wide cut from the same bites as the clip, so it never runs straight */
+.rph .rp-wipe-seam {
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: var(--wipe, 50%);
-  inline-size: 3px;
-  margin-inline-start: -1.5px;
-  background: var(--rr-violet);
-  box-shadow: 0 0 0 1px var(--rr-steel);
+  inset: 0;
+  background: var(--lemon);
+  clip-path: var(--wseam);
+  pointer-events: none;
 }
-.rp-wipe {
+.rph:dir(rtl) .rp-wipe-seam {
+  clip-path: var(--wseam-rtl);
+}
+.rph .rp-wipe {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   min-block-size: 48px;
-  font-family: var(--p-mono);
-  font-size: 13px;
-  letter-spacing: 0.06em;
+  margin-block-start: 6px;
 }
-.rp-wipe input {
+.rph-wipe-end {
+  padding: 4px 10px 6px;
+  background: var(--ink);
+  color: var(--lemon);
+  font-family: var(--term);
+  font-size: 20px;
+}
+.rph-range {
+  position: relative;
+  display: block;
+}
+.rph-range-track {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 10px);
+  inline-size: 100%;
+  block-size: 20px;
+  overflow: visible;
+  pointer-events: none;
+}
+.rph-range-track path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.rph-range input {
+  position: relative;
+  display: block;
   inline-size: 100%;
   min-block-size: 44px;
-  accent-color: var(--rr-violet);
+  margin: 0;
+  background: transparent;
+  appearance: none;
   cursor: ew-resize;
 }
+.rph-range input::-webkit-slider-runnable-track {
+  block-size: 44px;
+  background: transparent;
+}
+.rph-range input::-moz-range-track {
+  block-size: 44px;
+  background: transparent;
+}
+.rph-range input::-webkit-slider-thumb {
+  appearance: none;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='M22 2L28 5L33 4L36 10L41 13L39 19L43 24L38 29L39 35L33 37L30 42L24 39L18 43L14 38L8 38L7 32L2 27L6 22L2 16L8 12L9 6L15 6L19 2Z' fill='%23f5ff00' stroke='%230b0014' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.rph-range input::-moz-range-thumb {
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cpath d='M22 2L28 5L33 4L36 10L41 13L39 19L43 24L38 29L39 35L33 37L30 42L24 39L18 43L14 38L8 38L7 32L2 27L6 22L2 16L8 12L9 6L15 6L19 2Z' fill='%23f5ff00' stroke='%230b0014' stroke-width='3'/%3E%3C/svg%3E") center / contain no-repeat;
+}
 
-.rp-closing {
-  max-inline-size: 13ch;
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: clamp(34px, 9vw, 64px);
-  line-height: 1;
-  letter-spacing: -0.02em;
-}
-.rp-end {
+/* ── the end ───────────────────────────────────────────────────────────── */
+.rph .rp-end {
+  position: relative;
+  z-index: 2;
   display: grid;
-  gap: 26px;
+  gap: 24px;
+  justify-items: start;
 }
-.rp-end-links {
+.rph .rp-closing {
+  max-inline-size: 13ch;
+  font-family: var(--fat);
+  font-weight: 400;
+  font-size: clamp(36px, 9vw, 72px);
+  line-height: 1.02;
+}
+.rph .rp-closing > span {
+  display: inline-block;
+  padding: 0.04em 0.2em 0.08em;
+  background:
+    linear-gradient(rgb(11 0 20 / 0.8), rgb(11 0 20 / 0.8)),
+    var(--ink) url('/rebar-rutabaga/collage/house/bg-circuits-640.webp') center / cover no-repeat;
+  color: var(--lemon);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.rph .rp-end-links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 28px;
+  gap: 16px 28px;
 }
-.rp-end-figs {
+.rph .rp-end-figs {
   max-inline-size: 44ch;
-  font-family: var(--p-mono);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  color: var(--p-muted);
+  padding: 8px 14px 10px;
+  background: var(--ink);
+  color: var(--lemon);
+  font-family: var(--term);
+  font-size: 20px;
+  line-height: 1.2;
 }
-.rp-controls,
-.rp-prog {
+.rr-root .rph-btn,
+.rr-root .rph-link {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 52px;
+  padding-inline: 28px;
+  font-family: var(--fat);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--lemon);
+}
+.rr-root .rph-link {
+  color: var(--ink);
+}
+.rph-btn-field {
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+  background: var(--ink);
+  clip-path: var(--l1);
+  transition: background-color 160ms ease-out;
+}
+.rph-link .rph-btn-field {
+  background: #ff1fd6;
+  clip-path: var(--l7);
+}
+.rph-btn:hover .rph-btn-field {
+  background: #3d00ff;
+}
+.rph-link:hover .rph-btn-field {
+  background: #00f0ff;
+}
+.rph-btn-label {
+  position: relative;
+}
+
+/* ── the controls, progress line and pile (the ride only) ──────────────── */
+.rph .rp-controls,
+.rph .rp-prog,
+.rph-pile {
   display: none;
 }
-.rp-ctl {
-  inline-size: 56px;
-  block-size: 44px;
+.rph .rp-ctl {
+  position: relative;
+  isolation: isolate;
   display: grid;
   place-items: center;
-  background: var(--p-bg);
-  border: 1px solid var(--rr-edge);
+  inline-size: 60px;
+  block-size: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lemon);
   cursor: pointer;
-  transition: background-color 140ms ease-out;
 }
-.rp-ctl:hover {
-  background: var(--p-ink);
+/* an ink lump with a lemon rim: one of the two always stands 3:1 off whichever ground the stage has flooded to */
+.rph .rp-ctl::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  background: var(--lemon);
+  clip-path: var(--l5);
 }
-.rp-ctl:hover .rp-ctl-arrow {
-  background: var(--p-bg);
+.rph .rp-ctl .rph-btn-field {
+  inset: 0;
+  background: var(--ink);
+  clip-path: var(--l5);
 }
-.rp-ctl:hover .rp-ctl-arrow::after {
-  border-color: var(--p-bg);
+.rph .rp-ctl:hover .rph-btn-field {
+  background: #3d00ff;
 }
-.rp-ctl-arrow {
-  inline-size: 24px;
+.rph .rp-ctl-arrow {
+  inline-size: 30px;
 }
-.rp-ctl-back {
+
+/* ══ second pass (owner, 2026-12-17: "way more assets ... vary the way the text is shown ... fill all available
+   space ... add background images, add foreground images") ═════════════════════════════════════════════════════
+   Layers, back to front, in every stop: a large toned picture (.rph-bg), the colour lumps (each a paper or cloth scan
+   multiplied into the decade's colour), the rail, middle pictures beside the text (.rph-mid), the slips (each on a
+   paper, ledger, card or cloth scan, toned light), and foreground cut-outs (.rph-fg) across the seam, clear of words.
+   Text treatments: a ransom-note title, the decade's name along a ribbon (SVG textPath), rubber stamps, a ticker,
+   luggage tags, outlined and picture-filled numerals, an index card in typewriter face, a speech balloon, a lede
+   flowing round a cut-out (shape-outside), a margin note with a drawn arrow, a column broken into fragments.
+   New colours, each tested at 4.5:1 with the ink it carries: coral #ff5e5b, mint #7dffcf, sky #69d2ff, lilac #c86bff,
+   cobalt #0047ab (with white, 8.6:1), bubblegum #ffb3e6, stamp red #b3001b (on #fff6f0, 6.9:1). Papers are toned
+   so their darkest fibre is at least #a98ae0 (ink on it 6.6:1). */
+.rph {
+  --coral: #ff5e5b;
+  --mint: #7dffcf;
+  --sky: #69d2ff;
+  --lilac: #c86bff;
+  --cobalt: #0047ab;
+  --gum: #ffb3e6;
+  --stamp: #b3001b;
+  --pp-ledger: url('/rebar-rutabaga/collage/house/paper-ledger-640.webp');
+  --pp-textile: url('/rebar-rutabaga/collage/house/paper-textile-640.webp');
+  --pp-sampler: url('/rebar-rutabaga/collage/house/paper-sampler-640.webp');
+  --pp-music: url('/rebar-rutabaga/collage/house/paper-sheetmusic-640.webp');
+  --pp-muster: url('/rebar-rutabaga/collage/house/paper-musterbuch-640.webp');
+  --pp-weave: url('/rebar-rutabaga/collage/house/paper-weave-640.webp');
+}
+
+/* the ground: toned pictures under the lumps; it takes the stop's torn top in the list. Where the pieces leave a gap
+   the stop's colour shows as a sheet of the decade's paper (pictures the slips already load), never as flat colour. */
+.rph-ground {
+  overflow: clip;
+  background-image: var(--gpp);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+}
+.rph-d60 > .rph-ground {
+  --gpp: var(--pp-textile);
+}
+.rph-d70 > .rph-ground {
+  --gpp: var(--pp-muster);
+}
+.rph-d90 > .rph-ground {
+  --gpp: var(--pp-sampler);
+}
+.rph-dnow > .rph-ground {
+  --gpp: var(--pp-weave);
+}
+/* The ground is a collage of three pieces (groundPieces in HousePage.tsx), never one full-bleed rectangle: each a
+   different size, hanging off a different side, leaning at its own angle and cut by its own torn or lumpy outline.
+   They never move. */
+.rph-bg {
+  position: absolute;
+  display: block;
+  max-inline-size: none;
+  object-fit: cover;
+  rotate: var(--gr);
+  clip-path: var(--gc);
+}
+.rph-bg-flip {
   scale: -1 1;
 }
-.rp-ctl-back:dir(rtl) {
-  scale: 1;
+.rph-blob::before {
+  background-color: var(--bk);
+  background-image: var(--tex);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+}
+.rph-ink1 {
+  --tex: var(--pp-textile);
+  opacity: 0.8;
+}
+.rph-ink2 {
+  --tex: var(--pp-sampler);
+  opacity: 0.86;
+}
+.rph-ink3 {
+  --tex: var(--pp-weave);
+  opacity: 0.76;
+}
+
+/* papers behind the slips: the text on them is ink, whatever the decade's own pair */
+.rph .rph-pp-ledger,
+.rph .rph-pp-textile,
+.rph .rph-pp-sampler,
+.rph .rph-pp-music,
+.rph .rph-pp-muster,
+.rph .rph-pp-weave {
+  --pi: var(--ink);
+  --gi: var(--ink);
+  --wi: var(--ink);
+  --ci: var(--ink);
+  background-color: #fff8ec;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: var(--ink);
+}
+.rph .rph-pp-ledger {
+  background-image: var(--pp-ledger);
+}
+.rph .rph-pp-textile {
+  background-image: var(--pp-textile);
+}
+.rph .rph-pp-sampler {
+  background-image: var(--pp-sampler);
+}
+.rph .rph-pp-music {
+  background-image: var(--pp-music);
+}
+.rph .rph-pp-muster {
+  background-image: var(--pp-muster);
+}
+.rph .rph-pp-weave {
+  background-image: var(--pp-weave);
+}
+
+/* the ransom-note headings: every word its own scrap, face and colour */
+.rph .rph-rn {
+  display: inline-block;
+  margin: 0.04em 0.06em;
+  padding: 0.04em 0.18em 0.1em;
+  line-height: 1;
+}
+.rph .rph-rn-0 {
+  font-family: var(--fat);
+  background: var(--lemon);
+  color: var(--ink);
+  rotate: -3deg;
+}
+.rph .rph-rn-1 {
+  font-family: var(--term);
+  font-size: 1.12em;
+  background: var(--cobalt);
+  color: #fff;
+  rotate: 2deg;
+}
+.rph .rph-rn-2 {
+  font-family: var(--body);
+  font-style: italic;
+  font-weight: 700;
+  background: var(--coral);
+  color: var(--ink);
+  rotate: -1deg;
+}
+.rph .rph-rn-3 {
+  font-family: var(--fat);
+  font-size: 0.86em;
+  background: var(--mint);
+  color: var(--ink);
+  rotate: 4deg;
+}
+.rph .rph-rn-4 {
+  font-family: var(--term);
+  background: var(--ink);
+  color: var(--lemon);
+  rotate: -2.5deg;
+}
+.rph .rph-rn-5 {
+  font-family: var(--body);
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.8em;
+  background: var(--lilac);
+  color: var(--ink);
+  rotate: 1.5deg;
+}
+.rph .rph-h1 {
+  max-inline-size: 13ch;
+}
+.rph .rp-h2 .rph-rn {
+  font-size: 0.92em;
+}
+
+/* the decade's name along a ribbon, beside the year */
+.rph .rph-decade {
+  display: block;
+  inline-size: min(300px, 76vw);
+  block-size: auto;
+  margin-block-start: 4px;
+  overflow: visible;
+}
+.rph-ribbon {
+  fill: var(--b3);
+}
+.rph-decade-t {
+  fill: var(--ink);
+  font-family: var(--term);
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.rph-dnow .rph-ribbon {
+  fill: var(--mint);
+}
+
+/* a splat behind the year, an outlined numeral on a starburst beside the load, a bolt between the clippings */
+.rph-splat,
+.rph-bolt,
+.rph-bignum,
+.rph-scribble {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.rph-splat {
+  inset-block-start: 10%;
+  inset-inline-start: -6%;
+  inline-size: min(360px, 90vw);
+  block-size: auto;
+}
+.rph-splat path {
+  fill: var(--gum);
+}
+.rph-d60 .rph-splat path {
+  fill: var(--mint);
+}
+.rph-d90 .rph-splat path {
+  fill: var(--coral);
+}
+.rph-bolt {
+  inset-block-end: 26%;
+  inset-inline-start: 4%;
+  inline-size: 180px;
+  block-size: auto;
+}
+.rph-bolt path {
+  fill: var(--lemon);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.rph-bignum {
+  inset-block-start: 3%;
+  inset-inline-end: 2%;
+  display: grid;
+  place-items: center;
+  inline-size: 120px;
+  block-size: 120px;
+}
+.rph-burst {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.rph-burst path {
+  fill: var(--sky);
+}
+.rph-d70 .rph-burst path {
+  fill: var(--coral);
+}
+.rph-bignum-n {
+  grid-area: 1 / 1;
+  font-family: var(--fat);
+  font-size: 84px;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--ink);
+}
+.rph-scribble {
+  inset-block-start: -18px;
+  inset-inline-end: 8%;
+  inline-size: 150px;
+  block-size: auto;
+}
+.rph-scribble path {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* the load number as a rubber stamp */
+.rph .rph-stamp {
+  position: relative;
+  justify-self: start;
+  display: inline-block;
+  padding: 6px 14px 5px;
+  background: #fff6f0;
+  color: var(--stamp);
+  font-family: var(--term);
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: -5deg;
+}
+.rph-stamp-ring {
+  position: absolute;
+  inset: -3px;
+  inline-size: calc(100% + 6px);
+  block-size: calc(100% + 6px);
+  overflow: visible;
+  pointer-events: none;
+}
+.rph-stamp-ring path {
+  fill: none;
+  stroke: var(--stamp);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.rph .rph-stamp-k {
+  margin-block-end: 6px;
+}
+
+/* the ticket stub as a luggage tag: notched at the string end, the words clear of the notch */
+.rph .rph-stub {
+  position: relative;
+  padding-inline-start: max(16%, 46px);
+  background: var(--gum);
+  color: var(--ink);
+}
+.rph-d70 .rph-stub,
+.rph-dnow .rph-stub:nth-child(odd) {
+  background: var(--mint);
+}
+.rph-tag-hole,
+.rph-tag-string {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+.rph-tag-hole {
+  inset-block-start: calc(50% - 8px);
+  inset-inline-start: 10px;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.rph-tag-hole path {
+  fill: var(--ink);
+}
+.rph-tag-string {
+  inset-block-start: calc(50% - 4px);
+  inset-inline-start: 18px;
+  inline-size: 26px;
+  block-size: 14px;
+}
+.rph-tag-string path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* the Göteborg clipping as a typed index card with a red rule */
+.rph .rph-card {
+  position: relative;
+  font-family: var(--term);
+  font-size: 17px;
+  line-height: 1.32;
+}
+.rph .rph-card .rph-clip-k {
+  color: var(--stamp);
+}
+.rph-card-rule {
+  display: block;
+  inline-size: 100%;
+  block-size: 8px;
+  margin-block-end: 6px;
+  overflow: visible;
+}
+.rph-card-rule path {
+  fill: none;
+  stroke: var(--stamp);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the world clipping as a speech balloon: a drawn lump with a tail, the words well inside it */
+.rph .rph-balloon {
+  position: relative;
+  isolation: isolate;
+  padding: 30px 44px 34px 44px;
+  margin-block-end: 30px;
+  background: none;
+  color: var(--ink);
+  rotate: 1.4deg;
+}
+.rph-balloon-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.rph-balloon-shape path {
+  fill: var(--sky);
+  fill-opacity: 0.86;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.rph-d70 .rph-balloon-shape path {
+  fill: var(--gum);
+}
+.rph-dnow .rph-balloon-shape path {
+  fill: #fff6a8;
+}
+
+/* a sticker on the balloon's upper corner, above the first line of words */
+.rph .rph-sticker {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -34px;
+  inset-inline-end: -6px;
+  inline-size: 60px;
+  pointer-events: none;
+  clip-path: var(--sb1);
+  rotate: 9deg;
+}
+.rph .rph-sticker img {
+  display: block;
+  inline-size: 100%;
+  block-size: 60px;
+  object-fit: cover;
+}
+
+/* middle pictures, masked to a lump or a burst and taped down; foreground cut-outs across the seam */
+.rph-mid {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  rotate: var(--r);
+}
+.rph-mid img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  clip-path: var(--la);
+}
+.rph-tape {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-start: calc(50% - 38px);
+  inline-size: 76px;
+  block-size: 22px;
+  background: #fff6a8;
+  opacity: 0.85;
+  clip-path: var(--tp);
+  rotate: -8deg;
+}
+.rph-mid-burst .rph-tape {
+  display: none;
+}
+.rph-slot-d {
+  inset-block-start: 30%;
+  inset-inline-start: 46%;
+  inline-size: min(44vw, 210px);
+}
+.rph-slot-e {
+  inset-block-end: 4%;
+  inset-inline-end: 4%;
+  inline-size: min(40vw, 180px);
+}
+.rph-slot-f {
+  inset-block-start: 4%;
+  inset-inline-end: 10%;
+  inline-size: min(38vw, 180px);
+}
+.rph-fg {
+  position: absolute;
+  z-index: 6;
+  display: block;
+  inline-size: min(26vw, 110px);
+  pointer-events: none;
+  rotate: var(--r);
+}
+.rph-fg img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* the lede flows round a rocket */
+.rph .rph-flow {
+  float: inline-end;
+  inline-size: 74px;
+  block-size: 111px;
+  margin: 4px 0 6px 12px;
+  shape-outside: var(--l3);
+  shape-margin: 6px;
+}
+.rph .rph-flow img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  clip-path: var(--l3);
+}
+
+/* the margin note and its drawn arrow */
+.rph-note {
+  position: relative;
+}
+.rph-note-arrow {
+  display: block;
+  inline-size: 140px;
+  block-size: auto;
+  margin-block-start: -6px;
+  margin-inline-start: 50%;
+  overflow: visible;
+  rotate: 70deg;
+  pointer-events: none;
+}
+.rph-note-arrow:dir(rtl) {
+  scale: -1 1;
+}
+.rph-note-arrow path {
+  fill: var(--coral);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+/* the section's column, broken into fragments of different widths and faces */
+.rph .rp-aa-text {
+  max-inline-size: 48ch;
+  padding: 0;
+  background: none;
+}
+.rph .rph-frag {
+  position: relative;
+  padding: 14px 18px 16px;
+}
+.rph .rph-frag-a {
+  inline-size: 94%;
+  font-family: var(--term);
+  font-size: 20px;
+  line-height: 1.3;
+  rotate: -1deg;
+}
+.rph .rph-frag-b {
+  inline-size: 82%;
+  margin-inline-start: 16%;
+  font-style: italic;
+  rotate: 1.2deg;
+}
+.rph .rp-aa-text .rph-scribble {
+  position: relative;
+  inset: auto;
+  display: block;
+  margin-block: -4px;
+  margin-inline-start: 30%;
+}
+.rph .rp-aa-text .rph-aa-h {
+  margin-block: 6px 10px;
+}
+
+/* the kept figures, filled with the stop's own picture */
+.rph .rph-fill {
+  background: var(--fill) center / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--lemon);
+  font-family: var(--fat);
+}
+
+/* ── motion at rest (not Still) ────────────────────────────────────────── */
+/* one drifting lump per bay: every drifting lump is a large layer to raster, so the other two hold still */
+html:not([data-jelly-motion='still']) .rph-ink2 {
+  animation-name: rph-drift;
+  animation-duration: var(--dur, 12s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+/* the full tier boils the first blob of each bay: one clip-path morph per bay */
+html:not([data-jelly-motion='still']) .rph[data-tier='full'] .rph-ink1::before {
+  animation-name: rph-morph;
+  animation-duration: calc(var(--dur, 12s) * 0.7);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+/* the wrapper bobs, not the picture: the picture carries the long organic clip-path, which a restyle would resolve again */
+html:not([data-jelly-motion='still']) .rph :is(.rph-cut, .rph-pinned-pic) {
+  animation-name: rph-bob;
+  animation-duration: var(--bob, 6.4s);
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+html:not([data-jelly-motion='still']) .rph :is(.rph-clip, .rph-cap, .rph-scrap, .rph-kick) {
+  animation-name: rph-sway;
+  animation-duration: 5.6s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+html:not([data-jelly-motion='still']) .rph .rph-world {
+  animation-duration: 7.1s;
+  animation-delay: -2s;
+}
+html:not([data-jelly-motion='still']) .rph .rph-digits > span {
+  animation-name: rph-hop;
+  animation-duration: 1.9s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  animation-delay: calc(var(--i) * -0.47s);
+}
+html:not([data-jelly-motion='still']) .rph .rp-trolley {
+  animation-name: rph-jiggle;
+  animation-duration: 1.3s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+html:not([data-jelly-motion='still']) .rph-ticker > span {
+  animation-name: rph-crawl;
+  animation-duration: 70s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes rph-drift {
+  to {
+    translate: 4% -5%;
+    rotate: calc(var(--rot, 0deg) + 11deg);
+  }
+}
+@keyframes rph-morph {
+  to {
+    clip-path: var(--lb);
+  }
+}
+@keyframes rph-bob {
+  to {
+    translate: 0 -12px;
+  }
+}
+@keyframes rph-sway {
+  to {
+    translate: 3px -6px;
+  }
+}
+@keyframes rph-hop {
+  from {
+    rotate: -5deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}
+@keyframes rph-jiggle {
+  from {
+    rotate: -4deg;
+  }
+  to {
+    rotate: 3deg;
+  }
+}
+@keyframes rph-crawl {
+  to {
+    translate: calc(-100% * var(--dir, 1)) 0;
+  }
+}
+
+/* ── scroll in the stacked list: colour swells in, cut-outs fly in, digits scatter and come back ── */
+@media (max-width: 899px) {
+  @supports (animation-timeline: view()) {
+    html:not([data-jelly-motion='still']) .rph-blob {
+      animation-name: rph-swell;
+      animation-duration: auto;
+      animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    html:not([data-jelly-motion='still']) .rph-ink2 {
+      animation-name: rph-drift, rph-swell;
+      animation-duration: var(--dur, 12s), auto;
+      animation-timing-function: ease-in-out, cubic-bezier(0.2, 0.7, 0.2, 1);
+      animation-iteration-count: infinite, 1;
+      animation-direction: alternate, normal;
+      animation-fill-mode: none, both;
+      animation-timeline: auto, view();
+      animation-range: normal, entry 0% cover 45%;
+    }
+    html:not([data-jelly-motion='still']) .rph .rph-cut {
+      animation-name: rph-fly;
+      animation-duration: auto;
+      animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    html:not([data-jelly-motion='still']) .rph .rph-digits > span {
+      animation-name: rph-hop, rph-scatter;
+      animation-duration: 1.9s, auto;
+      animation-timing-function: ease-in-out, linear;
+      animation-iteration-count: infinite, 1;
+      animation-direction: alternate, normal;
+      animation-fill-mode: none, both;
+      animation-timeline: auto, view();
+      animation-range: normal, cover 0% cover 100%;
+    }
+  }
+}
+@keyframes rph-swell {
+  from {
+    scale: 0.12;
+  }
+  to {
+    scale: 1;
+  }
+}
+@keyframes rph-fly {
+  from {
+    translate: var(--fx, 80px) 90px;
+    opacity: 0.25;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+@keyframes rph-scatter {
+  0% {
+    translate: calc((var(--i) - 1.5) * 12px) -0.16em;
+  }
+  28%,
+  72% {
+    translate: 0 0;
+  }
+  100% {
+    translate: calc((var(--i) - 1.5) * -10px) 0.12em;
+  }
 }
 
 /* ── the ride: 900px and wider, motion allowed ─────────────────────────── */
 @media (min-width: 900px) {
-  .rp-p-house:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph {
     --w-i: 46cqw;
     --w-a: calc(100cqw - 2 * var(--p-gutter));
     --w-d: 66cqw;
@@ -365,25 +1708,31 @@
     --w-k: 66cqw;
     --w-e: calc(100cqw - 2 * var(--p-gutter));
   }
-  .rp-tall:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-tall {
     position: relative;
     /* one stage of height plus 56svh of scroll for each of the fourteen moves between the fifteen stops */
     block-size: calc(var(--bay-h) + 14 * 56svh);
     view-timeline-name: --rp-tall;
     view-timeline-axis: block;
   }
-  .rp-stage:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-stage {
     position: sticky;
     inset-block-start: var(--nav-h);
     block-size: var(--bay-h);
     container-type: inline-size;
     overflow: clip;
+    background: var(--flood);
+    animation-name: rph-flood;
+    animation-duration: 1s;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-play-state: paused;
   }
-  .rp-track:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-track {
     block-size: 100%;
     overflow: clip;
   }
-  .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-bays {
     display: flex;
     inline-size: max-content;
     block-size: 100%;
@@ -392,13 +1741,13 @@
     --o0: 0px;
     --o1: var(--w-i);
     --o2: calc(var(--o1) + var(--w-d));
-    --o3: calc(var(--o2) + var(--w-a));
+    --o3: calc(var(--o2) + var(--w-d));
     --o4: calc(var(--o3) + var(--w-d));
     --o5: calc(var(--o4) + var(--w-d));
     --o6: calc(var(--o5) + var(--w-d));
     --o7: calc(var(--o6) + var(--w-d));
     --o8: calc(var(--o7) + var(--w-d));
-    --o9: calc(var(--o8) + var(--w-d));
+    --o9: calc(var(--o8) + var(--w-a));
     --o10: calc(var(--o9) + var(--w-ki));
     --o11: calc(var(--o10) + var(--w-k));
     --o12: calc(var(--o11) + var(--w-k));
@@ -410,175 +1759,271 @@
     animation-fill-mode: both;
     animation-play-state: paused;
   }
+  html:not([data-jelly-motion='still']) .rph-pile {
+    position: absolute;
+    z-index: 4;
+    inset-block: 0 46px;
+    inset-inline-end: 0;
+    display: block;
+    inline-size: 190px;
+    pointer-events: none;
+  }
+  html:not([data-jelly-motion='still']) .rph-pile > span {
+    position: absolute;
+    display: block;
+    rotate: var(--r);
+    animation-duration: 1s;
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+    animation-fill-mode: both;
+    animation-play-state: paused;
+  }
   @supports (animation-timeline: view()) {
-    .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+    html:not([data-jelly-motion='still']) .rph :is(.rp-bays, .rp-stage, .rph-pile > span, .rp-prog > span) {
       animation-duration: auto;
       animation-play-state: running;
       animation-timeline: --rp-tall;
       /* from the stage reaching the bar under the nav, to the tall block's end reaching the stage's foot */
       animation-range: cover calc(100vh - var(--nav-h)) cover calc(100% - var(--nav-h) - var(--bay-h));
     }
-    .rp-prog:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > span {
-      animation-duration: auto;
-      animation-play-state: running;
-      animation-timeline: --rp-tall;
-      animation-range: cover calc(100vh - var(--nav-h)) cover calc(100% - var(--nav-h) - var(--bay-h));
-    }
   }
-  .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before {
-    inset-block: auto;
-    inset-block-start: 56px;
+  html:not([data-jelly-motion='still']) .rph .rph-ticker {
+    position: absolute;
+    inset-block-end: 0;
     inset-inline: 0;
-    inline-size: auto;
-    block-size: 24px;
-    border-inline: 0;
-    border-block: 2px solid var(--rib);
-    background: repeating-linear-gradient(62deg, transparent 0 6px, var(--rib) 6px 7px);
+    z-index: 5;
   }
-  .rp-bay:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-bay {
+    display: block;
     flex: none;
     block-size: 100%;
-    padding-block: 0;
-    border-block-end: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
+    isolation: auto;
   }
-  .rp-bay-intro:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  /* On the ride each stop's ground laps 56px past both sides under its neighbours' words, cut by a torn edge, so two
+     stops never meet on a straight vertical line. The bays give up their own stacking context for this, and the
+     strip takes it, so every ground stays under every stop's content. */
+  html:not([data-jelly-motion='still']) .rph .rp-bays {
+    isolation: isolate;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-ground {
+    inset-inline: -56px;
+    clip-path: var(--glap);
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-intro {
     inline-size: var(--w-i);
   }
-  .rp-bay-aa:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-bay-aa {
     inline-size: var(--w-a);
   }
-  .rp-bay-date:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
-  .rp-bay-kept:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph :is(.rp-bay-date, .rp-bay-kept) {
     inline-size: var(--w-d);
   }
-  .rp-bay-keptintro:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-bay-keptintro {
     inline-size: var(--w-ki);
   }
-  .rp-bay-end:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-bay-end {
     inline-size: var(--w-e);
   }
-  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
-    inset-block-start: 46px;
+  html:not([data-jelly-motion='still']) .rph .rph-rail-h {
+    display: block;
+    inset-block-start: 56px;
+    inset-inline: 0;
+    inline-size: 100%;
+    block-size: 24px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-rail-v {
+    display: none;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-trolley {
+    inset-block-start: 42px;
     inset-inline-start: 74%;
     translate: -50% 0;
-    inline-size: 44px;
-    block-size: 40px;
   }
-  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before,
-  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::after {
-    inline-size: 12px;
-    block-size: 12px;
-  }
-  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before {
-    inset-inline-start: 4px;
-  }
-  .rp-trolley:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::after {
-    inset-inline-end: 4px;
-  }
-  .rp-load:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-load {
     position: absolute;
-    inset-block-start: 84px;
+    inset-block-start: 82px;
     inset-inline-start: calc(74% - 190px);
     inline-size: 380px;
-    max-inline-size: none;
     transform-origin: 50% 0;
     rotate: calc(var(--swing) * (1 + var(--n, 0) * 0.04));
-    z-index: 1;
   }
-  /* the first load hangs beside the intro, so the first screen already has text and a photograph */
-  .rp-bay-first:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-load {
-    inset-inline-start: 6%;
-  }
-  .rp-bay-first:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-trolley {
-    inset-inline-start: calc(6% + 190px);
-  }
-  .rp-bay-kept:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-load {
-    inset-inline-start: calc(70% - 190px);
-  }
-  .rp-bay-kept:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-trolley {
-    inset-inline-start: 70%;
-  }
-  .rp-cable:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
-    position: static;
+  html:not([data-jelly-motion='still']) .rph .rp-cable {
     display: block;
     margin-inline: auto;
-    inline-size: 2px;
+    inline-size: 10px;
     block-size: 84px;
+    overflow: visible;
   }
-  .rp-load:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))::before {
-    content: '';
-    position: absolute;
-    inset-inline-start: calc(50% - 7px);
-    inset-block-start: 78px;
-    inline-size: 14px;
-    block-size: 14px;
-    border-radius: 50%;
-    corner-shape: round;
-    background: var(--p-ink);
+  html:not([data-jelly-motion='still']) .rph .rp-cable path {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+    vector-effect: non-scaling-stroke;
   }
-  .rp-year:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-plate-img {
+    block-size: 140px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-plate-body {
+    font-size: 18px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-year {
     position: absolute;
     inset-inline-start: 0;
-    inset-block-end: 22px;
-    margin: 0;
-    font-size: clamp(104px, 17vw, 240px);
+    inset-block-end: 48px;
   }
-  .rp-intro:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
-  .rp-kept-head:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)),
-  .rp-end:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph :is(.rph-year, .rph-yearfield > bdi) {
+    font-size: clamp(76px, 9.6vw, 150px);
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-clip {
     position: absolute;
-    inset-block: 120px 40px;
+    inline-size: min(300px, 36%);
+    margin: 0;
+    font-size: 15.5px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-gbg {
+    inset-block-start: 13%;
+    inset-inline-start: 1%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-world {
+    inset-block-start: 39%;
+    inset-inline-start: 13%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-pinned {
+    position: absolute;
+    inset-inline-end: 2%;
+    inset-block-end: 9%;
+    inline-size: 220px;
+    margin: 0;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-slot-a {
+    inset-block-start: 12%;
+    inset-inline-end: 3%;
+    inline-size: 230px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-slot-b {
+    inset-block-start: 7%;
+    inset-inline-start: 36%;
+    inset-inline-end: auto;
+    inline-size: 210px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-slot-c {
+    inset-block-end: 5%;
+    inset-inline-start: 42%;
+    inline-size: 200px;
+  }
+  /* the first load hangs beside the intro, so the first screen already has text, a plate and a photograph */
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rp-load {
+    inset-inline-start: 4%;
+  }
+  /* its plate photograph is shorter, so the ticket stub ends above the year */
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rp-plate-img {
+    block-size: 96px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rp-trolley {
+    inset-inline-start: calc(4% + 190px);
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-gbg {
+    inset-block-start: 12%;
+    inset-inline-start: 54%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-world {
+    inset-block-start: 40%;
+    inset-inline-start: 58%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-pinned {
+    inline-size: 170px;
+    inset-block-end: 6%;
+    inset-inline-end: 0;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-slot-b {
+    inset-inline-start: 48%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-kept .rp-load {
+    inset-inline-start: calc(66% - 190px);
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-kept .rp-trolley {
+    inset-inline-start: 66%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-kept .rph-slot-c {
+    inset-block-end: 6%;
+    inset-inline-start: 30%;
+    inline-size: 210px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-kept .rph-pinned {
+    inset-block-start: 14%;
+    inset-block-end: auto;
+    inset-inline-start: 2%;
+    inset-inline-end: auto;
+  }
+  html:not([data-jelly-motion='still']) .rph :is(.rp-intro, .rp-end) {
+    position: absolute;
+    inset-block: 92px 56px;
     inset-inline: 0;
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-inline-end: 40px;
+    align-items: flex-start;
+    gap: 12px;
+    padding-inline-end: 34px;
   }
-  .rp-end:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
-    gap: 26px;
-    padding-inline-end: 0;
+  html:not([data-jelly-motion='still']) .rph :is(.rp-intro, .rp-end) > * {
+    flex: none;
   }
-  .rp-hint:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rph-h1 {
+    max-inline-size: 13ch;
+    font-size: clamp(38px, 4.2vw, 64px);
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-lede {
+    font-size: 17.5px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-hint {
     display: flex;
   }
-  .rp-aa:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-kept-head {
     position: absolute;
-    inset-block: 112px 28px;
+    inset-block-start: 30%;
+    inset-inline-start: 0;
+    inline-size: 82%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-aa {
+    position: absolute;
+    inset-block: 96px 60px;
     inset-inline: 0;
     grid-template-columns: minmax(250px, 0.34fr) minmax(0, 1fr);
     gap: clamp(20px, 3vw, 48px);
     align-items: center;
   }
-  .rp-aa-live:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-aa-live {
     display: block;
     margin: 0;
   }
-  .rp-aa-still:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-aa-still {
     display: none;
   }
-  .rp-wipe-img:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) img {
-    max-block-size: calc(var(--bay-h) - 260px);
+  html:not([data-jelly-motion='still']) .rph .rp-wipe-img img {
+    max-block-size: calc(var(--bay-h) - 300px);
   }
-  .rp-controls:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-controls {
     position: absolute;
-    inset-block-start: 6px;
-    inset-inline-end: 24px;
+    inset-block-start: 48px;
+    inset-inline-end: 22px;
+    z-index: 6;
     display: flex;
-    gap: 8px;
-    z-index: 3;
+    gap: 10px;
   }
-  .rp-prog:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+  html:not([data-jelly-motion='still']) .rph .rp-prog {
     position: absolute;
-    inset-block-end: 0;
+    inset-block-end: 34px;
     inset-inline: 0;
+    z-index: 5;
     display: block;
-    block-size: 4px;
-    background: var(--rr-rule);
+    block-size: 10px;
   }
-  .rp-prog:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > span {
+  html:not([data-jelly-motion='still']) .rph .rp-prog > span {
     display: block;
     block-size: 100%;
-    background: var(--rr-violet);
     transform-origin: 0 50%;
     scale: 0 1;
     animation-name: rp-fill;
@@ -587,45 +2032,102 @@
     animation-fill-mode: both;
     animation-play-state: paused;
   }
-  .rp-prog:dir(rtl):where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) > span {
+  html:not([data-jelly-motion='still']) .rph .rp-prog:dir(rtl) > span {
     transform-origin: 100% 50%;
+  }
+  .rph .rp-prog svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  .rph .rp-prog path {
+    fill: none;
+    stroke: var(--lemon);
+    stroke-width: 6;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
   }
 }
 
-/* The list on a wide screen under reduced motion: the year on the left, its load on the right. */
+/* The list on a wide screen under Still: the year across two columns with its load beside it; beneath, the photograph,
+   the Göteborg card with a picture under it, and the balloon, in three columns so no column runs empty. */
 @media (min-width: 900px) {
-  .rp-bay-date:where([data-jelly-motion='still'], [data-jelly-motion='still'] *),
-  .rp-bay-kept:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
-    align-items: end;
-    gap: 32px;
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 420px);
+    align-items: start;
+    gap: 24px 36px;
   }
-  .rp-bay-date:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-year,
-  .rp-bay-kept:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-year {
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-year {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-load {
+    grid-area: 1 / 3;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-pinned {
+    grid-area: 2 / 1;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-gbg {
+    grid-area: 2 / 2;
+    align-self: start;
     margin: 0;
-    font-size: clamp(120px, 16vw, 240px);
   }
-  .rp-bay-date:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-trolley,
-  .rp-bay-kept:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rp-trolley {
-    inset-block-start: 56px;
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-mid {
+    grid-area: 2 / 2;
+    align-self: end;
+    justify-self: center;
+    inline-size: min(100%, 200px);
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-world {
+    grid-area: 2 / 3;
+    margin: 0;
+  }
+  html[data-jelly-motion='still'] .rph .rp-intro {
+    max-inline-size: 760px;
+  }
+  /* every other stop mirrors the columns, and the loads and pinned photographs sit off the grid by different
+     amounts, so the plates never stack in one column down the page */
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rp-year {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rp-load {
+    grid-area: 1 / 1;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rph-pinned {
+    grid-area: 2 / 3;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(even) > .rph-world {
+    grid-area: 2 / 1;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n) > .rp-load {
+    translate: 34px 22px;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n + 1) > .rp-load {
+    translate: -12px 48px;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n + 2) > .rph-pinned {
+    translate: 46px 18px;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept):nth-child(3n) > .rph-pinned {
+    translate: -8px 40px;
   }
 }
 
 /* No scroll timelines and no script: a native sideways scroller, nothing hidden. */
 @media (min-width: 900px) and (scripting: none) {
   @supports not (animation-timeline: view()) {
-    .rp-tall:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+    html:not([data-jelly-motion='still']) .rph .rp-tall {
       block-size: var(--bay-h);
     }
-    .rp-stage:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+    html:not([data-jelly-motion='still']) .rph .rp-stage {
       position: static;
+      animation-name: none;
     }
-    .rp-track:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
+    html:not([data-jelly-motion='still']) .rph .rp-track {
       overflow-x: auto;
     }
-    .rp-bays:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) {
-      animation: none;
+    html:not([data-jelly-motion='still']) .rph :is(.rp-bays, .rph-pile > span) {
+      animation-name: none;
     }
   }
 }
@@ -635,8 +2137,25 @@
     scale: 1 1;
   }
 }
+
+/* the scrapbook pile: one cut-out lands for each stop after the first (generated offsets, rph-pile-<n> keyframes below) */
+.rph-pile-0 { inset-inline-end: 3px; inset-block-end: 2px; inline-size: 96px; animation-name: rph-pile-0; z-index: 0; }
+.rph-pile-1 { inset-inline-end: 49px; inset-block-end: 20px; inline-size: 124px; animation-name: rph-pile-1; z-index: 1; }
+.rph-pile-2 { inset-inline-end: 76px; inset-block-end: -3px; inline-size: 96px; animation-name: rph-pile-2; z-index: 2; }
+.rph-pile-3 { inset-inline-end: 6px; inset-block-end: 63px; inline-size: 85px; animation-name: rph-pile-3; z-index: 3; }
+.rph-pile-4 { inset-inline-end: 43px; inset-block-end: 67px; inline-size: 94px; animation-name: rph-pile-4; z-index: 4; }
+.rph-pile-5 { inset-inline-end: 74px; inset-block-end: 62px; inline-size: 88px; animation-name: rph-pile-5; z-index: 5; }
+.rph-pile-6 { inset-inline-end: 4px; inset-block-end: 125px; inline-size: 122px; animation-name: rph-pile-6; z-index: 6; }
+.rph-pile-7 { inset-inline-end: 50px; inset-block-end: 116px; inline-size: 122px; animation-name: rph-pile-7; z-index: 7; }
+.rph-pile-8 { inset-inline-end: 80px; inset-block-end: 118px; inline-size: 103px; animation-name: rph-pile-8; z-index: 8; }
+.rph-pile-9 { inset-inline-end: 5px; inset-block-end: 204px; inline-size: 103px; animation-name: rph-pile-9; z-index: 9; }
+.rph-pile-10 { inset-inline-end: 47px; inset-block-end: 200px; inline-size: 104px; animation-name: rph-pile-10; z-index: 10; }
+.rph-pile-11 { inset-inline-end: 75px; inset-block-end: 193px; inline-size: 114px; animation-name: rph-pile-11; z-index: 11; }
+.rph-pile-12 { inset-inline-end: -1px; inset-block-end: 241px; inline-size: 100px; animation-name: rph-pile-12; z-index: 12; }
+.rph-pile-13 { inset-inline-end: 32px; inset-block-end: 263px; inline-size: 106px; animation-name: rph-pile-13; z-index: 13; }
+
 @keyframes rp-ride {
-  0%,
+  0.00%,
   1.70% {
     translate: calc(var(--o0) * -1 * var(--dir, 1)) 0;
   }
@@ -693,7 +2212,473 @@
     translate: calc(var(--o13) * -1 * var(--dir, 1)) 0;
   }
   98.30%,
-  100% {
+  100.00% {
     translate: calc(var(--o14) * -1 * var(--dir, 1)) 0;
+  }
+}
+@keyframes rph-flood {
+  0.00%,
+  1.70% {
+    --flood: #ff6a13;
+  }
+  5.44%,
+  8.84% {
+    --flood: #7d8f1c;
+  }
+  12.59%,
+  15.99% {
+    --flood: #e3a81a;
+  }
+  19.73%,
+  23.13% {
+    --flood: #008b82;
+  }
+  26.87%,
+  30.27% {
+    --flood: #0b0014;
+  }
+  34.01%,
+  37.41% {
+    --flood: #3d00ff;
+  }
+  41.16%,
+  44.56% {
+    --flood: #ff1fd6;
+  }
+  48.30%,
+  51.70% {
+    --flood: #0b0014;
+  }
+  55.44%,
+  58.84% {
+    --flood: #5b2a91;
+  }
+  62.59%,
+  65.99% {
+    --flood: #39ff14;
+  }
+  69.73%,
+  73.13% {
+    --flood: #0b0014;
+  }
+  76.87%,
+  80.27% {
+    --flood: #00c8d6;
+  }
+  84.01%,
+  87.41% {
+    --flood: #3d00ff;
+  }
+  91.16%,
+  94.56% {
+    --flood: #ff1fd6;
+  }
+  98.30%,
+  100.00% {
+    --flood: #f5ff00;
+  }
+}
+@keyframes rph-pile-0 {
+  0%,
+  0.44% {
+    translate: 134px -110svh;
+    rotate: calc(var(--r) - 211deg);
+  }
+  5.44%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-1 {
+  0%,
+  7.59% {
+    translate: -147px -110svh;
+    rotate: calc(var(--r) - 239deg);
+  }
+  12.59%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-2 {
+  0%,
+  14.73% {
+    translate: -123px -110svh;
+    rotate: calc(var(--r) - 133deg);
+  }
+  19.73%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-3 {
+  0%,
+  21.87% {
+    translate: -54px -110svh;
+    rotate: calc(var(--r) - 215deg);
+  }
+  26.87%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-4 {
+  0%,
+  29.01% {
+    translate: 151px -110svh;
+    rotate: calc(var(--r) - 183deg);
+  }
+  34.01%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-5 {
+  0%,
+  36.16% {
+    translate: 109px -110svh;
+    rotate: calc(var(--r) - 146deg);
+  }
+  41.16%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-6 {
+  0%,
+  43.30% {
+    translate: -41px -110svh;
+    rotate: calc(var(--r) - 175deg);
+  }
+  48.30%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-7 {
+  0%,
+  50.44% {
+    translate: 75px -110svh;
+    rotate: calc(var(--r) - 166deg);
+  }
+  55.44%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-8 {
+  0%,
+  57.59% {
+    translate: 60px -110svh;
+    rotate: calc(var(--r) - 138deg);
+  }
+  62.59%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-9 {
+  0%,
+  64.73% {
+    translate: -119px -110svh;
+    rotate: calc(var(--r) - 278deg);
+  }
+  69.73%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-10 {
+  0%,
+  71.87% {
+    translate: 56px -110svh;
+    rotate: calc(var(--r) - 153deg);
+  }
+  76.87%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-11 {
+  0%,
+  79.01% {
+    translate: -151px -110svh;
+    rotate: calc(var(--r) - 121deg);
+  }
+  84.01%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-12 {
+  0%,
+  86.16% {
+    translate: -139px -110svh;
+    rotate: calc(var(--r) - 175deg);
+  }
+  91.16%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+@keyframes rph-pile-13 {
+  0%,
+  93.30% {
+    translate: -151px -110svh;
+    rotate: calc(var(--r) - 162deg);
+  }
+  98.30%,
+  100% {
+    translate: 0 0;
+    rotate: var(--r);
+  }
+}
+
+/* ── second pass: where the new layers sit ────────────────────────────────────────────────────────────────────────
+   In the stacked list the middle pictures and the bolt fall into the flow between the clippings (the page is read
+   top to bottom, so a picture never lies under a word); foreground cut-outs sit across the torn seam at a stop's top. */
+@media (max-width: 899px) {
+  .rph .rph-mid {
+    position: relative;
+    inset: auto;
+    order: 1;
+    justify-self: end;
+    inline-size: min(62%, 260px);
+    margin-inline-end: 4%;
+  }
+  .rph .rp-bay:nth-child(even) .rph-mid {
+    justify-self: start;
+    margin-inline-start: 6%;
+  }
+  .rph .rph-world {
+    order: 2;
+  }
+  .rph .rph-bolt {
+    position: relative;
+    inset: auto;
+    order: 1;
+    justify-self: center;
+  }
+  /* a band at the top of each stop holds its cut-out, so it sits across the torn seam and never on a word */
+  .rph .rp-bay {
+    padding-block-start: 76px;
+  }
+  .rph .rph-fg {
+    inset-block-start: 2px;
+    inset-inline-end: 5%;
+    inline-size: auto;
+    block-size: 72px;
+  }
+  .rph .rph-fg img {
+    inline-size: auto;
+    block-size: 100%;
+  }
+  .rph .rp-bay:nth-child(odd) .rph-fg {
+    inset-inline-end: auto;
+    inset-inline-start: 30%;
+  }
+  /* in a dated stop the middle picture comes between the year and its load, so the numerals, the plate and the
+     balloon of the stop above never stack into one screen of words */
+  .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-year {
+    order: -3;
+  }
+  .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-mid {
+    order: -2;
+    margin-block: 4px -6px;
+  }
+  /* the splat is printed over the stop's picture, so the picture shows through it */
+  .rph .rph-splat {
+    inline-size: min(250px, 64vw);
+    mix-blend-mode: multiply;
+  }
+  /* the spacewalk opens the section drawing, so its two columns never meet the balloon above as one block of words */
+  .rph .rp-bay-aa .rph-mid {
+    order: -1;
+    justify-self: center;
+    margin: 0;
+  }
+  .rph .rp-intro > .rph-mid {
+    order: 0;
+    justify-self: center;
+    margin-block: -6px -10px;
+  }
+}
+@media (min-width: 900px) {
+  html[data-jelly-motion='still'] .rph .rph-mid {
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    justify-self: center;
+    inline-size: 220px;
+  }
+  /* the stops without a year keep their middle pictures loose, on the side their words leave open */
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-aa, .rp-bay-keptintro, .rp-bay-end) > .rph-mid {
+    position: absolute;
+    grid-column: auto;
+    inline-size: 190px;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-keptintro > .rph-slot-d {
+    inset-block: 12% auto;
+    inset-inline: auto 8%;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-keptintro > .rph-slot-f {
+    inset-block: auto 12%;
+    inset-inline: auto 34%;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-aa > .rph-mid {
+    inset-block: auto 3%;
+    inset-inline: 42% auto;
+    inline-size: 150px;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-end > .rph-mid {
+    inset-block: 10% auto;
+    inset-inline: auto 6%;
+  }
+  html[data-jelly-motion='still'] .rph .rp-intro > .rph-mid {
+    grid-column: auto;
+    justify-self: end;
+  }
+  html[data-jelly-motion='still'] .rph .rph-bolt {
+    inset-block: auto 14px;
+    inset-inline: auto 40px;
+    inline-size: 140px;
+  }
+  html[data-jelly-motion='still'] .rph .rph-splat {
+    mix-blend-mode: multiply;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay {
+    padding-block-start: 84px;
+  }
+  html[data-jelly-motion='still'] .rph .rph-fg {
+    inset-block-start: 4px;
+    inset-inline-end: 4%;
+    inline-size: auto;
+    block-size: 76px;
+  }
+  html[data-jelly-motion='still'] .rph .rph-fg img {
+    inline-size: auto;
+    block-size: 100%;
+  }
+}
+
+/* on the ride: places in the stop, picked so nothing new lies over a word */
+@media (min-width: 900px) {
+  html:not([data-jelly-motion='still']) .rph .rph-fg {
+    inset-block-start: -6px;
+    inset-inline-start: -34px;
+    inline-size: auto;
+    block-size: 96px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-fg img {
+    inline-size: auto;
+    block-size: 100%;
+  }
+  /* the intro's key hangs past the end of the title, clear of the kicker and the words */
+  html:not([data-jelly-motion='still']) .rph .rp-bay-intro .rph-fg {
+    inset-block-start: 30px;
+    inset-inline-start: 236px;
+    block-size: 84px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-date .rph-mid {
+    inset-block-start: 58%;
+    inset-inline-start: 44%;
+    inline-size: 150px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-mid {
+    inset-block-start: 66%;
+    inset-inline-start: 28%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-splat {
+    inset-block-start: auto;
+    inset-block-end: 20px;
+    inset-inline-start: -3%;
+    inline-size: 340px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-bignum {
+    inset-block-start: 9%;
+    inset-inline-start: calc(74% + 140px);
+    inset-inline-end: auto;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-bignum {
+    inset-inline-start: calc(4% + 330px);
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-bolt {
+    inset-block-start: 35%;
+    inset-block-end: auto;
+    inset-inline-start: 3%;
+    inline-size: 130px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-bolt {
+    inset-inline-start: 56%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-balloon {
+    inline-size: min(330px, 40%);
+    padding: 28px 44px 30px 44px;
+    font-size: 15px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-card {
+    font-size: 17px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-decade {
+    inline-size: 260px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-intro .rph-mid {
+    inset-block-start: auto;
+    inset-block-end: 5%;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    inline-size: 150px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-note-arrow {
+    inline-size: 110px;
+    margin: 6px 0 0;
+    rotate: -8deg;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-aa .rph-mid {
+    inset-block-start: auto;
+    inset-block-end: 1%;
+    inset-inline-start: 28%;
+    inset-inline-end: auto;
+    inline-size: 120px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-keptintro .rph-slot-d {
+    inset-block-start: auto;
+    inset-block-end: 5%;
+    inset-inline-start: 8%;
+    inline-size: 170px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-keptintro .rph-slot-f {
+    inset-block-start: 9%;
+    inset-inline-end: 4%;
+    inline-size: 150px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-kept .rph-mid {
+    inset-block-start: auto;
+    inset-block-end: 4%;
+    inset-inline-start: 58%;
+    inline-size: 160px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-end .rph-mid {
+    inset-block-start: 34%;
+    inset-inline-start: 56%;
+    inline-size: 150px;
   }
 }

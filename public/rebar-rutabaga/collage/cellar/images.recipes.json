@@ -1,0 +1,3099 @@
+[
+  {
+    "id": "rrc-hamngatan",
+    "source": "public/rebar-rutabaga/collage/cellar/src-hamngatan.jpg",
+    "width": 760,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.16,
+        "w": 0.92,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 760
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 235,
+        "gamma": 1.1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#2440d8",
+        "highlight": "#eaa31b"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/hamngatan",
+        "widths": [
+          380,
+          760
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-headframe",
+    "source": "public/rebar-rutabaga/collage/cellar/src-headframe.jpg",
+    "width": 600,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.5,
+        "w": 0.5,
+        "h": 0.48
+      },
+      {
+        "op": "resize",
+        "width": 600
+      },
+      {
+        "op": "inkAlpha",
+        "low": 160,
+        "high": 240,
+        "fill": "#2a1204"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/headframe",
+        "widths": [
+          300,
+          600
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-grapes",
+    "source": "public/rebar-rutabaga/collage/cellar/src-grapesmet.jpg",
+    "width": 520,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.4,
+        "y": 0.1,
+        "w": 0.46,
+        "h": 0.82
+      },
+      {
+        "op": "resize",
+        "width": 520
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2a1204",
+        "mid": "#a5340e",
+        "highlight": "#ffd76a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/grapes",
+        "widths": [
+          260,
+          520
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-nautilus",
+    "source": "public/rebar-rutabaga/collage/cellar/src-nautilus.jpg",
+    "width": 520,
+    "seed": 9,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.03,
+        "w": 0.84,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 520
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.35,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.15
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/nautilus",
+        "widths": [
+          260,
+          520
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-whitescave",
+    "source": "public/rebar-rutabaga/collage/cellar/src-whitescave.jpg",
+    "width": 560,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.1,
+        "w": 0.4,
+        "h": 0.78
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "levels",
+        "black": 25,
+        "white": 225,
+        "gamma": 1.1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2a1204",
+        "highlight": "#eaa31b"
+      },
+      {
+        "op": "grain",
+        "amount": 0.08,
+        "size": 1.4
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/whitescave",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-mammoth",
+    "source": "public/rebar-rutabaga/collage/cellar/src-mammoth.jpg",
+    "width": 600,
+    "seed": 13,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.06,
+        "w": 0.44,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 600
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 220,
+        "gamma": 1.3
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#5a1a6e",
+        "highlight": "#b9a6d6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/mammoth",
+        "widths": [
+          300,
+          600
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-ammonite",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ammonitida.jpg",
+    "width": 620,
+    "seed": 15,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.52,
+        "y": 0.28,
+        "w": 0.46,
+        "h": 0.38
+      },
+      {
+        "op": "resize",
+        "width": 620
+      },
+      {
+        "op": "levels",
+        "black": 15,
+        "white": 240,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2a1204",
+        "highlight": "#eaa31b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/ammonite",
+        "widths": [
+          310,
+          620
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-trilobite",
+    "source": "public/rebar-rutabaga/collage/cellar/src-trilobites4.jpg",
+    "width": 460,
+    "seed": 17,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.28,
+        "y": 0.05,
+        "w": 0.34,
+        "h": 0.48
+      },
+      {
+        "op": "resize",
+        "width": 460
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 225,
+        "gamma": 1
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#12061f",
+        "highlight": "#b9a6d6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/trilobite",
+        "widths": [
+          230,
+          460
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-trilobite2",
+    "source": "public/rebar-rutabaga/collage/cellar/src-trilobites1.jpg",
+    "width": 360,
+    "seed": 19,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.38,
+        "y": 0.34,
+        "w": 0.24,
+        "h": 0.24
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 225,
+        "gamma": 1
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2a1204",
+        "highlight": "#ff6a2b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/trilobite2",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-crystal",
+    "source": "public/rebar-rutabaga/collage/cellar/src-crystalbottle.jpg",
+    "width": 420,
+    "seed": 21,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.22,
+        "y": 0.14,
+        "w": 0.56,
+        "h": 0.74
+      },
+      {
+        "op": "resize",
+        "width": 420
+      },
+      {
+        "op": "contrast",
+        "amount": 0.3
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#0a5a68",
+        "highlight": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/crystal",
+        "widths": [
+          210,
+          420
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-bothnia",
+    "source": "public/rebar-rutabaga/collage/cellar/src-bothnia.jpg",
+    "width": 760,
+    "seed": 23,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 0.6,
+        "h": 0.58
+      },
+      {
+        "op": "resize",
+        "width": 760
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bothnia",
+        "widths": [
+          380,
+          760
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-aurora",
+    "source": "public/rebar-rutabaga/collage/cellar/src-aurora.jpg",
+    "width": 900,
+    "seed": 25,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.32,
+        "w": 0.84,
+        "h": 0.48
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "levels",
+        "black": 4,
+        "white": 170,
+        "gamma": 1.2
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/aurora",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-medusa",
+    "source": "public/rebar-rutabaga/collage/cellar/src-discomedusae_8.jpg",
+    "width": 620,
+    "seed": 27,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.665,
+        "y": 0.4,
+        "w": 0.33,
+        "h": 0.54
+      },
+      {
+        "op": "resize",
+        "width": 620
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/medusa",
+        "widths": [
+          310,
+          620
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-siphon",
+    "source": "public/rebar-rutabaga/collage/cellar/src-siphonophorae.jpg",
+    "width": 560,
+    "seed": 29,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.28,
+        "y": 0.3,
+        "w": 0.44,
+        "h": 0.42
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/siphon",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-tracho",
+    "source": "public/rebar-rutabaga/collage/cellar/src-trachomedusae.jpg",
+    "width": 600,
+    "seed": 31,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.26,
+        "y": 0.26,
+        "w": 0.48,
+        "h": 0.46
+      },
+      {
+        "op": "resize",
+        "width": 600
+      },
+      {
+        "op": "cutout",
+        "tolerance": 28,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#12061f",
+        "highlight": "#b9ff1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/tracho",
+        "widths": [
+          300,
+          600
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-ophio",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ophiodea.jpg",
+    "width": 620,
+    "seed": 33,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.2,
+        "w": 0.62,
+        "h": 0.46
+      },
+      {
+        "op": "resize",
+        "width": 620
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#5a1a6e",
+        "highlight": "#ff86e6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/ophio",
+        "widths": [
+          310,
+          620
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-ascidia",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ascidiae.jpg",
+    "width": 560,
+    "seed": 35,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.24,
+        "y": 0.48,
+        "w": 0.52,
+        "h": 0.3
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/ascidia",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-radiolaria",
+    "source": "public/rebar-rutabaga/collage/cellar/src-stephoidea.jpg",
+    "width": 520,
+    "seed": 37,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.3,
+        "y": 0.32,
+        "w": 0.42,
+        "h": 0.3
+      },
+      {
+        "op": "resize",
+        "width": 520
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#ff2bd1",
+        "highlight": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/radiolaria",
+        "widths": [
+          260,
+          520
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-boxfish",
+    "source": "public/rebar-rutabaga/collage/cellar/src-teleostei.jpg",
+    "width": 560,
+    "seed": 39,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.3,
+        "y": 0.34,
+        "w": 0.5,
+        "h": 0.4
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#0a5a68",
+        "highlight": "#b9ff1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/boxfish",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-ceratias",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ceratias.jpg",
+    "width": 640,
+    "seed": 41,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.1,
+        "w": 0.9,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "inkAlpha",
+        "low": 60,
+        "high": 210,
+        "fill": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/ceratias",
+        "widths": [
+          320,
+          640
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc-caulophryne",
+    "source": "public/rebar-rutabaga/collage/cellar/src-caulophryne.jpg",
+    "width": 460,
+    "seed": 43,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.1,
+        "w": 0.96,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 460
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#ff2bd1",
+        "highlight": "#ffd76a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/caulophryne",
+        "widths": [
+          230,
+          460
+        ],
+        "quality": {
+          "webp": 68,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-arch",
+    "source": "public/rebar-rutabaga/collage/cellar/src-prisonarch.jpg",
+    "width": 1280,
+    "seed": 101,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.11,
+        "y": 0.15,
+        "w": 0.78,
+        "h": 0.68
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2a1204",
+        "mid": "#a5340e",
+        "highlight": "#eaa31b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-arch",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-pier",
+    "source": "public/rebar-rutabaga/collage/cellar/src-prisonpier.jpg",
+    "width": 1280,
+    "seed": 102,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.14,
+        "y": 0.12,
+        "w": 0.74,
+        "h": 0.7
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2a1204",
+        "mid": "#7a2a10",
+        "highlight": "#ff8a00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-pier",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-well",
+    "source": "public/rebar-rutabaga/collage/cellar/src-prisonwell.jpg",
+    "width": 1280,
+    "seed": 103,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.03,
+        "w": 0.96,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2a0a33",
+        "mid": "#5a1a6e",
+        "highlight": "#b9a6d6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-well",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-racks",
+    "source": "public/rebar-rutabaga/collage/cellar/src-racksphoto.jpg",
+    "width": 1280,
+    "seed": 104,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.03,
+        "y": 0.03,
+        "w": 0.94,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 240,
+        "gamma": 1.1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2a1204",
+        "highlight": "#ff6a2b"
+      },
+      {
+        "op": "grain",
+        "amount": 0.1,
+        "size": 1.6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-racks",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-vault",
+    "source": "public/rebar-rutabaga/collage/cellar/src-cellarphoto.jpg",
+    "width": 1280,
+    "seed": 105,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.03,
+        "w": 0.96,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 240,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#5a1a6e",
+        "highlight": "#ffb3f0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-vault",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-sea",
+    "source": "public/rebar-rutabaga/collage/cellar/src-whistler.jpg",
+    "width": 1280,
+    "seed": 106,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "tritone",
+        "shadow": "#03222b",
+        "mid": "#0a5a68",
+        "highlight": "#1ae9ff"
+      },
+      {
+        "op": "grain",
+        "amount": 0.1,
+        "size": 1.4
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-sea",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-harbor",
+    "source": "public/rebar-rutabaga/collage/cellar/src-gbgharbor.jpg",
+    "width": 1000,
+    "seed": 107,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.53,
+        "y": 0.08,
+        "w": 0.42,
+        "h": 0.74
+      },
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 235,
+        "gamma": 1
+      },
+      {
+        "op": "riso",
+        "paper": "#0a5a68",
+        "inks": [
+          {
+            "color": "#2440d8",
+            "source": "luma",
+            "invert": true
+          },
+          {
+            "color": "#1ae9ff",
+            "source": "luma",
+            "invert": false,
+            "lo": 0.55
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-harbor",
+        "widths": [
+          500,
+          1000
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-milky",
+    "source": "public/rebar-rutabaga/collage/cellar/src-milkyway.jpg",
+    "width": 1280,
+    "seed": 108,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 0.25,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "contrast",
+        "amount": 0.3
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#ff2bd1",
+        "highlight": "#b9ff1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-milky",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-night",
+    "source": "public/rebar-rutabaga/collage/cellar/src-nightearth.jpg",
+    "width": 1280,
+    "seed": 109,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 0.95
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "levels",
+        "black": 0,
+        "white": 200,
+        "gamma": 1.3
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#2440d8",
+        "highlight": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-night",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-galaxy",
+    "source": "public/rebar-rutabaga/collage/cellar/src-sagittarius.jpg",
+    "width": 1000,
+    "seed": 110,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.52,
+        "w": 0.27,
+        "h": 0.48
+      },
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#5a1a6e",
+        "highlight": "#b9ff1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-galaxy",
+        "widths": [
+          500,
+          1000
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-fire",
+    "source": "public/rebar-rutabaga/collage/cellar/src-prisonfire.jpg",
+    "width": 1000,
+    "seed": 111,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.16,
+        "y": 0.12,
+        "w": 0.7,
+        "h": 0.7
+      },
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#ff2bd1",
+        "highlight": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-fire",
+        "widths": [
+          500,
+          1000
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-wheel",
+    "source": "public/rebar-rutabaga/collage/cellar/src-prisonwheel.jpg",
+    "width": 1000,
+    "seed": 112,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.15,
+        "y": 0.12,
+        "w": 0.7,
+        "h": 0.66
+      },
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "levels",
+        "black": 30,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#03222b",
+        "mid": "#2440d8",
+        "highlight": "#b9a6d6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-wheel",
+        "widths": [
+          500,
+          1000
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bg-market",
+    "source": "public/rebar-rutabaga/collage/cellar/src-gbgmarket.jpg",
+    "width": 1000,
+    "seed": 113,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.08,
+        "w": 0.44,
+        "h": 0.72
+      },
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "halftone",
+        "cells": 110,
+        "ink": "#2a1204",
+        "paper": "#eaa31b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bg-market",
+        "widths": [
+          500,
+          1000
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-paper-cream",
+    "source": "public/rebar-rutabaga/collage/cellar/src-marbled2.jpg",
+    "width": 900,
+    "seed": 120,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.6,
+        "w": 0.84,
+        "h": 0.34
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "contrast",
+        "amount": 0.4
+      },
+      {
+        "op": "halftone",
+        "cells": 150,
+        "ink": "#e8c98a",
+        "paper": "#fff3d6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/paper-cream",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-paper-marble",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ledger.jpg",
+    "width": 900,
+    "seed": 121,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.25,
+        "w": 0.6,
+        "h": 0.55
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "contrast",
+        "amount": 0.5
+      },
+      {
+        "op": "halftone",
+        "cells": 130,
+        "angle": 15,
+        "ink": "#dbbdf2",
+        "paper": "#fbf1ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/paper-marble",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-paper-dark",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ledger.jpg",
+    "width": 900,
+    "seed": 122,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.25,
+        "w": 0.6,
+        "h": 0.55
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "contrast",
+        "amount": 0.6
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0a0412",
+        "mid": "#2a0f40",
+        "highlight": "#55267a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/paper-dark",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-paper-warm",
+    "source": "public/rebar-rutabaga/collage/cellar/src-marbled.jpg",
+    "width": 900,
+    "seed": 123,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.03,
+        "w": 0.92,
+        "h": 0.1
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "contrast",
+        "amount": 0.4
+      },
+      {
+        "op": "engraving",
+        "lines": 160,
+        "angle": 35,
+        "ink": "#f0b552",
+        "paper": "#ffe7b0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/paper-warm",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-paper-acid",
+    "source": "public/rebar-rutabaga/collage/cellar/src-marbled2.jpg",
+    "width": 900,
+    "seed": 124,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.05,
+        "w": 0.84,
+        "h": 0.3
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "contrast",
+        "amount": 0.4
+      },
+      {
+        "op": "halftone",
+        "cells": 120,
+        "angle": 60,
+        "ink": "#9ee01c",
+        "paper": "#cfff5a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/paper-acid",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-paper-cyan",
+    "source": "public/rebar-rutabaga/collage/cellar/src-marbled.jpg",
+    "width": 900,
+    "seed": 125,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.86,
+        "w": 0.92,
+        "h": 0.11
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "contrast",
+        "amount": 0.4
+      },
+      {
+        "op": "engraving",
+        "lines": 140,
+        "angle": -30,
+        "ink": "#25cfe6",
+        "paper": "#8ff6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/paper-cyan",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-paper-pink",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ledger.jpg",
+    "width": 900,
+    "seed": 126,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.25,
+        "y": 0.3,
+        "w": 0.5,
+        "h": 0.4
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "blur",
+        "sigma": 0.9
+      },
+      {
+        "op": "contrast",
+        "amount": 0.4
+      },
+      {
+        "op": "halftone",
+        "cells": 110,
+        "angle": 30,
+        "ink": "#ff7fe0",
+        "paper": "#ffb8ef"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/paper-pink",
+        "widths": [
+          450,
+          900
+        ],
+        "quality": {
+          "webp": 40,
+          "alpha": 70
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-joseon",
+    "source": "public/rebar-rutabaga/collage/cellar/src-joseon.jpg",
+    "width": 360,
+    "seed": 130,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.12,
+        "y": 0.08,
+        "w": 0.76,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2440d8",
+        "highlight": "#fff1cc"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/joseon",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-romanbottle",
+    "source": "public/rebar-rutabaga/collage/cellar/src-romanbottle.jpg",
+    "width": 360,
+    "seed": 131,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.12,
+        "y": 0.12,
+        "w": 0.76,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "contrast",
+        "amount": 0.4
+      },
+      {
+        "op": "tritone",
+        "shadow": "#5a1a6e",
+        "mid": "#b9a6d6",
+        "highlight": "#fff1cc"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/romanbottle",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-amphora",
+    "source": "public/rebar-rutabaga/collage/cellar/src-amphora.jpg",
+    "width": 360,
+    "seed": 132,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.02,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": true,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/amphora",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-amphora2",
+    "source": "public/rebar-rutabaga/collage/cellar/src-amphora2.jpg",
+    "width": 360,
+    "seed": 133,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.08,
+        "w": 0.9,
+        "h": 0.88
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": true,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/amphora2",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-scarab",
+    "source": "public/rebar-rutabaga/collage/cellar/src-scarab.jpg",
+    "width": 360,
+    "seed": 134,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.18,
+        "y": 0.14,
+        "w": 0.66,
+        "h": 0.74
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#2440d8",
+        "highlight": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/scarab",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-achira",
+    "source": "public/rebar-rutabaga/collage/cellar/src-achira.jpg",
+    "width": 360,
+    "seed": 135,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.04,
+        "w": 0.9,
+        "h": 0.84
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": true,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/achira",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-fishlamp",
+    "source": "public/rebar-rutabaga/collage/cellar/src-fishlamp.jpg",
+    "width": 360,
+    "seed": 136,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/fishlamp",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-romanlamp",
+    "source": "public/rebar-rutabaga/collage/cellar/src-romanlamp.jpg",
+    "width": 360,
+    "seed": 137,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.15,
+        "w": 0.85,
+        "h": 0.72
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#12061f",
+        "highlight": "#b9ff1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/romanlamp",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-hanlamp",
+    "source": "public/rebar-rutabaga/collage/cellar/src-hanlamp.jpg",
+    "width": 360,
+    "seed": 138,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.25,
+        "w": 0.65,
+        "h": 0.55
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#12061f",
+        "highlight": "#ff2bd1"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/hanlamp",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-octopus",
+    "source": "public/rebar-rutabaga/collage/cellar/src-octopus.jpg",
+    "width": 560,
+    "seed": 139,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.12,
+        "y": 0.3,
+        "w": 0.8,
+        "h": 0.66
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "levels",
+        "black": 60,
+        "white": 220,
+        "gamma": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#03222b",
+        "mid": "#0a5a68",
+        "highlight": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/octopus",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-rockvase",
+    "source": "public/rebar-rutabaga/collage/cellar/src-rockvase.jpg",
+    "width": 360,
+    "seed": 140,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.12,
+        "y": 0.03,
+        "w": 0.76,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "contrast",
+        "amount": 0.3
+      },
+      {
+        "op": "duotone",
+        "shadow": "#03222b",
+        "highlight": "#1ae9ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/rockvase",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-shell",
+    "source": "public/rebar-rutabaga/collage/cellar/src-shell.jpg",
+    "width": 560,
+    "seed": 141,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.06,
+        "w": 0.88,
+        "h": 0.7
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "levels",
+        "black": 20,
+        "white": 230,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#12061f",
+        "highlight": "#ff8fc7"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/shell",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-grapevines",
+    "source": "public/rebar-rutabaga/collage/cellar/src-grapevines.jpg",
+    "width": 300,
+    "seed": 142,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.02,
+        "w": 0.9,
+        "h": 0.6
+      },
+      {
+        "op": "resize",
+        "width": 300
+      },
+      {
+        "op": "inkAlpha",
+        "low": 120,
+        "high": 210,
+        "fill": "#2a1204"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/grapevines",
+        "widths": [
+          150,
+          300
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-cooler",
+    "source": "public/rebar-rutabaga/collage/cellar/src-cooler.jpg",
+    "width": 360,
+    "seed": 143,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.1,
+        "w": 0.9,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#a5340e",
+        "highlight": "#ffe500"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/cooler",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-kantharos",
+    "source": "public/rebar-rutabaga/collage/cellar/src-kantharos.jpg",
+    "width": 360,
+    "seed": 144,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": true,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/kantharos",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-snuff",
+    "source": "public/rebar-rutabaga/collage/cellar/src-snuff.jpg",
+    "width": 360,
+    "seed": 145,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2a1204",
+        "highlight": "#eaa31b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/snuff",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-treeroot",
+    "source": "public/rebar-rutabaga/collage/cellar/src-treeroot.jpg",
+    "width": 360,
+    "seed": 146,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.04,
+        "w": 0.9,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2a1204",
+        "mid": "#a5340e",
+        "highlight": "#ffd76a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/treeroot",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-insects",
+    "source": "public/rebar-rutabaga/collage/cellar/src-insects.jpg",
+    "width": 560,
+    "seed": 147,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.08,
+        "w": 0.84,
+        "h": 0.82
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "inkAlpha",
+        "low": 140,
+        "high": 225,
+        "fill": "#2a1204"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/insects",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-cabbage",
+    "source": "public/rebar-rutabaga/collage/cellar/src-cabbage.jpg",
+    "width": 360,
+    "seed": 148,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.08,
+        "w": 0.9,
+        "h": 0.78
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/cabbage",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-pharmacy",
+    "source": "public/rebar-rutabaga/collage/cellar/src-pharmacy.jpg",
+    "width": 360,
+    "seed": 149,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.03,
+        "w": 0.9,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/pharmacy",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-fishplate",
+    "source": "public/rebar-rutabaga/collage/cellar/src-fishplate.jpg",
+    "width": 560,
+    "seed": 150,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.04,
+        "w": 0.84,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#ff2bd1",
+        "highlight": "#ffb066"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/fishplate",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-ladybird",
+    "source": "public/rebar-rutabaga/collage/cellar/src-ladybird.jpg",
+    "width": 360,
+    "seed": 151,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.15,
+        "w": 0.8,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/ladybird",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-lingzhi",
+    "source": "public/rebar-rutabaga/collage/cellar/src-lingzhi.jpg",
+    "width": 360,
+    "seed": 152,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a5a68",
+        "highlight": "#b9ff1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/lingzhi",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-glassbottle",
+    "source": "public/rebar-rutabaga/collage/cellar/src-glassbottle.jpg",
+    "width": 360,
+    "seed": 153,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.05,
+        "w": 0.6,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 22,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#0a5a68",
+        "highlight": "#b9ff1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/glassbottle",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-mercury",
+    "source": "public/rebar-rutabaga/collage/cellar/src-mercury.jpg",
+    "width": 360,
+    "seed": 154,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.15,
+        "y": 0.03,
+        "w": 0.7,
+        "h": 0.94
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 22,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#5a1a6e",
+        "highlight": "#ff8a00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/mercury",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-corkscrew",
+    "source": "public/rebar-rutabaga/collage/cellar/src-corkscrew.jpg",
+    "width": 560,
+    "seed": 155,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "contrast",
+        "amount": 0.3
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#a5340e",
+        "highlight": "#ffe500"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/corkscrew",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-bizen",
+    "source": "public/rebar-rutabaga/collage/cellar/src-bizen.jpg",
+    "width": 560,
+    "seed": 156,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "contrast",
+        "amount": 0.15
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/bizen",
+        "widths": [
+          280,
+          560
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  },
+  {
+    "id": "rrc2-nautiluscup",
+    "source": "public/rebar-rutabaga/collage/cellar/src-nautiluscup.jpg",
+    "width": 360,
+    "seed": 157,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.02,
+        "w": 0.9,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.2,
+        "feather": 1.2,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "tritone",
+        "shadow": "#12061f",
+        "mid": "#ff2bd1",
+        "highlight": "#fff1cc"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/cellar/nautiluscup",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 62,
+          "alpha": 78
+        }
+      }
+    ]
+  }
+]

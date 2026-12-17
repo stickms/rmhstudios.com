@@ -1,37 +1,104 @@
 /**
  * The reservation book: the open month ruled into nights and seatings, 22 seats each, and you write your name on a
- * line. Taken seats are tally marks (four strokes and a diagonal make five), free seats are blank ruled space, and the
+ * line. Taken seats are tally marks (four strokes and a diagonal make five), free seats are blank space, and the
  * number left is printed too. Choosing a cell draws a pen underline across its night and opens the entry in place.
  *
  * Behaviour is the booking flow's, unchanged: it loads the open month's nights with seats left, keeps the chosen
  * seating valid as the party changes, posts the booking and reads a refusal's `reason` (`already-booked`, `full`),
  * lists a signed-in guest's own tables with a release, and sends a party above `MAX_PARTY_SIZE` to the email address.
+ *
+ * Presentation is the maximalist carnival ledger (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md,
+ * "Reservations"): every night is a torn ticket on a paper scan, tilted a little and overlapping its neighbour, with
+ * its moon (`nightMoon`, drawn lumpy) and its Swedish name day (`nameDay`, Svenska Akademien). The chosen night lies
+ * flat on the calm cream field and throws a handful of cut-out confetti, never under Still. Tally strokes are jittered
+ * by hand; the controls are the native ones, restyled, so the form's semantics are what they were.
  */
 import { useCallback, useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { COVERS_PER_SEATING, MAX_PARTY_SIZE, nextWindow, serviceDatesIn, tallyGroups, untilParts } from '@/lib/rebar-rutabaga/booking';
 import { api } from '@/lib/contract/client';
 import { errorField } from '@/lib/http';
+import { motionStill } from '@/lib/appearance/prefs';
 import { bookRebarTableApi, cancelRebarTableApi, getRebarAvailabilityApi } from '@/lib/rebar-rutabaga/booking.contract';
 import type { Availability, BookingResult } from '@/lib/rebar-rutabaga/booking.server';
+import { jitterPolygonCss, rng, splatCss, starburstCss, wobbleLine } from '@/lib/rebar-rutabaga/organic';
+import { moonShape, nightMoon } from '@/lib/rebar-rutabaga/reservations-almanac';
+import { nameDay } from '@/lib/rebar-rutabaga/reservations-namnsdag';
+import { moonName } from './reservations-copy';
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** One hand stroke from (x1, y1) to (x2, y2): a few straight steps, each nudged off the line. */
+function stroke(seed: number, x1: number, y1: number, x2: number, y2: number, steps = 3, amp = 0.9): string {
+  const r = rng(seed);
+  let d = `M${r1(x1 + (r() - 0.5) * amp)} ${r1(y1)}`;
+  for (let i = 1; i <= steps; i++) {
+    const f = i / steps;
+    const off = i === steps ? (r() - 0.5) * amp : (r() - 0.5) * amp * 2;
+    d += `L${r1(x1 + (x2 - x1) * f + off)} ${r1(y1 + (y2 - y1) * f + (r() - 0.5) * amp * 0.6)}`;
+  }
+  return d;
+}
 
 /** Taken seats as tally marks: gates of five (four strokes struck through) and the loose strokes after them. */
-export function Tally({ taken }: { taken: number }) {
+export function Tally({ taken, seed = 1 }: { taken: number; seed?: number }) {
   const { gates, strokes } = tallyGroups(taken);
   const marks: string[] = [];
   let x = 4;
+  let k = seed * 97;
   for (let g = 0; g < gates; g++) {
-    for (let s = 0; s < 4; s++) marks.push(`M${x + s * 5} 3v16`);
-    marks.push(`M${x - 3} 16L${x + 19} 6`);
+    for (let s = 0; s < 4; s++) marks.push(stroke(k++, x + s * 5, 3, x + s * 5, 19));
+    marks.push(stroke(k++, x - 3, 16, x + 19, 6, 4, 1.2));
     x += 32;
   }
-  for (let s = 0; s < strokes; s++) marks.push(`M${x + s * 5} 3v16`);
+  for (let s = 0; s < strokes; s++) marks.push(stroke(k++, x + s * 5, 3, x + s * 5, 19));
   return (
-    <svg className="rp-tally" viewBox="0 0 168 22" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
-      <path d="M0 20.5H168" stroke="var(--rr-card-edge)" strokeWidth="1" fill="none" />
-      <path d={marks.join('')} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <svg className="rs-tally" viewBox="0 0 168 22" aria-hidden="true" preserveAspectRatio="xMinYMid meet">
+      <path d={stroke(seed * 13 + 5, 0, 20.5, 168, 20.5, 9, 1.1)} stroke="currentColor" strokeOpacity="0.45" strokeWidth="1" fill="none" />
+      <path d={marks.join('')} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
+}
+
+/** A night's moon: a lumpy dark disc with its lit part laid over it. */
+export function Moon({ iso, seed, className }: { iso: string; seed: number; className?: string }) {
+  const m = nightMoon(iso);
+  const s = moonShape({ lit: m.lit, waxing: m.waxing, seed, r: 12 });
+  return (
+    <svg className={`rs-moon ${className ?? ''}`} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={s.disc} fill="var(--rs-ink)" />
+      {s.light ? <path d={s.light} fill="var(--rs-gold)" /> : null}
+    </svg>
+  );
+}
+
+const CONFETTI = 16;
+
+/** Cut-out confetti thrown from the chosen night: decorative, gone in about a second, never under Still. */
+function Confetti({ seed }: { seed: number }) {
+  const r = rng(seed);
+  return (
+    <span className="rs-confetti" aria-hidden="true">
+      {Array.from({ length: CONFETTI }, (_, i) => {
+        const a = (i / CONFETTI) * Math.PI * 2 + r() * 0.4;
+        const dist = 70 + r() * 110;
+        const style = {
+          '--cx': `${r1(Math.cos(a) * dist)}px`,
+          '--cy': `${r1(Math.sin(a) * dist - 40)}px`,
+          '--cr': `${Math.round((r() - 0.5) * 720)}deg`,
+          '--cs': r1(0.7 + r() * 0.8),
+          clipPath: i % 2 ? splatCss({ seed: seed + i, fingers: 5 }) : starburstCss({ seed: seed + i, rays: 7, inner: 0.45 }),
+        } as CSSProperties;
+        return <span key={i} className={`rs-bit rs-bit-${i % 6}`} style={style} />;
+      })}
+    </span>
+  );
+}
+
+/** The torn ink frame drawn under a control, so its edge reads at 3:1 without a ruled border. */
+function Frame({ seed }: { seed: number }) {
+  return <span aria-hidden="true" className="rs-frame" style={{ clipPath: jitterPolygonCss({ seed, tear: 2.2, perSide: 14 }) }} />;
 }
 
 interface Pick {
@@ -55,6 +122,8 @@ export function BookingLedger() {
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [now, setNow] = useState<Date | null>(null);
+  // Presentation only: which night just threw confetti.
+  const [burst, setBurst] = useState<{ date: string; seed: number } | null>(null);
 
   useEffect(() => setNow(new Date()), []);
 
@@ -77,6 +146,12 @@ export function BookingLedger() {
     const left = availability.nights.find((n) => n.date === pick.date)?.seatings.find((s) => s.seating === pick.seating)?.seatsLeft ?? 0;
     if (left < guests) setPick(null);
   }, [guests, pick, availability]);
+
+  useEffect(() => {
+    if (!burst) return;
+    const id = window.setTimeout(() => setBurst(null), 1400);
+    return () => window.clearTimeout(id);
+  }, [burst]);
 
   const longDate = useCallback(
     (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }),
@@ -131,19 +206,25 @@ export function BookingLedger() {
 
   const tables =
     mine.length > 0 ? (
-      <section className="rp-mine" aria-labelledby="rp-mine">
-        <h3 id="rp-mine" className="rp-kicker">
+      <section className="rs-mine" aria-labelledby="rp-mine">
+        <span aria-hidden="true" className="rs-paper rs-paper-gold" style={{ clipPath: jitterPolygonCss({ seed: 611, tear: 2, perSide: 18 }) }} />
+        <h3 id="rp-mine" className="rs-kick">
           {t('book.mineTitle', { defaultValue: 'Your tables' })}
         </h3>
         <ul>
-          {mine.map((b) => (
+          {mine.map((b, i) => (
             <li key={b.id}>
-              <span className="rp-stamp">{t('book.stamp', { defaultValue: 'Booked' })}</span>
-              <span className="rp-mine-line">
+              <span className="rs-stamp" style={{ rotate: `${-6 + (i % 3) * 5}deg` }}>
+                {t('book.stamp', { defaultValue: 'Booked' })}
+              </span>
+              <span className="rs-mine-line">
                 {t('book.formDoneLine', { defaultValue: '{{party}} guests, {{date}}, {{seating}}', party: b.partySize, date: longDate(b.serviceDate), seating: b.seating })}
               </span>
-              <button type="button" className="rp-btn" disabled={cancelling === b.id} onClick={() => void cancel(b.id)}>
-                {cancelling === b.id ? t('book.cancelling', { defaultValue: 'Releasing…' }) : t('book.cancel', { defaultValue: 'Release this table' })}
+              <button type="button" className="rs-btn" disabled={cancelling === b.id} onClick={() => void cancel(b.id)}>
+                <Frame seed={700 + i} />
+                <span className="rs-btn-face">
+                  {cancelling === b.id ? t('book.cancelling', { defaultValue: 'Releasing…' }) : t('book.cancel', { defaultValue: 'Release this table' })}
+                </span>
               </button>
             </li>
           ))}
@@ -153,9 +234,10 @@ export function BookingLedger() {
 
   if (booked) {
     return (
-      <div className="rp-done" role="status">
-        <p className="rp-kicker">{t('book.formDone', { defaultValue: 'The table is yours' })}</p>
-        <p className="rp-done-line">
+      <div className="rs-done rs-calm" role="status">
+        <span aria-hidden="true" className="rs-paper rs-paper-cream" style={{ clipPath: jitterPolygonCss({ seed: 601, tear: 1.6, perSide: 18 }) }} />
+        <p className="rs-stamp rs-stamp-big">{t('book.formDone', { defaultValue: 'The table is yours' })}</p>
+        <p className="rs-done-line">
           {t('book.formDoneLine', { defaultValue: '{{party}} guests, {{date}}, {{seating}}', party: booked.partySize, date: longDate(booked.serviceDate), seating: booked.seating })}
         </p>
         <p>{t('book.formDoneNote', { defaultValue: 'A confirmation is on its way. Tell us about allergies when you arrive, or reply to it.' })}</p>
@@ -167,52 +249,82 @@ export function BookingLedger() {
   const nextNights = serviceDatesIn(window_.month);
 
   return (
-    <div className="rp-book">
-      <div className="rp-instrument">
-        <p className="rp-window" aria-live="polite">
-          {until
-            ? t('book.nextWindow', { defaultValue: 'Next window opens in {{days}} d {{hours}} h', days: until.days, hours: until.hours })
-            : t('book.nextWindowOn', { defaultValue: 'Next window opens on {{date}} at 09:00 CET', date: opensText })}
+    <div className="rs-book-in">
+      <div className="rs-instrument">
+        <p className="rs-window" aria-live="polite">
+          <span aria-hidden="true" className="rs-window-shape" style={{ clipPath: jitterPolygonCss({ seed: 31, tear: 2.4, perSide: 12 }) }} />
+          <span className="rs-window-text">
+            {until
+              ? t('book.nextWindow', { defaultValue: 'Next window opens in {{days}} d {{hours}} h', days: until.days, hours: until.hours })
+              : t('book.nextWindowOn', { defaultValue: 'Next window opens on {{date}} at 09:00 CET', date: opensText })}
+          </span>
         </p>
-        <p className="rp-kicker" aria-live="polite">
+        <p className="rs-month" aria-live="polite">
           {availability
             ? t('book.formMonth', { defaultValue: 'Now taking {{month}}', month: monthName(availability.month) })
             : error
               ? null
               : t('book.formLoading', { defaultValue: 'Opening the book…' })}
         </p>
-        <label className="rp-guests">
-          <span>{t('book.formGuests', { defaultValue: 'Guests' })}</span>
-          <select value={guests} onChange={(e) => setGuests(Number(e.target.value))} required>
-            {Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1).map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
+        <label className="rs-guests">
+          <span className="rs-label">{t('book.formGuests', { defaultValue: 'Guests' })}</span>
+          <span className="rs-control">
+            <Frame seed={41} />
+            <select value={guests} onChange={(e) => setGuests(Number(e.target.value))} required>
+              {Array.from({ length: MAX_PARTY_SIZE }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </span>
         </label>
       </div>
 
-      <div className="rp-sheet-book">
+      <div className="rs-sheet">
         {availability?.nights.length ? (
-          <div className="rp-cols" aria-hidden="true">
+          <div className="rs-cols" aria-hidden="true">
             <span>{t('book.colNight', { defaultValue: 'Night' })}</span>
             <span>17:30</span>
             <span>20:45</span>
           </div>
         ) : null}
-        <ol className="rp-nights">
-          {(availability?.nights ?? []).map((n) => {
+        <ol className="rs-nights">
+          {(availability?.nights ?? []).map((n, ni) => {
             const d = shortDate(n.date);
             const open = pick?.date === n.date;
+            const moon = nightMoon(n.date);
+            const nd = nameDay(n.date);
+            const tilt = open ? 0 : ((ni * 37) % 7) - 3;
             return (
-              <li key={n.date} className="rp-night" data-open={open ? 'true' : 'false'}>
-                <div className="rp-night-main">
-                  <p className="rp-date">
-                    <span className="rp-date-n">{d.day}</span>
-                    <span className="rp-date-w">{d.weekday}</span>
+              <li
+                key={n.date}
+                className="rs-night"
+                data-open={open ? 'true' : 'false'}
+                data-paper={ni % 4}
+                style={{ '--tilt': `${tilt * 0.45}deg`, '--nudge': `${((ni * 53) % 5) - 2}px` } as CSSProperties}
+              >
+                <span aria-hidden="true" className="rs-ticket" style={{ clipPath: jitterPolygonCss({ seed: 100 + ni, tear: 1.8, perSide: 22 }) }} />
+                <div className="rs-night-main">
+                  <p className="rs-date">
+                    <span className="rs-date-n">{d.day}</span>
+                    <span className="rs-date-w">{d.weekday}</span>
                   </p>
-                  {n.seatings.map((s) => {
+                  <p className="rs-night-alm">
+                    <Moon iso={n.date} seed={300 + ni} />
+                    <span className="rs-phase">{moonName(moon.phase, t)}</span>
+                    {nd.names.length ? (
+                      <span className="rs-names" lang="sv">
+                        {nd.names.join(' · ')}
+                      </span>
+                    ) : null}
+                    {nd.feast ? (
+                      <span className="rs-feast" lang="sv">
+                        {nd.feast}
+                      </span>
+                    ) : null}
+                  </p>
+                  {n.seatings.map((s, si) => {
                     const taken = COVERS_PER_SEATING - s.seatsLeft;
                     const full = s.seatsLeft === 0;
                     const tooFew = !full && s.seatsLeft < guests;
@@ -221,7 +333,7 @@ export function BookingLedger() {
                       <button
                         key={s.seating}
                         type="button"
-                        className="rp-cell"
+                        className="rs-cell"
                         data-full={full ? 'true' : 'false'}
                         aria-pressed={chosen}
                         disabled={full || tooFew}
@@ -233,52 +345,68 @@ export function BookingLedger() {
                         onClick={() => {
                           setError(null);
                           setPick({ date: n.date, seating: s.seating });
+                          if (!motionStill()) setBurst({ date: n.date, seed: 900 + ni * 7 + si });
                         }}
                       >
-                        <span className="rp-cell-time" aria-hidden="true">
+                        <span aria-hidden="true" className="rs-cell-shape" style={{ clipPath: jitterPolygonCss({ seed: 200 + ni * 2 + si, tear: 2.4, perSide: 12 }) }} />
+                        <span className="rs-cell-time" aria-hidden="true">
                           {s.seating}
                         </span>
-                        <Tally taken={taken} />
-                        <span className="rp-cell-left" aria-hidden="true">
+                        <Tally taken={taken} seed={ni * 2 + si + 1} />
+                        <span className="rs-cell-left" aria-hidden="true">
                           {full ? <s>{t('book.full', { defaultValue: 'Full' })}</s> : t('book.left', { defaultValue: '{{n}} left', n: s.seatsLeft })}
                         </span>
                       </button>
                     );
                   })}
                   {open ? (
-                    <svg className="rp-pen" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true">
-                      <path d="M0 3C30 1 60 5 100 3S170 1 200 3" fill="none" stroke="var(--p-accent)" strokeWidth="2" pathLength={1} />
+                    <svg className="rs-pen" viewBox="0 0 200 6" preserveAspectRatio="none" aria-hidden="true">
+                      <path d={wobbleLine({ seed: 77 + ni, x1: 0, y1: 3, x2: 200, y2: 3, amp: 1.6, step: 8 })} fill="none" stroke="var(--rs-scarlet)" strokeWidth="2" pathLength={1} />
                     </svg>
                   ) : null}
+                  {burst && burst.date === n.date ? <Confetti key={burst.seed} seed={burst.seed} /> : null}
                 </div>
                 {open && pick ? (
-                  <form className="rp-entry" onSubmit={submit}>
-                    <p className="rp-entry-title">
+                  <form className="rs-entry rs-calm" onSubmit={submit}>
+                    <span aria-hidden="true" className="rs-paper rs-paper-cream" style={{ clipPath: jitterPolygonCss({ seed: 400 + ni, tear: 1.4, perSide: 20 }) }} />
+                    <p className="rs-entry-title">
                       {t('book.entryTitle', { defaultValue: '{{date}}, {{seating}}, {{party}} at table', date: longDate(pick.date), seating: pick.seating, party: guests })}
                     </p>
-                    <label className="rp-field">
-                      <span>{t('book.formName', { defaultValue: 'Name' })}</span>
-                      <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" />
+                    <label className="rs-field">
+                      <span className="rs-label">{t('book.formName', { defaultValue: 'Name' })}</span>
+                      <span className="rs-control">
+                        <Frame seed={51} />
+                        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} autoComplete="name" />
+                      </span>
                     </label>
-                    <label className="rp-field">
-                      <span>{t('book.formEmail', { defaultValue: 'Email' })}</span>
-                      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={160} autoComplete="email" />
+                    <label className="rs-field">
+                      <span className="rs-label">{t('book.formEmail', { defaultValue: 'Email' })}</span>
+                      <span className="rs-control">
+                        <Frame seed={52} />
+                        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required maxLength={160} autoComplete="email" />
+                      </span>
                     </label>
-                    <label className="rp-field rp-field-wide">
-                      <span>{t('book.formNote', { defaultValue: 'Allergies, or anything the kitchen should know' })}</span>
-                      <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+                    <label className="rs-field rs-field-wide">
+                      <span className="rs-label">{t('book.formNote', { defaultValue: 'Allergies, or anything the kitchen should know' })}</span>
+                      <span className="rs-control">
+                        <Frame seed={53} />
+                        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} />
+                      </span>
                     </label>
                     {error ? (
-                      <p role="alert" className="rp-alert">
+                      <p role="alert" className="rs-alert">
                         <span aria-hidden="true">✕ </span>
                         {error}
                       </p>
                     ) : null}
-                    <div className="rp-entry-actions">
-                      <button type="submit" className="rp-btn rp-btn-solid" disabled={sending}>
-                        {sending ? t('book.formSending', { defaultValue: 'Writing you in…' }) : t('book.formSubmit', { defaultValue: 'Take the table' })}
+                    <div className="rs-entry-actions">
+                      <button type="submit" className="rs-btn rs-btn-solid" disabled={sending}>
+                        <Frame seed={54} />
+                        <span className="rs-btn-face">
+                          {sending ? t('book.formSending', { defaultValue: 'Writing you in…' }) : t('book.formSubmit', { defaultValue: 'Take the table' })}
+                        </span>
                       </button>
-                      <button type="button" className="rp-textlink rp-linkbtn" onClick={() => setPick(null)}>
+                      <button type="button" className="rs-linkbtn" onClick={() => setPick(null)}>
                         {t('book.entryCancel', { defaultValue: 'Rub it out' })}
                       </button>
                     </div>
@@ -289,30 +417,40 @@ export function BookingLedger() {
           })}
         </ol>
         {availability && availability.nights.every((n) => n.seatings.every((s) => s.seatsLeft < guests)) ? (
-          <p className="rp-note">{t('book.formNightFull', { defaultValue: 'Fully booked — try another night.' })}</p>
+          <p className="rs-note">{t('book.formNightFull', { defaultValue: 'Fully booked — try another night.' })}</p>
         ) : null}
         {error && !pick ? (
-          <p role="alert" className="rp-alert">
+          <p role="alert" className="rs-alert">
             <span aria-hidden="true">✕ </span>
             {error}
           </p>
         ) : null}
-        <p className="rp-tally-key">{t('book.tallyKey', { defaultValue: 'Every stroke is a seat taken. A struck gate is five. Twenty-two seats a seating.' })}</p>
+        <p className="rs-tally-key">
+          <Tally taken={7} seed={42} />
+          <span>{t('book.tallyKey', { defaultValue: 'Every stroke is a seat taken. A struck gate is five. Twenty-two seats a seating.' })}</span>
+        </p>
       </div>
 
       {tables}
 
-      <section className="rp-next" aria-labelledby="rp-next">
-        <h3 id="rp-next" className="rp-kicker">
+      <section className="rs-next" aria-labelledby="rp-next">
+        <h3 id="rp-next" className="rs-next-title">
           {t('book.nextTitle', { defaultValue: 'The window after: {{month}}', month: monthName(window_.month) })}
         </h3>
-        <p className="rp-closed-line">{t('book.opensOn', { defaultValue: 'Opens {{date}}, 09:00', date: opensText })}</p>
-        <ul className="rp-chips">
-          {nextNights.map((date) => {
+        <p className="rs-closed-line">{t('book.opensOn', { defaultValue: 'Opens {{date}}, 09:00', date: opensText })}</p>
+        <ul className="rs-chips">
+          {nextNights.map((date, i) => {
             const d = shortDate(date);
+            const nd = nameDay(date);
             return (
-              <li key={date}>
-                <span className="rp-date-n">{d.day}</span> <span className="rp-date-w">{d.weekday}</span>
+              <li key={date} style={{ '--tilt': `${((i * 41) % 9) - 4}deg` } as CSSProperties} data-paper={i % 4}>
+                <span aria-hidden="true" className="rs-chip-shape" style={{ clipPath: jitterPolygonCss({ seed: 500 + i, tear: 3, perSide: 8 }) }} />
+                <span className="rs-date-n">{d.day}</span> <span className="rs-date-w">{d.weekday}</span>
+                {nd.names[0] ? (
+                  <span className="rs-chip-name" lang="sv">
+                    {nd.names[0]}
+                  </span>
+                ) : null}
               </li>
             );
           })}

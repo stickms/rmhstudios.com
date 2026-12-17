@@ -6,6 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { parseMarkdown, recordFiles, renderCredits, shortLicence } from '../../../scripts/gen-credits';
 import { CREDIT_RECORDS, CREDIT_ROWS } from '../credits.gen';
@@ -41,8 +42,12 @@ describe('credits.gen.ts', () => {
     }
   });
 
+  // The chunk loads on /credits alone and travels compressed, so the budget is what it costs over the wire, with a
+  // raw ceiling beside it. At 1,257 rows (2026-12-17) it is 201 KB raw and 39 KB gzipped.
   it('stays small enough to ship in one route chunk', () => {
-    expect(Buffer.byteLength(renderCredits(ROOT))).toBeLessThan(96 * 1024);
+    const text = renderCredits(ROOT);
+    expect(Buffer.byteLength(text)).toBeLessThan(320 * 1024);
+    expect(gzipSync(text, { level: 9 }).byteLength).toBeLessThan(64 * 1024);
   });
 });
 

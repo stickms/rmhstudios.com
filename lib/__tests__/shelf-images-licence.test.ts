@@ -70,6 +70,19 @@ describe('the Met source', () => {
   });
 });
 
+describe('the Art Institute of Chicago source', () => {
+  it('takes an artwork only when the record says it is public domain, never asking IIIF to upscale', async () => {
+    const { aicCandidate } = await import('../../scripts/shelf-images/sources');
+    const base = { id: 145931, title: 'Little Woman Chandelier', image_id: 'abc', thumbnail: { width: 508, height: 768 } };
+    const ok = aicCandidate({ ...base, is_public_domain: true });
+    expect(ok && classifyLicence(ok.licence, 'aic').ok).toBe(true);
+    expect(ok?.fileUrl).toBe('https://www.artic.edu/iiif/2/abc/full/508,/0/default.jpg');
+    const no = aicCandidate({ ...base, is_public_domain: false });
+    expect(no && classifyLicence(no.licence, 'aic').ok).toBe(false);
+    expect(aicCandidate({ ...base, image_id: null, is_public_domain: true })).toBeNull();
+  });
+});
+
 describe('owner-approved share-alike (SR5: ask, the owner decides)', () => {
   it('takes a plain CC BY-SA as a credit only with the approval', () => {
     expect(classifyLicence('CC BY-SA 3.0').ok).toBe(false);
