@@ -11,7 +11,7 @@ import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import type { PulseResponse, SearchResponse } from '@/lib/rmh-research/scholar.contract';
 import { FIELDS } from '@/lib/rmh-research/scholar/fields';
 import { isWorkAddress } from '@/lib/rmh-research/scholar/ids';
-import type { RegisterEntry, Work, WorkSummary } from '@/lib/rmh-research/scholar/types';
+import type { FieldRef, RegisterEntry, Work, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import { paperLink } from '../paper-link';
 import { SECTIONS, type SectionId } from '../page-keys';
 import type { SiloAction, SiloBlock, SiloRecord } from './silo-types';
@@ -82,6 +82,28 @@ export function byline(authors: readonly string[], more: boolean, year: number |
 }
 
 /**
+ * A paper the site reader can be linked to. Its route takes the address as one path segment, and a `/` in a
+ * segment is sent as `%2F`, which the web server refuses on a full load (paper-link.ts). A DOI always has one,
+ * so a paper known only by its DOI has no reader link here; its own page still leads to the reader.
+ */
+export function isReaderAddress(id: string): boolean {
+  return isWorkAddress(id) && !id.includes('/');
+}
+
+/** A researcher as a sheet that leads to their page. */
+function researcherEntry(
+  section: SectionId,
+  who: { id: string; name: string; institution: string | null; field: FieldRef | null },
+  words: SiloWords,
+): SiloEntry {
+  const note = who.field ? words.fieldName(who.field.id) || who.field.name : '';
+  return {
+    record: { id: `${section}:researcher:${who.id}`, kind: words.researcher, title: who.name, meta: who.institution ?? '', ...(note ? { note } : {}), open: 'go' },
+    target: { kind: 'researcher', id: who.id },
+  };
+}
+
+/**
  * A paper as a sheet. With an address the site can open it reads on the wall; with only a landing page it
  * leaves for that page; with neither there is nowhere to go and it is left out.
  */
@@ -132,8 +154,10 @@ const pulseRows = (pulse: PulseResponse | null | undefined): WorkSummary[] => (p
 export type SearchAnswer = { q: string; data: SearchResponse | null; failed: boolean };
 
 /**
- * Search. Before a question, the papers of the pulse. After one, its first results and the sheet that
- * opens the full search for it. With no hits, or no answer, one sheet says so and leads to the same page.
+ * Search. Before a question, the papers of the pulse. After one, its first results and the sheet that opens the
+ * full search for it. An identifier that resolved (a DOI, an ORCID, an OpenAlex id) gives the one sheet for that
+ * paper or researcher. While indexes are still answering and no row has come, the one sheet opens the full search,
+ * which keeps asking. With no hits, or no answer, one sheet says so and leads to the same page.
  */
 export function searchEntries(pulse: PulseResponse | null | undefined, answer: SearchAnswer | null, words: SiloWords): SiloEntry[] {
   if (!answer) {
@@ -145,14 +169,30 @@ export function searchEntries(pulse: PulseResponse | null | undefined, answer: S
   }
   const target: SiloTarget = { kind: 'search', q: answer.q };
   const one = (id: string, title: string): SiloEntry[] => [{ record: { id: `search:${id}`, kind: words.search, title, meta: answer.q, open: 'go' }, target }];
-  if (answer.failed || !answer.data) return one('failed', words.failed);
-  const rows = answer.data.kind === 'works' ? answer.data.results : [];
-  const papers = cap(
-    rows.map((w) => paperEntry('search', w, words)),
-    SILO_LIST,
-  );
-  if (!papers.length) return one('none', words.nothing);
-  return [...papers, { record: { id: 'search:all', kind: words.search, title: words.allResults(answer.q), meta: '', open: 'go' }, target }];
+  const all: SiloEntry = { record: { id: 'search:all', kind: words.search, title: words.allResults(answer.q), meta: '', open: 'go' }, target };
+  const data = answer.data;
+  if (answer.failed || !data) return one('failed', words.failed);
+  const rows: (SiloEntry | null)[] =
+    data.kind === 'authors'
+      ? data.results.map((r) =>
+          researcherEntry('search', { id: r.id, name: r.name, institution: r.institution?.name ?? null, field: r.fields[0] ?? null }, words),
+        )
+      : data.results.map((w) => paperEntry('search', w, words));
+  if (data.resolved) {
+    const { kind, id } = data.resolved;
+    const own = rows.find((e) => e && (kind === 'author' ? e.target.kind === 'researcher' && e.target.id === id : e.target.kind === 'paper' && e.target.workId === id));
+    if (own) return [own];
+    // The row did not come with the answer: the sheet still leads to the page the identifier names.
+    return [
+      kind === 'author'
+        ? { record: { id: `search:researcher:${id}`, kind: words.researcher, title: answer.q, meta: '', open: 'go' }, target: { kind: 'researcher', id } }
+        : { record: { id: `search:paper:${id}`, kind: words.paper, title: answer.q, meta: '', open: 'go' }, target: { kind: 'paper', workId: id } },
+    ];
+  }
+  const found = cap(rows, SILO_LIST);
+  if (found.length) return [...found, all];
+  if (data.kind === 'works' && data.pending.length > 0) return [all];
+  return one('none', words.nothing);
 }
 
 /** Fields, the busiest in the pulse first. Without counts they keep the table's own order and carry no figure. */
@@ -169,13 +209,7 @@ export function fieldEntries(pulse: PulseResponse | null | undefined, words: Sil
 /** The register: each measured researcher leads to their own page. */
 export function registerEntries(entries: readonly RegisterEntry[] | null | undefined, words: SiloWords): SiloEntry[] {
   const people = cap(
-    (entries ?? []).map((e): SiloEntry => {
-      const note = e.field ? words.fieldName(e.field.id) || e.field.name : '';
-      return {
-        record: { id: `register:researcher:${e.id}`, kind: words.researcher, title: e.name, meta: e.institution ?? '', ...(note ? { note } : {}), open: 'go' },
-        target: { kind: 'researcher', id: e.id },
-      };
-    }),
+    (entries ?? []).map((e) => researcherEntry('register', e, words)),
     SILO_LIST,
   );
   return [...people, pageEntry('register', 'register', words)];
@@ -197,11 +231,11 @@ export function rindexEntries(entries: readonly RegisterEntry[] | null | undefin
   return [...measured, pageEntry('rindex', 'rindex', words)];
 }
 
-/** The reader: the pulse's papers whose free copy the site may serve, each opening in the site reader. */
+/** The reader: the pulse's papers whose free copy the site may serve and whose address the reader's route takes. */
 export function readerEntries(pulse: PulseResponse | null | undefined, words: SiloWords): SiloEntry[] {
   const readable = cap(
     pulseRows(pulse)
-      .filter((w) => w.locations.readable && isWorkAddress(w.id))
+      .filter((w) => w.locations.readable && isReaderAddress(w.id))
       .map((w): SiloEntry | null => {
         const e = paperEntry('reader', w, words);
         return e ? { record: { ...e.record, open: 'go' }, target: { kind: 'reader', workId: w.id } } : null;
@@ -250,7 +284,7 @@ export type ReadingActionId = 'open' | 'read' | 'keep';
 export function readingActions(work: Work, kept: boolean, words: SiloWords): (SiloAction & { id: ReadingActionId })[] {
   return [
     ...(paperLink(work.id, work.locations.landingUrl) ? [{ id: 'open' as const, label: words.openPaper }] : []),
-    ...(work.locations.readable && isWorkAddress(work.id) ? [{ id: 'read' as const, label: words.readHere }] : []),
+    ...(work.locations.readable && isReaderAddress(work.id) ? [{ id: 'read' as const, label: words.readHere }] : []),
     { id: 'keep' as const, label: kept ? words.kept : words.keep },
   ];
 }

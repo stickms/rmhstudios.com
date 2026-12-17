@@ -46,7 +46,7 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
   display: block; opacity: 0; pointer-events: none;
   transition: opacity var(--rr-t-3) var(--rr-ease);
 }
-.rr .silo[data-mode='scene'] .silo-canvas { opacity: 1; pointer-events: auto; touch-action: none; }
+.rr .silo[data-mode='scene'] .silo-canvas { opacity: 1; pointer-events: auto; touch-action: pinch-zoom; }
 
 /* ════ THE DOCUMENT ════ */
 .rr .silo-page {

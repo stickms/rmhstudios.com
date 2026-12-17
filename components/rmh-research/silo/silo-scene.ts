@@ -13,7 +13,8 @@
  * sheets long, drawn in full and unlit so its ink keeps the page's own contrast; the wheel, a drag or `scrollRead`
  * moves the strip, and a drag down past its head puts it back on the wall. The first sheet of the ring is blank:
  * while the page says the search is active it is held at the reader and shows what the page says was typed. On a
- * phone a quick vertical flick, or two fingers dragged up or down, changes level. In a tall window a change of
+ * phone a quick vertical flick changes level, and two fingers are left to the browser's pinch zoom, as Ctrl or Cmd
+ * with the wheel is. In a tall window a change of
  * level also turns the room to the nearest sheet of the row that comes to the eye. `face` turns the room to a sheet
  * the keyboard has reached.
  *
@@ -238,15 +239,29 @@ const inert = (): SiloScene => ({
 });
 
 export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, options: SiloOptions): SiloScene => {
-  const lite = options.lite;
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: !lite, powerPreference: 'high-performance' });
+    renderer = new WebGLRenderer({ canvas, antialias: !options.lite, powerPreference: 'high-performance' });
   } catch {
     // no WebGL at all: the page shows its flat form
     queueMicrotask(() => options.onLost());
     return inert();
   }
+  // What the build has made so far, as steps that take it back. A build that throws part way (no 2D canvas for a
+  // drawing, say) runs them and gives the graphics card back before the error reaches the page.
+  const undo: (() => void)[] = [];
+  try {
+    return build(canvas, options, renderer, undo);
+  } catch (err) {
+    for (const step of undo.splice(0).reverse()) step();
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw err;
+  }
+};
+
+function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLRenderer, undo: (() => void)[]): SiloScene {
+  const lite = options.lite;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
 
@@ -270,6 +285,13 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     texs.push(t);
     return t;
   };
+  undo.push(() => {
+    for (const g of geos) g.dispose();
+    for (const m of mats) m.dispose();
+    for (const t of texs) t.dispose();
+    for (const x of extras) x.dispose();
+    scene.clear();
+  });
 
   /* ---------- state ---------- */
   let still = options.still;
@@ -284,6 +306,9 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
   let caret = true;
   let caretT0 = 0;
   let dismissing = false;
+  undo.push(() => {
+    disposed = true;
+  });
 
   let turn = 0;
   let vel = 0;
@@ -611,6 +636,9 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     s.gfx = null;
     if (hover === s) hover = null;
   };
+  undo.push(() => {
+    for (const s of sheets) release(s, true);
+  });
 
   /**
    * Every sheet is drawn on a shared canvas, one for each size, and sent to the graphics card at once, so the page
@@ -733,6 +761,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
   };
+  undo.push(stop);
 
   const face = (s: Sheet): void => {
     target = facingTurn(s.theta + orb, turn);
@@ -1094,8 +1123,6 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
   let downX = 0;
   let downY = 0;
   let downT = 0;
-  let midY = 0;
-  let stepAcc = 0;
   /** How far the open sheet was pulled down while already at its head, in pixels. */
   let pull = 0;
   const cursor = (c: string): void => {
@@ -1114,13 +1141,9 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     wheelT = now;
     touch();
   };
-  const meanY = (): number => {
-    let sum = 0;
-    for (const p of pointers.values()) sum += p.y;
-    return pointers.size ? sum / pointers.size : 0;
-  };
-
   const onDown = (e: PointerEvent): void => {
+    // A first finger means none was down before it. One the browser took for a pinch without saying so goes here.
+    if (e.isPrimary) pointers.clear();
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try {
       canvas.setPointerCapture(e.pointerId);
@@ -1138,10 +1161,10 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       lastT = downT = performance.now();
       cursor('grabbing');
     } else if (pointers.size === 2) {
+      // a second finger: the browser takes the pair for its pinch, and the room stays where it is
       twoFinger = true;
-      midY = meanY();
-      stepAcc = 0;
       moved = 99;
+      vel = 0;
     }
     touch();
   };
@@ -1158,22 +1181,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       p.y = e.clientY;
     }
     const now = performance.now();
-    if (twoFinger && pointers.size >= 2) {
-      const y = meanY();
-      const dy = y - midY;
-      midY = y;
-      if (reading) scrollRead(-dy * 0.006);
-      else if (leaveSearch()) {
-        if (still) {
-          stepAcc += dy;
-          if (Math.abs(stepAcc) > 60) {
-            setLevel(home + (stepAcc > 0 ? 1 : -1));
-            stepAcc = 0;
-          }
-        } else scrollLevels(dy * 0.012, now);
-      }
-      return;
-    }
+    if (twoFinger) return;
     if (dragging && p && !gestureDone) {
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
@@ -1270,6 +1278,8 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
   const onLeave = (): void => setHover(null);
 
   const onWheel = (e: WheelEvent): void => {
+    // Ctrl or Cmd with the wheel, and a pinch on a trackpad, zoom the page: that is the browser's.
+    if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
     const u = e.deltaMode === 1 ? 32 : 1;
     const dx = e.deltaX * u;
@@ -1318,7 +1328,29 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
 
   const prevTouchAction = canvas.style.touchAction;
   const prevCursor = canvas.style.cursor;
-  canvas.style.touchAction = 'none';
+  undo.push(() => {
+    canvas.removeEventListener('pointerdown', onDown);
+    canvas.removeEventListener('pointermove', onMove);
+    canvas.removeEventListener('pointerup', onUp);
+    canvas.removeEventListener('pointercancel', onUp);
+    canvas.removeEventListener('pointerleave', onLeave);
+    canvas.removeEventListener('wheel', onWheel);
+    canvas.removeEventListener('webglcontextlost', onLost);
+    document.removeEventListener('visibilitychange', onVisibility);
+    for (const id of pointers.keys()) {
+      try {
+        canvas.releasePointerCapture(id);
+      } catch {
+        // already released
+      }
+    }
+    pointers.clear();
+    canvas.style.touchAction = prevTouchAction;
+    canvas.style.cursor = prevCursor;
+  });
+  // One finger is the room's: it turns the room, flicks a level and scrolls an open sheet. Two are the browser's,
+  // so the page can be zoomed with a pinch.
+  canvas.style.touchAction = 'pinch-zoom';
   cursor('grab');
   canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
@@ -1556,34 +1588,9 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     resize,
     dispose() {
       if (disposed) return;
-      disposed = true;
-      stop();
-      canvas.removeEventListener('pointerdown', onDown);
-      canvas.removeEventListener('pointermove', onMove);
-      canvas.removeEventListener('pointerup', onUp);
-      canvas.removeEventListener('pointercancel', onUp);
-      canvas.removeEventListener('pointerleave', onLeave);
-      canvas.removeEventListener('wheel', onWheel);
-      canvas.removeEventListener('webglcontextlost', onLost);
-      document.removeEventListener('visibilitychange', onVisibility);
-      for (const id of pointers.keys()) {
-        try {
-          canvas.releasePointerCapture(id);
-        } catch {
-          // already released
-        }
-      }
-      pointers.clear();
-      canvas.style.touchAction = prevTouchAction;
-      canvas.style.cursor = prevCursor;
-      for (const s of sheets) release(s, true);
-      for (const g of geos) g.dispose();
-      for (const m of mats) m.dispose();
-      for (const t of texs) t.dispose();
-      for (const x of extras) x.dispose();
-      scene.clear();
+      for (const step of undo.splice(0).reverse()) step();
       renderer.dispose();
       renderer.forceContextLoss();
     },
   };
-};
+}

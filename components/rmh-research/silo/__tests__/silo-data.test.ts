@@ -8,11 +8,12 @@ import { describe, expect, it } from 'vitest';
 import type { BrowserKeep } from '@/lib/rmh-research/browser-keeps';
 import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import type { PulseResponse, SearchResponse } from '@/lib/rmh-research/scholar.contract';
-import type { RegisterEntry, Work, WorkSummary } from '@/lib/rmh-research/scholar/types';
+import type { RegisterEntry, ResearcherSummary, Work, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import {
   belowEntries,
   byline,
   fieldEntries,
+  isReaderAddress,
   libraryEntries,
   paperEntry,
   readerEntries,
@@ -101,7 +102,7 @@ const pulse = (rows: WorkSummary[], mode: PulseResponse['mode'] = 'full'): Pulse
   until: null,
 });
 
-const found = (rows: WorkSummary[]): SearchResponse => ({
+const found = (rows: WorkSummary[]): Extract<SearchResponse, { kind: 'works' }> => ({
   kind: 'works',
   source: 'all',
   total: rows.length,
@@ -133,6 +134,34 @@ const person = (n: number): RegisterEntry => ({
   citations: 900,
   field: { id: 31, name: 'Physics and Astronomy' },
   computedAt: '2026-12-01T00:00:00Z',
+});
+
+const researcher = (n: number, over: Partial<ResearcherSummary> = {}): ResearcherSummary => ({
+  id: `A${7000 + n}`,
+  name: `Scholar ${n}`,
+  orcid: null,
+  institution: { id: null, name: 'MIT', country: 'US' },
+  works: 10,
+  citations: 100,
+  h: 5,
+  fields: [{ id: 17, name: 'Computer Science' }],
+  topTopics: [],
+  ...over,
+});
+
+const people = (rows: ResearcherSummary[], resolved: SearchResponse['resolved'] = null): SearchResponse => ({
+  kind: 'authors',
+  source: 'openalex',
+  total: rows.length,
+  exactTotal: true,
+  page: 1,
+  perPage: 20,
+  hasMore: false,
+  results: rows,
+  years: [],
+  notices: [],
+  until: null,
+  resolved,
 });
 
 const many = (n: number) => Array.from({ length: n }, (_, i) => summary(i));
@@ -210,6 +239,53 @@ describe('search', () => {
   });
 });
 
+describe('search, for an identifier, for researchers and while indexes still answer', () => {
+  it('gives one sheet for the researcher an ORCID resolved to', () => {
+    const data = people([researcher(1)], { kind: 'author', id: 'A7001' });
+    const list = searchEntries(null, { q: '0000-0002-1825-0097', data, failed: false }, words);
+    expect(list).toHaveLength(1);
+    expect(list[0]?.record).toMatchObject({ id: 'search:researcher:A7001', kind: 'Researcher', title: 'Scholar 1', meta: 'MIT', note: 'field 17', open: 'go' });
+    expect(list[0]?.target).toEqual({ kind: 'researcher', id: 'A7001' });
+  });
+
+  it('gives one sheet for the paper a DOI or an OpenAlex id resolved to', () => {
+    const data: SearchResponse = { ...found([summary(4)]), resolved: { kind: 'work', id: 'W1004' } };
+    const list = searchEntries(null, { q: 'W1004', data, failed: false }, words);
+    expect(ids(list)).toEqual(['search:paper:W1004']);
+    expect(list[0]?.record.open).toBe('read');
+    expect(list[0]?.target).toEqual({ kind: 'paper', workId: 'W1004' });
+  });
+
+  it('still leads to the resolved page when its row did not come with the answer', () => {
+    const work = searchEntries(null, { q: '10.1000/x', data: { ...found([]), resolved: { kind: 'work', id: 'doi:10.1000/x' } }, failed: false }, words);
+    expect(work).toHaveLength(1);
+    expect(work[0]?.record).toMatchObject({ kind: 'Paper', title: '10.1000/x', open: 'go' });
+    expect(work[0]?.target).toEqual({ kind: 'paper', workId: 'doi:10.1000/x' });
+    const who = searchEntries(null, { q: 'A9', data: people([], { kind: 'author', id: 'A9' }), failed: false }, words);
+    expect(who.map((e) => e.target)).toEqual([{ kind: 'researcher', id: 'A9' }]);
+  });
+
+  it('lists researchers when the answer is researchers, then the sheet for the full search', () => {
+    const list = searchEntries(null, { q: 'lovelace', data: people([researcher(1), researcher(2, { institution: null, fields: [] })]), failed: false }, words);
+    expect(list.map((e) => e.target)).toEqual([
+      { kind: 'researcher', id: 'A7001' },
+      { kind: 'researcher', id: 'A7002' },
+      { kind: 'search', q: 'lovelace' },
+    ]);
+    expect(list[1]?.record).toEqual({ id: 'search:researcher:A7002', kind: 'Researcher', title: 'Scholar 2', meta: '', open: 'go' });
+    expect(searchEntries(null, { q: 'lovelace', data: people(Array.from({ length: 30 }, (_, i) => researcher(i))), failed: false }, words)).toHaveLength(SILO_MAX);
+    expect(searchEntries(null, { q: 'nobody', data: people([]), failed: false }, words).map((e) => e.record.title)).toEqual(['Nothing matched.']);
+  });
+
+  it('does not say nothing matched while indexes are still answering: the one sheet opens the full search', () => {
+    const data: SearchResponse = { ...found([]), pending: ['crossref', 'pubmed'] };
+    const list = searchEntries(null, { q: 'crispr', data, failed: false }, words);
+    expect(list).toEqual([
+      { record: { id: 'search:all', kind: 'Search', title: 'All results for crispr', meta: '', open: 'go' }, target: { kind: 'search', q: 'crispr' } },
+    ]);
+  });
+});
+
 describe('fields, the register and the r-index', () => {
   it('orders the fields by the pulse counts and ends with the fields page', () => {
     const list = fieldEntries(pulse([]), words);
@@ -250,6 +326,20 @@ describe('the reader and the library', () => {
     const list = readerEntries(pulse(rows), words);
     expect(list.map((e) => e.target)).toEqual([{ kind: 'reader', workId: 'W1001' }, { kind: 'page', page: 'reader' }]);
     expect(list[0]?.record.open).toBe('go');
+  });
+
+  it('offers no reader link for an address with a slash, which the reader route cannot take on a full load', () => {
+    expect(isReaderAddress('W1001')).toBe(true);
+    expect(isReaderAddress('pmid:123')).toBe(true);
+    expect(isReaderAddress('arxiv:2401.00001')).toBe(true);
+    expect(isReaderAddress('doi:10.1000/x')).toBe(false);
+    expect(isReaderAddress('arxiv:hep-th/9901001')).toBe(false);
+    expect(isReaderAddress('')).toBe(false);
+    const open = { ...summary(1).locations, readable: true };
+    const rows = [summary(0, { id: 'doi:10.1000/x', locations: open }), summary(1, { locations: open })];
+    expect(readerEntries(pulse(rows), words).map((e) => e.target)).toEqual([{ kind: 'reader', workId: 'W1001' }, { kind: 'page', page: 'reader' }]);
+    const work = { ...summary(2, { id: 'doi:10.1000/x', locations: open }), abstract: null, topics: [] } as unknown as Work;
+    expect(readingActions(work, false, words).map((a) => a.id)).toEqual(['open', 'keep']);
   });
 
   it('maps saved papers and browser keeps, and is only the library page when nothing is kept', () => {
