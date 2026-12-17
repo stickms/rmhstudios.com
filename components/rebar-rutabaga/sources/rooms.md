@@ -14,14 +14,14 @@ their source and the date they were read (2026-12-17). House facts, internal to 
   https://en.wikipedia.org/wiki/Beta_Librae, read 2026-12-17.
 - "Fornax, the furnace. Lacaille first called it the chemical furnace": Lacaille named it le Fourneau Chymique in 1756.
   https://en.wikipedia.org/wiki/Fornax, read 2026-12-17.
-- "α Fornacis", Dalim, the brightest star in Fornax, declination −28° 59′ 15″. https://en.wikipedia.org/wiki/Alpha_Fornacis,
-  read 2026-12-17.
+- "α Fornacis", Dalim, the brightest star in Fornax, declination −28° 59′ 15″.
+  https://en.wikipedia.org/wiki/Alpha_Fornacis, read 2026-12-17.
 - "Aquarius, the water-carrier, pouring from a jar". https://en.wikipedia.org/wiki/Aquarius_(constellation), read
   2026-12-17.
-- "β Aquarii", Sadalsuud, the brightest star in Aquarius, declination −05° 34′ 16″. https://en.wikipedia.org/wiki/Beta_Aquarii,
-  read 2026-12-17.
-- "Norma, the set square and rule, one of Lacaille's draughtsman's tools": Lacaille, 1751 to 1752, l'Équerre et la Règle.
-  https://en.wikipedia.org/wiki/Norma_(constellation), read 2026-12-17.
+- "β Aquarii", Sadalsuud, the brightest star in Aquarius, declination −05° 34′ 16″.
+  https://en.wikipedia.org/wiki/Beta_Aquarii, read 2026-12-17.
+- "Norma, the set square and rule, one of Lacaille's draughtsman's tools": Lacaille, 1751 to 1752, l'Équerre et la
+  Règle. https://en.wikipedia.org/wiki/Norma_(constellation), read 2026-12-17.
 - "γ² Normae", the brightest star in Norma, declination −50° 09′ 20″. https://en.wikipedia.org/wiki/Gamma2_Normae, read
   2026-12-17.
 - Göteborg at 57.7072 N, 11.9668 E: the coordinates `home-almanac.ts` already uses (sources/index.md).
@@ -33,10 +33,10 @@ their source and the date they were read (2026-12-17). House facts, internal to 
 ## Computed
 
 - "At seven tonight the sun is 26.4° below the horizon over Göteborg" (the number changes daily): the sun's altitude at
-  19:00 Stockholm time, by NOAA's General Solar Position equations (fractional year, equation of time, declination,
-  hour angle). https://gml.noaa.gov/grad/solcalc/solareqns.PDF, read 2026-12-17. `sunAltitude`, `sevenPm` and
-  `sevenPmAt`. Cross-checked against the NOAA spreadsheet method (Meeus): within 0.1° on 17 Dec, 21 Jun and 21 Dec 2026.
-  Rendered on the server for the request's date and refreshed on the client every ten minutes.
+  19:00 Stockholm time, by NOAA's General Solar Position equations (fractional year, equation of time, declination, hour
+  angle). https://gml.noaa.gov/grad/solcalc/solareqns.PDF, read 2026-12-17. `sunAltitude`, `sevenPm` and `sevenPmAt`.
+  Cross-checked against the NOAA spreadsheet method (Meeus): within 0.1° on 17 Dec, 21 Jun and 21 Dec 2026. Rendered on
+  the server for the request's date and refreshed on the client every ten minutes.
 - The light band ("full night", "civil twilight" and so on): the standard thresholds, 0°, −6°, −12° and −18°, plus "a
   low sun" below 6°. https://en.wikipedia.org/wiki/Twilight, read 2026-12-17. `lightFor`.
 - The midsummer and midwinter marks on the sun chart (21.4° above, 26.2° below): the same function on 21 June and 21
@@ -48,8 +48,8 @@ their source and the date they were read (2026-12-17). House facts, internal to 
 
 ## House
 
-- **house** The constellations for the rooms (weighbridge Libra, hall Fornax, bath Aquarius, pattern shop Norma) and
-  the reason given for each.
+- **house** The constellations for the rooms (weighbridge Libra, hall Fornax, bath Aquarius, pattern shop Norma) and the
+  reason given for each.
 - **house** Seats. "22 chairs at 6 steel tables, seating 4, 4, 3, 4, 4, and 3." from `HALL_SEATS` in `dining.ts`; "One
   5.4 m steel table for …" from `SHOP_TABLE` and `DINING.patterns`.
 - **house** Acoustics: the hall's wool felt in the roof trusses follows `copy.ts` ("Wool felt baffles in the roof
@@ -60,3 +60,19 @@ their source and the date they were read (2026-12-17). House facts, internal to 
 - **house** History: 1963 (the hall and the weighbridge slab), 1971 (two shifts, sixty men), 1998 (last cage, templates
   stayed), 2021 (opening, twenty-two seats, the bath moved behind glass) follow `sources/house.md` and `copy.ts`. The
   weighbridge reading to ten kilograms and its covered display are this page's.
+
+## Second pass: pictures and split lines
+
+- The page draws 71 treated pictures from 67 distinct sources (`images.recipes.json`), each credited with its source,
+  author, licence, link and changes in `public/rebar-rutabaga/collage/rooms/CREDITS.md`. They come from more than ten
+  unrelated worlds: star atlases and NASA sky images; American industrial survey photographs (HABS, HAER, Library of
+  Congress); geological sections and mineralogy plates; Renaissance and Swedish maps; Japanese woodblock prints; Mamluk,
+  Ottoman and Islamic metalwork and calligraphy; European textiles and samplers; scientific instruments (astrolabe,
+  armillary, balance, steelyard, sundial); nineteenth-century painting and etching (haystacks, moonrise, nocturne); type
+  specimens; botanical prints; and everyday objects (clogs, candlesticks, lanterns, mirrors).
+- Paper scans behind text (`p-*.webp`) are grayscale crops of the ledger, textile and bridge-deck sources above. Their
+  darkest pixel is 191/255; `ROOMS_PAPER_MIN` in `RoomsPage.tsx` holds that value and `rooms.max.test.tsx` checks 4.5:1
+  for each text and field pair with the field multiplied by it.
+- No new facts. The four room descriptions were split, keeping their words and order, into `rooms.max.bridgeBodyA`/`B`,
+  `rooms.max.hallBodyA`/`B`, `rooms.max.bathBodyA`/`B` and `rooms.max.patternsBodyA`/`B`, so no block runs past 45
+  words.

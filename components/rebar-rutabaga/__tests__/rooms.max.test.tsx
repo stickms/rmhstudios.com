@@ -18,9 +18,24 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, params, children, className }: { to: string; params?: Record<string, string>; children?: unknown; className?: string }) =>
-    createElement('a', { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? ''), className }, children as never),
-  useRouterState: ({ select }: { select: (s: unknown) => unknown }) => select({ location: { pathname: '/rebar-rutabaga/rooms' } }),
+  Link: ({
+    to,
+    params,
+    children,
+    className,
+  }: {
+    to: string;
+    params?: Record<string, string>;
+    children?: unknown;
+    className?: string;
+  }) =>
+    createElement(
+      'a',
+      { href: to.replace(/\$(\w+)/g, (_, k: string) => params?.[k] ?? ''), className },
+      children as never,
+    ),
+  useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
+    select({ location: { pathname: '/rebar-rutabaga/rooms' } }),
   useRouter: () => ({ invalidate: () => Promise.resolve() }),
   Outlet: () => null,
 }));
@@ -34,7 +49,7 @@ const text = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/\s+/g, ' ');
 
-const { RoomsPage, ROOMS_PAIRS } = await import('../RoomsPage');
+const { RoomsPage, ROOMS_PAIRS, ROOMS_PAPER_PAIRS, ROOMS_PAPER_MIN } = await import('../RoomsPage');
 const { ratio } = await import('../menu-palette');
 const { sevenPmAt } = await import('@/lib/rebar-rutabaga/rooms-sky');
 
@@ -97,7 +112,14 @@ describe('the maximalist rooms keep everything', () => {
     expect(html).toContain('<table');
     expect(html).toContain('<caption');
     expect(html.match(/<th scope="row"/g)).toHaveLength(9);
-    for (const s of ['Materials schedule — foundry hall, rev. C', 'The room, scheduled.', 'Crane rail', 'M-01', 'M-09', 'Board-formed concrete']) {
+    for (const s of [
+      'Materials schedule — foundry hall, rev. C',
+      'The room, scheduled.',
+      'Crane rail',
+      'M-01',
+      'M-09',
+      'Board-formed concrete',
+    ]) {
       expect(t).toContain(s);
     }
     expect(t).toContain('The pattern shop seats ten.');
@@ -111,7 +133,14 @@ describe('what the rooms gain', () => {
     for (const label of ['Constellation', 'Its brightest star', 'Acoustics', 'Seats', 'At seven tonight', 'History']) {
       expect(html.match(new RegExp(`<dt>${label}</dt>`, 'g')), label).toHaveLength(4);
     }
-    for (const s of ['Libra', 'Fornax', 'Aquarius', 'Norma', 'Lacaille first called it the chemical furnace', 'the set square and rule']) {
+    for (const s of [
+      'Libra',
+      'Fornax',
+      'Aquarius',
+      'Norma',
+      'Lacaille first called it the chemical furnace',
+      'the set square and rule',
+    ]) {
       expect(t).toContain(s);
     }
     // highest climbs over Göteborg, from the declinations (90 - |57.71 - dec|)
@@ -131,7 +160,9 @@ describe('what the rooms gain', () => {
     const s = sevenPmAt(new Date());
     const deg = Math.abs(s.alt).toFixed(1);
     expect(t).toContain(`Today at 19:00 the sun is ${deg}° ${s.alt < 0 ? 'below' : 'above'} the horizon`);
-    expect(t).toContain(`At 19:00 on 21 June it stands ${s.june.toFixed(1)}° above the horizon; on 21 December, ${Math.abs(s.december).toFixed(1)}° below.`);
+    expect(t).toContain(
+      `At 19:00 on 21 June it stands ${s.june.toFixed(1)}° above the horizon; on 21 December, ${Math.abs(s.december).toFixed(1)}° below.`,
+    );
     expect(t).toContain('NOAA’s solar position equations');
     expect(html).toContain('The sun’s height at 19:00 over Göteborg');
   });
@@ -163,5 +194,46 @@ describe('what the rooms gain', () => {
 
   it('holds 4.5:1 for every text pair on its palette', () => {
     for (const [fg, bg] of ROOMS_PAIRS) expect(ratio(fg, bg), `${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('holds 4.5:1 where a paper scan under the words is darkest', () => {
+    const darken = (hex: string) =>
+      '#' +
+      [1, 3, 5]
+        .map((i) =>
+          Math.round((parseInt(hex.slice(i, i + 2), 16) * ROOMS_PAPER_MIN) / 255)
+            .toString(16)
+            .padStart(2, '0'),
+        )
+        .join('');
+    for (const [fg, bg] of ROOMS_PAPER_PAIRS)
+      expect(ratio(fg, darken(bg)), `${fg} on ${bg} x paper`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('meets the second-pass bar: many pictures, many treatments of the words, no block over 45 words', () => {
+    const imgs = html.match(/<img [^>]*>/g)!;
+    expect(new Set(imgs.map((i) => /src="([^"]+)"/.exec(i)![1])).size).toBeGreaterThanOrEqual(60);
+    for (const cls of [
+      'ro-ticker',
+      'ro-curve',
+      'ro-vert',
+      'ro-stamp',
+      'ro-ransom',
+      'ro-balloon',
+      'ro-fill',
+      'ro-numeral',
+      'ro-tag',
+      'ro-price',
+      'ro-index',
+      'ro-note',
+      'ro-float',
+      'ro-frag',
+    ]) {
+      expect(html, cls).toContain(cls);
+    }
+    for (const block of html.match(/<(p|dd|h\d)(?=[\s>])[^>]*>[\s\S]*?<\/\1>/g)!) {
+      if (block.includes('ro-ticker-run')) continue; // the decorative crawl, aria-hidden, repeats the star names
+      expect(text(block).trim().split(/\s+/).length, text(block).slice(0, 60)).toBeLessThanOrEqual(45);
+    }
   });
 });

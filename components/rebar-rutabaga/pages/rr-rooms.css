@@ -40,6 +40,9 @@
   --ro-sync: 'Syncopate', 'Alegreya', Georgia, 'Noto Naskh Arabic', sans-serif;
   --ro-cody: 'Codystar', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
   --ro-mono: var(--rr-mono, ui-monospace, Menlo, monospace);
+  --ro-besley: 'Besley', var(--ro-body);
+  --ro-bagel: 'Bagel Fat One', var(--ro-cinzel);
+  --ro-fraktur: 'UnifrakturMaguntia', var(--ro-cinzel);
 
   --p-bg: var(--ro-violet);
   --p-ink: var(--ro-lime);
@@ -213,6 +216,10 @@
 .ro-headsky-ground {
   fill: var(--ro-violet);
 }
+/* a toned night picture fills the sky blob, so no flat field sits behind the figures */
+.ro-headsky-pic {
+  opacity: 0.85;
+}
 .ro-fig-line {
   fill: none;
   stroke: var(--ro-pink);
@@ -264,7 +271,34 @@
   --tilt: -1.5deg;
 }
 .ro-c-goteborg img {
-  clip-path: polygon(0% 18%, 6% 8%, 13% 14%, 21% 4%, 30% 12%, 38% 2%, 47% 10%, 55% 1%, 63% 9%, 72% 3%, 80% 12%, 89% 5%, 96% 13%, 100% 8%, 98% 52%, 100% 88%, 92% 96%, 81% 90%, 70% 98%, 58% 91%, 46% 97%, 34% 90%, 22% 99%, 11% 92%, 2% 97%, 3% 55%) !important;
+  clip-path: polygon(
+    0% 18%,
+    6% 8%,
+    13% 14%,
+    21% 4%,
+    30% 12%,
+    38% 2%,
+    47% 10%,
+    55% 1%,
+    63% 9%,
+    72% 3%,
+    80% 12%,
+    89% 5%,
+    96% 13%,
+    100% 8%,
+    98% 52%,
+    100% 88%,
+    92% 96%,
+    81% 90%,
+    70% 98%,
+    58% 91%,
+    46% 97%,
+    34% 90%,
+    22% 99%,
+    11% 92%,
+    2% 97%,
+    3% 55%
+  ) !important;
 }
 
 .ro-head-text {
@@ -715,200 +749,293 @@
 
 /* ── the four rooms ─────────────────────────────────────────────────── */
 
+/* Each room is its own composition on its own toned ground: the card's picture and sky, its name as a ransom note,
+   the opening words flowing round a cut-out, the rest on slips, tags, a stamp, a balloon, a price tag, an index card
+   and a margin note, with pictures between them and cut-outs over the seams. */
 .ro-rooms {
   position: relative;
   isolation: isolate;
-  padding: clamp(40px, 5vw, 70px) var(--p-gutter) 0;
-}
-.ro-b-rooms-a {
-  inset-block-start: 4%;
-  inset-inline-start: 30%;
-  inline-size: 50%;
-  block-size: 40%;
-  color: var(--ro-ultra);
-}
-.ro-b-rooms-b {
-  inset-block-end: 2%;
-  inset-inline-start: -14%;
-  inline-size: 56%;
-  block-size: 44%;
-  color: var(--ro-pink);
-}
-.ro-c-needles {
-  inset-block-start: 40%;
-  inset-inline-start: 46%;
-  inline-size: clamp(110px, 13vw, 190px);
-  z-index: 5;
-  --tilt: 22deg;
+  padding: 0;
 }
 .ro-cards {
-  position: relative;
-  z-index: 3;
   display: grid;
-  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 0;
 }
 .ro-card {
-  padding: clamp(20px, 2.4vw, 34px) clamp(20px, 2.6vw, 38px) clamp(24px, 2.6vw, 36px);
-  rotate: calc(var(--dir) * var(--rot, 0deg));
-  translate: calc(var(--dir) * var(--dx, 0px)) 0;
-  --fx: 1;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(10px, 1.4vw, 18px);
+  row-gap: 22px;
+  align-items: start;
+  padding: clamp(70px, 7vw, 110px) var(--p-gutter) clamp(60px, 6vw, 90px);
+  overflow: clip;
 }
-.ro-card-1 {
-  --rot: -1.8deg;
-  --dx: 0px;
-  z-index: 4;
+.ro-card > * {
+  position: relative;
+  z-index: 3;
 }
-.ro-card-2 {
-  --rot: 2.2deg;
-  --dx: -36px;
-  margin-block-start: 120px;
-  z-index: 5;
-  --fx: -1;
+.ro-card > .ro-ground,
+.ro-card > .ro-numeral,
+.ro-card > .ro-shape,
+.ro-card > .ro-ink,
+.ro-card > .ro-cut {
+  position: absolute;
 }
-.ro-card-3 {
-  --rot: 1.4deg;
-  --dx: 50px;
-  margin-block-start: -70px;
-  z-index: 6;
-}
-.ro-card-4 {
-  --rot: -2.6deg;
-  --dx: -10px;
-  margin-block-start: 40px;
-  z-index: 4;
-  --fx: -1;
+.ro-g-card {
+  z-index: -1;
 }
 .ro-card-top {
-  position: relative;
+  grid-column: 1 / 5;
+  grid-row: 1 / 3;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
   align-items: center;
-  gap: 8px;
-  margin-block: calc(-1 * clamp(34px, 4vw, 60px)) 6px;
-  margin-inline: calc(-1 * clamp(10px, 2vw, 30px));
+  rotate: calc(var(--dir) * -2deg);
 }
 .ro-card-pic {
   display: block;
-  position: relative;
-  z-index: 1;
-  pointer-events: none;
-  --tilt: -4deg;
+  grid-column: 1 / -1;
+  grid-row: 1;
+  inline-size: 82%;
 }
-.ro-card-2 .ro-card-pic {
-  --tilt: 5deg;
-}
-.ro-card-3 .ro-card-pic {
-  inline-size: 78%;
-  --tilt: -7deg;
-}
-.ro-card-sky {
+.ro-card-pic img {
   display: block;
   inline-size: 100%;
   block-size: auto;
+}
+.ro-card-sky {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block-end: -30px;
   overflow: visible;
 }
 .ro-card-sky-ground {
-  fill: var(--ro-violet);
+  fill: var(--ro-ink);
 }
 .ro-card-sky .ro-fig-line {
-  stroke: var(--ro-pink);
-  stroke-width: 1.6;
+  stroke: var(--ro-lime);
 }
 .ro-card-latin {
   position: absolute;
-  inset-block-end: -6px;
-  inset-inline-end: 6px;
+  inset-block-start: 0;
+  inset-inline-end: -14px;
+  writing-mode: vertical-rl;
   font-family: var(--ro-cody);
   font-size: clamp(26px, 3vw, 40px);
-  line-height: 1;
-  color: inherit;
-  rotate: -6deg;
-  direction: ltr;
+  color: var(--ro-yellow);
+  text-shadow:
+    0 0 4px var(--ro-ink),
+    0 0 9px var(--ro-ink);
 }
 .ro-no {
-  font-family: var(--ro-sync);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  grid-column: 5 / 10;
+  grid-row: 1;
+  align-self: end;
+  max-inline-size: 380px;
 }
 .ro-card-h {
-  margin-block: 6px 10px;
+  grid-column: 5 / 10;
+  grid-row: 2;
 }
 .ro-pick {
+  padding: 12px 26px 14px;
   font-family: var(--ro-cinzel);
-  font-weight: 700;
-  font-size: clamp(22px, 2.3vw, 30px);
-  line-height: 1.1;
-  padding: 10px 20px;
-  text-align: start;
+  font-weight: 900;
+  font-size: clamp(26px, 3vw, 42px);
+  line-height: 1.05;
+  --shape: var(--ro-ink);
+  --shape-ink: var(--ro-paper);
+  color: var(--ro-paper);
+  rotate: calc(var(--dir) * -1.5deg);
 }
 .ro-pick-state {
-  position: relative;
   font-family: var(--ro-body);
-  font-size: 0.9em;
+  font-size: 0.8em;
+  color: var(--ro-yellow);
 }
 .ro-pick[aria-pressed='true'] .ro-btn-shape {
-  background: var(--ro-ink);
+  background: var(--ro-crimson);
 }
-.ro-pick[aria-pressed='true'] {
-  color: var(--ro-lime);
+.ro-body-a {
+  grid-column: 4 / 9;
+  grid-row: 3;
+  rotate: calc(var(--dir) * 1.2deg);
 }
 .ro-body {
-  font-size: 18px;
+  font-size: clamp(18px, 1.5vw, 20px);
   line-height: 1.5;
-  max-inline-size: 60ch;
+}
+.ro-body-b {
+  grid-column: 1 / 5;
+  grid-row: 4;
+  margin-block-start: 20px;
+  rotate: calc(var(--dir) * -2.4deg);
+}
+.ro-body-big {
+  font-family: var(--ro-besley);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(21px, 1.9vw, 26px);
+  line-height: 1.3;
 }
 .ro-meta {
+  grid-column: 9 / 13;
+  grid-row: 3;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-block: 10px 12px;
-  font-family: var(--ro-mono);
+  gap: 18px 10px;
+  align-items: center;
+  align-self: center;
+}
+.ro-m-a {
+  grid-column: 10 / 13;
+  grid-row: 1 / 3;
+}
+.ro-m-b {
+  grid-column: 5 / 8;
+  grid-row: 4;
+  margin-block-start: 26px;
+}
+.ro-m-c {
+  grid-column: 8 / 11;
+  grid-row: 4;
+  margin-block-start: -10px;
+}
+.ro-facts-1 {
+  grid-column: 1 / 13;
+  grid-row: 5;
+}
+.ro-m-d {
+  grid-column: 1 / 4;
+  grid-row: 6;
+  margin-block-start: 30px;
+}
+.ro-m-e {
+  grid-column: 11 / 13;
+  grid-row: 4 / 6;
+  align-self: end;
+}
+.ro-facts-2 {
+  grid-column: 4 / 13;
+  grid-row: 6;
+}
+.ro-cap {
+  grid-column: 1 / 8;
+  grid-row: 7;
+  justify-self: start;
+  padding: 10px 26px;
   font-size: 15px;
+  font-style: italic;
+  color: var(--ro-ink);
+  rotate: calc(var(--dir) * 1.4deg);
 }
-.ro-meta span {
-  position: relative;
-  padding-inline-start: 18px;
-}
-.ro-meta span::before {
-  content: '✶';
+.ro-cap-tape {
   position: absolute;
-  inset-inline-start: 0;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--ro-yellow);
+  background-image: var(--ro-paper-weave);
+  background-size: cover;
+  background-blend-mode: multiply;
 }
 .ro-facts {
   display: grid;
-  gap: 8px;
-  font-size: 16.5px;
-  line-height: 1.45;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px clamp(18px, 2.2vw, 34px);
+  align-items: start;
 }
-.ro-facts > div {
-  display: grid;
-  grid-template-columns: minmax(7.5em, auto) minmax(0, 1fr);
-  gap: 0 12px;
+.ro-facts-2 {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1fr);
 }
-.ro-facts dt {
+.ro-fact dt {
   font-family: var(--ro-sync);
   font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  padding-block-start: 4px;
+  margin-block-end: 6px;
 }
-.ro-facts dd {
-  margin: 0;
+.ro-fact dd {
+  font-size: 17px;
+  line-height: 1.45;
 }
-.ro-cap {
-  margin-block-start: 12px;
-  font-size: 14px;
-  font-style: italic;
-  line-height: 1.35;
+.ro-fact-sky {
+  rotate: calc(var(--dir) * -1.6deg);
 }
-.ro-card-2 .ro-facts > div:nth-child(even),
-.ro-card-4 .ro-facts > div:nth-child(odd) {
-  translate: calc(var(--dir) * 8px) 0;
+.ro-fact-light {
+  rotate: calc(var(--dir) * 2deg);
+  margin-block-start: 34px;
+}
+.ro-c-fg-a,
+.ro-c-fg-b {
+  inline-size: clamp(90px, 10vw, 150px);
+  z-index: 6;
+}
+.ro-c-fg-a {
+  inset-block-start: 40%;
+  inset-inline-start: 31%;
+  --tilt: -9deg;
+}
+.ro-c-fg-b {
+  inset-block-end: 4%;
+  inset-inline-end: 3%;
+  --tilt: 12deg;
+}
+.ro-card-2 .ro-c-fg-a {
+  inset-inline-start: 56%;
+  inset-block-start: 34%;
+}
+.ro-card-3 .ro-c-fg-b {
+  inset-block-end: auto;
+  inset-block-start: 4%;
+  inset-inline-end: 34%;
+}
+.ro-card-4 .ro-c-fg-a {
+  inset-inline-start: 2%;
+  inset-block-start: 54%;
+}
+.ro-numeral {
+  z-index: 1;
+  inset-block-start: clamp(10px, 2vw, 30px);
+  inset-inline-end: 22%;
+  font-family: var(--ro-bagel);
+  font-size: clamp(150px, 22vw, 340px);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--ro-lime);
+  pointer-events: none;
+}
+.ro-card-2 .ro-numeral,
+.ro-card-4 .ro-numeral {
+  -webkit-text-stroke-color: var(--ro-yellow);
+  inset-inline-end: 4%;
+  inset-block-start: 38%;
+}
+.ro-sh-card-a {
+  z-index: 1;
+  inset-block-start: -40px;
+  inset-inline-start: 34%;
+  inline-size: clamp(120px, 14vw, 220px);
+  aspect-ratio: 1;
+}
+.ro-sh-card-b {
+  z-index: 1;
+  inset-block-end: 12%;
+  inset-inline-start: -2%;
+  inline-size: 28%;
+  block-size: 22%;
+  rotate: -6deg;
+}
+.ro-ink-card {
+  z-index: 2;
+  inset-block-start: 26%;
+  inset-inline-end: 2%;
+  inline-size: clamp(80px, 9vw, 140px);
+  block-size: clamp(120px, 14vw, 200px);
 }
 
 /* ── seven in the evening ───────────────────────────────────────────── */
@@ -922,15 +1049,6 @@
   gap: 0;
   margin-block-start: -30px;
   padding: clamp(20px, 3vw, 40px) var(--p-gutter) clamp(30px, 3vw, 50px);
-}
-.ro-sweep {
-  position: absolute;
-  z-index: 0;
-  inset-block: 14% 10%;
-  inset-inline: -10% 30%;
-  background: var(--ro-orange);
-  pointer-events: none;
-  rotate: -3deg;
 }
 .ro-c-trifid {
   inset-block-start: 2%;
@@ -1154,11 +1272,6 @@
   padding: clamp(40px, 5vw, 80px) var(--p-gutter) clamp(50px, 6vw, 90px);
   overflow: clip;
 }
-.ro-b-foot-a {
-  inset-block: 2% 0;
-  inset-inline: 10% 8%;
-  color: var(--ro-ultra);
-}
 .ro-c-serpent {
   inset-block-start: 6%;
   inset-inline-start: -2%;
@@ -1216,6 +1329,879 @@
 }
 .rr-root .ro-btn:not(.ro-btn-solid) {
   rotate: calc(var(--dir) * 2deg);
+}
+
+/* ── the second pass: grounds, paper, shapes and the many ways the words are set ─────────────────────────────
+   (owner, 2026-12-17: "way more assets ... never a wall of text ... fill all available space ... minimise plain
+   filled colour"). Five more clashing colours join the five: yellow, cyan, mint, lavender, crimson, plus teal and
+   plum. Every slip that carries words has a paper, cloth or ledger scan multiplied into its colour; the scans are
+   toned so their darkest pixel (191 of 255) still leaves the ink at 4.5:1 or better (ROOMS_PAIRS, measured at that
+   pixel in rooms.max.test.tsx). Grounds are large toned pictures under each section and never move below the full
+   tier. */
+
+.rp-page.rp-p-rooms {
+  --ro-yellow: #ffe14d;
+  --ro-cyan: #2de2ff;
+  --ro-mint: #6dffb3;
+  --ro-lavender: #c7a6ff;
+  --ro-crimson: #c8002e;
+  --ro-teal: #006b5f;
+  --ro-plum: #5a0f6e;
+  --ro-stampink: #7d0021;
+  --ro-paper-weave: url('/rebar-rutabaga/collage/rooms/p-weave-640.webp');
+  --ro-paper-cloth: url('/rebar-rutabaga/collage/rooms/p-cloth-640.webp');
+}
+.ro-t-yellow {
+  --f: var(--ro-yellow);
+  --p-focus: var(--ro-ink);
+  color: var(--ro-ink);
+}
+.ro-t-cyan {
+  --f: var(--ro-cyan);
+  --p-focus: var(--ro-ink);
+  color: var(--ro-ink);
+}
+.ro-t-mint {
+  --f: var(--ro-mint);
+  --p-focus: var(--ro-ink);
+  color: var(--ro-ink);
+}
+.ro-t-lavender {
+  --f: var(--ro-lavender);
+  --p-focus: var(--ro-ink);
+  color: var(--ro-ink);
+}
+.ro-t-crimson {
+  --f: var(--ro-crimson);
+  --p-focus: var(--ro-paper);
+  color: var(--ro-paper);
+}
+.ro-t-teal {
+  --f: var(--ro-teal);
+  --p-focus: var(--ro-paper);
+  color: var(--ro-paper);
+}
+.ro-t-plum {
+  --f: var(--ro-plum);
+  --p-focus: var(--ro-lime);
+  color: var(--ro-paper);
+}
+.ro-papered > .ro-field-bg {
+  background-color: var(--f);
+  background-size: cover;
+  background-position: center;
+  background-blend-mode: multiply;
+}
+
+/* grounds: under everything in their section, covering it, toned into the palette */
+.ro-ground {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.ro-ground img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* shapes cut from paper, and drawn line art */
+.ro-shape {
+  position: absolute;
+  pointer-events: none;
+  background-color: var(--f);
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+.ro-ink {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+.ro-ink path {
+  fill: var(--ro-orange);
+}
+.ro-ink-scribble path {
+  fill: none;
+  stroke: var(--ro-cyan);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ro-ink-bolt path {
+  fill: var(--ro-yellow);
+}
+.ro-ink-ribbon path {
+  fill: var(--ro-mint);
+}
+
+/* middle pictures, in the flow beside the words */
+.ro-mid {
+  display: block;
+  rotate: calc(var(--dir) * var(--tilt, 0deg));
+}
+.ro-mid img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.ro-m-a {
+  --tilt: 4deg;
+}
+.ro-m-b {
+  --tilt: -6deg;
+}
+.ro-m-c {
+  --tilt: 5deg;
+}
+.ro-m-d {
+  --tilt: -3deg;
+}
+.ro-m-e {
+  --tilt: 8deg;
+}
+
+/* the opening words flow round a cut-out */
+.ro-float {
+  float: inline-start;
+  inline-size: clamp(96px, 9vw, 130px);
+  margin-inline-end: 12px;
+  margin-block-end: 6px;
+  shape-margin: 6px;
+}
+.ro-float img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* a ransom note: each word cut from a different sheet */
+.ro-ransom {
+  display: inline;
+}
+.ro-rw {
+  display: inline-block;
+  padding: 0 0.1em;
+  margin-block: 0.04em;
+}
+.ro-rw-1 {
+  font-family: var(--ro-bagel);
+  font-weight: 400;
+  background: var(--ro-crimson);
+  color: var(--ro-paper);
+  rotate: -3deg;
+}
+.ro-rw-2 {
+  font-family: var(--ro-fraktur);
+  font-weight: 400;
+  background: var(--ro-cyan);
+  color: var(--ro-ink);
+  rotate: 2deg;
+}
+.ro-rw-3 {
+  font-family: var(--ro-sync);
+  font-size: 0.72em;
+  text-transform: uppercase;
+  background: var(--ro-violet);
+  color: var(--ro-lime);
+  rotate: -1.5deg;
+}
+.ro-rw-4 {
+  font-family: var(--ro-besley);
+  font-style: italic;
+  background: var(--ro-yellow);
+  color: var(--ro-ink);
+  rotate: 3deg;
+}
+.ro-rw-5 {
+  font-family: var(--ro-mono);
+  font-size: 0.8em;
+  background: var(--ro-ultra);
+  color: var(--ro-paper);
+  rotate: -2deg;
+}
+.ro-pick .ro-rw-0 {
+  color: var(--ro-paper);
+}
+
+/* words along a wobbling path */
+.ro-curve {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ro-curve-path {
+  fill: none;
+  stroke: var(--ro-pink);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.ro-curve-text {
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  fill: var(--ro-lime);
+  paint-order: stroke fill;
+  stroke: var(--ro-ink);
+  stroke-width: 7px;
+  stroke-linejoin: round;
+}
+
+/* a rubber stamp */
+.ro-stamp {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  padding: 12px 22px;
+  font-family: var(--ro-sync);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ro-stampink);
+  rotate: calc(var(--dir) * -7deg);
+}
+.ro-stamp::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--ro-paper);
+  background-image: var(--ro-paper-cloth);
+  background-size: cover;
+  background-blend-mode: multiply;
+  clip-path: polygon(
+    1% 3%,
+    14% 0%,
+    31% 2%,
+    47% 0%,
+    63% 3%,
+    80% 1%,
+    99% 2%,
+    98% 28%,
+    100% 55%,
+    98% 80%,
+    99% 98%,
+    83% 100%,
+    66% 97%,
+    49% 100%,
+    33% 98%,
+    17% 100%,
+    0% 97%,
+    2% 71%,
+    0% 46%,
+    2% 22%
+  );
+}
+.ro-stamp-frame {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.ro-stamp-frame path {
+  fill: none;
+  stroke: var(--ro-stampink);
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+.ro-stamp-head {
+  justify-self: start;
+  margin-inline-start: 18px;
+  z-index: 6;
+  font-size: 15px;
+}
+
+/* a luggage tag */
+.ro-tag {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 10px 22px 10px 44px;
+  font-family: var(--ro-mono);
+  font-size: 16px;
+  color: var(--ro-ink);
+  rotate: calc(var(--dir) * 4deg);
+}
+.ro-tag-bg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--ro-yellow);
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+.ro-tag-hole {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: calc(50% - 8px);
+  inline-size: 16px;
+  block-size: 16px;
+  background: var(--ro-violet);
+}
+.ro-tag:dir(rtl) .ro-tag-bg {
+  scale: -1 1;
+}
+
+/* a speech balloon, a price tag, an index card, a margin note */
+.ro-balloon {
+  position: relative;
+  isolation: isolate;
+  padding: 30px 34px 70px 38px;
+  color: var(--ro-ink);
+  rotate: calc(var(--dir) * 1.6deg);
+}
+.ro-balloon-bg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--ro-lavender);
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+.ro-price {
+  position: relative;
+  isolation: isolate;
+  padding: 22px 26px 24px;
+  color: var(--ro-ink);
+  rotate: calc(var(--dir) * -3.5deg);
+}
+.ro-price-bg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--ro-mint);
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+.ro-price dt {
+  font-family: var(--ro-bagel);
+  font-size: 26px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ro-index {
+  position: relative;
+  isolation: isolate;
+  padding: 18px 22px 20px;
+  color: var(--ro-ink);
+  font-family: var(--ro-mono);
+  rotate: calc(var(--dir) * 1deg);
+}
+.ro-index-bg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--ro-paper);
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+.ro-index dt {
+  color: var(--ro-stampink);
+}
+.ro-index dd,
+.ro-index p {
+  font-family: var(--ro-mono);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.ro-note {
+  position: relative;
+  padding-block-start: 46px;
+  color: var(--ro-lime);
+  text-shadow:
+    0 0 3px var(--ro-ink),
+    0 0 6px var(--ro-ink),
+    0 0 10px var(--ro-ink);
+}
+.ro-note dt {
+  color: var(--ro-yellow);
+}
+.ro-note dd,
+.ro-note p {
+  font-family: var(--ro-besley);
+  font-style: italic;
+  font-size: 19px;
+  line-height: 1.4;
+}
+.ro-note-arrow {
+  inset-block-start: 0;
+  inset-inline-start: -4px;
+  inline-size: 90px;
+  block-size: 44px;
+  rotate: calc(var(--dir) * 180deg);
+}
+.ro-note-arrow path {
+  fill: var(--ro-orange);
+}
+
+/* outlined numerals and picture-filled letters, a vertical run */
+.ro-numeral-sun {
+  inset-block-start: 4%;
+  inset-inline-end: 3%;
+  font-size: clamp(110px, 16vw, 250px);
+  -webkit-text-stroke-color: var(--ro-cyan);
+  z-index: 1;
+}
+.ro-fill {
+  position: relative;
+  z-index: 4;
+  margin-inline-start: clamp(0px, 6vw, 90px);
+  font-family: var(--ro-bagel);
+  font-weight: 400;
+  font-size: clamp(54px, 9vw, 140px);
+  line-height: 0.95;
+  max-inline-size: 12ch;
+  color: transparent;
+  background-image: url('/rebar-rutabaga/collage/rooms/typesfire-520.webp');
+  background-size: cover;
+  background-position: center;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 2px var(--ro-paper);
+  rotate: calc(var(--dir) * -2deg);
+}
+.ro-vert {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: clamp(140px, 14vw, 200px);
+  inset-inline-start: 6px;
+  writing-mode: vertical-rl;
+  color: var(--ro-yellow);
+  text-shadow:
+    0 0 3px var(--ro-ink),
+    0 0 8px var(--ro-ink);
+}
+
+/* a slip of paper */
+.ro-slip {
+  padding: clamp(16px, 1.8vw, 24px) clamp(18px, 2vw, 28px);
+}
+
+/* the head, the sheet, seven, the schedule and the close: their new pictures and shapes */
+.ro-c-needles {
+  inset-block-start: 8%;
+  inset-inline-end: 34%;
+  inline-size: clamp(90px, 10vw, 160px);
+  z-index: 5;
+  --tilt: 22deg;
+}
+.ro-c-moon {
+  inset-block-start: 2%;
+  inset-inline-start: 44%;
+  inline-size: clamp(110px, 14vw, 220px);
+  z-index: 3;
+  --tilt: 10deg;
+}
+.ro-c-qita {
+  inset-block-start: 40%;
+  inset-inline-end: 30%;
+  inline-size: clamp(80px, 10vw, 160px);
+  z-index: 3;
+  --tilt: -7deg;
+}
+.ro-ink-head {
+  z-index: 1;
+  inset-block-start: 12%;
+  inset-inline-end: 6%;
+  inline-size: 34%;
+  block-size: 30%;
+}
+.ro-skynote-f {
+  margin-block-start: 8px;
+  margin-inline-start: 8px;
+  max-inline-size: 34ch;
+}
+.ro-g-sheet img {
+  opacity: 1;
+}
+.ro-sheet-bg {
+  background-size: cover;
+  background-position: center;
+}
+.ro-c-bridgedeck {
+  inset-block-end: 6%;
+  inset-inline-end: -1%;
+  inline-size: clamp(110px, 16vw, 240px);
+  z-index: 4;
+  --tilt: 6deg;
+}
+.ro-c-architect {
+  inset-block-start: 2%;
+  inset-inline-start: 1%;
+  inline-size: clamp(90px, 12vw, 200px);
+  z-index: 4;
+  --tilt: -8deg;
+}
+.ro-seven-text {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  rotate: 0deg;
+}
+.ro-seven-curve {
+  max-inline-size: 420px;
+}
+.ro-frag-h {
+  rotate: calc(var(--dir) * -2deg);
+}
+.ro-frag-today {
+  margin-inline-start: 10%;
+  rotate: calc(var(--dir) * 1.5deg);
+  max-inline-size: 26ch;
+}
+.ro-seven-today {
+  font-family: var(--ro-bagel);
+  font-weight: 400;
+  font-size: clamp(22px, 2vw, 28px);
+  line-height: 1.2;
+}
+.ro-m-seven {
+  inline-size: 46%;
+  margin-inline-start: 46%;
+  margin-block: -40px -20px;
+  --tilt: -5deg;
+  z-index: 2;
+}
+.ro-m-seven-b {
+  inline-size: 26%;
+  margin-inline-start: 58%;
+  margin-block: -50px -60px;
+  --tilt: 8deg;
+  z-index: 2;
+}
+.ro-frag-year {
+  max-inline-size: 30ch;
+  rotate: calc(var(--dir) * -1deg);
+  font-family: var(--ro-besley);
+  font-size: 19px;
+}
+.ro-frag-method {
+  max-inline-size: 40ch;
+  margin-inline-start: 16%;
+}
+.ro-c-moonrise {
+  inset-block-end: 2%;
+  inset-inline-end: 4%;
+  inline-size: clamp(140px, 22vw, 340px);
+  z-index: 2;
+  --tilt: 4deg;
+}
+.ro-c-nocturne {
+  inset-block-start: 30%;
+  inset-inline-start: 40%;
+  inline-size: clamp(120px, 16vw, 260px);
+  z-index: 1;
+  --tilt: -6deg;
+}
+.ro-sh-seven-a {
+  z-index: 1;
+  inset-block-start: 8%;
+  inset-inline-start: 36%;
+  inline-size: clamp(120px, 14vw, 220px);
+  aspect-ratio: 1;
+}
+.ro-ink-seven {
+  z-index: 1;
+  inset-block-end: 6%;
+  inset-inline-start: 4%;
+  inline-size: 52%;
+  block-size: 60px;
+}
+.ro-c-plants {
+  inset-block-start: 26%;
+  inset-inline-end: 2%;
+  inline-size: clamp(110px, 16vw, 240px);
+  z-index: 2;
+  --tilt: 7deg;
+}
+.ro-c-kasuga {
+  inset-block-end: 22%;
+  inset-inline-start: 1%;
+  inline-size: clamp(100px, 13vw, 210px);
+  z-index: 2;
+  --tilt: -5deg;
+}
+.ro-g-sched-2,
+.ro-g-sched-3,
+.ro-m-sched {
+  display: none;
+}
+@media (min-width: 901px) {
+  .ro-c-kasuga {
+    inset-block-end: 34%;
+    inset-inline-start: auto;
+    inset-inline-end: 4%;
+    inline-size: clamp(160px, 16vw, 240px);
+  }
+}
+.ro-sh-sched-a {
+  z-index: 1;
+  inset-block-start: 40%;
+  inset-inline-end: 18%;
+  inline-size: clamp(120px, 14vw, 220px);
+  aspect-ratio: 1;
+}
+.ro-sched-head {
+  margin-block-start: 14px;
+}
+.ro-table tbody td,
+.ro-table tbody th {
+  background-color: var(--f);
+  background-size: cover;
+  background-blend-mode: multiply;
+}
+.ro-row-1 {
+  --f: var(--ro-yellow);
+}
+.ro-row-2 {
+  --f: var(--ro-cyan);
+}
+.ro-row-4 {
+  --f: var(--ro-mint);
+}
+.ro-row-4 > * {
+  clip-path: url(#ro-torn-0);
+}
+.ro-row-5 {
+  --f: var(--ro-lavender);
+}
+.ro-row-5 > * {
+  clip-path: url(#ro-torn-2);
+}
+/* the schedule leaves room between rows, and a column at the end edge for the pictures beside it */
+.ro-table {
+  max-inline-size: min(100%, 940px);
+  border-spacing: 0 30px;
+}
+.ro-table thead th {
+  background: none;
+  text-shadow:
+    0 0 3px var(--ro-ink),
+    0 0 8px var(--ro-ink);
+}
+.ro-c-milky {
+  inset-block-start: 4%;
+  inset-inline-end: 3%;
+  inline-size: clamp(120px, 18vw, 300px);
+  z-index: 2;
+  --tilt: 8deg;
+}
+.ro-c-specimen {
+  inset-block-end: 6%;
+  inset-inline-end: 8%;
+  inline-size: clamp(130px, 20vw, 300px);
+  z-index: 2;
+  --tilt: -4deg;
+}
+.ro-sh-foot-a {
+  z-index: 1;
+  inset-block-end: 10%;
+  inset-inline-start: 30%;
+  inline-size: clamp(110px, 12vw, 190px);
+  aspect-ratio: 1;
+}
+
+@media (max-width: 900px) {
+  .ro-card {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    row-gap: 26px;
+  }
+  .ro-card > * {
+    grid-row: auto;
+  }
+  .ro-card-top {
+    grid-column: 1 / 7;
+    inline-size: 92%;
+  }
+  .ro-no,
+  .ro-card-h,
+  .ro-meta,
+  .ro-facts-1,
+  .ro-facts-2,
+  .ro-cap {
+    grid-column: 1 / 7;
+  }
+  .ro-body-a {
+    grid-column: 1 / 7;
+  }
+  .ro-m-a {
+    grid-column: 2 / 6;
+  }
+  .ro-body-b {
+    grid-column: 1 / 6;
+    margin-block-start: 0;
+  }
+  .ro-m-b {
+    grid-column: 1 / 4;
+    margin-block-start: 0;
+  }
+  .ro-m-c {
+    grid-column: 4 / 7;
+    margin-block-start: 30px;
+  }
+  .ro-m-d {
+    grid-column: 1 / 4;
+    margin-block-start: 0;
+  }
+  .ro-m-e {
+    grid-column: 4 / 7;
+    align-self: start;
+    margin-block-start: 40px;
+  }
+  .ro-facts,
+  .ro-facts-2 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .ro-fact:nth-child(even) {
+    margin-inline-start: 12%;
+  }
+  .ro-fact:nth-child(odd) {
+    margin-inline-end: 8%;
+  }
+  .ro-numeral {
+    inset-inline-end: 2%;
+  }
+  .ro-vert {
+    position: relative;
+    inset: auto;
+    writing-mode: horizontal-tb;
+  }
+}
+
+@media (max-width: 640px) {
+  .ro-fact dd {
+    font-size: 16px;
+  }
+  .ro-c-fg-a,
+  .ro-c-fg-b {
+    inline-size: 24vw;
+  }
+  .ro-c-fg-a {
+    inset-block-start: 30%;
+    inset-inline-start: auto;
+    inset-inline-end: -2%;
+  }
+  .ro-m-seven {
+    inline-size: 70%;
+    margin-inline-start: 26%;
+  }
+  .ro-frag-today,
+  .ro-frag-method {
+    margin-inline-start: 4%;
+  }
+  .ro-seven-text {
+    gap: 46px;
+  }
+  /* a phone's schedule runs some 4000px tall: three grounds stacked, so none is blown up past its grain */
+  .ro-g-sched {
+    block-size: 34%;
+  }
+  .ro-g-sched-2,
+  .ro-g-sched-3 {
+    display: block;
+  }
+  .ro-g-sched-2 {
+    inset-block-start: 33%;
+  }
+  .ro-g-sched-3 {
+    inset-block-start: auto;
+    inset-block-end: 0;
+  }
+  .ro-sched-head {
+    margin-block-end: 110px;
+  }
+  .ro-sched {
+    padding-block-start: 250px;
+  }
+  .ro-fill {
+    font-size: 46px;
+  }
+  /* a picture between the schedule's title and its lede on a phone */
+  .ro-m-sched {
+    display: block;
+    inline-size: 56%;
+    margin-block: 6px 18px;
+    margin-inline-start: 38%;
+    --tilt: -6deg;
+  }
+  /* the first screen on a phone holds the title and lede; the star note waits just below it */
+  .ro-skynote-f {
+    margin-block-start: 70px;
+  }
+  .ro-skynote {
+    font-size: 15px;
+  }
+  .ro-sched-head {
+    gap: 22px;
+  }
+  .ro-facts,
+  .ro-facts-2 {
+    gap: 64px;
+  }
+  .ro-cap {
+    margin-block-start: 48px;
+  }
+  /* on a phone the seven opens on its numeral and pictures before the words start */
+  .ro-seven {
+    padding-block-start: 150px;
+  }
+  .ro-seven-kick {
+    margin-block-start: 40px;
+  }
+  .ro-m-seven-b {
+    inline-size: 50%;
+    margin-inline-start: 46%;
+    margin-block: -24px;
+  }
+  .ro-numeral-sun {
+    font-size: 30vw;
+  }
+  .ro-c-moon {
+    inset-inline-start: auto;
+    inset-inline-end: 2%;
+    inset-block-start: 1%;
+  }
+  .ro-c-qita {
+    inset-block-start: auto;
+    inset-block-end: 26%;
+    inset-inline-end: 2%;
+  }
+  /* each schedule row leaves a gap below it with a small cut-out in it (a background, so the table stays a table) */
+  .ro-table tbody tr {
+    position: relative;
+    margin-block-end: 96px;
+  }
+  .ro-table tbody tr::after {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(100% + 10px);
+    inset-inline-start: 14%;
+    inline-size: 130px;
+    block-size: 130px;
+    background-image: var(--row-pic);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    pointer-events: none;
+  }
+  .ro-table tbody tr:nth-child(even)::after {
+    inset-inline-start: auto;
+    inset-inline-end: 14%;
+  }
 }
 
 /* ── motion at rest ─────────────────────────────────────────────────── */
@@ -1388,8 +2374,8 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
   .ro-bloom {
     animation: ro-bloom 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
-  .ro-b-rooms-a,
-  .ro-b-foot-a {
+  .ro-b-head-a,
+  .ro-sh-foot-a {
     animation: ro-lean 19s ease-in-out infinite;
   }
 }
@@ -1456,14 +2442,6 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
     transform: none;
   }
 }
-@keyframes ro-sweep {
-  from {
-    transform: translate3d(calc(var(--dir) * -40%), 0, 0);
-  }
-  to {
-    transform: translate3d(calc(var(--dir) * 40%), 0, 0);
-  }
-}
 @keyframes ro-slide {
   from {
     transform: translate3d(calc(var(--dir) * var(--sx) * 90px), 0, 0);
@@ -1519,18 +2497,12 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
       animation-timeline: view();
       animation-range: entry 0% entry 80%;
     }
-    .ro-card {
+    .ro-card .ro-slip {
       animation-name: ro-flyin;
       animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
       animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% entry 70%;
-    }
-    .ro-sweep {
-      animation-name: ro-sweep;
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: view();
     }
     .ro-row {
       animation-name: ro-slide;
@@ -1556,30 +2528,6 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
 /* ── phone ──────────────────────────────────────────────────────────── */
 
 @media (max-width: 900px) {
-  .ro-cards {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-  }
-  .ro-card {
-    margin-block-start: 0;
-    max-inline-size: 640px;
-  }
-  .ro-card + .ro-card {
-    margin-block-start: 34px;
-  }
-  .ro-card-1 {
-    --dx: 0px;
-  }
-  .ro-card-2 {
-    --dx: 18px;
-    margin-block-start: 34px;
-  }
-  .ro-card-3 {
-    --dx: -6px;
-  }
-  .ro-card-4 {
-    --dx: 12px;
-  }
   .ro-seven {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1688,12 +2636,6 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
     inline-size: 34vw;
     inset-block-start: 0;
   }
-  .ro-facts > div {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .ro-card-top {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
   .ro-c-needles {
     inset-block-start: auto;
     inset-block-end: 2%;
@@ -1730,7 +2672,7 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
   .ro-table tbody tr {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
-    margin-block: 10px;
+    margin-block: 10px 150px;
     padding: 0;
   }
   .ro-table tbody td,
@@ -1744,13 +2686,7 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
   .ro-table tbody th {
     white-space: normal;
   }
-  .ro-table tbody tr > * {
-    clip-path: none;
-  }
-  .ro-table tbody tr {
-    background: var(--f);
-    clip-path: url(#ro-torn-1);
-  }
+  /* each cell keeps its own torn edge: a clip on the row would cut off the picture in the gap below it */
   .ro-foot {
     padding-block: 40px 190px;
   }
