@@ -506,7 +506,8 @@ function Ransom({ text }: { text: string }) {
 /** The decade's name run along a ribbon (SVG text on a wobbling path; the text stays text, selectable and read). */
 function DecadeRibbon({ id, n, name }: { id: string; n: number; name: string }) {
   return (
-    <svg className="rph-decade" viewBox="0 0 360 60" focusable="false">
+    // The path runs left to right; in an rtl page text on it would start at the path's far end and fall off it.
+    <svg className="rph-decade" viewBox="0 0 360 60" focusable="false" direction="ltr">
       <path className="rph-ribbon" d={RIBBONS[n % 3]} aria-hidden="true" />
       <path id={id} d={RIBBON_LINES[n % 3]} fill="none" />
       <text className="rph-decade-t" textLength="318" lengthAdjust="spacingAndGlyphs">
