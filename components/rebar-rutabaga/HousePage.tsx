@@ -1,21 +1,34 @@
 /**
- * The house: a crane rail you ride sideways. Sixty-three years on one slab, each date a load hung from the hook.
+ * The house: a crane rail you ride sideways, and a scrapbook of the decades (the maximalist redesign,
+ * docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md, "House"). Sixty-three years on one slab,
+ * each date a load hung from the hook; beside every date what else happened that year in Göteborg and in the world,
+ * on every load a scrapbook caption and a ticket stub, and around them cut-outs from unrelated worlds (foundries and
+ * steel mills, the space race, period adverts and posters, newspapers and timetables, Göteborg postcards, museum
+ * curios). The palette shifts by decade as you ride: sixties orange and avocado, seventies brown and mustard, nineties
+ * teal and purple, now electric.
  *
  * On a wide screen with motion allowed the page is a tall block with a sticky stage; vertical scroll rides the rail
- * (a CSS scroll-driven animation moves the track along X and pauses on each load; where the browser lacks scroll
- * timelines a passive scroll listener drives the same keyframes). The arrow buttons and the Left and Right keys step
- * bay to bay by scrolling the page to that bay, and focus moving into a bay scrolls it into view. Each plate swings on
- * its cable as you scroll: a damped spring driven by scroll speed, run only while it has something to settle.
+ * (a CSS scroll-driven animation moves the track along X and pauses on each load; the same timeline floods the stage
+ * in each bay's colour and lands one scrapbook cut-out on the pile per stop; where the browser lacks scroll timelines
+ * a passive scroll listener drives the same keyframes). The arrow buttons and the Left and Right keys step bay to bay
+ * by scrolling the page to that bay, and focus moving into a bay scrolls it into view. Each plate swings on its cable
+ * with scroll speed (a damped spring) and flutters like paper; the years lean into the scroll. All of that runs in the
+ * page's one `useLiveLoop`, idle when unseen and stopped under Still.
  *
- * Below 900px, under reduced motion and without script the rail lies down into a plain vertical list: a cable down the
- * side, each load a dated card, the section drawing as two photographs side by side. Server HTML is the whole list.
+ * Below 900px, under Still and without script the rail lies down into a stacked list: a rail down the side, each load
+ * a dated plate with its clippings, the section drawing as two photographs side by side. Server HTML is the whole
+ * list, every new fact included.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RrLink } from './shared';
 import { prefersReducedMotion } from './motion/prefers';
+import { useLiveLoop } from './motion/useLiveLoop';
 import { motionStill } from '@/lib/appearance/prefs';
+import { blobPath, jitterPolygonCss, polygonCss, rng, tornRectPath, wobbleLine } from '@/lib/rebar-rutabaga/organic';
+import { keptNotes, PICS, picCaptions, PILE, yearNotes } from './house-notes';
+import type { Decade, HousePic, PicKey } from './house-notes';
 
 /** Spring constants of the swinging plate: stiffness and damping, per second; the largest swing in degrees. */
 export const SWING = { k: 38, c: 5.5, maxDeg: 7 } as const;
@@ -32,84 +45,288 @@ export function targetAngle(pxPerSec: number): number {
   return Math.max(-SWING.maxDeg, Math.min(SWING.maxDeg, -pxPerSec * 0.0042));
 }
 
-/** The hall in two states: the foundry's years under, the dining room over, split at `wipe` (percent) by a line you drag. */
-function HallWipe({
-  wipe,
-  then,
-  now,
-  thenAlt,
-  nowAlt,
-}: {
-  wipe: number;
-  then: string;
-  now: string;
-  thenAlt: string;
-  nowAlt: string;
-}) {
+/**
+ * The paper flutter of plate `i` at clock `t` seconds while the page scrolls at `pxPerSec`: two detuned sines, a
+ * half-degree breath at rest that grows to a degree and a half with speed. Pure, so a test holds its bounds.
+ */
+export function flutterAngle(t: number, i: number, pxPerSec: number): number {
+  const amp = 0.5 + Math.min(1, Math.abs(pxPerSec) / 2500);
+  return amp * (0.6 * Math.sin(t * 2.3 + i * 1.7) + 0.4 * Math.sin(t * 5.1 + i * 0.9));
+}
+
+const PIC = '/rebar-rutabaga/collage/house';
+const PIN = '(min-width: 900px)';
+
+/** The bays of the rail, in order: the number of stops the ride makes. */
+const BAYS = 15;
+
+/* ── shapes ───────────────────────────────────────────────────────────────
+   Every outline on the page comes from lib/rebar-rutabaga/organic.ts. The lumps and torn sheets are written once,
+   as custom properties on the page root, and each element names one: stretched to a different box at a different
+   turn, no two read alike. `--l<n>` and `--m<n>` are one lump at two moments of its boil (the full tier morphs
+   between them); `--t<n>` is a torn sheet for a text field (bites at most 1.6 per cent deep, so no word is cut). */
+
+const LUMPS = 12;
+const TORNS = 10;
+const SEAMS = 6;
+/** How far, in px, a bay's torn top bites down into it; the bay before shows through the bites (stacked list only). */
+const SEAM_DEPTH = 26;
+
+/** The clip of a bay in the stacked list: a torn top edge (bites up to SEAM_DEPTH px, some wide, some sharp), straight
+ * sides, and a bottom that the next bay's torn top covers. Built from the same seeded randomness as the torn sheets. */
+function seamCss(seed: number): string {
+  const r = rng(seed);
+  const pts: string[] = [];
+  for (let x = 0; x < 100; x += 0.8 + r() * 2.6) {
+    const y = r() < 0.18 ? SEAM_DEPTH * (0.75 + r() * 0.25) : SEAM_DEPTH * r() * 0.6;
+    pts.push(`${x.toFixed(2)}% ${y.toFixed(1)}px`);
+  }
+  pts.push(`100% ${(SEAM_DEPTH * r() * 0.5).toFixed(1)}px`, '100% 100%', '0% 100%');
+  return `polygon(${pts.join(', ')})`;
+}
+const SHAPES: CSSProperties = (() => {
+  const out: Record<string, string> = {};
+  for (let i = 0; i < LUMPS; i++) {
+    out[`--l${i}`] = polygonCss({ seed: 7300 + i * 13, points: 96, roughness: 0.22, spikes: 0.09 });
+    out[`--m${i}`] = polygonCss({ seed: 7300 + i * 13, points: 96, roughness: 0.22, spikes: 0.09, t: 0.9 });
+  }
+  for (let i = 0; i < TORNS; i++) out[`--t${i}`] = jitterPolygonCss({ seed: 7500 + i * 7, tear: 1.6, perSide: 18 });
+  for (let i = 0; i < SEAMS; i++) out[`--s${i}`] = seamCss(7550 + i * 11);
+  return out as CSSProperties;
+})();
+
+const torn = (i: number): CSSProperties => ({ clipPath: `var(--t${i % TORNS})` });
+
+/** One stretch of rail: two wobbling flanges and a web of bent ribs, each rib its own slant and spacing. `upright`
+ * draws it down the side (x and y swapped) for the stacked list. */
+function railPath(seed: number, len: number, upright = false): string {
+  const r = rng(seed);
+  const pt = (a: number, b: number) => (upright ? `${b.toFixed(1)} ${a.toFixed(1)}` : `${a.toFixed(1)} ${b.toFixed(1)}`);
+  // A flange is a hand-cut steel edge: a slow sag plus a kink at every few units, so no stretch of it is straight.
+  const flange = (s: number, at: number) => {
+    const q = rng(s);
+    const phase = q() * 6.28;
+    let d = '';
+    for (let a = 0; a <= len; a += 5 + q() * 9) {
+      const b = at + 2.2 * Math.sin(a * 0.011 + phase) + (q() - 0.5) * 2.6;
+      d += `${d ? 'L' : 'M'}${pt(Math.min(a, len), b)}`;
+    }
+    return d;
+  };
+  // Ribs lean either way at their own angle and spacing, and each bends once where it crosses the web.
+  let ribs = '';
+  for (let a = 4 + r() * 8; a < len - 12; a += 8 + r() * 14) {
+    const lean = (r() - 0.5) * 22;
+    const top = 3 + r() * 3;
+    const foot = 18 + r() * 3;
+    const bend = (r() - 0.5) * 7;
+    ribs += `M${pt(a, top)}L${pt(a + lean / 2 + bend, 12 + (r() - 0.5) * 4)}L${pt(a + lean, foot)}`;
+  }
+  return flange(seed, 4) + flange(seed + 1, 20) + ribs;
+}
+
+/** A trolley on the rail: a torn steel box and two lumpy wheels. Three of them, so neighbours differ. */
+const TROLLEYS = [0, 1, 2].map((k) => ({
+  box: tornRectPath({ seed: 7600 + k, w: 44, h: 36, tear: 2.4, perSide: 40 }),
+  wheels: blobPath({ seed: 7610 + k, cx: 10, cy: 38, r: 6, roughness: 0.42, spikes: 0.22 }) + blobPath({ seed: 7620 + k, cx: 34, cy: 38, r: 6, roughness: 0.42, spikes: 0.22 }),
+}));
+
+/** An arrow drawn by hand: a wobbling shaft and a bent head. */
+const ARROW = wobbleLine({ seed: 7700, x1: 2, y1: 12, x2: 44, y2: 12, amp: 2.2 }) + 'M34 4L40 8L45 12L39 16L33 21';
+
+/* ── pieces ───────────────────────────────────────────────────────────── */
+
+function Rail({ seed }: { seed: number }) {
   return (
-    <div className="rp-wipe-img" style={{ '--wipe': `${wipe}%` } as CSSProperties}>
-      <img
-        className="rp-wipe-then"
-        src={then}
-        width={1600}
-        height={1000}
-        alt={thenAlt}
-        loading="lazy"
-        decoding="async"
-        suppressHydrationWarning
-      />
-      <img
-        className="rp-wipe-now"
-        src={now}
-        width={1600}
-        height={1000}
-        alt={nowAlt}
-        loading="lazy"
-        decoding="async"
-        suppressHydrationWarning
-      />
-      <span className="rp-wipe-line" aria-hidden="true" />
+    <>
+      <svg className="rph-rail rph-rail-h" viewBox="0 0 1000 24" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d={railPath(seed, 1000)} />
+      </svg>
+      <svg className="rph-rail rph-rail-v" viewBox="0 0 24 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d={railPath(seed + 50, 1000, true)} />
+      </svg>
+    </>
+  );
+}
+
+function Trolley({ k }: { k: number }) {
+  const tr = TROLLEYS[k % 3]!;
+  return (
+    <svg className="rp-trolley" viewBox="-2 -2 48 50" aria-hidden="true" focusable="false">
+      <path className="rph-trolley-box" d={tr.box} />
+      <path className="rph-trolley-wheels" d={tr.wheels} />
+    </svg>
+  );
+}
+
+/** A colour field behind a bay: one of the shared lumps, stretched, turned and drifting. */
+function Blob({ n, ink, at }: { n: number; ink: 1 | 2 | 3; at: readonly [number, number, number, number, number] }) {
+  const [x, y, w, h, rot] = at;
+  return (
+    <span
+      className={`rph-blob rph-ink${ink}`}
+      aria-hidden="true"
+      style={
+        {
+          '--la': `var(--l${n % LUMPS})`,
+          '--lb': `var(--m${n % LUMPS})`,
+          insetInlineStart: `${x}%`,
+          insetBlockStart: `${y}%`,
+          inlineSize: `${w}%`,
+          blockSize: `${h}%`,
+          '--rot': `${rot}deg`,
+          '--dur': `${9 + (n % 5) * 2.3}s`,
+        } as CSSProperties
+      }
+    />
+  );
+}
+
+/** Three blobs for a bay, placed from the bay's seed. */
+function Blobs({ seed }: { seed: number }) {
+  const r = rng(seed);
+  const at = (x0: number, y0: number, sw: number, sh: number) =>
+    [Math.round(x0 + r() * 14), Math.round(y0 + r() * 14), Math.round(sw + r() * 20), Math.round(sh + r() * 20), Math.round(r() * 80 - 40)] as const;
+  return (
+    <>
+      <Blob n={seed} ink={1} at={at(-14, -10, 70, 70)} />
+      <Blob n={seed + 5} ink={2} at={at(40, 30, 60, 70)} />
+      <Blob n={seed + 9} ink={3} at={at(10, 52, 44, 50)} />
+    </>
+  );
+}
+
+function Img({ pic, sizes, eager = false, className }: { pic: HousePic; sizes: string; eager?: boolean; className?: string }) {
+  return (
+    <img
+      className={className}
+      src={`${PIC}/${pic.id}-${pic.w}.webp`}
+      srcSet={`${PIC}/${pic.id}-${pic.w}.webp ${pic.w}w, ${PIC}/${pic.id}-${pic.big}.webp ${pic.big}w`}
+      sizes={sizes}
+      width={pic.w}
+      height={pic.h}
+      alt=""
+      loading={eager ? undefined : 'lazy'}
+      decoding="async"
+      suppressHydrationWarning
+    />
+  );
+}
+
+/** A decorative cut-out: drifts at rest, flies in with scroll in the stacked list. `slot` places it. */
+function Cut({ k, slot, n, eager = false }: { k: PicKey; slot: string; n: number; eager?: boolean }) {
+  const pic = PICS[k];
+  return (
+    <span
+      className={`rph-cut rph-slot-${slot}${pic.cut ? ' rph-free' : ''}`}
+      aria-hidden="true"
+      style={{ '--la': `var(--l${(n * 5) % LUMPS})`, '--r': `${((n * 37) % 30) - 15}deg`, '--bob': `${5 + (n % 4) * 1.7}s`, '--fx': `${(n % 2 ? 1 : -1) * (60 + (n % 3) * 40)}px` } as CSSProperties}
+    >
+      <Img pic={pic} sizes="(max-width: 899px) 40vw, 240px" eager={eager} />
+    </span>
+  );
+}
+
+/** The picture a load's scrapbook caption names, with the caption on its own torn field. */
+function Pinned({ k, n, caption, eager = false }: { k: PicKey; n: number; caption: string; eager?: boolean }) {
+  const pic = PICS[k];
+  return (
+    <figure className={`rph-pinned${pic.cut ? ' rph-free' : ''}`} style={{ '--la': `var(--l${(n * 7 + 3) % LUMPS})`, '--r': `${((n * 23) % 14) - 7}deg` } as CSSProperties}>
+      <span className="rph-pinned-pic">
+        <Img pic={pic} sizes="(max-width: 899px) 55vw, 260px" eager={eager} />
+      </span>
+      <figcaption className="rph-cap" style={torn(n + 3)}>
+        {caption}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** A year: read whole by a screen reader, drawn as digits that scatter and come back with scroll. */
+function Year({ year, className = '' }: { year: string; className?: string }) {
+  return (
+    <span className={`rph-year ${className}`}>
+      <span className="rph-sr">
+        <bdi>{year}</bdi>
+      </span>
+      <span className="rph-digits" aria-hidden="true">
+        {Array.from(year).map((d, i) => (
+          <span key={i} style={{ '--i': i } as CSSProperties}>
+            {d}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** The hall in two states: the foundry's years under, the dining room over, split at `wipe` (percent) by a torn edge. */
+function HallWipe({ wipe, then, now, thenAlt, nowAlt }: { wipe: number; then: string; now: string; thenAlt: string; nowAlt: string }) {
+  return (
+    <div className="rp-wipe-img" style={{ '--wipe': `${wipe}%`, '--wclip': WIPE_CLIP_LTR, '--wclip-rtl': WIPE_CLIP_RTL, '--wseam': WIPE_SEAM_LTR, '--wseam-rtl': WIPE_SEAM_RTL } as CSSProperties}>
+      <img className="rp-wipe-then" src={then} width={1600} height={1000} alt={thenAlt} loading="lazy" decoding="async" suppressHydrationWarning />
+      <img className="rp-wipe-now" src={now} width={1600} height={1000} alt={nowAlt} loading="lazy" decoding="async" suppressHydrationWarning />
+      <span className="rp-wipe-seam" aria-hidden="true" />
     </div>
   );
 }
 
-/** A bay: a trolley on the rail, a cable, and the load that swings from it. */
-function Bay({ className, children, trolley = true }: { className?: string; children: ReactNode; trolley?: boolean }) {
+/** The torn edge of the hall wipe: one set of bites, used for the clip of the dining room that follows the slider
+ * (a polygon whose x is `--wipe`) and for the lemon seam drawn along it, so the seam sits exactly on the tear. */
+const WIPE_JIT = (() => {
+  const r = rng(7801);
+  return Array.from({ length: 41 }, () => (r() - 0.5) * 3.2 + (r() < 0.15 ? (r() - 0.5) * 3 : 0));
+})();
+const wipeEdge = (rtl: boolean, px: number) =>
+  WIPE_JIT.map((j, i) => `calc(${rtl ? '100% - ' : ''}var(--wipe, 50%) + ${j.toFixed(2)}% + ${px}px) ${((i / 40) * 100).toFixed(1)}%`);
+const WIPE_CLIP_LTR = `polygon(${[...wipeEdge(false, 0), '101% 100%', '101% 0%'].join(', ')})`;
+const WIPE_CLIP_RTL = `polygon(${[...wipeEdge(true, 0), '-1% 100%', '-1% 0%'].join(', ')})`;
+const seamClip = (rtl: boolean) => `polygon(${[...wipeEdge(rtl, -3), ...wipeEdge(rtl, 3).reverse()].join(', ')})`;
+const WIPE_SEAM_LTR = seamClip(false);
+const WIPE_SEAM_RTL = seamClip(true);
+
+function Bay({ className, children, trolley = true, decade, seed, ground }: { className?: string; children: ReactNode; trolley?: boolean; decade: Decade; seed: number; ground: string }) {
   return (
-    <li className={`rp-bay ${className ?? ''}`}>
-      {trolley ? <span className="rp-trolley" aria-hidden="true" /> : null}
+    <li className={`rp-bay rph-${decade} ${className ?? ''}`} style={{ '--g': ground, '--seam': `var(--s${seed % SEAMS})` } as CSSProperties}>
+      <span className="rph-ground" aria-hidden="true">
+        <Blobs seed={seed} />
+      </span>
+      <Rail seed={seed * 31} />
+      {trolley ? <Trolley k={seed} /> : null}
       {children}
     </li>
   );
 }
 
-function Load({ img, children, n, first }: { img?: string; children: ReactNode; n?: number; first?: boolean }) {
+function Load({ img, children, n, first, stub, stubNo }: { img?: string; children: ReactNode; n: number; first?: boolean; stub: string; stubNo: string }) {
   return (
-    <div className="rp-load" style={{ '--n': n ?? 0 } as CSSProperties}>
-      <span className="rp-cable" aria-hidden="true" />
-      <div className="rp-plate rp-card">
+    <div className="rp-load" style={{ '--n': n } as CSSProperties}>
+      <svg className="rp-cable" viewBox="0 0 10 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d={CABLES[n % CABLES.length]} />
+      </svg>
+      <div className="rp-plate" style={torn(n)}>
         {img ? (
-          <img
-            className="rp-plate-img"
-            src={img}
-            width={800}
-            height={800}
-            alt=""
-            loading={first ? 'eager' : 'lazy'}
-            decoding="async"
-            suppressHydrationWarning
-          />
+          <img className="rp-plate-img" src={img} width={800} height={800} alt="" loading={first ? 'eager' : 'lazy'} decoding="async" suppressHydrationWarning />
         ) : null}
         {children}
       </div>
+      <p className="rph-stub" style={torn(n + 5)}>
+        <span className="rph-stub-k">{stubNo}</span> <span className="rph-stub-t">{stub}</span>
+      </p>
     </div>
   );
 }
 
-const PIN = '(min-width: 900px)';
+/** A loose cut-out in each kept bay, so the floor between the plate and the figure is never a bare field. */
+const KEPT_CUTS: PicKey[] = ['foundryCrane', 'memento', 'fishMarket', 'ingotMold'];
 
-/** The bays of the rail, in order: the number of stops the ride makes. */
-const BAYS = 15;
+const CABLES = [0, 1, 2, 3].map((k) => wobbleLine({ seed: 7900 + k, x1: 5, y1: 0, x2: 5, y2: 84, amp: 2.2, step: 4 }));
+
+/** The ground of each stop of the ride, in order: the stage floods from one to the next as you ride. */
+export const GROUNDS = [
+  '#ff6a13', '#7d8f1c', '#e3a81a', '#008b82', '#0b0014', '#3d00ff', '#ff1fd6', '#0b0014',
+  '#5b2a91', '#39ff14', '#0b0014', '#00c8d6', '#3d00ff', '#ff1fd6', '#f5ff00',
+] as const;
 
 export function HousePage() {
   const { t, i18n } = useTranslation('c-rebar-rutabaga');
@@ -118,6 +335,9 @@ export function HousePage() {
   const track = useRef<HTMLDivElement>(null);
   const [wipe, setWipe] = useState(50);
   const wipeId = useId();
+  const caps = useMemo(() => picCaptions(t), [t]);
+  const years = useMemo(() => yearNotes(t), [t]);
+  const keptMore = useMemo(() => keptNotes(t), [t]);
 
   const dated = [
     [
@@ -204,10 +424,7 @@ export function HousePage() {
   ] as const;
 
   // The ride's geometry: where the stage sits on the page, and how far a bay is along the rail.
-  const pinned = useCallback(
-    () => typeof window !== 'undefined' && window.matchMedia(PIN).matches && !motionStill(),
-    [],
-  );
+  const pinned = useCallback(() => typeof window !== 'undefined' && window.matchMedia(PIN).matches && !motionStill(), []);
   const range = useCallback(() => {
     const el = tall.current;
     const st = stage.current;
@@ -238,10 +455,7 @@ export function HousePage() {
       // The ride holds still on each bay between its two keyframes, so aim for the middle of the hold.
       const i = bayList().indexOf(bay);
       const mid = i < 0 ? bayProgress(bay) : i / (BAYS - 1);
-      window.scrollTo({
-        top: r.start + mid * r.length,
-        behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto',
-      });
+      window.scrollTo({ top: r.start + mid * r.length, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
     },
     [range, bayList, bayProgress],
   );
@@ -258,72 +472,91 @@ export function HousePage() {
     [range, bayList, scrollToBay],
   );
 
-  // The swing, and the ride without scroll timelines. All of it is skipped when the rail lies down into a list.
+  // The ride without scroll timelines: a passive scroll listener sets the paused keyframes' delay (the track, the
+  // flood, the pile, the progress line). Skipped when the rail lies down into a list.
   useEffect(() => {
     const st = stage.current;
     const tr = track.current;
     if (!st || !tr) return;
-    const mq = window.matchMedia(PIN);
-    let raf = 0;
-    let a = 0;
-    let w = 0;
-    let target = 0;
-    let lastY = window.scrollY;
-    let lastT = performance.now();
-    let lastScrollAt = 0;
-    let prev = 0;
     const timelines = typeof CSS !== 'undefined' && CSS.supports('animation-timeline: view()');
-    const bays = tr.firstElementChild as HTMLElement | null;
-    const loop = (now: number) => {
-      const dt = Math.min(0.033, (now - prev) / 1000 || 0.016);
-      prev = now;
-      if (now - lastScrollAt > 90) target = 0;
-      const s = swingStep(a, w, target, dt);
-      a = s.a;
-      w = s.w;
-      st.style.setProperty('--swing', `${a.toFixed(3)}deg`);
-      if (Math.abs(a) > 0.02 || Math.abs(w) > 0.02 || Math.abs(target) > 0.02) raf = requestAnimationFrame(loop);
-      else {
-        raf = 0;
-        a = 0;
-        w = 0;
-        st.style.setProperty('--swing', '0deg');
-      }
-    };
+    if (timelines) return;
+    const mq = window.matchMedia(PIN);
+    const driven = [tr.firstElementChild, st, st.querySelector('.rp-prog > span'), ...st.querySelectorAll('.rph-pile > span')].filter(
+      (e): e is HTMLElement => e instanceof HTMLElement,
+    );
     const drive = () => {
-      if (timelines || !bays) return;
+      if (!mq.matches || motionStill()) return;
       const r = range();
       if (!r) return;
       const p = Math.max(0, Math.min(1, (window.scrollY - r.start) / r.length));
-      bays.style.animationDelay = `${-p}s`;
-      const fill = st.querySelector<HTMLElement>('.rp-prog > span');
-      if (fill) fill.style.animationDelay = `${-p}s`;
+      for (const el of driven) el.style.animationDelay = `${-p}s`;
     };
-    const onScroll = () => {
-      if (!mq.matches || motionStill()) return;
-      drive();
-      const now = performance.now();
-      const dy = window.scrollY - lastY;
-      const dtms = Math.max(8, now - lastT);
-      lastY = window.scrollY;
-      lastT = now;
-      lastScrollAt = now;
-      target = targetAngle((dy / dtms) * 1000 * 0.9);
-      if (!raf) {
-        prev = now;
-        raf = requestAnimationFrame(loop);
-      }
-    };
-    if (!timelines) st.dataset.ride = 'js';
+    st.dataset.ride = 'js';
     drive();
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', drive, { passive: true });
     return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', drive);
       delete st.dataset.ride;
-      if (bays) bays.style.animationDelay = '';
+      for (const el of driven) el.style.animationDelay = '';
     };
   }, [range]);
+
+  // The swing, the flutter and the lean: one loop, idle when the stage is unseen, stopped under Still.
+  const swing = useRef({ a: 0, w: 0, v: 0, lastY: -1, loads: [] as HTMLElement[], plates: [] as HTMLElement[], years: [] as HTMLElement[], lean: 0, last: '' });
+  const tier = useLiveLoop(
+    stage,
+    (s, dt) => {
+      const m = swing.current;
+      const st = stage.current;
+      if (!st) return;
+      if (!m.loads.length) {
+        m.loads = Array.from(st.querySelectorAll<HTMLElement>('.rp-load'));
+        m.plates = m.loads.map((el) => el.querySelector<HTMLElement>('.rp-plate') ?? el);
+        m.years = Array.from(st.querySelectorAll<HTMLElement>('.rph-year'));
+      }
+      const y = window.scrollY;
+      if (m.lastY < 0) m.lastY = y;
+      const v = dt > 0 ? (y - m.lastY) / dt : 0;
+      m.lastY = y;
+      m.v += (v - m.v) * Math.min(1, dt * 10);
+      const target = Math.abs(m.v) > 6 ? targetAngle(m.v * 0.9) : 0;
+      const steps = Math.max(1, Math.ceil(dt / (1 / 120)));
+      for (let k = 0; k < steps; k++) {
+        const n = swingStep(m.a, m.w, target, dt / steps);
+        m.a = n.a;
+        m.w = n.w;
+      }
+      // The properties do not inherit, so a write restyles one element; at rest the angle settles and writes stop.
+      const full = tier === 'full';
+      const swingNow = `${m.a.toFixed(2)}deg`;
+      const moving = swingNow !== m.last || Math.abs(m.v) > 6;
+      if (moving) {
+        m.last = swingNow;
+        m.loads.forEach((el, i) => {
+          el.style.setProperty('--swing', swingNow);
+          if (full) m.plates[i]!.style.setProperty('--flut', `${flutterAngle(s, i, m.v).toFixed(2)}deg`);
+        });
+      }
+      const lean = Math.max(-9, Math.min(9, -m.v * 0.006));
+      if (Math.abs(lean - m.lean) > 0.05) {
+        m.lean = lean;
+        for (const el of m.years) el.style.setProperty('--lean', `${lean.toFixed(2)}deg`);
+      }
+    },
+    {
+      onStill: () => {
+        const m = swing.current;
+        m.a = 0;
+        m.w = 0;
+        m.v = 0;
+        m.lastY = -1;
+        m.last = '';
+        for (const el of m.loads) el.style.removeProperty('--swing');
+        for (const el of m.plates) el.style.removeProperty('--flut');
+        for (const el of m.years) el.style.removeProperty('--lean');
+      },
+    },
+  );
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.target !== track.current || !pinned()) return;
@@ -352,63 +585,110 @@ export function HousePage() {
   const nowAlt = t('house.nowAlt', {
     defaultValue: 'A long table laid for dinner under hanging lamps in a high hall. Not our hall.',
   });
+  const stubNo = (n: number) => t('house.max.stubNo', { defaultValue: 'Admit one · No. {{n}}', n: String(n).padStart(3, '0') });
+  const gbgLabel = (year: string) => t('house.max.gbgLabel', { defaultValue: 'Göteborg, {{year}}', year });
+  const worldLabel = (year: string) => t('house.max.worldLabel', { defaultValue: 'Meanwhile, {{year}}', year });
+
   return (
-    <div className="rp-page rp-site rp-p-house">
+    <div className="rp-page rph rp-p-house" data-tier={tier} style={SHAPES}>
       <div className="rp-tall" ref={tall}>
         <div className="rp-stage" ref={stage}>
+          <p className="rph-ticker" aria-hidden="true">
+            <span>
+              {t('house.max.ticker', {
+                defaultValue:
+                  '1963 · Arendal yard opens · Vostok 6 · 1971 · Scandinavium · Mariner 9 · 1998 · 459,500 people · Zarya · 2019 · black hole · 2021 · Göteborg 400 · Ingenuity · 2023 · the party at last · Chandrayaan-3 · 2025 · Gothia Cup 50 · Blue Ghost ·',
+              })}
+            </span>
+          </p>
+          <div className="rph-pile" aria-hidden="true">
+            {PILE.map((k, i) => (
+              <span key={k} className={`rph-pile-${i}${PICS[k].cut ? ' rph-free' : ''}`} style={{ '--la': `var(--l${(i * 3 + 1) % LUMPS})`, '--r': `${((i * 41) % 50) - 25}deg` } as CSSProperties}>
+                <img src={`${PIC}/${PICS[k].id}-${PICS[k].w}.webp`} width={PICS[k].w} height={PICS[k].h} alt="" loading="lazy" decoding="async" suppressHydrationWarning />
+              </span>
+            ))}
+          </div>
           <div
             className="rp-track"
             ref={track}
             tabIndex={0}
             role="region"
             aria-label={t('house.trackLabelRail', {
-              defaultValue:
-                'The house, sixty-three years from left to right. Scroll down to ride the rail, or use the arrow keys.',
+              defaultValue: 'The house, sixty-three years from left to right. Scroll down to ride the rail, or use the arrow keys.',
             })}
             onKeyDown={onKey}
             onFocus={onFocus}
           >
             <ol className="rp-bays">
-              <Bay className="rp-bay-intro" trolley={false}>
+              <Bay className="rp-bay-intro" trolley={false} decade="d60" seed={1} ground={GROUNDS[0]}>
+                <Cut k="saturn" slot="a" n={1} eager />
+                <Cut k="poseidon" slot="b" n={2} eager />
+                <Cut k="wpa" slot="c" n={3} eager />
                 <header className="rp-intro">
-                  <p className="rp-kicker">{t('house.kicker', { defaultValue: 'The house' })}</p>
-                  <h1 className="rp-h1">{t('house.title', { defaultValue: 'A foundry that kept its floor.' })}</h1>
-                  <p className="rp-lede">
+                  <p className="rp-kicker rph-kick" style={torn(1)}>
+                    {t('house.kicker', { defaultValue: 'The house' })}
+                  </p>
+                  <h1 className="rp-h1 rph-h1">
+                    <span style={torn(2)}>{t('house.title', { defaultValue: 'A foundry that kept its floor.' })}</span>
+                  </h1>
+                  <p className="rp-lede rph-lede" style={torn(3)}>
                     {t('house.lede', {
                       defaultValue:
                         'For thirty-five years the hall on Verkstadsgatan cut and bent reinforcing bar. It closed in 1998, stood empty for twenty-one years, and reopened in 2021 as a dining room for twenty-two, with the crane rail still overhead.',
                     })}
                   </p>
-                  <p className="rp-hint">
+                  <p className="rp-hint" style={torn(4)}>
                     {t('house.hintRide', { defaultValue: 'The rail runs 1963 to 2025. Scroll down to ride it.' })}
-                    <span className="rp-hint-arrow" aria-hidden="true" />
+                    <svg className="rp-hint-arrow" viewBox="0 0 48 24" aria-hidden="true" focusable="false">
+                      <path d={ARROW} />
+                    </svg>
+                  </p>
+                  <p className="rph-scrap" style={torn(5)}>
+                    {t('house.max.scrapIntro', {
+                      defaultValue: 'Beside every date, what else happened that year in Göteborg and in the world. Every load has a ticket stub.',
+                    })}
                   </p>
                 </header>
               </Bay>
 
-              {dated.map(([year, text, img], i) => (
-                <Bay key={year} className={i === 0 ? 'rp-bay-date rp-bay-first' : 'rp-bay-date'}>
-                  <h2 className="rp-year">
-                    <bdi>{year}</bdi>
-                  </h2>
-                  <Load img={img} n={i} first={i === 0}>
-                    <p className="rp-tag">
-                      {t('house.loadNo', { defaultValue: 'Load {{n}} of {{total}}', n: i + 1, total: dated.length })}
-                    </p>
-                    <p className="rp-plate-body">{text}</p>
-                  </Load>
-                </Bay>
-              ))}
-
-              <Bay className="rp-bay-aa">
-                <div className="rp-aa">
-                  <div className="rp-aa-text">
-                    <p className="rp-kicker">
-                      {t('house.engraveKicker', { defaultValue: 'Section A–A, foundry hall' })}
-                    </p>
-                    <h2 className="rp-h2">
-                      {t('house.engraveTitle', { defaultValue: 'Same roof. Different trade.' })}
+              {dated.map(([year, text, img], i) => {
+                const y = years[i]!;
+                const [main, ...more] = y.pics;
+                return (
+                  <Bay key={year} className={i === 0 ? 'rp-bay-date rp-bay-first' : 'rp-bay-date'} decade={y.decade} seed={10 + i * 3} ground={GROUNDS[i + 1]!}>
+                    {more.map((k, j) => (
+                      <Cut key={k} k={k} slot={j === 0 ? 'b' : 'c'} n={i * 3 + j + 4} eager={i === 0} />
+                    ))}
+                    <Pinned k={main!} n={i} caption={caps[main!]} eager={i === 0} />
+                    <h2 className="rp-year">
+                      <span className="rph-yearfield" style={torn(i + 6)}>
+                        <Year year={year} />
+                        <span className="rph-decade">{y.decadeName}</span>
+                      </span>
                     </h2>
+                    <Load img={img} n={i} first={i === 0} stub={y.stub} stubNo={stubNo(i + 1)}>
+                      <p className="rp-tag">{t('house.loadNo', { defaultValue: 'Load {{n}} of {{total}}', n: i + 1, total: dated.length })}</p>
+                      <p className="rp-plate-body">{text}</p>
+                    </Load>
+                    <div className="rph-clip rph-gbg" style={torn(i + 1)}>
+                      <p className="rph-clip-k">{gbgLabel(year)}</p>
+                      <p>{y.gbg}</p>
+                    </div>
+                    <div className="rph-clip rph-world" style={torn(i + 2)}>
+                      <p className="rph-clip-k">{worldLabel(year)}</p>
+                      <p>{y.world}</p>
+                    </div>
+                  </Bay>
+                );
+              })}
+
+              <Bay className="rp-bay-aa" decade="d90" seed={40} ground={GROUNDS[8]}>
+                <Cut k="bessemer" slot="b" n={30} />
+                <Cut k="newsstand" slot="c" n={31} />
+                <div className="rp-aa">
+                  <div className="rp-aa-text" style={torn(7)}>
+                    <p className="rp-kicker">{t('house.engraveKicker', { defaultValue: 'Section A–A, foundry hall' })}</p>
+                    <h2 className="rp-h2">{t('house.engraveTitle', { defaultValue: 'Same roof. Different trade.' })}</h2>
                     <p className="rp-aa-p">
                       {t('house.then', {
                         defaultValue:
@@ -432,107 +712,99 @@ export function HousePage() {
                         nowAlt={nowAlt}
                       />
                       <label className="rp-wipe" htmlFor={wipeId}>
-                        <span>
+                        <span className="rph-wipe-end">
                           <bdi>1963–98</bdi>
                         </span>
-                        <input
-                          id={wipeId}
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={1}
-                          value={wipe}
-                          onChange={(e) => setWipe(Number(e.target.value))}
-                          aria-label={t('house.wipeLabel', {
-                            defaultValue: 'Slide between the foundry years and the dining room',
-                          })}
-                          aria-valuetext={t('house.wipeValue', {
-                            defaultValue: '{{pct}} per cent foundry',
-                            pct: 100 - wipe,
-                          })}
-                        />
-                        <span>
+                        <span className="rph-range">
+                          <svg className="rph-range-track" viewBox="0 0 400 20" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                            <path d={RANGE_TRACK} />
+                          </svg>
+                          <input
+                            id={wipeId}
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={1}
+                            value={wipe}
+                            onChange={(e) => setWipe(Number(e.target.value))}
+                            aria-label={t('house.wipeLabel', { defaultValue: 'Slide between the foundry years and the dining room' })}
+                            aria-valuetext={t('house.wipeValue', { defaultValue: '{{pct}} per cent foundry', pct: 100 - wipe })}
+                          />
+                        </span>
+                        <span className="rph-wipe-end">
                           <bdi>2021</bdi>
                         </span>
                       </label>
                     </figure>
                     <div className="rp-aa-still">
                       <figure>
-                        <img
-                          src="/images/rebar-rutabaga/house-hall-then-1200.webp"
-                          width={1600}
-                          height={1000}
-                          alt={thenAlt}
-                          loading="lazy"
-                          decoding="async"
-                          suppressHydrationWarning
-                        />
-                        <figcaption className="rp-tag">
+                        <img src="/images/rebar-rutabaga/house-hall-then-1200.webp" width={1600} height={1000} alt={thenAlt} loading="lazy" decoding="async" suppressHydrationWarning />
+                        <figcaption className="rp-tag" style={torn(8)}>
                           <bdi>1963–98</bdi>
                         </figcaption>
                       </figure>
                       <figure>
-                        <img
-                          src="/images/rebar-rutabaga/house-hall-now-1200.webp"
-                          width={1600}
-                          height={1000}
-                          alt={nowAlt}
-                          loading="lazy"
-                          decoding="async"
-                          suppressHydrationWarning
-                        />
-                        <figcaption className="rp-tag">
+                        <img src="/images/rebar-rutabaga/house-hall-now-1200.webp" width={1600} height={1000} alt={nowAlt} loading="lazy" decoding="async" suppressHydrationWarning />
+                        <figcaption className="rp-tag" style={torn(9)}>
                           <bdi>2021</bdi>
                         </figcaption>
                       </figure>
                     </div>
-                    <p className="rp-photo-note">
-                      {t('house.photoNote', {
-                        defaultValue:
-                          'Two halls that are not ours: a foundry floor, and a table laid in a hall like it.',
-                      })}
+                    <p className="rp-photo-note" style={torn(2)}>
+                      {t('house.photoNote', { defaultValue: 'Two halls that are not ours: a foundry floor, and a table laid in a hall like it.' })}
                     </p>
                   </div>
                 </div>
               </Bay>
 
-              <Bay className="rp-bay-keptintro" trolley={false}>
-                <div className="rp-kept-head">
+              <Bay className="rp-bay-keptintro" trolley={false} decade="dnow" seed={43} ground={GROUNDS[9]}>
+                <Cut k="circus" slot="a" n={33} />
+                <Cut k="ingotMold" slot="c" n={34} />
+                <div className="rp-kept-head" style={torn(4)}>
                   <p className="rp-kicker">{t('house.keptKicker', { defaultValue: 'Kept, not restored' })}</p>
-                  <h2 className="rp-h2">
-                    {t('house.keptTitle', { defaultValue: 'Nothing distressed, nothing pretending.' })}
-                  </h2>
+                  <h2 className="rp-h2">{t('house.keptTitle', { defaultValue: 'Nothing distressed, nothing pretending.' })}</h2>
                 </div>
               </Bay>
-              {kept.map(([fig, title, body, img], i) => (
-                <Bay key={title} className="rp-bay-kept">
-                  <p className="rp-year rp-year-kept" aria-hidden="true">
-                    <bdi>{fig}</bdi>
-                  </p>
-                  <Load img={img} n={i + 3}>
-                    <h3 className="rp-plate-title">{title}</h3>
-                    <p className="rp-plate-body">{body}</p>
-                  </Load>
-                </Bay>
-              ))}
+              {kept.map(([fig, title, body, img], i) => {
+                const more = keptMore[i]!;
+                return (
+                  <Bay key={title} className="rp-bay-kept" decade="dnow" seed={46 + i * 3} ground={GROUNDS[10 + i]!}>
+                    <Cut k={KEPT_CUTS[i]!} slot="c" n={50 + i} />
+                    <Pinned k={more.pics[0]!} n={i + 7} caption={caps[more.pics[0]!]} />
+                    <p className="rp-year rp-year-kept" aria-hidden="true">
+                      <span className="rph-yearfield" style={torn(i + 3)}>
+                        <bdi>{fig}</bdi>
+                      </span>
+                    </p>
+                    <Load img={img} n={i + 7} stub={more.stub} stubNo={stubNo(i + 8)}>
+                      <h3 className="rp-plate-title">{title}</h3>
+                      <p className="rp-plate-body">{body}</p>
+                    </Load>
+                  </Bay>
+                );
+              })}
 
-              <Bay className="rp-bay-end" trolley={false}>
+              <Bay className="rp-bay-end" trolley={false} decade="dnow" seed={60} ground={GROUNDS[14]}>
+                <Cut k="moon" slot="a" n={40} />
+                <Cut k="parrot" slot="b" n={41} />
+                <Cut k="zarya" slot="c" n={42} />
                 <div className="rp-end">
                   <p className="rp-closing">
-                    {t('house.closingLine', { defaultValue: 'Cross the weighbridge. Nobody will read the number.' })}
+                    <span style={torn(6)}>{t('house.closingLine', { defaultValue: 'Cross the weighbridge. Nobody will read the number.' })}</span>
                   </p>
                   <div className="rp-end-links">
-                    <RrLink to="/rebar-rutabaga/reservations" className="rp-btn rp-btn-solid">
-                      {t('site.closing.reserve', { defaultValue: 'Take a table' })}
+                    <RrLink to="/rebar-rutabaga/reservations" className="rph-btn">
+                      <span className="rph-btn-field" aria-hidden="true" />
+                      <span className="rph-btn-label">{t('site.closing.reserve', { defaultValue: 'Take a table' })}</span>
                     </RrLink>
-                    <RrLink to="/rebar-rutabaga/rooms" className="rp-textlink">
-                      {t('house.toRooms', { defaultValue: 'The rooms' })}
+                    <RrLink to="/rebar-rutabaga/rooms" className="rph-link">
+                      <span className="rph-btn-field" aria-hidden="true" />
+                      <span className="rph-btn-label">{t('house.toRooms', { defaultValue: 'The rooms' })}</span>
                     </RrLink>
                   </div>
-                  <p className="rp-end-figs">
+                  <p className="rp-end-figs" style={torn(7)}>
                     {t('house.figs', {
-                      defaultValue:
-                        '{{tonnes}} tonnes a day, 1963 to 1998. Rail at 6.2 metres. {{templates}} templates on the wall.',
+                      defaultValue: '{{tonnes}} tonnes a day, 1963 to 1998. Rail at 6.2 metres. {{templates}} templates on the wall.',
                       tonnes: nf.format(40),
                       templates: nf.format(212),
                     })}
@@ -543,28 +815,31 @@ export function HousePage() {
           </div>
 
           <div className="rp-controls">
-            <button
-              type="button"
-              className="rp-ctl"
-              onClick={() => step(-1)}
-              aria-label={t('house.prev', { defaultValue: 'Back along the rail' })}
-            >
-              <span className="rp-ctl-arrow rp-ctl-back" aria-hidden="true" />
+            <button type="button" className="rp-ctl" onClick={() => step(-1)} aria-label={t('house.prev', { defaultValue: 'Back along the rail' })}>
+              <span className="rph-btn-field" aria-hidden="true" />
+              <svg className="rp-ctl-arrow rp-ctl-back" viewBox="0 0 48 24" aria-hidden="true" focusable="false">
+                <path d={ARROW} />
+              </svg>
             </button>
-            <button
-              type="button"
-              className="rp-ctl"
-              onClick={() => step(1)}
-              aria-label={t('house.next', { defaultValue: 'Forward along the rail' })}
-            >
-              <span className="rp-ctl-arrow" aria-hidden="true" />
+            <button type="button" className="rp-ctl" onClick={() => step(1)} aria-label={t('house.next', { defaultValue: 'Forward along the rail' })}>
+              <span className="rph-btn-field" aria-hidden="true" />
+              <svg className="rp-ctl-arrow" viewBox="0 0 48 24" aria-hidden="true" focusable="false">
+                <path d={ARROW} />
+              </svg>
             </button>
           </div>
           <div className="rp-prog" aria-hidden="true">
-            <span />
+            <span>
+              <svg viewBox="0 0 1000 10" preserveAspectRatio="none" focusable="false">
+                <path d={PROG_LINE} />
+              </svg>
+            </span>
           </div>
         </div>
       </div>
     </div>
   );
 }
+
+const RANGE_TRACK = wobbleLine({ seed: 7950, x1: 4, y1: 10, x2: 396, y2: 10, amp: 5, step: 8 });
+const PROG_LINE = wobbleLine({ seed: 7960, x1: 0, y1: 5, x2: 1000, y2: 5, amp: 3.5, step: 12 });

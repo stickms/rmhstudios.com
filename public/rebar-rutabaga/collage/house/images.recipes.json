@@ -1,0 +1,980 @@
+[
+ {
+  "id": "house-saturn",
+  "source": "public/rebar-rutabaga/collage/house/saturn.jpg",
+  "width": 360,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.42,
+     0.5
+    ],
+    "aspect": "3:5",
+    "zoom": 1.6
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "contrast",
+    "amount": 0.25
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1d2a05",
+    "mid": "#ff6a13",
+    "highlight": "#fff1c9"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/saturn",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 64,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-poseidon",
+  "source": "public/rebar-rutabaga/collage/house/poseidon.jpg",
+  "width": 400,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.78,
+     0.5
+    ],
+    "aspect": "4:5",
+    "zoom": 1.5
+   },
+   {
+    "op": "resize",
+    "width": 400
+   },
+   {
+    "op": "posterize",
+    "levels": 5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#3c4a0a",
+    "highlight": "#ff8a2a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/poseidon",
+    "widths": [
+     200,
+     400
+    ],
+    "quality": {
+     "webp": 66,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-wpa",
+  "source": "public/rebar-rutabaga/collage/house/wpa.jpg",
+  "width": 360,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.36
+    ],
+    "aspect": "3:4",
+    "zoom": 1.15
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "posterize",
+    "levels": 4
+   },
+   {
+    "op": "duotone",
+    "shadow": "#0f3d3d",
+    "highlight": "#ff4fa3"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/wpa",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-bessemer",
+  "source": "public/rebar-rutabaga/collage/house/bessemer.jpg",
+  "width": 420,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.4
+    ],
+    "aspect": "4:5",
+    "zoom": 1.2
+   },
+   {
+    "op": "resize",
+    "width": 420
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   },
+   {
+    "op": "tritone",
+    "shadow": "#14051c",
+    "mid": "#ff3d7f",
+    "highlight": "#ffe14a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/bessemer",
+    "widths": [
+     210,
+     420
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-circus",
+  "source": "public/rebar-rutabaga/collage/house/circus.jpg",
+  "width": 480,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.45,
+     0.45
+    ],
+    "aspect": "4:3",
+    "zoom": 1.2
+   },
+   {
+    "op": "resize",
+    "width": 480
+   },
+   {
+    "op": "riso",
+    "paper": "#c8d63a",
+    "opacity": 0.95,
+    "seed": 5,
+    "inks": [
+     {
+      "color": "#ff5a1f",
+      "source": "luma",
+      "invert": true,
+      "lo": 0.2,
+      "hi": 0.9,
+      "screen": "halftone",
+      "cell": 6,
+      "angle": 20,
+      "offset": [
+       3,
+       1
+      ]
+     },
+     {
+      "color": "#1a3d0c",
+      "source": "luma",
+      "invert": true,
+      "lo": 0.45,
+      "hi": 1,
+      "screen": "solid",
+      "cell": 4,
+      "angle": 0,
+      "offset": [
+       0,
+       0
+      ]
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/circus",
+    "widths": [
+     240,
+     480
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-fish-market",
+  "source": "public/rebar-rutabaga/collage/house/fish-market.jpg",
+  "width": 420,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.27,
+     0.5
+    ],
+    "aspect": "4:3",
+    "zoom": 1.9
+   },
+   {
+    "op": "resize",
+    "width": 420
+   },
+   {
+    "op": "duotone",
+    "shadow": "#063a3a",
+    "highlight": "#5ff0e0"
+   },
+   {
+    "op": "grain",
+    "amount": 0.08,
+    "size": 1
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/fish-market",
+    "widths": [
+     210,
+     420
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-mariner",
+  "source": "public/rebar-rutabaga/collage/house/mariner.jpg",
+  "width": 360,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.6,
+     0.5
+    ],
+    "aspect": "1:1",
+    "zoom": 1.5
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.05,
+    "cleanup": 2,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 2,
+    "feather": 1
+   },
+   {
+    "op": "duotone",
+    "shadow": "#3a1a08",
+    "highlight": "#f2b01e"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/mariner",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-timetable",
+  "source": "public/rebar-rutabaga/collage/house/timetable.jpg",
+  "width": 420,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.42
+    ],
+    "aspect": "4:5",
+    "zoom": 1.3
+   },
+   {
+    "op": "resize",
+    "width": 420
+   },
+   {
+    "op": "tritone",
+    "shadow": "#3b1d0b",
+    "mid": "#c4501b",
+    "highlight": "#ffe7a8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/timetable",
+    "widths": [
+     210,
+     420
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-foundry-crane",
+  "source": "public/rebar-rutabaga/collage/house/foundry-crane.jpg",
+  "width": 420,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.5
+    ],
+    "aspect": "1:1",
+    "zoom": 1.15
+   },
+   {
+    "op": "resize",
+    "width": 420
+   },
+   {
+    "op": "halftone",
+    "cells": 64,
+    "ink": "#4a2412",
+    "paper": "#e3a81a",
+    "angle": 45
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/foundry-crane",
+    "widths": [
+     210,
+     420
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-zarya",
+  "source": "public/rebar-rutabaga/collage/house/zarya.jpg",
+  "width": 440,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.55,
+     0.45
+    ],
+    "aspect": "4:3",
+    "zoom": 1.25
+   },
+   {
+    "op": "resize",
+    "width": 440
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   },
+   {
+    "op": "tritone",
+    "shadow": "#2a0d52",
+    "mid": "#00a19a",
+    "highlight": "#e4ff5c"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/zarya",
+    "widths": [
+     220,
+     440
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-newsstand",
+  "source": "public/rebar-rutabaga/collage/house/newsstand.jpg",
+  "width": 400,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.38,
+     0.45
+    ],
+    "aspect": "1:1",
+    "zoom": 1.35
+   },
+   {
+    "op": "resize",
+    "width": 400
+   },
+   {
+    "op": "riso",
+    "paper": "#f2f7d0",
+    "opacity": 0.95,
+    "seed": 9,
+    "inks": [
+     {
+      "color": "#7a2fd0",
+      "source": "luma",
+      "invert": true,
+      "lo": 0.15,
+      "hi": 0.9,
+      "screen": "halftone",
+      "cell": 5,
+      "angle": 15,
+      "offset": [
+       2,
+       0
+      ]
+     },
+     {
+      "color": "#e6007e",
+      "source": "luma",
+      "invert": true,
+      "lo": 0.5,
+      "hi": 1,
+      "screen": "grain",
+      "cell": 3,
+      "angle": 60,
+      "offset": [
+       -2,
+       2
+      ]
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/newsstand",
+    "widths": [
+     200,
+     400
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-casting-floor",
+  "source": "public/rebar-rutabaga/collage/house/casting-floor.jpg",
+  "width": 380,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.55
+    ],
+    "aspect": "3:4",
+    "zoom": 1.15
+   },
+   {
+    "op": "resize",
+    "width": 380
+   },
+   {
+    "op": "posterize",
+    "levels": 5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#1e0a3c",
+    "highlight": "#2ee6c8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/casting-floor",
+    "widths": [
+     190,
+     380
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-m87",
+  "source": "public/rebar-rutabaga/collage/house/m87.jpg",
+  "width": 360,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.765,
+     0.48
+    ],
+    "aspect": "1:1",
+    "zoom": 4.4
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "contrast",
+    "amount": 0.3
+   },
+   {
+    "op": "tritone",
+    "shadow": "#0b0014",
+    "mid": "#ff1fd6",
+    "highlight": "#f5ff00"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/m87",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-ingot-mold",
+  "source": "public/rebar-rutabaga/collage/house/ingot-mold.jpg",
+  "width": 360,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.55,
+     0.55
+    ],
+    "aspect": "1:1",
+    "zoom": 1.6
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "contrast",
+    "amount": 0.3
+   },
+   {
+    "op": "tritone",
+    "shadow": "#0b0014",
+    "mid": "#39ff14",
+    "highlight": "#00f0ff"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/ingot-mold",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-memento",
+  "source": "public/rebar-rutabaga/collage/house/memento.jpg",
+  "width": 340,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.45
+    ],
+    "aspect": "3:4",
+    "zoom": 1.1
+   },
+   {
+    "op": "resize",
+    "width": 340
+   },
+   {
+    "op": "duotone",
+    "shadow": "#3d00ff",
+    "highlight": "#b8ff9e"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/memento",
+    "widths": [
+     170,
+     340
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-ingenuity",
+  "source": "public/rebar-rutabaga/collage/house/ingenuity.jpg",
+  "width": 440,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.45
+    ],
+    "aspect": "4:3",
+    "zoom": 1.1
+   },
+   {
+    "op": "resize",
+    "width": 440
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   },
+   {
+    "op": "tritone",
+    "shadow": "#0b0014",
+    "mid": "#ff1fd6",
+    "highlight": "#e8fff0"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/ingenuity",
+    "widths": [
+     220,
+     440
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-trade-card",
+  "source": "public/rebar-rutabaga/collage/house/trade-card.jpg",
+  "width": 300,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.48,
+     0.5
+    ],
+    "aspect": "3:4",
+    "zoom": 1.1
+   },
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "duotone",
+    "shadow": "#0b0014",
+    "highlight": "#00f0ff"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/trade-card",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-parrot",
+  "source": "public/rebar-rutabaga/collage/house/parrot.jpg",
+  "width": 300,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.46
+    ],
+    "aspect": "2:3",
+    "zoom": 1.05
+   },
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.05,
+    "cleanup": 2,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 2,
+    "feather": 1
+   },
+   {
+    "op": "duotone",
+    "shadow": "#002b1a",
+    "highlight": "#39ff14"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/parrot",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-kremlin-clock",
+  "source": "public/rebar-rutabaga/collage/house/kremlin-clock.jpg",
+  "width": 300,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.5
+    ],
+    "aspect": "2:3",
+    "zoom": 1.05
+   },
+   {
+    "op": "resize",
+    "width": 300
+   },
+   {
+    "op": "cutout",
+    "tolerance": 26,
+    "drift": 0.05,
+    "cleanup": 2,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 2,
+    "feather": 1
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/kremlin-clock",
+    "widths": [
+     150,
+     300
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-seashell",
+  "source": "public/rebar-rutabaga/collage/house/seashell.jpg",
+  "width": 360,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.55
+    ],
+    "aspect": "4:3",
+    "zoom": 1.4
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "contrast",
+    "amount": 0.3
+   },
+   {
+    "op": "duotone",
+    "shadow": "#3d00ff",
+    "highlight": "#f5ff00"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/seashell",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "house-moon",
+  "source": "public/rebar-rutabaga/collage/house/moon.jpg",
+  "width": 400,
+  "seed": 7,
+  "steps": [
+   {
+    "op": "crop",
+    "focus": [
+     0.5,
+     0.5
+    ],
+    "aspect": "1:1",
+    "zoom": 1.02
+   },
+   {
+    "op": "resize",
+    "width": 400
+   },
+   {
+    "op": "cutout",
+    "tolerance": 30,
+    "drift": 0.05,
+    "cleanup": 2,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 2,
+    "feather": 1
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   },
+   {
+    "op": "duotone",
+    "shadow": "#2a003f",
+    "highlight": "#c9fff2"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/house/moon",
+    "widths": [
+     200,
+     400
+    ],
+    "quality": {
+     "webp": 76,
+     "alpha": 80
+    }
+   }
+  ]
+ }
+]
