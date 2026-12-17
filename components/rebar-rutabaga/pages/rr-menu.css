@@ -654,7 +654,6 @@
   z-index: 2;
 }
 .rm-label[data-hot='true'] .rm-field {
-  outline: 0;
   filter: drop-shadow(0 0 0 var(--m-ink));
 }
 .rm-skin-mustard {

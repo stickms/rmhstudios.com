@@ -22,6 +22,7 @@
 import { Fragment, useMemo } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { stockholmNow } from '@/lib/rebar-rutabaga/hours';
 import type { TFunction } from 'i18next';
 import { JUICE_PAIRING_SEK, MENU_PRICE_SEK, WINE_PAIRING_SEK } from '@/lib/rebar-rutabaga/prices';
 import { bookableMonth, serviceDatesIn } from '@/lib/rebar-rutabaga/booking';
@@ -265,7 +266,10 @@ function Ransom({ text, as: Tag = 'span', className }: { text: string; as?: 'h1'
 }
 
 /** `YYYY-MM-DD` of `now` in Göteborg. */
-const stockholmIso = (now: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+const stockholmIso = (now: Date) => {
+  const { y, m, d } = stockholmNow(now);
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+};
 
 // ── the placed pictures, by section ───────────────────────────────────
 

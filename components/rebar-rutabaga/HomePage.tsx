@@ -33,6 +33,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import type { TFunction } from 'i18next';
 import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import { MENU_PRICE_SEK } from '@/lib/rebar-rutabaga/prices';
@@ -1213,6 +1214,7 @@ function bodyName(b: Body, t: TFunction): string {
 /** The crane rail: nine spheres hang from a trolley track, each on a cable as long as it is wide, at true size. */
 function Rail({ register }: { register: Register }) {
   const { t } = useTranslation('c-rebar-rutabaga');
+  const fmt = useLocaleFormat();
   const [at, setAt] = useState(3);
   const beamTop = useMemo(() => wobbleLine({ seed: 71, x1: 0, y1: 6, x2: 1000, y2: 6, amp: 2.4, step: 8 }), []);
   const beamBottom = useMemo(() => wobbleLine({ seed: 72, x1: 0, y1: 18, x2: 1000, y2: 18, amp: 2, step: 8 }), []);
@@ -1355,7 +1357,7 @@ function Rail({ register }: { register: Register }) {
                       {bodyName(cousin.body, t)}
                       <span className="ix-cousin-km">
                         {' '}
-                        <bdi>{t('home.max.km', { defaultValue: '{{km}} km', km: Math.round(BODY_KM[cousin.body]).toLocaleString('en') })}</bdi>
+                        <bdi>{t('home.max.km', { defaultValue: '{{km}} km', km: fmt.number(Math.round(BODY_KM[cousin.body])) })}</bdi>
                       </span>
                     </p>
                     <p className="ix-cousin-line">{cousinLine(c.id, t)}</p>
