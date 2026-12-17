@@ -95,6 +95,7 @@ function Pic({
           alt=""
           loading={eager ? 'eager' : 'lazy'}
           decoding="async"
+          suppressHydrationWarning
           style={mask ? { clipPath: mask } : undefined}
         />
       </span>

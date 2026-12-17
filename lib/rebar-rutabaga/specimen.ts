@@ -165,7 +165,7 @@ export function lumpPath(cx: number, cy: number, r: number, seed: number, n = 9,
 
 /** Many discs as one path of lumps, each its own seed. `scale` maps the disc's units to px. */
 export function lumpsPath(discs: readonly Disc[], scale: number, seed: number, minR = 0): string {
-  return discs.map(([x, y, r], i) => lumpPath(x * scale, y * scale, Math.max(minR, r * scale), seed + i * 7919, r * scale > 6 ? 11 : 7)).join('');
+  return discs.map(([x, y, r], i) => lumpPath(x * scale, y * scale, Math.max(minR, r * scale), seed + i * 7919, r * scale > 6 ? 11 : 7, r * scale > 6 ? 0.24 : 0.4)).join('');
 }
 
 /**
@@ -210,7 +210,7 @@ export function lobedPath(seed: number, cx: number, cy: number, r: number, t = 0
 export function tubePath(seed: number, w: number, h: number, steps = 48): string {
   const rng = mulberry32(seed ^ 0x7ab3);
   const ph = [rng() * 6.28, rng() * 6.28, rng() * 6.28, rng() * 6.28];
-  const wall = (u: number, s: number) => (w / 2) * (1 + 0.22 * Math.sin(u * 9 + ph[s]!) + 0.12 * Math.sin(u * 23 + ph[s + 2]!));
+  const wall = (u: number, s: number) => (w / 2) * (1 + 0.34 * Math.sin(u * 9 + ph[s]!) + 0.18 * Math.sin(u * 23 + ph[s + 2]!));
   const pts: [number, number][] = [];
   for (let i = 0; i <= steps; i++) pts.push([-wall(i / steps, 0), (i / steps) * h]);
   for (let i = steps; i >= 0; i--) pts.push([wall(i / steps, 1), (i / steps) * h]);

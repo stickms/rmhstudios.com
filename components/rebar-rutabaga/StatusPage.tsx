@@ -72,10 +72,10 @@ const FLIP_UP = { l: 'rotate(-22)', r: 'rotate(22)' } as const;
 
 /** The guide rails and the starburst of lanes, every one a wobbling stroke. */
 const RAILS = [
-  wobbleLine({ seed: 2301, x1: 30, y1: 470, x2: 300, y2: 590, amp: 6 }),
-  wobbleLine({ seed: 2302, x1: 970, y1: 470, x2: 700, y2: 590, amp: 6 }),
-  wobbleLine({ seed: 2303, x1: 60, y1: 40, x2: 40, y2: 460, amp: 10 }),
-  wobbleLine({ seed: 2304, x1: 940, y1: 40, x2: 960, y2: 460, amp: 10 }),
+  wobbleLine({ seed: 2301, x1: 30, y1: 470, x2: 300, y2: 590, amp: 24 }),
+  wobbleLine({ seed: 2302, x1: 970, y1: 470, x2: 700, y2: 590, amp: 24 }),
+  wobbleLine({ seed: 2303, x1: 60, y1: 40, x2: 40, y2: 460, amp: 30 }),
+  wobbleLine({ seed: 2304, x1: 940, y1: 40, x2: 960, y2: 460, amp: 30 }),
 ].join('');
 const LANES = Array.from({ length: 11 }, (_, i) => {
   const a = (i / 11) * Math.PI * 2 + 0.2;
@@ -85,7 +85,7 @@ const LANES = Array.from({ length: 11 }, (_, i) => {
     y1: 270 + Math.sin(a) * 40,
     x2: 500 + Math.cos(a) * (150 + (i % 3) * 40),
     y2: 270 + Math.sin(a) * (110 + (i % 4) * 30),
-    amp: 5,
+    amp: 14,
   });
 }).join('');
 
@@ -104,7 +104,7 @@ const BACKBOARD = blobPath({
 const REST = { x: 380, y: 545 } as const;
 
 const pearlPath = (t: number) =>
-  blobPath({ seed: 2601, cx: 0, cy: 0, r: PEARL_R, roughness: 0.16, spikes: 0.05, points: 96, t });
+  blobPath({ seed: 2601, cx: 0, cy: 0, r: PEARL_R, roughness: 0.3, spikes: 0.09, points: 96, t });
 const PEARL_STILL = pearlPath(0);
 const PEARL_SHINE = blobPath({ seed: 2602, cx: -5, cy: -6, r: 5, roughness: 0.2, spikes: 0.04, points: 96 });
 
@@ -165,6 +165,7 @@ function Cut({
         alt=""
         loading={eager ? undefined : 'lazy'}
         decoding="async"
+        suppressHydrationWarning
       />
     </span>
   );

@@ -28,11 +28,11 @@ const PIC = '/rebar-rutabaga/collage/chrome';
 
 /* ── the mark ──────────────────────────────────────────────────────────── */
 
-const MARK_BAR = wobbleLine({ seed: 3, x1: 0, y1: 11.25, x2: 48, y2: 11.25, amp: 0.7, step: 2 });
+const MARK_BAR = wobbleLine({ seed: 3, x1: 0, y1: 11.25, x2: 48, y2: 11.25, amp: 1.8, step: 2 });
 const MARK_RIBS = Array.from({ length: 8 }, (_, i) =>
-  wobbleLine({ seed: 11 + i, x1: 1 + i * 6, y1: 13.5, x2: 4 + i * 6, y2: 9.5, amp: 0.3 }),
+  wobbleLine({ seed: 11 + i, x1: 1 + i * 6, y1: 13.5, x2: 4 + i * 6, y2: 9.5, amp: 0.6 }),
 ).join('');
-const MARK_PEARL = blobPath({ seed: 9, cx: 0, cy: 6, r: 4.5, roughness: 0.12, spikes: 0.03, points: 96 });
+const MARK_PEARL = blobPath({ seed: 9, cx: 0, cy: 6, r: 4.5, roughness: 0.28, spikes: 0.08, points: 96 });
 
 /** The mark: a wandering bar with uneven ribs, and a lumpy pearl resting on it. */
 export function Mark({ className = '', pearlX = 30 }: { className?: string; pearlX?: number }) {
@@ -319,6 +319,8 @@ function Cutout({
         alt=""
         loading={eager ? undefined : 'lazy'}
         decoding="async"
+        // The site's media-reveal script marks each image data-loaded before hydration (lib/media-reveal.ts).
+        suppressHydrationWarning
       />
     </span>
   );

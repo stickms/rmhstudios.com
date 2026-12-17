@@ -92,7 +92,7 @@ function BathDial({ sec, seed }: { sec: number; seed: number }) {
   const box = useRef<HTMLDivElement>(null);
   const arc = useRef<SVGPathElement>(null);
   const label = useRef<HTMLSpanElement>(null);
-  const shape = useMemo(() => ({ ring: blobPath({ seed, cx: 60, cy: 60, r: 50, points: 130, roughness: 0.08, spikes: 0.02 }), core: blobPath({ seed: seed + 1, cx: 60, cy: 60, r: 38, points: 110, roughness: 0.16, spikes: 0.03 }) }), [seed]);
+  const shape = useMemo(() => ({ ring: blobPath({ seed, cx: 60, cy: 60, r: 50, points: 130, roughness: 0.24, spikes: 0.06 }), core: blobPath({ seed: seed + 1, cx: 60, cy: 60, r: 36, points: 110, roughness: 0.3, spikes: 0.06 }) }), [seed]);
   useEffect(() => {
     const el = box.current;
     const ring = arc.current;
@@ -182,6 +182,7 @@ function WorldImg({ id, p, seed, eager, className, style }: { id: CourseId; p: W
       aria-hidden="true"
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
+      suppressHydrationWarning
       style={{ ...style, ...(mask ? { clipPath: mask } : null) }}
     />
   );
@@ -545,6 +546,7 @@ export function CoursePage({ id }: { id: CourseId }) {
                   alt={notes.alt}
                   loading="lazy"
                   decoding="async"
+                  suppressHydrationWarning
                   style={field.museum.cut ? undefined : { clipPath: polygonCss({ seed: seed + 67, points: 130, roughness: 0.09, spikes: 0.02 }) }}
                 />
               </a>
