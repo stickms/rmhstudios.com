@@ -1,58 +1,410 @@
 /* ==========================================================================
-   /rebar-rutabaga/menu: a calibration plate laid on steel. The site scheme, with the plate and the ledger on one card.
-   Steel page, lilac-white card (card ink 15.13:1, deep violet 7.99:1, card rule 3.38:1).
-   Display: Besley 400 numerals and 500 sentence-case heads; ticks, table and legend are DM Mono.
+   /rebar-rutabaga/menu, maximalist (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md, "Menu").
+   A seed catalogue crashes into a chemistry lab, an apothecary's shelf, a mineral cabinet, the deep sea and orbit.
+
+   Palette (menu-palette.ts; every text pair measured there, 4.5:1 or more): turquoise #14b8b0, mustard #f0b41c,
+   magenta #c8106a, moss #4a6612, tangerine #ff6a13, lime #c6e04a, with aubergine ink #1d0a22, cream #fff4d4,
+   plum #3d0a33 and teal #073f45. Text always sits on a flat torn field (`.rm-field`), never on a picture.
+
+   Faces: Shrikhand (title and section heads), Major Mono Display (kickers and specimen numbers), Bodoni Moda (the
+   giant nine, course names, the price). Each display stack ends in Alegreya, which carries every word a reader must
+   parse: body, prices, times, the table, the plate's numbers.
+
+   Shapes: no straight rule, no rounded box, no circle. Fields are torn polygons (inline clip-paths from organic.ts),
+   pictures are cut-outs or blob-masked, underlines are a hand-drawn mask.
+
+   Motion, all gated off under Still (html[data-jelly-motion='still']) and the scroll part under @supports:
+   at rest jars bob, radiolaria turn, insects crawl, bubbles rise, the binomial strip crawls, colour slabs drift;
+   on scroll the title's words break away, pictures ride four parallax depths, labels peel in, ledger rows slide in
+   from alternating sides, the plate's ground swings. Cost: transforms and opacity only (compositor), plus the plate's
+   boil (Plate.tsx) and the board's lean (MenuPage.tsx). The lite tier keeps the parallax and the bob only.
    ========================================================================== */
 
 .rp-p-menu {
+  --m-turq: #14b8b0;
+  --m-mustard: #f0b41c;
+  --m-magenta: #c8106a;
+  --m-moss: #4a6612;
+  --m-tang: #ff6a13;
+  --m-lime: #c6e04a;
+  --m-ink: #1d0a22;
+  --m-cream: #fff4d4;
+  --m-plum: #3d0a33;
+  --m-teal: #073f45;
+  --m-plate-in: #fff4d4;
+
+  --m-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
+  --m-shrik: 'Shrikhand', var(--m-body);
+  --m-mono: 'Major Mono Display', var(--m-body);
+  --m-bodoni: 'Bodoni Moda', var(--m-body);
+
+  --p-bg: var(--m-moss);
+  --p-ink: var(--m-cream);
+  --p-muted: var(--m-cream);
+  --p-accent: var(--m-mustard);
+  --p-focus: var(--m-cream);
+  --p-display: var(--m-shrik);
+  --p-body: var(--m-body);
+  --p-mono: var(--m-mono);
+  --p-gutter: clamp(14px, 3.4vw, 48px);
+  --f: var(--m-cream);
+
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
+  background: var(--m-moss);
+  color: var(--m-cream);
+  font-family: var(--m-body);
   font-size: 18px;
-}
-/* The signature disc is deep violet on the card; the label "The one on the sign" travels with it. */
-.rp-p-menu .rp-sheet {
-  --p-fill: var(--rr-card-violet);
-  margin: 0 clamp(12px, 3.75vw, 48px) clamp(12px, 3.75vw, 48px);
+  line-height: 1.5;
 }
 
-.rp-menu-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: end;
-  gap: clamp(16px, 4vw, 56px);
-  padding: clamp(24px, 4vw, 48px) var(--p-gutter) clamp(28px, 4vw, 48px);
-  max-inline-size: 1500px;
-  margin-inline: auto;
+/* every focusable thing: a 2px ring with a cream halo, readable on every field of the palette */
+.rp-p-menu :focus-visible {
+  outline: 2px solid var(--m-ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--m-cream);
 }
-.rp-menu-head > .rp-rule {
-  grid-column: 1 / -1;
-  margin-block-end: clamp(12px, 2vw, 28px);
+.rp-p-menu a {
+  color: inherit;
 }
-.rp-big-nine {
-  font-family: var(--p-display);
-  font-weight: 400;
-  font-size: clamp(120px, 14vw, 200px);
-  line-height: 0.74;
-  letter-spacing: -0.03em;
-  color: var(--p-ink);
+
+/* ── shared pieces ──────────────────────────────────────────────────── */
+
+/* A flat torn field behind a block of text: the block is `position: relative; isolation: isolate` and the field is
+   its first child, so links and focus rings inside are never clipped. */
+.rp-p-menu .rm-field {
+  position: absolute;
+  inset: -0.35em -0.6em;
+  z-index: -1;
+  background: var(--f);
+  pointer-events: none;
 }
-.rp-menu-title {
+
+.rm-slab {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.rm-collage {
+  display: contents;
+}
+.rm-pic {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  pointer-events: none;
+}
+.rm-pic-drift {
+  display: block;
+}
+.rm-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+/* only a cut-out casts the offset shadow: on a blob-masked picture the clip-path would cut it off anyway */
+.rm-pic-cut img {
+  filter: drop-shadow(5px 7px 0 rgb(29 10 34 / 0.45));
+}
+.rm-cap {
+  position: relative;
+  z-index: 2;
+  inline-size: fit-content;
+  max-inline-size: 26ch;
+  margin-block-start: -6px;
+  margin-inline-start: 10%;
+  padding: 5px 12px 6px;
+  background: var(--m-cream);
+  color: var(--m-ink);
+  clip-path: var(--rm-tear);
+  font-family: var(--m-body);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.25;
+  rotate: -2deg;
+}
+.rm-p-crystal .rm-cap,
+.rm-p-quartz .rm-cap,
+.rm-p-cabbage .rm-cap,
+.rm-p-coal .rm-cap,
+.rm-p-maule .rm-cap,
+.rm-p-jargreen .rm-cap {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+  inline-size: max-content;
   max-inline-size: 18ch;
-  margin-block: 10px 14px;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: clamp(32px, 4.8vw, 64px);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  translate: -30% 0;
 }
-.rp-menu-lede {
-  max-inline-size: 60ch;
+.rm-pic:nth-of-type(3n + 1) .rm-cap {
+  background: var(--m-mustard);
+  rotate: 2.5deg;
+}
+.rm-pic:nth-of-type(3n + 2) .rm-cap {
+  background: var(--m-lime);
+  rotate: -3.5deg;
 }
 
-/* ── the plate ──────────────────────────────────────────────────────── */
+/* a hand-drawn underline: a wobbling stroke as a mask, painted in the text's own colour */
+.rm-ul,
+.rm-label-name a,
+.rp-t-name a {
+  position: relative;
+}
+.rm-label-name a::after,
+.rp-t-name a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -3px;
+  block-size: 7px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20200%208'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M0%203.2L4%205.4L8%204.8L12%204.6L16%204.8L20%203.6L24%202.7L28%203.2L32%203.7L36%204.1L40%205.1L44%205.4L48%205.5L52%204.0L56%203.4L60%203.3L64%203.1L68%202.5L72%204.3L76%204.8L80%205.9L84%205.5L88%203.8L92%203.6L96%203.6L100%203.1L104%203.5L108%204.2L112%205.5L116%205.8L120%204.8L124%204.1L128%204.1L132%202.7L136%202.3L140%203.0L144%204.0L148%204.5L152%205.9L156%205.1L160%204.7L164%204.1L168%202.2L172%202.5L176%203.4L180%204.1L184%204.7L188%204.7L192%205.6L196%203.6L200%203.3'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E")
+    no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+
+.rm-kicker {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 4px 10px;
+  font-family: var(--m-mono);
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+}
+.rm-h2 {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  margin: 0;
+  padding: 6px 14px 10px;
+  font-family: var(--m-shrik);
+  font-weight: 400;
+  font-size: clamp(30px, 4.6vw, 64px);
+  line-height: 1.02;
+  letter-spacing: 0;
+}
+.rm-h2 > span,
+.rm-kicker > span,
+.rm-lede > span,
+.rm-head-note > span,
+.rm-close-line > span {
+  position: relative;
+}
+
+/* ── the head ───────────────────────────────────────────────────────── */
+
+.rm-head {
+  position: relative;
+  min-block-size: max(780px, 100svh);
+  padding: clamp(24px, 4vw, 56px) var(--p-gutter) 150px;
+}
+.rm-slab-head-a {
+  inset: -8% 40% 35% -12%;
+  background: var(--m-magenta);
+}
+.rm-slab-head-b {
+  inset: 30% -10% 10% 48%;
+  background: var(--m-turq);
+}
+.rm-slab-head-c {
+  inset: 55% 30% -6% 12%;
+  background: var(--m-tang);
+}
+.rm-nine {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: -0.08em;
+  inset-inline-start: 0.6vw;
+  margin: 0;
+  font-family: var(--m-bodoni);
+  font-weight: 900;
+  font-style: italic;
+  font-size: clamp(200px, 31vw, 470px);
+  line-height: 1;
+  color: var(--m-mustard);
+  text-shadow:
+    9px 9px 0 var(--m-plum),
+    -7px 5px 0 var(--m-turq);
+  pointer-events: none;
+}
+.rm-title-block {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+  margin-inline-start: clamp(120px, 21vw, 300px);
+  max-inline-size: min(64vw, 900px);
+  padding-block-start: clamp(30px, 6vw, 90px);
+}
+.rm-kick-head {
+  --f: var(--m-plum);
+  color: var(--m-mustard);
+  rotate: -3deg;
+}
+.rm-title {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding: 0.18em 0.32em 0.26em;
+  --f: var(--m-mustard);
+  color: var(--m-ink);
+  font-family: var(--m-shrik);
+  font-weight: 400;
+  font-size: clamp(44px, 7.2vw, 108px);
+  line-height: 1.02;
+  letter-spacing: 0;
+  rotate: -1.5deg;
+}
+.rm-title-words {
+  position: relative;
+}
+.rm-word {
+  display: inline-block;
+  white-space: pre;
+}
+.rm-lede {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 52ch;
+  margin-inline-start: 6%;
+  padding: 14px 18px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  font-size: 20px;
+  line-height: 1.5;
+  rotate: 1deg;
+}
+.rm-head-note {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 44ch;
+  margin-inline-start: 22%;
+  padding: 10px 16px;
+  --f: var(--m-turq);
+  color: var(--m-ink);
+  font-size: 16px;
+  font-style: italic;
+  rotate: -2deg;
+}
+.rm-crawl {
+  position: absolute;
+  z-index: 4;
+  inset-inline: -2vw;
+  inset-block-end: 40px;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: 10px;
+  --f: var(--m-magenta);
+  color: var(--m-cream);
+  rotate: -2.2deg;
+}
+.rm-crawl .rm-field {
+  inset: 0;
+}
+.rm-crawl-track {
+  position: relative;
+  display: flex;
+  inline-size: max-content;
+  font-size: 19px;
+  white-space: nowrap;
+}
+.rm-crawl-run {
+  padding-inline-end: 1em;
+}
+.rm-crawl-item b {
+  color: var(--m-mustard);
+  font-weight: 400;
+}
+
+.rm-p-maule {
+  inset-block-start: 2vw;
+  inset-inline-end: 1.5vw;
+  inline-size: clamp(150px, 20vw, 280px);
+  rotate: 7deg;
+}
+.rm-p-iss {
+  inset-block-start: clamp(260px, 30vw, 430px);
+  inset-inline-start: 1vw;
+  inline-size: clamp(130px, 17vw, 240px);
+  rotate: -6deg;
+}
+.rm-p-jardeer {
+  inset-block-end: 120px;
+  inset-inline-start: 13vw;
+  inline-size: clamp(110px, 14vw, 210px);
+}
+.rm-p-crystal {
+  inset-block-start: clamp(200px, 24vw, 330px);
+  inset-inline-end: 3vw;
+  inline-size: clamp(70px, 8vw, 120px);
+}
+.rm-p-insects {
+  inset-block-end: 130px;
+  inset-inline-end: 1vw;
+  inline-size: clamp(220px, 32vw, 460px);
+}
+/* above the title block (z 3), whose box reaches under their captions */
+.rm-p-crystal,
+.rm-p-cloud {
+  z-index: 4;
+}
+.rm-p-cloud {
+  inset-block-start: clamp(330px, 36vw, 520px);
+  inset-inline-end: 20vw;
+  inline-size: clamp(90px, 11vw, 160px);
+  rotate: 12deg;
+}
+
+/* ── the plate on its turquoise sheet ───────────────────────────────── */
+
+.rm-plate-zone {
+  position: relative;
+  padding: 40px var(--p-gutter) 90px;
+}
+.rm-slab-plate-swing {
+  inset: -4% 4% -6% -8%;
+  background: var(--m-plum);
+}
+.rm-sheet {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  max-inline-size: 1040px;
+  margin-inline: auto;
+  --f: var(--m-turq);
+  color: var(--m-ink);
+  rotate: -0.6deg;
+}
+.rm-sheet > .rm-field {
+  inset: -14px -18px;
+}
+.rm-p-spum {
+  inset-block-start: -60px;
+  inset-inline-start: -2vw;
+  inline-size: clamp(160px, 22vw, 330px);
+}
+.rm-p-lavgas {
+  inset-block-start: -150px;
+  inset-inline-end: 4vw;
+  inline-size: clamp(240px, 34vw, 480px);
+  z-index: 2;
+}
+.rm-p-geode {
+  inset-block-end: -20px;
+  inset-inline-end: -1vw;
+  inline-size: clamp(150px, 18vw, 260px);
+  rotate: -9deg;
+}
 
 .rp-plate {
   margin: 0;
-  padding-block: 20px 8px;
-  border-block-end: 1px solid var(--p-rule);
+  padding-block: 18px 10px;
 }
 .rp-plate-head {
   display: flex;
@@ -60,42 +412,62 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px 24px;
-  padding-inline: var(--p-gutter);
+  padding-inline: 22px;
+}
+.rp-plate .rp-kicker {
+  margin: 0;
+  font-family: var(--m-mono);
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--m-ink);
 }
 .rp-sort {
   display: flex;
   flex-wrap: wrap;
-  border: 1px solid var(--p-ink);
+  gap: 8px;
 }
 .rp-sort-btn {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-block-size: 44px;
-  padding-inline: 16px;
+  min-block-size: 46px;
+  padding-inline: 18px;
   border: 0;
   background: transparent;
-  color: var(--p-ink);
-  font-family: var(--p-mono);
-  font-size: 13px;
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-size: 16px;
+  font-weight: 700;
   cursor: pointer;
 }
-.rp-sort-btn + .rp-sort-btn {
-  border-inline-start: 1px solid var(--p-ink);
+.rp-sort-patch {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--m-cream);
+  transition: background-color 160ms ease-out;
+}
+.rp-sort-btn:hover .rp-sort-patch {
+  background: var(--m-lime);
 }
 .rp-sort-btn[aria-pressed='true'] {
-  background: var(--p-accent);
-  color: var(--rr-card);
+  color: var(--m-mustard);
+}
+.rp-sort-btn[aria-pressed='true'] .rp-sort-patch {
+  background: var(--m-plum);
 }
 .rp-sort-mark {
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .rp-plate-scroll {
   direction: ltr;
   overflow-x: auto;
   overflow-y: hidden;
-  padding-inline: var(--p-gutter);
+  padding-inline: 22px;
   margin-block-start: 8px;
 }
 .rp-plate-clip {
@@ -115,12 +487,17 @@
   display: block;
   inline-size: 928px;
   max-inline-size: none;
-  color: var(--p-ink);
-  font-family: var(--p-mono);
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   overflow: visible;
 }
 .rp-disc {
   cursor: pointer;
+}
+.rp-disc:focus-visible {
+  box-shadow: none;
 }
 .rp-disc-g {
   transition: transform 500ms cubic-bezier(0.65, 0, 0.35, 1);
@@ -133,16 +510,8 @@
 .rp-disc:focus-visible .rp-disc-ring {
   opacity: 1;
 }
-.rp-disc:focus-visible {
-  outline: none;
-}
-.rp-disc:focus-visible .rp-disc-ring {
-  stroke: var(--rr-card-violet);
-  stroke-width: 2;
-  stroke-dasharray: none;
-}
 .rp-disc-no {
-  fill: var(--p-ink);
+  fill: var(--m-ink);
 }
 
 .rp-vernier {
@@ -150,25 +519,27 @@
   grid-template-columns: auto minmax(160px, 320px) 1fr;
   align-items: center;
   gap: 8px 20px;
-  padding: 12px var(--p-gutter) 8px;
-  font-family: var(--p-mono);
-  font-size: 13px;
+  padding: 12px 22px 8px;
+  font-size: 16px;
+  font-weight: 700;
 }
 .rp-vernier input[type='range'] {
   min-block-size: 44px;
-  accent-color: var(--p-accent);
+  accent-color: var(--m-plum);
 }
 .rp-vernier-out {
   min-block-size: 2.8em;
-  color: var(--p-ink);
+  margin: 0;
+  font-weight: 400;
 }
 .rp-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
-  padding: 8px var(--p-gutter) 16px;
-  font-family: var(--p-mono);
-  font-size: 12px;
+  gap: 6px 26px;
+  margin: 0;
+  padding: 8px 22px 16px;
+  list-style: none;
+  font-size: 15px;
 }
 .rp-legend li {
   display: inline-flex;
@@ -176,177 +547,1219 @@
   gap: 8px;
 }
 
-/* ── ledger ─────────────────────────────────────────────────────────── */
+/* ── specimen labels and the glossary ───────────────────────────────── */
 
-.rp-ledger,
-.rp-bath,
-.rp-cost {
-  padding: clamp(32px, 5vw, 72px) var(--p-gutter);
+.rm-labels {
+  position: relative;
+  padding: 60px var(--p-gutter) 40px;
 }
-.rp-ledger {
-  padding-block-end: clamp(40px, 6vw, 88px);
+.rm-slab-labels-a {
+  inset: 2% -4% 52% 30%;
+  background: var(--m-teal);
 }
-.rp-table {
-  inline-size: 100%;
+.rm-slab-labels-b {
+  inset: 58% 46% -7% -10%;
+  background: var(--m-magenta);
+}
+.rm-slab-labels-c {
+  inset: 30% -6% 22% 58%;
+  background: var(--m-mustard);
+}
+.rm-slab-labels-d {
+  inset: 40% 30% 30% 2%;
+  background: var(--m-plum);
+}
+.rm-slab-labels-e {
+  inset: 70% -4% -6% 52%;
+  background: var(--m-turq);
+}
+/* the glossary's terms crawl on a torn band across the board, under the tags */
+.rm-band {
+  position: absolute;
+  z-index: 1;
+  inset-inline: -4vw;
+  inset-block-start: 47%;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: 12px;
+  --f: var(--m-tang);
+  color: var(--m-ink);
+  rotate: 7deg;
+  font-family: var(--m-shrik);
+  font-size: 34px;
+  line-height: 1.1;
+}
+.rm-band .rm-field {
+  inset: 0;
+}
+.rm-band .rm-crawl-item b {
+  color: var(--m-plum);
+  font-weight: 400;
+}
+.rm-labels-head {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 18px 40px;
+  margin-block-end: 36px;
+  margin-inline-start: 8vw;
+  max-inline-size: 70vw;
+}
+.rm-labels-head .rm-h2 {
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  rotate: 2deg;
+}
+.rm-labels-lede {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 46ch;
+  padding: 10px 16px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  rotate: -1.4deg;
+}
+.rm-labels-lede > span {
+  position: relative;
+}
+.rm-board-wrap {
+  position: relative;
+  z-index: 3;
+}
+.rm-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 0 12px;
+  will-change: transform;
+}
+.rm-label {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  align-self: start;
+  padding: 20px 20px 22px;
+  color: var(--m-ink);
+  rotate: var(--tilt, 0deg);
+  font-size: 16px;
+  line-height: 1.42;
+}
+/* nine tags pinned at odd places and widths: they overlap at their margins, never over each other's words */
+.rm-label:nth-child(1) {
+  --tilt: -4deg;
+  grid-area: 1 / 1 / 2 / 5;
+}
+.rm-label:nth-child(2) {
+  --tilt: 5deg;
+  grid-area: 1 / 5 / 2 / 8;
+  z-index: 3;
+  translate: -22px 0;
+  margin-block-start: 130px;
+}
+.rm-label:nth-child(3) {
+  --tilt: -2deg;
+  grid-area: 1 / 8 / 2 / 13;
+  translate: -20px 0;
+  margin-block-start: -24px;
+  padding-inline-end: 132px;
+}
+.rm-label:nth-child(4) {
+  --tilt: 3deg;
+  grid-area: 2 / 1 / 3 / 4;
+  translate: 10px 0;
+  margin-block-start: -70px;
+}
+.rm-label:nth-child(5) {
+  --tilt: -5deg;
+  grid-area: 2 / 10 / 3 / 13;
+  translate: 8px 0;
+  margin-block-start: -60px;
+}
+.rm-label:nth-child(6) {
+  --tilt: 2deg;
+  grid-area: 3 / 1 / 4 / 5;
+  translate: 30px 0;
+  margin-block-start: -20px;
+}
+.rm-label:nth-child(7) {
+  --tilt: -3deg;
+  grid-area: 3 / 5 / 4 / 9;
+  translate: 10px 0;
+  margin-block-start: 90px;
+  z-index: 3;
+}
+.rm-label:nth-child(8) {
+  --tilt: 4deg;
+  grid-area: 3 / 9 / 4 / 13;
+  translate: -6px 0;
+  margin-block-start: -10px;
+  padding-inline-start: 118px;
+}
+.rm-label:nth-child(9) {
+  --tilt: -2deg;
+  grid-area: 4 / 4 / 5 / 9;
+  z-index: 4;
+  translate: 0 0;
   margin-block-start: 16px;
-  border-collapse: collapse;
-  font-family: var(--p-mono);
+}
+.rm-board > .rm-gloss {
+  grid-area: 2 / 4 / 3 / 10;
+  z-index: 1;
+  margin-block: 40px 30px;
+  margin-inline: 14px;
+  column-count: 2;
+  column-gap: 30px;
+}
+.rm-board > .rm-gloss .rm-gloss-h {
+  column-span: all;
+}
+.rm-board > .rm-gloss dl > div {
+  break-inside: avoid;
+}
+.rm-note {
+  position: relative;
+  z-index: 2;
+  isolation: isolate;
+  align-self: start;
+  margin: 0;
+  padding: 12px 16px;
+  font-family: var(--m-mono);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.rm-note .rm-field {
+  inset: 0;
+}
+.rm-note > span {
+  position: relative;
+}
+.rm-note-true {
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  grid-area: 4 / 1 / 5 / 4;
+  margin-block-start: 60px;
+  rotate: 4deg;
+}
+.rm-note-order {
+  --f: var(--m-plum);
+  color: var(--m-mustard);
+  grid-area: 2 / 10 / 3 / 13;
+  align-self: end;
+  margin-block-end: 60px;
+  margin-inline: 10px -10px;
+  rotate: -6deg;
+}
+/* a strip of tape on each tag, torn, at its own angle */
+.rm-label::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -17px;
+  inset-inline-start: calc(30% + var(--k) * 4%);
+  inline-size: 74px;
+  block-size: 22px;
+  background: rgb(255 244 212 / 0.72);
+  clip-path: polygon(0 12%, 9% 0, 18% 14%, 30% 2%, 44% 10%, 58% 0, 70% 12%, 84% 3%, 100% 10%, 96% 30%, 100% 52%, 95% 74%, 100% 92%, 86% 100%, 72% 88%, 57% 100%, 43% 90%, 29% 100%, 15% 87%, 0 96%, 4% 72%, 0 50%, 5% 30%);
+  rotate: calc(var(--tilt) * -3);
+  pointer-events: none;
+}
+.rm-label .rm-field {
+  inset: 0;
+}
+.rm-label[data-hot='true'] {
+  z-index: 2;
+}
+.rm-label[data-hot='true'] .rm-field {
+  outline: 0;
+  filter: drop-shadow(0 0 0 var(--m-ink));
+}
+.rm-skin-mustard {
+  --f: var(--m-mustard);
+}
+.rm-skin-turq {
+  --f: var(--m-turq);
+}
+.rm-skin-magenta {
+  --f: var(--m-magenta);
+  color: var(--m-cream);
+}
+.rm-skin-tang {
+  --f: var(--m-tang);
+}
+.rm-skin-lime {
+  --f: var(--m-lime);
+}
+.rm-skin-cream {
+  --f: var(--m-cream);
+}
+.rm-skin-moss {
+  --f: var(--m-teal);
+  color: var(--m-cream);
+}
+.rm-label-no {
+  margin: 0 0 4px;
+  font-family: var(--m-mono);
   font-size: 13px;
-  line-height: 1.4;
+  line-height: 1.3;
+}
+.rm-label-name {
+  margin: 0 0 10px;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 25px;
+  line-height: 1.1;
+}
+.rm-label-name a {
+  display: inline-block;
+  min-block-size: 44px;
+  padding-block: 6px;
+}
+.rm-latin {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.rm-latin li {
+  margin-block: 2px;
+}
+.rm-latin i {
+  font-weight: 700;
+}
+.rm-label-facts {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.rm-label-facts dt {
+  font-family: var(--m-mono);
+  font-size: 13px;
+}
+.rm-label-facts dd {
+  margin: 0;
+}
+.rm-size dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.rm-size dd > span {
+  flex: 1 1 14ch;
+}
+.rm-truesize {
+  flex: none;
+  color: currentColor;
+}
+.rm-bathline {
+  display: block;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.rp-table th,
-.rp-table td {
-  padding: 12px 14px 12px 0;
-  border-block-end: 1px solid var(--p-ink);
+
+.rm-gloss {
+  position: relative;
+  isolation: isolate;
+  padding: 22px 22px 26px;
+  --f: var(--m-plum);
+  color: var(--m-cream);
+  rotate: 1.2deg;
+  font-size: 15px;
+  line-height: 1.42;
+}
+.rm-gloss .rm-field {
+  inset: 0;
+}
+.rm-gloss-h {
+  margin: 0 0 12px;
+  font-family: var(--m-shrik);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.05;
+  color: var(--m-mustard);
+}
+.rm-gloss dl {
+  margin: 0;
+}
+.rm-gloss dl > div {
+  margin-block-end: 12px;
+}
+.rm-gloss dt {
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--m-mustard);
+}
+.rm-gloss dd {
+  margin: 0;
+}
+
+.rm-p-jargreen {
+  inset-block-start: 10px;
+  inset-inline-end: 2vw;
+  inline-size: clamp(90px, 12vw, 180px);
+  z-index: 4;
+}
+.rm-p-burpee {
+  inset-block-start: -40px;
+  inset-inline-start: -1vw;
+  inline-size: clamp(120px, 15vw, 220px);
+  rotate: -8deg;
+}
+.rm-p-burpeead {
+  inset-block-end: -40px;
+  inset-inline-start: 6vw;
+  inline-size: clamp(220px, 26vw, 380px);
+  rotate: -9deg;
+  z-index: 2;
+}
+/* pictures pinned on the board itself, each to a grid cell: they cross a tag's edge only into a margin that tag keeps
+   clear of words for them */
+.rm-board .rm-pic .rm-cap {
+  inline-size: max-content;
+  max-inline-size: 20ch;
+  font-size: 12px;
+}
+.rm-p-flask {
+  grid-area: 1 / 8 / 2 / 13;
+  inset-block-start: 40px;
+  inset-inline-end: -4px;
+  inline-size: clamp(80px, 8vw, 108px);
+  z-index: 4;
+  rotate: 8deg;
+}
+.rm-p-flask .rm-cap,
+.rm-p-seedcorn .rm-cap {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  margin: 0;
+}
+.rm-p-orc {
+  grid-area: 1 / 1 / 2 / 5;
+  inset-block-end: 96px;
+  inset-inline-start: 6%;
+  inline-size: clamp(110px, 13vw, 170px);
+  z-index: 4;
+  rotate: -6deg;
+}
+.rm-p-orc .rm-cap {
+  position: absolute;
+  inset-block-start: 30%;
+  inset-inline-start: 100%;
+  margin: 0;
+}
+.rm-p-quartz {
+  grid-area: 3 / 9 / 4 / 13;
+  inset-block-start: 20px;
+  inset-inline-start: -2px;
+  inline-size: clamp(80px, 8vw, 106px);
+  z-index: 4;
+}
+.rm-p-quartz .rm-cap {
+  margin-inline-start: 0;
+  max-inline-size: 11ch;
+}
+.rm-p-seedcat {
+  grid-area: 1 / 8 / 2 / 13;
+  inset-block-end: -90px;
+  inset-inline-start: -3%;
+  inline-size: clamp(240px, 26vw, 360px);
+  z-index: 1;
+  rotate: -5deg;
+}
+.rm-p-seedcorn {
+  inset-block-end: 70px;
+  inset-inline-end: 0;
+  inline-size: clamp(150px, 16vw, 230px);
+  z-index: 1;
+  rotate: 5deg;
+}
+
+/* ── the ledger ─────────────────────────────────────────────────────── */
+
+.rm-ledger {
+  position: relative;
+  padding: 50px var(--p-gutter) 80px;
+}
+.rm-slab-ledger {
+  inset: 6% 10% 0 -6%;
+  background: var(--m-turq);
+}
+.rm-ledger-h {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  display: inline-block;
+  margin: 0 0 18px 4vw;
+  padding: 6px 14px;
+  --f: var(--m-plum);
+  color: var(--m-mustard);
+  font-family: var(--m-mono);
+  font-size: 20px;
+  font-weight: 400;
+  rotate: -2deg;
+}
+.rm-ledger-h > span {
+  position: relative;
+}
+.rm-p-chall {
+  inset-block-start: -30px;
+  inset-inline-end: 0;
+  inline-size: clamp(160px, 20vw, 290px);
+}
+.rm-table {
+  position: relative;
+  z-index: 3;
+  inline-size: min(100%, 1180px);
+  margin-inline: auto;
+  border-collapse: separate;
+  border-spacing: 0 6px;
+  color: var(--m-ink);
+  font-family: var(--m-body);
+  font-size: 16px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.rm-table thead th {
+  padding: 6px 14px;
+  color: var(--m-cream);
+  font-family: var(--m-mono);
+  font-size: 13px;
+  font-weight: 400;
   text-align: start;
-  color: var(--p-ink);
+}
+.rm-table thead tr,
+.rm-table tbody tr {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: 0 0;
+}
+.rm-table tbody tr[data-hot='true'] {
+  color: var(--m-cream);
+}
+.rm-table tbody th,
+.rm-table tbody td {
+  padding: 10px 14px 14px;
+  text-align: start;
   font-weight: 400;
   vertical-align: baseline;
 }
-.rp-table thead th {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-  border-block-end: 2px solid var(--p-ink);
-}
-.rp-table .rp-num {
+.rm-table .rp-num {
   text-align: end;
   inline-size: 4.5em;
 }
-.rp-table tbody tr[data-hot='true'] {
-  background: color-mix(in oklab, var(--p-accent) 10%, transparent);
-}
-.rp-t-no {
-  inline-size: 3.5em;
-  color: var(--p-muted);
+.rm-table .rp-t-no {
+  inline-size: 3em;
+  font-weight: 700;
 }
 .rp-t-name a {
   display: inline-block;
   min-block-size: 44px;
-  line-height: 44px;
-  font-family: var(--p-body);
-  font-size: 19px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  padding-block: 9px 7px;
+  line-height: 1.15;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 21px;
+}
+.rp-t-name a::after {
+  inset-block-end: 2px;
 }
 .rp-sig {
   display: block;
-  margin-block-start: -10px;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-accent);
+  margin-block-start: -6px;
+  font-family: var(--m-mono);
+  font-size: 13px;
 }
 .rp-sig::before {
-  content: '● ';
+  content: '✻ ';
 }
-
-/* ── bath ───────────────────────────────────────────────────────────── */
-
-.rp-bath {
-  padding-block-start: 0;
-}
-.rp-bath > .rp-rule,
-.rp-cost > .rp-rule {
-  margin-block-end: clamp(24px, 4vw, 48px);
-}
-.rp-h2 {
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: var(--rr-fs-h2);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  max-inline-size: 24ch;
-}
-.rp-bath .rp-kicker {
-  margin-block-start: 8px;
-}
-.rp-steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
-  margin-block-start: 32px;
-}
-.rp-steps li {
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--p-edge);
-}
-.rp-steps svg {
+.rm-juice {
   display: block;
-  margin-block-end: 12px;
-}
-.rp-step-n {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  color: var(--p-accent);
-}
-.rp-h3 {
-  font-family: var(--p-display);
-  font-size: var(--rr-fs-h3);
-  font-weight: 600;
-  margin-block: 2px 8px;
+  font-size: 14px;
+  font-style: italic;
 }
 
-/* ── cost ───────────────────────────────────────────────────────────── */
+/* ── the bath ───────────────────────────────────────────────────────── */
 
-.rp-cost {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 40px 72px;
-  padding-block-start: 0;
+.rm-bath {
+  position: relative;
+  padding: 60px var(--p-gutter) 90px;
 }
-.rp-cost > .rp-rule {
-  grid-column: 1 / -1;
-  margin-block-end: 0;
+.rm-slab-bath {
+  inset: -2% -8% 8% 26%;
+  background: var(--m-mustard);
 }
-.rp-cost-actions {
+.rm-bath-head {
+  position: relative;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 24px;
-  margin-block-start: 24px;
+  gap: 14px 28px;
+  margin-block-end: 40px;
 }
-.rp-leaders {
-  font-family: var(--p-mono);
-  font-size: 14px;
-  align-self: end;
+.rm-bath-head .rm-h2 {
+  --f: var(--m-magenta);
+  color: var(--m-cream);
+  max-inline-size: 20ch;
+  rotate: -1.5deg;
 }
-.rp-leaders div {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding-block: 10px;
+.rm-kick-bath {
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  rotate: 4deg;
 }
-.rp-leaders div::after {
-  content: '';
-  order: 1;
-  flex: 1;
-  border-block-end: 2px dotted var(--p-muted);
-  min-inline-size: 24px;
-  transform: translateY(-4px);
+.rm-steps {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.rp-leaders dt {
-  order: 0;
+.rm-step {
+  position: relative;
+  isolation: isolate;
+  padding: 22px 24px 26px;
+  color: var(--m-ink);
+  rotate: var(--tilt, 0deg);
+  font-size: 17px;
 }
-.rp-leaders dd {
-  order: 2;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+.rm-step .rm-field {
+  inset: 0;
 }
-.rp-menu-close {
-  padding: clamp(28px, 4vw, 56px) var(--p-gutter) clamp(56px, 8vw, 112px);
-  font-family: var(--p-display);
+.rm-step:nth-child(2) {
+  margin-block-start: 50px;
+}
+.rm-step svg {
+  display: block;
+  inline-size: 168px;
+  block-size: auto;
+  margin-block-end: 8px;
+  overflow: visible;
+}
+.rm-step-n {
+  margin: 0;
+  font-family: var(--m-mono);
+  font-size: 18px;
+}
+.rm-h3 {
+  margin: 0 0 6px;
+  font-family: var(--m-shrik);
   font-weight: 400;
-  font-style: italic;
-  font-size: clamp(22px, 3vw, 36px);
-  line-height: 1.2;
-  max-inline-size: 30ch;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.rm-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.rm-drop {
+  fill: var(--m-magenta);
+  stroke: currentColor;
+}
+.rm-hand {
+  transform-box: view-box;
+  transform-origin: 70px 56px;
+}
+.rm-p-bench {
+  inset-block-start: -20px;
+  inset-inline-end: -2vw;
+  inline-size: clamp(260px, 44vw, 640px);
+  z-index: 2;
+  opacity: 0.95;
+}
+/* the etching sits behind the three step cards, so its caption is pinned to its top corner, clear of them */
+.rm-p-bench .rm-cap {
+  position: absolute;
+  inset-block-start: 34px;
+  inset-inline-end: 4vw;
+}
+.rm-p-kutt {
+  inset-block-end: -50px;
+  inset-inline-start: 2vw;
+  inline-size: clamp(80px, 10vw, 150px);
+  z-index: 4;
+}
+.rm-p-fizz {
+  inset-block-start: -40px;
+  inset-inline-start: 58vw;
+  inline-size: clamp(110px, 13vw, 190px);
+  z-index: 4;
 }
 
+/* ── what it costs ──────────────────────────────────────────────────── */
+
+.rm-cost {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 40px 64px;
+  align-items: center;
+  padding: 90px var(--p-gutter) 110px;
+}
+.rm-slab-cost-a {
+  inset: 0 45% 0 -10%;
+  background: var(--m-tang);
+}
+.rm-slab-cost-b {
+  inset: 20% -10% -10% 50%;
+  background: var(--m-magenta);
+}
+.rm-cost-head {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  padding: 26px 28px 30px;
+  --f: var(--m-plum);
+  color: var(--m-cream);
+  rotate: -1.6deg;
+}
+.rm-cost-head > .rm-field {
+  inset: 0;
+}
+.rm-kick-cost {
+  padding: 0;
+  color: var(--m-mustard);
+}
+.rm-h2-cost {
+  display: block;
+  padding: 0;
+  color: var(--m-cream);
+}
+.rm-bigprice {
+  margin: 8px 0 0;
+  font-family: var(--m-bodoni);
+  font-style: italic;
+  font-weight: 900;
+  font-size: clamp(52px, 7.4vw, 112px);
+  line-height: 1;
+  color: var(--m-mustard);
+  font-variant-numeric: lining-nums;
+}
+.rm-cost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  margin-block-start: 22px;
+}
+.rm-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 50px;
+  padding-inline: 26px;
+  font-family: var(--m-body);
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.rm-btn-patch {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition: background-color 160ms ease-out, scale 200ms ease-out;
+}
+.rm-btn-word {
+  position: relative;
+}
+.rr-root .rp-p-menu .rm-btn-solid {
+  color: var(--m-ink);
+}
+.rm-btn-solid .rm-btn-patch {
+  background: var(--m-mustard);
+}
+.rr-root .rp-p-menu .rm-btn-ghost {
+  color: var(--m-ink);
+}
+.rm-btn-ghost .rm-btn-patch {
+  background: var(--m-turq);
+}
+.rm-btn:hover .rm-btn-patch {
+  background: var(--m-lime);
+  scale: 1.06;
+}
+.rm-btn:focus-visible {
+  outline-color: var(--m-cream);
+  box-shadow: 0 0 0 5px var(--m-ink);
+}
+.rm-leaders {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  margin: 0;
+  padding: 22px 28px;
+  --f: var(--m-cream);
+  color: var(--m-ink);
+  font-size: 18px;
+  rotate: 1deg;
+}
+.rm-leaders > .rm-field {
+  inset: 0;
+}
+.rm-leaders > div {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding-block: 9px;
+}
+.rm-leaders dt {
+  flex: none;
+  max-inline-size: 60%;
+}
+.rm-leader {
+  flex: 1;
+  min-inline-size: 24px;
+  block-size: 14px;
+  align-self: center;
+}
+.rm-leaders dd {
+  flex: none;
+  margin: 0;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rm-p-melon {
+  inset-block-start: -50px;
+  inset-inline-start: 30vw;
+  inline-size: clamp(200px, 26vw, 380px);
+  z-index: 2;
+}
+.rm-p-wpa {
+  inset-block-end: -60px;
+  inset-inline-start: 2vw;
+  inline-size: clamp(200px, 25vw, 360px);
+  z-index: 4;
+  rotate: 4deg;
+}
+.rm-p-cabbage {
+  inset-block-start: 10px;
+  inset-inline-end: 3vw;
+  inline-size: clamp(80px, 10vw, 150px);
+  z-index: 4;
+}
+.rm-p-jarblue {
+  inset-block-start: -10px;
+  inset-inline-start: 42vw;
+  inline-size: clamp(60px, 7vw, 110px);
+  z-index: 4;
+}
+.rm-p-coal {
+  inset-block-end: -40px;
+  inset-inline-end: 4vw;
+  inline-size: clamp(80px, 9vw, 140px);
+  z-index: 4;
+}
+
+/* ── the closing line ───────────────────────────────────────────────── */
+
+.rm-close {
+  position: relative;
+  padding: 90px var(--p-gutter) 130px;
+}
+.rm-slab-close {
+  inset: 6% 8% 0 14%;
+  background: var(--m-teal);
+}
+.rm-close-line {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  max-inline-size: 26ch;
+  margin-inline: auto;
+  padding: 16px 24px;
+  --f: var(--m-lime);
+  color: var(--m-ink);
+  font-family: var(--m-bodoni);
+  font-weight: 800;
+  font-style: italic;
+  font-size: clamp(26px, 3.6vw, 46px);
+  line-height: 1.15;
+  rotate: -2deg;
+}
+.rm-close-line .rm-field {
+  inset: 0;
+}
+
+/* ── motion at rest ─────────────────────────────────────────────────── */
+
+@keyframes rm-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(3deg);
+  }
+}
+@keyframes rm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rm-crawl {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rm-crawl-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+@keyframes rm-creep {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(-22px, 8px) rotate(-3deg);
+  }
+  66% {
+    transform: translate(14px, -10px) rotate(2deg);
+  }
+}
+@keyframes rm-rise {
+  0% {
+    transform: translateY(0) scale(0.7);
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--rise, -30px)) scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes rm-drift {
+  0%,
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(4deg) scale(1.04);
+  }
+}
+@keyframes rm-nine {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(4deg) translateY(10px);
+  }
+}
+@keyframes rm-drip {
+  0%,
+  100% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+@keyframes rm-tick {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-bob .rm-pic-drift {
+  animation: rm-bob 5.4s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-bob:nth-of-type(2n) .rm-pic-drift {
+  animation-duration: 6.8s;
+  animation-delay: -2s;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-spin .rm-pic-drift {
+  animation: rm-spin 90s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-spin-slow .rm-pic-drift {
+  animation: rm-spin 140s linear infinite reverse;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-crawler .rm-pic-drift {
+  animation: rm-creep 11s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-pic:not(.rm-bob, .rm-spin, .rm-spin-slow, .rm-crawler) .rm-pic-drift {
+  animation: rm-drift 9s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-pic:nth-of-type(2n):not(.rm-bob, .rm-spin, .rm-spin-slow, .rm-crawler) .rm-pic-drift {
+  animation-duration: 12s;
+  animation-direction: reverse;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-crawl-track {
+  animation: rm-crawl 70s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu[dir='rtl'] .rm-crawl-track,
+html:not([data-jelly-motion='still']) [dir='rtl'] .rp-p-menu .rm-crawl-track {
+  animation-name: rm-crawl-rtl;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-bubble {
+  animation: rm-rise 3.4s ease-in var(--d, 0s) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-drop {
+  animation: rm-drip 2.6s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-hand {
+  animation: rm-tick 12s steps(60) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-slab {
+  animation: rm-drift 16s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-slab:nth-of-type(2n) {
+  animation-duration: 21s;
+  animation-direction: reverse;
+}
+html:not([data-jelly-motion='still']) .rp-p-menu .rm-nine {
+  animation: rm-nine 8s ease-in-out infinite;
+}
+
+/* the lite tier: keep the bob and the parallax, drop the rest */
+html:not([data-jelly-motion='still']) .rp-p-menu[data-tier='lite'] :is(.rm-bubble, .rm-crawl-track, .rm-slab, .rm-hand, .rm-crawler .rm-pic-drift, .rm-spin .rm-pic-drift, .rm-spin-slow .rm-pic-drift) {
+  animation: none;
+}
+
+/* ── motion on scroll (CSS scroll-driven; without support the finished pose stands) ── */
+
+@keyframes rm-par-1 {
+  from {
+    translate: 0 calc(var(--pk, 1) * 70px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * -70px);
+  }
+}
+@keyframes rm-par-2 {
+  from {
+    translate: 0 calc(var(--pk, 1) * 130px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * -130px);
+  }
+}
+@keyframes rm-par-3 {
+  from {
+    translate: 0 calc(var(--pk, 1) * -40px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * 60px);
+  }
+}
+@keyframes rm-par-4 {
+  from {
+    translate: 0 calc(var(--pk, 1) * 200px);
+  }
+  to {
+    translate: 0 calc(var(--pk, 1) * -200px);
+  }
+}
+@keyframes rm-break {
+  to {
+    translate: calc(var(--dx) * 18px) -160px;
+    rotate: var(--rot);
+    scale: 1.25;
+  }
+}
+@keyframes rm-peel {
+  from {
+    transform: perspective(700px) rotateX(-72deg) skewX(8deg) translateY(-30px);
+    opacity: 0.25;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes rm-slide-a {
+  from {
+    translate: -18% 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes rm-slide-b {
+  from {
+    translate: 18% 0;
+  }
+  to {
+    translate: 0 0;
+  }
+}
+@keyframes rm-swing {
+  from {
+    rotate: -9deg;
+    scale: 0.85;
+  }
+  to {
+    rotate: 8deg;
+    scale: 1.08;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-1 {
+    animation: rm-par-1 linear both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-2 {
+    animation: rm-par-2 linear both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-3 {
+    animation: rm-par-3 linear both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-depth-4 {
+    animation: rm-par-4 linear both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-word {
+    animation: rm-break linear both;
+    animation-timeline: view();
+    animation-range: exit -10% exit 90%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-label {
+    transform-origin: 50% 0;
+    animation: rm-peel ease-out both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-table tbody tr {
+    animation: rm-slide-a ease-out both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-table tbody tr:nth-child(2n) {
+    animation-name: rm-slide-b;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-slab-plate-swing {
+    animation: rm-swing linear both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-menu .rm-step {
+    animation: rm-peel ease-out both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 70%;
+    transform-origin: 0 0;
+  }
+}
+
+/* ── phone ──────────────────────────────────────────────────────────── */
+
 @media (max-width: 800px) {
-  /* the three sort buttons share one row, equal columns, full width */
+  .rp-p-menu {
+    font-size: 17px;
+    --pk: 0.3;
+  }
+  /* each section's pictures gather into one band that wraps, each tilted and nudged into its neighbours, each
+     caption kept under its own picture so no text is covered */
+  .rp-p-menu .rm-collage {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-around;
+    gap: 4px 0;
+    margin-block: 8px 18px;
+  }
+  .rp-p-menu .rm-collage .rm-pic {
+    position: relative;
+    inset: auto;
+    inline-size: 42vw;
+    margin-inline: -2vw;
+  }
+  .rp-p-menu .rm-collage .rm-pic:nth-child(2n) {
+    margin-block-start: 34px;
+    rotate: 4deg;
+  }
+  .rp-p-menu .rm-collage .rm-pic:nth-child(2n + 1) {
+    rotate: -3deg;
+  }
+  .rp-p-menu .rm-collage .rm-pic .rm-cap {
+    font-size: 12px;
+    max-inline-size: 20ch;
+    position: relative;
+    inset: auto;
+    translate: none;
+    margin-inline: 4px 0;
+  }
+  .rp-p-menu .rm-collage :is(.rm-p-crystal, .rm-p-quartz, .rm-p-jarblue, .rm-p-coal, .rm-p-kutt, .rm-p-cabbage) {
+    inline-size: 28vw;
+  }
+  .rp-p-menu .rm-collage :is(.rm-p-insects, .rm-p-lavgas, .rm-p-bench, .rm-p-wpa, .rm-p-melon, .rm-p-chall) {
+    inline-size: 62vw;
+  }
+  .rm-collage-head {
+    order: 2;
+  }
+  .rm-collage-cost {
+    grid-row: 2;
+  }
+  .rm-head {
+    display: flex;
+    flex-direction: column;
+  }
+  .rm-head .rm-title-block {
+    order: 1;
+  }
+  .rm-head {
+    min-block-size: 0;
+    padding-block-end: 90px;
+  }
+  .rm-plate-zone,
+  .rm-labels,
+  .rm-ledger,
+  .rm-bath {
+    padding-block: 24px 36px;
+  }
+  .rm-close {
+    padding-block: 40px 70px;
+  }
+  .rm-nine {
+    font-size: 200px;
+    inset-inline-start: auto;
+    inset-inline-end: 4vw;
+    inset-block-start: 0;
+  }
+  .rm-title-block {
+    margin-inline-start: 0;
+    max-inline-size: none;
+    padding-block-start: 150px;
+    gap: 18px;
+  }
+  .rm-title {
+    font-size: 44px;
+  }
+  .rm-lede,
+  .rm-head-note {
+    margin-inline-start: 0;
+  }
+  .rm-crawl {
+    inset-block-end: 30px;
+  }
+  .rm-sheet > .rm-field {
+    inset: -8px -6px;
+  }
+  .rp-plate-head,
+  .rp-vernier,
+  .rp-legend,
+  .rp-plate-scroll {
+    padding-inline: 8px;
+  }
   .rp-sort {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -354,61 +1767,102 @@
   }
   .rp-sort-btn {
     justify-content: center;
-    padding-inline: 8px;
-  }
-  .rp-menu-head {
-    grid-template-columns: 1fr;
-    align-items: start;
-  }
-  .rp-big-nine {
-    font-size: 96px;
-  }
-  .rp-p-menu .rp-sheet {
-    margin-inline: 12px;
-    margin-block-end: 12px;
-  }
-  .rp-steps {
-    grid-template-columns: 1fr;
-  }
-  .rp-cost {
-    grid-template-columns: 1fr;
+    padding-inline: 6px;
+    font-size: 14px;
   }
   .rp-vernier {
     grid-template-columns: 1fr;
   }
+  .rm-labels-head {
+    margin-inline-start: 0;
+  }
+  .rm-board {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  /* one column, but never a tidy one: widths, sides and tilts change, and each tag overlaps the bottom margin of the
+     one before */
+  .rm-label:nth-child(n),
+  .rm-board > .rm-gloss,
+  .rm-note {
+    grid-area: auto;
+    translate: none;
+    margin-block: -14px 0;
+    margin-inline: 4px 30px;
+    padding-inline: 20px;
+  }
+  .rm-label:nth-child(1) {
+    margin-block-start: 0;
+  }
+  .rm-label:nth-child(2n) {
+    margin-inline: 30px 0;
+  }
+  .rm-label:nth-child(3n) {
+    margin-inline: 12px 14px;
+  }
+  .rm-label:nth-child(n) {
+    --tilt: calc((mod(var(--k), 3) - 1) * 3deg);
+  }
+  .rm-board > .rm-gloss {
+    margin-block: 26px 10px;
+    column-count: 1;
+  }
+  .rm-note {
+    margin-block: 18px 4px;
+  }
+  .rm-band {
+    font-size: 22px;
+    inset-block-start: 40%;
+    rotate: -8deg;
+  }
+  .rp-p-menu .rm-collage-board {
+    margin-block: 18px 0;
+  }
+  .rm-steps {
+    grid-template-columns: 1fr;
+  }
+  .rm-step:nth-child(2) {
+    margin-block-start: 0;
+  }
+  .rm-cost {
+    grid-template-columns: 1fr;
+    padding-block: 40px 70px;
+  }
+  .rm-leaders dt {
+    max-inline-size: 58%;
+  }
   /* the ledger becomes one block per course: no sideways scroll */
-  .rp-table thead {
+  .rm-table thead {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .rp-table,
-  .rp-table tbody,
-  .rp-table tr,
-  .rp-table td,
-  .rp-table th {
+  .rm-table,
+  .rm-table tbody,
+  .rm-table tr,
+  .rm-table td,
+  .rm-table th {
     display: block;
   }
-  .rp-table tr {
-    padding-block: 12px;
-    border-block-end: 1px solid var(--p-ink);
+  .rm-table tbody tr {
+    margin-block-end: 8px;
+    padding: 8px 12px 14px;
   }
-  .rp-table th,
-  .rp-table td {
-    border: 0;
-    padding: 2px 0;
+  .rm-table tbody th,
+  .rm-table tbody td {
+    padding: 1px 0;
     inline-size: auto !important;
     text-align: start !important;
   }
-  .rp-table .rp-num {
+  .rm-table .rp-num {
     display: inline-block;
   }
-  .rp-table .rp-num::after {
+  .rm-table .rp-num::after {
     content: attr(data-unit);
   }
-  .rp-table .rp-num + .rp-num {
+  .rm-table .rp-num + .rp-num {
     margin-inline-start: 14px;
   }
 }
