@@ -6,9 +6,9 @@
           room loads, and what stays with no WebGL, on a weak device and after
           a lost context.
    scene  The room has drawn. The canvas fills the viewport and the document
-          is out of sight, still read and still in the tab order. Whatever
-          takes keyboard focus comes into view at the head of the screen with
-          the ring, in a 44px target.
+          is out of sight, still read and still in the tab order. A control
+          that takes keyboard focus comes into view at the head of the screen
+          as one strip with the ring, in a 44px target. A click never does.
 
    Colours are the microsite's own tokens. Day: the room is the ink and the
    sheets are the paper. Night: the room is the slate, darkened, and the sheets
@@ -120,34 +120,51 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 .rr .silo-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
 /* ════ THE ROOM IS RUNNING ════
-   The document is laid over the head of the screen and takes no pointer. Each part is clipped to nothing until
-   focus is inside it; then that part alone is drawn as a strip of paper. */
+   The document takes no room and no pointer: every part is clipped to nothing, still read and still in the tab
+   order. A control shows only while it holds keyboard focus (:focus-visible), as one strip of paper at the head of
+   the screen: the six sections, one record, an open paper's actions, the six pages under the ring. A click in the
+   room never brings one up. The search field is never drawn: the blank sheet in the room shows what is typed. */
 .rr .silo[data-mode='scene'] .silo-page {
   position: fixed; z-index: 2;
   inset-block-start: calc(12px + env(safe-area-inset-top, 0px));
   inset-inline: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   inline-size: auto; max-inline-size: none; margin: 0; padding: 0;
-  display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  display: flex; flex-direction: column; align-items: start; gap: 0; pointer-events: none;
 }
-.rr .silo[data-mode='scene'] :is(.silo-name, .silo-ask),
-.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below):not(:focus-within),
-.rr .silo[data-mode='scene'] .silo-recs:not(:focus-within, :has(.rr-takeout)),
-.rr .silo[data-mode='scene'] .silo-recs :is(.silo-recs-h, .silo-recs-line),
-.rr .silo[data-mode='scene'] .silo-recs .silo-sheet:not(:focus-within, :has(.rr-takeout)),
-.rr .silo[data-mode='scene'] .silo-read > :not(.silo-acts) {
+.rr .silo[data-mode='scene'] :is(.silo-name, .silo-ask, .silo-recs-h, .silo-recs-line),
+.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below):not(:has(:focus-visible)),
+.rr .silo[data-mode='scene'] .silo-recs .silo-sheet:not(:has(:focus-visible, .rr-takeout)),
+.rr .silo[data-mode='scene'] .silo-recs .silo-face:not(:focus-visible),
+.rr .silo[data-mode='scene'] .silo-read > :not(.silo-acts),
+.rr .silo[data-mode='scene'] .silo-acts:not(:has(:focus-visible, .rr-takeout)),
+.rr .silo[data-mode='scene'] .silo-acts:has(.rr-takeout) > :not(.rr-takeout) {
   position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: clip;
   clip-path: inset(50%); white-space: nowrap; border: 0; min-block-size: 0;
 }
-/* The search field keeps a 16px face, so a phone does not zoom to it. The blank sheet in the room shows its text. */
+/* The search field keeps a 16px face, so a phone does not zoom to it. Enter sends the question, so the button goes. */
 .rr .silo[data-mode='scene'] .silo-ask input { font-size: 16px; }
-.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below):focus-within,
-.rr .silo[data-mode='scene'] .silo-recs:is(:focus-within, :has(.rr-takeout)) { pointer-events: auto; }
+.rr .silo[data-mode='scene'] .silo-ask button { display: none; }
+
+.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below):has(:focus-visible) { inline-size: 100%; pointer-events: auto; }
 .rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below) ul { gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
-.rr .silo[data-mode='scene'] .silo-recs > ul { display: block; margin: 0; }
 .rr .silo[data-mode='scene'] .silo-sec { min-block-size: 44px; padding: 10px 14px; }
 .rr .silo[data-mode='scene'] .silo-sec-line { display: none; }
-.rr .silo[data-mode='scene'] .silo-face { min-block-size: 44px; padding: 10px 14px; gap: 2px; }
-.rr .silo[data-mode='scene'] .silo-title { font-size: var(--rr-type-m); }
-.rr .silo[data-mode='scene'] .silo-read { padding: 0 14px 12px; max-inline-size: none; }
+.rr .silo[data-mode='scene'] .silo-recs { display: block; max-inline-size: 100%; }
+.rr .silo[data-mode='scene'] .silo-recs > ul { display: block; margin: 0; }
+.rr .silo[data-mode='scene'] .silo-recs .silo-sheet:has(:focus-visible, .rr-takeout) { inline-size: fit-content; max-inline-size: 100%; pointer-events: auto; }
+/* Beside an open paper the strip keeps to the wall at the sheet's side, where the window leaves one. */
+.rr .silo[data-mode='scene'] .silo-recs .silo-sheet[data-open] { max-inline-size: max(240px, calc((100vw - 61vh) / 2 - 24px)); }
+.rr .silo[data-mode='scene'] .silo-face {
+  display: flex; align-items: baseline; gap: 10px; min-block-size: 44px; padding: 11px 14px; flex: none;
+}
+.rr .silo[data-mode='scene'] .silo-title { font-size: var(--rr-type-m); min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rr .silo[data-mode='scene'] .silo-kind { flex: none; }
+.rr .silo[data-mode='scene'] .silo-below .silo-face { display: grid; gap: 2px; }
+.rr .silo[data-mode='scene'] .silo-below .silo-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.rr .silo[data-mode='scene'] :is(.silo-meta, .silo-note) { display: none; }
+.rr .silo[data-mode='scene'] .silo-read { display: block; padding: 0; max-inline-size: none; }
+.rr .silo[data-mode='scene'] .silo-acts { padding: 8px; gap: 8px; }
+/* The strip lies over the room, on wall or on paper, so its ring is drawn inside it, in its own ink. */
+.rr .silo[data-mode='scene'] :is(.silo-sec, .silo-face):focus-visible { outline: 2px solid var(--rr-ink); outline-offset: -5px; }
 /* Nothing is left to scroll while the room runs, so the root keeps no scrollbar and no gutter for one beside the canvas. */
 html:has(> body .silo[data-mode='scene']) { overflow: hidden; scrollbar-gutter: auto; }

@@ -11,9 +11,11 @@
  * (`minPitch` in silo-math.ts), so the floor never comes into the frame and the row of six sheets under the ring is
  * seen by looking down. A click on a record brings the reader to it and swaps the small sheet for a strip three
  * sheets long, drawn in full and unlit so its ink keeps the page's own contrast; the wheel, a drag or `scrollRead`
- * moves the strip. The first sheet of the ring is blank: while the page says the search is active it is held at the
- * reader and shows what the page says was typed. On a phone a quick vertical flick that starts on the wall, or two
- * fingers dragged up or down, changes level.
+ * moves the strip, and a drag down past its head puts it back on the wall. The first sheet of the ring is blank:
+ * while the page says the search is active it is held at the reader and shows what the page says was typed. On a
+ * phone a quick vertical flick, or two fingers dragged up or down, changes level. In a tall window a change of
+ * level also turns the room to the nearest sheet of the row that comes to the eye. `face` turns the room to a sheet
+ * the keyboard has reached.
  *
  * The page owns the words, the data and the keyboard. This file owns the picture, the camera and the pointer, and
  * it is the only one that imports three.js, so the page can load it after first paint.
@@ -26,22 +28,27 @@
  * which the owner asked for; while that is all that moves, drawing is held to about 30 frames a second (measured:
  * a frame every 33 ms on a 60 Hz display), and a turn, a scroll, a fall or a hover takes it to the display's rate
  * until it settles. Under Still at rest it draws nothing (measured: 0 frames). Measured 2026-12-17 from
- * `renderer.info` on a development bundle (headless Chromium, software GL, 1280 x 800 at pixel ratio 1, six
- * sections of twelve records and six sheets below, so all 84 sheets hung): the ring at rest is 28 draw calls and
- * 12,522 triangles; a sheet being read is 15 calls and 12,158 triangles; the most in one frame was 157 calls and
- * 23,818 triangles, looking straight up the stacks (two calls a sheet, the sheet and its shadow). Up to 12
- * geometries and 93 textures. Texture memory, worked out from the canvas sizes with their mipmaps: 15 MB for the
- * room (two 1024 concrete tiles, the weathering, glow, haze and shadow), 2.3 MB for each of the ring's six sheets
- * and 1.3 MB for each other sheet, so 129 MB with all 84 hung, and 27 MB more once a sheet has been read (the
- * strip). The sheets are most of it, and the figure falls with the number of records the page sends. On a weak
- * device (`lite`) every drawing is half the size each way and the dust is left out: 52 MB, and 7 MB for the
- * strip. In main memory the page keeps two sheet-sized canvases; every sheet is drawn on one of them and sent to
- * the graphics card at once, six sheets a frame. One hemisphere light and one directional light, no shadow maps
- * (each sheet's shadow is a soft box drawn once and shared), no post-processing, no environment map. The pixel
- * ratio is capped at 2 and again so the drawing buffer stays near 2.5 megapixels (a 2560 x 1440 window draws
- * 2108 x 1185); under `lite` it is 1. Building the scene took 0.7 to 0.9 s on that machine (0.2 to 0.3 s under
- * `lite`), most of it the concrete tile, once. Frame time was not measured on a real graphics card: the software
- * renderer used here manages 4 frames a second at this size and says nothing about one.
+ * `renderer.info` and from the sizes handed to the graphics card, on a development bundle (headless Chromium,
+ * software GL, 1280 x 800 at pixel ratio 1, six sections of twelve records and six sheets below, so all 84 sheets
+ * hung): the ring at rest is 28 draw calls and 12,522 triangles; a sheet being read is 15 calls and 12,158
+ * triangles; the most in one frame was 155 calls and 23,762 triangles, looking straight up the stacks (two calls a
+ * sheet, the sheet and its shadow). Up to 12 geometries and 93 textures.
+ *
+ * Texture memory, as allocated with mipmaps. The room is 14 MB (two 1024 concrete tiles, the weathering, glow, haze
+ * and shadow). A sheet's drawing follows its place: 2.2 MB for the blank sheet, 1.2 MB for a sheet in the three rows
+ * from the eye up or below the eye, 0.3 MB for one farther up the shaft, and nothing for one that hangs under the
+ * floor or whose slot has no record. With all 84 hung that is 63 MB at the ring, 68 MB at the first level, which is
+ * the most, and 43 MB at the last. It falls with the number of records the page sends. The reading strip is as long
+ * as what is written on it: 15 MB for a paper with a short summary, 25 MB at its longest, given back when the sheet
+ * returns to the wall. On a weak device (`lite`) every drawing is half the size each way and the dust is left out:
+ * 25 MB at the ring, 27 MB at most, and 4 to 6 MB for the strip. In main memory the page keeps three sheet-sized
+ * canvases, one for each size; every sheet is drawn on one of them and sent to the graphics card at once, six
+ * sheets a frame. One hemisphere light and one directional light, no shadow maps (each sheet's shadow is a soft box
+ * drawn once and shared), no post-processing, no environment map. The pixel ratio is capped at 2 and again so the
+ * drawing buffer stays near 2.5 megapixels (a 2560 x 1440 window draws 2108 x 1185); under `lite` it is 1. Building
+ * the scene took 0.6 to 0.7 s on that machine (0.26 s under `lite`), most of it the concrete tile, once.
+ * Frame time was not measured on a real graphics card: the software renderer used here manages about 3 frames a
+ * second at this size and says nothing about one.
  */
 import {
   ACESFilmicToneMapping,
@@ -83,6 +90,7 @@ import type {
   CreateSiloScene,
   SiloAction,
   SiloBlock,
+  SiloLabel,
   SiloOptions,
   SiloPalette,
   SiloRecord,
@@ -186,6 +194,8 @@ type SheetGfx = {
   mesh: Mesh<BufferGeometry, MeshStandardMaterial>;
   shadow: Mesh<BufferGeometry, MeshBasicMaterial>;
   tex: CanvasTexture;
+  /** The size its drawing was sent at, as a share of the full sheet. 0 when the graphics card holds none. */
+  scale: number;
   /** False until its drawing has been sent to the graphics card; it stays hidden until then. */
   painted: boolean;
 };
@@ -209,12 +219,16 @@ type Sheet = {
 const inert = (): SiloScene => ({
   setRecords() {},
   setBelow() {},
+  setLabels() {},
   setBody() {},
+  setActions() {},
   setSearch() {},
   setPalette() {},
+  setDir() {},
   setStill() {},
   setVisible() {},
   setLevel() {},
+  face() {},
   turnBy() {},
   read() {},
   unread() {},
@@ -304,7 +318,8 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
   let arrivalT0 = -1;
   let firstFrame = false;
 
-  const bodies = new Map<string, { body: SiloBlock[]; actions: SiloAction[] | undefined }>();
+  const bodies = new Map<string, { body?: SiloBlock[]; actions?: SiloAction[] }>();
+  const labels: SiloLabel[] = options.sections.map((sec) => ({ name: sec.name, line: sec.line }));
   const rnd = mulberry32(12);
 
   /* ---------- the room ---------- */
@@ -485,12 +500,33 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
   const sheetGeo = curve(SHEET_W, SHEET_H);
   const shadowGeo = curve(SHEET_W * 1.16, SHEET_H * 1.1);
   const shadowTex = tex(shadowCanvas());
-  // the ring's six sheets are drawn at full size, since the blank one is read close up; the rest at three quarters,
-  // which is still more pixels than a sheet on the wall covers. A weak device gets half for both.
-  const ringScale = lite ? 0.5 : 1;
-  const recordScale = lite ? 0.5 : 0.75;
-  const ringScratch = makeCanvas(SHEET_PX_W * ringScale, SHEET_PX_H * ringScale);
-  const recordScratch = lite ? ringScratch : makeCanvas(SHEET_PX_W * recordScale, SHEET_PX_H * recordScale);
+  // Three sizes of drawing. The blank sheet is drawn at full size, since it is read close up. A sheet near the eye
+  // is drawn at three quarters, which is still more pixels than it covers on the wall. A sheet far up the shaft is
+  // drawn at three eighths, and one that hangs under the floor keeps no drawing at all. A weak device gets half,
+  // half and a quarter.
+  const fullScale = lite ? 0.5 : 1;
+  const nearScale = lite ? 0.5 : 0.75;
+  const farScale = lite ? 0.25 : 0.375;
+  /** Rows whose centre hangs lower than this are near: the three rows from the eye up. */
+  const NEAR_Y = 10.6;
+  const scratch = new Map<number, { canvas: HTMLCanvasElement; ctx: Ctx }>();
+  const scratchFor = (scale: number): { canvas: HTMLCanvasElement; ctx: Ctx } => {
+    let c = scratch.get(scale);
+    if (!c) {
+      c = makeCanvas(SHEET_PX_W * scale, SHEET_PX_H * scale);
+      scratch.set(scale, c);
+    }
+    return c;
+  };
+  /**
+   * The size a sheet should be drawn at when its resting place is `wy` above the old floor line. `now` is the size
+   * it has, so a sheet near a boundary does not go back and forth.
+   */
+  const scaleAt = (s: Sheet, wy: number, now: number): number => {
+    if (wy + SHEET_H / 2 < FLOOR_Y - (now === 0 ? 1 : 1.5)) return 0;
+    if (s.kind === 'ring' && s.index === 0) return fullScale;
+    return wy < NEAR_Y + (now === farScale ? -0.5 : 0.5) ? nearScale : farScale;
+  };
 
   const sheets: Sheet[] = [];
   const hang = (kind: Sheet['kind'], sec: number, index: number, slot: Slot, record: SiloRecord | null): Sheet => {
@@ -525,52 +561,80 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
   for (let i = 0; i < SECTIONS; i++) below.push(hang('below', -1, i, belowSlot(i), options.below[i] ?? null));
 
   /** Whether a sheet has anything to show. A ring sheet shows its section; the others show a record. */
-  const shown = (s: Sheet): boolean => (s.kind === 'ring' ? !!options.sections[s.sec] : !!s.record);
+  const shown = (s: Sheet): boolean => (s.kind === 'ring' ? !!labels[s.sec] : !!s.record);
   const homeOf = (s: Sheet): number => (s.kind === 'record' ? s.sec + 1 : 0);
 
   const gfxOf = (s: Sheet): SheetGfx => {
     if (s.gfx) return s.gfx;
-    const t = tex((s.kind === 'ring' ? ringScratch : recordScratch).canvas);
+    // its own texture and materials, kept off the shared lists: they go when the sheet's record goes
+    const t = new CanvasTexture(scratchFor(nearScale).canvas);
+    t.colorSpace = SRGBColorSpace;
+    t.anisotropy = lite ? 2 : 8;
     const group = new Group();
     group.rotation.order = 'YXZ';
+    group.visible = false;
     const mesh = new Mesh(
       sheetGeo,
-      mat(
-        new MeshStandardMaterial({
-          map: t,
-          roughness: 0.88,
-          side: DoubleSide,
-          emissive: SKY_LIGHT,
-          emissiveMap: t,
-          emissiveIntensity: glow,
-          ...OVER_EDGES,
-        }),
-      ),
+      new MeshStandardMaterial({
+        map: t,
+        roughness: 0.88,
+        side: DoubleSide,
+        emissive: SKY_LIGHT,
+        emissiveMap: t,
+        emissiveIntensity: glow,
+        ...OVER_EDGES,
+      }),
     );
     mesh.renderOrder = ORDER_SHEET;
     const shadow = new Mesh(
       shadowGeo,
-      mat(new MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.6, depthWrite: false, fog: false })),
+      new MeshBasicMaterial({ map: shadowTex, transparent: true, opacity: 0.6, depthWrite: false, fog: false }),
     );
     group.add(shadow, mesh);
     scene.add(group);
-    s.gfx = { group, mesh, shadow, tex: t, painted: false };
+    s.gfx = { group, mesh, shadow, tex: t, scale: 0, painted: false };
     return s.gfx;
+  };
+  /** Take a sheet's drawing off the graphics card. With `all` its mesh and materials go too: the slot is empty. */
+  const release = (s: Sheet, all: boolean): void => {
+    const g = s.gfx;
+    if (!g) return;
+    g.tex.dispose();
+    g.scale = 0;
+    g.painted = false;
+    g.group.visible = false;
+    waiting.delete(s);
+    if (!all) return;
+    scene.remove(g.group);
+    g.mesh.material.dispose();
+    g.shadow.material.dispose();
+    s.gfx = null;
+    if (hover === s) hover = null;
   };
 
   /**
-   * Every sheet is drawn on a shared canvas and sent to the graphics card at once, so the page holds two sheets'
-   * worth of canvas, not one for each of the 84.
+   * Every sheet is drawn on a shared canvas, one for each size, and sent to the graphics card at once, so the page
+   * holds three sheets' worth of canvas, not one for each of the 84.
    */
   const paintNow = (s: Sheet): void => {
     if (!shown(s) || lost) return;
     const g = gfxOf(s);
-    const section = options.sections[s.sec];
-    if (s.kind === 'ring' && s.index === 0) {
-      drawSearchSheet(ringScratch.ctx, ringScale, style, search, searching ? caret : true);
-    } else if (s.kind === 'ring' && section) {
-      drawSectionSheet(ringScratch.ctx, ringScale, style, section.name, section.line);
-    } else if (s.record) drawSheet(recordScratch.ctx, recordScale, style, s.record);
+    const scale = scaleAt(s, s.slot.y - (h - EYE), g.scale);
+    if (scale === 0) {
+      if (g.scale !== 0) release(s, false);
+      return;
+    }
+    const { canvas: c, ctx } = scratchFor(scale);
+    const label = labels[s.sec];
+    if (s.kind === 'ring' && s.index === 0) drawSearchSheet(ctx, scale, style, search, searching ? caret : true);
+    else if (s.kind === 'ring' && label) drawSectionSheet(ctx, scale, style, label.name, label.line);
+    else if (s.record) drawSheet(ctx, scale, style, s.record);
+    if (g.scale !== scale) {
+      // a texture keeps the size it was first sent at, so a new size is a new texture
+      g.tex.dispose();
+      g.tex.image = c;
+      g.scale = scale;
+    }
     g.tex.needsUpdate = true;
     renderer.initTexture(g.tex);
     g.painted = true;
@@ -592,6 +656,9 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     ctx: Ctx;
     tex: CanvasTexture;
     scale: number;
+    /** The size of the drawing the graphics card holds. */
+    w: number;
+    h: number;
   } | null = null;
   const stripOf = () => {
     if (strip) return strip;
@@ -605,7 +672,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     mesh.renderOrder = ORDER_SHEET;
     mesh.visible = false;
     scene.add(mesh);
-    strip = { mesh, canvas: c, ctx, tex: t, scale };
+    strip = { mesh, canvas: c, ctx, tex: t, scale, w: 0, h: 0 };
     return strip;
   };
   const paintStrip = (): void => {
@@ -613,9 +680,22 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     const st = stripOf();
     const rec = reading.record;
     const sent = bodies.get(rec.id);
-    st.canvas.width = Math.round(STRIP_PX_W * st.scale);
-    st.canvas.height = Math.round(STRIP_PX_H * st.scale);
-    const out = drawReadingStrip(st.ctx, st.scale, style, rec, sent?.body ?? rec.body, sent?.actions ?? rec.actions);
+    const draw = () => drawReadingStrip(st.ctx, st.scale, style, rec, sent?.body ?? rec.body, sent?.actions ?? rec.actions);
+    // drawn once on the emptied canvas to learn its length, then on a canvas no longer than what was written.
+    // Under that the strip repeats the drawing's last row, which is bare paper.
+    const length = Math.min(STRIP_PX_H, Math.ceil(draw().height + 160));
+    const w = Math.round(STRIP_PX_W * st.scale);
+    const hh = Math.round(length * st.scale);
+    if (st.w !== w || st.h !== hh) {
+      st.tex.dispose();
+      st.w = w;
+      st.h = hh;
+    }
+    st.canvas.width = w;
+    st.canvas.height = hh;
+    const out = draw();
+    st.tex.repeat.set(1, STRIP_PX_H / length);
+    st.tex.offset.set(0, 1 - STRIP_PX_H / length);
     boxes = out.actions;
     rsMax = readScrollMax(out.height);
     rs = clamp(rs, 0, rsMax);
@@ -673,7 +753,13 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     const s = reading;
     reading = null;
     boxes = [];
-    if (strip) strip.mesh.visible = false;
+    if (strip) {
+      // the strip is the largest drawing here; the graphics card gives it up when the sheet goes back
+      strip.mesh.visible = false;
+      strip.tex.dispose();
+      strip.w = 0;
+      strip.h = 0;
+    }
     home = homeOf(s);
     if (!searching) {
       hTo = levelHeight(home);
@@ -709,6 +795,21 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     if (!searching) {
       hTo = levelHeight(home);
       pitchTo = PITCH;
+    }
+    // A tall window shows one column whole. The rows alternate columns, so the room turns to the nearest sheet of
+    // the row that comes to the eye, and the reader does not land facing the gap between two.
+    if (camera.aspect < 0.8 && !searching) {
+      const row = home > 0 ? (stacks[home - 1] ?? []).slice(0, SECTIONS) : ring;
+      let best = Infinity;
+      for (const s of row) {
+        if (!shown(s)) continue;
+        const to = facingTurn(s.theta + orb, target);
+        if (Math.abs(to - target) < Math.abs(best - target)) best = to;
+      }
+      if (best !== Infinity) {
+        target = best;
+        free = false;
+      }
     }
     touch();
   }
@@ -756,7 +857,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     searching = next.active && !!blank && shown(blank);
     if (searching && !was && blank) {
       unread();
-        caret = true;
+      caret = true;
       caretT0 = performance.now();
       home = 0;
       face(blank);
@@ -787,15 +888,6 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     const t = now / 1000;
     const ex = (rate: number): number => (still ? 1 : approach(dt, rate));
     let busy = false;
-
-    // draw the sheets that are waiting: six a frame, so a full wall does not hold up the first frames
-    let room = still ? Infinity : 6;
-    for (const s of waiting) {
-      if (room-- <= 0) break;
-      waiting.delete(s);
-      paintNow(s);
-    }
-    if (waiting.size) busy = true;
 
     if (arriving) {
       if (arrivalT0 < 0) arrivalT0 = now;
@@ -851,6 +943,25 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     } else rd = rdTo;
     report();
 
+    // a sheet that came near, went far or sank under the floor is drawn again at the size its place wants
+    const shift = h - EYE;
+    for (const s of sheets) {
+      const g = s.gfx;
+      if (!g || !shown(s) || waiting.has(s)) continue;
+      const want = scaleAt(s, s.slot.y - shift, g.scale);
+      if (want === g.scale) continue;
+      if (want === 0) release(s, false);
+      else waiting.add(s);
+    }
+    // draw the sheets that are waiting: six a frame, so a full wall does not hold up the first frames
+    let room = still ? Infinity : 6;
+    for (const s of waiting) {
+      if (room-- <= 0) break;
+      waiting.delete(s);
+      paintNow(s);
+    }
+    if (waiting.size) busy = true;
+
     // the caret blinks while the blank sheet is held
     if (searching && moving) {
       const on = Math.floor((now - caretT0) / 530) % 2 === 0;
@@ -873,7 +984,6 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     // the room drifts while nothing is held or pointed at
     if (moving && !reading && !searching && !hover && !dragging) orb += dt * 0.022;
 
-    const shift = h - EYE;
     for (const s of sheets) {
       const g = s.gfx;
       if (!g) continue;
@@ -984,9 +1094,10 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
   let downX = 0;
   let downY = 0;
   let downT = 0;
-  let downOnWall = false;
   let midY = 0;
   let stepAcc = 0;
+  /** How far the open sheet was pulled down while already at its head, in pixels. */
+  let pull = 0;
   const cursor = (c: string): void => {
     if (canvas.style.cursor !== c) canvas.style.cursor = c;
   };
@@ -1021,11 +1132,10 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       twoFinger = false;
       gestureDone = false;
       moved = 0;
+      pull = 0;
       lastX = downX = e.clientX;
       lastY = downY = e.clientY;
       lastT = downT = performance.now();
-      const hit = pick(e);
-      downOnWall = !hit.sheet && !hit.strip;
       cursor('grabbing');
     } else if (pointers.size === 2) {
       twoFinger = true;
@@ -1069,9 +1179,11 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       const dy = e.clientY - lastY;
       const k = -dx * 0.0034;
       moved += Math.abs(dx) + Math.abs(dy);
-      if (moved > 6 && reading) scrollRead(-dy * 0.006);
-      else if (moved > 6 && leaveSearch()) {
-            if (still) {
+      if (moved > 6 && reading) {
+        pull = rs <= 0 && dy > 0 ? pull + dy : dy < 0 ? 0 : pull;
+        scrollRead(-dy * 0.006);
+      } else if (moved > 6 && leaveSearch()) {
+        if (still) {
           target += k;
           turn = target;
         } else {
@@ -1131,11 +1243,18 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       }
       return;
     }
-    // a quick vertical flick on the wall changes level: a phone has no wheel
+    // an open sheet pulled down past its head goes back to the wall: on a phone it can cover every bit of wall
+    if (reading && pull > 120) {
+      unread();
+      options.onDismiss();
+      return;
+    }
+    // a quick vertical flick changes level, wherever it starts: a phone has no wheel, and on a tall window a sheet
+    // covers the middle of every level
     const dx = e.clientX - downX;
     const dy = e.clientY - downY;
     const quick = performance.now() - downT < 400;
-    if (e.pointerType === 'touch' && downOnWall && !reading && !searching && quick && Math.abs(dy) > 70 && Math.abs(dy) > 1.6 * Math.abs(dx)) {
+    if (e.pointerType === 'touch' && !reading && !searching && quick && Math.abs(dy) > 70 && Math.abs(dy) > 1.6 * Math.abs(dx)) {
       vel = 0;
       target = turn;
       free = false;
@@ -1180,7 +1299,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       target = turn;
       free = true;
       wheelT = now;
-        touch();
+      touch();
     }
   };
 
@@ -1241,7 +1360,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     const family = palette.font;
     const sample = sheets
       .map((s) => (s.record ? `${s.record.kind} ${s.record.title}` : ''))
-      .concat(options.sections.map((s) => s.name), [search.label])
+      .concat(labels.map((l) => `${l.name} ${l.line}`), [search.label])
       .join(' ')
       .slice(0, 600);
     for (const spec of fontSpecs(family)) {
@@ -1263,7 +1382,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
 
   const setPalette = (p: SiloPalette): void => {
     palette = p;
-    style = { ...p, rtl: options.dir === 'rtl' };
+    style = { ...p, rtl: style.rtl };
     glow = cssLuminance(p.paper) < 0.18 ? GLOW_DARK : GLOW_PALE;
     paintAll();
     loadFaces();
@@ -1294,7 +1413,10 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       list.forEach((s, i) => {
         const had = !!s.record;
         s.record = records[i] ?? null;
-        if (!s.record) return;
+        if (!s.record) {
+          release(s, true);
+          return;
+        }
         if (fall && !still) {
           const drop = refillDrop(s.slot, i);
           s.y = drop.y;
@@ -1314,7 +1436,11 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       below.forEach((s, i) => {
         const had = !!s.record;
         s.record = records[i] ?? null;
-        if (s.record && !had) {
+        if (!s.record) {
+          release(s, true);
+          return;
+        }
+        if (!had) {
           s.y = s.slot.y;
           s.delay = 0;
         }
@@ -1323,9 +1449,25 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       loadFaces();
       touch();
     },
+    setLabels(next) {
+      if (disposed) return;
+      ring.forEach((s, k) => {
+        const to = next[k];
+        const was = labels[k];
+        if (!to || (was && was.name === to.name && was.line === to.line)) return;
+        labels[k] = { name: to.name, line: to.line };
+        paint(s);
+      });
+      loadFaces();
+    },
     setBody(recordId, body, actions) {
       if (disposed) return;
-      bodies.set(recordId, { body, actions });
+      bodies.set(recordId, { body, actions: actions ?? bodies.get(recordId)?.actions });
+      if (reading?.record?.id === recordId) paintStrip();
+    },
+    setActions(recordId, actions) {
+      if (disposed) return;
+      bodies.set(recordId, { ...bodies.get(recordId), actions });
       if (reading?.record?.id === recordId) paintStrip();
     },
     setSearch(next) {
@@ -1333,6 +1475,12 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     },
     setPalette(p) {
       if (!disposed) setPalette(p);
+    },
+    setDir(dir) {
+      const rtl = dir === 'rtl';
+      if (disposed || style.rtl === rtl) return;
+      style = { ...style, rtl };
+      paintAll();
     },
     setStill(v) {
       if (disposed || still === v) return;
@@ -1369,12 +1517,29 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
     setLevel(l) {
       if (!disposed) setLevel(l);
     },
-    turnBy(columns) {
-      if (disposed || searching) return;
+    face(to) {
+      if (disposed) return;
+      const s =
+        to.kind === 'section' ? ring[to.index] : to.kind === 'below' ? below.find((b) => b.record?.id === to.id) : findRecord(to.id);
+      if (!s || !shown(s) || reading === s) return;
       unread();
+      home = homeOf(s);
+      look = to.kind === 'below' ? lookMin : 0;
+      hFree = false;
+      hv = 0;
+      if (!searching) {
+        hTo = levelHeight(home);
+        pitchRate = 3.2;
+        pitchTo = PITCH + look;
+      }
+      face(s);
+    },
+    turnBy(columns) {
+      // a sheet held at the reader stays put
+      if (disposed || searching || reading) return;
       target = turnByColumns(target, columns);
       free = false;
-        touch();
+      touch();
     },
     read(recordId) {
       if (disposed) return;
@@ -1411,6 +1576,7 @@ export const createSiloScene: CreateSiloScene = (canvas: HTMLCanvasElement, opti
       pointers.clear();
       canvas.style.touchAction = prevTouchAction;
       canvas.style.cursor = prevCursor;
+      for (const s of sheets) release(s, true);
       for (const g of geos) g.dispose();
       for (const m of mats) m.dispose();
       for (const t of texs) t.dispose();

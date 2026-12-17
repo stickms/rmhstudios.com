@@ -41,6 +41,12 @@ export type SiloSection = {
   records: SiloRecord[];
 };
 
+/** What a ring sheet says: the section's name and the line under it. */
+export type SiloLabel = { name: string; line: string };
+
+/** A sheet for the room to turn to without opening it. `below` is the row under the ring, seen by looking down. */
+export type SiloFacing = { kind: 'section'; index: number } | { kind: 'record'; id: string } | { kind: 'below'; id: string };
+
 export type SiloPalette = {
   /** Sheet ground and ink, as CSS colours read from the microsite's own tokens. */
   paper: string;
@@ -68,7 +74,7 @@ export type SiloOptions = {
   palette: SiloPalette;
   search: SiloSearch;
   still: boolean;
-  /** 'rtl' mirrors the text on every sheet. */
+  /** 'rtl' mirrors the text on every sheet. `setDir` changes it later. */
   dir: 'ltr' | 'rtl';
   /** A weaker picture for small or slow devices: lower pixel ratio, smaller textures, no dust. */
   lite: boolean;
@@ -88,18 +94,29 @@ export type SiloOptions = {
 };
 
 export interface SiloScene {
-  /** Replace one section's records. With `fall` they drop in from above again. */
+  /**
+   * Replace one section's records. With `fall` they drop in from above again; without it a sheet that is already
+   * hung is redrawn where it is. A slot left without a record gives up its drawing.
+   */
   setRecords(sectionIndex: number, records: SiloRecord[], fall?: boolean): void;
   setBelow(records: SiloRecord[]): void;
-  /** Send reading content for a record once it has loaded; redraws the sheet if it is open. */
+  /** The six ring sheets' words, in section order: a change of language, or a catalog that arrived late. */
+  setLabels(labels: SiloLabel[]): void;
+  /** Send reading content for a record once it has loaded; redraws the sheet if it is open. Without `actions` the ones already sent stay. */
   setBody(recordId: string, body: SiloBlock[], actions?: SiloAction[]): void;
+  /** A record's actions on their own: the ones known before its content loads, or a label that changed. */
+  setActions(recordId: string, actions: SiloAction[]): void;
   setSearch(search: SiloSearch): void;
   setPalette(palette: SiloPalette): void;
+  /** Redraws every sheet in the other direction. */
+  setDir(dir: 'ltr' | 'rtl'): void;
   setStill(still: boolean): void;
   /** False stops every frame: tab hidden or canvas off screen. */
   setVisible(visible: boolean): void;
   setLevel(level: number): void;
-  /** Turn the room by a number of sheet columns (keyboard). */
+  /** Turn the room to a sheet, bring its level to the eye and close whatever is open (keyboard focus). */
+  face(to: SiloFacing): void;
+  /** Turn the room by a number of sheet columns (keyboard). Does nothing while a sheet is held at the reader. */
   turnBy(columns: number): void;
   read(recordId: string): void;
   unread(): void;

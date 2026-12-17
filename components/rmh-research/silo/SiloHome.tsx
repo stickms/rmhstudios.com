@@ -4,20 +4,21 @@
  * sheet takes the search, and a row of six leads to the secondary pages.
  *
  * The document is the page until the room has drawn its first frame: on the server, while three.js loads,
- * with no WebGL, on a weak device (lib/low-end.ts) and after a lost context. Once the room runs, the same
- * elements stay in the accessibility tree and the tab order, out of sight until one takes focus (silo.css).
+ * with no WebGL or WebGL drawn in software, on a weak device (lib/low-end.ts) and after a lost context. Once
+ * the room runs, the same elements stay in the accessibility tree and the tab order, out of sight until a key brings focus to one
+ * (silo.css), and the room turns to the sheet that element stands for.
  *
  * This file owns words, data, routing and the search text. The scene owns the picture, the camera and the
  * pointer (silo-types.ts). Cost here: no frame loop; one keydown listener, three observers and the queries
  * named below. The register and the library are asked for on idle, never in the route loader.
  */
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
 import { motionStill } from '@/lib/appearance/prefs';
-import { isLowEndCapability } from '@/lib/low-end';
+import { detectSoftRender, isLowEndCapability } from '@/lib/low-end';
 import { libraryPageQueryOptions } from '@/lib/rmh-research/library.queries';
 import { pulseQueryOptions, registerQueryOptions, searchQueryOptions, workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { isWorkAddress } from '@/lib/rmh-research/scholar/ids';
@@ -38,13 +39,25 @@ import {
   searchEntries,
   SILO_LIST,
   SILO_SECTIONS,
+  type ReadingActionId,
   type SearchAnswer,
   type SiloEntry,
   type SiloPageId,
   type SiloTarget,
   type SiloWords,
 } from './silo-data';
-import type { CreateSiloScene, SiloBlock, SiloOptions, SiloPalette, SiloRecord, SiloScene, SiloSearch, SiloSection } from './silo-types';
+import type {
+  CreateSiloScene,
+  SiloAction,
+  SiloBlock,
+  SiloFacing,
+  SiloOptions,
+  SiloPalette,
+  SiloRecord,
+  SiloScene,
+  SiloSearch,
+  SiloSection,
+} from './silo-types';
 
 const PAGE_TO = {
   search: '/rmh-research/search',
@@ -63,19 +76,6 @@ const PAGE_TO = {
 
 /** The longest question the search page takes (`parseResearchSearch`). */
 const QUERY_MAX = 300;
-
-/** True when a WebGL context can be made here. The probe is released at once, so it does not count against the page's limit. */
-function probeWebGL(): boolean {
-  try {
-    const probe = document.createElement('canvas');
-    const gl = (probe.getContext('webgl2') ?? probe.getContext('webgl')) as WebGLRenderingContext | null;
-    if (!gl) return false;
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** A phone gets the weaker picture: a coarse pointer on a small screen. */
 function isPhone(): boolean {
@@ -98,7 +98,9 @@ function readPalette(el: Element): SiloPalette {
 const readDir = (): 'ltr' | 'rtl' => (document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr');
 
 /** A sheet that leaves the page, as a real link. A paper that reads on the wall is a button, drawn by the list. */
-function SheetLink({ target, className, onFocus, children }: { target: SiloTarget; className: string; onFocus?: () => void; children: ReactNode }) {
+type OnFocus = (e: FocusEvent<HTMLElement>) => void;
+
+function SheetLink({ target, className, onFocus, children }: { target: SiloTarget; className: string; onFocus?: OnFocus; children: ReactNode }) {
   const rest = { className, onFocus };
   switch (target.kind) {
     case 'field':
@@ -149,7 +151,7 @@ function SheetLink({ target, className, onFocus, children }: { target: SiloTarge
 }
 
 /** A link to a paper's own page, through `paperLink`, so a DOI never lands in the `$paperId` segment. */
-function PaperLink({ workId, landingUrl, className, onFocus, children }: { workId: string; landingUrl?: string | null; className: string; onFocus?: () => void; children: ReactNode }) {
+function PaperLink({ workId, landingUrl, className, onFocus, children }: { workId: string; landingUrl?: string | null; className: string; onFocus?: OnFocus; children: ReactNode }) {
   const link = paperLink(workId, landingUrl);
   if (!link) return null;
   if (link.kind === 'external') {
@@ -201,6 +203,8 @@ export default function SiloHome() {
   const sceneRef = useRef<SiloScene | null>(null);
   /** What the scene last drew, one string per section, so a render that changed nothing sends nothing. */
   const sentRef = useRef<string[]>([]);
+  /** The record ids behind each of those, to tell new sheets from the same sheets with a word changed. */
+  const idsRef = useRef<string[]>([]);
   const dropRef = useRef(false);
   const turnRef = useRef(0);
 
@@ -225,8 +229,10 @@ export default function SiloHome() {
   const workId = open?.target.kind === 'paper' ? open.target.workId : '';
   const work = useQuery({ ...workQueryOptions(workId), enabled: !!workId });
   const paper: Work | null = workId && work.data ? work.data.work : null;
-  const saved = useSavedPaper(paper?.id);
-  const local = useBrowserKeep(paper?.id);
+  // The sheet's own address until the paper has loaded and says its own.
+  const keepId = paper?.id ?? (workId || undefined);
+  const saved = useSavedPaper(keepId);
+  const local = useBrowserKeep(keepId);
   const kept = saved.signedIn ? !!saved.item : !!local;
 
   // ── words ──
@@ -318,7 +324,15 @@ export default function SiloHome() {
     : workId && work.isError
       ? [{ heading: words.summary, text: failedWork }]
       : null;
-  const actions = paper ? readingActions(paper, kept, words) : [];
+  // Before the paper loads the sheet already has the actions that need only its address: its page and Keep.
+  const actions: (SiloAction & { id: ReadingActionId })[] = paper
+    ? readingActions(paper, kept, words)
+    : workId
+      ? [
+          ...(paperLink(workId) ? [{ id: 'open' as const, label: words.openPaper }] : []),
+          { id: 'keep' as const, label: kept ? words.kept : words.keep },
+        ]
+      : [];
 
   const find = (id: string): { entry: SiloEntry; section: number } | null => {
     for (const [section, list] of entries.entries()) {
@@ -403,6 +417,8 @@ export default function SiloHome() {
     dropRef.current = true;
     setBusy(false);
     setActive(false);
+    // The field lets go, so the arrow keys move the room again.
+    inputRef.current?.blur();
     setAnswer(next);
     setOpen(null);
     setShown(0);
@@ -413,9 +429,9 @@ export default function SiloHome() {
     void runSearch(text);
   };
   const act = (actionId: string) => {
-    if (!paper) return;
-    if (actionId === 'open') toPaper(paper.id, paper.locations.landingUrl);
-    else if (actionId === 'read') void navigate({ to: '/rmh-research/read/$paperId', params: { paperId: paper.id } });
+    if (!workId) return;
+    if (actionId === 'open') toPaper(paper?.id ?? workId, paper?.locations.landingUrl);
+    else if (actionId === 'read' && paper) void navigate({ to: '/rmh-research/read/$paperId', params: { paperId: paper.id } });
     // Keep is SaveControl's own button, in the document under this sheet: the room presses it, so there is one Keep.
     else if (actionId === 'keep') rootRef.current?.querySelector<HTMLButtonElement>('.silo-read .rr-keep-btn')?.click();
   };
@@ -441,8 +457,9 @@ export default function SiloHome() {
     const canvas = canvasRef.current;
     const skin = root?.closest('.rr');
     if (!root || !canvas || !skin) return;
-    // The weakest devices and a browser with no WebGL keep the document.
-    if (isLowEndCapability() || !probeWebGL()) return;
+    // The weakest devices, a browser with no WebGL and one that draws WebGL in software keep the document. The site
+    // remembers a software renderer for later visits (lib/low-end.ts); asking here gives the first visit the same page.
+    if (isLowEndCapability() || detectSoftRender()) return;
     let cancelled = false;
     let scene: SiloScene | null = null;
     let ro: ResizeObserver | null = null;
@@ -455,6 +472,7 @@ export default function SiloHome() {
       scene = null;
       sceneRef.current = null;
       sentRef.current = [];
+      idsRef.current = [];
       if (!cancelled) setMode('flat');
     };
     const start = async () => {
@@ -501,6 +519,7 @@ export default function SiloHome() {
         scene = mod.createSiloScene(canvas, options);
         sceneRef.current = scene;
         sentRef.current = now.sections.map((s) => JSON.stringify(s.records));
+        idsRef.current = now.sections.map((s) => s.records.map((r) => r.id).join('\n'));
         ro = new ResizeObserver(() => scene?.resize());
         ro.observe(canvas);
         io = new IntersectionObserver(([e]) => {
@@ -509,8 +528,9 @@ export default function SiloHome() {
         });
         io.observe(canvas);
         document.addEventListener('visibilitychange', seen);
-        // Theme, the Still setting and the palette all arrive as attribute changes on <html>.
+        // Theme, the Still setting, the palette and the reading direction all arrive as attribute changes on <html>.
         mo = new MutationObserver(() => {
+          scene?.setDir(readDir());
           const nextStill = motionStill();
           if (nextStill !== still) {
             still = nextStill;
@@ -542,29 +562,34 @@ export default function SiloHome() {
       scene?.dispose();
       sceneRef.current = null;
       sentRef.current = [];
+      idsRef.current = [];
       setMode('flat');
     };
-    // The scene takes its direction once, so a change of language builds it again.
-  }, [i18n.language]);
+  }, []);
 
   // ── keep the room in step with the page ──
   const recordsKey = sections.map((s) => JSON.stringify(s.records));
   const belowKey = JSON.stringify(below.map((e) => e.record));
   const searchKey = JSON.stringify(search);
-  const bodyKey = open && body ? JSON.stringify([open.record.id, body, actions]) : '';
+  const bodyKey = open && workId ? JSON.stringify([open.record.id, body, actions]) : '';
+  const labelKey = JSON.stringify(sections.map((s) => ({ name: s.name, line: s.line })));
   useEffect(() => {
     const scene = sceneRef.current;
     if (!scene || mode !== 'scene') return;
+    const answered = dropRef.current;
+    dropRef.current = false;
     liveRef.current.sections.forEach((s, i) => {
       const key = JSON.stringify(s.records);
       if (sentRef.current[i] === key) return;
+      const ids = s.records.map((r) => r.id).join('\n');
+      // Sheets fall again for an answer to a question, and when the section at the eye gets other records. A list
+      // that arrives for a section out of sight, or a word that changed on the same records, is drawn in place.
+      const fall = i === 0 ? answered : liveRef.current.level === i + 1 && idsRef.current[i] !== ids;
       sentRef.current[i] = key;
-      scene.setRecords(i, s.records, true);
+      idsRef.current[i] = ids;
+      scene.setRecords(i, s.records, fall);
     });
-    if (dropRef.current) {
-      dropRef.current = false;
-      scene.setLevel(1);
-    }
+    if (answered) scene.setLevel(1);
     // recordsKey stands for the sections, which are rebuilt on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, recordsKey.join('\n'), answer]);
@@ -575,9 +600,13 @@ export default function SiloHome() {
     if (mode === 'scene') sceneRef.current?.setSearch(liveRef.current.search);
   }, [mode, searchKey]);
   useEffect(() => {
+    if (mode === 'scene') sceneRef.current?.setLabels(JSON.parse(labelKey) as { name: string; line: string }[]);
+  }, [mode, labelKey]);
+  useEffect(() => {
     if (mode !== 'scene' || !bodyKey) return;
-    const [id, blocks, acts] = JSON.parse(bodyKey) as [string, SiloBlock[], { id: string; label: string }[]];
-    sceneRef.current?.setBody(id, blocks, acts);
+    const [id, blocks, acts] = JSON.parse(bodyKey) as [string, SiloBlock[] | null, SiloAction[]];
+    if (blocks) sceneRef.current?.setBody(id, blocks, acts);
+    else sceneRef.current?.setActions(id, acts);
   }, [mode, bodyKey]);
 
   // ── the keyboard ──
@@ -607,10 +636,13 @@ export default function SiloHome() {
       if (now.mode !== 'scene' || !scene || !plain) return;
       const reading = !!now.open;
       switch (e.key) {
+        // A sheet held at the reader stays put: the room does not turn away from it.
         case 'ArrowLeft':
+          if (reading) return;
           scene.turnBy(-1);
           break;
         case 'ArrowRight':
+          if (reading) return;
           scene.turnBy(1);
           break;
         case 'ArrowUp':
@@ -631,6 +663,8 @@ export default function SiloHome() {
           break;
         case 'Escape':
           if (!reading && !now.active) return;
+          // Focus on one of the paper's actions goes back to its sheet, which stays in the document.
+          target?.closest('.silo-read')?.parentElement?.querySelector<HTMLElement>('.silo-face')?.focus({ preventScroll: true });
           now.cancelSearch();
           now.read(null);
           break;
@@ -645,14 +679,32 @@ export default function SiloHome() {
 
   const current = entries[shown] ?? [];
   const shownId = SILO_SECTIONS[shown] ?? 'search';
-  // Focus on a listed record brings its section down, so a sighted keyboard reader sees where they are.
-  const onRecordFocus = () => {
-    if (mode === 'scene' && !open && level !== shown + 1) toLevel(shown + 1);
+  // Keyboard focus on a mirrored sheet turns the room to that sheet, so a sighted keyboard reader sees where they are.
+  const faceOn =
+    (to: SiloFacing): OnFocus =>
+    (e) => {
+      if (mode === 'scene' && e.currentTarget.matches(':focus-visible')) sceneRef.current?.face(to);
+    };
+  // Focus on an open paper's action brings the head of its sheet back, where the same actions are drawn.
+  const onActsFocus = () => {
+    if (mode === 'scene') sceneRef.current?.scrollRead(-99);
   };
 
   return (
     <div ref={rootRef} className="silo" data-mode={mode}>
-      <canvas ref={canvasRef} className="silo-canvas" aria-hidden="true" />
+      <canvas
+        ref={canvasRef}
+        className="silo-canvas"
+        aria-hidden="true"
+        // A press in the room does not take focus from the search field: after a tap the browser's own mouse events
+        // arrive late and would close the blank sheet the tap had just opened. The scene reports what was pressed.
+        onMouseDown={(e) => e.preventDefault()}
+        // It does put away a strip that a key had brought up.
+        onPointerDown={() => {
+          const at = document.activeElement;
+          if (at instanceof HTMLElement && at !== inputRef.current && rootRef.current?.contains(at)) at.blur();
+        }}
+      />
       <div className="silo-page">
         <h1 className="silo-name">RMH Research</h1>
 
@@ -660,7 +712,13 @@ export default function SiloHome() {
           <ul>
             {sections.map((s, i) => (
               <li key={s.id}>
-                <button type="button" className="silo-sec" aria-current={shown === i ? 'true' : undefined} onClick={() => toLevel(i + 1)}>
+                <button
+                  type="button"
+                  className="silo-sec"
+                  aria-current={shown === i ? 'true' : undefined}
+                  onFocus={faceOn({ kind: 'section', index: i })}
+                  onClick={() => toLevel(i + 1)}
+                >
                   <span className="silo-sec-name">{s.name}</span>
                   <span className="silo-sec-line">{s.line}</span>
                 </button>
@@ -713,11 +771,17 @@ export default function SiloHome() {
               return (
                 <li key={record.id} className="silo-sheet" data-open={isOpen ? '' : undefined}>
                   {record.open === 'read' ? (
-                    <button type="button" className="silo-face" aria-expanded={isOpen} onFocus={onRecordFocus} onClick={() => read(isOpen ? null : entry)}>
+                    <button
+                      type="button"
+                      className="silo-face"
+                      aria-expanded={isOpen}
+                      onFocus={faceOn({ kind: 'record', id: record.id })}
+                      onClick={() => read(isOpen ? null : entry)}
+                    >
                       <Face record={record} />
                     </button>
                   ) : (
-                    <SheetLink target={entry.target} className="silo-face" onFocus={onRecordFocus}>
+                    <SheetLink target={entry.target} className="silo-face" onFocus={faceOn({ kind: 'record', id: record.id })}>
                       <Face record={record} />
                     </SheetLink>
                   )}
@@ -746,19 +810,19 @@ export default function SiloHome() {
                           ) : null}
                         </section>
                       ))}
-                      {paper ? (
-                        <div className="silo-acts">
+                      {keepId ? (
+                        <div className="silo-acts" onFocus={onActsFocus}>
                           {actions.map((a) =>
                             a.id === 'open' ? (
-                              <PaperLink key={a.id} workId={paper.id} landingUrl={paper.locations.landingUrl} className="rr-btn rr-btn--ink">
+                              <PaperLink key={a.id} workId={keepId} landingUrl={paper?.locations.landingUrl} className="rr-btn rr-btn--ink">
                                 {a.label}
                               </PaperLink>
-                            ) : a.id === 'read' && isWorkAddress(paper.id) ? (
-                              <Link key={a.id} to="/rmh-research/read/$paperId" params={{ paperId: paper.id }} className="rr-btn">
+                            ) : a.id === 'read' && isWorkAddress(keepId) ? (
+                              <Link key={a.id} to="/rmh-research/read/$paperId" params={{ paperId: keepId }} className="rr-btn">
                                 {a.label}
                               </Link>
                             ) : a.id === 'keep' ? (
-                              <KeepButton key={a.id} workId={paper.id} />
+                              <KeepButton key={a.id} workId={keepId} />
                             ) : null,
                           )}
                         </div>
@@ -771,11 +835,11 @@ export default function SiloHome() {
           </ul>
         </section>
 
-        <nav className="silo-below" aria-label={t('rr-silo-more', { defaultValue: 'More pages' })} onFocus={() => (mode === 'scene' && level !== 0 ? toLevel(0) : undefined)}>
+        <nav className="silo-below" aria-label={t('rr-silo-more', { defaultValue: 'More pages' })}>
           <ul>
             {below.map((entry) => (
               <li key={entry.record.id} className="silo-sheet">
-                <SheetLink target={entry.target} className="silo-face">
+                <SheetLink target={entry.target} className="silo-face" onFocus={faceOn({ kind: 'below', id: entry.record.id })}>
                   <Face record={entry.record} />
                 </SheetLink>
               </li>

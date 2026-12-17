@@ -124,6 +124,14 @@ type Pen = {
   rect(x: number, y: number, w: number, h: number): void;
 };
 
+const STRONG = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u052F]|([\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC])/;
+
+/** The direction a run of text reads in: that of its first strong letter, or the sheet's when it has none. */
+export function runDirection(text: string, rtl: boolean): 'ltr' | 'rtl' {
+  const m = STRONG.exec(text);
+  return m ? (m[1] ? 'rtl' : 'ltr') : rtl ? 'rtl' : 'ltr';
+}
+
 function pen(g: Ctx, style: SheetStyle, width: number): Pen {
   const rtl = style.rtl;
   g.direction = rtl ? 'rtl' : 'ltr';
@@ -141,7 +149,12 @@ function pen(g: Ctx, style: SheetStyle, width: number): Pen {
     spacing: (px) => {
       if ('letterSpacing' in spaced) spaced.letterSpacing = rtl ? '0px' : `${px}px`;
     },
-    text: (s, x, y) => g.fillText(s, rtl ? width - x : x, y),
+    // each run is ordered by its own first strong letter, as `dir="auto"` does in the document: an English title on
+    // an Arabic sheet keeps its full stop at its end. The sheet's direction still decides which edge it starts from.
+    text: (s, x, y) => {
+      g.direction = runDirection(s, rtl);
+      g.fillText(s, rtl ? width - x : x, y);
+    },
     rect: (x, y, w, h) => g.fillRect(rtl ? width - x - w : x, y, w, h),
   };
 }
@@ -280,7 +293,9 @@ export function drawSearchSheet(g: Ctx, scale: number, style: SheetStyle, search
   if (search.active ? caretOn : !text) {
     const last = lines[lines.length - 1] ?? '';
     const run = text ? g.measureText(last + (/\s$/.test(text) ? ' ' : '')).width + 5 : 0;
-    p.rect(44 + run, 186 + Math.max(0, lines.length - 1) * lh - (big ? 52 : 40), 3, big ? 62 : 48);
+    // words that read the other way from the sheet end at the edge they start from, so the caret stands there
+    const along = runDirection(last, style.rtl) === (style.rtl ? 'rtl' : 'ltr');
+    p.rect(along ? 44 + run : 36, 186 + Math.max(0, lines.length - 1) * lh - (big ? 52 : 40), 3, big ? 62 : 48);
   }
   if (search.active && search.busy) {
     g.fillStyle = style.muted;
