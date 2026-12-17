@@ -1,702 +1,1723 @@
 /* ==========================================================================
-   /rebar-rutabaga/kitchen: a steel ticket rail on the pass, dockets clipped across it. The site scheme.
-   Steel page; the rail is plate with a 1px ink highlight; the dockets are the site card (card ink 15.13:1, card muted
-   6.35:1, deep violet 7.99:1). The clock digits are ink on a dark window (they are not a light, and amber is another
-   site's). Docket text and readouts are DM Mono 14; the H1 is Besley 700.
+   /rebar-rutabaga/kitchen, maximalist (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md,
+   "Kitchen"). A market bazaar crossed with a Dutch still life and a railway signal box: still-life fragments, tinned
+   goods labels, a semaphore and two track panels, botanical vegetables, a Madrid street seller and a Sumerian ration
+   tablet, all over a ticket rail.
+
+   Palette (lib/rebar-rutabaga/kitchen-palette.ts; every text pair measured there, 4.5:1 or more): tomato #f04a2c,
+   teal #10a197, lemon #ffe03a, ultramarine #2a2fd0, plum #5a1350, with plum-black ink #1a0718, cream #fff5d6 and
+   shrimp #ffb3c7. Text always sits on a flat torn field (`.rk-field`), never on a picture or a moving slab.
+
+   Faces (app/fonts/rr-kitchen.css): Rye for the title and section heads, Bowlby One for docket numbers and stamps,
+   Courier Prime for the ticker, captions and typed labels. Each stack ends in Alegreya, which carries every word a
+   reader must parse: body, times, the markers, the tables.
+
+   Shapes: no straight rule, no rounded box, no circle. Fields are torn polygons (inline clip-paths from organic.ts, or
+   the hand-written polygons below), pictures are cut-outs or blob-masked, the rail bars, ruler, ticks, map and tools
+   are wobbling strokes, underlines are a hand-drawn mask.
+
+   Motion, all gated off under Still (html[data-jelly-motion='still']) and the scroll part under @supports:
+   at rest dockets flap in a draught, produce tumbles along the rails, pictures bob, sway, roll and chug, the ticker
+   crawls, the signal lamp blinks, the docket on the pass shivers; on scroll the title's words come apart, pictures ride
+   four parallax depths, colour slabs sweep, the ruler's fuse burns through the seating, the map slip swings in,
+   supplier rows slide in from alternating sides, and each rail prints its dockets in steps (armed by script).
+   Cost: transforms, opacity and clip-path, a filter only during the one-off print, plus each rail's bend and each
+   section's slab boil (KitchenPage.tsx, one path write per frame per visible element, full tier only).
    ========================================================================== */
 
 .rp-p-kitchen {
-  --paper: var(--rr-card);
-  --paper-ink: var(--rr-card-ink);
-  --paper-muted: var(--rr-card-muted);
-  --paper-red: var(--rr-card-violet);
+  --k-tomato: #f04a2c;
+  --k-teal: #10a197;
+  --k-lemon: #ffe03a;
+  --k-ultra: #2a2fd0;
+  --k-plum: #5a1350;
+  --k-ink: #1a0718;
+  --k-cream: #fff5d6;
+  --k-shrimp: #ffb3c7;
+
+  --k-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
+  --k-rye: 'Rye', var(--k-body);
+  --k-bowl: 'Bowlby One', var(--k-body);
+  --k-type: 'Courier Prime', 'Courier New', var(--k-body);
+
+  --p-bg: var(--k-plum);
+  --p-ink: var(--k-cream);
+  --p-muted: var(--k-cream);
+  --p-accent: var(--k-lemon);
+  --p-focus: var(--k-lemon);
+  --p-display: var(--k-rye);
+  --p-body: var(--k-body);
+  --p-mono: var(--k-type);
+  --p-gutter: clamp(12px, 3.4vw, 48px);
+  --f: var(--k-cream);
+
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
+  background: var(--k-plum);
+  color: var(--k-cream);
+  font-family: var(--k-body);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.rp-p-kitchen ::selection {
+  background: var(--k-lemon);
+  color: var(--k-ink);
+}
+/* The ring is ink on the light fields and lemon on the dark ones; it is never hidden. */
+.rp-p-kitchen :focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
+}
+.rp-p-kitchen :where(.rk-on-cream, .rk-on-lemon, .rk-on-shrimp, .rk-on-teal, .rk-on-tomato, .rk-cap, .rk-lede, .rk-title-block) {
+  --p-focus: var(--k-ink);
+}
+
+/* ── fields: flat torn colour behind text ───────────────────────────── */
+
+.rk-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--f);
+  pointer-events: none;
+}
+.rk-on-cream {
+  --f: var(--k-cream);
+  color: var(--k-ink);
+}
+.rk-on-lemon {
+  --f: var(--k-lemon);
+  color: var(--k-ink);
+}
+.rk-on-shrimp {
+  --f: var(--k-shrimp);
+  color: var(--k-ink);
+}
+.rk-on-teal {
+  --f: var(--k-teal);
+  color: var(--k-ink);
+}
+.rk-on-tomato {
+  --f: var(--k-tomato);
+  color: var(--k-ink);
+}
+
+/* a hand-drawn underline for links in running text: a wobbling stroke as a mask, in the text's own colour */
+.rr-root .rp-p-kitchen .rk-dkt-name a,
+.rr-root .rp-p-kitchen .rk-prep-used a,
+.rp-p-kitchen .rk-dkt-name a,
+.rp-p-kitchen .rk-prep-used a {
+  position: relative;
+  display: inline-block;
+  min-block-size: 44px;
+  padding-block: 8px;
+  color: var(--k-ink);
+}
+.rk-dkt-name a::after,
+.rk-prep-used a::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 4px;
+  block-size: 7px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20200%208'%20preserveAspectRatio%3D'none'%3E%3Cpath%20d%3D'M0%205.6L4%206.9L8%206.1L12%204.9L16%204.6L20%205.2L24%203.1L28%201.9L32%202.3L36%203.1L40%203.9L44%202.3L48%203.2L52%204.8L56%206.2L60%205.5L64%204.2L68%205.1L72%205.5L76%204.7L80%202.8L84%202.1L88%203.6L92%202.3L96%202.0L100%202.1L104%203.8L108%205.7L112%204.3L116%204.5L120%206.6L124%206.8L128%204.5L132%204.0L136%203.7L140%204.0L144%202.2L148%202.0L152%202.4L156%204.3L160%204.5L164%203.3L168%204.3L172%205.7L176%205.9L180%204.5L184%204.1L188%205.0L192%204.0L196%203.1L200%201.5'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'2.2'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E") no-repeat center / 100% 100%;
+  pointer-events: none;
+}
+.rk-dkt-name a:hover::after,
+.rk-prep-used a:hover::after {
+  block-size: 10px;
+}
+
+/* ── the colour slabs and the collage layers ────────────────────────── */
+
+.rk-slabs {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  /* each section's slabs stay in its own box, so a later section never paints colour over an earlier one's words */
+  overflow: hidden;
+  view-timeline: --rk-sec block;
+}
+.rk-slab {
+  stroke: none;
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+.rk-f-tomato {
+  fill: var(--k-tomato);
+}
+.rk-f-teal {
+  fill: var(--k-teal);
+}
+.rk-f-lemon {
+  fill: var(--k-lemon);
+}
+.rk-f-ultra {
+  fill: var(--k-ultra);
+}
+.rk-f-plum {
+  fill: #7a1d6c;
+}
+.rk-f-shrimp {
+  fill: var(--k-shrimp);
+}
+
+.rk-collage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.rk-pic {
+  position: absolute;
+  margin: 0;
+  pointer-events: none;
+}
+.rk-pic-move {
+  display: block;
+}
+.rk-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rk-cap {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  display: block;
+  inline-size: max-content;
+  max-inline-size: min(30ch, 62vw);
+  margin-block-start: -14px;
+  margin-inline-start: 10%;
+  padding: 7px 11px 8px;
+  --f: var(--k-cream);
+  color: var(--k-ink);
+  font-family: var(--k-type);
+  font-size: 12.5px;
+  line-height: 1.35;
+  pointer-events: auto;
+  rotate: -1.5deg;
+}
+.rk-pic:nth-of-type(2n) .rk-cap {
+  --f: var(--k-lemon);
+  rotate: 1.8deg;
+  margin-inline-start: 22%;
+}
+.rk-pic:nth-of-type(3n) .rk-cap {
+  --f: var(--k-shrimp);
+  rotate: -2.4deg;
+}
+
+/* ── the head ───────────────────────────────────────────────────────── */
+
+.rk-head {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  min-block-size: min(980px, 118svh);
+  padding: clamp(92px, 11vw, 150px) var(--p-gutter) 120px;
+}
+.rk-title-block {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  max-inline-size: min(760px, 100%);
+  margin-inline-start: clamp(0px, 14vw, 230px);
+}
+.rk-kicker {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 6px 14px 4px;
+  --f: var(--k-ink);
+  color: var(--k-lemon);
+  font-family: var(--k-bowl);
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rk-kick-head {
+  rotate: -3deg;
   font-size: 18px;
 }
-.rp-p-kitchen .rp-kicker {
-  font-size: 12px;
-  letter-spacing: 0.08em;
+.rk-title {
+  position: relative;
+  isolation: isolate;
+  padding: 20px 26px 26px;
+  --f: var(--k-lemon);
+  color: var(--k-ink);
+  font-family: var(--k-rye);
+  font-weight: 400;
+  font-size: clamp(42px, 8.2vw, 124px);
+  line-height: 0.98;
+  letter-spacing: 0;
+  rotate: -1.2deg;
+}
+.rk-word {
+  display: inline-block;
+}
+.rk-word:nth-child(3n + 2) {
+  color: var(--k-ultra);
+}
+.rk-word:nth-child(3n) {
+  color: var(--k-plum);
+}
+.rk-lede {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 52ch;
+  padding: 16px 22px 18px;
+  --f: var(--k-cream);
+  color: var(--k-ink);
+  font-size: 20px;
+  rotate: 0.8deg;
+  margin-inline-start: clamp(0px, 6vw, 90px);
+}
+.rk-board {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  max-inline-size: 46ch;
+  padding: 14px 20px 16px;
+  --f: var(--k-ultra);
+  color: var(--k-cream);
+  rotate: -1deg;
+}
+.rk-lamp {
+  grid-row: span 2;
+  inline-size: 28px;
+  block-size: 28px;
+  fill: var(--k-tomato);
+  stroke: var(--k-lemon);
+  stroke-width: 1.4;
+}
+.rk-board-kicker {
+  font-family: var(--k-bowl);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--k-lemon);
+}
+.rk-board-line {
+  font-size: 18px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.rk-market {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 40ch;
+  padding: 12px 18px 14px;
+  --f: var(--k-teal);
+  color: var(--k-ink);
+  rotate: 1.6deg;
+  margin-inline-start: clamp(0px, 34vw, 500px);
+  font-size: 17px;
 }
 
-/* ── head ───────────────────────────────────────────────────────────── */
+.rk-crawl {
+  position: absolute;
+  inset-inline: -2%;
+  inset-block-end: 26px;
+  z-index: 3;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 10px 0 9px;
+  --f: var(--k-ink);
+  color: var(--k-lemon);
+  font-family: var(--k-type);
+  font-size: 16px;
+  white-space: nowrap;
+  rotate: -1.6deg;
+}
+.rk-crawl-track {
+  display: flex;
+  inline-size: max-content;
+}
+.rk-crawl-item b {
+  font-family: var(--k-bowl);
+  font-weight: 400;
+  color: var(--k-shrimp);
+}
+.rk-crawl-item i {
+  font-style: normal;
+  color: var(--k-cream);
+}
+.rk-crawl-mark {
+  color: var(--k-teal);
+  padding-inline: 10px;
+}
 
-.rp-kitchen-head {
-  padding: clamp(40px, 6vw, 88px) var(--p-gutter) clamp(24px, 3vw, 40px);
-  max-inline-size: 1180px;
+/* head pictures (1280 layout; the phone layout is below) */
+.rk-p-heda {
+  inset-block-start: 6%;
+  inset-inline-end: 3%;
+  inline-size: clamp(150px, 24vw, 340px);
 }
-.rp-title {
-  margin-block: 12px 18px;
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: clamp(44px, 7.4vw, 112px);
-  line-height: 0.94;
-  letter-spacing: -0.02em;
-  max-inline-size: 14ch;
+.rk-p-lobster {
+  inset-block-start: 44%;
+  inset-inline-end: -3%;
+  inline-size: clamp(200px, 33vw, 470px);
 }
-.rp-p-kitchen .rp-lede {
-  max-inline-size: 56ch;
-  color: var(--p-ink);
+.rk-p-bluebell {
+  inset-block-start: 12%;
+  inset-inline-start: 1%;
+  inline-size: clamp(90px, 12vw, 170px);
 }
-.rp-h2 {
-  margin-block: 8px 12px;
-  font-family: var(--p-display);
-  font-weight: 600;
-  font-size: var(--rr-fs-h2);
-  line-height: 1.05;
-  letter-spacing: -0.01em;
-  max-inline-size: 22ch;
+.rk-p-asparagus {
+  inset-block-end: 13%;
+  inset-inline-start: -2%;
+  inline-size: clamp(170px, 22vw, 320px);
+}
+.rk-p-vendor {
+  inset-block-start: 4%;
+  inset-inline-start: 50%;
+  inline-size: clamp(80px, 9vw, 130px);
 }
 
-/* ── service: clock + ruler ─────────────────────────────────────────── */
+/* ── the service ────────────────────────────────────────────────────── */
 
-.rp-service {
-  padding-block-start: clamp(16px, 3vw, 40px);
+.rk-service {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(40px, 6vw, 90px) var(--p-gutter) clamp(30px, 4vw, 60px);
+  view-timeline: --rk-svc block;
 }
-.rp-service-head {
+.rk-service-head {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px 48px;
-  padding-inline: var(--p-gutter);
+  max-inline-size: 1240px;
+  margin-inline: auto;
 }
-.rp-service-head .rp-lede {
-  max-inline-size: 58ch;
+.rk-service-words {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 60ch;
+  padding: 18px 24px 22px;
+  --f: var(--k-cream);
+  color: var(--k-ink);
+  rotate: 0.6deg;
 }
-.rp-led {
+.rk-service-words .rk-kicker {
+  --f: var(--k-tomato);
+  color: var(--k-ink);
+}
+.rk-h2 {
+  margin-block: 10px 10px;
+  font-family: var(--k-rye);
+  font-weight: 400;
+  font-size: clamp(30px, 4vw, 54px);
+  line-height: 1.02;
+  max-inline-size: 18ch;
+}
+.rk-lede-s {
+  font-size: 18px;
+}
+.rk-led {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 6px;
-  min-inline-size: 190px;
-  padding: 12px 18px 10px;
-  background: #0e0b14;
-  border: 2px solid var(--rr-edge);
-  box-shadow: inset 0 2px 10px rgb(0 0 0 / 0.6);
+  gap: 4px;
+  min-inline-size: 200px;
+  padding: 16px 24px 14px;
+  --f: var(--k-ink);
+  rotate: -2deg;
 }
-.rp-led-digits {
-  font-family: var(--p-mono);
-  font-weight: 500;
-  font-size: 52px;
+.rk-led-digits {
+  font-family: var(--k-bowl);
+  font-size: clamp(44px, 5vw, 64px);
   line-height: 1;
-  letter-spacing: 0.02em;
-  color: var(--p-ink);
+  color: var(--k-lemon);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
-.rp-led-label {
-  font-family: var(--p-mono);
-  font-size: 13px;
-  letter-spacing: 0.12em;
+.rk-led-label {
+  font-family: var(--k-type);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--p-muted);
+  color: var(--k-shrimp);
   text-align: end;
 }
 
-.rp-ruler {
+.rk-ruler {
   position: relative;
-  block-size: 52px;
-  margin: 28px var(--p-gutter) 8px;
-  border-block-end: 1px solid var(--p-muted);
+  z-index: 2;
+  block-size: 64px;
+  max-inline-size: 1240px;
+  margin: 30px auto 34px;
 }
-.rp-ruler-end {
+.rk-ruler-line {
   position: absolute;
-  inset-block-end: 6px;
-  font-family: var(--p-mono);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: var(--p-muted);
-  display: none;
+  inset-inline: 0;
+  inset-block-end: -14px;
+  inline-size: 100%;
+  block-size: 28px;
+  fill: none;
+  stroke: var(--k-lemon);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+  overflow: visible;
 }
-.rp-tick {
+.rk-fuse {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -4px;
+  block-size: 8px;
+  background: var(--k-tomato);
+  clip-path: polygon(0% 2.12%, 2.5% 6.17%, 5% 4.87%, 7.5% 3.09%, 10% 5.19%, 12.5% 2.18%, 15% 1.01%, 17.5% 1.34%, 20% 1.55%, 22.5% 1.39%, 25% 1.04%, 27.5% 1.27%, 30% 2.72%, 32.5% 1.67%, 35% 3.89%, 37.5% 3.36%, 40% 3.04%, 42.5% 2.28%, 45% 4.87%, 47.5% 2%, 50% 1.8%, 52.5% 4.14%, 55% 2.14%, 57.5% 4.06%, 60% 4.35%, 62.5% 3.07%, 65% 1.18%, 67.5% 5.13%, 70% 1.09%, 72.5% 1.12%, 75% 3.39%, 77.5% 4.26%, 80% 0.62%, 82.5% 4.22%, 85% 3.51%, 87.5% 3.4%, 90% 4.21%, 92.5% 4.29%, 95% 1.26%, 97.5% 3.85%, 97.84% 0%, 98.36% 2.5%, 98.7% 5%, 98.99% 7.5%, 95.9% 10%, 99.13% 12.5%, 99.48% 15%, 99.71% 17.5%, 99.75% 20%, 99.68% 22.5%, 96.68% 25%, 97.63% 27.5%, 98.8% 30%, 95.63% 32.5%, 99.32% 35%, 95.95% 37.5%, 97.78% 40%, 97.91% 42.5%, 97.68% 45%, 97.93% 47.5%, 98.22% 50%, 96.71% 52.5%, 96.43% 55%, 97.41% 57.5%, 99.64% 60%, 98.05% 62.5%, 97.84% 65%, 98.58% 67.5%, 95.98% 70%, 98.95% 72.5%, 97.42% 75%, 97.77% 77.5%, 98.37% 80%, 97.45% 82.5%, 96.18% 85%, 96.69% 87.5%, 95.23% 90%, 96.64% 92.5%, 96.54% 95%, 93.71% 97.5%, 100% 94.33%, 97.5% 97.33%, 95% 97.56%, 92.5% 94.16%, 90% 96.4%, 87.5% 96.13%, 85% 94.35%, 82.5% 96.19%, 80% 94.83%, 77.5% 93.12%, 75% 96.79%, 72.5% 96.41%, 70% 96.82%, 67.5% 95.69%, 65% 93.6%, 62.5% 93.78%, 60% 93.11%, 57.5% 94.84%, 55% 94.63%, 52.5% 93.22%, 50% 94.56%, 47.5% 95.23%, 45% 93.52%, 42.5% 93.9%, 40% 94.01%, 37.5% 94.31%, 35% 96.27%, 32.5% 92.95%, 30% 96.39%, 27.5% 95.27%, 25% 97.86%, 22.5% 95.08%, 20% 94.36%, 17.5% 95.52%, 15% 96.3%, 12.5% 97.34%, 10% 98.25%, 7.5% 95.15%, 5% 96.05%, 2.5% 97.68%, 4.09% 100%, 3.17% 97.5%, 2.16% 95%, 4.02% 92.5%, 1.27% 90%, 4.06% 87.5%, 3.48% 85%, 2.27% 82.5%, 5.59% 80%, 5.02% 77.5%, 1.35% 75%, 1.31% 72.5%, 2.91% 70%, 2.91% 67.5%, 1.82% 65%, 3.31% 62.5%, 2.96% 60%, 1.93% 57.5%, 4.77% 55%, 3.32% 52.5%, 2.24% 50%, 4.18% 47.5%, 3.96% 45%, 2.74% 42.5%, 4.06% 40%, 4% 37.5%, 0.38% 35%, 1.04% 32.5%, 0.14% 30%, 3.82% 27.5%, 1.15% 25%, 5.5% 22.5%, 3.28% 20%, 5.25% 17.5%, 2.81% 15%, 2.5% 12.5%, 5.65% 10%, 4.8% 7.5%, 2.81% 5%, 2.94% 2.5%);
+  transform-origin: left center;
+}
+[dir='rtl'] .rk-fuse {
+  transform-origin: right center;
+}
+.rk-ruler-end {
+  position: absolute;
+  inset-block-end: -38px;
+  font-family: var(--k-type);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--k-lemon);
+}
+.rk-tick {
   position: absolute;
   inset-block-end: 0;
   inline-size: 0;
   block-size: 100%;
-  border-inline-start: 1px solid var(--p-muted);
 }
-.rp-tick i {
+.rk-tick svg {
   position: absolute;
-  inset-block-start: 4px;
-  inset-inline-start: -11px;
-  inline-size: 22px;
-  block-size: 22px;
+  inset-block: 0;
+  inset-inline-start: -5px;
+  inline-size: 10px;
+  block-size: 100%;
+  fill: none;
+  stroke: var(--k-cream);
+  stroke-width: 2;
+  overflow: visible;
+}
+.rk-tick i {
+  position: absolute;
+  inset-block-start: -8px;
+  inset-inline-start: -14px;
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  corner-shape: round;
-  border: 1px solid var(--p-muted);
-  font-family: var(--p-mono);
+  inline-size: 28px;
+  block-size: 28px;
+  font-family: var(--k-bowl);
   font-style: normal;
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 1;
-  color: var(--p-ink);
-  background: var(--rr-steel);
-  transition:
-    background-color 120ms steps(2),
-    color 120ms steps(2);
+  font-size: 14px;
+  color: var(--k-ink);
+  background: var(--k-lemon);
+  clip-path: polygon(0% 3.75%, 2.5% 2.77%, 5% 3.1%, 7.5% 3.83%, 10% 5.54%, 12.5% 5.73%, 15% 3.19%, 17.5% 4.22%, 20% 4.18%, 22.5% 5.98%, 25% 4.12%, 27.5% 2.57%, 30% 3.83%, 32.5% 5.28%, 35% 5.03%, 37.5% 3.39%, 40% 4.56%, 42.5% 3.13%, 45% 4.42%, 47.5% 6.26%, 50% 5.39%, 52.5% 6.33%, 55% 5.7%, 57.5% 3.75%, 60% 5.77%, 62.5% 3.91%, 65% 4.52%, 67.5% 6.97%, 70% 4.84%, 72.5% 5.52%, 75% 6.15%, 77.5% 6.36%, 80% 3.56%, 82.5% 5.06%, 85% 5.53%, 87.5% 4.5%, 90% 3.53%, 92.5% 4.74%, 95% 4.96%, 97.5% 3.61%, 96.73% 0%, 96% 2.5%, 95.39% 5%, 96.14% 7.5%, 94.45% 10%, 96.13% 12.5%, 95.7% 15%, 95.38% 17.5%, 98.07% 20%, 97.29% 22.5%, 95.21% 25%, 97.63% 27.5%, 97.81% 30%, 99.12% 32.5%, 97.18% 35%, 96.16% 37.5%, 99.34% 40%, 97.38% 42.5%, 98.87% 45%, 95.53% 47.5%, 95.97% 50%, 96.72% 52.5%, 95.18% 55%, 97.31% 57.5%, 97.56% 60%, 100.04% 62.5%, 97.7% 65%, 100.22% 67.5%, 96.05% 70%, 98.75% 72.5%, 99.49% 75%, 99.41% 77.5%, 96.12% 80%, 98.2% 82.5%, 95.73% 85%, 96.73% 87.5%, 95.41% 90%, 97.76% 92.5%, 97.02% 95%, 94.94% 97.5%, 100% 97.92%, 97.5% 98.93%, 95% 95.86%, 92.5% 97.02%, 90% 97.82%, 87.5% 93.93%, 85% 93.31%, 82.5% 97.02%, 80% 97.41%, 77.5% 95.34%, 75% 96.82%, 72.5% 97.61%, 70% 95.37%, 67.5% 97.62%, 65% 95.81%, 62.5% 95.51%, 60% 98.36%, 57.5% 95.2%, 55% 97.55%, 52.5% 97.04%, 50% 97.49%, 47.5% 95.76%, 45% 94.62%, 42.5% 95.56%, 40% 94.7%, 37.5% 99.36%, 35% 95.76%, 32.5% 95.68%, 30% 96.92%, 27.5% 97.46%, 25% 98.1%, 22.5% 95.31%, 20% 96.33%, 17.5% 94.12%, 15% 95.09%, 12.5% 94.2%, 10% 97.68%, 7.5% 96.86%, 5% 93.84%, 2.5% 96.64%, 3.46% 100%, 2.04% 97.5%, 4.57% 95%, 5.6% 92.5%, 2.09% 90%, 4.98% 87.5%, 5.24% 85%, 3.89% 82.5%, 3.83% 80%, 2.58% 77.5%, 2.23% 75%, 4.52% 72.5%, 1.84% 70%, 3.4% 67.5%, 3.55% 65%, 2.34% 62.5%, 4.12% 60%, 5.49% 57.5%, 4.58% 55%, 6.06% 52.5%, 5.54% 50%, 6.69% 47.5%, 5.55% 45%, 2.91% 42.5%, 5.32% 40%, 3.44% 37.5%, 2.47% 35%, 3.04% 32.5%, 2.02% 30%, 5.76% 27.5%, 5.37% 25%, 2.9% 22.5%, 6.12% 20%, 1.95% 17.5%, 2.78% 15%, 5.36% 12.5%, 4.53% 10%, 5.67% 7.5%, 3.24% 5%, 5.56% 2.5%);
+  transition: transform 160ms ease-out, background-color 160ms ease-out;
 }
-.rp-tick[data-on='true'] i {
-  background: var(--p-accent);
-  border-color: var(--p-accent);
-  color: var(--rr-steel);
-}
-.rp-tick[data-on='true'] {
-  border-color: var(--p-accent);
+.rk-tick[data-on='true'] i {
+  background: var(--k-tomato);
+  transform: scale(1.35) rotate(-8deg);
 }
 
-/* ── the rail ───────────────────────────────────────────────────────── */
-
-.rp-rail {
+/* the rails */
+.rk-rail {
   position: relative;
-  padding-block-start: 6px;
+  z-index: 2;
+  max-inline-size: 1240px;
+  margin-inline: auto;
+  padding-block: 18px 30px;
 }
-.rp-rail-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  padding-block: 4px 30px;
-  scrollbar-color: var(--rr-edge) transparent;
-}
-.rp-rail-track {
-  position: relative;
-  padding-inline: var(--p-gutter);
-  padding-block-start: 30px;
-  inline-size: 100%;
-  min-inline-size: min-content;
-}
-.rp-bar {
+.rk-bar {
   position: absolute;
-  inset-inline: 0;
-  inset-block-start: 8px;
-  block-size: 14px;
-  background: var(--rr-plate);
-  box-shadow:
-    0 8px 14px rgb(0 0 0 / 0.45),
-    inset 0 1px 0 rgb(236 230 218 / 0.55);
+  inset-inline: -4%;
+  inset-block-start: 4px;
+  inline-size: 108%;
+  block-size: 40px;
+  fill: none;
+  stroke: var(--k-cream);
+  stroke-width: 9;
+  stroke-linecap: square;
+  vector-effect: non-scaling-stroke;
+  overflow: visible;
 }
-.rp-rails2 .rp-bar,
-.rp-rails3 .rp-bar {
-  inset-block-start: 14px;
+.rk-rail-scroll {
+  position: relative;
 }
-.rp-dockets {
+.rk-dockets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(16px, 2vw, 32px);
-  align-items: start;
+  gap: clamp(14px, 2vw, 30px);
 }
-.rp-dockets > li {
-  scroll-snap-align: start;
-  min-inline-size: 0;
-}
-
-.rp-slot {
+.rk-slot {
   position: relative;
-  padding-block-start: 12px;
+  padding-block-start: 14px;
 }
-.rp-clip {
+/* On a wide screen the dockets hang as on a real rail: crowded, overlapping, each at its own height and size. */
+@media (min-width: 861px) {
+  .rk-dockets .rk-slot:nth-child(3n + 1) {
+    z-index: 1;
+    margin-block-start: 26px;
+    margin-inline-end: -46px;
+    scale: 0.95;
+  }
+  .rk-dockets .rk-slot:nth-child(3n + 2) {
+    z-index: 2;
+    margin-block-start: -4px;
+    scale: 1.04;
+  }
+  .rk-dockets .rk-slot:nth-child(3n) {
+    z-index: 1;
+    margin-block-start: 52px;
+    margin-inline-start: -46px;
+    scale: 0.92;
+  }
+  .rk-dockets .rk-slot:nth-child(2) {
+    margin-inline-start: 30px;
+  }
+  .rk-dockets .rk-slot:nth-child(4) {
+    margin-inline-start: 34px;
+    scale: 1.02;
+  }
+  .rk-dockets .rk-slot:nth-child(8) {
+    margin-inline-end: 30px;
+  }
+  .rk-dockets .rk-slot:hover,
+  .rk-dockets .rk-slot:focus-within {
+    z-index: 4;
+  }
+  /* the tall left sheets stay in view while the long table beside them scrolls */
+  .rk-slot-map,
+  .rk-slot-stations {
+    position: sticky;
+    inset-block-start: 118px;
+  }
+}
+.rk-clip {
   position: absolute;
-  inset-block-start: -6px;
-  inset-inline-start: 50%;
-  translate: -50% 0;
-  z-index: 2;
-  inline-size: 38px;
-  block-size: 34px;
-  border-radius: 0;
-  background: var(--rr-plate);
-  border: 1px solid rgb(236 230 218 / 0.55);
-  box-shadow: 0 3px 6px rgb(0 0 0 / 0.5);
+  inset-block-start: 0;
+  inset-inline-start: calc(50% - 30px);
+  z-index: 3;
+  inline-size: 60px;
+  block-size: 26px;
 }
-.rp-clip::after {
-  content: '';
-  position: absolute;
-  inset-inline: 8px;
-  inset-block-end: 6px;
-  block-size: 2px;
-  background: rgb(236 230 218 / 0.4);
+.rk-clip svg {
+  inline-size: 100%;
+  block-size: 100%;
+  fill: var(--k-ultra);
+  stroke: var(--k-ink);
+  stroke-width: 1.6;
+  overflow: visible;
 }
-
-/* ── the docket ─────────────────────────────────────────────────────── */
-
-.rp-dkt {
+.rk-dkt {
   position: relative;
-  margin: 0;
-  padding: 22px 22px 26px;
-  background: var(--paper);
-  color: var(--paper-ink);
-  font-family: var(--p-mono);
-  font-size: 14px;
-  line-height: 1.5;
-  letter-spacing: 0;
-  border: 1px solid var(--rr-card-edge);
-  box-shadow: var(--rr-card-shadow);
+  isolation: isolate;
+  padding: 24px clamp(16px, 2vw, 24px) 20px;
   transform-origin: 50% 0;
   rotate: var(--tilt, 0deg);
-  transition: translate 140ms steps(3);
 }
-.rp-dkt::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: calc(100% - 1px);
-  block-size: 10px;
-  background:
-    linear-gradient(135deg, var(--paper) 5px, transparent 0) 0 0 / 10px 10px repeat-x,
-    linear-gradient(225deg, var(--paper) 5px, transparent 0) 0 0 / 10px 10px repeat-x;
-  filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.25));
-}
-.rp-dkt[data-on='true'] {
-  translate: 0 6px;
-}
-.rp-dkt-name a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-}
-.rp-dkt a {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-.rp-dkt a:hover {
-  text-decoration-thickness: 2px;
-}
-.rp-p-kitchen .rp-dkt :focus-visible {
-  outline: 2px solid var(--rr-card-violet);
-  outline-offset: 3px;
-}
-.rp-dkt-head {
+.rk-dkt-head {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
+  align-items: flex-start;
   gap: 12px;
-  padding-block-end: 10px;
-  border-block-end: 2px dashed var(--paper-ink);
 }
-.rp-dkt-no {
-  font-weight: 500;
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.rp-dkt-time {
-  display: grid;
-  justify-items: end;
+.rk-dkt-no {
+  font-family: var(--k-bowl);
+  font-size: 26px;
   line-height: 1;
 }
-.rp-dkt-time b {
-  font-size: 34px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--paper-red);
-  font-variant-numeric: tabular-nums;
-}
-.rp-dkt-small {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--paper-muted);
-}
-.rp-dkt-name {
-  margin: 14px 0 4px;
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-.rp-dkt-spec {
-  color: var(--paper-muted);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.rp-dkt-rows {
+.rk-dkt-time {
   display: grid;
-  margin: 14px 0 0;
-}
-.rp-dkt-rows > div {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.rp-dkt-rows dt {
-  flex: none;
-  text-transform: uppercase;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-}
-.rp-dkt-rows dt::after {
-  content: '';
-}
-.rp-dkt-rows > div::after {
-  content: '';
-  order: 1;
-  flex: 1;
-  border-block-end: 1px dotted var(--paper-muted);
-  translate: 0 -3px;
-}
-.rp-dkt-rows dd {
-  order: 2;
-  margin: 0;
-  font-weight: 500;
-}
-.rp-dkt-pair {
-  margin-block-start: 14px;
-  padding-block-start: 10px;
-  border-block-start: 2px dashed var(--paper-ink);
-  font-size: 14px;
-  line-height: 1.4;
-}
-.rp-dkt-title {
-  margin: 16px 0 8px;
-  font-family: var(--p-display);
-  font-size: clamp(24px, 2.4vw, 30px);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-.rp-dkt-lede {
-  margin-block-end: 14px;
-  color: var(--paper-muted);
-}
-
-/* ── prep sheet, stations, map, suppliers ───────────────────────────── */
-
-.rp-rails2,
-.rp-rails3 {
-  margin-block-start: clamp(24px, 4vw, 56px);
-}
-.rp-pair2,
-.rp-pair3 {
-  display: grid;
-  gap: clamp(20px, 3vw, 40px);
-  padding: 30px var(--p-gutter) 40px;
-  align-items: start;
-}
-.rp-pair2 {
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-}
-.rp-pair3 {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.22fr);
-}
-.rp-prep {
-  display: grid;
-  gap: 16px;
-  counter-reset: prep;
-}
-.rp-prep li {
-  padding-block-start: 14px;
-  border-block-start: 1px dashed var(--paper-muted);
-}
-.rp-prep h3 {
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-.rp-prep h3 span {
-  display: inline-block;
-  min-inline-size: 2ch;
-  color: var(--paper-red);
-}
-.rp-prep p {
-  max-inline-size: 52ch;
-}
-.rp-prep-used {
-  margin-block-start: 6px;
-  color: var(--paper-muted);
-  font-size: 13px;
-}
-
-.rp-dtable {
-  inline-size: 100%;
-  border-collapse: collapse;
-  font-size: 14px;
-}
-.rp-dtable caption {
-  caption-side: bottom;
-  padding-block-start: 12px;
-  text-align: start;
-  color: var(--paper-muted);
-  font-size: 13px;
-}
-.rp-dtable th,
-.rp-dtable td {
-  padding: 8px 10px 8px 0;
-  border-block-end: 1px dotted var(--paper-muted);
-  text-align: start;
-  vertical-align: top;
-  font-weight: 400;
-}
-.rp-dtable thead th {
-  font-weight: 500;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  border-block-end: 2px solid var(--paper-ink);
-}
-.rp-dtable tbody th {
-  font-weight: 500;
-}
-.rp-dtable .rp-r {
+  justify-items: end;
   text-align: end;
+}
+.rk-dkt-time b {
+  font-family: var(--k-body);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  padding-inline-end: 0;
-  padding-inline-start: 10px;
 }
-.rp-dtable .rp-no {
-  color: var(--paper-red);
-  font-weight: 500;
-  padding-inline-end: 14px;
+.rk-dkt-small {
+  font-family: var(--k-type);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
-.rp-dtable tr[data-hot='true'] > * {
-  background: #e0dce8;
+.rk-dkt-name {
+  margin-block: 10px 0;
+  font-family: var(--k-body);
+  font-weight: 800;
+  font-size: 23px;
+  line-height: 1.15;
+}
+.rk-dkt-spec {
+  font-family: var(--k-type);
+  font-size: 15px;
+}
+.rk-dkt-rows {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 4px 10px;
+  margin-block: 12px 10px;
+}
+.rk-dkt-rows dt {
+  font-family: var(--k-type);
+  font-weight: 700;
+  font-size: 12.5px;
+  text-transform: uppercase;
+}
+.rk-dkt-rows dd {
+  font-weight: 700;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.rk-dkt-pair {
+  font-style: italic;
+  font-size: 17px;
+}
+.rk-dkt-pair::before {
+  content: '⁂ ';
+  font-style: normal;
 }
 
-.rp-dkt-map {
-  padding-block-end: 22px;
+/* the live marker: a stamp with its glyph and its words; the state is never colour alone */
+.rk-pass {
+  position: relative;
+  margin-block-start: 14px;
+  margin-inline: -6px;
+  padding: 9px 14px 10px;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  clip-path: polygon(0% 3.75%, 2.5% 2.77%, 5% 3.1%, 7.5% 3.83%, 10% 5.54%, 12.5% 5.73%, 15% 3.19%, 17.5% 4.22%, 20% 4.18%, 22.5% 5.98%, 25% 4.12%, 27.5% 2.57%, 30% 3.83%, 32.5% 5.28%, 35% 5.03%, 37.5% 3.39%, 40% 4.56%, 42.5% 3.13%, 45% 4.42%, 47.5% 6.26%, 50% 5.39%, 52.5% 6.33%, 55% 5.7%, 57.5% 3.75%, 60% 5.77%, 62.5% 3.91%, 65% 4.52%, 67.5% 6.97%, 70% 4.84%, 72.5% 5.52%, 75% 6.15%, 77.5% 6.36%, 80% 3.56%, 82.5% 5.06%, 85% 5.53%, 87.5% 4.5%, 90% 3.53%, 92.5% 4.74%, 95% 4.96%, 97.5% 3.61%, 96.73% 0%, 96% 2.5%, 95.39% 5%, 96.14% 7.5%, 94.45% 10%, 96.13% 12.5%, 95.7% 15%, 95.38% 17.5%, 98.07% 20%, 97.29% 22.5%, 95.21% 25%, 97.63% 27.5%, 97.81% 30%, 99.12% 32.5%, 97.18% 35%, 96.16% 37.5%, 99.34% 40%, 97.38% 42.5%, 98.87% 45%, 95.53% 47.5%, 95.97% 50%, 96.72% 52.5%, 95.18% 55%, 97.31% 57.5%, 97.56% 60%, 100.04% 62.5%, 97.7% 65%, 100.22% 67.5%, 96.05% 70%, 98.75% 72.5%, 99.49% 75%, 99.41% 77.5%, 96.12% 80%, 98.2% 82.5%, 95.73% 85%, 96.73% 87.5%, 95.41% 90%, 97.76% 92.5%, 97.02% 95%, 94.94% 97.5%, 100% 97.92%, 97.5% 98.93%, 95% 95.86%, 92.5% 97.02%, 90% 97.82%, 87.5% 93.93%, 85% 93.31%, 82.5% 97.02%, 80% 97.41%, 77.5% 95.34%, 75% 96.82%, 72.5% 97.61%, 70% 95.37%, 67.5% 97.62%, 65% 95.81%, 62.5% 95.51%, 60% 98.36%, 57.5% 95.2%, 55% 97.55%, 52.5% 97.04%, 50% 97.49%, 47.5% 95.76%, 45% 94.62%, 42.5% 95.56%, 40% 94.7%, 37.5% 99.36%, 35% 95.76%, 32.5% 95.68%, 30% 96.92%, 27.5% 97.46%, 25% 98.1%, 22.5% 95.31%, 20% 96.33%, 17.5% 94.12%, 15% 95.09%, 12.5% 94.2%, 10% 97.68%, 7.5% 96.86%, 5% 93.84%, 2.5% 96.64%, 3.46% 100%, 2.04% 97.5%, 4.57% 95%, 5.6% 92.5%, 2.09% 90%, 4.98% 87.5%, 5.24% 85%, 3.89% 82.5%, 3.83% 80%, 2.58% 77.5%, 2.23% 75%, 4.52% 72.5%, 1.84% 70%, 3.4% 67.5%, 3.55% 65%, 2.34% 62.5%, 4.12% 60%, 5.49% 57.5%, 4.58% 55%, 6.06% 52.5%, 5.54% 50%, 6.69% 47.5%, 5.55% 45%, 2.91% 42.5%, 5.32% 40%, 3.44% 37.5%, 2.47% 35%, 3.04% 32.5%, 2.02% 30%, 5.76% 27.5%, 5.37% 25%, 2.9% 22.5%, 6.12% 20%, 1.95% 17.5%, 2.78% 15%, 5.36% 12.5%, 4.53% 10%, 5.67% 7.5%, 3.24% 5%, 5.56% 2.5%);
+  background: var(--k-ink);
+  color: var(--k-lemon);
 }
-.rp-map {
+.rk-pass::before {
+  font-family: var(--k-bowl);
+  font-weight: 400;
+  padding-inline-end: 6px;
+}
+.rk-pass[data-pass='pass'] {
+  background: var(--k-tomato);
+  color: var(--k-ink);
+  font-size: 18px;
+}
+.rk-pass[data-pass='pass']::before {
+  content: '▶';
+}
+.rk-pass[data-pass='gone'] {
+  background: var(--k-plum);
+  color: var(--k-cream);
+}
+.rk-pass[data-pass='gone']::before {
+  content: '✓';
+}
+.rk-pass[data-pass='due'] {
+  background: var(--k-ultra);
+  color: var(--k-cream);
+}
+.rk-pass[data-pass='due']::before {
+  content: '→';
+}
+[dir='rtl'] .rk-pass[data-pass='due']::before {
+  content: '←';
+}
+.rk-pass[data-pass='later']::before {
+  content: '☾';
+}
+.rk-dkt:has(.rk-pass[data-pass='pass']) {
+  z-index: 2;
+  scale: 1.04;
+}
+.rk-dkt[data-on='true'] {
+  z-index: 2;
+}
+
+/* produce tumbling along a rail */
+.rk-tumble {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: -36px;
+  inset-inline-start: 0;
+  inline-size: 74px;
+  pointer-events: none;
+}
+.rk-tumble img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  margin-block-start: 12px;
-  overflow: visible;
 }
-.rp-map-sea {
-  fill: #e4e0ea;
+.rk-tumble-1,
+.rk-tumble-4 {
+  inline-size: 58px;
+  inset-block-start: -24px;
 }
-.rp-map-land {
-  fill: #d3cedc;
-  stroke: var(--paper-ink);
-  stroke-width: 1.1;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.rp-map-land2 {
-  fill: #dedae6;
-  stroke: var(--paper-muted);
-  stroke-width: 0.7;
-  vector-effect: non-scaling-stroke;
-}
-.rp-map-edge {
-  fill: none;
-  stroke: var(--paper-ink);
-  stroke-width: 1.5;
-}
-.rp-map-ring {
-  fill: none;
-  stroke: var(--paper-ink);
-  stroke-width: 0.7;
-  stroke-dasharray: 2 3;
-}
-.rp-map-ringlabel {
-  font-family: var(--p-mono);
-  font-size: 13px;
-  letter-spacing: 0.04em;
-  fill: var(--paper-muted);
-  paint-order: stroke;
-  stroke: #d3cedc;
-  stroke-width: 3px;
-}
-.rp-map-cross {
-  stroke: var(--paper-red);
-  stroke-width: 1.6;
-}
-.rp-map-lead {
-  stroke: var(--paper-ink);
-  stroke-width: 0.8;
-}
-.rp-map-dot {
-  fill: var(--paper-ink);
-}
-.rp-map-tag {
-  fill: var(--paper);
-  stroke: var(--paper-ink);
-  stroke-width: 1;
-}
-.rp-map-no {
-  font-family: var(--p-mono);
-  font-weight: 500;
-  font-size: 13px;
-  fill: var(--paper-ink);
-}
-.rp-map-p[data-hot='true'] .rp-map-tag {
-  fill: var(--paper-red);
-}
-.rp-map-p[data-hot='true'] .rp-map-no {
-  fill: var(--paper);
-}
-.rp-dkt-legend {
-  margin-block-start: 12px;
-  color: var(--paper-muted);
-  font-size: 13px;
-  line-height: 1.45;
+.rk-tumble-6,
+.rk-tumble-7 {
+  inline-size: 62px;
 }
 
-.rp-kitchen-foot {
+/* service pictures */
+.rk-p-semaphore {
+  inset-block-start: 1%;
+  inset-inline-end: 1%;
+  inline-size: clamp(110px, 14vw, 200px);
+}
+.rk-p-modelboard {
+  inset-block-start: 32%;
+  inset-inline-start: -3%;
+  inline-size: clamp(170px, 22vw, 320px);
+}
+.rk-p-munkedal {
+  inset-block-end: 1%;
+  inset-inline-end: 4%;
+  inline-size: clamp(240px, 34vw, 480px);
+}
+
+/* ── the prep sheet and the stations ────────────────────────────────── */
+
+.rk-rails2,
+.rk-rails3 {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(40px, 5vw, 70px) var(--p-gutter) clamp(40px, 5vw, 70px);
+}
+.rk-pair2,
+.rk-pair3 {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(18px, 3vw, 44px);
+  align-items: start;
+}
+.rk-dkt-title {
+  margin-block: 10px 10px;
+  font-family: var(--k-rye);
+  font-weight: 400;
+  font-size: clamp(28px, 3.2vw, 44px);
+  line-height: 1.04;
+}
+.rk-dkt-lede {
+  font-size: 17px;
+  margin-block-end: 8px;
+}
+.rk-prep {
+  display: grid;
+  gap: 16px;
+  margin-block-start: 10px;
+}
+.rk-prep h3 {
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.rk-prep h3 span {
+  font-family: var(--k-bowl);
+  font-weight: 400;
+  color: var(--k-ultra);
+  padding-inline-end: 4px;
+}
+.rk-prep p {
+  font-size: 16.5px;
+}
+.rk-prep-used {
+  font-style: italic;
+}
+
+/* the tables */
+.rk-dtable {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 16px;
+  line-height: 1.35;
+}
+.rk-dtable caption {
+  caption-side: top;
+  text-align: start;
+  padding-block: 6px 10px;
+  font-family: var(--k-type);
+  font-weight: 700;
+  font-size: 14px;
+}
+.rk-dtable th,
+.rk-dtable td {
+  padding: 9px 8px;
+  text-align: start;
+  vertical-align: top;
+}
+.rk-dtable thead th {
+  font-family: var(--k-type);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  background: var(--k-ink);
+  color: var(--k-lemon);
+}
+.rk-dtable tbody tr:nth-child(2n) > * {
+  background: rgb(26 7 24 / 0.07);
+}
+.rk-dtable tbody th {
+  font-weight: 800;
+}
+.rk-dtable .rk-r {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.rk-dtable td.rk-tool {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 8px;
+  align-items: start;
+  min-inline-size: 200px;
+}
+.rk-tool-svg {
+  inline-size: 64px;
+  block-size: 64px;
+  overflow: visible;
+}
+.rk-tool-blot {
+  fill: var(--k-lemon);
+}
+.rk-tool-ink {
+  fill: none;
+  stroke: var(--k-ink);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+tr:nth-child(2n) .rk-tool-blot {
+  fill: var(--k-teal);
+}
+tr:nth-child(3n) .rk-tool-blot {
+  fill: var(--k-shrimp);
+}
+.rk-tool-words {
+  font-size: 15px;
+}
+.rk-tool-words b {
+  display: block;
+  font-family: var(--k-bowl);
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.03em;
+}
+
+/* the map slip */
+.rk-map {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  margin-block: 10px;
+}
+.rk-map-frame {
+  fill: var(--k-ink);
+}
+.rk-map-sea {
+  fill: var(--k-teal);
+}
+.rk-map-land2 {
+  fill: #6fd3c8;
+  stroke: var(--k-ink);
+  stroke-width: 0.6;
+}
+.rk-map-land {
+  fill: var(--k-lemon);
+  stroke: var(--k-ink);
+  stroke-width: 1;
+}
+.rk-map-edge {
+  fill: none;
+  stroke: var(--k-ink);
+  stroke-width: 2;
+}
+.rk-map-ring {
+  fill: none;
+  stroke: var(--k-plum);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 3;
+}
+.rk-map-ringlabel {
+  font-family: var(--k-type);
+  font-weight: 700;
+  font-size: 11px;
+  fill: var(--k-ink);
+  paint-order: stroke;
+  stroke: var(--k-cream);
+  stroke-width: 3.5px;
+}
+.rk-map-cross {
+  fill: none;
+  stroke: var(--k-tomato);
+  stroke-width: 2.5;
+}
+.rk-map-lead {
+  fill: none;
+  stroke: var(--k-ink);
+  stroke-width: 1.2;
+}
+.rk-map-dot {
+  fill: var(--k-tomato);
+  stroke: var(--k-ink);
+  stroke-width: 1;
+}
+.rk-map-tag {
+  fill: var(--k-cream);
+  stroke: var(--k-ink);
+  stroke-width: 1.4;
+}
+.rk-map-no {
+  font-family: var(--k-bowl);
+  font-size: 12px;
+  fill: var(--k-ink);
+}
+.rk-map-p[data-hot='true'] .rk-map-tag {
+  fill: var(--k-tomato);
+}
+.rk-dkt-legend {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+/* the suppliers */
+.rk-story {
+  display: block;
+  margin-block-start: 6px;
+  padding: 6px 10px 7px;
+  font-size: 14.5px;
+  line-height: 1.35;
+  background: var(--k-cream);
+  color: var(--k-ink);
+  clip-path: polygon(0% 2.12%, 2.5% 6.17%, 5% 4.87%, 7.5% 3.09%, 10% 5.19%, 12.5% 2.18%, 15% 1.01%, 17.5% 1.34%, 20% 1.55%, 22.5% 1.39%, 25% 1.04%, 27.5% 1.27%, 30% 2.72%, 32.5% 1.67%, 35% 3.89%, 37.5% 3.36%, 40% 3.04%, 42.5% 2.28%, 45% 4.87%, 47.5% 2%, 50% 1.8%, 52.5% 4.14%, 55% 2.14%, 57.5% 4.06%, 60% 4.35%, 62.5% 3.07%, 65% 1.18%, 67.5% 5.13%, 70% 1.09%, 72.5% 1.12%, 75% 3.39%, 77.5% 4.26%, 80% 0.62%, 82.5% 4.22%, 85% 3.51%, 87.5% 3.4%, 90% 4.21%, 92.5% 4.29%, 95% 1.26%, 97.5% 3.85%, 97.84% 0%, 98.36% 2.5%, 98.7% 5%, 98.99% 7.5%, 95.9% 10%, 99.13% 12.5%, 99.48% 15%, 99.71% 17.5%, 99.75% 20%, 99.68% 22.5%, 96.68% 25%, 97.63% 27.5%, 98.8% 30%, 95.63% 32.5%, 99.32% 35%, 95.95% 37.5%, 97.78% 40%, 97.91% 42.5%, 97.68% 45%, 97.93% 47.5%, 98.22% 50%, 96.71% 52.5%, 96.43% 55%, 97.41% 57.5%, 99.64% 60%, 98.05% 62.5%, 97.84% 65%, 98.58% 67.5%, 95.98% 70%, 98.95% 72.5%, 97.42% 75%, 97.77% 77.5%, 98.37% 80%, 97.45% 82.5%, 96.18% 85%, 96.69% 87.5%, 95.23% 90%, 96.64% 92.5%, 96.54% 95%, 93.71% 97.5%, 100% 94.33%, 97.5% 97.33%, 95% 97.56%, 92.5% 94.16%, 90% 96.4%, 87.5% 96.13%, 85% 94.35%, 82.5% 96.19%, 80% 94.83%, 77.5% 93.12%, 75% 96.79%, 72.5% 96.41%, 70% 96.82%, 67.5% 95.69%, 65% 93.6%, 62.5% 93.78%, 60% 93.11%, 57.5% 94.84%, 55% 94.63%, 52.5% 93.22%, 50% 94.56%, 47.5% 95.23%, 45% 93.52%, 42.5% 93.9%, 40% 94.01%, 37.5% 94.31%, 35% 96.27%, 32.5% 92.95%, 30% 96.39%, 27.5% 95.27%, 25% 97.86%, 22.5% 95.08%, 20% 94.36%, 17.5% 95.52%, 15% 96.3%, 12.5% 97.34%, 10% 98.25%, 7.5% 95.15%, 5% 96.05%, 2.5% 97.68%, 4.09% 100%, 3.17% 97.5%, 2.16% 95%, 4.02% 92.5%, 1.27% 90%, 4.06% 87.5%, 3.48% 85%, 2.27% 82.5%, 5.59% 80%, 5.02% 77.5%, 1.35% 75%, 1.31% 72.5%, 2.91% 70%, 2.91% 67.5%, 1.82% 65%, 3.31% 62.5%, 2.96% 60%, 1.93% 57.5%, 4.77% 55%, 3.32% 52.5%, 2.24% 50%, 4.18% 47.5%, 3.96% 45%, 2.74% 42.5%, 4.06% 40%, 4% 37.5%, 0.38% 35%, 1.04% 32.5%, 0.14% 30%, 3.82% 27.5%, 1.15% 25%, 5.5% 22.5%, 3.28% 20%, 5.25% 17.5%, 2.81% 15%, 2.5% 12.5%, 5.65% 10%, 4.8% 7.5%, 2.81% 5%, 2.94% 2.5%);
+}
+.rk-story b {
+  font-family: var(--k-bowl);
+  font-weight: 400;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--k-plum);
+  padding-inline-end: 4px;
+}
+.rk-dtable-sup tbody tr[data-hot='true'] > * {
+  background: var(--k-lemon);
+}
+.rk-crow {
+  font-weight: 800;
+  color: var(--k-plum);
+}
+.rk-no {
+  font-family: var(--k-bowl);
+}
+
+/* sheets and suppliers pictures */
+.rk-p-kalf {
+  inset-block-start: 1%;
+  inset-inline-end: 2%;
+  inline-size: clamp(160px, 22vw, 320px);
+}
+.rk-p-turkeypie {
+  inset-block-end: 2%;
+  inset-inline-start: -2%;
+  inline-size: clamp(200px, 28vw, 400px);
+}
+.rk-p-eggplant {
+  inset-block-start: 2%;
+  inset-inline-start: 2%;
+  inline-size: clamp(130px, 15vw, 220px);
+}
+.rk-p-radish {
+  inset-block-start: 36%;
+  inset-inline-end: -1%;
+  inline-size: clamp(80px, 9vw, 130px);
+}
+.rk-p-cuneiform {
+  inset-block-end: 12%;
+  inset-inline-end: 9%;
+  inline-size: clamp(120px, 13vw, 190px);
+}
+.rk-p-yesbay {
+  inset-block-start: 1%;
+  inset-inline-start: 2%;
+  inline-size: clamp(240px, 30vw, 430px);
+}
+.rk-p-nordkyn {
+  inset-block-start: 3%;
+  inset-inline-end: 4%;
+  inline-size: clamp(150px, 17vw, 240px);
+}
+.rk-p-labeler {
+  inset-block-start: 40%;
+  inset-inline-start: -2%;
+  inline-size: clamp(110px, 13vw, 190px);
+}
+.rk-p-locomotive {
+  inset-block-end: 3%;
+  inset-inline-end: 20%;
+  inline-size: clamp(190px, 24vw, 340px);
+}
+.rk-p-tomato {
+  inset-block-end: 3%;
+  inset-inline-start: 6%;
+  inline-size: clamp(170px, 20vw, 290px);
+}
+.rk-p-citron {
+  inset-block-start: 55%;
+  inset-inline-end: -2%;
+  inline-size: clamp(130px, 15vw, 220px);
+}
+
+/* ── the closing ────────────────────────────────────────────────────── */
+
+.rk-foot {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px 40px;
-  padding: clamp(24px, 4vw, 56px) var(--p-gutter) clamp(56px, 8vw, 120px);
-  border-block-start: 1px solid var(--p-rule);
+  justify-content: center;
+  gap: 24px 40px;
+  padding: clamp(20px, 3vw, 40px) var(--p-gutter) clamp(90px, 10vw, 150px);
 }
-.rp-closing {
-  max-inline-size: 22ch;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-style: italic;
-  font-size: clamp(28px, 3.6vw, 48px);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
+.rk-closing {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 24ch;
+  padding: 18px 26px 22px;
+  --f: var(--k-lemon);
+  color: var(--k-ink);
+  font-family: var(--k-rye);
+  font-size: clamp(26px, 3.4vw, 44px);
+  line-height: 1.1;
+  rotate: -1.6deg;
+}
+.rr-root .rp-p-kitchen .rp-btn.rk-btn,
+.rp-p-kitchen .rp-btn.rk-btn {
+  position: relative;
+  isolation: isolate;
+  min-block-size: 56px;
+  padding-inline: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--k-lemon);
+  font-family: var(--k-bowl);
+  font-size: 18px;
+  letter-spacing: 0.04em;
+  rotate: 2deg;
+}
+.rk-btn-field {
+  --f: var(--k-ink);
+}
+.rr-root .rp-p-kitchen .rp-btn.rk-btn:hover,
+.rp-p-kitchen .rp-btn.rk-btn:hover {
+  background: transparent;
+  color: var(--k-ink);
+}
+.rp-p-kitchen .rp-btn.rk-btn:hover .rk-btn-field {
+  --f: var(--k-tomato);
+}
+.rp-p-kitchen .rk-btn:focus-visible {
+  outline-color: var(--k-lemon);
 }
 
-/* ── the stepped print ──────────────────────────────────────────────── */
+/* ── the phone ──────────────────────────────────────────────────────── */
 
-.rp-rail[data-armed='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-dkt {
+@media (max-width: 860px) {
+  .rk-head {
+    min-block-size: 0;
+    padding-block: 190px 110px;
+  }
+  .rk-title-block {
+    margin-inline-start: 0;
+  }
+  .rk-title {
+    padding: 14px 16px 18px;
+  }
+  .rk-lede,
+  .rk-market {
+    margin-inline-start: 0;
+    font-size: 17px;
+  }
+  .rk-p-heda {
+    inset-block-start: 1.5%;
+    inset-inline-end: -4%;
+    inline-size: 40vw;
+  }
+  .rk-p-lobster {
+    inset-block-start: auto;
+    inset-block-end: 3%;
+    inset-inline-end: -6%;
+    inline-size: 58vw;
+  }
+  .rk-p-bluebell {
+    inset-block-start: 3%;
+    inset-inline-start: 2%;
+    inline-size: 23vw;
+  }
+  .rk-p-asparagus {
+    inset-block-end: 4%;
+    inset-inline-start: -8%;
+    inline-size: 48vw;
+  }
+  .rk-p-vendor {
+    inset-block-start: 4%;
+    inset-inline-start: 33%;
+    inline-size: 18vw;
+  }
+  .rk-pic .rk-cap {
+    font-size: 11.5px;
+    max-inline-size: 26ch;
+  }
+  .rk-dockets {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+  .rk-pair2,
+  .rk-pair3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+  .rk-service {
+    padding-block-start: 200px;
+    padding-block-end: 300px;
+  }
+  .rk-p-semaphore {
+    inset-block-start: 0.5%;
+    inline-size: 30vw;
+  }
+  .rk-p-modelboard {
+    inset-block-start: 0.5%;
+    inset-inline-start: -2%;
+    inline-size: 52vw;
+  }
+  .rk-p-munkedal {
+    inline-size: 86vw;
+    inset-inline-end: 2%;
+  }
+  .rk-rails2,
+  .rk-rails3 {
+    padding-block: 230px 280px;
+  }
+  .rk-p-kalf {
+    inline-size: 44vw;
+  }
+  .rk-p-eggplant {
+    inline-size: 36vw;
+  }
+  .rk-p-radish {
+    inset-block-start: 1%;
+    inset-inline-end: 44%;
+    inline-size: 18vw;
+  }
+  .rk-p-turkeypie {
+    inline-size: 60vw;
+  }
+  .rk-p-cuneiform {
+    inset-block-end: 30%;
+    inset-inline-end: 3%;
+    inline-size: 24vw;
+  }
+  .rk-p-yesbay {
+    inline-size: 66vw;
+  }
+  .rk-p-nordkyn {
+    inline-size: 36vw;
+    inset-inline-end: 1%;
+    inset-block-start: 4%;
+  }
+  .rk-p-labeler {
+    inset-block-start: auto;
+    inset-block-end: 2%;
+    inset-inline-start: 2%;
+    inline-size: 28vw;
+  }
+  .rk-p-locomotive {
+    inset-block-start: auto;
+    inset-block-end: 2%;
+    inset-inline-end: 2%;
+    inline-size: 44vw;
+  }
+  .rk-p-tomato {
+    inline-size: 34vw;
+    inset-block-end: 1%;
+  }
+  .rk-p-citron {
+    inset-block-start: 0.5%;
+    inset-inline-end: 34%;
+    inline-size: 26vw;
+  }
+  /* the tables stack: each row a little slip */
+  .rk-dtable thead {
+    display: none;
+  }
+  .rk-dtable,
+  .rk-dtable caption,
+  .rk-dtable tbody,
+  .rk-dtable tr,
+  .rk-dtable th,
+  .rk-dtable td {
+    display: block;
+  }
+  .rk-dtable tr {
+    padding-block: 8px;
+  }
+  .rk-dtable th,
+  .rk-dtable td {
+    padding: 3px 4px;
+  }
+  .rk-dtable .rk-r {
+    text-align: start;
+  }
+  .rk-dtable td[data-label]::before {
+    content: attr(data-label) ': ';
+    font-family: var(--k-type);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+  .rk-dtable td.rk-tool[data-label]::before {
+    display: none;
+  }
+  .rk-ruler-end {
+    display: none;
+  }
+  /* a tilt on a sheet thousands of pixels tall swings its foot past the screen edge: the long sheets hang straight */
+  .rk-slot-prep .rk-dkt,
+  .rk-slot-stations .rk-dkt,
+  .rk-slot-suppliers .rk-dkt {
+    rotate: none;
+  }
+}
+
+/* ── motion at rest ─────────────────────────────────────────────────── */
+
+@keyframes rk-flap {
+  0%,
+  100% {
+    transform: perspective(900px) rotateX(0deg) skewX(0deg);
+  }
+  22% {
+    transform: perspective(900px) rotateX(9deg) skewX(-1.4deg);
+  }
+  41% {
+    transform: perspective(900px) rotateX(-3deg) skewX(0.8deg);
+  }
+  63% {
+    transform: perspective(900px) rotateX(6deg) skewX(-0.6deg);
+  }
+  80% {
+    transform: perspective(900px) rotateX(-1deg) skewX(0.4deg);
+  }
+}
+@keyframes rk-lift {
+  0%,
+  100% {
+    transform: perspective(1400px) rotateX(0deg);
+  }
+  50% {
+    transform: perspective(1400px) rotateX(2.4deg);
+  }
+}
+@keyframes rk-shiver {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(1px, -1px) rotate(-0.6deg);
+  }
+  50% {
+    transform: translate(-1px, 1px) rotate(0.5deg);
+  }
+  75% {
+    transform: translate(1px, 1px) rotate(-0.3deg);
+  }
+}
+@keyframes rk-tumble {
+  0% {
+    transform: translateX(-140px) translateY(0) rotate(0deg);
+  }
+  20% {
+    transform: translateX(18vw) translateY(-26px) rotate(160deg);
+  }
+  35% {
+    transform: translateX(32vw) translateY(4px) rotate(250deg);
+  }
+  55% {
+    transform: translateX(52vw) translateY(-34px) rotate(430deg);
+  }
+  70% {
+    transform: translateX(68vw) translateY(2px) rotate(520deg);
+  }
+  100% {
+    transform: translateX(min(1300px, 104vw)) translateY(-10px) rotate(760deg);
+  }
+}
+@keyframes rk-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(2deg);
+  }
+}
+@keyframes rk-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateX(0);
+  }
+  50% {
+    transform: rotate(3.5deg) translateX(8px);
+  }
+}
+@keyframes rk-roll {
+  0%,
+  100% {
+    transform: rotate(-9deg) translateX(0);
+  }
+  50% {
+    transform: rotate(11deg) translateX(18px);
+  }
+}
+@keyframes rk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rk-chug {
+  0%,
+  100% {
+    transform: translateX(0) translateY(0);
+  }
+  10% {
+    transform: translateX(6px) translateY(-2px);
+  }
+  20% {
+    transform: translateX(12px) translateY(0);
+  }
+  60% {
+    transform: translateX(46px) translateY(-1px);
+  }
+}
+@keyframes rk-shake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  15% {
+    transform: rotate(-2deg) translateY(-3px);
+  }
+  30% {
+    transform: rotate(2deg);
+  }
+  45% {
+    transform: rotate(-1deg) translateY(2px);
+  }
+}
+@keyframes rk-signal {
+  0%,
+  42%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50%,
+  88% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes rk-crawl {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rk-crawl-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+@keyframes rk-blink {
+  0%,
+  46%,
+  100% {
+    opacity: 1;
+  }
+  50%,
+  96% {
+    opacity: 0.25;
+  }
+}
+@keyframes rk-tag-sway {
+  0%,
+  100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-dkt-course {
+  animation: rk-flap var(--flap, 4s) ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * -1.3s);
+}
+/* the big sheets only lift at the bottom edge: a long table must not swing as you read it */
+html:not([data-jelly-motion='still']) .rp-p-kitchen :is(.rk-dkt-prep, .rk-dkt-stations, .rk-dkt-map, .rk-dkt-suppliers) {
+  animation: rk-lift var(--flap, 5s) ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-pass[data-pass='pass'] {
+  animation: rk-shiver 0.5s steps(4) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble {
+  animation: rk-tumble 11s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble-1 {
+  animation-duration: 15s;
+  animation-delay: -6s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble-2 {
+  animation-duration: 13s;
+  animation-delay: -2s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble-3 {
+  animation-duration: 9s;
+  animation-delay: -5s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble-4 {
+  animation-duration: 17s;
+  animation-delay: -11s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble-5 {
+  animation-duration: 12s;
+  animation-delay: -8s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble-6 {
+  animation-duration: 14s;
+  animation-delay: -3s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-tumble-7 {
+  animation-duration: 16s;
+  animation-delay: -9s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-bob .rk-pic-move {
+  animation: rk-bob 5.2s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-bob:nth-of-type(2n) .rk-pic-move {
+  animation-duration: 6.7s;
+  animation-delay: -2s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-sway .rk-pic-move {
+  animation: rk-sway 7.4s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-sway:nth-of-type(3n) .rk-pic-move {
+  animation-duration: 9.1s;
+  animation-delay: -4s;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-roll .rk-pic-move {
+  animation: rk-roll 4.4s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-spin .rk-pic-move {
+  animation: rk-spin 38s linear infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-chug .rk-pic-move {
+  animation: rk-chug 3.2s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-shake .rk-pic-move {
+  animation: rk-shake 1.6s steps(6) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-signal .rk-pic-move {
+  animation: rk-signal 6s ease-in-out infinite;
+  transform-origin: 30% 20%;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen :is(.rk-p-modelboard, .rk-p-turkeypie) .rk-pic-move {
+  animation: rk-sway 11s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-crawl-track {
+  animation: rk-crawl 46s linear infinite;
+}
+html:not([data-jelly-motion='still']) [dir='rtl'] .rp-p-kitchen .rk-crawl-track {
+  animation-name: rk-crawl-rtl;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-lamp path {
+  animation: rk-blink 2.4s steps(1) infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-cap {
+  animation: rk-tag-sway 6s ease-in-out infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-pic:nth-of-type(2n) .rk-cap {
+  animation-duration: 7.3s;
+  animation-direction: reverse;
+}
+
+/* ── the stepped print, armed by script once per rail ───────────────── */
+
+@keyframes rk-print {
+  0% {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(-70px) rotate(-7deg);
+    filter: invert(1) hue-rotate(140deg);
+  }
+  45% {
+    filter: invert(1) hue-rotate(60deg);
+  }
+  70% {
+    filter: none;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+    filter: none;
+  }
+}
+html:not([data-jelly-motion='still']) .rp-p-kitchen [data-armed]:not([data-printed]) .rk-slot {
   clip-path: inset(0 0 100% 0);
 }
-
-.rp-rail[data-armed='true'][data-printed='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *))
-  .rp-dkt {
-  animation: rp-print 900ms steps(12, end) both;
-  animation-delay: calc(var(--i, 0) * 140ms);
+html:not([data-jelly-motion='still']) .rp-p-kitchen [data-printed] .rk-slot {
+  animation: rk-print 1100ms steps(9, end) both;
+  animation-delay: calc(var(--i, 0) * 320ms);
 }
 
-.rp-rail[data-armed='true']:where(:not([data-jelly-motion='still'], [data-jelly-motion='still'] *)) .rp-slot {
-  --i: 0;
-}
-@keyframes rp-print {
+/* ── scroll-driven ──────────────────────────────────────────────────── */
+
+@keyframes rk-depth {
   from {
-    clip-path: inset(0 0 100% 0);
+    transform: translateY(var(--d-from));
   }
   to {
-    clip-path: inset(0 0 -14px 0);
+    transform: translateY(var(--d-to));
+  }
+}
+@keyframes rk-scatter {
+  from {
+    transform: none;
+  }
+  to {
+    transform: translate(calc(var(--dx) * 22px), -90px) rotate(calc(var(--rot) * 3));
+    opacity: 0.3;
+  }
+}
+@keyframes rk-sweep {
+  from {
+    transform: rotate(-6deg) scale(1.08) translateX(-4%);
+  }
+  to {
+    transform: rotate(5deg) scale(0.96) translateX(4%);
+  }
+}
+@keyframes rk-fuse {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes rk-swing-in {
+  from {
+    transform: rotate(-24deg) scale(0.72);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rk-row-a {
+  from {
+    transform: translateX(-60px) rotate(-1.5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes rk-row-b {
+  from {
+    transform: translateX(60px) rotate(1.5deg);
+  }
+  to {
+    transform: none;
   }
 }
 
-/* ── narrow ─────────────────────────────────────────────────────────── */
+@supports (animation-timeline: view()) {
+  .rp-p-kitchen .rk-depth-1 {
+    --d-from: 40px;
+    --d-to: -40px;
+  }
+  .rp-p-kitchen .rk-depth-2 {
+    --d-from: 90px;
+    --d-to: -90px;
+  }
+  .rp-p-kitchen .rk-depth-3 {
+    --d-from: 150px;
+    --d-to: -150px;
+  }
+  .rp-p-kitchen .rk-depth-4 {
+    --d-from: 230px;
+    --d-to: -230px;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-kitchen :is(.rk-depth-1, .rk-depth-2, .rk-depth-3, .rk-depth-4) {
+    animation: rk-depth linear both;
+    animation-timeline: view();
+  }
+  html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-word {
+    animation: rk-scatter linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-slab {
+    animation: rk-sweep linear both;
+    animation-timeline: --rk-sec;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-fuse {
+    animation: rk-fuse linear both;
+    animation-timeline: --rk-svc;
+    animation-range: contain 0% contain 100%;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-map {
+    animation: rk-swing-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
+  /* rows slide in on a wide screen only: stacked on a phone, a row is a tall slip and a sideways slide clips it */
+  @media (min-width: 861px) {
+    html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-dtable-sup tbody tr {
+      animation: rk-row-a linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    html:not([data-jelly-motion='still']) .rp-p-kitchen .rk-dtable-sup tbody tr:nth-child(2n) {
+      animation-name: rk-row-b;
+    }
+  }
+}
 
-@media (max-width: 1000px) {
-  .rp-pair2,
-  .rp-pair3 {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rp-pair3 .rp-slot-suppliers {
-    order: -1;
-  }
+/* Under Still nothing moves: the composition above is the still one. */
+html[data-jelly-motion='still'] .rp-p-kitchen *,
+html[data-jelly-motion='still'] .rp-p-kitchen *::before,
+html[data-jelly-motion='still'] .rp-p-kitchen *::after {
+  animation: none !important;
 }
-@media (max-width: 760px) {
-  .rp-dockets {
-    grid-template-columns: repeat(3, minmax(250px, 78vw));
-  }
-  .rp-ruler-end {
-    display: block;
-    inset-block-end: -22px;
-  }
-  .rp-ruler {
-    margin-block-end: 34px;
-  }
-  .rp-led-digits {
-    font-size: 40px;
-  }
-  .rp-tick i {
-    inline-size: 18px;
-    block-size: 18px;
-    inset-inline-start: -9px;
-    font-size: 12px;
-  }
-  /* Each row is a stacked ticket: nothing is a column, so nothing can run into the next cell. */
-  .rp-dtable,
-  .rp-dtable tbody {
-    display: block;
-  }
-  .rp-dtable caption {
-    display: block;
-    inline-size: auto;
-    padding-block: 0 8px;
-  }
-  .rp-dtable thead {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .rp-dtable tr {
-    display: grid;
-    padding-block: 10px;
-    border-block-end: 1px dotted var(--paper-muted);
-  }
-  .rp-dtable th,
-  .rp-dtable td {
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  .rp-dtable [data-label]::before {
-    content: attr(data-label) ' ';
-    margin-inline-end: 0.4em;
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--paper-muted);
-  }
-  /* stations: the role, then "COOKS 2", then what they own */
-  .rp-dtable-stn tr {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 3px;
-  }
-  .rp-dtable-stn td:last-child::before {
-    display: block;
-    margin-block-end: 1px;
-  }
-  .rp-dtable-stn td.rp-r {
-    text-align: start;
-    padding: 0;
-  }
-  /* suppliers: "1 Birch sap", where it is from, then "SINCE 2019" and the distance at the end of the line */
-  .rp-dtable-sup tr {
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: 0.6ch;
-    row-gap: 3px;
-  }
-  .rp-dtable-sup .rp-no {
-    grid-area: 1 / 1;
-    padding: 0;
-  }
-  .rp-dtable-sup tbody th {
-    grid-area: 1 / 2 / 2 / 4;
-  }
-  .rp-dtable-sup .rp-from {
-    grid-area: 2 / 1 / 3 / 4;
-  }
-  .rp-dtable-sup .rp-since {
-    grid-area: 3 / 1 / 4 / 3;
-    text-align: start;
-    padding: 0;
-  }
-  .rp-dtable-sup .rp-km {
-    grid-area: 3 / 3 / 4 / 4;
-    text-align: end;
-    padding: 0;
-    font-weight: 500;
-  }
-}
-@media (min-width: 761px) {
-  .rp-ruler-end {
-    display: block;
-  }
-  .rp-ruler-end {
-    inset-block-end: -22px;
-  }
-  .rp-ruler {
-    margin-block-end: 34px;
-  }
-}
-.rp-kitchen-head > .rp-rule {
-  margin-block-end: clamp(16px, 2.4vw, 32px);
+
+/* In Arabic the produce tumbles the other way along the rail. */
+[dir='rtl'] .rp-p-kitchen .rk-tumble {
+  scale: -1 1;
 }
