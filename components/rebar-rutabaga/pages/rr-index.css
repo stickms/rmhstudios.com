@@ -1,31 +1,247 @@
 /* ==========================================================================
-   /rebar-rutabaga: nine per cent light. The site scheme (steel, ink, violet) with one candle drawn as light.
-   Display: Besley 500 italic, the poster; the rest of the page sets Besley upright at 400-500.
-   Grammar: scene poster, crane rail with the nine spheres, running figures, door rows.
+   /rebar-rutabaga: the cabinet of curiosities (maximalist redesign, docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md,
+   "Home"). Its own palette, faces and motion; nothing here is shared with another page.
+
+   Palette (every text pair measured at its flat field, WCAG 2.x):
+     ink #1a0509 on chartreuse #d7ff2e 17.0 · on vermilion #ff3b1f 5.9 · on pink #ff7ac8 8.0 · on paper #fff4c2 18.6
+     white on cobalt #1238d6 8.6 · chartreuse on cobalt 7.6 · chartreuse on oxblood #4a0614 14.0 · pink on oxblood 6.4
+   Text never sits on a picture or on moving matter: each block has its own flat field with a torn outline
+   (`.ix-field-bg`, a jitterPolygonCss clip on a decorative child), and controls carry their shape on a child too, so
+   the focus ring is never clipped.
+
+   Faces: Bungee Shade (the title's letters), Rubik Wet Paint (section calls), Gloock (posters, doors); every display
+   stack ends in Alegreya and Noto Naskh Arabic, so Arabic and Cyrillic still read.
+
+   Motion, all of it gated on `html:not([data-jelly-motion='still'])`:
+     - at rest: cut-outs orbit (`ix-orbit`), blobs drift (`ix-drift`), slips sway, letters jig, the ticker crawls;
+     - on scroll (CSS scroll-driven, `@supports` so a browser without it keeps the finished pose): six parallax depths
+       (`.ix-d1`..`.ix-d6`), the hero title's letters scatter, the closing title's letters reassemble, the poster and
+       the sentence lean in;
+     - scroll speed: HomePage's loop writes `--ix-v` / `--ix-va`; `.ix-stretch` blobs stretch and shear with it.
+   Cost: transforms and opacity only on the CSS side (compositor); the SVG boil is HomePage's loop.
    ========================================================================== */
 
-.rp-p-index {
-  --p-rule: var(--rr-rule);
+.rp-page.rp-p-index {
+  --ix-ox: #4a0614;
+  --ix-ink: #1a0509;
+  --ix-chart: #d7ff2e;
+  --ix-verm: #ff3b1f;
+  --ix-cobalt: #1238d6;
+  --ix-pink: #ff7ac8;
+  --ix-paper: #fff4c2;
+  --ix-white: #ffffff;
+
+  --ix-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Georgia, 'Noto Naskh Arabic', serif;
+  --ix-shade: 'Bungee Shade', 'Gloock', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --ix-wetf: 'Rubik Wet Paint', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --ix-gloockf: 'Gloock', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --ix-monof: var(--rr-mono, ui-monospace, Menlo, monospace);
+
+  --p-bg: var(--ix-ox);
+  --p-ink: var(--ix-chart);
+  --p-muted: var(--ix-pink);
+  --p-accent: var(--ix-chart);
+  --p-focus: var(--ix-chart);
+  --p-display: var(--ix-gloockf);
+  --p-body: var(--ix-body);
+  --p-mono: var(--ix-monof);
+  --p-gutter: clamp(14px, 3.4vw, 48px);
+
+  --ix-v: 0;
+  --ix-va: 0;
+
+  background: var(--ix-ox);
+  color: var(--ix-chart);
+  font-family: var(--ix-body);
+  overflow-x: clip;
+}
+
+.ix-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── tones: a flat field and the ink that reads on it ──────────────── */
+
+.ix-t-chart {
+  --f: var(--ix-chart);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-verm {
+  --f: var(--ix-verm);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-pink {
+  --f: var(--ix-pink);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-paper {
+  --f: var(--ix-paper);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-cobalt {
+  --f: var(--ix-cobalt);
+  --p-focus: var(--ix-chart);
+  color: var(--ix-white);
+}
+
+.ix-field {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  padding: clamp(12px, 1.6vw, 22px) clamp(14px, 2vw, 28px);
+}
+.ix-field-bg {
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  background: var(--f);
+  pointer-events: none;
+  transform-origin: 50% 50%;
+}
+
+/* the blobs behind everything */
+.ix-bg {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.ix-bg path {
+  fill: currentColor;
+}
+
+/* ── cut-outs ───────────────────────────────────────────────────────── */
+
+.ix-cut {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+}
+.ix-orbit {
+  display: block;
+  --od: 70s;
+  --or: 14px;
+}
+.ix-cut img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  rotate: var(--tilt, 0deg);
 }
 
 /* ── the scene ──────────────────────────────────────────────────────── */
 
-.rp-scene {
+.ix-scene {
   position: relative;
   display: grid;
-  grid-template-rows: 1fr auto;
-  min-block-size: calc(100svh - var(--rrx-nav-h, 56px));
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
+  min-block-size: max(640px, calc(100svh - var(--rrx-nav-h, 56px)));
+  padding-inline: var(--p-gutter);
+  padding-block: 28px 40px;
   isolation: isolate;
   overflow: clip;
-  padding-inline: var(--p-gutter);
-  padding-block-end: 28px;
+  background: var(--ix-verm);
+}
+.ix-bg-scene-a {
+  inset-block-start: -18%;
+  inset-inline-start: -22%;
+  inline-size: 78%;
+  block-size: 92%;
+  color: var(--ix-chart);
+}
+.ix-bg-scene-b {
+  inset-block-end: -24%;
+  inset-inline-end: -12%;
+  inline-size: 64%;
+  block-size: 70%;
+  color: var(--ix-pink);
+}
+.ix-c-wave {
+  inset-block-start: 4%;
+  inset-inline-start: -4%;
+  inline-size: min(56vw, 760px);
+  --tilt: -7deg;
+}
+.ix-c-bessemer {
+  inset-block-end: -6%;
+  inset-inline-start: 36%;
+  inline-size: min(19vw, 250px);
+  z-index: 2;
+  --tilt: 9deg;
+}
+.ix-c-bessemer .ix-orbit {
+  --od: 52s;
+  --or: 10px;
+}
+.ix-c-navet {
+  inset-block-start: 6%;
+  inset-inline-start: 31%;
+  inline-size: clamp(74px, 9vw, 130px);
+  z-index: 4;
+  --tilt: 18deg;
+}
+.ix-c-navet .ix-orbit {
+  --od: 38s;
+  --or: 22px;
+}
+.ix-c-eye {
+  inset-block-start: 3%;
+  inset-inline-end: 3%;
+  inline-size: clamp(70px, 8vw, 120px);
+  z-index: 4;
+  --tilt: -12deg;
+}
+.ix-c-eye .ix-orbit {
+  --od: 44s;
+  --or: 26px;
+}
+.ix-c-ladybird {
+  inset-block-end: 5%;
+  inset-inline-end: 2%;
+  inline-size: clamp(90px, 11vw, 170px);
+  z-index: 4;
+  --tilt: -22deg;
+}
+.ix-c-ladybird .ix-orbit {
+  --od: 31s;
+  --or: 18px;
 }
 
-.rp-hall {
+/* the torn hole the hall is seen through */
+.ix-hole {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 3%;
+  inset-inline-end: -3%;
+  inline-size: 64%;
+  block-size: 88%;
+}
+.ix-rim {
+  position: absolute;
+  inset: -5%;
+  inline-size: 110%;
+  block-size: 110%;
+  color: var(--ix-cobalt);
+}
+.ix-rim path {
+  fill: currentColor;
+}
+.ix-hole .rp-hall {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: var(--rr-steel);
+  z-index: 1;
+  background: var(--ix-ink);
 }
 .rp-hall-still,
 .rp-hall-live,
@@ -46,8 +262,25 @@
 .rp-hall-live[data-dragging='true'] {
   cursor: grabbing;
 }
+/* the live view sits inside a clipped hole, so its focus ring is drawn well inside the hole, where the clip cannot
+   reach, and the rim turns chartreuse as a second sign */
 .rp-hall-live:focus-visible {
-  outline-offset: -6px;
+  outline: 3px solid var(--ix-chart);
+  outline-offset: calc(-1 * min(16vw, 22svh));
+}
+.ix-hole:has(.rp-hall-live:focus-visible) .ix-rim {
+  color: var(--ix-chart);
+}
+/* the hall recoloured into the page's palette; it blends over the still and the live view alike */
+.ix-hole .rp-hall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(140deg, var(--ix-pink), var(--ix-cobalt) 55%, var(--ix-verm));
+  mix-blend-mode: color;
+  opacity: 0.6;
 }
 .rp-hall-canvas {
   opacity: 0;
@@ -56,12 +289,11 @@
 .rp-hall-live[data-live='true'] .rp-hall-canvas {
   opacity: 1;
 }
-/* The still's candle: a pool of amber, there on first paint and gone once the live light replaces it. */
 .rp-hall-pool {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle at 62% 46%, rgb(242 162 74 / 0.3), rgb(242 140 60 / 0.08) 28%, transparent 46%);
+  background: radial-gradient(closest-side at 62% 46%, rgb(255 122 200 / 0.42), rgb(255 59 31 / 0.12) 60%, transparent);
   mix-blend-mode: screen;
   transition: opacity 700ms ease-out;
 }
@@ -69,380 +301,1704 @@
   opacity: 0;
 }
 
-.rp-scene-text {
+.ix-scene-text {
   position: relative;
-  align-self: end;
-  max-inline-size: 1100px;
-  padding-block: 24px 20px;
+  z-index: 3;
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  max-inline-size: min(100%, 980px);
+  padding-block: 0;
 }
-/* The scrim: flat .74 black under all the type (ink stays above 7:1 on the brightest pixel), fading out to the right. */
-.rp-scrim {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    linear-gradient(to top, rgb(22 18 32 / 0.8) 0, rgb(22 18 32 / 0.74) 150px, transparent 320px),
-    linear-gradient(to right, rgb(22 18 32 / 0.74) 0, rgb(22 18 32 / 0.74) 52%, transparent 92%);
+.ix-kicker-field {
+  rotate: -3deg;
+  margin-inline-start: 6%;
+  margin-block-end: -10px;
+  z-index: 4;
 }
-.rp-scene-foot {
-  position: relative;
+.ix-kicker {
+  font-family: var(--ix-monof);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: inherit;
 }
-
-.rp-h1 {
-  margin-block: 14px 40px;
-  display: flex;
-  flex-direction: column;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-style: italic;
-  font-size: var(--rr-fs-display);
-  line-height: 0.9;
-  letter-spacing: -0.02em;
+.ix-title-field {
+  rotate: 1.5deg;
+  padding: clamp(10px, 1.4vw, 20px) clamp(14px, 2vw, 32px) clamp(14px, 1.8vw, 26px);
+}
+.ix-h1 {
+  margin: 0;
+  display: block;
+  font-family: var(--ix-shade);
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(40px, 9.4vw, 148px);
+  line-height: 0.95;
+  letter-spacing: 0;
   text-transform: none;
 }
-.rp-h1 span {
-  display: block;
+.ix-letters {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.3em;
 }
-.rp-h1 .rp-amp {
-  font-style: italic;
-  font-weight: 500;
-  color: var(--p-accent);
-  padding-inline-start: 0.06em;
+.ix-word {
+  display: inline-flex;
+  white-space: nowrap;
 }
-.rp-scene-lede {
-  max-inline-size: 52ch;
-  font-size: 21px;
+.ix-l {
+  display: inline-block;
+  transform-origin: 50% 60%;
+}
+.ix-l-in {
+  display: inline-block;
+}
+.ix-letters-hero .ix-l0 {
+  color: var(--ix-chart);
+}
+.ix-letters-hero .ix-l1 {
+  color: var(--ix-white);
+}
+.ix-letters-hero .ix-l2 {
+  color: #ffd1ec;
+}
+.ix-letters-hero .ix-l3 {
+  color: var(--ix-chart);
+}
+.ix-lede-field {
+  rotate: -1.2deg;
+  max-inline-size: 46ch;
+  margin-inline-start: clamp(0px, 8vw, 120px);
+  margin-block-start: -6px;
+}
+.ix-lede {
+  max-inline-size: 44ch;
+  font-size: clamp(17px, 1.5vw, 21px);
   line-height: 1.5;
 }
 
-.rp-readouts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 28px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-  padding-block-start: 14px;
-}
-.rp-scene-actions {
+.ix-scene-foot {
+  position: relative;
+  z-index: 4;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 28px;
-  padding-block: 14px 8px;
+  gap: 14px 20px;
+  margin-block-start: 18px;
 }
-.rp-caption {
-  max-inline-size: 70ch;
-  font-family: var(--p-mono);
-  font-size: 12px;
+.ix-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  padding: 0;
+  font-family: var(--ix-monof);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ix-chip {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 10px 22px;
+}
+.ix-chip-bg {
+  position: absolute;
+  inset: -8px -4px;
+  z-index: -1;
+}
+.ix-chip-a {
+  color: var(--ix-white);
+  rotate: -4deg;
+}
+.ix-chip-a .ix-chip-bg {
+  background: var(--ix-cobalt);
+}
+.ix-chip-b {
+  color: var(--ix-ink);
+  rotate: 3deg;
+}
+.ix-chip-b .ix-chip-bg {
+  background: var(--ix-chart);
+}
+.ix-chip-c {
+  color: var(--ix-chart);
+  rotate: -2deg;
+}
+.ix-chip-c .ix-chip-bg {
+  background: var(--ix-ox);
+}
+.ix-chip-a {
+  --p-focus: var(--ix-chart);
+}
+.ix-chip-c {
+  --p-focus: var(--ix-chart);
+}
+
+.ix-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding: 0;
+}
+
+/* the lumpy button: the shape is a child, the focus ring belongs to the link */
+.rp-p-index .ix-btn,
+.rp-p-index .ix-btn.rp-btn-solid,
+.rp-p-index .ix-btn.rp-btn-solid:hover {
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  background: transparent;
+  color: var(--ix-chart);
+  min-block-size: 56px;
+  padding-inline: 34px;
+  font-family: var(--ix-monof);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  --p-focus: var(--ix-white);
+}
+.ix-btn-bg {
+  position: absolute;
+  inset: -4px -6px;
+  z-index: -1;
+  background: var(--ix-ox);
+  transition: background-color 160ms ease-out, scale 220ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.rp-p-index .ix-btn:hover .ix-btn-bg,
+.rp-p-index .ix-btn:focus-visible .ix-btn-bg {
+  background: var(--ix-ink);
+  scale: 1.08;
+}
+.rp-p-index .ix-btn:focus-visible {
+  outline: 3px solid var(--p-focus);
+  outline-offset: 6px;
+}
+.ix-close .ix-btn {
+  --p-focus: var(--ix-ink);
+}
+
+.rp-p-index .ix-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding-block-end: 6px;
+  font-family: var(--ix-monof);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.rp-p-index .ix-link {
+  isolation: isolate;
+  padding-inline: 14px;
+  color: var(--ix-ink);
+  --p-focus: var(--ix-ink);
+}
+.rp-p-index .ix-link::before {
+  content: '';
+  position: absolute;
+  inset: -2px -4px;
+  z-index: -1;
+  background: var(--ix-chart);
+  clip-path: polygon(2% 10%, 12% 2%, 25% 8%, 39% 0%, 52% 7%, 66% 1%, 79% 9%, 92% 2%, 99% 14%, 96% 33%, 100% 52%, 95% 70%, 100% 88%, 89% 97%, 75% 92%, 61% 100%, 47% 93%, 33% 99%, 19% 92%, 6% 99%, 0% 84%, 4% 66%, 0% 47%, 5% 29%);
+}
+.ix-scene .ix-link::before {
+  background: var(--ix-paper);
+}
+.ix-squiggle {
+  position: absolute;
+  inset-inline: 14px;
+  inline-size: calc(100% - 28px);
+  inset-block-end: 4px;
+  block-size: 9px;
+  overflow: visible;
+  pointer-events: none;
+}
+.ix-squiggle path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+.ix-link:hover .ix-squiggle path {
+  stroke-width: 4;
+}
+
+.ix-caption-field {
+  flex: 1 1 260px;
+  max-inline-size: 52ch;
+  rotate: 1deg;
+}
+.ix-caption {
+  font-family: var(--ix-monof);
+  font-size: 13px;
   line-height: 1.5;
-  color: var(--p-muted);
+  color: var(--ix-ink);
 }
 
-/* ── premise ────────────────────────────────────────────────────────── */
-
-.rp-premise,
-.rp-rail,
-.rp-figures,
-.rp-doors,
-.rp-close {
-  padding-inline: var(--p-gutter);
-  max-inline-size: 1500px;
-  margin-inline: auto;
+/* footnote marks: a hand-drawn underline (a masked wobble), and a 44px target from the pseudo-element */
+.ix-mark {
+  font-family: var(--ix-monof);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 0;
+  letter-spacing: 0;
+  vertical-align: super;
+  margin-inline-start: 0.18em;
+}
+.ix-mark + .ix-mark {
+  margin-inline-start: 0.5em;
+}
+.ix-mark a {
+  position: relative;
+  /* atomic, so in Arabic the bidi reordering cannot stretch the underline across the line */
+  display: inline-block;
+  line-height: 1;
+  padding: 0 1px;
+  text-decoration: none;
+}
+.ix-mark a::before {
+  content: '';
+  position: absolute;
+  inset-inline: -1px;
+  inset-block-end: -4px;
+  block-size: 4px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 6' preserveAspectRatio='none'%3E%3Cpath d='M0 3L3 1.6L5 4.2L8 2L11 4.5L13 1.5L16 3.8L19 1.9L21 4.1L24 2.6' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat center / 100% 100%;
+}
+.ix-mark a::after {
+  content: '';
+  position: absolute;
+  /* at least 44 × 44 whatever the digit count */
+  inset-block: min(-16px, calc(50% - 22px));
+  inset-inline: min(-12px, calc(50% - 22px));
 }
 
-.rp-premise {
-  padding-block: clamp(72px, 12vw, 168px) clamp(48px, 8vw, 120px);
+/* ── the ticker ─────────────────────────────────────────────────────── */
+
+.ix-ticker {
+  position: relative;
+  z-index: 5;
+  margin-block: -26px -18px;
+  margin-inline: -4%;
+  padding-block: 16px;
+  rotate: -2.2deg;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--ix-chart);
 }
-.rp-poster {
-  max-inline-size: 20ch;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: clamp(36px, 5.6vw, 84px);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
+.ix-ticker-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ix-ink);
 }
-.rp-story {
-  columns: 2 36ch;
-  column-gap: clamp(28px, 4vw, 64px);
-  max-inline-size: 90ch;
-  margin-block-start: clamp(40px, 6vw, 80px);
-  margin-inline-start: auto;
-  font-size: 19px;
+.ix-ticker-track {
+  display: flex;
+  inline-size: max-content;
+  gap: 0;
+  padding-inline: 4%;
+  font-family: var(--ix-wetf);
+  font-size: clamp(20px, 2.6vw, 34px);
+  line-height: 1.2;
+  white-space: nowrap;
 }
-.rp-story p + p {
-  margin-block-start: 1.1em;
+.ix-ticker-track span {
+  padding-inline-end: 0.5em;
 }
-.rp-story-link {
-  max-inline-size: 90ch;
-  margin-inline-start: auto;
-  margin-block-start: 20px;
+
+/* ── the spread: premise and almanac ────────────────────────────────── */
+
+.ix-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--ix-cobalt);
+  isolation: isolate;
+  overflow: clip;
+}
+@media (min-width: 1000px) {
+  .ix-spread {
+    grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  }
+}
+
+.ix-premise {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  max-inline-size: none;
+  margin: 0;
+  padding: clamp(64px, 8vw, 120px) var(--p-gutter) clamp(48px, 6vw, 96px);
+}
+.ix-bg-premise {
+  inset-block-start: -8%;
+  inset-inline-start: -16%;
+  inline-size: 110%;
+  block-size: 80%;
+  color: var(--ix-pink);
+}
+.ix-c-section {
+  inset-block-start: 2%;
+  inset-inline-end: 2%;
+  inline-size: clamp(130px, 20vw, 270px);
+  --tilt: 8deg;
+}
+.ix-c-section .ix-orbit {
+  --od: 90s;
+  --or: 12px;
+}
+.ix-c-insects {
+  inset-block-end: 4%;
+  inset-inline-start: -4%;
+  inline-size: clamp(220px, 34vw, 480px);
+  --tilt: -5deg;
+}
+.ix-c-market {
+  inset-block-start: 40%;
+  inset-inline-end: -3%;
+  inline-size: clamp(140px, 19vw, 260px);
+  --tilt: -9deg;
+}
+.ix-poster-field {
+  max-inline-size: 15ch;
+  rotate: -2deg;
+  font-size: clamp(36px, 5.4vw, 80px);
+}
+.ix-poster {
+  font-family: var(--ix-gloockf);
+  font-weight: 400;
+  font-size: 1em;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--ix-white);
+}
+.ix-poster .ix-mark {
+  font-size: 13px;
+}
+.ix-story {
+  position: relative;
+  z-index: 3;
+  columns: auto;
+  display: grid;
+  gap: 0;
+  max-inline-size: 62ch;
+  margin-block-start: clamp(28px, 4vw, 56px);
+  margin-inline-start: clamp(0px, 10vw, 160px);
+  font-size: 18px;
+  line-height: 1.6;
+}
+.ix-story-a {
+  rotate: 1.4deg;
+}
+.ix-story-b {
+  rotate: -1.6deg;
+  margin-inline-start: clamp(-80px, -5vw, 0px);
+  margin-block-start: -4px;
+}
+.ix-story-link {
+  position: relative;
+  z-index: 4;
+  margin-block-start: 22px;
+  margin-inline-start: clamp(0px, 10vw, 160px);
+  max-inline-size: none;
+}
+
+.ix-almanac {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  align-content: start;
+  gap: 0;
+  padding: clamp(40px, 6vw, 110px) var(--p-gutter) clamp(48px, 6vw, 96px);
+  isolation: isolate;
+}
+.ix-bg-almanac {
+  inset: -6% -20% -4% -10%;
+  inline-size: 130%;
+  block-size: 110%;
+  color: var(--ix-verm);
+}
+.ix-almanac h2 {
+  font-family: var(--ix-wetf);
+  font-weight: 400;
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.05;
+}
+.ix-alm-head {
+  rotate: 2deg;
+}
+.ix-alm-date {
+  font-family: var(--ix-monof);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+.ix-alm-slip {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ix-alm-slip h3 {
+  font-family: var(--ix-gloockf);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.1;
+  margin-block-end: 4px;
+}
+.ix-slip-a {
+  rotate: -2.5deg;
+  margin-inline-start: 8%;
+}
+.ix-slip-b {
+  rotate: 1.8deg;
+  margin-inline-end: 10%;
+  margin-block-start: -4px;
+}
+.ix-slip-c {
+  rotate: -1deg;
+  margin-inline-start: 4%;
+}
+.ix-slip-d {
+  rotate: 2.6deg;
+  margin-inline-end: 4%;
+}
+.ix-slip-e {
+  rotate: -1.4deg;
+  margin-block-start: 8px;
+  padding-block-end: 28px;
+}
+.ix-glyph {
+  font-size: 0.9em;
+}
+.ix-hist {
+  display: grid;
+  gap: 6px;
+  margin-block-start: 10px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ix-hist b {
+  font-family: var(--ix-gloockf);
+  font-weight: 400;
+  font-size: 20px;
+  margin-inline-end: 4px;
+}
+.ix-c-carved {
+  inset-block-end: -60px;
+  inset-inline-end: -30px;
+  inline-size: 110px;
+  z-index: 4;
+  --tilt: 14deg;
+}
+.ix-c-carved .ix-orbit {
+  --od: 40s;
+  --or: 10px;
 }
 
 /* ── the rail ───────────────────────────────────────────────────────── */
 
-.rp-rail {
-  padding-block: 0 clamp(48px, 7vw, 96px);
+.ix-rail {
+  position: relative;
+  max-inline-size: none;
+  margin: 0;
+  padding: clamp(56px, 7vw, 110px) var(--p-gutter) clamp(24px, 3vw, 48px);
+  background: var(--ix-chart);
+  isolation: isolate;
+  overflow: clip;
+  color: var(--ix-ink);
+  --p-focus: var(--ix-ink);
 }
-.rp-rail > .rp-rule,
-.rp-figures > .rp-rule,
-.rp-doors > .rp-rule {
-  margin-block-end: clamp(32px, 5vw, 64px);
+.ix-bg-rail {
+  inset-block-start: 22%;
+  inset-inline-start: -10%;
+  inline-size: 120%;
+  block-size: 78%;
+  color: var(--ix-pink);
 }
-.rp-rail-head {
+.ix-c-stag {
+  inset-block-start: 4%;
+  inset-inline-end: 6%;
+  inline-size: clamp(80px, 10vw, 140px);
+  --tilt: 28deg;
+  z-index: 4;
+}
+.ix-c-stag .ix-orbit {
+  --od: 27s;
+  --or: 30px;
+}
+.ix-c-slag {
+  inset-block-start: -2%;
+  inset-inline-end: 22%;
+  inline-size: clamp(120px, 16vw, 230px);
+  --tilt: -6deg;
+}
+.ix-rail-head {
   display: grid;
-  gap: 14px;
-  max-inline-size: 70ch;
+  gap: 10px;
+  max-inline-size: 66ch;
+  rotate: -1deg;
 }
-.rp-rail-title {
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: var(--rr-fs-h2);
-  line-height: 1.05;
+.ix-gloock,
+.ix-rail-title {
+  font-family: var(--ix-gloockf);
+  font-weight: 400;
+  font-size: clamp(30px, 3.8vw, 54px);
+  line-height: 1.02;
   letter-spacing: -0.01em;
 }
-.rp-rail-lede {
-  color: var(--p-muted);
-  max-inline-size: 56ch;
+.rp-rail-lede,
+.ix-rail-cousins {
+  font-size: 17px;
+  line-height: 1.5;
+  color: inherit;
 }
-.rp-rail-scroll {
-  margin-block-start: 32px;
+.ix-rail-scroll {
+  position: relative;
+  z-index: 3;
+  margin-block-start: 28px;
   margin-inline: calc(var(--p-gutter) * -1);
   padding-inline: var(--p-gutter);
+  padding-block-end: 12px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
-  scrollbar-color: var(--p-rule) transparent;
+  scrollbar-color: var(--ix-ox) transparent;
 }
-.rp-rail-track {
+.ix-rail-track {
   position: relative;
-  inline-size: max(100%, 1040px);
-  padding-block-end: 12px;
+  inline-size: max(100%, 1880px);
   --at: 3;
 }
-.rp-rail-beam {
+.ix-beam {
   position: relative;
-  color: var(--p-muted);
   block-size: 24px;
+  color: var(--ix-ox);
 }
-.rp-rail-beam svg {
+.ix-beam svg {
   display: block;
+  overflow: visible;
 }
-.rp-trolley {
+.ix-trolley {
   position: absolute;
-  inset-block-start: -2px;
+  inset-block-start: -8px;
   inset-inline-start: calc((var(--at) + 0.5) / 9 * 100%);
-  margin-inline-start: -16px;
-  inline-size: 32px;
-  block-size: 16px;
-  background: var(--p-accent);
-  transition: inset-inline-start 350ms cubic-bezier(0.22, 0.8, 0.24, 1);
+  margin-inline-start: -24px;
+  inline-size: 48px;
+  block-size: 30px;
+  transition: inset-inline-start 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-.rp-rail-list {
+.ix-trolley svg {
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.ix-trolley path {
+  fill: var(--ix-verm);
+  stroke: var(--ix-ox);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+.ix-rail-list {
   display: grid;
-  grid-template-columns: repeat(9, 1fr);
+  grid-template-columns: repeat(9, minmax(0, 1fr));
   align-items: start;
+  padding: 0;
 }
-.rp-hang {
+.ix-hang {
   scroll-snap-align: start;
+  display: grid;
+  justify-items: center;
+  align-content: start;
 }
-.rp-hang-link {
+.ix-hang-link {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   min-block-size: 44px;
-  padding-inline: 6px;
+  padding-inline: 8px;
+  padding-block-end: 8px;
   text-align: center;
 }
-.rp-cable {
+.ix-cable {
   display: block;
-  inline-size: 1px;
-  background: var(--p-muted);
+  inline-size: 4px;
+  color: var(--ix-ox);
 }
-.rp-sphere {
+.ix-cable svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.ix-cable path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.ix-sphere {
   display: block;
   flex: none;
-  border-radius: 50%;
-  corner-shape: round;
-  /* an ink line sphere: a hairline, a pearl of light from the upper left, no food colour on the home page */
-  background: radial-gradient(circle at 34% 30%, rgb(236 230 218 / 0.55) 0, transparent 22%), radial-gradient(circle at 40% 36%, var(--rr-plate), var(--rr-steel) 82%);
-  box-shadow: 0 0 0 1.5px var(--rr-ink);
-  transition: transform 220ms ease-out;
+  transform-origin: 50% -40px;
 }
-.rp-hang-link:hover .rp-sphere,
-.rp-hang-link:focus-visible .rp-sphere {
-  transform: translateY(4px);
+.ix-sphere svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.ix-sphere-body {
+  fill: var(--f);
+  stroke: var(--ix-ox);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.ix-sphere.ix-t-chart .ix-sphere-body {
+  fill: var(--ix-cobalt);
+}
+.ix-sphere-shine {
+  fill: var(--ix-white);
+  opacity: 0.75;
+}
+.ix-hang-link:hover .ix-sphere,
+.ix-hang-link:focus-visible .ix-sphere {
+  translate: 0 6px;
+}
+.ix-hang-label {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block-start: 10px;
+  padding: 8px 10px 10px;
+}
+.ix-hang-label-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ix-paper);
 }
 .rp-hang-no {
-  margin-block-start: 14px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  color: var(--p-accent);
+  margin-block-start: 0;
+  font-family: var(--ix-shade);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ix-verm);
+  -webkit-text-stroke: 1px var(--ix-ox);
+}
+.ix-hang:nth-child(odd) .rp-hang-no {
+  color: var(--ix-cobalt);
 }
 .rp-hang-name {
-  margin-block-start: 4px;
+  margin-block-start: 6px;
   font-size: 16px;
+  font-weight: 700;
   line-height: 1.25;
-  max-inline-size: 14ch;
+  max-inline-size: 15ch;
 }
 .rp-hang-spec {
-  margin-block-start: 6px;
-  font-family: var(--p-mono);
-  font-size: 12px;
+  margin-block-start: 4px;
+  font-family: var(--ix-monof);
+  font-size: 13px;
   line-height: 1.4;
-  color: var(--p-muted);
 }
-
-/* ── figures ────────────────────────────────────────────────────────── */
-
-.rp-figures {
-  padding-block: 0 clamp(56px, 9vw, 128px);
-}
-.rp-sentence {
-  max-inline-size: 24ch;
-  margin-block: 24px 40px;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: clamp(34px, 5vw, 76px);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
-}
-.rp-sentence em {
-  font-style: italic;
-  color: var(--p-ink);
-}
-.rp-sentence sup {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  line-height: 0;
-  letter-spacing: 0;
-  vertical-align: super;
-  margin-inline-start: 0.2em;
-}
-.rp-sentence sup a {
-  display: inline;
-  padding: 0;
+.ix-cousin {
   position: relative;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  isolation: isolate;
+  display: grid;
+  justify-items: center;
+  margin-block-start: 6px;
+  padding: 10px 12px 14px;
+  max-inline-size: 190px;
+  text-align: center;
+  color: var(--ix-white);
 }
-/* the 44px target comes from a pseudo-element so the marker keeps its natural width and the full stop sits against it */
-.rp-sentence sup a::after {
+.ix-cousin::before {
   content: '';
   position: absolute;
-  inset: -16px -12px;
+  inset: 30px 0 0;
+  z-index: -1;
+  background: var(--ix-cobalt);
+  clip-path: polygon(3% 4%, 14% 0%, 27% 3%, 41% 1%, 55% 4%, 70% 0%, 84% 3%, 97% 1%, 100% 14%, 97% 29%, 100% 44%, 96% 58%, 100% 73%, 97% 87%, 99% 99%, 85% 96%, 71% 100%, 56% 97%, 42% 100%, 28% 96%, 13% 100%, 1% 97%, 3% 83%, 0% 68%, 4% 53%, 0% 39%, 3% 24%, 0% 11%);
 }
-.rp-notes {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 20px 32px;
-  counter-reset: note;
-  max-inline-size: 1100px;
+.ix-hang:nth-child(3n + 2) .ix-cousin {
+  color: var(--ix-ink);
 }
-.rp-notes li {
-  counter-increment: note;
-  padding-block-start: 12px;
-  border-block-start: 1px solid var(--p-rule);
-  font-size: 15px;
-  line-height: 1.45;
-  color: var(--p-muted);
+.ix-hang:nth-child(3n + 2) .ix-cousin::before {
+  background: var(--ix-verm);
 }
-.rp-notes li::before {
-  content: counter(note) '  ';
-  font-family: var(--p-mono);
-  color: var(--p-muted);
-  white-space: pre;
+.ix-hang:nth-child(3n) .ix-cousin {
+  color: var(--ix-chart);
 }
-
-/* ── doors ──────────────────────────────────────────────────────────── */
-
-.rp-doors {
-  padding-block: clamp(32px, 5vw, 64px) clamp(48px, 7vw, 96px);
+.ix-hang:nth-child(3n) .ix-cousin::before {
+  background: var(--ix-ox);
 }
-.rp-doors ul {
-  margin-block-start: 20px;
-  border-block-start: 1px solid var(--p-rule);
+.ix-cousin-pic {
+  display: block;
+  inline-size: 96px;
+  block-size: 96px;
 }
-.rp-doors {
-  padding-block-start: 0;
+.ix-cousin-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
 }
-.rp-door {
-  display: grid;
-  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr) auto;
-  align-items: baseline;
-  gap: 12px 40px;
-  padding-block: 28px;
-  border-block-end: 1px solid var(--p-rule);
-  transition: transform 240ms cubic-bezier(0.22, 0.8, 0.24, 1), border-color 240ms ease-out;
-}
-.rp-door:hover,
-.rp-door:focus-visible {
-  transform: translateX(12px);
-  border-color: var(--p-accent);
-}
-[dir='rtl'] .rp-door:hover,
-[dir='rtl'] .rp-door:focus-visible {
-  transform: translateX(-12px);
-}
-.rp-door-name {
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-style: italic;
-  font-size: clamp(34px, 4.6vw, 64px);
-  line-height: 1;
-  letter-spacing: -0.015em;
-}
-.rp-door-body {
+.ix-cousin-name {
+  margin-block-start: 6px;
+  font-family: var(--ix-gloockf);
   font-size: 17px;
-  color: var(--p-muted);
+  line-height: 1.15;
 }
-.rp-door-go {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-accent);
-  white-space: nowrap;
+.ix-cousin-km {
+  font-family: var(--ix-monof);
+  font-size: 13px;
+}
+.ix-cousin-line {
+  margin-block-start: 6px;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
-/* ── close ──────────────────────────────────────────────────────────── */
+/* ── the figures ────────────────────────────────────────────────────── */
 
-.rp-close {
-  display: grid;
-  justify-items: start;
-  gap: 18px;
-  padding-block: clamp(48px, 8vw, 120px);
+.ix-figures {
+  position: relative;
+  max-inline-size: none;
+  margin: 0;
+  padding: clamp(36px, 4vw, 64px) var(--p-gutter) clamp(36px, 4vw, 64px);
+  background: var(--ix-ox);
+  isolation: isolate;
+  overflow: clip;
 }
-.rp-close-line {
-  max-inline-size: 22ch;
-  font-family: var(--p-display);
-  font-weight: 500;
-  font-size: clamp(30px, 4.4vw, 52px);
-  line-height: 1.1;
+.ix-bg-figures {
+  inset-block-start: 10%;
+  inset-inline-end: -18%;
+  inline-size: 80%;
+  block-size: 90%;
+  color: var(--ix-cobalt);
+}
+.ix-c-eyeplate {
+  inset-block-start: 2%;
+  inset-inline-end: 0;
+  inline-size: clamp(260px, 44vw, 620px);
+  --tilt: 4deg;
+}
+.ix-fig-kicker {
+  display: inline-block;
+  rotate: 3deg;
+}
+.ix-sentence-field {
+  max-inline-size: 20ch;
+  margin-block: 18px 30px;
+  rotate: -1.5deg;
+  font-size: clamp(34px, 5.4vw, 84px);
+}
+.ix-sentence {
+  margin: 0;
+  max-inline-size: none;
+  font-family: var(--ix-gloockf);
+  font-weight: 400;
+  font-size: 1em;
+  line-height: 1.04;
   letter-spacing: -0.01em;
 }
-.rp-close-body {
-  color: var(--p-muted);
-  max-inline-size: 52ch;
-  margin-block-end: 10px;
+.ix-sentence em {
+  font-style: normal;
+  font-family: var(--ix-shade);
+  font-size: 1.05em;
+  color: var(--ix-ox);
+}
+.ix-notes {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 4px;
+  max-inline-size: 1200px;
+  padding: 0;
+  counter-reset: none;
+}
+.ix-note {
+  flex: 1 1 220px;
+  max-inline-size: 330px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.ix-note-0 {
+  rotate: -2deg;
+}
+.ix-note-1 {
+  rotate: 2.4deg;
+  margin-block-start: 20px;
+}
+.ix-note-2 {
+  rotate: -1deg;
+}
+.ix-note-3 {
+  rotate: 3deg;
+  margin-block-start: 34px;
+}
+.ix-note-n {
+  display: inline-block;
+  min-inline-size: 1.6em;
+  font-family: var(--ix-monof);
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.ix-c-figsteel {
+  inset-block-end: -4%;
+  inset-inline-start: -3%;
+  inline-size: clamp(170px, 24vw, 340px);
+  --tilt: -7deg;
+}
+/* wide screens: the sentence on one side, the four notes pinned beside it at odd widths, nudged into each other */
+@media (min-width: 1000px) {
+  .ix-figures {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    column-gap: 2%;
+    align-items: start;
+  }
+  .ix-fig-kicker,
+  .ix-sentence-field {
+    grid-column: 1;
+    justify-self: start;
+  }
+  .ix-notes {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    display: block;
+    padding-block: 36px 60px;
+  }
+  .ix-note {
+    max-inline-size: none;
+    inline-size: var(--nw);
+    margin-inline-start: var(--nx);
+  }
+  .ix-note + .ix-note {
+    margin-block-start: -8px;
+  }
+  .ix-note-0 {
+    --nw: 74%;
+    --nx: 4%;
+  }
+  .ix-note-1 {
+    --nw: 62%;
+    --nx: 36%;
+  }
+  .ix-note-2 {
+    --nw: 84%;
+    --nx: -6%;
+    font-size: 18px;
+  }
+  .ix-note-3 {
+    --nw: 56%;
+    --nx: 30%;
+  }
+}
+
+/* ── the doors ──────────────────────────────────────────────────────── */
+
+.ix-doors {
+  position: relative;
+  max-inline-size: none;
+  margin: 0;
+  padding: clamp(48px, 5vw, 80px) var(--p-gutter) clamp(28px, 3vw, 48px);
+  background: var(--ix-pink);
+  isolation: isolate;
+  overflow: clip;
+}
+.ix-bg-doors {
+  inset-block-start: -20%;
+  inset-inline-start: 20%;
+  inline-size: 90%;
+  block-size: 70%;
+  color: var(--ix-chart);
+}
+.ix-c-railbird {
+  inset-block-end: 2%;
+  inset-inline-start: 38%;
+  inline-size: clamp(120px, 16vw, 230px);
+  --tilt: 14deg;
+}
+.ix-c-doorbugs {
+  inset-block-start: 3%;
+  inset-inline-end: 4%;
+  inline-size: clamp(200px, 30vw, 420px);
+  --tilt: -5deg;
+}
+.ix-doors-head {
+  display: inline-block;
+  rotate: -2deg;
+}
+.ix-wet,
+.ix-doors-title {
+  font-family: var(--ix-wetf);
+  font-weight: 400;
+  font-size: clamp(30px, 4vw, 58px);
+  line-height: 1.05;
+  letter-spacing: 0;
+  text-transform: none;
+  color: inherit;
+}
+.ix-door-list {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 2%;
+  margin-block-start: 28px;
+  padding: 0;
+}
+.ix-door-li {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 300px;
+  max-inline-size: 440px;
+  min-block-size: 380px;
+  display: grid;
+  align-items: center;
+}
+.ix-door-li-0 {
+  rotate: -3deg;
+}
+.ix-door-li-1 {
+  rotate: 2deg;
+  margin-block-start: 60px;
+}
+.ix-door-li-2 {
+  rotate: -1.5deg;
+}
+.ix-door-shape {
+  position: absolute;
+  inset: -4% -8%;
+  inline-size: 116%;
+  block-size: 108%;
+  z-index: -1;
+  overflow: visible;
+  pointer-events: none;
+}
+.ix-door-shape path {
+  fill: var(--f);
+  stroke: var(--ix-ox);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.ix-door-shape.ix-t-chart path {
+  fill: var(--ix-cobalt);
+}
+.ix-door-shape.ix-t-pink path {
+  fill: var(--ix-paper);
+}
+.ix-c-door {
+  inset-block-start: -14%;
+  inset-inline-end: -10%;
+  inline-size: clamp(130px, 15vw, 200px);
+  z-index: -2;
+}
+.ix-c-door-1 {
+  inset-inline-end: auto;
+  inset-inline-start: -14%;
+  inset-block-start: auto;
+  inset-block-end: -10%;
+  --tilt: -10deg;
+}
+.ix-c-door-2 {
+  --tilt: 12deg;
+}
+.rp-p-index .ix-door {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  margin: 28% 16% 22%;
+  padding: 10px;
+  border: 0;
+  text-align: start;
+}
+.rp-p-index .ix-door.ix-t-chart {
+  color: var(--ix-white);
+  --p-focus: var(--ix-chart);
+}
+.rp-p-index .ix-door.ix-t-pink,
+.rp-p-index .ix-door.ix-t-verm {
+  color: var(--ix-ink);
+  --p-focus: var(--ix-ink);
+}
+.rp-door-name {
+  font-family: var(--ix-gloockf);
+  font-weight: 400;
+  font-style: normal;
+  font-size: clamp(32px, 3.4vw, 52px);
+  line-height: 1;
+}
+.rp-door-body {
+  font-size: 16px;
+  line-height: 1.45;
+}
+.rp-door-go {
+  font-family: var(--ix-monof);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rp-p-index .ix-door:hover .rp-door-go {
+  translate: 6px 0;
+}
+.ix-door-note {
+  position: absolute;
+  z-index: 3;
+  inset-block-end: 18%;
+  inset-inline-end: 18%;
+}
+.ix-door-li-1 .ix-door-note {
+  color: var(--ix-white);
+  --p-focus: var(--ix-chart);
+}
+.ix-door-li-0 .ix-door-note,
+.ix-door-li-2 .ix-door-note {
+  color: var(--ix-ink);
+  --p-focus: var(--ix-ink);
+}
+
+/* ── the close ──────────────────────────────────────────────────────── */
+
+.ix-close {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 0;
+  max-inline-size: none;
+  margin: 0;
+  padding: clamp(60px, 8vw, 130px) var(--p-gutter);
+  background: var(--ix-cobalt);
+  isolation: isolate;
+  overflow: clip;
+}
+.ix-bg-close {
+  inset-block-start: 8%;
+  inset-inline-start: -14%;
+  inline-size: 74%;
+  block-size: 96%;
+  color: var(--ix-verm);
+}
+.ix-c-wave2 {
+  inset-block-end: -10%;
+  inset-inline-end: -6%;
+  inline-size: min(52vw, 700px);
+  --tilt: 172deg;
+}
+.ix-letters-close {
+  position: relative;
+  z-index: 2;
+  font-family: var(--ix-shade);
+  font-size: clamp(36px, 8vw, 128px);
+  line-height: 0.95;
+  color: var(--ix-chart);
+  pointer-events: none;
+  margin-block-end: 20px;
+}
+.ix-letters-close .ix-l1,
+.ix-letters-close .ix-l3 {
+  color: var(--ix-pink);
+}
+.ix-close-field {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-inline-size: 640px;
+  rotate: 1.5deg;
+  padding-block: 26px 30px;
+}
+.ix-close-field .rp-close-line {
+  max-inline-size: 20ch;
+  font-size: clamp(30px, 3.8vw, 50px);
+  line-height: 1.08;
+}
+.ix-close-field .rp-close-body {
+  max-inline-size: 48ch;
+  font-size: 17px;
+  color: inherit;
+}
+.ix-pics-note {
+  font-family: var(--ix-monof);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+/* ── footnotes and the catalogue ────────────────────────────────────── */
+
+.ix-footnotes {
+  position: relative;
+  padding: clamp(64px, 7vw, 110px) var(--p-gutter) clamp(28px, 3vw, 56px);
+  background: var(--ix-ox);
+  isolation: isolate;
+  overflow: clip;
+}
+.ix-bg-fn-a {
+  inset-block-start: 6%;
+  inset-inline-start: -12%;
+  inline-size: 62%;
+  block-size: 34%;
+  color: var(--ix-verm);
+}
+.ix-bg-fn-b {
+  inset-block-start: 30%;
+  inset-inline-end: -16%;
+  inline-size: 70%;
+  block-size: 30%;
+  color: var(--ix-cobalt);
+}
+.ix-bg-fn-c {
+  inset-block-end: -4%;
+  inset-inline-start: 4%;
+  inline-size: 96%;
+  block-size: 44%;
+  color: var(--ix-pink);
+}
+.ix-c-fnslag {
+  inset-block-start: 22%;
+  inset-inline-start: -2%;
+  inline-size: clamp(160px, 24vw, 330px);
+  --tilt: -9deg;
+}
+.ix-c-fnscreen {
+  inset-block-start: 48%;
+  inset-inline-end: -4%;
+  inline-size: clamp(220px, 34vw, 480px);
+  --tilt: 6deg;
+}
+.ix-fn-head {
+  display: inline-block;
+  rotate: -2deg;
+}
+/* the slips: each its own width, tilt and drop (seeded in HomePage), nudged into each other */
+.ix-fn-list {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  margin-block-start: 18px;
+  padding: 0;
+}
+.ix-fn {
+  flex: 0 1 var(--fw, 30%);
+  margin-block: var(--fy, 0px) -10px;
+  margin-inline: -10px;
+  rotate: var(--fr, 0deg);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ix-fn:nth-child(3n) {
+  font-size: 16px;
+}
+.ix-fn .ix-note-n {
+  font-size: 15px;
+}
+.ix-fn-pic {
+  position: relative;
+  z-index: -1;
+  flex: 0 0 clamp(90px, 11vw, 150px);
+  margin-block: -20px -14px;
+  margin-inline: -4px;
+  pointer-events: none;
+}
+.ix-cut.ix-cut-flow {
+  position: relative;
+  inset: auto;
+  inline-size: 100%;
+}
+.ix-c-octopus {
+  inset-block-start: 10px;
+  inset-inline-end: 3%;
+  inline-size: clamp(150px, 20vw, 280px);
+  z-index: 2;
+  --tilt: 11deg;
+}
+.ix-c-octopus .ix-orbit {
+  --od: 64s;
+  --or: 16px;
+}
+.ix-c-nautilus {
+  inset-block-end: 2%;
+  inset-inline-end: 4%;
+  inline-size: clamp(90px, 11vw, 160px);
+  z-index: 2;
+  --tilt: -14deg;
+}
+.ix-c-nautilus .ix-orbit {
+  --od: 36s;
+  --or: 20px;
+}
+.ix-c-crystal {
+  inset-block-start: 44%;
+  inset-inline-end: 6%;
+  inline-size: clamp(56px, 6vw, 90px);
+  z-index: 2;
+  --tilt: -24deg;
+}
+.ix-c-crystal .ix-orbit {
+  --od: 29s;
+  --or: 24px;
+}
+.ix-fn:target .ix-field-bg,
+.ix-note:target .ix-field-bg {
+  background: var(--ix-chart);
+}
+.ix-fn:target,
+.ix-note:target {
+  color: var(--ix-ink);
+}
+.ix-cat {
+  position: relative;
+  z-index: 3;
+  margin-block-start: 56px;
+}
+.ix-cat-head {
+  display: inline-block;
+  rotate: 1.4deg;
+}
+.ix-cat-head h3 {
+  font-size: clamp(24px, 2.6vw, 36px);
+}
+/* the catalogue as part of the collage: each caption on its own torn slip, beside a cut-out of its picture */
+.ix-cat-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  margin-block-start: 18px;
+  padding: 0;
+  list-style: none;
+}
+.ix-cat-item {
+  flex: 0 1 var(--cw, 32%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: var(--cy, 0px) -8px;
+  margin-inline: -8px;
+  rotate: var(--cr, 0deg);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ix-cat-flip {
+  flex-direction: row-reverse;
+}
+.ix-thumb {
+  flex: 0 0 var(--tw, 72px);
+  display: block;
+  margin-block: -14px;
+  rotate: calc(var(--cr, 0deg) * -3);
+  pointer-events: none;
+}
+.ix-thumb img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 120px;
+  object-fit: contain;
+}
+.ix-cat-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+/* ── torn seams between sections ────────────────────────────────────── */
+
+.ix-lip {
+  position: absolute;
+  z-index: 1;
+  inset-inline: -2%;
+  inset-block-start: -1px;
+  block-size: clamp(44px, 6vw, 96px);
+  background: var(--lip);
+  pointer-events: none;
+}
+.ix-spread > .ix-lip {
+  z-index: 2;
+}
+.ix-c-seam {
+  inset-block-start: -6px;
+  inline-size: clamp(70px, 8vw, 120px);
+  z-index: 2;
+}
+.ix-c-seam-rail {
+  inset-inline-start: 58%;
+  --tilt: 18deg;
+}
+.ix-c-seam-figures {
+  inset-inline-start: 34%;
+  inline-size: clamp(56px, 6vw, 90px);
+  --tilt: -30deg;
+}
+.ix-c-doorsteel {
+  inset-block-start: 8%;
+  inset-inline-start: 38%;
+  inline-size: clamp(120px, 15vw, 210px);
+  --tilt: 8deg;
+}
+.ix-c-seam-doors {
+  inset-inline-end: 22%;
+  --tilt: 12deg;
+}
+.ix-c-closemarket {
+  inset-block-start: 4%;
+  inset-inline-start: 30%;
+  inline-size: clamp(150px, 19vw, 260px);
+  --tilt: -6deg;
+}
+.ix-c-seam-close {
+  inset-inline-start: 6%;
+  --tilt: -16deg;
 }
 
 /* ── small screens ──────────────────────────────────────────────────── */
 
 @media (max-width: 760px) {
-  .rp-door {
-    grid-template-columns: 1fr;
-    gap: 8px;
-    padding-block: 22px;
+  .ix-scene {
+    align-content: start;
+    padding-block-start: 0;
   }
-  .rp-scene-lede {
-    font-size: 18px;
+  .ix-hole {
+    position: relative;
+    inset: auto;
+    inline-size: calc(100% + 2 * var(--p-gutter));
+    margin-inline: calc(-1 * var(--p-gutter));
+    block-size: 50svh;
+    min-block-size: 300px;
+    margin-block-start: 14px;
   }
-  .rp-story {
-    columns: 1;
+  .ix-scene-text {
+    margin-block-start: -64px;
+  }
+  .ix-c-wave {
+    inline-size: 120vw;
+    inset-inline-start: -30vw;
+    inset-block-start: 30%;
+  }
+  .ix-c-bessemer {
+    inline-size: 120px;
+    inset-inline-start: auto;
+    inset-inline-end: -10px;
+    inset-block-end: 26%;
+  }
+  .ix-c-navet {
+    inset-block-start: 2%;
+    inset-inline-start: 4%;
+  }
+  .ix-c-ladybird {
+    inset-block-end: 1%;
+  }
+  .ix-lede-field {
+    margin-inline-start: 0;
+  }
+  .ix-c-market {
+    inset-block-start: auto;
+    inset-block-end: 2%;
+  }
+  .ix-c-section {
+    inset-block-start: 0;
+  }
+  .ix-story {
+    margin-inline-start: 0;
+  }
+  .ix-story-b {
+    margin-inline-start: 0;
+  }
+  .ix-story-link {
+    margin-inline-start: 0;
+  }
+  .ix-door-li {
+    min-block-size: 340px;
+  }
+  .ix-door-li-1 {
+    margin-block-start: 10px;
+  }
+  .rp-p-index .ix-door {
+    margin: 26% 12% 20%;
+  }
+  .ix-c-eyeplate {
+    inset-block-start: auto;
+    inset-block-end: 2%;
+  }
+}
+
+[lang='ar'] .rp-p-index :is(.ix-h1, .ix-kicker, .ix-wet, .ix-poster, .ix-gloock) {
+  letter-spacing: 0;
+}
+
+/* ==========================================================================
+   Motion. Never under Still; a browser without scroll-driven animations keeps the finished pose.
+   ========================================================================== */
+
+@keyframes ix-orbit {
+  from {
+    transform: rotate(0deg) translateX(var(--or)) rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg) translateX(var(--or)) rotate(-360deg);
+  }
+}
+@keyframes ix-drift {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  33% {
+    translate: 2% -3%;
+    rotate: 4deg;
+  }
+  66% {
+    translate: -3% 1.5%;
+    rotate: -3deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+@keyframes ix-jig {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-0.04em) rotate(-4deg);
+  }
+  75% {
+    transform: translateY(0.03em) rotate(3deg);
+  }
+}
+@keyframes ix-sway {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -5px;
+  }
+}
+@keyframes ix-swing {
+  0%,
+  100% {
+    rotate: -3deg;
+  }
+  50% {
+    rotate: 3deg;
+  }
+}
+@keyframes ix-crawl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes ix-crawl-rtl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(50%);
+  }
+}
+
+html:not([data-jelly-motion='still']) .rp-p-index {
+  .ix-orbit {
+    animation: ix-orbit var(--od) linear infinite;
+  }
+  .ix-bg {
+    animation: ix-drift 26s ease-in-out infinite;
+  }
+  .ix-bg-scene-b,
+  .ix-bg-rail,
+  .ix-bg-doors {
+    animation-duration: 19s;
+    animation-direction: reverse;
+  }
+  .ix-rim {
+    animation: ix-drift 34s ease-in-out infinite;
+  }
+  .ix-l-in {
+    animation: ix-jig 2.6s ease-in-out var(--wd, 0s) infinite;
+  }
+  .ix-alm-slip,
+  .ix-note,
+  .ix-fn,
+  .ix-chip {
+    animation: ix-sway 5.5s ease-in-out infinite;
+  }
+  .ix-alm-slip:nth-child(even),
+  .ix-note:nth-child(even),
+  .ix-fn:nth-child(even),
+  .ix-chip:nth-child(even) {
+    animation-duration: 7s;
+    animation-delay: -2s;
+  }
+  .ix-sphere {
+    animation: ix-swing 4.2s ease-in-out infinite;
+  }
+  .ix-hang:nth-child(even) .ix-sphere {
+    animation-duration: 5.1s;
+    animation-delay: -1.3s;
+  }
+  .ix-door-shape {
+    animation: ix-sway 6s ease-in-out infinite;
+  }
+  .ix-ticker-track {
+    animation: ix-crawl 70s linear infinite;
+  }
+
+  /* scroll speed: the decorative blobs stretch and shear (text fields stay put, so their words never move off their field) */
+  .ix-stretch {
+    scale: calc(1 + var(--ix-va) * 0.16) calc(1 + var(--ix-va) * 0.32);
+    transform: skewY(calc(var(--ix-v) * 7deg));
+    transition: scale 260ms ease-out, transform 260ms ease-out;
+  }
+}
+html:not([data-jelly-motion='still']) [dir='rtl'] .rp-p-index .ix-ticker-track,
+html:not([data-jelly-motion='still'])[dir='rtl'] .rp-p-index .ix-ticker-track {
+  animation-name: ix-crawl-rtl;
+}
+
+@keyframes ix-par {
+  from {
+    transform: translate3d(var(--px, 0px), var(--pd), 0);
+  }
+  to {
+    transform: translate3d(calc(var(--px, 0px) * -1), calc(var(--pd) * -1), 0);
+  }
+}
+@keyframes ix-scatter {
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(var(--sc));
+  }
+}
+@keyframes ix-gather {
+  from {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(var(--sc));
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ix-lean {
+  from {
+    transform: translateX(-6%) rotate(-5deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes ix-sweep {
+  from {
+    transform: translateX(-30%) scaleX(0.7);
+  }
+  to {
+    transform: translateX(8%) scaleX(1.1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .rp-p-index {
+    .ix-d1,
+    .ix-d2,
+    .ix-d3,
+    .ix-d4,
+    .ix-d5,
+    .ix-d6 {
+      animation: ix-par linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+    .ix-d1 {
+      --pd: 30px;
+    }
+    .ix-d2 {
+      --pd: 70px;
+    }
+    .ix-d3 {
+      --pd: 120px;
+    }
+    .ix-d4 {
+      --pd: 180px;
+      --px: 20px;
+    }
+    .ix-d5 {
+      --pd: 250px;
+      --px: -30px;
+    }
+    .ix-d6 {
+      --pd: -140px;
+      --px: 40px;
+    }
+
+    /* the hero title flies apart as the scene leaves */
+    .ix-letters-hero .ix-l {
+      animation: ix-scatter linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 85vh;
+    }
+    /* the closing title flies back together as it arrives */
+    .ix-letters-close .ix-l {
+      animation: ix-gather linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+    .ix-poster-field,
+    .ix-sentence-field,
+    .ix-rail-head {
+      animation: ix-lean linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+    .ix-bg-premise,
+    .ix-bg-figures,
+    .ix-bg-close {
+      animation: ix-sweep linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+}
+
+/* phones: the slips and catalogue items take most of the width, staggered left and right instead of side by side */
+@media (max-width: 760px) {
+  .ix-fn {
+    flex-basis: 84%;
+    margin-inline: var(--fx, 0%) 0;
+    margin-block: calc(var(--fy, 0px) / 3) -8px;
+  }
+  .ix-fn-list,
+  .ix-cat-list {
+    justify-content: flex-start;
+  }
+  .ix-fn-pic {
+    flex-basis: 96px;
+    margin-block: -18px -14px;
+    margin-inline: auto 4%;
+  }
+  .ix-cat-item {
+    flex-basis: 90%;
+    margin-inline: calc(var(--cy, 0px) / 3) 0;
+  }
+  .ix-c-seam {
+    inline-size: 64px;
   }
 }
