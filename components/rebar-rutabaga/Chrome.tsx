@@ -25,6 +25,7 @@ import { motionStill } from '@/lib/appearance/prefs';
 import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
 import { CHROME_PICS } from './chrome-pics';
 import type { ChromePic } from './chrome-pics';
+import { collage } from './collage';
 
 const PIC = '/rebar-rutabaga/collage/chrome';
 
@@ -303,6 +304,30 @@ function Cutout({
         loading={eager ? undefined : 'lazy'}
         decoding="async"
         // The site's media-reveal script marks each image data-loaded before hydration (lib/media-reveal.ts).
+        suppressHydrationWarning
+      />
+    </span>
+  );
+}
+
+/** The footer's back pictures, and their collage at the usual footer size: 1270 by 1425 wide, 380 by 3569 on a phone. */
+const FOOT_BGS = ['bg-herring-net', 'bg-rainy-paris', 'bg-harbor', 'bg-spring-rain'] as const satisfies readonly ChromePic[];
+const FOOT_PIECES = collage(1811, FOOT_BGS.length, { w: 1270, h: 1425, screen: 800 }, { w: 380, h: 3569, screen: 844 });
+
+/** One back picture of the footer. Every one asks the same `sizes`, so each file loads once however many pieces show it. */
+function FootPic({ name, className = '', style }: { name: ChromePic; className?: string; style?: CSSProperties }) {
+  const [w, h, big] = CHROME_PICS[name];
+  return (
+    <span className={`rrx-fbg ${className}`} style={style}>
+      <img
+        src={`${PIC}/${name}-${w}.webp`}
+        srcSet={`${PIC}/${name}-${w}.webp ${w}w, ${PIC}/${name}-${big}.webp ${big}w`}
+        sizes="(max-width: 640px) 220vw, 70vw"
+        width={w}
+        height={h}
+        alt=""
+        loading="lazy"
+        decoding="async"
         suppressHydrationWarning
       />
     </span>
@@ -839,14 +864,18 @@ export function Footer({ now }: { now?: Date }) {
       >
         <path d={FOOT_EDGE} />
       </svg>
-      {/* Back layer: four toned pictures under the whole certificate, so no ground shows bare. */}
+      {/* Back layer: four toned pictures torn into a collage under the whole certificate (collage.ts), over one of
+          them that takes whatever still shows through, so no ground shows bare and no seam runs across the page. */}
       <div className="rrx-foot-bgs" aria-hidden="true">
-        {/* On a phone the footer is a tall column, so each back picture stands far taller than wide: the large file
-            keeps it from blurring into flat colour. */}
-        <Cutout name="bg-herring-net" className="rrx-fbg rrx-fbg-net" sizes="(max-width: 640px) 220vw, 70vw" />
-        <Cutout name="bg-rainy-paris" className="rrx-fbg rrx-fbg-paris" sizes="(max-width: 640px) 220vw, 60vw" />
-        <Cutout name="bg-harbor" className="rrx-fbg rrx-fbg-harbor" sizes="(max-width: 640px) 220vw, 60vw" />
-        <Cutout name="bg-spring-rain" className="rrx-fbg rrx-fbg-rain" sizes="(max-width: 640px) 220vw, 100vw" />
+        <FootPic name="bg-harbor" />
+        {FOOT_PIECES.map((piece, i) => (
+          <FootPic
+            key={i}
+            name={FOOT_BGS[piece.pic]!}
+            className={`rrx-fcl${piece.wideOnly ? ' rrx-fcl-w' : ''}${piece.narrowOnly ? ' rrx-fcl-n' : ''}`}
+            style={{ ...piece.vars, clipPath: piece.clip } as CSSProperties}
+          />
+        ))}
       </div>
       <div className="rrx-foot-debris" aria-hidden="true">
         <Cutout name="rutabaga" className="rrx-fdeb rrx-fdeb-rutabaga" />

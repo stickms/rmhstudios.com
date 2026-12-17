@@ -33,6 +33,7 @@ import { policyText } from './copy';
 import { moonName, produceGloss, reservationsCaptions, ruleNote, type CaptionedPic } from './reservations-copy';
 import { BookingLedger, Moon } from './BookingLedger';
 import { useKronor } from './shared';
+import { collage } from './collage';
 
 /** House rules, in the order they are worth reading. Words are in `copy.ts`, their reasons in `reservations-copy.ts`. */
 const POLICY_IDS = ['allergies', 'lateness', 'children', 'photographs', 'floor'] as const;
@@ -180,37 +181,45 @@ function Pic({ spot, seed, eager = false, caps }: { spot: Spot; seed: number; ea
   );
 }
 
+/** A section's usual size in CSS pixels on a wide screen (1280) and a phone (390), for laying out its collage. */
+type SecBox = { wide: readonly [number, number]; narrow: readonly [number, number] };
+
 /**
- * The pictures a section lies on. One fills it; several are stacked as torn bands down a tall section, overlapping a
- * little, so no seam is straight and no band is stretched past its grain.
+ * The pictures a section lies on. One picture alone fills it (the head, on the first screen, where every byte
+ * counts). Given several and the section's usual size, the first lies under the whole section and the rest are torn
+ * into a collage over it (`collage.ts`): about five pieces a screen, large and mid-sized, at different heights,
+ * tilts and outlines, so no line across the section stays on one picture and no join runs level across the page.
  */
-function Back({ n, sizes, eager = false }: { n: PicName | readonly PicName[]; sizes: string; eager?: boolean }) {
+function Back({ n, sizes, eager = false, box, seed = 0 }: { n: PicName | readonly PicName[]; sizes: string; eager?: boolean; box?: SecBox; seed?: number }) {
   const list = typeof n === 'string' ? [n] : n;
-  const band = 100 / list.length;
+  const pieces = box && list.length > 1 ? collage(seed, list.length, { w: box.wide[0], h: box.wide[1], screen: 800 }, { w: box.narrow[0], h: box.narrow[1], screen: 844 }) : [];
+  const img = (name: PicName) => {
+    const p = PICS[name];
+    return (
+      <img
+        src={`${DIR}/${name}-${p.w[0]}.webp`}
+        srcSet={`${DIR}/${name}-${p.w[0]}.webp ${p.w[0]}w, ${DIR}/${name}-${p.w[1]}.webp ${p.w[1]}w`}
+        sizes={sizes}
+        width={p.w[1]}
+        height={p.h}
+        alt=""
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+      />
+    );
+  };
   return (
     <span className="rs-back" aria-hidden="true">
-      {list.map((name, i) => {
-        const p = PICS[name];
-        const style: CSSProperties | undefined =
-          list.length > 1
-            ? { insetBlockStart: `${Math.max(0, i * band - 2)}%`, blockSize: `${band + (i === 0 || i === list.length - 1 ? 2 : 4)}%`, clipPath: tornCss(950 + i * 13, 1280, 1000, 26) }
-            : undefined;
-        return (
-          <img
-            key={`${name}-${i}`}
-            className={list.length > 1 ? 'rs-band' : undefined}
-            src={`${DIR}/${name}-${p.w[0]}.webp`}
-            srcSet={`${DIR}/${name}-${p.w[0]}.webp ${p.w[0]}w, ${DIR}/${name}-${p.w[1]}.webp ${p.w[1]}w`}
-            sizes={sizes}
-            width={p.w[1]}
-            height={p.h}
-            alt=""
-            loading={eager ? 'eager' : 'lazy'}
-            decoding="async"
-            style={style}
-          />
-        );
-      })}
+      {img(list[0]!)}
+      {pieces.map((piece, i) => (
+        <span
+          key={i}
+          className={`rs-cl${piece.wideOnly ? ' rs-cl-w' : ''}${piece.narrowOnly ? ' rs-cl-n' : ''}`}
+          style={{ ...piece.vars, clipPath: piece.clip } as CSSProperties}
+        >
+          {img(list[piece.pic]!)}
+        </span>
+      ))}
     </span>
   );
 }
@@ -438,7 +447,7 @@ function Margin({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction 
   const tones = ['candy', 'gold', 'mint', 'cream', 'gold', 'candy'] as const;
   return (
     <aside className="rs-sec rs-margin">
-      <Back n="crazyquilt" sizes="(max-width: 760px) 600px, 1200px" />
+      <Back n={['crazyquilt', 'vegsheet', 'circusgame', 'starstorm', 'marbled']} seed={41} box={{ wide: [1270, 1910], narrow: [380, 1910] }} sizes="(max-width: 760px) 450px, 900px" />
       {MARGIN.map((s, i) => (
         <Pic key={s.n} spot={s} seed={140 + i} caps={caps} />
       ))}
@@ -490,7 +499,7 @@ function Rules({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction }
   const tones = ['cream', 'candy', 'gold', 'mint', 'cream'] as const;
   return (
     <section className="rs-sec rs-rules" aria-labelledby="rp-rules">
-      <Back n={['marbled', 'bonneaventure', 'marbled']} sizes="(max-width: 760px) 450px, 900px" />
+      <Back n={['marbled', 'bonneaventure', 'ledger', 'crazyquilt', 'circusgame']} seed={67} box={{ wide: [1270, 1690], narrow: [380, 1690] }} sizes="(max-width: 760px) 450px, 900px" />
       {RULES.map((s, i) => (
         <Pic key={s.n} spot={s} seed={180 + i} caps={caps} />
       ))}
@@ -581,7 +590,7 @@ function Almanac({ caps, t, month }: { caps: Record<CaptionedPic, string>; t: TF
   );
   return (
     <section className="rs-sec rs-alm" aria-labelledby="rs-alm-title">
-      <Back n={['starstorm', 'vegsheet', 'crazyquilt', 'circusgame', 'trifid']} sizes="(max-width: 760px) 450px, 900px" />
+      <Back n={['starstorm', 'vegsheet', 'crazyquilt', 'circusgame', 'trifid']} seed={83} box={{ wide: [1270, 1730], narrow: [380, 1920] }} sizes="(max-width: 760px) 450px, 900px" />
       {ALM.map((s, i) => (
         <Pic key={s.n} spot={s} seed={260 + i} caps={caps} />
       ))}
@@ -704,7 +713,7 @@ export function ReservationsPage() {
       <Bolt seed={3} tone="gold" />
 
       <section className="rs-sec rs-bookwrap" aria-labelledby="rp-book">
-        <Back n={['ledger', 'tarocchi']} sizes="(max-width: 760px) 450px, 900px" />
+        <Back n={['ledger', 'tarocchi', 'marbled', 'vegsheet']} seed={19} box={{ wide: [1270, 789], narrow: [380, 1591] }} sizes="(max-width: 760px) 450px, 900px" />
         <h2 id="rp-book" className="rs-sr">
           {t('book.cta', { defaultValue: 'Request a table' })}
         </h2>

@@ -2310,6 +2310,7 @@ html:not([data-jelly-motion='still'])[dir='rtl'] .rp-p-index .ix-ticker-track {
 }
 .ix-ground.ix-sp {
   z-index: 0;
+  rotate: var(--gt, 0deg);
 }
 .ix-ground img {
   display: block;
@@ -2793,6 +2794,9 @@ html:not([data-jelly-motion='still'])[dir='rtl'] .rp-p-index .ix-ticker-track {
   .ix-ground,
   .ix-shape {
     block-size: var(--hm, var(--h));
+  }
+  .ix-ground.ix-sp {
+    rotate: var(--gtm, 0deg);
   }
   .ix-frag {
     margin-inline-start: min(var(--fx, 0%), 8%);

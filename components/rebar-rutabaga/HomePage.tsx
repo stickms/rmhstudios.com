@@ -211,12 +211,34 @@ function Cut({
 }
 
 /**
+ * How a ground lies, from its seed, so no two grounds share a tilt or a sideways shift: a tilt on both widths (2 to
+ * 3.6deg wide, 1.6 to 2.4deg on a phone, where the grounds stand thousands of pixels tall), and on a phone a width of
+ * 128% to 148% hung off the two edges by unequal amounts, so the column of grounds never lines up on one left edge.
+ * A ground the place already sets narrower than the column (a partial piece) keeps its phone width and shift.
+ */
+function groundLie(seed: number, p: Place): CSSProperties {
+  const g = rng(seed * 7919 + 13);
+  const sign = g() < 0.5 ? -1 : 1;
+  const tilt = sign * (2 + g() * 1.6);
+  const tiltM = -sign * (1.6 + g() * 0.8);
+  const s: Record<string, string> = { '--gt': `${tilt.toFixed(2)}deg`, '--gtm': `${tiltM.toFixed(2)}deg` };
+  const wm = parseFloat(p.wm ?? p.w);
+  if (wm >= 100) {
+    const w = Math.max(wm, 128 + g() * 20);
+    const over = w - 100;
+    s['--wm'] = `${w.toFixed(1)}%`;
+    s['--xm'] = `${(-over * (0.25 + g() * 0.5)).toFixed(1)}%`;
+  }
+  return s as CSSProperties;
+}
+
+/**
  * A ground: a large toned picture under a section, torn at its edges and never tiled. It does not move per frame on
  * any tier (no parallax class), so it costs one decode and one paint.
  */
 function Ground({ pic, seed, place, eager, sizes = '(min-width: 900px) 70vw, 120vw' }: { pic: Pic; seed: number; place: Place; eager?: boolean; sizes?: string }) {
   return (
-    <span className="ix-ground ix-sp" aria-hidden="true" style={{ ...placeStyle(place), clipPath: jitterPolygonCss({ seed, tear: 5, perSide: 24 }) }}>
+    <span className="ix-ground ix-sp" aria-hidden="true" style={{ ...placeStyle(place), ...groundLie(seed, place), clipPath: jitterPolygonCss({ seed, tear: 5, perSide: 24 }) }}>
       <img
         src={srcOf(pic, pic.widths[0]!)}
         srcSet={srcSetOf(pic)}

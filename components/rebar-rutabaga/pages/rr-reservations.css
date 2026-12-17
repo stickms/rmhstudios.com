@@ -169,9 +169,37 @@
   block-size: 100%;
   object-fit: cover;
 }
-.rp-p-res .rs-back .rs-band {
+/* a collage back (collage.ts): each piece's place, size, tilt and crop come from its custom properties, the wide
+   set here and the narrow set under 760px; a piece only one layout uses is hidden in the other */
+.rp-p-res .rs-back .rs-cl {
   position: absolute;
-  inset-inline: 0;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: var(--h);
+  rotate: var(--r);
+}
+.rp-p-res .rs-back .rs-cl img {
+  max-inline-size: none;
+  object-position: var(--o);
+}
+.rp-p-res .rs-back .rs-cl-n {
+  display: none;
+}
+@media (max-width: 760px) {
+  .rp-p-res .rs-back .rs-cl {
+    inset-inline-start: var(--xm);
+    inset-block-start: var(--ym);
+    inline-size: var(--wm);
+    block-size: var(--hm);
+    rotate: var(--rm);
+  }
+  .rp-p-res .rs-back .rs-cl-n {
+    display: block;
+  }
+  .rp-p-res .rs-back .rs-cl-w {
+    display: none;
+  }
 }
 
 .rp-p-res .rs-pic {
