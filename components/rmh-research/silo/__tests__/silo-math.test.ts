@@ -4,9 +4,15 @@ import {
   BELOW_Y,
   COLS,
   COL_ANGLE,
+  DECAL_FILL,
+  DECAL_HIT_H,
+  DECAL_OFFSETS,
+  DECAL_W,
   EYE,
   FLOOR_CLEAR,
   FLOOR_Y,
+  HOLD_EDGE,
+  HOLD_LIFT,
   LEVELS,
   NAME_COPIES,
   NAME_FILL,
@@ -20,10 +26,8 @@ import {
   SECTIONS,
   SECTION_SLOTS,
   SHEET_H,
+  SHEET_MATRIX_SCALE,
   SHEET_W,
-  STRIP_PX_H,
-  STRIP_PX_W,
-  STRIP_SHEETS,
   SWAY_PITCH,
   TAU,
   approach,
@@ -31,22 +35,31 @@ import {
   belowSlot,
   colAngle,
   cubicBezier,
+  decalTheta,
   facingTurn,
   fovFor,
+  guestSlot,
+  holdDistance,
+  holdPhase,
+  holdPose,
   levelHeight,
   levelOf,
   lookRange,
   lowestWallY,
+  mat4Multiply,
   minPitch,
   mod,
   nearAngle,
   pixelRatioFor,
-  readScrollMax,
   ringSlot,
+  sectionBaseY,
   sectionSlot,
+  sheetMatrix,
+  sheetMatrix3d,
   springStep,
   turnByColumns,
   wrapAngle,
+  type Rect,
   type Slot,
 } from '../silo-math';
 
@@ -286,17 +299,293 @@ describe('turning', () => {
   });
 });
 
-describe('reading', () => {
-  it('does not scroll a short sheet', () => {
-    expect(readScrollMax(0)).toBe(0);
-    expect(readScrollMax(900)).toBe(0);
+/* ---------- a small camera, written apart from the code under test ---------- */
+
+type M4 = number[];
+const rad = (deg: number): number => (deg * Math.PI) / 180;
+/** The projection three.js builds for a perspective camera, column by column. */
+const perspective = (fov: number, aspect: number, near = 0.05, far = 140): M4 => {
+  const f = 1 / Math.tan(rad(fov) / 2);
+  return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, -(far + near) / (far - near), -1, 0, 0, (-2 * far * near) / (far - near), 0];
+};
+const translate = (x: number, y: number, z: number): M4 => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+const scale = (x: number, y: number): M4 => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const rotY = (a: number): M4 => [Math.cos(a), 0, -Math.sin(a), 0, 0, 1, 0, 0, Math.sin(a), 0, Math.cos(a), 0, 0, 0, 0, 1];
+const rotX = (a: number): M4 => [1, 0, 0, 0, 0, Math.cos(a), Math.sin(a), 0, 0, -Math.sin(a), Math.cos(a), 0, 0, 0, 0, 1];
+const chain = (...ms: M4[]): M4 => ms.reduce((a, b) => mat4Multiply(a, b));
+/** A camera standing at `at`, turned by `yaw` and tilted by `pitch`: its place in the world, and the view that undoes it. */
+const cameraAt = (at: [number, number, number], yaw: number, pitch: number): { world: M4; view: M4 } => ({
+  world: chain(translate(...at), rotY(yaw), rotX(pitch)),
+  view: chain(rotX(-pitch), rotY(-yaw), translate(-at[0], -at[1], -at[2])),
+});
+/** Where the camera sees a point of the unit sheet (`u`, `v` from -0.5 to 0.5), in pixels from the frame's top left. */
+const seen = (vp: M4, model: M4, u: number, v: number, view: { width: number; height: number }): [number, number] => {
+  const m = mat4Multiply(vp, model);
+  const at = (k: number): number => m[k]! * u + m[4 + k]! * v + m[12 + k]!;
+  return [((at(0) / at(3) + 1) / 2) * view.width, ((1 - at(1) / at(3)) / 2) * view.height];
+};
+/** Where CSS puts a point of an element under a matrix, with `transform-origin: 0 0`, from the frame's top left. */
+const cssPoint = (m: number[], x: number, y: number, rect: Rect): [number, number] => {
+  const w = m[3]! * x + m[7]! * y + m[15]!;
+  return [rect.x + (m[0]! * x + m[4]! * y + m[12]!) / w, rect.y + (m[1]! * x + m[5]! * y + m[13]!) / w];
+};
+const CORNERS: [number, number][] = [
+  [-0.5, 0.5],
+  [0.5, 0.5],
+  [-0.5, -0.5],
+  [0.5, -0.5],
+];
+const IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+/** Windows and hold rectangles as the microsite makes them: a desk, a phone, a page scrolled far down. */
+const CASES: { name: string; view: { width: number; height: number }; rect: Rect }[] = [
+  { name: 'a desk', view: { width: 1280, height: 800 }, rect: { x: 260, y: 64, width: 760, height: 1900 } },
+  { name: 'a phone', view: { width: 390, height: 844 }, rect: { x: 0, y: 56, width: 390, height: 3200 } },
+  { name: 'a scrolled page', view: { width: 1280, height: 800 }, rect: { x: 260, y: -3141.5, width: 760, height: 5296.25 } },
+  { name: 'a short page off centre', view: { width: 1024, height: 768 }, rect: { x: 40.5, y: 120, width: 600, height: 300 } },
+];
+
+describe('the words beside the name', () => {
+  const ends = (index: number, copy: number, rtl = false): [number, number] => {
+    const at = decalTheta(index, copy, rtl);
+    return [at - DECAL_W / 2 / RADIUS, at + DECAL_W / 2 / RADIUS];
+  };
+
+  it('stand in the name\'s strip, so no sheet rests on them at any level', () => {
+    const top = NAME_Y + (NAME_H * DECAL_FILL) / 2;
+    const foot = NAME_Y - (NAME_H * DECAL_FILL) / 2;
+    const lean = (SHEET_W / 2) * 0.03;
+    for (const level of LEVELS) {
+      for (const s of allSlots()) {
+        const y = s.y - (level - EYE);
+        expect(y - SHEET_H / 2 - lean > top || y + SHEET_H / 2 + lean < foot, `level ${level}, column ${s.col}, row ${s.row}`).toBe(true);
+      }
+    }
+    // a guest sheet hangs in a row too
+    for (const k of [null, 0, 1, 2, 3, 4, 5]) {
+      for (const level of LEVELS) {
+        const y = guestSlot(k, 0).y - (level - EYE);
+        expect(y - SHEET_H / 2 - lean > top || y + SHEET_H / 2 + lean < foot).toBe(true);
+      }
+    }
   });
 
-  it('scrolls a long sheet by its length less one sheet, and never past the strip', () => {
-    const px = 3000;
-    expect(readScrollMax(px)).toBeCloseTo(((px + 120) / STRIP_PX_W) * SHEET_W - SHEET_H, 9);
-    expect(readScrollMax(1e6)).toBeCloseTo(SHEET_H * (STRIP_SHEETS - 1), 6);
-    expect(STRIP_PX_H / STRIP_PX_W).toBeCloseTo((SHEET_H * STRIP_SHEETS) / SHEET_W, 9);
+  it('keep clear of the name and of one another, all the way round the wall', () => {
+    const patches: [number, number][] = [];
+    for (let copy = 0; copy < NAME_COPIES; copy++) {
+      const mid = Math.PI + (copy * TAU) / NAME_COPIES;
+      patches.push([mid - NAME_W / 2 / RADIUS, mid + NAME_W / 2 / RADIUS]);
+      for (let i = 0; i < DECAL_OFFSETS.length; i++) patches.push(ends(i, copy));
+    }
+    for (const [i, a] of patches.entries()) {
+      for (const b of patches.slice(i + 1)) {
+        // the gap between two arcs, the short way round
+        const apart = Math.abs(wrapAngle((a[0] + a[1]) / 2 - (b[0] + b[1]) / 2)) - (a[1] - a[0]) / 2 - (b[1] - b[0]) / 2;
+        expect(apart).toBeGreaterThan(0.02);
+      }
+    }
+  });
+
+  it('read in order from the left, and from the right under rtl', () => {
+    // seen from inside the room a falling angle is further right
+    const ltr = DECAL_OFFSETS.map((_, i) => decalTheta(i, 0, false));
+    const rtl = DECAL_OFFSETS.map((_, i) => decalTheta(i, 0, true));
+    for (let i = 1; i < ltr.length; i++) {
+      expect(ltr[i]!).toBeLessThan(ltr[i - 1]!);
+      expect(rtl[i]!).toBeGreaterThan(rtl[i - 1]!);
+    }
+    expect(rtl.map((a) => a - Math.PI)).toEqual(ltr.map((a) => Math.PI - a));
+  });
+
+  // the view on arrival, once it has come down to the ring: turn 0, the resting tilt, standing BACK behind the axis
+  const view = { width: 1280, height: 800 };
+  const vp = mat4Multiply(perspective(fovFor(1280 / 800), 1280 / 800), cameraAt([0, EYE, BACK], 0, PITCH).view);
+  const onWall = (theta: number, y: number): [number, number] => seen(vp, translate(RADIUS * Math.sin(theta), y, RADIUS * Math.cos(theta)), 0, 0, view);
+
+  it('are all in the frame beside the name on a 1280 by 800 window', () => {
+    for (let i = 0; i < DECAL_OFFSETS.length; i++) {
+      for (const theta of ends(i, 0)) {
+        for (const y of [NAME_Y - NAME_H / 2, NAME_Y + NAME_H / 2]) {
+          const [x, py] = onWall(theta, y);
+          expect(x).toBeGreaterThan(0);
+          expect(x).toBeLessThan(view.width);
+          expect(py).toBeGreaterThan(0);
+          expect(py).toBeLessThan(view.height);
+        }
+      }
+    }
+  });
+
+  it('give a pointer 44 pixels each way on a 1280 by 800 window', () => {
+    // The rows above and below the strip hang on alternate columns at every level, so at any point of a word a
+    // sheet can take the click on one side only: the other side's margin is always the word's.
+    for (const level of LEVELS) {
+      const cols = (above: boolean): number[] =>
+        allSlots()
+          .filter((s) => Math.abs(s.y - (level - EYE) - (NAME_Y + (above ? ROW_H / 2 : -ROW_H / 2))) < 0.01)
+          .map((s) => s.col);
+      for (const c of cols(true)) expect(cols(false)).not.toContain(c);
+    }
+    const margin = (DECAL_HIT_H - NAME_H) / 2;
+    for (let i = 0; i < DECAL_OFFSETS.length; i++) {
+      const at = decalTheta(i, 0, false);
+      const [a, b] = ends(i, 0);
+      const high = onWall(at, NAME_Y + NAME_H / 2 + margin);
+      const low = onWall(at, NAME_Y - NAME_H / 2);
+      expect(Math.hypot(high[0] - low[0], high[1] - low[1])).toBeGreaterThanOrEqual(44);
+      const left = onWall(b, NAME_Y);
+      const right = onWall(a, NAME_Y);
+      expect(Math.hypot(left[0] - right[0], left[1] - right[1])).toBeGreaterThanOrEqual(44);
+    }
+  });
+});
+
+describe('a guest sheet', () => {
+  it('hangs in a cell no record ever has', () => {
+    const taken = new Set(allSlots().map((s) => `${s.col}:${s.row}`));
+    for (const k of [null, 0, 1, 2, 3, 4, 5]) {
+      for (let facing = -7; facing < 7; facing += 0.137) {
+        const g = guestSlot(k, facing);
+        expect(taken.has(`${g.col}:${g.row}`), `section ${k}, facing ${facing}`).toBe(false);
+        expect(g.col).toBeGreaterThanOrEqual(0);
+        expect(g.col).toBeLessThan(COLS);
+      }
+    }
+  });
+
+  it('hangs in the first row of its section, or the row under the ring, within a column of straight ahead', () => {
+    expect(guestSlot(null, 0).y).toBe(BELOW_Y);
+    for (let k = 0; k < SECTIONS; k++) {
+      expect(guestSlot(k, 0).y).toBe(sectionBaseY(k));
+      // the level that brings that section to the eye brings the guest to where the ring hangs
+      expect(guestSlot(k, 0).y - (LEVELS[k + 1]! - EYE)).toBeCloseTo(RING_Y, 9);
+    }
+    for (let facing = -7; facing < 7; facing += 0.137) {
+      const g = guestSlot(2, facing);
+      // facing a column means a turn of `col * COL_ANGLE`
+      expect(Math.abs(wrapAngle(g.col * COL_ANGLE - facing))).toBeLessThanOrEqual(COL_ANGLE + 1e-9);
+    }
+  });
+});
+
+describe('a sheet held at the reader', () => {
+  it('names the stretches of a trip', () => {
+    expect(holdPhase(0)).toBe('room');
+    expect(holdPhase(HOLD_LIFT / 2)).toBe('leaving');
+    expect(holdPhase((HOLD_LIFT + HOLD_EDGE) / 2)).toBe('turning');
+    expect(holdPhase(HOLD_EDGE)).toBe('arriving');
+    expect(holdPhase(0.99)).toBe('arriving');
+    expect(holdPhase(1)).toBe('held');
+  });
+
+  it('stands at the distance where a sheet is as wide as its rectangle', () => {
+    for (const { view, rect } of CASES) {
+      const aspect = view.width / view.height;
+      const fov = fovFor(aspect);
+      const d = holdDistance(rect.width, view.width, fov, aspect);
+      // the frame's width at that distance, and the sheet's share of it
+      const across = 2 * d * Math.tan(rad(fov) / 2) * aspect;
+      expect(SHEET_W / across).toBeCloseTo(rect.width / view.width, 12);
+      // CSS pixels in, so a denser screen changes nothing: twice the pixels both ways is the same distance
+      expect(holdDistance(rect.width * 2, view.width * 2, fov, aspect)).toBeCloseTo(d, 12);
+      // far enough that the sheet clears the camera's near plane while it turns
+      expect(d).toBeGreaterThan(0.9);
+    }
+  });
+
+  it('lands on its rectangle to a hundredth of a pixel, wherever the camera looks', () => {
+    for (const { name, view, rect } of CASES) {
+      const fov = fovFor(view.width / view.height);
+      const pose = holdPose(rect, view, fov);
+      for (const cam of [cameraAt([0, 0, 0], 0, 0), cameraAt([0.7, EYE, -1.1], 2.2, PITCH), cameraAt([-1.3, EYE, 0], -0.9, -0.41)]) {
+        const vp = mat4Multiply(perspective(fov, view.width / view.height), cam.view);
+        const model = chain(cam.world, translate(pose.x, pose.y, -pose.distance), scale(pose.width, pose.height));
+        const got = CORNERS.map(([u, v]) => seen(vp, model, u, v, view));
+        const want = [
+          [rect.x, rect.y],
+          [rect.x + rect.width, rect.y],
+          [rect.x, rect.y + rect.height],
+          [rect.x + rect.width, rect.y + rect.height],
+        ];
+        got.forEach((p, i) => {
+          expect(Math.abs(p[0] - want[i]![0]!), name).toBeLessThan(0.01);
+          expect(Math.abs(p[1] - want[i]![1]!), name).toBeLessThan(0.01);
+        });
+      }
+    }
+  });
+
+  it('gives the identity at the held pose', () => {
+    for (const { name, view, rect } of CASES) {
+      const fov = fovFor(view.width / view.height);
+      const pose = holdPose(rect, view, fov);
+      const cam = cameraAt([0.7, EYE, -1.1], 2.2, PITCH);
+      const vp = mat4Multiply(perspective(fov, view.width / view.height), cam.view);
+      const model = chain(cam.world, translate(pose.x, pose.y, -pose.distance), scale(pose.width, pose.height));
+      const m = sheetMatrix(vp, model, rect, view);
+      m.forEach((v, i) => {
+        // the two perspective terms are per pixel: over the sheet's whole length they move a point by less than a hundredth of a pixel
+        const slack = i === 3 || i === 7 ? 1e-9 : i === 12 || i === 13 ? 1e-6 : 1e-9;
+        expect(Math.abs(v - IDENTITY[i]!), `${name}, entry ${i}`).toBeLessThan(slack);
+      });
+    }
+  });
+
+  it('puts the element\'s corners where the camera sees the sheet\'s, at any pose on the way', () => {
+    for (const { name, view, rect } of CASES) {
+      const aspect = view.width / view.height;
+      const fov = fovFor(aspect);
+      const cam = cameraAt([0.4, EYE, 1.1], -0.6, 0.21);
+      const vp = mat4Multiply(perspective(fov, aspect), cam.view);
+      const tall = (SHEET_W * rect.height) / rect.width;
+      // edge-on is a turn of a quarter; these are poses from just past it to nearly square
+      for (const turn of [1.55, 1.2, 0.785, 0.3, -0.4, 0.02]) {
+        for (const depth of [5.2, 3.3, 1.9]) {
+          const model = chain(cam.world, translate(0.3, -0.2 - tall / 3, -depth), rotY(turn), rotX(0.05), scale(SHEET_W, tall));
+          const m = sheetMatrix(vp, model, rect, view);
+          expect(m[15]).toBe(1);
+          expect([m[2], m[6], m[8], m[9], m[10], m[11], m[14]]).toEqual([0, 0, 0, 0, 1, 0, 0]);
+          const el: [number, number][] = [
+            [0, 0],
+            [rect.width, 0],
+            [0, rect.height],
+            [rect.width, rect.height],
+          ];
+          CORNERS.forEach(([u, v], i) => {
+            const want = seen(vp, model, u, v, view);
+            const got = cssPoint(m, el[i]![0], el[i]![1], rect);
+            // scaled to the size of the picture: a corner far off screen is held as closely as one in sight
+            const size = Math.max(1, Math.abs(want[0]), Math.abs(want[1]));
+            expect(Math.abs(got[0] - want[0]) / size, `${name}, turn ${turn}, depth ${depth}`).toBeLessThan(1e-9);
+            expect(Math.abs(got[1] - want[1]) / size, `${name}, turn ${turn}, depth ${depth}`).toBeLessThan(1e-9);
+          });
+          // and a point in the middle of the page, which the corners alone would not pin under perspective
+          const mid = cssPoint(m, rect.width * 0.25, rect.height * 0.6, rect);
+          const midWant = seen(vp, model, -0.25, -0.1, view);
+          expect(Math.abs(mid[0] - midWant[0])).toBeLessThan(1e-6);
+          expect(Math.abs(mid[1] - midWant[1])).toBeLessThan(1e-6);
+        }
+      }
+    }
+  });
+
+  it('writes the same matrix for CSS, scaled so the browser keeps its small terms', () => {
+    const { view, rect } = CASES[2]!;
+    const aspect = view.width / view.height;
+    const cam = cameraAt([0, EYE, BACK], 0.3, PITCH);
+    const vp = mat4Multiply(perspective(fovFor(aspect), aspect), cam.view);
+    const model = chain(cam.world, translate(0.2, -3, -2.4), rotY(0.9), rotX(0.1), scale(SHEET_W, (SHEET_W * rect.height) / rect.width));
+    const text = sheetMatrix3d(vp, model, rect, view);
+    expect(text).toMatch(/^matrix3d\((-?[\d.]+(e-?\d+)?,){15}-?[\d.]+(e-?\d+)?\)$/);
+    const got = text.slice(9, -1).split(',').map(Number);
+    const want = sheetMatrix(vp, model, rect, view);
+    expect(got[15]).toBe(SHEET_MATRIX_SCALE);
+    // twelve figures are written
+    got.forEach((v, i) => expect(Math.abs(v / SHEET_MATRIX_SCALE - want[i]!)).toBeLessThanOrEqual(Math.abs(want[i]!) * 1e-11));
+    // the far corner of a 5,296 pixel sheet, with every number cut as Chromium cuts it
+    const cut = got.map((v) => Math.round(v * 1e6) / 1e6);
+    const far = cssPoint(cut, rect.width, rect.height, rect);
+    const exact = cssPoint(want, rect.width, rect.height, rect);
+    expect(Math.hypot(far[0] - exact[0], far[1] - exact[1])).toBeLessThan(0.01);
   });
 });
 

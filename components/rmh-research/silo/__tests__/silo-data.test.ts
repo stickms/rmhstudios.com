@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import type { BrowserKeep } from '@/lib/rmh-research/browser-keeps';
 import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import type { PulseResponse, SearchResponse } from '@/lib/rmh-research/scholar.contract';
-import type { RegisterEntry, ResearcherSummary, Work, WorkSummary } from '@/lib/rmh-research/scholar/types';
+import type { RegisterEntry, ResearcherSummary, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import {
   belowEntries,
   byline,
@@ -17,8 +17,6 @@ import {
   libraryEntries,
   paperEntry,
   readerEntries,
-  readingActions,
-  readingBody,
   registerEntries,
   rindexEntries,
   searchEntries,
@@ -193,7 +191,7 @@ describe('the sections', () => {
 describe('a paper', () => {
   it('reads on the wall when the site can address it, with its authors, year and venue', () => {
     const e = paperEntry('search', summary(1), words);
-    expect(e?.record).toMatchObject({ id: 'search:paper:W1001', kind: 'Paper', title: 'Paper 1', open: 'read', note: 'field 17' });
+    expect(e?.record).toMatchObject({ id: 'search:paper:W1001', kind: 'Paper', title: 'Paper 1', open: 'go', note: 'field 17' });
     expect(e?.record.meta).toBe('Ada Lovelace, Alan Turing et al., 2026, Nature');
     expect(e?.target).toEqual({ kind: 'paper', workId: 'W1001' });
   });
@@ -252,7 +250,7 @@ describe('search, for an identifier, for researchers and while indexes still ans
     const data: SearchResponse = { ...found([summary(4)]), resolved: { kind: 'work', id: 'W1004' } };
     const list = searchEntries(null, { q: 'W1004', data, failed: false }, words);
     expect(ids(list)).toEqual(['search:paper:W1004']);
-    expect(list[0]?.record.open).toBe('read');
+    expect(list[0]?.record.open).toBe('go');
     expect(list[0]?.target).toEqual({ kind: 'paper', workId: 'W1004' });
   });
 
@@ -338,13 +336,11 @@ describe('the reader and the library', () => {
     const open = { ...summary(1).locations, readable: true };
     const rows = [summary(0, { id: 'doi:10.1000/x', locations: open }), summary(1, { locations: open })];
     expect(readerEntries(pulse(rows), words).map((e) => e.target)).toEqual([{ kind: 'reader', workId: 'W1001' }, { kind: 'page', page: 'reader' }]);
-    const work = { ...summary(2, { id: 'doi:10.1000/x', locations: open }), abstract: null, topics: [] } as unknown as Work;
-    expect(readingActions(work, false, words).map((a) => a.id)).toEqual(['open', 'keep']);
   });
 
   it('maps saved papers and browser keeps, and is only the library page when nothing is kept', () => {
     const saved = { workId: 'W7', title: 'Saved', authors: 'J. Doudna et al.', year: 2012, venue: 'Science' } as SavedWorkView;
-    expect(libraryEntries({ saved: [saved] }, words)[0]?.record).toMatchObject({ id: 'library:paper:W7', meta: 'J. Doudna et al., 2012, Science', open: 'read' });
+    expect(libraryEntries({ saved: [saved] }, words)[0]?.record).toMatchObject({ id: 'library:paper:W7', meta: 'J. Doudna et al., 2012, Science', open: 'go' });
     const keep = { id: 'W8', rec: { id: 'W8', title: 'Kept', authors: ['A', 'B', 'C'], moreAuthors: false, year: null, venue: null } } as BrowserKeep;
     expect(libraryEntries({ keeps: [keep] }, words)[0]?.record).toMatchObject({ title: 'Kept', meta: 'A, B et al.' });
     expect(libraryEntries({ keeps: [] }, words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'library' }]);
@@ -358,35 +354,5 @@ describe('the row below', () => {
     expect(list.map((e) => e.target)).toEqual(SILO_BELOW.map((page) => ({ kind: 'page', page })));
     expect(list.map((e) => e.record.kind)).toEqual(['Page', 'Page', 'Page', 'Page', 'Report', 'Report']);
     expect(list.every((e) => e.record.open === 'go')).toBe(true);
-  });
-});
-
-describe('the reading sheet', () => {
-  const work = {
-    ...summary(1),
-    abstract: ' Cas9 cuts DNA. ',
-    topics: [{ id: 'T1', name: 'Genome editing', field: null, subfield: null }],
-  } as Work;
-
-  it('is the abstract, then the authors, then the topics', () => {
-    expect(readingBody(work, words)).toEqual([
-      { heading: 'Summary', text: 'Cas9 cuts DNA.' },
-      { heading: 'Authors', list: ['Ada Lovelace', 'Alan Turing', 'Grace Hopper'] },
-      { heading: 'Topics', list: ['Genome editing'] },
-    ]);
-    expect(readingBody({ ...work, abstract: null, topics: [] }, words)).toEqual([
-      { heading: 'Summary', text: 'No abstract.' },
-      { heading: 'Authors', list: ['Ada Lovelace', 'Alan Turing', 'Grace Hopper'] },
-    ]);
-  });
-
-  it('offers the reader only for a copy the site may serve, and says when the paper is kept', () => {
-    expect(readingActions(work, false, words).map((a) => a.id)).toEqual(['open', 'keep']);
-    const readable = { ...work, locations: { ...work.locations, readable: true } };
-    expect(readingActions(readable, true, words)).toEqual([
-      { id: 'open', label: 'Open paper' },
-      { id: 'read', label: 'Read here' },
-      { id: 'keep', label: 'Kept' },
-    ]);
   });
 });

@@ -999,6 +999,7 @@
   "rr-search-label": "Search papers and researchers",
   "rr-search-placeholder": "Topic, title, DOI, PMID, arXiv id or name",
   "rr-sections": "Sections",
+  "rr-sheet-back": "Back to the room",
   "rr-sig-cited-by-seed": "Cited by this paper",
   "rr-sig-cites-seed": "Cites this paper",
   "rr-sig-cocited": "Cited alongside it by {{n}} of the {{among}} most cited papers that cite it",
