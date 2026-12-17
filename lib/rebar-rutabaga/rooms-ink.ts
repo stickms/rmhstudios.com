@@ -155,3 +155,46 @@ export function balloonCss(seed: number, points = 40): string {
   }
   return `polygon(${out.join(', ')})`;
 }
+
+/** One background piece, in per cent of its section (x, y, w, h) and degrees (r). */
+export interface GroundPiece {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  r: number;
+}
+
+/**
+ * Three overlapping ground pieces that together cover a section with no flat gap, laid out as a collage and not a
+ * stack of strips (owner, 2026-12-17: "too regularly and grid-oriented"): each a different width, hung off a
+ * different edge by a different amount, tilted by a seeded angle. Wide screens put two pieces side by side over a
+ * third; phones stack three that each overhang both edges (a 390px column has no room for side by side). `flip`
+ * mirrors the wide layout so neighbouring sections do not repeat it. Pieces start a little below the top (so the
+ * section above shows through their torn edges) and run past the bottom (into the overlap the next section covers).
+ */
+export function groundPieces(seed: number, { phone = false, flip = false } = {}): GroundPiece[] {
+  const rnd = rng(seed);
+  const j = (a: number) => (rnd() * 2 - 1) * a;
+  const tilt = (max: number) => (rnd() < 0.5 ? -1 : 1) * (1.8 + rnd() * (max - 1.8));
+  const out: GroundPiece[] = [];
+  if (phone) {
+    let y = 0.4 + rnd() * 0.8;
+    for (let i = 0; i < 3; i++) {
+      const x = -9 - rnd() * 12;
+      const w = Math.max(116 + rnd() * 16, 111 - x);
+      const h = i === 2 ? 106 - y : 35 + j(3);
+      out.push({ x, y, w, h, r: tilt(3) });
+      y = y + h - 8 - rnd() * 3;
+    }
+  } else {
+    const a = { x: -9 + j(4), y: 0.5 + rnd() * 1.4, w: 68 + j(5), h: 56 + j(4), r: tilt(4.2) };
+    const bx = 36 + j(5);
+    const b = { x: bx, y: 0.7 + rnd() * 1.6, w: Math.max(76 + j(5), 113 - bx), h: 62 + j(4), r: tilt(4.2) };
+    const cy = Math.min(a.y + a.h, b.y + b.h) - 9 - rnd() * 4;
+    const c = { x: -12 + j(5), y: cy, w: 126 + j(6), h: 108 - cy, r: tilt(3.2) };
+    out.push(a, b, c);
+    if (flip) for (const p of out) p.x = 100 - p.x - p.w;
+  }
+  return out.map((p) => ({ x: r2(p.x), y: r2(p.y), w: r2(p.w), h: r2(p.h), r: r2(p.r) }));
+}

@@ -51,7 +51,17 @@ import {
   type Constellation,
   type SevenPm,
 } from '@/lib/rebar-rutabaga/rooms-sky';
-import { balloonCss, barb, inkLine, inkRect, lump, priceCss, splat, tagCss } from '@/lib/rebar-rutabaga/rooms-ink';
+import {
+  balloonCss,
+  barb,
+  groundPieces,
+  inkLine,
+  inkRect,
+  lump,
+  priceCss,
+  splat,
+  tagCss,
+} from '@/lib/rebar-rutabaga/rooms-ink';
 import {
   arrowPath,
   blobPath,
@@ -278,13 +288,55 @@ const maskCss = (mask: Mask, seed: number, rough = 0.16) =>
         : polygonCss({ seed, roughness: rough, spikes: 0.04 });
 
 /** A ground: a large toned picture under a section's fields and slips, never tiled, still below the full tier. */
-function Ground({ pic, className, eager }: { pic: Pic; className: string; eager?: boolean }) {
+function Ground({ pic, className, eager, clip }: { pic: Pic; className: string; eager?: boolean; clip?: string }) {
   return (
-    <span className={`ro-ground ${className}`} aria-hidden="true">
+    <span className={`ro-ground ${className}`} aria-hidden="true" style={clip ? ({ '--clip': clip } as CSSProperties) : undefined}>
       <Img pic={pic} sizes="100vw" eager={eager} />
     </span>
   );
 }
+
+/**
+ * A section's ground as three overlapping torn pieces of different sizes, offsets and tilts (`groundPieces`), so the
+ * background reads as a collage and never as a column of equal strips. Still below the full tier like every ground.
+ */
+function Pieces({ pics, seed, className, flip }: { pics: readonly [Pic, Pic, Pic]; seed: number; className: string; flip?: boolean }) {
+  const wide = groundPieces(seed, { flip });
+  const phone = groundPieces(seed + 1, { phone: true });
+  return (
+    <>
+      {pics.map((pic, i) => {
+        const d = wide[i]!;
+        const m = phone[i]!;
+        const style = {
+          '--x': `${d.x}%`,
+          '--y': `${d.y}%`,
+          '--w': `${d.w}%`,
+          '--h': `${d.h}%`,
+          '--r': `${d.r}deg`,
+          '--xm': `${m.x}%`,
+          '--ym': `${m.y}%`,
+          '--wm': `${m.w}%`,
+          '--hm': `${m.h}%`,
+          '--rm': `${m.r}deg`,
+          clipPath: jitterPolygonCss({ seed: seed + 7 * i, tear: 2.6 + i * 0.5, perSide: 20 + i * 3 }),
+        } as CSSProperties;
+        return (
+          <span key={i} className={`ro-ground ro-piece ${className}`} style={style} aria-hidden="true">
+            <Img pic={pic} sizes={`(max-width: 640px) 130vw, ${Math.round(d.w)}vw`} />
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
+/** The schedule's grounds' torn outlines, used on phones only (a wide screen shows the first alone, full bleed). */
+const SCHED_CLIP = [
+  jitterPolygonCss({ seed: 2061, tear: 1.4, perSide: 22 }),
+  jitterPolygonCss({ seed: 2062, tear: 3.2, perSide: 18 }),
+  jitterPolygonCss({ seed: 2063, tear: 2.8, perSide: 26 }),
+] as const;
 
 /** A middle picture in the flow beside the text, masked by a wobbling outline (cut-outs float on their own alpha). */
 function Mid({
@@ -931,7 +983,7 @@ function SunChart({ sky, deg, t }: { sky: SevenPm; deg: (n: number) => string; t
 const CARD_SET: Record<
   RoomId,
   {
-    ground: Pic;
+    grounds: readonly [Pic, Pic, Pic];
     float: Pic;
     mid: Pic;
     row: readonly [Pic, Pic];
@@ -945,7 +997,7 @@ const CARD_SET: Record<
   }
 > = {
   weighbridge: {
-    ground: MORE['g-aurora'],
+    grounds: [MORE['g-aurora'], MORE['g-map'], MORE['g-italy']],
     float: MORE.steelyard,
     mid: MORE.vespucci,
     row: [MORE.surveyor, MORE.maffet],
@@ -958,7 +1010,7 @@ const CARD_SET: Record<
     paper: ['ledger', 'weave', 'lattice'],
   },
   hall: {
-    ground: MORE['g-italy'],
+    grounds: [MORE['g-italy'], MORE['g-wave'], MORE['g-aurora']],
     float: MORE.candle,
     mid: MORE.furnace,
     row: [MORE.greyiron, MORE.haystacks],
@@ -971,7 +1023,7 @@ const CARD_SET: Record<
     paper: ['cloth', 'smudge', 'ledger'],
   },
   bath: {
-    ground: MORE['g-wave'],
+    grounds: [MORE['g-wave'], MORE['g-slab'], MORE['g-italy']],
     float: MORE.clogs,
     mid: MORE.wave,
     row: [MORE.mishima, MORE.maisaka],
@@ -984,7 +1036,7 @@ const CARD_SET: Record<
     paper: ['lattice', 'cloth', 'weave'],
   },
   patterns: {
-    ground: MORE['g-map'],
+    grounds: [MORE['g-map'], MORE['g-wave'], MORE['g-aurora']],
     float: MORE.astrolabe,
     mid: MORE.mapsampler,
     row: [MORE.armillary, MORE.gardini],
@@ -1550,7 +1602,7 @@ export function RoomsPage() {
             const s = 1800 + i * 40;
             return (
               <article key={room.id} className={`ro-card ro-card-${i + 1}`} aria-labelledby={`ro-card-h-${room.id}`}>
-                <Ground pic={set.ground} className="ro-g-card" />
+                <Pieces pics={set.grounds} seed={1900 + i * 31} className="ro-g-card" flip={i % 2 === 1} />
                 <span className="ro-numeral" aria-hidden="true">
                   {`0${i + 1}`}
                 </span>
@@ -1835,9 +1887,9 @@ export function RoomsPage() {
             ))}
           </defs>
         </svg>
-        <Ground pic={MORE['g-news']} className="ro-g-sched" />
-        <Ground pic={MORE['g-slab']} className="ro-g-sched ro-g-sched-2" />
-        <Ground pic={MORE['g-map']} className="ro-g-sched ro-g-sched-3" />
+        <Ground pic={MORE['g-news']} className="ro-g-sched" clip={SCHED_CLIP[0]} />
+        <Ground pic={MORE['g-slab']} className="ro-g-sched ro-g-sched-2" clip={SCHED_CLIP[1]} />
+        <Ground pic={MORE['g-map']} className="ro-g-sched ro-g-sched-3" clip={SCHED_CLIP[2]} />
         <Cut
           pic={PICS.erdrinde}
           className="ro-c-erdrinde"

@@ -1,7 +1,8 @@
 /**
  * Where the cellar's second-pass pictures and shapes sit (cellar-decor.tsx draws them): per cent of their section,
- * wide screens first, phones in the `m` values. Grounds are the big toned sheets under the strata; `mid` pictures sit
- * under the text fields, in the gaps; `fore` pictures overlap the fields' edges and never a word. Neighbours never
+ * wide screens first, phones in the `m` values. Grounds are the big toned sheets under the strata, laid as a collage
+ * of pieces (each a different size, overhang and tilt, overlapping the next), never a column of equal full-width
+ * strips; `mid` pictures sit under the text fields, in the gaps; `fore` pictures overlap the fields' edges and never a word. Neighbours never
  * repeat a shape.
  */
 import type { MarkSpot, Spot } from './cellar-decor';
@@ -10,9 +11,9 @@ type Ground = Spot & { h: number; hm?: number };
 
 export const HERO = {
   grounds: [
-    { n: 'bg-arch', x: 0, y: 0, w: 100, h: 56, hm: 46 },
-    { n: 'bg-market', x: 34, y: 50, w: 66, h: 50, xm: 0, ym: 44, wm: 100, hm: 30 },
-    { n: 'bg-pier', x: 0, y: 70, w: 40, h: 30, xm: 0, ym: 72, wm: 100, hm: 28 },
+    { n: 'bg-arch', x: -6, y: -2, w: 96, h: 58, r: -2.4, xm: -18, ym: -1, wm: 150, hm: 46 },
+    { n: 'bg-market', x: 30, y: 40, w: 78, h: 62, r: 3.1, xm: -8, ym: 40, wm: 128, hm: 34 },
+    { n: 'bg-pier', x: -10, y: 64, w: 54, h: 40, r: -4.2, xm: -26, ym: 68, wm: 140, hm: 36 },
   ] satisfies Ground[],
   mid: [
     { n: 'insects', x: 60, y: 6, w: 22, xm: 50, ym: 3, wm: 46, mo: 'crawl', d: 1 },
@@ -39,9 +40,9 @@ export const HERO = {
 
 export const RACKS = {
   grounds: [
-    { n: 'bg-racks', x: 0, y: 0, w: 100, h: 35 },
-    { n: 'bg-pier', x: 0, y: 34, w: 100, h: 34 },
-    { n: 'bg-well', x: 0, y: 67, w: 100, h: 33 },
+    { n: 'bg-racks', x: -8, y: -1, w: 112, h: 44, r: 2.6, xm: 0, ym: 0, wm: 170, hm: 35 },
+    { n: 'bg-pier', x: 16, y: 31, w: 94, h: 72, r: -3.4, xm: 0, ym: 34, wm: 170, hm: 34 },
+    { n: 'bg-well', x: -12, y: 52, w: 82, h: 52, r: 4.1, xm: -8, ym: 65, wm: 170, hm: 36 },
   ] satisfies Ground[],
   mid: [
     { n: 'joseon', x: 88, y: 13, w: 9, xm: 76, ym: 12, wm: 20, mo: 'drift', d: 2 },
@@ -71,9 +72,9 @@ export const RACKS = {
 
 export const WATER = {
   grounds: [
-    { n: 'bg-sea', x: 0, y: 0, w: 100, h: 62 },
-    { n: 'bg-harbor', x: 54, y: 40, w: 46, h: 60, xm: 30, ym: 50, wm: 70, hm: 50 },
-    { n: 'bg-wheel', x: 0, y: 56, w: 48, h: 44, xm: 0, ym: 66, wm: 60, hm: 34 },
+    { n: 'bg-sea', x: -4, y: -1, w: 110, h: 64, r: -2.2, xm: -26, ym: -1, wm: 160, hm: 62 },
+    { n: 'bg-harbor', x: 46, y: 34, w: 62, h: 68, r: 3.6, xm: 4, ym: 46, wm: 120, hm: 56 },
+    { n: 'bg-wheel', x: -9, y: 54, w: 60, h: 48, r: -4.4, xm: -34, ym: 64, wm: 112, hm: 38 },
   ] satisfies Ground[],
   mid: [
     { n: 'octopus', x: 38, y: 68, w: 18, xm: 46, ym: 74, wm: 46, mo: 'swim', d: 2 },
@@ -97,11 +98,11 @@ export const WATER = {
 
 export const DOWN = {
   grounds: [
-    { n: 'bg-vault', x: 0, y: 0, w: 100, h: 30 },
-    { n: 'bg-milky', x: 0, y: 28, w: 62, h: 42, xm: 0, ym: 28, wm: 100, hm: 22 },
-    { n: 'bg-well', x: 58, y: 24, w: 42, h: 48, xm: 0, ym: 46, wm: 100, hm: 26 },
-    { n: 'bg-night', x: 30, y: 50, w: 30, h: 14, xm: 30, ym: 54, wm: 70, hm: 12 },
-    { n: 'bg-fire', x: 0, y: 68, w: 100, h: 32, ym: 70, hm: 30 },
+    { n: 'bg-vault', x: -5, y: -1, w: 108, h: 33, r: 1.9, xm: -4, ym: 0, wm: 170, hm: 31 },
+    { n: 'bg-milky', x: -11, y: 26, w: 70, h: 46, r: -3.3, xm: -10, ym: 27, wm: 124, hm: 24 },
+    { n: 'bg-well', x: 52, y: 21, w: 56, h: 52, r: 4.4, xm: -12, ym: 45, wm: 130, hm: 28 },
+    { n: 'bg-night', x: 28, y: 48, w: 34, h: 18, r: -5.2, xm: 22, ym: 53, wm: 76, hm: 13 },
+    { n: 'bg-fire', x: -14, y: 66, w: 122, h: 36, r: -1.8, xm: -6, ym: 69, wm: 172, hm: 32 },
   ] satisfies Ground[],
   mid: [
     { n: 'romanlamp', x: 2, y: 3, w: 10, xm: 60, ym: 1, wm: 26, mo: 'swim' },
@@ -127,8 +128,8 @@ export const DOWN = {
 
 export const END = {
   grounds: [
-    { n: 'bg-galaxy', x: 0, y: 0, w: 55, h: 100, xm: 0, ym: 0, wm: 100, hm: 50 },
-    { n: 'bg-wheel', x: 54, y: 0, w: 46, h: 100, xm: 0, ym: 48, wm: 100, hm: 52 },
+    { n: 'bg-galaxy', x: -6, y: -7, w: 64, h: 114, r: -2.1, xm: -24, ym: -1, wm: 150, hm: 54 },
+    { n: 'bg-wheel', x: 50, y: -8, w: 56, h: 116, r: 2.8, xm: -12, ym: 46, wm: 136, hm: 56 },
   ] satisfies Ground[],
   mid: [
     { n: 'hanlamp', x: 38, y: 6, w: 10, xm: 62, ym: 2, wm: 28, mo: 'pulse' },

@@ -1401,6 +1401,29 @@
   overflow: clip;
   pointer-events: none;
 }
+/* a ground in pieces (groundPieces): different sizes, offsets and tilts, overlapping, never a column of strips */
+.ro-ground.ro-piece {
+  inset: auto;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: var(--h);
+  rotate: calc(var(--dir, 1) * var(--r));
+}
+@media (max-width: 640px) {
+  .ro-ground.ro-piece {
+    inset-inline-start: var(--xm);
+    inset-block-start: var(--ym);
+    inline-size: var(--wm);
+    block-size: var(--hm);
+    rotate: calc(var(--dir, 1) * var(--rm));
+  }
+}
+/* each card runs 72px under the next, whose torn, tilted pieces cover that band: no straight seam between rooms */
+.ro-card:not(:last-child) {
+  margin-block-end: -72px;
+  padding-block-end: calc(clamp(60px, 6vw, 90px) + 72px);
+}
 .ro-ground img {
   display: block;
   inline-size: 100%;
@@ -1699,6 +1722,23 @@
   color: var(--ro-ink);
   font-family: var(--ro-mono);
   rotate: calc(var(--dir) * 1deg);
+}
+/* the four cards' history slips each sit at their own tilt and drop, so they do not line up down the page */
+.ro-card-1 .ro-index {
+  rotate: calc(var(--dir) * -2.2deg);
+  translate: calc(var(--dir) * -14px) 18px;
+}
+.ro-card-2 .ro-index {
+  rotate: calc(var(--dir) * 2.9deg);
+  translate: calc(var(--dir) * 10px) -8px;
+}
+.ro-card-3 .ro-index {
+  rotate: calc(var(--dir) * -1.7deg);
+  translate: calc(var(--dir) * 22px) 34px;
+}
+.ro-card-4 .ro-index {
+  rotate: calc(var(--dir) * 3.4deg);
+  translate: calc(var(--dir) * -24px) 6px;
 }
 .ro-index-bg {
   position: absolute;
@@ -2083,6 +2123,18 @@
 }
 
 @media (max-width: 640px) {
+  .ro-card-1 .ro-body-a {
+    rotate: calc(var(--dir) * -1.9deg);
+  }
+  .ro-card-2 .ro-body-a {
+    rotate: calc(var(--dir) * 2.6deg);
+  }
+  .ro-card-3 .ro-body-a {
+    rotate: calc(var(--dir) * -3.1deg);
+  }
+  .ro-card-4 .ro-body-a {
+    rotate: calc(var(--dir) * 1.8deg);
+  }
   .ro-fact dd {
     font-size: 16px;
   }
@@ -2106,20 +2158,35 @@
   .ro-seven-text {
     gap: 46px;
   }
-  /* a phone's schedule runs some 4000px tall: three grounds stacked, so none is blown up past its grain */
+  /* a phone's schedule runs some 4000px tall: three grounds, so none is blown up past its grain, each a different
+     size, overhang and tilt and overlapping the next by a torn edge, so they read as pieces and not three strips */
   .ro-g-sched {
-    block-size: 34%;
+    inset: auto;
+    inset-inline-start: -14%;
+    inset-block-start: 0;
+    inline-size: 128%;
+    block-size: 38%;
+    rotate: calc(var(--dir) * -2.4deg);
+    clip-path: var(--clip);
   }
   .ro-g-sched-2,
   .ro-g-sched-3 {
     display: block;
   }
   .ro-g-sched-2 {
-    inset-block-start: 33%;
+    inset-inline-start: -12%;
+    inset-block-start: 31%;
+    inline-size: 125%;
+    block-size: 41%;
+    rotate: calc(var(--dir) * 2.7deg);
   }
   .ro-g-sched-3 {
+    inset-inline-start: -21%;
     inset-block-start: auto;
-    inset-block-end: 0;
+    inset-block-end: -1%;
+    inline-size: 136%;
+    block-size: 36%;
+    rotate: calc(var(--dir) * -1.9deg);
   }
   .ro-sched-head {
     margin-block-end: 110px;

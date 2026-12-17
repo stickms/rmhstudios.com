@@ -1753,6 +1753,7 @@ html[data-jelly-motion='still'] .rp-p-cellar *::after {
   max-inline-size: none;
   object-fit: cover;
   opacity: 0.78;
+  rotate: var(--r);
 }
 .rc-mid,
 .rc-fore,
@@ -2126,6 +2127,8 @@ html:not([data-jelly-motion='still']) .rp-p-cellar .rc-mark-arrow {
     inset-block-start: var(--ym);
     inline-size: var(--wm);
     block-size: var(--hm);
+    /* a phone's grounds run thousands of pixels tall: a gentler tilt keeps their overhang covering both edges */
+    rotate: calc(var(--r) * 0.45);
   }
   .rc-deco {
     inset-inline-start: var(--xm);

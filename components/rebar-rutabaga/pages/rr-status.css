@@ -888,6 +888,22 @@
 .rps-list li:nth-child(9n + 8) { --f: var(--rps-mint); --sheet: #e3fff1; --torn-in: var(--rps-lump-1b); }
 .rps-list li:nth-child(9n + 9) { --f: var(--rps-teal); --sheet: #c8fff6; }
 
+/* On a wide screen the nine doors are pinned up by hand, not filed in rows: each its own width, drop, sideways nudge
+   and tilt, the neighbours' torn edges overlapping by less than a door's padding, so no word is covered and every
+   focus ring stays clear (owner, 2026-12-17: backgrounds "too regularly and grid-oriented"). */
+@media (min-width: 861px) {
+  .rps-list li { max-inline-size: none; }
+  .rps-list li:nth-child(9n + 1) { --r: -3.2deg; flex: 0 1 380px; margin-block-start: 0; margin-inline-start: 10px; }
+  .rps-list li:nth-child(9n + 2) { --r: 2.1deg; flex: 0 1 330px; margin-block-start: 70px; }
+  .rps-list li:nth-child(9n + 3) { --r: -1.6deg; flex: 0 1 430px; margin-block-start: -10px; margin-inline-start: 40px; }
+  .rps-list li:nth-child(9n + 4) { --r: 3.6deg; flex: 0 1 420px; margin-block-start: 30px; margin-inline-start: 30px; }
+  .rps-list li:nth-child(9n + 5) { --r: -4.1deg; flex: 0 1 340px; margin-block-start: -40px; }
+  .rps-list li:nth-child(9n + 6) { --r: 1.7deg; flex: 0 1 340px; margin-block-start: 80px; margin-inline-start: 20px; }
+  .rps-list li:nth-child(9n + 7) { --r: -2.6deg; flex: 0 1 340px; margin-block-start: 10px; margin-inline-start: -10px; }
+  .rps-list li:nth-child(9n + 8) { --r: 4.4deg; flex: 0 1 440px; margin-block-start: 60px; margin-inline-start: 30px; }
+  .rps-list li:nth-child(9n + 9) { --r: -1.9deg; flex: 0 1 340px; margin-block-start: -30px; margin-inline-start: 20px; }
+}
+
 .rps .rps-door {
   padding-inline-end: 96px;
 }
