@@ -96,7 +96,9 @@ describe('the house page', () => {
   it('hides nothing before scripts, and mirrors', () => {
     expect(html).not.toMatch(/\shidden(=|\s|>)/);
     expect(html).not.toMatch(/style="[^"]*(opacity:\s*0[;"]|visibility:\s*hidden)/);
-    expect(renderToString(createElement('div', { dir: 'rtl' }, createElement(HousePage)))).toContain('A foundry that kept its floor.');
+    // the title is a ransom note, one torn slip per word, so read it as text
+    const rtl = renderToString(createElement('div', { dir: 'rtl' }, createElement(HousePage)));
+    expect(rtl.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ')).toContain('A foundry that kept its floor.');
   });
 });
 

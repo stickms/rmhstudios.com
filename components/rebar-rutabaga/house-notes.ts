@@ -21,7 +21,7 @@ export interface HousePic {
 
 const P = (id: string, w: number, h: number, big: number, cut = false): HousePic => ({ id, w, h, big, cut });
 
-export const PICS = {
+const FIRST = {
   saturn: P('saturn', 180, 300, 360),
   poseidon: P('poseidon', 200, 250, 400),
   wpa: P('wpa', 180, 240, 360),
@@ -45,10 +45,70 @@ export const PICS = {
   moon: P('moon', 200, 200, 400, true),
 } as const satisfies Record<string, HousePic>;
 
+/**
+ * The second pass (owner, 2026-12-17: "way more assets ... add background images, add foreground images"): a large
+ * toned picture under each stop (`bg*`), paper, cloth and ledger scans behind the slips (`paper*`), and middle and
+ * foreground pictures from more unrelated worlds: beetles and scarabs, sport and skating, fireworks and fairs, chairs,
+ * lamps and clocks, playing cards and sheet music, canals and harbours, the Apollo years. All in CREDITS.md.
+ */
+const SECOND = {
+  bgSquare: P('bg-square', 640, 400, 1280),
+  bgShipyard: P('bg-shipyard', 640, 400, 1280),
+  bgSkating: P('bg-skating', 640, 400, 1280),
+  bgIss: P('bg-iss', 640, 400, 1280),
+  bgCrab: P('bg-crab', 640, 400, 1280),
+  bgJezero: P('bg-jezero', 640, 400, 1280),
+  bgFireworks: P('bg-fireworks', 640, 400, 1280),
+  bgLunar: P('bg-lunar', 640, 400, 1280),
+  bgCircuits: P('bg-circuits', 640, 400, 1280),
+  bgLyon: P('bg-lyon', 640, 400, 1280),
+  bgMarket: P('bg-market', 640, 400, 1280),
+  bgRailyard: P('bg-railyard', 640, 400, 1280),
+  bgCharing: P('bg-charing', 640, 400, 1280),
+  bgSamplebook: P('bg-samplebook', 640, 400, 1280),
+  bgMoonnight: P('bg-moonnight', 640, 400, 1280),
+  paperLedger: P('paper-ledger', 320, 320, 640),
+  paperTextile: P('paper-textile', 320, 320, 640),
+  paperSampler: P('paper-sampler', 320, 320, 640),
+  paperSheetmusic: P('paper-sheetmusic', 320, 240, 640),
+  paperMusterbuch: P('paper-musterbuch', 320, 240, 640),
+  paperWeave: P('paper-weave', 320, 320, 640),
+  scarab: P('scarab', 180, 180, 360, true),
+  doorKey: P('door-key', 100, 300, 200, true),
+  rocker: P('rocker', 180, 180, 360, true),
+  dragonflyLamp: P('dragonfly-lamp', 180, 240, 360, true),
+  anchorPlate: P('anchor-plate', 180, 225, 360, true),
+  wallClock: P('wall-clock', 150, 200, 300, true),
+  chair1902: P('chair-1902', 150, 200, 300, true),
+  stamp: P('stamp', 150, 200, 300, true),
+  stagBeetle: P('stag-beetle', 150, 150, 300, true),
+  greenBeetle: P('green-beetle', 180, 135, 360, true),
+  blackBass: P('black-bass', 210, 140, 420),
+  ace: P('ace', 150, 200, 300),
+  waspTurnip: P('wasp-turnip', 210, 158, 420),
+  sailor: P('sailor', 150, 225, 300),
+  tradeCard2: P('trade-card-2', 150, 200, 300),
+  playingCards: P('playing-cards', 240, 135, 480),
+  saturn5: P('saturn5', 150, 225, 300),
+  spacewalk: P('spacewalk', 180, 180, 360),
+  bean: P('bean', 180, 180, 360),
+  skylab: P('skylab', 150, 225, 300),
+  circusPoster: P('circus-poster', 210, 158, 420),
+  gotaCanal: P('gota-canal', 180, 180, 360),
+  cupMatch: P('cup-match', 180, 240, 360),
+  yearFair: P('year-fair', 210, 157, 420),
+  brideCover: P('bride-cover', 150, 200, 300),
+  skatingSeason: P('skating-season', 210, 157, 420),
+} as const satisfies Record<string, HousePic>;
+
+export const PICS = { ...FIRST, ...SECOND } as const;
+
 export type PicKey = keyof typeof PICS;
+/** The pictures that carry a scrapbook caption. */
+export type CapKey = keyof typeof FIRST;
 
 /** What the collections call each picture: the scrapbook captions. */
-export function picCaptions(t: TFunction): Record<PicKey, string> {
+export function picCaptions(t: TFunction): Record<CapKey, string> {
   return {
     saturn: t('c-rebar-rutabaga:house.max.capSaturn', { defaultValue: 'A Saturn rocket on the pad, Saturn Apollo Program. NASA, Marshall Space Flight Center' }),
     poseidon: t('c-rebar-rutabaga:house.max.capPoseidon', { defaultValue: 'Gothenburg. Poseidon and the Municipal Theatre. Postcard, Library of Congress' }),
@@ -84,7 +144,7 @@ export interface YearNotes {
   gbg: string;
   world: string;
   stub: string;
-  pics: readonly PicKey[];
+  pics: readonly CapKey[];
 }
 
 /** The scrapbook of each dated load, in the order of the rail (1963, 1971, 1998, 2019, 2021, 2023, 2025). */
@@ -180,7 +240,7 @@ export function yearNotes(t: TFunction): YearNotes[] {
 }
 
 /** The four kept things' stubs and pictures, in the order of the rail (slab, rail, weighbridge, templates). */
-export function keptNotes(t: TFunction): { stub: string; pics: readonly PicKey[] }[] {
+export function keptNotes(t: TFunction): { stub: string; pics: readonly CapKey[] }[] {
   return [
     { stub: t('c-rebar-rutabaga:house.max.stubSlab', { defaultValue: 'Kept since 1963. Swept every night, never sealed.' }), pics: ['castingFloor'] },
     { stub: t('c-rebar-rutabaga:house.max.stubRail', { defaultValue: 'Load-tested 2020. Carries twenty-four bulbs.' }), pics: ['timetable'] },

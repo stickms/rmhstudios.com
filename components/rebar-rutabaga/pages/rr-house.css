@@ -198,9 +198,9 @@
   justify-items: start;
   padding-block: 44px 52px;
   padding-inline: calc(var(--p-gutter) + 40px) var(--p-gutter);
-  background: var(--g);
 }
 .rph-ground {
+  background: var(--g);
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -395,7 +395,10 @@
   display: inline-grid;
   gap: 2px;
   padding: 10px 18px 12px;
-  background: var(--yf);
+  /* the decade's field over a blueprint, the drawing showing faintly through (digits stay 9:1 or better on its lightest line) */
+  background:
+    linear-gradient(color-mix(in srgb, var(--yf) 84%, transparent), color-mix(in srgb, var(--yf) 84%, transparent)),
+    var(--yf) url('/rebar-rutabaga/collage/house/bg-circuits-640.webp') center / cover no-repeat;
   color: var(--yi);
 }
 .rph-year,
@@ -600,10 +603,10 @@
   }
 }
 
-/* Bays in the list meet on torn seams: each bay's top is torn (the --s<n> polygons, bites up to 26px) and laps 26px
+/* Bays in the list meet on torn seams: each bay's ground (picture and lumps) has a torn top (the --s<n> polygons, bites up to 26px) and laps 26px
    over the bay before, whose colour shows through the bites. Never on the ride, where bays are transparent. */
 @media (max-width: 899px) {
-  .rph .rp-bay {
+  .rph .rph-ground {
     clip-path: var(--seam);
   }
   .rph .rp-bay + .rp-bay {
@@ -611,7 +614,7 @@
   }
 }
 @media (min-width: 900px) {
-  html[data-jelly-motion='still'] .rph .rp-bay {
+  html[data-jelly-motion='still'] .rph .rph-ground {
     clip-path: var(--seam);
   }
   html[data-jelly-motion='still'] .rph .rp-bay + .rp-bay {
@@ -628,6 +631,7 @@
     margin-block-start: 14px;
   }
   .rph .rp-bay:nth-child(even) .rp-load {
+    inline-size: min(91%, 420px);
     margin-inline-start: 7%;
     rotate: calc(1.6deg + var(--swing) * 0.5);
   }
@@ -640,8 +644,9 @@
     inline-size: 84%;
   }
   .rph .rp-bay:nth-child(odd) .rph-world {
+    inline-size: 80%;
     rotate: -2.6deg;
-    margin-inline-start: 22%;
+    margin-inline-start: 16%;
   }
   .rph .rp-bay:nth-child(3n) .rph-gbg {
     rotate: 2.4deg;
@@ -653,7 +658,7 @@
   }
   .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-year {
     margin-block-start: -10px;
-    margin-inline-start: 12%;
+    margin-inline-start: 5%;
     rotate: -3deg;
     z-index: 4;
   }
@@ -663,6 +668,9 @@
   }
   .rph .rp-bay .rph-pinned {
     margin-block-start: -18px;
+  }
+  .rph .rph-pinned .rph-cap {
+    max-inline-size: 100%;
   }
   .rph .rp-bay:nth-child(even) .rph-pinned {
     margin-inline-start: 4%;
@@ -858,7 +866,9 @@
 .rph .rp-closing > span {
   display: inline-block;
   padding: 0.04em 0.2em 0.08em;
-  background: var(--ink);
+  background:
+    linear-gradient(rgb(11 0 20 / 0.8), rgb(11 0 20 / 0.8)),
+    var(--ink) url('/rebar-rutabaga/collage/house/bg-circuits-640.webp') center / cover no-repeat;
   color: var(--lemon);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -955,6 +965,542 @@
 }
 .rph .rp-ctl-arrow {
   inline-size: 30px;
+}
+
+/* ══ second pass (owner, 2026-12-17: "way more assets ... vary the way the text is shown ... fill all available
+   space ... add background images, add foreground images") ═════════════════════════════════════════════════════
+   Layers, back to front, in every stop: a large toned picture (.rph-bg), the colour lumps (each a paper or cloth scan
+   multiplied into the decade's colour), the rail, middle pictures beside the text (.rph-mid), the slips (each on a
+   paper, ledger, card or cloth scan, toned light), and foreground cut-outs (.rph-fg) across the seam, clear of words.
+   Text treatments: a ransom-note title, the decade's name along a ribbon (SVG textPath), rubber stamps, a ticker,
+   luggage tags, outlined and picture-filled numerals, an index card in typewriter face, a speech balloon, a lede
+   flowing round a cut-out (shape-outside), a margin note with a drawn arrow, a column broken into fragments.
+   New colours, each tested at 4.5:1 with the ink it carries: coral #ff5e5b, mint #7dffcf, sky #69d2ff, lilac #c86bff,
+   cobalt #0047ab (with white, 8.6:1), bubblegum #ffb3e6, stamp red #b3001b (on #fff6f0, 6.9:1). Papers are toned
+   so their darkest fibre is at least #a98ae0 (ink on it 6.6:1). */
+.rph {
+  --coral: #ff5e5b;
+  --mint: #7dffcf;
+  --sky: #69d2ff;
+  --lilac: #c86bff;
+  --cobalt: #0047ab;
+  --gum: #ffb3e6;
+  --stamp: #b3001b;
+  --pp-ledger: url('/rebar-rutabaga/collage/house/paper-ledger-640.webp');
+  --pp-textile: url('/rebar-rutabaga/collage/house/paper-textile-640.webp');
+  --pp-sampler: url('/rebar-rutabaga/collage/house/paper-sampler-640.webp');
+  --pp-music: url('/rebar-rutabaga/collage/house/paper-sheetmusic-640.webp');
+  --pp-muster: url('/rebar-rutabaga/collage/house/paper-musterbuch-640.webp');
+  --pp-weave: url('/rebar-rutabaga/collage/house/paper-weave-640.webp');
+}
+
+/* the ground: a toned picture under the lumps; it takes the stop's torn top in the list */
+.rph-ground {
+  overflow: clip;
+}
+.rph-bg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  object-fit: cover;
+}
+.rph-blob::before {
+  background-color: var(--bk);
+  background-image: var(--tex);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-blend-mode: multiply;
+}
+.rph-ink1 {
+  --tex: var(--pp-textile);
+  opacity: 0.8;
+}
+.rph-ink2 {
+  --tex: var(--pp-sampler);
+  opacity: 0.86;
+}
+.rph-ink3 {
+  --tex: var(--pp-weave);
+  opacity: 0.76;
+}
+
+/* papers behind the slips: the text on them is ink, whatever the decade's own pair */
+.rph .rph-pp-ledger,
+.rph .rph-pp-textile,
+.rph .rph-pp-sampler,
+.rph .rph-pp-music,
+.rph .rph-pp-muster,
+.rph .rph-pp-weave {
+  --pi: var(--ink);
+  --gi: var(--ink);
+  --wi: var(--ink);
+  --ci: var(--ink);
+  background-color: #fff8ec;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  color: var(--ink);
+}
+.rph .rph-pp-ledger {
+  background-image: var(--pp-ledger);
+}
+.rph .rph-pp-textile {
+  background-image: var(--pp-textile);
+}
+.rph .rph-pp-sampler {
+  background-image: var(--pp-sampler);
+}
+.rph .rph-pp-music {
+  background-image: var(--pp-music);
+}
+.rph .rph-pp-muster {
+  background-image: var(--pp-muster);
+}
+.rph .rph-pp-weave {
+  background-image: var(--pp-weave);
+}
+
+/* the ransom-note headings: every word its own scrap, face and colour */
+.rph .rph-rn {
+  display: inline-block;
+  margin: 0.04em 0.06em;
+  padding: 0.04em 0.18em 0.1em;
+  line-height: 1;
+}
+.rph .rph-rn-0 {
+  font-family: var(--fat);
+  background: var(--lemon);
+  color: var(--ink);
+  rotate: -3deg;
+}
+.rph .rph-rn-1 {
+  font-family: var(--term);
+  font-size: 1.12em;
+  background: var(--cobalt);
+  color: #fff;
+  rotate: 2deg;
+}
+.rph .rph-rn-2 {
+  font-family: var(--body);
+  font-style: italic;
+  font-weight: 700;
+  background: var(--coral);
+  color: var(--ink);
+  rotate: -1deg;
+}
+.rph .rph-rn-3 {
+  font-family: var(--fat);
+  font-size: 0.86em;
+  background: var(--mint);
+  color: var(--ink);
+  rotate: 4deg;
+}
+.rph .rph-rn-4 {
+  font-family: var(--term);
+  background: var(--ink);
+  color: var(--lemon);
+  rotate: -2.5deg;
+}
+.rph .rph-rn-5 {
+  font-family: var(--body);
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 0.8em;
+  background: var(--lilac);
+  color: var(--ink);
+  rotate: 1.5deg;
+}
+.rph .rph-h1 {
+  max-inline-size: 13ch;
+}
+.rph .rp-h2 .rph-rn {
+  font-size: 0.92em;
+}
+
+/* the decade's name along a ribbon, beside the year */
+.rph .rph-decade {
+  display: block;
+  inline-size: min(300px, 76vw);
+  block-size: auto;
+  margin-block-start: 4px;
+  overflow: visible;
+}
+.rph-ribbon {
+  fill: var(--b3);
+}
+.rph-decade-t {
+  fill: var(--ink);
+  font-family: var(--term);
+  font-size: 22px;
+  text-transform: uppercase;
+}
+.rph-dnow .rph-ribbon {
+  fill: var(--mint);
+}
+
+/* a splat behind the year, an outlined numeral on a starburst beside the load, a bolt between the clippings */
+.rph-splat,
+.rph-bolt,
+.rph-bignum,
+.rph-scribble {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  overflow: visible;
+}
+.rph-splat {
+  inset-block-start: 10%;
+  inset-inline-start: -6%;
+  inline-size: min(360px, 90vw);
+  block-size: auto;
+}
+.rph-splat path {
+  fill: var(--gum);
+}
+.rph-d60 .rph-splat path {
+  fill: var(--mint);
+}
+.rph-d90 .rph-splat path {
+  fill: var(--coral);
+}
+.rph-bolt {
+  inset-block-end: 26%;
+  inset-inline-start: 4%;
+  inline-size: 180px;
+  block-size: auto;
+}
+.rph-bolt path {
+  fill: var(--lemon);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.rph-bignum {
+  inset-block-start: 3%;
+  inset-inline-end: 2%;
+  display: grid;
+  place-items: center;
+  inline-size: 120px;
+  block-size: 120px;
+}
+.rph-burst {
+  grid-area: 1 / 1;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.rph-burst path {
+  fill: var(--sky);
+}
+.rph-d70 .rph-burst path {
+  fill: var(--coral);
+}
+.rph-bignum-n {
+  grid-area: 1 / 1;
+  font-family: var(--fat);
+  font-size: 84px;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 3px var(--ink);
+}
+.rph-scribble {
+  inset-block-start: -18px;
+  inset-inline-end: 8%;
+  inline-size: 150px;
+  block-size: auto;
+}
+.rph-scribble path {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* the load number as a rubber stamp */
+.rph .rph-stamp {
+  position: relative;
+  justify-self: start;
+  display: inline-block;
+  padding: 6px 14px 5px;
+  background: #fff6f0;
+  color: var(--stamp);
+  font-family: var(--term);
+  font-size: 19px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: -5deg;
+}
+.rph-stamp-ring {
+  position: absolute;
+  inset: -3px;
+  inline-size: calc(100% + 6px);
+  block-size: calc(100% + 6px);
+  overflow: visible;
+  pointer-events: none;
+}
+.rph-stamp-ring path {
+  fill: none;
+  stroke: var(--stamp);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+}
+.rph .rph-stamp-k {
+  margin-block-end: 6px;
+}
+
+/* the ticket stub as a luggage tag: notched at the string end, the words clear of the notch */
+.rph .rph-stub {
+  position: relative;
+  padding-inline-start: max(16%, 46px);
+  background: var(--gum);
+  color: var(--ink);
+}
+.rph-d70 .rph-stub,
+.rph-dnow .rph-stub:nth-child(odd) {
+  background: var(--mint);
+}
+.rph-tag-hole,
+.rph-tag-string {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+}
+.rph-tag-hole {
+  inset-block-start: calc(50% - 8px);
+  inset-inline-start: 10px;
+  inline-size: 16px;
+  block-size: 16px;
+}
+.rph-tag-hole path {
+  fill: var(--ink);
+}
+.rph-tag-string {
+  inset-block-start: calc(50% - 4px);
+  inset-inline-start: 18px;
+  inline-size: 26px;
+  block-size: 14px;
+}
+.rph-tag-string path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+/* the Göteborg clipping as a typed index card with a red rule */
+.rph .rph-card {
+  position: relative;
+  font-family: var(--term);
+  font-size: 17px;
+  line-height: 1.32;
+}
+.rph .rph-card .rph-clip-k {
+  color: var(--stamp);
+}
+.rph-card-rule {
+  display: block;
+  inline-size: 100%;
+  block-size: 8px;
+  margin-block-end: 6px;
+  overflow: visible;
+}
+.rph-card-rule path {
+  fill: none;
+  stroke: var(--stamp);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* the world clipping as a speech balloon: a drawn lump with a tail, the words well inside it */
+.rph .rph-balloon {
+  position: relative;
+  isolation: isolate;
+  padding: 30px 44px 34px 44px;
+  margin-block-end: 30px;
+  background: none;
+  color: var(--ink);
+  rotate: 1.4deg;
+}
+.rph-balloon-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.rph-balloon-shape path {
+  fill: var(--sky);
+  fill-opacity: 0.86;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+.rph-d70 .rph-balloon-shape path {
+  fill: var(--gum);
+}
+.rph-dnow .rph-balloon-shape path {
+  fill: #fff6a8;
+}
+
+/* a sticker on the balloon's upper corner, above the first line of words */
+.rph .rph-sticker {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -34px;
+  inset-inline-end: -6px;
+  inline-size: 60px;
+  pointer-events: none;
+  clip-path: var(--sb1);
+  rotate: 9deg;
+}
+.rph .rph-sticker img {
+  display: block;
+  inline-size: 100%;
+  block-size: 60px;
+  object-fit: cover;
+}
+
+/* middle pictures, masked to a lump or a burst and taped down; foreground cut-outs across the seam */
+.rph-mid {
+  position: absolute;
+  z-index: 1;
+  display: block;
+  pointer-events: none;
+  rotate: var(--r);
+}
+.rph-mid img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  clip-path: var(--la);
+}
+.rph-tape {
+  position: absolute;
+  inset-block-start: -6px;
+  inset-inline-start: calc(50% - 38px);
+  inline-size: 76px;
+  block-size: 22px;
+  background: #fff6a8;
+  opacity: 0.85;
+  clip-path: var(--tp);
+  rotate: -8deg;
+}
+.rph-mid-burst .rph-tape {
+  display: none;
+}
+.rph-slot-d {
+  inset-block-start: 30%;
+  inset-inline-start: 46%;
+  inline-size: min(44vw, 210px);
+}
+.rph-slot-e {
+  inset-block-end: 4%;
+  inset-inline-end: 4%;
+  inline-size: min(40vw, 180px);
+}
+.rph-slot-f {
+  inset-block-start: 4%;
+  inset-inline-end: 10%;
+  inline-size: min(38vw, 180px);
+}
+.rph-fg {
+  position: absolute;
+  z-index: 6;
+  display: block;
+  inline-size: min(26vw, 110px);
+  pointer-events: none;
+  rotate: var(--r);
+}
+.rph-fg img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+/* the lede flows round a rocket */
+.rph .rph-flow {
+  float: inline-end;
+  inline-size: 74px;
+  block-size: 111px;
+  margin: 4px 0 6px 12px;
+  shape-outside: var(--l3);
+  shape-margin: 6px;
+}
+.rph .rph-flow img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  clip-path: var(--l3);
+}
+
+/* the margin note and its drawn arrow */
+.rph-note {
+  position: relative;
+}
+.rph-note-arrow {
+  display: block;
+  inline-size: 140px;
+  block-size: auto;
+  margin-block-start: -6px;
+  margin-inline-start: 50%;
+  overflow: visible;
+  rotate: 70deg;
+  pointer-events: none;
+}
+.rph-note-arrow:dir(rtl) {
+  scale: -1 1;
+}
+.rph-note-arrow path {
+  fill: var(--coral);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+/* the section's column, broken into fragments of different widths and faces */
+.rph .rp-aa-text {
+  max-inline-size: 48ch;
+  padding: 0;
+  background: none;
+}
+.rph .rph-frag {
+  position: relative;
+  padding: 14px 18px 16px;
+}
+.rph .rph-frag-a {
+  inline-size: 94%;
+  font-family: var(--term);
+  font-size: 20px;
+  line-height: 1.3;
+  rotate: -1deg;
+}
+.rph .rph-frag-b {
+  inline-size: 82%;
+  margin-inline-start: 16%;
+  font-style: italic;
+  rotate: 1.2deg;
+}
+.rph .rp-aa-text .rph-scribble {
+  position: relative;
+  inset: auto;
+  display: block;
+  margin-block: -4px;
+  margin-inline-start: 30%;
+}
+.rph .rp-aa-text .rph-aa-h {
+  margin-block: 6px 10px;
+}
+
+/* the kept figures, filled with the stop's own picture */
+.rph .rph-fill {
+  background: var(--fill) center / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--lemon);
+  font-family: var(--fat);
 }
 
 /* ── motion at rest (not Still) ────────────────────────────────────────── */
@@ -1337,6 +1883,10 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
   html:not([data-jelly-motion='still']) .rph .rp-bay-first .rp-load {
     inset-inline-start: 4%;
   }
+  /* its plate photograph is shorter, so the ticket stub ends above the year */
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rp-plate-img {
+    block-size: 96px;
+  }
   html:not([data-jelly-motion='still']) .rph .rp-bay-first .rp-trolley {
     inset-inline-start: calc(4% + 190px);
   }
@@ -1466,18 +2016,37 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
   }
 }
 
-/* The list on a wide screen under Still: the year and its load side by side, the clippings beneath. */
+/* The list on a wide screen under Still: the year across two columns with its load beside it; beneath, the photograph,
+   the Göteborg card with a picture under it, and the balloon, in three columns so no column runs empty. */
 @media (min-width: 900px) {
   html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 420px);
     align-items: start;
-    gap: 24px 40px;
+    gap: 24px 36px;
   }
-  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > :is(.rp-year, .rph-gbg, .rph-pinned) {
-    grid-column: 1;
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-year {
+    grid-area: 1 / 1 / 2 / 3;
   }
-  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > :is(.rp-load, .rph-world) {
-    grid-column: 2;
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-load {
+    grid-area: 1 / 3;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-pinned {
+    grid-area: 2 / 1;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-gbg {
+    grid-area: 2 / 2;
+    align-self: start;
+    margin: 0;
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-mid {
+    grid-area: 2 / 2;
+    align-self: end;
+    justify-self: center;
+    inline-size: min(100%, 200px);
+  }
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-world {
+    grid-area: 2 / 3;
+    margin: 0;
   }
   html[data-jelly-motion='still'] .rph .rp-intro {
     max-inline-size: 760px;
@@ -1815,5 +2384,241 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
   100% {
     translate: 0 0;
     rotate: var(--r);
+  }
+}
+
+/* ── second pass: where the new layers sit ────────────────────────────────────────────────────────────────────────
+   In the stacked list the middle pictures and the bolt fall into the flow between the clippings (the page is read
+   top to bottom, so a picture never lies under a word); foreground cut-outs sit across the torn seam at a stop's top. */
+@media (max-width: 899px) {
+  .rph .rph-mid {
+    position: relative;
+    inset: auto;
+    order: 1;
+    justify-self: end;
+    inline-size: min(62%, 260px);
+    margin-inline-end: 4%;
+  }
+  .rph .rp-bay:nth-child(even) .rph-mid {
+    justify-self: start;
+    margin-inline-start: 6%;
+  }
+  .rph .rph-world {
+    order: 2;
+  }
+  .rph .rph-bolt {
+    position: relative;
+    inset: auto;
+    order: 1;
+    justify-self: center;
+  }
+  /* a band at the top of each stop holds its cut-out, so it sits across the torn seam and never on a word */
+  .rph .rp-bay {
+    padding-block-start: 76px;
+  }
+  .rph .rph-fg {
+    inset-block-start: 2px;
+    inset-inline-end: 5%;
+    inline-size: auto;
+    block-size: 72px;
+  }
+  .rph .rph-fg img {
+    inline-size: auto;
+    block-size: 100%;
+  }
+  .rph .rp-bay:nth-child(odd) .rph-fg {
+    inset-inline-end: auto;
+    inset-inline-start: 30%;
+  }
+  /* in a dated stop the middle picture comes between the year and its load, so the numerals, the plate and the
+     balloon of the stop above never stack into one screen of words */
+  .rph :is(.rp-bay-date, .rp-bay-kept) > .rp-year {
+    order: -3;
+  }
+  .rph :is(.rp-bay-date, .rp-bay-kept) > .rph-mid {
+    order: -2;
+    margin-block: 4px -6px;
+  }
+  /* the splat is printed over the stop's picture, so the picture shows through it */
+  .rph .rph-splat {
+    inline-size: min(250px, 64vw);
+    mix-blend-mode: multiply;
+  }
+  /* the spacewalk opens the section drawing, so its two columns never meet the balloon above as one block of words */
+  .rph .rp-bay-aa .rph-mid {
+    order: -1;
+    justify-self: center;
+    margin: 0;
+  }
+  .rph .rp-intro > .rph-mid {
+    order: 0;
+    justify-self: center;
+    margin-block: -6px -10px;
+  }
+}
+@media (min-width: 900px) {
+  html[data-jelly-motion='still'] .rph .rph-mid {
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    justify-self: center;
+    inline-size: 220px;
+  }
+  /* the stops without a year keep their middle pictures loose, on the side their words leave open */
+  html[data-jelly-motion='still'] .rph :is(.rp-bay-aa, .rp-bay-keptintro, .rp-bay-end) > .rph-mid {
+    position: absolute;
+    grid-column: auto;
+    inline-size: 190px;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-keptintro > .rph-slot-d {
+    inset-block: 12% auto;
+    inset-inline: auto 8%;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-keptintro > .rph-slot-f {
+    inset-block: auto 12%;
+    inset-inline: auto 34%;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-aa > .rph-mid {
+    inset-block: auto 3%;
+    inset-inline: 42% auto;
+    inline-size: 150px;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay-end > .rph-mid {
+    inset-block: 10% auto;
+    inset-inline: auto 6%;
+  }
+  html[data-jelly-motion='still'] .rph .rp-intro > .rph-mid {
+    grid-column: auto;
+    justify-self: end;
+  }
+  html[data-jelly-motion='still'] .rph .rph-bolt {
+    inset-block: auto 14px;
+    inset-inline: auto 40px;
+    inline-size: 140px;
+  }
+  html[data-jelly-motion='still'] .rph .rph-splat {
+    mix-blend-mode: multiply;
+  }
+  html[data-jelly-motion='still'] .rph .rp-bay {
+    padding-block-start: 84px;
+  }
+  html[data-jelly-motion='still'] .rph .rph-fg {
+    inset-block-start: 4px;
+    inset-inline-end: 4%;
+    inline-size: auto;
+    block-size: 76px;
+  }
+  html[data-jelly-motion='still'] .rph .rph-fg img {
+    inline-size: auto;
+    block-size: 100%;
+  }
+}
+
+/* on the ride: places in the stop, picked so nothing new lies over a word */
+@media (min-width: 900px) {
+  html:not([data-jelly-motion='still']) .rph .rph-fg {
+    inset-block-start: -6px;
+    inset-inline-start: -34px;
+    inline-size: auto;
+    block-size: 96px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-fg img {
+    inline-size: auto;
+    block-size: 100%;
+  }
+  /* the intro's key hangs past the end of the title, clear of the kicker and the words */
+  html:not([data-jelly-motion='still']) .rph .rp-bay-intro .rph-fg {
+    inset-block-start: 30px;
+    inset-inline-start: 236px;
+    block-size: 84px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-date .rph-mid {
+    inset-block-start: 58%;
+    inset-inline-start: 44%;
+    inline-size: 150px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-mid {
+    inset-block-start: 66%;
+    inset-inline-start: 28%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-splat {
+    inset-block-start: auto;
+    inset-block-end: 20px;
+    inset-inline-start: -3%;
+    inline-size: 340px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-bignum {
+    inset-block-start: 9%;
+    inset-inline-start: calc(74% + 140px);
+    inset-inline-end: auto;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-bignum {
+    inset-inline-start: calc(4% + 330px);
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-bolt {
+    inset-block-start: 35%;
+    inset-block-end: auto;
+    inset-inline-start: 3%;
+    inline-size: 130px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-first .rph-bolt {
+    inset-inline-start: 56%;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-balloon {
+    inline-size: min(330px, 40%);
+    padding: 28px 44px 30px 44px;
+    font-size: 15px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-card {
+    font-size: 17px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-decade {
+    inline-size: 260px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-intro .rph-mid {
+    inset-block-start: auto;
+    inset-block-end: 5%;
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    inline-size: 150px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rph-note-arrow {
+    inline-size: 110px;
+    margin: 6px 0 0;
+    rotate: -8deg;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-aa .rph-mid {
+    inset-block-start: auto;
+    inset-block-end: 1%;
+    inset-inline-start: 28%;
+    inset-inline-end: auto;
+    inline-size: 120px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-keptintro .rph-slot-d {
+    inset-block-start: auto;
+    inset-block-end: 5%;
+    inset-inline-start: 8%;
+    inline-size: 170px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-keptintro .rph-slot-f {
+    inset-block-start: 9%;
+    inset-inline-end: 4%;
+    inline-size: 150px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-kept .rph-mid {
+    inset-block-start: auto;
+    inset-block-end: 4%;
+    inset-inline-start: 58%;
+    inline-size: 160px;
+  }
+  html:not([data-jelly-motion='still']) .rph .rp-bay-end .rph-mid {
+    inset-block-start: 34%;
+    inset-inline-start: 56%;
+    inline-size: 150px;
   }
 }

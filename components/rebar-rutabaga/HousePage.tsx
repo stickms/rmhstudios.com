@@ -26,7 +26,22 @@ import { RrLink } from './shared';
 import { prefersReducedMotion } from './motion/prefers';
 import { useLiveLoop } from './motion/useLiveLoop';
 import { motionStill } from '@/lib/appearance/prefs';
-import { blobPath, jitterPolygonCss, polygonCss, rng, tornRectPath, wobbleLine } from '@/lib/rebar-rutabaga/organic';
+import {
+  arrowPath,
+  blobPath,
+  boltPath,
+  jitterPolygonCss,
+  polygonCss,
+  ribbonPath,
+  rng,
+  scribblePath,
+  splatPath,
+  starburstCss,
+  starburstPath,
+  tapeCss,
+  tornRectPath,
+  wobbleLine,
+} from '@/lib/rebar-rutabaga/organic';
 import { keptNotes, PICS, picCaptions, PILE, yearNotes } from './house-notes';
 import type { Decade, HousePic, PicKey } from './house-notes';
 
@@ -92,6 +107,8 @@ const SHAPES: CSSProperties = (() => {
   }
   for (let i = 0; i < TORNS; i++) out[`--t${i}`] = jitterPolygonCss({ seed: 7500 + i * 7, tear: 1.6, perSide: 18 });
   for (let i = 0; i < SEAMS; i++) out[`--s${i}`] = seamCss(7550 + i * 11);
+  for (let i = 0; i < 3; i++) out[`--sb${i}`] = starburstCss({ seed: 7600 + i * 9, rays: 13 + i * 3, inner: 0.8, jitter: 0.12 });
+  for (let i = 0; i < 4; i++) out[`--tp${i}`] = tapeCss({ seed: 7650 + i * 5 });
   return out as CSSProperties;
 })();
 
@@ -285,32 +302,168 @@ const seamClip = (rtl: boolean) => `polygon(${[...wipeEdge(rtl, -3), ...wipeEdge
 const WIPE_SEAM_LTR = seamClip(false);
 const WIPE_SEAM_RTL = seamClip(true);
 
-function Bay({ className, children, trolley = true, decade, seed, ground }: { className?: string; children: ReactNode; trolley?: boolean; decade: Decade; seed: number; ground: string }) {
+/* ── second pass: layers, papers and text treatments ─────────────────── */
+
+/** The paper, cloth or ledger scan behind a slip (a class in the sheet; each is a light toned picture). */
+type Paper = 'ledger' | 'textile' | 'sampler' | 'music' | 'muster' | 'weave';
+const PAPERS: readonly Paper[] = ['ledger', 'textile', 'sampler', 'music', 'muster', 'weave'];
+const paper = (i: number): string => `rph-pp-${PAPERS[((i % PAPERS.length) + PAPERS.length) % PAPERS.length]}`;
+
+/** Shapes beyond the blob and the torn sheet, each built once from the organic module's straight steps. */
+const SPLATS = [0, 1, 2].map((k) => splatPath({ seed: 8100 + k * 7, cx: 100, cy: 60, r: 34, fingers: 6 + k }));
+const BURSTS = [0, 1, 2].map((k) => starburstPath({ seed: 8200 + k * 5, cx: 60, cy: 60, r: 58, rays: 11 + k * 2, inner: 0.62 }));
+const BOLTS = [0, 1].map((k) => boltPath({ seed: 8300 + k, x1: 6, y1: 10, x2: 194, y2: 30, w: 6, teeth: 6 }));
+const RIBBONS = [0, 1, 2].map((k) => ribbonPath({ seed: 8400 + k, x1: 8, y1: 30, x2: 352, y2: 30, w: 30, amp: 8 }));
+const RIBBON_LINES = [0, 1, 2].map((k) => wobbleLine({ seed: 8400 + k, x1: 14, y1: 37, x2: 346, y2: 37, amp: 6, step: 10 }));
+const SCRIBBLES = [0, 1].map((k) => scribblePath({ seed: 8500 + k, x: 4, y: 4, w: 152, h: 52, loops: 8 }));
+const NOTE_ARROW = arrowPath({ seed: 8600, x1: 8, y1: 12, x2: 150, y2: 62, w: 5, head: 2.6 });
+const STAMP_RINGS = [0, 1, 2].map((k) => tornRectPath({ seed: 8700 + k, w: 200, h: 60, tear: 3.2, perSide: 30 }));
+const CARD_RULE = wobbleLine({ seed: 8800, x1: 0, y1: 4, x2: 400, y2: 4, amp: 1.6, step: 10 });
+/** A luggage tag: notched at the end the string goes through, its long edges torn; the text sits clear of the notch. */
+const TAGS = [0, 1, 2].map((k) => {
+  const r = rng(8830 + k);
+  const top: string[] = [];
+  const bot: string[] = [];
+  for (let x = 12; x <= 100; x += 4 + r() * 4) {
+    top.push(`${Math.min(100, x).toFixed(1)}% ${(r() * 5).toFixed(1)}%`);
+    bot.unshift(`${Math.min(100, x).toFixed(1)}% ${(95 + r() * 5).toFixed(1)}%`);
+  }
+  return `polygon(0% 26%, ${top.join(', ')}, 100% 50%, ${bot.join(', ')}, 0% 74%)`;
+});
+const TAG_STRING = wobbleLine({ seed: 8810, x1: 4, y1: 4, x2: 60, y2: 30, amp: 4, step: 4 });
+const TAG_HOLE = blobPath({ seed: 8820, cx: 8, cy: 8, r: 5, roughness: 0.4, spikes: 0.2 });
+/** A sticker pressed on each balloon's corner, a picture from another world than the stop's own. */
+const STICKERS: readonly PicKey[] = ['bean', 'ace', 'tradeCard2', 'playingCards', 'brideCover', 'sailor', 'spacewalk'];
+
+const BALLOONS = [0, 1, 2].map((k) => {
+  // a lumpy balloon over most of the box, and a bent tail out of its lower edge
+  const body = blobPath({ seed: 8900 + k * 3, cx: 200, cy: 96, r: 108, aspect: 1.96, roughness: 0.12, spikes: 0.03 });
+  const tx = 70 + k * 40;
+  return `${body}M${tx} 176L${tx - 30} 236L${tx + 30} 190Z`;
+});
+
+/** A stop's three layers: a large toned picture under everything, the colour lumps (each a cloth or paper scan
+ * tinted into the decade), and the rail. Foreground cut-outs straddle the seam into the stop above. */
+function Bay({
+  className,
+  children,
+  trolley = true,
+  decade,
+  seed,
+  ground,
+  bg,
+  fg = [],
+}: {
+  className?: string;
+  children: ReactNode;
+  trolley?: boolean;
+  decade: Decade;
+  seed: number;
+  ground: string;
+  bg: PicKey;
+  fg?: readonly PicKey[];
+}) {
+  const pic = PICS[bg];
   return (
-    <li className={`rp-bay rph-${decade} ${className ?? ''}`} style={{ '--g': ground, '--seam': `var(--s${seed % SEAMS})` } as CSSProperties}>
+    <div role="listitem" className={`rp-bay rph-${decade} ${className ?? ''}`} style={{ '--g': ground, '--seam': `var(--s${seed % SEAMS})` } as CSSProperties}>
       <span className="rph-ground" aria-hidden="true">
+        <img
+          className="rph-bg"
+          src={`${PIC}/${pic.id}-${pic.w}.webp`}
+          srcSet={`${PIC}/${pic.id}-${pic.w}.webp ${pic.w}w, ${PIC}/${pic.id}-${pic.big}.webp ${pic.big}w`}
+          sizes="(max-width: 899px) 100vw, 66vw"
+          width={pic.w}
+          height={pic.h}
+          alt=""
+          loading={seed < 12 ? undefined : 'lazy'}
+          decoding="async"
+          suppressHydrationWarning
+        />
         <Blobs seed={seed} />
       </span>
       <Rail seed={seed * 31} />
       {trolley ? <Trolley k={seed} /> : null}
+      {fg.map((k, j) => (
+        <span key={k} className={`rph-fg rph-fg-${j}`} aria-hidden="true" style={{ '--r': `${((seed * 29 + j * 47) % 40) - 20}deg` } as CSSProperties}>
+          <Img pic={PICS[k]} sizes="(max-width: 899px) 30vw, 150px" />
+        </span>
+      ))}
       {children}
-    </li>
+    </div>
   );
 }
 
-function Load({ img, children, n, first, stub, stubNo }: { img?: string; children: ReactNode; n: number; first?: boolean; stub: string; stubNo: string }) {
+/** A middle picture beside the text: masked into a lump or a burst (never the same as its neighbour), taped down. */
+function Mid({ k, n, slot = 'd', burst = false }: { k: PicKey; n: number; slot?: string; burst?: boolean }) {
+  const pic = PICS[k];
+  return (
+    <span
+      className={`rph-mid rph-slot-${slot}${burst ? ' rph-mid-burst' : ''}`}
+      aria-hidden="true"
+      style={{ '--la': burst ? `var(--sb${n % 3})` : `var(--l${(n * 7 + 5) % LUMPS})`, '--r': `${((n * 31) % 22) - 11}deg`, '--tp': `var(--tp${n % 4})` } as CSSProperties}
+    >
+      <Img pic={pic} sizes="(max-width: 899px) 45vw, 220px" />
+      <span className="rph-tape" />
+    </span>
+  );
+}
+
+/** A heading set as a ransom note: each word cut from a different paper in a different face. Words, order and the
+ * key are the title's own; the spaces between them stay, so it reads and selects as one line. */
+function Ransom({ text }: { text: string }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={i} className={`rph-rn rph-rn-${i % 6}`} style={torn(i + 2)}>
+          {w}
+          {i < words.length - 1 ? ' ' : ''}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** The decade's name run along a ribbon (SVG text on a wobbling path; the text stays text, selectable and read). */
+function DecadeRibbon({ id, n, name }: { id: string; n: number; name: string }) {
+  return (
+    <svg className="rph-decade" viewBox="0 0 360 60" focusable="false">
+      <path className="rph-ribbon" d={RIBBONS[n % 3]} aria-hidden="true" />
+      <path id={id} d={RIBBON_LINES[n % 3]} fill="none" />
+      <text className="rph-decade-t" textLength="318" lengthAdjust="spacingAndGlyphs">
+        <textPath href={`#${id}`}>{name}</textPath>
+      </text>
+    </svg>
+  );
+}
+
+function Load({ img, children, n, first, stub, stubNo, tag }: { img?: string; children: ReactNode; n: number; first?: boolean; stub: string; stubNo: string; tag?: string }) {
   return (
     <div className="rp-load" style={{ '--n': n } as CSSProperties}>
       <svg className="rp-cable" viewBox="0 0 10 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
         <path d={CABLES[n % CABLES.length]} />
       </svg>
-      <div className="rp-plate" style={torn(n)}>
+      <div className={`rp-plate ${paper(n)}`} style={torn(n)}>
         {img ? (
           <img className="rp-plate-img" src={img} width={800} height={800} alt="" loading={first ? 'eager' : 'lazy'} decoding="async" suppressHydrationWarning />
         ) : null}
+        {tag ? (
+          <p className="rp-tag rph-stamp">
+            <svg className="rph-stamp-ring" viewBox="-4 -4 208 68" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d={STAMP_RINGS[n % 3]} />
+            </svg>
+            {tag}
+          </p>
+        ) : null}
         {children}
       </div>
-      <p className="rph-stub" style={torn(n + 5)}>
+      <p className="rph-stub" style={{ clipPath: TAGS[n % TAGS.length] }}>
+        <svg className="rph-tag-string" viewBox="0 0 64 34" aria-hidden="true" focusable="false">
+          <path d={TAG_STRING} />
+        </svg>
+        <svg className="rph-tag-hole" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d={TAG_HOLE} />
+        </svg>
         <span className="rph-stub-k">{stubNo}</span> <span className="rph-stub-t">{stub}</span>
       </p>
     </div>
@@ -321,6 +474,16 @@ function Load({ img, children, n, first, stub, stubNo }: { img?: string; childre
 const KEPT_CUTS: PicKey[] = ['foundryCrane', 'memento', 'fishMarket', 'ingotMold'];
 
 const CABLES = [0, 1, 2, 3].map((k) => wobbleLine({ seed: 7900 + k, x1: 5, y1: 0, x2: 5, y2: 84, amp: 2.2, step: 4 }));
+
+/** Each stop's large background picture, in ride order (intro, seven dates, the section, the kept five, the end). */
+const BGS: readonly PicKey[] = [
+  'bgSquare', 'bgShipyard', 'bgSkating', 'bgIss', 'bgCrab', 'bgJezero', 'bgFireworks', 'bgLunar',
+  'bgCircuits', 'bgLyon', 'bgMarket', 'bgRailyard', 'bgCharing', 'bgSamplebook', 'bgMoonnight',
+];
+/** For each date: a middle picture beside the clippings, and a foreground cut-out over the seam. */
+const DATE_MID: readonly PicKey[] = ['waspTurnip', 'skatingSeason', 'skylab', 'blackBass', 'yearFair', 'circusPoster', 'cupMatch'];
+const DATE_FG: readonly PicKey[] = ['anchorPlate', 'rocker', 'stagBeetle', 'greenBeetle', 'chair1902', 'dragonflyLamp', 'stamp'];
+const KEPT_MID: readonly PicKey[] = ['sailor', 'playingCards', 'bean', 'brideCover'];
 
 /** The ground of each stop of the ride, in order: the stage floods from one to the next as you ride. */
 export const GROUNDS = [
@@ -335,6 +498,7 @@ export function HousePage() {
   const track = useRef<HTMLDivElement>(null);
   const [wipe, setWipe] = useState(50);
   const wipeId = useId();
+  const uid = useId().replace(/[^\w-]/g, '');
   const caps = useMemo(() => picCaptions(t), [t]);
   const years = useMemo(() => yearNotes(t), [t]);
   const keptMore = useMemo(() => keptNotes(t), [t]);
@@ -619,8 +783,8 @@ export function HousePage() {
             onKeyDown={onKey}
             onFocus={onFocus}
           >
-            <ol className="rp-bays">
-              <Bay className="rp-bay-intro" trolley={false} decade="d60" seed={1} ground={GROUNDS[0]}>
+            <div className="rp-bays" role="list">
+              <Bay className="rp-bay-intro" trolley={false} decade="d60" seed={1} ground={GROUNDS[0]} bg={BGS[0]!} fg={['doorKey']}>
                 <Cut k="saturn" slot="a" n={1} eager />
                 <Cut k="poseidon" slot="b" n={2} eager />
                 <Cut k="wpa" slot="c" n={3} eager />
@@ -629,9 +793,12 @@ export function HousePage() {
                     {t('house.kicker', { defaultValue: 'The house' })}
                   </p>
                   <h1 className="rp-h1 rph-h1">
-                    <span style={torn(2)}>{t('house.title', { defaultValue: 'A foundry that kept its floor.' })}</span>
+                    <Ransom text={t('house.title', { defaultValue: 'A foundry that kept its floor.' })} />
                   </h1>
-                  <p className="rp-lede rph-lede" style={torn(3)}>
+                  <p className={`rp-lede rph-lede ${paper(3)}`} style={torn(3)}>
+                    <span className="rph-flow" aria-hidden="true">
+                      <img src={`${PIC}/saturn5-150.webp`} width={150} height={225} alt="" decoding="async" suppressHydrationWarning />
+                    </span>
                     {t('house.lede', {
                       defaultValue:
                         'For thirty-five years the hall on Verkstadsgatan cut and bent reinforcing bar. It closed in 1998, stood empty for twenty-one years, and reopened in 2021 as a dining room for twenty-two, with the crane rail still overhead.',
@@ -643,11 +810,17 @@ export function HousePage() {
                       <path d={ARROW} />
                     </svg>
                   </p>
-                  <p className="rph-scrap" style={torn(5)}>
-                    {t('house.max.scrapIntro', {
-                      defaultValue: 'Beside every date, what else happened that year in Göteborg and in the world. Every load has a ticket stub.',
-                    })}
-                  </p>
+                  <Mid k="gotaCanal" n={1} slot="e" burst />
+                  <div className="rph-note">
+                    <p className={`rph-scrap ${paper(4)}`} style={torn(5)}>
+                      {t('house.max.scrapIntro', {
+                        defaultValue: 'Beside every date, what else happened that year in Göteborg and in the world. Every load has a ticket stub.',
+                      })}
+                    </p>
+                    <svg className="rph-note-arrow" viewBox="0 0 160 76" aria-hidden="true" focusable="false">
+                      <path d={NOTE_ARROW} />
+                    </svg>
+                  </div>
                 </header>
               </Bay>
 
@@ -655,26 +828,47 @@ export function HousePage() {
                 const y = years[i]!;
                 const [main, ...more] = y.pics;
                 return (
-                  <Bay key={year} className={i === 0 ? 'rp-bay-date rp-bay-first' : 'rp-bay-date'} decade={y.decade} seed={10 + i * 3} ground={GROUNDS[i + 1]!}>
+                  <Bay key={year} className={i === 0 ? 'rp-bay-date rp-bay-first' : 'rp-bay-date'} decade={y.decade} seed={10 + i * 3} ground={GROUNDS[i + 1]!} bg={BGS[i + 1]!} fg={[DATE_FG[i]!]}>
                     {more.map((k, j) => (
                       <Cut key={k} k={k} slot={j === 0 ? 'b' : 'c'} n={i * 3 + j + 4} eager={i === 0} />
                     ))}
+                    <Mid k={DATE_MID[i]!} n={i + 3} burst={i % 2 === 1} />
                     <Pinned k={main!} n={i} caption={caps[main!]} eager={i === 0} />
+                    <svg className="rph-splat" viewBox="0 0 200 120" aria-hidden="true" focusable="false">
+                      <path d={SPLATS[i % 3]} />
+                    </svg>
                     <h2 className="rp-year">
                       <span className="rph-yearfield" style={torn(i + 6)}>
                         <Year year={year} />
-                        <span className="rph-decade">{y.decadeName}</span>
+                        <DecadeRibbon id={`${uid}-d${i}`} n={i} name={y.decadeName} />
                       </span>
                     </h2>
-                    <Load img={img} n={i} first={i === 0} stub={y.stub} stubNo={stubNo(i + 1)}>
-                      <p className="rp-tag">{t('house.loadNo', { defaultValue: 'Load {{n}} of {{total}}', n: i + 1, total: dated.length })}</p>
+                    <span className="rph-bignum" aria-hidden="true">
+                      <svg className="rph-burst" viewBox="0 0 120 120" focusable="false">
+                        <path d={BURSTS[i % 3]} />
+                      </svg>
+                      <span className="rph-bignum-n">{i + 1}</span>
+                    </span>
+                    <Load img={img} n={i} first={i === 0} stub={y.stub} stubNo={stubNo(i + 1)} tag={t('house.loadNo', { defaultValue: 'Load {{n}} of {{total}}', n: i + 1, total: dated.length })}>
                       <p className="rp-plate-body">{text}</p>
                     </Load>
-                    <div className="rph-clip rph-gbg" style={torn(i + 1)}>
+                    <div className={`rph-clip rph-gbg rph-card ${paper(i + 2)}`} style={torn(i + 1)}>
+                      <svg className="rph-card-rule" viewBox="0 0 400 8" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                        <path d={CARD_RULE} />
+                      </svg>
                       <p className="rph-clip-k">{gbgLabel(year)}</p>
                       <p>{y.gbg}</p>
                     </div>
-                    <div className="rph-clip rph-world" style={torn(i + 2)}>
+                    <svg className="rph-bolt" viewBox="0 0 200 40" aria-hidden="true" focusable="false">
+                      <path d={BOLTS[i % 2]} />
+                    </svg>
+                    <div className="rph-clip rph-world rph-balloon">
+                      <svg className="rph-balloon-shape" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                        <path d={BALLOONS[i % 3]} />
+                      </svg>
+                      <span className="rph-sticker" aria-hidden="true">
+                        <Img pic={PICS[STICKERS[i % STICKERS.length]!]} sizes="64px" />
+                      </span>
                       <p className="rph-clip-k">{worldLabel(year)}</p>
                       <p>{y.world}</p>
                     </div>
@@ -682,20 +876,31 @@ export function HousePage() {
                 );
               })}
 
-              <Bay className="rp-bay-aa" decade="d90" seed={40} ground={GROUNDS[8]}>
+              <Bay className="rp-bay-aa" decade="d90" seed={40} ground={GROUNDS[8]} bg={BGS[8]!} fg={['wallClock']}>
                 <Cut k="bessemer" slot="b" n={30} />
                 <Cut k="newsstand" slot="c" n={31} />
+                <Mid k="spacewalk" n={9} slot="f" />
                 <div className="rp-aa">
-                  <div className="rp-aa-text" style={torn(7)}>
-                    <p className="rp-kicker">{t('house.engraveKicker', { defaultValue: 'Section A–A, foundry hall' })}</p>
-                    <h2 className="rp-h2">{t('house.engraveTitle', { defaultValue: 'Same roof. Different trade.' })}</h2>
-                    <p className="rp-aa-p">
+                  <div className="rp-aa-text">
+                    <p className="rp-kicker rph-stamp rph-stamp-k">
+                      <svg className="rph-stamp-ring" viewBox="-4 -4 208 68" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                        <path d={STAMP_RINGS[2]} />
+                      </svg>
+                      {t('house.engraveKicker', { defaultValue: 'Section A–A, foundry hall' })}
+                    </p>
+                    <h2 className="rp-h2 rph-aa-h">
+                      <Ransom text={t('house.engraveTitle', { defaultValue: 'Same roof. Different trade.' })} />
+                    </h2>
+                    <p className={`rp-aa-p rph-frag rph-frag-a ${paper(0)}`} style={torn(7)}>
                       {t('house.then', {
                         defaultValue:
                           '1963–1998: rebar cut, bent and tied into cages on the slab, lifted by the overhead crane onto lorries at the weighbridge. Up to forty tonnes of steel a day.',
                       })}
                     </p>
-                    <p className="rp-aa-p">
+                    <svg className="rph-scribble" viewBox="0 0 160 60" aria-hidden="true" focusable="false">
+                      <path d={SCRIBBLES[0]} />
+                    </svg>
+                    <p className={`rp-aa-p rph-frag rph-frag-b ${paper(1)}`} style={torn(8)}>
                       {t('house.now', {
                         defaultValue:
                           'Since 2021: six blackened-steel tables of twelve-millimetre plate, twenty-two chairs of steam-bent ash, twenty-four bulbs and the crane rail, which carries nothing.',
@@ -757,23 +962,36 @@ export function HousePage() {
                 </div>
               </Bay>
 
-              <Bay className="rp-bay-keptintro" trolley={false} decade="dnow" seed={43} ground={GROUNDS[9]}>
+              <Bay className="rp-bay-keptintro" trolley={false} decade="dnow" seed={43} ground={GROUNDS[9]} bg={BGS[9]!} fg={['scarab']}>
                 <Cut k="circus" slot="a" n={33} />
                 <Cut k="ingotMold" slot="c" n={34} />
-                <div className="rp-kept-head" style={torn(4)}>
-                  <p className="rp-kicker">{t('house.keptKicker', { defaultValue: 'Kept, not restored' })}</p>
-                  <h2 className="rp-h2">{t('house.keptTitle', { defaultValue: 'Nothing distressed, nothing pretending.' })}</h2>
+                <Mid k="ace" n={11} slot="d" burst />
+                <Mid k="tradeCard2" n={12} slot="f" />
+                <div className={`rp-kept-head ${paper(2)}`} style={torn(4)}>
+                  <p className="rp-kicker rph-stamp rph-stamp-k">
+                    <svg className="rph-stamp-ring" viewBox="-4 -4 208 68" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+                      <path d={STAMP_RINGS[1]} />
+                    </svg>
+                    {t('house.keptKicker', { defaultValue: 'Kept, not restored' })}
+                  </p>
+                  <h2 className="rp-h2">
+                    <Ransom text={t('house.keptTitle', { defaultValue: 'Nothing distressed, nothing pretending.' })} />
+                  </h2>
                 </div>
               </Bay>
               {kept.map(([fig, title, body, img], i) => {
                 const more = keptMore[i]!;
+                const fill = PICS[BGS[10 + i]!];
                 return (
-                  <Bay key={title} className="rp-bay-kept" decade="dnow" seed={46 + i * 3} ground={GROUNDS[10 + i]!}>
+                  <Bay key={title} className="rp-bay-kept" decade="dnow" seed={46 + i * 3} ground={GROUNDS[10 + i]!} bg={BGS[10 + i]!} fg={[KEPT_CUTS[(i + 1) % 4]!]}>
                     <Cut k={KEPT_CUTS[i]!} slot="c" n={50 + i} />
+                    <Mid k={KEPT_MID[i]!} n={i + 14} burst={i % 2 === 0} />
                     <Pinned k={more.pics[0]!} n={i + 7} caption={caps[more.pics[0]!]} />
                     <p className="rp-year rp-year-kept" aria-hidden="true">
                       <span className="rph-yearfield" style={torn(i + 3)}>
-                        <bdi>{fig}</bdi>
+                        <bdi className="rph-fill" style={{ '--fill': `url(${PIC}/${fill.id}-${fill.w}.webp)` } as CSSProperties}>
+                          {fig}
+                        </bdi>
                       </span>
                     </p>
                     <Load img={img} n={i + 7} stub={more.stub} stubNo={stubNo(i + 8)}>
@@ -784,10 +1002,11 @@ export function HousePage() {
                 );
               })}
 
-              <Bay className="rp-bay-end" trolley={false} decade="dnow" seed={60} ground={GROUNDS[14]}>
+              <Bay className="rp-bay-end" trolley={false} decade="dnow" seed={60} ground={GROUNDS[14]} bg={BGS[14]!} fg={['greenBeetle']}>
                 <Cut k="moon" slot="a" n={40} />
                 <Cut k="parrot" slot="b" n={41} />
                 <Cut k="zarya" slot="c" n={42} />
+                <Mid k="saturn5" n={15} slot="d" burst />
                 <div className="rp-end">
                   <p className="rp-closing">
                     <span style={torn(6)}>{t('house.closingLine', { defaultValue: 'Cross the weighbridge. Nobody will read the number.' })}</span>
@@ -802,7 +1021,7 @@ export function HousePage() {
                       <span className="rph-btn-label">{t('house.toRooms', { defaultValue: 'The rooms' })}</span>
                     </RrLink>
                   </div>
-                  <p className="rp-end-figs" style={torn(7)}>
+                  <p className={`rp-end-figs rph-card ${paper(5)}`} style={torn(7)}>
                     {t('house.figs', {
                       defaultValue: '{{tonnes}} tonnes a day, 1963 to 1998. Rail at 6.2 metres. {{templates}} templates on the wall.',
                       tonnes: nf.format(40),
@@ -811,7 +1030,7 @@ export function HousePage() {
                   </p>
                 </div>
               </Bay>
-            </ol>
+            </div>
           </div>
 
           <div className="rp-controls">
