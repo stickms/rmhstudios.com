@@ -881,5 +881,2449 @@
     }
    }
   ]
+ },
+ {
+  "id": "rrk-bg-market",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-market.jpg",
+  "width": 1440,
+  "seed": 101,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 6,
+    "white": 200,
+    "gamma": 1.4
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1a0718",
+    "mid": "#f04a2c",
+    "highlight": "#ffe03a"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-market",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-centralmarket",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-centralmarket.jpg",
+  "width": 1200,
+  "seed": 102,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.1,
+    "w": 0.43,
+    "h": 0.78
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "halftone",
+    "cells": 80,
+    "ink": "#5a1350",
+    "paper": "#7af0c8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-centralmarket",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 50,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-cotan",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-cotan.jpg",
+  "width": 1440,
+  "seed": 103,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 4,
+    "white": 170,
+    "gamma": 1.6
+   },
+   {
+    "op": "tritone",
+    "shadow": "#5a1350",
+    "mid": "#10a197",
+    "highlight": "#ffe03a"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-cotan",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-fishfleet",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-fishfleet.jpg",
+  "width": 1200,
+  "seed": 104,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.08,
+    "w": 0.44,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "riso",
+    "paper": "#fff0c8",
+    "inks": [
+     {
+      "color": "#2a2fd0",
+      "source": "luma",
+      "screen": "halftone",
+      "cell": 12,
+      "angle": 15
+     },
+     {
+      "color": "#ff5aa8",
+      "source": "luma",
+      "lo": 0.5,
+      "hi": 1,
+      "screen": "solid",
+      "offset": [
+       5,
+       3
+      ]
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-fishfleet",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 50,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-balaklava",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-balaklava.jpg",
+  "width": 1440,
+  "seed": 105,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.04,
+    "w": 0.92,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 10,
+    "white": 220,
+    "gamma": 1.1
+   },
+   {
+    "op": "duotone",
+    "shadow": "#5a1350",
+    "highlight": "#ffb3c7"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-balaklava",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-tokyotrain",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-tokyotrain.jpg",
+  "width": 1200,
+  "seed": 106,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.3,
+    "w": 0.96,
+    "h": 0.66
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "posterize",
+    "levels": 6
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-tokyotrain",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 55,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-customhouse",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-customhouse.jpg",
+  "width": 1440,
+  "seed": 107,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.08,
+    "w": 0.44,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "duotone",
+    "shadow": "#063f3c",
+    "highlight": "#c8f03c"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-customhouse",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-hucksters",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-hucksters.jpg",
+  "width": 1440,
+  "seed": 108,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 4,
+    "white": 210,
+    "gamma": 1.2
+   },
+   {
+    "op": "tritone",
+    "shadow": "#2a2fd0",
+    "mid": "#ff5aa8",
+    "highlight": "#ffe03a"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-hucksters",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-kitchenscene",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-kitchenscene.jpg",
+  "width": 1440,
+  "seed": 109,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 0,
+    "white": 120,
+    "gamma": 1.8
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1a0718",
+    "mid": "#ff8c1a",
+    "highlight": "#fff5d6"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-kitchenscene",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-breakfast",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-breakfast.jpg",
+  "width": 1440,
+  "seed": 110,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 4,
+    "white": 190,
+    "gamma": 1.5
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1a0718",
+    "mid": "#10a197",
+    "highlight": "#7af0c8"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-breakfast",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-kitchensl",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-kitchensl.jpg",
+  "width": 1200,
+  "seed": 111,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "levels",
+    "black": 4,
+    "white": 200,
+    "gamma": 1.4
+   },
+   {
+    "op": "dither",
+    "palette": [
+     "#1a0718",
+     "#f04a2c",
+     "#ffe03a",
+     "#fff5d6",
+     "#5a1350"
+    ],
+    "block": 4
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-kitchensl",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-gotacanal",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-gotacanal.jpg",
+  "width": 1200,
+  "seed": 112,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.08,
+    "w": 0.44,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "engraving",
+    "lines": 110,
+    "ink": "#5a1350",
+    "paper": "#ffe03a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-gotacanal",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 50,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-sampler",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-sampler.jpg",
+  "width": 1200,
+  "seed": 113,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.06,
+    "w": 0.84,
+    "h": 0.88
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "levels",
+    "black": 10,
+    "white": 230,
+    "gamma": 1.0
+   },
+   {
+    "op": "tritone",
+    "shadow": "#2a2fd0",
+    "mid": "#10a197",
+    "highlight": "#fff5d6"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-sampler",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-fishsl",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-fishsl.jpg",
+  "width": 1440,
+  "seed": 114,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 6,
+    "white": 215,
+    "gamma": 1.2
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1a0718",
+    "mid": "#ff5aa8",
+    "highlight": "#fff5d6"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-fishsl",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-jupiter",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-jupiter.jpg",
+  "width": 1200,
+  "seed": 115,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.08,
+    "y": 0.08,
+    "w": 0.84,
+    "h": 0.84
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "levels",
+    "black": 10,
+    "white": 240,
+    "gamma": 1.0
+   },
+   {
+    "op": "tritone",
+    "shadow": "#5a1350",
+    "mid": "#ff8c1a",
+    "highlight": "#ffe03a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-jupiter",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bg-eggs",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-eggs.jpg",
+  "width": 1440,
+  "seed": 116,
+  "steps": [
+   {
+    "op": "resize",
+    "width": 1440
+   },
+   {
+    "op": "levels",
+    "black": 4,
+    "white": 200,
+    "gamma": 1.4
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1a0718",
+    "mid": "#8a3ffc",
+    "highlight": "#5ec8ff"
+   },
+   {
+    "op": "grain",
+    "amount": 0.22,
+    "size": 2.5
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bg-eggs",
+    "widths": [
+     720,
+     1440
+    ],
+    "quality": {
+     "webp": 58,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-ledger",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-ledger.jpg",
+  "width": 1200,
+  "seed": 121,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.36,
+    "w": 0.96,
+    "h": 0.6
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "levels",
+    "black": 170,
+    "white": 252,
+    "gamma": 1.0
+   },
+   {
+    "op": "paper",
+    "amount": 0.7
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#dcc9a0",
+    "highlight": "#fff8e6"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-ledger",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-lemon",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-pointpaper.jpg",
+  "width": 1200,
+  "seed": 122,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.04,
+    "w": 0.92,
+    "h": 0.92
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#efc92c",
+    "highlight": "#fff3a8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-lemon",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-shrimp",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-pointpaper2.jpg",
+  "width": 1200,
+  "seed": 123,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.04,
+    "w": 0.92,
+    "h": 0.92
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#f39bb4",
+    "highlight": "#ffe6ee"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-shrimp",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-tomato",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-textile.jpg",
+  "width": 1200,
+  "seed": 124,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.05,
+    "w": 0.9,
+    "h": 0.9
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#f2553a",
+    "highlight": "#ff9a80"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-tomato",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-teal",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-mushrooms.jpg",
+  "width": 1200,
+  "seed": 125,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.05,
+    "w": 0.6,
+    "h": 0.5
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.6
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#12a59a",
+    "highlight": "#6ad9cc"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-teal",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-plum",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-mushrooms.jpg",
+  "width": 1200,
+  "seed": 126,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.3,
+    "y": 0.5,
+    "w": 0.6,
+    "h": 0.45
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.6
+   },
+   {
+    "op": "paper",
+    "amount": 0.7
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#22081f",
+    "highlight": "#6a2061"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-plum",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-ultra",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-textile.jpg",
+  "width": 1200,
+  "seed": 127,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.1,
+    "y": 0.15,
+    "w": 0.5,
+    "h": 0.7
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#1d22a8",
+    "highlight": "#3a40e0"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-ultra",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-pink",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-pointpaper.jpg",
+  "width": 1200,
+  "seed": 128,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.3,
+    "y": 0.3,
+    "w": 0.6,
+    "h": 0.6
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#ff5aa8",
+    "highlight": "#ffb3d6"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-pink",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-mint",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-ledger.jpg",
+  "width": 1200,
+  "seed": 129,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.36,
+    "w": 0.96,
+    "h": 0.6
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "levels",
+    "black": 170,
+    "white": 252,
+    "gamma": 1.0
+   },
+   {
+    "op": "paper",
+    "amount": 0.7
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#6eeac0",
+    "highlight": "#c4fbe6"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-mint",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-tang",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-textile.jpg",
+  "width": 1200,
+  "seed": 130,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.2,
+    "y": 0.1,
+    "w": 0.6,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#ff8c1a",
+    "highlight": "#ffc27a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-tang",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-chart",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-pointpaper2.jpg",
+  "width": 1200,
+  "seed": 131,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.3,
+    "y": 0.3,
+    "w": 0.6,
+    "h": 0.6
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#c2ea34",
+    "highlight": "#eaff9a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-chart",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-paper-sky",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-mushrooms.jpg",
+  "width": 1200,
+  "seed": 132,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.1,
+    "y": 0.3,
+    "w": 0.5,
+    "h": 0.4
+   },
+   {
+    "op": "resize",
+    "width": 1200
+   },
+   {
+    "op": "grayscale"
+   },
+   {
+    "op": "contrast",
+    "amount": 0.6
+   },
+   {
+    "op": "contrast",
+    "amount": 0.45
+   },
+   {
+    "op": "grain",
+    "amount": 0.5,
+    "size": 3.5
+   },
+   {
+    "op": "duotone",
+    "shadow": "#56c2f8",
+    "highlight": "#b8e7ff"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/paper-sky",
+    "widths": [
+     600,
+     1200
+    ],
+    "quality": {
+     "webp": 60,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-basket",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-basket.jpg",
+  "width": 600,
+  "seed": 131,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.2,
+    "y": 0.25,
+    "w": 0.6,
+    "h": 0.62
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.25
+   },
+   {
+    "op": "grain",
+    "amount": 0.05
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/basket",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-mice",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-mice.jpg",
+  "width": 600,
+  "seed": 132,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.05,
+    "y": 0.25,
+    "w": 0.9,
+    "h": 0.7
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 0,
+    "white": 235,
+    "gamma": 1.0
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/mice",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-turnip",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-turnip.jpg",
+  "width": 600,
+  "seed": 133,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.04,
+    "y": 0.04,
+    "w": 0.6,
+    "h": 0.92
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "riso",
+    "paper": "#fff5d6",
+    "inks": [
+     {
+      "color": "#10a197",
+      "screen": "halftone",
+      "cell": 6
+     },
+     {
+      "color": "#ff5aa8",
+      "lo": 0.4,
+      "screen": "grain",
+      "cell": 4,
+      "offset": [
+       4,
+       2
+      ]
+     }
+    ]
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/turnip",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bigradish",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-bigradish.jpg",
+  "width": 600,
+  "seed": 134,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.2,
+    "y": 0.18,
+    "w": 0.78,
+    "h": 0.8
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "cyanotype",
+    "paper": "#fff5d6"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bigradish",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-surimono",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-surimono.jpg",
+  "width": 600,
+  "seed": 135,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.18,
+    "y": 0.0,
+    "w": 0.82,
+    "h": 0.86
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/surimono",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-watch",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-watch.jpg",
+  "width": 600,
+  "seed": 136,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.12,
+    "y": 0.28,
+    "w": 0.68,
+    "h": 0.62
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "posterize",
+    "levels": 8
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/watch",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-walrus",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-walrus.jpg",
+  "width": 600,
+  "seed": 137,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.12,
+    "y": 0.16,
+    "w": 0.76,
+    "h": 0.58
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/walrus",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-chieftain",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-chieftain.jpg",
+  "width": 600,
+  "seed": 138,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.12,
+    "y": 0.16,
+    "w": 0.76,
+    "h": 0.58
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/chieftain",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-anchor",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-anchor.jpg",
+  "width": 600,
+  "seed": 139,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.12,
+    "y": 0.16,
+    "w": 0.76,
+    "h": 0.58
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/anchor",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-national",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-national.jpg",
+  "width": 600,
+  "seed": 140,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.12,
+    "y": 0.16,
+    "w": 0.76,
+    "h": 0.58
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.15
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/national",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-shell",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-shell.jpg",
+  "width": 600,
+  "seed": 141,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.12,
+    "y": 0.1,
+    "w": 0.8,
+    "h": 0.78
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 10,
+    "white": 220,
+    "gamma": 1.0
+   },
+   {
+    "op": "duotone",
+    "shadow": "#5a1350",
+    "highlight": "#c8f03c"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/shell",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-bass",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-bass.jpg",
+  "width": 600,
+  "seed": 142,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.1,
+    "y": 0.15,
+    "w": 0.85,
+    "h": 0.75
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "contrast",
+    "amount": 0.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/bass",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-mayer",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-mayer.jpg",
+  "width": 600,
+  "seed": 143,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.47,
+    "y": 0.2,
+    "w": 0.32,
+    "h": 0.6
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 10,
+    "white": 220,
+    "gamma": 1.1
+   },
+   {
+    "op": "duotone",
+    "shadow": "#1a0718",
+    "highlight": "#ffd84a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/mayer",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-earthrise",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-earthrise.jpg",
+  "width": 600,
+  "seed": 144,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.0,
+    "y": 0.4,
+    "w": 0.62,
+    "h": 0.5
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 0,
+    "white": 110,
+    "gamma": 1.5
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1a0718",
+    "mid": "#8a3ffc",
+    "highlight": "#5ec8ff"
+   },
+   {
+    "op": "grain",
+    "amount": 0.2
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/earthrise",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-saturn",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-saturn.jpg",
+  "width": 600,
+  "seed": 145,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.0,
+    "y": 0.0,
+    "w": 0.62,
+    "h": 0.62
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 0,
+    "white": 230,
+    "gamma": 1.0
+   },
+   {
+    "op": "halftone",
+    "cells": 60,
+    "ink": "#ff8c1a",
+    "paper": "#fff5d6"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/saturn",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-saucepan",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-saucepan.jpg",
+  "width": 360,
+  "seed": 151,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 24,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#ff5aa8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-saucepan",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-kettle",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-kettle.jpg",
+  "width": 360,
+  "seed": 152,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 24,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#ffe03a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-kettle",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-spoon",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-spoon.jpg",
+  "width": 360,
+  "seed": 153,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.1,
+    "y": 0.1,
+    "w": 0.8,
+    "h": 0.86
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "contrast",
+    "amount": 0.4
+   },
+   {
+    "op": "cutout",
+    "tolerance": 8,
+    "drift": 0.2,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 6,
+    "keylineColor": "#2a2fd0"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-spoon",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-salt",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-salt.jpg",
+  "width": 360,
+  "seed": 154,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.08,
+    "w": 0.96,
+    "h": 0.86
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 24,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#7af0c8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-salt",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-oysterplate",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-oysterplate.jpg",
+  "width": 360,
+  "seed": 155,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 24,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#f04a2c"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-oysterplate",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-oysterplate2",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-oysterplate2.jpg",
+  "width": 360,
+  "seed": 156,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 24,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#c8f03c"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-oysterplate2",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-wineglass",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-wineglass.jpg",
+  "width": 600,
+  "seed": 157,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.15,
+    "y": 0.02,
+    "w": 0.7,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 20,
+    "white": 235,
+    "gamma": 0.8
+   },
+   {
+    "op": "tritone",
+    "shadow": "#1a0718",
+    "mid": "#ff5aa8",
+    "highlight": "#fff5d6"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/wineglass",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-trumpet",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-trumpet.jpg",
+  "width": 600,
+  "seed": 158,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.15,
+    "y": 0.02,
+    "w": 0.7,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 600
+   },
+   {
+    "op": "levels",
+    "black": 20,
+    "white": 235,
+    "gamma": 0.8
+   },
+   {
+    "op": "tritone",
+    "shadow": "#2a2fd0",
+    "mid": "#5ec8ff",
+    "highlight": "#fff5d6"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/trumpet",
+    "widths": [
+     300,
+     600
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-nautilus",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-nautilus.jpg",
+  "width": 360,
+  "seed": 159,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 26,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#ff8c1a"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-nautilus",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-wallclock",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-wallclock.jpg",
+  "width": 360,
+  "seed": 160,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 26,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#8a3ffc"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-wallclock",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-tableclock",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-tableclock.jpg",
+  "width": 360,
+  "seed": 161,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 26,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#ff5aa8"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-tableclock",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
+ },
+ {
+  "id": "rrk-cut-scale",
+  "source": "public/rebar-rutabaga/collage/kitchen/src-scale.jpg",
+  "width": 360,
+  "seed": 162,
+  "steps": [
+   {
+    "op": "crop",
+    "x": 0.02,
+    "y": 0.02,
+    "w": 0.96,
+    "h": 0.96
+   },
+   {
+    "op": "resize",
+    "width": 360
+   },
+   {
+    "op": "cutout",
+    "tolerance": 24,
+    "drift": 0.45,
+    "cleanup": 3,
+    "keepLargest": true,
+    "holes": false,
+    "choke": 1.5,
+    "feather": 1.2,
+    "keyline": 5,
+    "keylineColor": "#5ec8ff"
+   }
+  ],
+  "outputs": [
+   {
+    "path": "public/rebar-rutabaga/collage/kitchen/cut-scale",
+    "widths": [
+     180,
+     360
+    ],
+    "quality": {
+     "webp": 70,
+     "alpha": 80
+    }
+   }
+  ]
  }
 ]

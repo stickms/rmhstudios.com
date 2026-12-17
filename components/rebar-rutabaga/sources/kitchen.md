@@ -97,3 +97,31 @@ were read (2026-12-17). House facts, internal to the fictional restaurant, are m
 - **house**: the six station tools and their notes (`kitchen.max.tool*`). The tools themselves (call bell, cook’s
   knife, slotted spoon, oyster knife, balloon whisk, docket spike) are real kitchen tools, drawn by hand in the page.
 - **house**: `PLATING_MIN`, the four minutes a sphere sits on the pass.
+
+## Second pass (owner, 2026-12-17: "way more assets ... never a wall of text")
+
+The page now draws on 68 source pictures (`public/rebar-rutabaga/collage/kitchen/images.recipes.json`, 75 recipes),
+each with its row in that folder's `CREDITS.md` (source, author, licence, link, the date taken and every change made).
+None carries a caption or a claim in the page's words: they are decoration (`alt=""`, `aria-hidden`), so no new fact
+needs a source here. The worlds they come from, so no two neighbours feel alike:
+
+- Flemish, Dutch, Spanish and French kitchen and market painting (Snyders, Sánchez Cotán, Velázquez, Heda,
+  Barbieri, Moillon, Manet, an 18th-century French still life of eggs): the grounds.
+- Stereographs and press photographs of markets, a fish fleet, a custom house and the Göta canal (Library of
+  Congress), and Roger Fenton's Crimean War photograph of Balaklava (Art Institute of Chicago).
+- Japanese prints and lacquer: Hiroshige III's Tokyo railway, Hiroshige's mice and watch, Hokusai's turnip, a Kokei
+  surimono, and Shibata Zeshin's lacquer as the scan behind two papers.
+- American salmon-can labels (walrus, chieftain, anchor, national brands; Library of Congress trademark deposits).
+- Silver, porcelain and clocks: a saucepan, kettle, spoon, salt, two oyster plates, a nautilus cup, two clocks, a
+  scale, a wineglass and a trumpet (Art Institute of Chicago), as cut-outs and tritones.
+- NASA: Earthrise (Apollo 8), Jupiter's bands (inside the LED digits) and Saturn.
+- Turner's sea, Rembrandt's shell, Winslow Homer's bass, a Met photograph (Mayer).
+- Paper itself: a blank 1880 ledger (Wikimedia Commons, via DPLA), point papers, an English sampler and a European
+  textile, toned into the twelve papers behind every field of words.
+
+Colours: the first pass's eight, and six more that clash with them (pink #ff5aa8, mint #7af0c8, tangerine #ff8c1a,
+violet #8a3ffc, chartreuse #c8f03c, sky #5ec8ff). Every text pair, on each paper's busiest (darkest, or for light ink
+lightest) tone, is in `KITCHEN_PAIRS` in `lib/rebar-rutabaga/kitchen-palette.ts` and held to 4.5:1 by the test.
+
+No words changed and no key was added: the long passages (the service lede, each technique on the prep sheet, the
+map legend) are split at their sentences at render time into separate blocks, in the same order, from the same keys.

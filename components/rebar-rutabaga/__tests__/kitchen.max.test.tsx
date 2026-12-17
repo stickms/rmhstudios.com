@@ -133,6 +133,30 @@ describe('what the kitchen gains', () => {
     }
   });
 
+  // second pass (owner, 2026-12-17): "way more assets", "never a wall of text"
+  it('lays three layers of pictures, each one a decoration under the words', () => {
+    const files = new Set([...html.matchAll(/\/collage\/kitchen\/([a-z0-9-]+)-\d+\.webp/g)].map((m) => m[1]));
+    expect(files.size).toBeGreaterThanOrEqual(55);
+    expect(html.match(/class="rk-ground /g)!.length).toBeGreaterThanOrEqual(20);
+    expect(html.match(/class="rk-cut /g)!.length).toBeGreaterThanOrEqual(8);
+    for (const img of html.match(/<img [^>]*>/g)!) expect(img).toContain('alt=""');
+  });
+
+  it('breaks every passage into blocks of 45 words or fewer', () => {
+    // as scripts/rr-density.cjs counts: a block is the nearest p, li, dd, blockquote, figcaption or td around some
+    // words, and its count is every word inside it (a block that only holds other blocks is not one)
+    const nested = /<(p|li|dd|blockquote|figcaption|td)[\s>][\s\S]*?<\/\1>/g;
+    let blocks = 0;
+    for (const m of html.matchAll(/<(p|li|dd|blockquote|figcaption|td)[\s>][\s\S]*?<\/\1>/g)) {
+      const own = m[0].slice(m[0].indexOf('>') + 1).replace(nested, ' ');
+      if (!text(own).trim()) continue;
+      blocks++;
+      const words = text(m[0]).trim().split(/\s+/).filter(Boolean);
+      expect(words.length, words.slice(0, 8).join(' ')).toBeLessThanOrEqual(45);
+    }
+    expect(blocks).toBeGreaterThan(100);
+  });
+
   it('hides nothing before scripts', () => {
     expect(html).not.toMatch(/\shidden(=|\s|>)/);
     expect(html).not.toContain('data-armed');
