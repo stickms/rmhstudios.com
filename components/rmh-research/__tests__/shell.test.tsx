@@ -135,6 +135,17 @@ describe('the layout', () => {
     expect(out).toContain('class="rr-foot"');
   });
 
+  it('draws no running head and no colophon on home, which fills the screen, and keeps the skip link and main', () => {
+    router.routeId = '/rmh-research/';
+    const out = renderToString(createElement(Layout));
+    expect(out).toMatch(/class="rr" data-rr-page="home" data-rr-kind="none"/);
+    expect(out).not.toContain('class="rr-bar"');
+    expect(out).not.toContain('class="rr-foot"');
+    expect(out).toMatch(/<a class="rr-skip" href="#main">/);
+    expect(out).toMatch(/<main id="main"/);
+    expect(out).toContain('the page');
+  });
+
   it('renders a status page with no kind', () => {
     const out = renderToString(createElement(Layout, null, createElement('p', null, 'missing')));
     expect(out).toMatch(/data-rr-page="status" data-rr-kind="none"/);
