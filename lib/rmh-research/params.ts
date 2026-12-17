@@ -15,14 +15,20 @@ export type ResearchSort = 'relevance' | 'cited' | 'newest';
 export type ResearchType = Exclude<TypeFilter, 'any'>;
 
 const SOURCES: readonly Exclude<SearchSource, 'all'>[] = ['openalex', 'crossref', 'pubmed', 'europepmc', 'arxiv', 'datacite'];
-const TYPES: readonly ResearchType[] = ['article', 'preprint', 'book', 'dataset', 'software'];
+/** A type the understood search can filter on: every `ResearchType`, and reviews (OpenAlex only). */
+export type ResearchFindType = ResearchType | 'review';
+/** A filter the reading set, by the name the page removes it with (`drop=`). */
+export type ResearchDrop = 'institution' | 'person' | 'venue' | 'field' | 'years' | 'type' | 'oa' | 'sort';
+
+const TYPES: readonly ResearchFindType[] = ['article', 'review', 'preprint', 'book', 'dataset', 'software'];
+const DROPS: readonly ResearchDrop[] = ['institution', 'person', 'venue', 'field', 'years', 'type', 'oa', 'sort'];
 
 export interface ResearchSearch {
   q?: string;
   kind?: ResearchKind;
   /** Never 'all': the default stays out of the URL. */
   source?: Exclude<SearchSource, 'all'>;
-  type?: ResearchType;
+  type?: ResearchFindType;
   page?: number;
   from?: number;
   to?: number;
@@ -30,6 +36,29 @@ export interface ResearchSearch {
   sort?: ResearchSort;
   /** An OpenAlex field id, 11 to 36. */
   field?: number;
+  /** An OpenAlex institution id (`I…`) the reader chose. */
+  institution?: string;
+  /** An OpenAlex author id (`A…`) the reader chose. */
+  author?: string;
+  /** An OpenAlex source id (`S…`) the reader chose. */
+  venue?: string;
+  /** Filters read from the words that the reader removed: a comma list in a fixed order, no repeats. */
+  drop?: string;
+  /** '0': search the words exactly as typed. Reading them is the default and stays out of the URL. */
+  interpret?: '0';
+}
+
+/** An OpenAlex id of one kind (`I`, `A` or `S` and 2 to 12 digits), upper-cased, as `findQuery` takes it. */
+function entityId(v: unknown, letter: 'I' | 'A' | 'S'): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const id = v.trim().toUpperCase();
+  return id.startsWith(letter) && /^[IAS]\d{2,12}$/.test(id) ? id : undefined;
+}
+
+/** The `drop` list as the keys it names, unknown ones left out. */
+export function dropKeys(drop: string | undefined): ResearchDrop[] {
+  const named = new Set((drop ?? '').split(',').map((k) => k.trim()));
+  return DROPS.filter((k) => named.has(k));
 }
 
 function str(v: unknown, max: number): string | undefined {
@@ -70,6 +99,16 @@ export function parseResearchSearch(raw: Record<string, unknown>): ResearchSearc
   if (sort && sort !== 'relevance') out.sort = sort;
   const field = int(raw.field, 11, 36);
   if (field) out.field = field;
+  // The ids are checked by shape here and by the index on the server; a malformed one never reaches the API.
+  const institution = entityId(raw.institution, 'I');
+  if (institution) out.institution = institution;
+  const author = entityId(raw.author, 'A');
+  if (author) out.author = author;
+  const venue = entityId(raw.venue, 'S');
+  if (venue) out.venue = venue;
+  const drop = dropKeys(typeof raw.drop === 'string' ? raw.drop : undefined).join(',');
+  if (drop) out.drop = drop;
+  if (raw.interpret === '0' || raw.interpret === 0) out.interpret = '0';
   return out;
 }
 

@@ -18,7 +18,7 @@
  * So the answer is never worse than `/api/research/search` for the same words: every path that cannot do better
  * ends there.
  */
-import { orFallback } from '@/lib/errors/settle';
+import { ABSENT_STATUSES, orFallback } from '@/lib/errors/settle';
 import type { SearchResponse } from '../../scholar.contract';
 import { fieldById } from '../fields';
 import { parseQuery } from '../ids';
@@ -112,7 +112,7 @@ function yearsOfRows(rows: readonly WorkSummary[]): YearCount[] {
  * OpenAlex day is 'normal'; a facet the gate refuses keeps its count over the rows.
  */
 async function indexFacets(filter: string, withInstitutions: boolean, fallback: Facets): Promise<Facets> {
-  const groups = (group: Parameters<typeof facetGroups>[1]) => facetGroups(filter, group).catch(() => null);
+  const groups = (group: Parameters<typeof facetGroups>[1]) => orFallback(facetGroups(filter, group), null, { source: 'rmh-research:find-facets', expect: [...ABSENT_STATUSES, 429] });
   const [years, types, fields, oa, institutions] = await Promise.all([
     groups('publication_year'),
     groups('type'),
@@ -456,7 +456,8 @@ export async function find(input: FindInput, ctx: FindContext): Promise<FindResu
       // The rules' search starts now, so asking the model costs the reader no extra wait when it changes nothing.
       const ahead = keywordInput(input, byRules, byRules.topic.length > 0).search;
       keywordAhead = search(ahead);
-      keywordAhead.catch(() => undefined);
+      // Awaited below, where a failure is handled; this only keeps an early rejection from going unhandled.
+      void orFallback(keywordAhead, undefined, { source: 'rmh-research:find-ahead', expect: [...ABSENT_STATUSES, 429] });
       const outcome = await modelReading(input.q, ctx.address, now);
       if (outcome.status === 'ok') {
         const byModel = await resolve({ q: input.q, rules, model: outcome.reading as ModelReading, explicit, drop, now });

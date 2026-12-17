@@ -36,7 +36,7 @@ export const searchQueryOptions = (s: ResearchSearch & { q: string }, pass = 0) 
       s.q,
       s.kind ?? 'works',
       s.source ?? 'all',
-      s.type ?? 'any',
+      s.type && s.type !== 'review' ? s.type : 'any',
       s.page ?? 1,
       s.from ?? 0,
       s.to ?? 0,
@@ -51,7 +51,8 @@ export const searchQueryOptions = (s: ResearchSearch & { q: string }, pass = 0) 
         q: s.q,
         ...(s.kind ? { kind: s.kind } : {}),
         ...(s.source ? { source: s.source } : {}),
-        ...(s.type ? { type: s.type } : {}),
+        // The search has no review filter (only the understood search does), so it is left off.
+        ...(s.type && s.type !== 'review' ? { type: s.type } : {}),
         ...(pass ? { pass } : {}),
         ...(s.page ? { page: s.page } : {}),
         ...(s.from ? { from: s.from } : {}),
@@ -128,7 +129,7 @@ export interface CountInput {
  */
 export const countQueryOptions = (f: CountInput) =>
   contractQuery(
-    ['rr', 'count', f.q ?? '', f.field ?? 0, f.from ?? 0, f.to ?? 0, f.oa ?? '', f.type ?? '', f.source ?? ''],
+    ['rr', 'count', f.q ?? '', f.field ?? 0, f.from ?? 0, f.to ?? 0, f.oa ?? '', f.type && f.type !== 'review' ? f.type : '', f.source ?? ''],
     countApi,
     {
       query: {
@@ -137,7 +138,8 @@ export const countQueryOptions = (f: CountInput) =>
         ...(f.from ? { from: f.from } : {}),
         ...(f.to ? { to: f.to } : {}),
         ...(f.oa ? { oa: f.oa } : {}),
-        ...(f.type ? { type: f.type } : {}),
+        // The count has no review filter: a review search is counted as any type.
+        ...(f.type && f.type !== 'review' ? { type: f.type } : {}),
         ...(f.source ? { source: f.source } : {}),
       },
       retries: 0,

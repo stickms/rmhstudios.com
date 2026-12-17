@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import SearchPage from '@/components/rmh-research/SearchPage';
 import searchCss from '@/components/rmh-research/pages/search.css?url';
 import { parseResearchSearch, type ResearchSearch } from '@/lib/rmh-research/params';
-import { searchQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { findQueryOptions } from '@/lib/rmh-research/find.queries';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { buildMeta, buildCanonical } from '@/lib/seo';
 
@@ -28,7 +28,8 @@ export const Route = createFileRoute('/rmh-research/search')({
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: searchCss }],
   }),
   // The first pass only, and never on a hover preload: a search asks up to five indexes and costs OpenAlex credit.
+  // It is the understood search that is seeded; when that fails the page asks the plain search itself.
   loader: ({ context, deps, preload }) =>
-    deps.q && !preload ? prefetchRouteQuery(context.queryClient, searchQueryOptions({ ...deps, q: deps.q })) : undefined,
+    deps.q && !preload ? prefetchRouteQuery(context.queryClient, findQueryOptions({ ...deps, q: deps.q })) : undefined,
   component: SearchPage,
 });
