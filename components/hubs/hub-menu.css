@@ -145,3 +145,209 @@
   outline: 2px solid var(--chip-ink);
   outline-offset: 2px;
 }
+
+/* ── Rebar & Rutabaga's panel (2026-12-17) ──────────────────────────────────────────────────────────────────────────
+   Opening the restaurant's entry steps into its maximalist site: a cobalt sheet with a torn edge, clashing torn slabs
+   drifting behind, the two photos replaced by collages of the house's own cut-outs (components/hubs/rebar.tsx), the
+   cards themselves torn and tipped, and each main page on its own torn patch of acid, hot, cyan, tang or lilac in the
+   ground's ink (16.4, 5.3, 11.8, 7.2 and 5.9 to 1). Everything a reader uses is the shared panel's: the same links,
+   44px targets, the close button first, Escape. Focus rings are 2px and change colour only to stay visible on what
+   they land on: lemon on the cobalt and on the ground (6.0 and 16.5 to 1), the ground's ink inside a card (16.4 on
+   acid, 5.3 on hot). Colours: `--rrh-*` in app/styles/hub-chips.css. Drift keyframes: services.css.
+   Cost while open: 21 composited layers (transform only, no paint), nine lazy pictures (about 210 KB, only when the
+   panel opens). Still: nothing drifts and the cards arrive without the tip; the panel opens complete. */
+.mp.hm-panel--rr {
+  padding: 18px;
+  background: var(--rrh-cobalt);
+  border-color: transparent;
+}
+@supports (anchor-name: --a) {
+  .mp.hm-panel--rr {
+    clip-path: polygon(0% 0.5%, 2.5% 0.3%, 5% 1%, 7.5% 0.7%, 10% 0.7%, 12.5% 1.1%, 15% 0.6%, 17.5% 0.2%, 20% 0.4%, 22.5% 0.4%, 25% 0.6%, 27.5% 0.6%, 30% 0.3%, 32.5% 0.6%, 35% 0.3%, 37.5% 0.4%, 40% 1%, 42.5% 0.6%, 45% 0.1%, 47.5% 0%, 50% 0.5%, 52.5% 0.3%, 55% 0.7%, 57.5% 0.2%, 60% 0.9%, 62.5% 0.1%, 65% 0.5%, 67.5% 0.3%, 70% 0.8%, 72.5% 0.5%, 75% 0.9%, 77.5% 0.4%, 80% 0.5%, 82.5% 0.7%, 85% 0.3%, 87.5% 0.1%, 90% -0%, 92.5% 0.4%, 95% -0%, 97.5% -0.1%, 100.1% 0%, 99.8% 2.5%, 99.1% 5%, 99.5% 7.5%, 99.5% 10%, 99.3% 12.5%, 98.9% 15%, 99% 17.5%, 99.6% 20%, 99.1% 22.5%, 99.7% 25%, 99.4% 27.5%, 99.6% 30%, 99.5% 32.5%, 99.2% 35%, 99.8% 37.5%, 100% 40%, 99.4% 42.5%, 99.7% 45%, 99.2% 47.5%, 99.5% 50%, 99.2% 52.5%, 99.7% 55%, 99.2% 57.5%, 99.3% 60%, 99% 62.5%, 99.2% 65%, 98.4% 67.5%, 98.8% 70%, 98.8% 72.5%, 99% 75%, 99.5% 77.5%, 99.1% 80%, 99.3% 82.5%, 98.9% 85%, 98.8% 87.5%, 98.9% 90%, 99.4% 92.5%, 99% 95%, 98.8% 97.5%, 100% 99.5%, 97.5% 99.5%, 95% 99.4%, 92.5% 99.2%, 90% 99.1%, 87.5% 98.9%, 85% 99.7%, 82.5% 99.3%, 80% 99.8%, 77.5% 99.8%, 75% 99.5%, 72.5% 99.9%, 70% 99.7%, 67.5% 99.8%, 65% 99.2%, 62.5% 99.5%, 60% 99.2%, 57.5% 99.2%, 55% 99.8%, 52.5% 99.4%, 50% 99.2%, 47.5% 99.2%, 45% 98.8%, 42.5% 99.3%, 40% 98.7%, 37.5% 98.8%, 35% 98.8%, 32.5% 99.2%, 30% 98.5%, 27.5% 99.2%, 25% 98.5%, 22.5% 98.7%, 20% 98.7%, 17.5% 98.7%, 15% 99.3%, 12.5% 99.6%, 10% 99%, 7.5% 99.6%, 5% 99.4%, 2.5% 99.7%, 0.2% 100%, 0.1% 97.5%, 0.6% 95%, 0% 92.5%, 0.1% 90%, 0.6% 87.5%, 1.1% 85%, 0.7% 82.5%, 0.7% 80%, 0.8% 77.5%, 0.8% 75%, 0.8% 72.5%, 0.3% 70%, 0.7% 67.5%, 0.6% 65%, 0.6% 62.5%, 0.7% 60%, 0.2% 57.5%, 0.7% 55%, 0.6% 52.5%, 1% 50%, 0.6% 47.5%, 1.1% 45%, 1% 42.5%, 0.9% 40%, 1.1% 37.5%, 0.3% 35%, 0.5% 32.5%, 0.4% 30%, 1.1% 27.5%, 0.4% 25%, 1.2% 22.5%, 1.2% 20%, 0.8% 17.5%, 0.9% 15%, 0.8% 12.5%, 1.3% 10%, 0.7% 7.5%, 0.8% 5%, 0.6% 2.5%);
+  }
+}
+.hm-panel--rr .mp-close.lq-act {
+  background: var(--rrh-lemon);
+  color: var(--rrh-ground);
+}
+.hm-panel--rr .mp-close.lq-act:hover {
+  background: var(--rrh-acid);
+  color: var(--rrh-ground);
+}
+.hm-panel--rr .mp-close:focus-visible {
+  outline-color: var(--rrh-lemon);
+}
+
+/* The panel's ground: torn slabs behind the cards. */
+.rrh-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rrh-g1 { inset-inline-start: -18%; inset-block-start: -4%; inline-size: 78%; block-size: 34%; --r: 9deg; fill: var(--rrh-tang); }
+.rrh-g2 { inset-inline-end: -34%; inset-block-start: 24%; inline-size: 100%; block-size: 52%; --r: -14deg; fill: var(--rrh-hot); }
+.rrh-g3 { inset-inline-start: -14%; inset-block-end: -6%; inline-size: 70%; block-size: 36%; --r: 0deg; fill: var(--rrh-lilac); }
+.rrh-g4 { inset-inline-start: -10%; inset-block-start: 42%; inline-size: 44%; block-size: 22%; --r: 0deg; fill: var(--rrh-acid); }
+.rrh-g5 { inset-inline-start: -8%; inset-block-start: 16%; inline-size: 120%; block-size: 6%; --r: -6deg; fill: var(--rrh-cyan); }
+
+/* The cards: torn (their clip is inline, from rebar.tsx), tipped, and filled with the scheme's colours. They arrive by
+   opacity, rise and tip, not by the shared inset clip, which a torn outline replaces. */
+.hm-panel--rr .mp-card {
+  rotate: -7deg;
+  transition:
+    opacity var(--mp-t-morph-card-out) linear,
+    translate 0s var(--mp-t-morph-card-out),
+    rotate 0s var(--mp-t-morph-card-out);
+}
+.hm-panel--rr.mp:popover-open .mp-card {
+  rotate: var(--rrh-tilt, 0deg);
+  transition:
+    opacity var(--mp-t-morph-card) var(--mp-ease-out-cubic) calc(var(--mp-t-morph-card-start) + var(--mp-card-i, 0) * var(--mp-t-morph-card-stagger)),
+    translate var(--mp-t-morph-card) var(--mp-ease-out-cubic) calc(var(--mp-t-morph-card-start) + var(--mp-card-i, 0) * var(--mp-t-morph-card-stagger)),
+    rotate var(--mp-t-morph-card) var(--lq-spring) calc(var(--mp-t-morph-card-start) + var(--mp-card-i, 0) * var(--mp-t-morph-card-stagger));
+}
+@starting-style {
+  .hm-panel--rr.mp:popover-open .mp-card {
+    rotate: -7deg;
+  }
+}
+.hm-panel--rr .mp-card[data-variant='picture'] {
+  padding: 12px 12px 6px;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--rrh-acid);
+  color: var(--rrh-ground);
+  --rrh-tilt: -1.4deg;
+}
+.hm-panel--rr .mp-card[data-variant='picture'] ~ .mp-card[data-variant='picture'] {
+  background: var(--rrh-hot);
+  --rrh-tilt: 1.6deg;
+}
+.hm-panel--rr .mp-card.hm-info {
+  padding: 24px 22px;
+  border-radius: 0;
+  --rrh-tilt: 0.7deg;
+}
+.hm-panel--rr .mp-card > .rrh-collage {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border-radius: 0;
+  overflow: visible;
+}
+.hm-panel--rr .mp-card > .rrh-collage--b {
+  aspect-ratio: 3 / 2;
+}
+.rrh-collage .rrh-cut {
+  transition: none;
+}
+.hm-panel--rr .mp-card:hover .rrh-collage img {
+  scale: none;
+}
+.rrh-collage .rrh-p-sheet { inset-inline-start: -5%; inset-block-start: 2%; inline-size: 62%; block-size: 74%; --r: -5deg; fill: var(--rrh-lilac); }
+.rrh-collage .rrh-p-ground { inset-inline-start: 7%; inset-block-start: 6%; inline-size: 72%; --r: 2deg; }
+.rrh-collage .rrh-p-splat { inset-inline-end: -8%; inset-block-start: 30%; inline-size: 52%; block-size: 66%; --r: 0deg; fill: var(--rrh-hot); }
+.rrh-collage .rrh-p-nautilus { inset-inline-end: 3%; inset-block-start: 0; inline-size: 23%; --r: 8deg; }
+.rrh-collage .rrh-p-io { inset-inline-start: -3%; inset-block-end: -6%; inline-size: 30%; --r: 0deg; }
+.rrh-collage .rrh-p-burst { inset-inline-start: 33%; inset-block-end: -5%; inline-size: 26%; block-size: 34%; --r: 0deg; fill: var(--rrh-tang); }
+.rrh-collage .rrh-p-eye { inset-inline-end: 25%; inset-block-end: 4%; inline-size: 18%; --r: -10deg; }
+.rrh-collage .rrh-p-navet { inset-inline-start: 50%; inset-block-start: -10%; inline-size: 19%; --r: 22deg; }
+.rrh-collage .rrh-p-blob { inset-inline-start: -6%; inset-block-start: -10%; inline-size: 62%; block-size: 100%; --r: 0deg; fill: var(--rrh-cyan); }
+.rrh-collage .rrh-p-ground--b { inset-inline-start: auto; inset-inline-end: 7%; inset-block-start: 3%; inline-size: 44%; --r: -3deg; }
+.rrh-collage .rrh-p-mimas { inset-inline-start: 7%; inset-block-start: 16%; inline-size: 30%; --r: 0deg; }
+.rrh-collage .rrh-p-burst--b { inset-inline-start: auto; inset-inline-end: -5%; inset-block-end: -10%; inline-size: 34%; block-size: 50%; fill: var(--rrh-acid); }
+.rrh-collage .rrh-p-spoon { inset-inline-start: 39%; inset-block-end: 0; inline-size: 13%; --r: -28deg; }
+.rrh-collage .rrh-p-earth { inset-inline-start: 34%; inset-block-start: -4%; inline-size: 16%; --r: 0deg; }
+
+html:not([data-jelly-motion='still']) .rrh-g1 { animation-name: rrh-drift; animation-duration: 23.3s; }
+html:not([data-jelly-motion='still']) .rrh-g2 { animation-name: rrh-breathe; animation-duration: 14.9s; animation-direction: alternate; }
+html:not([data-jelly-motion='still']) .rrh-g3 { animation-name: rrh-jig; animation-duration: 19.7s; animation-direction: reverse; }
+html:not([data-jelly-motion='still']) .rrh-g4 { animation-name: rrh-spin; animation-duration: 37s; animation-timing-function: linear; }
+html:not([data-jelly-motion='still']) .rrh-g5 { animation-name: rrh-sway; animation-duration: 10.3s; animation-direction: alternate; }
+html:not([data-jelly-motion='still']) .rrh-p-sheet { animation-name: rrh-drift; animation-duration: 15.1s; animation-direction: alternate; }
+html:not([data-jelly-motion='still']) .rrh-p-splat { animation-name: rrh-spin; animation-duration: 27s; animation-timing-function: linear; animation-direction: reverse; }
+html:not([data-jelly-motion='still']) .rrh-p-nautilus { animation-name: rrh-bob; animation-duration: 7.3s; animation-direction: alternate; }
+html:not([data-jelly-motion='still']) .rrh-p-io { animation-name: rrh-orbit; animation-duration: 11.9s; animation-direction: alternate; }
+html:not([data-jelly-motion='still']) .rrh-p-burst { animation-name: rrh-spin; animation-duration: 21.7s; animation-timing-function: linear; }
+html:not([data-jelly-motion='still']) .rrh-p-eye { animation-name: rrh-jig; animation-duration: 8.3s; animation-direction: alternate-reverse; }
+html:not([data-jelly-motion='still']) .rrh-p-navet { animation-name: rrh-bob; animation-duration: 5.9s; animation-direction: alternate; animation-delay: -2s; }
+html:not([data-jelly-motion='still']) .rrh-p-blob { animation-name: rrh-breathe; animation-duration: 12.7s; animation-direction: alternate; }
+html:not([data-jelly-motion='still']) .rrh-p-mimas { animation-name: rrh-orbit; animation-duration: 13.1s; animation-direction: alternate-reverse; }
+html:not([data-jelly-motion='still']) .rrh-p-spoon { animation-name: rrh-jig; animation-duration: 6.7s; animation-direction: alternate; }
+html:not([data-jelly-motion='still']) .rrh-p-earth { animation-name: rrh-bob; animation-duration: 9.1s; animation-direction: alternate-reverse; animation-delay: -4s; }
+
+/* The first card's caption: the wordmark in the ground's ink on acid, the one arrow a ground lump with a lemon glyph. */
+.hm-panel--rr .mp-card__arrow {
+  background: var(--rrh-ground);
+  color: var(--rrh-lemon);
+  inline-size: 52px;
+  block-size: 52px;
+  clip-path: polygon(85.3% 50%, 85.3% 59.5%, 84.7% 70%, 79.7% 79.7%, 69.3% 83.4%, 59.5% 85.4%, 50% 88.6%, 40.6% 85.2%, 29.8% 85%, 19.3% 80.7%, 10.6% 72.7%, 11.4% 60.3%, 11.4% 50%, 15% 40.6%, 18% 31.5%, 22.6% 22.6%, 28.7% 13%, 38.5% 6.9%, 50% 5.9%, 61% 9.1%, 70.6% 14.3%, 79.1% 20.9%, 83.7% 30.5%, 85.9% 40.4%);
+}
+.hm-panel--rr .hm-link:focus-visible::after {
+  outline-color: var(--rrh-ground);
+  outline-offset: -12px;
+}
+.hm-panel--rr .hm-link--text {
+  color: var(--rrh-ground);
+  font-weight: 700;
+}
+
+/* The pages: each on its own torn patch, in the ground's ink. The patch tips and the name underlines under the pointer
+   and on focus (a shape and a line, not only a colour); the ring is lemon on the card's ground. */
+.hm-panel--rr .hm-pages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 6px;
+}
+.hm-panel--rr .hm-pages li + li {
+  border-block-start: 0;
+}
+.hm-panel--rr .hm-pages li {
+  position: relative;
+  isolation: isolate;
+  --p: var(--rrh-acid);
+}
+.hm-panel--rr .hm-pages li:nth-child(5n + 2) { --p: var(--rrh-hot); }
+.hm-panel--rr .hm-pages li:nth-child(5n + 3) { --p: var(--rrh-cyan); }
+.hm-panel--rr .hm-pages li:nth-child(5n + 4) { --p: var(--rrh-tang); }
+.hm-panel--rr .hm-pages li:nth-child(5n + 5) { --p: var(--rrh-lilac); }
+.hm-panel--rr .hm-info .hm-pages a {
+  position: relative;
+  min-block-size: 48px;
+  padding-inline: 28px;
+  color: var(--rrh-ground);
+  font-weight: 700;
+  font-size: 16px;
+}
+.hm-panel--rr .hm-info .hm-pages a::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--p);
+  clip-path: var(--rrh-patch);
+  transition: rotate 160ms var(--hub-ease);
+}
+.hm-panel--rr .hm-pages li:nth-child(odd) a::before {
+  rotate: -0.8deg;
+}
+.hm-panel--rr .hm-pages li:nth-child(even) a::before {
+  rotate: 0.9deg;
+}
+.hm-panel--rr .hm-info .hm-pages a:is(:hover, :focus-visible)::before {
+  rotate: -2.5deg;
+}
+.hm-panel--rr .hm-info .hm-pages a:focus-visible {
+  outline-color: var(--rrh-lemon);
+}
+html[data-jelly-motion='still'] .hm-panel--rr .mp-card,
+html[data-jelly-motion='still'] .hm-panel--rr.mp:popover-open .mp-card {
+  rotate: var(--rrh-tilt, 0deg);
+}
+html[data-jelly-motion='still'] .hm-panel--rr .hm-info .hm-pages a::before {
+  transition: none;
+}

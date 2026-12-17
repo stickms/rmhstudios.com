@@ -66,3 +66,12 @@ sampled after opening each menu. Ideas and measurements only (SR2).
   a spring curve over 400ms, 50ms apart. Taken: the corner radius is part of the morph (ours runs from the button's
   pill to the sheet's 20px), and cards arrive in order rather than at once. Left its hover trigger (ours opens on a
   press, so a keyboard and a touch reach it the same way) and its spring on the cards.
+
+## Rebar & Rutabaga's entry (2026-12-17)
+
+The restaurant was redesigned as a maximalist collage the same day, so its ad and panel on `/services` apply that
+site's recipe rather than the chip's: its palette, torn and organic outlines from `lib/rebar-rutabaga/organic.ts`, its
+own credited cut-outs (`public/rebar-rutabaga/collage/index/CREDITS.md`) and its Bagel Fat One wordmark. The references
+are that redesign's (`docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md`): Monument (colour slabs
+cut across pictures), Patrappa the trapper (density, everything moving) and Petitmoulin Studio (palettes that fight).
+Ideas only; nothing left those sites.

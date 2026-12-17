@@ -86,7 +86,8 @@ describe('hub identity registry', () => {
     elections: { file: 'components/elections/chrome.css', token: '--el-paper' },
     homes: { file: 'components/homes/homes.css', token: '--hm-survey' },
     ladder: { file: 'components/rmhladder/rmhladder.css', token: '--lxs-paper' },
-    rebar: { file: 'components/rebar-rutabaga/rebar-rutabaga.css', token: '--rr-steel' },
+    // Since the maximalist redesign (2026-12-17) the restaurant's ground is its deep violet, `--rr-c-ground`.
+    rebar: { file: 'components/rebar-rutabaga/rebar-rutabaga.css', token: '--rr-c-ground' },
     cars: { file: 'components/rmh-cars/rmh-cars.css', token: '--c-lacquer', before: '#14070a' },
     rideshare: { file: 'components/rmh-cars/rmh-cars.css', token: '--c-lacquer', before: '#14070a' },
     fashion: { file: 'components/rmhfashion/site/fashion-house.css', token: '--f-blush' },

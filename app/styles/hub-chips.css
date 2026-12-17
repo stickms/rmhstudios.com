@@ -39,10 +39,29 @@
 [data-chip='homes'] { --chip-bg: #f1e5bc; --chip-ink: #1c2733; --chip-accent: #0b5f73; --chip-muted: #4f5a63; }
 [data-chip='ladder'] { --chip-bg: #f9dcc8; --chip-ink: #211a16; --chip-accent: #963505; --chip-muted: #5c4f46; }
 [data-chip='rideshare'] { --chip-bg: #180a0e; --chip-ink: #f2ead6; --chip-accent: #d4af5a; --chip-muted: #c2b39a; }
-[data-chip='rebar'] { --chip-bg: #161220; --chip-ink: #ece6da; --chip-accent: #c6a8ea; --chip-muted: #a89f92; }
+[data-chip='rebar'] { --chip-bg: #1c0430; --chip-ink: #fff36b; --chip-accent: #d7ff1f; --chip-muted: #ff9ad1; --chip-mark: #ff1f8f; }
 [data-chip='med'] { --chip-bg: #f6f1e7; --chip-ink: #0b0d10; --chip-accent: #2563eb; --chip-muted: #4b5058; --chip-link: var(--chip-ink); }
 [data-chip='cars'] { --chip-bg: #180a0e; --chip-ink: #f2ead6; --chip-accent: #d4af5a; --chip-muted: #c2b39a; }
 [data-chip='fashion'] { --chip-bg: #f6dfe3; --chip-ink: #22141c; --chip-accent: #9e2450; --chip-muted: #6b5059; }
 /* RMexcHange draws in the site's own tokens: Night's page, ink and muted text (app/globals/tokens-themes.css
    `.style-graphite`), and its success green, the colour of a rising price on its screen. */
 [data-chip='exchange'] { --chip-bg: #0a0c0f; --chip-ink: #e9ecef; --chip-accent: #3fb26b; --chip-muted: #949ca7; }
+
+/* Rebar & Rutabaga's clashing palette, beyond the four chip colours, for its collage ad and its panel (services.css,
+   hub-menu.css, components/hubs/rebar.tsx): the restaurant's own `--rr-c-*` values (components/rebar-rutabaga/
+   rebar-rutabaga.css, measured in its site-scheme test). Text sits only on the ground (lemon 16.5:1, candy 9.7:1) or
+   in the ground's ink on acid 16.4:1, hot 5.3:1, cyan 11.8:1, tang 7.2:1, lilac 5.9:1 and lemon 16.5:1; cobalt carries
+   no text. */
+[data-chip='rebar'],
+.hm-panel--rr {
+  --rrh-ground: #1c0430;
+  --rrh-acid: #d7ff1f;
+  --rrh-lemon: #fff36b;
+  --rrh-hot: #ff1f8f;
+  --rrh-cobalt: #1238ff;
+  --rrh-cyan: #00e0ff;
+  --rrh-tang: #ff7a00;
+  --rrh-lilac: #b46bff;
+  --rrh-candy: #ff9ad1;
+  --rrh-mint: #4dffb8;
+}

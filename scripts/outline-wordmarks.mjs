@@ -37,7 +37,9 @@ const FACES = {
   homes: { file: '@fontsource-variable/familjen-grotesk/files/familjen-grotesk-latin-wght-normal.woff2', axes: { wght: 700 }, family: 'Familjen Grotesk', pkg: '@fontsource-variable/familjen-grotesk', weight: '700', author: 'Familjen' },
   ladder: { file: '@fontsource/ibm-plex-sans-condensed/files/ibm-plex-sans-condensed-latin-700-normal.woff2', family: 'IBM Plex Sans Condensed', pkg: '@fontsource/ibm-plex-sans-condensed', weight: '700', author: 'IBM Corp. (Mike Abbink, Bold Monday)' },
   rideshare: { file: '@fontsource/dm-mono/files/dm-mono-latin-500-normal.woff2', family: 'DM Mono', pkg: '@fontsource/dm-mono', weight: '500', author: 'Colophon Foundry' },
-  rebar: { file: '@fontsource-variable/alegreya/files/alegreya-latin-wght-normal.woff2', axes: { wght: 700 }, family: 'Alegreya', pkg: '@fontsource-variable/alegreya', weight: '700', author: 'Juan Pablo del Peral' },
+  // Rebar & Rutabaga's shell shouts its name in Bagel Fat One since the maximalist redesign (2026-12-17), the ampersand
+  // still in blackletter (components/rebar-rutabaga/rr-chrome.css `.rrx-wordmark`, `.rrx-amp`).
+  rebar: { file: '@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2', family: 'Bagel Fat One', pkg: '@fontsource/bagel-fat-one', weight: '400', author: 'The Bagel Fat Project Authors (JAMO)' },
   'rebar-amp': { file: '@fontsource/unifrakturmaguntia/files/unifrakturmaguntia-latin-400-normal.woff2', family: 'UnifrakturMaguntia', pkg: '@fontsource/unifrakturmaguntia', weight: '400', author: 'J. Victor Gaultney (after Peter Wiegel)' },
   med: { file: '@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2', axes: { wght: 700 }, family: 'DM Sans', pkg: '@fontsource-variable/dm-sans', weight: '700', author: 'Colophon Foundry' },
   cars: { file: '@fontsource/marcellus-sc/files/marcellus-sc-latin-400-normal.woff2', family: 'Marcellus SC', pkg: '@fontsource/marcellus-sc', weight: '400', author: 'Astigmatic (Brian J. Bonislawsky)' },
@@ -50,7 +52,7 @@ const FACES = {
 /**
  * One wordmark per chip, as runs of [face, text]. A space between runs is the following run's own space. Ladder's name
  * is set in capitals, as its site sets it; Deeplink, Research and Fashion set "RMH" in a second face, and Rebar &
- * Rutabaga its ampersand in blackletter.
+ * Rutabaga its ampersand in blackletter between two words of Bagel Fat One.
  */
 const WORDMARKS = {
   capital: [['capital', 'RMH Capital']],

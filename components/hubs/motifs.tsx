@@ -1,13 +1,14 @@
 /**
  * The motif of each display ad on /services: information drawn from the destination's own facts (a plat of lots, the
- * seven pipeline steps, a cab rank, nine spheres to scale, a twelve-month cycle, the trading screen's candles) or, for
+ * seven pipeline steps, a cab rank, a twelve-month cycle, the trading screen's candles) or, for
  * the two destinations that are about a thing you look at, a found picture treated in that site's palette (public/hubs,
- * recipes beside it). All `aria-hidden`: the entry's text carries the meaning.
+ * recipes beside it). Rebar & Rutabaga's is a collage in its own maximalist scheme (rebar.tsx), with the nine courses'
+ * spheres to scale. All `aria-hidden`: the entry's text carries the meaning.
  */
 import type { ServiceId } from './identities';
+import { RebarAdArt } from './rebar';
 
-/** The nine courses' sphere diameters in millimetres, in running order (components/rebar-rutabaga/copy.ts; a test compares). */
-export const REBAR_DIAMETERS_MM = [2, 26, 22, 38, 30, 6, 34, 28, 8] as const;
+export { REBAR_DIAMETERS_MM } from './rebar';
 
 const INK = 'var(--chip-ink)';
 const ACCENT = 'var(--chip-accent)';
@@ -85,39 +86,6 @@ function Rideshare() {
       />
       <path d="M85 47H98M85 68H98" stroke={INK} strokeWidth="1" />
       <path d="M24 106H213" stroke={INK} strokeWidth="1" strokeDasharray="10 8" />
-    </svg>
-  );
-}
-
-function Rebar() {
-  // Nine spheres at 1 unit = 1 mm, standing on a baseline in running order, with a 10 mm scale bar.
-  let x = 8;
-  const base = 84;
-  const spheres = REBAR_DIAMETERS_MM.map((d, i) => {
-    const cx = x + d / 2;
-    x += d + 4;
-    return (
-      <circle
-        key={i}
-        cx={cx}
-        cy={base - d / 2}
-        r={d / 2}
-        fill="none"
-        stroke={i === 3 ? ACCENT : INK}
-        strokeWidth={i === 3 ? 2.4 : 1.4}
-        pathLength={1}
-        className="hub-draw"
-      />
-    );
-  });
-  return (
-    <svg viewBox="0 0 240 118" aria-hidden="true" className="hs-motif">
-      {spheres}
-      <path d={`M8 ${base + 1}H232`} stroke={INK} strokeWidth="1" />
-      <path d="M8 104h10M8 100v8M18 100v8" stroke={ACCENT} strokeWidth="1.5" fill="none" />
-      <text x="24" y="109" fontSize="15" fill="var(--chip-muted)" fontFamily="'DM Mono', monospace">
-        10 mm
-      </text>
     </svg>
   );
 }
@@ -230,7 +198,7 @@ export function Motif({ id }: { id: ServiceId }) {
     case 'rideshare':
       return <Rideshare />;
     case 'restaurant':
-      return <Rebar />;
+      return <RebarAdArt />;
     case 'medschools':
       return <Med />;
     case 'cars':
