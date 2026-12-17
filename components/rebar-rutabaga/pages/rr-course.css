@@ -1198,13 +1198,20 @@ html:not([data-jelly-motion='still']) .rc-flag {
     z-index: 5;
     block-size: clamp(220px, 36svh, 320px);
     padding: 6px 8px 8px;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
     gap: 6px;
   }
+  /* the foot fills the band's right-hand column, the button over its note, so the phone keeps the note */
   .rc-stage-foot {
-    align-self: end;
-    padding: 6px 8px;
+    align-self: stretch;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px;
+    overflow: hidden;
   }
   /* the band is opaque from edge to edge, torn along its lower edge, so the sheet passes under it unseen */
   .rc-stage::after {
@@ -1224,7 +1231,9 @@ html:not([data-jelly-motion='still']) .rc-flag {
     padding-inline: 16px;
   }
   .rp-bite-note {
-    display: none;
+    flex: 0 1 auto;
+    font-size: 13px;
+    line-height: 1.3;
   }
   .rc-bug-img {
     filter: drop-shadow(3px 4px 0 var(--c-hot3));
