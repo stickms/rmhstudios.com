@@ -60,6 +60,13 @@ html:has(.rr-root) body {
   --rr-c-hot: #ff1f8f;
   --rr-c-cobalt: #1238ff;
   --rr-c-white: #ffffff;
+  /* Second pass (owner, 2026-12-17: "even more colors"): six more that clash with the nine above. */
+  --rr-c-mint: #4dffb8;
+  --rr-c-peach: #ffb48a;
+  --rr-c-mustard: #e3b505;
+  --rr-c-violet: #6a00ff;
+  --rr-c-forest: #0d5c2c;
+  --rr-c-scarlet: #ff2d1f;
   --rr-shout: 'Bagel Fat One', 'Besley', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
   /* a hand-drawn underline: one wobbling stroke, never a ruled line (stretched under a link with background-size) */
   --rr-wobble-underline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5L8 5L16 5L24 5L32 5L40 5L48 6L56 6L64 6L72 6L80 6L88 5L96 5L104 5L112 5L120 5L128 5L136 6L144 5L152 5L160 5L168 4L176 4L184 3L192 3L200 3L208 3L216 4L224 4L232 4L240 4L248 4L256 4L264 4L272 4L280 4L288 4L296 5L304 5L312 4L320 5L328 5L336 5L344 5L352 5L360 5L368 5L376 5L384 5L392 5L400 5' fill='none' stroke='black' stroke-width='2.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");

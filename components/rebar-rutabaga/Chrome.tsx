@@ -16,13 +16,15 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { PAGE_GROUNDS, collageKeyFor, wipeInksFor } from '@/lib/rebar-rutabaga/pages';
 import type { PageGlyph, PageKey } from '@/lib/rebar-rutabaga/pages';
-import { blobPath, tornRectPath, wobbleLine } from '@/lib/rebar-rutabaga/organic';
+import { arrowPath, blobPath, rng, tornRectPath, wobbleLine } from '@/lib/rebar-rutabaga/organic';
 import { clockText, statusAt } from '@/lib/rebar-rutabaga/hours';
 import type { Ymd } from '@/lib/rebar-rutabaga/hours';
 import { menuSphereGrams, sphereGramRange } from '@/lib/rebar-rutabaga/chrome-facts';
 import { MAX_DIAMETER_MM, MIN_DIAMETER_MM } from '@/lib/rebar-rutabaga/menu';
 import { motionStill } from '@/lib/appearance/prefs';
 import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
+import { CHROME_PICS } from './chrome-pics';
+import type { ChromePic } from './chrome-pics';
 
 const PIC = '/rebar-rutabaga/collage/chrome';
 
@@ -276,25 +278,6 @@ function isCurrent(pathname: string, to: string): 'page' | undefined {
   return pathname === to || pathname.startsWith(`${to}/`) ? 'page' : undefined;
 }
 
-/** Width and height of each chrome cut-out's small file, and the width of its large one. */
-const PIC_SIZE: Record<string, readonly [number, number, number]> = {
-  lamp: [240, 300, 480],
-  radiolaria: [240, 240, 480],
-  'kochi-fish': [320, 180, 640],
-  alabastron: [180, 450, 360],
-  foundry: [320, 240, 640],
-  heart: [210, 210, 420],
-  decanter: [240, 180, 480],
-  'turtle-bell': [240, 150, 480],
-  'map-1866': [320, 320, 640],
-  rutabaga: [240, 240, 480],
-  cloud: [320, 213, 640],
-  'green-beetle': [240, 180, 480],
-  'pearl-tray': [240, 120, 480],
-  'stag-beetle': [180, 180, 360],
-  'crab-nebula': [320, 320, 640],
-};
-
 /** A decorative cut-out of the chrome's own: its file already has an organic outline or a cut-out alpha. */
 function Cutout({
   name,
@@ -302,12 +285,12 @@ function Cutout({
   sizes = '160px',
   eager = false,
 }: {
-  name: string;
+  name: ChromePic;
   className: string;
   sizes?: string;
   eager?: boolean;
 }) {
-  const [w, h, big] = PIC_SIZE[name]!;
+  const [w, h, big] = CHROME_PICS[name];
   return (
     <span className={`rrx-cut ${className}`} aria-hidden="true">
       <img
@@ -601,7 +584,7 @@ function MenuOverlay({
                 onClick={onClose}
               >
                 <span className="rrx-scrap-paper" aria-hidden="true" />
-                <Cutout name={p.pic} className="rrx-scrap-pic" sizes="(max-width: 640px) 34vw, 180px" />
+                <Cutout name={p.pic as ChromePic} className="rrx-scrap-pic" sizes="(max-width: 640px) 34vw, 180px" />
                 <Glyph name={p.glyph} />
                 <span className="rrx-menu-name">{p.name}</span>
                 <span className="rrx-menu-line">{p.line}</span>
@@ -771,6 +754,61 @@ function useTonight(now: Date): string {
 /** The footer's torn top edge, bitten deep, laid over the seam with the page above. */
 const FOOT_EDGE = tornRectPath({ seed: 421, w: 1200, h: 120, tear: 18, perSide: 60 });
 
+/** The line the doors' times ride on: a slow wave walked in short straight steps, each nudged off true. */
+const DOORS_WAVE = (() => {
+  const rnd = rng(431);
+  const pts: string[] = [];
+  for (let x = 4; x <= 396; x += 6) pts.push(`${x} ${(46 + Math.sin(x / 58) * 16 + (rnd() - 0.5) * 2.4).toFixed(1)}`);
+  return `M${pts.join('L')}`;
+})();
+
+/** The luggage tag's eyelet (a lumpy ring) and its string, wandering off the top of the tag. */
+const TAG_EYE = `${blobPath({ seed: 441, cx: 20, cy: 20, r: 15, roughness: 0.16, spikes: 0.05, points: 60 })}${blobPath({ seed: 442, cx: 20, cy: 20, r: 7, roughness: 0.2, spikes: 0.04, points: 40 })}`;
+const TAG_STRING = wobbleLine({ seed: 443, x1: 20, y1: 20, x2: 120, y2: -60, amp: 7, step: 6 });
+
+/** The rubber stamp's two ragged rims. */
+const STAMP_RIM_OUT = tornRectPath({ seed: 451, w: 400, h: 150, tear: 5, perSide: 40 });
+const STAMP_RIM_IN = tornRectPath({ seed: 452, w: 384, h: 134, tear: 4, perSide: 36 });
+
+/** The margin note's hand-drawn arrow, pointing back up the page at the pictures it credits. */
+const NOTE_ARROW = arrowPath({ seed: 461, x1: 10, y1: 70, x2: 92, y2: 10, w: 5, head: 3.4 });
+
+/** The index card's red margin rule, drawn by hand. */
+const CARD_RULE = wobbleLine({ seed: 471, x1: 2, y1: 0, x2: 2, y2: 400, amp: 1.4, step: 8 });
+
+/** A paper scan under a slip's words: the slip's colour shows through it (multiply), so the words keep their ink. */
+function Paper({ name }: { name: ChromePic }) {
+  return <Cutout name={name} className="rrx-paper" sizes="(max-width: 640px) 100vw, 480px" />;
+}
+
+/** The words of a line, each set as its own cutting: a ransom note. Spaces stay real spaces, so it reads as a line. */
+function Ransom({ text }: { text: string }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <span className="rrx-ransom">
+      {words.map((w, i) => (
+        <span key={i}>
+          <span className={`rrx-rw rrx-rw-${i % 7}`}>{w}</span>{' '}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A passage broken at its sentences (and semicolons) into fragments of different widths and faces. */
+function Fragments({ text }: { text: string }) {
+  const parts = text.split(/(?<=[.;؛])\s+/).filter(Boolean);
+  return (
+    <span className="rrx-frags">
+      {parts.map((p, i) => (
+        <span key={i} className={`rrx-frag rrx-frag-${i % 4}`}>
+          {p}{' '}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function Footer({ now }: { now?: Date }) {
   const { t, i18n } = useTranslation('c-rebar-rutabaga');
   const pages = usePages();
@@ -801,78 +839,133 @@ export function Footer({ now }: { now?: Date }) {
       >
         <path d={FOOT_EDGE} />
       </svg>
+      {/* Back layer: four toned pictures under the whole certificate, so no ground shows bare. */}
+      <div className="rrx-foot-bgs" aria-hidden="true">
+        {/* On a phone the footer is a tall column, so each back picture stands far taller than wide: the large file
+            keeps it from blurring into flat colour. */}
+        <Cutout name="bg-herring-net" className="rrx-fbg rrx-fbg-net" sizes="(max-width: 640px) 220vw, 70vw" />
+        <Cutout name="bg-rainy-paris" className="rrx-fbg rrx-fbg-paris" sizes="(max-width: 640px) 220vw, 60vw" />
+        <Cutout name="bg-harbor" className="rrx-fbg rrx-fbg-harbor" sizes="(max-width: 640px) 220vw, 60vw" />
+        <Cutout name="bg-spring-rain" className="rrx-fbg rrx-fbg-rain" sizes="(max-width: 640px) 220vw, 100vw" />
+      </div>
       <div className="rrx-foot-debris" aria-hidden="true">
-        <span className="rrx-slab rrx-slab-4" />
-        <span className="rrx-slab rrx-slab-2" />
         <Cutout name="rutabaga" className="rrx-fdeb rrx-fdeb-rutabaga" />
         <Cutout name="cloud" className="rrx-fdeb rrx-fdeb-cloud" sizes="(max-width: 640px) 60vw, 320px" />
         <Cutout name="stag-beetle" className="rrx-fdeb rrx-fdeb-stag" />
         <Cutout name="crab-nebula" className="rrx-fdeb rrx-fdeb-nebula" sizes="(max-width: 640px) 70vw, 360px" />
         <Cutout name="green-beetle" className="rrx-fdeb rrx-fdeb-beetle" />
+        <Cutout name="moon-jar" className="rrx-fdeb rrx-fdeb-jar" />
+        <Cutout name="frog-vessel" className="rrx-fdeb rrx-fdeb-frog" />
       </div>
       <div className="rrx-cert">
-        <div className="rrx-cell rrx-cell-name" data-field="hot">
+        <div className="rrx-cell rrx-c-name" data-field="hot">
+          <Paper name="paper-sheet-music" />
           <Mark />
           <Wordmark />
         </div>
-        <address className="rrx-cell rrx-cell-address" data-field="lemon">
+        <Cutout name="pocket-watch" className="rrx-tile rrx-t-watch" sizes="(max-width: 640px) 34vw, 180px" />
+        <address className="rrx-cell rrx-c-address rrx-tag" data-field="lemon">
+          <Paper name="paper-snails" />
+          <svg className="rrx-tag-eye" viewBox="0 -64 130 100" aria-hidden="true" focusable="false">
+            <path className="rrx-tag-string" d={TAG_STRING} />
+            <path className="rrx-tag-ring" d={TAG_EYE} fillRule="evenodd" />
+          </svg>
           <span className="rrx-k">{t('site.foot.address', { defaultValue: 'Address' })}</span>
           {t('site.footer.street', { defaultValue: 'Verkstadsgatan 4, 417 07 Göteborg, Sverige' })}
+          <Cutout name="compass-sundial" className="rrx-pin rrx-pin-a" />
         </address>
-        <p className="rrx-cell" data-field="cyan">
+        <p className="rrx-cell rrx-c-doors" data-field="cyan">
+          <Paper name="paper-sketches" />
           <span className="rrx-k">{t('site.foot.doors', { defaultValue: 'Doors' })}</span>
-          <bdi>17:15 · 20:30</bdi>
-          <br />
-          {t('site.foot.nights', { defaultValue: 'Wednesday to Saturday' })}
+          <svg className="rrx-wave" viewBox="0 0 400 80" focusable="false">
+            <path id="rrx-doors-wave" className="rrx-wave-line" d={DOORS_WAVE} />
+            <text className="rrx-wave-text" direction="ltr">
+              <textPath href="#rrx-doors-wave" startOffset="3%">
+                17:15 · 20:30
+              </textPath>
+            </text>
+          </svg>
+          <span className="rrx-vert">{t('site.foot.nights', { defaultValue: 'Wednesday to Saturday' })}</span>
+          <Cutout name="lighthouse-clock" className="rrx-pin rrx-pin-b" />
         </p>
-        <p className="rrx-cell" data-field="candy">
+        <p className="rrx-cell rrx-c-tonight" data-field="cobalt">
+          <Paper name="paper-sketches" />
+          <span className="rrx-k">{t('chrome.max.tonight', { defaultValue: 'Tonight' })}</span>
+          <span className="rrx-stamp">
+            <svg className="rrx-stamp-rim" viewBox="-8 -8 416 166" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d={STAMP_RIM_OUT} />
+              <path d={STAMP_RIM_IN} transform="translate(8 8)" />
+            </svg>
+            <span className="rrx-stamp-words" suppressHydrationWarning>
+              {tonight}
+            </span>
+          </span>
+          <Cutout name="barometer" className="rrx-pin rrx-pin-c" />
+        </p>
+        <p className="rrx-cell rrx-c-seatings" data-field="candy">
           <span className="rrx-k">{t('site.footer.seatings', { defaultValue: 'Seatings' })}</span>
-          <bdi>17:30 · 20:45</bdi>
-          <br />
+          <bdi className="rrx-price">17:30 · 20:45</bdi>
           {t('site.foot.covers', { defaultValue: '22 covers each' })}
         </p>
-        <p className="rrx-cell rrx-cell-tonight" data-field="cobalt">
-          <span className="rrx-k">{t('chrome.max.tonight', { defaultValue: 'Tonight' })}</span>
-          <span className="rrx-shout" suppressHydrationWarning>
-            {tonight}
+        <Cutout name="friendship-quilt" className="rrx-tile rrx-t-quilt" sizes="(max-width: 640px) 34vw, 180px" />
+        <p className="rrx-cell rrx-c-phone" data-field="tang">
+          <Paper name="paper-sheet-music" />
+          <span className="rrx-k rrx-k-vert">{t('book.telephone', { defaultValue: 'Telephone' })}</span>
+          <span className="rrx-phone-body">
+            <a href="tel:+4631181463" className="rrx-phone">
+              <bdi>+46 31 18 14 63</bdi>
+            </a>
+            <br />
+            <a href="mailto:bord@rebarochrutabaga.se">bord@rebarochrutabaga.se</a>
           </span>
+          <Cutout name="teapot" className="rrx-pin rrx-pin-d" />
         </p>
-        <p className="rrx-cell rrx-cell-phone" data-field="tang">
-          <span className="rrx-k">{t('book.telephone', { defaultValue: 'Telephone' })}</span>
-          <a href="tel:+4631181463" className="rrx-phone">
-            <bdi>+46 31 18 14 63</bdi>
-          </a>
-          <br />
-          <a href="mailto:bord@rebarochrutabaga.se">bord@rebarochrutabaga.se</a>
+        <p className="rrx-cell rrx-c-booking rrx-card" data-field="mint">
+          <Paper name="paper-sheet-music" />
+          <svg className="rrx-card-rule" viewBox="0 0 4 400" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <path d={CARD_RULE} />
+          </svg>
+          <span className="rrx-k rrx-card-tab">{t('site.foot.booking', { defaultValue: 'Booking' })}</span>
+          <span className="rrx-typed">
+            {t('book.opens', {
+              defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.',
+            })}
+          </span>
+          <Cutout name="door-key" className="rrx-pin rrx-pin-e" />
         </p>
-        <p className="rrx-cell rrx-cell-wide" data-field="lilac">
-          <span className="rrx-k">{t('site.foot.booking', { defaultValue: 'Booking' })}</span>
-          {t('book.opens', {
-            defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.',
-          })}
-        </p>
-        <p className="rrx-cell rrx-cell-closed" data-field="lemon">
+        <p className="rrx-cell rrx-c-closed" data-field="lemon">
+          <Paper name="paper-snails" />
           <span className="rrx-k">{t('chrome.max.closures', { defaultValue: 'Shut' })}</span>
-          {t('chrome.max.closuresLine', {
-            defaultValue:
-              'Shut all of July, the week of midsummer and 22 December to 7 January. Tuesdays belong to private dining.',
-          })}
+          <Ransom
+            text={t('chrome.max.closuresLine', {
+              defaultValue:
+                'Shut all of July, the week of midsummer and 22 December to 7 January. Tuesdays belong to private dining.',
+            })}
+          />
+          <Cutout name="snail" className="rrx-pin rrx-pin-f" />
         </p>
-        <p className="rrx-cell rrx-cell-grams" data-field="acid">
+        <Cutout name="umbrella" className="rrx-tile rrx-t-umbrella" sizes="(max-width: 640px) 24vw, 120px" />
+        <p className="rrx-cell rrx-c-grams" data-field="acid">
+          <Paper name="paper-sketches" />
           <span className="rrx-k">{t('chrome.max.grams', { defaultValue: 'The nine spheres, weighed' })}</span>
-          <span className="rrx-shout">
+          <span className="rrx-filled">
             <bdi>{grams} g</bdi>
           </span>
-          {t('chrome.max.gramsLine', {
-            defaultValue:
-              'One sphere of each course at the size it is served, {{min}} to {{max}} mm across, weighed as if it were water. The rutabaga alone is {{big}} g; a birch sap pearl is {{small}} g.',
-            min: MIN_DIAMETER_MM,
-            max: MAX_DIAMETER_MM,
-            big: range.max,
-            small: range.min,
-          })}
+          <Fragments
+            text={t('chrome.max.gramsLine', {
+              defaultValue:
+                'One sphere of each course at the size it is served, {{min}} to {{max}} mm across, weighed as if it were water. The rutabaga alone is {{big}} g; a birch sap pearl is {{small}} g.',
+              min: MIN_DIAMETER_MM,
+              max: MAX_DIAMETER_MM,
+              big: range.max,
+              small: range.min,
+            })}
+          />
+          <Cutout name="scale" className="rrx-pin rrx-pin-g" />
         </p>
-        <blockquote className="rrx-cell rrx-cell-proverb" data-field="candy">
+        <Cutout name="seven-sleepers" className="rrx-tile rrx-t-sleepers" sizes="(max-width: 640px) 40vw, 200px" />
+        <blockquote className="rrx-cell rrx-c-proverb rrx-balloon" data-field="candy">
+          <Paper name="paper-butterfly" />
           <span className="rrx-k">{t('chrome.max.proverb', { defaultValue: 'Weather, as the almanac has it' })}</span>
           <span className="rrx-shout" lang="sv">
             {t('chrome.max.proverbSv', { defaultValue: 'Regn på sjusovaredagen betyder regn i sju veckor framåt.' })}
@@ -884,8 +977,13 @@ export function Footer({ now }: { now?: Date }) {
           <a href="https://sv.wikipedia.org/wiki/Sjusovaredagen" lang="sv" rel="noopener">
             {t('chrome.max.proverbSource', { defaultValue: 'Sjusovaredagen, Swedish Wikipedia' })}
           </a>
+          <Cutout name="owl" className="rrx-pin rrx-pin-h" />
         </blockquote>
-        <p className="rrx-cell rrx-cell-credits" data-field="cyan">
+        <p className="rrx-cell rrx-c-credits rrx-note" data-field="peach">
+          <Paper name="paper-snails" />
+          <svg className="rrx-note-arrow" viewBox="0 0 100 80" aria-hidden="true" focusable="false">
+            <path d={NOTE_ARROW} />
+          </svg>
           <span className="rrx-k">{t('chrome.max.credits', { defaultValue: 'Pictures' })}</span>
           <a href={`/rebar-rutabaga/collage/${key}/CREDITS.md`}>
             {t('chrome.max.creditsPage', { defaultValue: 'Credits for the pictures on this page' })}
@@ -894,12 +992,17 @@ export function Footer({ now }: { now?: Date }) {
           <a href="/rebar-rutabaga/collage/chrome/CREDITS.md">
             {t('chrome.max.creditsChrome', { defaultValue: 'Credits for the nav, menu and footer' })}
           </a>
+          <Cutout name="frog-pendant" className="rrx-pin rrx-pin-i" />
         </p>
+        <Cutout name="compass-quilt" className="rrx-tile rrx-t-compass" sizes="(max-width: 640px) 34vw, 180px" />
         <nav
-          className="rrx-cell rrx-cell-wide rrx-cell-links"
+          className="rrx-cell rrx-c-links"
           data-field="acid"
           aria-label={t('site.footer.pages', { defaultValue: 'The house' })}
         >
+          <Paper name="paper-sketches" />
+          <Cutout name="coin-athena" className="rrx-pin rrx-pin-j" />
+          <Cutout name="ace-spades" className="rrx-pin rrx-pin-k" />
           {pages.map((p) => (
             <Link key={p.key} to={p.path as '/rebar-rutabaga'}>
               {p.name}
@@ -908,6 +1011,7 @@ export function Footer({ now }: { now?: Date }) {
         </nav>
       </div>
       <div className="rrx-rule">
+        <Cutout name="bg-harbor" className="rrx-rule-bg" sizes="(max-width: 640px) 100vw, 1280px" />
         <Mark className="rrx-rule-mark" pearlX={42} />
         <span>{t('site.foot.colophon', { defaultValue: 'A kitchen by RMH Studios. Two stars. Nine spheres.' })}</span>
         <a href="/">{t('site.footer.studios', { defaultValue: '← RMH Studios' })}</a>

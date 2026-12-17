@@ -408,8 +408,8 @@
   clip-path: var(--rps-torn-6);
 }
 
-.rps-h-maze {
-  font-family: var(--rps-maze);
+.rps-h-puddles {
+  font-family: var(--rps-puddles);
   rotate: 1.4deg;
   text-shadow: 4px 4px 0 var(--rps-orange);
 }
@@ -700,6 +700,478 @@
   padding-block: 3px;
 }
 
+/* ── second pass: pictures in three layers, paper behind the words, ten ways of setting them ──────────────
+
+   Back: a large toned picture behind every band (the Carina nebula and the aurora under the machine, the
+   bewitched mill and the Minnie Clyde sheet music under the doors, the 1782 fireworks and the aurora again under
+   the notes), torn at the edges. Middle: a picture on every door and beside every note. Front: loose cut-outs over
+   the seams and corners, never over words. Six more colours (grape, rust, sky, rose, teal, mint) join the palette.
+   Contrast of the new pairs: dark #12002b on sky #8fd3ff 12.5, rose #ffa3c4 10.6, mint #9dffd0 16.6,
+   teal #00b39b 7.4; white on grape #7a00ff 6.4, rust #c2410c 5.2. Text on paper sits on a light sheet multiplied
+   by a grey scan whose darkest grey is #949494, so the sheet is never darker than about L 0.25: dark ink above 5:1. */
+
+.rps {
+  --rps-grape: #7a00ff;
+  --rps-rust: #c2410c;
+  --rps-sky: #8fd3ff;
+  --rps-rose: #ffa3c4;
+  --rps-teal: #00b39b;
+  --rps-mint: #9dffd0;
+}
+
+.rps-backs {
+  position: absolute;
+  inset: -24px 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rps .rps-back {
+  position: absolute;
+  z-index: auto;
+  clip-path: var(--torn, none);
+}
+
+.rps .rps-back img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.rps-back-carina { inset: 0; }
+.rps-back-aurora { --torn: var(--rps-torn-4); inset-inline: -2%; inset-block-end: 0; block-size: 42%; }
+.rps-back-mill { --torn: var(--rps-torn-2); inset-inline-start: -2%; inset-block-start: 0; inline-size: 62%; block-size: 100%; }
+.rps-back-minnie { --torn: var(--rps-torn-5); inset-inline-end: -2%; inset-block-start: 6%; inline-size: 44%; block-size: 94%; }
+.rps-back-fireworks { --torn: var(--rps-torn-3); inset-inline: -2%; inset-block-start: 0; block-size: 58%; }
+.rps-back-sumida { --torn: var(--rps-torn-8); inset-inline: -2%; inset-block-end: 0; block-size: 50%; }
+
+.rps-backboard-pic {
+  opacity: 0.42;
+}
+
+/* the message keeps its dark field; the bathers show through at 30%, which leaves the lightest point near
+   L 0.06 (lemon 8:1, white 9:1) */
+.rps .rps-message-back {
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--rps-torn-1);
+  opacity: 0.3;
+}
+
+/* 1. a rubber stamp at the foot of the message */
+.rps-message .rps-stamp {
+  position: absolute;
+  inset-block-end: -34px;
+  inset-inline-end: 8%;
+  display: grid;
+  place-items: center;
+  inline-size: 190px;
+  block-size: 70px;
+  margin: 0;
+  rotate: -7deg;
+  color: var(--rps-pink);
+  font-family: var(--rr-shout);
+  font-size: 24px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.rps-stamp-rim {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.rps-stamp-rim path:first-child {
+  fill: var(--rps-dark);
+  stroke: var(--rps-pink);
+  stroke-width: 6;
+}
+
+.rps-stamp-rim path:last-child {
+  fill: none;
+  stroke: var(--rps-pink);
+  stroke-width: 2.5;
+}
+
+.rps-stamp span {
+  position: relative;
+}
+
+/* the loose cut-outs */
+.rps .rps-pin {
+  position: absolute;
+  z-index: 6;
+  inline-size: var(--pw, 110px);
+  rotate: var(--pr, 0deg);
+  pointer-events: none;
+}
+
+.rps-pin-zeus { --pw: 96px; --pr: 12deg; inset-block-start: -44px; inset-inline-end: -26px; }
+.rps-pin-beaker { --pw: 84px; --pr: -10deg; inset-block-end: -40px; inset-inline-start: -30px; }
+.rps-pin-ladder { --pw: 74px; --pr: 4deg; inset-block-start: 150px; inset-inline-end: 3%; }
+.rps-pin-peep { --pw: 110px; --pr: -8deg; inset-block-start: 6px; inset-inline-end: 1%; }
+.rps-pin-leopard { --pw: 110px; --pr: -6deg; inset-block-start: 6px; inset-inline-start: 1%; }
+.rps-pin-star { --pw: 110px; --pr: 18deg; inset-block-end: -50px; inset-inline-end: 6%; }
+.rps-pin-goblet { --pw: 70px; --pr: 8deg; inset-block-end: -50px; inset-inline-end: -10px; }
+.rps-pin-spacewalk { --pw: 104px; --pr: -12deg; inset-block-end: -80px; inset-inline-start: -20px; }
+.rps-pin-egg { --pw: 96px; --pr: 10deg; inset-block-end: -26px; inset-inline-start: -18px; }
+.rps-pin-armillary { --pw: 100px; --pr: -6deg; inset-block-end: -110px; inset-inline-start: 24%; }
+.rps-pin-cleo { --pw: 88px; --pr: 14deg; inset-block-end: -96px; inset-inline-end: 30%; }
+.rps-pin-frog { --pw: 104px; --pr: -10deg; inset-block-end: -110px; inset-inline-start: -14px; }
+.rps-pin-twelve { --pw: 90px; --pr: 22deg; inset-block-start: 40%; inset-inline-end: -40px; }
+.rps-pin-egrets { --pw: 96px; --pr: -4deg; inset-block-end: -120px; inset-inline-end: -6px; }
+
+/* paper behind a slip of text */
+.rps-paper {
+  position: absolute;
+  inset: 8px;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  background: var(--sheet, #fff8e6);
+  clip-path: var(--torn-in, var(--rrx-lump-4));
+}
+
+.rps-paper img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
+/* 2. picture-filled giant letters: the fireworks of 1782 inside the heading, edged in lemon */
+.rps-h-filled {
+  font-family: var(--rr-shout);
+  text-shadow: none;
+}
+
+.rps-fill {
+  color: transparent;
+  background: url('/rebar-rutabaga/collage/status/bg-fireworks-1782-640.webp') center / cover;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1px var(--rps-lemon);
+}
+
+/* 3. the ransom note: the line under it, every word cut from another page */
+.rps-sub {
+  max-inline-size: 46rem;
+  line-height: 2.1;
+}
+
+.rps-rw {
+  display: inline-block;
+  padding: 0 0.28em;
+  margin-block: 2px;
+}
+
+.rps-rw-0 { font-family: var(--rr-shout); background: var(--rps-grape); color: var(--rps-white); rotate: -3deg; }
+.rps-rw-1 { font-family: var(--rr-serif); font-style: italic; font-size: 1.15em; background: var(--rps-lemon); color: var(--rps-dark); rotate: 2deg; }
+.rps-rw-2 { font-family: var(--rr-mono); text-transform: uppercase; font-size: 0.85em; background: var(--rps-rust); color: var(--rps-white); rotate: -1deg; }
+.rps-rw-3 { font-family: var(--rr-display); font-weight: 900; font-size: 1.2em; background: var(--rps-sky); color: var(--rps-dark); rotate: 3deg; }
+.rps-rw-4 { font-family: var(--rr-serif); font-weight: 800; background: var(--rps-dark); color: var(--rps-lime); rotate: -2deg; }
+.rps-rw-5 { font-family: var(--rr-shout); font-size: 0.9em; background: var(--rps-rose); color: var(--rps-dark); rotate: 1.5deg; }
+
+/* 4. the doors: nine colours, a paper sheet, a picture each and an outlined numeral */
+.rps-list li:nth-child(9n + 1) { --f: var(--rps-lime); --sheet: #dcffd2; }
+.rps-list li:nth-child(9n + 2) { --f: var(--rps-pink); --sheet: #ffd9f6; --torn-in: var(--rps-lump-1a); }
+.rps-list li:nth-child(9n + 3) { --f: var(--rps-cyan); --sheet: #ccfbff; }
+.rps-list li:nth-child(9n + 4) { --f: var(--rps-orange); --sheet: #ffe0c9; --torn-in: var(--rps-lump-2a); }
+.rps-list li:nth-child(9n + 5) { --f: var(--rps-lemon); --sheet: #fffbc2; }
+.rps-list li:nth-child(9n + 6) { --f: var(--rps-sky); --sheet: #e2f4ff; --torn-in: var(--rps-lump-3a); }
+.rps-list li:nth-child(9n + 7) { --f: var(--rps-rose); --sheet: #ffe8f0; }
+.rps-list li:nth-child(9n + 8) { --f: var(--rps-mint); --sheet: #e3fff1; --torn-in: var(--rps-lump-1b); }
+.rps-list li:nth-child(9n + 9) { --f: var(--rps-teal); --sheet: #c8fff6; }
+
+.rps .rps-door {
+  padding-inline-end: 96px;
+}
+
+.rps .rps-door .rps-paper {
+  inset: 10px;
+}
+
+.rps .rps-door-pic {
+  z-index: 2;
+  inset-block-start: -20px;
+  inset-inline-end: -12px;
+  inline-size: 104px;
+  rotate: calc(var(--i, 0) * 7deg - 20deg);
+}
+
+.rps-door-no {
+  font-family: var(--rr-shout);
+  font-size: 60px;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--rps-dark);
+}
+
+/* 5. the first note, typed on an index card with a red margin */
+.rps .rps-card {
+  --sheet: #fffbe8;
+  --torn-in: var(--rps-torn-9);
+  padding-inline-start: 58px;
+  font-family: var(--rr-mono);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.rps .rps-facts .rps-card::before {
+  background: var(--rps-sky);
+}
+
+.rps-card-rule {
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: 38px;
+  inline-size: 8px;
+  block-size: calc(100% - 20px);
+}
+
+.rps-card-rule path {
+  fill: none;
+  stroke: #d0021b;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 6. the second, a margin note with a wobbly arrow up to the comets in the machine */
+.rps .rps-note {
+  --sheet: #e8fff3;
+  padding-block-start: 70px;
+  font-style: italic;
+  font-size: 20px;
+}
+
+.rps .rps-facts .rps-note::before {
+  background: var(--rps-mint);
+  clip-path: var(--rps-lump-3b);
+}
+
+.rps-note-arrow {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 28px;
+  inline-size: 76px;
+  block-size: 60px;
+}
+
+.rps-note-arrow path {
+  fill: var(--rps-dark);
+}
+
+[dir='rtl'] .rps-note-arrow {
+  scale: -1 1;
+}
+
+/* 7. the third, a speech balloon: the pearl speaks for itself */
+.rps .rps-balloon {
+  --sheet: #ffe8f0;
+  --torn-in: var(--rrx-balloon);
+  padding: 34px 64px 78px 46px;
+  font-size: 19px;
+}
+
+.rps .rps-facts .rps-balloon::before {
+  background: var(--rps-rose);
+  clip-path: var(--rrx-balloon);
+}
+
+.rps .rps-balloon .rps-paper {
+  inset: 6px;
+}
+
+[dir='rtl'] .rps-balloon::before,
+[dir='rtl'] .rps-balloon .rps-paper {
+  scale: -1 1;
+}
+
+/* 8. the captions as luggage tags, taped above their pictures */
+.rps-tape {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: -10px;
+  inset-inline-start: 34%;
+  inline-size: 74px;
+  block-size: 24px;
+  background: rgb(255 242 0 / 72%);
+  rotate: -6deg;
+}
+
+.rps .rps-tag {
+  padding-inline-start: 34px;
+}
+
+.rps .rps-tag::before {
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
+}
+
+[dir='rtl'] .rps .rps-tag::before {
+  scale: -1 1;
+}
+
+.rps-fig:nth-child(5n + 2) .rps-tag::before { background: var(--rps-sky); }
+.rps-fig:nth-child(5n + 3) .rps-tag::before { background: var(--rps-mint); }
+.rps-fig:nth-child(5n + 4) .rps-tag::before { background: var(--rps-rose); }
+.rps-fig:nth-child(5n + 5) .rps-tag::before { background: var(--rps-cyan); }
+
+.rps-tag-eye {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: calc(50% - 8px);
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.rps-tag-eye path {
+  fill: var(--rps-blue);
+  stroke: var(--rps-dark);
+  stroke-width: 3;
+}
+
+/* 9. the heading over the captions rides a wave */
+.rps .rps-h3 {
+  padding: 0 10px;
+  inline-size: min(100%, 520px);
+}
+
+.rps-wave {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.rps-wave path {
+  fill: none;
+}
+
+.rps-wave text {
+  font-family: var(--rps-spice);
+  font-size: 40px;
+  fill: var(--rps-lemon);
+}
+
+/* 10. the captions of the machine as fragments: chips of colour and face, not one block */
+.rps .rps-caps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  columns: auto;
+  padding: 18px 8px 30px;
+  color: var(--rps-dark);
+}
+
+.rps .rps-caps::before {
+  display: none;
+}
+
+.rps .rps-caps li {
+  padding: 4px 10px;
+  background: var(--chip, var(--rps-lemon));
+  rotate: var(--chip-r, 0deg);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.rps-caps li:nth-child(7n + 2) { --chip: var(--rps-sky); --chip-r: 1.5deg; font-style: italic; }
+.rps-caps li:nth-child(7n + 3) { --chip: var(--rps-grape); --chip-r: -1deg; color: var(--rps-white); font-family: var(--rr-mono); font-size: 13px; }
+.rps-caps li:nth-child(7n + 4) { --chip: var(--rps-mint); --chip-r: 2deg; font-weight: 700; }
+.rps-caps li:nth-child(7n + 5) { --chip: var(--rps-rose); --chip-r: -2deg; }
+.rps-caps li:nth-child(7n + 6) { --chip: var(--rps-rust); --chip-r: 1deg; color: var(--rps-white); font-weight: 700; }
+.rps-caps li:nth-child(7n + 7) { --chip: var(--rps-lime); --chip-r: -1.5deg; font-family: var(--rr-display); }
+
+.rps-also {
+  position: relative;
+}
+
+/* the headings' dark fields carry the Carina nebula under a 72% veil: the lightest star comes out near L 0.07,
+   so the lemon letters stay above 7:1 */
+.rps .rps-h::before {
+  background:
+    linear-gradient(rgb(18 0 43 / 72%), rgb(18 0 43 / 72%)),
+    var(--rps-dark) url('/rebar-rutabaga/collage/status/bg-carina-640.webp') center / cover;
+}
+
+.rps .rps-h-puddles {
+  font-size: clamp(32px, 4vw, 56px);
+}
+
+.rps .rps-list {
+  row-gap: 30px;
+}
+
+.rps .rps-door-line {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.rps .rps-door-tease {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* room under the gallery for the cut-outs that hang off the captions */
+.rps .rps-notes {
+  padding-block-end: 120px;
+}
+
+.rps-burst,
+.rps-splat {
+  position: absolute;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
+
+.rps-burst {
+  inset-block-start: -40px;
+  inset-inline-end: 12%;
+  inline-size: 170px;
+  aspect-ratio: 1;
+  background: url('/rebar-rutabaga/collage/status/circuit-quilt-180.webp') center / cover;
+}
+
+.rps-splat {
+  inset-block-end: -50px;
+  inset-inline-start: 30%;
+  inline-size: 220px;
+  aspect-ratio: 1;
+  background: url('/rebar-rutabaga/collage/status/bg-aurora-640.webp') center / cover;
+}
+
+@media (max-width: 860px) {
+  .rps .rps-pin {
+    inline-size: calc(var(--pw, 110px) * 0.7);
+  }
+  .rps-back-mill { inline-size: 100%; block-size: 55%; }
+  .rps-back-minnie { inline-size: 100%; inset-block-start: 50%; block-size: 50%; }
+  .rps-door-no { font-size: 46px; }
+  .rps .rps-door-pic { inline-size: 84px; }
+  .rps .rps-door { padding-inline-end: 80px; }
+  .rps-message .rps-stamp { inline-size: 150px; block-size: 56px; font-size: 17px; }
+  .rps-pin-ladder { inset-block-start: 46%; inset-inline-end: -20px; }
+  /* the captions run down the start side, the cut-outs down the end side beside them */
+  .rps .rps-caps { flex-direction: column; align-items: flex-start; gap: 42px; }
+  .rps .rps-caps li { max-inline-size: 72%; font-size: 13px; }
+  .rps-pin-twelve { inset-block-start: 14%; inset-inline-end: 0; }
+  .rps-pin-cleo { inset-block-start: 34%; inset-block-end: auto; inset-inline-end: 2%; }
+  .rps-pin-frog { inset-block-start: 52%; inset-block-end: auto; inset-inline-start: auto; inset-inline-end: 0; }
+  .rps-pin-egrets { inset-block-start: 72%; inset-block-end: auto; inset-inline-end: 2%; }
+  .rps-pin-spacewalk { inset-block-end: -60px; inset-inline-start: auto; inset-inline-end: -10px; }
+  .rps-pin-armillary { inset-block-start: 88%; inset-block-end: auto; inset-inline-start: auto; inset-inline-end: 4%; }
+  .rps-burst { inset-block-start: 40%; inset-inline-end: -30px; }
+  .rps .rps-h-filled { font-size: 32px; }
+  .rps .rps-sub { font-size: 15px; line-height: 2.3; }
+  .rps .rps-list { row-gap: 52px; }
+}
+
 /* ── motion ──────────────────────────────────────────────────────────── */
 
 html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-lanes-spin {
@@ -715,16 +1187,17 @@ html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-
   animation-direction: alternate-reverse;
 }
 
-html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-pic {
+/* The machine's cut-outs and the loose pins bob; the backgrounds, door pictures and gallery stay put. */
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) :is(.rps-machine .rps-pic, .rps-pin) {
   animation: rps-bob 4.6s ease-in-out infinite alternate;
 }
 
-html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-pic:nth-of-type(2n) {
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) :is(.rps-machine .rps-pic, .rps-pin):nth-of-type(2n) {
   animation-duration: 3.4s;
   animation-direction: alternate-reverse;
 }
 
-html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-pic:nth-of-type(3n) {
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) :is(.rps-machine .rps-pic, .rps-pin):nth-of-type(3n) {
   animation-duration: 6.1s;
   animation-delay: -1.5s;
 }
@@ -819,22 +1292,38 @@ html:not([data-jelly-motion='still']) .rr-root[data-rr-tier='full'] .rps-btn-fie
 @supports (animation-timeline: view()) {
   /* The machine's cut-outs ride at their own depths as the stage scrolls away. */
   html:not([data-jelly-motion='still']) .rps-machine .rps-pic {
-    animation:
-      rps-bob 4.6s ease-in-out infinite alternate,
-      rps-depth linear both;
+    animation-name: rps-bob, rps-depth;
+    animation-duration: 4.6s, auto;
+    animation-timing-function: ease-in-out, linear;
+    animation-delay: 0s, 0s;
+    animation-iteration-count: infinite, 1;
+    animation-direction: alternate, normal;
+    animation-fill-mode: none, both;
     animation-timeline: auto, view();
   }
 
   /* The machine tilts and drops back as it leaves. */
   html:not([data-jelly-motion='still']) .rps-machine {
-    animation: rps-leave linear both;
+    animation-name: rps-leave;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+    animation-direction: normal;
+    animation-fill-mode: both;
     animation-timeline: view();
     animation-range: exit 0% exit 100%;
   }
 
   /* The doors swing in one by one. */
   html:not([data-jelly-motion='still']) .rps-list li {
-    animation: rps-swing linear both;
+    animation-name: rps-swing;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+    animation-direction: normal;
+    animation-fill-mode: both;
     animation-timeline: view();
     animation-range: entry 0% entry 90%;
   }
@@ -842,7 +1331,13 @@ html:not([data-jelly-motion='still']) .rr-root[data-rr-tier='full'] .rps-btn-fie
   /* The notes slide in from alternate sides. */
   html:not([data-jelly-motion='still']) .rps-facts li,
   html:not([data-jelly-motion='still']) .rps-fig {
-    animation: rps-slide linear both;
+    animation-name: rps-slide;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+    animation-direction: normal;
+    animation-fill-mode: both;
     animation-timeline: view();
     animation-range: entry 0% entry 85%;
   }

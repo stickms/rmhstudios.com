@@ -6,8 +6,9 @@
  * and the way out sit on their own flat field. Below it, every page of the house with a line on each, so a lost guest
  * can go anywhere, and the notes and captions of the machine.
  *
- * Faces: Bungee Spice (the shout), Rubik Puddles (the list's head), Rubik Maze (the machine's score and its tilt);
- * every line a reader parses is Alegreya. Palette: the loudest on the site, scoped to `.rps` in pages/rr-status.css.
+ * Faces: Bungee Spice (the shout and the wave), Rubik Puddles (the notes' head), Rubik Maze (the machine's score and
+ * its tilt), the house's Bagel filled with the 1782 fireworks (the list's head); every line a reader parses is Alegreya,
+ * or the house's mono on the index card. Palette: the loudest on the site, scoped to `.rps` in pages/rr-status.css.
  *
  * Server HTML is the still composition: the pearl rests on the left flipper. Scripts add the bouncing (one
  * `useLiveLoop`, idle when unseen or under Still; the pearl's outline boils only on the full tier).
@@ -23,14 +24,26 @@ import { useTranslation } from 'react-i18next';
 import { reportClientError } from '@/lib/client-errors';
 import { orFallback } from '@/lib/errors/settle';
 import { isStaleBuildError, reloadForStaleBuild } from '@/lib/stale-build';
-import { blobPath, rng, wobbleLine } from '@/lib/rebar-rutabaga/organic';
+import {
+  arrowPath,
+  blobPath,
+  rng,
+  splatCss,
+  starburstCss,
+  tapeCss,
+  tornRectPath,
+  wobbleLine,
+} from '@/lib/rebar-rutabaga/organic';
 import { Mark, useRebarPages } from './Chrome';
+import { CHROME_PICS, type ChromePic } from './chrome-pics';
+import { STATUS_PICS, type StatusPic } from './status-pics';
 import { useLiveLoop } from './motion/useLiveLoop';
 import spiceLatin from '@/app/fonts/vendor/@fontsource/bungee-spice/files/bungee-spice-latin-400-normal.woff2?url';
 import mazeLatin from '@/app/fonts/vendor/@fontsource/rubik-maze/files/rubik-maze-latin-400-normal.woff2?url';
 import puddlesLatin from '@/app/fonts/vendor/@fontsource/rubik-puddles/files/rubik-puddles-latin-400-normal.woff2?url';
 
 const PIC = '/rebar-rutabaga/collage/status';
+const CHROME_PIC = '/rebar-rutabaga/collage/chrome';
 
 /* ── the playfield, in a 1000 x 640 box ────────────────────────────────── */
 
@@ -110,55 +123,54 @@ const PEARL_SHINE = blobPath({ seed: 2602, cx: -5, cy: -6, r: 5, roughness: 0.2,
 
 /* ── the pictures ─────────────────────────────────────────────────────── */
 
-interface Pic {
-  id: string;
-  /** Small file width, height; large file width. */
-  size: readonly [number, number, number];
-}
-
-const P = (id: string, w: number, h: number, big: number): Pic => ({ id, size: [w, h, big] });
 /** In the machine: placed by class in rr-status.css. */
-const MACHINE: readonly Pic[] = [
-  P('crab-herschel', 280, 280, 560),
-  P('comet-orbit', 360, 120, 720),
-  P('paperweight', 210, 210, 420),
-  P('marbles-macro', 280, 280, 560),
-  P('bismuth', 210, 263, 420),
-  P('nautilus', 210, 315, 420),
-  P('dog', 210, 140, 420),
-  P('bell', 180, 360, 360),
-  P('insect-bell', 180, 180, 360),
-  P('comet-hubble', 180, 187, 360),
-  P('spyroidea', 210, 210, 420),
-  P('scarab', 150, 150, 300),
-  P('medusa', 240, 240, 480),
+const MACHINE: readonly StatusPic[] = [
+  'crab-herschel',
+  'comet-orbit',
+  'paperweight',
+  'marbles-macro',
+  'bismuth',
+  'nautilus',
+  'dog',
+  'bell',
+  'insect-bell',
+  'comet-hubble',
+  'spyroidea',
+  'scarab',
+  'medusa',
 ];
 /** Beside the notes. */
-const NOTES: readonly Pic[] = [
-  P('pinball-1941', 240, 505, 480),
-  P('marbles-card', 240, 315, 480),
-  P('fireworks', 240, 300, 480),
-  P('elephant', 320, 180, 640),
-  P('marble-hand', 280, 210, 560),
+const NOTES: readonly StatusPic[] = ['pinball-1941', 'marbles-card', 'fireworks', 'elephant', 'marble-hand'];
+/** One picture on each door, from as many worlds as there are doors. */
+const DOOR_PICS: readonly StatusPic[] = [
+  'billiards',
+  'magic-lantern',
+  'octopus',
+  'juggler',
+  'crazy-quilt',
+  'saturn',
+  'agate-head',
+  'circuit-quilt',
+  'jupiter-pole',
 ];
 
 function Cut({
-  pic,
+  name,
   className,
   eager = false,
   sizes = '220px',
 }: {
-  pic: Pic;
+  name: StatusPic;
   className?: string;
   eager?: boolean;
   sizes?: string;
 }) {
-  const [w, h, big] = pic.size;
+  const [w, h, big] = STATUS_PICS[name];
   return (
-    <span className={`rps-pic rps-pic-${pic.id} ${className ?? ''}`.trim()} aria-hidden="true">
+    <span className={`rps-pic rps-pic-${name} ${className ?? ''}`.trim()} aria-hidden="true">
       <img
-        src={`${PIC}/${pic.id}-${w}.webp`}
-        srcSet={`${PIC}/${pic.id}-${w}.webp ${w}w, ${PIC}/${pic.id}-${big}.webp ${big}w`}
+        src={`${PIC}/${name}-${w}.webp`}
+        srcSet={`${PIC}/${name}-${w}.webp ${w}w, ${PIC}/${name}-${big}.webp ${big}w`}
         sizes={sizes}
         width={w}
         height={h}
@@ -170,6 +182,67 @@ function Cut({
     </span>
   );
 }
+
+/** A loose picture over a seam or an edge: never over words, never in the way of the pointer. */
+const Pin = ({ name, className }: { name: StatusPic; className: string }) => (
+  <Cut name={name} className={`rps-pin ${className}`} sizes="(max-width: 640px) 90px, 160px" />
+);
+
+/** A sheet of paper behind a slip of text, from the nav and footer's papers, multiplied over a light sheet. */
+function Paper({ name }: { name: ChromePic | 'paper-butterfly-wide' }) {
+  const [w, h, big] = name === 'paper-butterfly-wide' ? STATUS_PICS[name] : CHROME_PICS[name];
+  const dir = name === 'paper-butterfly-wide' ? PIC : CHROME_PIC;
+  return (
+    <span className="rps-paper" aria-hidden="true">
+      <img
+        src={`${dir}/${name}-${w}.webp`}
+        srcSet={`${dir}/${name}-${w}.webp ${w}w, ${dir}/${name}-${big}.webp ${big}w`}
+        sizes="(max-width: 640px) 90vw, 480px"
+        width={w}
+        height={h}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        suppressHydrationWarning
+      />
+    </span>
+  );
+}
+
+/** A large toned picture behind a whole band of the page, torn at its edges. */
+const Back = ({ name, className, eager = false }: { name: StatusPic; className: string; eager?: boolean }) => (
+  <Cut name={name} className={`rps-back ${className}`} eager={eager} sizes="(max-width: 640px) 100vw, 1280px" />
+);
+
+/** A line set word by word, every word cut from a different page (the ransom note). */
+function Ransom({ text }: { text: string }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <>
+      {words.map((w, i) => (
+        <span key={i}>
+          <span className={`rps-rw rps-rw-${i % 6}`}>{w}</span>{' '}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** The wave the "Also in the machine" heading rides, and the stamp, tag and note outlines. */
+const WAVE = (() => {
+  const r = rng(2701);
+  let d = 'M 10 80';
+  for (let x = 16; x <= 590; x += 6) d += ` L ${x} ${(80 - Math.sin(x / 70) * 34 + (r() - 0.5) * 3).toFixed(1)}`;
+  return d;
+})();
+const STAMP_OUT = tornRectPath({ seed: 2702, w: 400, h: 150, tear: 6, perSide: 30 });
+const STAMP_IN = tornRectPath({ seed: 2703, w: 380, h: 130, tear: 5, perSide: 30 });
+const NOTE_ARROW = arrowPath({ seed: 2704, x1: 90, y1: 70, x2: 14, y2: 12, w: 5 });
+const CARD_RULE = wobbleLine({ seed: 2705, x1: 4, y1: 0, x2: 4, y2: 300, amp: 2 });
+const BURST = starburstCss({ seed: 2706, rays: 18, inner: 0.72, jitter: 0.2 });
+const SPLAT = splatCss({ seed: 2707, fingers: 9 });
+const TAG_EYE = blobPath({ seed: 2711, cx: 10, cy: 10, r: 7, roughness: 0.16, spikes: 0.04, points: 60 });
+const TAPE = [tapeCss({ seed: 2708 }), tapeCss({ seed: 2709 }), tapeCss({ seed: 2710 })];
 
 /* ── the machine ──────────────────────────────────────────────────────── */
 
@@ -289,7 +362,23 @@ function Machine() {
       {/* Each moving layer is its own element, so the spin and the throb are composited and the still parts are
           never repainted for them. */}
       <svg className="rps-field" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" focusable="false">
+        <defs>
+          <clipPath id="rps-backboard-clip">
+            <path d={BACKBOARD} />
+          </clipPath>
+        </defs>
         <path className="rps-backboard" d={BACKBOARD} />
+        {/* The bathers on the Sumida, faint under the playfield, so the machine's back is a picture, not a fill. */}
+        <image
+          className="rps-backboard-pic"
+          href={`${PIC}/bg-sumida-1280.webp`}
+          x="0"
+          y="60"
+          width={W}
+          height="520"
+          preserveAspectRatio="xMidYMid slice"
+          clipPath="url(#rps-backboard-clip)"
+        />
       </svg>
       <svg
         className="rps-field rps-lanes-spin"
@@ -347,7 +436,7 @@ function Machine() {
         </g>
       </svg>
       {MACHINE.map((p, i) => (
-        <Cut key={p.id} pic={p} eager={i < 4} sizes="(max-width: 640px) 30vw, 200px" />
+        <Cut key={p} name={p} eager={i < 4} sizes="(max-width: 640px) 30vw, 200px" />
       ))}
       <svg
         className="rps-field rps-top"
@@ -434,10 +523,18 @@ function Shared({
     'marble-hand': t('status.max.capHand', { defaultValue: 'A glass marble in a hand, photographed by Dewang Gupta' }),
   };
 
+  const [note1, note2, note3] = notes;
+
   return (
     <section className="rrx-status rps">
       <div className="rps-stage">
+        <div className="rps-backs" aria-hidden="true">
+          <Back name="bg-carina" className="rps-back-carina" eager />
+          <Back name="bg-aurora" className="rps-back-aurora" />
+        </div>
         <Machine />
+        <Pin name="leopard" className="rps-pin-leopard" />
+        <Pin name="peep-show" className="rps-pin-peep" />
         <div className="rps-tilt" aria-hidden="true">
           <span>
             {t('status.max.tilt', {
@@ -446,27 +543,46 @@ function Shared({
           </span>
         </div>
         <div className="rps-message" role={alert ? 'alert' : undefined}>
+          <Back name="bg-sumida" className="rps-message-back" eager />
           <Mark pearlX={44} />
           <h1>{title}</h1>
           <p>{line}</p>
           <div className="rps-actions">{actions}</div>
+          <p className="rps-stamp">
+            <svg className="rps-stamp-rim" viewBox="0 0 400 150" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d={STAMP_OUT} />
+              <path d={STAMP_IN} transform="translate(10 10)" />
+            </svg>
+            <span>{t('status.max.stamp', { defaultValue: 'Free play' })}</span>
+          </p>
+          <Pin name="coin-zeus" className="rps-pin-zeus" />
+          <Pin name="dice-beaker" className="rps-pin-beaker" />
         </div>
       </div>
 
       <section className="rps-pages" aria-labelledby="rps-pages-h">
-        <h2 id="rps-pages-h" className="rps-h">
-          {t('status.max.everyPage', { defaultValue: 'Every room in the house' })}
+        <div className="rps-backs" aria-hidden="true">
+          <Back name="bg-bewitched-mill" className="rps-back-mill" />
+          <Back name="bg-minnie-clyde" className="rps-back-minnie" />
+        </div>
+        <Pin name="acrobats-ladder" className="rps-pin-ladder" />
+        <h2 id="rps-pages-h" className="rps-h rps-h-filled">
+          <span className="rps-fill">{t('status.max.everyPage', { defaultValue: 'Every room in the house' })}</span>
         </h2>
         <p className="rps-sub">
-          {t('status.max.everyPageLine', {
-            defaultValue: 'Nine doors, all of them open. Pick one and the pearl follows.',
-          })}
+          <Ransom
+            text={t('status.max.everyPageLine', {
+              defaultValue: 'Nine doors, all of them open. Pick one and the pearl follows.',
+            })}
+          />
         </p>
         <ol className="rps-list">
           {pages.map((p, i) => (
             <li key={p.key} style={{ ['--i' as string]: i } as CSSProperties}>
               <Link to={p.path as '/rebar-rutabaga'} className="rps-door">
                 <span className="rps-door-field" aria-hidden="true" />
+                <Paper name={(['paper-sheet-music', 'paper-sketches', 'paper-snails'] as const)[i % 3]} />
+                <Cut name={DOOR_PICS[i % DOOR_PICS.length]} className="rps-door-pic" sizes="110px" />
                 <span className="rps-door-no" aria-hidden="true">
                   {String(i + 1).padStart(2, '0')}
                 </span>
@@ -477,31 +593,76 @@ function Shared({
             </li>
           ))}
         </ol>
+        <Pin name="star-tile" className="rps-pin-star" />
       </section>
 
       <section className="rps-notes" aria-labelledby="rps-notes-h">
-        <h2 id="rps-notes-h" className="rps-h rps-h-maze">
+        <div className="rps-backs" aria-hidden="true">
+          <Back name="bg-fireworks-1782" className="rps-back-fireworks" />
+          <Back name="bg-sumida" className="rps-back-sumida" />
+        </div>
+        <h2 id="rps-notes-h" className="rps-h rps-h-puddles">
           {t('status.max.notes', { defaultValue: 'Notes from inside the machine' })}
         </h2>
         <ul className="rps-facts">
-          {notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
+          <li className="rps-card">
+            <Paper name="paper-snails" />
+            <svg className="rps-card-rule" viewBox="0 0 8 300" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d={CARD_RULE} />
+            </svg>
+            {note1}
+            <Pin name="dice-goblet" className="rps-pin-goblet" />
+          </li>
+          <li className="rps-note">
+            <Paper name="paper-sketches" />
+            <svg className="rps-note-arrow" viewBox="0 0 100 80" aria-hidden="true" focusable="false">
+              <path d={NOTE_ARROW} />
+            </svg>
+            {note2}
+            <Pin name="spacewalk" className="rps-pin-spacewalk" />
+          </li>
+          <li className="rps-balloon">
+            <Paper name="paper-butterfly-wide" />
+            {note3}
+            <Pin name="easter-egg" className="rps-pin-egg" />
+          </li>
         </ul>
         <div className="rps-gallery">
-          {NOTES.map((p) => (
-            <figure key={p.id} className={`rps-fig rps-fig-${p.id}`}>
-              <Cut pic={p} sizes="(max-width: 640px) 70vw, 280px" />
-              <figcaption>{captions[p.id]}</figcaption>
+          {NOTES.map((p, i) => (
+            <figure key={p} className={`rps-fig rps-fig-${p}`}>
+              <span className="rps-tape" aria-hidden="true" style={{ clipPath: TAPE[i % 3] }} />
+              <Cut name={p} sizes="(max-width: 640px) 70vw, 280px" />
+              <figcaption className="rps-tag">
+                <svg className="rps-tag-eye" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d={TAG_EYE} />
+                </svg>
+                {captions[p]}
+              </figcaption>
             </figure>
           ))}
           <div className="rps-also">
-            <h3 className="rps-h3">{t('status.max.inMachine', { defaultValue: 'Also in the machine' })}</h3>
+            <h3 className="rps-h3">
+              <svg className="rps-wave" viewBox="0 0 600 130" focusable="false">
+                <path id="rps-wave-path" d={WAVE} />
+                <text>
+                  <textPath href="#rps-wave-path" startOffset="50%" textAnchor="middle">
+                    {t('status.max.inMachine', { defaultValue: 'Also in the machine' })}
+                  </textPath>
+                </text>
+              </svg>
+            </h3>
             <ul className="rps-caps">
               {MACHINE.map((p) => (
-                <li key={p.id}>{captions[p.id]}</li>
+                <li key={p}>{captions[p]}</li>
               ))}
             </ul>
+            <span className="rps-burst" aria-hidden="true" style={{ clipPath: BURST }} />
+            <span className="rps-splat" aria-hidden="true" style={{ clipPath: SPLAT }} />
+            <Pin name="armillary-glass" className="rps-pin-armillary" />
+            <Pin name="coin-cleopatra" className="rps-pin-cleo" />
+            <Pin name="frog-man" className="rps-pin-frog" />
+            <Pin name="twelve-star-tile" className="rps-pin-twelve" />
+            <Pin name="snuff-egrets" className="rps-pin-egrets" />
           </div>
         </div>
       </section>
