@@ -314,9 +314,6 @@ const ALLOW = new Set<string>([
   // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
   // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
   'components/rebar-rutabaga/Panorama.tsx',
-  // Rebar & Rutabaga chunk 2 (2026-12-07), each with a stop condition: the cellar gauge repaints from one coalesced
-  // frame per scroll event (no successor frame).
-  'components/rebar-rutabaga/CellarPage.tsx',
   // Rebar & Rutabaga maximalist redesign (owner, 2026-12-17: "a majority of the page should be moving at all times"):
   // the pages' one IDLE-WHEN-UNSEEN loop. It runs only while motion is not Still (and stops the moment Still is set,
   // via a MutationObserver), the tab is visible and its element intersects the viewport; at most 20 Hz on a weak
