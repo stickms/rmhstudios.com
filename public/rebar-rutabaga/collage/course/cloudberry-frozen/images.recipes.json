@@ -1,0 +1,238 @@
+[
+  {
+    "id": "cloudberry-frozen-cloud",
+    "source": "public/rebar-rutabaga/collage/course/cloudberry-frozen/cloud.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ff3d8b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cloudberry-frozen/cloud",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cloudberry-frozen-snow",
+    "source": "public/rebar-rutabaga/collage/course/cloudberry-frozen/snow.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.35,
+        "y": 0.27,
+        "w": 0.31,
+        "h": 0.23
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3b0a52",
+        "highlight": "#e9fffb"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cloudberry-frozen/snow",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cloudberry-frozen-seaice",
+    "source": "public/rebar-rutabaga/collage/course/cloudberry-frozen/seaice.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 361
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cloudberry-frozen/seaice",
+        "widths": [
+          320
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cloudberry-frozen-goggles",
+    "source": "public/rebar-rutabaga/collage/course/cloudberry-frozen/goggles.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.25,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#3b0a52"
+        }
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3b0a52",
+        "highlight": "#ffc24d"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cloudberry-frozen/goggles",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cloudberry-frozen-sledge",
+    "source": "public/rebar-rutabaga/collage/course/cloudberry-frozen/sledge.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.1,
+        "w": 0.8,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "halftone",
+        "cells": 80,
+        "ink": "#3b0a52",
+        "paper": "#7dff5a",
+        "angle": 40
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cloudberry-frozen/sledge",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cloudberry-frozen-aurora",
+    "source": "public/rebar-rutabaga/collage/course/cloudberry-frozen/aurora.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.15,
+        "y": 0,
+        "w": 0.7,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      },
+      {
+        "op": "tritone",
+        "shadow": "#3b0a52",
+        "mid": "#ff3d8b",
+        "highlight": "#7dff5a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cloudberry-frozen/aurora",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cloudberry-frozen-museum",
+    "source": "public/rebar-rutabaga/collage/course/cloudberry-frozen/museum.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1100
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cloudberry-frozen/museum",
+        "widths": [
+          480,
+          960
+        ]
+      }
+    ]
+  }
+]

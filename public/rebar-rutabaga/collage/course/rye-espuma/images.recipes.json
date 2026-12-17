@@ -1,0 +1,247 @@
+[
+  {
+    "id": "rye-espuma-bubbles",
+    "source": "public/rebar-rutabaga/collage/course/rye-espuma/bubbles.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2b0f4a",
+        "mid": "#ff7ad9",
+        "highlight": "#fff1c4"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rye-espuma/bubbles",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rye-espuma-churn",
+    "source": "public/rebar-rutabaga/collage/course/rye-espuma/churn.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 6,
+        "keylineColor": "#f0b323"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#2b0f4a",
+        "highlight": "#2ee6a6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rye-espuma/churn",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rye-espuma-nebula",
+    "source": "public/rebar-rutabaga/collage/course/rye-espuma/nebula.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.03,
+        "y": 0.08,
+        "w": 0.94,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rye-espuma/nebula",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rye-espuma-windmill",
+    "source": "public/rebar-rutabaga/collage/course/rye-espuma/windmill.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.62,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "halftone",
+        "cells": 56,
+        "ink": "#5b1fd6",
+        "paper": "#f0b323",
+        "angle": 30
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rye-espuma/windmill",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rye-espuma-stamp",
+    "source": "public/rebar-rutabaga/collage/course/rye-espuma/stamp.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.12,
+        "w": 0.62,
+        "h": 0.74
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#2b0f4a"
+        }
+      },
+      {
+        "op": "duotone",
+        "shadow": "#10002a",
+        "highlight": "#ff7ad9"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rye-espuma/stamp",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rye-espuma-churner",
+    "source": "public/rebar-rutabaga/collage/course/rye-espuma/churner.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.15,
+        "w": 0.8,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "duotone",
+        "shadow": "#e0213b",
+        "highlight": "#fff1c4"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rye-espuma/churner",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "rye-espuma-museum",
+    "source": "public/rebar-rutabaga/collage/course/rye-espuma/museum.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1100
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/rye-espuma/museum",
+        "widths": [
+          480,
+          960
+        ]
+      }
+    ]
+  }
+]

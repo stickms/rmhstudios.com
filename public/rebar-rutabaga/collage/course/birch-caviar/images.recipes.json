@@ -1,0 +1,264 @@
+[
+  {
+    "id": "birch-caviar-birch",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/birch.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#f4ffd0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/birch",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-sturgeon",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/sturgeon.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.33,
+        "w": 0.88,
+        "h": 0.5
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0f1a6b",
+        "mid": "#ff2f92",
+        "highlight": "#f4ffd0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/sturgeon",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-beetle",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/beetle.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.05,
+        "w": 0.6,
+        "h": 0.85
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#c6f53b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/beetle",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-aurora",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/aurora.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.42,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "duotone",
+        "shadow": "#7b2cff",
+        "highlight": "#c6f53b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/aurora",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-ice",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/ice.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.3,
+        "y": 0,
+        "w": 0.6,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "posterize",
+        "levels": 4
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1238c9",
+        "highlight": "#c6f53b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/ice",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-spoon",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/spoon.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.25,
+        "y": 0,
+        "w": 0.5,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 28,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#0f1a6b"
+        }
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0f1a6b",
+        "highlight": "#00e5c3"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/spoon",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-museum",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/museum.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1000
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/museum",
+        "widths": [
+          400,
+          800
+        ]
+      }
+    ]
+  }
+]

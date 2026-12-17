@@ -139,3 +139,85 @@ export function scaleBarMm(pxPerMm: number, maxPx = 130): number {
 export function mercuryLevel(tempC: number, min = -20, max = 70): number {
   return Math.min(1, Math.max(0, (tempC - min) / (max - min)));
 }
+
+/*
+ * The maximalist redesign (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md): nothing the reader
+ * sees is a circle, so every disc above is drawn as a lump, a small irregular polygon of straight steps whose radius
+ * wanders by up to a fifth. Many lumps go into ONE path string, so a 300-pearl heap or a 900-dot stipple is a single
+ * SVG node.
+ */
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** One lump: an irregular `n`-gon (at least 7 sides) round `cx, cy`, radius `r`, its corners wandering by `wander`. */
+export function lumpPath(cx: number, cy: number, r: number, seed: number, n = 9, wander = 0.2): string {
+  const rng = mulberry32(seed);
+  const k = Math.max(7, n);
+  const turn = rng() * Math.PI * 2;
+  let d = '';
+  for (let i = 0; i < k; i++) {
+    const a = turn + ((i + (rng() - 0.5) * 0.5) / k) * Math.PI * 2;
+    const rr = r * (1 + (rng() * 2 - 1) * wander);
+    d += `${i === 0 ? 'M' : 'L'}${r2(cx + Math.cos(a) * rr)} ${r2(cy + Math.sin(a) * rr)}`;
+  }
+  return `${d}Z`;
+}
+
+/** Many discs as one path of lumps, each its own seed. `scale` maps the disc's units to px. */
+export function lumpsPath(discs: readonly Disc[], scale: number, seed: number, minR = 0): string {
+  return discs.map(([x, y, r], i) => lumpPath(x * scale, y * scale, Math.max(minR, r * scale), seed + i * 7919, r * scale > 6 ? 11 : 7)).join('');
+}
+
+/**
+ * Climate Crisis's YEAR axis from the serving temperature, so the course name keeps its "weight is the temperature"
+ * reading in a face with no weight axis: the face is heaviest at 1979 and melts thinner toward 2050, so the weight
+ * (`weightAxis`, 400 to 900) maps onto the year backwards: 400 (cold, light) is 2050 and 900 (hot, heavy) is 1979.
+ */
+export function yearAxis(tempC: number): number {
+  const w = weightAxis(tempC);
+  return Math.round(2050 - ((w - 400) / 500) * (2050 - 1979));
+}
+
+/**
+ * The sphere's outline: a lumpy closed polygon of straight steps whose radius wanders round `r` in several octaves
+ * (three, five and eight lobes, then a fine noise and teeth), about 7 % of r peak to peak at the large lobes, so it
+ * reads as matter and never as a circle. Every octave is a sine round the whole turn, so the MEAN radius is exactly
+ * `r` and the drawn diameter is still the measured one. `t` moves each octave's phase at its own speed (the breath).
+ */
+export function lobedPath(seed: number, cx: number, cy: number, r: number, t = 0, n = 160, amp = 1, aspect = 1): string {
+  const rng = mulberry32(seed ^ 0x51ed);
+  const oct = [
+    [3, 0.036, 0.31],
+    [5, 0.022, -0.23],
+    [8, 0.013, 0.47],
+    [13, 0.007, -0.61],
+  ].map(([k, a, v]) => ({ k: k!, a: a! * amp, v: v!, p: rng() * Math.PI * 2 }));
+  const teeth = Array.from({ length: n }, () => (rng() * 2 - 1) * 0.004 * amp);
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const th = (i / n) * Math.PI * 2;
+    let f = 1 + teeth[i]!;
+    for (const o of oct) f += o.a * Math.sin(o.k * th + o.p + o.v * t);
+    d += `${i === 0 ? 'M' : 'L'}${r2(cx + Math.cos(th) * r * f * aspect)} ${r2(cy + Math.sin(th) * r * f)}`;
+  }
+  return `${d}Z`;
+}
+
+/**
+ * A thermometer tube as a soft, uneven column: both walls wander in and out along the length (never parallel rules)
+ * and the top is a lumpy cap. Origin at the tube's top centre, `w` wide and `h` long.
+ */
+export function tubePath(seed: number, w: number, h: number, steps = 48): string {
+  const rng = mulberry32(seed ^ 0x7ab3);
+  const ph = [rng() * 6.28, rng() * 6.28, rng() * 6.28, rng() * 6.28];
+  const wall = (u: number, s: number) => (w / 2) * (1 + 0.22 * Math.sin(u * 9 + ph[s]!) + 0.12 * Math.sin(u * 23 + ph[s + 2]!));
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) pts.push([-wall(i / steps, 0), (i / steps) * h]);
+  for (let i = steps; i >= 0; i--) pts.push([wall(i / steps, 1), (i / steps) * h]);
+  // the cap: a lump across the top
+  for (let i = 1; i < 9; i++) {
+    const a = (i / 9) * Math.PI;
+    pts.push([Math.cos(a) * (w / 2) * (1 + (rng() - 0.5) * 0.3), -Math.sin(a) * (w * 0.6) * (1 + (rng() - 0.5) * 0.4)]);
+  }
+  return `M${pts.map(([x, y]) => `${r2(x)} ${r2(y)}`).join('L')}Z`;
+}

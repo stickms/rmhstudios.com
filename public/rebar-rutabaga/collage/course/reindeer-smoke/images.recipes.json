@@ -1,0 +1,286 @@
+[
+  {
+    "id": "reindeer-smoke-reindeer",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/reindeer.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.42,
+        "w": 0.8,
+        "h": 0.5
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1d1240",
+        "mid": "#ff5b00",
+        "highlight": "#ffe14d"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/reindeer",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reindeer-smoke-juniper",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/juniper.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 600
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#00f0ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/juniper",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reindeer-smoke-firemen",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/firemen.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.05,
+        "w": 0.96,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1d1240",
+        "highlight": "#ffe14d"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/firemen",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reindeer-smoke-volcano",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/volcano.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.1,
+        "w": 0.55,
+        "h": 0.55
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1d1240",
+        "highlight": "#ff5b00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/volcano",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reindeer-smoke-sled",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/sled.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.45,
+        "y": 0.25,
+        "w": 0.55,
+        "h": 0.75
+      },
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.25,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#102a12",
+        "highlight": "#9cff00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/sled",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reindeer-smoke-agni",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/agni.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.15,
+        "y": 0,
+        "w": 0.7,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 600
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#1d1240"
+        }
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1d1240",
+        "highlight": "#ff2a6d"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/agni",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reindeer-smoke-flamepot",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/flamepot.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.25,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ffe14d"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/flamepot",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "reindeer-smoke-museum",
+    "source": "public/rebar-rutabaga/collage/course/reindeer-smoke/museum.jpg",
+    "width": 1280,
+    "seed": 8,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 900
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/reindeer-smoke/museum",
+        "widths": [
+          360,
+          720
+        ]
+      }
+    ]
+  }
+]

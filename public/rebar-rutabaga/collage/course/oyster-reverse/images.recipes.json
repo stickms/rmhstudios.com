@@ -1,0 +1,266 @@
+[
+  {
+    "id": "oyster-reverse-wave",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/wave.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.05,
+        "w": 0.72,
+        "h": 0.95
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0b2a6e",
+        "mid": "#ff5a4e",
+        "highlight": "#eafff8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/wave",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "oyster-reverse-jelly",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/jelly.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.04,
+        "w": 0.9,
+        "h": 0.45
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "posterize",
+        "levels": 4
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/jelly",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "oyster-reverse-oyster",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/oyster.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 6,
+        "keylineColor": "#f7ff3c"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0b2a6e",
+        "highlight": "#eafff8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/oyster",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "oyster-reverse-nautilus",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/nautilus.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#0b2a6e"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/nautilus",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "oyster-reverse-lighthouse",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/lighthouse.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.35,
+        "w": 1,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 500
+      },
+      {
+        "op": "duotone",
+        "shadow": "#00a86b",
+        "highlight": "#f7ff3c"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/lighthouse",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "oyster-reverse-glint",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/glint.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.45,
+        "w": 0.6,
+        "h": 0.5
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0b2a6e",
+        "highlight": "#ff9ecf"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/glint",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "oyster-reverse-plate",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/plate.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 700
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#eafff8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/plate",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "oyster-reverse-museum",
+    "source": "public/rebar-rutabaga/collage/course/oyster-reverse/museum.jpg",
+    "width": 1280,
+    "seed": 8,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1000
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/oyster-reverse/museum",
+        "widths": [
+          400,
+          800
+        ]
+      }
+    ]
+  }
+]

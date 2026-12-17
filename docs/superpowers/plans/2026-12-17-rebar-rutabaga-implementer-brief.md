@@ -116,6 +116,24 @@ method named in a comment, tested, rendered on the server for the render date an
   `node node_modules/typescript/bin/tsc -p .cache/tsconfig.rr.json` and fix every error in your files (route files are
   not in it: type them carefully by copying the existing route files' patterns).
 
+## Lessons from the pages already built
+
+- `lib/__tests__/stacking-consistency.test.ts`: a class that is `position: fixed; inset: 0` may not have a z-index
+  above 50.
+- The shell rule `.rr-root a { color: inherit }` beats single-class link colours: scope link colours as
+  `.rr-root .your-class` or more specific, then re-check link contrast.
+- Add `lib/__tests__/design-sources.test.ts lib/__tests__/stacking-consistency.test.ts` to your test run.
+- The machine is shared by several builds, so measured frame times are inflated. Report them, but build cheaply:
+  transforms and opacity, CSS scroll-driven animations, few large clip-path morphs per frame, few filters and blend
+  modes over large areas, no per-frame layout reads.
+
+- Review findings so far: (a) shapes that pass the tests can still READ as circles: a blob with low roughness, a
+  disc, a bulb, a ring. Every round thing must visibly wobble at a glance (roughness 0.12 or more, spikes, a lump).
+  (b) Below the first screen, pages thinned out into bare colour fields. Check viewport screenshots at many scroll
+  positions (full-page screenshots mislead with scroll-driven animations): no empty region larger than about 10% of
+  the viewport anywhere, all the way down. (c) Cards in a tidy column grid read as a template: overlap, rotate,
+  offset, vary sizes.
+
 ## Look at it
 
 A dev server is already running at `http://localhost:7005` (the orchestrator started it; do not start another). Write

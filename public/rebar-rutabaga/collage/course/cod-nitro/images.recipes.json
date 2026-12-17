@@ -1,0 +1,243 @@
+[
+  {
+    "id": "cod-nitro-cod",
+    "source": "public/rebar-rutabaga/collage/course/cod-nitro/cod.jpg",
+    "width": 1280,
+    "seed": 1,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "cutout",
+        "tolerance": 36,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 6,
+        "keylineColor": "#ffe500"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cod-nitro/cod",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cod-nitro-codcard",
+    "source": "public/rebar-rutabaga/collage/course/cod-nitro/codcard.jpg",
+    "width": 1280,
+    "seed": 2,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.45,
+        "w": 0.9,
+        "h": 0.42
+      },
+      {
+        "op": "resize",
+        "width": 900
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0a1f63",
+        "mid": "#ff3fb4",
+        "highlight": "#fff0f6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cod-nitro/codcard",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cod-nitro-netsuke",
+    "source": "public/rebar-rutabaga/collage/course/cod-nitro/netsuke.jpg",
+    "width": 1280,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#0a1f63"
+        }
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f63",
+        "highlight": "#ffe500"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cod-nitro/netsuke",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cod-nitro-netsuke2",
+    "source": "public/rebar-rutabaga/collage/course/cod-nitro/netsuke2.jpg",
+    "width": 1280,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "cutout",
+        "tolerance": 26,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ff3fb4"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cod-nitro/netsuke2",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cod-nitro-pluto",
+    "source": "public/rebar-rutabaga/collage/course/cod-nitro/pluto.jpg",
+    "width": 1280,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 344
+      },
+      {
+        "op": "posterize",
+        "levels": 4
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1f63",
+        "highlight": "#6cc4ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cod-nitro/pluto",
+        "widths": [
+          320
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cod-nitro-gull",
+    "source": "public/rebar-rutabaga/collage/course/cod-nitro/gull.jpg",
+    "width": 1280,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 0.55,
+        "h": 1
+      },
+      {
+        "op": "resize",
+        "width": 560
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.14,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0a1f63",
+        "mid": "#ff6a00",
+        "highlight": "#fff0f6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cod-nitro/gull",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cod-nitro-museum",
+    "source": "public/rebar-rutabaga/collage/course/cod-nitro/museum.jpg",
+    "width": 1280,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1100
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/cod-nitro/museum",
+        "widths": [
+          480,
+          960
+        ]
+      }
+    ]
+  }
+]
