@@ -172,3 +172,10 @@ html:has(.rr-root) body {
 .rr-root [data-rr-off] *::after {
   animation-play-state: paused !important;
 }
+
+/* Text set along an SVG path follows the path from its start. The paths are all drawn left to right, so in an rtl page
+   the words would start at the path's far end and run off it (the curved text vanished in Arabic). Arabic set on the
+   path still reads right to left within its own run. */
+.rr-root svg:has(textPath) {
+  direction: ltr;
+}
