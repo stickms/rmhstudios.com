@@ -7,8 +7,7 @@ import type { CreditRow } from './credit-types';
 /** The records the rows came from, repository-relative. */
 export const CREDIT_RECORDS: readonly string[] = [ "app/fonts/CREDITS.md", "components/homes/CREDITS.md", "components/hubs/wordmarks/CREDITS.md", "components/rmh-capital/CREDITS.md", "components/rmh-research/CREDITS.md", "docs/game-art-credits.md", "features/deadlock/CREDITS.md", "go-services/internal/status/assets/CREDITS.md", "public/adaptive-intelligence/CREDITS.md", "public/adaptive-intelligence/keynote/CREDITS.md", "public/deeplink/CREDITS.md", "public/elections/CREDITS.md", "public/fonts/og/CREDITS.md", "public/homes/CREDITS.md", "public/hubs/CREDITS.md", "public/images/adaptive-intelligence/CREDITS.md", "public/images/hubs-menu/CREDITS.md", "public/images/orbit/CREDITS.md", "public/images/rebar-rutabaga/CREDITS.md", "public/images/rmh-cars/CREDITS.md", "public/images/rmh-research/CREDITS.md", "public/images/rmhladder/CREDITS.md", "public/music/rmhmusic/instruments/CREDITS.txt", "public/rebar-rutabaga/collage/cellar/CREDITS.md", "public/rebar-rutabaga/collage/chrome/CREDITS.md", "public/rebar-rutabaga/collage/course/birch-caviar/CREDITS.md", "public/rebar-rutabaga/collage/course/cloudberry-frozen/CREDITS.md", "public/rebar-rutabaga/collage/course/cod-nitro/CREDITS.md", "public/rebar-rutabaga/collage/course/gravel/CREDITS.md", "public/rebar-rutabaga/collage/course/marrow-pearls/CREDITS.md", "public/rebar-rutabaga/collage/course/oyster-reverse/CREDITS.md", "public/rebar-rutabaga/collage/course/reindeer-smoke/CREDITS.md", "public/rebar-rutabaga/collage/course/rutabaga-400/CREDITS.md", "public/rebar-rutabaga/collage/course/rye-espuma/CREDITS.md", "public/rebar-rutabaga/collage/house/CREDITS.md", "public/rebar-rutabaga/collage/index/CREDITS.md", "public/rebar-rutabaga/collage/kitchen/CREDITS.md", "public/rebar-rutabaga/collage/menu/CREDITS.md", "public/rebar-rutabaga/collage/private/CREDITS.md", "public/rebar-rutabaga/collage/reservations/CREDITS.md", "public/rebar-rutabaga/collage/rooms/CREDITS.md", "public/rebar-rutabaga/collage/status/CREDITS.md", "public/rebar-rutabaga/collage/visit/CREDITS.md", "public/rmh-capital/plates/CREDITS.md", "public/rmh-datacenter/CREDITS.md", "public/rmh-fashion/CREDITS.md", "public/rmh-pmc/media/SOURCES.md", "public/rmh-pmc/press/SOURCES.md", "public/rmh-research/CREDITS.md", "public/rmh-research/plates/CREDITS.md", "public/sprites/deadlock/CREDITS.md" ];
 
-/** One row per third-party work: kind, name, author, licence, licence page, source page, record. */
-export const CREDIT_ROWS: readonly CreditRow[] = [
+const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"12in-Vinyl-LP-Record-Angle.jpg","a":"Evan-Amos, via Wikimedia Commons","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:12in-Vinyl-LP-Record-Angle.jpg","r":5},
   {"k":"pictures","n":"2ND DECK CASEMATE, ADDITIONAL DECK PROTECTION, 3 DEC. 1925 (blueprint, battleship Texas)","a":"US Navy (Thompson), via Wikimedia Commons","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:2ND_DECK_CASEMATE","r":5},
   {"k":"pictures","n":"\"8-Foot High Speed Tunnel (HST)\" (LRC-1957-B701_P-00959), 1957","a":"NASA Langley Research Center","l":"NASA media, public domain","u":"https://images-assets.nasa.gov/image/LRC-1957-B701_P-00959/LRC-1957-B701_P-00959~large.jpg","r":5},
@@ -309,6 +308,9 @@ export const CREDIT_ROWS: readonly CreditRow[] = [
   {"k":"pictures","n":"corkscrew-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/210719","r":23},
   {"k":"pictures","n":"corner-bedford.webp","a":"The Bedford Master (French, Paris, active c. 1405–30)","l":"CC0 1.0","u":"https://clevelandart.org/art/1951.120.66.b","r":10},
   {"k":"pictures","n":"cow.webp","a":"Japan","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/47261","r":33},
+];
+
+const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"cowamulet.webp","a":"Egyptian","l":"CC0 1.0","u":"https://www.artic.edu/artworks/633","r":29},
   {"k":"pictures","n":"cowcalf-*.webp","a":"India","l":"CC0 1.0","u":"https://www.artic.edu/artworks/153244","r":29},
   {"k":"pictures","n":"crab-herschel-*.webp","a":"ESA/Herschel/PACS/MESS Key Programme Supernova Remnant Team; NASA, ESA and Allison Loll/Jeff…","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA17563","r":41},
@@ -609,6 +611,9 @@ export const CREDIT_ROWS: readonly CreditRow[] = [
   {"k":"pictures","n":"lunardi-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2002717338/","r":39},
   {"k":"pictures","n":"luster-*.webp","a":"South German","l":"CC0 1.0","u":"https://www.artic.edu/artworks/145931","r":38},
   {"k":"pictures","n":"lute-*.webp","a":"Wendelin Tieffenbrucker","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/503357","r":38},
+];
+
+const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"m87-*.webp","a":"NASA/JPL-Caltech/IPAC/Event Horizon Telescope Collaboration","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA23122","r":34},
   {"k":"pictures","n":"macworld-2005-*.webp","a":"mylerdude","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Stevejobs_Macworld2005.jpg","r":9},
   {"k":"pictures","n":"maffet-*.webp","a":"Southern and Northern Cheyenne","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/310365","r":40},
@@ -909,6 +914,9 @@ export const CREDIT_ROWS: readonly CreditRow[] = [
   {"k":"pictures","n":"radish-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/456314","r":36},
   {"k":"pictures","n":"radish-*.webp","a":"Utagawa Hiroshige 歌川 広重","l":"CC0 1.0","u":"https://www.artic.edu/artworks/56206","r":35},
   {"k":"pictures","n":"ramelli-bookwheel-*.webp","a":"Agostino Ramelli","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Le_diverse_et_artificiose_machine_del_Capitano_Agostino_Ramelli_Figure_CLXXXVIII.jpg","r":49},
+];
+
+const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"ramelli-title-*.webp","a":"Agostino Ramelli","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Ramelli","r":49},
   {"k":"pictures","n":"rebar-a-*.webp","a":"Dimitrios Savva (photography), Jarod Guest (processing)","l":"CC0 1.0","u":"https://polyhaven.com/a/industrial_workshop_foundry","r":16},
   {"k":"pictures","n":"rebar-b-*.webp","a":"Poly Haven contributors","l":"CC0 1.0","u":"https://polyhaven.com/a/castle_zavelstein_cellar","r":16},
@@ -1209,6 +1217,9 @@ export const CREDIT_ROWS: readonly CreditRow[] = [
   {"k":"fonts","n":"PP Neue Montreal","a":"Pangram Pangram Foundry, the free-to-try files, supplied by the owner","l":"Pangram Pangram's own terms: free to try for…","r":0},
   {"k":"fonts","n":"PT Serif","a":"@fontsource/pt-serif","l":"OFL 1.1","u":"https://fontsource.org/fonts/pt-serif","r":0},
   {"k":"fonts","n":"Public Sans (variable wght, upright and italic)","a":"Fontsource @fontsource-variable/public-sans, by the USWDS team","l":"OFL 1.1","u":"https://fontsource.org/fonts/public-sans","r":4},
+];
+
+const ROWS_4: readonly CreditRow[] = [
   {"k":"fonts","n":"Rampart One","a":"@fontsource/rampart-one","l":"OFL 1.1","u":"https://fontsource.org/fonts/rampart-one","r":0},
   {"k":"fonts","n":"rcb-latin.woff2","a":"Radio Canada Big, @fontsource-variable/radio-canada-big 5.3.1","l":"OFL 1.1","u":"https://fontsource.org/fonts/radio-canada-big","r":7},
   {"k":"fonts","n":"Reenie Beanie (James Grieshaber)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/reeniebeanie","r":5},
@@ -1267,3 +1278,6 @@ export const CREDIT_ROWS: readonly CreditRow[] = [
   {"k":"data","n":"Wikidata","a":"","l":"CC0 1.0","r":4},
   {"k":"data","n":"World coastlines, 1:110m land","a":"Natural Earth, through the world-atlas@2.0.2 TopoJSON package","l":"Natural Earth: public domain","r":44},
 ];
+
+/** One row per third-party work: kind, name, author, licence, licence page, source page, record. */
+export const CREDIT_ROWS: readonly CreditRow[] = [...ROWS_0, ...ROWS_1, ...ROWS_2, ...ROWS_3, ...ROWS_4];
