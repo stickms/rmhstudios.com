@@ -280,6 +280,7 @@
   "rr-find-exact": "Search these exact words",
   "rr-find-exact-on": "The words exactly as typed.",
   "rr-find-filters-on": "Filters ({{n}})",
+  "rr-find-k-coauthor": "Co-author",
   "rr-find-k-head": "Lab head",
   "rr-find-k-institution": "Institution",
   "rr-find-k-oa": "Access",

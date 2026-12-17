@@ -17,8 +17,11 @@ export type FindIntent = 'lab' | 'person' | 'institution' | 'papers';
 /** The document types a reader can ask for. 'review' is filtered only where OpenAlex answers (see `filters.type`). */
 export type FindType = 'article' | 'review' | 'preprint' | 'book' | 'dataset' | 'software';
 
-/** The filters a reading can set, by the name the page removes them with (`drop=`). */
-export type FilterKey = 'institution' | 'person' | 'venue' | 'field' | 'years' | 'type' | 'oa' | 'sort';
+/**
+ * The filters a reading can set, by the name the page removes them with (`drop=`). 'coauthor' is a second person the
+ * words name beside a lab's head ("mahmoud johns hopkins kachibatola lab").
+ */
+export type FilterKey = 'institution' | 'person' | 'coauthor' | 'venue' | 'field' | 'years' | 'type' | 'oa' | 'sort';
 
 /** The interpretation: the reader's words sorted into slots, before any index lookup. */
 export interface FindReading {
@@ -91,7 +94,8 @@ export interface Understood {
   value: string;
   /** The index's id (`I…`, `A…`, `S…`) or the field id, when there is one. */
   id: string | null;
-  role?: 'head' | 'author';
+  /** 'coauthor': the second person of a lab question; the papers are those written with the head. */
+  role?: 'head' | 'author' | 'coauthor';
   from: 'query' | 'param';
 }
 
@@ -118,6 +122,8 @@ export interface AppliedFilters {
   q: string;
   institution: InstitutionRef | null;
   author: { id: string; name: string } | null;
+  /** A second researcher every paper is also by. Absent or null when the question names one person or none. */
+  coauthor?: { id: string; name: string } | null;
   venue: { id: string; name: string } | null;
   field: FieldRef | null;
   from: number | null;

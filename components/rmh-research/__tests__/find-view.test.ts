@@ -110,6 +110,33 @@ describe('how the question was read', () => {
     expect(view.reread).toBeNull();
   });
 
+  it('removes a second person on its own: through drop when the words named it, from the address when the reader picked it', () => {
+    const KNOTT = 'A8000000001';
+    const both = (from: 'query' | 'param') =>
+      answer({
+        mode: 'index',
+        understood: [
+          { kind: 'person', status: 'applied', text: 'doudna', value: 'Jennifer A. Doudna', id: DOUDNA, role: 'head', from: 'query' },
+          { kind: 'person', status: 'applied', text: 'knott', value: 'Gavin J. Knott', id: KNOTT, role: 'coauthor', from },
+        ],
+        filters: { author: { id: DOUDNA, name: 'Jennifer A. Doudna' }, coauthor: { id: KNOTT, name: 'Gavin J. Knott' }, source: 'openalex', inferred: from === 'query' ? ['person', 'coauthor'] : ['person'] },
+      });
+    const read = readView({ q: 'knott berkeley doudna lab' }, both('query'));
+    expect(read.items.map((i) => [i.role, i.remove])).toEqual([
+      ['head', { q: 'knott berkeley doudna lab', drop: 'person' }],
+      ['coauthor', { q: 'knott berkeley doudna lab', drop: 'coauthor' }],
+    ]);
+    expect(filterView({ q: 'knott berkeley doudna lab' }, both('query')).groups.find((g) => g.key === 'author')?.options.map((o) => [o.id, o.search])).toEqual([
+      [DOUDNA, { q: 'knott berkeley doudna lab', drop: 'person' }],
+      [KNOTT, { q: 'knott berkeley doudna lab', drop: 'coauthor' }],
+    ]);
+    // Picked by the reader: it is the address's author, and removing it leaves the head the words named.
+    const s = { q: 'knott berkeley doudna lab', author: KNOTT };
+    expect(readView(s, both('param')).items[1]!.remove).toEqual({ q: 'knott berkeley doudna lab' });
+    expect(filterView(s, both('param')).groups.find((g) => g.key === 'author')?.options[1]!.search).toEqual({ q: 'knott berkeley doudna lab' });
+    expect(parseResearchSearch({ q: 'x', drop: 'coauthor,person' }).drop).toBe('person,coauthor');
+  });
+
   it('offers the institution it recognised and says the person is not in the index, applying neither', () => {
     const view = readView(
       { q: 'johns hopkins kachibatola lab' },

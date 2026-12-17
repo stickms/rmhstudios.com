@@ -25,6 +25,8 @@ import type { ResearcherSummary, WorkSort, YearCount } from '@/lib/rmh-research/
 const PARAMS: Record<FilterKey, readonly (keyof ResearchSearch)[]> = {
   institution: ['institution'],
   person: ['author'],
+  // Only ever set by the reading, so it has no parameter of its own: it is removed by `drop`.
+  coauthor: [],
   venue: ['venue'],
   field: ['field'],
   years: ['from', 'to'],
@@ -102,7 +104,7 @@ export interface ReadItem {
   value: string;
   /** The reader's words for it, when they differ from `value`. */
   text: string | null;
-  role: 'head' | 'author' | null;
+  role: 'head' | 'author' | 'coauthor' | null;
   /** `years` only: the range the value says. */
   years: { from: number | null; to: number | null } | null;
   /** One press applies it (a recognised or suggested entity). */
@@ -185,7 +187,10 @@ export function readView(s: ResearchSearch, find: FindResponse): ReadView {
   const inferred = find.filters.inferred;
   const left = [...find.unmatched];
   const items: ReadItem[] = find.understood.map((u, i) => {
-    const filter = FILTER_OF[u.kind];
+    // A second person the reading applied is its own filter. One the reader picked is the address's `author`, and
+    // taking it out must not also drop the head the reading set.
+    const picked = u.role === 'coauthor' && u.from === 'param';
+    const filter = u.role === 'coauthor' && !picked ? 'coauthor' : FILTER_OF[u.kind];
     const at = left.findIndex((x) => x.kind === u.kind && (sameWords(x.text, u.text) || sameWords(x.text, u.value)));
     const un = at >= 0 && (u.status === 'ambiguous' || u.status === 'unmatched') ? left.splice(at, 1)[0] : undefined;
     const entity = u.status === 'recognised' ? entityPatch(u.kind, u.id) : null;
@@ -198,7 +203,7 @@ export function readView(s: ResearchSearch, find: FindResponse): ReadView {
       role: u.role ?? null,
       years: u.kind === 'years' ? yearsOf(u.value) : null,
       apply: entity ? setFilter(s, entity.key, entity.patch) : null,
-      remove: u.status === 'applied' && filter ? removeFilter(s, filter, inferred) : null,
+      remove: u.status === 'applied' && filter ? removeFilter(s, filter, picked ? [] : inferred) : null,
       reason: un?.reason ?? (u.status === 'unmatched' ? 'none' : u.status === 'ambiguous' ? 'several' : null),
       choices: un ? choicesOf(s, un) : [],
     };
@@ -403,7 +408,12 @@ export function filterView(s: ResearchSearch, find: FindResponse): FilterView {
   if (places.length) groups.push({ key: 'institution', scope: fc.institutions.values.length ? fc.institutions.scope : null, options: places });
 
   if (f.author) {
-    groups.push({ key: 'author', scope: null, options: [{ id: f.author.id, name: f.author.name, count: null, on: true, search: removeFilter(s, 'person', inferred) }] });
+    const options: FacetOption[] = [{ id: f.author.id, name: f.author.name, count: null, on: true, search: removeFilter(s, 'person', inferred) }];
+    if (f.coauthor) {
+      const read = inferred.includes('coauthor');
+      options.push({ id: f.coauthor.id, name: f.coauthor.name, count: null, on: true, search: read ? removeFilter(s, 'coauthor', inferred) : removeFilter(s, 'person', []) });
+    }
+    groups.push({ key: 'author', scope: null, options });
   }
   if (f.venue) {
     groups.push({ key: 'venue', scope: null, options: [{ id: f.venue.id, name: f.venue.name, count: null, on: true, search: removeFilter(s, 'venue', inferred) }] });

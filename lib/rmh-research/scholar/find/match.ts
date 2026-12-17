@@ -102,7 +102,7 @@ export type PersonPick =
 
 /** A lone match, or one with five times the papers of the next (and at least twenty), is the person meant. */
 const LEAD = 5;
-const LEAD_MIN_WORKS = 20;
+export const LEAD_MIN_WORKS = 20;
 
 /**
  * Choose among the index's hits for a name. One match is the person. Several are the person only when one of them

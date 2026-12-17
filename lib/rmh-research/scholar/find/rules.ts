@@ -9,7 +9,11 @@
  *   - a document type ("reviews", "preprints", "datasets", "books");
  *   - a field, only when cued ("in neuroscience", "in the field of chemistry");
  *   - a venue, only when cued ("published in Nature", "in the journal Cell");
- *   - a lab ("Doudna lab", "Jennifer Doudna's lab", "johns hopkins kachibatola lab", "lab of Jennifer Doudna");
+ *   - a lab ("Doudna lab", "Jennifer Doudna's lab", "johns hopkins kachibatola lab", "lab of Jennifer Doudna",
+ *     "sabatini group mit", "zhang lab broad institute"): "lab", "labs", "laboratory", and "group" or "team" where a
+ *     name could stand before it or "of <name>" follows. A bare "group" or "team" is a weak cue: "symmetry group" is
+ *     not somebody's group, and only the index can tell;
+ *   - a person after a title ("Dr. Mahmoud", "Prof Hinton", "PI Smith");
  *   - a person or an institution, only when cued ("by Jennifer Doudna", "at Stanford", "from MIT").
  *
  * Names are never judged here: a cue only says where a name would be. `resolve.server.ts` asks the index whether the
@@ -37,6 +41,13 @@ export interface Cue {
   strong: boolean;
 }
 
+/** One word of the query, without its possessive, and where it stands. */
+export interface Word {
+  text: string;
+  start: number;
+  end: number;
+}
+
 export interface RuleReading {
   /** Search syntax or quotes: nothing is interpreted. */
   literal: boolean;
@@ -46,10 +57,17 @@ export interface RuleReading {
   type: FindType | null;
   field: number | null;
   venue: Cue | null;
-  /** The words before "lab", in order: an institution, then the head's name, in a split the index has to settle. */
-  lab: { before: string[] } | null;
-  /** "lab of X", "by X": a person. `head` when the cue was a lab. */
-  person: (Cue & { head: boolean }) | null;
+  /**
+   * The words before the lab word, in order: an institution, then the head's name, in a split the index has to
+   * settle (a name before the institution is another person). `after`: the unclaimed words that follow, where an
+   * institution may stand ("zhang lab broad institute"). `weak`: the lab word was a bare "group" or "team".
+   */
+  lab: { before: string[]; after: Word[]; weak: boolean } | null;
+  /**
+   * "lab of X", "by X", "Dr. X": a person. `head` when the cue was a lab. `words`, for a lab and a title: the run of
+   * words the name begins, which may go on into an institution and a topic ("prof hinton toronto deep learning").
+   */
+  person: (Cue & { head: boolean; words?: Word[] }) | null;
   institution: Cue | null;
   spans: Span[];
   /** How many words the query has. */
@@ -124,7 +142,7 @@ const FIELD_RE = new RegExp(
 );
 
 /** Words that end a name: the next cue, or a word no name holds. */
-const NAME_STOP = new Set(['at', 'from', 'by', 'in', 'on', 'about', 'for', 'with', 'since', 'after', 'before', 'until', 'published', 'who', 'that', 'and', 'or', 'lab', 'labs', 'laboratory', 'group']);
+const NAME_STOP = new Set(['at', 'from', 'by', 'in', 'on', 'about', 'for', 'with', 'since', 'after', 'before', 'until', 'published', 'who', 'that', 'and', 'or', 'lab', 'labs', 'laboratory', 'group', 'team']);
 /** An institution's name may hold "and", "of", "in", "for" (Texas A and M, Institute for Advanced Study). */
 const INSTITUTION_STOP = new Set(['at', 'from', 'by', 'on', 'about', 'with', 'since', 'after', 'before', 'until', 'published', 'who', 'that', 'lab', 'labs']);
 /** Words before "lab" that make it a thing and not somebody's group: "wet lab", "national laboratory", "lab on a chip". */
@@ -135,6 +153,36 @@ const NOT_A_LAB = new Set([
   'medical', 'diagnostic', 'reference', 'central', 'core', 'animal', 'mobile', 'space', 'design', 'data', 'cloud', 'skills',
   'anatomy', 'simulation', 'cath', 'digital', 'online', 'university', 'college', 'government', 'industrial', 'private',
 ]);
+/**
+ * Words before a bare "group" or "team" that make it a thing: "control group", "focus group", "age group", "lie
+ * group", "care team". With `NOT_A_LAB`, the words no head of a group is looked up under.
+ */
+const NOT_A_GROUP = new Set([
+  'focus', 'control', 'age', 'working', 'study', 'support', 'ethnic', 'peer', 'treatment', 'placebo', 'intervention',
+  'comparison', 'blood', 'social', 'small', 'large', 'minority', 'interest', 'task', 'risk', 'income', 'food', 'functional',
+  'lie', 'symmetry', 'point', 'galois', 'abelian', 'finite', 'permutation', 'patient', 'experimental', 'expert', 'advisory',
+  'cross', 'inter', 'multi', 'renormalization', 'quantum', 'braid', 'fundamental', 'homotopy', 'mapping', 'class', 'galaxy',
+  'local', 'carbonyl', 'hydroxyl', 'methyl', 'amino', 'protecting', 'leaving', 'reading', 'discussion', 'self', 'help', 'mixed',
+  'same', 'each', 'between', 'within', 'per', 'this', 'that', 'one', 'two', 'high', 'low', 'big', 'new', 'old', 'sports', 'care',
+  'health', 'project', 'surgical', 'nursing', 'multidisciplinary', 'interdisciplinary', 'agile', 'software', 'football',
+  'soccer', 'basketball', 'dream', 'red', 'blue', 'trauma', 'response', 'leadership', 'management', 'top', 'work', 'product',
+  'stroke', 'emergency', 'rapid', 'cancer', 'tumor', 'tumour', 'cohort', 'case', 'reference', 'vulnerable', 'target', 'parent',
+  'student', 'user', 'space', 'ad', 'hoc',
+]);
+/** Words after "group" or "team" that make it a topic: "group theory", "group therapy", "team science". */
+const GROUP_TOPIC = new Set([
+  'theory', 'theories', 'theoretic', 'theoretical', 'therapy', 'dynamics', 'work', 'science', 'sport', 'sports', 'based',
+  'learning', 'selection', 'decision', 'decisions', 'discussion', 'size', 'velocity', 'delay', 'testing', 'lasso', 'performance',
+  'building', 'teaching', 'cohesion', 'identity', 'membership', 'differences', 'comparison', 'analysis', 'interview',
+  'interviews', 'study', 'sequential', 'action', 'actions', 'representation', 'representations', 'structure', 'level', 'norms',
+  'behavior', 'behaviour', 'processes', 'polarization', 'conflict', 'communication', 'composition', 'effectiveness', 'sparsity',
+  'convolution', 'normalization', 'fairness', 'members', 'leader', 'leaders', 'training', 'care', 'meeting', 'meetings',
+  'members', 'a', 'b', 'c', 'i', 'ii', 'iii', 'iv', 'v', 'ib', '1', '2', '3',
+]);
+/** A bare "group" or "team" is only read as a lab in a question this short. */
+const WEAK_LAB_MAX_WORDS = 6;
+/** Titles that say the next word is a person's name. "professor" may be the topic ("professor burnout"), so it is weak. */
+const TITLES: Record<string, boolean> = { dr: true, prof: true, pi: true, professor: false };
 const EDGE_WORDS = new Set(['on', 'about', 'of', 'in', 'for', 'and', 'from', 'at', 'by', 'with', 'that', 'are', 'is', 'regarding', 'concerning', 'the', 'a', 'an', 'to']);
 
 function tokensOf(q: string): Token[] {
@@ -153,6 +201,23 @@ function countOf(raw: string): number | null {
 
 /** A name without its possessive: "Doudna's" is "Doudna". */
 const bare = (t: string) => t.replace(/['’]s$/iu, '');
+
+/** Whether a token is a title: "Dr", "Prof", "Professor" in any case but "DR" (an abbreviation), and "PI" only in capitals. */
+function isTitle(t: Token | undefined): t is Token {
+  if (!t || !(t.lower in TITLES)) return false;
+  if (t.lower === 'pi') return t.text === 'PI';
+  return t.text !== 'DR';
+}
+
+/**
+ * The words of a question that could hold names: every word outside `spans`, in order. Read by the entity pass
+ * (`entities.server.ts`).
+ */
+export function wordsOutside(q: string, spans: readonly Span[]): Word[] {
+  return tokensOf(q)
+    .filter((t) => !spans.some((s) => t.start < s.end && t.end > s.start))
+    .map((t) => ({ text: bare(t.text), start: t.start, end: t.end }));
+}
 
 /**
  * Read the query by rule. `now` gives "last five years" its end. Offsets in `spans` are into `q` exactly as passed.
@@ -269,41 +334,81 @@ export function parseRules(q: string, now: Date = new Date()): RuleReading {
   }
 
   // ── a lab ────────────────────────────────────────────────────────────────
+  const wordOf = (t: Token): Word => ({ text: bare(t.text), start: t.start, end: t.end });
+  const possessive = (t: Token | undefined) => !!t && /['’]s$/iu.test(t.text);
+  let labWeak = false;
   const labAt = tokens.findIndex((t, i) => {
     if (!free(t)) return false;
     if (t.lower === 'lab' || t.lower === 'labs' || t.lower === 'laboratory') return true;
-    // "group" is a lab only as "research group" or after a possessive ("Doudna's group").
+    if (t.lower !== 'group' && t.lower !== 'team') return false;
     const prev = tokens[i - 1];
-    return (t.lower === 'group' || t.lower === 'team') && !!prev && (prev.lower === 'research' || /['’]s$/iu.test(q.slice(prev.start, t.start).trim()));
+    const next = tokens[i + 1];
+    // "research group" and "Doudna's group" are somebody's.
+    if (prev && (prev.lower === 'research' || possessive(prev))) return true;
+    if (next && GROUP_TOPIC.has(next.lower)) return false;
+    // "group of X", "team led by X": a name follows, if the index knows one.
+    if (next && (next.lower === 'of' || (['led', 'run', 'headed'].includes(next.lower) && tokens[i + 2]?.lower === 'by'))) {
+      labWeak = true;
+      return true;
+    }
+    // "sabatini group", "stanford bao group": only in a short question, after a word that is not a kind of group.
+    if (!prev || !free(prev) || tokens.length > WEAK_LAB_MAX_WORDS) return false;
+    if (NOT_A_LAB.has(prev.lower) || NOT_A_GROUP.has(prev.lower) || NAME_STOP.has(prev.lower) || /\d/.test(prev.lower)) return false;
+    labWeak = true;
+    return true;
   });
+  let labEnd = -1;
   if (labAt >= 0) {
     const labToken = tokens[labAt] as Token;
     const next = tokens[labAt + 1];
     const afterNext = tokens[labAt + 2];
     const ofForm = !!next && (next.lower === 'of' || (['led', 'run', 'headed'].includes(next.lower) && afterNext?.lower === 'by'));
     if (ofForm && next) {
-      const from = labAt + (next.lower === 'of' ? 2 : 3);
+      let from = labAt + (next.lower === 'of' ? 2 : 3);
+      // "lab of Dr. Jennifer Doudna": the title is not part of the name.
+      if (isTitle(tokens[from])) from++;
       const name = nameAfter(from, 4, NAME_STOP);
       const last = name[name.length - 1];
-      // "the lab of": the article goes with it.
-      const article = tokens[labAt - 1];
-      const lead = article && article.lower === 'the' && free(article) ? article : labToken;
-      if (last && claim(lead.start, last.end, 'lab')) reading.person = { text: textOf(name), strong: true, head: true };
+      // "the lab of", "the research group of": the words before go with it.
+      const research = tokens[labAt - 1]?.lower === 'research' && free(tokens[labAt - 1]) ? labAt - 1 : labAt;
+      const article = tokens[research - 1];
+      const lead = article && article.lower === 'the' && free(article) ? article : (tokens[research] as Token);
+      if (last && claim(lead.start, last.end, 'lab')) reading.person = { text: textOf(name), strong: !labWeak, head: true, words: name.map(wordOf) };
     } else {
       let i = labAt - 1;
       // "Doudna research lab": the word between is not part of the name.
       if (tokens[i]?.lower === 'research' && i >= 1) i--;
       const before: Token[] = [];
+      let first: Token | undefined;
       for (; i >= 0 && before.length < 6; i--) {
         const t = tokens[i];
         if (!free(t) || NAME_STOP.has(t.lower) || /^\d+$/.test(t.lower)) break;
+        // "Dr. Doudna lab": the title ends the name and goes with the span.
+        if (isTitle(t) && before.length) {
+          first = t;
+          break;
+        }
         before.unshift(t);
       }
       while (before[0] && before[0].lower === 'the') before.shift();
       const head = before[before.length - 1];
-      const first = before[0];
+      first ??= before[0];
       if (head && first && !NOT_A_LAB.has(bare(head.lower)) && claim(first.start, labToken.end, 'lab')) {
-        reading.lab = { before: before.map((t) => bare(t.text)) };
+        reading.lab = { before: before.map((t) => bare(t.text)), after: [], weak: labWeak };
+        labEnd = labAt;
+      }
+    }
+  }
+
+  // ── a person after a title ───────────────────────────────────────────────
+  if (!reading.lab && !reading.person) {
+    const at = tokens.findIndex((t, i) => isTitle(t) && free(t) && free(tokens[i + 1]));
+    const title = tokens[at];
+    if (title) {
+      const name = nameAfter(at + 1, 4, NAME_STOP);
+      const last = name[name.length - 1];
+      if (last && claim(title.start, last.end, 'person')) {
+        reading.person = { text: textOf(name), strong: TITLES[title.lower] === true, head: false, words: name.map(wordOf) };
       }
     }
   }
@@ -344,6 +449,9 @@ export function parseRules(q: string, now: Date = new Date()): RuleReading {
     if (['papers', 'publications', 'articles'].includes(t.lower)) claim(t.start, t.end, 'noise');
   }
 
+  // The words after a lab that nothing else claimed: an institution may stand there ("the church lab harvard").
+  if (reading.lab && !reading.institution) reading.lab.after = nameAfter(labEnd + 1, 4, INSTITUTION_STOP).map(wordOf);
+
   reading.spans.sort((a, b) => a.start - b.start);
   return reading;
 }
@@ -377,7 +485,8 @@ export function normalQuery(q: string): string {
 }
 
 /**
- * The ways the words before "lab" can split into an institution and a head, most likely first: the longest
+ * The plain ways the words before "lab" can split into an institution and a head, most likely first (the resolver
+ * also tries an institution with another person's name before it): the longest
  * institution with a one-word name, then shorter institutions with longer names, then no institution at all, where
  * the words before the name are `rest` and return to the topic. At most three words are a person's name.
  */

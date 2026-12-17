@@ -47,6 +47,7 @@ function useKindLabel(): (it: ReadItem) => string {
       case 'institution':
         return t('rr-find-k-institution', { defaultValue: 'Institution' });
       case 'person':
+        if (it.role === 'coauthor') return t('rr-find-k-coauthor', { defaultValue: 'Co-author' });
         return it.role === 'head' ? t('rr-find-k-head', { defaultValue: 'Lab head' }) : t('rr-find-k-person', { defaultValue: 'Researcher' });
       case 'venue':
         return t('rr-find-k-venue', { defaultValue: 'Journal' });

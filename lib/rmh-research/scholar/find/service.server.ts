@@ -6,7 +6,10 @@
  *  1. An identifier (DOI, PMID, arXiv id, OpenAlex id, ORCID), `kind=authors` and search syntax go to the present
  *     search untouched. No model, no lookup.
  *  2. The rules read the query (`rules.ts`), and the names they cued are looked up with free autocompletes
- *     (`resolve.server.ts`). When that confirms a name, the reading is settled and the model is never asked.
+ *     (`resolve.server.ts`). A short question nobody cued is tried as a person and an institution in any order
+ *     (`entities.server.ts`): this is what reads "mahmoud johns hopkins" with no model configured. At most
+ *     `MAX_LOOKUPS` lookups for one question. When that confirms a name, the reading is settled and the model is
+ *     never asked.
  *  3. Otherwise, for a query of three words or more on its first pass, the model is asked to sort the words
  *     (`model.server.ts`), while the search the rules would run is already under way. If the model names entities and
  *     the index confirms every one, its reading replaces the rules'; if not, the rules' search is the answer.
@@ -164,6 +167,8 @@ const OA_TYPE: Record<FindType, string | null> = {
 export function scopeFilter(s: Scope): string {
   const parts: string[] = [];
   if (s.resolved.person) parts.push(`author.id:${s.resolved.person.id}`);
+  // A second `author.id` is an AND: the papers both wrote.
+  if (s.resolved.also) parts.push(`author.id:${s.resolved.also.id}`);
   if (s.institution) parts.push(`authorships.institutions.lineage:${s.institution.id}`);
   if (s.resolved.venue) parts.push(`primary_location.source.id:${s.resolved.venue.id}`);
   if (s.from && s.to) parts.push(`publication_year:${s.from}-${s.to}`);
@@ -393,8 +398,9 @@ function modelEligible(input: FindInput, rules: RuleReading, settled: Resolved):
   if ((input.pass ?? 0) > 0 || (input.page ?? 1) > 1) return false;
   if (input.institution || input.author || input.venue) return false;
   if (settled.found) return false;
-  // A lab's words were already split against the index: the model has no other names to offer for them.
-  if (rules.lab || rules.person?.head) return false;
+  // A lab's words were already split against the index: the model has no other names to offer for them. A bare
+  // "group" or "team" that named nobody was not a lab.
+  if ((rules.lab && !rules.lab.weak) || (rules.person?.head && rules.person.strong)) return false;
   if (rules.words < MODEL_MIN_WORDS || input.q.length > MODEL_MAX_CHARS) return false;
   return settled.topic.split(/\s+/).filter(Boolean).length >= 2;
 }
@@ -517,6 +523,9 @@ export async function find(input: FindInput, ctx: FindContext): Promise<FindResu
     if (institution) note('institution', 'institution', institution.name, institution.id, institution.text, 'applied', institution.from);
     if (resolved.person) understood.push({ kind: 'person', status: 'applied', text: resolved.person.text, value: head?.name ?? resolved.person.name, id: resolved.person.id, role: resolved.person.role, from: resolved.person.from });
     if (resolved.person && resolved.person.from !== 'param') inferred.push('person');
+    const also = resolved.also;
+    if (also) understood.push({ kind: 'person', status: 'applied', text: also.text, value: also.name, id: also.id, role: 'coauthor', from: also.from });
+    if (also && also.from !== 'param') inferred.push('coauthor');
     if (resolved.venue) note('venue', 'venue', resolved.venue.name, resolved.venue.id, resolved.venue.text, 'applied', resolved.venue.from);
     const fieldRef = fieldById(scope.field);
     if (fieldRef) note('field', 'field', fieldRef.name, String(fieldRef.id), null, 'applied', input.field ? 'param' : 'query');
@@ -530,6 +539,7 @@ export async function find(input: FindInput, ctx: FindContext): Promise<FindResu
       q: resolved.topic,
       institution: institution?.ref ?? null,
       author: resolved.person ? { id: resolved.person.id, name: head?.name ?? resolved.person.name } : null,
+      ...(also ? { coauthor: { id: also.id, name: also.name } } : {}),
       venue: resolved.venue ? { id: resolved.venue.id, name: resolved.venue.name } : null,
       field: fieldRef ? { id: fieldRef.id, name: fieldRef.name } : null,
       from: scope.from,

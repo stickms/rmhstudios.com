@@ -36,7 +36,7 @@ export const searchQuery = z.object({
   field: fieldId.optional(),
 });
 
-const FILTER_KEY = '(?:institution|person|venue|field|years|type|oa|sort)';
+const FILTER_KEY = '(?:institution|person|coauthor|venue|field|years|type|oa|sort)';
 
 /**
  * The understood search (`/api/research/find`): every parameter of a search, with the same meaning, plus the

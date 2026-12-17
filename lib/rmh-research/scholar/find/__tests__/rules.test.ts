@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { institutionMatch, pickInstitution, pickPerson, personMatch, spelledLike, spellingProbes } from '../match';
-import { labSplits, parseRules, topicOf, type SpanKind } from '../rules';
+import { labSplits, parseRules, topicOf, wordsOutside, type SpanKind } from '../rules';
 
 const NOW = new Date('2026-12-17T00:00:00Z');
 const read = (q: string) => {
@@ -66,11 +66,83 @@ describe('parseRules: constraints', () => {
 
 describe('parseRules: names are cued, never judged', () => {
   it('finds the words before "lab"', () => {
-    expect(read('johns hopkins kachibatola lab').lab).toEqual({ before: ['johns', 'hopkins', 'kachibatola'] });
-    expect(read('the Doudna lab').lab).toEqual({ before: ['Doudna'] });
-    expect(read("Jennifer Doudna's lab crispr").lab).toEqual({ before: ['Jennifer', 'Doudna'] });
-    expect(read('doudna research group').lab).toEqual({ before: ['doudna'] });
+    expect(read('johns hopkins kachibatola lab').lab).toEqual({ before: ['johns', 'hopkins', 'kachibatola'], after: [], weak: false });
+    expect(read('the Doudna lab').lab).toMatchObject({ before: ['Doudna'] });
+    expect(read("Jennifer Doudna's lab crispr").lab).toMatchObject({ before: ['Jennifer', 'Doudna'] });
+    expect(read('doudna research group').lab).toMatchObject({ before: ['doudna'], weak: false });
     expect(read('lab of Jennifer Doudna')).toMatchObject({ lab: null, person: { text: 'Jennifer Doudna', strong: true, head: true } });
+    expect(read('doudna lab').lab).toMatchObject({ before: ['doudna'], weak: false });
+    expect(read('mahmoud lab').lab).toMatchObject({ before: ['mahmoud'], weak: false });
+  });
+
+  it('reads "laboratory", "lab.", "group" and "team" as a lab where a name could stand', () => {
+    expect(read('doudna laboratory').lab).toMatchObject({ before: ['doudna'], weak: false });
+    expect(read('doudna lab. berkeley').lab).toMatchObject({ before: ['doudna'], weak: false });
+    expect(read("Doudna's team").lab).toMatchObject({ before: ['Doudna'], weak: false });
+    // A bare "group" or "team" is weak: the index says whether the word before it is anybody.
+    expect(read('sabatini group mit').lab).toMatchObject({ before: ['sabatini'], weak: true });
+    expect(read('stanford bao group').lab).toMatchObject({ before: ['stanford', 'bao'], weak: true });
+    expect(read('bao team').lab).toMatchObject({ before: ['bao'], weak: true });
+    expect(read('the research group of jennifer doudna')).toMatchObject({ lab: null, person: { text: 'jennifer doudna', strong: true, head: true }, topic: '' });
+    expect(read('group of jennifer doudna')).toMatchObject({ lab: null, person: { text: 'jennifer doudna', strong: false, head: true } });
+    expect(read('team led by feng zhang')).toMatchObject({ person: { text: 'feng zhang', strong: false, head: true } });
+  });
+
+  it('does not read a lab into a kind of group or team', () => {
+    const topics = [
+      'group theory', 'focus group', 'focus group interviews', 'control group', 'age group', 'age group differences in memory', 'team science',
+      'lie group', 'symmetry group', 'small group learning', 'working group report', 'care team', 'group therapy outcomes', 'team building',
+      'group a streptococcus', 'placebo group', 'the group', 'group',
+    ];
+    for (const q of topics) {
+      const r = read(q);
+      expect(r.lab, q).toBeNull();
+      expect(r.person, q).toBeNull();
+      expect(r.topic, q).toBe(q);
+    }
+    // More words than a name, a place and "group": a sentence, not a lab.
+    expect(read('how does the sabatini group study mtor signalling').lab).toBeNull();
+  });
+
+  it('keeps the words after a lab, where an institution may stand', () => {
+    const after = (q: string) => read(q).lab?.after.map((w) => w.text);
+    expect(read('zhang lab broad institute').lab).toMatchObject({ before: ['zhang'] });
+    expect(after('zhang lab broad institute')).toEqual(['broad', 'institute']);
+    expect(after('the church lab harvard')).toEqual(['harvard']);
+    expect(read('the church lab harvard').lab?.before).toEqual(['church']);
+    expect(after('sabatini group mit')).toEqual(['mit']);
+    // They are not claimed: with no institution confirmed they are still the topic.
+    expect(read('doudna lab crispr').topic).toBe('crispr');
+    // A cued institution is the rules' own, so nothing is kept after the lab.
+    expect(read('zhang lab at broad institute')).toMatchObject({ lab: { before: ['zhang'], after: [] }, institution: { text: 'broad institute' } });
+    const q = 'zhang lab broad institute';
+    const w = read(q).lab?.after[0];
+    expect(w && q.slice(w.start, w.end)).toBe('broad');
+  });
+
+  it('reads the name after a title, and leaves a title out of a lab', () => {
+    expect(read('Dr. Mahmoud at Johns Hopkins')).toMatchObject({ person: { text: 'Mahmoud', strong: true, head: false }, institution: { text: 'Johns Hopkins' } });
+    const hinton = read('prof. hinton toronto deep learning');
+    expect(hinton.person).toMatchObject({ text: 'hinton toronto deep learning', strong: true, head: false });
+    expect(hinton.person?.words?.map((w) => w.text)).toEqual(['hinton', 'toronto', 'deep', 'learning']);
+    expect(read('Dr. Fauci NIH').person).toMatchObject({ text: 'Fauci NIH', strong: true });
+    expect(read('Prof Jennifer Doudna').person).toMatchObject({ text: 'Jennifer Doudna', strong: true });
+    expect(read('PI Smith stanford').person).toMatchObject({ text: 'Smith stanford', strong: true });
+    expect(read('professor Hinton').person).toMatchObject({ text: 'Hinton', strong: false });
+    expect(read('Dr. Doudna lab berkeley')).toMatchObject({ lab: { before: ['Doudna'] }, person: null });
+    expect(read('lab of Dr. Jennifer Doudna').person).toMatchObject({ text: 'Jennifer Doudna', head: true });
+    // Not titles: an abbreviation in capitals, and pi the number.
+    expect(read('DR screening').person).toBeNull();
+    expect(read('pi calculus').person).toBeNull();
+  });
+
+  it('reads nothing into names nobody cued: those are for the index', () => {
+    for (const q of ['mahmoud johns hopkins', 'MIT CSAIL', 'hinton toronto']) {
+      const r = read(q);
+      expect(r.spans, q).toEqual([]);
+      expect(wordsOutside(q, r.spans).map((w) => w.text), q).toEqual(q.split(' '));
+    }
+    expect(wordsOutside('find papers hinton toronto', read('find papers hinton toronto').spans).map((w) => w.text)).toEqual(['hinton', 'toronto']);
   });
 
   it('does not read a lab into "wet lab", "national laboratory", "lab on a chip" or "control group"', () => {

@@ -18,10 +18,10 @@ const SOURCES: readonly Exclude<SearchSource, 'all'>[] = ['openalex', 'crossref'
 /** A type the understood search can filter on: every `ResearchType`, and reviews (OpenAlex only). */
 export type ResearchFindType = ResearchType | 'review';
 /** A filter the reading set, by the name the page removes it with (`drop=`). */
-export type ResearchDrop = 'institution' | 'person' | 'venue' | 'field' | 'years' | 'type' | 'oa' | 'sort';
+export type ResearchDrop = 'institution' | 'person' | 'coauthor' | 'venue' | 'field' | 'years' | 'type' | 'oa' | 'sort';
 
 const TYPES: readonly ResearchFindType[] = ['article', 'review', 'preprint', 'book', 'dataset', 'software'];
-const DROPS: readonly ResearchDrop[] = ['institution', 'person', 'venue', 'field', 'years', 'type', 'oa', 'sort'];
+const DROPS: readonly ResearchDrop[] = ['institution', 'person', 'coauthor', 'venue', 'field', 'years', 'type', 'oa', 'sort'];
 
 export interface ResearchSearch {
   q?: string;

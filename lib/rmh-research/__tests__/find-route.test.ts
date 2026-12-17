@@ -41,11 +41,34 @@ const { resetModelBreakerForTests } = await import('@/lib/rmh-research/scholar/f
 const JHU = 'I145311948';
 const UCB = 'I95457486';
 const DOUDNA = 'A5067184382';
+const MIT = 'I63966007';
+const CSAIL = 'I4210114444';
+const TORONTO = 'I185261750';
+const BROAD = 'I107606265';
+const HARVARD = 'I136199984';
+const STANFORD = 'I97018004';
+const NIH = 'I1299303238';
+const BROWN = 'I27804330';
+const HINTON = 'A9000000001';
+const KNOTT = 'A8000000001';
 const oa = (id: string) => `https://openalex.org/${id}`;
-const INSTITUTIONS = [
+const INSTITUTIONS: { id: string; display_name: string; hint: string; works_count: number; aka?: string }[] = [
   { id: oa(JHU), display_name: 'Johns Hopkins University', hint: 'Baltimore, USA', works_count: 461172 },
   { id: oa('I2799853436'), display_name: 'Johns Hopkins Medicine', hint: 'Baltimore, USA', works_count: 59291 },
+  // Named whole by "berkeley", and met first: only the researcher beside the word tells which Berkeley is meant.
+  { id: oa('I134446601'), display_name: 'Berkeley College', hint: 'New York, USA', works_count: 900 },
   { id: oa(UCB), display_name: 'University of California, Berkeley', hint: 'Berkeley, USA', works_count: 400000 },
+  { id: oa(MIT), display_name: 'Massachusetts Institute of Technology', hint: 'Cambridge, USA', works_count: 300000, aka: 'mit' },
+  { id: oa(CSAIL), display_name: 'Computer Science and Artificial Intelligence Laboratory', hint: 'Cambridge, USA', works_count: 20000, aka: 'csail' },
+  { id: oa(TORONTO), display_name: 'University of Toronto', hint: 'Toronto, Canada', works_count: 500000 },
+  { id: oa(BROAD), display_name: 'Broad Institute', hint: 'Cambridge, USA', works_count: 60000 },
+  { id: oa(HARVARD), display_name: 'Harvard University', hint: 'Cambridge, USA', works_count: 900000 },
+  { id: oa(STANFORD), display_name: 'Stanford University', hint: 'Stanford, USA', works_count: 700000 },
+  { id: oa(NIH), display_name: 'National Institutes of Health', hint: 'Bethesda, USA', works_count: 800000, aka: 'nih' },
+  { id: oa(BROWN), display_name: 'Brown University', hint: 'Providence, USA', works_count: 200000 },
+  // Institutions whose whole name is an everyday word of a topic.
+  { id: oa('I4210100001'), display_name: 'School of Architecture', hint: 'Oslo, Norway', works_count: 900 },
+  { id: oa('I4210100002'), display_name: 'Deep Springs College', hint: 'Big Pine, USA', works_count: 40 },
 ];
 const AUTHORS = [
   { id: oa(DOUDNA), display_name: 'Jennifer A. Doudna', hint: 'University of California, Berkeley, USA', works_count: 746, cited_by_count: 134674, at: [UCB] },
@@ -53,6 +76,17 @@ const AUTHORS = [
   { id: oa('A5012706654'), display_name: 'M. Kachi', hint: 'Johns Hopkins University, USA', works_count: 5, cited_by_count: 136, at: [JHU] },
   { id: oa('A7000000001'), display_name: 'Wei Zhang', hint: 'Tsinghua University, China', works_count: 900, cited_by_count: 9000, at: [] },
   { id: oa('A7000000002'), display_name: 'Wei Zhang', hint: 'Peking University, China', works_count: 700, cited_by_count: 7000, at: [] },
+  { id: oa(HINTON), display_name: 'Geoffrey E. Hinton', hint: 'University of Toronto, Canada', works_count: 400, cited_by_count: 800000, at: [TORONTO] },
+  { id: oa('A9000000002'), display_name: 'Feng Zhang', hint: 'Broad Institute, USA', works_count: 500, cited_by_count: 200000, at: [BROAD, MIT] },
+  { id: oa('A9000000003'), display_name: 'George M. Church', hint: 'Harvard University, USA', works_count: 900, cited_by_count: 150000, at: [HARVARD] },
+  { id: oa('A9000000004'), display_name: 'David M. Sabatini', hint: 'Massachusetts Institute of Technology, USA', works_count: 300, cited_by_count: 120000, at: [MIT] },
+  { id: oa('A9000000005'), display_name: 'Zhenan Bao', hint: 'Stanford University, USA', works_count: 800, cited_by_count: 180000, at: [STANFORD] },
+  { id: oa('A9000000006'), display_name: 'Hala Mahmoud', hint: 'Johns Hopkins University, USA', works_count: 120, cited_by_count: 2000, at: [JHU] },
+  { id: oa('A9000000007'), display_name: 'Omar Mahmoud', hint: 'Johns Hopkins University, USA', works_count: 90, cited_by_count: 1500, at: [JHU] },
+  { id: oa('A9000000008'), display_name: 'Anthony S. Fauci', hint: 'National Institutes of Health, USA', works_count: 1300, cited_by_count: 250000, at: [NIH] },
+  { id: oa(KNOTT), display_name: 'Gavin J. Knott', hint: 'University of California, Berkeley, USA', works_count: 60, cited_by_count: 5000, at: [UCB] },
+  // A stray two-paper profile whose name is a word of a topic.
+  { id: oa('A9000000009'), display_name: 'Lin Fat', hint: 'Brown University, USA', works_count: 2, cited_by_count: 1, at: [BROWN] },
 ];
 const byline = (id: string, name: string, inst: string | null) => ({
   author: { id: oa(id), display_name: name, orcid: null },
@@ -80,7 +114,7 @@ const hasWords = (name: string, q: string) => q.toLowerCase().split(/\s+/).every
 function index(path: string, params: Record<string, string | number | undefined>) {
   const q = String(params.q ?? '');
   const filter = String(params.filter ?? '');
-  if (path === '/autocomplete/institutions') return { results: INSTITUTIONS.filter((i) => hasWords(i.display_name, q)) };
+  if (path === '/autocomplete/institutions') return { results: INSTITUTIONS.filter((i) => hasWords(i.display_name, q) || i.aka === q.toLowerCase()) };
   if (path === '/autocomplete/authors') {
     const inst = /affiliations\.institution\.lineage:(I\d+)/.exec(filter)?.[1];
     return { results: AUTHORS.filter((a) => hasWords(a.display_name, q) && (!inst || a.at.includes(inst))) };
@@ -322,5 +356,209 @@ describe('GET /api/research/find: the model', () => {
     for (let i = 0; i < 8; i++) used.push((await call(`q=alpha%20beta%20gamma%20${i}x`, me)).body.model);
     expect(used.filter((u) => u === 'limited')).toHaveLength(2);
     expect(m.aiChat).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe('GET /api/research/find: names, institutions and labs in any order, with no model', () => {
+  const lookups = () => m.oaGet.mock.calls.filter((c) => String(c[0]).startsWith('/autocomplete/')).length;
+  const filterOf = () => String(m.oaGet.mock.calls.find((c) => c[0] === '/works')?.[1].filter ?? '');
+  const read = (body: FindResponse) => body.understood.map((u) => [u.kind, u.status, u.text, u.id, u.role ?? null]);
+
+  it('reads a researcher and an institution nobody cued, in either order', async () => {
+    const first = await call('q=hinton%20toronto');
+    expect(first.body.mode).toBe('index');
+    expect(filterOf()).toBe(`author.id:${HINTON},authorships.institutions.lineage:${TORONTO}`);
+    for (const q of ['hinton toronto', 'toronto hinton', 'geoffrey hinton university of toronto']) {
+      m.oaGet.mockClear();
+      const { body } = await call(`q=${encodeURIComponent(q)}`);
+      expect(body, q).toMatchObject({ mode: 'index', readBy: 'rules', model: 'not-needed', filters: { q: '', institution: { id: TORONTO }, author: { id: HINTON }, inferred: ['institution', 'person'] } });
+      expect(body.reading, q).toMatchObject({ intent: 'person', topic: '' });
+      expect(lookups(), q).toBeLessThanOrEqual(14);
+    }
+    // One list for the three: the same researcher at the same institution.
+    expect(m.oaGet.mock.calls.filter((c) => c[0] === '/works' && !c[1].group_by)).toHaveLength(0);
+    expect(m.aiChat).not.toHaveBeenCalled();
+  });
+
+  it('offers the researchers of a name at the institution when there are several, and applies none', async () => {
+    const { body } = await call('q=mahmoud%20johns%20hopkins');
+    expect(body.mode).toBe('keyword');
+    expect(m.search).toHaveBeenCalledWith(expect.objectContaining({ q: 'mahmoud johns hopkins' }));
+    expect(read(body)).toEqual([
+      ['institution', 'recognised', 'johns hopkins', JHU, null],
+      ['person', 'ambiguous', 'mahmoud', null, null],
+      ['topic', 'applied', 'mahmoud johns hopkins', null, null],
+    ]);
+    expect(body.unmatched).toMatchObject([{ kind: 'person', text: 'mahmoud', reason: 'several' }]);
+    expect(body.unmatched[0]!.people!.map((p) => p.name)).toEqual(['Hala Mahmoud', 'Omar Mahmoud']);
+    // The reader picks one: both the pick and the institution it was found at apply.
+    m.getResearcher.mockImplementation(async (id: string) => (id === 'A9000000006' ? { ...researcher, id, name: 'Hala Mahmoud' } : null));
+    const picked = await call('q=mahmoud%20johns%20hopkins&author=A9000000006');
+    expect(picked.body).toMatchObject({ mode: 'index', unmatched: [], filters: { q: '', author: { id: 'A9000000006', name: 'Hala Mahmoud' }, institution: { id: JHU } } });
+  });
+
+  it('reads the name a title cues, the institution after it, and leaves the rest as the words to search', async () => {
+    const { body } = await call('q=prof.%20hinton%20toronto%20deep%20learning');
+    expect(body).toMatchObject({ mode: 'index', filters: { q: 'deep learning', institution: { id: TORONTO }, author: { id: HINTON } } });
+    expect(paths()).toContain('/works search');
+    const fauci = await call('q=Dr.%20Fauci%20NIH');
+    expect(fauci.body).toMatchObject({ mode: 'index', filters: { q: '', institution: { id: NIH, name: 'National Institutes of Health' }, author: { id: 'A9000000008' } } });
+    // A cued institution applies as before; the titled name has two candidates there, and they are offered.
+    const cued = await call('q=Dr.%20Mahmoud%20at%20Johns%20Hopkins');
+    expect(cued.body).toMatchObject({ mode: 'index', filters: { institution: { id: JHU }, author: null } });
+    expect(cued.body.unmatched).toMatchObject([{ kind: 'person', text: 'Mahmoud', reason: 'several' }]);
+    expect(cued.body.unmatched[0]!.people).toHaveLength(2);
+    const whole = await call('q=Prof%20Jennifer%20Doudna');
+    expect(whole.body).toMatchObject({ mode: 'index', filters: { q: '', institution: null, author: { id: DOUDNA } } });
+  });
+
+  it('says a titled name the index does not know was not found, and searches the words', async () => {
+    const { body } = await call('q=Dr.%20Xyzzyq%20NIH');
+    expect(body.mode).toBe('keyword');
+    expect(m.search).toHaveBeenCalledWith(expect.objectContaining({ q: 'Dr. Xyzzyq NIH' }));
+    expect(read(body)).toEqual([
+      ['institution', 'recognised', 'NIH', NIH, null],
+      ['person', 'unmatched', 'Xyzzyq', null, null],
+      ['topic', 'applied', 'Dr. Xyzzyq NIH', null, null],
+    ]);
+    expect(body.unmatched).toEqual([{ kind: 'person', text: 'Xyzzyq', reason: 'none' }]);
+    expect(body.filters).toMatchObject({ institution: null, author: null, inferred: [] });
+    expect(lookups()).toBeLessThanOrEqual(14 + 4);
+  });
+
+  it('reads a question that is one institution by its full name or its initials, and leaves a part of a name a topic', async () => {
+    INSTITUTIONS.push({ id: oa('I4405258931'), display_name: 'MIT Lincoln Laboratory', hint: 'Lexington, USA', works_count: 9000, aka: 'mit ll' });
+    INSTITUTIONS.push({ id: oa('I4210100003'), display_name: 'Human Genome Sciences', hint: 'Rockville, USA', works_count: 800 });
+    try {
+      expect((await call('q=broad%20institute')).body).toMatchObject({ mode: 'index', filters: { q: '', institution: { id: BROAD }, inferred: ['institution'] } });
+      expect((await call('q=mit%20ll')).body).toMatchObject({ mode: 'index', filters: { institution: { id: 'I4405258931' } } });
+      const part = await call('q=human%20genome');
+      expect(part.body).toMatchObject({ mode: 'keyword', understood: [], filters: { q: 'human genome', institution: null } });
+    } finally {
+      INSTITUTIONS.splice(-2);
+    }
+  });
+
+  it('reads two institutions, applies the smaller and says the other', async () => {
+    for (const q of ['MIT CSAIL', 'csail mit']) {
+      const { body } = await call(`q=${encodeURIComponent(q)}`);
+      expect(body, q).toMatchObject({ mode: 'index', filters: { q: '', institution: { id: CSAIL }, author: null } });
+      expect(body.understood.find((u) => u.status === 'recognised'), q).toMatchObject({ kind: 'institution', id: MIT });
+    }
+  });
+
+  it('reads a group or a lab with its institution before or after it', async () => {
+    const cases: [string, string, string][] = [
+      ['sabatini group mit', 'A9000000004', MIT],
+      ['stanford bao group', 'A9000000005', STANFORD],
+      ['zhang lab broad institute', 'A9000000002', BROAD],
+      ['the church lab harvard', 'A9000000003', HARVARD],
+      ['doudna lab berkeley', DOUDNA, UCB],
+      ['Dr. Doudna laboratory berkeley', DOUDNA, UCB],
+    ];
+    for (const [q, author, institution] of cases) {
+      m.oaGet.mockClear();
+      const { body } = await call(`q=${encodeURIComponent(q)}`);
+      expect(body, q).toMatchObject({ mode: 'index', filters: { q: '', author: { id: author }, institution: { id: institution } } });
+      expect(body.understood.find((u) => u.kind === 'person'), q).toMatchObject({ status: 'applied', role: 'head' });
+      expect(body.reading.intent, q).toBe('lab');
+      expect(lookups(), q).toBeLessThanOrEqual(14);
+    }
+  });
+
+  it('keeps the words after a lab as words when they are no institution, or one the head is not at', async () => {
+    const { body } = await call('q=doudna%20lab%20crispr');
+    expect(body).toMatchObject({ mode: 'index', filters: { q: 'crispr', author: { id: DOUDNA }, institution: null } });
+    // "architecture" is the whole name of a school, and Doudna is not there: recognised, never applied.
+    const { body: other } = await call('q=doudna%20lab%20architecture');
+    expect(other.mode).toBe('keyword');
+    expect(other.filters).toMatchObject({ institution: null, author: null });
+    expect(other.unmatched[0]).toMatchObject({ kind: 'person', text: 'doudna', reason: 'not-at-institution' });
+  });
+
+  it('takes the name at the lab word as the head and another name as a second person: the papers both wrote', async () => {
+    const { body } = await call('q=knott%20berkeley%20doudna%20lab');
+    expect(body).toMatchObject({ mode: 'index', filters: { q: '', author: { id: DOUDNA }, coauthor: { id: KNOTT, name: 'Gavin J. Knott' }, institution: { id: UCB }, inferred: ['institution', 'person', 'coauthor'] } });
+    expect(read(body)).toEqual([
+      ['institution', 'applied', 'berkeley', UCB, null],
+      ['person', 'applied', 'doudna', DOUDNA, 'head'],
+      ['person', 'applied', 'knott', KNOTT, 'coauthor'],
+    ]);
+    expect(body.reading.people).toEqual([{ name: 'doudna', role: 'head' }, { name: 'knott', role: 'author' }]);
+    expect(filterOf()).toBe(`author.id:${DOUDNA},author.id:${KNOTT},authorships.institutions.lineage:${UCB}`);
+    m.oaGet.mockClear();
+    const dropped = await call('q=knott%20berkeley%20doudna%20lab&drop=coauthor');
+    expect(dropped.body.filters).toMatchObject({ author: { id: DOUDNA }, inferred: ['institution', 'person'] });
+    expect(dropped.body.filters.coauthor ?? null).toBeNull();
+    expect(filterOf()).toBe(`author.id:${DOUDNA},authorships.institutions.lineage:${UCB}`);
+  });
+
+  it('applies both when the reader picks the second person beside a confirmed head', async () => {
+    // Two Knotts at Berkeley: offered, with the head and the institution already applied.
+    AUTHORS.push({ id: oa('A8000000009'), display_name: 'Maria Knott', hint: 'University of California, Berkeley, USA', works_count: 50, cited_by_count: 400, at: [UCB] });
+    try {
+      const { body } = await call('q=knott%20berkeley%20doudna%20lab');
+      expect(body).toMatchObject({ mode: 'index', filters: { q: '', author: { id: DOUDNA }, institution: { id: UCB } } });
+      expect(body.filters.coauthor ?? null).toBeNull();
+      expect(body.unmatched).toMatchObject([{ kind: 'person', text: 'knott', reason: 'several' }]);
+      m.getResearcher.mockImplementation(async (id: string) => (id === DOUDNA ? researcher : id === KNOTT ? { ...researcher, id, name: 'Gavin J. Knott' } : null));
+      const picked = await call(`q=knott%20berkeley%20doudna%20lab&author=${KNOTT}`);
+      expect(picked.body).toMatchObject({ mode: 'index', unmatched: [], filters: { author: { id: DOUDNA }, coauthor: { id: KNOTT }, institution: { id: UCB }, inferred: ['institution', 'person'] } });
+      expect(picked.body.understood.filter((u) => u.kind === 'person').map((u) => [u.id, u.role, u.from])).toEqual([[DOUDNA, 'head', 'query'], [KNOTT, 'coauthor', 'param']]);
+      expect(picked.body.lab?.head.id).toBe(DOUDNA);
+    } finally {
+      AUTHORS.pop();
+    }
+  });
+
+  it('reports the head the index does not know and the other name it has several of, and searches every word', async () => {
+    const { body } = await call('q=mahmoud%20johns%20hopkins%20kachibatola%20lab');
+    expect(body.mode).toBe('keyword');
+    expect(m.search).toHaveBeenCalledWith(expect.objectContaining({ q: 'mahmoud johns hopkins kachibatola lab' }));
+    expect(read(body)).toEqual([
+      ['institution', 'recognised', 'johns hopkins', JHU, null],
+      ['person', 'unmatched', 'kachibatola', null, null],
+      ['person', 'ambiguous', 'mahmoud', null, null],
+      ['topic', 'applied', 'mahmoud johns hopkins kachibatola lab', null, null],
+    ]);
+    expect(body.unmatched.map((u) => [u.text, u.reason, u.people?.length ?? 0])).toEqual([['kachibatola', 'none', 0], ['mahmoud', 'several', 2]]);
+    expect(body.reading.people).toEqual([{ name: 'kachibatola', role: 'head' }, { name: 'mahmoud', role: 'head' }]);
+    expect(body.filters).toMatchObject({ institution: null, author: null, inferred: [] });
+    expect(lookups()).toBeLessThanOrEqual(14 + 4);
+    // The reader picks one of the Mahmouds: that researcher at Johns Hopkins, and the head is still reported.
+    m.getResearcher.mockImplementation(async (id: string) => (id === 'A9000000006' ? { ...researcher, id, name: 'Hala Mahmoud' } : null));
+    const picked = await call('q=mahmoud%20johns%20hopkins%20kachibatola%20lab&author=A9000000006');
+    expect(picked.body).toMatchObject({ mode: 'index', filters: { q: '', author: { id: 'A9000000006' }, institution: { id: JHU } }, lab: null });
+    expect(picked.body.unmatched).toEqual([{ kind: 'person', text: 'kachibatola', reason: 'none' }]);
+    expect(picked.body.understood.find((u) => u.id === 'A9000000006')).toMatchObject({ status: 'applied', role: 'author', from: 'param' });
+  });
+
+  it('leaves a topic a topic: common words that are also an institution or a stray profile apply nothing', async () => {
+    const topics = ['brown fat', 'harvard architecture', 'deep learning', 'group theory', 'symmetry group', 'focus group interviews', 'broad spectrum antibiotics', 'crispr gene editing'];
+    for (const q of topics) {
+      m.oaGet.mockClear();
+      m.search.mockClear();
+      const { body } = await call(`q=${encodeURIComponent(q)}`);
+      expect(body.mode, q).toBe('keyword');
+      expect(body.understood, q).toEqual([]);
+      expect(body.unmatched, q).toEqual([]);
+      expect(body.filters, q).toMatchObject({ q, institution: null, author: null, inferred: [] });
+      expect(m.search, q).toHaveBeenCalledWith(expect.objectContaining({ q }));
+      expect(lookups(), q).toBeLessThanOrEqual(14 + 4);
+    }
+  });
+
+  it('asks the index a bounded number of times, and not at all about names for a question that is a topic', async () => {
+    await call('q=alpha%20beta%20gamma%20delta%20epsilon%20zeta');
+    expect(lookups()).toBeLessThanOrEqual(14 + 4);
+    expect(paths().every((p) => p.startsWith('/autocomplete/'))).toBe(true);
+    for (const q of ['effect of sleep on memory', 'hinton toronto since 2020', 'one two three four five six seven', 'covid 2019 vaccines']) {
+      m.oaGet.mockClear();
+      await call(`q=${encodeURIComponent(q)}`);
+      // Only what was asked before: the offer of an institution named whole at either end, and a namesake.
+      expect(paths().filter((p) => p.startsWith('/autocomplete/authors')).length, q).toBeLessThanOrEqual(1);
+      expect(m.oaGet.mock.calls.filter((c) => c[0] === '/autocomplete/authors' && c[1].filter), q).toEqual([]);
+      expect(lookups(), q).toBeLessThanOrEqual(5);
+    }
   });
 });
