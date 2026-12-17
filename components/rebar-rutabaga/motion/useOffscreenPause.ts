@@ -1,0 +1,46 @@
+/**
+ * Pause the CSS animations of the Rebar & Rutabaga page bands that are well off screen.
+ *
+ * Every maximalist page keeps 130 to 260 CSS animations running (spec: "a majority of the page moving at all times").
+ * Chrome keeps ticking an animation the reader cannot see, and on the home page that cost was most of a scroll's frame
+ * budget: measured on the production build at 1280px, pausing the bands outside the viewport (plus a 300px margin, so
+ * a band is moving again before it shows) took the scroll's long tasks from about 1.4 s to about 0.1 to 0.6 s.
+ *
+ * A band is a top-level `section`, `header` or `footer` inside the shell (one not nested in another band). It gets
+ * `data-rr-off` while it is out of range, and `rebar-rutabaga.css` pauses everything inside it. Scroll-driven
+ * animations in a paused band hold their frame, and the margin lets them catch up before the band is seen. Under
+ * the Still tier nothing runs, so nothing is observed.
+ */
+import { useEffect, type RefObject } from 'react';
+import { useRouterState } from '@tanstack/react-router';
+import type { MotionTier } from './useLiveLoop';
+
+const BAND = 'section, header, footer';
+
+export function useOffscreenPause(root: RefObject<HTMLElement | null>, tier: MotionTier): void {
+  const path = useRouterState({ select: (s) => s.location.pathname });
+  useEffect(() => {
+    const el = root.current;
+    if (!el || tier === 'still' || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) e.target.toggleAttribute('data-rr-off', !e.isIntersecting);
+      },
+      { rootMargin: '300px 0px' },
+    );
+    const watched: Element[] = [];
+    // after the page has painted, so the bands exist and the first answer is about where they really are
+    const id = window.setTimeout(() => {
+      for (const band of el.querySelectorAll(BAND)) {
+        if (band.parentElement?.closest(BAND) && el.contains(band.parentElement.closest(BAND))) continue;
+        io.observe(band);
+        watched.push(band);
+      }
+    }, 0);
+    return () => {
+      window.clearTimeout(id);
+      io.disconnect();
+      for (const band of watched) band.removeAttribute('data-rr-off');
+    };
+  }, [root, tier, path]);
+}

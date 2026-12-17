@@ -595,7 +595,11 @@ const BUDGETS = {
   // lazy page chunks' dependency lists, the build page's noindex head and the editor's search reader) and the nav's two
   // new tabs. The editor's search reader was first moved out of the page module into ui/route-loaders.ts, which had
   // pulled the whole editor into the entry (-54 KB); a local `vite build` then measured 838.0 KB.
-  entryRaw: 859_300,
+  // Rebar & Rutabaga maximalist redesign (2026-12-17): entry RAISED 859,300 -> 861,600 B (+2,300, OPT-01, named in the
+  // PR body). Forty-one asset URLs in the eleven pages' head records: each page's own face sheet and the preload links
+  // for the faces on its first screen (the sheets are `font-display: optional`, so an unpreloaded face never shows on a
+  // first visit), plus the shell's status sheet. The page code itself stays in the lazy page chunks; CI measured 841.1 KB.
+  entryRaw: 861_600,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -713,7 +717,9 @@ const BUDGETS = {
   // in the PR body) for the same entry bytes; measured 1051.9 KB locally.
   // RMH Deadlock members' builds and advisor (2026-12-15): critical path RAISED 1,078,300 -> 1,081,200 B raw (+2,900,
   // OPT-01, named in the PR body) for the same entry bytes; measured 1054.7 KB locally.
-  criticalPathRaw: 1_081_200, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // Rebar & Rutabaga maximalist redesign (2026-12-17): critical path RAISED 1,081,200 -> 1,083,500 B raw (+2,300,
+  // OPT-01, named in the PR body) for the same entry bytes; CI measured 1057.8 KB.
+  criticalPathRaw: 1_083_500, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -810,7 +816,9 @@ const BUDGETS = {
   // the PR body) for the same bytes as entryRaw's note; measured 270.6 KB locally, which CI reads about 200 B higher.
   // RMH Deadlock members' builds and advisor (2026-12-15): critical path brotli RAISED 277,500 -> 278,200 B (+700,
   // OPT-01, named in the PR body) for the same bytes as entryRaw's note; measured 271.2 KB locally.
-  criticalPathBrotli: 278_200, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Rebar & Rutabaga maximalist redesign (2026-12-17): critical path brotli RAISED 278,200 -> 279,000 B (+800, OPT-01,
+  // named in the PR body) for the same bytes as entryRaw's note; CI measured 272.3 KB.
+  criticalPathBrotli: 279_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

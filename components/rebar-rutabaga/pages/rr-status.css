@@ -1,0 +1,1421 @@
+/* ==========================================================================
+   Rebar & Rutabaga: the error and not-found pages (StatusPage.tsx). The pearl has rolled into a pinball machine.
+   The loudest palette on the site, scoped to `.rps`; faces Bungee Spice (the shout, a colour font: it always sits on
+   the dark field), Rubik Puddles and Rubik Maze (heads, score, tilt), Alegreya for every line a reader parses.
+
+   Contrast (WCAG 2.x): dark #12002b on lemon #fff200 16.93, lime #39ff14 14.60, cyan #00f0ff 14.06,
+   orange #ff6a00 6.90, pink #ff2bd6 6.19; lemon on blue #2d1bff 6.62, white on blue 7.74; lemon on dark 16.93.
+   Focus: a lemon line with a dark band round it, on blue and on every field.
+
+   Outlines: `jitterPolygonCss` seeds 901 to 910 (tear 3.6) and `polygonCss` seeds 951 to 953 at t 0 and 1, from
+   lib/rebar-rutabaga/organic.ts, rounded down to whole per cent. Motion: the pearl is the one script loop
+   (StatusPage.tsx); bumpers, lanes, pictures and the tilt crawl are compositor transforms; the fields' clip-path
+   morph only on the full tier; scroll effects are CSS scroll-driven under @supports. Under Still nothing moves.
+   ========================================================================== */
+
+.rps {
+  --rps-blue: #2d1bff;
+  --rps-dark: #12002b;
+  --rps-lemon: #fff200;
+  --rps-lime: #39ff14;
+  --rps-pink: #ff2bd6;
+  --rps-orange: #ff6a00;
+  --rps-cyan: #00f0ff;
+  --rps-white: #ffffff;
+  --rps-spice: 'Bungee Spice', 'Bagel Fat One', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --rps-puddles: 'Rubik Puddles', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --rps-maze: 'Rubik Maze', 'Alegreya', Georgia, 'Noto Naskh Arabic', serif;
+  --rps-torn-1: polygon(0% 1%, 2% 0%, 5% 0%, 7% 0%, 10% 0%, 12% 1%, 15% 2%, 17% 2%, 20% 0%, 22% 2%, 25% 1%, 27% 1%, 30% 2%, 32% 1%, 35% 2%, 37% 1%, 40% 1%, 42% 1%, 45% 2%, 47% 2%, 50% 2%, 52% 2%, 55% 2%, 57% 2%, 60% 1%, 62% 2%, 65% 1%, 67% 0%, 70% 2%, 72% 2%, 75% 1%, 77% 1%, 80% 1%, 82% 1%, 85% 1%, 87% 2%, 90% 1%, 92% 2%, 95% 1%, 97% 3%, 98% 0%, 97% 2%, 97% 5%, 98% 7%, 98% 10%, 99% 12%, 99% 15%, 98% 17%, 98% 20%, 99% 22%, 97% 25%, 98% 27%, 98% 30%, 97% 32%, 97% 35%, 98% 37%, 97% 40%, 98% 42%, 98% 45%, 97% 47%, 98% 50%, 98% 52%, 98% 55%, 97% 57%, 97% 60%, 98% 62%, 97% 65%, 98% 67%, 98% 70%, 99% 72%, 99% 75%, 99% 77%, 98% 80%, 98% 82%, 98% 85%, 98% 87%, 97% 90%, 98% 92%, 98% 95%, 98% 97%, 100% 97%, 97% 99%, 95% 97%, 92% 97%, 90% 98%, 87% 97%, 85% 97%, 82% 98%, 80% 99%, 77% 98%, 75% 97%, 72% 99%, 70% 99%, 67% 98%, 65% 97%, 62% 98%, 60% 97%, 57% 98%, 55% 99%, 52% 98%, 50% 97%, 47% 96%, 45% 98%, 42% 98%, 40% 97%, 37% 96%, 35% 97%, 32% 98%, 30% 96%, 27% 97%, 25% 97%, 22% 97%, 20% 98%, 17% 98%, 15% 98%, 12% 97%, 10% 99%, 7% 98%, 5% 99%, 2% 98%, 2% 100%, 0% 97%, 1% 95%, 0% 92%, 0% 90%, 1% 87%, 2% 85%, 2% 82%, 2% 80%, 2% 77%, 2% 75%, 3% 72%, 2% 70%, 2% 67%, 2% 65%, 3% 62%, 2% 60%, 2% 57%, 1% 55%, 2% 52%, 0% 50%, 2% 47%, 1% 45%, 0% 42%, 1% 40%, 0% 37%, 0% 35%, 0% 32%, 1% 30%, 1% 27%, 1% 25%, 1% 22%, 0% 20%, 1% 17%, 0% 15%, 1% 12%, 0% 10%, 2% 7%, 0% 5%, 0% 2%);
+  --rps-torn-2: polygon(0% 1%, 2% 3%, 5% 1%, 7% 3%, 10% 2%, 12% 3%, 15% 2%, 17% 2%, 20% 2%, 22% 2%, 25% 1%, 27% 1%, 30% 1%, 32% 2%, 35% 0%, 37% 1%, 40% 1%, 42% 1%, 45% 1%, 47% 2%, 50% 2%, 52% 1%, 55% 0%, 57% 2%, 60% 1%, 62% 2%, 65% 0%, 67% 1%, 70% 2%, 72% 1%, 75% 0%, 77% 2%, 80% 0%, 82% 1%, 85% 1%, 87% 1%, 90% 2%, 92% 1%, 95% 1%, 97% 0%, 97% 0%, 97% 2%, 98% 5%, 99% 7%, 97% 10%, 98% 12%, 99% 15%, 98% 17%, 98% 20%, 97% 22%, 98% 25%, 98% 27%, 98% 30%, 98% 32%, 97% 35%, 97% 37%, 97% 40%, 97% 42%, 98% 45%, 98% 47%, 98% 50%, 98% 52%, 99% 55%, 97% 57%, 98% 60%, 98% 62%, 98% 65%, 98% 67%, 97% 70%, 97% 72%, 98% 75%, 97% 77%, 98% 80%, 99% 82%, 99% 85%, 98% 87%, 98% 90%, 99% 92%, 99% 95%, 98% 97%, 100% 98%, 97% 97%, 95% 98%, 92% 97%, 90% 99%, 87% 96%, 85% 97%, 82% 97%, 80% 97%, 77% 98%, 75% 98%, 72% 98%, 70% 97%, 67% 98%, 65% 96%, 62% 97%, 60% 97%, 57% 97%, 55% 98%, 52% 97%, 50% 97%, 47% 97%, 45% 97%, 42% 96%, 40% 96%, 37% 97%, 35% 97%, 32% 97%, 30% 97%, 27% 97%, 25% 96%, 22% 96%, 20% 96%, 17% 96%, 15% 98%, 12% 97%, 10% 98%, 7% 96%, 5% 98%, 2% 98%, 3% 100%, 3% 97%, 2% 95%, 1% 92%, 2% 90%, 2% 87%, 2% 85%, 1% 82%, 2% 80%, 3% 77%, 2% 75%, 3% 72%, 1% 70%, 1% 67%, 1% 65%, 1% 62%, 2% 60%, 2% 57%, 2% 55%, 1% 52%, 1% 50%, 1% 47%, 2% 45%, 1% 42%, 2% 40%, 1% 37%, 1% 35%, 2% 32%, 1% 30%, 2% 27%, 1% 25%, 0% 22%, 1% 20%, 2% 17%, 1% 15%, 2% 12%, 2% 10%, 2% 7%, 3% 5%, 2% 2%);
+  --rps-torn-3: polygon(0% 2%, 2% 2%, 5% 1%, 7% 1%, 10% 2%, 12% 0%, 15% 1%, 17% 0%, 20% 0%, 22% 2%, 25% 3%, 27% 3%, 30% 1%, 32% 2%, 35% 1%, 37% 2%, 40% 3%, 42% 3%, 45% 3%, 47% 1%, 50% 3%, 52% 3%, 55% 3%, 57% 2%, 60% 3%, 62% 2%, 65% 3%, 67% 1%, 70% 1%, 72% 3%, 75% 1%, 77% 1%, 80% 1%, 82% 1%, 85% 1%, 87% 1%, 90% 1%, 92% 1%, 95% 1%, 97% 1%, 99% 0%, 98% 2%, 98% 5%, 97% 7%, 98% 10%, 97% 12%, 99% 15%, 97% 17%, 97% 20%, 97% 22%, 97% 25%, 98% 27%, 98% 30%, 98% 32%, 96% 35%, 98% 37%, 97% 40%, 96% 42%, 97% 45%, 97% 47%, 97% 50%, 98% 52%, 98% 55%, 97% 57%, 97% 60%, 97% 62%, 96% 65%, 97% 67%, 98% 70%, 98% 72%, 98% 75%, 98% 77%, 97% 80%, 98% 82%, 97% 85%, 97% 87%, 97% 90%, 97% 92%, 98% 95%, 98% 97%, 100% 98%, 97% 97%, 95% 97%, 92% 98%, 90% 99%, 87% 98%, 85% 99%, 82% 98%, 80% 99%, 77% 97%, 75% 97%, 72% 98%, 70% 98%, 67% 99%, 65% 98%, 62% 97%, 60% 98%, 57% 97%, 55% 99%, 52% 98%, 50% 98%, 47% 97%, 45% 98%, 42% 98%, 40% 98%, 37% 98%, 35% 97%, 32% 99%, 30% 97%, 27% 99%, 25% 99%, 22% 99%, 20% 98%, 17% 98%, 15% 98%, 12% 97%, 10% 97%, 7% 98%, 5% 98%, 2% 99%, 0% 100%, 1% 97%, 1% 95%, 1% 92%, 1% 90%, 0% 87%, 0% 85%, 0% 82%, 0% 80%, 1% 77%, 0% 75%, 1% 72%, 2% 70%, 1% 67%, 1% 65%, 1% 62%, 2% 60%, 1% 57%, 2% 55%, 2% 52%, 1% 50%, 1% 47%, 0% 45%, 1% 42%, 2% 40%, 2% 37%, 1% 35%, 2% 32%, 1% 30%, 1% 27%, 0% 25%, 2% 22%, 0% 20%, 1% 17%, 1% 15%, 2% 12%, 1% 10%, 2% 7%, 1% 5%, 2% 2%);
+  --rps-torn-4: polygon(0% 2%, 2% 2%, 5% 2%, 7% 3%, 10% 2%, 12% 3%, 15% 2%, 17% 1%, 20% 1%, 22% 1%, 25% 2%, 27% 2%, 30% 2%, 32% 3%, 35% 2%, 37% 1%, 40% 2%, 42% 3%, 45% 3%, 47% 2%, 50% 1%, 52% 1%, 55% 3%, 57% 1%, 60% 0%, 62% 1%, 65% 2%, 67% 1%, 70% 0%, 72% 2%, 75% 2%, 77% 0%, 80% 1%, 82% 1%, 85% 2%, 87% 1%, 90% 1%, 92% 2%, 95% 2%, 97% 2%, 97% 0%, 99% 2%, 98% 5%, 97% 7%, 99% 10%, 98% 12%, 97% 15%, 98% 17%, 97% 20%, 97% 22%, 97% 25%, 97% 27%, 96% 30%, 96% 32%, 97% 35%, 97% 37%, 98% 40%, 98% 42%, 97% 45%, 97% 47%, 98% 50%, 96% 52%, 96% 55%, 96% 57%, 97% 60%, 97% 62%, 96% 65%, 97% 67%, 96% 70%, 96% 72%, 98% 75%, 98% 77%, 97% 80%, 97% 82%, 97% 85%, 97% 87%, 98% 90%, 97% 92%, 98% 95%, 98% 97%, 100% 98%, 97% 97%, 95% 98%, 92% 97%, 90% 98%, 87% 96%, 85% 97%, 82% 97%, 80% 97%, 77% 97%, 75% 98%, 72% 97%, 70% 97%, 67% 96%, 65% 96%, 62% 96%, 60% 96%, 57% 96%, 55% 96%, 52% 96%, 50% 97%, 47% 98%, 45% 96%, 42% 98%, 40% 97%, 37% 97%, 35% 98%, 32% 98%, 30% 98%, 27% 97%, 25% 98%, 22% 97%, 20% 98%, 17% 98%, 15% 97%, 12% 98%, 10% 98%, 7% 97%, 5% 97%, 2% 98%, 1% 100%, 1% 97%, 1% 95%, 0% 92%, 1% 90%, 1% 87%, 1% 85%, 1% 82%, 2% 80%, 1% 77%, 2% 75%, 2% 72%, 1% 70%, 2% 67%, 1% 65%, 0% 62%, 2% 60%, 1% 57%, 0% 55%, 1% 52%, 2% 50%, 0% 47%, 1% 45%, 1% 42%, 0% 40%, 1% 37%, 0% 35%, 1% 32%, 0% 30%, 1% 27%, 1% 25%, 0% 22%, 2% 20%, 1% 17%, 1% 15%, 2% 12%, 1% 10%, 1% 7%, 2% 5%, 2% 2%);
+  --rps-torn-5: polygon(0% 1%, 2% 0%, 5% 1%, 7% 0%, 10% 1%, 12% 0%, 15% 1%, 17% 0%, 20% 2%, 22% 1%, 25% 1%, 27% 1%, 30% 0%, 32% 2%, 35% 1%, 37% 1%, 40% 1%, 42% 1%, 45% 1%, 47% 3%, 50% 2%, 52% 2%, 55% 1%, 57% 1%, 60% 2%, 62% 3%, 65% 2%, 67% 1%, 70% 1%, 72% 2%, 75% 2%, 77% 2%, 80% 1%, 82% 0%, 85% 1%, 87% 0%, 90% 0%, 92% 0%, 95% 1%, 97% 0%, 98% 0%, 99% 2%, 97% 5%, 99% 7%, 98% 10%, 99% 12%, 99% 15%, 97% 17%, 99% 20%, 99% 22%, 98% 25%, 98% 27%, 98% 30%, 99% 32%, 98% 35%, 99% 37%, 98% 40%, 97% 42%, 98% 45%, 97% 47%, 98% 50%, 97% 52%, 98% 55%, 97% 57%, 98% 60%, 98% 62%, 98% 65%, 99% 67%, 99% 70%, 98% 72%, 98% 75%, 99% 77%, 98% 80%, 99% 82%, 97% 85%, 99% 87%, 97% 90%, 98% 92%, 98% 95%, 100% 97%, 100% 98%, 97% 99%, 95% 99%, 92% 99%, 90% 98%, 87% 99%, 85% 99%, 82% 100%, 80% 98%, 77% 99%, 75% 97%, 72% 99%, 70% 98%, 67% 98%, 65% 98%, 62% 97%, 60% 98%, 57% 98%, 55% 99%, 52% 97%, 50% 98%, 47% 98%, 45% 98%, 42% 98%, 40% 98%, 37% 98%, 35% 97%, 32% 98%, 30% 98%, 27% 97%, 25% 97%, 22% 97%, 20% 97%, 17% 97%, 15% 98%, 12% 97%, 10% 97%, 7% 98%, 5% 99%, 2% 98%, 1% 100%, 2% 97%, 1% 95%, 1% 92%, 1% 90%, 1% 87%, 0% 85%, 1% 82%, 1% 80%, 0% 77%, 2% 75%, 2% 72%, 1% 70%, 0% 67%, 0% 65%, 1% 62%, 0% 60%, 1% 57%, 1% 55%, 1% 52%, 0% 50%, 1% 47%, 2% 45%, 1% 42%, 0% 40%, 0% 37%, 0% 35%, 2% 32%, 1% 30%, 0% 27%, 2% 25%, 2% 22%, 0% 20%, 1% 17%, 1% 15%, 1% 12%, 0% 10%, 2% 7%, 2% 5%, 1% 2%);
+  --rps-torn-6: polygon(0% 1%, 2% 2%, 5% 1%, 7% 2%, 10% 2%, 12% 1%, 15% 2%, 17% 1%, 20% 2%, 22% 2%, 25% 2%, 27% 1%, 30% 2%, 32% 1%, 35% 1%, 37% 2%, 40% 1%, 42% 1%, 45% 2%, 47% 2%, 50% 2%, 52% 3%, 55% 1%, 57% 2%, 60% 0%, 62% 2%, 65% 1%, 67% 0%, 70% 0%, 72% 2%, 75% 2%, 77% 0%, 80% 2%, 82% 0%, 85% 1%, 87% 0%, 90% 1%, 92% 0%, 95% 1%, 97% 1%, 99% 0%, 99% 2%, 99% 5%, 100% 7%, 99% 10%, 99% 12%, 98% 15%, 98% 17%, 98% 20%, 99% 22%, 98% 25%, 98% 27%, 98% 30%, 98% 32%, 96% 35%, 97% 37%, 97% 40%, 97% 42%, 97% 45%, 97% 47%, 98% 50%, 97% 52%, 97% 55%, 98% 57%, 99% 60%, 97% 62%, 98% 65%, 98% 67%, 98% 70%, 99% 72%, 98% 75%, 97% 77%, 98% 80%, 97% 82%, 98% 85%, 98% 87%, 99% 90%, 98% 92%, 98% 95%, 99% 97%, 100% 97%, 97% 99%, 95% 98%, 92% 99%, 90% 98%, 87% 99%, 85% 98%, 82% 100%, 80% 99%, 77% 98%, 75% 97%, 72% 98%, 70% 99%, 67% 99%, 65% 99%, 62% 98%, 60% 98%, 57% 99%, 55% 98%, 52% 98%, 50% 97%, 47% 98%, 45% 98%, 42% 98%, 40% 98%, 37% 99%, 35% 98%, 32% 99%, 30% 99%, 27% 98%, 25% 98%, 22% 98%, 20% 97%, 17% 97%, 15% 97%, 12% 98%, 10% 97%, 7% 97%, 5% 98%, 2% 97%, 1% 100%, 2% 97%, 2% 95%, 1% 92%, 1% 90%, 2% 87%, 1% 85%, 0% 82%, 2% 80%, -0% 77%, 0% 75%, 1% 72%, -0% 70%, 0% 67%, 1% 65%, 1% 62%, 1% 60%, 1% 57%, 1% 55%, 0% 52%, 1% 50%, 0% 47%, 1% 45%, 1% 42%, 2% 40%, 2% 37%, 3% 35%, 2% 32%, 2% 30%, 2% 27%, 2% 25%, 0% 22%, 0% 20%, 1% 17%, 1% 15%, 1% 12%, 1% 10%, 2% 7%, 0% 5%, 1% 2%);
+  --rps-torn-7: polygon(0% 2%, 2% 1%, 5% 1%, 7% 1%, 10% 2%, 12% 1%, 15% 2%, 17% 2%, 20% 2%, 22% 3%, 25% 0%, 27% 2%, 30% 2%, 32% 1%, 35% 0%, 37% 0%, 40% 0%, 42% 1%, 45% 2%, 47% 1%, 50% 2%, 52% 2%, 55% 1%, 57% 2%, 60% 3%, 62% 2%, 65% 2%, 67% 2%, 70% 3%, 72% 2%, 75% 2%, 77% 3%, 80% 2%, 82% 3%, 85% 3%, 87% 3%, 90% 2%, 92% 1%, 95% 2%, 97% 1%, 99% 0%, 97% 2%, 97% 5%, 97% 7%, 97% 10%, 97% 12%, 98% 15%, 98% 17%, 98% 20%, 98% 22%, 96% 25%, 98% 27%, 97% 30%, 98% 32%, 96% 35%, 98% 37%, 97% 40%, 96% 42%, 97% 45%, 97% 47%, 97% 50%, 98% 52%, 98% 55%, 97% 57%, 98% 60%, 100% 62%, 98% 65%, 98% 67%, 99% 70%, 99% 72%, 98% 75%, 97% 77%, 97% 80%, 98% 82%, 97% 85%, 97% 87%, 97% 90%, 98% 92%, 98% 95%, 98% 97%, 100% 97%, 97% 98%, 95% 99%, 92% 99%, 90% 98%, 87% 98%, 85% 99%, 82% 98%, 80% 100%, 77% 98%, 75% 98%, 72% 98%, 70% 99%, 67% 98%, 65% 97%, 62% 97%, 60% 99%, 57% 98%, 55% 99%, 52% 98%, 50% 98%, 47% 98%, 45% 97%, 42% 97%, 40% 99%, 37% 98%, 35% 98%, 32% 99%, 30% 97%, 27% 98%, 25% 98%, 22% 97%, 20% 99%, 17% 98%, 15% 98%, 12% 98%, 10% 98%, 7% 97%, 5% 97%, 2% 98%, 2% 100%, 2% 97%, 1% 95%, 2% 92%, 2% 90%, 2% 87%, 1% 85%, 2% 82%, 2% 80%, 2% 77%, 2% 75%, 2% 72%, 1% 70%, 0% 67%, 1% 65%, 2% 62%, 2% 60%, 2% 57%, 1% 55%, 2% 52%, 3% 50%, 2% 47%, 3% 45%, 1% 42%, 3% 40%, 3% 37%, 2% 35%, 2% 32%, 3% 30%, 1% 27%, 2% 25%, 1% 22%, 1% 20%, 2% 17%, 2% 15%, 1% 12%, 2% 10%, 0% 7%, 2% 5%, 2% 2%);
+  --rps-torn-8: polygon(0% 3%, 2% 2%, 5% 2%, 7% 2%, 10% 2%, 12% 1%, 15% 2%, 17% 2%, 20% 1%, 22% 1%, 25% 1%, 27% 1%, 30% 2%, 32% 1%, 35% 2%, 37% 2%, 40% 3%, 42% 3%, 45% 2%, 47% 2%, 50% 0%, 52% 0%, 55% 1%, 57% 1%, 60% 0%, 62% 0%, 65% 2%, 67% 0%, 70% 1%, 72% 2%, 75% 1%, 77% 1%, 80% 1%, 82% 1%, 85% 1%, 87% 2%, 90% 1%, 92% 1%, 95% 1%, 97% 0%, 97% 0%, 97% 2%, 98% 5%, 97% 7%, 97% 10%, 98% 12%, 98% 15%, 97% 17%, 98% 20%, 98% 22%, 99% 25%, 99% 27%, 98% 30%, 99% 32%, 99% 35%, 99% 37%, 98% 40%, 99% 42%, 97% 45%, 97% 47%, 98% 50%, 98% 52%, 96% 55%, 97% 57%, 96% 60%, 97% 62%, 96% 65%, 96% 67%, 98% 70%, 98% 72%, 98% 75%, 96% 77%, 98% 80%, 97% 82%, 96% 85%, 96% 87%, 98% 90%, 97% 92%, 98% 95%, 98% 97%, 100% 97%, 97% 97%, 95% 98%, 92% 98%, 90% 97%, 87% 97%, 85% 99%, 82% 98%, 80% 99%, 77% 97%, 75% 98%, 72% 99%, 70% 99%, 67% 98%, 65% 99%, 62% 99%, 60% 99%, 57% 99%, 55% 98%, 52% 98%, 50% 98%, 47% 98%, 45% 99%, 42% 99%, 40% 99%, 37% 97%, 35% 97%, 32% 97%, 30% 98%, 27% 97%, 25% 98%, 22% 97%, 20% 98%, 17% 99%, 15% 98%, 12% 99%, 10% 98%, 7% 99%, 5% 99%, 2% 99%, -0% 100%, -0% 97%, 0% 95%, 1% 92%, 0% 90%, 1% 87%, 0% 85%, 0% 82%, 1% 80%, 2% 77%, 2% 75%, 1% 72%, 0% 70%, 1% 67%, 1% 65%, 1% 62%, 2% 60%, 2% 57%, 2% 55%, 2% 52%, 1% 50%, 2% 47%, 0% 45%, 0% 42%, 1% 40%, 0% 37%, 0% 35%, 2% 32%, 0% 30%, 2% 27%, 1% 25%, 2% 22%, 3% 20%, 1% 17%, 1% 15%, 2% 12%, 2% 10%, 1% 7%, 3% 5%, 2% 2%);
+  --rps-torn-9: polygon(0% 2%, 2% 3%, 5% 2%, 7% 2%, 10% 1%, 12% 3%, 15% 2%, 17% 2%, 20% 3%, 22% 2%, 25% 1%, 27% 2%, 30% 3%, 32% 1%, 35% 2%, 37% 3%, 40% 3%, 42% 1%, 45% 3%, 47% 1%, 50% 1%, 52% 1%, 55% 0%, 57% 0%, 60% 0%, 62% -0%, 65% 0%, 67% 1%, 70% -0%, 72% 0%, 75% 0%, 77% 0%, 80% 1%, 82% 1%, 85% 2%, 87% 1%, 90% 2%, 92% 1%, 95% 1%, 97% 1%, 97% 0%, 97% 2%, 98% 5%, 97% 7%, 96% 10%, 97% 12%, 97% 15%, 97% 17%, 98% 20%, 97% 22%, 98% 25%, 97% 27%, 96% 30%, 96% 32%, 97% 35%, 97% 37%, 97% 40%, 97% 42%, 97% 45%, 97% 47%, 97% 50%, 98% 52%, 98% 55%, 97% 57%, 97% 60%, 98% 62%, 97% 65%, 97% 67%, 99% 70%, 98% 72%, 97% 75%, 97% 77%, 98% 80%, 98% 82%, 99% 85%, 97% 87%, 99% 90%, 97% 92%, 97% 95%, 98% 97%, 100% 99%, 97% 99%, 95% 99%, 92% 97%, 90% 98%, 87% 97%, 85% 98%, 82% 98%, 80% 97%, 77% 97%, 75% 98%, 72% 96%, 70% 97%, 67% 97%, 65% 97%, 62% 97%, 60% 97%, 57% 97%, 55% 97%, 52% 96%, 50% 97%, 47% 98%, 45% 96%, 42% 98%, 40% 96%, 37% 97%, 35% 98%, 32% 98%, 30% 98%, 27% 98%, 25% 97%, 22% 98%, 20% 98%, 17% 98%, 15% 97%, 12% 97%, 10% 98%, 7% 98%, 5% 98%, 2% 98%, 0% 100%, 1% 97%, 1% 95%, 1% 92%, 0% 90%, 0% 87%, 1% 85%, 0% 82%, 1% 80%, 0% 77%, -0% 75%, 1% 72%, 0% 70%, 1% 67%, 1% 65%, 2% 62%, 1% 60%, 0% 57%, 1% 55%, 0% 52%, 1% 50%, 1% 47%, 1% 45%, 1% 42%, 1% 40%, 1% 37%, 0% 35%, 1% 32%, 2% 30%, 1% 27%, 1% 25%, 1% 22%, 3% 20%, 2% 17%, 2% 15%, 1% 12%, 2% 10%, 3% 7%, 3% 5%, 2% 2%);
+  --rps-torn-10: polygon(0% 1%, 2% 0%, 5% 1%, 7% 2%, 10% 0%, 12% 0%, 15% 2%, 17% 2%, 20% 1%, 22% 2%, 25% 1%, 27% 1%, 30% 0%, 32% 0%, 35% 1%, 37% 1%, 40% 0%, 42% 0%, 45% 1%, 47% 0%, 50% -0%, 52% 1%, 55% 0%, 57% 0%, 60% 1%, 62% 1%, 65% 2%, 67% 0%, 70% 0%, 72% 1%, 75% 0%, 77% 0%, 80% 2%, 82% 1%, 85% 1%, 87% 1%, 90% 1%, 92% 1%, 95% 2%, 97% 3%, 97% 0%, 96% 2%, 97% 5%, 96% 7%, 96% 10%, 98% 12%, 97% 15%, 99% 17%, 99% 20%, 98% 22%, 99% 25%, 99% 27%, 98% 30%, 99% 32%, 97% 35%, 99% 37%, 99% 40%, 99% 42%, 98% 45%, 98% 47%, 98% 50%, 98% 52%, 99% 55%, 98% 57%, 99% 60%, 97% 62%, 97% 65%, 98% 67%, 97% 70%, 98% 72%, 97% 75%, 97% 77%, 97% 80%, 97% 82%, 97% 85%, 98% 87%, 97% 90%, 97% 92%, 97% 95%, 96% 97%, 100% 95%, 97% 97%, 95% 96%, 92% 96%, 90% 98%, 87% 97%, 85% 98%, 82% 97%, 80% 97%, 77% 97%, 75% 97%, 72% 96%, 70% 96%, 67% 97%, 65% 96%, 62% 96%, 60% 96%, 57% 98%, 55% 96%, 52% 97%, 50% 98%, 47% 98%, 45% 98%, 42% 98%, 40% 97%, 37% 97%, 35% 97%, 32% 98%, 30% 97%, 27% 98%, 25% 97%, 22% 97%, 20% 97%, 17% 97%, 15% 97%, 12% 97%, 10% 99%, 7% 97%, 5% 98%, 2% 97%, 1% 100%, 0% 97%, 1% 95%, 0% 92%, 0% 90%, 0% 87%, 1% 85%, 2% 82%, 3% 80%, 2% 77%, 3% 75%, 3% 72%, 2% 70%, 3% 67%, 2% 65%, 3% 62%, 3% 60%, 2% 57%, 2% 55%, 1% 52%, 2% 50%, 2% 47%, 1% 45%, 2% 42%, 2% 40%, 1% 37%, 0% 35%, 1% 32%, 1% 30%, 1% 27%, 0% 25%, 1% 22%, 1% 20%, 2% 17%, 0% 15%, 1% 12%, 1% 10%, 0% 7%, 1% 5%, 1% 2%);
+  --rps-lump-1a: polygon(93% 50%, 94% 52%, 95% 55%, 94% 58%, 93% 61%, 94% 64%, 92% 67%, 93% 71%, 91% 74%, 91% 77%, 89% 79%, 86% 81%, 84% 84%, 80% 85%, 79% 88%, 77% 91%, 74% 92%, 71% 92%, 68% 93%, 65% 94%, 62% 95%, 59% 95%, 56% 98%, 53% 97%, 50% 97%, 47% 94%, 44% 94%, 41% 92%, 38% 91%, 37% 88%, 34% 87%, 31% 87%, 29% 85%, 26% 84%, 24% 83%, 21% 82%, 20% 79%, 18% 77%, 16% 75%, 15% 72%, 14% 70%, 13% 67%, 10% 66%, 10% 63%, 9% 60%, 8% 58%, 8% 55%, 9% 52%, 7% 50%, 8% 47%, 9% 44%, 8% 41%, 8% 38%, 11% 36%, 11% 33%, 12% 31%, 13% 28%, 17% 28%, 17% 25%, 19% 23%, 22% 22%, 22% 19%, 24% 16%, 26% 14%, 29% 13%, 32% 13%, 34% 12%, 36% 10%, 39% 10%, 41% 7%, 44% 7%, 47% 8%, 50% 6%, 52% 7%, 55% 7%, 58% 9%, 61% 7%, 63% 9%, 66% 10%, 69% 11%, 71% 12%, 75% 12%, 77% 14%, 79% 15%, 82% 17%, 85% 18%, 87% 21%, 89% 23%, 90% 26%, 90% 29%, 91% 32%, 92% 35%, 93% 38%, 93% 41%, 94% 44%, 94% 47%);
+  --rps-lump-1b: polygon(95% 50%, 94% 52%, 95% 56%, 96% 59%, 97% 62%, 95% 65%, 95% 68%, 91% 70%, 91% 73%, 88% 75%, 87% 78%, 86% 81%, 82% 82%, 81% 86%, 78% 86%, 75% 87%, 72% 89%, 70% 91%, 67% 93%, 65% 94%, 62% 95%, 58% 94%, 55% 93%, 53% 95%, 50% 96%, 46% 97%, 44% 94%, 41% 94%, 38% 92%, 35% 93%, 32% 92%, 30% 90%, 27% 89%, 24% 87%, 22% 85%, 21% 82%, 19% 80%, 17% 78%, 17% 74%, 15% 72%, 12% 71%, 10% 69%, 11% 66%, 9% 63%, 8% 61%, 10% 57%, 9% 55%, 9% 52%, 10% 50%, 10% 47%, 9% 44%, 12% 42%, 11% 39%, 10% 36%, 13% 34%, 14% 32%, 16% 30%, 15% 26%, 17% 25%, 18% 22%, 19% 19%, 21% 17%, 23% 16%, 26% 15%, 29% 13%, 31% 11%, 33% 10%, 36% 10%, 39% 8%, 41% 9%, 44% 7%, 47% 6%, 50% 7%, 52% 5%, 55% 6%, 58% 5%, 60% 9%, 64% 8%, 66% 9%, 69% 10%, 72% 11%, 74% 13%, 77% 14%, 79% 16%, 80% 19%, 81% 22%, 83% 24%, 85% 26%, 86% 28%, 87% 31%, 89% 33%, 91% 36%, 91% 38%, 92% 41%, 92% 44%, 93% 47%);
+  --rps-lump-2a: polygon(92% 50%, 91% 52%, 90% 55%, 91% 58%, 90% 60%, 88% 62%, 85% 64%, 85% 67%, 82% 68%, 81% 71%, 80% 73%, 77% 74%, 75% 75%, 73% 77%, 73% 80%, 70% 80%, 68% 81%, 66% 82%, 63% 82%, 62% 85%, 59% 86%, 57% 87%, 55% 88%, 52% 86%, 50% 87%, 47% 89%, 44% 89%, 42% 88%, 39% 90%, 36% 89%, 34% 87%, 32% 84%, 30% 83%, 28% 82%, 27% 79%, 24% 79%, 23% 76%, 23% 73%, 19% 73%, 19% 70%, 18% 68%, 17% 66%, 14% 64%, 14% 62%, 12% 60%, 10% 57%, 9% 55%, 9% 52%, 9% 50%, 8% 47%, 9% 44%, 9% 41%, 7% 38%, 7% 35%, 8% 32%, 8% 29%, 10% 26%, 10% 23%, 12% 21%, 13% 18%, 17% 17%, 19% 15%, 23% 15%, 25% 12%, 28% 12%, 30% 10%, 33% 10%, 35% 8%, 38% 7%, 41% 7%, 44% 5%, 47% 5%, 50% 5%, 53% 3%, 56% 4%, 58% 5%, 62% 4%, 64% 6%, 67% 8%, 70% 8%, 72% 11%, 74% 12%, 77% 14%, 79% 16%, 80% 19%, 82% 21%, 82% 24%, 84% 27%, 87% 28%, 88% 30%, 89% 33%, 91% 36%, 90% 39%, 90% 41%, 91% 44%, 91% 47%);
+  --rps-lump-2b: polygon(88% 50%, 89% 52%, 90% 55%, 88% 57%, 88% 60%, 89% 63%, 88% 66%, 84% 67%, 83% 69%, 81% 71%, 79% 72%, 79% 75%, 77% 77%, 76% 80%, 73% 80%, 72% 83%, 69% 83%, 66% 83%, 64% 84%, 61% 83%, 59% 84%, 56% 85%, 54% 84%, 52% 88%, 50% 87%, 47% 86%, 45% 86%, 42% 86%, 40% 84%, 38% 83%, 35% 83%, 33% 83%, 31% 81%, 29% 80%, 26% 80%, 26% 77%, 23% 76%, 20% 76%, 19% 73%, 17% 71%, 14% 70%, 12% 68%, 12% 65%, 10% 63%, 10% 60%, 10% 57%, 8% 55%, 8% 52%, 7% 50%, 8% 47%, 6% 44%, 6% 41%, 8% 38%, 9% 36%, 9% 33%, 10% 30%, 11% 27%, 13% 25%, 15% 23%, 17% 21%, 18% 18%, 20% 16%, 22% 13%, 25% 12%, 27% 10%, 29% 9%, 31% 5%, 34% 4%, 37% 2%, 40% 0%, 43% 2%, 46% 2%, 50% 1%, 53% 3%, 56% 3%, 59% 4%, 61% 6%, 64% 6%, 67% 7%, 68% 11%, 71% 12%, 73% 14%, 76% 16%, 77% 18%, 79% 20%, 81% 22%, 83% 24%, 84% 26%, 84% 30%, 86% 32%, 87% 34%, 87% 37%, 88% 39%, 89% 42%, 88% 44%, 88% 47%);
+  --rps-lump-3a: polygon(101% 50%, 99% 53%, 99% 56%, 96% 59%, 95% 62%, 95% 65%, 95% 68%, 92% 70%, 90% 73%, 87% 74%, 85% 77%, 83% 79%, 80% 80%, 78% 82%, 75% 83%, 73% 84%, 71% 86%, 68% 86%, 65% 86%, 62% 87%, 60% 89%, 57% 90%, 55% 92%, 52% 91%, 50% 93%, 47% 94%, 44% 92%, 41% 93%, 38% 94%, 35% 93%, 32% 92%, 29% 91%, 26% 90%, 23% 90%, 20% 88%, 19% 84%, 17% 82%, 16% 79%, 14% 77%, 12% 74%, 11% 72%, 9% 70%, 8% 67%, 6% 64%, 5% 61%, 6% 58%, 7% 55%, 7% 52%, 9% 50%, 8% 47%, 8% 44%, 8% 41%, 9% 39%, 8% 36%, 11% 34%, 12% 31%, 14% 29%, 16% 27%, 17% 25%, 19% 23%, 20% 20%, 23% 19%, 24% 17%, 28% 17%, 29% 13%, 31% 12%, 33% 9%, 36% 8%, 38% 8%, 41% 6%, 43% 4%, 46% 2%, 50% 2%, 53% 1%, 56% 1%, 59% 2%, 62% 2%, 66% 2%, 69% 3%, 71% 6%, 74% 7%, 76% 11%, 79% 11%, 81% 14%, 83% 16%, 86% 17%, 88% 20%, 90% 23%, 90% 26%, 92% 29%, 95% 31%, 94% 34%, 96% 37%, 98% 40%, 100% 43%, 100% 46%);
+  --rps-lump-3b: polygon(94% 50%, 96% 53%, 94% 55%, 95% 58%, 93% 61%, 90% 63%, 87% 65%, 87% 68%, 86% 70%, 84% 73%, 83% 75%, 80% 77%, 79% 79%, 76% 80%, 75% 82%, 72% 83%, 69% 84%, 68% 87%, 66% 90%, 64% 91%, 61% 92%, 58% 94%, 55% 94%, 53% 96%, 50% 96%, 46% 96%, 43% 98%, 40% 96%, 38% 94%, 35% 94%, 31% 94%, 28% 93%, 25% 92%, 22% 90%, 20% 88%, 17% 87%, 16% 83%, 14% 81%, 13% 77%, 13% 74%, 12% 71%, 12% 68%, 10% 66%, 10% 63%, 11% 60%, 9% 58%, 8% 55%, 9% 52%, 8% 50%, 9% 47%, 8% 44%, 8% 41%, 7% 38%, 8% 36%, 7% 32%, 9% 30%, 10% 26%, 11% 24%, 14% 22%, 15% 19%, 19% 19%, 20% 16%, 23% 15%, 24% 11%, 27% 11%, 29% 9%, 32% 8%, 35% 6%, 37% 4%, 40% 4%, 44% 4%, 46% 3%, 50% 1%, 53% 2%, 56% 2%, 59% 2%, 62% 2%, 65% 4%, 68% 5%, 72% 5%, 74% 7%, 77% 8%, 78% 12%, 82% 13%, 84% 15%, 85% 19%, 87% 21%, 89% 23%, 92% 25%, 93% 28%, 93% 32%, 95% 34%, 94% 37%, 95% 41%, 93% 44%, 94% 47%);
+
+  position: relative;
+  isolation: isolate;
+  display: block;
+  overflow-x: clip;
+  padding-block-end: 24px;
+  background: var(--rps-blue);
+  color: var(--rps-white);
+  font-family: var(--rr-serif);
+  font-variant-numeric: lining-nums;
+}
+
+.rps :focus-visible {
+  outline: 2px solid var(--rps-lemon);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--rps-dark);
+}
+
+/* ── the stage: the machine, the tilt band and the message ───────────── */
+
+.rps-stage {
+  position: relative;
+  display: grid;
+  grid-template-areas: 'all';
+  align-items: center;
+  min-block-size: calc(100svh - var(--rrx-nav-h));
+  padding: 24px clamp(10px, 3vw, 40px) 40px;
+}
+
+.rps-machine {
+  grid-area: all;
+  position: relative;
+  inline-size: min(100%, 1360px);
+  aspect-ratio: 1000 / 640;
+  justify-self: center;
+}
+
+.rps-field {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+
+/* The playfield is drawn left to right; in a right-to-left page it mirrors, and the pictures (placed by logical
+   properties) mirror with it. */
+[dir='rtl'] .rps-field {
+  scale: -1 1;
+}
+
+.rps-top {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.rps-backboard {
+  fill: var(--rps-dark);
+}
+
+.rps-lanes {
+  fill: none;
+  stroke: var(--rps-pink);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.rps-lanes-spin {
+  transform-origin: 50% 42.19%;
+}
+
+.rps-ring {
+  position: absolute;
+  overflow: visible;
+}
+
+.rps-rails {
+  fill: none;
+  stroke: var(--rps-lemon);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rps-bumper-body {
+  fill: var(--ink);
+}
+
+.rps-bumper-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 5;
+}
+
+.rps-bumper {
+  transition: scale 90ms ease-out;
+}
+
+.rps-bumper[data-hit] {
+  scale: 1.2;
+}
+
+.rps-flip path {
+  fill: var(--rps-lemon);
+  stroke: var(--rps-pink);
+  stroke-width: 4;
+}
+
+.rps-pearl path {
+  fill: #fdf6e8;
+  stroke: var(--rps-pink);
+  stroke-width: 3;
+}
+
+.rps-pearl .rps-pearl-shine {
+  fill: var(--rps-white);
+  stroke: none;
+}
+
+.rps-pic {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  pointer-events: none;
+}
+
+.rps-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.rps-pic-comet-orbit { inset-inline-start: 4%; inset-block-start: 1%; inline-size: 34%; --py: -30px; }
+.rps-pic-crab-herschel { inset-inline-start: 64%; inset-block-start: -4%; inline-size: 21%; --py: 40px; }
+.rps-pic-paperweight { inset-inline-start: 18%; inset-block-start: 19%; inline-size: 13%; --py: 20px; }
+.rps-pic-marbles-macro { inset-inline-start: 66%; inset-block-start: 22%; inline-size: 12%; --py: -24px; }
+.rps-pic-bismuth { inset-inline-start: 84%; inset-block-start: 54%; inline-size: 10%; --py: 30px; }
+.rps-pic-nautilus { inset-inline-start: 6%; inset-block-start: 10%; inline-size: 8%; --py: -40px; }
+.rps-pic-dog { inset-inline-start: 74%; inset-block-start: 78%; inline-size: 12%; --py: 18px; }
+.rps-pic-bell { inset-inline-start: 89%; inset-block-start: 8%; inline-size: 6%; --py: 50px; }
+.rps-pic-insect-bell { inset-inline-start: 44.5%; inset-block-start: 12%; inline-size: 7%; --py: -16px; }
+.rps-pic-comet-hubble { inset-inline-start: 13%; inset-block-start: 72%; inline-size: 9%; --py: 26px; }
+.rps-pic-spyroidea { inset-inline-start: 55.5%; inset-block-start: 49%; inline-size: 11%; --py: -20px; }
+.rps-pic-scarab { inset-inline-start: 34.5%; inset-block-start: 46%; inline-size: 7%; --py: 22px; }
+.rps-pic-medusa { inset-inline-start: 88%; inset-block-start: 28%; inline-size: 11%; --py: -36px; }
+
+.rps-score {
+  position: absolute;
+  z-index: 4;
+  inset-inline-start: 2%;
+  inset-block-end: 1%;
+  margin: 0;
+  padding: 8px 16px;
+  font-family: var(--rps-maze);
+  font-size: clamp(16px, 2.4vw, 30px);
+  line-height: 1;
+  color: var(--rps-dark);
+  isolation: isolate;
+}
+
+.rps-score::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-lime);
+  clip-path: var(--rps-torn-9);
+}
+
+.rps-score-k {
+  font-family: var(--rr-mono);
+  font-size: 0.55em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.rps-tilt {
+  position: relative;
+  grid-area: all;
+  align-self: end;
+  z-index: 4;
+  margin-inline: -60px;
+  margin-block-end: -20px;
+  overflow: hidden;
+  padding-block: 8px;
+  rotate: -3deg;
+  white-space: nowrap;
+  font-family: var(--rps-maze);
+  font-size: clamp(20px, 3vw, 38px);
+  line-height: 1.1;
+  color: var(--rps-dark);
+  isolation: isolate;
+  pointer-events: none;
+}
+
+.rps-tilt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-orange);
+  clip-path: var(--rps-torn-10);
+}
+
+.rps-tilt span {
+  display: inline-block;
+}
+
+/* The message: the stage's one focus, on its own flat dark field. */
+.rps-message {
+  grid-area: all;
+  position: relative;
+  z-index: 5;
+  isolation: isolate;
+  justify-self: end;
+  align-self: center;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+  max-inline-size: min(34rem, 46%);
+  margin-inline-end: 1vw;
+  padding: 34px 38px 38px;
+  color: var(--rps-lemon);
+  rotate: 1.5deg;
+}
+
+.rps-message::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-dark);
+  clip-path: var(--rps-torn-1);
+}
+
+.rps-message .rrx-mark {
+  inline-size: min(60%, 280px);
+  block-size: auto;
+  aspect-ratio: 48 / 14;
+  color: var(--rps-lemon);
+}
+
+.rps-message h1 {
+  margin: 0;
+  font-family: var(--rps-spice);
+  font-size: clamp(38px, 5.2vw, 76px);
+  font-weight: 400;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.rps-message p {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+  color: var(--rps-white);
+  text-wrap: pretty;
+}
+
+.rps-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 22px;
+  margin-block-start: 6px;
+}
+
+.rps .rrx-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 48px;
+  min-inline-size: 44px;
+  padding: 10px 24px;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--rps-dark);
+  font: 800 18px/1.1 var(--rr-serif);
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rps-btn-field {
+  position: absolute;
+  inset: -4px -8px;
+  z-index: -1;
+  display: block;
+  background: var(--rps-lemon);
+  clip-path: var(--a);
+  --a: var(--rps-lump-1a);
+  --b: var(--rps-lump-1b);
+}
+
+.rps .rrx-btn-line .rps-btn-field {
+  background: var(--rps-pink);
+  --a: var(--rps-lump-2a);
+  --b: var(--rps-lump-2b);
+}
+
+.rps .rrx-btn:hover .rps-btn-field {
+  background: var(--rps-lime);
+}
+
+@media (max-width: 860px) {
+  .rps-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-block-size: 0;
+    padding-block-start: 12px;
+  }
+  .rps-machine {
+    inline-size: calc(100% + 30px);
+    margin-inline: -15px;
+  }
+  .rps-tilt {
+    order: 2;
+    margin-block: -14px 0;
+    margin-inline: -30px;
+  }
+  .rps-message {
+    order: 3;
+    max-inline-size: none;
+    margin: -10px 0 0;
+    padding: 28px 24px 30px;
+    rotate: -1deg;
+  }
+}
+
+/* ── every room in the house ─────────────────────────────────────────── */
+
+.rps-pages,
+.rps-notes {
+  position: relative;
+  max-inline-size: 1300px;
+  margin-inline: auto;
+  padding: 36px clamp(12px, 3vw, 40px) 12px;
+}
+
+.rps-h {
+  position: relative;
+  isolation: isolate;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0 0 14px;
+  padding: 14px 30px 20px;
+  rotate: -1.2deg;
+  text-shadow: 4px 4px 0 var(--rps-pink);
+  font-family: var(--rps-puddles);
+  font-size: clamp(42px, 7vw, 104px);
+  font-weight: 400;
+  line-height: 0.95;
+  color: var(--rps-lemon);
+}
+
+.rps-h::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-dark);
+  clip-path: var(--rps-torn-6);
+}
+
+.rps-h-puddles {
+  font-family: var(--rps-puddles);
+  rotate: 1.4deg;
+  text-shadow: 4px 4px 0 var(--rps-orange);
+}
+
+.rps-sub {
+  margin: 0 0 34px;
+  font-size: 20px;
+  color: var(--rps-white);
+}
+
+.rps-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rps-list li {
+  position: relative;
+  flex: 1 1 280px;
+  max-inline-size: 420px;
+  margin: -6px -4px;
+  rotate: var(--r, 0deg);
+}
+
+.rps-list li:nth-child(5n + 1) { --r: -2deg; --f: var(--rps-lime); --torn: var(--rps-torn-2); }
+.rps-list li:nth-child(5n + 2) { --r: 1.5deg; --f: var(--rps-pink); --torn: var(--rps-torn-3); flex-basis: 340px; margin-block-start: 26px; }
+.rps-list li:nth-child(5n + 3) { --r: -1deg; --f: var(--rps-cyan); --torn: var(--rps-torn-4); }
+.rps-list li:nth-child(5n + 4) { --r: 2.5deg; --f: var(--rps-orange); --torn: var(--rps-torn-5); flex-basis: 360px; margin-block-start: 18px; }
+.rps-list li:nth-child(5n + 5) { --r: -2.5deg; --f: var(--rps-lemon); --torn: var(--rps-torn-6); }
+
+.rps .rps-door {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 14px;
+  min-block-size: 44px;
+  padding: 24px 28px 28px;
+  color: var(--rps-dark);
+  text-decoration: none;
+}
+
+.rps-door-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  background: var(--f);
+  clip-path: var(--torn);
+  transition: scale 200ms ease-out;
+}
+
+.rps-door:hover .rps-door-field {
+  scale: 1.04 1.06;
+}
+
+.rps-door-no {
+  grid-row: span 3;
+  font-family: var(--rps-maze);
+  font-size: 44px;
+  line-height: 1;
+}
+
+.rps-door-name {
+  font-size: 25px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.rps-door-line {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.rps-door-tease {
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+/* ── notes from inside the machine ───────────────────────────────────── */
+
+.rps-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 0;
+  margin: 18px 0 30px;
+  padding: 0;
+  list-style: none;
+}
+
+.rps-facts li {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 300px;
+  margin-inline: -4px;
+  padding: 22px 26px;
+  font-size: 19px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--rps-dark);
+}
+
+.rps-facts li::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-white);
+  clip-path: var(--rps-torn-7);
+}
+
+.rps-facts li:nth-child(2) {
+  rotate: 2deg;
+  margin-block-start: 22px;
+}
+
+.rps-facts li:nth-child(2)::before {
+  background: var(--rps-cyan);
+  clip-path: var(--rps-torn-8);
+}
+
+.rps-facts li:nth-child(3) {
+  rotate: -1.5deg;
+}
+
+.rps-facts li:nth-child(3)::before {
+  background: var(--rps-lime);
+}
+
+.rps-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+}
+
+.rps-gallery {
+  margin-block-start: 10px;
+}
+
+.rps-fig {
+  position: relative;
+  flex: 1 1 190px;
+  max-inline-size: 250px;
+  margin: -10px -8px 0;
+}
+
+.rps-fig:nth-child(odd) {
+  rotate: -3deg;
+}
+
+.rps-fig:nth-child(even) {
+  rotate: 4deg;
+  margin-block-start: 28px;
+}
+
+.rps-fig-elephant,
+.rps-fig-marble-hand {
+  flex-basis: 220px;
+  max-inline-size: 270px;
+}
+
+.rps-fig-pinball-1941 {
+  flex-basis: 160px;
+}
+
+.rps-fig .rps-pic {
+  position: relative;
+}
+
+.rps-fig figcaption {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: -12px;
+  padding: 14px 18px 16px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--rps-dark);
+}
+
+.rps-fig figcaption::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-lemon);
+  clip-path: var(--rps-torn-2);
+}
+
+.rps-h3 {
+  position: relative;
+  isolation: isolate;
+  inline-size: fit-content;
+  margin: 24px 0 -6px;
+  padding: 8px 22px 12px;
+  rotate: 1.6deg;
+  font-family: var(--rps-spice);
+  font-size: clamp(26px, 3.4vw, 44px);
+  font-weight: 400;
+  color: var(--rps-lemon);
+}
+
+.rps-h3::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-dark);
+  box-shadow: inset 0 -8px 0 var(--rps-pink);
+  clip-path: var(--rps-torn-7);
+}
+
+.rps-also {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+}
+
+/* Wide: the tall pinball photo holds the first column, the four other figures sit two by two beside it, and the
+   captions of every machine picture fill the column on the far side, so the notes have no empty corner. */
+@media (min-width: 1100px) {
+  .rps-gallery {
+    display: grid;
+    grid-template-columns: 220px repeat(2, minmax(0, 1fr)) minmax(0, 1.45fr);
+    grid-template-rows: auto auto;
+    align-items: start;
+    column-gap: 6px;
+  }
+
+  .rps-fig {
+    max-inline-size: none;
+    margin: 0;
+  }
+
+  .rps-fig:nth-child(even) {
+    margin-block-start: 0;
+  }
+
+  .rps-fig-pinball-1941 { grid-column: 1; grid-row: 1 / span 2; }
+  .rps-fig-marbles-card { grid-column: 2; grid-row: 1; }
+  .rps-fig-fireworks { grid-column: 3; grid-row: 1; margin-block-start: 30px; }
+  .rps-fig-elephant { grid-column: 2; grid-row: 2; margin-block-start: -40px; }
+  .rps-fig-marble-hand { grid-column: 3; grid-row: 2; margin-block-start: -10px; }
+
+  .rps-also {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+  }
+
+  .rps-also .rps-h3 {
+    margin-block-start: 0;
+  }
+
+  .rps-also .rps-caps {
+    columns: auto;
+  }
+}
+
+.rps-caps {
+  position: relative;
+  isolation: isolate;
+  columns: 2 22rem;
+  column-gap: 40px;
+  margin: 0;
+  padding: 26px 32px 30px;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--rps-lemon);
+}
+
+.rps-caps::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rps-dark);
+  clip-path: var(--rps-torn-3);
+}
+
+.rps-caps li {
+  break-inside: avoid;
+  padding-block: 3px;
+}
+
+/* ── second pass: pictures in three layers, paper behind the words, ten ways of setting them ──────────────
+
+   Back: a large toned picture behind every band (the Carina nebula and the aurora under the machine, the
+   bewitched mill and the Minnie Clyde sheet music under the doors, the 1782 fireworks and the aurora again under
+   the notes), torn at the edges. Middle: a picture on every door and beside every note. Front: loose cut-outs over
+   the seams and corners, never over words. Six more colours (grape, rust, sky, rose, teal, mint) join the palette.
+   Contrast of the new pairs: dark #12002b on sky #8fd3ff 12.5, rose #ffa3c4 10.6, mint #9dffd0 16.6,
+   teal #00b39b 7.4; white on grape #7a00ff 6.4, rust #c2410c 5.2. Text on paper sits on a light sheet multiplied
+   by a grey scan whose darkest grey is #949494, so the sheet is never darker than about L 0.25: dark ink above 5:1. */
+
+.rps {
+  --rps-grape: #7a00ff;
+  --rps-rust: #c2410c;
+  --rps-sky: #8fd3ff;
+  --rps-rose: #ffa3c4;
+  --rps-teal: #00b39b;
+  --rps-mint: #9dffd0;
+}
+
+.rps-backs {
+  position: absolute;
+  inset: -24px 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rps .rps-back {
+  position: absolute;
+  z-index: auto;
+  clip-path: var(--torn, none);
+}
+
+.rps .rps-back img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Each section's ground is a collage of torn pieces, each its own size, overhang and tilt (3 to 9 degrees), overlapping
+   its neighbours so no join is a straight line (owner, 2026-12-17: "too regularly and grid-oriented"). Static: no
+   piece moves. */
+.rps .rps-back { rotate: var(--tilt, 0deg); }
+.rps-back-carina { --torn: var(--rps-torn-1); inset-inline-start: -6%; inset-block-start: -4%; inline-size: 112%; block-size: 76%; --tilt: -3deg; }
+.rps-back-aurora { --torn: var(--rps-torn-4); inset-inline-start: -10%; inset-block-start: 56%; inline-size: 92%; block-size: 52%; --tilt: 4.5deg; }
+.rps-back-mill { --torn: var(--rps-torn-2); inset-inline-start: -9%; inset-block-start: -4%; inline-size: 68%; block-size: 64%; --tilt: -4.5deg; }
+.rps-back-minnie { --torn: var(--rps-torn-5); inset-inline-start: 46%; inset-block-start: -9%; inline-size: 66%; block-size: 72%; --tilt: 6.5deg; }
+.rps-back-doors-aurora { --torn: var(--rps-torn-7); inset-inline-start: -12%; inset-block-start: 50%; inline-size: 76%; block-size: 58%; --tilt: 3.5deg; }
+.rps-back-doors-carina { --torn: var(--rps-torn-9); inset-inline-start: 38%; inset-block-start: 52%; inline-size: 72%; block-size: 66%; --tilt: -7deg; }
+.rps-back-fireworks { --torn: var(--rps-torn-3); inset-inline-start: -8%; inset-block-start: -4%; inline-size: 86%; block-size: 62%; --tilt: 3.5deg; }
+.rps-back-sumida { --torn: var(--rps-torn-8); inset-inline-start: 24%; inset-block-start: 36%; inline-size: 88%; block-size: 70%; --tilt: -5deg; }
+.rps-back-notes-mill { --torn: var(--rps-torn-6); inset-inline-start: -12%; inset-block-start: 50%; inline-size: 52%; block-size: 56%; --tilt: 8deg; }
+
+.rps-backboard-pic {
+  opacity: 0.42;
+}
+
+/* the message keeps its dark field; the bathers show through at 30%, which leaves the lightest point near
+   L 0.06 (lemon 8:1, white 9:1) */
+.rps .rps-message-back {
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--rps-torn-1);
+  opacity: 0.3;
+}
+
+/* 1. a rubber stamp at the foot of the message */
+.rps-message .rps-stamp {
+  position: absolute;
+  inset-block-end: -34px;
+  inset-inline-end: 8%;
+  display: grid;
+  place-items: center;
+  inline-size: 190px;
+  block-size: 70px;
+  margin: 0;
+  rotate: -7deg;
+  color: var(--rps-pink);
+  font-family: var(--rr-shout);
+  font-size: 24px;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.rps-stamp-rim {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.rps-stamp-rim path:first-child {
+  fill: var(--rps-dark);
+  stroke: var(--rps-pink);
+  stroke-width: 6;
+}
+
+.rps-stamp-rim path:last-child {
+  fill: none;
+  stroke: var(--rps-pink);
+  stroke-width: 2.5;
+}
+
+.rps-stamp span {
+  position: relative;
+}
+
+/* the loose cut-outs */
+.rps .rps-pin {
+  position: absolute;
+  z-index: 6;
+  inline-size: var(--pw, 110px);
+  rotate: var(--pr, 0deg);
+  pointer-events: none;
+}
+
+.rps-pin-zeus { --pw: 96px; --pr: 12deg; inset-block-start: -44px; inset-inline-end: -26px; }
+.rps-pin-beaker { --pw: 84px; --pr: -10deg; inset-block-end: -40px; inset-inline-start: -30px; }
+.rps-pin-ladder { --pw: 74px; --pr: 4deg; inset-block-start: 150px; inset-inline-end: 3%; }
+.rps-pin-peep { --pw: 110px; --pr: -8deg; inset-block-start: 6px; inset-inline-end: 1%; }
+.rps-pin-leopard { --pw: 110px; --pr: -6deg; inset-block-start: 6px; inset-inline-start: 1%; }
+.rps-pin-star { --pw: 110px; --pr: 18deg; inset-block-end: -50px; inset-inline-end: 6%; }
+.rps-pin-goblet { --pw: 70px; --pr: 8deg; inset-block-end: -50px; inset-inline-end: -10px; }
+.rps-pin-spacewalk { --pw: 104px; --pr: -12deg; inset-block-end: -80px; inset-inline-start: -20px; }
+.rps-pin-egg { --pw: 96px; --pr: 10deg; inset-block-end: -26px; inset-inline-start: -18px; }
+.rps-pin-armillary { --pw: 100px; --pr: -6deg; inset-block-end: -110px; inset-inline-start: 24%; }
+.rps-pin-cleo { --pw: 88px; --pr: 14deg; inset-block-end: -96px; inset-inline-end: 30%; }
+.rps-pin-frog { --pw: 104px; --pr: -10deg; inset-block-end: -110px; inset-inline-start: -14px; }
+.rps-pin-twelve { --pw: 90px; --pr: 22deg; inset-block-start: 40%; inset-inline-end: -40px; }
+.rps-pin-egrets { --pw: 96px; --pr: -4deg; inset-block-end: -120px; inset-inline-end: -6px; }
+
+/* paper behind a slip of text */
+.rps-paper {
+  position: absolute;
+  inset: 8px;
+  z-index: -1;
+  display: block;
+  overflow: hidden;
+  background: var(--sheet, #fff8e6);
+  clip-path: var(--torn-in, var(--rrx-lump-4));
+}
+
+.rps-paper img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
+/* 2. picture-filled giant letters: the fireworks of 1782 inside the heading, edged in lemon */
+.rps-h-filled {
+  font-family: var(--rr-shout);
+  text-shadow: none;
+}
+
+.rps-fill {
+  color: transparent;
+  background: url('/rebar-rutabaga/collage/status/bg-fireworks-1782-640.webp') center / cover;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-stroke: 1px var(--rps-lemon);
+}
+
+/* 3. the ransom note: the line under it, every word cut from another page */
+.rps-sub {
+  max-inline-size: 46rem;
+  line-height: 2.1;
+}
+
+.rps-rw {
+  display: inline-block;
+  padding: 0 0.28em;
+  margin-block: 2px;
+}
+
+.rps-rw-0 { font-family: var(--rr-shout); background: var(--rps-grape); color: var(--rps-white); rotate: -3deg; }
+.rps-rw-1 { font-family: var(--rr-serif); font-style: italic; font-size: 1.15em; background: var(--rps-lemon); color: var(--rps-dark); rotate: 2deg; }
+.rps-rw-2 { font-family: var(--rr-mono); text-transform: uppercase; font-size: 0.85em; background: var(--rps-rust); color: var(--rps-white); rotate: -1deg; }
+.rps-rw-3 { font-family: var(--rr-display); font-weight: 900; font-size: 1.2em; background: var(--rps-sky); color: var(--rps-dark); rotate: 3deg; }
+.rps-rw-4 { font-family: var(--rr-serif); font-weight: 800; background: var(--rps-dark); color: var(--rps-lime); rotate: -2deg; }
+.rps-rw-5 { font-family: var(--rr-shout); font-size: 0.9em; background: var(--rps-rose); color: var(--rps-dark); rotate: 1.5deg; }
+
+/* 4. the doors: nine colours, a paper sheet, a picture each and an outlined numeral */
+.rps-list li:nth-child(9n + 1) { --f: var(--rps-lime); --sheet: #dcffd2; }
+.rps-list li:nth-child(9n + 2) { --f: var(--rps-pink); --sheet: #ffd9f6; --torn-in: var(--rps-lump-1a); }
+.rps-list li:nth-child(9n + 3) { --f: var(--rps-cyan); --sheet: #ccfbff; }
+.rps-list li:nth-child(9n + 4) { --f: var(--rps-orange); --sheet: #ffe0c9; --torn-in: var(--rps-lump-2a); }
+.rps-list li:nth-child(9n + 5) { --f: var(--rps-lemon); --sheet: #fffbc2; }
+.rps-list li:nth-child(9n + 6) { --f: var(--rps-sky); --sheet: #e2f4ff; --torn-in: var(--rps-lump-3a); }
+.rps-list li:nth-child(9n + 7) { --f: var(--rps-rose); --sheet: #ffe8f0; }
+.rps-list li:nth-child(9n + 8) { --f: var(--rps-mint); --sheet: #e3fff1; --torn-in: var(--rps-lump-1b); }
+.rps-list li:nth-child(9n + 9) { --f: var(--rps-teal); --sheet: #c8fff6; }
+
+/* On a wide screen the nine doors are pinned up by hand, not filed in rows: each its own width, drop, sideways nudge
+   and tilt, the neighbours' torn edges overlapping by less than a door's padding, so no word is covered and every
+   focus ring stays clear (owner, 2026-12-17: backgrounds "too regularly and grid-oriented"). */
+@media (min-width: 861px) {
+  .rps-list li { max-inline-size: none; }
+  .rps-list li:nth-child(9n + 1) { --r: -3.2deg; flex: 0 1 380px; margin-block-start: 0; margin-inline-start: 10px; }
+  .rps-list li:nth-child(9n + 2) { --r: 2.1deg; flex: 0 1 330px; margin-block-start: 70px; }
+  .rps-list li:nth-child(9n + 3) { --r: -1.6deg; flex: 0 1 430px; margin-block-start: -10px; margin-inline-start: 40px; }
+  .rps-list li:nth-child(9n + 4) { --r: 3.6deg; flex: 0 1 420px; margin-block-start: 30px; margin-inline-start: 30px; }
+  .rps-list li:nth-child(9n + 5) { --r: -4.1deg; flex: 0 1 340px; margin-block-start: -40px; }
+  .rps-list li:nth-child(9n + 6) { --r: 1.7deg; flex: 0 1 340px; margin-block-start: 80px; margin-inline-start: 20px; }
+  .rps-list li:nth-child(9n + 7) { --r: -2.6deg; flex: 0 1 340px; margin-block-start: 10px; margin-inline-start: -10px; }
+  .rps-list li:nth-child(9n + 8) { --r: 4.4deg; flex: 0 1 440px; margin-block-start: 60px; margin-inline-start: 30px; }
+  .rps-list li:nth-child(9n + 9) { --r: -1.9deg; flex: 0 1 340px; margin-block-start: -30px; margin-inline-start: 20px; }
+}
+
+.rps .rps-door {
+  padding-inline-end: 96px;
+}
+
+.rps .rps-door .rps-paper {
+  inset: 10px;
+}
+
+.rps .rps-door-pic {
+  z-index: 2;
+  inset-block-start: -20px;
+  inset-inline-end: -12px;
+  inline-size: 104px;
+  rotate: calc(var(--i, 0) * 7deg - 20deg);
+}
+
+.rps-door-no {
+  font-family: var(--rr-shout);
+  font-size: 60px;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--rps-dark);
+}
+
+/* 5. the first note, typed on an index card with a red margin */
+.rps .rps-card {
+  --sheet: #fffbe8;
+  --torn-in: var(--rps-torn-9);
+  padding-inline-start: 58px;
+  font-family: var(--rr-mono);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.rps .rps-facts .rps-card::before {
+  background: var(--rps-sky);
+}
+
+.rps-card-rule {
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: 38px;
+  inline-size: 8px;
+  block-size: calc(100% - 20px);
+}
+
+.rps-card-rule path {
+  fill: none;
+  stroke: #d0021b;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+/* 6. the second, a margin note with a wobbly arrow up to the comets in the machine */
+.rps .rps-note {
+  --sheet: #e8fff3;
+  padding-block-start: 70px;
+  font-style: italic;
+  font-size: 20px;
+}
+
+.rps .rps-facts .rps-note::before {
+  background: var(--rps-mint);
+  clip-path: var(--rps-lump-3b);
+}
+
+.rps-note-arrow {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 28px;
+  inline-size: 76px;
+  block-size: 60px;
+}
+
+.rps-note-arrow path {
+  fill: var(--rps-dark);
+}
+
+[dir='rtl'] .rps-note-arrow {
+  scale: -1 1;
+}
+
+/* 7. the third, a speech balloon: the pearl speaks for itself */
+.rps .rps-balloon {
+  --sheet: #ffe8f0;
+  --torn-in: var(--rrx-balloon);
+  padding: 34px 64px 78px 46px;
+  font-size: 19px;
+}
+
+.rps .rps-facts .rps-balloon::before {
+  background: var(--rps-rose);
+  clip-path: var(--rrx-balloon);
+}
+
+.rps .rps-balloon .rps-paper {
+  inset: 6px;
+}
+
+[dir='rtl'] .rps-balloon::before,
+[dir='rtl'] .rps-balloon .rps-paper {
+  scale: -1 1;
+}
+
+/* 8. the captions as luggage tags, taped above their pictures */
+.rps-tape {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: -10px;
+  inset-inline-start: 34%;
+  inline-size: 74px;
+  block-size: 24px;
+  background: rgb(255 242 0 / 72%);
+  rotate: -6deg;
+}
+
+.rps .rps-tag {
+  padding-inline-start: 34px;
+}
+
+.rps .rps-tag::before {
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 50%);
+}
+
+[dir='rtl'] .rps .rps-tag::before {
+  scale: -1 1;
+}
+
+.rps-fig:nth-child(5n + 2) .rps-tag::before { background: var(--rps-sky); }
+.rps-fig:nth-child(5n + 3) .rps-tag::before { background: var(--rps-mint); }
+.rps-fig:nth-child(5n + 4) .rps-tag::before { background: var(--rps-rose); }
+.rps-fig:nth-child(5n + 5) .rps-tag::before { background: var(--rps-cyan); }
+
+.rps-tag-eye {
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: calc(50% - 8px);
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.rps-tag-eye path {
+  fill: var(--rps-blue);
+  stroke: var(--rps-dark);
+  stroke-width: 3;
+}
+
+/* 9. the heading over the captions rides a wave */
+.rps .rps-h3 {
+  padding: 0 10px;
+  inline-size: min(100%, 520px);
+}
+
+.rps-wave {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+
+.rps-wave path {
+  fill: none;
+}
+
+.rps-wave text {
+  font-family: var(--rps-spice);
+  font-size: 40px;
+  fill: var(--rps-lemon);
+}
+
+/* 10. the captions of the machine as fragments: chips of colour and face, not one block */
+.rps .rps-caps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 6px;
+  columns: auto;
+  padding: 18px 8px 30px;
+  color: var(--rps-dark);
+}
+
+.rps .rps-caps::before {
+  display: none;
+}
+
+.rps .rps-caps li {
+  padding: 4px 10px;
+  background: var(--chip, var(--rps-lemon));
+  rotate: var(--chip-r, 0deg);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.rps-caps li:nth-child(7n + 2) { --chip: var(--rps-sky); --chip-r: 1.5deg; font-style: italic; }
+.rps-caps li:nth-child(7n + 3) { --chip: var(--rps-grape); --chip-r: -1deg; color: var(--rps-white); font-family: var(--rr-mono); font-size: 13px; }
+.rps-caps li:nth-child(7n + 4) { --chip: var(--rps-mint); --chip-r: 2deg; font-weight: 700; }
+.rps-caps li:nth-child(7n + 5) { --chip: var(--rps-rose); --chip-r: -2deg; }
+.rps-caps li:nth-child(7n + 6) { --chip: var(--rps-rust); --chip-r: 1deg; color: var(--rps-white); font-weight: 700; }
+.rps-caps li:nth-child(7n + 7) { --chip: var(--rps-lime); --chip-r: -1.5deg; font-family: var(--rr-display); }
+
+.rps-also {
+  position: relative;
+}
+
+/* the headings' dark fields carry the Carina nebula under a 72% veil: the lightest star comes out near L 0.07,
+   so the lemon letters stay above 7:1 */
+.rps .rps-h::before {
+  background:
+    linear-gradient(rgb(18 0 43 / 72%), rgb(18 0 43 / 72%)),
+    var(--rps-dark) url('/rebar-rutabaga/collage/status/bg-carina-640.webp') center / cover;
+}
+
+.rps .rps-h-puddles {
+  font-size: clamp(32px, 4vw, 56px);
+}
+
+.rps .rps-list {
+  row-gap: 30px;
+}
+
+.rps .rps-door-line {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.rps .rps-door-tease {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* room under the gallery for the cut-outs that hang off the captions */
+.rps .rps-notes {
+  padding-block-end: 120px;
+}
+
+.rps-burst,
+.rps-splat {
+  position: absolute;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
+}
+
+.rps-burst {
+  inset-block-start: -40px;
+  inset-inline-end: 12%;
+  inline-size: 170px;
+  aspect-ratio: 1;
+  background: url('/rebar-rutabaga/collage/status/circuit-quilt-180.webp') center / cover;
+}
+
+.rps-splat {
+  inset-block-end: -50px;
+  inset-inline-start: 30%;
+  inline-size: 220px;
+  aspect-ratio: 1;
+  background: url('/rebar-rutabaga/collage/status/bg-aurora-640.webp') center / cover;
+}
+
+@media (max-width: 860px) {
+  .rps .rps-pin {
+    inline-size: calc(var(--pw, 110px) * 0.7);
+  }
+  /* a phone's sections run tall and narrow: the pieces stack, but each overhangs both edges by its own amount and
+     tilts its own way, so the joins are torn diagonals and not straight bands */
+  .rps-back-mill { inset-inline-start: -16%; inset-block-start: -2%; inline-size: 132%; block-size: 34%; --tilt: -4deg; }
+  .rps-back-minnie { inset-inline-start: -12%; inset-block-start: 26%; inline-size: 124%; block-size: 32%; --tilt: 5deg; }
+  .rps-back-doors-aurora { inset-inline-start: -20%; inset-block-start: 52%; inline-size: 138%; block-size: 28%; --tilt: -3.5deg; }
+  .rps-back-doors-carina { inset-inline-start: -14%; inset-block-start: 74%; inline-size: 128%; block-size: 30%; --tilt: 4.5deg; }
+  .rps-back-carina { inset-inline-start: -14%; inline-size: 128%; block-size: 70%; --tilt: -3.5deg; }
+  .rps-back-aurora { inset-inline-start: -18%; inset-block-start: 60%; inline-size: 136%; block-size: 44%; --tilt: 4deg; }
+  .rps-back-fireworks { inset-inline-start: -16%; inline-size: 132%; block-size: 46%; --tilt: 3.5deg; }
+  .rps-back-sumida { inset-inline-start: -12%; inset-block-start: 38%; inline-size: 126%; block-size: 40%; --tilt: -4.5deg; }
+  .rps-back-notes-mill { inset-inline-start: -18%; inset-block-start: 72%; inline-size: 136%; block-size: 32%; --tilt: 3deg; }
+  .rps-door-no { font-size: 46px; }
+  .rps .rps-door-pic { inline-size: 84px; }
+  .rps .rps-door { padding-inline-end: 80px; }
+  .rps-message .rps-stamp { inline-size: 150px; block-size: 56px; font-size: 17px; }
+  .rps-pin-ladder { inset-block-start: 46%; inset-inline-end: -20px; }
+  /* the captions run down the start side, the cut-outs down the end side beside them */
+  .rps .rps-caps { flex-direction: column; align-items: flex-start; gap: 42px; }
+  .rps .rps-caps li { max-inline-size: 72%; font-size: 13px; }
+  .rps-pin-twelve { inset-block-start: 14%; inset-inline-end: 0; }
+  .rps-pin-cleo { inset-block-start: 34%; inset-block-end: auto; inset-inline-end: 2%; }
+  .rps-pin-frog { inset-block-start: 52%; inset-block-end: auto; inset-inline-start: auto; inset-inline-end: 0; }
+  .rps-pin-egrets { inset-block-start: 72%; inset-block-end: auto; inset-inline-end: 2%; }
+  .rps-pin-spacewalk { inset-block-end: -60px; inset-inline-start: auto; inset-inline-end: -10px; }
+  .rps-pin-armillary { inset-block-start: 88%; inset-block-end: auto; inset-inline-start: auto; inset-inline-end: 4%; }
+  .rps-burst { inset-block-start: 40%; inset-inline-end: -30px; }
+  .rps .rps-h-filled { font-size: 32px; }
+  .rps .rps-sub { font-size: 15px; line-height: 2.3; }
+  .rps .rps-list { row-gap: 52px; }
+}
+
+/* ── motion ──────────────────────────────────────────────────────────── */
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-lanes-spin {
+  animation: rps-spin 18s linear infinite;
+}
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-ring {
+  animation: rps-throb 1.3s ease-in-out infinite alternate;
+}
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-ring:nth-of-type(2n) {
+  animation-duration: 1.7s;
+  animation-direction: alternate-reverse;
+}
+
+/* The machine's cut-outs and the loose pins bob; the backgrounds, door pictures and gallery stay put. */
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) :is(.rps-machine .rps-pic, .rps-pin) {
+  animation: rps-bob 4.6s ease-in-out infinite alternate;
+}
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) :is(.rps-machine .rps-pic, .rps-pin):nth-of-type(2n) {
+  animation-duration: 3.4s;
+  animation-direction: alternate-reverse;
+}
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) :is(.rps-machine .rps-pic, .rps-pin):nth-of-type(3n) {
+  animation-duration: 6.1s;
+  animation-delay: -1.5s;
+}
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-tilt span {
+  animation: rps-crawl 20s linear infinite;
+}
+
+[dir='rtl'] .rps-tilt span {
+  animation-name: rps-crawl-rtl !important;
+}
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-door-field {
+  animation: rps-breathe 3.2s ease-in-out infinite alternate;
+}
+
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-list li:nth-child(odd) .rps-door-field {
+  animation-duration: 4.4s;
+  animation-direction: alternate-reverse;
+}
+
+html:not([data-jelly-motion='still']) .rr-root[data-rr-tier='full'] .rps-btn-field {
+  animation: rps-morph 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes rps-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes rps-throb {
+  from {
+    scale: 0.94;
+    rotate: -6deg;
+  }
+  to {
+    scale: 1.08;
+    rotate: 7deg;
+  }
+}
+
+@keyframes rps-bob {
+  from {
+    rotate: -8deg;
+    scale: 0.95;
+  }
+  to {
+    rotate: 9deg;
+    scale: 1.06;
+  }
+}
+
+@keyframes rps-crawl {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: -50% 0;
+  }
+}
+
+@keyframes rps-crawl-rtl {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 50% 0;
+  }
+}
+
+@keyframes rps-breathe {
+  from {
+    rotate: -0.8deg;
+    scale: 1 1;
+  }
+  to {
+    rotate: 1deg;
+    scale: 1.02 0.98;
+  }
+}
+
+@keyframes rps-morph {
+  from {
+    clip-path: var(--a);
+  }
+  to {
+    clip-path: var(--b);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  /* The machine's cut-outs ride at their own depths as the stage scrolls away. */
+  html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-machine .rps-pic.rps-pic {
+    animation-name: rps-bob, rps-depth;
+    animation-duration: 4.6s, auto;
+    animation-timing-function: ease-in-out, linear;
+    animation-delay: 0s, 0s;
+    animation-iteration-count: infinite, 1;
+    animation-direction: alternate, normal;
+    animation-fill-mode: none, both;
+    animation-timeline: auto, view();
+  }
+
+  /* The machine tilts and drops back as it leaves. */
+  html:not([data-jelly-motion='still']) .rps-machine {
+    animation-name: rps-leave;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+    animation-direction: normal;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+
+  /* The doors swing in one by one. */
+  html:not([data-jelly-motion='still']) .rps-list li {
+    animation-name: rps-swing;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+    animation-direction: normal;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 90%;
+  }
+
+  /* The notes slide in from alternate sides. */
+  html:not([data-jelly-motion='still']) .rps-facts li,
+  html:not([data-jelly-motion='still']) .rps-fig {
+    animation-name: rps-slide;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-delay: 0s;
+    animation-iteration-count: 1;
+    animation-direction: normal;
+    animation-fill-mode: both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 85%;
+  }
+
+  html:not([data-jelly-motion='still']) .rps-facts li:nth-child(even),
+  html:not([data-jelly-motion='still']) .rps-fig:nth-child(even) {
+    --sx: 18vw;
+  }
+}
+
+@keyframes rps-depth {
+  from {
+    translate: 0 var(--py, 30px);
+  }
+  to {
+    translate: 0 calc(var(--py, 30px) * -1);
+  }
+}
+
+@keyframes rps-leave {
+  to {
+    transform: rotate(-4deg) scale(0.92);
+  }
+}
+
+@keyframes rps-swing {
+  from {
+    transform: rotate(calc(var(--i, 0) * 4deg - 14deg)) translateY(70px) scale(0.88);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes rps-slide {
+  from {
+    transform: translateX(var(--sx, -18vw)) rotate(-6deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+html[data-jelly-motion='still'] .rps *,
+html[data-jelly-motion='still'] .rps *::before,
+html[data-jelly-motion='still'] .rps *::after {
+  animation: none !important;
+  transition: none !important;
+}

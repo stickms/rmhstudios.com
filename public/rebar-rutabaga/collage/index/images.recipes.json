@@ -1,0 +1,3278 @@
+[
+  {
+    "id": "index-mimas",
+    "source": "public/rebar-rutabaga/collage/index/mimas.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "1:1",
+        "zoom": 1.04
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3b0610",
+        "highlight": "#d8ff3a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/mimas",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-pluto",
+    "source": "public/rebar-rutabaga/collage/index/pluto.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "1:1",
+        "zoom": 1.04
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.15
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/pluto",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-earth",
+    "source": "public/rebar-rutabaga/collage/index/earth.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "1:1",
+        "zoom": 1.04
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.1
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/earth",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-moon",
+    "source": "public/rebar-rutabaga/collage/index/moon.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.48
+        ],
+        "aspect": "1:1",
+        "zoom": 1.0
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.1
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/moon",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-europa",
+    "source": "public/rebar-rutabaga/collage/index/europa.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.55
+        ],
+        "aspect": "1:1",
+        "zoom": 1.0
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/europa",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-io",
+    "source": "public/rebar-rutabaga/collage/index/io.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "1:1",
+        "zoom": 1.0
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.1
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/io",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-titan",
+    "source": "public/rebar-rutabaga/collage/index/titan.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "1:1",
+        "zoom": 1.9
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/titan",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-enceladus",
+    "source": "public/rebar-rutabaga/collage/index/enceladus.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "1:1",
+        "zoom": 1.0
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0b1d9e",
+        "highlight": "#ffd1ec"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/enceladus",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-uranus",
+    "source": "public/rebar-rutabaga/collage/index/uranus.jpg",
+    "width": 360,
+    "seed": 3,
+    "steps": [
+      {
+        "op": "crop",
+        "focus": [
+          0.5,
+          0.5
+        ],
+        "aspect": "1:1",
+        "zoom": 1.04
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.05,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/uranus",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-cabbage-section",
+    "source": "public/rebar-rutabaga/collage/index/cabbage-section.jpg",
+    "width": 720,
+    "seed": 4,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.07,
+        "y": 0.1,
+        "w": 0.58,
+        "h": 0.58
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "levels",
+        "black": 10,
+        "white": 245,
+        "gamma": 0.95
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/cabbage-section",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 74,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-cabbage-beetle",
+    "source": "public/rebar-rutabaga/collage/index/cabbage-beetle.jpg",
+    "width": 520,
+    "seed": 5,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.1,
+        "w": 0.8,
+        "h": 0.85
+      },
+      {
+        "op": "resize",
+        "width": 520
+      },
+      {
+        "op": "cutout",
+        "tolerance": 46,
+        "drift": 0.35,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      },
+      {
+        "op": "tritone",
+        "shadow": "#2a0208",
+        "mid": "#ff3b1f",
+        "highlight": "#e7ff4a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/cabbage-beetle",
+        "widths": [
+          260,
+          520
+        ],
+        "quality": {
+          "webp": 76,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-ladybird",
+    "source": "public/rebar-rutabaga/collage/index/ladybird.jpg",
+    "width": 480,
+    "seed": 6,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.16,
+        "y": 0.24,
+        "w": 0.7,
+        "h": 0.5
+      },
+      {
+        "op": "resize",
+        "width": 480
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.3,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 2,
+        "feather": 1
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/ladybird",
+        "widths": [
+          240,
+          480
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-insects",
+    "source": "public/rebar-rutabaga/collage/index/insects.jpg",
+    "width": 960,
+    "seed": 7,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.18,
+        "y": 0.08,
+        "w": 0.74,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "contrast",
+        "amount": 0.3
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0b1a8c",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/insects",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 72,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-goteborg-market",
+    "source": "public/rebar-rutabaga/collage/index/goteborg-market.jpg",
+    "width": 640,
+    "seed": 8,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.06,
+        "w": 0.43,
+        "h": 0.82
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0f2fb8",
+        "mid": "#ff6fb5",
+        "highlight": "#fff3f9"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/goteborg-market",
+        "widths": [
+          320,
+          640
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bessemer",
+    "source": "public/rebar-rutabaga/collage/index/bessemer.jpg",
+    "width": 800,
+    "seed": 9,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.05,
+        "w": 0.88,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#210309",
+        "mid": "#ff3b1f",
+        "highlight": "#f4ff5a"
+      },
+      {
+        "op": "grain",
+        "amount": 0.12,
+        "size": 1.4,
+        "seed": 9
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bessemer",
+        "widths": [
+          400,
+          800
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-slag",
+    "source": "public/rebar-rutabaga/collage/index/slag.jpg",
+    "width": 640,
+    "seed": 10,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.12,
+        "w": 0.9,
+        "h": 0.8
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "contrast",
+        "amount": 0.3
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/slag",
+        "widths": [
+          320,
+          640
+        ],
+        "quality": {
+          "webp": 72,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-stag-beetle",
+    "source": "public/rebar-rutabaga/collage/index/stag-beetle.jpg",
+    "width": 520,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.25,
+        "y": 0.28,
+        "w": 0.5,
+        "h": 0.42
+      },
+      {
+        "op": "resize",
+        "width": 520
+      },
+      {
+        "op": "cutout",
+        "tolerance": 40,
+        "drift": 0.3,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0a1a8f",
+        "highlight": "#ff7ac8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/stag-beetle",
+        "widths": [
+          260,
+          520
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-eye-miniature",
+    "source": "public/rebar-rutabaga/collage/index/eye-miniature.jpg",
+    "width": 400,
+    "seed": 12,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.3,
+        "y": 0.2,
+        "w": 0.5,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 400
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#3a0711",
+        "highlight": "#ffc2e4"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/eye-miniature",
+        "widths": [
+          200,
+          400
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-eye-plate",
+    "source": "public/rebar-rutabaga/collage/index/eye-plate.jpg",
+    "width": 960,
+    "seed": 13,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.12,
+        "y": 0.05,
+        "w": 0.78,
+        "h": 0.36
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "riso",
+        "paper": "#ff7ac8",
+        "opacity": 0.95,
+        "seed": 13,
+        "inks": [
+          {
+            "color": "#3a0711",
+            "source": "luma",
+            "invert": true,
+            "lo": 0.15,
+            "hi": 0.85,
+            "gamma": 1,
+            "screen": "solid",
+            "cell": 5,
+            "angle": 15,
+            "offset": [
+              0,
+              0
+            ]
+          },
+          {
+            "color": "#1238d6",
+            "source": "luma",
+            "invert": true,
+            "lo": 0.35,
+            "hi": 0.95,
+            "gamma": 1.2,
+            "screen": "halftone",
+            "cell": 7,
+            "angle": 60,
+            "offset": [
+              4,
+              3
+            ]
+          }
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/eye-plate",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 72,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-wave",
+    "source": "public/rebar-rutabaga/collage/index/wave.jpg",
+    "width": 1280,
+    "seed": 14,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.12,
+        "w": 0.7,
+        "h": 0.78
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0b1a8c",
+        "mid": "#ff7ac8",
+        "highlight": "#e9ff52"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/wave",
+        "widths": [
+          640,
+          960,
+          1280
+        ],
+        "quality": {
+          "webp": 60,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-four-seasons",
+    "source": "public/rebar-rutabaga/collage/index/four-seasons.jpg",
+    "width": 960,
+    "seed": 15,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.0,
+        "y": 0.08,
+        "w": 0.55,
+        "h": 0.84
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "contrast",
+        "amount": 0.3
+      },
+      {
+        "op": "tritone",
+        "shadow": "#3a0711",
+        "mid": "#1238d6",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/four-seasons",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-navet-jaune",
+    "source": "public/rebar-rutabaga/collage/index/navet-jaune.jpg",
+    "width": 260,
+    "seed": 16,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.08,
+        "w": 0.92,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 260
+      },
+      {
+        "op": "cutout",
+        "tolerance": 36,
+        "drift": 0.25,
+        "cleanup": 1,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/navet-jaune",
+        "widths": [
+          260
+        ],
+        "quality": {
+          "webp": 82,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-nautilus",
+    "source": "public/rebar-rutabaga/collage/index/nautilus.jpg",
+    "width": 440,
+    "seed": 17,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.08,
+        "w": 0.85,
+        "h": 0.88
+      },
+      {
+        "op": "resize",
+        "width": 440
+      },
+      {
+        "op": "cutout",
+        "tolerance": 14,
+        "drift": 0.08,
+        "cleanup": 3,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.15
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/nautilus",
+        "widths": [
+          220,
+          440
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-octopus",
+    "source": "public/rebar-rutabaga/collage/index/fish-plate.jpg",
+    "width": 640,
+    "seed": 18,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.48,
+        "y": 0.12,
+        "w": 0.42,
+        "h": 0.6
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1a0509",
+        "mid": "#ff3b1f",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/octopus",
+        "widths": [
+          320,
+          640
+        ],
+        "quality": {
+          "webp": 72,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-rock-crystal",
+    "source": "public/rebar-rutabaga/collage/index/rock-crystal.jpg",
+    "width": 360,
+    "seed": 19,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.25,
+        "y": 0.05,
+        "w": 0.55,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.3,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/rock-crystal",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 80,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-celestial",
+    "source": "public/rebar-rutabaga/collage/index/bg-celestial.jpg",
+    "width": 1280,
+    "seed": 101,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.08,
+        "w": 0.92,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0a1f8a",
+        "mid": "#6b1fff",
+        "highlight": "#8fe6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-celestial",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-boats",
+    "source": "public/rebar-rutabaga/collage/index/bg-boats.jpg",
+    "width": 1280,
+    "seed": 102,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a0614",
+        "mid": "#ff3b1f",
+        "highlight": "#ff8a1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-boats",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-locomotion",
+    "source": "public/rebar-rutabaga/collage/index/bg-locomotion.jpg",
+    "width": 1280,
+    "seed": 103,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.03,
+        "y": 0.05,
+        "w": 0.94,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1a0509",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-locomotion",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-trains",
+    "source": "public/rebar-rutabaga/collage/index/bg-trains.jpg",
+    "width": 1280,
+    "seed": 104,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#6b1fff",
+        "mid": "#ff7ac8",
+        "highlight": "#fff4c2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-trains",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-lobsterpots",
+    "source": "public/rebar-rutabaga/collage/index/bg-lobsterpots.jpg",
+    "width": 1280,
+    "seed": 105,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.15,
+        "w": 0.96,
+        "h": 0.6
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#00594d",
+        "mid": "#00b39b",
+        "highlight": "#e9fff6"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-lobsterpots",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-mushroomers",
+    "source": "public/rebar-rutabaga/collage/index/bg-mushroomers.jpg",
+    "width": 1280,
+    "seed": 106,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.1,
+        "w": 0.88,
+        "h": 0.55
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1238d6",
+        "mid": "#ff7ac8",
+        "highlight": "#fff4c2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-mushroomers",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-sampler",
+    "source": "public/rebar-rutabaga/collage/index/bg-sampler.jpg",
+    "width": 1280,
+    "seed": 107,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.07,
+        "y": 0.04,
+        "w": 0.86,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a0614",
+        "mid": "#ff8a1f",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-sampler",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-insects6",
+    "source": "public/rebar-rutabaga/collage/index/bg-insects6.jpg",
+    "width": 1280,
+    "seed": 108,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1a0509",
+        "highlight": "#ff7ac8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-insects6",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-anatomy",
+    "source": "public/rebar-rutabaga/collage/index/bg-anatomy.jpg",
+    "width": 1280,
+    "seed": 109,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.04,
+        "w": 0.88,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#4a0614",
+        "highlight": "#ff8a1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-anatomy",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-needlework",
+    "source": "public/rebar-rutabaga/collage/index/bg-needlework.jpg",
+    "width": 1280,
+    "seed": 110,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.07,
+        "w": 0.88,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1a0509",
+        "mid": "#ff3b1f",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-needlework",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-marbled",
+    "source": "public/rebar-rutabaga/collage/index/bg-marbled.jpg",
+    "width": 1280,
+    "seed": 111,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#6b1fff",
+        "mid": "#ff7ac8",
+        "highlight": "#8fe6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-marbled",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-ledger",
+    "source": "public/rebar-rutabaga/collage/index/paper-ledger.jpg",
+    "width": 1280,
+    "seed": 112,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.18,
+        "y": 0.12,
+        "w": 0.64,
+        "h": 0.76
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#00594d",
+        "mid": "#00b39b",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-ledger",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-crab",
+    "source": "public/rebar-rutabaga/collage/index/bg-crab.jpg",
+    "width": 1280,
+    "seed": 113,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1a0509",
+        "mid": "#ff3b1f",
+        "highlight": "#8fe6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-crab",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bg-saturn",
+    "source": "public/rebar-rutabaga/collage/index/bg-saturn.jpg",
+    "width": 1280,
+    "seed": 114,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.18,
+        "w": 0.92,
+        "h": 0.66
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1a0509",
+        "highlight": "#ff8a1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bg-saturn",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-seaweed",
+    "source": "public/rebar-rutabaga/collage/index/seaweed.jpg",
+    "width": 1280,
+    "seed": 115,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.16,
+        "w": 0.6,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1238d6",
+        "highlight": "#d9b8ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/seaweed",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-plantspec",
+    "source": "public/rebar-rutabaga/collage/index/plantspec.jpg",
+    "width": 1280,
+    "seed": 116,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.04,
+        "w": 0.92,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a0614",
+        "mid": "#ff7ac8",
+        "highlight": "#fff4c2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/plantspec",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-bass",
+    "source": "public/rebar-rutabaga/collage/index/bass.jpg",
+    "width": 1280,
+    "seed": 117,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#00594d",
+        "mid": "#00b39b",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/bass",
+        "widths": [
+          640,
+          1280
+        ],
+        "quality": {
+          "webp": 52,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-blank-light",
+    "source": "public/rebar-rutabaga/collage/index/butterfly.jpg",
+    "width": 960,
+    "seed": 118,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 118
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 118
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#c4c4c4",
+        "mid": "#e6e6e6",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-blank-light",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-blank-dark",
+    "source": "public/rebar-rutabaga/collage/index/butterfly.jpg",
+    "width": 960,
+    "seed": 119,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.05,
+        "w": 0.9,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 119
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 119
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a4a4a",
+        "mid": "#1c1c1c",
+        "highlight": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-blank-dark",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-sketch-light",
+    "source": "public/rebar-rutabaga/collage/index/paper-sketches.jpg",
+    "width": 960,
+    "seed": 120,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.04,
+        "w": 0.92,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 120
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 120
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#c4c4c4",
+        "mid": "#e6e6e6",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-sketch-light",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-sketch-dark",
+    "source": "public/rebar-rutabaga/collage/index/paper-sketches.jpg",
+    "width": 960,
+    "seed": 121,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.04,
+        "w": 0.92,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 121
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 121
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a4a4a",
+        "mid": "#1c1c1c",
+        "highlight": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-sketch-dark",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-letter-light",
+    "source": "public/rebar-rutabaga/collage/index/kite.jpg",
+    "width": 960,
+    "seed": 122,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.03,
+        "y": 0.05,
+        "w": 0.94,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 122
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 122
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#c4c4c4",
+        "mid": "#e6e6e6",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-letter-light",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-letter-dark",
+    "source": "public/rebar-rutabaga/collage/index/kite.jpg",
+    "width": 960,
+    "seed": 123,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.03,
+        "y": 0.05,
+        "w": 0.94,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 123
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 123
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a4a4a",
+        "mid": "#1c1c1c",
+        "highlight": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-letter-dark",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-news-light",
+    "source": "public/rebar-rutabaga/collage/index/snail.jpg",
+    "width": 960,
+    "seed": 124,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.04,
+        "w": 0.96,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 124
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 124
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#c4c4c4",
+        "mid": "#e6e6e6",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-news-light",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-paper-news-dark",
+    "source": "public/rebar-rutabaga/collage/index/snail.jpg",
+    "width": 960,
+    "seed": 125,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.04,
+        "w": 0.96,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 960
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.35
+      },
+      {
+        "op": "paper",
+        "amount": 1.0,
+        "seed": 125
+      },
+      {
+        "op": "grain",
+        "amount": 1.0,
+        "size": 2.2,
+        "seed": 125
+      },
+      {
+        "op": "contrast",
+        "amount": 0.2
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a4a4a",
+        "mid": "#1c1c1c",
+        "highlight": "#000000"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/paper-news-dark",
+        "widths": [
+          480,
+          960
+        ],
+        "quality": {
+          "webp": 46,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-teapot",
+    "source": "public/rebar-rutabaga/collage/index/teapot.jpg",
+    "width": 360,
+    "seed": 126,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 36,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/teapot",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-candlestick",
+    "source": "public/rebar-rutabaga/collage/index/candlestick.jpg",
+    "width": 360,
+    "seed": 127,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 22,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/candlestick",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-chair",
+    "source": "public/rebar-rutabaga/collage/index/chair.jpg",
+    "width": 360,
+    "seed": 128,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 22,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      },
+      {
+        "op": "duotone",
+        "shadow": "#4a0614",
+        "highlight": "#ff8a1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/chair",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-scarab",
+    "source": "public/rebar-rutabaga/collage/index/scarab.jpg",
+    "width": 360,
+    "seed": 129,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 24,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1,
+        "keyline": 3,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/scarab",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-spoon",
+    "source": "public/rebar-rutabaga/collage/index/spoon.jpg",
+    "width": 360,
+    "seed": 130,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 14,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1,
+        "keyline": 3,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1238d6",
+        "highlight": "#8fe6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/spoon",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-hands",
+    "source": "public/rebar-rutabaga/collage/index/hands.jpg",
+    "width": 360,
+    "seed": 131,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 22,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1a0509",
+        "highlight": "#ff7ac8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/hands",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-lobstercup",
+    "source": "public/rebar-rutabaga/collage/index/lobstercup.jpg",
+    "width": 360,
+    "seed": 132,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/lobstercup",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-dragonbowl",
+    "source": "public/rebar-rutabaga/collage/index/dragonbowl.jpg",
+    "width": 360,
+    "seed": 133,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.84
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 32,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/dragonbowl",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-oysterplate",
+    "source": "public/rebar-rutabaga/collage/index/oysterplate.jpg",
+    "width": 360,
+    "seed": 134,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.86
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 32,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/oysterplate",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-mirror",
+    "source": "public/rebar-rutabaga/collage/index/mirror.jpg",
+    "width": 360,
+    "seed": 135,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 22,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1,
+        "keyline": 3,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      },
+      {
+        "op": "duotone",
+        "shadow": "#00594d",
+        "highlight": "#00b39b"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/mirror",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-tortoise",
+    "source": "public/rebar-rutabaga/collage/index/tortoise.jpg",
+    "width": 360,
+    "seed": 136,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 22,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1,
+        "keyline": 3,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/tortoise",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-doorkey",
+    "source": "public/rebar-rutabaga/collage/index/doorkey.jpg",
+    "width": 360,
+    "seed": 137,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.02,
+        "y": 0.02,
+        "w": 0.96,
+        "h": 0.96
+      },
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 20,
+        "drift": 0.1,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1.5,
+        "feather": 1,
+        "keyline": 3,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "contrast",
+        "amount": 0.18
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1a0509",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/doorkey",
+        "widths": [
+          180,
+          360
+        ],
+        "quality": {
+          "webp": 78,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-shrike",
+    "source": "public/rebar-rutabaga/collage/index/shrike.jpg",
+    "width": 720,
+    "seed": 138,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.12,
+        "y": 0.12,
+        "w": 0.76,
+        "h": 0.62
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1238d6",
+        "mid": "#ff7ac8",
+        "highlight": "#fff4c2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/shrike",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-duck",
+    "source": "public/rebar-rutabaga/collage/index/duck.jpg",
+    "width": 720,
+    "seed": 139,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.08,
+        "w": 0.9,
+        "h": 0.78
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#6b1fff",
+        "mid": "#ff8a1f",
+        "highlight": "#fff4c2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/duck",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-deer",
+    "source": "public/rebar-rutabaga/collage/index/deer.jpg",
+    "width": 720,
+    "seed": 140,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.04,
+        "y": 0.06,
+        "w": 0.92,
+        "h": 0.72
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#4a0614",
+        "mid": "#ff3b1f",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/deer",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-radish",
+    "source": "public/rebar-rutabaga/collage/index/radish.jpg",
+    "width": 720,
+    "seed": 141,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.12,
+        "w": 0.84,
+        "h": 0.82
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#00594d",
+        "highlight": "#ff7ac8"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/radish",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-mushrooms",
+    "source": "public/rebar-rutabaga/collage/index/mushrooms.jpg",
+    "width": 720,
+    "seed": 142,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.06,
+        "w": 0.88,
+        "h": 0.88
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1a0509",
+        "mid": "#ff8a1f",
+        "highlight": "#d7ff2e"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/mushrooms",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-spacewalk",
+    "source": "public/rebar-rutabaga/collage/index/spacewalk.jpg",
+    "width": 720,
+    "seed": 143,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.0,
+        "y": 0.1,
+        "w": 0.8,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1a0509",
+        "mid": "#6b1fff",
+        "highlight": "#8fe6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/spacewalk",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-watch",
+    "source": "public/rebar-rutabaga/collage/index/watch.jpg",
+    "width": 720,
+    "seed": 144,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.3,
+        "w": 0.9,
+        "h": 0.66
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1238d6",
+        "mid": "#ff7ac8",
+        "highlight": "#fff4c2"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/watch",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-steelworker",
+    "source": "public/rebar-rutabaga/collage/index/bg-steelworker.jpg",
+    "width": 720,
+    "seed": 145,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.06,
+        "y": 0.04,
+        "w": 0.88,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#4a0614",
+        "highlight": "#ff8a1f"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/steelworker",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  },
+  {
+    "id": "index-wineglass",
+    "source": "public/rebar-rutabaga/collage/index/wineglass.jpg",
+    "width": 720,
+    "seed": 146,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.05,
+        "y": 0.04,
+        "w": 0.9,
+        "h": 0.92
+      },
+      {
+        "op": "resize",
+        "width": 720
+      },
+      {
+        "op": "contrast",
+        "amount": 0.25
+      },
+      {
+        "op": "duotone",
+        "shadow": "#6b1fff",
+        "highlight": "#8fe6ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/index/wineglass",
+        "widths": [
+          360,
+          720
+        ],
+        "quality": {
+          "webp": 70,
+          "alpha": 80
+        }
+      }
+    ]
+  }
+]

@@ -1,10 +1,10 @@
 /**
- * The five keyless sources `pnpm shelf:search` and `pnpm shelf:fetch` reach, each through its own API (never a scrape,
+ * The six keyless sources `pnpm shelf:search` and `pnpm shelf:fetch` reach, each through its own API (never a scrape,
  * never a hot-link). Requests go out one at a time with a pause between them, and carry only the generic User-Agent
  * `image-fetch/1.0` and the search terms: no name, no project, no domain.
  */
 
-export const SOURCES = ['wikimedia', 'cleveland', 'nasa', 'loc', 'met'] as const;
+export const SOURCES = ['wikimedia', 'cleveland', 'nasa', 'loc', 'met', 'aic'] as const;
 export type SourceName = (typeof SOURCES)[number];
 
 export const isSource = (value: string): value is SourceName => (SOURCES as readonly string[]).includes(value);
@@ -39,6 +39,8 @@ const DELAY_MS: Record<string, number> = {
   'cdn.loc.gov': 1200,
   'collectionapi.metmuseum.org': 400,
   'images.metmuseum.org': 400,
+  'api.artic.edu': 400,
+  'www.artic.edu': 400,
 };
 const lastHit = new Map<string, number>();
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -345,6 +347,56 @@ async function recordMet(id: string): Promise<Candidate> {
   return cand;
 }
 
+/* ------------------------------ Art Institute of Chicago ------------------------------ */
+
+type AicArtwork = {
+  id: number;
+  title?: string;
+  artist_display?: string;
+  date_display?: string;
+  image_id?: string | null;
+  is_public_domain?: boolean;
+  thumbnail?: { width?: number; height?: number } | null;
+};
+
+const AIC = 'https://api.artic.edu/api/v1/artworks';
+const AIC_FIELDS = 'id,title,artist_display,date_display,image_id,is_public_domain,thumbnail';
+
+/**
+ * An artwork is taken only when the Art Institute itself flags it public domain (its images are then CC0) and it has
+ * an image. The file is the IIIF rendering 1686 px wide (or the original's width when smaller: IIIF never upscales),
+ * the largest the museum serves for public-domain works.
+ */
+export function aicCandidate(o: AicArtwork): Candidate | null {
+  if (!o.image_id) return null;
+  return {
+    source: 'aic',
+    id: String(o.id),
+    title: [o.title, o.date_display].filter(Boolean).join(', '),
+    licence: o.is_public_domain === true ? 'Public domain (CC0)' : 'All rights reserved (the AIC record is not flagged free to use)',
+    author: (o.artist_display || 'Unknown').split('\n')[0]!,
+    width: o.thumbnail?.width ?? null,
+    height: o.thumbnail?.height ?? null,
+    pageUrl: `https://www.artic.edu/artworks/${o.id}`,
+    fileUrl: `https://www.artic.edu/iiif/2/${o.image_id}/full/${Math.min(1686, o.thumbnail?.width || 1686)},/0/default.jpg`,
+    sourceLabel: 'Art Institute of Chicago Open Access',
+  };
+}
+
+async function searchAic(q: string, limit: number): Promise<Candidate[]> {
+  const data = await getJson<{ data?: AicArtwork[] }>(
+    `${AIC}/search?q=${enc(q)}&query%5Bterm%5D%5Bis_public_domain%5D=true&fields=${AIC_FIELDS}&limit=${Math.min(100, limit)}`,
+  );
+  return (data.data ?? []).map(aicCandidate).filter((c): c is Candidate => c !== null);
+}
+
+async function recordAic(id: string): Promise<Candidate> {
+  const data = await getJson<{ data: AicArtwork }>(`${AIC}/${enc(id)}?fields=${AIC_FIELDS}`);
+  const cand = aicCandidate(data.data);
+  if (!cand) throw new Error(`Art Institute of Chicago artwork ${id} has no image`);
+  return cand;
+}
+
 /* ------------------------------------ API ------------------------------------- */
 
 export async function search(source: SourceName, q: string, limit: number): Promise<Candidate[]> {
@@ -359,6 +411,8 @@ export async function search(source: SourceName, q: string, limit: number): Prom
       return searchLoc(q, limit);
     case 'met':
       return searchMet(q, limit);
+    case 'aic':
+      return searchAic(q, limit);
   }
 }
 
@@ -378,5 +432,7 @@ export async function record(source: SourceName, id: string): Promise<Candidate>
     }
     case 'met':
       return recordMet(id);
+    case 'aic':
+      return recordAic(id);
   }
 }

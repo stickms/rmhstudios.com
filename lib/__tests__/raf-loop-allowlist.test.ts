@@ -316,20 +316,15 @@ const ALLOW = new Set<string>([
   // The page wipe: two one-shot frames after the new page commits, so the doors open on its first painted frame (no
   // loop; cancelled on cleanup).
   'components/rmh-cars/shared.tsx',
-  // Rebar & Rutabaga (2026-12-07): the course page's bath dial repaints from ONE coalesced frame per scroll event (no
-  // successor frame is requested; listeners exist only while the dial intersects the viewport; cleanup cancels).
-  'components/rebar-rutabaga/CoursePage.tsx',
   // Rebar & Rutabaga index panorama: a bounded wake. Each load, pointer or key input runs the loop for 20 s at most
   // and then it stops; it never runs off screen or in a hidden tab, never starts under reduced motion, on low-end
   // devices or without WebGL (a still shows instead), and unmount cancels the frame and releases the context.
   'components/rebar-rutabaga/Panorama.tsx',
-  // Rebar & Rutabaga chunk 2 (2026-12-07), each with a stop condition: the cellar gauge repaints from one coalesced
-  // frame per scroll event (no successor frame); the house plate runs a damped spring only while it is off rest and
-  // stops when angle, speed and target are all under 0.02 (unmount cancels); the rooms plan glides its viewBox for
-  // 700 ms and ends at p = 1 (unmount cancels).
-  'components/rebar-rutabaga/CellarPage.tsx',
-  'components/rebar-rutabaga/HousePage.tsx',
-  'components/rebar-rutabaga/RoomsPage.tsx',
+  // Rebar & Rutabaga maximalist redesign (owner, 2026-12-17: "a majority of the page should be moving at all times"):
+  // the pages' one IDLE-WHEN-UNSEEN loop. It runs only while motion is not Still (and stops the moment Still is set,
+  // via a MutationObserver), the tab is visible and its element intersects the viewport; at most 20 Hz on a weak
+  // device; unmount cancels. Every redesigned page animates through it and calls no rAF of its own.
+  'components/rebar-rutabaga/motion/useLiveLoop.ts',
   'components/rmhfashion/site/useBeam.ts',
   'components/rmhfashion/site/CollectionsPage.tsx',
   'components/rmhfashion/site/LookbookPage.tsx',

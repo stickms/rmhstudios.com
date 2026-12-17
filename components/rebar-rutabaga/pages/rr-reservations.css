@@ -1,15 +1,87 @@
 /* ==========================================================================
-   /rebar-rutabaga/reservations: the reservation book. The site scheme: the book is one lilac card laid on the steel
-   (card ink 15.13:1, card muted 6.35:1, deep violet 7.99:1, card rule 3.38:1 for control edges); the facts and the five
-   rules sit in the margin on the steel. Display: Besley 700, dates with tabular figures (Besley has tnum, no lnum; its
-   default figures are lining). Labels and readouts: DM Mono. No colour carries a state alone: Full is struck through
-   and worded, BOOKED is a stamp and a word, an error carries a cross and its sentence.
+   /rebar-rutabaga/reservations, maximalist (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md,
+   "Reservations" and "Second pass"). A carnival ledger: circus posters, the Cloisters playing cards, tarot, palmistry
+   and fortune-tellers, calligraphy, nebulae, fireworks, old Göteborg, birds, shells, beetles and vegetables.
+
+   Palette (lib/rebar-rutabaga/reservations-palette.ts; every text pair measured there, 4.5:1 or more): scarlet,
+   royal purple, gold, emerald and candy pink, clashing with tangerine, cyan, lime, cobalt and oxblood, over a deep
+   emerald, a violet-black ink and a cream. Words sit on paper scans (paper-*.webp, measured at their darkest tone),
+   never on a picture.
+
+   Faces (app/fonts/rr-reservations.css): Sancreek for the title's words, the price and the numerals, Ewert for stamps
+   and outlined numbers, Smokum for tags and rule titles. Each stack ends in Alegreya, which carries every word a reader
+   must parse: the form, the dates, the rules, the almanac.
+
+   Layers: `.rs-back` (the toned picture a section lies on), `.rs-mid` pictures around the slips, `.rs-front` cut-outs
+   over a slip's edge (decorative, never over words, no pointer events). Shapes come from organic.ts as inline
+   clip-paths and paths: torn tickets, splats, starbursts, bolts, ribbons, scribbles and arrows. No ruled border, no
+   rounded box, no circle, no tiled background.
+
+   Motion, all off under Still (html[data-jelly-motion='still']): at rest the cards shuffle, posters bob and sway,
+   cut-outs tumble and drift, the ticker crawls and the price's burst turns; on scroll (scroll-driven, longhands only:
+   lib/__tests__/scroll-timeline-minify.test.ts) the pictures ride three parallax depths; choosing a night throws
+   confetti. Cost: transforms only, on the compositor; sections after the first are `content-visibility: auto`, so
+   nothing off screen paints or animates.
    ========================================================================== */
 
 .rp-p-res {
+  --rs-scarlet: #ff1f45;
+  --rs-purple: #2c0a8c;
+  --rs-gold: #ffc21a;
+  --rs-emerald: #13b86b;
+  --rs-candy: #ff8fcf;
+  --rs-tang: #ff7a1a;
+  --rs-cyan: #22c8ee;
+  --rs-lime: #b8f23f;
+  --rs-cobalt: #1838d6;
+  --rs-oxblood: #6d0f2a;
+  --rs-deepem: #064d31;
+  --rs-ink: #16051c;
+  --rs-cream: #fff4dc;
+  --rs-paper-cream: #eedcc2;
+  --rs-paper-candy: #ffcce6;
+  --rs-paper-gold: #ffe190;
+  --rs-paper-mint: #c8f2d9;
+
+  --rs-body: 'Alegreya', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Noto Naskh Arabic', serif;
+  --rs-sanc: 'Sancreek', var(--rs-body);
+  --rs-ewert: 'Ewert', var(--rs-body);
+  --rs-smok: 'Smokum', var(--rs-body);
+  --rs-type: 'Courier Prime', 'Courier New', var(--rs-body);
+  --rs-gutter: clamp(12px, 3.4vw, 48px);
+
+  --p-bg: var(--rs-purple);
+  --p-ink: var(--rs-cream);
+  --p-muted: var(--rs-cream);
+  --p-accent: var(--rs-gold);
+  --p-focus: var(--rs-gold);
+  --p-display: var(--rs-sanc);
+  --p-body: var(--rs-body);
+
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
+  background: var(--rs-purple);
+  color: var(--rs-cream);
+  font-family: var(--rs-body);
   font-size: 18px;
+  line-height: 1.5;
 }
-.rp-p-res .rp-sr {
+.rp-p-res ::selection {
+  background: var(--rs-gold);
+  color: var(--rs-ink);
+}
+/* The ring is gold on the dark sections and ink on every paper; it is never clipped (clip-paths sit on decorative
+   children only). */
+.rp-p-res :focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
+}
+.rp-p-res :where(.rs-calmfield, .rs-tag, .rs-balloon, .rs-flow, .rs-card-face, .rs-why-note, .rs-week, .rs-frag, .rs-alm-src, .rs-lede, .rs-index) {
+  --p-focus: var(--rs-ink);
+}
+
+.rp-p-res .rs-sr {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -18,479 +90,1790 @@
   white-space: nowrap;
 }
 
-.rp-res-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 24px 48px;
-  padding: clamp(28px, 5vw, 64px) var(--p-gutter) clamp(24px, 3vw, 40px);
-  max-inline-size: 1500px;
-  margin-inline: auto;
+/* ── papers: scans behind words ─────────────────────────────────────── */
+
+.rp-p-res .rs-paper {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: var(--rs-paper-cream);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  pointer-events: none;
 }
-.rp-res-head > .rp-rule {
-  grid-column: 1 / -1;
+/* a ghost of ink (calligraphy, fireworks, insects) in every paper, faint enough that ink text keeps 4.5:1 */
+.rp-p-res .rs-paper::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-position: var(--gx, 70%) var(--gy, 30%);
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.26;
 }
-.rp-res-title {
-  margin-block: 10px 14px;
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: clamp(48px, 7vw, 96px);
-  line-height: 0.96;
-  letter-spacing: -0.02em;
+.rp-p-res .rs-paper-cream::after {
+  background-image: url('/rebar-rutabaga/collage/reservations/penmanship-450.webp');
 }
-.rp-res-lede {
-  max-inline-size: 52ch;
-  color: var(--p-muted);
+.rp-p-res .rs-paper-candy::after {
+  background-image: url('/rebar-rutabaga/collage/reservations/siyahmashq-300.webp');
 }
-.rp-price {
-  display: grid;
-  gap: 4px;
-  justify-items: end;
-  text-align: end;
+.rp-p-res .rs-paper-gold::after {
+  background-image: url('/rebar-rutabaga/collage/reservations/fireworks-440.webp');
 }
-.rp-price-n {
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: clamp(32px, 4vw, 52px);
-  line-height: 1;
-  font-variant-numeric: tabular-nums lining-nums;
-  color: var(--p-ink);
+.rp-p-res .rs-paper-mint::after {
+  background-image: url('/rebar-rutabaga/collage/reservations/insects-400.webp');
+}
+.rp-p-res .rs-calmfield > .rs-paper::after {
+  opacity: 0.12;
+}
+.rp-p-res .rs-paper-cream {
+  background-color: var(--rs-paper-cream);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-cream-450.webp');
+}
+.rp-p-res .rs-paper-candy {
+  background-color: var(--rs-paper-candy);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-candy-450.webp');
+}
+.rp-p-res .rs-paper-gold {
+  background-color: var(--rs-paper-gold);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-gold-450.webp');
+}
+.rp-p-res .rs-paper-mint {
+  background-color: var(--rs-paper-mint);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-mint-450.webp');
 }
 
-.rp-res-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
-  gap: clamp(24px, 3.4vw, 56px);
-  align-items: start;
-  padding: 0 var(--p-gutter) clamp(32px, 5vw, 72px);
-  max-inline-size: 1500px;
-  margin-inline: auto;
+/* ── sections and their three layers ────────────────────────────────── */
+
+.rp-p-res .rs-sec {
+  position: relative;
+  isolation: isolate;
+  padding-inline: var(--rs-gutter);
 }
-.rp-res-main {
-  grid-column: 1;
-  padding: clamp(18px, 3vw, 40px);
+.rp-p-res .rs-sec + .rs-sec,
+.rp-p-res .rs-bolt + .rs-sec {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1400px;
 }
-/* the margin runs the height of the card and the five rules, so the steel under the card is the rules' */
-.rp-margin {
-  grid-column: 2;
-  grid-row: 1 / span 2;
+.rp-p-res .rs-back {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
 }
-.rp-res-body > .rp-rules {
-  grid-column: 1;
-  font-size: 17px;
-  color: var(--p-ink);
+.rp-p-res .rs-back img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
 }
-.rp-margin {
-  display: grid;
-  gap: 20px;
-  align-content: start;
-  padding-block: 8px 0;
-  padding-inline-start: clamp(18px, 2.4vw, 32px);
-  border-inline-start: 2px solid var(--rr-violet);
-  font-size: 17px;
-  color: var(--p-ink);
+/* a collage back (collage.ts): each piece's place, size, tilt and crop come from its custom properties, the wide
+   set here and the narrow set under 760px; a piece only one layout uses is hidden in the other */
+.rp-p-res .rs-back .rs-cl {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  block-size: var(--h);
+  rotate: var(--r);
 }
-.rp-mfacts div {
+.rp-p-res .rs-back .rs-cl img {
+  max-inline-size: none;
+  object-position: var(--o);
+}
+.rp-p-res .rs-back .rs-cl-n {
+  display: none;
+}
+@media (max-width: 760px) {
+  .rp-p-res .rs-back .rs-cl {
+    inset-inline-start: var(--xm);
+    inset-block-start: var(--ym);
+    inline-size: var(--wm);
+    block-size: var(--hm);
+    rotate: var(--rm);
+  }
+  .rp-p-res .rs-back .rs-cl-n {
+    display: block;
+  }
+  .rp-p-res .rs-back .rs-cl-w {
+    display: none;
+  }
+}
+
+.rp-p-res .rs-pic {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  rotate: var(--r);
+  z-index: 0;
+  pointer-events: none;
+}
+.rp-p-res .rs-front {
+  z-index: 3;
+}
+.rp-p-res .rs-pic-move {
+  position: relative;
+  display: block;
+}
+.rp-p-res .rs-pic img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rp-p-res .rs-figure {
+  margin: 0;
+}
+.rp-p-res .rs-tape {
+  position: absolute;
+  inset-block-start: -10px;
+  inset-inline-start: 30%;
+  inline-size: 42%;
+  block-size: 24px;
+  rotate: -5deg;
+  background: color-mix(in srgb, var(--rs-lime) 72%, transparent);
+}
+.rp-p-res .rs-cap {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  max-inline-size: 100%;
+  margin-block-start: -8px;
+  margin-inline-start: 8%;
+  padding: 4px 10px 5px;
+  rotate: calc(var(--r) * -1);
+  color: var(--rs-ink);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.3;
+}
+.rp-p-res .rs-cap-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rs-paper-gold) url('/rebar-rutabaga/collage/reservations/paper-gold-450.webp') center / cover no-repeat;
+}
+
+@media (max-width: 760px) {
+  /* a placed picture's caption would slip under the words on a phone; the in-flow ones keep theirs */
+  .rp-p-res .rs-sec > .rs-figure .rs-cap {
+    display: none;
+  }
+  .rp-p-res .rs-pic {
+    inset-inline-start: var(--mx);
+    inset-block-start: var(--my);
+    inline-size: var(--mw);
+  }
+  .rp-p-res .rs-wide {
+    display: none;
+  }
+  .rp-p-res .rs-cap {
+    font-size: 12px;
+  }
+}
+
+/* ── the bolts between sections ─────────────────────────────────────── */
+
+.rp-p-res .rs-bolt {
+  position: relative;
+  z-index: 4;
+  display: block;
+  inline-size: 100%;
+  block-size: 64px;
+  margin-block: -32px;
+  pointer-events: none;
+}
+.rp-p-res .rs-bolt-gold {
+  fill: var(--rs-gold);
+}
+.rp-p-res .rs-bolt-cyan {
+  fill: var(--rs-cyan);
+}
+.rp-p-res .rs-bolt-scarlet {
+  fill: var(--rs-scarlet);
+}
+.rp-p-res .rs-bolt-lime {
+  fill: var(--rs-lime);
+}
+
+/* ── the head ───────────────────────────────────────────────────────── */
+
+.rp-p-res .rs-head {
+  min-block-size: max(760px, 100svh);
+  padding-block: 96px 120px;
+  background: var(--rs-purple);
+}
+.rp-p-res .rs-head-in {
+  position: relative;
+  z-index: 1;
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding-block: 7px;
-  border-block-end: 1px solid var(--rr-rule);
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  max-inline-size: 640px;
+  margin-inline: auto;
+  padding-block-start: 70px;
+  text-align: center;
 }
-.rp-mfacts dt {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
+
+.rp-p-res .rs-stamp-head,
+.rp-p-res .rs-alm-kick {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  padding: 18px 34px;
+  rotate: -7deg;
+  color: var(--rs-ink);
+  font-family: var(--rs-ewert);
+  font-size: 26px;
+  letter-spacing: 0.08em;
+  line-height: 1.1;
   text-transform: uppercase;
-  color: var(--p-muted);
 }
-.rp-mfacts dd {
-  text-align: end;
-  font-variant-numeric: tabular-nums;
+.rp-p-res .rs-splat {
+  position: absolute;
+  inset: -70% -26%;
+  z-index: -1;
+  background: var(--rs-scarlet);
 }
-.rp-mail {
-  color: var(--rr-violet);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  overflow-wrap: anywhere;
+.rp-p-res .rs-alm-kick .rs-splat {
+  background: var(--rs-lime);
 }
-.rp-rules ol {
+
+/* ransom words: each cut from a different paper, in a different face */
+.rp-p-res .rs-ransom {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.08em 0.14em;
+  font-size: clamp(54px, 10vw, 128px);
+  font-weight: 400;
+  line-height: 1;
+}
+.rp-p-res .rs-rw {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 0.08em 0.2em 0.12em;
+  rotate: var(--rr);
+}
+.rp-p-res .rs-rw-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.rp-p-res .rs-rw-0 {
+  color: var(--rs-ink);
+  font-family: var(--rs-sanc);
+}
+.rp-p-res .rs-rw-0 .rs-rw-shape {
+  background-color: var(--rs-paper-gold);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-gold-450.webp');
+}
+.rp-p-res .rs-rw-1 {
+  color: var(--rs-cream);
+  font-family: var(--rs-body);
+  font-style: italic;
+  font-weight: 800;
+}
+.rp-p-res .rs-rw-1 .rs-rw-shape {
+  background-color: var(--rs-cobalt);
+}
+.rp-p-res .rs-rw-2 {
+  color: var(--rs-ink);
+  font-family: var(--rs-smok);
+}
+.rp-p-res .rs-rw-2 .rs-rw-shape {
+  background-color: var(--rs-paper-candy);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-candy-450.webp');
+}
+.rp-p-res .rs-rw-3 {
+  color: var(--rs-gold);
+  font-family: var(--rs-sanc);
+}
+.rp-p-res .rs-rw-3 .rs-rw-shape {
+  background-color: var(--rs-oxblood);
+}
+.rp-p-res .rs-rw-4 {
+  color: var(--rs-ink);
+  font-family: var(--rs-ewert);
+  font-size: 0.8em;
+}
+.rp-p-res .rs-rw-4 .rs-rw-shape {
+  background-color: var(--rs-lime);
+}
+.rp-p-res .rs-rw-5 {
+  color: var(--rs-ink);
+  font-family: var(--rs-body);
+  font-weight: 800;
+}
+.rp-p-res .rs-rw-5 .rs-rw-shape {
+  background-color: var(--rs-paper-mint);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-mint-450.webp');
+}
+
+.rp-p-res .rs-lede {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  max-inline-size: 30ch;
+  padding: 14px 22px 16px;
+  rotate: 1.5deg;
+  color: var(--rs-ink);
+  font-size: 21px;
+  font-style: italic;
+}
+
+/* the price: numerals filled with marbled paper, on a turning starburst, with a luggage tag hung off it */
+.rp-p-res .rs-price {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 14px;
-  margin-block-start: 12px;
-  counter-reset: rule;
+  justify-items: center;
+  gap: 6px;
+  padding: 46px 64px 40px;
 }
-.rp-rules li {
-  counter-increment: rule;
-  padding-block-start: 10px;
-  border-block-start: 1px solid var(--rr-rule);
+.rp-p-res .rs-burst {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rs-paper-gold) url('/rebar-rutabaga/collage/reservations/paper-gold-450.webp') center / cover no-repeat;
 }
-.rp-rules h3 {
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: 17px;
-  color: var(--p-ink);
+.rp-p-res .rs-price-n {
+  background: var(--rs-oxblood) url('/rebar-rutabaga/collage/reservations/marbled-450.webp') center / 140% auto no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--rs-ink);
+  font-family: var(--rs-sanc);
+  font-size: clamp(48px, 7vw, 76px);
+  line-height: 1;
 }
-.rp-rules h3::before {
-  content: counter(rule) '. ';
+.rp-p-res .rs-luggage {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 6px 18px 7px 34px;
+  rotate: -4deg;
+  color: var(--rs-ink);
+  font-family: var(--rs-smok);
+  font-size: 20px;
 }
-.rp-rules p {
+.rp-p-res .rs-luggage-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: polygon(16px 2px, 98% 0, 100% 48%, 97% 100%, 14px 96%, 0 52%);
+  background: var(--rs-paper-candy) url('/rebar-rutabaga/collage/reservations/paper-candy-450.webp') center / cover no-repeat;
+}
+
+/* today, typed on an index card */
+.rp-p-res .rs-index {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 2px;
+  min-inline-size: min(100%, 340px);
+  padding: 14px 22px 16px;
+  rotate: -2deg;
+  color: var(--rs-ink);
+  font-family: var(--rs-type);
   font-size: 16px;
-  line-height: 1.45;
+  text-align: start;
+}
+.rp-p-res .rs-index div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+.rp-p-res .rs-index dt {
+  min-inline-size: 8.5em;
+  color: var(--rs-deepem);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 13px;
+  line-height: 1.9;
+}
+
+/* the ticker on its ribbon */
+.rp-p-res .rs-ticker {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 22px;
+  z-index: 2;
+  block-size: 72px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.rp-p-res .rs-ticker-band {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: var(--rs-gold);
+}
+.rp-p-res .rs-ticker-run {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  display: flex;
+  translate: 0 -50%;
+  white-space: nowrap;
+  color: var(--rs-ink);
+  font-family: var(--rs-sanc);
+  font-size: 26px;
+}
+.rp-p-res .rs-ticker-half {
+  display: flex;
+  flex: none;
+}
+.rp-p-res .rs-tick {
+  padding-inline: 0.5em;
+}
+.rp-p-res .rs-tick::after {
+  content: '✶';
+  padding-inline-start: 1em;
+  color: var(--rs-oxblood);
+}
+.rp-p-res .rs-tick-1 {
+  font-family: var(--rs-smok);
+}
+.rp-p-res .rs-tick-3 {
+  font-family: var(--rs-body);
+  font-style: italic;
+  font-weight: 800;
 }
 
 /* ── the book ───────────────────────────────────────────────────────── */
 
-.rp-instrument {
+.rp-p-res .rs-bookwrap {
+  padding-block: 96px 110px;
+  background: var(--rs-oxblood);
+}
+.rp-p-res .rs-book-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 760px) minmax(0, 1fr);
+  gap: clamp(16px, 2.4vw, 36px);
+  align-items: start;
+}
+.rp-p-res .rs-side {
   display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px 32px;
-  padding-block-end: 16px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-around;
+  align-self: stretch;
+  gap: 20px;
+  padding-block: 10px;
 }
-.rp-window {
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: 20px;
-  font-variant-numeric: tabular-nums;
-}
-.rp-guests {
-  display: grid;
-  gap: 2px;
-  margin-inline-start: auto;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.rp-guests select,
-.rp-field input {
-  min-block-size: 44px;
-  padding-inline: 10px;
-  border: 1px solid var(--p-edge);
-  border-radius: 0;
-  background: #fff;
-  color: var(--p-ink);
-  font: inherit;
-  font-size: 17px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.rp-guests select {
-  min-inline-size: 5rem;
-  font-family: var(--p-display);
-  font-weight: 700;
-}
-
-.rp-cols,
-.rp-night-main {
-  display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0 12px;
-}
-.rp-cols {
-  padding-block-end: 6px;
-  border-block-end: 2px solid var(--p-ink);
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-.rp-nights {
-  margin: 0;
-}
-.rp-night {
+.rp-p-res .rs-side .rs-pic {
   position: relative;
-  border-block-end: 1px solid var(--p-ink);
+  inset: auto;
 }
-.rp-night-main {
-  position: relative;
-  align-items: stretch;
-  padding-block: 6px;
-}
-.rp-date {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  align-self: center;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-.rp-date-n {
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: 28px;
-  line-height: 1;
-}
-.rp-date-w {
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
-.rp-cell {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas: 'time left' 'tally tally';
-  gap: 2px 8px;
-  align-content: center;
-  min-block-size: 64px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--p-ink);
-  text-align: start;
-  cursor: pointer;
-  transition: background-color 120ms ease-out, border-color 120ms ease-out;
-}
-.rp-cell:hover:not(:disabled) {
-  border-color: var(--p-ink);
-  background: var(--rr-card-hover);
-}
-.rp-cell[aria-pressed='true'] {
-  border-color: var(--p-ink);
-  border-style: solid;
-  background: var(--rr-card-hover);
-  box-shadow: inset 0 -3px 0 var(--p-accent);
-}
-.rp-cell:disabled {
-  cursor: not-allowed;
-  color: var(--p-muted);
-}
-.rp-cell-time {
-  grid-area: time;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  color: var(--p-muted);
-}
-.rp-cell-left {
-  grid-area: left;
-  justify-self: end;
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: 15px;
-  font-variant-numeric: tabular-nums;
-}
-.rp-cell-left s {
-  text-decoration-thickness: 2px;
-}
-.rp-tally {
-  grid-area: tally;
-  inline-size: 100%;
-  max-inline-size: 168px;
-  block-size: 22px;
-  color: var(--p-ink);
-}
-.rp-pen {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-end: -1px;
-  inline-size: 100%;
-  block-size: 6px;
-  pointer-events: none;
-}
-.rp-pen path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
-  animation: rp-pen 300ms ease-out both;
-}
-@keyframes rp-pen {
-  from {
-    stroke-dashoffset: 1;
+/* beside the book a side is as tall as the book: it wraps what does not fit into a column out of view */
+@media (min-width: 1100px) {
+  .rp-p-res .rs-side {
+    contain: size;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 18px 400px;
+    overflow: clip;
+    overflow-clip-margin: 60px;
   }
-  to {
-    stroke-dashoffset: 0;
+  .rp-p-res .rs-side .rs-pic {
+    flex: none;
+  }
+}
+.rp-p-res .rs-calmfield {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  padding: clamp(28px, 4vw, 48px) clamp(16px, 3.6vw, 44px) clamp(32px, 4vw, 52px);
+  color: var(--rs-ink);
+}
+.rp-p-res .rs-calmfield .rs-pic {
+  z-index: 3;
+}
+@media (max-width: 1099px) {
+  .rp-p-res .rs-book-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rp-p-res .rs-side {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 0;
+    padding-block: 10px;
+  }
+  .rp-p-res .rs-side .rs-pic {
+    inline-size: 34%;
+    margin-inline: -1.5%;
+  }
+  .rp-p-res .rs-side-b {
+    order: 3;
+  }
+  .rp-p-res .rs-side .rs-pic:nth-child(n + 4) {
+    display: none;
   }
 }
 
-.rp-entry {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 20px;
-  margin-block: 4px 18px;
-  margin-inline-start: 5.5rem;
-  padding: 16px 0 4px 18px;
-  border-inline-start: 2px solid var(--p-accent);
-}
-.rp-entry-title {
-  grid-column: 1 / -1;
-  font-family: var(--p-display);
-  font-weight: 700;
-  font-size: 19px;
-}
-.rp-field {
-  display: grid;
-  gap: 4px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-  color: var(--p-muted);
-}
-.rp-field-wide,
-.rp-alert,
-.rp-entry-actions {
-  grid-column: 1 / -1;
-}
-.rp-field input {
-  inline-size: 100%;
-}
-.rp-alert {
-  padding: 10px 12px;
-  border: 2px solid var(--p-accent);
-  color: var(--p-ink);
-  font-weight: 700;
-}
-.rp-entry-actions {
+/* the ledger inside the calm field */
+.rp-p-res .rs-instrument {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
+  justify-content: space-between;
+  gap: 14px 22px;
+  margin-block-end: 22px;
 }
-.rp-linkbtn {
+.rp-p-res .rs-window {
+  position: relative;
+  isolation: isolate;
+  padding: 8px 18px 9px;
+  rotate: -1.5deg;
+  color: var(--rs-cream);
+  font-weight: 700;
+}
+.rp-p-res .rs-window-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rs-purple);
+}
+.rp-p-res .rs-month {
+  color: var(--rs-purple);
+  font-family: var(--rs-sanc);
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.1;
+}
+.rp-p-res .rs-guests,
+.rp-p-res .rs-field {
+  display: grid;
+  gap: 4px;
+}
+.rp-p-res .rs-guests {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 10px;
+}
+.rp-p-res .rs-label {
+  color: var(--rs-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+.rp-p-res .rs-control {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+}
+.rp-p-res .rs-frame {
+  position: absolute;
+  inset: -3px;
+  z-index: -1;
+  background: var(--rs-ink);
+  pointer-events: none;
+}
+.rp-p-res .rs-control :is(input, select) {
+  min-block-size: 44px;
+  inline-size: 100%;
+  margin: 0;
+  padding: 8px 12px;
   border: 0;
-  background: transparent;
-  color: var(--p-ink);
+  border-radius: 0;
+  background: #fffaf0;
+  color: var(--rs-ink);
+  font: inherit;
+  font-size: 17px;
+}
+.rp-p-res .rs-control select {
+  min-inline-size: 5em;
   cursor: pointer;
 }
-.rp-note,
-.rp-tally-key {
-  margin-block-start: 14px;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--p-muted);
-  max-inline-size: 64ch;
+
+.rp-p-res .rs-cols {
+  display: grid;
+  grid-template-columns: minmax(7.5em, 0.9fr) 1fr 1fr;
+  gap: 10px;
+  padding-inline: 18px;
+  margin-block-end: 6px;
+  color: var(--rs-purple);
+  font-family: var(--rs-smok);
+  font-size: 18px;
 }
 
-.rp-mine,
-.rp-next,
-.rp-done {
-  margin-block-start: 40px;
+/* nights as torn tickets: tilted a little, overlapping their neighbour; the open one lies flat on top */
+.rp-p-res .rs-nights {
+  display: grid;
 }
-.rp-mine ul {
-  margin-block-start: 8px;
-  border-block-start: 2px solid var(--p-ink);
+.rp-p-res .rs-night {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: -6px;
+  padding: 14px 18px 16px;
+  rotate: var(--tilt);
+  translate: var(--nudge) 0;
 }
-.rp-mine li {
+.rp-p-res .rs-night:first-child {
+  margin-block-start: 0;
+}
+.rp-p-res .rs-night[data-open='true'] {
+  z-index: 2;
+  rotate: 0deg;
+  translate: 0 0;
+}
+.rp-p-res .rs-ticket {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+.rp-p-res .rs-night[data-paper='0'] .rs-ticket {
+  background-color: var(--rs-paper-candy);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-candy-450.webp');
+}
+.rp-p-res .rs-night[data-paper='1'] .rs-ticket {
+  background-color: var(--rs-paper-gold);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-gold-450.webp');
+}
+.rp-p-res .rs-night[data-paper='2'] .rs-ticket {
+  background-color: var(--rs-paper-mint);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-mint-450.webp');
+}
+.rp-p-res .rs-night[data-paper='3'] .rs-ticket,
+.rp-p-res .rs-night[data-open='true'] .rs-ticket {
+  background-color: var(--rs-cream);
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-cream-450.webp');
+}
+.rp-p-res .rs-night-main {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(7.5em, 0.9fr) 1fr 1fr;
+  gap: 4px 10px;
+  align-items: center;
+}
+.rp-p-res .rs-date {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  grid-column: 1;
+  grid-row: 1;
+}
+.rp-p-res .rs-date-n {
+  color: transparent;
+  -webkit-text-stroke: 1.4px var(--rs-ink);
+  font-family: var(--rs-sanc);
+  font-size: 40px;
+  line-height: 1;
+}
+.rp-p-res .rs-date-w {
+  color: var(--rs-ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.rp-p-res .rs-night-alm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  grid-column: 1;
+  grid-row: 2;
+  font-size: 14px;
+  line-height: 1.3;
+}
+.rp-p-res .rs-moon {
+  inline-size: 22px;
+  block-size: 22px;
+  flex: none;
+}
+.rp-p-res .rs-phase {
+  font-style: italic;
+}
+.rp-p-res .rs-names {
+  color: var(--rs-purple);
+  font-weight: 800;
+}
+.rp-p-res .rs-feast {
+  color: var(--rs-purple);
+  font-style: italic;
+}
+.rp-p-res .rs-cell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-row: 1 / span 2;
+  gap: 2px;
+  min-block-size: 64px;
+  padding: 8px 12px 9px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--rs-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.rp-p-res .rs-cell-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--rs-cream) 78%, transparent);
+}
+.rp-p-res .rs-cell:hover:not(:disabled) .rs-cell-shape {
+  background: var(--rs-cyan);
+}
+.rp-p-res .rs-cell[aria-pressed='true'] .rs-cell-shape {
+  background: var(--rs-gold);
+}
+.rp-p-res .rs-cell[aria-pressed='true'] .rs-cell-time::before {
+  content: '✓ ';
+}
+.rp-p-res .rs-cell:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+}
+.rp-p-res .rs-cell-time {
+  font-weight: 800;
+  font-size: 16px;
+}
+.rp-p-res .rs-tally {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 168px;
+  block-size: 22px;
+}
+.rp-p-res .rs-cell-left {
+  font-size: 14px;
+  font-weight: 700;
+}
+.rp-p-res .rs-pen {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -10px;
+  inline-size: 100%;
+  block-size: 6px;
+}
+
+/* confetti: thrown once from the chosen night; never under Still */
+.rp-p-res .rs-confetti {
+  position: absolute;
+  inset-block-start: 40%;
+  inset-inline-start: 50%;
+  z-index: 5;
+  pointer-events: none;
+}
+.rp-p-res .rs-bit {
+  position: absolute;
+  inline-size: 20px;
+  block-size: 20px;
+  scale: var(--cs);
+  background: var(--rs-scarlet);
+  animation-name: rs-throw;
+  animation-duration: 1.2s;
+  animation-timing-function: cubic-bezier(0.15, 0.7, 0.3, 1);
+  animation-fill-mode: forwards;
+}
+.rp-p-res .rs-bit-1 {
+  background: var(--rs-cyan);
+}
+.rp-p-res .rs-bit-2 {
+  background: var(--rs-gold);
+}
+.rp-p-res .rs-bit-3 {
+  background: var(--rs-emerald);
+}
+.rp-p-res .rs-bit-4 {
+  background: var(--rs-purple);
+}
+.rp-p-res .rs-bit-5 {
+  background: var(--rs-tang);
+}
+@keyframes rs-throw {
+  from {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(var(--cx), var(--cy)) rotate(var(--cr));
+    opacity: 0;
+  }
+}
+html[data-jelly-motion='still'] .rp-p-res .rs-confetti {
+  display: none;
+}
+
+/* the entry: the calmest paper on the page */
+.rp-p-res .rs-entry {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 18px;
+  margin-block: 20px 6px;
+  padding: 22px clamp(14px, 3vw, 26px) 24px;
+  color: var(--rs-ink);
+}
+.rp-p-res .rs-entry-title,
+.rp-p-res .rs-field-wide,
+.rp-p-res .rs-entry .rs-alert,
+.rp-p-res .rs-entry-actions {
+  grid-column: 1 / -1;
+}
+.rp-p-res .rs-entry-title {
+  font-family: var(--rs-type);
+  font-size: 18px;
+  font-weight: 700;
+}
+.rp-p-res .rs-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+}
+.rp-p-res .rs-btn {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  min-block-size: 48px;
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--rs-cream);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rp-p-res .rs-btn > .rs-frame {
+  inset: 0;
+}
+.rp-p-res .rs-btn-solid {
+  color: var(--rs-ink);
+  font-family: var(--rs-sanc);
+  font-weight: 400;
+  font-size: 22px;
+}
+.rp-p-res .rs-btn-solid > .rs-frame {
+  background: var(--rs-scarlet);
+}
+.rp-p-res .rs-btn:hover:not(:disabled) > .rs-frame {
+  background: var(--rs-purple);
+}
+.rp-p-res .rs-btn-solid:hover:not(:disabled) {
+  color: var(--rs-cream);
+}
+.rp-p-res .rs-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.rp-p-res .rs-btn-face {
+  position: relative;
+}
+.rp-p-res .rs-linkbtn,
+.rp-p-res .rs-mail {
+  min-block-size: 44px;
+  padding: 6px 2px 10px;
+  border: 0;
+  background: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M0 4L20 2.6L40 5L60 3.2L80 5.4L100 3L120 4.8L140 2.8L160 5.2L180 3.4L200 4.6' fill='none' stroke='%232c0a8c' stroke-width='2.4'/%3E%3C/svg%3E");
+  background-position: left bottom 4px;
+  background-size: 100% 7px;
+  background-repeat: no-repeat;
+  color: var(--rs-purple);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rp-p-res .rs-mail {
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+.rp-p-res .rs-alert {
+  position: relative;
+  padding: 10px 14px;
+  margin-block: 14px 0;
+  background: var(--rs-paper-candy) url('/rebar-rutabaga/collage/reservations/paper-candy-450.webp') center / cover no-repeat;
+  color: var(--rs-oxblood);
+  font-weight: 700;
+}
+.rp-p-res .rs-note {
+  margin-block-start: 12px;
+  font-style: italic;
+}
+.rp-p-res .rs-tally-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-block-start: 22px;
+  font-size: 15px;
+  font-style: italic;
+}
+.rp-p-res .rs-tally-key .rs-tally {
+  inline-size: 110px;
+  color: var(--rs-oxblood);
+}
+
+.rp-p-res .rs-mine {
+  position: relative;
+  isolation: isolate;
+  margin-block-start: 26px;
+  padding: 20px 22px;
+}
+.rp-p-res .rs-mine ul {
+  display: grid;
+  gap: 14px;
+}
+.rp-p-res .rs-mine li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding-block: 10px;
-  border-block-end: 1px solid var(--p-ink);
 }
-.rp-stamp {
+.rp-p-res .rs-kick {
+  margin-block-end: 10px;
+  color: var(--rs-purple);
+  font-family: var(--rs-smok);
+  font-size: 24px;
+}
+.rp-p-res .rs-stamp {
   display: inline-block;
   padding: 2px 10px;
-  border: 2px solid var(--p-ink);
-  color: var(--p-ink);
-  font-family: var(--p-display);
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 0.14em;
+  color: var(--rs-oxblood);
+  font-family: var(--rs-ewert);
+  font-size: 20px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  transform: rotate(-3deg);
 }
-.rp-mine-line {
-  flex: 1 1 14rem;
-  font-family: var(--p-display);
-  font-weight: 700;
+.rp-p-res .rs-stamp-big {
+  rotate: -4deg;
+  font-size: clamp(26px, 4vw, 40px);
 }
-.rp-done {
-  max-inline-size: 60ch;
-  padding-inline-start: 18px;
-  border-inline-start: 2px solid var(--p-accent);
+.rp-p-res .rs-done {
+  position: relative;
+  isolation: isolate;
   display: grid;
-  gap: 10px;
+  gap: 12px;
+  padding: 28px;
 }
-.rp-done-line {
-  font-family: var(--p-display);
+.rp-p-res .rs-done-line {
+  font-family: var(--rs-type);
+  font-size: 20px;
   font-weight: 700;
-  font-size: clamp(24px, 3vw, 36px);
-  line-height: 1.1;
-}
-.rp-nights-closed .rp-night-main {
-  grid-template-columns: 5.5rem minmax(0, 1fr);
-  color: var(--p-muted);
-}
-.rp-closed {
-  align-self: center;
-  font-family: var(--p-mono);
-  font-size: 12px;
-  letter-spacing: 0.04em;
-}
-.rp-next {
-  opacity: 1;
-}
-.rp-next .rp-kicker {
-  padding-block-end: 8px;
-  border-block-end: 2px solid var(--p-ink);
 }
 
-@media (max-width: 860px) {
-  .rp-res-head {
-    grid-template-columns: 1fr;
-  }
-  .rp-price {
-    justify-items: start;
-    text-align: start;
-  }
-  .rp-res-body {
-    grid-template-columns: 1fr;
-  }
-  .rp-res-main,
-  .rp-margin,
-  .rp-res-body > .rp-rules {
-    grid-column: 1;
-    grid-row: auto;
-  }
-  .rp-margin {
-    padding-inline-start: 18px;
-    margin-block-end: 24px;
-  }
-  .rp-guests {
-    margin-inline-start: 0;
-  }
-  /* one block per night: the date, then the two seating lines */
-  .rp-cols {
-    display: none;
-  }
-  .rp-night-main {
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 8px;
-  }
-  .rp-date {
-    grid-column: 1 / -1;
-  }
-  .rp-nights-closed .rp-night-main {
-    grid-template-columns: 1fr;
-  }
-  .rp-entry {
-    grid-template-columns: 1fr;
-    margin-inline-start: 0;
-  }
+.rp-p-res .rs-next {
+  margin-block-start: 34px;
 }
-
-.rp-closed-line {
-  margin-block: 10px 12px;
-  font-family: var(--p-mono);
-  font-size: 13px;
-  color: var(--p-muted);
+.rp-p-res .rs-next-title {
+  color: var(--rs-purple);
+  font-family: var(--rs-sanc);
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 400;
+  line-height: 1.15;
 }
-.rp-chips {
+.rp-p-res .rs-closed-line {
+  margin-block: 4px 14px;
+  font-family: var(--rs-type);
+  font-size: 16px;
+}
+.rp-p-res .rs-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 6px;
+  gap: 10px 6px;
 }
-.rp-chips li {
-  display: inline-flex;
-  align-items: baseline;
+.rp-p-res .rs-chips li {
+  position: relative;
+  isolation: isolate;
+  padding: 6px 12px 7px;
+  rotate: var(--tilt);
+  color: var(--rs-ink);
+}
+.rp-p-res .rs-chip-shape {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--rs-paper-mint) url('/rebar-rutabaga/collage/reservations/paper-mint-450.webp') center / cover no-repeat;
+}
+.rp-p-res .rs-chips li[data-paper='1'] .rs-chip-shape {
+  background-color: var(--rs-lime);
+  background-image: none;
+}
+.rp-p-res .rs-chips li[data-paper='2'] .rs-chip-shape {
+  background-image: url('/rebar-rutabaga/collage/reservations/paper-candy-450.webp');
+}
+.rp-p-res .rs-chips li[data-paper='3'] .rs-chip-shape {
+  background-color: var(--rs-cyan);
+  background-image: none;
+}
+.rp-p-res .rs-chips .rs-date-n {
+  font-size: 26px;
+}
+.rp-p-res .rs-chip-name {
+  display: block;
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .rp-p-res .rs-cols {
+    display: none;
+  }
+  .rp-p-res .rs-night-main {
+    grid-template-columns: 1fr 1fr;
+  }
+  .rp-p-res .rs-date,
+  .rp-p-res .rs-night-alm {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .rp-p-res .rs-cell {
+    grid-row: auto;
+  }
+  .rp-p-res .rs-entry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── the margin: tags, a balloon and a paragraph round a teapot ─────── */
+
+.rp-p-res .rs-margin {
+  padding-block: 230px 280px;
+  background: var(--rs-cobalt);
+}
+.rp-p-res .rs-margin-in {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 40px;
+  max-inline-size: 760px;
+  margin-inline: auto;
+}
+.rp-p-res .rs-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px 12px;
+}
+.rp-p-res .rs-tag {
+  position: relative;
+  isolation: isolate;
+  padding: 12px 22px 14px 40px;
+  rotate: var(--tilt);
+  color: var(--rs-ink);
+}
+.rp-p-res .rs-tag-shape {
+  clip-path: polygon(18px 1px, 98% 0, 100% 50%, 97% 100%, 16px 98%, 0 54%, 2px 46%);
+}
+.rp-p-res .rs-tag dt {
+  font-family: var(--rs-smok);
+  font-size: 17px;
+  line-height: 1.2;
+}
+.rp-p-res .rs-tag dd {
+  font-family: var(--rs-sanc);
+  font-size: 25px;
+  line-height: 1.2;
+}
+.rp-p-res .rs-tag:nth-child(3n + 2) dd {
+  font-family: var(--rs-body);
+  font-weight: 800;
+  font-style: italic;
+}
+.rp-p-res .rs-balloon {
+  position: relative;
+  isolation: isolate;
+  justify-self: start;
+  max-inline-size: 500px;
+  padding: 40px 48px 44px;
+  rotate: -2deg;
+  color: var(--rs-ink);
+  font-size: 19px;
+}
+.rp-p-res .rs-balloon::after {
+  content: '';
+  position: absolute;
+  inset-block-end: -22px;
+  inset-inline-start: 22%;
+  inline-size: 46px;
+  block-size: 40px;
+  z-index: -1;
+  clip-path: polygon(0 0, 100% 4%, 12% 100%, 30% 40%);
+  background: var(--rs-paper-candy);
+}
+.rp-p-res .rs-flow {
+  position: relative;
+  isolation: isolate;
+  justify-self: end;
+  max-inline-size: 520px;
+  padding: 24px 28px 26px;
+  rotate: 1.2deg;
+  color: var(--rs-ink);
+  font-size: 18px;
+}
+.rp-p-res .rs-flow::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+.rp-p-res .rs-float {
+  float: inline-start;
+  inline-size: 170px;
+  margin: 0;
+  margin-inline-end: 10px;
+  shape-outside: url('/rebar-rutabaga/collage/reservations/cabbagepot-320.webp');
+  shape-image-threshold: 0.4;
+  shape-margin: 8px;
+}
+.rp-p-res .rs-float img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rp-p-res .rs-cap-inline {
+  rotate: 0deg;
+  margin-inline-start: 0;
+  margin-block-start: 2px;
+  padding: 0;
+  font-size: 12px;
+}
+
+/* ── the rules: fortune cards, each with the house's reason in a balloon ── */
+
+.rp-p-res .rs-rules {
+  padding-block: 120px 170px;
+  background: var(--rs-deepem);
+}
+.rp-p-res .rs-rules-title {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 1000px;
+  margin-inline: auto;
+  margin-block-end: 30px;
+}
+.rp-p-res .rs-path-title {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.rp-p-res .rs-scrib {
+  fill: none;
+  stroke: var(--rs-oxblood);
+  stroke-width: 16;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.rp-p-res .rs-path-title text {
+  fill: var(--rs-gold);
+  font-family: var(--rs-sanc);
+  font-size: 72px;
+}
+.rp-p-res .rs-cards {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 46px;
+  max-inline-size: 980px;
+  margin-inline: auto;
+}
+.rp-p-res .rs-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+  rotate: var(--tilt);
+}
+.rp-p-res .rs-card[data-side='b'] .rs-card-face {
+  order: 2;
+}
+.rp-p-res .rs-card[data-side='b'] .rs-arrow {
+  scale: -1 1;
+}
+.rp-p-res .rs-card-face {
+  position: relative;
+  isolation: isolate;
+  padding: 30px 34px 32px 64px;
+  color: var(--rs-ink);
+}
+.rp-p-res .rs-card-n {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-start: 12px;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--rs-oxblood);
+  font-family: var(--rs-ewert);
+  font-size: 64px;
+  line-height: 1;
+}
+.rp-p-res .rs-card-face h3 {
+  margin-block-end: 6px;
+  color: var(--rs-purple);
+  font-family: var(--rs-smok);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.1;
+}
+.rp-p-res .rs-card:nth-child(2n) .rs-card-face h3 {
+  font-family: var(--rs-sanc);
+}
+.rp-p-res .rs-why {
+  display: grid;
+  justify-items: start;
+}
+.rp-p-res .rs-card[data-side='b'] .rs-why {
+  justify-items: end;
+}
+.rp-p-res .rs-arrow {
+  inline-size: 120px;
+  block-size: 52px;
+  fill: var(--rs-gold);
+}
+.rp-p-res .rs-why-note {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 2px;
+  max-inline-size: 340px;
+  padding: 38px 54px 40px;
+  rotate: 2deg;
+  color: var(--rs-ink);
+  font-size: 16px;
+  font-style: italic;
+}
+.rp-p-res .rs-why-note::after {
+  content: '';
+  position: absolute;
+  inset-block-start: 18%;
+  inset-inline-start: -30px;
+  inline-size: 44px;
+  block-size: 34px;
+  z-index: -1;
+  clip-path: polygon(0 42%, 100% 0, 78% 30%, 100% 76%, 54% 52%);
+  background: var(--rs-paper-candy);
+}
+.rp-p-res .rs-why-kick {
+  color: var(--rs-oxblood);
+  font-family: var(--rs-ewert);
+  font-size: 18px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (max-width: 760px) {
+  .rp-p-res .rs-rules-title {
+    margin-block-start: 60px;
+  }
+  .rp-p-res .rs-card {
+    grid-template-columns: minmax(0, 1fr);
+    margin-inline: 8%;
+  }
+  .rp-p-res .rs-card[data-side='b'] .rs-card-face {
+    order: 0;
+  }
+  .rp-p-res .rs-card-face {
+    padding: 26px 20px 26px 52px;
+  }
+  .rp-p-res .rs-arrow {
+    inline-size: 80px;
+    block-size: 36px;
+    rotate: 70deg;
+  }
+}
+
+@media (max-width: 760px) {
+  .rp-p-res .rs-head-in {
+    gap: 16px;
+    padding-block-start: 190px;
+  }
+  .rp-p-res .rs-ransom {
+    font-size: 50px;
+  }
+  .rp-p-res .rs-lede {
+    font-size: 18px;
+  }
+  .rp-p-res .rs-index {
+    font-size: 14px;
+  }
+  .rp-p-res .rs-head {
+    padding-block-end: 150px;
+  }
+}
+
+/* ── the almanac ────────────────────────────────────────────────────── */
+
+.rp-p-res .rs-alm {
+  padding-block: 170px 160px;
+  background: var(--rs-purple);
+}
+.rp-p-res .rs-alm-in {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  max-inline-size: 1000px;
+  margin-inline: auto;
+}
+.rp-p-res .rs-fill-title {
+  position: relative;
+  z-index: 1;
+  max-inline-size: 12ch;
+  background: var(--rs-scarlet) url('/rebar-rutabaga/collage/reservations/aurorae-520.webp') center / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--rs-gold);
+  font-family: var(--rs-sanc);
+  font-size: clamp(46px, 8.4vw, 112px);
+  font-weight: 400;
+  line-height: 1;
+  text-align: center;
+}
+.rp-p-res .rs-frags {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+  inline-size: 100%;
+  max-inline-size: 860px;
+}
+.rp-p-res .rs-frag {
+  position: relative;
+  isolation: isolate;
+  z-index: 1;
+  padding: 14px 18px 16px;
+  color: var(--rs-ink);
+}
+.rp-p-res .rs-frag-a {
+  margin-block-start: 0;
+  rotate: -2deg;
+  font-size: 21px;
+  font-style: italic;
+}
+.rp-p-res .rs-frag-b {
+  margin-block-start: 70px;
+  rotate: 1.5deg;
+  font-size: 17px;
+}
+.rp-p-res .rs-frag-c {
+  margin-block-start: 24px;
+  rotate: -1deg;
+  font-size: 19px;
+  font-weight: 700;
+}
+.rp-p-res .rs-weeks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  inline-size: 100%;
+  margin-block-start: 20px;
+}
+.rp-p-res .rs-week {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 300px;
+  max-inline-size: 480px;
+  margin: -4px;
+  padding: 26px 22px 28px 66px;
+  rotate: var(--tilt);
+  color: var(--rs-ink);
+}
+.rp-p-res .rs-week:nth-child(2n) {
+  margin-block-start: 36px;
+}
+.rp-p-res .rs-week-no {
+  position: absolute;
+  inset-block: 14px;
+  inset-inline-start: 8px;
+  inline-size: 46px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--rs-cream);
+  font-family: var(--rs-sanc);
+  font-size: 22px;
+  font-weight: 400;
+}
+.rp-p-res .rs-week-ribbon {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: var(--rs-cobalt);
+}
+.rp-p-res .rs-week:nth-child(3n + 2) .rs-week-ribbon {
+  fill: var(--rs-oxblood);
+}
+.rp-p-res .rs-week:nth-child(3n) .rs-week-ribbon {
+  fill: var(--rs-deepem);
+}
+.rp-p-res .rs-week-text {
+  position: relative;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+.rp-p-res .rs-wnights {
+  display: grid;
+  gap: 8px;
+}
+.rp-p-res .rs-wnights li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.rp-p-res .rs-wn-day {
+  min-inline-size: 1.4em;
+  color: transparent;
+  -webkit-text-stroke: 1.3px var(--rs-ink);
+  font-family: var(--rs-sanc);
+  font-size: 32px;
+  line-height: 1;
+}
+.rp-p-res .rs-wn-wd {
+  font-weight: 800;
+  text-transform: uppercase;
+  font-size: 13px;
+}
+.rp-p-res .rs-wn-phase {
+  font-style: italic;
+}
+.rp-p-res .rs-wn-names {
+  inline-size: 100%;
+  padding-inline-start: 2.2em;
+  color: var(--rs-purple);
+  font-weight: 800;
+}
+.rp-p-res .rs-basket {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 18px;
+}
+.rp-p-res .rs-pick {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  justify-self: start;
+  justify-items: center;
+  padding: 18px 30px 20px;
+  rotate: -4deg;
+  color: var(--rs-ink);
+  text-align: center;
+}
+.rp-p-res .rs-pick-shape {
+  position: absolute;
+  inset: -16px -22px;
+  z-index: -1;
+  background: var(--rs-gold);
+}
+.rp-p-res .rs-week:nth-child(2n) .rs-pick-shape {
+  background: var(--rs-tang);
+}
+.rp-p-res .rs-pick-kick {
+  font-family: var(--rs-smok);
+  font-size: 15px;
+}
+.rp-p-res .rs-pick-name {
+  font-family: var(--rs-sanc);
+  font-size: 24px;
+  line-height: 1.1;
+}
+.rp-p-res .rs-pick-sv {
+  font-size: 14px;
+  font-style: italic;
+}
+.rp-p-res .rs-season-kick {
+  margin-block-start: 8px;
+  font-family: var(--rs-ewert);
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.rp-p-res .rs-crops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 4px;
+}
+.rp-p-res .rs-crop {
+  display: inline-grid;
+  padding: 3px 9px 4px;
+  rotate: var(--tilt);
+  color: var(--rs-ink);
+  line-height: 1.15;
+}
+.rp-p-res .rs-crop-0 {
+  background: var(--rs-cyan);
+}
+.rp-p-res .rs-crop-1 {
+  background: var(--rs-lime);
+  font-family: var(--rs-smok);
+}
+.rp-p-res .rs-crop-2 {
+  background: var(--rs-candy);
+}
+.rp-p-res .rs-crop-3 {
+  background: var(--rs-tang);
+  font-style: italic;
+}
+.rp-p-res .rs-crop-4 {
+  background: var(--rs-emerald);
+}
+.rp-p-res .rs-crop-en {
+  font-weight: 800;
+  font-size: 15px;
+}
+.rp-p-res .rs-crop-sv {
+  font-size: 12px;
+  font-style: italic;
+}
+.rp-p-res .rs-turn {
+  display: grid;
   gap: 6px;
-  padding: 6px 12px;
-  border: 1px dashed var(--p-muted);
-  color: var(--p-muted);
+  margin-block-start: 10px;
+  font-size: 15px;
 }
-.rp-chips .rp-date-n {
-  font-size: 20px;
+.rp-p-res .rs-turn-kick {
+  color: var(--rs-oxblood);
+  font-family: var(--rs-smok);
+  font-size: 17px;
+}
+.rp-p-res .rs-cards > .rs-weekpics {
+  justify-self: center;
+  inline-size: min(100%, 360px);
+  margin-block: -30px;
+}
+.rp-p-res .rs-weekpics {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: 0 1 300px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  pointer-events: none;
+}
+.rp-p-res .rs-wp {
+  inline-size: 34%;
+  margin-inline: -3%;
+}
+.rp-p-res .rs-wp-0 {
+  rotate: -8deg;
+}
+.rp-p-res .rs-wp-1 {
+  inline-size: 28%;
+  rotate: 14deg;
+  translate: 0 -24px;
+}
+.rp-p-res .rs-wp-2 {
+  inline-size: 42%;
+  rotate: 5deg;
+}
+.rp-p-res .rs-wp img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.rp-p-res .rs-alm-src {
+  position: relative;
+  isolation: isolate;
+  max-inline-size: 60ch;
+  margin-block-start: 30px;
+  padding: 12px 20px 14px;
+  rotate: 1deg;
+  color: var(--rs-ink);
+  font-size: 14px;
+  font-style: italic;
+}
+@media (max-width: 760px) {
+  .rp-p-res .rs-alm {
+    padding-block: 220px 300px;
+  }
+  .rp-p-res .rs-frags {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .rp-p-res .rs-frag {
+    margin-block-start: 0;
+  }
+  .rp-p-res .rs-frag-a {
+    margin-inline-end: 18%;
+  }
+  .rp-p-res .rs-frag-b {
+    margin-inline-start: 16%;
+  }
+  .rp-p-res .rs-frag-c {
+    margin-inline: 6% 10%;
+  }
+  .rp-p-res .rs-week {
+    margin: 4px 0;
+  }
+  .rp-p-res .rs-week:nth-child(2n) {
+    margin-block-start: 4px;
+  }
+}
+
+/* ── motion at rest ─────────────────────────────────────────────────── */
+
+@keyframes rs-shuffle {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  30% {
+    transform: translate(-6px, -10px) rotate(-5deg);
+  }
+  55% {
+    transform: translate(8px, -4px) rotate(4deg);
+  }
+  80% {
+    transform: translate(-2px, 4px) rotate(-1deg);
+  }
+}
+@keyframes rs-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes rs-sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes rs-tumble {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes rs-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  33% {
+    transform: translate(14px, -8px);
+  }
+  66% {
+    transform: translate(-10px, 6px);
+  }
+}
+@keyframes rs-crawl {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes rs-turn {
+  from {
+    rotate: 0deg;
+  }
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* rest motion on the head's pictures, the front cut-outs and the cut-outs between slips; the middle layer moves only
+   with the scroll (its cost measured in the hand-back: fewer animated layers keep a slow phone at frame rate) */
+html:not([data-jelly-motion='still']) .rp-p-res :is(.rs-head, .rs-front, .rs-weekpics) .rs-pic-move,
+html:not([data-jelly-motion='still']) .rp-p-res .rs-weekpics .rs-wp {
+  animation-duration: 6s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-delay: var(--delay, 0s);
+}
+html:not([data-jelly-motion='still']) .rp-p-res :is(.rs-head, .rs-front, .rs-weekpics) .rs-m-shuffle {
+  animation-name: rs-shuffle;
+  animation-duration: 7.5s;
+}
+html:not([data-jelly-motion='still']) .rp-p-res :is(.rs-head, .rs-front, .rs-weekpics) .rs-m-bob {
+  animation-name: rs-bob;
+  animation-duration: 5.2s;
+}
+html:not([data-jelly-motion='still']) .rp-p-res :is(.rs-head, .rs-front, .rs-weekpics) .rs-m-sway {
+  animation-name: rs-sway;
+  animation-duration: 6.4s;
+}
+html:not([data-jelly-motion='still']) .rp-p-res :is(.rs-head, .rs-front, .rs-weekpics) .rs-m-tumble {
+  animation-name: rs-tumble;
+  animation-duration: 26s;
+  animation-timing-function: linear;
+}
+html:not([data-jelly-motion='still']) .rp-p-res :is(.rs-head, .rs-front, .rs-weekpics) .rs-m-drift {
+  animation-name: rs-drift;
+  animation-duration: 11s;
+}
+html:not([data-jelly-motion='still']) .rp-p-res .rs-ticker-run {
+  animation-name: rs-crawl;
+  animation-duration: 48s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+html:not([data-jelly-motion='still']) .rp-p-res .rs-burst {
+  animation-name: rs-turn;
+  animation-duration: 60s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+html[dir='rtl'] .rp-p-res .rs-ticker-run {
+  animation-direction: reverse;
+}
+
+/* ── motion on scroll: three parallax depths ────────────────────────── */
+
+@keyframes rs-depth {
+  from {
+    transform: translateY(var(--d-from));
+  }
+  to {
+    transform: translateY(var(--d-to));
+  }
+}
+@supports (animation-timeline: view()) {
+  .rp-p-res .rs-d1 {
+    --d-from: 30px;
+    --d-to: -30px;
+  }
+  .rp-p-res .rs-d2 {
+    --d-from: 80px;
+    --d-to: -80px;
+  }
+  .rp-p-res .rs-d3 {
+    --d-from: 150px;
+    --d-to: -150px;
+  }
+  html:not([data-jelly-motion='still']) .rp-p-res :is(.rs-d2, .rs-d3) {
+    animation-name: rs-depth;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: view();
+  }
 }
