@@ -354,3 +354,44 @@ every page follows straight on.
 - The wording of the new information, so long as it is consistent with today's facts and follows the real-facts rule
   above.
 - Which typefaces each page uses, from OFL sources on the shelf.
+
+## Measured (2026-12-17, production build)
+
+`pnpm build`, served by `node .output/server/index.mjs`, measured with headless Chromium on a 4-core machine at load
+1.5–2.5. "First screen" is every byte on the wire until the network is idle after load (text counted at its brotli
+size), so it includes the pictures the browser's own lazy-loading fetches about a screen and a half ahead. Frames are a
+scripted scroll of the whole page at 2,400 px/s. Headless Chromium composites and rasterises in software, which on
+the home page is most of the frame (commit 5.8 s, GPU 4.8 s, raster 3.6 s of a full scroll), so a real device with a
+GPU does better than these frame numbers.
+
+| Page (1280×800) | First screen | of it: pictures / fonts / script | Median frame | p95 | Frames over 33 ms |
+| --- | --- | --- | --- | --- | --- |
+| Home | 2.96 MB | 1.70 / 0.42 / 0.55 MB | 33 ms | 83 ms | 121 of 304 |
+| Menu | 2.30 MB | 1.07 / 0.37 / 0.56 | 33 | 50 | 29 of 158 |
+| A course (gravel) | 2.30 MB | 1.14 / 0.39 / 0.54 | 17 | 33 | 5 of 157 |
+| Kitchen | 2.53 MB | 1.16 / 0.39 / 0.69 | 17 | 17 | 2 of 335 |
+| House | 1.86 MB | 0.77 / 0.34 / 0.53 | 17 | 33 | 18 of 218 |
+| Rooms | 2.20 MB | 0.89 / 0.43 / 0.64 | 17 | 33 | 18 of 247 |
+| Cellar | 2.36 MB | 0.95 / 0.48 / 0.68 | 17 | 34 | 19 of 179 |
+| Visit | 2.52 MB | 1.26 / 0.36 / 0.68 | 17 | 17 | 1 of 288 |
+| Reservations | 2.31 MB | 1.06 / 0.34 / 0.69 | 17 | 17 | 1 of 225 |
+| Private dining | 2.70 MB | 1.29 / 0.44 / 0.68 | 17 | 17 | 1 of 171 |
+| Error page | 2.17 MB | 1.03 / 0.48 / 0.51 | 17 | 50 | 12 of 100 |
+
+| Page (390×844, CPU 4× slower) | First screen | Median frame | p95 | Frames over 33 ms |
+| --- | --- | --- | --- | --- |
+| Home | 1.97 MB | 33 ms | 50 ms | 329 of 1,582 |
+| A course (gravel) | 1.71 MB | 33 | 67 | 169 of 391 |
+| Kitchen | 2.19 MB | 17 | 33 | 128 of 1,257 |
+| Reservations | 1.94 MB | 33 | 50 | 82 of 488 |
+| House | 1.60 MB | 33 | 100 | 452 of 818 |
+
+Every page stays under 6 MB in total. The 1.5 MB first-screen target is missed on every page, by 0.1 to 1.5 MB. The
+site's shared script (0.46–0.69 MB, about what the site's own home page sends) and the faces (0.34–0.48 MB) leave less
+than half a megabyte for pictures, and the second pass tripled the pictures. On the home page only about 0.5 MB of
+pictures is in the first viewport; the rest is the browser's lazy-load lookahead. The frame targets are met at 1280 on
+seven pages and missed on home and menu, and on phones at 4× throttle most pages run near 30 fps. Before these numbers
+the home page measured a 33–50 ms median with 1.4–1.8 s of long tasks; pausing bands off screen
+(`motion/useOffscreenPause.ts`) and boiling two outlines at a time brought it to the figures above. Still holds 17 ms
+everywhere. Left for later: fewer composited layers on home (its commit and raster cost), and a per-page face
+budget.
