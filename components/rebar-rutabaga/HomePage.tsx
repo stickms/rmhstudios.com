@@ -1080,7 +1080,7 @@ function Premise({ register }: { register: Register }) {
       <div className="rp-story ix-story">
         <Field seed={65} tone="paper" className="ix-frag ix-frag-0">
           <Tape seed={651} ink="pink" at="s" />
-          <p>{t('home.max.story1', { defaultValue: 'When we took the foundry over, everyone told us to warm it up — something on the walls, carpet, a smaller light.' })}</p>
+          <p>{t('home.max.story1', { defaultValue: 'When we took the foundry over, everyone told us to warm it up with something on the walls, carpet, a smaller light.' })}</p>
         </Field>
         <Inset pic={PICS.shrike} seed={652} className="ix-in-shrike" sizes="(min-width: 900px) 220px, 44vw" />
         <Field seed={66} tone="lilac" className="ix-frag ix-frag-1">
@@ -1104,13 +1104,13 @@ function Premise({ register }: { register: Register }) {
         <Field seed={68} tone="violet" className="ix-frag ix-frag-3">
           <Tape seed={681} ink="chart" at="e" />
           <p className="ix-frag-big">
-            {t('home.max.story4', { defaultValue: 'It is the same trade as the one this building was built for — something liquid, given a shape it keeps until it is put under load.' })}
+            {t('home.max.story4', { defaultValue: 'It is the same trade as the one this building was built for. Something liquid is given a shape it keeps until it is put under load.' })}
             <Mark n={9} />
           </p>
         </Field>
         <Inset pic={PICS.wineglass} seed={694} className="ix-ph ix-in-ph-glass" sizes="40vw" />
         <Field seed={69} tone="chart" className="ix-frag ix-frag-4">
-          <p>{t('home.max.dutch1', { defaultValue: 'The Dutch painted their banquets so the lemon was always half peeled and the glass half drunk: a feast caught at the moment before it is gone.' })}</p>
+          <p>{t('home.max.dutch1', { defaultValue: 'The Dutch painted their banquets so the lemon was always half peeled and the glass half drunk, a feast caught at the moment before it is gone.' })}</p>
         </Field>
         <Inset pic={PICS.radish} seed={692} className="ix-in-radish" sizes="(min-width: 900px) 200px, 40vw" />
         <Field seed={70} tone="pink" className="ix-frag ix-frag-5">

@@ -910,7 +910,7 @@ export function Footer({ now }: { now?: Date }) {
         <Cutout name="friendship-quilt" className="rrx-tile rrx-t-quilt" sizes="(max-width: 640px) 34vw, 180px" />
         <p className="rrx-cell rrx-c-phone" data-field="tang">
           <Paper name="paper-sheet-music" />
-          <span className="rrx-k rrx-k-vert">{t('book.telephone', { defaultValue: 'Telephone' })}</span>
+          <span className="rrx-k rrx-k-vert">{t('book.telephone', { ns: 'c-rebar-rutabaga', defaultValue: 'Telephone' })}</span>
           <span className="rrx-phone-body">
             <a href="tel:+4631181463" className="rrx-phone">
               <bdi>+46 31 18 14 63</bdi>
@@ -927,7 +927,7 @@ export function Footer({ now }: { now?: Date }) {
           </svg>
           <span className="rrx-k rrx-card-tab">{t('site.foot.booking', { defaultValue: 'Booking' })}</span>
           <span className="rrx-typed">
-            {t('book.opens', {
+            {t('book.opens', { ns: 'c-rebar-rutabaga',
               defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.',
             })}
           </span>

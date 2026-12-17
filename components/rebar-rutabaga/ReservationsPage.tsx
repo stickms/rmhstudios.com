@@ -374,12 +374,12 @@ function Head({ caps, t, todayIso }: { caps: Record<CaptionedPic, string>; t: TF
       <div className="rs-head-in">
         <p className="rs-stamp rs-stamp-head">
           <span aria-hidden="true" className="rs-splat" style={{ clipPath: splatCss({ seed: 5, fingers: 8 }) }} />
-          <span className="rs-stamp-text">{t('book.eyebrow', { defaultValue: 'Reservations' })}</span>
+          <span className="rs-stamp-text">{t('book.eyebrow', { ns: 'c-rebar-rutabaga', defaultValue: 'Reservations' })}</span>
         </p>
-        <Ransom as="h1" className="rs-title" text={t('book.pageTitle', { defaultValue: 'Take a table.' })} />
+        <Ransom as="h1" className="rs-title" text={t('book.pageTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'Take a table.' })} />
         <p className="rs-lede">
           <Paper seed={21} tone="gold" />
-          <span className="rs-lede-text">{t('book.opens', { defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.' })}</span>
+          <span className="rs-lede-text">{t('book.opens', { ns: 'c-rebar-rutabaga', defaultValue: 'Bookings open on the first of each month at 09:00 CET, for the month after next.' })}</span>
         </p>
         <p className="rs-price">
           <span aria-hidden="true" className="rs-burst" style={{ clipPath: starburstCss({ seed: 9, rays: 18, inner: 0.62 }) }} />
@@ -388,23 +388,23 @@ function Head({ caps, t, todayIso }: { caps: Record<CaptionedPic, string>; t: TF
           </span>
           <span className="rs-luggage">
             <span aria-hidden="true" className="rs-luggage-shape" />
-            <span className="rs-luggage-text">{t('book.perGuest', { defaultValue: 'Per guest · nine courses' })}</span>
+            <span className="rs-luggage-text">{t('book.perGuest', { ns: 'c-rebar-rutabaga', defaultValue: 'Per guest · nine courses' })}</span>
           </span>
         </p>
         <dl className="rs-index">
           <Paper seed={33} tone="mint" tear={6} box={[340, 110]} />
           <div>
-            <dt>{t('reservations.max.cardToday', { defaultValue: 'Today' })}</dt>
+            <dt>{t('reservations.max.cardToday', { ns: 'c-rebar-rutabaga', defaultValue: 'Today' })}</dt>
             <dd suppressHydrationWarning>{longToday}</dd>
           </div>
           <div>
-            <dt>{t('reservations.max.cardNames', { defaultValue: 'Name day' })}</dt>
+            <dt>{t('reservations.max.cardNames', { ns: 'c-rebar-rutabaga', defaultValue: 'Name day' })}</dt>
             <dd lang="sv" suppressHydrationWarning>
               {today.names.length ? today.names.join(', ') : today.feast}
             </dd>
           </div>
           <div>
-            <dt>{t('reservations.max.cardMoon', { defaultValue: 'Moon tonight' })}</dt>
+            <dt>{t('reservations.max.cardMoon', { ns: 'c-rebar-rutabaga', defaultValue: 'Moon tonight' })}</dt>
             <dd suppressHydrationWarning>
               {moonName(moon.phase, t)}, <bdi>{moon.lit}%</bdi>
             </dd>
@@ -428,12 +428,12 @@ function Head({ caps, t, todayIso }: { caps: Record<CaptionedPic, string>; t: TF
 function Margin({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction }) {
   const kr = useKronor();
   const facts: [string, string][] = [
-    [t('book.nights', { defaultValue: 'Nights' }), t('book.nightsValue', { defaultValue: 'Wednesday – Saturday' })],
-    [t('book.seatings', { defaultValue: 'Seatings' }), '17:30 · 20:45'],
-    [t('book.atTable', { defaultValue: 'At table' }), t('book.atTableValue', { defaultValue: '2 h 50 min' })],
-    [t('book.wine', { defaultValue: 'Wine pairing' }), kr(WINE_PAIRING_SEK)],
-    [t('book.juice', { defaultValue: 'Juice pairing' }), kr(JUICE_PAIRING_SEK)],
-    [t('book.telephone', { defaultValue: 'Telephone' }), '+46 31 18 14 63'],
+    [t('book.nights', { ns: 'c-rebar-rutabaga', defaultValue: 'Nights' }), t('book.nightsValue', { ns: 'c-rebar-rutabaga', defaultValue: 'Wednesday – Saturday' })],
+    [t('book.seatings', { ns: 'c-rebar-rutabaga', defaultValue: 'Seatings' }), '17:30 · 20:45'],
+    [t('book.atTable', { ns: 'c-rebar-rutabaga', defaultValue: 'At table' }), t('book.atTableValue', { ns: 'c-rebar-rutabaga', defaultValue: '2 h 50 min' })],
+    [t('book.wine', { ns: 'c-rebar-rutabaga', defaultValue: 'Wine pairing' }), kr(WINE_PAIRING_SEK)],
+    [t('book.juice', { ns: 'c-rebar-rutabaga', defaultValue: 'Juice pairing' }), kr(JUICE_PAIRING_SEK)],
+    [t('book.telephone', { ns: 'c-rebar-rutabaga', defaultValue: 'Telephone' }), '+46 31 18 14 63'],
   ];
   const tones = ['candy', 'gold', 'mint', 'cream', 'gold', 'candy'] as const;
   return (
@@ -457,7 +457,7 @@ function Margin({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction 
         <p className="rs-balloon">
           <span aria-hidden="true" className="rs-paper rs-paper-candy" style={{ clipPath: polygonCss({ seed: 71, roughness: 0.28, spikes: 0.1, points: 48 }) }} />
           <span className="rs-balloon-text">
-            {t('book.large', { defaultValue: 'For more than six, or to take the whole room, write to us:' })}{' '}
+            {t('book.large', { ns: 'c-rebar-rutabaga', defaultValue: 'For more than six, or to take the whole room, write to us:' })}{' '}
             <a href="mailto:bord@rebarochrutabaga.se" className="rs-mail">
               bord@rebarochrutabaga.se
             </a>
@@ -472,7 +472,7 @@ function Margin({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction 
             </figcaption>
           </figure>
           <p>
-            {t('book.signedIn', {
+            {t('book.signedIn', { ns: 'c-rebar-rutabaga',
               defaultValue:
                 'You do not need an account to book. If you are signed in to RMH Studios, the table also appears in your notifications with a calendar file, and you can release it here.',
             })}
@@ -484,7 +484,7 @@ function Margin({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction 
 }
 
 function Rules({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction }) {
-  const title = t('book.rulesTitle', { defaultValue: 'Five rules, briefly.' });
+  const title = t('book.rulesTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'Five rules, briefly.' });
   const scrib = useMemo(() => scribblePath({ seed: 4, x: 30, y: 10, w: 940, h: 120, loops: 11 }), []);
   const arrows = useMemo(() => POLICY_IDS.map((_, i) => arrowPath({ seed: 40 + i, x1: 6, y1: 8 + (i % 2) * 20, x2: 92, y2: 36 - (i % 2) * 18, w: 5, head: 3 })), []);
   const tones = ['cream', 'candy', 'gold', 'mint', 'cream'] as const;
@@ -523,7 +523,7 @@ function Rules({ caps, t }: { caps: Record<CaptionedPic, string>; t: TFunction }
                 </svg>
                 <p className="rs-why-note">
                   <span aria-hidden="true" className="rs-paper rs-paper-candy" style={{ clipPath: polygonCss({ seed: 240 + i, roughness: 0.3, spikes: 0.12, points: 48 }) }} />
-                  <span className="rs-why-kick">{t('reservations.max.why', { defaultValue: 'Why' })}</span>
+                  <span className="rs-why-kick">{t('reservations.max.why', { ns: 'c-rebar-rutabaga', defaultValue: 'Why' })}</span>
                   <span className="rs-why-text">{ruleNote(id, t)}</span>
                 </p>
               </div>
@@ -588,23 +588,23 @@ function Almanac({ caps, t, month }: { caps: Record<CaptionedPic, string>; t: TF
       <div className="rs-alm-in">
         <p className="rs-alm-kick">
           <span aria-hidden="true" className="rs-splat" style={{ clipPath: splatCss({ seed: 17, fingers: 6 }) }} />
-          <span className="rs-stamp-text">{t('reservations.max.almKick', { defaultValue: 'The almanac' })}</span>
+          <span className="rs-stamp-text">{t('reservations.max.almKick', { ns: 'c-rebar-rutabaga', defaultValue: 'The almanac' })}</span>
         </p>
         <h2 id="rs-alm-title" className="rs-fill-title">
-          {t('reservations.max.almTitle', { defaultValue: 'Moons, names, turnips.' })}
+          {t('reservations.max.almTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'Moons, names, turnips.' })}
         </h2>
         <div className="rs-frags">
           <p className="rs-frag rs-frag-a">
             <Paper seed={301} tone="gold" />
-            <span>{t('reservations.max.almLede1', { defaultValue: 'Every night of the open month has a moon and a name day.' })}</span>
+            <span>{t('reservations.max.almLede1', { ns: 'c-rebar-rutabaga', defaultValue: 'Every night of the open month has a moon and a name day.' })}</span>
           </p>
           <p className="rs-frag rs-frag-b">
             <Paper seed={302} tone="mint" />
-            <span>{t('reservations.max.almLede2', { defaultValue: 'In Sweden a name has its own day in the almanac, and the people who carry it are congratulated.' })}</span>
+            <span>{t('reservations.max.almLede2', { ns: 'c-rebar-rutabaga', defaultValue: 'In Sweden a name has its own day in the almanac, and the people who carry it are congratulated.' })}</span>
           </p>
           <p className="rs-frag rs-frag-c">
             <Paper seed={303} tone="candy" />
-            <span>{t('reservations.max.almLede3', { defaultValue: 'The vegetables are what the Swedish calendar has in season that week. The kitchen picks one.' })}</span>
+            <span>{t('reservations.max.almLede3', { ns: 'c-rebar-rutabaga', defaultValue: 'The vegetables are what the Swedish calendar has in season that week. The kitchen picks one.' })}</span>
           </p>
         </div>
 
@@ -622,7 +622,7 @@ function Almanac({ caps, t, month }: { caps: Record<CaptionedPic, string>; t: TF
                   <svg viewBox="0 0 40 400" preserveAspectRatio="none" aria-hidden="true" className="rs-week-ribbon">
                     <path d={ribbons[wi]} />
                   </svg>
-                  <span className="rs-week-text">{t('reservations.max.week', { defaultValue: 'Week {{n}}', n: w.week })}</span>
+                  <span className="rs-week-text">{t('reservations.max.week', { ns: 'c-rebar-rutabaga', defaultValue: 'Week {{n}}', n: w.week })}</span>
                 </h3>
                 <ul className="rs-wnights">
                   {w.nights.map((iso, k) => {
@@ -645,25 +645,25 @@ function Almanac({ caps, t, month }: { caps: Record<CaptionedPic, string>; t: TF
                 <div className="rs-basket">
                   <p className="rs-pick">
                     <span aria-hidden="true" className="rs-pick-shape" style={{ clipPath: splatCss({ seed: 90 + wi, fingers: 6 }) }} />
-                    <span className="rs-pick-kick">{t('reservations.max.pick', { defaultValue: 'Kitchen’s pick' })}</span>
+                    <span className="rs-pick-kick">{t('reservations.max.pick', { ns: 'c-rebar-rutabaga', defaultValue: 'Kitchen’s pick' })}</span>
                     <span className="rs-pick-name">{produceGloss(wp.pick, t)}</span>
                     <span className="rs-pick-sv" lang="sv">
                       {PRODUCE_SV[wp.pick]}
                     </span>
                   </p>
-                  <p className="rs-season-kick">{t('reservations.max.inSeason', { defaultValue: 'In season' })}</p>
+                  <p className="rs-season-kick">{t('reservations.max.inSeason', { ns: 'c-rebar-rutabaga', defaultValue: 'In season' })}</p>
                   <ul className="rs-crops">{shown.slice(0, 5).map(word)}</ul>
                   {last && (wp.arriving.length || wp.leaving.length) ? (
                     <div className="rs-turn">
                       {wp.arriving.length ? (
                         <p>
-                          <span className="rs-turn-kick">{t('reservations.max.arriving', { defaultValue: 'Arriving in {{month}}', month: monthName(nextYm) })}</span>{' '}
+                          <span className="rs-turn-kick">{t('reservations.max.arriving', { ns: 'c-rebar-rutabaga', defaultValue: 'Arriving in {{month}}', month: monthName(nextYm) })}</span>{' '}
                           {wp.arriving.map((id) => produceGloss(id, t)).join(', ')}
                         </p>
                       ) : null}
                       {wp.leaving.length ? (
                         <p>
-                          <span className="rs-turn-kick">{t('reservations.max.leaving', { defaultValue: 'Leaving with {{month}}', month: monthName(w.month) })}</span>{' '}
+                          <span className="rs-turn-kick">{t('reservations.max.leaving', { ns: 'c-rebar-rutabaga', defaultValue: 'Leaving with {{month}}', month: monthName(w.month) })}</span>{' '}
                           {wp.leaving.map((id) => produceGloss(id, t)).join(', ')}
                         </p>
                       ) : null}
@@ -679,7 +679,7 @@ function Almanac({ caps, t, month }: { caps: Record<CaptionedPic, string>; t: TF
         <p className="rs-alm-src">
           <Paper seed={340} tone="cream" tear={6} box={[600, 64]} />
           <span>
-            {t('reservations.max.almSources', {
+            {t('reservations.max.almSources', { ns: 'c-rebar-rutabaga',
               defaultValue: 'Name days from the Swedish Academy’s almanac. Produce from Arla’s calendar of the season. Moons reckoned for the first seating.',
             })}
           </span>

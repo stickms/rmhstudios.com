@@ -12,7 +12,7 @@ export function supplierStory(id: Producer['id'], t: TFunction): string {
   switch (id) {
     case 'birch':
       return t('c-rebar-rutabaga:kitchen.max.storyBirch', {
-        defaultValue: 'The owner of the stand is paid in syrup: one litre for every eleven days of tapping, delivered in May.',
+        defaultValue: 'The owner of the stand is paid in syrup, one litre for every eleven days of tapping, delivered in May.',
       });
     case 'oyster':
       return t('c-rebar-rutabaga:kitchen.max.storyOyster', {
@@ -65,7 +65,7 @@ export function stationTools(t: TFunction): { id: ToolId; name: string; note: st
     {
       id: 'bell',
       name: t('c-rebar-rutabaga:kitchen.max.toolBell', { defaultValue: 'Call bell' }),
-      note: t('c-rebar-rutabaga:kitchen.max.toolBellNote', { defaultValue: 'Rung once as each docket leaves: nine times a seating, eighteen a night.' }),
+      note: t('c-rebar-rutabaga:kitchen.max.toolBellNote', { defaultValue: 'Rung once as each docket leaves, nine times a seating, eighteen a night.' }),
     },
     {
       id: 'knife',

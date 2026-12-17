@@ -657,7 +657,7 @@ function IndexCards() {
       </div>
       <p className="rm-note rm-note-true">
         <Field seed={65} tear={3} />
-        <span>{t('menu.max.trueNote', { defaultValue: 'Every disc on these tags is drawn to the plate’s scale: one millimetre of sphere is 3.78 pixels, a CSS millimetre.' })}</span>
+        <span>{t('menu.max.trueNote', { defaultValue: 'Every disc on these tags is drawn to the plate’s scale. One millimetre of sphere is 3.78 pixels, a CSS millimetre.' })}</span>
         <Arrow seed={88} className="rm-arrow-true" x1={170} y1={20} x2={30} y2={130} />
       </p>
       <Ground name="zodiaque" />
@@ -1009,9 +1009,9 @@ function Cost() {
   const c = cap(t);
   const rows: [string, string][] = [
     [t('menu.priceLabel', { defaultValue: 'The menu, per guest · nine courses' }), kr(MENU_PRICE_SEK)],
-    [t('book.wine', { defaultValue: 'Wine pairing' }), kr(WINE_PAIRING_SEK)],
-    [t('book.juice', { defaultValue: 'Juice pairing' }), kr(JUICE_PAIRING_SEK)],
-    [t('book.atTable', { defaultValue: 'At table' }), t('book.atTableValue', { defaultValue: '2 h 50 min' })],
+    [t('book.wine', { ns: 'c-rebar-rutabaga', defaultValue: 'Wine pairing' }), kr(WINE_PAIRING_SEK)],
+    [t('book.juice', { ns: 'c-rebar-rutabaga', defaultValue: 'Juice pairing' }), kr(JUICE_PAIRING_SEK)],
+    [t('book.atTable', { ns: 'c-rebar-rutabaga', defaultValue: 'At table' }), t('book.atTableValue', { ns: 'c-rebar-rutabaga', defaultValue: '2 h 50 min' })],
     [t('menu.service', { defaultValue: 'Service' }), t('menu.serviceValue', { defaultValue: 'Included' })],
     [t('menu.changes', { defaultValue: 'Menu changes' }), t('menu.changesValue', { defaultValue: 'Four times a year' })],
   ];

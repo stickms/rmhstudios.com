@@ -130,7 +130,7 @@ export function specimenText(id: string, t: TFunction): SpecimenText {
         }),
         chemistry: t('c-rebar-rutabaga:menu.max.reindeer-smoke.chem', {
           defaultValue:
-            'Calcium lactate inside, alginate outside, two minutes: the calcium crosses outward into the bath and sets a skin that stops growing once rinsed.',
+            'Calcium lactate inside, alginate outside, for two minutes. The calcium crosses outward into the bath and sets a skin that stops growing once rinsed.',
         }),
       };
     case 'cloudberry-frozen':
@@ -195,7 +195,7 @@ export function glossary(t: TFunction): GlossEntry[] {
     {
       term: t('c-rebar-rutabaga:menu.max.g.eggbox', { defaultValue: 'Egg-box model' }),
       body: t('c-rebar-rutabaga:menu.max.g.eggboxBody', {
-        defaultValue: 'How calcium sets alginate: each ion sits between two chains like an egg in its box. Proposed by Grant, Morris, Rees, Smith and Thom in 1973.',
+        defaultValue: 'Calcium sets alginate with each ion sitting between two chains, like an egg in its box. Proposed by Grant, Morris, Rees, Smith and Thom in 1973.',
       }),
     },
     {
@@ -207,7 +207,7 @@ export function glossary(t: TFunction): GlossEntry[] {
     {
       term: t('c-rebar-rutabaga:menu.max.g.fluidgel', { defaultValue: 'Fluid gel' }),
       body: t('c-rebar-rutabaga:menu.max.g.fluidgelBody', {
-        defaultValue: 'Explained by Ian Norton, David Jarvis and Tim Foster at Unilever in 1999: a gel set while sheared breaks into particles that still pour.',
+        defaultValue: 'Explained by Ian Norton, David Jarvis and Tim Foster at Unilever in 1999. A gel set while sheared breaks into particles that still pour.',
       }),
     },
     {
@@ -276,7 +276,7 @@ export function menuCaptions(t: TFunction) {
     coal: t('c-rebar-rutabaga:menu.max.cap.coal', { defaultValue: 'A mineral specimen, British Mineralogy, 1802' }),
     flask: t('c-rebar-rutabaga:menu.max.cap.flask', { defaultValue: 'An Erlenmeyer flask, drawn by Ryan Kissinger for NIH BioArt' }),
     seedcat: t('c-rebar-rutabaga:menu.max.cap.seedcat', { defaultValue: 'Nebraska Seed Co. catalogue, 1899: its exposition gold-medal diploma' }),
-    seedcorn: t('c-rebar-rutabaga:menu.max.cap.seedcorn', { defaultValue: '“Save seed corn now!”, a Federal Reserve Bank of Minneapolis poster' }),
+    seedcorn: t('c-rebar-rutabaga:menu.max.cap.seedcorn', { defaultValue: 'A Federal Reserve Bank of Minneapolis poster telling farmers to save seed corn' }),
     bubbles: t('c-rebar-rutabaga:menu.max.cap.bubbles', { defaultValue: 'Édouard Manet, Boy Blowing Soap Bubbles, 1868–69' }),
     egg: t('c-rebar-rutabaga:menu.max.cap.egg', { defaultValue: 'Odilon Redon, The Egg, 1885' }),
     cranes: t('c-rebar-rutabaga:menu.max.cap.cranes', { defaultValue: 'Hokusai, Cranes on snow-covered pine, about 1834' }),

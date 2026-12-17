@@ -503,17 +503,17 @@ function useDayName(): (d: Ymd) => string {
 function docketLine(d: DocketState, t: TFunction, dayName: (d: Ymd) => string): string {
   switch (d.kind) {
     case 'pass':
-      return t('kitchen.max.passNow', { defaultValue: 'On the pass now. Leaves at {{time}}.', time: clockText(d.leaves) });
+      return t('kitchen.max.passNow', { ns: 'c-rebar-rutabaga', defaultValue: 'On the pass now. Leaves at {{time}}.', time: clockText(d.leaves) });
     case 'gone':
-      return t('kitchen.max.passGone', { defaultValue: 'Left the pass at {{time}}, {{n}} min ago.', time: clockText(d.left), n: d.ago });
+      return t('kitchen.max.passGone', { ns: 'c-rebar-rutabaga', defaultValue: 'Left the pass at {{time}}, {{n}} min ago.', time: clockText(d.left), n: d.ago });
     case 'due':
-      return t('kitchen.max.passDue', { defaultValue: 'Leaves the pass in {{n}} min, at {{time}}.', time: clockText(d.leaves), n: d.inMin });
+      return t('kitchen.max.passDue', { ns: 'c-rebar-rutabaga', defaultValue: 'Leaves the pass in {{n}} min, at {{time}}.', time: clockText(d.leaves), n: d.inMin });
     case 'later':
       if (d.today)
         return d.seating === 0
-          ? t('kitchen.max.passTonight1', { defaultValue: 'Tonight at {{time}}, first seating.', time: clockText(d.leaves) })
-          : t('kitchen.max.passTonight2', { defaultValue: 'Tonight at {{time}}, second seating.', time: clockText(d.leaves) });
-      return t('kitchen.max.passNext', { defaultValue: 'Next on the pass {{day}} at {{time}}.', day: dayName(d.day), time: clockText(d.leaves) });
+          ? t('kitchen.max.passTonight1', { ns: 'c-rebar-rutabaga', defaultValue: 'Tonight at {{time}}, first seating.', time: clockText(d.leaves) })
+          : t('kitchen.max.passTonight2', { ns: 'c-rebar-rutabaga', defaultValue: 'Tonight at {{time}}, second seating.', time: clockText(d.leaves) });
+      return t('kitchen.max.passNext', { ns: 'c-rebar-rutabaga', defaultValue: 'Next on the pass {{day}} at {{time}}.', day: dayName(d.day), time: clockText(d.leaves) });
   }
 }
 
@@ -521,15 +521,15 @@ function boardLine(b: PassBoard, t: TFunction, dayName: (d: Ymd) => string): str
   const time = clockText(b.now);
   const first = b.dockets[0]!;
   const at = first.kind === 'later' ? clockText(first.leaves) : '';
-  if (!b.live && b.today) return t('kitchen.max.boardCold', { defaultValue: 'Stockholm time {{time}}. The pass is cold. The next docket leaves at {{at}} tonight.', time, at });
-  if (!b.live) return t('kitchen.max.boardClosed', { defaultValue: 'Stockholm time {{time}}. The pass is cold until {{day}}. The first docket leaves at {{at}}.', time, at, day: dayName(b.day) });
-  if (b.onPass !== null) return t('kitchen.max.boardPass', { defaultValue: 'Stockholm time {{time}}. A seating is at the table, and No. {{no}} is on the pass now.', time, no: b.onPass + 1 });
+  if (!b.live && b.today) return t('kitchen.max.boardCold', { ns: 'c-rebar-rutabaga', defaultValue: 'Stockholm time {{time}}. The pass is cold. The next docket leaves at {{at}} tonight.', time, at });
+  if (!b.live) return t('kitchen.max.boardClosed', { ns: 'c-rebar-rutabaga', defaultValue: 'Stockholm time {{time}}. The pass is cold until {{day}}. The first docket leaves at {{at}}.', time, at, day: dayName(b.day) });
+  if (b.onPass !== null) return t('kitchen.max.boardPass', { ns: 'c-rebar-rutabaga', defaultValue: 'Stockholm time {{time}}. A seating is at the table, and No. {{no}} is on the pass now.', time, no: b.onPass + 1 });
   const n = nextDocket(b);
   if (n !== null) {
     const d = b.dockets[n]!;
-    return t('kitchen.max.boardDue', { defaultValue: 'Stockholm time {{time}}. A seating is at the table. No. {{no}} leaves the pass in {{n}} min.', time, no: n + 1, n: d.kind === 'due' ? d.inMin : 0 });
+    return t('kitchen.max.boardDue', { ns: 'c-rebar-rutabaga', defaultValue: 'Stockholm time {{time}}. A seating is at the table. No. {{no}} leaves the pass in {{n}} min.', time, no: n + 1, n: d.kind === 'due' ? d.inMin : 0 });
   }
-  return t('kitchen.max.boardDone', { defaultValue: 'Stockholm time {{time}}. Every docket of this seating has left the pass; the table is on its last course.', time });
+  return t('kitchen.max.boardDone', { ns: 'c-rebar-rutabaga', defaultValue: 'Stockholm time {{time}}. Every docket of this seating has left the pass; the table is on its last course.', time });
 }
 
 // ── the head ─────────────────────────────────────────────────────────────

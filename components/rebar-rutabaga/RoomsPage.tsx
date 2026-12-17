@@ -655,7 +655,7 @@ function Sheet({
       viewBox={vb(view)}
       style={{ '--k': 0.044 } as CSSProperties}
       role="img"
-      aria-label={t('rooms.sheetLabel', {
+      aria-label={t('rooms.sheetLabel', { ns: 'c-rebar-rutabaga',
         defaultValue:
           'Plan of the building at 1:100: the weighbridge lobby on the left, the foundry hall 31 by 14 metres with six tables and twenty-two chairs, the bath along its north wall, and the pattern shop on the right with one table for ten.',
       })}
@@ -691,10 +691,10 @@ function Sheet({
           }
         />
         <text className="ro-label" x={sw.x} y={sw.y + sw.h + 0.9}>
-          {t('rooms.bridgeTitle', { defaultValue: 'The weighbridge' })}
+          {t('rooms.bridgeTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'The weighbridge' })}
         </text>
         <text className="ro-note" x={sw.x + 0.5} y={sw.y + 1}>
-          {t('rooms.sheetPlatform', { defaultValue: 'Platform scale, 20 t' })}
+          {t('rooms.sheetPlatform', { ns: 'c-rebar-rutabaga', defaultValue: 'Platform scale, 20 t' })}
         </text>
       </g>
 
@@ -727,7 +727,7 @@ function Sheet({
           ))}
         </g>
         <text className="ro-label" x={hall.x + 0.6} y={hall.y + hall.h - 0.5}>
-          {t('rooms.hallTitle', { defaultValue: 'The foundry hall' })}
+          {t('rooms.hallTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'The foundry hall' })}
         </text>
       </g>
 
@@ -740,10 +740,10 @@ function Sheet({
         />
         <InkRect k="pass" r={PASS} seed={181} amp={0.05} room="bath" reg={reg} className="ro-furn" />
         <text className="ro-note" x={bath.x} y={bath.y - 0.5}>
-          {t('rooms.sheetBath', { defaultValue: 'Calcium bath, 4 °C, behind glass' })}
+          {t('rooms.sheetBath', { ns: 'c-rebar-rutabaga', defaultValue: 'Calcium bath, 4 °C, behind glass' })}
         </text>
         <text className="ro-note" x={PASS.x} y={PASS.y + PASS.h + 0.7}>
-          {t('rooms.sheetPass', { defaultValue: 'Pass, 4.8 m' })}
+          {t('rooms.sheetPass', { ns: 'c-rebar-rutabaga', defaultValue: 'Pass, 4.8 m' })}
         </text>
       </g>
 
@@ -767,10 +767,10 @@ function Sheet({
           />
         ))}
         <text className="ro-label" x={sp.x + 0.6} y={sp.y + sp.h + 0.9}>
-          {t('rooms.patternsTitle', { defaultValue: 'The pattern shop' })}
+          {t('rooms.patternsTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'The pattern shop' })}
         </text>
         <text className="ro-note" x={sp.x + 0.4} y={sp.y - 0.6}>
-          {t('rooms.sheetTemplates', { defaultValue: '212 templates on the walls' })}
+          {t('rooms.sheetTemplates', { ns: 'c-rebar-rutabaga', defaultValue: '212 templates on the walls' })}
         </text>
       </g>
 
@@ -867,7 +867,7 @@ function SunChart({ sky, deg, t }: { sky: SevenPm; deg: (n: number) => string; t
   const W = 600;
   const yOf = (alt: number) => 96 - alt * 2.7;
   const bands: [number, string][] = [
-    [0, t('rooms.max.chartHorizon', { defaultValue: 'Horizon' })],
+    [0, t('rooms.max.chartHorizon', { ns: 'c-rebar-rutabaga', defaultValue: 'Horizon' })],
     [-6, '−6°'],
     [-12, '−12°'],
     [-18, '−18°'],
@@ -877,7 +877,7 @@ function SunChart({ sky, deg, t }: { sky: SevenPm; deg: (n: number) => string; t
       className="ro-sun"
       viewBox={`0 0 ${W} 190`}
       role="img"
-      aria-label={t('rooms.max.chartLabel', {
+      aria-label={t('rooms.max.chartLabel', { ns: 'c-rebar-rutabaga',
         defaultValue:
           'The sun’s height at 19:00 over Göteborg: today {{today}} degrees, on 21 June {{june}}, on 21 December {{dec}}.',
         today: deg(sky.alt),
@@ -903,11 +903,11 @@ function SunChart({ sky, deg, t }: { sky: SevenPm; deg: (n: number) => string; t
       ))}
       <path className="ro-sun-mark" d={splat(110, yOf(sky.june), 9, 841, 7)} />
       <text className="ro-sun-label" x={128} y={yOf(sky.june) + 4}>
-        {t('rooms.max.chartJune', { defaultValue: '21 June' })}
+        {t('rooms.max.chartJune', { ns: 'c-rebar-rutabaga', defaultValue: '21 June' })}
       </text>
       <path className="ro-sun-mark" d={splat(470, yOf(sky.december), 9, 842, 7)} />
       <text className="ro-sun-label" x={452} y={yOf(sky.december) + 4} textAnchor="end">
-        {t('rooms.max.chartDecember', { defaultValue: '21 December' })}
+        {t('rooms.max.chartDecember', { ns: 'c-rebar-rutabaga', defaultValue: '21 December' })}
       </text>
       <g className="ro-sun-today">
         <path className="ro-sun-now" d={splat(300, yOf(sky.alt), 17, 843, 9)} />
@@ -917,7 +917,7 @@ function SunChart({ sky, deg, t }: { sky: SevenPm; deg: (n: number) => string; t
           y={yOf(sky.alt) + (sky.alt > -20 ? 34 : -24)}
           textAnchor="middle"
         >
-          {t('rooms.max.chartToday', { defaultValue: 'Today, {{deg}}°', deg: deg(sky.alt) })}
+          {t('rooms.max.chartToday', { ns: 'c-rebar-rutabaga', defaultValue: 'Today, {{deg}}°', deg: deg(sky.alt) })}
         </text>
       </g>
     </svg>
@@ -1185,7 +1185,7 @@ export function RoomsPage() {
   const rooms: { id: RoomId; title: string; bodyA: string; bodyB: string; meta: string[]; seats: string }[] = [
     {
       id: 'weighbridge',
-      title: t('rooms.bridgeTitle', { defaultValue: 'The weighbridge' }),
+      title: t('rooms.bridgeTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'The weighbridge' }),
       bodyA: t('rooms.max.bridgeBodyA', {
         defaultValue:
           'You come in where the lorries did, across a twenty-tonne platform scale that still reads to ten kilograms. Coats are taken here, and a glass of cold birch sap is poured while the table is finished.',
@@ -1203,7 +1203,7 @@ export function RoomsPage() {
     },
     {
       id: 'hall',
-      title: t('rooms.hallTitle', { defaultValue: 'The foundry hall' }),
+      title: t('rooms.hallTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'The foundry hall' }),
       bodyA: t('rooms.max.hallBodyA', {
         defaultValue:
           'Thirty-one metres by fourteen, under the original roof trusses and the crane rail. Six steel tables, twenty-two chairs, twenty-four bulbs at nine per cent, and one candle on each table, which is most of the light you will eat by.',
@@ -1237,7 +1237,7 @@ export function RoomsPage() {
     },
     {
       id: 'patterns',
-      title: t('rooms.patternsTitle', { defaultValue: 'The pattern shop' }),
+      title: t('rooms.patternsTitle', { ns: 'c-rebar-rutabaga', defaultValue: 'The pattern shop' }),
       bodyA: t('rooms.max.patternsBodyA', {
         defaultValue:
           'The room where the foundry kept its bending templates, two hundred and twelve of them, still hung on the walls in the order they were last used.',
