@@ -134,6 +134,42 @@ method named in a comment, tested, rendered on the server for the render date an
   the viewport anywhere, all the way down. (c) Cards in a tidy column grid read as a template: overlap, rotate,
   offset, vary sizes.
 
+## The second-pass bar (owner, 2026-12-17) — this overrides anything lighter above
+
+The owner saw the first pages and asked for far more: "way more assets ... never an area with too much text ... vary
+the way the text is shown more than just tilting slightly ... even more colors ... fill all available space ...
+minimize areas with just plain filled color ... add background images, add foreground images, find more more more
+images." Read the spec's "Second pass" section (under "Decisions after review") for the full numbers. In short:
+
+- **At least 60 distinct pictures** for a page (nav and footer 40, error page 45, the course pages 200 between them,
+  at least 18 seen on each). At least ten unrelated worlds per page. Declare them on your surface:
+  `pictures: { dirs: ['public/rebar-rutabaga/collage/<key>'], min: 60 }`; `maximal.test.ts` counts the recipes.
+  Use every shelf source, including the new `--source aic` (Art Institute of Chicago, CC0, keyless, fast) and `met`;
+  Wikimedia may rate-limit. Fetch in batches; build with `pnpm shelf:build --recipe <your recipes>`.
+- **Three layers:** large non-repeating background pictures toned into the palette under the fields and slips; middle
+  pictures beside text; foreground cut-outs overlapping slip edges and seams (`aria-hidden`, `pointer-events: none`,
+  never over a word).
+- **Paper behind text:** slips carry a paper, newsprint, card, ledger or fabric scan (toned light) instead of a flat
+  fill. Measure the text on the busiest part of it: 4.5:1.
+- **Text treatments, at least eight per page, mixed:** text on a wobbly `textPath`, vertical runs, a rubber stamp, a
+  ticker, ransom-note words in mixed faces and colours, organic speech balloons, picture-filled giant letters
+  (`background-clip: text` with a no-repeat picture), outlined numerals, luggage or price tags, text round a cut-out
+  (`shape-outside: polygon(...)`), a typed index card, margin notes with wobbly arrows, a column broken into fragments
+  of different widths and faces. No block over 45 words: break longer passages with a picture, a shape or a change of
+  treatment (keep the words, their order and their `t()` keys; split a long default into several keys if needed and
+  say so).
+- **Colours:** keep the page's five, add at least five more clashing ones; 4.5:1 for every text pair.
+- **Shapes:** add starbursts, splats, ribbons, zigzag bolts, scribbles, lumpy stars, tape strips, cut-paper confetti
+  and wobbly arrows, all from straight steps (add helpers to your own module, or ask the orchestrator to add them to
+  organic.ts). Neighbours never repeat a shape.
+- **Measure it:** `node scripts/rr-density.cjs http://127.0.0.1:7005/<path> 1280 800` and `... 390 844` (add
+  `--out <dir>` for the screenshots it judged, `--still` for the Still path). Every stop must pass: flat colour at
+  most 12% of a viewport with no flat region over 5%, at least six pictures in view, text covering at most 30%, no
+  block over 45 words. Iterate until it passes, then look at the screenshots yourself; a stop you cannot pass is named
+  and argued in your hand-back.
+- **Cost:** WebP at two widths, cut-outs at 360 px, lazy below the first screen; first screen under 1.5 MB, the whole
+  page under 6 MB. Background pictures do not move per frame below the full tier, and then only by transform.
+
 ## Look at it
 
 A dev server is already running at `http://localhost:7005` (the orchestrator started it; do not start another). Write

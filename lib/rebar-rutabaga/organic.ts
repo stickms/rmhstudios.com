@@ -173,3 +173,168 @@ export function polygonCss({ seed, points = 72, roughness = 0.14, spikes = 0.03,
 export function jitterPolygonCss({ seed, tear = 1.6, perSide = 18, t = 0 }: { seed: number; tear?: number; perSide?: number; t?: number }): string {
   return pct(tornPoints({ seed, w: 100, h: 100, tear, perSide: Math.max(15, perSide), t }).map(([x, y]) => [x, y] as const));
 }
+
+/*
+ * The second pass (owner, 2026-12-17: "way more variety in shapes"): more families than the blob and the torn sheet,
+ * each still drawn from straight steps whose positions wander. Every one returns an SVG path in the caller's units, and
+ * the `...Css` variants a `clip-path: polygon(...)` in percentages of the box.
+ */
+
+/** A lumpy star or starburst: `rays` points whose tips and valleys each wander, edges subdivided so none is straight. */
+export function starburstPoints({ seed, cx, cy, r, rays = 14, inner = 0.55, jitter = 0.28, t = 0 }: { seed: number; cx: number; cy: number; r: number; rays?: number; inner?: number; jitter?: number; t?: number }): Pt[] {
+  const rnd = rng(seed);
+  const noise = loopNoise(seed + 17, 8, 3);
+  const corners: Pt[] = [];
+  const turn = rnd() * Math.PI * 2;
+  for (let i = 0; i < rays * 2; i++) {
+    const tip = i % 2 === 0;
+    const a = turn + ((i + (rnd() - 0.5) * 0.6) / (rays * 2)) * Math.PI * 2;
+    const k = (tip ? 1 : inner) * (1 + (rnd() * 2 - 1) * jitter + 0.06 * noise(i / 2, t));
+    corners.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]);
+  }
+  return subdivide(corners, 5, r * 0.025, seed + 3, t);
+}
+export const starburstPath = (o: Parameters<typeof starburstPoints>[0]) => toPath(starburstPoints(o), true);
+
+/** A paint splat: a lumpy body with a few fat fingers thrown out of it. */
+export function splatPoints({ seed, cx, cy, r, fingers = 7, t = 0 }: { seed: number; cx: number; cy: number; r: number; fingers?: number; t?: number }): Pt[] {
+  const rnd = rng(seed);
+  const noise = loopNoise(seed + 5, 10, 3);
+  const at = Array.from({ length: fingers }, () => [rnd(), 0.35 + rnd() * 0.9, 0.02 + rnd() * 0.04] as const);
+  const n = 160;
+  const pts: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const u = i / n;
+    let k = 1 + 0.16 * noise(u * 10, t);
+    for (const [c, len, wdt] of at) {
+      const d = Math.min(Math.abs(u - c), 1 - Math.abs(u - c));
+      if (d < wdt) k += len * (1 - d / wdt) ** 0.6;
+    }
+    const a = u * Math.PI * 2;
+    pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]);
+  }
+  return pts;
+}
+export const splatPath = (o: Parameters<typeof splatPoints>[0]) => toPath(splatPoints(o), true);
+
+/** A zigzag bolt from (x1,y1) to (x2,y2): `teeth` jags of uneven size, `w` thick, its edges wandering. */
+export function boltPoints({ seed, x1, y1, x2, y2, w, teeth = 5 }: { seed: number; x1: number; y1: number; x2: number; y2: number; w: number; teeth?: number }): Pt[] {
+  const rnd = rng(seed);
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
+  const [nx, ny] = [-uy, ux];
+  const spine: Pt[] = [[x1, y1]];
+  for (let i = 1; i < teeth; i++) {
+    const f = (i + (rnd() - 0.5) * 0.5) / teeth;
+    const side = (i % 2 ? 1 : -1) * w * (1.2 + rnd() * 1.4);
+    spine.push([x1 + ux * len * f + nx * side, y1 + uy * len * f + ny * side]);
+  }
+  spine.push([x2, y2]);
+  const left = spine.map(([x, y], i) => [x + nx * w * (0.3 + 0.7 * Math.sin((Math.PI * i) / (spine.length - 1)) + rnd() * 0.2), y + ny * w * (0.3 + 0.7 * Math.sin((Math.PI * i) / (spine.length - 1)))] as Pt);
+  const right = spine.map(([x, y], i) => [x - nx * w * (0.2 + 0.6 * Math.sin((Math.PI * i) / (spine.length - 1))), y - ny * w * (0.2 + 0.6 * Math.sin((Math.PI * i) / (spine.length - 1)) + rnd() * 0.2)] as Pt);
+  return subdivide([...left, ...right.reverse()], 5, w * 0.22, seed + 9, 0);
+}
+export const boltPath = (o: Parameters<typeof boltPoints>[0]) => toPath(boltPoints(o), true);
+
+/** A ribbon: a band `w` wide along a wobbling centreline, its two edges torn independently, ends notched. */
+export function ribbonPoints({ seed, x1, y1, x2, y2, w, amp, t = 0 }: { seed: number; x1: number; y1: number; x2: number; y2: number; w: number; amp?: number; t?: number }): Pt[] {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
+  const [nx, ny] = [-uy, ux];
+  const a = amp ?? w * 0.8;
+  const c = loopNoise(seed, 5, 2);
+  const e1 = loopNoise(seed + 1, 24, 3);
+  const e2 = loopNoise(seed + 2, 24, 3);
+  const n = Math.max(48, Math.round(len / 6));
+  const top: Pt[] = [];
+  const bot: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const f = i / n;
+    const mid = a * c(f * 5 * 0.999, t);
+    const bx = x1 + ux * len * f + nx * mid;
+    const by = y1 + uy * len * f + ny * mid;
+    const h1 = (w / 2) * (1 + 0.12 * e1(f * 24 * 0.999, t));
+    const h2 = (w / 2) * (1 + 0.12 * e2(f * 24 * 0.999, t));
+    top.push([bx + nx * h1, by + ny * h1]);
+    bot.push([bx - nx * h2, by - ny * h2]);
+  }
+  // swallow-tail notches at both ends
+  const notch = (p: Pt, q: Pt, inward: number): Pt => [(p[0] + q[0]) / 2 + ux * inward, (p[1] + q[1]) / 2 + uy * inward];
+  return [...top, notch(top[n]!, bot[n]!, -w * 0.6), ...bot.reverse(), notch(top[0]!, bot[n]!, w * 0.6)];
+}
+export const ribbonPath = (o: Parameters<typeof ribbonPoints>[0]) => toPath(ribbonPoints(o), true);
+
+/** A scribble: a hand's looping strokes over a box `w` by `h`, as one open path (stroke it). */
+export function scribblePath({ seed, x, y, w, h, loops = 9 }: { seed: number; x: number; y: number; w: number; h: number; loops?: number }): string {
+  const rnd = rng(seed);
+  const pts: Pt[] = [];
+  const n = loops * 24;
+  let px = x + w * 0.1;
+  let py = y + h * (0.3 + rnd() * 0.4);
+  let a = rnd() * Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    a += 0.42 + (rnd() - 0.5) * 0.5;
+    px += (w / n) * 0.8 + Math.cos(a) * (w / loops) * 0.22;
+    py += Math.sin(a) * (h / 2) * 0.22;
+    pts.push([px, py]);
+  }
+  // fit the hand's path into the box without clamping (a clamp would draw a ruled edge)
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+  return toPath(pts.map(([px2, py2]) => [x + ((px2 - x0) / (x1 - x0 || 1)) * w, y + ((py2 - y0) / (y1 - y0 || 1)) * h] as Pt), false);
+}
+
+/** A hand-drawn arrow: a wobbling shaft from (x1,y1) to (x2,y2) and a lumpy head, as one closed outline `w` thick. */
+export function arrowPath({ seed, x1, y1, x2, y2, w = 6, head = 3.2 }: { seed: number; x1: number; y1: number; x2: number; y2: number; w?: number; head?: number }): string {
+  const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
+  const [nx, ny] = [-uy, ux];
+  const hl = w * head * 1.4;
+  const bx = x2 - ux * hl;
+  const by = y2 - uy * hl;
+  const shaft = ribbonPoints({ seed, x1, y1, x2: bx, y2: by, w, amp: w * 1.2 }).slice(0, -1);
+  const n = Math.max(48, Math.round(len / 6));
+  const top = shaft.slice(0, n + 1);
+  const bot = shaft.slice(n + 2);
+  const r = rng(seed + 31);
+  const headPts: Pt[] = [
+    [bx + nx * w * head * (0.9 + r() * 0.3), by + ny * w * head * (0.9 + r() * 0.3)],
+    [x2, y2],
+    [bx - nx * w * head * (0.9 + r() * 0.3), by - ny * w * head * (0.9 + r() * 0.3)],
+  ];
+  return toPath([...top, ...subdivide(headPts, 4, w * 0.35, seed + 2, 0).slice(0, 9), ...bot], true);
+}
+
+/** Pieces of tape: a short torn strip `w` by `h`, as a clip-path polygon in percentages (both ends torn hard). */
+export function tapeCss({ seed }: { seed: number }): string {
+  const rnd = rng(seed);
+  const pts: Pt[] = [];
+  for (let i = 0; i <= 10; i++) pts.push([4 + i * 9.2 + (rnd() - 0.5) * 2, rnd() * 6]);
+  for (let i = 0; i <= 8; i++) pts.push([96 + (rnd() - 0.5) * 8, (i / 8) * 100]);
+  for (let i = 10; i >= 0; i--) pts.push([4 + i * 9.2 + (rnd() - 0.5) * 2, 94 + rnd() * 6]);
+  for (let i = 8; i >= 0; i--) pts.push([4 + (rnd() - 0.5) * 8, (i / 8) * 100]);
+  return pct(pts);
+}
+
+export const starburstCss = (o: { seed: number; rays?: number; inner?: number; jitter?: number }) => pct(starburstPoints({ ...o, cx: 50, cy: 50, r: 50 }));
+export const splatCss = (o: { seed: number; fingers?: number }) => pct(splatPoints({ ...o, cx: 50, cy: 50, r: 30 }));
+
+/** Breaks each edge of a closed outline into `k` steps that wander by `amp`, so no edge is a ruled line. */
+function subdivide(corners: readonly Pt[], k: number, amp: number, seed: number, t: number): Pt[] {
+  const noise = loopNoise(seed, corners.length * k, 2);
+  const out: Pt[] = [];
+  for (let i = 0; i < corners.length; i++) {
+    const [ax, ay] = corners[i]!;
+    const [bx, by] = corners[(i + 1) % corners.length]!;
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    const [nx, ny] = [-(by - ay) / len, (bx - ax) / len];
+    for (let j = 0; j < k; j++) {
+      const f = j / k;
+      const off = j === 0 ? 0 : amp * noise(i * k + j, t);
+      out.push([ax + (bx - ax) * f + nx * off, ay + (by - ay) * f + ny * off]);
+    }
+  }
+  return out;
+}

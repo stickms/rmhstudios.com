@@ -262,11 +262,11 @@ design system for a control.
 ### Pictures from the web
 
 A picture on a page is a found photograph or scan, cropped and treated, not a drawing. `scripts/shelf-images/` does the
-four steps: find, licence-check, treat, record. It reaches Wikimedia Commons, the Cleveland Museum of Art, NASA and the
-Library of Congress through their own APIs, one request at a time with a pause, sending only the User-Agent
+four steps: find, licence-check, treat, record. It reaches Wikimedia Commons, the Cleveland Museum of Art, NASA, the
+Library of Congress, the Met and the Art Institute of Chicago through their own APIs, one request at a time with a pause, sending only the User-Agent
 `image-fetch/1.0` and the search terms.
 
-1. **Find.** `pnpm shelf:search --source wikimedia|cleveland|nasa|loc --q "<terms>" [--limit 20]` lists id, title,
+1. **Find.** `pnpm shelf:search --source wikimedia|cleveland|nasa|loc|met|aic --q "<terms>" [--limit 20]` lists id, title,
    licence as the API states it, author, size, page and file URL. A licence the tool would refuse is marked `REFUSE`.
 2. **Licence-check and take.** `pnpm shelf:fetch --source <s> --id <id> --as public/<feature>/<name>.jpg` reads the
    licence again from the item's own record and takes only Public domain, CC0, CC BY (any version), NASA media and
@@ -581,6 +581,7 @@ called by that name. Ship the licence text with the files.
 | [Openclipart](https://openclipart.org)                                            | Vector clip art                                    | CC0                                                                   | `ship`     | Uneven quality: choose with care                                                                              |
 | [The Met Open Access](https://github.com/metmuseum/openaccess)                    | Records of 470,000 objects; images of public works | CC0                                                                   | `ship`     | The CSV holds data, not images. No Met marks, no implied endorsement; images fetched by `shelf:fetch --source met` (only `isPublicDomain` objects)                                        |
 | [Cleveland Museum of Art Open Access](https://www.clevelandart.org/open-access)   | Images and data for public-domain works            | CC0                                                                   | `ship`     | A keyless API and weekly data dumps. Works in copyright are excluded                                          |
+| [Art Institute of Chicago Open Access](https://www.artic.edu/open-access/open-access-images) | Images and data for public-domain works | CC0 | `ship` | A keyless API (api.artic.edu) and IIIF images. Only `is_public_domain` works; no museum marks, no implied endorsement; images fetched by `shelf:fetch --source aic`. Read 2026-12-17; the museum asks for the caption "Artist. Title, Date. The Art Institute of Chicago.", which the CREDITS row carries |
 | [NASA images and media](https://www.nasa.gov/nasa-brand-center/images-and-media/) | Photographs, video and audio                       | Not copyrighted in the US (NASA media guidelines apply)               | `credit`   | Already used (`docs/game-art-credits.md`). Credit NASA; people and insignia are protected                     |
 | [Hero Patterns](https://heropatterns.com)                                         | Repeating SVG background patterns                  | CC BY 4.0                                                             | `credit`   | Credit the author in the record                                                                               |
 | [Wikimedia Commons](https://commons.wikimedia.org)                                | Media of every kind                                | Per file                                                              | `per item` | Some files are share-alike; trademark and personality rights sit beside the copyright                         |
@@ -627,8 +628,7 @@ needs no file and no licence of its own.
 ## 5. Not yet on the shelf
 
 **Could not be read on 2026-12-06.** Each is a likely source, and none has a row because its licence page would not open
-to an automated reader (most answered 403): OpenGameArt, Openverse, the Art Institute of Chicago's open access,
-Fontshare, Velvetyne, Open Doodles, Humaaans, Mixkit, Game UI Database, Land-book, Lapa Ninja, Refero, coss ui (once
+to an automated reader (most answered 403): OpenGameArt, Openverse, Fontshare, Velvetyne, Open Doodles, Humaaans, Mixkit, Game UI Database, Land-book, Lapa Ninja, Refero, coss ui (once
 Origin UI), Apple's Human Interface Guidelines and Adobe's Mixamo. A person opens the page, reads it and adds the row
 (SR7). Until then each is `ask`.
 

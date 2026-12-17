@@ -280,6 +280,48 @@ builder's, within the constraints above.
   `site-scheme.test.ts` is rewritten to require instead that each page's faces are licensed, self-hosted and
   page-scoped.
 
+**Second pass (owner, 2026-12-17, after seeing the first pages):** "I need way more assets. Way more variety in shapes
+and images and everything. There should never be an area with too much text. I don't want to see a wall of text.
+Break it up a bit with assets and shapes and vary the way the text is shown more than just tilting slightly. Use even
+more colors and even more assets. I'm also seeing too much blank space in places. Fill all available space. Minimize
+areas with just plain filled color. Add background images, add foreground images, find more more more images."
+
+What that means for every page, measured (each rule has a number so a builder can check it, not guess):
+
+- **Pictures, about three times as many.** At least 60 distinct pictures per page (the nav and footer at least 40, the
+  error page at least 45, the nine course pages at least 200 between them with at least 18 seen on each). They come
+  from at least ten worlds per page that have nothing to do with each other, from every source the shelf reaches,
+  the Art Institute of Chicago now among them. `maximal.test.ts` counts them from the recipes (`pictures` on each
+  surface).
+- **Three layers of picture.** Background pictures fill the grounds: large, non-repeating, duotoned or tritoned into
+  the page's palette, under the colour fields and torn slips (never tiled). Middle pictures sit beside the text.
+  Foreground pictures overlap the edges of slips and fields and cross the seams; they never cover a word and never
+  take pointer events.
+- **No flat colour, no blank space.** In any viewport at 390 and 1280, at most 12% of the screen is flat colour (24 px
+  tiles with almost no variation), and no flat region is larger than 5% of it. Paper slips carry a paper, newsprint or
+  card scan behind their text, light enough that the text still measures 4.5:1. Every viewport shows at least six
+  pictures.
+- **No wall of text.** No block runs longer than 45 words; a longer passage is broken by a picture, a shape or a
+  change of treatment. Text line boxes cover at most 30% of any viewport.
+- **Text in many treatments, not only tilted slips.** Each page uses at least eight of these, mixed: words set along
+  a wobbly path (SVG `textPath` on an organic path), vertical and sideways runs, a rubber stamp, a ticker, a ransom
+  note (each word in a different face and colour), a speech or thought balloon cut from organic.ts, text knocked out
+  of a picture (picture-filled letters), outlined giant numerals, a label on a luggage tag or a price tag, text flowing
+  round a cut-out (`shape-outside`), a typed index card, marginal notes with hand-drawn wobbly arrows, a column split
+  into fragments of different widths and faces. Everything stays selectable, in reading order and translated.
+- **More colours.** Each page keeps its five named colours and adds at least five more that clash with them; every
+  text pair still measures 4.5:1.
+- **More shapes.** Beyond blobs and torn sheets: starbursts, splats, ribbons, zigzag bolts, scribbles, lumpy stars,
+  cut-paper confetti, tape strips, wobbly arrows, all from organic.ts's straight steps. No two neighbouring shapes
+  repeat.
+- **Checked by a script.** `node scripts/rr-density.cjs <url> <width> <height>` walks the page a viewport at a time
+  and fails any stop over the flat, picture, text-cover or word-run limits above. Every page passes it at 1280x800
+  and 390x844 before it is committed, with any stop it cannot pass named and argued in the hand-back.
+- **The cost, restated.** Three times the pictures raises the weight. Pictures stay WebP at two widths, lazy below
+  the first screen, small cut-outs at 360 px. The first screen stays under 1.5 MB on the wire; a whole page after
+  every lazy load may now reach 6 MB (was 4 MB). Frame targets are unchanged: background pictures do not move per
+  frame unless the tier is full, and only by transform.
+
 **Builder's calls (the owner can overrule):**
 
 - **Spheres and the bottle field.** The nine spheres keep their true sizes, but their outlines are drawn as lumpy,
@@ -291,8 +333,8 @@ builder's, within the constraints above.
   opacity), and its smaller images. Every page is designed with that tier from the start.
 - **Performance targets.** Desktop (1280px, mid-range laptop): 60fps while scrolling, with no long task over 50ms
   after load. Phone (390px, mid-range Android in Playwright CPU throttle 4x): no frame over 32ms in the typical
-  scroll, and an interaction-to-paint under 200ms. First screen under 1.5MB on the wire, each page under 4MB in
-  total after lazy loads. Numbers are measured and written in the pull request.
+  scroll, and an interaction-to-paint under 200ms. First screen under 1.5MB on the wire, each page under 6MB in
+  total after lazy loads (4MB before the second pass). Numbers are measured and written in the pull request.
 - **Day and Night.** The site is dark-only today and ignores the main site's editions. That precedent stays: each
   page's palette is its own and the Day/Night switch does not change it.
 

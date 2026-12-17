@@ -8,7 +8,8 @@
  * (one file per surface, so pages rebuilt side by side never edit the same list). The focus ring is exempt (design.md
  * section 1 requires it).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 export interface Surface {
@@ -19,11 +20,25 @@ export interface Surface {
   css: string[];
   /** The route file that links this page's own font sheet, and the sheet. */
   fonts?: { route: string; sheet: string };
+  /**
+   * The page's own pictures (owner, 2026-12-17: "way more assets ... find more more more images"): the collage folders
+   * whose `images.recipes.json` files (searched recursively) hold them, and the floor on how many distinct pictures
+   * they hold together. Floors are in the spec's "Second pass" section.
+   */
+  pictures?: { dirs: string[]; min: number };
 }
 
 const REDESIGNED: Surface[] = Object.values(import.meta.glob<Surface>('./surfaces/*.ts', { eager: true, import: 'default' }));
 
 const read = (f: string) => readFileSync(f, 'utf8');
+/** Every `images.recipes.json` under `dir`, at any depth. */
+const recipeFiles = (dir: string): string[] =>
+  readdirSync(dir).flatMap((n) => {
+    const f = join(dir, n);
+    if (statSync(f).isDirectory()) return recipeFiles(f);
+    return n === 'images.recipes.json' ? [f] : [];
+  });
+
 /** CSS without comments. */
 const cssBody = (f: string) => read(f).replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -60,6 +75,16 @@ describe('the maximalist shape rules', () => {
           expect(css, `${f}: a straight underline`).not.toMatch(/text-decoration(-line)?\s*:\s*[^;]*underline/);
         }
       });
+
+      if (s.pictures) {
+        it(`holds at least ${s.pictures.min} distinct pictures of its own`, () => {
+          const sources = new Set<string>();
+          for (const d of s.pictures!.dirs) {
+            for (const f of recipeFiles(d)) for (const r of JSON.parse(read(f)) as { source: string }[]) sources.add(r.source);
+          }
+          expect(sources.size, `${s.name}: distinct source pictures in ${s.pictures!.dirs.join(', ')}`).toBeGreaterThanOrEqual(s.pictures!.min);
+        });
+      }
 
       if (s.fonts) {
         it('links its own clashing faces', () => {
