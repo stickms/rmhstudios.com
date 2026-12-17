@@ -120,3 +120,9 @@ in `components/rebar-rutabaga/course-notes.ts` and `CoursePage.tsx` (`course.max
 Each course's world (six or seven pictures plus its museum object) is credited row by row in
 `public/rebar-rutabaga/collage/course/<course>/CREDITS.md`, written by `pnpm shelf:build` from that folder's
 `images.recipes.json`. The world lines on the page ("Around the pearl: ...") name them from those records.
+
+The second pass (2026-12-17) added fifteen more a course, from the Art Institute of Chicago and The Met open-access
+collections (CC0), credited the same way: three large pictures toned into the course's palette for the ground and the
+stage (`bg1` to `bg3`), two textile or paper scans laid under the words in greyscale (`paper1`, `paper2`), and ten
+objects or prints (cut-outs at 360 px, the rest at 320 and 640). They are decoration (`alt=""`, `aria-hidden`); the
+page names no new fact from them, so they need no line above. 201 distinct source pictures across the nine folders.

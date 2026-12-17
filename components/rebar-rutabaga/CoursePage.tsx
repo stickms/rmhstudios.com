@@ -25,7 +25,7 @@ import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import type { CourseId } from '@/lib/rebar-rutabaga/course-ids';
 import { courseThemeVars } from '@/lib/rebar-rutabaga/theme';
 import { hashId, lumpPath, titleSize, weightAxis, yearAxis } from '@/lib/rebar-rutabaga/specimen';
-import { COURSE_FIELD, HOUSE, bearingDeg, compass, greatCircleKm, kmToCacaoBelt, pictureSrc, roadKm, seasonNow, type WorldPicture } from '@/lib/rebar-rutabaga/course-field';
+import { COURSE_FIELD, COURSE_LAYERS, HOUSE, bearingDeg, compass, greatCircleKm, kmToCacaoBelt, pictureSrc, roadKm, seasonNow } from '@/lib/rebar-rutabaga/course-field';
 import { blobPath, jitterPolygonCss, polygonCss, rng, wobbleLine } from '@/lib/rebar-rutabaga/organic';
 import { motionStill } from '@/lib/appearance/prefs';
 import { courseText, juicePairing, techniqueText } from './copy';
@@ -33,6 +33,7 @@ import { courseNotes } from './course-notes';
 import { RrLink } from './shared';
 import { Specimen } from './Specimen';
 import { useMotionTier } from './motion/useLiveLoop';
+import { Backdrop, Cut, Frags, Mid, Ransom, Shape, Wavy, WorldImg, balloonCss, tagCss, type ShapeKind } from './course-layers';
 
 /** Where each course's main ingredient comes from. Keys match `Course.id`. */
 function origin(id: CourseId, t: TFunction): string {
@@ -163,43 +164,6 @@ function SaltStrip() {
       </svg>
       <figcaption>{t('course.salt', { defaultValue: '400 days in salt, a tick a day. The last fourteen are lit.' })}</figcaption>
     </figure>
-  );
-}
-
-/** A picture of the course's world: a cut-out floats free, anything else is masked to a lump. */
-function WorldImg({ id, p, seed, eager, className, style }: { id: CourseId; p: WorldPicture; seed: number; eager?: boolean; className?: string; style?: CSSProperties }) {
-  const src = pictureSrc(id, p.name, 320, p.single);
-  const mask = p.cut ? undefined : polygonCss({ seed, points: 110, roughness: 0.18, spikes: 0.035 });
-  return (
-    <img
-      className={className}
-      src={src}
-      srcSet={p.single ? undefined : `${src} 320w, ${pictureSrc(id, p.name, 640)} 640w`}
-      sizes="(max-width: 820px) 34vw, 18vw"
-      width={p.w}
-      height={p.h}
-      alt=""
-      aria-hidden="true"
-      loading={eager ? 'eager' : 'lazy'}
-      decoding="async"
-      suppressHydrationWarning
-      style={{ ...style, ...(mask ? { clipPath: mask } : null) }}
-    />
-  );
-}
-
-/**
- * A filler for a gap in the notes: a picture of the course's world standing on two drifting colour lumps, so no
- * stretch of the column is bare ground. Decorative: the words about these pictures are in "Its world".
- */
-function Filler({ id, p, seed, className }: { id: CourseId; p: WorldPicture; seed: number; className: string }) {
-  const lumps = useMemo(() => [0, 1].map((k) => polygonCss({ seed: seed + k * 31, points: 110, roughness: 0.26, spikes: 0.05 })), [seed]);
-  return (
-    <div className={`rc-fill ${className}`} aria-hidden="true">
-      <span className="rc-fill-lump rc-fill-lump-a" style={{ clipPath: lumps[0] }} />
-      <span className="rc-fill-lump rc-fill-lump-b" style={{ clipPath: lumps[1] }} />
-      <WorldImg id={id} p={p} seed={seed + 7} className="rc-fill-img" />
-    </div>
   );
 }
 
@@ -361,6 +325,34 @@ export function CoursePage({ id }: { id: CourseId }) {
   // three pieces of the world reappear down the sheet, at its section edges
   const strays = [field.pictures[1]!, field.pictures[3]!, field.pictures[field.pictures.length - 1]!];
   const museumSrc = pictureSrc(id, 'museum', field.museum.w);
+  // the second pass: three toned pictures under the ground, two paper scans under the words, and ten more pieces of
+  // the world: the cut-outs pin the slips' corners, the rest stand on shelves of colour between them
+  const layers = COURSE_LAYERS[id];
+  const corners = layers.more.filter((p) => p.cut).slice(0, 6);
+  const shelf = layers.more.filter((p) => !corners.includes(p));
+  const shelfA = shelf.slice(0, Math.ceil(shelf.length / 2));
+  const shelfB = shelf.slice(shelfA.length);
+  const SHELF_SHAPES: readonly (readonly [ShapeKind, ShapeKind])[] = [
+    ['splat', 'starburst'],
+    ['lump', 'tape'],
+    ['starburst', 'lump'],
+    ['tape', 'splat'],
+  ];
+  // small pictures set into the long passages, between their fragments, each from the course's world
+  const inset = (k: number, n: number) =>
+    Array.from({ length: n }, (_, i) => {
+      const p = field.pictures[(k + i) % field.pictures.length]!;
+      return <WorldImg key={`${k}-${i}`} id={id} p={p} seed={seed + 300 + k * 7 + i} className={`rc-frag-pic rc-frag-pic-${(k + i) % 2}`} sizes="120px" />;
+    });
+  const balloon = useMemo(() => [balloonCss(seed + 3, 12), balloonCss(seed + 4, 80)], [seed]);
+  const tag = useMemo(() => tagCss(seed + 5), [seed]);
+  const rootStyle = {
+    ...courseThemeVars(id),
+    '--rc-paper1': `url(${pictureSrc(id, layers.papers[0], 800, true)})`,
+    '--rc-paper2': `url(${pictureSrc(id, layers.papers[1], 800, true)})`,
+    '--rc-stagepic': `url(${pictureSrc(id, layers.back[1]!.name, 640)})`,
+    '--rc-giantpic': `url(${pictureSrc(id, layers.back[2]!.name, 640)})`,
+  } as CSSProperties;
 
   const facts: [string, string][] = [
     [t('course.technique', { defaultValue: 'Technique' }), tech.name],
@@ -374,8 +366,9 @@ export function CoursePage({ id }: { id: CourseId }) {
   const crawl = [notes.latin, notes.local, `${course.diameterMm} mm`, `${course.tempC} °C`, tech.name, text.bath, `${road} km`, notes.histTitle, notes.mTitle].join('  ✱  ');
 
   return (
-    <div className={`rp-page rc rc-${id}`} data-frozen={course.technique === 'frozen-reverse' ? 'true' : 'false'} data-tier={tier} style={courseThemeVars(id)}>
+    <div className={`rp-page rc rc-${id}`} data-frozen={course.technique === 'frozen-reverse' ? 'true' : 'false'} data-tier={tier} style={rootStyle}>
       <div className="rc-ground" aria-hidden="true">
+        <Backdrop id={id} back={layers.back} seed={seed + 200} />
         {ground.map((g, i) => (
           <span key={i} className="rc-lump" style={g.style}>
             <span style={{ clipPath: g.clip }} />
@@ -396,14 +389,14 @@ export function CoursePage({ id }: { id: CourseId }) {
                 </span>
               ))}
             </div>
-            <Specimen id={id} technique={course.technique} diameterMm={course.diameterMm} tempC={course.tempC} bitten={bitten} />
+            <Specimen id={id} technique={course.technique} diameterMm={course.diameterMm} tempC={course.tempC} bitten={bitten} grain={pictureSrc(id, layers.papers[0], 800, true)} />
           </div>
           <div className="rp-stage-foot rc-stage-foot rc-f" style={tear(seed + 33, 2.4)}>
             <button type="button" className="rp-btn rp-bite rc-bite" aria-pressed={bitten} onClick={() => setBitten((b) => !b)}>
               <span className="rc-bite-skin" aria-hidden="true" style={{ clipPath: polygonCss({ seed: seed + 31, points: 100, roughness: 0.12, spikes: 0.03 }) }} />
               <span className="rc-bite-label">{bitten ? t('course.biteBack', { defaultValue: 'Put it back' }) : t('course.bite', { defaultValue: 'Bite' })}</span>
             </button>
-            <p className="rp-bite-note" aria-live="polite">
+            <p className="rp-bite-note rc-balloon" aria-live="polite" style={{ '--balloon': balloon[0] } as CSSProperties}>
               {bitten
                 ? t('course.bitten', { defaultValue: 'The skin gives at {{temp}} °C and the middle is liquid again.', temp: course.tempC })
                 : t('course.intact', { defaultValue: 'Intact. It holds for about four minutes at the table.' })}
@@ -420,10 +413,14 @@ export function CoursePage({ id }: { id: CourseId }) {
           </div>
 
           <header className="rp-sheet-head rc-head rc-f" style={tear(seed + 41)}>
+            <Shape kind="starburst" seed={seed + 210} className="rc-head-burst" />
+            {corners[0] ? <Cut id={id} p={corners[0]} seed={seed + 211} className="rc-cut-head" /> : null}
             <span className="rp-ghost-no rc-ghost" aria-hidden="true">
               {String(course.no).padStart(2, '0')}
             </span>
-            <p className="rp-kicker rc-kicker">{t('course.kicker', { defaultValue: 'Course {{no}} of nine', no: course.no })}</p>
+            <p className="rp-kicker rc-kicker">
+              <Wavy text={t('course.kicker', { defaultValue: 'Course {{no}} of nine', no: course.no })} seed={seed + 212} uid={`rc-wk-${id}`} />
+            </p>
             <h1
               id="rp-course-title"
               className="rp-course-title rc-title"
@@ -440,26 +437,46 @@ export function CoursePage({ id }: { id: CourseId }) {
                 year,
               })}
             </p>
-            {course.signature ? <p className="rp-flag rc-flag">{t('menu.signature', { defaultValue: 'The one on the sign' })}</p> : null}
+            <p className="rc-margin rc-margin-size">
+              <Shape kind="arrow" seed={seed + 213} className="rc-margin-arrow" />
+              <span>{t('course.max.noteSize', { defaultValue: 'The stage draws it at its true size.' })}</span>
+            </p>
+            {course.signature ? <p className="rp-flag rc-flag rc-stamp">{t('menu.signature', { defaultValue: 'The one on the sign' })}</p> : null}
             {course.signature ? <SaltStrip /> : null}
-            <p className="rp-lede">{text.blurb}</p>
+            <Frags text={text.blurb} className="rp-lede" between={inset(0, 3)} />
           </header>
 
-          <dl className="rp-facts rc-facts">
+          <div className="rc-facts-wrap">
+            <Shape kind="tape" seed={seed + 220} className="rc-tape rc-tape-a" />
+            <Shape kind="tape" seed={seed + 221} className="rc-tape rc-tape-b" />
+            {corners[1] ? <Cut id={id} p={corners[1]} seed={seed + 222} className="rc-cut-facts" /> : null}
+            <dl className="rp-facts rc-facts">
             {facts.map(([k, v], i) => (
               <div key={k} className="rc-strip rc-f" style={{ ...tear(seed + 50 + i, 3.2), '--i': i } as CSSProperties}>
                 <dt>{k}</dt>
                 <dd>{v}</dd>
               </div>
             ))}
-          </dl>
+            </dl>
+          </div>
+
+          <div className="rc-shelf rc-shelf-a" aria-hidden="true">
+            <Shape kind="confetti" seed={seed + 230} className="rc-confetti" />
+            {shelfA.map((p, i) => (
+              <Mid key={p.name} id={id} p={p} seed={seed + 231 + i * 9} className={`rc-shelf-item rc-shelf-item-${i}`} shapes={SHELF_SHAPES[i % SHELF_SHAPES.length]} />
+            ))}
+          </div>
 
           <section className="rc-notes" aria-labelledby="rc-notes-h">
+            {corners[2] ? <Cut id={id} p={corners[2]} seed={seed + 240} className="rc-cut-notes" /> : null}
             <WorldImg id={id} p={strays[0]} seed={seed + 90} className="rc-stray rc-stray-a" />
             <header className="rc-notes-head rc-f" style={tear(seed + 60, 2.6)}>
               <p className="rp-kicker rc-kicker">{t('course.max.fieldKicker', { defaultValue: 'What the plate leaves out' })}</p>
               <h2 id="rc-notes-h" className="rp-h2 rc-h2">
-                {t('course.max.fieldNotes', { defaultValue: 'Field notes' })}
+                <span className="rc-vh">{t('course.max.fieldNotes', { defaultValue: 'Field notes' })}</span>
+                <span className="rc-ransom" aria-hidden="true">
+                  <Ransom text={t('course.max.fieldNotes', { defaultValue: 'Field notes' })} />
+                </span>
               </h2>
             </header>
 
@@ -472,8 +489,12 @@ export function CoursePage({ id }: { id: CourseId }) {
             <div className="rc-note rc-season rc-f" style={tear(seed + 62)}>
               <h3 className="rc-h3">{t('course.max.seasonTitle', { defaultValue: 'Season' })}</h3>
               <SeasonStrip months={field.months} seed={seed + 63} lang={i18n.language} now={month} />
+              <p className="rc-margin rc-margin-months">
+                <Shape kind="arrow" seed={seed + 64} className="rc-margin-arrow" />
+                <span>{t('course.max.noteMonths', { defaultValue: 'Its months are the filled lumps, named in bold.' })}</span>
+              </p>
               <p>{notes.season}</p>
-              <p className="rc-now" data-in={season.inSeason ? 'true' : 'false'}>
+              <p className="rc-now rc-stamp" data-in={season.inSeason ? 'true' : 'false'}>
                 {season.inSeason
                   ? t('course.max.seasonIn', { defaultValue: '✱ In its months now, in {{month}}.', month: monthName })
                   : season.monthsUntil === 1
@@ -482,7 +503,7 @@ export function CoursePage({ id }: { id: CourseId }) {
               </p>
             </div>
 
-            <Filler id={id} p={field.pictures[2]!} seed={seed + 93} className="rc-fill-a" />
+            <Mid id={id} p={field.pictures[2]!} seed={seed + 93} className="rc-fill-a" shapes={['lump', 'splat']} />
 
             <div className="rc-note rc-distance rc-f" style={tear(seed + 64)}>
               <h3 className="rc-h3">{t('course.max.distanceTitle', { defaultValue: 'Distance travelled' })}</h3>
@@ -512,8 +533,10 @@ export function CoursePage({ id }: { id: CourseId }) {
               </p>
             </div>
 
-            <div className="rc-note rc-where rc-f" style={tear(seed + 70, 3.6)}>
-              <p className="rp-kicker rc-kicker">{t('course.max.whereTitle', { defaultValue: 'Where, exactly' })}</p>
+            <div className="rc-note rc-where rc-f" style={{ '--tag': tag } as CSSProperties}>
+              <span className="rc-tag-hole" aria-hidden="true" style={{ clipPath: polygonCss({ seed: seed + 71, points: 96, roughness: 0.2, spikes: 0.04 }) }} />
+              <Shape kind="scribble" seed={seed + 72} className="rc-tag-string" />
+              <p className="rp-kicker rc-kicker rc-vert">{t('course.max.whereTitle', { defaultValue: 'Where, exactly' })}</p>
               {id === 'gravel' ? (
                 <p>{t('course.max.cacaoEdge', { defaultValue: 'The cacao belt begins at 20° N, about 37.7 degrees of latitude south of the house.' })}</p>
               ) : (
@@ -527,12 +550,20 @@ export function CoursePage({ id }: { id: CourseId }) {
               </p>
             </div>
 
-            <Filler id={id} p={field.pictures[4] ?? field.pictures[0]!} seed={seed + 94} className="rc-fill-b" />
+            <Mid id={id} p={field.pictures[4] ?? field.pictures[0]!} seed={seed + 94} className="rc-fill-b" shapes={['starburst', 'lump']} />
 
             <div className="rc-note rc-history rc-f" style={tear(seed + 66)}>
               <p className="rp-kicker rc-kicker">{t('course.max.historyTitle', { defaultValue: 'From history' })}</p>
               <h3 className="rc-h3">{notes.histTitle}</h3>
-              <p>{notes.hist}</p>
+              <Frags
+                text={notes.hist}
+                className="rc-frags-flow"
+                lead={
+                  corners[3] ? (
+                    <WorldImg id={id} p={corners[3]} seed={seed + 241} className="rc-flow" sizes="160px" style={{ shapeOutside: `url(${pictureSrc(id, corners[3].name, 360, true)})` }} />
+                  ) : null
+                }
+              />
             </div>
 
             <figure className="rc-museum">
@@ -550,8 +581,8 @@ export function CoursePage({ id }: { id: CourseId }) {
                   style={field.museum.cut ? undefined : { clipPath: polygonCss({ seed: seed + 67, points: 130, roughness: 0.09, spikes: 0.02 }) }}
                 />
               </a>
-              <figcaption className="rc-f" style={tear(seed + 68)}>
-                <span className="rp-kicker rc-kicker">{t('course.max.museumTitle', { defaultValue: 'In a museum' })}</span>
+              <figcaption className="rc-f rc-card" style={tear(seed + 68, 1.2)}>
+                <span className="rp-kicker rc-kicker rc-vert">{t('course.max.museumTitle', { defaultValue: 'In a museum' })}</span>
                 <cite className="rc-mtitle">{notes.mTitle}</cite>
                 <span>{notes.mDate}</span>
                 <span>{notes.mWho}</span>
@@ -563,13 +594,19 @@ export function CoursePage({ id }: { id: CourseId }) {
               </figcaption>
             </figure>
 
-            <p className="rc-note rc-world rc-f" style={tear(seed + 69)}>
-              <span className="rp-kicker rc-kicker">{t('course.max.worldTitle', { defaultValue: 'Its world' })}</span> {notes.world}
-            </p>
+            <div className="rc-note rc-world rc-f" style={tear(seed + 69)}>
+              <p className="rp-kicker rc-kicker">{t('course.max.worldTitle', { defaultValue: 'Its world' })}</p>
+              <Frags text={notes.world} className="rc-world-frags" max={24} lead={inset(1, 1)[0]} between={inset(5, 3)} />
+            </div>
           </section>
 
           <section className="rp-block rc-block rc-f" style={tear(seed + 80)} aria-labelledby="rp-how">
             <WorldImg id={id} p={strays[1]} seed={seed + 91} className="rc-stray rc-stray-b" />
+            {corners[4] ? <Cut id={id} p={corners[4]} seed={seed + 250} className="rc-cut-block" /> : null}
+            <Shape kind="bolt" seed={seed + 251} className="rc-bolt" />
+            <p className="rc-giant" aria-hidden="true">
+              {t('site.course.mm', { defaultValue: '{{mm}} mm', mm: course.diameterMm })}
+            </p>
             <p className="rp-kicker rc-kicker">{t('course.howKicker', { defaultValue: 'How it is set' })}</p>
             <h2 id="rp-how" className="rp-h2 rc-h2">
               {tech.name}
@@ -577,7 +614,7 @@ export function CoursePage({ id }: { id: CourseId }) {
             <div className="rp-how">
               <BathDial sec={course.bathSec} seed={seed + 81} />
               <div>
-                <p>{tech.body}</p>
+                <Frags text={tech.body} between={inset(2, 3)} />
                 <p>
                   <RrLink to="/rebar-rutabaga/kitchen" className="rp-textlink rc-link">
                     {t('course.kitchenLink', { defaultValue: 'All six techniques, in the kitchen' })}
@@ -592,8 +629,16 @@ export function CoursePage({ id }: { id: CourseId }) {
             <h2 id="rp-from" className="rp-h2 rc-h2">
               {t('course.fromTitle', { defaultValue: 'The producer' })}
             </h2>
-            <p>{origin(id, t)}</p>
+            <Shape kind="ribbon" seed={seed + 260} className="rc-ribbon" />
+            <Frags text={origin(id, t)} between={inset(4, 2)} />
           </section>
+
+          <div className="rc-shelf rc-shelf-b" aria-hidden="true">
+            <Shape kind="confetti" seed={seed + 261} className="rc-confetti" />
+            {shelfB.map((p, i) => (
+              <Mid key={p.name} id={id} p={p} seed={seed + 262 + i * 9} className={`rc-shelf-item rc-shelf-item-${i}`} shapes={SHELF_SHAPES[(i + 2) % SHELF_SHAPES.length]} />
+            ))}
+          </div>
 
           <nav className="rp-pn rc-pn" aria-label={t('course.navLabel', { defaultValue: 'Neighbouring courses' })}>
             {prev ? (
@@ -622,7 +667,9 @@ export function CoursePage({ id }: { id: CourseId }) {
 
           <div className="rc-end rc-f" style={tear(seed + 85, 2.4)}>
             <WorldImg id={id} p={strays[2]} seed={seed + 92} className="rc-stray rc-stray-c" />
-            <p className="rp-close rc-close">
+            {corners[5] ? <Cut id={id} p={corners[5]} seed={seed + 270} className="rc-cut-end" /> : null}
+            <Shape kind="scribble" seed={seed + 271} className="rc-end-scribble" />
+            <p className="rp-close rc-close rc-balloon" style={{ '--balloon': balloon[1] } as CSSProperties}>
               {t('course.closingLine', { defaultValue: 'It holds for four minutes at the table. Come and see.' })}
             </p>
             <p>

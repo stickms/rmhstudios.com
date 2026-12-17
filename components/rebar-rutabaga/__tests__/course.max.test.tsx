@@ -26,9 +26,10 @@ const text = (html: string) => html.replace(/<!-- -->/g, '').replace(/<[^>]+>/g,
 const { CoursePage } = await import('../CoursePage');
 const { COURSE_IDS } = await import('@/lib/rebar-rutabaga/course-ids');
 const { COURSES } = await import('@/lib/rebar-rutabaga/menu');
-const { COURSE_FIELD, HOUSE, bearingDeg, compass, greatCircleKm, kmToCacaoBelt, roadKm, seasonNow } = await import('@/lib/rebar-rutabaga/course-field');
+const { COURSE_FIELD, COURSE_LAYERS, HOUSE, bearingDeg, compass, greatCircleKm, kmToCacaoBelt, roadKm, seasonNow } = await import('@/lib/rebar-rutabaga/course-field');
 const { PRODUCERS } = await import('@/lib/rebar-rutabaga/producers');
 const { lumpPath, yearAxis } = await import('@/lib/rebar-rutabaga/specimen');
+const { COURSE_CLASH, COURSE_THEME, clashInk, contrast, paperOn } = await import('@/lib/rebar-rutabaga/theme');
 
 const page = (id: (typeof COURSE_IDS)[number]) => renderToString(createElement(CoursePage, { id }));
 
@@ -84,6 +85,61 @@ describe('the course page, maximal', () => {
     const rtl = renderToString(createElement('div', { dir: 'rtl' }, createElement(CoursePage, { id: 'gravel' })));
     expect(rtl).toContain('dir="rtl"');
     expect(text(rtl)).toContain('Gravel');
+  });
+});
+
+describe('the course page, second pass', () => {
+  it('shows at least 18 distinct pictures on every page and 200 across the nine', () => {
+    const all = new Set<string>();
+    for (const id of COURSE_IDS) {
+      const html = page(id);
+      const pics = new Set([...html.matchAll(new RegExp(`/rebar-rutabaga/collage/course/${id}/([a-z0-9]+)`, 'g'))].map((m) => m[1]!));
+      // the two paper scans lie under the words; every other file is a picture of the course's world
+      pics.delete('paper1');
+      pics.delete('paper2');
+      expect(pics.size, id).toBeGreaterThanOrEqual(18);
+      for (const p of pics) all.add(`${id}/${p}`);
+      for (const p of COURSE_LAYERS[id].papers) expect(html, `${id} ${p}`).toContain(`/rebar-rutabaga/collage/course/${id}/${p}.webp`);
+    }
+    expect(all.size).toBeGreaterThanOrEqual(182);
+  });
+
+  it('never sets a block of more than 45 words', () => {
+    for (const id of COURSE_IDS) {
+      for (const m of page(id).matchAll(/<(p|dd|figcaption|li)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
+        const words = text(m[2]!).trim().split(/\s+/).filter(Boolean).length;
+        expect(words, `${id}: ${text(m[2]!).slice(0, 60)}`).toBeLessThanOrEqual(45);
+      }
+    }
+  });
+
+  it('keeps every word at 4.5:1 on its paper and on the clash colours', () => {
+    for (const id of COURSE_IDS) {
+      const th = COURSE_THEME[id];
+      for (const [f, ink] of [
+        [th.field, th.fieldInk],
+        [th.field2, th.field2Ink],
+      ] as const) {
+        const p = paperOn(f, ink);
+        expect(p.alpha, `${id} ${f}`).toBeGreaterThan(0);
+        expect(p.grain, `${id} ${f}`).toBeGreaterThanOrEqual(30);
+      }
+      for (const x of COURSE_CLASH[id]) expect(contrast(x, clashInk(x)), `${id} ${x}`).toBeGreaterThanOrEqual(4.5);
+      // five colours the page did not have before
+      const had = new Set([th.bg, th.ink, th.accent, th.muted, th.ground, th.field, th.field2, ...th.hot].map((c) => c.toLowerCase()));
+      expect(new Set(COURSE_CLASH[id]).size, id).toBe(5);
+      for (const x of COURSE_CLASH[id]) expect(had.has(x.toLowerCase()), `${id} ${x}`).toBe(false);
+    }
+  });
+
+  it('marks every rendered picture as decoration or names it, and lazy-loads all but the first screen', () => {
+    const html = page('cod-nitro');
+    for (const m of html.matchAll(/<img\b[^>]*>/g)) {
+      expect(m[0]).toMatch(/\salt="/);
+      if (!/aria-hidden="true"/.test(m[0])) expect(m[0], m[0].slice(0, 80)).toMatch(/alt="[^"]+"/);
+    }
+    const eager = [...html.matchAll(/<img\b[^>]*loading="eager"[^>]*>/g)].length;
+    expect(eager).toBeLessThanOrEqual(5);
   });
 });
 

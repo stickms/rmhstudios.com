@@ -32,6 +32,8 @@ interface Props {
   diameterMm: number;
   tempC: number;
   bitten: boolean;
+  /** A paper scan worked into the sphere's middle (second pass: no stretch of the stage is one flat colour). */
+  grain?: string;
 }
 
 /** A thin crescent of highlight, upper left, as a closed polygon of straight steps. */
@@ -53,7 +55,7 @@ function highlight(r: number, seed: number): string {
   return `M${pts.join('L')}Z`;
 }
 
-export function Specimen({ id, technique, diameterMm, tempC, bitten }: Props) {
+export function Specimen({ id, technique, diameterMm, tempC, bitten, grain }: Props) {
   const { t } = useTranslation('c-rebar-rutabaga');
   const seed = useMemo(() => hashId(id), [id]);
   const shape = useMemo(() => specimenShape(id, technique), [id, technique]);
@@ -165,6 +167,9 @@ export function Specimen({ id, technique, diameterMm, tempC, bitten }: Props) {
           <stop offset="0.5" style={{ stopColor: 'var(--p-accent)' }} />
           <stop offset="1" style={{ stopColor: 'color-mix(in oklab, var(--p-accent) 50%, var(--c-hot2))' }} />
         </radialGradient>
+        <clipPath id={`${gid}-grain`}>
+          <path d={art.inner} />
+        </clipPath>
       </defs>
 
       {frozen ? <path className="rp-frost" d={art.frost} fill="none" stroke="var(--p-accent)" strokeWidth="1" /> : null}
@@ -211,6 +216,21 @@ export function Specimen({ id, technique, diameterMm, tempC, bitten }: Props) {
               {technique === 'espuma' || technique === 'fluid-gel' || technique === 'aerogel' ? null : (
                 <path ref={coreRef} className="rp-core" d={still.core} fill={`url(#${gid}-core)`} opacity={frozen ? 0.55 : 1} />
               )}
+              {grain && technique !== 'espuma' ? (
+                <image
+                  className="rp-grain"
+                  href={grain}
+                  x={-R}
+                  y={-R}
+                  width={R * 2}
+                  height={R * 2}
+                  preserveAspectRatio="xMidYMid slice"
+                  clipPath={`url(#${gid}-grain)`}
+                  opacity="0.5"
+                  style={{ mixBlendMode: 'multiply' }}
+                  aria-hidden="true"
+                />
+              ) : null}
               {art.discs ? (
                 technique === 'espuma' ? (
                   <path d={art.discs} fill="var(--p-ink)" fillOpacity="0.1" stroke="var(--p-accent)" strokeWidth="1.2" />

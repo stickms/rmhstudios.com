@@ -182,7 +182,7 @@
   opacity: 0.4;
 }
 .rc-stage text {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
 }
 
 /* the foot: the Bite button and its note, on a torn field */
@@ -212,7 +212,7 @@
   min-block-size: 52px;
   min-inline-size: 120px;
   padding-inline: 28px;
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 15px;
   letter-spacing: 0.04em;
   color: var(--c-field);
@@ -277,7 +277,7 @@
   overflow: clip;
   padding-block: 8px;
   margin-inline: -8px;
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 14px;
   white-space: nowrap;
   color: var(--c-field2-ink);
@@ -311,6 +311,14 @@
   font-size: var(--rp-no);
   line-height: 0.85;
   color: var(--c-hot2);
+  /* the outlined numeral is filled with paper in the matter colour, not a flat one */
+  background:
+    linear-gradient(var(--c-hot2), var(--c-hot2)),
+    var(--rc-paper2) center / cover no-repeat;
+  background-blend-mode: multiply, normal;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   -webkit-text-stroke: 2px var(--c-field-ink);
   pointer-events: none;
   user-select: none;
@@ -338,13 +346,13 @@
   color: var(--c-field-ink);
 }
 .rc-kicker {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
   letter-spacing: 0.06em;
   color: var(--c-field-ink);
 }
 .rc .rp-axes {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
   line-height: 1.5;
   color: var(--c-field-ink);
@@ -354,7 +362,7 @@
   position: relative;
   isolation: isolate;
   padding: 6px 16px;
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -373,7 +381,7 @@
 }
 .rc .rp-salt figcaption {
   margin-block-start: 6px;
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
 }
 .rc .rp-lede {
@@ -408,7 +416,7 @@
   margin-inline-end: 6%;
 }
 .rc-strip dt {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -599,7 +607,7 @@
   color: inherit;
 }
 .rc-walk {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 14px;
 }
 
@@ -614,7 +622,7 @@
   display: grid;
   justify-items: center;
   gap: 0;
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
   line-height: 1.2;
 }
@@ -643,7 +651,7 @@
   padding-block-end: 5px;
 }
 .rc-now {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 15px;
 }
 
@@ -676,7 +684,7 @@
   stroke-width: 2;
 }
 .rc-scrawl-t {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
   fill: var(--c-field-ink);
   /* a halo in the field's colour, so a label stays clear of the coast and the road it may cross */
@@ -711,7 +719,8 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--c-hot1);
+  background: var(--rc-paper2) center / cover no-repeat var(--c-hot1);
+  background-blend-mode: multiply;
   clip-path: polygon(8% 4%, 22% 0%, 41% 5%, 58% 1%, 77% 6%, 93% 2%, 100% 19%, 95% 36%, 100% 55%, 96% 73%, 99% 92%, 82% 100%, 63% 95%, 45% 100%, 27% 96%, 9% 100%, 2% 84%, 6% 66%, 0% 48%, 5% 30%, 1% 14%);
 }
 .rc-museum-pic img {
@@ -781,7 +790,8 @@
   rotate: -14deg;
 }
 .rc-stray-c {
-  inset-block-start: -70px;
+  /* hangs below the last slip: above it are the neighbours' tickets, whose words it must not cover */
+  inset-block-end: -60px;
   inset-inline-end: -6%;
   rotate: 9deg;
 }
@@ -832,7 +842,7 @@
 .rc .rp-ring-n {
   position: absolute;
   inset-block-start: 46px;
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 24px;
   font-variant-numeric: tabular-nums;
   color: var(--c-field-ink);
@@ -841,7 +851,7 @@
 }
 .rc .rp-ring-k {
   margin-block-start: 6px;
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   font-size: 13px;
   line-height: 1.4;
   text-align: center;
@@ -890,7 +900,7 @@
   scale: 1.03;
 }
 .rc-ticket .rp-kicker {
-  font-family: 'Syne Mono', var(--rr-mono);
+  font-family: var(--p-mono);
   color: inherit;
 }
 .rc .rp-pn-name {
@@ -921,6 +931,686 @@
 
 [lang='ar'] .rc :is(.rc-kicker, .rp-axes, .rc-strip dt, .rc-crawl) {
   letter-spacing: 0;
+}
+
+/* ==========================================================================
+   The second pass (owner, 2026-12-17: "way more assets", "never a wall of text", "vary the way the text is shown",
+   "even more colors", "fill all available space"). Three layers of picture, paper under the words, eight more ways
+   to set words, five clash colours (`--c-x1` to `--c-x5`, each with its own ink) and the shapes of organic.ts.
+   Nothing here moves: the motion section below is unchanged, so Still loses nothing.
+   ========================================================================== */
+
+.rc {
+  /* the corner pieces and the ground's pictures hang past the edge; nothing may scroll sideways */
+  overflow-x: clip;
+}
+.rc-vh {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── the back layer: three toned pictures, each placed once down the ground, under the lumps ─ */
+.rc-back {
+  position: absolute;
+  inline-size: min(64vw, 1000px);
+  pointer-events: none;
+}
+.rc-back-0 {
+  inset-block-start: 1%;
+  inset-inline-end: -6%;
+  rotate: 3deg;
+}
+.rc-back-1 {
+  inset-block-start: 31%;
+  inset-inline-start: -8%;
+  rotate: -4deg;
+}
+.rc-back-2 {
+  inset-block-start: 63%;
+  inset-inline-end: -4%;
+  rotate: 2deg;
+}
+.rc-back-img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+/* the lumps let the pictures through, and are cut from paper, not flat colour */
+.rc-lump > span {
+  opacity: 0.78;
+  background: var(--rc-paper2) center / cover no-repeat var(--gc);
+  background-blend-mode: multiply;
+}
+/* the ground between them is paper too */
+.rc-ground {
+  /* four sheets laid once each down the page, two sizes, never tiled */
+  background:
+    var(--rc-paper1) 0 0 / 100% 26% no-repeat,
+    var(--rc-paper2) 0 34% / 100% 26% no-repeat,
+    var(--rc-paper1) 0 68% / 100% 26% no-repeat,
+    var(--rc-paper2) 0 100% / 100% 26% no-repeat,
+    var(--c-ground);
+  background-blend-mode: multiply, multiply, multiply, multiply, normal;
+}
+
+/* the stage's sheet carries a picture of the course's world, toned down into the food's dark */
+.rc-stage-scene::before {
+  background:
+    linear-gradient(color-mix(in srgb, var(--c-bg) 22%, transparent), color-mix(in srgb, var(--c-bg) 22%, transparent)),
+    var(--rc-paper2) center / cover no-repeat,
+    var(--rc-stagepic) center / cover no-repeat,
+    var(--c-bg);
+  /* the paper's grain worked into the picture, so no stretch of the stage is one flat colour */
+  background-blend-mode: normal, soft-light, normal;
+}
+
+/* ── paper under the words: a greyscale scan on every field, tinted by it (opacity from theme.ts paperOn, so the
+   darkest grain still measures 4.5:1 against the words) ─ */
+.rc-f::after,
+.rc-ticket::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: var(--tear);
+  background: var(--rc-paper1) center / cover no-repeat;
+  mix-blend-mode: var(--c-paper-blend);
+  opacity: var(--c-paper-a);
+  pointer-events: none;
+}
+.rc-strip:nth-child(even)::after,
+.rc-crawl::after,
+.rc-notes-head::after,
+.rc-history::after,
+.rc-where::after,
+.rc-from::after,
+.rc-ticket.rp-pn-next::after {
+  background-image: var(--rc-paper2);
+  mix-blend-mode: var(--c-paper2-blend);
+  opacity: var(--c-paper2-a);
+}
+
+/* ── words in pieces: a long passage as fragments, each its own width and voice ─ */
+.rc-frags {
+  display: flow-root;
+}
+.rc-frags > p {
+  margin: 0;
+}
+.rc-frags > p + p,
+.rc-frags > .rc-frag-pic + p {
+  margin-block-start: 12px;
+}
+/* the small pictures set between fragments: the column flows round them, alternating sides */
+.rc-frag-pic {
+  float: inline-end;
+  inline-size: clamp(64px, 16%, 112px);
+  block-size: auto;
+  margin-block: 10px 6px;
+  margin-inline: 14px 0;
+  rotate: 5deg;
+  pointer-events: none;
+}
+.rc-frag-pic-1 {
+  float: inline-start;
+  margin-block: 10px 6px;
+  margin-inline: 0 14px;
+  rotate: -6deg;
+}
+.rc-frag-1 {
+  margin-inline-start: 7%;
+  font-style: italic;
+}
+.rc-frag-2 {
+  max-inline-size: 44ch;
+  font-family: var(--p-mono);
+  font-size: 0.84em;
+  line-height: 1.55;
+}
+.rc-frag-3 {
+  margin-inline-start: 3%;
+  font-weight: 600;
+}
+/* the history's words flow round the outline of a cut-out (shape-outside reads its alpha) */
+.rc-flow {
+  float: inline-end;
+  inline-size: clamp(110px, 32%, 170px);
+  block-size: auto;
+  margin-inline-start: 12px;
+  margin-block-end: 6px;
+  shape-image-threshold: 0.4;
+  shape-margin: 10px;
+  pointer-events: none;
+}
+
+/* ── words on a wobbling line (SVG textPath), the same words hidden beside it for a screen reader ─ */
+.rc-wavy {
+  display: block;
+  inline-size: min(100%, 24em);
+}
+.rc-wavy svg {
+  /* the path runs left to right, so the words on it start at its left end in every language */
+  direction: ltr;
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.rc-wavy text {
+  font-family: var(--p-mono);
+  font-size: 32px;
+  letter-spacing: 0.04em;
+  fill: currentColor;
+}
+[lang='ar'] .rc-wavy text {
+  letter-spacing: 0;
+}
+
+/* ── words standing up: a kicker turned to run down the side of its note ─ */
+.rc-where,
+.rc-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+}
+.rc-where > *,
+.rc-card > * {
+  grid-column: 2;
+}
+.rc .rc-vert {
+  grid-column: 1;
+  grid-row: 1 / span 9;
+  align-self: start;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  padding: 8px 4px;
+  background: var(--c-x3);
+  color: var(--c-x3-ink);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* ── ransom letters: every letter its own face, colour and tilt ─ */
+.rc-ransom {
+  display: inline;
+  line-height: 1.3;
+}
+.rc-rn-w {
+  display: inline-block;
+  white-space: nowrap;
+}
+.rc-rn {
+  display: inline-block;
+  padding: 0.02em 0.1em;
+  margin-inline: 0.02em;
+  line-height: 1;
+}
+.rc-rn-0 {
+  background: var(--c-x1);
+  color: var(--c-x1-ink);
+  font-family: var(--p-mono);
+  rotate: -5deg;
+}
+.rc-rn-1 {
+  background: var(--c-x2);
+  color: var(--c-x2-ink);
+  font-family: var(--rc-title);
+  font-size: 0.8em;
+  rotate: 4deg;
+}
+.rc-rn-2 {
+  background: var(--c-x3);
+  color: var(--c-x3-ink);
+  font-family: var(--p-body);
+  font-style: italic;
+  rotate: -2deg;
+}
+.rc-rn-3 {
+  background: var(--c-x4);
+  color: var(--c-x4-ink);
+  font-family: var(--p-display);
+  rotate: 6deg;
+}
+.rc-rn-4 {
+  background: var(--c-x5);
+  color: var(--c-x5-ink);
+  font-family: var(--p-mono);
+  text-transform: uppercase;
+  rotate: -7deg;
+}
+.rc-rn-5 {
+  background: var(--c-field);
+  color: var(--c-field-ink);
+  font-family: var(--rc-title);
+  font-size: 0.74em;
+  rotate: 3deg;
+}
+
+/* ── rubber stamps: the season and the sign's flag ─ */
+.rc .rc-stamp {
+  justify-self: start;
+  position: relative;
+  display: inline-block;
+  padding: 8px 16px;
+  background: var(--c-x1);
+  color: var(--c-x1-ink);
+  font-family: var(--p-mono);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  rotate: -3.5deg;
+}
+.rc .rc-now.rc-stamp[data-in='false'] {
+  background: var(--c-x4);
+  color: var(--c-x4-ink);
+  rotate: 2.5deg;
+}
+/* the stamp's double frame: a hand-drawn outline in the ink's own colour */
+.rc .rc-stamp::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000' stroke-width='2.2'%3E%3Cpath d='M2.0 2.7L12.0 1.9L22.0 2.6L32.0 2.5L42.0 1.5L52.0 1.6L62.0 1.7L72.0 1.6L82.0 2.1L92.0 1.6L102.0 1.9L112.0 1.4L122.0 2.7L132.0 1.8L142.0 1.9L152.0 2.1L162.0 2.6L172.0 1.9L182.0 2.7L192.0 2.0L198.1 2.0L198.0 8.0L197.2 14.0L197.9 20.0L197.5 26.0L197.2 32.0L198.5 38.0L197.5 44.0L198.0 50.0L198.4 56.0L198.0 58.1L188.0 57.7L178.0 58.0L168.0 58.1L158.0 58.5L148.0 57.4L138.0 58.1L128.0 57.6L118.0 57.6L108.0 58.4L98.0 58.0L88.0 58.1L78.0 58.4L68.0 58.7L58.0 57.9L48.0 58.2L38.0 58.0L28.0 58.0L18.0 58.3L8.0 57.9L2.1 58.0L2.0 52.0L2.7 46.0L2.3 40.0L2.6 34.0L2.7 28.0L1.6 22.0L2.1 16.0L2.7 10.0L2.5 4.0Z'/%3E%3Cpath d='M6.0 5.4L16.0 5.4L26.0 5.9L36.0 5.3L46.0 5.6L56.0 5.3L66.0 6.3L76.0 6.5L86.0 6.6L96.0 5.4L106.0 6.3L116.0 6.3L126.0 5.4L136.0 6.6L146.0 6.7L156.0 5.6L166.0 6.7L176.0 5.8L186.0 6.0L194.8 6.0L194.5 12.0L193.5 18.0L193.9 24.0L194.0 30.0L193.7 36.0L193.5 42.0L193.7 48.0L194.4 54.0L194.0 53.2L184.0 54.1L174.0 53.9L164.0 53.2L154.0 53.7L144.0 54.2L134.0 54.0L124.0 53.3L114.0 54.8L104.0 54.5L94.0 54.8L84.0 53.4L74.0 53.6L64.0 53.3L54.0 54.4L44.0 53.6L34.0 53.4L24.0 53.9L14.0 54.7L6.5 54.0L5.6 48.0L5.4 42.0L6.7 36.0L6.1 30.0L6.3 24.0L5.3 18.0L5.3 12.0L6.3 6.0Z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.rc .rc-flag.rc-stamp {
+  background: transparent;
+  color: var(--c-x2-ink);
+}
+.rc .rc-flag.rc-stamp::before {
+  background: var(--c-x2);
+}
+
+/* ── a luggage tag: where, exactly ─ */
+.rc-where::before,
+.rc-where::after {
+  clip-path: var(--tag);
+}
+:root[dir='rtl'] .rc-where::before,
+:root[dir='rtl'] .rc-where::after {
+  scale: -1 1;
+}
+.rc .rc-where {
+  padding-inline-start: 34px;
+}
+.rc-tag-hole {
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-block-start: calc(50% - 8px);
+  inline-size: 16px;
+  block-size: 16px;
+  background: var(--c-ground);
+  pointer-events: none;
+}
+.rc .rc-tag-string {
+  position: absolute;
+  inset-inline-start: -54px;
+  inset-block-start: calc(50% - 14px);
+  inline-size: 64px;
+  block-size: 28px;
+  stroke: var(--c-x5);
+  stroke-width: 4;
+  grid-column: auto;
+}
+
+/* ── a typed index card: the museum's caption ─ */
+.rc-card::before {
+  /* an index card's hand-ruled lines and its red head line, drawn once and stretched (lines at a fifth of black, so
+     they only ever deepen a light field's contrast with dark ink and darken a dark field under light ink) */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.2' stroke-width='1.2'%3E%3Cpath d='M0 34.4L20 33.9L40 35.5L60 33.6L80 35.1L100 34.6L120 33.6L140 35.0L160 33.5L180 34.8L200 33.6L220 33.7L240 34.8L260 36.0L280 33.8L300 34.1L320 35.4L340 36.4L360 35.2L380 34.7L400 36.5'/%3E%3Cpath d='M0 60.5L20 63.1L40 61.3L60 60.9L80 60.8L100 61.4L120 63.0L140 61.0L160 62.3L180 62.4L200 61.6L220 62.2L240 60.6L260 60.6L280 61.1L300 62.6L320 61.8L340 61.4L360 62.3L380 61.9L400 61.4'/%3E%3Cpath d='M0 89.9L20 89.6L40 88.2L60 89.2L80 89.1L100 90.2L120 89.7L140 88.3L160 90.5L180 87.8L200 88.7L220 89.8L240 87.9L260 89.0L280 87.5L300 89.5L320 89.8L340 89.2L360 90.2L380 88.4L400 89.6'/%3E%3Cpath d='M0 116.3L20 116.3L40 115.9L60 117.1L80 117.4L100 115.9L120 116.5L140 114.6L160 116.6L180 116.5L200 117.6L220 117.0L240 115.3L260 115.6L280 116.5L300 114.5L320 115.9L340 114.9L360 114.8L380 114.6L400 116.9'/%3E%3Cpath d='M0 141.8L20 142.2L40 142.7L60 144.2L80 141.7L100 142.8L120 143.2L140 144.2L160 144.0L180 144.2L200 142.3L220 142.7L240 142.5L260 144.2L280 144.5L300 141.9L320 142.0L340 142.1L360 142.1L380 143.0L400 143.3'/%3E%3Cpath d='M0 169.2L20 168.4L40 169.7L60 169.6L80 170.2L100 171.4L120 170.6L140 170.0L160 170.4L180 170.6L200 168.6L220 171.3L240 170.9L260 171.2L280 171.0L300 169.7L320 169.7L340 168.7L360 170.4L380 168.6L400 168.6'/%3E%3Cpath d='M0 196.1L20 195.9L40 196.5L60 195.6L80 195.4L100 195.9L120 195.7L140 196.6L160 195.5L180 198.2L200 197.4L220 195.9L240 196.2L260 196.5L280 196.6L300 195.8L320 198.1L340 198.6L360 196.9L380 196.9L400 195.7'/%3E%3Cpath d='M0 222.7L20 223.5L40 223.2L60 225.1L80 222.9L100 222.5L120 225.4L140 224.1L160 222.9L180 224.1L200 222.5L220 224.1L240 225.5L260 225.2L280 224.6L300 223.2L320 223.6L340 222.9L360 224.9L380 224.1L400 224.9'/%3E%3Cpath d='M0 250.5L20 250.1L40 252.0L60 252.6L80 252.1L100 252.0L120 252.0L140 251.8L160 250.1L180 251.1L200 250.5L220 249.5L240 249.5L260 250.3L280 250.2L300 251.6L320 252.5L340 250.8L360 252.4L380 252.6L400 252.5'/%3E%3Cpath d='M0 277.6L20 277.1L40 277.1L60 277.0L80 277.1L100 278.4L120 279.3L140 279.1L160 277.9L180 278.5L200 279.0L220 276.7L240 278.5L260 279.3L280 278.9L300 278.8L320 277.9L340 277.0L360 278.9L380 277.5L400 279.0'/%3E%3C/g%3E%3Cpath d='M0 9.1L20 7.8L40 7.8L60 9.1L80 8.5L100 7.2L120 7.1L140 7.2L160 9.0L180 8.7L200 7.2L220 8.8L240 9.2L260 8.4L280 7.6L300 8.1L320 7.1L340 6.8L360 9.1L380 8.4L400 8.1' fill='none' stroke='%23e3122f' stroke-width='2.4'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat var(--c-field);
+}
+.rc .rc-card {
+  line-height: 27px;
+  font-family: var(--p-mono);
+  font-size: 15px;
+}
+.rc .rc-card .rc-mtitle {
+  line-height: 27px;
+}
+
+/* ── speech balloons: the bite note and the last line ─ */
+.rc .rc-balloon {
+  position: relative;
+  isolation: isolate;
+  padding: 0.9em 1.6em 2em;
+  color: var(--c-x2-ink);
+}
+.rc .rc-balloon::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* paper under the balloon too: it screens a colour whose ink is dark and multiplies one whose ink is light, so
+     the grain only ever widens the contrast */
+  background: var(--rc-paper2) center / cover no-repeat var(--c-x2);
+  background-blend-mode: var(--c-x2-blend);
+  clip-path: var(--balloon);
+}
+.rc .rc-close.rc-balloon {
+  color: var(--c-x5-ink);
+  padding: 0.7em 1.3em 1.5em;
+  max-inline-size: 26ch;
+}
+.rc .rc-close.rc-balloon::before {
+  background-color: var(--c-x5);
+  background-blend-mode: var(--c-x5-blend);
+}
+.rc .rc-tag-hole {
+  grid-column: auto;
+}
+
+/* ── margin notes with wobbly arrows ─ */
+.rc .rc-margin {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-inline-size: 22em;
+  padding: 6px 12px;
+  background: var(--c-x3);
+  color: var(--c-x3-ink);
+  font-family: var(--p-body);
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.3;
+  rotate: -2.5deg;
+}
+.rc-margin-arrow {
+  flex: none;
+  inline-size: 54px;
+  block-size: 22px;
+  fill: currentColor;
+  /* points back towards the stage, at the reading start */
+  scale: -1 1;
+}
+:root[dir='rtl'] .rc-margin-arrow {
+  scale: 1 1;
+}
+.rc .rc-margin-months {
+  justify-self: start;
+  font-size: 15px;
+  rotate: 1.5deg;
+}
+.rc-margin-months .rc-margin-arrow,
+:root[dir='rtl'] .rc-margin-months .rc-margin-arrow {
+  scale: 1 1;
+  rotate: -100deg;
+  inline-size: 34px;
+}
+
+/* ── letters filled with a picture: the sphere's size, set huge ─ */
+.rc-giant {
+  margin: 0 0 -6px;
+  font-family: var(--rc-title);
+  font-size: clamp(58px, 9vw, 132px);
+  line-height: 0.92;
+  background: var(--rc-giantpic) center / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--c-field-ink);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ── the front layer: cut-outs pinned over the slips' corners, never over a word ─ */
+.rc-cut {
+  position: absolute;
+  z-index: 4;
+  inline-size: clamp(84px, 10vw, 150px);
+  pointer-events: none;
+}
+.rc-cut-img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  filter: drop-shadow(4px 6px 0 var(--c-x1));
+}
+.rc-cut-head {
+  inset-block-end: -64px;
+  inset-inline-end: 3%;
+  rotate: 9deg;
+}
+.rc-facts-wrap {
+  position: relative;
+}
+.rc-cut-facts {
+  inset-block-end: -46px;
+  inset-inline-end: -26px;
+  rotate: -8deg;
+}
+.rc-cut-notes {
+  inset-block-start: -20px;
+  inset-inline-end: 4%;
+  inline-size: clamp(110px, 14vw, 190px);
+  rotate: 6deg;
+}
+.rc-cut-notes .rc-cut-img {
+  filter: drop-shadow(-5px 6px 0 var(--c-x2));
+}
+.rc-cut-block {
+  inset-block-start: -58px;
+  inset-inline-end: -18px;
+  rotate: 7deg;
+}
+.rc-cut-end {
+  inset-block-start: -50px;
+  inset-inline-end: 6%;
+  rotate: -9deg;
+}
+
+/* ── shapes from organic.ts ─ */
+.rc-shape {
+  pointer-events: none;
+}
+.rc-head-burst {
+  position: absolute;
+  inset-block-start: calc(var(--rp-no) * -0.42);
+  inset-inline-end: -14px;
+  inline-size: calc(var(--rp-no) * 1.9);
+  block-size: var(--rp-no);
+  background: var(--c-x2);
+}
+.rc .rc-head > .rc-head-burst {
+  position: absolute;
+  z-index: 0;
+}
+.rc .rc-head > .rc-cut {
+  position: absolute;
+  z-index: 4;
+}
+.rc-tape {
+  position: absolute;
+  z-index: 4;
+  inline-size: 92px;
+  block-size: 28px;
+  background: color-mix(in srgb, var(--c-x3) 82%, transparent);
+}
+.rc-tape-a {
+  inset-block-start: 18%;
+  inset-inline-start: -58px;
+  rotate: -14deg;
+}
+.rc-tape-b {
+  inset-block-end: 22%;
+  inset-inline-start: -62px;
+  rotate: 11deg;
+  background: color-mix(in srgb, var(--c-x5) 82%, transparent);
+}
+.rc .rc-bolt {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: -30px;
+  inset-inline-start: 44%;
+  inline-size: 170px;
+  block-size: 64px;
+  fill: var(--c-x4);
+  rotate: -6deg;
+}
+.rc .rc-ribbon {
+  position: absolute;
+  z-index: 3;
+  inset-block-start: -24px;
+  inset-inline-end: -12px;
+  inline-size: 230px;
+  block-size: 46px;
+  fill: var(--c-x5);
+  rotate: 5deg;
+}
+.rc .rc-end-scribble {
+  position: absolute;
+  z-index: -2;
+  inset-block-end: -46px;
+  inset-inline-end: 4%;
+  inline-size: 220px;
+  block-size: 80px;
+  stroke: var(--c-x1);
+  stroke-width: 5;
+}
+.rc-end {
+  position: relative;
+}
+
+/* ── shelves: the rest of the world, standing on cut paper between the sections ─ */
+.rc-shelf {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px 14px;
+  align-items: center;
+  min-block-size: 190px;
+  margin-block: 6px;
+  pointer-events: none;
+}
+.rc-confetti {
+  position: absolute;
+  inset: -12px -6px;
+  z-index: -1;
+  inline-size: calc(100% + 12px);
+  block-size: calc(100% + 24px);
+}
+.rc-bit-0 {
+  fill: var(--c-x1);
+}
+.rc-bit-1 {
+  fill: var(--c-x2);
+}
+.rc-bit-2 {
+  fill: var(--c-x3);
+}
+.rc-bit-3 {
+  fill: var(--c-x4);
+}
+.rc-bit-4 {
+  fill: var(--c-x5);
+}
+.rc-shelf .rc-fill {
+  min-block-size: 170px;
+}
+.rc-shelf-item-1 .rc-fill-img {
+  rotate: 8deg;
+}
+.rc-shelf-item-2 .rc-fill-img {
+  rotate: -3deg;
+}
+.rc-shelf-item-1 .rc-fill-lump-a {
+  background: var(--c-x2);
+}
+.rc-shelf-item-2 .rc-fill-lump-a {
+  background: var(--c-x4);
+}
+.rc-shelf-item-0 .rc-fill-lump-b,
+.rc-shelf-item-3 .rc-fill-lump-a {
+  background: var(--c-x1);
+}
+.rc-shelf-item-2 .rc-fill-lump-b {
+  background: var(--c-x5);
+}
+.rc-shelf-item-1 .rc-fill-lump-b {
+  background: var(--c-x3);
+}
+.rc-shelf-item-0 .rc-fill-img {
+  filter: drop-shadow(5px 7px 0 var(--c-x3));
+}
+
+@media (max-width: 820px) {
+  .rc-back {
+    inline-size: 118vw;
+  }
+  .rc-cut {
+    inline-size: 74px;
+  }
+  .rc-cut-notes {
+    inline-size: 96px;
+    inset-block-start: -30px;
+  }
+  .rc-cut-head {
+    inset-block-end: -40px;
+  }
+  .rc-cut-facts,
+  .rc-cut-block {
+    inset-inline-end: -8px;
+  }
+  .rc-tape {
+    inline-size: 60px;
+    block-size: 20px;
+  }
+  .rc-tape-a,
+  .rc-tape-b {
+    inset-inline-start: -40px;
+  }
+  .rc-shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-block-size: 150px;
+  }
+  .rc-shelf .rc-fill {
+    min-block-size: 140px;
+  }
+  .rc .rc-margin {
+    justify-self: stretch;
+    font-size: 15px;
+  }
+  .rc .rc-tag-string {
+    display: none;
+  }
+  /* a phone's column is all words unless it breathes: looser lines, wider gaps between fragments, a picture
+     between each */
+  .rc .rc-frags,
+  .rc .rc-note,
+  .rc .rc-strip dd,
+  .rc .rc-card {
+    line-height: 1.85;
+  }
+  .rc .rc-frags > p + p,
+  .rc .rc-frags > .rc-frag-pic + p {
+    margin-block-start: 22px;
+  }
+  .rc-frag-pic {
+    inline-size: 108px;
+  }
+  .rc .rc-note,
+  .rc .rc-block .rc-frags,
+  .rc .rc-world {
+    font-size: 16px;
+  }
+  .rc .rp-lede {
+    font-size: 17px;
+  }
+  .rc .rc-h2 {
+    font-size: 27px;
+  }
+  .rc .rc-h3 {
+    font-size: 19px;
+  }
+  .rc .rp-bite-note.rc-balloon {
+    font-size: 14px;
+  }
 }
 
 /* ==========================================================================
@@ -1142,17 +1832,28 @@ html:not([data-jelly-motion='still']) .rc-flag {
   --rc-dir: calc(var(--rc-sdir) * -1);
 }
 
+/* Scroll-driven parts are written in longhands only: Lightning CSS folds a shorthand plus animation-timeline into one
+   shorthand the browser drops, and nothing would move in the build (lib/__tests__/scroll-timeline-minify.test.ts). */
 @supports (animation-timeline: scroll()) {
   html:not([data-jelly-motion='still']) .rc-bug {
-    animation: rc-scatter linear both;
+    animation-name: rc-scatter;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(root);
   }
   html:not([data-jelly-motion='still']) .rc-lump {
-    animation: rc-part linear both;
+    animation-name: rc-part;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(root);
   }
   html:not([data-jelly-motion='still']) .rc-ghost {
-    animation: rc-melt linear both;
+    animation-name: rc-melt;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: scroll(root);
     animation-range: 0 120vh;
   }
@@ -1160,14 +1861,20 @@ html:not([data-jelly-motion='still']) .rc-flag {
 @supports (animation-timeline: view()) {
   /* the road marches only while the map scrolls past, so it costs nothing at rest */
   html:not([data-jelly-motion='still']) .rc-road {
-    animation: rc-march linear both;
+    animation-name: rc-march;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: view();
     animation-range: cover 0% cover 100%;
   }
   html:not([data-jelly-motion='still']) .rc-strip {
-    animation:
-      rc-slide linear both,
-      rc-sway 4s ease-in-out infinite alternate;
+    animation-name: rc-slide, rc-sway;
+    animation-duration: auto, 4s;
+    animation-timing-function: linear, ease-in-out;
+    animation-fill-mode: both, none;
+    animation-iteration-count: 1, infinite;
+    animation-direction: normal, alternate;
     animation-timeline: view(), auto;
     animation-range: entry 0% entry 90%, normal;
   }
@@ -1175,7 +1882,10 @@ html:not([data-jelly-motion='still']) .rc-flag {
     animation-duration: auto, 3.3s;
   }
   html:not([data-jelly-motion='still']) :is(.rc-note, .rc-museum, .rc-block) {
-    animation: rc-fly linear both;
+    animation-name: rc-fly;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
     animation-timeline: view();
     animation-range: entry 0% entry 70%;
   }

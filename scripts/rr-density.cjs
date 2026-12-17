@@ -154,6 +154,11 @@ if (!url) {
         range.selectNodeContents(t);
         for (const r of range.getClientRects()) {
           if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
+          // only words a reader can see: skip a line box whose middle is covered by something else (a pinned stage)
+          const cx = Math.min(W - 1, Math.max(0, r.left + r.width / 2));
+          const cy = Math.min(H - 1, Math.max(0, r.top + r.height / 2));
+          const hit = document.elementFromPoint(cx, cy);
+          if (hit && !p.contains(hit) && !hit.contains(p)) continue;
           for (let y = Math.max(0, Math.floor(r.top / G)); y < Math.min(H, r.bottom) / G; y++)
             for (let x = Math.max(0, Math.floor(r.left / G)); x < Math.min(W, r.right) / G; x++) grid[y * gc + x] = 1;
         }

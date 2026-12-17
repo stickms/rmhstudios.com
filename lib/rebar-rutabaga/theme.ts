@@ -141,10 +141,89 @@ export const COURSE_THEME: Readonly<Record<CourseId, CourseTheme>> = {
   },
 };
 
+/**
+ * The second pass (owner, 2026-12-17: "even more colors"): five more colours a course, each clashing with its stage,
+ * its ground and its matter colours, for stamps, tags, balloons, ransom letters, shapes and confetti. Each carries its
+ * own ink, picked by contrast (`clashInk`), so any word set on one measures 4.5:1 or better.
+ */
+export const COURSE_CLASH: Readonly<Record<CourseId, readonly [string, string, string, string, string]>> = {
+  'birch-caviar': ['#ff6b00', '#00b3ff', '#ffd400', '#9b00ff', '#00c46a'],
+  'rye-espuma': ['#ff5f00', '#00d1ff', '#c4ff00', '#ff2a55', '#7a4dff'],
+  'oyster-reverse': ['#ff8a00', '#e100ff', '#00ffd0', '#ffd000', '#ff2f6d'],
+  'rutabaga-400': ['#ff8a00', '#2f5bff', '#ffe600', '#ff3b6b', '#00ffd5'],
+  'cod-nitro': ['#ff2bd6', '#b6ff00', '#7d3cff', '#ff5050', '#00e1ff'],
+  'marrow-pearls': ['#ff00a8', '#00e6ff', '#ffe100', '#3d5cff', '#7bff6b'],
+  'reindeer-smoke': ['#ff00c8', '#ffd000', '#00ff85', '#ff4500', '#3a7bff'],
+  'cloudberry-frozen': ['#ff0066', '#b4ff00', '#2be4ff', '#8a2bff', '#ffe500'],
+  gravel: ['#00e5ff', '#ff7a00', '#c8ff2e', '#ff2d6f', '#a64dff'],
+};
+
+const DARK_INK = '#0b0b12';
+const LIGHT_INK = '#fffdf5';
+const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+/** Relative luminance of a #rrggbb colour (WCAG). */
+export function luminance(hex: string): number {
+  const n = Number.parseInt(hex.slice(1), 16);
+  return 0.2126 * lin(((n >> 16) & 255) / 255) + 0.7152 * lin(((n >> 8) & 255) / 255) + 0.0722 * lin((n & 255) / 255);
+}
+/** WCAG contrast of two #rrggbb colours. */
+export function contrast(a: string, b: string): number {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x! + 0.05) / (y! + 0.05);
+}
+/** The ink for words on a clash colour: whichever of a near-black and a near-white reads better. */
+export const clashInk = (bg: string) => (contrast(bg, DARK_INK) >= contrast(bg, LIGHT_INK) ? DARK_INK : LIGHT_INK);
+
+/** The darkest and lightest grey of a paper or fabric scan as it is built (the `duotone` in its recipe). */
+export const PAPER_LO = 0x8a;
+/**
+ * How a paper scan lies on a field: the blend and opacity that give the most visible grain while the words, measured
+ * against both the darkest and the lightest grain, still read at 4.5:1 or better. Multiply darkens the field, screen
+ * lightens it, normal lays the grey over it; each is tried at opacities 0.05 to 0.4 (more would wash the colour out).
+ */
+export function paperOn(field: string, ink: string): { blend: 'multiply' | 'screen' | 'normal'; alpha: number; grain: number } {
+  const lo = PAPER_LO / 255;
+  const ch = (hex: string) => [16, 8, 0].map((s) => ((Number.parseInt(hex.slice(1), 16) >> s) & 255) / 255);
+  const f = ch(field);
+  const toHex = (c: number[]) => `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, '0')).join('')}`;
+  const mix = (blend: string, a: number, p: number) =>
+    f.map((c) => {
+      const b = blend === 'multiply' ? c * p : blend === 'screen' ? 1 - (1 - c) * (1 - p) : p;
+      return c * (1 - a) + b * a;
+    });
+  let best: { blend: 'multiply' | 'screen' | 'normal'; alpha: number; grain: number } = { blend: 'normal', alpha: 0, grain: 0 };
+  for (const blend of ['multiply', 'screen', 'normal'] as const) {
+    for (let k = 1; k <= 8; k++) {
+      const a = k / 20;
+      const dark = mix(blend, a, lo);
+      const light = mix(blend, a, 1);
+      if (contrast(toHex(dark), ink) < 4.6 || contrast(toHex(light), ink) < 4.6) break;
+      const grain = Math.max(...dark.map((v, i) => Math.abs(v - light[i]!))) * 255;
+      if (grain > best.grain + 0.5) best = { blend, alpha: a, grain: Math.round(grain) };
+    }
+  }
+  return best;
+}
+
 /** The CSS custom properties a course page puts on its root; `rr-course.css` reads nothing else for colour. */
 export function courseThemeVars(id: CourseId): Record<string, string> {
   const t = COURSE_THEME[id];
+  const x = COURSE_CLASH[id];
+  const p1 = paperOn(t.field, t.fieldInk);
+  const p2 = paperOn(t.field2, t.field2Ink);
   return {
+    '--c-paper-blend': p1.blend,
+    '--c-paper-a': String(p1.alpha),
+    '--c-paper2-blend': p2.blend,
+    '--c-paper2-a': String(p2.alpha),
+    ...Object.fromEntries(
+      x.flatMap((c, i) => [
+        [`--c-x${i + 1}`, c],
+        [`--c-x${i + 1}-ink`, clashInk(c)],
+        // paper on a clash colour lightens it under dark ink and darkens it under light ink, never the other way
+        [`--c-x${i + 1}-blend`, clashInk(c) === DARK_INK ? 'screen' : 'multiply'],
+      ]),
+    ),
     '--c-bg': t.bg,
     '--c-ink': t.ink,
     '--c-accent': t.accent,

@@ -293,5 +293,536 @@
         ]
       }
     ]
+  },
+  {
+    "id": "gravel-bg1",
+    "source": "public/rebar-rutabaga/collage/course/gravel/bg1.jpg",
+    "width": 1280,
+    "seed": 9,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.03,
+        "y": 0.08,
+        "w": 0.94,
+        "h": 0.84
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1b1b21",
+        "mid": "#00e5ff",
+        "highlight": "#ffd400"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/bg1",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-bg2",
+    "source": "public/rebar-rutabaga/collage/course/gravel/bg2.jpg",
+    "width": 1280,
+    "seed": 10,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1b1b21",
+        "highlight": "#ff7a00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/bg2",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-bg3",
+    "source": "public/rebar-rutabaga/collage/course/gravel/bg3.jpg",
+    "width": 1280,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.26,
+        "y": 0.28,
+        "w": 0.46,
+        "h": 0.4
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1b1b21",
+        "mid": "#c8ff2e",
+        "highlight": "#ffd400"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/bg3",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-paper1",
+    "source": "public/rebar-rutabaga/collage/course/gravel/paper1.jpg",
+    "width": 1280,
+    "seed": 12,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.08,
+        "y": 0.55,
+        "w": 0.84,
+        "h": 0.38
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 0,
+        "white": 160,
+        "gamma": 1.6
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/paper1",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-paper2",
+    "source": "public/rebar-rutabaga/collage/course/gravel/paper2.jpg",
+    "width": 1280,
+    "seed": 13,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.42,
+        "y": 0.05,
+        "w": 0.16,
+        "h": 0.9
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 70,
+        "white": 215,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/paper2",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-chocpot",
+    "source": "public/rebar-rutabaga/collage/course/gravel/chocpot.jpg",
+    "width": 1280,
+    "seed": 14,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#00e5ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/chocpot",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-chocjar",
+    "source": "public/rebar-rutabaga/collage/course/gravel/chocjar.jpg",
+    "width": 1280,
+    "seed": 15,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#1b1b21"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/chocjar",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-cacaoservice",
+    "source": "public/rebar-rutabaga/collage/course/gravel/cacaoservice.jpg",
+    "width": 1280,
+    "seed": 16,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1b1b21",
+        "highlight": "#a64dff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/cacaoservice",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-teacups",
+    "source": "public/rebar-rutabaga/collage/course/gravel/teacups.jpg",
+    "width": 1280,
+    "seed": 17,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#ffd400"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/teacups",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-pebble",
+    "source": "public/rebar-rutabaga/collage/course/gravel/pebble.jpg",
+    "width": 1280,
+    "seed": 18,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/pebble",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-pebble2",
+    "source": "public/rebar-rutabaga/collage/course/gravel/pebble2.jpg",
+    "width": 1280,
+    "seed": 19,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.1,
+        "y": 0.1,
+        "w": 0.8,
+        "h": 0.7
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1b1b21",
+        "highlight": "#00e5ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/pebble2",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-bottle",
+    "source": "public/rebar-rutabaga/collage/course/gravel/bottle.jpg",
+    "width": 1280,
+    "seed": 20,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#00e5ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/bottle",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-fossilpot",
+    "source": "public/rebar-rutabaga/collage/course/gravel/fossilpot.jpg",
+    "width": 1280,
+    "seed": 21,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#1b1b21"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/fossilpot",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-grinder",
+    "source": "public/rebar-rutabaga/collage/course/gravel/grinder.jpg",
+    "width": 1280,
+    "seed": 22,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#1b1b21",
+        "highlight": "#a64dff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/grinder",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gravel-monuments",
+    "source": "public/rebar-rutabaga/collage/course/gravel/monuments.jpg",
+    "width": 1280,
+    "seed": 23,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0,
+        "w": 1,
+        "h": 0.72
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "tritone",
+        "shadow": "#1b1b21",
+        "mid": "#ff2d6f",
+        "highlight": "#ffd400"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/gravel/monuments",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
   }
 ]

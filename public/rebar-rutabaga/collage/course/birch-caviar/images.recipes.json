@@ -260,5 +260,499 @@
         ]
       }
     ]
+  },
+  {
+    "id": "birch-caviar-bg1",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/bg1.jpg",
+    "width": 1280,
+    "seed": 8,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.2,
+        "y": 0.18,
+        "w": 0.6,
+        "h": 0.5
+      },
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0f1a6b",
+        "mid": "#ff6b00",
+        "highlight": "#f4ffd0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/bg1",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-bg2",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/bg2.jpg",
+    "width": 1280,
+    "seed": 9,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0f1a6b",
+        "highlight": "#00b3ff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/bg2",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-bg3",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/bg3.jpg",
+    "width": 1280,
+    "seed": 10,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 1280
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0f1a6b",
+        "mid": "#ffd400",
+        "highlight": "#f4ffd0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/bg3",
+        "widths": [
+          640,
+          1280
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-paper1",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/paper1.jpg",
+    "width": 1280,
+    "seed": 11,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.25,
+        "y": 0.25,
+        "w": 0.5,
+        "h": 0.5
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 70,
+        "white": 215,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/paper1",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-paper2",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/paper2.jpg",
+    "width": 1280,
+    "seed": 12,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0.28,
+        "y": 0.18,
+        "w": 0.42,
+        "h": 0.55
+      },
+      {
+        "op": "resize",
+        "width": 800
+      },
+      {
+        "op": "grayscale"
+      },
+      {
+        "op": "levels",
+        "black": 70,
+        "white": 215,
+        "gamma": 1
+      },
+      {
+        "op": "duotone",
+        "shadow": "#8a8a8a",
+        "highlight": "#ffffff"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/paper2",
+        "widths": [
+          800
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-netsukeseal",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/netsukeseal.jpg",
+    "width": 1280,
+    "seed": 13,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ff6b00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/netsukeseal",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-bluebottle",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/bluebottle.jpg",
+    "width": 1280,
+    "seed": 14,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff",
+        "shadow": {
+          "dx": 8,
+          "dy": 12,
+          "blur": 10,
+          "opacity": 0.45,
+          "color": "#0f1a6b"
+        }
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/bluebottle",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-snuffbook",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/snuffbook.jpg",
+    "width": 1280,
+    "seed": 15,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0f1a6b",
+        "highlight": "#00c46a"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/snuffbook",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-skating",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/skating.jpg",
+    "width": 1280,
+    "seed": 16,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "duotone",
+        "shadow": "#0f1a6b",
+        "highlight": "#ff6b00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/skating",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-watch",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/watch.jpg",
+    "width": 1280,
+    "seed": 17,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 4,
+        "keylineColor": "#f4ffd0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/watch",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-kingfisher",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/kingfisher.jpg",
+    "width": 1280,
+    "seed": 18,
+    "steps": [
+      {
+        "op": "crop",
+        "x": 0,
+        "y": 0.15,
+        "w": 1,
+        "h": 0.6
+      },
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "tritone",
+        "shadow": "#0f1a6b",
+        "mid": "#9b00ff",
+        "highlight": "#f4ffd0"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/kingfisher",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-bishop",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/bishop.jpg",
+    "width": 1280,
+    "seed": 19,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 0,
+        "keylineColor": "#ffffff"
+      },
+      {
+        "op": "posterize",
+        "levels": 6
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/bishop",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-fishhead",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/fishhead.jpg",
+    "width": 1280,
+    "seed": 20,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 360
+      },
+      {
+        "op": "cutout",
+        "tolerance": 30,
+        "drift": 0.2,
+        "cleanup": 2,
+        "keepLargest": true,
+        "holes": false,
+        "choke": 1,
+        "feather": 1,
+        "keyline": 5,
+        "keylineColor": "#ff6b00"
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/fishhead",
+        "widths": [
+          360
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-plovers",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/plovers.jpg",
+    "width": 1280,
+    "seed": 21,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "halftone",
+        "cells": 70,
+        "ink": "#0f1a6b",
+        "paper": "#9b00ff",
+        "angle": 30
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/plovers",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
+  },
+  {
+    "id": "birch-caviar-akabane",
+    "source": "public/rebar-rutabaga/collage/course/birch-caviar/akabane.jpg",
+    "width": 1280,
+    "seed": 22,
+    "steps": [
+      {
+        "op": "resize",
+        "width": 640
+      },
+      {
+        "op": "posterize",
+        "levels": 5
+      }
+    ],
+    "outputs": [
+      {
+        "path": "public/rebar-rutabaga/collage/course/birch-caviar/akabane",
+        "widths": [
+          320,
+          640
+        ]
+      }
+    ]
   }
 ]
