@@ -16,6 +16,11 @@
    hair on ink 12.4:1, ink2 on paper 7.0:1 (Day); chalk on the room 16.9:1,
    ink2 on the room 8.3:1, ink2 on slate 7.6:1 (Night).
 
+   The room itself (the canvas) is the same in every theme: its sheets are
+   light paper under dark ink in Day and Night alike (owner, 2026-12-17), from
+   the --silo-sheet-* group pinned on the canvas below. Ink on paper 17.8:1,
+   ink2 on paper 7.0:1.
+
    Nothing here animates but the canvas arriving (one opacity fade, removed
    under Still by the foundation sheet) and the focus bar.
    Logical properties throughout, so Arabic mirrors.
@@ -46,6 +51,8 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
   display: block; opacity: 0; pointer-events: none;
   transition: opacity var(--rr-t-3) var(--rr-ease);
 }
+/* The room's sheets: Day's offprint values, set here and not taken from --rr-*, so Night does not reach them. */
+.rr .silo-canvas { --silo-sheet-paper: #fbfbf8; --silo-sheet-ink: #141414; --silo-sheet-ink2: #565652; --silo-sheet-rule: #82827d; }
 .rr .silo[data-mode='scene'] .silo-canvas { opacity: 1; pointer-events: auto; touch-action: pinch-zoom; }
 
 /* ════ THE DOCUMENT ════ */

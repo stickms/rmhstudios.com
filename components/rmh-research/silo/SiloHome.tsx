@@ -82,15 +82,19 @@ function isPhone(): boolean {
   return window.matchMedia('(pointer: coarse)').matches && Math.min(window.innerWidth, window.innerHeight) < 600;
 }
 
-/** The sheets' colours and face, from the microsite's own tokens on `.rr` (Day and Night differ). */
+/**
+ * The colours and face of the sheets in the room, read from the canvas. They are light paper under dark ink in Day
+ * and Night alike (owner, 2026-12-17): silo.css pins the `--silo-sheet-*` group on the canvas, out of the themes'
+ * reach. The document's own sheets still follow the theme.
+ */
 function readPalette(el: Element): SiloPalette {
   const cs = getComputedStyle(el);
   const v = (name: string) => cs.getPropertyValue(name).trim();
   return {
-    paper: v('--rr-ground') || cs.backgroundColor,
-    ink: v('--rr-ink') || cs.color,
-    muted: v('--rr-ink2') || cs.color,
-    rule: v('--rr-rule') || cs.color,
+    paper: v('--silo-sheet-paper') || '#fbfbf8',
+    ink: v('--silo-sheet-ink') || '#141414',
+    muted: v('--silo-sheet-ink2') || '#565652',
+    rule: v('--silo-sheet-rule') || '#82827d',
     font: v('--rr-text') || cs.fontFamily,
   };
 }
@@ -298,6 +302,8 @@ export default function SiloHome() {
     rValue: (r) => t('rr-silo-r-value', { defaultValue: 'r = {{r}}', r: fig(r) }),
     allResults: (q) => t('rr-silo-all-results', { defaultValue: 'All results for {{q}}', q }),
   };
+  // The name: the document's h1, and the paint on the room's wall.
+  const siteName = t('lk-crumb-home', { defaultValue: 'RMH Research' });
   // One request for papers is sent. A researcher is found by ORCID or OpenAlex id, which the index resolves.
   const searchLabel = t('rr-silo-search-label', { defaultValue: 'Search papers' });
   const failedWork = t('rr-wk-source-down', { defaultValue: 'The indexes did not answer. Try again in a minute.' });
@@ -465,7 +471,7 @@ export default function SiloHome() {
   };
 
   // The scene and the key handler are set up once and call whatever these are now.
-  const live = { find, go, read, act, toLevel, openSearch, cancelSearch, sections, below, search, mode, open, active, level };
+  const live = { find, go, read, act, toLevel, openSearch, cancelSearch, sections, below, search, mode, open, active, level, siteName };
   const liveRef = useRef(live);
   liveRef.current = live;
 
@@ -483,8 +489,7 @@ export default function SiloHome() {
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
-    const skin = root?.closest('.rr');
-    if (!root || !canvas || !skin) return;
+    if (!root || !canvas) return;
     // The weakest devices, a browser with no WebGL and one that draws WebGL in software keep the document. The site
     // remembers a software renderer for later visits (lib/low-end.ts); asking here gives the first visit the same page.
     if (isLowEndCapability() || detectSoftRender()) return;
@@ -516,12 +521,12 @@ export default function SiloHome() {
         const mod: { createSiloScene: CreateSiloScene } = await import('./silo-scene');
         if (cancelled) return;
         const now = liveRef.current;
-        let palette = readPalette(skin);
         let still = motionStill();
         const options: SiloOptions = {
+          name: now.siteName,
           sections: now.sections,
           below: now.below.map((e) => e.record),
-          palette,
+          palette: readPalette(canvas),
           search: now.search,
           still,
           dir: readDir(),
@@ -571,15 +576,12 @@ export default function SiloHome() {
         });
         io.observe(canvas);
         document.addEventListener('visibilitychange', seen);
-        // Theme, the Still setting and the reading direction all arrive as attribute changes on <html>, among many
-        // that are none of them. Three cheap reads tell them apart; styles are computed only for a change of theme.
-        const html = document.documentElement;
-        let cls = html.className;
+        // The Still setting and the reading direction arrive as attribute changes on <html>, among many that are
+        // neither. Two cheap reads tell them apart. The theme is not watched: the room's sheets are the same in all.
         let dir = readDir();
         mo = new MutationObserver(() => {
           const nextStill = motionStill();
           const nextDir = readDir();
-          const nextCls = html.className;
           if (nextStill !== still) {
             still = nextStill;
             scene?.setStill(still);
@@ -587,13 +589,6 @@ export default function SiloHome() {
           if (nextDir !== dir) {
             dir = nextDir;
             scene?.setDir(dir);
-          }
-          if (nextCls === cls) return;
-          cls = nextCls;
-          const next = readPalette(skin);
-          if (JSON.stringify(next) !== JSON.stringify(palette)) {
-            palette = next;
-            scene?.setPalette(palette);
           }
         });
         mo.observe(document.documentElement, { attributes: true });
@@ -654,6 +649,9 @@ export default function SiloHome() {
   useEffect(() => {
     if (mode === 'scene') sceneRef.current?.setLabels(JSON.parse(labelKey) as { name: string; line: string }[]);
   }, [mode, labelKey]);
+  useEffect(() => {
+    if (mode === 'scene') sceneRef.current?.setName(siteName);
+  }, [mode, siteName]);
   useEffect(() => {
     if (mode !== 'scene' || !bodyKey) return;
     const [id, blocks, acts] = JSON.parse(bodyKey) as [string, SiloBlock[] | null, SiloAction[]];
@@ -768,7 +766,7 @@ export default function SiloHome() {
         }}
       />
       <div className="silo-page">
-        <h1 className="silo-name">RMH Research</h1>
+        <h1 className="silo-name">{siteName}</h1>
 
         <nav className="silo-secs" aria-label={t('rr-sections', { defaultValue: 'Sections' })}>
           <ul>

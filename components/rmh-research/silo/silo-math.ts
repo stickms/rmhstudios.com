@@ -58,6 +58,24 @@ export const BELOW_Y = RING_Y - ROW_H;
 export const FLOOR_Y = -3;
 export const FLOOR_CLEAR = 0.5;
 
+/**
+ * The site's name, painted on the concrete. Its line runs in the gap between the ring and the row above it, over
+ * the blank sheet, which is straight ahead on arrival. That gap is the one strip of wall in the arrival view that
+ * no sheet ever rests on: the rows are `ROW_H` apart and a sheet is `SHEET_H` tall, and every level lowers the
+ * sheets by a whole number of rows, so the same strip is bare at every level and under every column. The wall does
+ * not turn when the sheets drift, so the name stays in the middle of the view until the reader turns the room. It
+ * is painted `NAME_COPIES` times round the wall, so a turn of the room finds it again.
+ */
+export const NAME_Y = RING_Y + ROW_H / 2;
+/** The painted patch is as tall as the gap; the letters keep clear of its edges (`NAME_FILL`). */
+export const NAME_H = ROW_H - SHEET_H;
+export const NAME_W = 2.3;
+export const NAME_FILL = 0.62;
+export const NAME_COPIES = 3;
+/** The patch's drawing, in pixels (half of each on a weak device). */
+export const NAME_PX_W = 1024;
+export const NAME_PX_H = 178;
+
 /** How far the pointer and the idle sway may move the view, in radians of tilt. The clamp's margin has to cover it. */
 export const SWAY_PITCH = 0.05 * 0.5 + 0.004;
 

@@ -8,6 +8,11 @@ import {
   FLOOR_CLEAR,
   FLOOR_Y,
   LEVELS,
+  NAME_COPIES,
+  NAME_FILL,
+  NAME_H,
+  NAME_W,
+  NAME_Y,
   PITCH,
   RADIUS,
   RING_Y,
@@ -123,6 +128,40 @@ describe('where the sheets hang', () => {
       expect(arrivalDrop(s).y).toBeGreaterThan(s.y + 40);
       expect(arrivalDrop(s).delay).toBeGreaterThanOrEqual(1);
     }
+  });
+});
+
+describe('the name on the wall', () => {
+  it('is painted where no sheet rests, at the ring and at every level', () => {
+    // the letters' share of the patch, and the most a leaning sheet's corner rides up or down (0.03 rad)
+    const top = NAME_Y + (NAME_H * NAME_FILL) / 2;
+    const foot = NAME_Y - (NAME_H * NAME_FILL) / 2;
+    const lean = (SHEET_W / 2) * 0.03;
+    for (const level of LEVELS) {
+      for (const s of allSlots()) {
+        const y = s.y - (level - EYE);
+        const clear = y - SHEET_H / 2 - lean > top || y + SHEET_H / 2 + lean < foot;
+        expect(clear, `level ${level}, column ${s.col}, row ${s.row}`).toBe(true);
+      }
+    }
+  });
+
+  it('is in the frame on arrival, on a wide window and a tall one', () => {
+    for (const aspect of [1280 / 800, 390 / 844]) {
+      const half = ((fovFor(aspect) / 2) * Math.PI) / 180;
+      const far = BACK + RADIUS;
+      expect(NAME_Y + NAME_H / 2).toBeLessThan(EYE + far * Math.tan(PITCH + half));
+      expect(NAME_Y - NAME_H / 2).toBeGreaterThan(EYE + far * Math.tan(PITCH - half));
+      // its ends, round the wall from straight ahead, inside the frame's sides
+      const a = NAME_W / 2 / RADIUS;
+      const side = Math.atan2(RADIUS * Math.sin(a), BACK + RADIUS * Math.cos(a));
+      expect(Math.tan(side)).toBeLessThan(Math.tan(half) * aspect);
+    }
+  });
+
+  it('stands over a ring sheet each time it is painted', () => {
+    const ringCols = Array.from({ length: SECTIONS }, (_, k) => ringSlot(k).col);
+    for (let k = 0; k < NAME_COPIES; k++) expect(ringCols).toContain((k * COLS) / NAME_COPIES);
   });
 });
 

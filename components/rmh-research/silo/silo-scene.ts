@@ -5,6 +5,10 @@
  * SiloHome.tsx, and the two meet at silo-types.ts. Everything here is drawn by the studio's own code (silo-draw.ts):
  * no model, no picture file, no texture pack.
  *
+ * The site's name is painted on the concrete, in the gap between the ring and the row above it (`NAME_Y` in
+ * silo-math.ts says why there). It is part of the wall: it does not turn with the sheets when they drift and does not
+ * come down with them, and no sheet ever rests over it. It is decoration; the page's `h1` is the name a reader is told.
+ *
  * How it answers the reader. A vertical wheel brings the next section's stack of sheets down to the eye: the
  * camera never rises, every sheet is lowered by the level's height instead. A horizontal wheel or a drag turns the
  * room on a spring. Dragging up or down tilts the view inside a clamp worked out from the window's shape
@@ -31,23 +35,26 @@
  * until it settles. Under Still at rest it draws nothing (measured: 0 frames). Measured 2026-12-17 from
  * `renderer.info` and from the sizes handed to the graphics card, on a development bundle (headless Chromium,
  * software GL, 1280 x 800 at pixel ratio 1, six sections of twelve records and six sheets below, so all 84 sheets
- * hung): the ring at rest is 28 draw calls and 12,522 triangles; a sheet being read is 15 calls and 12,158
+ * hung): the ring at rest is 29 draw calls and 12,546 triangles; a sheet being read is 16 calls and 12,182
  * triangles; the most in one frame was 155 calls and 23,762 triangles, looking straight up the stacks (two calls a
- * sheet, the sheet and its shadow). Up to 12 geometries and 93 textures.
+ * sheet, the sheet and its shadow). Up to 14 geometries and 94 textures. The painted name is one of those calls and
+ * 24 of those triangles while it is in the frame (it is painted three times round the wall, and a 1280 x 800 window
+ * never holds two).
  *
- * Texture memory, as allocated with mipmaps. The room is 14 MB (two 1024 concrete tiles, the weathering, glow, haze
- * and shadow). A sheet's drawing follows its place: 2.2 MB for the blank sheet, 1.2 MB for a sheet in the three rows
+ * Texture memory, as allocated with mipmaps. The room is 15 MB (two 1024 concrete tiles, the weathering, glow, haze
+ * and shadow, and 0.9 MB for the painted name, one 1024 x 178 drawing shared by its three places; its relief is the
+ * wall's own, not a second copy). A sheet's drawing follows its place: 2.2 MB for the blank sheet, 1.2 MB for a sheet in the three rows
  * from the eye up or below the eye, 0.3 MB for one farther up the shaft, and nothing for one that hangs under the
- * floor or whose slot has no record. With all 84 hung that is 63 MB at the ring, 68 MB at the first level, which is
- * the most, and 43 MB at the last. It falls with the number of records the page sends. The reading strip is as long
+ * floor or whose slot has no record. With all 84 hung that is 64 MB at the ring, 69 MB at the first level, which is
+ * the most, and 44 MB at the last. It falls with the number of records the page sends. The reading strip is as long
  * as what is written on it: 15 MB for a paper with a short summary, 25 MB at its longest, given back when the sheet
  * returns to the wall. On a weak device (`lite`) every drawing is half the size each way and the dust is left out:
- * 25 MB at the ring, 27 MB at most, and 4 to 6 MB for the strip. In main memory the page keeps three sheet-sized
+ * 25 MB at the ring, 28 MB at most, and 4 to 6 MB for the strip (the name is 0.2 MB there). In main memory the page keeps three sheet-sized
  * canvases, one for each size; every sheet is drawn on one of them and sent to the graphics card at once, six
  * sheets a frame. One hemisphere light and one directional light, no shadow maps (each sheet's shadow is a soft box
  * drawn once and shared), no post-processing, no environment map. The pixel ratio is capped at 2 and again so the
  * drawing buffer stays near 2.5 megapixels (a 2560 x 1440 window draws 2108 x 1185); under `lite` it is 1. Building
- * the scene took 0.6 to 0.7 s on that machine (0.26 s under `lite`), most of it the concrete tile, once.
+ * the scene took 0.7 to 0.8 s on that machine (0.26 s under `lite`), most of it the concrete tile, once.
  * Frame time was not measured on a real graphics card: the software renderer used here manages about 3 frames a
  * second at this size and says nothing about one.
  */
@@ -106,6 +113,12 @@ import {
   EYE,
   FLOOR_Y,
   HEIGHT,
+  NAME_COPIES,
+  NAME_H,
+  NAME_PX_H,
+  NAME_PX_W,
+  NAME_W,
+  NAME_Y,
   PITCH,
   RADIUS as R,
   READ_FORWARD,
@@ -149,6 +162,7 @@ import {
   drawSearchSheet,
   drawSectionSheet,
   drawSheet,
+  drawWallName,
   fontSpecs,
   glowCanvas,
   hazeCanvas,
@@ -165,6 +179,8 @@ const UP = Math.PI / 2;
 /** The room's own colours: the haze the shaft fades into, the steel of the hoops, the lights. */
 const HAZE = 0xe9edf0;
 const STEEL = 0x6a7077;
+/** How much of the light the painted name gives back. The wall's own share at the eye is about a tenth. */
+const NAME_TONE = 0xf2f0e8;
 const SLAB = 0x8e9499;
 const FLOOR = 0x1b1c1d;
 const SKY_LIGHT = 0xffffff;
@@ -183,7 +199,9 @@ const STRIP_TONE = 0.8;
  * The order things are drawn in after the concrete: the darkened edges of the frame, then the sheets, then the
  * haze, glow and dust, then the white-out. The sheets go after the darkening so their ink keeps its contrast out to
  * the corners of the frame. To be drawn there they sit in the blended pass, though nothing of them is see-through.
+ * The painted name goes first of all the blended things, so the weathering and the sheets' shadows fall across it.
  */
+const ORDER_PAINT = -1;
 const ORDER_EDGES = 20;
 const ORDER_SHEET = 22;
 const ORDER_AIR = 24;
@@ -224,6 +242,7 @@ const inert = (): SiloScene => ({
   setBody() {},
   setActions() {},
   setSearch() {},
+  setName() {},
   setPalette() {},
   setDir() {},
   setStill() {},
@@ -302,6 +321,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   let style: SheetStyle = { ...palette, rtl: options.dir === 'rtl' };
   let glow = GLOW_PALE;
   let search: SiloSearch = { ...options.search };
+  let name = options.name;
   let searching = false;
   let caret = true;
   let caretT0 = 0;
@@ -403,6 +423,82 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     stains.position.y = wallY;
     scene.add(stains);
   }
+  // The site's name, painted on the concrete long ago: a skin of pale paint a few millimetres inside the wall, lit
+  // by the room's own lights and carrying the wall's own relief (the same normal map, laid as the wall lays it), so
+  // the lift lines and tie holes run through the letters. Its drawing is worn by the concrete's tone under it
+  // (`paintName`). At the eye the wall stands in near darkness, so the paint is pale: dark paint would not show.
+  const nameCanvas = makeCanvas(NAME_PX_W * (lite ? 0.5 : 1), NAME_PX_H * (lite ? 0.5 : 1), true);
+  const nameTex = tex(nameCanvas.canvas);
+  const nameArc = NAME_W / R;
+  /** Where a point of the wall falls on the concrete tile: `theta` round the wall, `y` above the old floor line. */
+  const tileU = (theta: number): number => concrete.repeat.x * (0.5 - theta / TAU);
+  const tileV = (y: number): number => ((y - FLOOR_Y) / wallH) * concrete.repeat.y;
+  {
+    const reliefOnName = relief.clone();
+    // the same picture on the graphics card as the wall's; only where it is read from differs
+    reliefOnName.channel = 1;
+    reliefOnName.repeat.set(1, 1);
+    reliefOnName.needsUpdate = true;
+    texs.push(reliefOnName);
+    const paint = mat(
+      new MeshStandardMaterial({
+        map: nameTex,
+        normalMap: reliefOnName,
+        normalScale: new Vector2(0.8, 0.8),
+        roughness: 0.93,
+        color: NAME_TONE,
+        side: BackSide,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    for (let k = 0; k < NAME_COPIES; k++) {
+      // the first is straight ahead on arrival, over the blank sheet
+      const start = Math.PI + (k * TAU) / NAME_COPIES - nameArc / 2;
+      const g = geo(new CylinderGeometry(R - 0.006, R - 0.006, NAME_H, 12, 1, true, start, nameArc));
+      const pos = g.getAttribute('position');
+      const uv = g.getAttribute('uv');
+      const onTile = new Float32Array(uv.count * 2);
+      for (let i = 0; i < uv.count; i++) {
+        const u = uv.getX(i);
+        onTile[i * 2] = tileU(start + u * nameArc);
+        onTile[i * 2 + 1] = tileV(NAME_Y + pos.getY(i));
+        // seen from inside, the angle grows to the left
+        uv.setX(i, 1 - u);
+      }
+      g.setAttribute('uv1', new BufferAttribute(onTile, 2));
+      const patch = new Mesh(g, paint);
+      patch.position.y = NAME_Y;
+      patch.renderOrder = ORDER_PAINT;
+      scene.add(patch);
+    }
+  }
+  /** The concrete's tone under each point of the first patch, read from the tile once. 214 is plain concrete. */
+  let nameGrain: Uint8Array | null = null;
+  const paintName = (): void => {
+    if (lost) return;
+    const { canvas: c, ctx } = nameCanvas;
+    if (!nameGrain) {
+      const side = maps.albedo.width;
+      const tone = maps.albedo.getContext('2d')?.getImageData(0, 0, side, side).data;
+      const frac = (v: number): number => v - Math.floor(v);
+      nameGrain = new Uint8Array(c.width * c.height).fill(184);
+      for (let y = 0; tone && y < c.height; y++) {
+        const py = Math.min(side - 1, Math.floor((1 - frac(tileV(NAME_Y + (0.5 - (y + 0.5) / c.height) * NAME_H))) * side));
+        for (let x = 0; x < c.width; x++) {
+          const px = Math.min(side - 1, Math.floor(frac(tileU(Math.PI + (0.5 - (x + 0.5) / c.width) * nameArc)) * side));
+          nameGrain[y * c.width + x] = tone[(py * side + px) * 4] ?? 184;
+        }
+      }
+    }
+    const under = nameGrain;
+    // the other patches stand whole tiles away, so the same drawing fits them
+    const grain = (u: number, v: number): number =>
+      (under[Math.min(c.height - 1, Math.floor(v * c.height)) * c.width + Math.min(c.width - 1, Math.floor(u * c.width))] ?? 184) / 214;
+    drawWallName(ctx, c.width, c.height, name, palette.font, style.rtl, grain);
+    nameTex.needsUpdate = true;
+    touch();
+  };
   {
     // steel hoops high in the shaft, one draw
     const ys: number[] = [];
@@ -740,6 +836,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     for (const s of below) paint(s);
     for (const list of stacks) for (const s of list) paint(s);
     paintStrip();
+    paintName();
   };
 
   /* ---------- the loop ---------- */
@@ -1392,7 +1489,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     const family = palette.font;
     const sample = sheets
       .map((s) => (s.record ? `${s.record.kind} ${s.record.title}` : ''))
-      .concat(labels.map((l) => `${l.name} ${l.line}`), [search.label])
+      .concat(labels.map((l) => `${l.name} ${l.line}`), [search.label, name])
       .join(' ')
       .slice(0, 600);
     for (const spec of fontSpecs(family)) {
@@ -1504,6 +1601,12 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     },
     setSearch(next) {
       if (!disposed) applySearch(next);
+    },
+    setName(next) {
+      if (disposed || next === name) return;
+      name = next;
+      paintName();
+      loadFaces();
     },
     setPalette(p) {
       if (!disposed) setPalette(p);

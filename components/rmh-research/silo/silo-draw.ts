@@ -10,7 +10,7 @@
  */
 import type { SiloAction, SiloBlock, SiloRecord, SiloSearch } from './silo-types';
 import { mulberry32 } from '@/lib/core/rng';
-import { SHEET_PX_H, SHEET_PX_W, STRIP_PX_H, STRIP_PX_W, mod } from './silo-math';
+import { NAME_FILL, SHEET_PX_H, SHEET_PX_W, STRIP_PX_H, STRIP_PX_W, mod } from './silo-math';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -34,11 +34,12 @@ export const W_LABEL = 620;
 /** The three faces to ask the browser for before the sheets are drawn again. */
 export const fontSpecs = (family: string): string[] => [W_TEXT, W_TITLE, W_LABEL].map((w) => `${w} 40px ${family}`);
 
-export function makeCanvas(w: number, h: number): { canvas: HTMLCanvasElement; ctx: Ctx } {
+/** `readBack` is for a canvas whose pixels are read again after drawing: the browser keeps it in main memory. */
+export function makeCanvas(w: number, h: number, readBack = false): { canvas: HTMLCanvasElement; ctx: Ctx } {
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(w));
   canvas.height = Math.max(1, Math.round(h));
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', readBack ? { willReadFrequently: true } : undefined);
   if (!ctx) throw new Error('silo: no 2D canvas');
   return { canvas, ctx };
 }
@@ -599,6 +600,79 @@ export function stainsCanvas(width: number, height: number): HTMLCanvasElement {
     }
   }
   return canvas;
+}
+
+/** The name's paint: a white that has gone grey. Every pixel of the patch carries it, so its edges do not fringe. */
+const NAME_PAINT: readonly [number, number, number] = [232, 230, 220];
+
+/**
+ * The site's name as old paint on the concrete: one line in the sheets' own face, as large as the patch takes,
+ * centred on it. The paint has worn. `grain(u, v)` is the concrete's
+ * own tone under a point of the patch (`u` from the left and `v` from the top, 0 to 1; about 0.86 on a plain
+ * stretch, lower in a joint, a tie hole or an air pocket). The paint is thin where the concrete is dark and gone
+ * from its joints and pits, and it is rubbed away in patches and specks besides, so the letters carry the wall's
+ * texture. The drawing is the paint's colour everywhere, and the letters are in its alpha.
+ */
+export function drawWallName(
+  g: Ctx,
+  width: number,
+  height: number,
+  text: string,
+  font: string,
+  rtl: boolean,
+  grain: (u: number, v: number) => number,
+): void {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, width, height);
+  g.direction = runDirection(text, rtl);
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  let size = Math.round(height);
+  for (;;) {
+    g.font = `${W_LABEL} ${size}px ${font}`;
+    const m = g.measureText(text);
+    const tall = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+    if (size <= 8 || (m.width <= width * 0.96 && tall <= height * NAME_FILL)) break;
+    size -= 2;
+  }
+  const m = g.measureText(text);
+  g.fillStyle = '#fff';
+  g.fillText(text, width / 2, (height + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+
+  // the wear
+  const img = g.getImageData(0, 0, width, height);
+  const d = img.data;
+  const rnd = mulberry32(1879);
+  const cell = height / 5;
+  const nx = Math.ceil(width / cell) + 2;
+  const ny = Math.ceil(height / cell) + 2;
+  const rub = new Float32Array(nx * ny);
+  for (let i = 0; i < rub.length; i++) rub[i] = rnd();
+  const sm = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+  for (let y = 0; y < height; y++) {
+    const fy = y / cell;
+    const y0 = Math.floor(fy);
+    const ty = sm(fy - y0);
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const cover = (d[i + 3] ?? 0) / 255;
+      d[i] = NAME_PAINT[0];
+      d[i + 1] = NAME_PAINT[1];
+      d[i + 2] = NAME_PAINT[2];
+      const speck = rnd();
+      if (cover === 0) continue;
+      const fx = x / cell;
+      const x0 = Math.floor(fx);
+      const tx = sm(fx - x0);
+      const p = rub[y0 * nx + x0]! + (rub[y0 * nx + x0 + 1]! - rub[y0 * nx + x0]!) * tx;
+      const q = rub[(y0 + 1) * nx + x0]! + (rub[(y0 + 1) * nx + x0 + 1]! - rub[(y0 + 1) * nx + x0]!) * tx;
+      const rubbed = 0.5 + 0.5 * sm((p + (q - p) * ty - 0.2) / 0.42);
+      const took = 0.12 + 0.88 * sm((grain((x + 0.5) / width, (y + 0.5) / height) - 0.6) / 0.22);
+      const grit = speck < 0.05 ? 0.35 : 0.82 + 0.18 * speck;
+      d[i + 3] = Math.round(255 * cover * rubbed * took * grit * 0.94);
+    }
+  }
+  g.putImageData(img, 0, 0);
 }
 
 /** A soft round glow: the light at the top of the shaft, and each mote of dust. */

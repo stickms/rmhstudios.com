@@ -48,7 +48,7 @@ export type SiloLabel = { name: string; line: string };
 export type SiloFacing = { kind: 'section'; index: number } | { kind: 'record'; id: string } | { kind: 'below'; id: string };
 
 export type SiloPalette = {
-  /** Sheet ground and ink, as CSS colours read from the microsite's own tokens. */
+  /** Sheet ground and ink, as CSS colours. The room's sheets are light paper under dark ink in every theme. */
   paper: string;
   ink: string;
   muted: string;
@@ -68,6 +68,8 @@ export type SiloSearch = {
 };
 
 export type SiloOptions = {
+  /** The site's name, painted on the concrete in the gap above the ring. Decoration: the page's `h1` is the name. */
+  name: string;
   sections: SiloSection[];
   /** Six sheets one row under the ring, seen by looking down. Each opens with `go`. */
   below: SiloRecord[];
@@ -107,6 +109,8 @@ export interface SiloScene {
   /** A record's actions on their own: the ones known before its content loads, or a label that changed. */
   setActions(recordId: string, actions: SiloAction[]): void;
   setSearch(search: SiloSearch): void;
+  /** The name on the wall, after a change of language. */
+  setName(name: string): void;
   setPalette(palette: SiloPalette): void;
   /** Redraws every sheet in the other direction. */
   setDir(dir: 'ltr' | 'rtl'): void;
