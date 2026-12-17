@@ -324,6 +324,11 @@ const ALLOW = new Set<string>([
   'components/rebar-rutabaga/CellarPage.tsx',
   'components/rebar-rutabaga/HousePage.tsx',
   'components/rebar-rutabaga/RoomsPage.tsx',
+  // Rebar & Rutabaga maximalist redesign (owner, 2026-12-17: "a majority of the page should be moving at all times"):
+  // the pages' one IDLE-WHEN-UNSEEN loop. It runs only while motion is not Still (and stops the moment Still is set,
+  // via a MutationObserver), the tab is visible and its element intersects the viewport; at most 20 Hz on a weak
+  // device; unmount cancels. Every redesigned page animates through it and calls no rAF of its own.
+  'components/rebar-rutabaga/motion/useLiveLoop.ts',
   'components/rmhfashion/site/useBeam.ts',
   'components/rmhfashion/site/CollectionsPage.tsx',
   'components/rmhfashion/site/LookbookPage.tsx',

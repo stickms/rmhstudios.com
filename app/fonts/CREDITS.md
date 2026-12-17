@@ -93,3 +93,44 @@ Fraunces and JetBrains Mono leave the microsite's sheet. They stay vendored and 
 | Family | Package | Version | Licence | Used by (loaded only there, `app/fonts/home.css`) | Subset shipped | Taken on | Note |
 | ------ | ------- | ------- | ------- | ------------------------------------------------- | -------------- | -------- | ---- |
 | Instrument Serif | `@fontsource/instrument-serif` (The Instrument Serif Project Authors) | 5.3.1, in `VERSION` | OFL-1.1 (`LICENSE` beside the files) | the one serif italic accent ("out now") in Home's display headline, linked from `app/routes/_site/index.tsx`; Arabic and other scripts keep the page's own face | the Latin italic file only (22,128 bytes), `font-display: optional` over a metric-matched local serif italic (`Instrument Serif Fallback`, measured by `scripts/gen-font-metrics.ts` against Liberation Serif Italic); not preloaded | 2026-12-14 | Already vendored for RMH Fashion; the same file. Licence read in the vendored `LICENSE` on the day. |
+
+## RMH Rebar & Rutabaga, the maximalist redesign (2026-12-17)
+
+Each page links only its own sheet of clashing display faces (`docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md`); reading text stays Alegreya. All Latin subset only, `font-display: optional`.
+
+| Family | Package | Version | Licence | Used by | Subset shipped | Taken on | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Bagel Fat One | `@fontsource/bagel-fat-one` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | the chrome: wordmark, nav and footer shouting lines (`app/fonts/rebar-rutabaga.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Bungee Spice | `@fontsource/bungee-spice` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | error and not-found page (`app/fonts/rebar-rutabaga.css`, downloads only there) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rubik Puddles | `@fontsource/rubik-puddles` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | error and not-found page | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rubik Maze | `@fontsource/rubik-maze` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | error and not-found page | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Bungee Shade | `@fontsource/bungee-shade` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | home (`app/fonts/rr-index.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rubik Wet Paint | `@fontsource/rubik-wet-paint` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | home | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Gloock | `@fontsource/gloock` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | home | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Shrikhand | `@fontsource/shrikhand` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | menu (`app/fonts/rr-menu.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Major Mono Display | `@fontsource/major-mono-display` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | menu | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Bodoni Moda | `@fontsource-variable/bodoni-moda` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | menu (opsz, upright and italic) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rampart One | `@fontsource/rampart-one` | 5.3.2 | OFL-1.1 (Google Fonts, Fontsource) | course pages (`app/fonts/rr-course.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Syne Mono | `@fontsource/syne-mono` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | course pages | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Climate Crisis | `@fontsource-variable/climate-crisis` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | course pages (the YEAR axis) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Monoton | `@fontsource/monoton` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | house (`app/fonts/rr-house.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| VT323 | `@fontsource/vt323` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | house | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Abril Fatface | `@fontsource/abril-fatface` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | house | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rye | `@fontsource/rye` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | kitchen (`app/fonts/rr-kitchen.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Bowlby One | `@fontsource/bowlby-one` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | kitchen | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Courier Prime | `@fontsource/courier-prime` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | kitchen (400, 700; vendored earlier, now also here) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Cinzel Decorative | `@fontsource/cinzel-decorative` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | rooms (`app/fonts/rr-rooms.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Syncopate | `@fontsource/syncopate` | 5.3.1 | Apache-2.0 (Google Fonts, Fontsource) | rooms | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Codystar | `@fontsource/codystar` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | rooms | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Pirata One | `@fontsource/pirata-one` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | cellar (`app/fonts/rr-cellar.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rubik Glitch | `@fontsource/rubik-glitch` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | cellar | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Nabla | `@fontsource/nabla` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | cellar (a COLRv1 colour face; browsers without colour fonts draw it flat) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rubik Mono One | `@fontsource/rubik-mono-one` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | visit (`app/fonts/rr-visit.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Lobster | `@fontsource/lobster` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | visit | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Limelight | `@fontsource/limelight` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | visit | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Ewert | `@fontsource/ewert` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | reservations (`app/fonts/rr-reservations.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Sancreek | `@fontsource/sancreek` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | reservations | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Smokum | `@fontsource/smokum` | 5.3.1 | Apache-2.0 (Google Fonts, Fontsource) | reservations | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Pinyon Script | `@fontsource/pinyon-script` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | private dining (`app/fonts/rr-private.css`) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| UnifrakturCook | `@fontsource/unifrakturcook` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | private dining (700) | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |
+| Rubik Beastly | `@fontsource/rubik-beastly` | 5.3.1 | OFL-1.1 (Google Fonts, Fontsource) | private dining | Latin | 2026-12-17 | Licence read in the package (`LICENSE` beside the files). |

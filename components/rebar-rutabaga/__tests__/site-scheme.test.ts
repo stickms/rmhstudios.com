@@ -42,21 +42,27 @@ describe('the Rebar & Rutabaga site scheme tokens', () => {
     expect(ratio(token('ink'), '#0e0c12')).toBeGreaterThanOrEqual(15);
     expect(ratio(token('muted'), '#0e0c12')).toBeGreaterThanOrEqual(7);
   });
-  it('keep the candle out of UI: no page sheet paints text, a border or a button fill with it', () => {
-    for (const f of ['index', 'menu', 'kitchen', 'cellar', 'course', 'house', 'rooms', 'private', 'reservations', 'visit']) {
-      const sheet = readFileSync(`components/rebar-rutabaga/pages/rr-${f}.css`, 'utf8');
-      for (const m of sheet.matchAll(/([a-z-]+):[^;{}]*var\(--rr-candle\)/g)) {
-        expect(['background', 'fill', 'stroke'], `${f}: ${m[0]}`).toContain(m[1]);
+  // The maximalist redesign (owner, 2026-12-17; docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md)
+  // retired the one-room scheme's two page rules: "keep the candle out of UI" and "no page ground, no per-page face".
+  // Every page now has its own clashing palette and its own display faces. What replaces the face rule: each page's
+  // faces are vendored, open-licensed (OFL, or Apache 2.0 for Syncopate and Smokum) and linked only by that page's route, so one page never downloads another's.
+  it('gives each page its own vendored, open-licensed display faces, linked only by its route', () => {
+    const pages: Record<string, string> = {
+      index: 'index.tsx', menu: 'menu/index.tsx', course: 'menu/$course.tsx', house: 'house.tsx', kitchen: 'kitchen.tsx',
+      rooms: 'rooms.tsx', cellar: 'cellar.tsx', visit: 'visit.tsx', reservations: 'reservations.tsx', private: 'private-dining.tsx',
+    };
+    for (const [key] of Object.entries(pages)) {
+      const sheet = readFileSync(`app/fonts/rr-${key}.css`, 'utf8');
+      for (const m of sheet.matchAll(/url\('vendor\/(@fontsource[^/]*\/[^/]+)\//g)) {
+        expect(readFileSync(`app/fonts/vendor/${m[1]}/LICENSE`, 'utf8'), `${key}: ${m[1]}`).toMatch(/SIL OPEN FONT LICENSE|Apache License/i);
       }
     }
-  });
-  it('keeps every page on the scheme: no page ground, no per-page face, no page-wide light ground', () => {
-    const retired = /Gabarito|Josefin|Baskervville|Bitter|Barlow|Kode Mono|Bricolage|Anonymous Pro|Gilda|Noto Serif Display/;
-    for (const f of ['house', 'rooms', 'private', 'reservations', 'visit']) {
-      const sheet = readFileSync(`components/rebar-rutabaga/pages/rr-${f}.css`, 'utf8');
-      // the rooms sheet is the one exception: Prussian inside the drawing's frame only
-      if (f !== 'rooms') expect(sheet, `${f}: its own ground`).not.toMatch(/--p-bg:\s*#/);
-      expect(sheet, `${f}: a retired face`).not.toMatch(retired);
+    for (const [key, route] of Object.entries(pages)) {
+      for (const [other, otherRoute] of Object.entries(pages)) {
+        if (other === key) continue;
+        expect(readFileSync(`app/routes/rebar-rutabaga/${otherRoute}`, 'utf8'), `${otherRoute} links rr-${key}.css`).not.toContain(`rr-${key}.css?url`);
+      }
+      void route;
     }
   });
 });

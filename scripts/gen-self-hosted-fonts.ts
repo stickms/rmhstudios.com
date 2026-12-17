@@ -368,6 +368,13 @@ const GROUPS: Group[] = [
       { pkg: '@fontsource-variable/alegreya', css: ['wght.css', 'wght-italic.css'], family: 'Alegreya' },
       { pkg: '@fontsource-variable/besley', css: ['wght.css', 'wght-italic.css'], family: 'Besley', latinOnly: true },
       { pkg: '@fontsource/unifrakturmaguntia', css: ['400.css'], family: 'UnifrakturMaguntia' },
+      // The maximalist redesign (docs/superpowers/specs/2026-12-17-rebar-rutabaga-maximalist-design.md): Bagel Fat One
+      // is the chrome's shouting face; the three after it set only the error and not-found page, which renders inside
+      // the shell, so their rules live here and their files download only when that page is shown.
+      { pkg: '@fontsource/bagel-fat-one', css: ['400.css'], family: 'Bagel Fat One', latinOnly: true },
+      { pkg: '@fontsource/bungee-spice', css: ['400.css'], family: 'Bungee Spice', latinOnly: true },
+      { pkg: '@fontsource/rubik-puddles', css: ['400.css'], family: 'Rubik Puddles', latinOnly: true },
+      { pkg: '@fontsource/rubik-maze', css: ['400.css'], family: 'Rubik Maze', latinOnly: true },
     ],
   },
   // RMH Research's remaining per-page faces (chunk 2 of the site scheme removes them): linked only by that page's route.
@@ -383,11 +390,101 @@ const GROUPS: Group[] = [
   },
   // RMH Deadlock (app/fonts/deadlock.css) sets Valve's own two faces, which are not on Fontsource: that sheet is
   // written by hand and swaps behind metric-matched fallbacks (scripts/gen-font-metrics.ts).
-  // Rebar & Rutabaga pages still on their own display face (the site scheme moves them onto Besley chunk by chunk).
+  // Rebar & Rutabaga, the maximalist redesign (2026-12-17): each page links its own sheet of clashing display faces.
+  {
+    out: 'app/fonts/rr-index.css',
+    usedBy: 'app/routes/rebar-rutabaga/index.tsx only (the maximalist redesign: Bungee Shade, Rubik Wet Paint, Gloock, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/bungee-shade', css: ['400.css'], family: 'Bungee Shade', latinOnly: true },
+      { pkg: '@fontsource/rubik-wet-paint', css: ['400.css'], family: 'Rubik Wet Paint', latinOnly: true },
+      { pkg: '@fontsource/gloock', css: ['400.css'], family: 'Gloock', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-menu.css',
+    usedBy: 'app/routes/rebar-rutabaga/menu/index.tsx only (the maximalist redesign: Shrikhand, Major Mono Display, Bodoni Moda, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/shrikhand', css: ['400.css'], family: 'Shrikhand', latinOnly: true },
+      { pkg: '@fontsource/major-mono-display', css: ['400.css'], family: 'Major Mono Display', latinOnly: true },
+      { pkg: '@fontsource-variable/bodoni-moda', css: ['opsz.css', 'opsz-italic.css'], family: 'Bodoni Moda', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-course.css',
+    usedBy: 'app/routes/rebar-rutabaga/menu/$course.tsx only (the maximalist redesign: Rampart One, Syne Mono, Climate Crisis, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/rampart-one', css: ['400.css'], family: 'Rampart One', latinOnly: true },
+      { pkg: '@fontsource/syne-mono', css: ['400.css'], family: 'Syne Mono', latinOnly: true },
+      { pkg: '@fontsource-variable/climate-crisis', css: ['year.css'], family: 'Climate Crisis', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-house.css',
+    usedBy: 'app/routes/rebar-rutabaga/house.tsx only (the maximalist redesign: Monoton, VT323, Abril Fatface, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/monoton', css: ['400.css'], family: 'Monoton', latinOnly: true },
+      { pkg: '@fontsource/vt323', css: ['400.css'], family: 'VT323', latinOnly: true },
+      { pkg: '@fontsource/abril-fatface', css: ['400.css'], family: 'Abril Fatface', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-kitchen.css',
+    usedBy: 'app/routes/rebar-rutabaga/kitchen.tsx only (the maximalist redesign: Rye, Bowlby One, Courier Prime, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/rye', css: ['400.css'], family: 'Rye', latinOnly: true },
+      { pkg: '@fontsource/bowlby-one', css: ['400.css'], family: 'Bowlby One', latinOnly: true },
+      { pkg: '@fontsource/courier-prime', css: ['400.css', '700.css'], family: 'Courier Prime', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-rooms.css',
+    usedBy: 'app/routes/rebar-rutabaga/rooms.tsx only (the maximalist redesign: Cinzel Decorative, Syncopate, Codystar, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/cinzel-decorative', css: ['400.css', '700.css', '900.css'], family: 'Cinzel Decorative', latinOnly: true },
+      { pkg: '@fontsource/syncopate', css: ['400.css', '700.css'], family: 'Syncopate', latinOnly: true },
+      { pkg: '@fontsource/codystar', css: ['400.css'], family: 'Codystar', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-cellar.css',
+    usedBy: 'app/routes/rebar-rutabaga/cellar.tsx only (the maximalist redesign: Pirata One, Rubik Glitch, Nabla, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/pirata-one', css: ['400.css'], family: 'Pirata One', latinOnly: true },
+      { pkg: '@fontsource/rubik-glitch', css: ['400.css'], family: 'Rubik Glitch', latinOnly: true },
+      { pkg: '@fontsource/nabla', css: ['400.css'], family: 'Nabla', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-visit.css',
+    usedBy: 'app/routes/rebar-rutabaga/visit.tsx only (the maximalist redesign: Rubik Mono One, Lobster, Limelight, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/rubik-mono-one', css: ['400.css'], family: 'Rubik Mono One', latinOnly: true },
+      { pkg: '@fontsource/lobster', css: ['400.css'], family: 'Lobster', latinOnly: true },
+      { pkg: '@fontsource/limelight', css: ['400.css'], family: 'Limelight', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-reservations.css',
+    usedBy: 'app/routes/rebar-rutabaga/reservations.tsx only (the maximalist redesign: Ewert, Sancreek, Smokum, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/ewert', css: ['400.css'], family: 'Ewert', latinOnly: true },
+      { pkg: '@fontsource/sancreek', css: ['400.css'], family: 'Sancreek', latinOnly: true },
+      { pkg: '@fontsource/smokum', css: ['400.css'], family: 'Smokum', latinOnly: true },
+    ],
+  },
+  {
+    out: 'app/fonts/rr-private.css',
+    usedBy: 'app/routes/rebar-rutabaga/private-dining.tsx only (the maximalist redesign: Pinyon Script, UnifrakturCook, Rubik Beastly, clashing display faces of that page; reading text stays Alegreya)',
+    sources: [
+      { pkg: '@fontsource/pinyon-script', css: ['400.css'], family: 'Pinyon Script', latinOnly: true },
+      { pkg: '@fontsource/unifrakturcook', css: ['700.css'], family: 'UnifrakturCook', latinOnly: true },
+      { pkg: '@fontsource/rubik-beastly', css: ['400.css'], family: 'Rubik Beastly', latinOnly: true },
+    ],
+  },
 ];
 
 /** Is this `@font-face` block Fontsource's `latin` subset (not `latin-ext`)? */
-const isPlainLatin = (block: string) => /-latin-(?:wght|wdth|opsz|full|\d+)[a-z-]*\.woff2/.test(block);
+const isPlainLatin = (block: string) => /-latin-(?:wght|wdth|opsz|full|year|\d+)[a-z-]*\.woff2/.test(block);
 
 const FACE = /\/\*[^*]*\*\/\s*@font-face\s*\{[^}]*\}|@font-face\s*\{[^}]*\}/g;
 

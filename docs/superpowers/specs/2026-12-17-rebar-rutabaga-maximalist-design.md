@@ -273,7 +273,7 @@ builder's, within the constraints above.
   acoustics, toasts, why a house rule exists) may be invented, as long as they match the site's existing facts and
   never look like outside information. Time-dependent facts (sunset, moon phase, name day, "on the pass now") are
   computed from the date rather than hard-coded. Server HTML shows them for the render date; the client updates them.
-- **Each page brings its own clashing typefaces.** Each page adds two or three open-licence (SIL OFL) display faces
+- **Each page brings its own clashing typefaces.** Each page adds two or three open-licence display faces (SIL OFL, or Apache 2.0)
   that fight each other and the site's existing three. They are self-hosted and credited in `app/fonts/CREDITS.md`, and
   only that page's route preloads them. Body text and anything a reader must parse (prices, times, the form) stays in a
   face with Arabic, Cyrillic and Greek fallbacks that still render. The ban on per-page faces in
@@ -298,10 +298,10 @@ builder's, within the constraints above.
 
 ## Order of work
 
-Chrome and home first, as the pilot. **Work stops after the pilot for the owner's review**, before the other ten
-pages are built, so the shared helpers, the gate rewrites, the picture pipeline and the font approach are approved
-before they are used everywhere. After approval, the other pages follow one at a time, each its own commit, on the
-same branch.
+Chrome and home first, then the other pages, each its own commit, on one branch. The owner approved the design on
+2026-12-17 and asked for the whole redesign to be built without stopping for review, so the pilot checkpoint planned
+earlier is dropped: the shared helpers, gate rewrites, picture pipeline and fonts are settled in a foundation commit and
+every page follows straight on.
 
 ## Left to the builder
 
