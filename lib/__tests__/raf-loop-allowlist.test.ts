@@ -151,6 +151,12 @@ const ALLOW = new Set<string>([
   // is requested at rest, off a plate, on touch or under the Still setting, and the frame is cancelled when the lens
   // hides (scroll, blur, leaving the plate) and on unmount.
   'components/rmh-research/effects.ts',
+  // RMH Research's landing room (the silo, 2026-12-17): idle-when-unseen. Frames are asked for only while something
+  // moves. The loop stops when the tab is hidden, when the canvas is off screen (`setVisible(false)`), on context
+  // loss and on dispose, and under the Still setting it draws one frame per change and none at rest. With motion on,
+  // the slow turn of the room is the one thing that moves at rest, held to about 30 frames a second. Cost stated in
+  // its header.
+  'components/rmh-research/silo/silo-scene.ts',
   // The library's closing flights (Orbit, 2026-12-14): `findOnShelf` is not a loop. It runs only after a book or album
   // close navigates back to the shelf, asks for one frame at a time until the target cover has held the same rect for
   // three frames, and stops for good by 1.6s whatever happens. Nothing is requested at rest or under Still (the close

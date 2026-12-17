@@ -1,7 +1,9 @@
 /**
  * RMH Research layout: the microsite's chrome around every page. Scopes the design system under `.rr`, writes the
  * page's key and its kind on it (`data-rr-page`, `data-rr-kind`: object, concept, function or none, page-keys.ts),
- * and renders the skip link, the running head, the page, the colophon and the phone dock slot. The three pages that
+ * and renders the skip link, the running head, the page, the colophon and the phone dock slot. Home is a full-screen
+ * room (silo/SiloHome.tsx) and draws neither the head nor the colophon: its own sheets lead to every section, to
+ * Sources and to Credits. The three pages that
  * still wear the old folio sheet are wrapped in `.rmhr-root`, the scope `legacy.css` is written for.
  * `children` stands in for the page when the route's error or not-found page renders.
  *
@@ -36,6 +38,8 @@ function Chrome({ children }: { children?: ReactNode }) {
   });
   const key = children ? 'status' : leaf;
   const page = children ?? <Outlet />;
+  // Home fills the screen itself; every other page sits between the running head and the colophon.
+  const bare = key === 'home';
   const rootRef = useRef<HTMLDivElement>(null);
   // The scripted effects (the reading stroke's ticks, the judgement in the head, the loupe), loaded after the page
   // so they stay off the critical path. They delegate on the document and watch the page for route changes.
@@ -58,7 +62,7 @@ function Chrome({ children }: { children?: ReactNode }) {
             <a className="rr-skip" href="#main">
               {t('skip-to-content', { defaultValue: 'Skip to content' })}
             </a>
-            <Bar page={key} />
+            {bare ? null : <Bar page={key} />}
             <main id="main" className="rr-main" tabIndex={-1}>
               {LEGACY_KEYS.has(key) ? (
                 <div className="rmhr-root" data-rmhr-page={key}>
@@ -68,7 +72,7 @@ function Chrome({ children }: { children?: ReactNode }) {
                 page
               )}
             </main>
-            <Foot />
+            {bare ? null : <Foot />}
             {/* Papers kept in this browser go into the library on sign-in (SaveControl.tsx). */}
             <BrowserKeepsSync />
           </DockHost>
