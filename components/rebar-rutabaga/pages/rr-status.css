@@ -739,12 +739,19 @@
   object-fit: cover;
 }
 
-.rps-back-carina { inset: 0; }
-.rps-back-aurora { --torn: var(--rps-torn-4); inset-inline: -2%; inset-block-end: 0; block-size: 42%; }
-.rps-back-mill { --torn: var(--rps-torn-2); inset-inline-start: -2%; inset-block-start: 0; inline-size: 62%; block-size: 100%; }
-.rps-back-minnie { --torn: var(--rps-torn-5); inset-inline-end: -2%; inset-block-start: 6%; inline-size: 44%; block-size: 94%; }
-.rps-back-fireworks { --torn: var(--rps-torn-3); inset-inline: -2%; inset-block-start: 0; block-size: 58%; }
-.rps-back-sumida { --torn: var(--rps-torn-8); inset-inline: -2%; inset-block-end: 0; block-size: 50%; }
+/* Each section's ground is a collage of torn pieces, each its own size, overhang and tilt (3 to 9 degrees), overlapping
+   its neighbours so no join is a straight line (owner, 2026-12-17: "too regularly and grid-oriented"). Static: no
+   piece moves. */
+.rps .rps-back { rotate: var(--tilt, 0deg); }
+.rps-back-carina { --torn: var(--rps-torn-1); inset-inline-start: -6%; inset-block-start: -4%; inline-size: 112%; block-size: 76%; --tilt: -3deg; }
+.rps-back-aurora { --torn: var(--rps-torn-4); inset-inline-start: -10%; inset-block-start: 56%; inline-size: 92%; block-size: 52%; --tilt: 4.5deg; }
+.rps-back-mill { --torn: var(--rps-torn-2); inset-inline-start: -9%; inset-block-start: -4%; inline-size: 68%; block-size: 64%; --tilt: -4.5deg; }
+.rps-back-minnie { --torn: var(--rps-torn-5); inset-inline-start: 46%; inset-block-start: -9%; inline-size: 66%; block-size: 72%; --tilt: 6.5deg; }
+.rps-back-doors-aurora { --torn: var(--rps-torn-7); inset-inline-start: -12%; inset-block-start: 50%; inline-size: 76%; block-size: 58%; --tilt: 3.5deg; }
+.rps-back-doors-carina { --torn: var(--rps-torn-9); inset-inline-start: 38%; inset-block-start: 52%; inline-size: 72%; block-size: 66%; --tilt: -7deg; }
+.rps-back-fireworks { --torn: var(--rps-torn-3); inset-inline-start: -8%; inset-block-start: -4%; inline-size: 86%; block-size: 62%; --tilt: 3.5deg; }
+.rps-back-sumida { --torn: var(--rps-torn-8); inset-inline-start: 24%; inset-block-start: 36%; inline-size: 88%; block-size: 70%; --tilt: -5deg; }
+.rps-back-notes-mill { --torn: var(--rps-torn-6); inset-inline-start: -12%; inset-block-start: 50%; inline-size: 52%; block-size: 56%; --tilt: 8deg; }
 
 .rps-backboard-pic {
   opacity: 0.42;
@@ -1166,8 +1173,17 @@
   .rps .rps-pin {
     inline-size: calc(var(--pw, 110px) * 0.7);
   }
-  .rps-back-mill { inline-size: 100%; block-size: 55%; }
-  .rps-back-minnie { inline-size: 100%; inset-block-start: 50%; block-size: 50%; }
+  /* a phone's sections run tall and narrow: the pieces stack, but each overhangs both edges by its own amount and
+     tilts its own way, so the joins are torn diagonals and not straight bands */
+  .rps-back-mill { inset-inline-start: -16%; inset-block-start: -2%; inline-size: 132%; block-size: 34%; --tilt: -4deg; }
+  .rps-back-minnie { inset-inline-start: -12%; inset-block-start: 26%; inline-size: 124%; block-size: 32%; --tilt: 5deg; }
+  .rps-back-doors-aurora { inset-inline-start: -20%; inset-block-start: 52%; inline-size: 138%; block-size: 28%; --tilt: -3.5deg; }
+  .rps-back-doors-carina { inset-inline-start: -14%; inset-block-start: 74%; inline-size: 128%; block-size: 30%; --tilt: 4.5deg; }
+  .rps-back-carina { inset-inline-start: -14%; inline-size: 128%; block-size: 70%; --tilt: -3.5deg; }
+  .rps-back-aurora { inset-inline-start: -18%; inset-block-start: 60%; inline-size: 136%; block-size: 44%; --tilt: 4deg; }
+  .rps-back-fireworks { inset-inline-start: -16%; inline-size: 132%; block-size: 46%; --tilt: 3.5deg; }
+  .rps-back-sumida { inset-inline-start: -12%; inset-block-start: 38%; inline-size: 126%; block-size: 40%; --tilt: -4.5deg; }
+  .rps-back-notes-mill { inset-inline-start: -18%; inset-block-start: 72%; inline-size: 136%; block-size: 32%; --tilt: 3deg; }
   .rps-door-no { font-size: 46px; }
   .rps .rps-door-pic { inline-size: 84px; }
   .rps .rps-door { padding-inline-end: 80px; }

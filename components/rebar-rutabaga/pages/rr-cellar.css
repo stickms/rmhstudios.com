@@ -1742,6 +1742,11 @@ html[data-jelly-motion='still'] .rp-p-cellar *::after {
   --paper: var(--pp-dark);
   --blend: lighten;
 }
+/* the water table's slip took the marble scan (from .rc-layer, which shares its element) lightened into petrol, which
+   left a pale lavender field under cream words (1.02:1 at the lightest point); multiplied in, the field stays petrol */
+.rp-p-cellar.rp-p-cellar.rp-p-cellar .rc-layer-water {
+  --blend: multiply;
+}
 
 /* ── grounds, middle and foreground pictures, shapes ── */
 .rc-ground {

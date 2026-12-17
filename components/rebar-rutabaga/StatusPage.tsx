@@ -564,6 +564,8 @@ function Shared({
         <div className="rps-backs" aria-hidden="true">
           <Back name="bg-bewitched-mill" className="rps-back-mill" />
           <Back name="bg-minnie-clyde" className="rps-back-minnie" />
+          <Back name="bg-aurora" className="rps-back-doors-aurora" />
+          <Back name="bg-carina" className="rps-back-doors-carina" />
         </div>
         <Pin name="acrobats-ladder" className="rps-pin-ladder" />
         <h2 id="rps-pages-h" className="rps-h rps-h-filled">
@@ -600,6 +602,7 @@ function Shared({
         <div className="rps-backs" aria-hidden="true">
           <Back name="bg-fireworks-1782" className="rps-back-fireworks" />
           <Back name="bg-sumida" className="rps-back-sumida" />
+          <Back name="bg-bewitched-mill" className="rps-back-notes-mill" />
         </div>
         <h2 id="rps-notes-h" className="rps-h rps-h-puddles">
           {t('status.max.notes', { defaultValue: 'Notes from inside the machine' })}

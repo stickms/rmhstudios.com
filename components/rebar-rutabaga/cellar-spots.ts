@@ -56,7 +56,7 @@ export const RACKS = {
     { n: 'corkscrew', x: 58, y: 95.5, w: 22, xm: 40, ym: 97, wm: 50, mo: 'swim', r: -6 },
   ] satisfies Spot[],
   fore: [
-    { n: 'ladybird', x: 91, y: 89, w: 7, xm: 84, ym: 92, wm: 14, mo: 'crawl', r: 20 },
+    { n: 'ladybird', x: 84, y: 96, w: 7, xm: 84, ym: 92, wm: 14, mo: 'crawl', r: 20 },
     { n: 'amphora', x: 2, y: 92, w: 8, xm: 4, ym: 94, wm: 14, mo: 'sway', r: -8 },
   ] satisfies Spot[],
   marks: [
@@ -83,8 +83,8 @@ export const WATER = {
     { n: 'lingzhi', x: 50, y: 1, w: 10, xm: 4, ym: 1, wm: 24, mo: 'pulse' },
   ] satisfies Spot[],
   fore: [
-    { n: 'rockvase', x: 91, y: 46, w: 7, xm: 86, ym: 40, wm: 13, mo: 'sway', r: 8 },
-    { n: 'nautiluscup', x: 60, y: 82, w: 8, xm: 82, ym: 84, wm: 15, mo: 'pulse', r: -6 },
+    { n: 'rockvase', x: 92, y: 64, w: 7, xm: 86, ym: 40, wm: 13, mo: 'sway', r: 8 },
+    { n: 'nautiluscup', x: 26, y: 93, w: 8, xm: 82, ym: 84, wm: 15, mo: 'pulse', r: -6 },
   ] satisfies Spot[],
   marks: [
     { k: 'splat', x: 30, y: 4, w: 10, c: 'cyan' },
@@ -111,9 +111,9 @@ export const DOWN = {
     { n: 'nautiluscup', x: 70, y: 92, w: 7, xm: 70, ym: 93, wm: 16, mo: 'pulse', d: 1 },
   ] satisfies Spot[],
   fore: [
-    { n: 'glassbottle', x: 93, y: 60, w: 6, xm: 86, ym: 61, wm: 12, mo: 'sway', r: 10 },
+    { n: 'glassbottle', x: 95, y: 52, w: 6, xm: 88, ym: 49, wm: 12, mo: 'sway', r: 10 },
     { n: 'mercury', x: 94, y: 80, w: 5, xm: 88, ym: 82, wm: 10, mo: 'sway', r: -12 },
-    { n: 'ladybird', x: 30, y: 96, w: 6, xm: 20, ym: 97, wm: 12, mo: 'crawl', r: -24 },
+    { n: 'ladybird', x: 30, y: 96, w: 6, xm: 4, ym: 88, wm: 12, mo: 'crawl', r: -24 },
   ] satisfies Spot[],
   marks: [
     { k: 'star', x: 40, y: 1, w: 9, c: 'acid', r: 4 },

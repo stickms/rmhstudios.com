@@ -917,7 +917,8 @@
 .ro-m-e {
   grid-column: 11 / 13;
   grid-row: 4 / 6;
-  align-self: end;
+  /* hangs from the top of its rows: at the bottom it sat over the end of the acoustics balloon's words */
+  align-self: start;
 }
 .ro-facts-2 {
   grid-column: 4 / 13;
@@ -995,8 +996,8 @@
   inset-inline-end: 34%;
 }
 .ro-card-4 .ro-c-fg-a {
-  inset-inline-start: 2%;
-  inset-block-start: 54%;
+  inset-inline-start: 36%;
+  inset-block-start: 3%;
 }
 .ro-numeral {
   z-index: 1;
@@ -2142,7 +2143,8 @@
   .ro-c-fg-b {
     inline-size: 24vw;
   }
-  .ro-c-fg-a {
+  .ro-c-fg-a,
+  .ro-card-4 .ro-c-fg-a {
     inset-block-start: 30%;
     inset-inline-start: auto;
     inset-inline-end: -2%;
