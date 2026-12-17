@@ -1,0 +1,314 @@
+# Rebar & Rutabaga: maximalist redesign
+
+Date: 2026-12-17. Status: draft for the owner's approval.
+
+## Intent
+
+The owner wants the whole Rebar & Rutabaga site (`/rebar-rutabaga/*`) turned from its current restraint (a hall at
+nine per cent light, one candle, silver-graded photographs, deep dark space) into its opposite: a maximalist site.
+That means clashing colour, many thematically unrelated pictures and objects, almost no empty space, organic and
+erratic shapes in place of lines and boxes, most of the page moving at all times, and many scroll effects. Nothing that
+is on the site today may be lost, and new information should be added everywhere it can be.
+
+The owner chose **hand-building each page** over a shared collage kit: every page is its own composition, with its own
+palette, its own picture set, its own shape language and its own motion. Variety between pages is the point.
+
+## Goals
+
+1. All eleven pages redesigned: home, menu, course (one page per course, nine courses), house, kitchen, rooms, cellar,
+   visit, reservations, private dining, and the error/not-found page. The site chrome (nav, menu overlay, footer,
+   page-to-page wipe) is redesigned too, because it is on every page.
+2. **Clashing colour.** Each page has its own palette of at least five saturated hues that fight (complements and
+   near-complements side by side, e.g. acid chartreuse against hot vermilion against cobalt). No two pages share a
+   palette.
+3. **Very little empty space.** In any viewport at 390px and 1280px, no empty region larger than roughly 10% of the
+   viewport. Gaps are filled with pictures, colour fields, annotations or moving matter.
+4. **No large repeated patterns.** No tiled backgrounds, no repeated motif filling an area. A shape or picture may
+   recur, but never as a field of copies.
+5. **Erratic, organic shapes and layout.** No straight lines, rectangles, arcs, circles or simple bezier curves
+   anywhere the reader sees them: panel outlines, picture masks, dividers, buttons, underlines, the sphere drawings,
+   the tally marks, the floor plan. Outlines are irregular paths with many points and several scales of wobble (torn
+   paper, blobs, cell membranes, coastlines, splats). The layout is a broken, overlapping collage, not a grid.
+6. **Many unrelated pictures.** Each page draws its pictures from several unrelated worlds (botany, astronomy,
+   industry, deep sea, anatomy, old adverts, woodblock prints, insects, minerals, maps and others). Target: at least
+   15 distinct pictures per page and more than 120 across the site, all public domain or openly licensed, each cut
+   out with an irregular mask.
+7. **Most of the page moves at all times.** On a typical viewport most of the visible area is in motion at rest:
+   drifting, wobbling, breathing, morphing outlines, crawling marginal text, rotating cut-outs.
+8. **Many scroll effects.** Every page has several scroll-driven effects: layers at different parallax depths,
+   outlines that deform with scroll speed, pictures that fly in, scatter, peel or reassemble, colour fields that sweep,
+   type that breaks apart and comes back, pinned scenes that play through.
+9. **No information lost, more added.** Every fact, figure, link, control and piece of copy on today's site stays. Each
+   page gains new material: annotations, captions, footnotes, side facts, comparisons and labels (see per-page
+   sections).
+
+## Non-goals
+
+- No change to the booking flow's behaviour, API, validation or data (`/api/services/rebar-reservations`,
+  `BookingLedger` logic). Only its look changes.
+- No change to the restaurant's facts (`lib/rebar-rutabaga/menu.ts`, `prices.ts`, `hours.ts`, `dining.ts`,
+  `producers.ts`, `plan.ts`). New facts are added; existing ones are not edited.
+- The main RMH Studios site and its other services are not touched.
+
+## Anti-goals (a failure even if it technically works)
+
+- Something that reads as tidy, minimal or templated: a grid of cards, a clean hero with lots of breathing space, a
+  repeated wallpaper pattern.
+- Eleven pages that look like one design in different colours.
+- A page where the reader cannot find what to read or do next. Maximalism is layered around one clear focus per view:
+  the reservation form, the menu's prices and the address must stay easy to find and use.
+- Losing any existing fact, link or control, or contradicting an existing fact with a new one.
+- A site that stutters, drains a phone, or breaks under the Still motion setting.
+
+## Constraints (from design.md section 1; these hold in a maximalist page too)
+
+- **Readable.** Every text pair holds 4.5:1 at its worst point. Text never sits directly on a picture or on moving
+  matter. It sits on its own solid organic field, so the field behind the type is flat even though its outline is
+  ragged.
+- **Not colour alone.** States (open/closed sign, taken/free seats, chosen room) keep a glyph or label.
+- **Keyboard and reader.** The focus ring (`outline: 2px solid`, offset 2px) shows on everything and is never hidden.
+  An irregular button may draw its visible shape however it likes, but the focus ring must stay readable on it. All
+  pictures are decorative (`alt=""`) unless they carry information. Added information is real text in the DOM, not
+  pictures of text.
+- **Touch.** Targets stay 44 by 44px, whatever the drawn shape.
+- **Still path.** Under the Still motion setting (`motionStill()`), every page is a complete still composition with no
+  movement and nothing lost. Every loop pauses when the tab is hidden or the element is off screen. The site follows
+  only the Still setting, not the OS reduced-motion preference (commit 044704a5).
+- **Every language.** Every new string goes through `t()` with a literal key and `defaultValue` in
+  `c-rebar-rutabaga`, then `pnpm i18n:extract`. Layout mirrors for Arabic (logical properties). New strings show in
+  English in other languages until they are translated.
+- **Server HTML is whole.** Every page's content, including the new information, renders in server HTML. Script adds
+  motion only. The existing `pages.test.tsx` contracts stay true.
+- **Stated cost.** Bytes, frame time and long tasks are measured and written in the pull request. Bundle and
+  performance budgets hold. Pictures are WebP, sized per breakpoint and lazy-loaded below the first screen. The
+  existing panorama keeps its WebGL and weak-device fallbacks.
+- **Sources and credits.** At least three references per design (SR1; named below). Every picture comes from a
+  source on the design-sources shelf, or a source added to the shelf first, and gets a row in
+  `public/images/rebar-rutabaga/CREDITS.md`. The old silver-graded pictures stay credited.
+- **Gates that change.** `site-scheme.test.ts` enforces one shared scheme ("no page ground, no per-page face, no
+  page-wide light ground", "keep the candle out of UI") and `design.test.ts` and `pages.ts` assume a single steel room.
+  These gates are rewritten in the same commits to state the new rules (per-page palettes, every pair still measured),
+  with the reason in the commit message.
+
+## References (SR1)
+
+- [Monument](https://monument.tv/) (Awwwards SOTD): slanted colour slabs cut across video with huge type over them.
+  Taken: colour fields slicing through pictures, type over a field rather than over the picture.
+- [Patrappa the trapper](https://patrappa.wtf/) (SOTD): non-stop illustrated chaos. Taken: density, everything animated.
+- [Petitmoulin Studio](https://www.petitmoulinstudio.com/) (SOTD): clashing graphic colour. Taken: palettes that fight.
+- [Two26 Studio](https://two26.studio/) (SOTD): type and loose hand-drawn loops layered together. Taken: labels and
+  annotations floating over the composition.
+- Written guidance: [DaisyUI on maximalism](https://trends.daisyui.com/trend/maximalism/) (layering around a focal
+  hierarchy), [the broken-grid collage pattern](https://chrislemke.github.io/website_designs/examples/Maximalism.html)
+  (overlap, no negative space, full-bleed grounds), [Framer](https://framerwebsites.com/blog/maximalist-web-design)
+  (scroll, hover and cursor-follow; the cost warning).
+
+The builder measures timings and easings from these with the Awwwards motion tools before choosing their own.
+
+## Approaches
+
+1. **Shared collage kit, dressed per page.** One shape generator, cutter, motion engine and annotation layer, varied
+   by palette and picture set. Cheapest and most consistent, but it risks eleven pages that look alike. *Not chosen.*
+2. **Each page drawn in WebGL.** Most fluid warping, but text in a canvas cannot be translated, read aloud or kept
+   readable, and it is heavy on phones. *Rejected.*
+3. **Hand-build each page.** Each page composed on its own, with its own shapes, palette, pictures and choreography.
+   Most variety and closest to "no repeated patterns", at roughly eleven times the work. **Chosen by the owner.**
+
+Builder's latitude within approach 3: small pure helpers may be shared where sharing changes nothing visible (a seeded
+noise function, the existing motion-allowed/visibility guard, a picture-loading helper). Shapes, palettes, layouts and
+choreography are written per page. GSAP with ScrollTrigger is already a dependency and may be used; CSS scroll-driven
+animations are preferred where they suffice, since they cost no main-thread time.
+
+## The pages
+
+Each page below names its world (the mix of unrelated themes it collides), its palette direction, its picture
+families, the information it gains, and its signature motion. Exact pictures, hex values and timings are the
+builder's, within the constraints above.
+
+### Chrome (on every page)
+
+- **Nav:** a hand-torn strip of clashing colour that wobbles at rest; each link sits on its own lumpy patch.
+- **Menu overlay:** today's contact sheet becomes an exploding scrapbook spread. Each page's glyph is redrawn
+  organically, with a cut-out picture from that page and a one-line teaser of what that page holds.
+- **Footer:** the mill certificate keeps every line and gains a stamped, overlapping pile of extras: opening hours,
+  phone, address, a tally of the courses' total grams, a local weather proverb, credits for the pictures on the page.
+- **Wipe between pages:** an irregular splash or torn-paper flood in the destination page's palette (replacing the
+  pearl wipe).
+
+### Home
+
+- **World:** a cabinet of curiosities. Victorian botanical plates of rutabaga and turnip, NASA planets (as the nine
+  spheres' cousins), steelworks photographs, a woodblock-print wave, beetles, anatomical eyes.
+- **Palette:** acid chartreuse, hot vermilion, cobalt, bubblegum pink, oxblood.
+- **Keeps:** the live panorama (now seen through a torn hole), the premise, the nine spheres on the crane rail at true
+  size, the running sentence about the house, the three doors, the call to the book.
+- **Gains:** each sphere is paired with a planet or object of similar proportion and a one-line comparison; a margin
+  almanac (seatings tonight, season, the rutabaga's history in Sweden); footnotes on every figure.
+- **Motion:** the title's letters scatter and reassemble on scroll; six or more parallax depths; blob outlines that
+  stretch with scroll speed; cut-outs that orbit slowly at rest.
+
+### Menu
+
+- **World:** a seed catalogue meets a chemistry lab and a mineral cabinet. Seed-packet art, apothecary jars, lab
+  glassware engravings, mineral specimens.
+- **Palette:** turquoise, mustard, magenta, moss green, tangerine.
+- **Keeps:** the calibration plate (spheres on the ruler at true size), the ledger of courses, the three bath drawings,
+  the prices with pairings.
+- **Gains:** for every course, a specimen label with the ingredients' Latin names, a "the size of…" comparison, and
+  its bath chemistry in a sentence; a margin glossary of the techniques.
+- **Motion:** the ruler and plate redrawn with wobbling, hand-drawn strokes; jars that bob; labels that peel in on
+  scroll; the bath drawings bubble at rest.
+
+### Course (nine pages, one template)
+
+- **World:** one world per course, keyed to its ingredient (for example birch sap: Nordic forest engravings, insect
+  plates, ice-core photos). Each course gets its own picture set and its own clashing palette derived from its
+  existing stage tint.
+- **Keeps:** the pinned sphere that can be bitten, the type whose size is the diameter and whose weight is the
+  temperature, the datasheet, both pairings, origin, the neighbours.
+- **Gains:** a "field notes" layer per course: the ingredient's season, the distance travelled, a historical use, a
+  related object from a museum collection with its caption.
+- **Motion:** the specimen's outline breathes; cut-outs from its world swarm around it and scatter on scroll; the
+  datasheet rows slide in on torn strips.
+
+### House (history, 1963 to now)
+
+- **World:** a scrapbook of the decades. Factory and foundry photographs, period adverts, space-race photographs,
+  newspaper fragments, railway timetables.
+- **Palette:** shifts by decade as you ride the rail (sixties orange and avocado, seventies brown and mustard, nineties
+  teal and purple, now: electric neon), each a clash.
+- **Keeps:** the crane rail you ride sideways, each dated load, the spring swing of each plate, the arrows and keys,
+  the before/after hall wipe, the stacked list on phones.
+- **Gains:** beside every date, what else happened in Göteborg and in the world that year; each load gets a
+  scrapbook caption and a ticket-stub fact.
+- **Motion:** plates swing (kept) and now flutter like paper; scrapbook cut-outs pile up as you ride; the decade
+  palette floods in on scroll.
+
+### Kitchen
+
+- **World:** a market bazaar crossed with a Dutch still-life and a railway signal box. Rijksmuseum still-life
+  paintings, tinned-goods labels, signal diagrams, vegetables from botanical plates.
+- **Palette:** tomato red, teal, lemon, ultramarine, plum.
+- **Keeps:** the ticket rail with the seating clipped across, one docket per course with time leaving the pass, size
+  and glass; the prep sheet, stations and suppliers rails; the map slip of where the food comes from.
+- **Gains:** each docket gets a live "on the pass now" marker worked out from the time of day; each supplier gets an
+  anecdote and the distance; each station a tool drawing and a note.
+- **Motion:** dockets flap as if in a draught; the stepped print on scroll is kept and made louder; produce tumbles
+  across the rails.
+
+### Rooms
+
+- **World:** an atlas of the sky and the earth. Celestial charts, architectural elevations, geological cross sections,
+  sea charts.
+- **Palette:** ultramarine, safety orange, hot pink, lime, deep violet.
+- **Keeps:** the 1:100 plan, the title block, the scale bar, the live coordinate readout, the room buttons with the
+  glide and dimension lines, the four rooms' words, the materials schedule as a table.
+- **Gains:** each room gets a constellation name, its acoustics, how many it seats, its light at seven in the evening,
+  and a history line.
+- **Motion:** the plan is redrawn with wobbling ink; constellations drift over it; choosing a room makes its outline
+  bloom; scroll turns the sky.
+
+### Cellar
+
+- **World:** a descent from soil to the deep sea. Soil strata, fossils, then Haeckel's deep-sea creatures and
+  bioluminescence.
+- **Palette:** from ochre and rust at the top to neon cyan, magenta and acid green on black-violet at the bottom.
+- **Keeps:** the section drawing read downwards, the depth and temperature gauge, the pairings as racks, one dot per
+  bottle (1,400).
+- **Gains:** at each depth, a geological layer and a fact about it; each rack gets a grape, a soil and a vintage note;
+  the bottle field gets a count by region.
+- **Motion:** creatures drift and pulse; strata sway; the gauge (kept) drops; bubbles rise at rest; the bottle field
+  lights as you reach it.
+
+### Visit
+
+- **World:** a travel-poster wall. Vintage travel posters, old maps of Göteborg, tram tickets, migratory birds, harbour
+  photographs.
+- **Palette:** sea green, coral, sunflower, navy, fuchsia.
+- **Keeps:** the oversized address, the live status sign in Stockholm time (text first), the you-are-here street
+  diagram with marching arrows, the four pictogram panels.
+- **Gains:** tram and bus lines with walking times, parking, the nearest landmarks, sunset tonight, a note per season.
+- **Motion:** posters peel and flap; birds cross the page; arrows march (kept, now along a wobbly path); the map
+  unrolls on scroll.
+
+### Reservations
+
+- **World:** a carnival ledger. Circus posters, playing cards, calligraphy specimens, fortune-teller charts.
+- **Palette:** scarlet, royal purple, gold, emerald, candy pink.
+- **Keeps:** the open month with nights, seatings and tally marks, seats left as numbers, the working form, the booking
+  facts, the five house rules, the email route for large parties, a signed-in guest's own tables.
+- **Gains:** each night shows its moon phase and the Swedish name day; the season's produce per week; a margin note
+  on every house rule saying why.
+- **Focus:** the form and the chosen night sit on the calmest field on the page; the chaos stays around it, never
+  over it. Form controls stay the shared kit's, restyled.
+- **Motion:** cards shuffle at rest; the tally marks are redrawn as wobbly strokes; choosing a night throws confetti
+  cut-outs (none under Still).
+
+### Private dining
+
+- **World:** a banquet painting. Renaissance and Baroque feast paintings, tableware engravings, chandeliers,
+  botanical garlands.
+- **Palette:** cherry, peacock blue, saffron, rose, forest green.
+- **Keeps:** the table drawn from above that lays itself for the number chosen (shop table or whole hall), total and
+  deposit, the two rooms, the four steps by email, the mailto link.
+- **Gains:** a menu card per party size, a seating diagram note, what a deposit covers, a toast for the occasion.
+- **Motion:** garlands sway; candles flicker; places land on the table on scroll; feast cut-outs drift.
+
+### Error and not-found
+
+- **World:** the pearl has rolled off the bar into a pinball machine. Pinball art, marbles, comets, pachinko.
+- **Palette:** the loudest on the site.
+- **Keeps:** the message, "try again", the nav, the footer, the voice.
+- **Gains:** a list of every page with a one-line description, so a lost guest can go anywhere.
+- **Motion:** the pearl bounces through the scene.
+
+## Decisions after review
+
+**Owner's decisions (2026-12-17):**
+
+- **New facts are real wherever they can be checked.** Transit lines, walking times, landmarks, sunset times, moon
+  phases, Swedish name days, Latin names, what happened in Göteborg and the world in a given year, and museum objects
+  with their captions are researched and sourced. The sources are kept in a sources file beside the copy
+  (`components/rebar-rutabaga/SOURCES.md`). Facts internal to the fictional restaurant (supplier anecdotes, room
+  acoustics, toasts, why a house rule exists) may be invented, as long as they match the site's existing facts and
+  never look like outside information. Time-dependent facts (sunset, moon phase, name day, "on the pass now") are
+  computed from the date rather than hard-coded. Server HTML shows them for the render date; the client updates them.
+- **Each page brings its own clashing typefaces.** Each page adds two or three open-licence (SIL OFL) display faces
+  that fight each other and the site's existing three. They are self-hosted and credited in `app/fonts/CREDITS.md`, and
+  only that page's route preloads them. Body text and anything a reader must parse (prices, times, the form) stays in a
+  face with Arabic, Cyrillic and Greek fallbacks that still render. The ban on per-page faces in
+  `site-scheme.test.ts` is rewritten to require instead that each page's faces are licensed, self-hosted and
+  page-scoped.
+
+**Builder's calls (the owner can overrule):**
+
+- **Spheres and the bottle field.** The nine spheres keep their true sizes, but their outlines are drawn as lumpy,
+  wobbling blobs, not circles. The diameter is still the measured value; the outline wobbles around it by a few per
+  cent. The 1,400 bottle marks are each a different irregular speck, in varied colours and sizes, not a field of
+  identical dots.
+- **Weak devices and data saver.** Where `lib/low-end.ts` reports a weak device, or the browser asks to save data,
+  each page shows a lighter tier: the Still composition plus a few cheap compositor-only drifts (transform and
+  opacity), and its smaller images. Every page is designed with that tier from the start.
+- **Performance targets.** Desktop (1280px, mid-range laptop): 60fps while scrolling, with no long task over 50ms
+  after load. Phone (390px, mid-range Android in Playwright CPU throttle 4x): no frame over 32ms in the typical
+  scroll, and an interaction-to-paint under 200ms. First screen under 1.5MB on the wire, each page under 4MB in
+  total after lazy loads. Numbers are measured and written in the pull request.
+- **Day and Night.** The site is dark-only today and ignores the main site's editions. That precedent stays: each
+  page's palette is its own and the Day/Night switch does not change it.
+
+## Order of work
+
+Chrome and home first, as the pilot. **Work stops after the pilot for the owner's review**, before the other ten
+pages are built, so the shared helpers, the gate rewrites, the picture pipeline and the font approach are approved
+before they are used everywhere. After approval, the other pages follow one at a time, each its own commit, on the
+same branch.
+
+## Left to the builder
+
+- Exact pictures from each world, their crops and masks, and their credits.
+- Exact hex values, so long as every text pair measures 4.5:1.
+- Timings, easings and choreography details, taken from measured references.
+- How each page's organic shapes are generated.
+- The wording of the new information, so long as it is consistent with today's facts and follows the real-facts rule
+  above.
+- Which typefaces each page uses, from OFL sources on the shelf.
