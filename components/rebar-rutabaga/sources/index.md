@@ -90,3 +90,12 @@ Wikimedia Commons, NASA). The recipes are in `public/rebar-rutabaga/collage/inde
 - **house** The hall 31 × 14 m under one crane rail, the oil store below the floor, nine cooks for twenty-two guests
   (notes 13 to 15; `HousePage`, `plan.ts`).
 - **house** The hall picture stands in for the restaurant's own hall (`home.max.picHall`).
+
+## The catalogue's captions (second pass)
+
+- Each caption added in the second pass (`home.max.pic*` from `picCelestial` to `picPapers`) gives the maker, title and
+  date as the holding museum or archive records them, read 2026-12-17 from the record linked in
+  `public/rebar-rutabaga/collage/index/CREDITS.md` (Art Institute of Chicago, The Metropolitan Museum of Art, NASA
+  Image and Video Library, Library of Congress). Where a record gave no medium, the caption names none.
+- The rutabaga's names in the ticker (`NAMES` in `HomePage.tsx`) are the same ones the first pass took from
+  Wikipedia's Rutabaga and Kålrot articles, now one name to an item.

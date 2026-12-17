@@ -671,7 +671,7 @@
 .ix-poster-field {
   max-inline-size: 15ch;
   rotate: -2deg;
-  font-size: clamp(36px, 5.4vw, 80px);
+  font-size: clamp(34px, 4.4vw, 64px);
 }
 .ix-poster {
   font-family: var(--ix-gloockf);
@@ -1022,25 +1022,70 @@
   text-align: center;
   color: var(--ix-white);
 }
-.ix-cousin::before {
-  content: '';
+.ix-cousin-bg {
   position: absolute;
   inset: 30px 0 0;
   z-index: -1;
-  background: var(--ix-cobalt);
-  clip-path: polygon(3% 4%, 14% 0%, 27% 3%, 41% 1%, 55% 4%, 70% 0%, 84% 3%, 97% 1%, 100% 14%, 97% 29%, 100% 44%, 96% 58%, 100% 73%, 97% 87%, 99% 99%, 85% 96%, 71% 100%, 56% 97%, 42% 100%, 28% 96%, 13% 100%, 1% 97%, 3% 83%, 0% 68%, 4% 53%, 0% 39%, 3% 24%, 0% 11%);
+  background: var(--cf, var(--ix-cobalt));
+  pointer-events: none;
 }
-.ix-hang:nth-child(3n + 2) .ix-cousin {
-  color: var(--ix-ink);
+.ix-cousin-round .ix-cousin {
+  padding: 12px 28px 34px;
 }
-.ix-hang:nth-child(3n + 2) .ix-cousin::before {
-  background: var(--ix-verm);
+.ix-cousin-tag .ix-cousin {
+  padding-inline-start: 30px;
 }
-.ix-hang:nth-child(3n) .ix-cousin {
-  color: var(--ix-chart);
+[dir='rtl'] .rp-p-index .ix-cousin-tag .ix-cousin-bg,
+.rp-p-index[dir='rtl'] .ix-cousin-tag .ix-cousin-bg {
+  scale: -1 1;
 }
-.ix-hang:nth-child(3n) .ix-cousin::before {
-  background: var(--ix-ox);
+.ix-ct-cobalt {
+  --cf: var(--ix-cobalt);
+  --c-ink: var(--ix-white);
+}
+.ix-ct-verm {
+  --cf: var(--ix-verm);
+  --c-ink: var(--ix-ink);
+}
+.ix-ct-ox {
+  --cf: var(--ix-ox);
+  --c-ink: var(--ix-chart);
+}
+.ix-ct-violet {
+  --cf: var(--ix-violet);
+  --c-ink: var(--ix-white);
+}
+.ix-ct-teal {
+  --cf: var(--ix-teal);
+  --c-ink: var(--ix-ink);
+}
+.ix-ct-deep {
+  --cf: var(--ix-deep);
+  --c-ink: var(--ix-white);
+}
+.ix-ct-tang {
+  --cf: var(--ix-tang);
+  --c-ink: var(--ix-ink);
+}
+.ix-ct-pink {
+  --cf: var(--ix-pink);
+  --c-ink: var(--ix-ink);
+}
+/* the ragged line: each card its own width, drop, tilt and sideways shift; the labels tilt too */
+.ix-hang .ix-cousin {
+  color: var(--c-ink, var(--ix-white));
+  max-inline-size: var(--hw, 190px);
+  margin-block-start: calc(6px + var(--hy, 0px));
+  translate: var(--hx, 0px) 0;
+  rotate: var(--hr, 0deg);
+}
+.ix-hang .ix-cousin-pic {
+  inline-size: var(--hp, 96px);
+  block-size: var(--hp, 96px);
+  rotate: var(--hlr, 0deg);
+}
+.ix-hang .ix-hang-label {
+  rotate: calc(var(--hlr, 0deg) * 0.6);
 }
 .ix-cousin-pic {
   display: block;
@@ -1100,7 +1145,7 @@
   max-inline-size: 20ch;
   margin-block: 18px 30px;
   rotate: -1.5deg;
-  font-size: clamp(34px, 5.4vw, 84px);
+  font-size: clamp(32px, 4.6vw, 72px);
 }
 .ix-sentence {
   margin: 0;
@@ -1575,47 +1620,156 @@
 .ix-cat-head h3 {
   font-size: clamp(24px, 2.6vw, 36px);
 }
-/* the catalogue as part of the collage: each caption on its own torn slip, beside a cut-out of its picture */
+/* the catalogue as part of the collage: a broken scatter of slips, tags, typed cards, balloons and stamps, no two
+   neighbours alike and no shared column edge, each picture large beside its words, above them, or cut out over a corner */
 .ix-cat-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: center;
-  margin-block-start: 18px;
+  columns: 3 300px;
+  column-gap: 3%;
+  margin-block-start: 26px;
   padding: 0;
   list-style: none;
 }
-.ix-cat-item {
-  flex: 0 1 var(--cw, 32%);
+.ix-ci {
+  position: relative;
+  break-inside: avoid;
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-block: var(--cy, 0px) -8px;
-  margin-inline: -8px;
+  inline-size: var(--cw, 80%);
+  margin-block: calc(18px + var(--cy, 0px)) 0;
+  margin-inline-start: var(--cx, 0%);
+  padding-block: 14px;
   rotate: var(--cr, 0deg);
-  font-size: 14px;
+  font-size: var(--fs, 15px);
   line-height: 1.4;
 }
-.ix-cat-flip {
+.ix-ci-odd {
   flex-direction: row-reverse;
 }
-.ix-thumb {
-  flex: 0 0 var(--tw, 72px);
+.ix-cm-above {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.ix-cm-above.ix-ci-odd {
+  align-items: flex-end;
+}
+.ix-ci-slip {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+/* a large picture beside the words: it overlaps the slip's edge, under the slip, so it never covers a word */
+.ix-ci-pic {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 var(--pw, 44%);
   display: block;
-  margin-block: -14px;
-  rotate: calc(var(--cr, 0deg) * -3);
+  margin-inline-end: -18px;
+  rotate: var(--pr, 0deg);
   pointer-events: none;
 }
-.ix-thumb img {
+.ix-ci-odd .ix-ci-pic {
+  margin-inline: -18px 0;
+}
+.ix-cm-above .ix-ci-pic {
+  flex: none;
+  inline-size: var(--pw, 70%);
+  margin-inline: 4% 0;
+  margin-block-end: -26px;
+}
+.ix-cm-above.ix-ci-odd .ix-ci-pic {
+  margin-inline: 0 4%;
+}
+.ix-ci-pic img,
+.ix-ci-cut img {
   display: block;
   inline-size: 100%;
   block-size: auto;
-  max-block-size: 120px;
+  max-block-size: 300px;
   object-fit: contain;
 }
-.ix-cat-text {
-  flex: 1 1 auto;
-  min-inline-size: 0;
+/* a cut-out laid over the slip's top corner, floated, so the words wrap round it and are never under it */
+.ix-ci-cut {
+  position: relative;
+  z-index: 4;
+  float: inline-end;
+  inline-size: var(--pw, 100px);
+  margin-block: calc(var(--pw, 100px) * -0.5) 6px;
+  margin-inline: 10px -22px;
+  rotate: var(--pr, 0deg);
+  pointer-events: none;
+}
+.ix-ci-odd .ix-ci-cut {
+  float: inline-start;
+  margin-inline: -22px 10px;
+}
+.ix-ci-cut img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 300px;
+  object-fit: contain;
+}
+/* a cut-out laid over the slip's top corner; the slip keeps that corner free of words */
+.ix-cm-over .ix-ci-slip {
+  padding-block-start: calc(var(--pw, 100px) * 0.62);
+}
+.ix-ci-cut {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: calc(var(--pw, 100px) * -0.36);
+  inset-inline-end: -14px;
+  inline-size: var(--pw, 100px);
+  rotate: var(--pr, 0deg);
+  pointer-events: none;
+}
+.ix-ci-odd .ix-ci-cut {
+  inset-inline: -14px auto;
+}
+.ix-ci-cut img {
+  max-block-size: 160px;
+}
+/* the five slip shapes */
+.ix-ci-slip.ix-tag {
+  padding-inline-start: 38px;
+}
+.ix-ci-card .ix-ci-text {
+  display: block;
+  font-family: var(--ix-monof);
+  font-size: 0.86em;
+  line-height: 1.55;
+}
+.ix-ci-card .ix-field-bg {
+  box-shadow: inset 0 -1px 0 var(--ix-verm);
+}
+.ix-ci-balloon .ix-ci-slip {
+  padding: 26px 30px 30px;
+  margin-block-end: 24px;
+}
+.ix-ci-balloon .ix-ci-text {
+  font-style: italic;
+}
+.ix-ci-balloon .ix-tail {
+  inset-inline-start: 30%;
+}
+.ix-ci-stamp .ix-ci-slip {
+  color: #a3001a;
+  padding: 24px clamp(26px, 9%, 36px);
+}
+.ix-ci-stamp .ix-ci-text {
+  font-family: var(--ix-gloockf);
+  letter-spacing: 0.02em;
+}
+.ix-ci-slip .ix-stamp-frame {
+  inset: 4px;
+  inline-size: calc(100% - 8px);
+  block-size: calc(100% - 8px);
+}
+.ix-ci-slip .ix-stamp-frame {
+  position: absolute;
+}
+.ix-ci-slip.ix-t-cobalt .ix-tag-hole,
+.ix-ci-slip.ix-t-violet .ix-tag-hole,
+.ix-ci-slip.ix-t-deep .ix-tag-hole {
+  background: var(--ix-chart);
 }
 
 /* ── torn seams between sections ────────────────────────────────────── */
@@ -1923,7 +2077,10 @@ html:not([data-jelly-motion='still'])[dir='rtl'] .rp-p-index .ix-ticker-track {
     .ix-d4,
     .ix-d5,
     .ix-d6 {
-      animation: ix-par linear both;
+      animation-name: ix-par;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: cover;
     }
@@ -1951,27 +2108,39 @@ html:not([data-jelly-motion='still'])[dir='rtl'] .rp-p-index .ix-ticker-track {
 
     /* the hero title flies apart as the scene leaves */
     .ix-letters-hero .ix-l {
-      animation: ix-scatter linear both;
+      animation-name: ix-scatter;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: scroll(root block);
       animation-range: 0 85vh;
     }
     /* the closing title flies back together as it arrives */
     .ix-letters-close .ix-l {
-      animation: ix-gather linear both;
+      animation-name: ix-gather;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% cover 50%;
     }
     .ix-poster-field,
     .ix-sentence-field,
     .ix-rail-head {
-      animation: ix-lean linear both;
+      animation-name: ix-lean;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: entry 0% cover 35%;
     }
     .ix-bg-premise,
     .ix-bg-figures,
     .ix-bg-close {
-      animation: ix-sweep linear both;
+      animation-name: ix-sweep;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
       animation-timeline: view();
       animation-range: cover;
     }
@@ -1994,11 +2163,921 @@ html:not([data-jelly-motion='still'])[dir='rtl'] .rp-p-index .ix-ticker-track {
     margin-block: -18px -14px;
     margin-inline: auto 4%;
   }
-  .ix-cat-item {
-    flex-basis: 90%;
-    margin-inline: calc(var(--cy, 0px) / 3) 0;
-  }
   .ix-c-seam {
     inline-size: 64px;
+  }
+}
+
+/* ==========================================================================
+   The second pass (owner, 2026-12-17: "way more assets ... vary the way the text is shown ... fill all available
+   space ... minimize areas with just plain filled color"). Five more colours, a paper scan in every field, grounds
+   under every section, placed pictures and shapes, and a dozen ways of setting words.
+
+   More palette, every text pair measured flat (and only ever made stronger by its paper: dark scans are screened
+   into fields with ink text, light scans multiplied into fields with white text):
+     ink on tangerine #ff8a1f 8.4 · on teal #00b39b 7.4 · on sky #8fe6ff 14.1 · on lilac #d9b8ff 11.5
+     white on violet #6b1fff 6.6 · white on deep teal #00594d 7.9 · chartreuse on violet 5.8
+   ========================================================================== */
+
+.rp-page.rp-p-index {
+  --ix-tang: #ff8a1f;
+  --ix-teal: #00b39b;
+  --ix-violet: #6b1fff;
+  --ix-sky: #8fe6ff;
+  --ix-lilac: #d9b8ff;
+  --ix-deep: #00594d;
+  --ppd: url('/rebar-rutabaga/collage/index/paper-sketch-dark-480.webp');
+  --ppl: url('/rebar-rutabaga/collage/index/paper-sketch-light-480.webp');
+}
+.ix-t-tang {
+  --f: var(--ix-tang);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-teal {
+  --f: var(--ix-teal);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-sky {
+  --f: var(--ix-sky);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-lilac {
+  --f: var(--ix-lilac);
+  --p-focus: var(--ix-ink);
+  color: var(--ix-ink);
+}
+.ix-t-violet {
+  --f: var(--ix-violet);
+  --p-focus: var(--ix-chart);
+  color: var(--ix-white);
+}
+.ix-t-deep {
+  --f: var(--ix-deep);
+  --p-focus: var(--ix-chart);
+  color: var(--ix-white);
+}
+.ix-k-chart {
+  --k: var(--ix-chart);
+}
+.ix-k-verm {
+  --k: var(--ix-verm);
+}
+.ix-k-pink {
+  --k: var(--ix-pink);
+}
+.ix-k-cobalt {
+  --k: var(--ix-cobalt);
+}
+.ix-k-ox {
+  --k: var(--ix-ox);
+}
+.ix-k-paper {
+  --k: var(--ix-paper);
+}
+.ix-k-tang {
+  --k: var(--ix-tang);
+}
+.ix-k-teal {
+  --k: var(--ix-teal);
+}
+.ix-k-violet {
+  --k: var(--ix-violet);
+}
+.ix-k-sky {
+  --k: var(--ix-sky);
+}
+.ix-k-lilac {
+  --k: var(--ix-lilac);
+}
+.ix-k-deep {
+  --k: var(--ix-deep);
+}
+
+/* ── paper: four scans, each a dark and a light print of the same sheet ── */
+
+.ix-pp0 {
+  --ppd: url('/rebar-rutabaga/collage/index/paper-blank-dark-480.webp');
+  --ppl: url('/rebar-rutabaga/collage/index/paper-blank-light-480.webp');
+}
+.ix-pp1 {
+  --ppd: url('/rebar-rutabaga/collage/index/paper-sketch-dark-480.webp');
+  --ppl: url('/rebar-rutabaga/collage/index/paper-sketch-light-480.webp');
+}
+.ix-pp2 {
+  --ppd: url('/rebar-rutabaga/collage/index/paper-letter-dark-480.webp');
+  --ppl: url('/rebar-rutabaga/collage/index/paper-letter-light-480.webp');
+}
+.ix-pp3 {
+  --ppd: url('/rebar-rutabaga/collage/index/paper-news-dark-480.webp');
+  --ppl: url('/rebar-rutabaga/collage/index/paper-news-light-480.webp');
+}
+.rp-p-index :is(.ix-field-bg, .ix-chip-bg, .ix-hang-label-bg, .ix-ticker-bg, .ix-btn-bg, .ix-tape, .ix-sh-star, .ix-sh-splat, .ix-tail),
+.rp-p-index .ix-cousin-bg {
+  background-image: var(--ppd);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-blend-mode: screen;
+}
+.rp-p-index :is(.ix-t-cobalt, .ix-t-violet, .ix-t-deep) > :is(.ix-field-bg, .ix-tail),
+.rp-p-index :is(.ix-chip-a, .ix-chip-c) > .ix-chip-bg,
+.rp-p-index .ix-ticker-bg,
+.rp-p-index .ix-btn-bg,
+.rp-p-index :is(.ix-ct-cobalt, .ix-ct-ox, .ix-ct-violet, .ix-ct-deep) .ix-cousin-bg {
+  background-image: var(--ppl);
+  background-blend-mode: multiply;
+}
+.rp-p-index .ix-ticker-bg {
+  background-color: var(--ix-violet);
+}
+
+/* ── placed layers ───────────────────────────────────────────────────── */
+
+.ix-sp {
+  position: absolute;
+  inset-inline-start: var(--x);
+  inset-block-start: var(--y);
+  inline-size: var(--w);
+  z-index: var(--z, 1);
+  pointer-events: none;
+}
+.ix-ground {
+  display: block;
+  block-size: var(--h);
+}
+.ix-ground.ix-sp {
+  z-index: 0;
+}
+.ix-ground img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* the blobs lie over the grounds and let them through (opacity, not a blend mode: a blended layer that drifts is
+   re-blended with everything under it every frame, an opaque-ish one is only re-composited) */
+.rp-p-index .ix-bg {
+  opacity: 0.82;
+}
+.ix-shape {
+  display: block;
+  block-size: var(--h);
+  color: var(--k);
+}
+.ix-sh-star,
+.ix-sh-splat {
+  background-color: var(--k);
+}
+.ix-shape path {
+  fill: currentColor;
+}
+.ix-sh-scribble path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.ix-shape.ix-sh-bolt,
+.ix-shape.ix-sh-ribbon,
+.ix-shape.ix-sh-arrow,
+.ix-shape.ix-sh-scribble {
+  overflow: visible;
+}
+
+/* a cut-out pinned over a slip's corner: over the margin, never over the words, and it does not travel */
+.ix-cut.ix-fore {
+  z-index: 4;
+  inline-size: var(--forew, clamp(64px, 7vw, 92px));
+}
+.ix-fore .ix-orbit {
+  --or: 3px;
+}
+.ix-fore-tr {
+  inset-block-start: -60px;
+  inset-inline-end: -16px;
+  --tilt: 12deg;
+}
+.ix-fore-bl {
+  inset-block-end: -56px;
+  inset-inline-start: -18px;
+  --tilt: -10deg;
+}
+.ix-fore-te {
+  inset-block-start: -112px;
+  inset-inline-end: 6%;
+  --forew: clamp(60px, 6vw, 80px);
+  --tilt: 6deg;
+}
+
+/* a middle picture between two pieces of text, tucked under their edges */
+.ix-inset {
+  position: relative;
+  z-index: 2;
+  display: block;
+  inline-size: var(--iw, 46%);
+  margin-block: -20px;
+  margin-inline-start: var(--ixs, 24%);
+  rotate: var(--ir, 4deg);
+  pointer-events: none;
+}
+.ix-inset img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.ix-in-shrike {
+  --iw: clamp(130px, 30%, 220px);
+  --ixs: 58%;
+  --ir: 6deg;
+  margin-block: -60px -30px;
+}
+.ix-in-space {
+  --iw: clamp(170px, 46%, 300px);
+  --ixs: 2%;
+  --ir: -5deg;
+}
+.ix-in-radish {
+  --iw: clamp(120px, 28%, 200px);
+  --ixs: 64%;
+  --ir: 8deg;
+  margin-block: -40px -24px;
+}
+.ix-in-watch {
+  --iw: clamp(130px, 54%, 210px);
+  --ixs: 40%;
+  --ir: -7deg;
+}
+.ix-in-duck {
+  --iw: clamp(170px, 80%, 320px);
+  --ixs: 4%;
+  --ir: 3deg;
+  margin-block: -6px -14px;
+}
+.ix-in-deer {
+  --iw: clamp(190px, 30%, 340px);
+  --ixs: 30%;
+  --ir: -4deg;
+  margin-block: -24px -10px;
+}
+
+/* tape across a slip's top edge */
+.ix-tape {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: -14px;
+  inline-size: clamp(70px, 9vw, 112px);
+  block-size: 26px;
+  background-color: var(--k);
+  opacity: 0.9;
+  pointer-events: none;
+}
+.ix-tape-s {
+  inset-inline-start: 8%;
+}
+.ix-tape-e {
+  inset-inline-end: 8%;
+}
+.ix-tape-m {
+  inset-inline-start: calc(50% - 46px);
+}
+
+/* ── the ticker: each name on its own, in its own face ─────────────────── */
+
+.ix-ticker-track {
+  align-items: center;
+}
+.ix-ticker-run {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ix-ticker-track .ix-ticker-run span {
+  padding-inline-end: 0;
+}
+.ix-tk {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding-inline: 0.5em 0.9em;
+  white-space: nowrap;
+  color: var(--ix-chart);
+}
+.ix-tk-where {
+  font-family: var(--ix-monof);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ix-white);
+}
+.ix-tk1 {
+  color: var(--ix-sky);
+}
+.ix-tk1 .ix-tk-word {
+  font-family: var(--ix-gloockf);
+  font-style: italic;
+}
+.ix-tk2 .ix-tk-word {
+  font-family: var(--ix-shade);
+  font-size: 0.82em;
+}
+.ix-tk3 {
+  color: var(--ix-white);
+}
+.ix-tk3 .ix-tk-word {
+  font-family: var(--ix-monof);
+  text-transform: uppercase;
+  font-size: 0.7em;
+  letter-spacing: 0.1em;
+}
+.ix-tk4 {
+  color: var(--ix-lilac);
+}
+.ix-tk4 .ix-tk-word {
+  font-family: var(--ix-body);
+  font-weight: 700;
+}
+
+/* ── the scene's price, on a luggage tag ─────────────────────────────── */
+
+.ix-tag {
+  padding-inline-start: 36px;
+}
+.ix-tag-hole {
+  position: absolute;
+  inset-inline-start: 13px;
+  inset-block-start: calc(50% - 6px);
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--ix-verm);
+}
+[dir='rtl'] .rp-p-index .ix-tag-bg,
+.rp-p-index[dir='rtl'] .ix-tag-bg {
+  scale: -1 1;
+}
+.rp-p-index .ix-hang-label {
+  padding-inline-start: 24px;
+}
+
+/* ── the almanac: a date set on end, a stamp, a balloon, a typed card ─ */
+
+.ix-alm-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ix-alm-head h2 {
+  flex: 1 1 auto;
+}
+.ix-vertical {
+  flex: 0 0 auto;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-family: var(--ix-monof);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+.ix-stamp {
+  position: relative;
+  margin-block: 8px 4px;
+  margin-inline-start: 4px;
+  padding: 12px 16px;
+  rotate: -3deg;
+  color: #a3001a;
+  font-family: var(--ix-monof);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+.ix-stamp-frame {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.ix-stamp-frame path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  vector-effect: non-scaling-stroke;
+}
+.ix-balloon {
+  padding: 30px 15% 34px;
+  margin-block-end: 26px;
+}
+.ix-tail {
+  position: absolute;
+  z-index: -1;
+  inset-block-end: -28px;
+  inset-inline-start: 22%;
+  inline-size: 52px;
+  block-size: 46px;
+  background-color: var(--f);
+}
+.ix-card .ix-hist {
+  font-family: var(--ix-monof);
+  font-size: 14px;
+  line-height: 1.5;
+  text-shadow: 0 0 0.6px currentColor;
+}
+.ix-card .ix-hist b {
+  font-family: var(--ix-monof);
+  font-weight: 700;
+  font-size: 15px;
+  padding-inline: 3px;
+  background: var(--ix-lilac);
+}
+
+/* ── the premise as a fragmented column ─────────────────────────────── */
+
+.rp-p-index .ix-story {
+  max-inline-size: 74ch;
+}
+.ix-frag {
+  inline-size: min(100%, var(--fw, 40ch));
+  margin-inline-start: var(--fx, 0%);
+  rotate: var(--fr, 0deg);
+}
+.ix-frag-0 {
+  --fw: 34ch;
+  --fr: -2deg;
+  font-size: 19px;
+}
+.ix-frag-1 {
+  --fw: 48ch;
+  --fx: 10%;
+  --fr: 1.2deg;
+}
+.ix-frag-2 {
+  --fw: 30ch;
+  --fx: 34%;
+  --fr: -1deg;
+  font-family: var(--ix-gloockf);
+  font-size: 21px;
+  line-height: 1.3;
+}
+.ix-frag-3 {
+  --fw: 34ch;
+  --fx: 4%;
+  --fr: 1.8deg;
+  margin-block-start: -18px;
+}
+.ix-frag-big {
+  font-family: var(--ix-gloockf);
+  font-size: clamp(22px, 2.3vw, 30px);
+  line-height: 1.18;
+}
+.ix-frag-4 {
+  --fw: 40ch;
+  --fx: 22%;
+  --fr: 2deg;
+  font-style: italic;
+  margin-block-start: -6px;
+}
+.ix-frag-5 {
+  --fw: 44ch;
+  --fx: 6%;
+  --fr: -1.4deg;
+}
+.ix-float {
+  float: inline-end;
+  inline-size: clamp(110px, 12vw, 150px);
+  block-size: auto;
+  margin-inline-start: 6px;
+  shape-outside: url('/rebar-rutabaga/collage/index/teapot-360.webp');
+  shape-image-threshold: 0.4;
+  shape-margin: 6px;
+  pointer-events: none;
+}
+
+/* ── the figures: words on a curve, numerals filled with pictures, margin notes with arrows ── */
+
+.ix-fig-kicker {
+  inline-size: min(100%, 560px);
+}
+.ix-curved-h {
+  margin: 0;
+  font-size: 1em;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.ix-curved {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+}
+.ix-curved text {
+  fill: currentColor;
+  font-family: var(--ix-wetf);
+}
+.rp-p-index .ix-sentence em.ix-picnum {
+  background: url('/rebar-rutabaga/collage/index/cabbage-section-360.webp') center / cover no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--ix-ink);
+  font-size: 1.3em;
+}
+.rp-p-index .ix-sentence em.ix-picnum-1 {
+  background-image: url('/rebar-rutabaga/collage/index/mushrooms-360.webp');
+}
+.rp-p-index .ix-sentence em.ix-picnum-2 {
+  background-image: url('/rebar-rutabaga/collage/index/shrike-360.webp');
+}
+.rp-p-index .ix-sentence em.ix-picnum-3 {
+  background-image: url('/rebar-rutabaga/collage/index/spacewalk-360.webp');
+}
+.ix-note-arrow {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -34px;
+  inset-inline-start: -40px;
+  inline-size: 60px;
+  block-size: 48px;
+  color: var(--ix-chart);
+  overflow: visible;
+  pointer-events: none;
+}
+.ix-note-arrow path {
+  fill: currentColor;
+}
+.ix-note-1 .ix-note-arrow,
+.ix-note-3 .ix-note-arrow {
+  color: var(--ix-sky);
+}
+[dir='rtl'] .rp-p-index .ix-note-arrow,
+.rp-p-index[dir='rtl'] .ix-note-arrow {
+  scale: -1 1;
+}
+
+/* ── the close: the line as a ransom note ─────────────────────────────── */
+
+.ix-ransom {
+  display: inline;
+}
+.ix-rw {
+  display: inline-block;
+  margin: 0.05em 0.06em;
+  padding: 0.06em 0.2em 0.1em;
+  line-height: 1.02;
+}
+.ix-rw0 {
+  background: var(--ix-ink);
+  color: var(--ix-chart);
+}
+.ix-rw1 {
+  background: var(--ix-verm);
+  color: var(--ix-ink);
+  font-family: var(--ix-wetf);
+}
+.ix-rw2 {
+  background: var(--ix-cobalt);
+  color: var(--ix-white);
+  font-family: var(--ix-monof);
+  font-size: 0.7em;
+  text-transform: uppercase;
+}
+.ix-rw3 {
+  background: var(--ix-pink);
+  color: var(--ix-ink);
+  font-family: var(--ix-body);
+  font-style: italic;
+}
+.ix-rw4 {
+  background: var(--ix-violet);
+  color: var(--ix-chart);
+  font-family: var(--ix-shade);
+  font-size: 0.78em;
+}
+.ix-rw5 {
+  background: var(--ix-paper);
+  color: var(--ix-ox);
+}
+
+/* ── the footnotes: outlined numerals ──────────────────────────────────── */
+
+.rp-p-index .ix-fn .ix-note-n {
+  float: inline-start;
+  min-inline-size: 0;
+  margin-inline-end: 8px;
+  font-family: var(--ix-gloockf);
+  font-weight: 400;
+  font-size: 46px;
+  line-height: 0.86;
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--ix-ink);
+}
+.ix-fn:is(.ix-t-cobalt, .ix-t-violet, .ix-t-deep) .ix-note-n {
+  -webkit-text-stroke-color: var(--ix-white);
+}
+
+@media (max-width: 760px) {
+  .ix-sp {
+    inset-inline-start: var(--xm, var(--x));
+    inset-block-start: var(--ym, var(--y));
+    inline-size: var(--wm, var(--w));
+  }
+  .ix-ground,
+  .ix-shape {
+    block-size: var(--hm, var(--h));
+  }
+  .ix-frag {
+    margin-inline-start: min(var(--fx, 0%), 8%);
+  }
+  .ix-frag-2 {
+    margin-inline-start: 12%;
+  }
+  .ix-inset {
+    margin-inline-start: min(var(--ixs, 24%), 46%);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  html:not([data-jelly-motion='still']) .rp-p-index .ix-fore {
+    animation-name: none;
+  }
+}
+
+/* blobs: the colour and a screened paper scan inside the boiling outline */
+.ix-blob-paper {
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.rp-p-index .ix-door-shape path.ix-blob-fill {
+  stroke: none;
+}
+.rp-p-index .ix-door-shape path.ix-blob-edge {
+  fill: none;
+}
+
+/* a ground's flat highlights (the bare paper of an etching) take the grain of a paper scan multiplied in */
+.rp-p-index .ix-ground {
+  background: var(--ppl) center / cover no-repeat;
+}
+.rp-p-index .ix-ground img {
+  mix-blend-mode: multiply;
+}
+.ix-in-steel {
+  --iw: clamp(120px, 26%, 190px);
+  --ixs: 68%;
+  --ir: 5deg;
+  margin-block: -50px -60px;
+}
+.ix-in-mush {
+  --iw: clamp(110px, 40%, 170px);
+  --ixs: 50%;
+  --ir: -6deg;
+  margin-block: -14px -26px;
+}
+.rp-p-index .ix-lede {
+  font-size: clamp(16px, 1.35vw, 20px);
+}
+
+.ix-rail-head2 {
+  max-inline-size: 56ch;
+  margin-inline-start: clamp(0px, 22vw, 340px);
+  margin-block-start: -18px;
+  rotate: 1.4deg;
+  display: grid;
+  gap: 8px;
+}
+.ix-in-watch2 {
+  --iw: clamp(110px, 14%, 170px);
+  --ixs: 6%;
+  --ir: -8deg;
+  margin-block: -70px -30px;
+}
+.ix-in-tort {
+  --iw: clamp(90px, 14%, 140px);
+  --ixs: 4%;
+  --ir: -10deg;
+  margin-block: -40px -50px;
+}
+.ix-in-navet {
+  --iw: clamp(80px, 30%, 130px);
+  --ixs: 56%;
+  --ir: 12deg;
+  margin-block: -6px -30px;
+}
+.ix-note-pic {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 clamp(70px, 9vw, 110px);
+  margin-block: -20px;
+  margin-inline: auto 6%;
+  pointer-events: none;
+}
+@media (min-width: 1000px) {
+  .ix-note-pic {
+    inline-size: clamp(70px, 7vw, 100px);
+    margin-block: -30px -40px;
+    margin-inline-start: 4%;
+  }
+}
+.ix-door-li {
+  z-index: 3;
+}
+.ix-frag {
+  inline-size: auto;
+  max-inline-size: min(100%, var(--fw, 40ch));
+}
+
+/* phones: pictures take more of the column, the catalogue puts each picture above its caption */
+@media (max-width: 760px) {
+  .ix-inset {
+    inline-size: max(var(--iw, 46%), 52%);
+  }
+  .ix-in-tort,
+  .ix-in-navet,
+  .ix-in-watch2 {
+    inline-size: 38%;
+  }
+  .ix-fn-pic {
+    flex-basis: 40%;
+    margin-block: -10px -6px;
+  }
+  .ix-fn-pic:nth-child(4n) {
+    margin-inline: 10% auto;
+  }
+  .ix-note-pic {
+    flex-basis: 34%;
+  }
+  .rp-p-index .ix-ci {
+    inline-size: max(var(--cw, 80%), 84%);
+    margin-inline-start: min(var(--cx, 0%), 16%);
+  }
+  .rp-p-index .ix-cm-beside .ix-ci-pic {
+    flex-basis: 40%;
+  }
+  .rp-p-index .ix-ci-pic img {
+    max-block-size: 190px;
+  }
+}
+.ix-cut.ix-c-carved {
+  inset-block-end: -132px;
+  --forew: 104px;
+}
+
+@media (max-width: 760px) {
+  .rp-p-index .ix-story {
+    font-size: 16.5px;
+  }
+  .rp-p-index .ix-frag-0 {
+    font-size: 17px;
+  }
+  .rp-p-index .ix-frag-2 {
+    font-size: 18px;
+  }
+  .rp-p-index .ix-alm-slip {
+    font-size: 15px;
+  }
+  .rp-p-index .ix-card .ix-hist {
+    font-size: 13px;
+  }
+  .rp-p-index :is(.rp-rail-lede, .ix-rail-cousins) {
+    font-size: 15.5px;
+  }
+  .rp-p-index .ix-fn {
+    font-size: 14px;
+  }
+  .rp-p-index .ix-note {
+    font-size: 15px;
+  }
+  .rp-p-index .rp-door-body {
+    font-size: 14.5px;
+  }
+}
+.ix-in-section {
+  --iw: clamp(110px, 34%, 160px);
+  --ixs: 8%;
+  --ir: -9deg;
+  margin-block: 0 -10px;
+}
+.ix-hist-pic {
+  list-style: none;
+}
+@media (max-width: 760px) {
+  .rp-p-index .ix-poster-field {
+    font-size: 30px;
+  }
+  .rp-p-index .ix-sentence-field {
+    font-size: 30px;
+  }
+  .rp-p-index .ix-rail-title {
+    font-size: 28px;
+  }
+  .rp-p-index .ix-inset {
+    inline-size: max(var(--iw, 46%), 60%);
+    margin-block: -6px;
+  }
+  .rp-p-index :is(.ix-in-tort, .ix-in-navet, .ix-in-watch2, .ix-in-section) {
+    inline-size: 42%;
+  }
+  .rp-p-index .ix-door-li {
+    min-block-size: 400px;
+  }
+}
+
+/* pale fields: the light print multiplied in (a dark print screened into a pale colour would wash it to white) */
+.rp-p-index :is(.ix-t-paper, .ix-t-sky, .ix-t-lilac, .ix-t-chart, .ix-t-pink) > .ix-field-bg,
+.rp-p-index .ix-hang-label-bg,
+.rp-p-index .ix-chip-b > .ix-chip-bg {
+  background-image: var(--ppl);
+  background-blend-mode: multiply;
+}
+.rp-p-index .ix-blob-paper-light {
+  mix-blend-mode: multiply;
+}
+.ix-in-bass {
+  --iw: clamp(180px, 34%, 300px);
+  --ixs: 40%;
+  --ir: -3deg;
+  margin-block: 10px -30px;
+}
+.ix-in-plant {
+  --iw: clamp(130px, 16%, 200px);
+  --ixs: 62%;
+  --ir: 7deg;
+  margin-block: -80px -20px;
+}
+@media (max-width: 760px) {
+  .ix-in-plant {
+    margin-block: -10px;
+  }
+}
+
+/* every section rides up over the one before it by the depth of its torn top edge (tornTop in HomePage.tsx) */
+.ix-torn {
+  margin-block-start: -40px;
+}
+
+/* phones only: pictures set between the fragments, so no screen is mostly words */
+.ix-ph {
+  display: none;
+}
+@media (max-width: 760px) {
+  .ix-ph {
+    display: block;
+  }
+  .ix-ph.ix-hist-pic {
+    display: block;
+  }
+  .ix-in-ph-glass {
+    --ixs: 8%;
+    --ir: -7deg;
+    margin-block: -14px -10px;
+  }
+  .rp-p-index .ix-in-ph-glass {
+    inline-size: 40%;
+  }
+  .rp-p-index .ix-in-ph-hist {
+    inline-size: 46%;
+    margin-block: 4px;
+  }
+  .ix-in-ph-hist-2 {
+    --ixs: 10%;
+    --ir: 14deg;
+  }
+  .ix-in-ph-hist-5 {
+    --ixs: 50%;
+    --ir: -10deg;
+  }
+  .rp-p-index .ix-in-ph-spoon {
+    inline-size: 36%;
+    margin-block: 6px;
+    --ixs: 40%;
+    --ir: 24deg;
+  }
+  .rp-p-index .ix-fn-pic {
+    flex-basis: 48%;
+  }
+}
+@media (max-width: 760px) {
+  .rp-p-index .ix-in-ph-cup {
+    inline-size: 40%;
+    margin-block: 4px 10px;
+    --ixs: 52%;
+    --ir: -9deg;
+  }
+}
+@media (max-width: 760px) {
+  .rp-p-index .ix-in-deer {
+    inline-size: 78%;
+  }
+  .rp-p-index .ix-in-ph-spoon {
+    inline-size: 46%;
   }
 }

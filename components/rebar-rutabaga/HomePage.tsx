@@ -15,11 +15,20 @@
  *
  * Motion. CSS: cut-outs orbit at rest, letters and slips wobble, a ticker crawls, six parallax depths and the title's
  * scatter run on scroll-driven animations (no main thread; a browser without them keeps the finished pose). JS, one
- * `useLiveLoop`: on the full tier the blob outlines boil and stretch with scroll speed. Still: nothing moves and
- * nothing is hidden; server HTML is the still composition.
+ * `useLiveLoop`: on the full tier the blob outlines boil (not mid-flick) and the hall's rim and the three doors stretch
+ * with scroll speed. Still: nothing moves and nothing is hidden; server HTML is the still composition.
+ *
+ * The second pass (owner, 2026-12-17: "way more assets ... vary the way the text is shown ... fill all available
+ * space"): a ground of toned pictures under every section (`Ground`, torn, never tiled, never moving), middle pictures
+ * between the pieces of text (`Inset`), cut-outs pinned over slip corners (`.ix-fore`), shapes from every organic
+ * family (`Shape`, `Tape`), a paper scan in every field and blob, and a dozen ways of setting words: a ticker of names,
+ * a textPath on a wobbling arc, a date set on end, a rubber stamp, a speech balloon, a typed index card, a fragmented
+ * column, text wrapped around a teapot (shape-outside), numerals filled with pictures, outlined numerals, luggage tags,
+ * margin notes with hand-drawn arrows and a ransom note.
  *
  * Cost: one loop while the page is on screen; at most about twenty path rewrites a frame (only the visible ones) and
- * one custom property on the page root when the scroll speed changes. Measured in the hand-back of this redesign.
+ * two custom properties on four elements when the scroll speed changes. Grounds are lazy below the scene and load at
+ * 640 or 1280 by width. Measured in the hand-back of this redesign.
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
@@ -29,7 +38,7 @@ import { COURSES } from '@/lib/rebar-rutabaga/menu';
 import { MENU_PRICE_SEK } from '@/lib/rebar-rutabaga/prices';
 import { DOORS_MIN, SEATING_START_MIN, clockText, stockholmNow, type Ymd } from '@/lib/rebar-rutabaga/hours';
 import { BODY_KM, COUSINS, daylightAt, moonAt, seasonAt, tonightAt, type Body } from '@/lib/rebar-rutabaga/home-almanac';
-import { blobPath, jitterPolygonCss, polygonCss, rng, wobbleLine } from '@/lib/rebar-rutabaga/organic';
+import { arrowPath, blobPath, boltPath, jitterPolygonCss, polygonCss, ribbonPath, rng, scribblePath, splatCss, starburstCss, tapeCss, wobbleLine } from '@/lib/rebar-rutabaga/organic';
 import { courseText } from './copy';
 import { RrLink, useKronor } from './shared';
 import { useLiveLoop } from './motion/useLiveLoop';
@@ -70,6 +79,45 @@ const PICS = {
   nautilus: { name: 'nautilus', widths: [220, 440], w: 440, h: 599, cut: true },
   octopus: { name: 'octopus', widths: [320, 640], w: 640, h: 782 },
   crystal: { name: 'rock-crystal', widths: [180, 360], w: 360, h: 733, cut: true },
+  // the second pass: grounds (large, toned, torn, never tiled), middle pictures and cut-outs
+  gCelestial: { name: 'bg-celestial', widths: [640, 1280], w: 1280, h: 1492 },
+  gBoats: { name: 'bg-boats', widths: [640, 1280], w: 1280, h: 988 },
+  gLocomotion: { name: 'bg-locomotion', widths: [640, 1280], w: 1280, h: 692 },
+  gTrains: { name: 'bg-trains', widths: [640, 1280], w: 1280, h: 644 },
+  gLobsterpots: { name: 'bg-lobsterpots', widths: [640, 1280], w: 1280, h: 510 },
+  gMushroomers: { name: 'bg-mushroomers', widths: [640, 1280], w: 1280, h: 459 },
+  gSampler: { name: 'bg-sampler', widths: [640, 1280], w: 1280, h: 1524 },
+  gInsects6: { name: 'bg-insects6', widths: [640, 1280], w: 1280, h: 823 },
+  gAnatomy: { name: 'bg-anatomy', widths: [640, 1280], w: 1280, h: 1918 },
+  gNeedlework: { name: 'bg-needlework', widths: [640, 1280], w: 1280, h: 1040 },
+  gMarbled: { name: 'bg-marbled', widths: [640, 1280], w: 1280, h: 1707 },
+  gLedger: { name: 'bg-ledger', widths: [640, 1280], w: 1280, h: 2027 },
+  gCrab: { name: 'bg-crab', widths: [640, 1280], w: 1280, h: 1280 },
+  gSaturn: { name: 'bg-saturn', widths: [640, 1280], w: 1280, h: 469 },
+  seaweed: { name: 'seaweed', widths: [640, 1280], w: 1280, h: 1022 },
+  plantspec: { name: 'plantspec', widths: [640, 1280], w: 1280, h: 1561 },
+  bass: { name: 'bass', widths: [640, 1280], w: 1280, h: 852 },
+  teapot: { name: 'teapot', widths: [180, 360], w: 360, h: 258, cut: true },
+  candlestick: { name: 'candlestick', widths: [180, 360], w: 360, h: 540, cut: true },
+  chair: { name: 'chair', widths: [180, 360], w: 360, h: 452, cut: true },
+  scarab: { name: 'scarab', widths: [180, 360], w: 360, h: 313, cut: true },
+  spoon: { name: 'spoon', widths: [180, 360], w: 360, h: 480, cut: true },
+  hands: { name: 'hands', widths: [180, 360], w: 360, h: 246, cut: true },
+  lobstercup: { name: 'lobstercup', widths: [180, 360], w: 360, h: 415 },
+  dragonbowl: { name: 'dragonbowl', widths: [180, 360], w: 360, h: 206, cut: true },
+  oysterplate: { name: 'oysterplate', widths: [180, 360], w: 360, h: 242, cut: true },
+  mirror: { name: 'mirror', widths: [180, 360], w: 360, h: 450, cut: true },
+  tortoise: { name: 'tortoise', widths: [180, 360], w: 360, h: 447, cut: true },
+  doorkey: { name: 'doorkey', widths: [180, 360], w: 360, h: 1286, cut: true },
+  shrike: { name: 'shrike', widths: [360, 720], w: 720, h: 873 },
+  duck: { name: 'duck', widths: [360, 720], w: 720, h: 421 },
+  deer: { name: 'deer', widths: [360, 720], w: 720, h: 443 },
+  radish: { name: 'radish', widths: [360, 720], w: 720, h: 955 },
+  mushrooms: { name: 'mushrooms', widths: [360, 720], w: 720, h: 987 },
+  spacewalk: { name: 'spacewalk', widths: [360, 720], w: 720, h: 540 },
+  watch: { name: 'watch', widths: [360, 720], w: 720, h: 592 },
+  steelworker: { name: 'steelworker', widths: [360, 720], w: 720, h: 979 },
+  wineglass: { name: 'wineglass', widths: [360, 720], w: 720, h: 1270 },
 } as const satisfies Record<string, Pic>;
 
 const BODY_PIC: Record<Body, string | null> = {
@@ -89,31 +137,65 @@ const BODY_PIC: Record<Body, string | null> = {
 
 const srcOf = (p: Pic, w: number) => `${DIR}/${p.name}${p.widths.length > 1 ? `-${w}` : ''}.webp`;
 
+/**
+ * Where a placed layer sits, as custom properties the CSS reads (`.ix-sp`): inline start, block start and width on
+ * wide screens, with optional phone values. Percentages are of the section the layer belongs to.
+ */
+interface Place {
+  x: string;
+  y: string;
+  w: string;
+  h?: string;
+  xm?: string;
+  ym?: string;
+  wm?: string;
+  hm?: string;
+  /** a tilt in degrees */
+  r?: number;
+  z?: number;
+}
+
+function placeStyle(p: Place): CSSProperties {
+  const s: Record<string, string | number> = { '--x': p.x, '--y': p.y, '--w': p.w };
+  if (p.h) s['--h'] = p.h;
+  if (p.xm) s['--xm'] = p.xm;
+  if (p.ym) s['--ym'] = p.ym;
+  if (p.wm) s['--wm'] = p.wm;
+  if (p.hm) s['--hm'] = p.hm;
+  if (p.r !== undefined) s['--tilt'] = `${p.r}deg`;
+  if (p.z !== undefined) s['--z'] = p.z;
+  return s as CSSProperties;
+}
+
+const srcSetOf = (p: Pic) => (p.widths.length > 1 ? p.widths.map((w) => `${srcOf(p, w)} ${w}w`).join(', ') : undefined);
+
 /** A decorative cut-out: a parallax layer, an orbit inside it, the picture masked by a blob unless it is a cut-out. */
 function Cut({
   pic,
-  className,
+  className = '',
   seed,
   depth = 3,
   sizes,
   eager,
   rough = 0.16,
+  place,
 }: {
   pic: Pic;
-  className: string;
+  className?: string;
   seed: number;
   depth?: 1 | 2 | 3 | 4 | 5 | 6;
   sizes: string;
   eager?: boolean;
   rough?: number;
+  place?: Place;
 }) {
   const style: CSSProperties | undefined = pic.cut ? undefined : { clipPath: polygonCss({ seed, roughness: rough, spikes: 0.035 }) };
   return (
-    <span className={`ix-cut ix-d${depth} ${className}`} aria-hidden="true">
+    <span className={`ix-cut ix-d${depth} ${place ? 'ix-sp ' : ''}${className}`} aria-hidden="true" style={place ? placeStyle(place) : undefined}>
       <span className="ix-orbit">
         <img
           src={srcOf(pic, pic.widths[0]!)}
-          srcSet={pic.widths.length > 1 ? pic.widths.map((w) => `${srcOf(pic, w)} ${w}w`).join(', ') : undefined}
+          srcSet={srcSetOf(pic)}
           sizes={pic.widths.length > 1 ? sizes : undefined}
           width={pic.w}
           height={pic.h}
@@ -128,11 +210,199 @@ function Cut({
   );
 }
 
-/** A flat colour field with a torn outline, for text to sit on. The clip is on a decorative child, never on a control. */
-function Field({ seed, tone, className = '', children, as: As = 'div', id, labelledBy, style }: { seed: number; tone: string; className?: string; children: ReactNode; as?: 'div' | 'section' | 'aside' | 'header' | 'li' | 'figure'; id?: string; labelledBy?: string; style?: CSSProperties }) {
+/**
+ * A ground: a large toned picture under a section, torn at its edges and never tiled. It does not move per frame on
+ * any tier (no parallax class), so it costs one decode and one paint.
+ */
+function Ground({ pic, seed, place, eager, sizes = '(min-width: 900px) 70vw, 120vw' }: { pic: Pic; seed: number; place: Place; eager?: boolean; sizes?: string }) {
   return (
-    <As className={`ix-field ix-t-${tone} ${className}`} id={id} aria-labelledby={labelledBy} style={style}>
-      <span className="ix-field-bg" aria-hidden="true" style={{ clipPath: jitterPolygonCss({ seed, tear: 2.2, perSide: 22 }) }} />
+    <span className="ix-ground ix-sp" aria-hidden="true" style={{ ...placeStyle(place), clipPath: jitterPolygonCss({ seed, tear: 5, perSide: 24 }) }}>
+      <img
+        src={srcOf(pic, pic.widths[0]!)}
+        srcSet={srcSetOf(pic)}
+        sizes={sizes}
+        width={pic.w}
+        height={pic.h}
+        alt=""
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        suppressHydrationWarning
+      />
+    </span>
+  );
+}
+
+/** A middle picture in the flow, between two pieces of text, torn into a lump unless it is already cut out. */
+function Inset({ pic, seed, className = '', sizes = '(min-width: 900px) 260px, 60vw', style }: { pic: Pic; seed: number; className?: string; sizes?: string; style?: CSSProperties }) {
+  return (
+    <span className={`ix-inset ${className}`} aria-hidden="true" style={style}>
+      <img
+        src={srcOf(pic, pic.widths[0]!)}
+        srcSet={srcSetOf(pic)}
+        sizes={sizes}
+        width={pic.w}
+        height={pic.h}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        suppressHydrationWarning
+        style={pic.cut ? undefined : { clipPath: polygonCss({ seed, roughness: 0.17, spikes: 0.04 }) }}
+      />
+    </span>
+  );
+}
+
+type ShapeKind = 'star' | 'splat' | 'bolt' | 'ribbon' | 'scribble' | 'arrow';
+type Ink = 'chart' | 'verm' | 'pink' | 'cobalt' | 'ox' | 'paper' | 'tang' | 'teal' | 'violet' | 'sky' | 'lilac' | 'deep';
+
+/**
+ * A shape from the organic families. The star and the splat are clipped boxes with a paper scan screened into their
+ * colour (so they are never a flat field); the bolt, the ribbon, the scribble and the arrow are thin SVG paths.
+ */
+function Shape({ kind, seed, ink, place, className = '' }: { kind: ShapeKind; seed: number; ink: Ink; place: Place; className?: string }) {
+  const cls = `ix-shape ix-sp ix-k-${ink} ix-sh-${kind} ${className}`;
+  if (kind === 'star' || kind === 'splat') {
+    const clip = kind === 'star' ? starburstCss({ seed, rays: 11 + (seed % 7), inner: 0.5 + (seed % 3) * 0.08 }) : splatCss({ seed, fingers: 6 + (seed % 4) });
+    return <span className={cls} aria-hidden="true" style={{ ...placeStyle(place), clipPath: clip }} />;
+  }
+  let d: string;
+  switch (kind) {
+    case 'bolt':
+      d = boltPath({ seed, x1: 50, y1: 2, x2: 50, y2: 98, w: 22, teeth: 4 });
+      break;
+    case 'ribbon':
+      d = ribbonPath({ seed, x1: 2, y1: 50, x2: 98, y2: 50, w: 16, amp: 18 });
+      break;
+    case 'arrow':
+      d = arrowPath({ seed, x1: 6, y1: 80, x2: 94, y2: 24, w: 7, head: 3 });
+      break;
+    default:
+      d = scribblePath({ seed, x: 4, y: 8, w: 92, h: 84, loops: 7 });
+  }
+  return (
+    <svg className={cls} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false" style={placeStyle(place)}>
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** A strip of torn tape across a slip's edge. */
+function Tape({ seed, ink, at = 's' }: { seed: number; ink: Ink; at?: 's' | 'e' | 'm' }) {
+  return <span className={`ix-tape ix-tape-${at} ix-k-${ink}`} aria-hidden="true" style={{ clipPath: tapeCss({ seed }), rotate: `${((seed % 13) - 6) * 1.4}deg` }} />;
+}
+
+/** Steps along a straight edge with a little wander, so no edge of a hand-cut shape is ruled. */
+function wander(r: () => number, from: [number, number], to: [number, number], n: number, amp: number): string[] {
+  const out: string[] = [];
+  for (let k = 0; k < n; k++) {
+    const f = k / n;
+    const x = from[0] + (to[0] - from[0]) * f + (k ? (r() - 0.5) * amp : 0);
+    const y = from[1] + (to[1] - from[1]) * f + (k ? (r() - 0.5) * amp : 0);
+    out.push(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
+  }
+  return out;
+}
+
+/** A luggage tag: a torn box with a clipped point at the inline start. */
+function tagCss(seed: number): string {
+  const r = rng(seed);
+  const pts = [
+    ...wander(r, [16, 0], [100, 0], 10, 2.4),
+    ...wander(r, [100, 0], [100, 100], 5, 2.4),
+    ...wander(r, [100, 100], [16, 100], 10, 2.4),
+    ...wander(r, [16, 100], [0, 50], 4, 2),
+    ...wander(r, [0, 50], [16, 0], 4, 2),
+  ];
+  return `polygon(${pts.join(', ')})`;
+}
+
+/** A speech balloon's tail: a lumpy wedge. */
+function tailCss(seed: number): string {
+  const r = rng(seed);
+  const pts = [...wander(r, [0, 0], [100, 0], 5, 4), ...wander(r, [100, 0], [12, 100], 7, 5), ...wander(r, [12, 100], [0, 0], 6, 4)];
+  return `polygon(${pts.join(', ')})`;
+}
+
+/** A line of text set on a wobbling arc (an SVG textPath); the words themselves are given to readers by the caller. */
+function Curved({ id, text, seed }: { id: string; text: string; seed: number }) {
+  const d = useMemo(() => {
+    const r = rng(seed);
+    let s = 'M 8 92';
+    for (let i = 1; i <= 96; i++) {
+      const x = 8 + i * 6.2;
+      const y = 92 - Math.sin((i / 96) * Math.PI) * 54 + Math.sin(i * 0.11) * 5 + (r() - 0.5) * 0.8;
+      s += ` L ${x.toFixed(1)} ${y.toFixed(1)}`;
+    }
+    return s;
+  }, [seed]);
+  const size = Math.min(48, Math.round(1150 / Math.max(12, [...text].length)));
+  return (
+    <svg className="ix-curved" viewBox="0 0 612 112" aria-hidden="true" focusable="false">
+      <path id={id} d={d} fill="none" />
+      <text style={{ fontSize: size }}>
+        <textPath href={`#${id}`} startOffset="50%" textAnchor="middle">
+          {text}
+        </textPath>
+      </text>
+    </svg>
+  );
+}
+
+/** A rubber stamp's frame: four wobbling strokes, doubled. */
+function StampFrame({ seed }: { seed: number }) {
+  const d = useMemo(() => {
+    const e = (k: number, a: [number, number], b: [number, number]) => wobbleLine({ seed: seed + k, x1: a[0], y1: a[1], x2: b[0], y2: b[1], amp: 0.9, step: 4 });
+    return [e(1, [2, 3], [98, 2]), e(2, [98, 2], [97, 97]), e(3, [97, 97], [3, 98]), e(4, [3, 98], [2, 3]), e(5, [5, 7], [95, 6]), e(6, [95, 6], [94, 93]), e(7, [94, 93], [6, 94]), e(8, [6, 94], [5, 7])].join('');
+  }, [seed]);
+  return (
+    <svg className="ix-stamp-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** Ransom-note words: each word cut from a different sheet. The sentence itself is given whole to readers. */
+function Ransom({ text, seed }: { text: string; seed: number }) {
+  const r = rng(seed);
+  const words = text.split(/\s+/).filter(Boolean);
+  return (
+    <span className="ix-ransom" aria-hidden="true" dir="auto">
+      {words.map((w, i) => (
+        <span key={i} className={`ix-rw ix-rw${i % 6}`} style={{ rotate: `${((r() * 2 - 1) * 5).toFixed(1)}deg`, clipPath: jitterPolygonCss({ seed: seed + i, tear: 5, perSide: 15 }) }}>
+          {w}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A flat colour field with a torn outline and a paper scan in it, for text to sit on. The clip is on a decorative child, never on a control. */
+function Field({
+  seed,
+  tone,
+  className = '',
+  children,
+  as: As = 'div',
+  id,
+  labelledBy,
+  style,
+  clip,
+  paper,
+}: {
+  seed: number;
+  tone: string;
+  className?: string;
+  children: ReactNode;
+  as?: 'div' | 'section' | 'aside' | 'header' | 'li' | 'figure';
+  id?: string;
+  labelledBy?: string;
+  style?: CSSProperties;
+  clip?: string;
+  paper?: 0 | 1 | 2 | 3;
+}) {
+  return (
+    <As className={`ix-field ix-t-${tone} ix-pp${paper ?? seed % 4} ${className}`} id={id} aria-labelledby={labelledBy} style={style}>
+      <span className="ix-field-bg" aria-hidden="true" style={{ clipPath: clip ?? jitterPolygonCss({ seed, tear: 2.2, perSide: 22 }) }} />
       {children}
     </As>
   );
@@ -173,34 +443,33 @@ function lipPolygon(seed: number): string {
   return `polygon(${pts.join(', ')})`;
 }
 
+/** A section's torn top edge, in pixels so every section tears as deep whatever its height; the section rides up over
+ * the one before it by the depth of the tear, so the seam between them is never a straight line. */
+function tornTop(seed: number): string {
+  const r = rng(seed);
+  const n = 56;
+  const pts: string[] = [];
+  for (let k = 0; k < n; k++) {
+    const x = (k * 100) / (n - 1) + (k && k < n - 1 ? (r() - 0.5) * 1.2 : 0);
+    const tongue = r() < 0.12 ? 10 + r() * 14 : 0;
+    pts.push(`${x.toFixed(2)}% ${Math.round(2 + r() * 26 + tongue)}px`);
+  }
+  pts.push('100% 100%', '0% 100%');
+  return `polygon(${pts.join(', ')})`;
+}
+
 const LIP_TONE = { verm: 'var(--ix-verm)', cobalt: 'var(--ix-cobalt)', chart: 'var(--ix-chart)', ox: 'var(--ix-ox)', pink: 'var(--ix-pink)' } as const;
 
 function Lip({ seed, tone }: { seed: number; tone: keyof typeof LIP_TONE }) {
   return <span className="ix-lip" aria-hidden="true" style={{ clipPath: lipPolygon(seed), '--lip': LIP_TONE[tone] } as CSSProperties} />;
 }
 
-/** A small cut-out of a picture, in the flow, for the catalogue. */
-function Thumb({ src, w, h, cut, seed }: { src: string; w: number; h: number; cut?: boolean; seed: number }) {
-  return (
-    <span className="ix-thumb" aria-hidden="true">
-      <img
-        src={src}
-        width={w}
-        height={h}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        suppressHydrationWarning
-        style={cut ? undefined : { clipPath: polygonCss({ seed, roughness: 0.18, spikes: 0.05 }) }}
-      />
-    </span>
-  );
-}
-
 // ── the morphing loop ─────────────────────────────────────────────────
 
 interface Morph {
   el: SVGPathElement;
+  /** the drawn element whose visibility decides whether the path boils (a clip path has no box of its own) */
+  host: Element;
   seed: number;
   r: number;
   rough: number;
@@ -218,13 +487,13 @@ interface Morph {
  */
 function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
   const morphs = useRef(new Map<string, Morph>());
-  const visible = useRef(new Set<string>());
+  const visible = useRef(new Set<Element>());
   const stretchy = useRef(new Set<HTMLElement | SVGElement>());
   const state = useRef({ y: 0, v: 0, shown: 0, frame: 0 });
   const full = useRef(false);
 
-  const register = useCallback((key: string, m: Omit<Morph, 'el'>) => (el: SVGPathElement | null) => {
-    if (el) morphs.current.set(key, { ...m, el });
+  const register = useCallback((key: string, m: Omit<Morph, 'el' | 'host'>) => (el: SVGPathElement | null) => {
+    if (el) morphs.current.set(key, { ...m, el, host: el.closest('svg') ?? el });
     else morphs.current.delete(key);
   }, []);
 
@@ -248,12 +517,12 @@ function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
           el.style.setProperty('--ix-va', va);
         }
       }
-      // boil the visible outlines at 20 fps
+      // boil the visible outlines at 20 fps, and not while the page is moving fast (a rewritten clip path repaints
+      // the picture inside it, and nobody watches a blob boil mid-flick)
       s.frame++;
-      if (s.frame % 3) return;
-      for (const key of visible.current) {
-        const m = morphs.current.get(key);
-        if (!m) continue;
+      if (s.frame % 3 || Math.abs(s.v) > 0.05) return;
+      for (const m of morphs.current.values()) {
+        if (!visible.current.has(m.host)) continue;
         m.el.setAttribute('d', blobPath({ seed: m.seed, cx: 50, cy: 50, r: m.r, roughness: m.rough, spikes: m.spikes, t: seconds * m.speed }));
       }
     },
@@ -274,16 +543,16 @@ function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
     if (tier !== 'full' || !rootEl) return;
     const shown = visible.current;
     const stretch = stretchy.current;
+    const hosts = new Set<Element>([...morphs.current.values()].map((m) => m.host));
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           const el = e.target as HTMLElement | SVGElement;
-          const key = el.dataset.morph;
-          if (key) {
-            if (e.isIntersecting) shown.add(key);
-            else shown.delete(key);
-            continue;
+          if (hosts.has(el)) {
+            if (e.isIntersecting) shown.add(el);
+            else shown.delete(el);
           }
+          if (!el.classList.contains('ix-stretch')) continue;
           if (e.isIntersecting) stretch.add(el);
           else {
             stretch.delete(el);
@@ -294,8 +563,8 @@ function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
       },
       { rootMargin: '120px' },
     );
-    for (const m of morphs.current.values()) io.observe(m.el);
-    for (const el of rootEl.querySelectorAll<HTMLElement | SVGElement>('.ix-stretch')) io.observe(el);
+    for (const el of hosts) io.observe(el);
+    for (const el of rootEl.querySelectorAll<HTMLElement | SVGElement>('.ix-stretch')) if (!hosts.has(el)) io.observe(el);
     return () => {
       io.disconnect();
       shown.clear();
@@ -312,11 +581,51 @@ function useCabinetMotion(root: React.RefObject<HTMLDivElement | null>) {
 
 type Register = ReturnType<typeof useCabinetMotion>['register'];
 
-/** A blob drawn in a 100 × 100 box, registered to boil. */
-function Blob({ id, seed, r = 44, rough = 0.2, spikes = 0.04, speed = 0.05, className, register }: { id: string; seed: number; r?: number; rough?: number; spikes?: number; speed?: number; className: string; register: Register }) {
+const PAPERS = ['paper-blank', 'paper-sketch', 'paper-letter', 'paper-news'] as const;
+
+/**
+ * A blob drawn in a 100 × 100 box, registered to boil. The outline is a clip path over its colour and a paper scan
+ * screened into that colour, so even the largest blob is never a flat field. `edge` draws the outline as a stroke too.
+ */
+function Blob({
+  id,
+  seed,
+  r = 44,
+  rough = 0.2,
+  spikes = 0.04,
+  speed = 0.05,
+  className,
+  register,
+  edge,
+  light,
+}: {
+  id: string;
+  seed: number;
+  r?: number;
+  rough?: number;
+  spikes?: number;
+  speed?: number;
+  className: string;
+  register: Register;
+  edge?: boolean;
+  /** a pale fill: the light print is multiplied in, where the dark one screened in would wash it out to white */
+  light?: boolean;
+}) {
+  const m = { seed, r, rough, spikes, speed };
+  const d = blobPath({ seed, cx: 50, cy: 50, r, roughness: rough, spikes });
+  const clip = `ix-clip-${id}`;
   return (
     <svg className={className} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path data-morph={id} ref={register(id, { seed, r, rough, spikes, speed })} d={blobPath({ seed, cx: 50, cy: 50, r, roughness: rough, spikes })} />
+      <defs>
+        <clipPath id={clip}>
+          <path ref={register(id, m)} d={d} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <path className="ix-blob-fill" d="M-5 -5 L105 -5 L105 105 L-5 105 Z" />
+        <image className={`ix-blob-paper${light ? ' ix-blob-paper-light' : ''}`} href={`${DIR}/${PAPERS[seed % 4]}-${light ? 'light' : 'dark'}-480.webp`} x="0" y="0" width="100" height="100" preserveAspectRatio="none" />
+      </g>
+      {edge ? <path className="ix-blob-edge" ref={register(`${id}-edge`, m)} d={d} /> : null}
     </svg>
   );
 }
@@ -367,8 +676,10 @@ function Scene({ register }: { register: Register }) {
   const hole = useMemo(() => polygonCss({ seed: 1963, roughness: 0.2, spikes: 0.05, points: 150 }), []);
   return (
     <section ref={host} className="rp-scene ix-scene" aria-labelledby="rp-hero-title">
-      <Blob id="scene-a" seed={41} rough={0.3} spikes={0.06} className="ix-bg ix-bg-scene-a ix-stretch" register={register} />
-      <Blob id="scene-b" seed={77} rough={0.26} spikes={0.08} speed={0.08} className="ix-bg ix-bg-scene-b ix-stretch" register={register} />
+      <Ground pic={PICS.gBoats} seed={1701} eager place={{ x: '-6%', y: '-3%', w: '60%', h: '74%', xm: '-10%', ym: '38%', wm: '120%', hm: '40%' }} />
+      <Ground pic={PICS.plantspec} seed={1702} place={{ x: '-6%', y: '62%', w: '74%', h: '44%', xm: '-8%', ym: '74%', wm: '116%', hm: '30%' }} />
+      <Blob id="scene-a" seed={41} rough={0.3} spikes={0.06} className="ix-bg ix-bg-scene-a" register={register} />
+      <Blob id="scene-b" seed={77} rough={0.26} spikes={0.08} speed={0.08} className="ix-bg ix-bg-scene-b" register={register} />
       <Cut pic={PICS.wave} className="ix-c-wave" seed={11} depth={1} sizes="(min-width: 900px) 60vw, 120vw" eager rough={0.22} />
       <Cut pic={PICS.bessemer} className="ix-c-bessemer" seed={12} depth={4} sizes="(min-width: 900px) 22vw, 44vw" eager />
 
@@ -397,6 +708,9 @@ function Scene({ register }: { register: Register }) {
       <Cut pic={PICS.navet} className="ix-c-navet" seed={13} depth={5} sizes="160px" eager />
       <Cut pic={PICS.eyeRing} className="ix-c-eye" seed={14} depth={6} sizes="140px" eager />
       <Cut pic={PICS.ladybird} className="ix-c-ladybird" seed={15} depth={3} sizes="180px" eager />
+      <Cut pic={PICS.hands} seed={16} depth={4} sizes="160px" place={{ x: '44%', y: '70%', w: 'clamp(90px, 10vw, 150px)', xm: '62%', ym: '58%', r: -8, z: 2 }} />
+      <Shape kind="star" seed={1703} ink="sky" place={{ x: '30%', y: '40%', w: 'clamp(90px, 11vw, 170px)', h: 'clamp(90px, 11vw, 170px)', xm: '70%', ym: '30%', z: 1 }} />
+      <Shape kind="bolt" seed={1704} ink="violet" place={{ x: '2%', y: '30%', w: 'clamp(40px, 4vw, 64px)', h: 'clamp(140px, 22vw, 300px)', xm: '86%', ym: '64%' }} />
 
       <div className="rp-scene-text ix-scene-text">
         <Field seed={3} tone="chart" className="ix-kicker-field">
@@ -434,8 +748,9 @@ function Scene({ register }: { register: Register }) {
             {t('hero.nights', { defaultValue: 'Wed – Sat' })}
             <Mark n={6} />
           </li>
-          <li className="ix-chip ix-chip-c">
-            <span className="ix-chip-bg" aria-hidden="true" style={{ clipPath: polygonCss({ seed: 103, roughness: 0.16, spikes: 0.04 }) }} />
+          <li className="ix-chip ix-chip-c ix-tag">
+            <span className="ix-chip-bg ix-tag-bg" aria-hidden="true" style={{ clipPath: tagCss(103) }} />
+            <span className="ix-tag-hole" aria-hidden="true" style={{ clipPath: polygonCss({ seed: 107, roughness: 0.2, spikes: 0.05 }) }} />
             <bdi>{kr(MENU_PRICE_SEK)}</bdi>
             <Mark n={7} />
           </li>
@@ -464,19 +779,53 @@ function Scene({ register }: { register: Register }) {
 
 // ── the ticker ────────────────────────────────────────────────────────
 
+/** The rutabaga's names, as data: each word is the plant's own name in its own language, so it is never translated. */
+const NAMES = [
+  ['kålrot', 'sv'],
+  ['rotabagge', 'sv'],
+  ['rabba', 'sv'],
+  ['kålroe', 'da'],
+  ['lanttu', 'fi'],
+  ['Steckrübe', 'de'],
+  ['swede', 'en'],
+  ['neep', 'sco'],
+  ['navet jaune', 'fr'],
+  ['rutabaga', 'en'],
+] as const;
+
 function Ticker() {
   const { t } = useTranslation('c-rebar-rutabaga');
-  const line = t('home.max.ticker', {
-    defaultValue:
-      'kålrot in Swedish and Norwegian · rotabagge in Västergötland · rabba in Skåne · kålroe in Danish · lanttu in Finnish · Steckrübe in German · swede in England · neep in Scotland · navet jaune in Québec · rutabaga in America ·',
-  });
+  const where = [
+    t('home.max.tkSv', { defaultValue: 'Swedish and Norwegian' }),
+    t('home.max.tkVg', { defaultValue: 'Västergötland' }),
+    t('home.max.tkSk', { defaultValue: 'Skåne' }),
+    t('home.max.tkDa', { defaultValue: 'Danish' }),
+    t('home.max.tkFi', { defaultValue: 'Finnish' }),
+    t('home.max.tkDe', { defaultValue: 'German' }),
+    t('home.max.tkEn', { defaultValue: 'England' }),
+    t('home.max.tkSco', { defaultValue: 'Scotland' }),
+    t('home.max.tkQc', { defaultValue: 'Québec' }),
+    t('home.max.tkUs', { defaultValue: 'America' }),
+  ];
+  const list = (hidden: boolean) => (
+    <ul className="ix-ticker-run" aria-hidden={hidden || undefined}>
+      {NAMES.map(([word, lang], i) => (
+        <li key={word} className={`ix-tk ix-tk${i % 5}`}>
+          <span className="ix-tk-word" lang={lang}>
+            {word}
+          </span>{' '}
+          <span className="ix-tk-where">{where[i]}</span>
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <div className="ix-ticker">
       <span className="ix-ticker-bg" aria-hidden="true" style={{ clipPath: jitterPolygonCss({ seed: 31, tear: 9, perSide: 60 }) }} />
-      <p className="ix-ticker-track">
-        <span>{line}</span>
-        <span aria-hidden="true"> {line}</span>
-      </p>
+      <div className="ix-ticker-track">
+        {list(false)}
+        {list(true)}
+      </div>
     </div>
   );
 }
@@ -617,20 +966,30 @@ function Almanac({ register }: { register: Register }) {
   ] as const;
   return (
     <aside className="ix-almanac" aria-labelledby="ix-almanac-title">
-      <Blob id="almanac" seed={505} rough={0.24} spikes={0.05} className="ix-bg ix-bg-almanac ix-stretch" register={register} />
+      <Ground pic={PICS.gSampler} seed={1711} sizes="(min-width: 900px) 50vw, 120vw" place={{ x: '-12%', y: '-2%', w: '124%', h: '56%', xm: '-6%', ym: '0%', wm: '112%', hm: '54%' }} />
+      <Ground pic={PICS.gTrains} seed={1712} place={{ x: '-20%', y: '50%', w: '130%', h: '54%', xm: '-10%', ym: '50%', wm: '120%', hm: '54%' }} />
+      <Blob id="almanac" seed={505} rough={0.24} spikes={0.05} className="ix-bg ix-bg-almanac" register={register} />
+      <Shape kind="splat" seed={1713} ink="tang" place={{ x: '56%', y: '30%', w: '52%', h: '22%', xm: '50%', ym: '28%', wm: '60%', hm: '14%' }} />
+      <Shape kind="ribbon" seed={1714} ink="lilac" place={{ x: '-6%', y: '45%', w: '110%', h: '7%' }} />
       <Field seed={51} tone="chart" className="ix-alm-head">
         <h2 id="ix-almanac-title" className="ix-wet">
           {t('home.max.almanacTitle', { defaultValue: 'The almanac in the margin' })}
         </h2>
-        <p className="ix-alm-date" suppressHydrationWarning>
+        <p className="ix-alm-date ix-vertical" suppressHydrationWarning>
           {dayName(t, i18n.language, stockholmNow(now))}
         </p>
       </Field>
-      <Field seed={52} tone="paper" className="ix-alm-slip ix-slip-a">
+      <Field seed={52} tone="paper" className="ix-alm-slip ix-slip-a ix-stamp-slip">
+        <Tape seed={521} ink="sky" at="m" />
         <h3>{t('home.max.tonightTitle', { defaultValue: 'Tonight' })}</h3>
-        <TonightLine now={now} />
+        <div className="ix-stamp">
+          <StampFrame seed={522} />
+          <TonightLine now={now} />
+        </div>
       </Field>
+      <Inset pic={PICS.mushrooms} seed={530} className="ix-in-mush" sizes="(min-width: 900px) 180px, 40vw" />
       <Field seed={53} tone="pink" className="ix-alm-slip ix-slip-b">
+        <Cut pic={PICS.scarab} className="ix-fore ix-fore-tr" seed={531} depth={6} sizes="100px" />
         <h3>{t('home.max.seasonTitle', { defaultValue: 'The season' })}</h3>
         <p suppressHydrationWarning>
           {season.daysToNext === 0
@@ -639,7 +998,9 @@ function Almanac({ register }: { register: Register }) {
           <Mark n={19} />
         </p>
       </Field>
+      <Inset pic={PICS.watch} seed={532} className="ix-in-watch" sizes="(min-width: 900px) 200px, 46vw" />
       <Field seed={54} tone="cobalt" className="ix-alm-slip ix-slip-c">
+        <Tape seed={541} ink="tang" at="e" />
         <h3>{t('home.max.daylightTitle', { defaultValue: 'Daylight in Göteborg' })}</h3>
         <p suppressHydrationWarning>
           {t('home.max.daylightLine', { defaultValue: '{{h}} h {{m}} min of daylight today.', h: hours, m: mins })}{' '}
@@ -651,14 +1012,17 @@ function Almanac({ register }: { register: Register }) {
           <Mark n={20} />
         </p>
       </Field>
-      <Field seed={55} tone="verm" className="ix-alm-slip ix-slip-d">
+      <Field seed={55} tone="sky" className="ix-alm-slip ix-slip-d ix-balloon" clip={polygonCss({ seed: 55, roughness: 0.12, spikes: 0.03 })}>
+        <span className="ix-tail" aria-hidden="true" style={{ clipPath: tailCss(556) }} />
         <h3>{t('home.max.moonTitle', { defaultValue: 'The Moon' })}</h3>
         <p suppressHydrationWarning>
           {t('home.max.moonLine', { defaultValue: 'About {{lit}} per cent lit, {{phase}}. It is the rutabaga’s cousin, below.', lit: moon.lit, phase: moonName })}
           <Mark n={21} />
         </p>
       </Field>
-      <Field seed={56} tone="paper" className="ix-alm-slip ix-slip-e ix-kalrot">
+      <Inset pic={PICS.duck} seed={557} className="ix-in-duck" sizes="(min-width: 900px) 300px, 70vw" />
+      <Field seed={56} tone="paper" paper={2} className="ix-alm-slip ix-slip-e ix-kalrot ix-card">
+        <Tape seed={561} ink="lilac" at="s" />
         <h3 lang="sv">{t('home.max.kalrotTitle', { defaultValue: 'Kålrot, in six dates' })}</h3>
         <p>
           {t('home.max.kalrotLede', {
@@ -667,14 +1031,25 @@ function Almanac({ register }: { register: Register }) {
           })}
           <Mark n={22} />
         </p>
+        <Inset pic={PICS.section} seed={562} className="ix-in-section" sizes="(min-width: 900px) 160px, 40vw" />
         <ol className="ix-hist">
-          {history.map(([y, line]) => (
+          {history.map(([y, line], i) => [
+            i === 3 ? (
+              <li key="pic" className="ix-hist-pic" aria-hidden="true">
+                <Inset pic={PICS.navet} seed={563} className="ix-in-navet" sizes="160px" />
+              </li>
+            ) : null,
+            i === 2 || i === 5 ? (
+              <li key={`ph${i}`} className="ix-hist-pic ix-ph" aria-hidden="true">
+                <Inset pic={i === 2 ? PICS.scarab : PICS.mirror} seed={564 + i} className={`ix-in-ph-hist ix-in-ph-hist-${i}`} sizes="140px" />
+              </li>
+            ) : null,
             <li key={y}>
               <b>{y}</b> {line}
-            </li>
-          ))}
+            </li>,
+          ])}
         </ol>
-        <Cut pic={PICS.carved} className="ix-c-carved" seed={57} depth={2} sizes="140px" />
+        <Cut pic={PICS.carved} className="ix-c-carved ix-fore" seed={57} depth={2} sizes="140px" />
       </Field>
     </aside>
   );
@@ -686,31 +1061,63 @@ function Premise({ register }: { register: Register }) {
   const { t } = useTranslation('c-rebar-rutabaga');
   return (
     <section className="rp-premise ix-premise" aria-labelledby="rp-premise">
-      <Blob id="premise" seed={606} rough={0.28} spikes={0.06} className="ix-bg ix-bg-premise ix-stretch" register={register} />
+      <Ground pic={PICS.gCelestial} seed={1721} sizes="(min-width: 900px) 50vw, 120vw" place={{ x: '-6%', y: '-2%', w: '112%', h: '46%', xm: '-10%', ym: '0%', wm: '120%', hm: '36%' }} />
+      <Ground pic={PICS.gMushroomers} seed={1722} place={{ x: '-6%', y: '40%', w: '112%', h: '38%', xm: '-14%', ym: '34%', wm: '128%', hm: '36%' }} />
+      <Ground pic={PICS.gLobsterpots} seed={1723} place={{ x: '-6%', y: '72%', w: '112%', h: '32%', xm: '-6%', ym: '68%', wm: '116%', hm: '34%' }} />
+      <Blob id="premise" seed={606} rough={0.28} spikes={0.06} className="ix-bg ix-bg-premise" register={register} />
       <Cut pic={PICS.section} className="ix-c-section" seed={61} depth={2} sizes="(min-width: 900px) 24vw, 50vw" />
       <Cut pic={PICS.insects} className="ix-c-insects" seed={62} depth={5} sizes="(min-width: 900px) 34vw, 80vw" />
       <Cut pic={PICS.market} className="ix-c-market" seed={63} depth={4} sizes="(min-width: 900px) 22vw, 50vw" />
+      <Shape kind="scribble" seed={1724} ink="chart" place={{ x: '58%', y: '16%', w: '30%', h: '12%', xm: '40%', ym: '12%', wm: '58%', hm: '5%' }} />
+      <Shape kind="star" seed={1725} ink="tang" place={{ x: '70%', y: '56%', w: 'clamp(120px, 16vw, 220px)', h: 'clamp(120px, 16vw, 220px)', xm: '64%', ym: '48%' }} />
       <Field seed={64} tone="cobalt" className="ix-poster-field">
         <h2 id="rp-premise" className="rp-poster ix-poster">
           {t('premise.title', { defaultValue: 'The hall bent steel for thirty-five years. Now it bends liquids.' })}
           <Mark n={8} />
         </h2>
       </Field>
+      <Inset pic={PICS.bass} seed={640} className="ix-in-bass" sizes="(min-width: 900px) 300px, 70vw" />
       <div className="rp-story ix-story">
-        <Field seed={65} tone="paper" className="ix-story-a">
+        <Field seed={65} tone="paper" className="ix-frag ix-frag-0">
+          <Tape seed={651} ink="pink" at="s" />
+          <p>{t('home.max.story1', { defaultValue: 'When we took the foundry over, everyone told us to warm it up — something on the walls, carpet, a smaller light.' })}</p>
+        </Field>
+        <Inset pic={PICS.shrike} seed={652} className="ix-in-shrike" sizes="(min-width: 900px) 220px, 44vw" />
+        <Field seed={66} tone="lilac" className="ix-frag ix-frag-1">
+          <img className="ix-float" src={srcOf(PICS.teapot, 360)} width={360} height={258} alt="" aria-hidden="true" loading="lazy" decoding="async" suppressHydrationWarning />
           <p>
-            {t('premise.body', {
-              defaultValue:
-                'When we took the foundry over, everyone told us to warm it up — something on the walls, carpet, a smaller light. We took the walls back to lime plaster instead, kept the board-formed concrete with the patches where the rebar cages sat, and hung twenty-four bulbs at nine per cent. Then we built a menu that could survive in here. Every course is set into a sphere: bound with alginate, dropped into a calcium bath, and held until it is bitten. It is the same trade as the one this building was built for — something liquid, given a shape it keeps until it is put under load.',
+            {t('home.max.story2', {
+              defaultValue: 'We took the walls back to lime plaster instead, kept the board-formed concrete with the patches where the rebar cages sat, and hung twenty-four bulbs at nine per cent.',
             })}
+          </p>
+        </Field>
+        <Inset pic={PICS.tortoise} seed={671} className="ix-in-tort" sizes="(min-width: 900px) 140px, 34vw" />
+        <Field seed={67} tone="tang" className="ix-frag ix-frag-2">
+          <p>
+            {t('home.max.story3', {
+              defaultValue: 'Then we built a menu that could survive in here. Every course is set into a sphere: bound with alginate, dropped into a calcium bath, and held until it is bitten.',
+            })}
+          </p>
+        </Field>
+        <Inset pic={PICS.spacewalk} seed={672} className="ix-in-space" sizes="(min-width: 900px) 280px, 64vw" />
+        <Inset pic={PICS.steelworker} seed={673} className="ix-in-steel" sizes="(min-width: 900px) 180px, 40vw" />
+        <Field seed={68} tone="violet" className="ix-frag ix-frag-3">
+          <Tape seed={681} ink="chart" at="e" />
+          <p className="ix-frag-big">
+            {t('home.max.story4', { defaultValue: 'It is the same trade as the one this building was built for — something liquid, given a shape it keeps until it is put under load.' })}
             <Mark n={9} />
           </p>
         </Field>
-        <Field seed={66} tone="chart" className="ix-story-b">
+        <Inset pic={PICS.wineglass} seed={694} className="ix-ph ix-in-ph-glass" sizes="40vw" />
+        <Field seed={69} tone="chart" className="ix-frag ix-frag-4">
+          <p>{t('home.max.dutch1', { defaultValue: 'The Dutch painted their banquets so the lemon was always half peeled and the glass half drunk: a feast caught at the moment before it is gone.' })}</p>
+        </Field>
+        <Inset pic={PICS.radish} seed={692} className="ix-in-radish" sizes="(min-width: 900px) 200px, 40vw" />
+        <Field seed={70} tone="pink" className="ix-frag ix-frag-5">
+          <Cut pic={PICS.lobstercup} className="ix-fore ix-fore-bl" seed={701} depth={6} sizes="110px" />
           <p>
-            {t('home.premise2', {
-              defaultValue:
-                'The Dutch painted their banquets so the lemon was always half peeled and the glass half drunk: a feast caught at the moment before it is gone. We serve it that way. Each sphere holds for about four minutes at the table before the skin starts to give, so the plate arrives, you are told what it is in one sentence, and then it is yours.',
+            {t('home.max.dutch2', {
+              defaultValue: 'We serve it that way. Each sphere holds for about four minutes at the table before the skin starts to give, so the plate arrives, you are told what it is in one sentence, and then it is yours.',
             })}
             <Mark n={10} />
           </p>
@@ -791,26 +1198,56 @@ function Rail({ register }: { register: Register }) {
       return wobbleLine({ seed: 740 + i, x1: x, y1: 18, x2: x + 6 + r() * 6, y2: 6, amp: 0.8 });
     }).join('');
   }, []);
+  // each sphere hangs on its own length of cable and each cousin card takes its own width, tilt, drop and shape, so the
+  // nine hang as a ragged line and never as rows
+  const hangs = useMemo(() => {
+    const r = rng(1790);
+    const tones = ['cobalt', 'verm', 'ox', 'violet', 'teal', 'deep', 'tang', 'pink', 'cobalt'] as const;
+    return COURSES.map((_, i) => ({
+      drop: Math.round((i % 2 ? 70 : 0) + r() * 90),
+      tone: tones[i]!,
+      clip: i % 3 === 0 ? polygonCss({ seed: 1791 + i, roughness: 0.13, spikes: 0.03 }) : i % 3 === 1 ? tagCss(1791 + i) : jitterPolygonCss({ seed: 1791 + i, tear: 4, perSide: 16 }),
+      style: {
+        '--hy': `${Math.round(-16 + r() * 70)}px`,
+        '--hw': `${Math.round(150 + r() * 70)}px`,
+        '--hr': `${((r() * 2 - 1) * 5).toFixed(1)}deg`,
+        '--hx': `${Math.round((r() * 2 - 1) * 18)}px`,
+        '--hp': `${Math.round(66 + r() * 74)}px`,
+        '--hlr': `${((r() * 2 - 1) * 7).toFixed(1)}deg`,
+      } as CSSProperties,
+    }));
+  }, []);
   return (
-    <section className="rp-rail ix-rail" aria-labelledby="rp-courses">
+    <section className="rp-rail ix-rail ix-torn" aria-labelledby="rp-courses" style={{ clipPath: tornTop(1801) }}>
       <Lip seed={706} tone="cobalt" />
-      <Blob id="rail-a" seed={707} rough={0.3} spikes={0.05} className="ix-bg ix-bg-rail ix-stretch" register={register} />
+      <Ground pic={PICS.gLocomotion} seed={1731} place={{ x: '-4%', y: '0%', w: '62%', h: '56%', xm: '-10%', ym: '0%', wm: '120%', hm: '34%' }} />
+      <Ground pic={PICS.gNeedlework} seed={1734} place={{ x: '-6%', y: '50%', w: '112%', h: '54%', xm: '-10%', ym: '48%', wm: '120%', hm: '56%' }} />
+      <Ground pic={PICS.gMushroomers} seed={1733} place={{ x: '52%', y: '-2%', w: '54%', h: '56%', xm: '30%', ym: '30%', wm: '84%', hm: '22%' }} />
+      <Blob id="rail-a" seed={707} rough={0.3} spikes={0.05} className="ix-bg ix-bg-rail" register={register} />
       <Cut pic={PICS.eyeRing} className="ix-c-seam ix-c-seam-rail" seed={705} depth={5} sizes="120px" />
       <Cut pic={PICS.stag} className="ix-c-stag" seed={75} depth={6} sizes="160px" />
       <Cut pic={PICS.slag} className="ix-c-slag" seed={76} depth={2} sizes="(min-width: 900px) 20vw, 40vw" />
       <Cut pic={PICS.ladybird} className="ix-c-railbird" seed={77} depth={4} sizes="(min-width: 900px) 16vw, 30vw" />
+      <Shape kind="arrow" seed={1734} ink="ox" place={{ x: '44%', y: '18%', w: 'clamp(120px, 16vw, 240px)', h: 'clamp(60px, 8vw, 120px)', xm: '56%', ym: '24%' }} />
+      <Shape kind="splat" seed={1735} ink="teal" place={{ x: '-4%', y: '50%', w: 'clamp(160px, 22vw, 320px)', h: 'clamp(140px, 18vw, 260px)', xm: '-12%', ym: '44%' }} />
       <Field seed={77} tone="chart" as="header" className="rp-rail-head ix-rail-head">
+        <Cut pic={PICS.spoon} className="ix-fore ix-fore-tr" seed={771} depth={6} sizes="100px" />
         <p className="rp-kicker ix-kicker">{t('home.coursesKicker', { defaultValue: 'The bill of fare' })}</p>
         <h2 id="rp-courses" className="rp-rail-title ix-gloock">
           {t('home.coursesTitle', { defaultValue: 'Nine spheres, from two millimetres to thirty-eight.' })}
           <Mark n={11} />
         </h2>
+      </Field>
+      <Inset pic={PICS.deer} seed={778} className="ix-in-deer" sizes="(min-width: 900px) 320px, 72vw" />
+      <Field seed={79} tone="sky" className="ix-rail-head2">
+        <Tape seed={791} ink="verm" at="e" />
         <p className="rp-rail-lede">
           {t('home.coursesLede', {
             defaultValue:
               'Each course is drawn at the size it arrives. The smallest is a birch-sap pearl you take three hundred of on one spoon; the largest is a single ravioli of 400-day rutabaga that holds until it reaches 62 °C.',
           })}
         </p>
+        <Inset pic={PICS.chair} seed={792} className="ix-ph ix-in-ph-spoon" sizes="140px" />
         <p className="ix-rail-cousins">
           {t('home.max.cousinsLede', {
             defaultValue:
@@ -819,6 +1256,8 @@ function Rail({ register }: { register: Register }) {
           <Mark n={12} />
         </p>
       </Field>
+      <Inset pic={PICS.watch} seed={779} className="ix-in-watch2" sizes="(min-width: 900px) 160px, 40vw" />
+      <Inset pic={PICS.plantspec} seed={780} className="ix-in-plant" sizes="(min-width: 900px) 200px, 50vw" />
       <div className="rp-rail-scroll ix-rail-scroll" tabIndex={-1}>
         <div className="rp-rail-track ix-rail-track" style={{ ['--at' as string]: at }}>
           <div className="rp-rail-beam ix-beam" aria-hidden="true">
@@ -840,9 +1279,9 @@ function Rail({ register }: { register: Register }) {
               const cousin = COUSINS[c.id];
               const pic = BODY_PIC[cousin.body];
               return (
-                <li key={c.id} className={`rp-hang ix-hang ix-hang-${i}`} onMouseEnter={() => setAt(i)} onFocus={() => setAt(i)}>
+                <li key={c.id} className={`rp-hang ix-hang ix-hang-${i} ix-ct-${hangs[i]!.tone}${i % 3 === 0 ? ' ix-cousin-round' : i % 3 === 1 ? ' ix-cousin-tag' : ''}`} style={hangs[i]!.style} onMouseEnter={() => setAt(i)} onFocus={() => setAt(i)}>
                   <RrLink to={`/rebar-rutabaga/menu/${c.id}`} className="rp-hang-link ix-hang-link">
-                    <span className="rp-cable ix-cable" style={{ blockSize: `${28 + size}px` }} aria-hidden="true">
+                    <span className="rp-cable ix-cable" style={{ blockSize: `${28 + size + hangs[i]!.drop}px` }} aria-hidden="true">
                       <svg viewBox="0 0 4 100" preserveAspectRatio="none" focusable="false">
                         <path d={wobbleLine({ seed: 800 + i, x1: 2, y1: 0, x2: 2, y2: 100, amp: 1.2 })} />
                       </svg>
@@ -851,7 +1290,6 @@ function Rail({ register }: { register: Register }) {
                       <svg viewBox="0 0 100 100" focusable="false">
                         <path
                           className="ix-sphere-body"
-                          data-morph={`sphere-${i}`}
                           ref={register(`sphere-${i}`, { seed: 900 + i, r: 50, rough: 0.16, spikes: 0.04, speed: 0.12 })}
                           d={blobPath({ seed: 900 + i, cx: 50, cy: 50, r: 50, roughness: 0.16, spikes: 0.04 })}
                         />
@@ -859,7 +1297,7 @@ function Rail({ register }: { register: Register }) {
                       </svg>
                     </span>
                     <span className="ix-hang-label">
-                      <span className="ix-hang-label-bg" aria-hidden="true" style={{ clipPath: jitterPolygonCss({ seed: 840 + i, tear: 3, perSide: 16 }) }} />
+                      <span className="ix-hang-label-bg ix-tag-bg" aria-hidden="true" style={{ clipPath: tagCss(840 + i) }} />
                       <span className="rp-hang-no">{String(c.no).padStart(2, '0')}</span>
                       <span className="rp-hang-name">{text.name}</span>
                       <span className="rp-hang-spec">
@@ -871,6 +1309,7 @@ function Rail({ register }: { register: Register }) {
                     </span>
                   </RrLink>
                   <div className="ix-cousin">
+                    <span className="ix-cousin-bg" aria-hidden="true" style={{ clipPath: hangs[i]!.clip }} />
                     {pic ? (
                       <span className="ix-cousin-pic" aria-hidden="true">
                         <img
@@ -917,36 +1356,53 @@ function Figures({ register }: { register: Register }) {
     t('home.figDays', { defaultValue: 'Days the signature rutabaga spends in salt before it is a sphere.' }),
   ];
   return (
-    <section className="rp-figures ix-figures" aria-labelledby="rp-figures">
-      <Blob id="figures" seed={1010} rough={0.26} spikes={0.07} speed={0.07} className="ix-bg ix-bg-figures ix-stretch" register={register} />
+    <section className="rp-figures ix-figures ix-torn" aria-labelledby="rp-figures" style={{ clipPath: tornTop(1802) }}>
+      <Ground pic={PICS.gAnatomy} seed={1741} place={{ x: '-6%', y: '-2%', w: '50%', h: '96%', xm: '-10%', ym: '0%', wm: '120%', hm: '46%' }} />
+      <Ground pic={PICS.gSaturn} seed={1747} place={{ x: '40%', y: '-2%', w: '66%', h: '40%', xm: '-10%', ym: '26%', wm: '120%', hm: '26%' }} />
+      <Ground pic={PICS.gCrab} seed={1742} place={{ x: '46%', y: '30%', w: '60%', h: '76%', xm: '-10%', ym: '50%', wm: '120%', hm: '52%' }} />
+      <Blob id="figures" seed={1010} rough={0.26} spikes={0.07} speed={0.07} className="ix-bg ix-bg-figures" register={register} />
       <Lip seed={1009} tone="chart" />
       <Cut pic={PICS.navet} className="ix-c-seam ix-c-seam-figures" seed={1008} depth={5} sizes="120px" />
       <Cut pic={PICS.eyePlate} className="ix-c-eyeplate" seed={81} depth={3} sizes="(min-width: 900px) 40vw, 90vw" />
       <Cut pic={PICS.crystal} className="ix-c-crystal" seed={88} depth={5} sizes="120px" />
       <Cut pic={PICS.bessemer} className="ix-c-figsteel" seed={89} depth={2} sizes="(min-width: 900px) 24vw, 44vw" />
+      <Cut pic={PICS.mirror} seed={1743} depth={4} sizes="140px" place={{ x: '46%', y: '6%', w: 'clamp(70px, 8vw, 120px)', xm: '78%', ym: '30%', r: 12, z: 2 }} />
+      <Cut pic={PICS.steelworker} seed={1744} depth={2} sizes="(min-width: 900px) 18vw, 40vw" place={{ x: '30%', y: '58%', w: 'clamp(130px, 17vw, 240px)', xm: '-4%', ym: '40%', wm: '40%', r: -5 }} />
+      <Shape kind="star" seed={1745} ink="lilac" place={{ x: '40%', y: '34%', w: 'clamp(120px, 15vw, 210px)', h: 'clamp(120px, 15vw, 210px)', xm: '70%', ym: '46%' }} />
+      <Shape kind="bolt" seed={1746} ink="chart" place={{ x: '92%', y: '40%', w: 'clamp(40px, 4vw, 60px)', h: '50%', xm: '88%', ym: '60%', hm: '24%' }} />
       <Field seed={82} tone="chart" className="ix-fig-kicker">
-        <h2 id="rp-figures" className="rp-kicker ix-kicker">
-          {t('home.figuresTitle', { defaultValue: 'The house in four figures' })}
+        <h2 id="rp-figures" className="rp-kicker ix-kicker ix-curved-h">
+          <span className="ix-sr">{t('home.figuresTitle', { defaultValue: 'The house in four figures' })}</span>
+          <Curved id="ix-fig-arc" seed={821} text={t('home.figuresTitle', { defaultValue: 'The house in four figures' })} />
         </h2>
       </Field>
       <Field seed={83} tone="verm" className="ix-sentence-field">
         <p className="rp-sentence ix-sentence">
-          {t('home.sentPoured', { defaultValue: 'Poured in' })} <em>1963</em>
-          <Mark n={1} />. {t('home.sentLit', { defaultValue: 'Lit at' })} <em>9&nbsp;%</em>
-          <Mark n={2} />. <em>22</em>
-          <Mark n={3} /> {t('home.sentCovers', { defaultValue: 'covers, never one more.' })} <em>400</em>
+          {t('home.sentPoured', { defaultValue: 'Poured in' })} <em className="ix-picnum ix-picnum-0">1963</em>
+          <Mark n={1} />. {t('home.sentLit', { defaultValue: 'Lit at' })} <em className="ix-picnum ix-picnum-1">9&nbsp;%</em>
+          <Mark n={2} />. <em className="ix-picnum ix-picnum-2">22</em>
+          <Mark n={3} /> {t('home.sentCovers', { defaultValue: 'covers, never one more.' })} <em className="ix-picnum ix-picnum-3">400</em>
           <Mark n={4} /> {t('home.sentDays', { defaultValue: 'days in salt.' })}
         </p>
       </Field>
+      <Inset pic={PICS.lobstercup} seed={831} className="ix-ph ix-in-ph-cup" sizes="140px" />
       <ol className="rp-notes ix-notes">
-        {notes.map((n, i) => (
-          <Field key={i} as="li" seed={84 + i} tone={(['paper', 'pink', 'cobalt', 'paper'] as const)[i]!} id={`rp-note-${i + 1}`} className={`ix-note ix-note-${i}`}>
+        {notes.map((n, i) => [
+          i === 2 ? (
+            <li key="pic" className="ix-note-pic" aria-hidden="true">
+              <Cut pic={PICS.wineglass} className="ix-cut-flow" seed={869} depth={3} sizes="140px" />
+            </li>
+          ) : null,
+          <Field key={i} as="li" seed={84 + i} tone={(['paper', 'pink', 'deep', 'sky'] as const)[i]!} id={`rp-note-${i + 1}`} className={`ix-note ix-note-${i}`}>
+            <svg className="ix-note-arrow" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <path d={arrowPath({ seed: 860 + i, x1: 92, y1: 90, x2: 10, y2: 12, w: 6, head: 2.8 })} />
+            </svg>
             <span className="ix-note-n" aria-hidden="true">
               {i + 1}
             </span>{' '}
             {n}
-          </Field>
-        ))}
+          </Field>,
+        ])}
       </ol>
     </section>
   );
@@ -989,12 +1445,20 @@ function Doors({ register }: { register: Register }) {
     },
   ];
   return (
-    <section className="rp-doors ix-doors" aria-labelledby="rp-doors">
-      <Blob id="doors" seed={1111} rough={0.3} spikes={0.05} className="ix-bg ix-bg-doors ix-stretch" register={register} />
+    <section className="rp-doors ix-doors ix-torn" aria-labelledby="rp-doors" style={{ clipPath: tornTop(1804) }}>
+      <Ground pic={PICS.gMarbled} seed={1751} place={{ x: '-6%', y: '-2%', w: '56%', h: '104%', xm: '-10%', ym: '0%', wm: '120%', hm: '40%' }} />
+      <Ground pic={PICS.gInsects6} seed={1752} place={{ x: '44%', y: '-2%', w: '62%', h: '60%', xm: '-10%', ym: '36%', wm: '120%', hm: '30%' }} />
+      <Ground pic={PICS.gLobsterpots} seed={1753} place={{ x: '40%', y: '56%', w: '66%', h: '48%', xm: '-10%', ym: '68%', wm: '120%', hm: '34%' }} />
+      <Blob id="doors" seed={1111} rough={0.3} spikes={0.05} className="ix-bg ix-bg-doors" register={register} />
       <Lip seed={1110} tone="ox" />
       <Cut pic={PICS.carved} className="ix-c-seam ix-c-seam-doors" seed={1113} depth={5} sizes="140px" />
       <Cut pic={PICS.eyePlate} className="ix-c-doorsteel" seed={1114} depth={2} sizes="(min-width: 900px) 15vw, 30vw" />
       <Cut pic={PICS.insects} className="ix-c-doorbugs" seed={1112} depth={3} sizes="(min-width: 900px) 30vw, 60vw" />
+      <Cut pic={PICS.doorkey} seed={1753} depth={4} sizes="80px" place={{ x: '2%', y: '20%', w: 'clamp(36px, 4vw, 60px)', xm: '88%', ym: '2%', r: -14, z: 2 }} />
+      <Cut pic={PICS.wineglass} seed={1754} depth={3} sizes="(min-width: 900px) 120px, 26vw" place={{ x: '88%', y: '46%', w: 'clamp(80px, 9vw, 130px)', xm: '76%', ym: '84%', r: 8, z: 2 }} />
+      <Cut pic={PICS.oysterplate} seed={1755} depth={5} sizes="160px" place={{ x: '60%', y: '64%', w: 'clamp(110px, 12vw, 180px)', xm: '2%', ym: '62%', r: -10, z: 2 }} />
+      <Shape kind="scribble" seed={1756} ink="violet" place={{ x: '6%', y: '70%', w: '30%', h: '22%', xm: '4%', ym: '30%', wm: '80%', hm: '6%' }} />
+      <Shape kind="splat" seed={1757} ink="sky" place={{ x: '68%', y: '6%', w: 'clamp(150px, 20vw, 280px)', h: 'clamp(150px, 20vw, 280px)', xm: '56%', ym: '50%' }} />
       <Field seed={91} tone="cobalt" className="ix-doors-head">
         <h2 id="rp-doors" className="rp-kicker ix-wet ix-doors-title">
           {t('home.doorsTitle', { defaultValue: 'Three doors off the hall.' })}
@@ -1003,7 +1467,7 @@ function Doors({ register }: { register: Register }) {
       <ul className="ix-door-list">
         {doors.map((d, i) => (
           <li key={d.to} className={`ix-door-li ix-door-li-${i}`}>
-            <Blob id={`door-${i}`} seed={1200 + i} r={46} rough={0.18} spikes={0.04} speed={0.06} className={`ix-door-shape ix-t-${d.tone} ix-stretch`} register={register} />
+            <Blob id={`door-${i}`} seed={1200 + i} r={46} rough={0.18} spikes={0.04} speed={0.06} className={`ix-door-shape ix-t-${d.tone} ix-stretch`} register={register} edge light={d.tone !== 'verm'} />
             <Cut pic={d.pic} className={`ix-c-door ix-c-door-${i}`} seed={1300 + i} depth={(i + 2) as 2 | 3 | 4} sizes="(min-width: 900px) 18vw, 40vw" />
             <Link to={d.to} className={`rp-door ix-door ix-t-${d.tone}`}>
               <span className="rp-door-name">{d.title}</span>
@@ -1054,18 +1518,39 @@ function Footnotes({ register }: { register: Register }) {
   }));
   // pictures threaded between the slips, after these notes
   const threads: Record<number, { pic: Pic; seed: number; depth: 1 | 2 | 3 | 4 | 5 | 6 }> = {
+    5: { pic: PICS.chair, seed: 1436, depth: 3 },
     7: { pic: PICS.eyeRing, seed: 1431, depth: 5 },
-    10: { pic: PICS.carved, seed: 1432, depth: 3 },
-    14: { pic: PICS.navet, seed: 1433, depth: 6 },
-    18: { pic: PICS.ladybird, seed: 1434, depth: 4 },
+    10: { pic: PICS.hands, seed: 1432, depth: 3 },
+    12: { pic: PICS.teapot, seed: 1437, depth: 4 },
+    14: { pic: PICS.dragonbowl, seed: 1433, depth: 6 },
+    16: { pic: PICS.navet, seed: 1438, depth: 5 },
+    18: { pic: PICS.mushrooms, seed: 1434, depth: 4 },
     21: { pic: PICS.stag, seed: 1435, depth: 5 },
+    6: { pic: PICS.scarab, seed: 1439, depth: 4 },
+    8: { pic: PICS.candlestick, seed: 1440, depth: 3 },
+    9: { pic: PICS.oysterplate, seed: 1441, depth: 5 },
+    11: { pic: PICS.spoon, seed: 1442, depth: 4 },
+    13: { pic: PICS.crystal, seed: 1443, depth: 6 },
+    15: { pic: PICS.mirror, seed: 1444, depth: 3 },
+    17: { pic: PICS.ladybird, seed: 1445, depth: 5 },
+    19: { pic: PICS.nautilus, seed: 1446, depth: 4 },
+    20: { pic: PICS.eyePlate, seed: 1447, depth: 3 },
+    22: { pic: PICS.carved, seed: 1448, depth: 6 },
   };
   return (
-    <section className="ix-footnotes" aria-labelledby="ix-footnotes-title">
+    <section className="ix-footnotes ix-torn" aria-labelledby="ix-footnotes-title" style={{ clipPath: tornTop(1806) }}>
       <Lip seed={1400} tone="cobalt" />
-      <Blob id="fn-a" seed={1404} rough={0.3} spikes={0.07} speed={0.06} className="ix-bg ix-bg-fn-a ix-stretch" register={register} />
-      <Blob id="fn-b" seed={1405} rough={0.34} spikes={0.08} speed={0.09} className="ix-bg ix-bg-fn-b ix-stretch" register={register} />
-      <Blob id="fn-c" seed={1406} rough={0.28} spikes={0.06} speed={0.05} className="ix-bg ix-bg-fn-c ix-stretch" register={register} />
+      <Ground pic={PICS.gNeedlework} seed={1771} place={{ x: '-6%', y: '0%', w: '64%', h: '30%', xm: '-10%', ym: '0%', wm: '120%', hm: '16%' }} />
+      <Ground pic={PICS.gCelestial} seed={1772} sizes="(min-width: 900px) 50vw, 120vw" place={{ x: '44%', y: '0%', w: '62%', h: '30%', xm: '-10%', ym: '16%', wm: '120%', hm: '16%' }} />
+      <Ground pic={PICS.gSampler} seed={1773} sizes="(min-width: 900px) 50vw, 120vw" place={{ x: '-8%', y: '34%', w: '60%', h: '34%', xm: '-10%', ym: '32%', wm: '120%', hm: '18%' }} />
+      <Ground pic={PICS.gBoats} seed={1774} place={{ x: '46%', y: '42%', w: '60%', h: '30%', xm: '-10%', ym: '50%', wm: '120%', hm: '16%' }} />
+      <Ground pic={PICS.gTrains} seed={1775} place={{ x: '-6%', y: '70%', w: '62%', h: '32%', xm: '-10%', ym: '66%', wm: '120%', hm: '18%' }} />
+      <Ground pic={PICS.gLocomotion} seed={1776} place={{ x: '50%', y: '74%', w: '56%', h: '28%', xm: '-10%', ym: '84%', wm: '120%', hm: '17%' }} />
+      <Shape kind="bolt" seed={1777} ink="tang" place={{ x: '90%', y: '2%', w: 'clamp(40px, 4vw, 60px)', h: '18%', xm: '86%', ym: '1%', hm: '8%' }} />
+      <Shape kind="splat" seed={1778} ink="lilac" place={{ x: '30%', y: '26%', w: 'clamp(160px, 22vw, 320px)', h: 'clamp(160px, 22vw, 320px)', xm: '50%', ym: '22%' }} />
+      <Blob id="fn-a" seed={1404} rough={0.3} spikes={0.07} speed={0.06} className="ix-bg ix-bg-fn-a" register={register} />
+      <Blob id="fn-b" seed={1405} rough={0.34} spikes={0.08} speed={0.09} className="ix-bg ix-bg-fn-b" register={register} />
+      <Blob id="fn-c" seed={1406} rough={0.28} spikes={0.06} speed={0.05} className="ix-bg ix-bg-fn-c" register={register} />
       <Cut pic={PICS.octopus} className="ix-c-octopus" seed={1402} depth={2} sizes="(min-width: 900px) 22vw, 44vw" rough={0.2} />
       <Cut pic={PICS.nautilus} className="ix-c-nautilus" seed={1403} depth={4} sizes="160px" />
       <Cut pic={PICS.slag} className="ix-c-fnslag" seed={1407} depth={1} sizes="(min-width: 900px) 26vw, 60vw" />
@@ -1097,7 +1582,7 @@ function Footnotes({ register }: { register: Register }) {
 
 function Catalogue() {
   const { t } = useTranslation('c-rebar-rutabaga');
-  const at = (p: Pic) => ({ src: srcOf(p, p.widths[0]!), w: p.w, h: p.h, cut: 'cut' in p && p.cut === true });
+  const at = (p: Pic) => ({ src: srcOf(p, p.widths[0]!), srcSet: srcSetOf(p), w: p.w, h: p.h, cut: 'cut' in p && p.cut === true });
   const items: [ReturnType<typeof at>, string][] = [
     [at(PICS.wave), t('home.max.picWave', { defaultValue: 'Katsushika Hokusai, Under the Wave off Kanagawa, woodblock print, about 1830 to 1832. The Metropolitan Museum of Art.' })],
     [at(PICS.bessemer), t('home.max.picBessemer', { defaultValue: 'Alfred T. Palmer, a Bessemer converter blowing iron into steel, Republic Steel, Youngstown, Ohio, November 1941. Library of Congress.' })],
@@ -1115,11 +1600,84 @@ function Catalogue() {
     [at(PICS.nautilus), t('home.max.picNautilus', { defaultValue: 'Franchi and Son, a nautilus shell in gilt mounts, 1800s, after an original of the early 1600s. The Metropolitan Museum of Art.' })],
     [at(PICS.octopus), t('home.max.picOctopus', { defaultValue: 'Red-figure fish plate with octopi, mullet and bream, Paestum, South Italy, about 340 to 330 BCE. Cleveland Museum of Art.' })],
     [at(PICS.crystal), t('home.max.picCrystal', { defaultValue: 'Mounted rock crystal in gold with almandine, Byzantium, 500s to 600s. Cleveland Museum of Art.' })],
-    [{ src: `${DIR}/io-180.webp`, w: 180, h: 180, cut: false }, t('home.max.picPlanets', { defaultValue: 'Mimas and Titan by Cassini, Enceladus and Uranus by Voyager 2, Pluto by New Horizons, Earth by the EPIC camera on DSCOVR, and the Moon, Europa and Io by Galileo. NASA.' })],
-    [{ src: '/images/rebar-rutabaga/hall-1600.webp', w: 1600, h: 900, cut: false }, t('home.max.picHall', { defaultValue: 'The hall, a fabrication hall with an overhead crane, standing in for ours.' })],
+    [at(PICS.gCelestial), t('home.max.picCelestial', { defaultValue: 'Albrecht Dürer, Celestial Map of the Northern Sky with the Twelve Zodiac Signs, woodcut, 1515. Art Institute of Chicago.' })],
+    [at(PICS.gBoats), t('home.max.picBoats', { defaultValue: 'J. M. W. Turner, Fishing Boats with Hucksters Bargaining for Fish, oil on canvas, 1837 to 1838. Art Institute of Chicago.' })],
+    [at(PICS.plantspec), t('home.max.picPlantspec', { defaultValue: 'William Henry Fox Talbot, Two Plant Specimens, 1839. Art Institute of Chicago.' })],
+    [at(PICS.gMushroomers), t('home.max.picMushroomers', { defaultValue: 'Alphonse Legros, The Mushroom Gatherers, about 1900. Art Institute of Chicago.' })],
+    [at(PICS.gLobsterpots), t('home.max.picLobsterpots', { defaultValue: 'James McNeill Whistler, Lobster Pots, Selsea Bill, 1880 or 1881. Art Institute of Chicago.' })],
+    [at(PICS.gSampler), t('home.max.picSampler', { defaultValue: 'A sampler embroidered with a map, England, about 1800. Art Institute of Chicago.' })],
+    [at(PICS.gTrains), t('home.max.picTrains', { defaultValue: 'Utagawa Yoshitora, Picture of Steam Locomotives Traveling, woodblock print, 1870. Art Institute of Chicago.' })],
+    [at(PICS.gLocomotion), t('home.max.picLocomotion', { defaultValue: 'Eadweard Muybridge, Animal Locomotion, plate 758, 1887. Art Institute of Chicago.' })],
+    [at(PICS.gSaturn), t('home.max.picSaturn', { defaultValue: 'Saturn and its rings, a mosaic by the Cassini spacecraft. NASA, JPL and the Space Science Institute.' })],
+    [at(PICS.gAnatomy), t('home.max.picAnatomy', { defaultValue: 'Peter Paul Rubens, A Sheet of Anatomical Studies, 1600 to 1610. Art Institute of Chicago.' })],
+    [at(PICS.gCrab), t('home.max.picCrab', { defaultValue: 'The Crab Nebula, by the Hubble Space Telescope. NASA, ESA, JPL and Arizona State University.' })],
+    [at(PICS.gMarbled), t('home.max.picMarbled', { defaultValue: 'A folio with marbled decoration, 1800s. The Metropolitan Museum of Art.' })],
+    [at(PICS.gInsects6), t('home.max.picInsects6', { defaultValue: 'Wenceslaus Hollar, Six Insects, a Caterpillar and a Snail, etching, after 1644. Art Institute of Chicago.' })],
+    [at(PICS.gNeedlework), t('home.max.picNeedlework', { defaultValue: 'A needlework picture of the five senses, England, 1601 to 1625. Art Institute of Chicago.' })],
+    [at(PICS.gLedger), t('home.max.picLedger', { defaultValue: 'John Carlin, an account book, 1835 to 1856. The Metropolitan Museum of Art.' })],
+    [at(PICS.seaweed), t('home.max.picSeaweed', { defaultValue: 'Jean-François Millet, The Seaweed Gatherers, about 1847. Art Institute of Chicago.' })],
+    [at(PICS.bass), t('home.max.picBass', { defaultValue: 'Winslow Homer, Life-Size Black Bass, watercolour, 1904. Art Institute of Chicago.' })],
+    [at(PICS.shrike), t('home.max.picShrike', { defaultValue: 'Robert Havell after John James Audubon, Great American Shrike, 1834. Art Institute of Chicago.' })],
+    [at(PICS.duck), t('home.max.picDuck', { defaultValue: 'Robert Havell after John James Audubon, Harlequin Duck, 1826 to 1839. Art Institute of Chicago.' })],
+    [at(PICS.deer), t('home.max.picDeer', { defaultValue: 'John Woodhouse Audubon, Cervus virginianus, the white-tailed deer, 1848. Art Institute of Chicago.' })],
+    [at(PICS.radish), t('home.max.picRadish', { defaultValue: 'Utagawa Hiroshige, Mice and Radish, woodblock print, 1840s. Art Institute of Chicago.' })],
+    [at(PICS.mushrooms), t('home.max.picMushrooms', { defaultValue: 'Shibata Zeshin, Mushrooms, Meiji period, 1868 to 1912. Art Institute of Chicago.' })],
+    [at(PICS.watch), t('home.max.picWatch', { defaultValue: 'Utagawa Hiroshige, Pocket Watch, a surimono print, about 1823. Art Institute of Chicago.' })],
+    [at(PICS.spacewalk), t('home.max.picSpacewalk', { defaultValue: 'The NASA astronaut Scott Tingle on a spacewalk outside the International Space Station, 2018. NASA.' })],
+    [at(PICS.steelworker), t('home.max.picSteelworker', { defaultValue: 'Arthur Rothstein, a steel worker in a Pittsburgh mill. Library of Congress.' })],
+    [at(PICS.wineglass), t('home.max.picWineglass', { defaultValue: 'A wine glass, England, about 1720. Art Institute of Chicago.' })],
+    [at(PICS.teapot), t('home.max.picTeapot', { defaultValue: 'Royal Worcester Porcelain Factory, a teapot, 1882. Art Institute of Chicago.' })],
+    [at(PICS.candlestick), t('home.max.picCandlestick', { defaultValue: 'A candlestick, Rome, 1765 or 1766. Art Institute of Chicago.' })],
+    [at(PICS.chair), t('home.max.picChair', { defaultValue: 'A high-back Windsor chair, America, about 1760. Art Institute of Chicago.' })],
+    [at(PICS.scarab), t('home.max.picScarab', { defaultValue: 'A scarab amulet, Egypt, Ptolemaic period, 332 to 30 BCE. Art Institute of Chicago.' })],
+    [at(PICS.spoon), t('home.max.picSpoon', { defaultValue: 'Jacob Boelen I, a spoon, about 1696. Art Institute of Chicago.' })],
+    [at(PICS.hands), t('home.max.picHands', { defaultValue: 'Leonard Wells Volk, life cast of the hands of Abraham Lincoln, plaster 1860, bronze by 1888. Art Institute of Chicago.' })],
+    [at(PICS.lobstercup), t('home.max.picLobstercup', { defaultValue: 'A Nazca cup painted with rows of lobsters or crayfish, Peru, 180 BCE to 500 CE. Art Institute of Chicago.' })],
+    [at(PICS.dragonbowl), t('home.max.picDragonbowl', { defaultValue: 'A bowl with dragons, peony scrolls and lingzhi mushrooms, China, Ming dynasty, 1522 to 1566. Art Institute of Chicago.' })],
+    [at(PICS.oysterplate), t('home.max.picOysterplate', { defaultValue: 'Theodore Russell Davis, an oyster plate, designed 1879. Art Institute of Chicago.' })],
+    [at(PICS.mirror), t('home.max.picMirror', { defaultValue: 'A hand mirror, Egypt, New Kingdom, about 1550 to 1295 BCE. Art Institute of Chicago.' })],
+    [at(PICS.tortoise), t('home.max.picTortoise', { defaultValue: 'A tortoise shell painted with the arms of the Behaim family, Nuremberg, late 1500s or later. Art Institute of Chicago.' })],
+    [at(PICS.doorkey), t('home.max.picDoorkey', { defaultValue: 'A door key with a flintlock pistol in it, Italy, 1600 to 1700. Art Institute of Chicago.' })],
+    [{ src: `${DIR}/paper-letter-light-480.webp`, srcSet: undefined, w: 480, h: 346, cut: false }, t('home.max.picPapers', { defaultValue: 'The papers behind the words are James McNeill Whistler’s Butterfly, Jean-François Millet’s Various Sketches, Nakajima Raisho’s surimono with a kite, and José Guadalupe Posada’s The Snail. Art Institute of Chicago.' })],
+    [{ src: `${DIR}/io-180.webp`, srcSet: `${DIR}/io-180.webp 180w, ${DIR}/io-360.webp 360w`, w: 180, h: 180, cut: false }, t('home.max.picPlanets', { defaultValue: 'Mimas and Titan by Cassini, Enceladus and Uranus by Voyager 2, Pluto by New Horizons, Earth by the EPIC camera on DSCOVR, and the Moon, Europa and Io by Galileo. NASA.' })],
+    [{ src: '/images/rebar-rutabaga/hall-1600.webp', srcSet: undefined, w: 1600, h: 900, cut: false }, t('home.max.picHall', { defaultValue: 'The hall, a fabrication hall with an overhead crane, standing in for ours.' })],
   ];
+  // a broken scatter: every entry its own width, drop, tilt and shape, its neighbour never the same shape, and its
+  // picture large beside it, large above it, or cut out and laid over its corner
   const r = rng(1599);
-  const tones = ['paper', 'pink', 'chart', 'paper', 'verm', 'cobalt'] as const;
+  const kinds = ['torn', 'tag', 'card', 'balloon', 'stamp'] as const;
+  const modes = ['beside', 'over', 'above'] as const;
+  const tones = ['paper', 'pink', 'chart', 'sky', 'verm', 'cobalt', 'lilac', 'tang', 'violet', 'teal', 'deep'] as const;
+  let lastKind = -1;
+  let lastMode = -1;
+  let lastTone = -1;
+  const pick = (n: number, last: number) => {
+    let k = Math.floor(r() * n);
+    if (k === last) k = (k + 1 + Math.floor(r() * (n - 1))) % n;
+    return k;
+  };
+  const lay = items.map(() => {
+    const k = (lastKind = pick(kinds.length, lastKind));
+    const m = (lastMode = pick(modes.length, lastMode));
+    const kind = kinds[k]!;
+    // stamps and cards are pale, so their ink reads; the rest take any colour
+    const cw = Math.round((m === 0 ? 92 : 62) + r() * (m === 0 ? 8 : 34));
+    const tn = kind === 'stamp' ? 0 : kind === 'card' ? [0, 3, 6][Math.floor(r() * 3)]! : (lastTone = pick(tones.length, lastTone));
+    return {
+      kind,
+      mode: modes[m]!,
+      tone: tones[tn]!,
+      style: {
+        '--cw': `${cw}%`,
+        '--cr': `${((r() * 2 - 1) * 4.2).toFixed(2)}deg`,
+        '--cy': `${Math.round(-18 + r() * 52)}px`,
+        '--cx': `${Math.round(r() * (100 - cw))}%`,
+        '--pw': `${Math.round(m === 0 ? 36 + r() * 12 : m === 1 ? 90 + r() * 60 : 64 + r() * 36)}${m === 1 ? 'px' : '%'}`,
+        '--pr': `${((r() * 2 - 1) * 9).toFixed(1)}deg`,
+        '--fs': `${(13.5 + r() * 4).toFixed(1)}px`,
+      } as CSSProperties,
+    };
+  });
   return (
     <div className="ix-cat">
       <Field seed={1501} tone="cobalt" className="ix-cat-head">
@@ -1128,17 +1686,48 @@ function Catalogue() {
       </Field>
       <ul className="ix-cat-list">
         {items.map(([pic, text], i) => {
-          const style = {
-            '--cw': `${Math.round(26 + r() * 20)}%`,
-            '--cr': `${((r() * 2 - 1) * 2.6).toFixed(2)}deg`,
-            '--cy': `${Math.round(r() * 24)}px`,
-            '--tw': `${Math.round(56 + r() * 40)}px`,
-          } as CSSProperties;
+          const { kind, mode, tone, style } = lay[i]!;
+          const seed = 1510 + i;
+          const clip =
+            kind === 'tag'
+              ? tagCss(seed)
+              : kind === 'balloon'
+                ? polygonCss({ seed, roughness: 0.12, spikes: 0.03 })
+                : jitterPolygonCss({ seed, tear: kind === 'torn' ? 4.5 : 1.6, perSide: kind === 'torn' ? 26 : 14 });
+          const img = (
+            <img
+              src={pic.src}
+              srcSet={pic.srcSet}
+              sizes={mode === 'over' ? '150px' : '(min-width: 900px) 240px, 50vw'}
+              width={pic.w}
+              height={pic.h}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              suppressHydrationWarning
+              style={pic.cut ? undefined : { clipPath: mode === 'over' ? polygonCss({ seed: seed + 30, roughness: 0.18, spikes: 0.05 }) : jitterPolygonCss({ seed: seed + 30, tear: 3.5, perSide: 18 }) }}
+            />
+          );
           return (
-            <Field key={i} as="li" seed={1510 + i} tone={tones[i % tones.length]!} className={`ix-cat-item${i % 2 ? ' ix-cat-flip' : ''}`} style={style}>
-              <Thumb src={pic.src} w={pic.w} h={pic.h} cut={pic.cut} seed={1530 + i} />
-              <span className="ix-cat-text">{text}</span>
-            </Field>
+            <li key={i} className={`ix-ci ix-ci-${kind} ix-cm-${mode}${i % 2 ? ' ix-ci-odd' : ''}`} style={style}>
+              {mode !== 'over' ? (
+                <span className="ix-ci-pic" aria-hidden="true">
+                  {img}
+                </span>
+              ) : null}
+              <div className={`ix-field ix-ci-slip ix-t-${tone} ix-pp${i % 4}${kind === 'tag' ? ' ix-tag' : ''}`}>
+                <span className={`ix-field-bg${kind === 'tag' ? ' ix-tag-bg' : ''}`} aria-hidden="true" style={{ clipPath: clip }} />
+                {kind === 'tag' ? <span className="ix-tag-hole" aria-hidden="true" style={{ clipPath: polygonCss({ seed: seed + 60, roughness: 0.2, spikes: 0.04 }) }} /> : null}
+                {kind === 'balloon' ? <span className="ix-tail" aria-hidden="true" style={{ clipPath: tailCss(seed + 90) }} /> : null}
+                {kind === 'stamp' ? <StampFrame seed={seed + 120} /> : null}
+                {mode === 'over' ? (
+                  <span className="ix-ci-cut" aria-hidden="true">
+                    {img}
+                  </span>
+                ) : null}
+                <span className="ix-ci-text">{text}</span>
+              </div>
+            </li>
           );
         })}
       </ul>
@@ -1150,17 +1739,27 @@ function Catalogue() {
 
 function Close({ register }: { register: Register }) {
   const { t } = useTranslation('c-rebar-rutabaga');
+  const line = t('home.closingLine', { defaultValue: 'Two seatings a night. Twenty-two chairs. The candle is already lit.' });
   return (
-    <section className="rp-close ix-close" aria-labelledby="rp-close">
-      <Blob id="close" seed={1616} rough={0.3} spikes={0.07} speed={0.08} className="ix-bg ix-bg-close ix-stretch" register={register} />
+    <section className="rp-close ix-close ix-torn" aria-labelledby="rp-close" style={{ clipPath: tornTop(1805) }}>
+      <Ground pic={PICS.gLedger} seed={1761} place={{ x: '-6%', y: '-2%', w: '48%', h: '106%', xm: '-10%', ym: '0%', wm: '120%', hm: '40%' }} />
+      <Ground pic={PICS.seaweed} seed={1762} place={{ x: '40%', y: '-2%', w: '50%', h: '58%', xm: '-10%', ym: '36%', wm: '120%', hm: '34%' }} />
+      <Ground pic={PICS.bass} seed={1763} place={{ x: '52%', y: '52%', w: '54%', h: '52%', xm: '-10%', ym: '70%', wm: '120%', hm: '32%' }} />
+      <Blob id="close" seed={1616} rough={0.3} spikes={0.07} speed={0.08} className="ix-bg ix-bg-close" register={register} />
       <Lip seed={1615} tone="pink" />
       <Cut pic={PICS.stag} className="ix-c-seam ix-c-seam-close" seed={1614} depth={5} sizes="140px" />
       <Cut pic={PICS.market} className="ix-c-closemarket" seed={1613} depth={3} sizes="(min-width: 900px) 19vw, 40vw" />
       <Cut pic={PICS.wave} className="ix-c-wave2" seed={1617} depth={1} sizes="(min-width: 900px) 50vw, 100vw" rough={0.26} />
+      <Cut pic={PICS.tortoise} seed={1764} depth={4} sizes="160px" place={{ x: '84%', y: '8%', w: 'clamp(90px, 11vw, 160px)', xm: '74%', ym: '2%', r: 16, z: 2 }} />
+      <Shape kind="ribbon" seed={1765} ink="tang" place={{ x: '-4%', y: '30%', w: '70%', h: '12%', xm: '-6%', ym: '18%', wm: '112%', hm: '5%' }} />
+      <Shape kind="star" seed={1766} ink="teal" place={{ x: '56%', y: '40%', w: 'clamp(140px, 18vw, 260px)', h: 'clamp(140px, 18vw, 260px)', xm: '60%', ym: '56%' }} />
       <Letters seed={1618} className="ix-letters ix-letters-close" />
       <Field seed={1619} tone="chart" className="ix-close-field">
+        <Tape seed={1621} ink="violet" at="s" />
+        <Cut pic={PICS.candlestick} className="ix-fore ix-fore-te" seed={1622} depth={6} sizes="100px" />
         <p id="rp-close" className="rp-close-line ix-gloock">
-          {t('home.closingLine', { defaultValue: 'Two seatings a night. Twenty-two chairs. The candle is already lit.' })}
+          <span className="ix-sr">{line}</span>
+          <Ransom text={line} seed={1623} />
           <Mark n={16} />
         </p>
         <p className="rp-close-body">
@@ -1187,7 +1786,7 @@ export function HomePage() {
     <div ref={root} className="rp-page rp-p-index ix">
       <Scene register={register} />
       <Ticker />
-      <div className="ix-spread">
+      <div className="ix-spread ix-torn" style={{ clipPath: tornTop(1800) }}>
         <Lip seed={512} tone="verm" />
         <Premise register={register} />
         <Almanac register={register} />
