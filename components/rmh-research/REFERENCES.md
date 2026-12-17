@@ -94,6 +94,22 @@ Ideas only, all public domain:
 - The back-of-book index with locators (the index of this page).
 - The copy editor's non-reproducing blue pencil (the reader's hand).
 
+### The silo, the landing page (2026-12-17)
+
+The landing page is a room: a tall concrete silo, lit from its opening, with the site's sections and records as sheets
+of paper on the wall. These three were found with the Awwwards MCP and each slug was confirmed on the day. Ideas and
+measurements only. The concrete, the light, the sheets and every word are drawn by our own code.
+
+- [Yogi Suria, One Thread](https://ysuriadesign.co/) (`yogi-suria-one-thread`, Site of the Day, Developer Award): takes
+  objects set in a ring round one light on a dark ground, with dust in the beam and nothing else on screen at arrival.
+  Not taken: its red crosshair, the rocks, the numbered chapter list, the sound switch or any model, shader or copy.
+- [SANTAL](https://santalarch.com) (`santal`, Site of the Day, Developer Award): takes the sheet as an architect's
+  drawing, near-white paper with small dark type hung from hairlines and wide empty margins, and a scroll with no end
+  stop. Not taken: its grotesque face, the cropped wordmark, the plus mark or the diagonal construction lines.
+- [Puratos Sourdough Library](https://sourdoughlibrary.puratos.com/en) (`puratos-sourdough-library`, Honorable Mention):
+  takes a collection you stand inside, where the wall is the index and daylight from one opening is the only lamp. Not
+  taken: its wood slats, plinths, trees, the country picker or the walk-through camera.
+
 ## Earlier versions
 
 These references shaped earlier versions of the microsite and are kept as a record. The Concept-script redesign
