@@ -484,8 +484,10 @@ function RailBar({ seed }: { seed: number }) {
       if (!full.current) return;
       const bend = Math.min(14, Math.abs(scrollFeel.v) / 160);
       ref.current?.firstElementChild?.setAttribute('d', railD(seed, sec * 0.08, bend));
+      // still bent by the scroll: every frame until it straightens; at rest the rail boils 24 times a second
+      return bend > 0.05;
     },
-    { onStill: () => ref.current?.firstElementChild?.setAttribute('d', railD(seed, 0, 0)) },
+    { onStill: () => ref.current?.firstElementChild?.setAttribute('d', railD(seed, 0, 0)), fps: 24, scroll: true },
   );
   full.current = tier === 'full';
   return (

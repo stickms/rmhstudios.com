@@ -207,15 +207,25 @@ export function Marks({ marks, seed }: { marks: readonly MarkSpot[]; seed: numbe
   return (
     <div className="rc-marks" aria-hidden="true">
       {marks.map((m, i) => (
-        <svg
+        // The loop runs on the HTML span and the page's rest walk on the svg inside: Chrome cannot run a walk on an
+        // svg whose own transform is already animated, and ticked the main thread every frame for it.
+        <span
           key={i}
           className={`rc-mark rc-mark-${m.k} ${m.wide ? 'rc-wide' : ''}`}
-          viewBox="0 0 100 100"
-          focusable="false"
-          style={{ '--x': `${m.x}%`, '--y': `${m.y}%`, '--w': `${m.w}%`, '--r': `${m.r ?? 0}deg`, '--mc': `var(--c-${m.c})` } as CSSProperties}
+          style={
+            {
+              '--x': `${m.x}%`,
+              '--y': `${m.y}%`,
+              '--w': `${m.w}%`,
+              '--r': `${m.r ?? 0}deg`,
+              '--mc': `var(--c-${m.c})`,
+            } as CSSProperties
+          }
         >
-          <path d={paths[i]!.d} className={paths[i]!.stroke ? 'rc-mark-stroke' : undefined} />
-        </svg>
+          <svg viewBox="0 0 100 100" focusable="false">
+            <path d={paths[i]!.d} className={paths[i]!.stroke ? 'rc-mark-stroke' : undefined} />
+          </svg>
+        </span>
       ))}
     </div>
   );

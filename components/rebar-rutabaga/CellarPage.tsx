@@ -102,11 +102,19 @@ function bandPath(b: Band, t: number): string {
 /** The ground behind a section: bands of clashing colour with wandering edges, swaying together (CSS). */
 function Strata({ bands }: { bands: readonly Band[] }) {
   return (
-    <svg className="rc-strata" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      {bands.map((b, i) => (
-        <path key={b.seed} className={`rc-band rc-f-${b.fill}`} style={{ '--i': i } as CSSProperties} d={bandPath(b, 0)} />
-      ))}
-    </svg>
+    // the sway on the HTML span, the rest walk on the svg (see Marks in cellar-decor.tsx)
+    <span className="rc-strata" aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+        {bands.map((b, i) => (
+          <path
+            key={b.seed}
+            className={`rc-band rc-f-${b.fill}`}
+            style={{ '--i': i } as CSSProperties}
+            d={bandPath(b, 0)}
+          />
+        ))}
+      </svg>
+    </span>
   );
 }
 
@@ -716,7 +724,21 @@ export function CellarPage() {
   const root = useRef<HTMLDivElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
   /** Sizes cached by a ResizeObserver, so a frame reads only `scrollY` and `innerHeight`. */
-  const geo = useRef({ top: 0, h: 1, figTop: 0, figH: 1, ready: false });
+  const geo = useRef<{
+    top: number;
+    h: number;
+    figTop: number;
+    figH: number;
+    ready: boolean;
+    bob?: HTMLElement | null;
+    bottles?: HTMLElement | null;
+  }>({
+    top: 0,
+    h: 1,
+    figTop: 0,
+    figH: 1,
+    ready: false,
+  });
   const state = useRef({ p: -1, shown: 0, lit: -1, depth: '', temp: '' });
 
   // The gauge: one loop while the descent is on screen. The bob follows the true depth with a short lag, so it drops
@@ -733,9 +755,13 @@ export function CellarPage() {
       const p = Math.min(1, Math.max(0, (y - g.top) / Math.max(1, g.h - vh)));
       const s = state.current;
       s.shown += (p - s.shown) * Math.min(1, dt * 7 || 1);
+      // The two values are written on the only elements that read them, not on the page: a custom property set on
+      // the page restyles every element under it, each frame of a scroll (measured: about 0.8 s of every second).
+      const bob = (g.bob ??= el.querySelector<HTMLElement>('.rc-gauge-bob'));
+      const bottles = (g.bottles ??= el.querySelector<HTMLElement>('.rc-bottles'));
       if (Math.abs(s.shown - s.p) > 0.0004) {
         s.p = s.shown;
-        el.style.setProperty('--pd', s.shown.toFixed(4));
+        bob?.style.setProperty('--pd', s.shown.toFixed(4));
       }
       const r = readingAt(p);
       const depth = r.depth.toFixed(1);
@@ -753,17 +779,20 @@ export function CellarPage() {
       const lit = Math.min(1, Math.max(0, (y + vh * 0.85 - g.figTop) / (g.figH * 0.9)));
       if (Math.abs(lit - s.lit) > 0.002) {
         s.lit = lit;
-        el.style.setProperty('--lit', lit.toFixed(3));
+        bottles?.style.setProperty('--lit', lit.toFixed(3));
       }
+      // the bob still catching up with the depth: stay on every frame until it settles, then sleep until the next scroll
+      return Math.abs(p - s.shown) > 0.0004;
     },
     {
       onStill: () => {
         const el = root.current;
         if (!el) return;
-        el.style.removeProperty('--pd');
-        el.style.removeProperty('--lit');
+        geo.current.bob?.style.removeProperty('--pd');
+        geo.current.bottles?.style.removeProperty('--lit');
         state.current = { p: -1, shown: 0, lit: -1, depth: '', temp: '' };
       },
+      scroll: true,
     },
   );
 
@@ -778,7 +807,14 @@ export function CellarPage() {
       const box = w.getBoundingClientRect();
       const fig = el.querySelector<HTMLElement>('.rc-bottles');
       const fb = fig?.getBoundingClientRect();
-      geo.current = { top: box.top + y, h: box.height, figTop: fb ? fb.top + y : box.bottom + y, figH: fb ? fb.height : 1, ready: true };
+      geo.current = {
+        ...geo.current,
+        top: box.top + y,
+        h: box.height,
+        figTop: fb ? fb.top + y : box.bottom + y,
+        figH: fb ? fb.height : 1,
+        ready: true,
+      };
     };
     measure();
     const ro = new ResizeObserver(measure);

@@ -434,7 +434,7 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
     (sec, dt) => {
       if (!full.current) return;
       acc.current += dt;
-      if (acc.current < 1 / 12) return;
+      if (acc.current < 0.75 / 12) return;
       acc.current = 0;
       const tops = ref.current?.querySelectorAll<SVGPathElement>('.rpd-top');
       tops?.forEach((p, i) => p.setAttribute('d', i === 0 ? shopTable(sec * 0.04) : hallTable(i - 1, sec * 0.04 + i)));
@@ -444,6 +444,7 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
         const tops = ref.current?.querySelectorAll<SVGPathElement>('.rpd-top');
         tops?.forEach((p, i) => p.setAttribute('d', i === 0 ? shopTable(0) : hallTable(i - 1, 0)));
       },
+      fps: 12,
     },
   );
   full.current = tier === 'full';

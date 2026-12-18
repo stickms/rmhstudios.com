@@ -1926,6 +1926,47 @@
     rotate: 0deg;
   }
 }
+/* The same drift and sway for the SVG pieces, on `transform`: on an SVG element only `transform` and `opacity` animate
+   on the compositor; `translate`, `rotate` and `scale` keep the main thread busy every frame (Chromium
+   compositor_animations.h, kSVGTargetHasIndependentTransformProperty). The rim and the doors also stretch with the
+   scroll (.ix-stretch writes a skew on `transform`), so their frames carry that skew. */
+@keyframes ix-drift-t {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(2%, -3%) rotate(4deg);
+  }
+  66% {
+    transform: translate(-3%, 1.5%) rotate(-3deg);
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+}
+@keyframes ix-drift-stretch {
+  0% {
+    transform: translate(0, 0) rotate(0deg) skewY(calc(var(--ix-v, 0) * 7deg));
+  }
+  33% {
+    transform: translate(2%, -3%) rotate(4deg) skewY(calc(var(--ix-v, 0) * 7deg));
+  }
+  66% {
+    transform: translate(-3%, 1.5%) rotate(-3deg) skewY(calc(var(--ix-v, 0) * 7deg));
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) skewY(calc(var(--ix-v, 0) * 7deg));
+  }
+}
+@keyframes ix-sway-stretch {
+  0%,
+  100% {
+    transform: translate(0, 0) skewY(calc(var(--ix-v, 0) * 7deg));
+  }
+  50% {
+    transform: translate(0, -5px) skewY(calc(var(--ix-v, 0) * 7deg));
+  }
+}
 @keyframes ix-jig {
   0%,
   100% {
@@ -1978,7 +2019,7 @@ html:not([data-jelly-motion='still']) .rp-p-index {
     animation: ix-orbit var(--od) linear infinite;
   }
   .ix-bg {
-    animation: ix-drift 26s ease-in-out infinite;
+    animation: ix-drift-t 26s ease-in-out infinite;
   }
   .ix-bg-scene-b,
   .ix-bg-rail,
@@ -1987,7 +2028,7 @@ html:not([data-jelly-motion='still']) .rp-p-index {
     animation-direction: reverse;
   }
   .ix-rim {
-    animation: ix-drift 34s ease-in-out infinite;
+    animation: ix-drift-stretch 34s ease-in-out infinite;
   }
   .ix-l-in {
     animation: ix-jig 2.6s ease-in-out var(--wd, 0s) infinite;
@@ -2013,7 +2054,7 @@ html:not([data-jelly-motion='still']) .rp-p-index {
     animation-delay: -1.3s;
   }
   .ix-door-shape {
-    animation: ix-sway 6s ease-in-out infinite;
+    animation: ix-sway-stretch 6s ease-in-out infinite;
   }
   .ix-ticker-track {
     animation: ix-crawl 70s linear infinite;

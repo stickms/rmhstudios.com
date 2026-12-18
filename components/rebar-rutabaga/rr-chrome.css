@@ -1743,10 +1743,11 @@ html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rrx-
   }
 }
 
+/* On an SVG element only `transform` and `opacity` animate on the compositor; `translate`, `rotate` and `scale` keep the
+   main thread busy every frame (Chromium compositor_animations.h, kSVGTargetHasIndependentTransformProperty). */
 @keyframes rrx-peel {
   to {
-    translate: 0 14px;
-    rotate: 0.5deg;
+    transform: translate(0, 14px) rotate(0.5deg);
   }
 }
 

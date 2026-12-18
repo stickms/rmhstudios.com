@@ -133,7 +133,7 @@ export function Specimen({ id, technique, diameterMm, tempC, bitten, grain }: Pr
       if (!breathe) return;
       // The breath is slow, so the outline is redrawn 15 times a second, not every frame: each redraw repaints the
       // whole specimen (its stipple and gradients), and at 15 a second that costs a quarter of what 60 would.
-      if (s - lastDraw.current < 1 / 15 && s >= lastDraw.current) return;
+      if (s - lastDraw.current < 0.75 / 15 && s >= lastDraw.current) return;
       lastDraw.current = s;
       // one breath every ~5.5 s; the noise phase drifts slowly so the outline boils as it breathes
       const tt = s * 0.55;
@@ -148,6 +148,7 @@ export function Specimen({ id, technique, diameterMm, tempC, bitten, grain }: Pr
         coreRef.current?.setAttribute('d', still.core);
         skinRef.current?.parentElement?.removeAttribute('transform');
       },
+      fps: 15,
     },
   );
 

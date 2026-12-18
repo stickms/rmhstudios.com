@@ -147,6 +147,13 @@
   block-size: 100%;
   overflow: visible;
 }
+/* the strata, marks and trolleys are an HTML span holding the drawing (see Marks in cellar-decor.tsx) */
+:is(.rc-strata, .rc-mark) > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
 .rc-band {
   stroke: none;
   transform-box: fill-box;
@@ -1798,6 +1805,7 @@ html[data-jelly-motion='still'] .rp-p-cellar *::after {
   overflow: visible;
   rotate: var(--r);
   fill: var(--mc);
+  display: block;
 }
 .rc-mark .rc-mark-stroke {
   fill: none;

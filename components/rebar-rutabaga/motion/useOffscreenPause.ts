@@ -10,6 +10,11 @@
  * `data-rr-off` while it is out of range, and `rebar-rutabaga.css` pauses everything inside it. Scroll-driven
  * animations in a paused band hold their frame, and the margin lets them catch up before the band is seen. Under
  * the Still tier nothing runs, so nothing is observed.
+ *
+ * A nested element with `content-visibility: auto` is watched too. Chrome skips its subtree once it is off screen, and
+ * an animation in a skipped subtree cannot run on the compositor, so it ticked the main thread every frame (measured
+ * on Reservations: one loop in the skipped margin section, 60 main frames a second at rest). Paused, it costs nothing,
+ * and it is skipped only when it is already out of sight.
  */
 import { useEffect, type RefObject } from 'react';
 import { useRouterState } from '@tanstack/react-router';
@@ -35,6 +40,11 @@ export function useOffscreenPause(root: RefObject<HTMLElement | null>, tier: Mot
         if (band.parentElement?.closest(BAND) && el.contains(band.parentElement.closest(BAND))) continue;
         io.observe(band);
         watched.push(band);
+      }
+      for (const box of el.querySelectorAll('*')) {
+        if (watched.includes(box) || getComputedStyle(box).contentVisibility !== 'auto') continue;
+        io.observe(box);
+        watched.push(box);
       }
     }, 0);
     return () => {

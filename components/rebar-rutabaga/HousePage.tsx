@@ -228,10 +228,13 @@ function Rail({ seed }: { seed: number }) {
 function Trolley({ k }: { k: number }) {
   const tr = TROLLEYS[k % 3]!;
   return (
-    <svg className="rp-trolley" viewBox="-2 -2 48 50" aria-hidden="true" focusable="false">
-      <path className="rph-trolley-box" d={tr.box} />
-      <path className="rph-trolley-wheels" d={tr.wheels} />
-    </svg>
+    // the jiggle on the HTML span, the rest walk on the svg: Chrome cannot run both on one svg off the main thread
+    <span className="rp-trolley" aria-hidden="true">
+      <svg viewBox="-2 -2 48 50" focusable="false">
+        <path className="rph-trolley-box" d={tr.box} />
+        <path className="rph-trolley-wheels" d={tr.wheels} />
+      </svg>
+    </span>
   );
 }
 
@@ -786,6 +789,8 @@ export function HousePage() {
         m.lean = lean;
         for (const el of m.years) el.style.setProperty('--lean', `${lean.toFixed(2)}deg`);
       }
+      // still swinging or leaning: stay on every frame until it settles, then sleep until the next scroll
+      return moving || Math.abs(m.v) > 0.5 || Math.abs(m.lean) > 0.05;
     },
     {
       onStill: () => {
@@ -799,6 +804,7 @@ export function HousePage() {
         for (const el of m.plates) el.style.removeProperty('--flut');
         for (const el of m.years) el.style.removeProperty('--lean');
       },
+      scroll: true,
     },
   );
 

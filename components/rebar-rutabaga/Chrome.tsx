@@ -642,7 +642,7 @@ export function Nav() {
   useLiveLoop(
     tier === 'full' ? strip : noRef,
     (s) => {
-      if (s - lastDraw.current < 1 / 24) return;
+      if (s - lastDraw.current < 0.75 / 24) return;
       lastDraw.current = s;
       front.current?.setAttribute('d', stripFront(s * 0.22));
       back.current?.setAttribute('d', stripBack(s * 0.17 + 3));
@@ -652,6 +652,7 @@ export function Nav() {
         front.current?.setAttribute('d', stripFront(0));
         back.current?.setAttribute('d', stripBack(0));
       },
+      fps: 24,
     },
   );
 
