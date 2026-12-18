@@ -51,7 +51,6 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/home` | Home Affordability and Rent vs Buy Calculator | public | `app/routes/_site/tools/home.tsx` |
 | `/tools/http-status` | HTTP Status Code Reference | public | `app/routes/_site/tools/http-status.tsx` |
 | `/tools/ids` | UUID, ULID and Nano ID Generator | public | `app/routes/_site/tools/ids.tsx` |
-| `/tools/image` | Image Compressor and Resizer | public | `app/routes/_site/tools/image.tsx` |
 | `/tools/json` | JSON Formatter and Validator | public | `app/routes/_site/tools/json.tsx` |
 | `/tools/json-diff` | JSON Diff | public | `app/routes/_site/tools/json-diff.tsx` |
 | `/tools/jwt` | JWT Decoder | public | `app/routes/_site/tools/jwt.tsx` |
