@@ -179,7 +179,7 @@ const GROUP_TOPIC = new Set([
   'convolution', 'normalization', 'fairness', 'members', 'leader', 'leaders', 'training', 'care', 'meeting', 'meetings',
   'members', 'a', 'b', 'c', 'i', 'ii', 'iii', 'iv', 'v', 'ib', '1', '2', '3',
 ]);
-/** A bare "group" or "team" is only read as a lab in a question this short. */
+/** A bare "group" or "team" is only read as a lab in a question this short, its constraints aside. */
 const WEAK_LAB_MAX_WORDS = 6;
 /** Titles that say the next word is a person's name. "professor" may be the topic ("professor burnout"), so it is weak. */
 const TITLES: Record<string, boolean> = { dr: true, prof: true, pi: true, professor: false };
@@ -352,7 +352,8 @@ export function parseRules(q: string, now: Date = new Date()): RuleReading {
       return true;
     }
     // "sabatini group", "stanford bao group": only in a short question, after a word that is not a kind of group.
-    if (!prev || !free(prev) || tokens.length > WEAK_LAB_MAX_WORDS) return false;
+    // The words a constraint claimed ("reviews", "since 2020") are not counted.
+    if (!prev || !free(prev) || tokens.filter((x) => free(x)).length > WEAK_LAB_MAX_WORDS) return false;
     if (NOT_A_LAB.has(prev.lower) || NOT_A_GROUP.has(prev.lower) || NAME_STOP.has(prev.lower) || /\d/.test(prev.lower)) return false;
     labWeak = true;
     return true;

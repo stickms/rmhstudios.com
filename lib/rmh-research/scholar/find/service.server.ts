@@ -7,7 +7,8 @@
  *     search untouched. No model, no lookup.
  *  2. The rules read the query (`rules.ts`), and the names they cued are looked up with free autocompletes
  *     (`resolve.server.ts`). A short question nobody cued is tried as a person and an institution in any order
- *     (`entities.server.ts`): this is what reads "mahmoud johns hopkins" with no model configured. At most
+ *     (`entities.server.ts`), on the words its constraints leave: this is what reads "mahmoud johns hopkins" and
+ *     "hinton toronto since 2020" with no model configured. At most
  *     `MAX_LOOKUPS` lookups for one question. When that confirms a name, the reading is settled and the model is
  *     never asked.
  *  3. Otherwise, for a query of three words or more on its first pass, the model is asked to sort the words

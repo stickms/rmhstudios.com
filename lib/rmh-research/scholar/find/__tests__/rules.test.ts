@@ -104,6 +104,21 @@ describe('parseRules: names are cued, never judged', () => {
     expect(read('how does the sabatini group study mtor signalling').lab).toBeNull();
   });
 
+  it('counts a short question without the words its constraints took, and keeps those words out of the names', () => {
+    expect(read('sabatini group mit reviews')).toMatchObject({ type: 'review', lab: { before: ['sabatini'], weak: true } });
+    expect(read('sabatini group mit reviews').lab?.after.map((w) => w.text)).toEqual(['mit']);
+    expect(read('open access sabatini group mit most cited reviews since 2020').lab).toMatchObject({ before: ['sabatini'], weak: true });
+    const lab = read('open access doudna lab berkeley 2019-2023');
+    expect(lab).toMatchObject({ openAccess: true, years: { from: 2019, to: 2023 }, lab: { before: ['doudna'], weak: false } });
+    expect(lab.lab?.after.map((w) => w.text)).toEqual(['berkeley']);
+    const fauci = read('Dr. Fauci NIH most cited');
+    expect(fauci).toMatchObject({ sort: 'cited', person: { text: 'Fauci NIH', strong: true } });
+    const q = 'hinton toronto since 2020';
+    expect(read(q)).toMatchObject({ years: { from: 2020, to: null }, lab: null, person: null });
+    expect(wordsOutside(q, read(q).spans).map((w) => w.text)).toEqual(['hinton', 'toronto']);
+    expect(read('group theory 2021')).toMatchObject({ lab: null, person: null, topic: 'group theory 2021' });
+  });
+
   it('keeps the words after a lab, where an institution may stand', () => {
     const after = (q: string) => read(q).lab?.after.map((w) => w.text);
     expect(read('zhang lab broad institute').lab).toMatchObject({ before: ['zhang'] });

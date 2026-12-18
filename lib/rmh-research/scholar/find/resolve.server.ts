@@ -302,8 +302,9 @@ async function slotsFromRules(rules: RuleReading, q: string, ask: Ask): Promise<
         s.complete = false;
       }
     }
-  } else if (!rules.institution && !rules.venue && rules.spans.every((x) => x.kind === 'noise')) {
-    // Nothing was cued and nothing marks a topic: a short question may still be only names.
+  } else if (!rules.institution) {
+    // No name was cued. The words left once the constraints are out ("hinton toronto since 2020" leaves two) may
+    // still be only names: the same test as for a question with no constraint, applied to what is left.
     const words = wordsOutside(q, rules.spans);
     if (couldBeNames(words.map((w) => w.text))) {
       const read = await readFree(words.map((w) => w.text), ask);

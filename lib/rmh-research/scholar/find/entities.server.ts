@@ -1,7 +1,9 @@
 /**
  * Names without a cue: a short question that is a person, an institution and perhaps a topic, in any order ("mahmoud
  * johns hopkins", "hinton toronto", "Dr. Fauci NIH", "MIT CSAIL"). No language model is asked. The index decides:
- * runs of the words are tried as an institution, and the words beside one as a researcher on record there.
+ * runs of the words are tried as an institution, and the words beside one as a researcher on record there. The words
+ * a constraint took ("since 2020", "reviews", "open access", "most cited") are set aside first, so "hinton toronto
+ * since 2020" is read on its two words left, and the constraint still filters.
  *
  * What it costs: every lookup is a free OpenAlex autocomplete kept a day (`index.server.ts`), and one question may
  * make at most `MAX_LOOKUPS` (14) of them for all of its names, cued or not (`asker` counts them and answers

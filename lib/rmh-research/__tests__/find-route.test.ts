@@ -548,11 +548,63 @@ describe('GET /api/research/find: names, institutions and labs in any order, wit
     }
   });
 
+  it('reads the names in the words a constraint leaves, and keeps the constraint as a filter', async () => {
+    const hinton = await call('q=hinton%20toronto%20since%202020');
+    expect(hinton.body).toMatchObject({ mode: 'index', readBy: 'rules', filters: { q: '', author: { id: HINTON }, institution: { id: TORONTO }, from: 2020, to: null, inferred: ['institution', 'person', 'years'] } });
+    expect(filterOf()).toBe(`author.id:${HINTON},authorships.institutions.lineage:${TORONTO},publication_year:>2019`);
+    expect(lookups()).toBeLessThanOrEqual(14);
+
+    m.oaGet.mockClear();
+    const sabatini = await call('q=sabatini%20group%20mit%20reviews');
+    expect(sabatini.body).toMatchObject({ mode: 'index', filters: { q: '', author: { id: 'A9000000004' }, institution: { id: MIT }, type: 'review' } });
+    expect(sabatini.body.understood.find((u) => u.kind === 'person')).toMatchObject({ status: 'applied', role: 'head' });
+    expect(filterOf()).toBe(`author.id:A9000000004,authorships.institutions.lineage:${MIT},type:review`);
+    expect(lookups()).toBeLessThanOrEqual(14);
+
+    m.oaGet.mockClear();
+    const doudna = await call('q=open%20access%20doudna%20lab%20berkeley%202019-2023');
+    expect(doudna.body).toMatchObject({ mode: 'index', filters: { q: '', author: { id: DOUDNA }, institution: { id: UCB }, from: 2019, to: 2023, oa: true } });
+    expect(doudna.body.reading.intent).toBe('lab');
+    expect(filterOf()).toBe(`author.id:${DOUDNA},authorships.institutions.lineage:${UCB},publication_year:2019-2023,is_oa:true`);
+    expect(lookups()).toBeLessThanOrEqual(14);
+
+    m.oaGet.mockClear();
+    const fauci = await call('q=Dr.%20Fauci%20NIH%20most%20cited');
+    expect(fauci.body).toMatchObject({ mode: 'index', filters: { q: '', author: { id: 'A9000000008' }, institution: { id: NIH }, sort: 'cited' } });
+    expect(fauci.body.filters.inferred).toEqual(['institution', 'person', 'sort']);
+    expect(lookups()).toBeLessThanOrEqual(14);
+    expect(m.aiChat).not.toHaveBeenCalled();
+  });
+
+  it('still reads a topic with constraints as a topic', async () => {
+    const cases: [string, string, Record<string, unknown>][] = [
+      ['deep learning since 2020', 'deep learning', { from: 2020 }],
+      ['crispr reviews open access', 'crispr review', { oa: true }],
+      ['group theory 2021', 'group theory 2021', {}],
+      ['effect of sleep on memory since 2015', 'effect of sleep on memory', { from: 2015 }],
+      // The stand-in search answers its own order, so the order asked for is checked on the call below.
+      ['brown fat most cited', 'brown fat', {}],
+      ['harvard architecture since 2010', 'harvard architecture', { from: 2010 }],
+    ];
+    for (const [q, words, filters] of cases) {
+      m.oaGet.mockClear();
+      m.search.mockClear();
+      const { body } = await call(`q=${encodeURIComponent(q)}`);
+      expect(body.mode, q).toBe('keyword');
+      expect(body.filters, q).toMatchObject({ q: words, institution: null, author: null, ...filters });
+      expect(body.understood.filter((u) => u.kind === 'person' || u.kind === 'institution'), q).toEqual([]);
+      expect(body.unmatched, q).toEqual([]);
+      expect(m.search, q).toHaveBeenCalledWith(expect.objectContaining({ q: words }));
+      expect(lookups(), q).toBeLessThanOrEqual(14 + 4 + 1);
+    }
+    expect(m.search).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'harvard architecture', from: 2010 }));
+  });
+
   it('asks the index a bounded number of times, and not at all about names for a question that is a topic', async () => {
     await call('q=alpha%20beta%20gamma%20delta%20epsilon%20zeta');
     expect(lookups()).toBeLessThanOrEqual(14 + 4);
     expect(paths().every((p) => p.startsWith('/autocomplete/'))).toBe(true);
-    for (const q of ['effect of sleep on memory', 'hinton toronto since 2020', 'one two three four five six seven', 'covid 2019 vaccines']) {
+    for (const q of ['effect of sleep on memory', 'effect of sleep on memory since 2015', 'one two three four five six seven', 'covid 2019 vaccines', 'group theory 2021']) {
       m.oaGet.mockClear();
       await call(`q=${encodeURIComponent(q)}`);
       // Only what was asked before: the offer of an institution named whole at either end, and a namesake.
