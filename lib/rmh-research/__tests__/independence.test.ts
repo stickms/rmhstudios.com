@@ -1,7 +1,7 @@
 /**
  * RMH Research is its own microsite: a research co-scientist with its own layout, faces, palette and icons. This
  * holds it apart from the main site: none of the main site's tokens, chrome, toaster or scene helpers, and the two
- * page-level contracts its sticky bar depends on (the root never becomes a scroll container; the bar clears the
+ * page-level contracts its sticky parts depend on (the root never becomes a scroll container; the top clears the
  * notch).
  *
  * One main-site name is read on purpose. The Still motion setting is the reader's, and design.md section 1 says
@@ -56,48 +56,25 @@ describe('RMH Research uses none of the main UI', () => {
   }
 });
 
-describe('the foundation sheet', () => {
-  const css = readFileSync(join(ROOT, 'rmh-research.css'), 'utf8');
+describe('the room and the paper sheets', () => {
+  const room = readFileSync(join(ROOT, 'room.css'), 'utf8');
+  const paper = readFileSync(join(ROOT, 'paper/paper.css'), 'utf8');
   it('clips horizontal overflow without becoming a scroll container', () => {
-    expect(code(css)).toMatch(/overflow-x:\s*clip/);
-    expect(code(css)).not.toMatch(/\.rmhr-root\s*\{[^}]*overflow-x:\s*hidden/);
+    expect(code(room)).toMatch(/overflow-x:\s*clip/);
+    expect(code(room)).not.toMatch(/overflow-x:\s*hidden/);
   });
   it('clears the safe area at the top', () => {
-    expect(code(css)).toMatch(/env\(safe-area-inset-top/);
+    expect(code(room)).toMatch(/env\(safe-area-inset-top/);
   });
   it('honours the Still motion setting', () => {
-    expect(code(css)).toMatch(/:root\[data-jelly-motion='still'\] \.rr \*/);
+    expect(code(paper)).toMatch(/:root\[data-jelly-motion='still'\] \.rr /);
   });
 });
-
-describe('the legacy sheet (the psychology hub and the two reports)', () => {
-  const css = readFileSync(join(ROOT, 'legacy.css'), 'utf8');
-  it('gives scene progress its end state before scripts run', () => {
-    expect(css).toMatch(/@property --p \{[^}]*initial-value: 1/);
-  });
-});
-
-/**
- * effects.css (2026-12-14) is the one sheet allowed to drive by scroll: E1's strokes drawn at one rate on each row's
- * view timeline, E2's reading stroke on the root scroll timeline and E6's judgement leaving under the head. Its default
- * rules are the drawn, still state, so nothing is pinned or hidden; motion is only added where the reader allows it.
- * Every other sheet keeps the rule below.
- */
-const EFFECTS = 'components/rmh-research/effects.css';
-const STILL_GUARD = ":root:not([data-jelly-motion='still'])";
 
 describe('every RMH Research sheet', () => {
-  it('keeps every pinned or hidden state behind .is-armed', () => {
-    for (const { file, src } of FILES.filter((f) => f.file.endsWith('.css') && f.file !== EFFECTS)) {
+  it('moves with no scroll timeline: nothing here is driven by the scroll position', () => {
+    for (const { file, src } of FILES.filter((f) => f.file.endsWith('.css'))) {
       expect(code(src), file).not.toMatch(/animation-timeline|view-timeline/);
-    }
-  });
-  it('lets only effects.css move with the scroll, and only where motion is on', () => {
-    const src = code(readFileSync(join(process.cwd(), EFFECTS), 'utf8'));
-    const driven = [...src.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, , body]) => /animation-timeline/.test(body));
-    expect(driven.length).toBeGreaterThan(0);
-    for (const [, selector] of driven) {
-      for (const one of selector.split(',')) expect(one.trim(), one.trim()).toContain(STILL_GUARD);
     }
   });
 });

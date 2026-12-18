@@ -4,8 +4,8 @@
  * what the research found, where the site applies it, and each picture's credit in the typed hand. The copy is the old
  * page's own and stays in the `psychology` namespace under the same keys, so every locale keeps its translation; only
  * the words this page adds around it are in `c-rmh-research`. Keys are literals on purpose. Portraits and their
- * licences come from lib/psychology/people.ts; the inkblots are the public-domain plates of 1921 treated by
- * scripts/gen-rmh-research-folio-print.mjs (credits in components/rmh-research/CREDITS.md).
+ * licences come from lib/psychology/people.ts; the inkblots are the public-domain plates of 1921 (their record is
+ * public/images/rmh-research/CREDITS.md).
  */
 import { useTranslation } from 'react-i18next';
 import { CREDIT_CHANGES, initials, PEOPLE, type Person } from '@/lib/psychology/people';

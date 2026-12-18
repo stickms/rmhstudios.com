@@ -43,7 +43,7 @@
 .rr .pp-map-title { font: var(--pp-t-body); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; overflow-wrap: anywhere; }
 .rr .pp-map-title:hover { text-decoration-thickness: 2px; }
 .rr .pp-map-meta { font: var(--pp-t-data); color: var(--pp-ink2); overflow-wrap: anywhere; }
-.rr .pp-map-dot { flex: none; display: inline-block; inline-size: 10px; block-size: 10px; margin-block-start: 8px; border: 1.5px solid var(--pp-ink); border-radius: 50%; background: transparent; }
+.rr .pp-map-dot { flex: none; display: inline-block; inline-size: 10px; block-size: 10px; margin-block-start: 8px; border: 1.5px solid var(--pp-ink); border-radius: 50%; corner-shape: round; background: transparent; }
 .rr .pp-map-legend .pp-map-dot { margin-block-start: 0; }
 .rr .pp-map-dot[data-mine='true'] { background: var(--pp-ink); }
 .rr .pp-map-arc { fill: none; stroke: var(--pp-ink); stroke-width: 1.25; stroke-linecap: butt; opacity: 0.85; }

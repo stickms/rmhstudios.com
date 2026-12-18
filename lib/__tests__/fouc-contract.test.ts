@@ -605,9 +605,8 @@ describe('FOUC contract: fonts', () => {
     // 'Geist Fallback' and 'Geist Mono Fallback' faces, so a late arrival changes the letterforms and nothing else; the
     // last test below holds that contract.
     // `rmh-research.css` is `swap` too (Concept-script, 2026-12-13): Literata sets every word of the microsite behind a
-    // metric-matched 'Literata Fallback' (design.md section 3), with the two Formula faces and Noto Naskh Arabic beside
-    // it; the RMH Research test below holds that contract. The folio sheet's faces stay `optional`
-    // (`rmh-research-legacy.css`).
+    // metric-matched 'Literata Fallback' (design.md section 3), with IBM Plex Mono and Noto Naskh Arabic beside it; the
+    // RMH Research test below holds that contract.
     // `deadlock.css` is `swap` too (owner, 2026-12-15: under `optional` a first visit kept the fallback for the whole
     // visit, and Valve's two faces are the tracker's look): each behind a metric-matched fallback; the RMH Deadlock test
     // below holds that contract.
@@ -680,10 +679,10 @@ describe('FOUC contract: the clinic walk swaps behind metric-matched fallbacks',
 });
 
 describe('FOUC contract: RMH Research swaps behind a metric-matched fallback', () => {
-  it('Literata, Formula and Noto Naskh Arabic are swap, and a Literata Fallback face carries size and metric overrides', () => {
+  it('Literata, IBM Plex Mono and Noto Naskh Arabic are swap, and a Literata Fallback face carries size and metric overrides', () => {
     const css = readFileSync(join(REPO, 'app/fonts/rmh-research.css'), 'utf8');
     const faces = css.match(/@font-face\s*\{[^}]*\}/g) ?? [];
-    for (const family of ['Literata', 'Formula', 'Noto Naskh Arabic']) {
+    for (const family of ['Literata', 'IBM Plex Mono', 'Noto Naskh Arabic']) {
       const own = faces.filter((f) => f.includes(`font-family: '${family}';`));
       expect(own.length, family).toBeGreaterThan(0);
       for (const face of own) expect(face).toMatch(/font-display:\s*swap;/);

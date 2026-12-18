@@ -57,7 +57,7 @@ dates, labels, the running head) in IBM Plex Mono at 400 and 600, and Arabic in 
 The paper is light in Day and in Night: a warm off-white in Day, the same paper in less light in Night, with ink, two
 greys, a rule, a hairline, one red stamp and the reader's highlighter. Every colour, size and measure of a sheet is a
 `--pp-*` token in `paper/paper.css`, and `__tests__/paper-tokens.test.ts` checks each text pair at 4.5:1 and the rule
-at 3:1 in both editions. The older `--rr-*` tokens in `rmh-research.css` stay for pages not yet set on the paper.
+at 3:1 in both editions. The room's own few tokens (`--rr-room`, `--rr-top` and the sheet's room margins) are in `room.css`; nothing else reads an `--rr-*` colour.
 
 ## Looked at and left
 

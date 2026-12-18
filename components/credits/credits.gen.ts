@@ -5,14 +5,13 @@
 import type { CreditRow } from './credit-types';
 
 /** The records the rows came from, repository-relative. */
-export const CREDIT_RECORDS: readonly string[] = [ "app/fonts/CREDITS.md", "components/homes/CREDITS.md", "components/hubs/wordmarks/CREDITS.md", "components/rmh-capital/CREDITS.md", "components/rmh-research/CREDITS.md", "docs/game-art-credits.md", "features/deadlock/CREDITS.md", "go-services/internal/status/assets/CREDITS.md", "public/adaptive-intelligence/CREDITS.md", "public/adaptive-intelligence/keynote/CREDITS.md", "public/deeplink/CREDITS.md", "public/elections/CREDITS.md", "public/fonts/og/CREDITS.md", "public/homes/CREDITS.md", "public/hubs/CREDITS.md", "public/images/adaptive-intelligence/CREDITS.md", "public/images/hubs-menu/CREDITS.md", "public/images/orbit/CREDITS.md", "public/images/rebar-rutabaga/CREDITS.md", "public/images/rmh-cars/CREDITS.md", "public/images/rmh-research/CREDITS.md", "public/images/rmhladder/CREDITS.md", "public/music/rmhmusic/instruments/CREDITS.txt", "public/rebar-rutabaga/collage/cellar/CREDITS.md", "public/rebar-rutabaga/collage/chrome/CREDITS.md", "public/rebar-rutabaga/collage/course/birch-caviar/CREDITS.md", "public/rebar-rutabaga/collage/course/cloudberry-frozen/CREDITS.md", "public/rebar-rutabaga/collage/course/cod-nitro/CREDITS.md", "public/rebar-rutabaga/collage/course/gravel/CREDITS.md", "public/rebar-rutabaga/collage/course/marrow-pearls/CREDITS.md", "public/rebar-rutabaga/collage/course/oyster-reverse/CREDITS.md", "public/rebar-rutabaga/collage/course/reindeer-smoke/CREDITS.md", "public/rebar-rutabaga/collage/course/rutabaga-400/CREDITS.md", "public/rebar-rutabaga/collage/course/rye-espuma/CREDITS.md", "public/rebar-rutabaga/collage/house/CREDITS.md", "public/rebar-rutabaga/collage/index/CREDITS.md", "public/rebar-rutabaga/collage/kitchen/CREDITS.md", "public/rebar-rutabaga/collage/menu/CREDITS.md", "public/rebar-rutabaga/collage/private/CREDITS.md", "public/rebar-rutabaga/collage/reservations/CREDITS.md", "public/rebar-rutabaga/collage/rooms/CREDITS.md", "public/rebar-rutabaga/collage/status/CREDITS.md", "public/rebar-rutabaga/collage/visit/CREDITS.md", "public/rmh-capital/plates/CREDITS.md", "public/rmh-datacenter/CREDITS.md", "public/rmh-fashion/CREDITS.md", "public/rmh-pmc/media/SOURCES.md", "public/rmh-pmc/press/SOURCES.md", "public/rmh-research/CREDITS.md", "public/rmh-research/plates/CREDITS.md", "public/sprites/deadlock/CREDITS.md" ];
+export const CREDIT_RECORDS: readonly string[] = [ "app/fonts/CREDITS.md", "components/homes/CREDITS.md", "components/hubs/wordmarks/CREDITS.md", "components/rmh-capital/CREDITS.md", "components/rmh-research/CREDITS.md", "docs/game-art-credits.md", "features/deadlock/CREDITS.md", "go-services/internal/status/assets/CREDITS.md", "public/adaptive-intelligence/CREDITS.md", "public/adaptive-intelligence/keynote/CREDITS.md", "public/deeplink/CREDITS.md", "public/elections/CREDITS.md", "public/fonts/og/CREDITS.md", "public/homes/CREDITS.md", "public/hubs/CREDITS.md", "public/images/adaptive-intelligence/CREDITS.md", "public/images/hubs-menu/CREDITS.md", "public/images/orbit/CREDITS.md", "public/images/rebar-rutabaga/CREDITS.md", "public/images/rmh-cars/CREDITS.md", "public/images/rmh-research/CREDITS.md", "public/images/rmhladder/CREDITS.md", "public/music/rmhmusic/instruments/CREDITS.txt", "public/rebar-rutabaga/collage/cellar/CREDITS.md", "public/rebar-rutabaga/collage/chrome/CREDITS.md", "public/rebar-rutabaga/collage/course/birch-caviar/CREDITS.md", "public/rebar-rutabaga/collage/course/cloudberry-frozen/CREDITS.md", "public/rebar-rutabaga/collage/course/cod-nitro/CREDITS.md", "public/rebar-rutabaga/collage/course/gravel/CREDITS.md", "public/rebar-rutabaga/collage/course/marrow-pearls/CREDITS.md", "public/rebar-rutabaga/collage/course/oyster-reverse/CREDITS.md", "public/rebar-rutabaga/collage/course/reindeer-smoke/CREDITS.md", "public/rebar-rutabaga/collage/course/rutabaga-400/CREDITS.md", "public/rebar-rutabaga/collage/course/rye-espuma/CREDITS.md", "public/rebar-rutabaga/collage/house/CREDITS.md", "public/rebar-rutabaga/collage/index/CREDITS.md", "public/rebar-rutabaga/collage/kitchen/CREDITS.md", "public/rebar-rutabaga/collage/menu/CREDITS.md", "public/rebar-rutabaga/collage/private/CREDITS.md", "public/rebar-rutabaga/collage/reservations/CREDITS.md", "public/rebar-rutabaga/collage/rooms/CREDITS.md", "public/rebar-rutabaga/collage/status/CREDITS.md", "public/rebar-rutabaga/collage/visit/CREDITS.md", "public/rmh-capital/plates/CREDITS.md", "public/rmh-datacenter/CREDITS.md", "public/rmh-fashion/CREDITS.md", "public/rmh-pmc/media/SOURCES.md", "public/rmh-pmc/press/SOURCES.md", "public/sprites/deadlock/CREDITS.md" ];
 
 const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"12in-Vinyl-LP-Record-Angle.jpg","a":"Evan-Amos, via Wikimedia Commons","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:12in-Vinyl-LP-Record-Angle.jpg","r":5},
   {"k":"pictures","n":"2ND DECK CASEMATE, ADDITIONAL DECK PROTECTION, 3 DEC. 1925 (blueprint, battleship Texas)","a":"US Navy (Thompson), via Wikimedia Commons","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:2ND_DECK_CASEMATE","r":5},
   {"k":"pictures","n":"\"8-Foot High Speed Tunnel (HST)\" (LRC-1957-B701_P-00959), 1957","a":"NASA Langley Research Center","l":"NASA media, public domain","u":"https://images-assets.nasa.gov/image/LRC-1957-B701_P-00959/LRC-1957-B701_P-00959~large.jpg","r":5},
   {"k":"pictures","n":"Ability icons (a hero's page)","a":"api.deadlock-api.com/v1/assets/items/by-hero-id/*","l":"Valve Corporation","r":6},
-  {"k":"pictures","n":"academy-rings.webp","a":"Arpingstone","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Tree.ring.arp.jpg","r":20},
   {"k":"pictures","n":"ace-*.webp","a":"Unknown Artist","l":"CC0 1.0","u":"https://www.artic.edu/artworks/82929","r":34},
   {"k":"pictures","n":"ace-spades-*.webp","a":"Unknown Artist","l":"CC0 1.0","u":"https://www.artic.edu/artworks/82929","r":24},
   {"k":"pictures","n":"aceofspades-*.webp","a":"Unknown Artist","l":"CC0 1.0","u":"https://www.artic.edu/artworks/82929","r":39},
@@ -46,7 +45,6 @@ const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"antnebula-*.webp","a":"NASA/Space Telescope Science Institute","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA04216","r":39},
   {"k":"pictures","n":"aquarius-*.webp","a":"Sidney Hall / Adam Cuerden","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Sidney_Hall_-_Urania%27s_Mirror_-_Aquarius","r":40},
   {"k":"pictures","n":"arateum-*.webp","a":"Andreas Cellarius","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Cellarius_Harmonia_Macrocosmica_-_Planisphaerium_Arateum.jpg","r":40},
-  {"k":"pictures","n":"arbor-porphyriana-*.webp","a":"Purchotius","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Arbor_porphyrii_(from_Purchotius%27_Institutiones_philosophicae_I","r":49},
   {"k":"pictures","n":"architect-*.webp","a":"Agostino Tassi","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/340538","r":40},
   {"k":"pictures","n":"arcticseals-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2019636343/","r":39},
   {"k":"pictures","n":"arduino-*.webp","a":"Giovanni Arduino","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Giovanni_Arduino_geological_section_Valle_dell%27Agno.jpg","r":40},
@@ -194,12 +192,11 @@ const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"bizen-*.webp","a":"Yashima Gakutei","l":"CC0 1.0","u":"https://www.artic.edu/artworks/88609","r":23},
   {"k":"pictures","n":"black-bass-*.webp","a":"Winslow Homer","l":"CC0 1.0","u":"https://www.artic.edu/artworks/189152","r":34},
   {"k":"pictures","n":"black-marble-2048.webp","a":"NASA Earth Observatory image by Joshua Stevens, using Suomi NPP VIIRS data from Miguel Roman, NASA…","l":"NASA media, public domain","u":"https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/","r":44},
-  {"k":"pictures","n":"blots/plate-1.webp to blots/plate-10.webp, blots/wing-1.webp to blots/wing-10.webp, blots/hero.webp","a":"Hermann Rorschach (died 1922)","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Inkblot_1.tif","r":20},
+  {"k":"pictures","n":"blots/plate-1.webp to blots/plate-10.webp","a":"Hermann Rorschach (died 1922)","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Inkblot_1.tif","r":20},
   {"k":"pictures","n":"bluebell-*.webp","a":"Unknown author Unknown author","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:FMIB_45027_American_Can_Company_-_Lithographed_Can_saves_labels","r":36},
   {"k":"pictures","n":"bluebottle.webp","a":"China","l":"CC0 1.0","u":"https://www.artic.edu/artworks/30541","r":25},
   {"k":"pictures","n":"bnapkin-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/228791","r":38},
   {"k":"pictures","n":"boattrain-*.webp","a":"Charles W. Holmes ; Litho. by University Press, Cambridge, Mass","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2004665760/","r":42},
-  {"k":"pictures","n":"Bone paper texture (paper-bone.webp, resized and recompressed)","a":"ambientCG \"Paper006\"","l":"CC0 1.0","r":4},
   {"k":"pictures","n":"bonecarving.webp","a":"Byzantine","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/464608","r":29},
   {"k":"pictures","n":"bonneaventure-*.webp","a":"After Jean Baptiste Joseph Pater (French, 1695–1736)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/105698","r":39},
   {"k":"pictures","n":"bosschaert-*.webp","a":"Ambrosius Bosschaert the Elder","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/922227","r":38},
@@ -244,7 +241,6 @@ const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"candlesticks-*.webp","a":"Juste-Aurèle Meissonnier (French, 1695–1750)","l":"CC0 1.0","u":"https://clevelandart.org/art/1989.166","r":38},
   {"k":"pictures","n":"capital-a-*.webp","a":"Carol M. Highsmith","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Dusk_view_of_Manhattan_Skyline","r":16},
   {"k":"pictures","n":"capital-b-*.webp","a":"Gemäldegalerie, Berlin","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Francesco_Rosselli_(attribution","r":16},
-  {"k":"pictures","n":"card-catalogue-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2014645591/","r":49},
   {"k":"pictures","n":"carnivalsnow-*.webp","a":"Paul Klee (German, 1879–1940)","l":"CC0 1.0","u":"https://clevelandart.org/art/1969.46","r":39},
   {"k":"pictures","n":"cars-a-*.webp","a":"Charles","l":"CC0 1.0","u":"https://commons.wikimedia.org/wiki/File:Bentley_6_%C2%BD_Litre_%E2%80%98Le_Mans_Coup%C3%A9%E2%80%99_Special_(1927","r":16},
   {"k":"pictures","n":"cars-b-*.webp","a":"Photographer not named","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2002699101/","r":16},
@@ -308,13 +304,13 @@ const ROWS_0: readonly CreditRow[] = [
   {"k":"pictures","n":"corkscrew-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/210719","r":23},
   {"k":"pictures","n":"corner-bedford.webp","a":"The Bedford Master (French, Paris, active c. 1405–30)","l":"CC0 1.0","u":"https://clevelandart.org/art/1951.120.66.b","r":10},
   {"k":"pictures","n":"cow.webp","a":"Japan","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/47261","r":33},
-];
-
-const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"cowamulet.webp","a":"Egyptian","l":"CC0 1.0","u":"https://www.artic.edu/artworks/633","r":29},
   {"k":"pictures","n":"cowcalf-*.webp","a":"India","l":"CC0 1.0","u":"https://www.artic.edu/artworks/153244","r":29},
   {"k":"pictures","n":"crab-herschel-*.webp","a":"ESA/Herschel/PACS/MESS Key Programme Supernova Remnant Team; NASA, ESA and Allison Loll/Jeff…","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA17563","r":41},
   {"k":"pictures","n":"crab-nebula-*.webp","a":"NASA/ESA/JPL/Arizona State Univ","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA03606","r":24},
+];
+
+const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"crab.webp","a":"Artist Unkown","l":"CC0 1.0","u":"https://www.artic.edu/artworks/51876","r":30},
   {"k":"pictures","n":"crane-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/la0516.sheet.00011a/","r":40},
   {"k":"pictures","n":"cranes-*.webp","a":"Katsushika Hokusai 葛飾 北斎","l":"CC0 1.0","u":"https://www.artic.edu/artworks/21720","r":37},
@@ -337,7 +333,6 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"cut-spoon-*.webp","a":"Jacob Boelen I (American, 1654–1729)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/120482","r":36},
   {"k":"pictures","n":"cut-tableclock-*.webp","a":"Case attributed to André-Charles Boulle (born France, 1642–1732)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/156887","r":36},
   {"k":"pictures","n":"cut-wallclock-*.webp","a":"Case by Jean-Pierre Latz (born Cologne [now Germany], active France, 1691–1754)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/57819","r":36},
-  {"k":"pictures","n":"Dark walnut texture (wood-dark.webp, resized and recompressed)","a":"Poly Haven \"Dark Wood\"","l":"CC0 1.0","r":4},
   {"k":"pictures","n":"daruma-*.webp","a":"Suzuki Harunobu 鈴木 春信","l":"CC0 1.0","u":"https://www.artic.edu/artworks/20016","r":31},
   {"k":"pictures","n":"datacenter-a-*.webp","a":"Brett Sayles","l":"Pexels License","u":"https://www.pexels.com/photo/server-racks-on-data-center-5480781/","r":16},
   {"k":"pictures","n":"datacenter-b-*.webp","a":"Mikael Häggström","l":"CC0 1.0","u":"https://commons.wikimedia.org/wiki/File:Power_generator_of_a_hospital_data_center.jpg","r":16},
@@ -391,7 +386,6 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"\"ERA 1103 UNIVAC 2 Calculating Machine\" (GRC-1955-C-39782), 1955","a":"NASA Lewis (Glenn) Research Center","l":"NASA media, public domain","u":"https://images-assets.nasa.gov/image/GRC-1955-C-39782/GRC-1955-C-39782~medium.jpg","r":5},
   {"k":"pictures","n":"erdrinde-*.webp","a":"Bromme, Traugott Winckelmann, E. Malte, F","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:8._Idealer_Durchschnitt_der_Erdrinde_..._Entworfen_von_Tr._Bromme._Ausgefuhrt_v._E._Winckelmann._Stuttgart._Verlag_von_Krais_%26_(IA_dr_8-idealer-durchschnitt-der-erdrinde-entworfen-von-tr-bromme-ausgefuh-1615013","r":40},
   {"k":"pictures","n":"eskimosled-*.webp","a":"Léon Cogniet","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/771214","r":31},
-  {"k":"pictures","n":"euclid-1482-*.webp","a":"Miscellaneous Items in High Demand, PPOC, Library of Congress","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Geometric_diagrams_in_margins_of_text_of_first_printed_edition_of_Euclid%27s_%22Elements","r":49},
   {"k":"pictures","n":"europa-*.webp","a":"NASA/JPL-Caltech/SETI Institute","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA19048","r":35},
   {"k":"pictures","n":"exchange-a-*.webp","a":"George R. Lawrence (c1900)","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:An_Instantaneous_flash_picture_of_the_Chicago_Board_of_Trade_in_session_LCCN2007663560.tif","r":16},
   {"k":"pictures","n":"exchange-b-*.webp","a":"Jaclyn Nash (photographer)","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Thomas_Edison_stock_ticker_NMAH-JN2014-3625.jpg","r":16},
@@ -428,8 +422,6 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"fleuve-*.webp","a":"Édouard Manet (French, 1832-1883)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/191528","r":42},
   {"k":"pictures","n":"flights-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2019636335/","r":39},
   {"k":"pictures","n":"floatingdock-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2022643622/","r":42},
-  {"k":"pictures","n":"Formula: KaTeX_Math-Italic and KaTeX_Main-Regular","a":"See the row above, now removed from the live table","l":"OFL 1.1","r":4},
-  {"k":"pictures","n":"Formula: KaTeX_Math-Italic and KaTeX_Main-Regular, unmodified","a":"katex@0.18.10 dist/fonts, from KaTeX's katex-fonts after MathJax's TeX fonts","l":"OFL 1.1","r":4},
   {"k":"pictures","n":"fornax-*.webp","a":"Sidney Hall / Adam Cuerden","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Sidney_Hall_-_Urania%27s_Mirror_-_Psalterium_Georgii","r":40},
   {"k":"pictures","n":"fortune1608-*.webp","a":"Andries Stock (Dutch, c. 1580-after 1648)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/40598","r":39},
   {"k":"pictures","n":"fossilpot.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/197991","r":28},
@@ -438,7 +430,6 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"foundry-crane-*.webp","a":"Lowe, Jet","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/ca2269.photos.051128p/","r":34},
   {"k":"pictures","n":"foundryman-*.webp","a":"Delano, Jack, 1914-1997","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2017792934/","r":40},
   {"k":"pictures","n":"four-seasons-*.webp","a":"Japan","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/72742","r":35},
-  {"k":"pictures","n":"frege-oppositions-*.webp","a":"Frege","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Frege-gegens%C3%A4tze.png","r":49},
   {"k":"pictures","n":"friendship-quilt-*.webp","a":"Made for Ella Maria Deacon (American, 1811–94)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/54071","r":24},
   {"k":"pictures","n":"frog-man-*.webp","a":"Jean-Joseph Carriès (French, 1855–1894)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/190409","r":41},
   {"k":"pictures","n":"frog-pendant-*.webp","a":"Veraguas","l":"CC0 1.0","u":"https://www.artic.edu/artworks/8088","r":24},
@@ -501,7 +492,7 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"heart-*.webp","a":"Henry Vandyke Carter","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Gray_internal_structure_of_heart.png","r":24},
   {"k":"pictures","n":"heda-*.webp","a":"Willem Claesz Heda","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/438376","r":36},
   {"k":"pictures","n":"Hero cards, portraits, collages and name lettering, rank badges, item icons","a":"api.deadlock-api.com/v1/assets/*","l":"Valve Corporation","r":6},
-  {"k":"pictures","n":"heroes/<hero>-card.webp (44 files)","a":"Valve Corporation","l":"Valve's game art, no licence given","u":"https://api.deadlock-api.com/v1/assets/heroes?only_active=true","r":50},
+  {"k":"pictures","n":"heroes/<hero>-card.webp (44 files)","a":"Valve Corporation","l":"Valve's game art, no licence given","u":"https://api.deadlock-api.com/v1/assets/heroes?only_active=true","r":48},
   {"k":"pictures","n":"herring-card-*.webp","a":"Knapp & Company","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/423299","r":37},
   {"k":"pictures","n":"herringnet-*.webp","a":"Winslow Homer (American, 1836–1910)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/25865","r":42},
   {"k":"pictures","n":"hevelius-*.webp","a":"Jan Heweliusz","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Libra_-_Prodromus_astronomiae_1690_(5590502","r":40},
@@ -611,9 +602,6 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"locomotive-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2026701722/","r":36},
   {"k":"pictures","n":"lunardi-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2002717338/","r":39},
   {"k":"pictures","n":"luster-*.webp","a":"South German","l":"CC0 1.0","u":"https://www.artic.edu/artworks/145931","r":38},
-];
-
-const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"lute-*.webp","a":"Wendelin Tieffenbrucker","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/503357","r":38},
   {"k":"pictures","n":"m87-*.webp","a":"NASA/JPL-Caltech/IPAC/Event Horizon Telescope Collaboration","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA23122","r":34},
   {"k":"pictures","n":"macworld-2005-*.webp","a":"mylerdude","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Stevejobs_Macworld2005.jpg","r":9},
@@ -623,6 +611,9 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"mamluk-*.webp","a":"Syria","l":"CC0 1.0","u":"https://www.artic.edu/artworks/13205","r":40},
   {"k":"pictures","n":"mammoth-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2017652361/","r":23},
   {"k":"pictures","n":"map-1866-*.webp","a":"This file was provided to Wikimedia Commons by Göteborgs museer och konsthall as part of a…","l":"CC BY 4.0","u":"https://commons.wikimedia.org/wiki/File:Map","r":24},
+];
+
+const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"map1755-*.webp","a":"Unknown author","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Karta_%C3%B6ver_Staden_G%C3%B6theborg_1755_G%C3%B6teborgs_Stadsmuseum_GM_10059.tif","r":42},
   {"k":"pictures","n":"mapsampler-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/228716","r":40},
   {"k":"pictures","n":"marble-curl.webp","a":"Elyaqim Mosheh Adam אליקים משה אדם","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:French_curl_marbled_endpaper_from_Beaumont_and_Fletcher%27s_Comedies_and_Tragedies_(1647","r":10},
@@ -643,7 +634,6 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"med-b-*.webp","a":"Kalibos at Italian Wikipedia","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Th%C3%A9%C3%A2tre-anatomique-Padoue.JPG","r":16},
   {"k":"pictures","n":"medusa-*.webp","a":"Original: Ernst Haeckel . Scan: Ragesoss . Cleanup: Ilmari Karonen","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Haeckel_Discomedusae_8.jpg","r":23},
   {"k":"pictures","n":"meissonnier-*.webp","a":"Juste Aurèle Meissonnier","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/377490","r":38},
-  {"k":"pictures","n":"melencolia-*.webp","a":"Albrecht Dürer (German, 1471–1528)","l":"CC0 1.0","u":"https://clevelandart.org/art/1926.211","r":49},
   {"k":"pictures","n":"melon-*.webp","a":"W. Atlee Burpee Company; Henry G. Gilbert Nursery and Seed Trade Catalog Collection","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Burpee%27s_Mammoth_Ironclad_Watermelon_1885.jpg","r":37},
   {"k":"pictures","n":"memento-*.webp","a":"Francesco Bartolozzi","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/816803","r":34},
   {"k":"pictures","n":"memorial-*.webp","a":"Albert Watson","l":"Used with permission of the copyright holder","u":"https://www.albertwatson.net/","r":9},
@@ -748,7 +738,6 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"paper-acid-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/827568","r":23},
   {"k":"pictures","n":"paper-blank-dark-*.webp","a":"James McNeill Whistler","l":"CC0 1.0","u":"https://www.artic.edu/artworks/14488","r":35},
   {"k":"pictures","n":"paper-blank-light-*.webp","a":"James McNeill Whistler","l":"CC0 1.0","u":"https://www.artic.edu/artworks/14488","r":35},
-  {"k":"pictures","n":"paper-bone.webp","a":"ambientCG","l":"CC0 1.0","u":"https://ambientcg.com/view?id=Paper006","r":48},
   {"k":"pictures","n":"paper-butterfly-*.webp","a":"James McNeill Whistler","l":"CC0 1.0","u":"https://www.artic.edu/artworks/14488","r":24},
   {"k":"pictures","n":"paper-butterfly-wide-*.webp","a":"James McNeill Whistler","l":"CC0 1.0","u":"https://www.artic.edu/artworks/14490","r":41},
   {"k":"pictures","n":"paper-candy-*.webp","a":"Pierre Joseph Redouté","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/385472","r":39},
@@ -887,7 +876,6 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"polarbear-*.webp","a":"Fabergé Workshop","l":"CC0 1.0","u":"https://www.artic.edu/artworks/49759","r":26},
   {"k":"pictures","n":"ponybaboon-*.webp","a":"Henri de Toulouse-Lautrec","l":"CC0 1.0","u":"https://www.artic.edu/artworks/51386","r":39},
   {"k":"pictures","n":"poppy-*.webp","a":"Johanna Helena Herolt (née Graff)","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/366733","r":42},
-  {"k":"pictures","n":"port-royal-logic-*.webp","a":"published anonymously, Antoine Arnauld and Pierre Nicole have been identified as editors, it is…","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:17380000-Port_Royal-Logic-Title.jpg","r":49},
   {"k":"pictures","n":"portal","a":"NASA Glenn (Lewis) Research Center","l":"NASA media, public domain","u":"https://images.nasa.gov/details/GRC-1968-C-02344","r":5},
   {"k":"pictures","n":"portal","a":"NASA Glenn Research Center","l":"NASA media, public domain","u":"https://images.nasa.gov/details/GRC-2016-C-02363","r":5},
   {"k":"pictures","n":"portal","a":"NASA Kennedy Space Center","l":"NASA media, public domain","u":"https://images.nasa.gov/details/KSC-07PD-0862","r":5},
@@ -896,6 +884,7 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"projector","a":"\"Old Film Projector\", Gary Lee Todd, Ph.D. (Flickr original, _o)","l":"CC0 1.0","u":"https://www.flickr.com/photos/101561334@N08/17028682361","r":5},
   {"k":"pictures","n":"protective-services.mp4","a":"aj33-449362239","l":"Pexels License","u":"https://www.pexels.com/video/37293700/","r":46},
   {"k":"pictures","n":"prussia-*.webp","a":"William and Henry Rock","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/719673","r":42},
+  {"k":"pictures","n":"Psychology inkblots (blots/plate-1.webp to plate-10.webp)","a":"Hermann Rorschach, Inkblots 1-10","l":"Public domain","r":4},
   {"k":"pictures","n":"Psychology portraits","a":"Wikimedia Commons, each author and licence listed on the page and in lib/psychology/people.ts","l":"per item","r":4},
   {"k":"pictures","n":"ptarmigan-*.webp","a":"Edwin Henry Landseer (English, 1802-1873)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/71018","r":37},
   {"k":"pictures","n":"punch-*.webp","a":"Adrian Bancker","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/781","r":38},
@@ -909,16 +898,10 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"qita-*.webp","a":"Iran or India","l":"CC0 1.0","u":"https://www.artic.edu/artworks/108853","r":40},
   {"k":"pictures","n":"quartz-*.webp","a":"Internet Archive Book Images","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:British_mineralogy","r":37},
   {"k":"pictures","n":"queenhorns-*.webp","a":"South Netherlandish","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/475527","r":39},
-  {"k":"pictures","n":"r-index fern (rindex-fern.webp), academy rings, psychology blots (blots/*.webp), methods wax seal","a":"Anna Atkins cyanotype","l":"CC0 1.0","r":4},
   {"k":"pictures","n":"racer-*.webp","a":"James E. Buttersworth","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/769239","r":42},
   {"k":"pictures","n":"radiolaria-*.webp","a":"Ernst Haeckel","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Haeckel_Stephoidea.jpg","r":23},
   {"k":"pictures","n":"radish-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/456314","r":36},
   {"k":"pictures","n":"radish-*.webp","a":"Utagawa Hiroshige 歌川 広重","l":"CC0 1.0","u":"https://www.artic.edu/artworks/56206","r":35},
-];
-
-const ROWS_3: readonly CreditRow[] = [
-  {"k":"pictures","n":"ramelli-bookwheel-*.webp","a":"Agostino Ramelli","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Le_diverse_et_artificiose_machine_del_Capitano_Agostino_Ramelli_Figure_CLXXXVIII.jpg","r":49},
-  {"k":"pictures","n":"ramelli-title-*.webp","a":"Agostino Ramelli","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Ramelli","r":49},
   {"k":"pictures","n":"rebar-a-*.webp","a":"Dimitrios Savva (photography), Jarod Guest (processing)","l":"CC0 1.0","u":"https://polyhaven.com/a/industrial_workshop_foundry","r":16},
   {"k":"pictures","n":"rebar-b-*.webp","a":"Poly Haven contributors","l":"CC0 1.0","u":"https://polyhaven.com/a/castle_zavelstein_cellar","r":16},
   {"k":"pictures","n":"reckoning-*.webp","a":"Thomas Rowlandson","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/811771","r":42},
@@ -931,9 +914,11 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"research-b-*.webp","a":"Anna Atkins (British, 1799–1871)","l":"CC0 1.0","u":"https://clevelandart.org/art/1995.26","r":16},
   {"k":"pictures","n":"revueblanche-*.webp","a":"Henri de Toulouse-Lautrec (French, 1864-1901)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/13606","r":37},
   {"k":"pictures","n":"riceserver.webp","a":"Japan","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/40476","r":27},
+];
+
+const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"rideshare-a-*.webp","a":"The Autocar; a journal published in the interests of the mechanically propelled road carriage v.1…","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Bersey_Electric_Cab_(1896","r":16},
   {"k":"pictures","n":"rideshare-b-*.webp","a":"Brewster & Co","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/379359","r":16},
-  {"k":"pictures","n":"rindex-fern.webp","a":"Anna Atkins","l":"CC0 1.0","u":"https://clevelandart.org/art/1995.26","r":20},
   {"k":"pictures","n":"Robe à la française, 1760-70 (Costume Institute photograph on a neutral ground)","a":"Brooklyn Museum Costume Collection at The Met; Gift of the Brooklyn Museum, 2009; H. Randolph…","l":"CC0 1.0","r":45},
   {"k":"pictures","n":"rock-crystal-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://clevelandart.org/art/1953.640","r":35},
   {"k":"pictures","n":"rock-strata.webp","a":"Lennart Demes","l":"CC0 1.0","u":"https://ambientcg.com/view?id=Rock051","r":21},
@@ -963,7 +948,6 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"schongauer-*.webp","a":"Martin Schongauer","l":"CC0 1.0","u":"https://www.artic.edu/artworks/4014","r":38},
   {"k":"pictures","n":"scraper-*.webp","a":"François Bernard Lépicié (French, 1698-1755)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/202417","r":32},
   {"k":"pictures","n":"seaice.webp","a":"NASA/Goddard","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA14385","r":26},
-  {"k":"pictures","n":"seal.webp","a":"Unknown, presumed late 13th or early 14th century","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Seal_of_the_Lords_de_Cantilupe","r":20},
   {"k":"pictures","n":"sealions-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2002719126/","r":39},
   {"k":"pictures","n":"seashell-*.webp","a":"Gorham Manufacturing Company (America, est. 1831)","l":"CC0 1.0","u":"https://clevelandart.org/art/2000.14.a","r":34},
   {"k":"pictures","n":"seashell-*.webp","a":"Kinney Brothers Tobacco Company","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/727028","r":42},
@@ -1001,7 +985,6 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"sled-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/8767","r":31},
   {"k":"pictures","n":"sledge-*.webp","a":"Léon Cogniet","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/771214","r":26},
   {"k":"pictures","n":"snail-*.webp","a":"Fabergé Workshop","l":"CC0 1.0","u":"https://www.artic.edu/artworks/49762","r":24},
-  {"k":"pictures","n":"snead-stack-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2007682525/","r":49},
   {"k":"pictures","n":"snow-*.webp","a":"Wilson Bentley","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:SnowflakesWilsonBentley.jpg","r":26},
   {"k":"pictures","n":"snowtree-*.webp","a":"Alfred Stieglitz","l":"CC0 1.0","u":"https://www.artic.edu/artworks/68585","r":31},
   {"k":"pictures","n":"snuff-*.webp","a":"China","l":"CC0 1.0","u":"https://www.artic.edu/artworks/17862","r":23},
@@ -1044,7 +1027,6 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"swallowb-*.webp","a":"Félix Henri Bracquemond","l":"CC0 1.0","u":"https://www.artic.edu/artworks/149051","r":42},
   {"k":"pictures","n":"swallowc-*.webp","a":"Félix Henri Bracquemond","l":"CC0 1.0","u":"https://www.artic.edu/artworks/149051","r":42},
   {"k":"pictures","n":"swallowd-*.webp","a":"Félix Henri Bracquemond","l":"CC0 1.0","u":"https://www.artic.edu/artworks/149051","r":42},
-  {"k":"pictures","n":"systeme-figure-*.webp","a":"See en:List of contributors to the Encyclopédie","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:ENC_SYSTEME_FIGURE.jpeg","r":49},
   {"k":"pictures","n":"tablet-2010-*.webp","a":"matt buchanan","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Steve_Jobs_with_the_Apple_iPad_no_logo.jpg","r":9},
   {"k":"pictures","n":"taliq-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/932530","r":39},
   {"k":"pictures","n":"talk-portrait-2008-*.webp","a":"Tom Coates from San Francisco, United States","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Steve_Jobs_talks_about_the_iPhone_(2197013436","r":9},
@@ -1057,8 +1039,8 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"tex-weave-*.webp","a":"Probably Varanasi (Benares), India","l":"CC0 1.0","u":"https://www.artic.edu/artworks/62892","r":37},
   {"k":"pictures","n":"textile-*.webp","a":"Probably Varanasi (Benares), India","l":"CC0 1.0","u":"https://www.artic.edu/artworks/62892","r":40},
   {"k":"pictures","n":"\"The Active Dunes of Nili Patera\" (PIA18244, medium JPEG)","a":"NASA/JPL-Caltech/Univ. of Arizona (HiRISE, Mars Reconnaissance Orbiter)","l":"NASA media, public domain","u":"https://images-assets.nasa.gov/image/PIA18244/PIA18244~medium.jpg","r":5},
+  {"k":"pictures","n":"The Concept-script tokens, the bench icons, the notation, the domain folders and year ruler, the folio print recipe…","a":"Drawn by us","l":"ours or CC0 or public domain","r":4},
   {"k":"pictures","n":"\"The Ladder\" (salted paper print, April 1844)","a":"William Henry Fox Talbot; The Metropolitan Museum of Art, Bequest of Maurice B. Sendak, 2012 (obj…","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/306335","r":5},
-  {"k":"pictures","n":"The plates: ten public-domain prints and drawings (Frege's square of opposition, the tree of Porphyry, the Port-Royal…","a":"Wikimedia Commons, the Library of Congress and the Cleveland Museum of Art Open Access, each row…","l":"No known restrictions (Library of Congress)","r":4},
   {"k":"pictures","n":"the-egg-*.webp","a":"Odilon Redon","l":"CC0 1.0","u":"https://www.artic.edu/artworks/106589","r":37},
   {"k":"pictures","n":"thermo-*.webp","a":"Honoré Victorin Daumier (French, 1808-1879)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/7786","r":27},
   {"k":"pictures","n":"ticket-*.webp","a":"R. Henrik Nilsson","l":"CC BY 4.0","u":"https://commons.wikimedia.org/wiki/File:1950s_20_oere_tram_ticket_Goeteborgs_Spaarvaegar_Gothenburg_Sweden_printed_by_Parajett_Landskrona_Sweden_view_1.jpg","r":42},
@@ -1131,7 +1113,6 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"pictures","n":"windmill-*.webp","a":"Rembrandt (Rembrandt van Rijn)","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/364149","r":33},
   {"k":"pictures","n":"wineglass-*.webp","a":"England","l":"CC0 1.0","u":"https://www.artic.edu/artworks/217015","r":35},
   {"k":"pictures","n":"wolf-*.webp","a":"Attributed to Jan van Os","l":"CC0 1.0","u":"https://www.artic.edu/artworks/3101","r":31},
-  {"k":"pictures","n":"wood-dark.webp","a":"Poly Haven contributors","l":"CC0 1.0","u":"https://polyhaven.com/a/dark_wood","r":48},
   {"k":"pictures","n":"wpa-*.webp","a":"Bayer, Herbert, 1900-1985","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/99400959/","r":37},
   {"k":"pictures","n":"wpa-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/98515024/","r":34},
   {"k":"pictures","n":"wraps-up-2007-*.webp","a":"Ben Stanfield from Washington, DC, USA","l":"CC BY-SA 2.0","u":"https://commons.wikimedia.org/wiki/File:Steve_Jobs_Wraps_Up_Keynote_(541444577","r":9},
@@ -1170,7 +1151,7 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"Ewert","a":"@fontsource/ewert","l":"OFL 1.1","u":"https://fontsource.org/fonts/ewert","r":0},
   {"k":"fonts","n":"Familjen Grotesk (variable, Latin subset): the wordmark, headings and all text","a":"Fontsource @fontsource-variable/familjen-grotesk","l":"OFL 1.1","u":"https://fontsource.org/fonts/familjen-grotesk","r":1},
   {"k":"fonts","n":"Familjen Grotesk 700","a":"Familjen","l":"OFL 1.1","u":"https://fontsource.org/fonts/familjen-grotesk","r":2},
-  {"k":"fonts","n":"Formula (KaTeX_Math-Italic and KaTeX_Main-Regular)","a":"katex@0.18.10 dist/fonts, from KaTeX's katex-fonts","l":"OFL 1.1","r":0},
+  {"k":"fonts","n":"Formula: KaTeX_Math-Italic and KaTeX_Main-Regular, unmodified","a":"katex@0.18.10 dist/fonts, by Design Science and Khan Academy","l":"OFL 1.1","r":4},
   {"k":"fonts","n":"Fraunces (variable, opsz and weight, upright and italic)","a":"@fontsource-variable/fraunces","l":"OFL 1.1","u":"https://fontsource.org/fonts/fraunces","r":15},
   {"k":"fonts","n":"Fraunces (variable, opsz and wght, upright and italic)","a":"Fontsource @fontsource-variable/fraunces, by Undercase Type","l":"OFL 1.1","u":"https://fontsource.org/fonts/fraunces","r":4},
   {"k":"fonts","n":"Fraunces Italic 600 italic, optical size 72","a":"Undercase Type (Phaedra Charles, Flavia Zimbardi)","l":"OFL 1.1","u":"https://fontsource.org/fonts/fraunces","r":2},
@@ -1217,9 +1198,6 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"Playfair Display 800","a":"Claus Eggers Sørensen","l":"OFL 1.1","u":"https://fontsource.org/fonts/playfair-display","r":2},
   {"k":"fonts","n":"Playfair Display Italic 500 italic","a":"Claus Eggers Sørensen","l":"OFL 1.1","u":"https://fontsource.org/fonts/playfair-display","r":2},
   {"k":"fonts","n":"PP Neue Montreal","a":"Pangram Pangram Foundry, the free-to-try files, supplied by the owner","l":"Pangram Pangram's own terms: free to try for…","r":0},
-];
-
-const ROWS_4: readonly CreditRow[] = [
   {"k":"fonts","n":"PT Serif","a":"@fontsource/pt-serif","l":"OFL 1.1","u":"https://fontsource.org/fonts/pt-serif","r":0},
   {"k":"fonts","n":"Public Sans (variable wght, upright and italic)","a":"Fontsource @fontsource-variable/public-sans, by the USWDS team","l":"OFL 1.1","u":"https://fontsource.org/fonts/public-sans","r":4},
   {"k":"fonts","n":"Rampart One","a":"@fontsource/rampart-one","l":"OFL 1.1","u":"https://fontsource.org/fonts/rampart-one","r":0},
@@ -1239,6 +1217,9 @@ const ROWS_4: readonly CreditRow[] = [
   {"k":"fonts","n":"Space Mono","a":"@fontsource/space-mono","l":"OFL 1.1","u":"https://fontsource.org/fonts/space-mono","r":0},
   {"k":"fonts","n":"Special Elite","a":"Brian J. Bonislawsky (Astigmatic)","l":"Apache 2.0","r":5},
   {"k":"fonts","n":"STIX Two Math","a":"@fontsource/stix-two-math","l":"OFL 1.1","u":"https://fontsource.org/fonts/stix-two-math","r":0},
+];
+
+const ROWS_4: readonly CreditRow[] = [
   {"k":"fonts","n":"Syncopate","a":"@fontsource/syncopate","l":"Apache 2.0","u":"https://fontsource.org/fonts/syncopate","r":0},
   {"k":"fonts","n":"Syne (Bonjour Monde)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/syne","r":5},
   {"k":"fonts","n":"Syne Mono","a":"@fontsource/syne-mono","l":"OFL 1.1","u":"https://fontsource.org/fonts/syne-mono","r":0},

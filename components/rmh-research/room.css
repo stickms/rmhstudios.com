@@ -34,26 +34,57 @@
    Logical properties throughout, so Arabic mirrors.
    ══════════════════════════════════════════════════════════════════════════ */
 
-/* ════ THE ROOM'S GROUND ════ */
+/* ════ THE ROOM'S GROUND ════
+   The root's own properties: the type the room and the sheet inherit, the tokens the geometry below reads, and the
+   room's colours. Day's room is near-black; Night's is the same, a little greener. Nothing on a sheet reads them but
+   the corner. */
 .rr {
-  --rr-room: var(--rr-ink);
-  --rr-on-room: var(--rr-ground);
-  --rr-on-room-2: var(--rr-hair);
-  --rr-paper-edge: var(--rr-ground);
+  --rr-room: #141414;
+  --rr-on-room: #fbfbf8;
+  --rr-on-room-2: #d4d4ce;
+  --rr-paper-edge: #fbfbf8;
   --rr-paper-shade: 0 24px 60px -18px rgb(0 0 0 / 0.6);
   --rr-room-side: 0px;
   --rr-room-end: 14px;
+  /* There is no bar: nothing covers the top of the screen but the top safe inset (non-zero on a home-screen web app
+     and under a notch). Anything sticky, or scrolled to the top, clears --rr-top. */
+  --rr-top: env(safe-area-inset-top, 0px);
+  font: var(--pp-t-body);
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
+  font-synthesis-weight: none;
+  color: var(--pp-ink);
   background: var(--rr-room);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Clip, not hidden, so the page never becomes a scroll root and sticky stays sticky. */
+  overflow-x: clip;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  display: flex;
+  flex-direction: column;
 }
 html.style-graphite .rr {
-  --rr-room: color-mix(in srgb, var(--rr-ground) 45%, black);
-  --rr-on-room: var(--rr-ink);
-  --rr-on-room-2: var(--rr-ink2);
-  --rr-paper-edge: var(--rr-rule);
+  --rr-room: #060907;
+  --rr-on-room: #ecebe3;
+  --rr-on-room-2: #a4aba5;
+  --rr-paper-edge: #6e7a72;
+  color-scheme: dark;
 }
 @media (min-width: 861px) {
   .rr { --rr-room-side: clamp(16px, 1.9vw, 28px); --rr-room-end: 28px; }
 }
+.rr *, .rr *::before, .rr *::after { box-sizing: border-box; }
+.rr :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) { margin: 0; padding: 0; }
+.rr :where(ul, ol) { list-style: none; }
+.rr :where(a) { color: inherit; text-decoration: none; }
+.rr :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+.rr :where(img, svg) { display: block; max-inline-size: 100%; }
+.rr :where(bdi) { unicode-bidi: isolate; }
+.rr [hidden] { display: none !important; }
+.rr :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--pp-focus); outline-offset: 2px; }
+.rr ::selection { background: var(--pp-mark); color: var(--pp-ink); }
+.rr .rr-main { flex: 1 0 auto; display: block; min-inline-size: 0; }
 /* The colour behind the page when it is pulled past its edge: the room's ground. */
 html:has(> body .rr) { background: #141414; }
 html.style-graphite:has(> body .rr) { background: #060907; }
@@ -69,9 +100,9 @@ html.style-graphite:has(> body .rr) { background: #060907; }
    the colours of the paper's back. Never painted. */
 .rr .room-probe {
   position: absolute; inset-block-start: calc(var(--rr-room-end) + env(safe-area-inset-top, 0px)); inset-inline: 0; margin-inline: auto;
-  inline-size: calc(min(100%, var(--rr-maxw)) - 2 * var(--rr-room-side));
+  inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet));
   block-size: calc(100% - 2 * var(--rr-room-end) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  background: var(--rr-ground); border: 0 solid var(--rr-paper-edge);
+  background: var(--pp-paper); border: 0 solid var(--rr-paper-edge);
   visibility: hidden; pointer-events: none;
 }
 /* iOS: a fixed layer the size of the screen tints Safari's bars as one flat band over the page scrolling under it.
@@ -82,10 +113,9 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
 /* ════ THE SHEET ════ */
 .rr .rr-main:has(> .rr-paper) { display: flex; flex-direction: column; }
 .rr .rr-paper {
-  --rr-pad: max(calc(clamp(18px, 4.6vw, 64px) - var(--rr-room-side)), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   position: relative; flex: 1 0 auto;
   display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto;
-  inline-size: calc(min(100%, var(--rr-maxw)) - 2 * var(--rr-room-side));
+  inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet));
   margin-inline: auto;
   margin-block: calc(var(--rr-room-end) + env(safe-area-inset-top, 0px)) calc(var(--rr-room-end) + env(safe-area-inset-bottom, 0px));
   background: var(--pp-paper); color: var(--pp-ink);
@@ -93,17 +123,9 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
 }
 .rr .rr-paper > :is(.pp-head, .rr-paper-page, .pp-foot) { grid-column: 1; min-inline-size: 0; }
 .rr .rr-paper-page { grid-row: 2; }
-/* Set on the paper: the sheet's own width, 960px, or 1120px for the search and the reader. */
-.rr .rr-paper:has(.pp-body) {
-  inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet));
-}
-.rr[data-rr-page='search'] .rr-paper:has(.pp-body),
-.rr[data-rr-page='reader'] .rr-paper:has(.pp-body) { inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet-wide)); }
-/* Not yet set on the paper: the page region keeps the ground and ink it was drawn for. */
-.rr .rr-paper-page:not(:has(.pp-body)) { background: var(--rr-ground); color: var(--rr-ink); }
-/* The legacy folio pages keep their own side padding, less the room the sheet already leaves. */
-.rr .rr-paper .rmhr-root { --pad: calc(clamp(20px, 4.2vw, 56px) - var(--rr-room-side)); }
-
+/* The sheet's own width is 960px, or 1120px for the search and the reader. */
+.rr[data-rr-page='search'] .rr-paper,
+.rr[data-rr-page='reader'] .rr-paper { inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet-wide)); }
 /* The room is running: the page is in the document, laid out and measured, and not seen until it is the live sheet. */
 .rr[data-room='scene'] .rr-paper:not([data-silo-live]) { visibility: hidden; }
 /* In flight: the scene owns `transform` and `will-change`. The resting shadow would be drawn turned with the paper. */
@@ -118,11 +140,7 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
 @keyframes rr-veil-on { from { opacity: 0; } to { opacity: 0.3; } }
 
 /* ════ NOT HELD ════ */
-.rr:not([data-room-phase='held']) .rr-paper :is(.rr-scrim, .rr-sheet, .rr-toast, .rd-quote, .cvd-root .share, .cvd-root .pill, .pp-confirm) { display: none !important; }
-@media (max-width: 860px) {
-  .rr:not([data-room-phase='held']) .rr-paper .rr-fx-cv-read { display: none !important; }
-}
-.rr:not([data-room-phase='held']) .rr-dock-slot { display: none; }
+.rr:not([data-room-phase='held']) .rr-paper :is(.rd-quote, .pp-confirm) { display: none !important; }
 
 /* ════ THE HEAD AND THE FOOT ════
    Drawn by paper/paper.css (.pp-head, .pp-foot). In flight neither takes a pointer, and the head's search field and

@@ -300,7 +300,7 @@ export function libraryEntries(
 
 /**
  * A list page echoed on the wall: the papers that page lists, first eleven, then the section's own page sheet. A
- * field's papers hang in Fields and a researcher's works in the Register, so coming back to the room from that page
+ * field's papers hang in Fields and a researcher's works in Researchers, so coming back to the room from that page
  * shows what the page showed.
  */
 export function listEntries(section: SectionId, works: readonly WorkSummary[], words: SiloWords): SiloEntry[] {

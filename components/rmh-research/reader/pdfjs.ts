@@ -90,5 +90,5 @@ async function destPage(doc: PdfDocument, dest: string | unknown[] | null): Prom
   }
 }
 
-/** Find's folding lives with the passages engine, which anchors quotes the same way; the reader keeps its names. */
+/** Find's folding lives with the passages engine, which anchors quotes the same way; the reader keeps its own helpers. */
 export { foldChar, foldText } from '@/lib/rmh-research/passages/anchor';

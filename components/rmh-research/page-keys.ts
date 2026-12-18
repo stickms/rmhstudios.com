@@ -1,10 +1,6 @@
 /**
  * RMH Research page keys. The layout writes the key of the page on `.rr[data-rr-page]`, and the sheet's head and foot
- * mark the section it belongs to. Three pages still wear the old folio sheet (`legacy.css`) until the reports are
- * rebuilt on the paper; the layout wraps those in `.rmhr-root`, the scope that sheet is written for.
- *
- * `KIND_OF` and `LEGACY_KEYS` are read only by the pages not yet set on the paper (`data-rr-kind` is a hook of their
- * old stylesheets). Nothing new reads them.
+ * mark the section it belongs to.
  */
 
 export type PageKey =
@@ -65,32 +61,6 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
       return 'other';
   }
 }
-
-/** Pages drawn on the old folio sheet, wrapped in `.rmhr-root` by the layout. */
-export const LEGACY_KEYS: ReadonlySet<PageKey> = new Set<PageKey>();
-
-/** The kind of thing a page shows. `none` is the index of kinds (home) and every page outside the notation. */
-export type PageKind = 'object' | 'concept' | 'function' | 'none';
-
-export const KIND_OF: Readonly<Record<PageKey, PageKind>> = {
-  home: 'none',
-  search: 'concept',
-  paper: 'object',
-  authors: 'concept',
-  author: 'object',
-  fields: 'concept',
-  field: 'concept',
-  topic: 'concept',
-  rindex: 'function',
-  reader: 'object',
-  library: 'concept',
-  sources: 'none',
-  psychology: 'none',
-  leak: 'none',
-  optimization: 'none',
-  status: 'none',
-  other: 'none',
-};
 
 /**
  * The six stacks, in ring order: the head and foot name them, the room hangs them, and the home document lists them.

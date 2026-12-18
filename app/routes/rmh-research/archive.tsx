@@ -5,6 +5,6 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 export const Route = createFileRoute('/rmh-research/archive')({
   beforeLoad: ({ search }) => {
     const q = typeof (search as Record<string, unknown>).q === 'string' ? String((search as { q: string }).q) : '';
-    throw redirect({ to: '/rmh-research/search', search: q ? { q: q.slice(0, 300) } : {} });
+    throw redirect({ to: '/rmh-research/search', search: q ? { q: q.slice(0, 300) } : {}, statusCode: 301 });
   },
 });

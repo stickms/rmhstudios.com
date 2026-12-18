@@ -4,10 +4,10 @@
  * (SiloHome.tsx) for the same sheets as links, so the two never disagree.
  *
  * The wall repeats the list pages (room-routes.ts, `wall`): the Search stack shows the first results of the last
- * question, Fields the papers of the last field opened, the Register the works of the last researcher. Those lists
+ * question, Fields the papers of the last field opened, Researchers the works of the last researcher. Those lists
  * are read from the query cache the pages themselves fill (`enabled: false`): this hook never asks for them.
  *
- * Cost: the pulse comes with the home route's loader; the register and the library are asked for once, on idle. The
+ * Cost: the pulse comes with the home route's loader; the researchers' list and the library are asked for once, on idle. The
  * sheets held lately are read from this browser's storage and cost no request.
  */
 import { useEffect, useState } from 'react';
@@ -64,7 +64,7 @@ export interface SiloContent {
   /** The question the Search stack is answering, or null while it shows the pulse. */
   asked: string | null;
   fig(n: number): string;
-  /** Ask for the register and the library now (the reader went looking). */
+  /** Ask for the researchers' list and the library now (the reader went looking). */
   wake(): void;
 }
 

@@ -4,7 +4,7 @@
  * when not), which lives in its own part of the sheet, `id="r-index"`. Parts: the record (identifiers, counts, facts
  * from Wikidata and ROR), the r-index, works and citations by year, topics, fields and places, and their works.
  */
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { getRouteApi, useRouterState } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -155,18 +155,23 @@ function Profile({ person }: { person: Researcher }) {
     rows.push({ label: t('pp-rs-also', { defaultValue: 'Also written' }), value: <bdi dir="auto">{person.alternateNames.join('; ')}</bdi> });
   }
   rows.push({ label: t('pp-rs-col-works', { defaultValue: 'Works' }), value: fig(person.works), typed: true });
-  rows.push({ label: t('rr-unit-citations', { defaultValue: 'citations' }), value: fig(person.citations), typed: true });
-  if (person.h != null) rows.push({ label: 'h-index', value: fig(person.h), typed: true });
-  if (person.i10 != null) rows.push({ label: 'i10-index', value: fig(person.i10), typed: true });
+  rows.push({ label: t('pp-rs-col-citations', { defaultValue: 'Citations' }), value: fig(person.citations), typed: true });
+  if (person.h != null) rows.push({ label: t('pp-rs-col-h', { defaultValue: 'H-index' }), value: fig(person.h), typed: true });
+  if (person.i10 != null) rows.push({ label: t('pp-rs-col-i10', { defaultValue: 'I10-index' }), value: fig(person.i10), typed: true });
 
   const topics = person.topics.slice(0, 12);
-  const typed = [
+  // Each figure group is isolated, so right-to-left text cannot reorder the numbers across the separators.
+  const typedParts = [
     t('pp-works-count', { defaultValue: '{{n}} works', n: fig(person.works) }),
     t('pp-rs-cited', { defaultValue: 'cited {{n}}', n: fig(person.citations) }),
-    person.h != null ? `h ${fig(person.h)}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    person.h != null ? t('pp-rs-h-typed', { defaultValue: 'h {{n}}', n: fig(person.h) }) : null,
+  ].filter((x): x is string => !!x);
+  const typed = typedParts.map((part, i) => (
+    <Fragment key={i}>
+      {i ? ' · ' : null}
+      <bdi>{part}</bdi>
+    </Fragment>
+  ));
   const first = (
     <Act primary to="/rmh-research/authors/$authorId" params={{ authorId: person.id }} hash="r-index">
       {measured != null ? t('pp-rs-r-act', { defaultValue: 'r-index {{r}}', r: fig(measured) }) : t('pp-rs-measure-act', { defaultValue: 'Measure the r-index' })}

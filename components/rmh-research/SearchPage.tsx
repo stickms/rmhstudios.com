@@ -24,7 +24,6 @@ import type { ResearchSearch } from '@/lib/rmh-research/params';
 import { searchQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { SOURCES } from '@/lib/rmh-research/scholar/sources';
 import type { SearchNotice, WorkSummary } from '@/lib/rmh-research/scholar/types';
-import { useArrival } from './arrive';
 import { useFig } from './fig';
 import { CiteThese } from './find-cite';
 import { FindFilters } from './find-filters';
@@ -173,7 +172,11 @@ export default function SearchPage() {
   }, [next, searchKey]);
   // Rows are still coming: the loading state shows, never the empty one.
   const stillComing = rowsStillComing(answer);
-  const arrive = useArrival(!res.isPending && !stillComing);
+  // Rows that replace a loading state fade in once; rows that were there on the first render do not.
+  const ready = !res.isPending && !stillComing;
+  const [waited, setWaited] = useState(!ready);
+  if (!ready && !waited) setWaited(true);
+  const arrived = ready && waited;
   const resolved = res.data?.resolved;
 
   // An identifier that resolved opens its page; the search stays in history behind it.
@@ -212,7 +215,8 @@ export default function SearchPage() {
         ? t('pp-sr-by-newest', { defaultValue: 'newest first' })
         : t('pp-sr-by-relevance', { defaultValue: 'by relevance' });
   const count = (() => {
-    if (!settled || !data) return null;
+    // Nothing matched: the empty state says so, and a count above it would only repeat it.
+    if (!settled || !data || data.results.length === 0) return null;
     const n = num(data.total);
     if (data.kind === 'authors') return t('pp-sr-count-people', { defaultValue_one: '{{n}} researcher', defaultValue: '{{n}} researchers', count: data.total, n });
     const head = works?.exactTotal
@@ -245,7 +249,8 @@ export default function SearchPage() {
     if (data.results.length === 0) {
       return (
         <>
-          <Notices notices={data.notices} until={data.until} top={top} />
+          {/* The joined list's depth notice answers a page past its end; with nothing matched there is no list. */}
+          <Notices notices={data.notices.filter((n) => n !== 'depth-limit')} until={data.until} top={top} />
           <Empty
             act={
               anyFilter ? (
@@ -291,7 +296,7 @@ export default function SearchPage() {
                   line={resultLine(w)}
                   read={readTarget(w)}
                   keep={w.id ? <KeepButton workId={w.id} rec={summaryToCiteRecord(w)} /> : null}
-                  arrived={!!arrive}
+                  arrived={arrived}
                 />
               ))}
             </Rows>

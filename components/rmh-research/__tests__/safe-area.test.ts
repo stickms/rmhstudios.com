@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * RMH Research on an iPhone. There is no bar: a page is a sheet held in the room, so `--rr-bar-h` is 0 and anything
- * sticky, scrolled to the top or timed against it clears `--rr-top` (the top safe inset), never `--rr-bar-h` alone.
+ * RMH Research on an iPhone. There is no bar: a page is a sheet held in the room, so anything sticky or scrolled to
+ * the top clears `--rr-top`, which is the top safe inset.
  * Anything pinned to the foot of the viewport follows Safari's toolbar with `var(--vv-follow, 0px)` (app/globals.css)
  * and pads the bottom safe inset, and the side padding is never less than the landscape notch's inset.
  *
@@ -17,24 +17,15 @@ const sheets = [
   ...readdirSync(join(DIR, 'pages'))
     .filter((f) => f.endsWith('.css'))
     .map((f) => `pages/${f}`),
-].filter((f) => f !== 'legacy.css');
+];
 const read = (f: string) => readFileSync(join(DIR, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** Each `selector { … }` block with no nested block inside it. */
 const blocks = (css: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 
 describe('RMH Research safe areas', () => {
-  it('measures what sticks at the top from --rr-top, which counts the top safe inset, with no bar height', () => {
-    const root = read('rmh-research.css');
-    expect(root).toMatch(/--rr-top:\s*calc\(var\(--rr-bar-h\) \+ env\(safe-area-inset-top, 0px\)\)/);
-    expect([...root.matchAll(/--rr-bar-h:\s*([^;]+);/g)].map((m) => m[1])).toEqual(['0px']);
-    for (const f of sheets) {
-      for (const { sel, body } of blocks(read(f))) {
-        if (!body.includes('var(--rr-bar-h)')) continue;
-        // only the token that adds the inset may read the bare bar height
-        expect(body.includes('--rr-top:'), `${f}: ${sel}`).toBe(true);
-      }
-    }
+  it('measures what sticks at the top from --rr-top, which is the top safe inset', () => {
+    expect(read('room.css')).toMatch(/--rr-top:\s*env\(safe-area-inset-top, 0px\)/);
   });
 
   it('pins nothing to the foot without following the toolbar and clearing the home indicator', () => {
@@ -49,29 +40,21 @@ describe('RMH Research safe areas', () => {
         expect(body, `${f}: ${sel}`).toContain('env(safe-area-inset-bottom');
       }
     }
-    // the phone dock, the find sheet, the toast and the r-index readout bar
-    expect(pinned.length).toBeGreaterThanOrEqual(4);
-  });
-
-  it('keeps the side padding clear of the notch in landscape', () => {
-    expect(read('rmh-research.css')).toMatch(
-      /--rr-pad:\s*max\([^;]*env\(safe-area-inset-left, 0px\), env\(safe-area-inset-right, 0px\)\)/,
-    );
+    // nothing is pinned to the foot of the viewport any more
+    expect(pinned).toEqual([]);
   });
 
   it('removes every fixed layer inside the sheet unless the sheet is held', () => {
-    // Outside <main>, so never under the sheet's transform: the skip link, the dock (its slot is hidden instead), the
-    // loupe (appended to the root), the room's own slot, and home's canvas and strip (home has no sheet).
-    const outside = new Set(['.rr .rr-skip', '.rr .rr-dock', '.rr .rr-fx-lens', '.rr .room-host', '.rr .silo-canvas', ".rr .silo[data-mode='scene'] .silo-page"]);
+    // Outside <main>, so never under the sheet's transform: the skip link, the room's own slot, and home's canvas and
+    // strip (home has no sheet).
+    const outside = new Set(['.rr .rr-skip', '.rr .room-host', '.rr .silo-canvas', ".rr .silo[data-mode='scene'] .silo-page"]);
     const room = read('room.css');
     const rule = blocks(room).filter(({ sel, body }) => sel.startsWith(".rr:not([data-room-phase='held']) .rr-paper ") && /display:\s*none\s*!important/.test(body));
     const covered = rule.map(({ sel }) => sel).join('\n');
-    expect(room).toMatch(/\.rr:not\(\[data-room-phase='held'\]\) \.rr-dock-slot\s*\{\s*display:\s*none/);
     const scanned = [
       ...sheets.map((f) => [f, join(DIR, f)] as const),
-      ['legacy.css', join(DIR, 'legacy.css')] as const,
+      ['paper/paper.css', join(DIR, 'paper/paper.css')] as const,
       ['silo/silo.css', join(DIR, 'silo/silo.css')] as const,
-      ['covid/covid.css', join(DIR, '..', 'covid', 'covid.css')] as const,
     ];
     const fixed: string[] = [];
     for (const [f, path] of scanned) {
@@ -86,7 +69,7 @@ describe('RMH Research safe areas', () => {
         }
       }
     }
-    // the scrim, the find and reader sheets, the toast, the r-index readout and the reader's quote (the leak page's rail and pill went with its rebuild)
-    expect(fixed.length).toBeGreaterThanOrEqual(6);
+    // the confirmation layer (the skip link, the room and home's canvas are outside the sheet)
+    expect(fixed.length).toBeGreaterThanOrEqual(1);
   });
 });

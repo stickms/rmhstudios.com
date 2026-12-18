@@ -15,12 +15,17 @@ import {
 } from '../cosci/graph';
 import { toGraphNode } from '../cosci/nodes.server';
 import type { ExplainedRow } from '../cosci/signals';
-import { NEIGHBOURS_EXAMPLE } from '../examples';
 import type { RawWork } from '../scholar/openalex.server';
 import type { WorkSummary } from '../scholar/types';
 
 type RawNode = RawWork & { referenced_works?: string[] | null };
 const fixture = (name: string) => JSON.parse(readFileSync(join(__dirname, 'fixtures', 'cosci', name), 'utf8'));
+/** The three best-ranked rows of Taheri 2004's related list, counted against its 39 references (OpenAlex, CC0, read 13 Dec 2026). */
+const TOP_THREE = [
+  { id: 'W1964615628', title: 'Short Sleep Duration is Associated with Reduced Leptin Levels and Increased Adiposity: Results from the Québec Family Study', year: 2007, citedBy: 568, sharedRefs: 14, citesSeed: true },
+  { id: 'W2044379606', title: 'Sleep, Appetite, and Obesity—What Is the Link?', year: 2004, citedBy: 61, sharedRefs: 5, citesSeed: true },
+  { id: 'W1972925546', title: 'Short Sleep Duration, Glucose Dysregulation and Hormonal Regulation of Appetite in Men and Women', year: 2012, citedBy: 230, sharedRefs: 2, citesSeed: true },
+];
 const seed = toGraphNode(fixture('oa-work-taheri.json') as RawNode);
 const related: GraphNode[] = (fixture('oa-related-rows.json').results as RawNode[]).map(toGraphNode);
 const byId = new Map(related.map((n) => [n.row.id, n]));
@@ -74,17 +79,17 @@ describe('the Taheri 2004 records (OpenAlex, read 13 Dec 2026)', () => {
 
   it('ranks the related list by references in common, then a direct citation, then field, then citations', () => {
     const ranked = rankRows(relatedRows(), 'shared-refs');
-    expect(ranked.slice(0, 3).map((r) => r.work.id)).toEqual(NEIGHBOURS_EXAMPLE.rows.map((r) => r.id));
+    expect(ranked.slice(0, 3).map((r) => r.work.id)).toEqual(TOP_THREE.map((r) => r.id));
     // Two rows share 2 references: the one that cites the seed (and is in its field) goes first.
     const twos = ranked.filter((r) => r.signals.some((s) => s.kind === 'shared-refs' && s.n === 2)).map((r) => r.work.id);
     expect(twos).toEqual(['W1972925546', 'W2894633600']);
   });
 
-  it('matches the signed-out example, row by row', () => {
+  it('ranks the top three rows as recorded', () => {
     const ranked = rankRows(relatedRows(), 'shared-refs');
-    expect(NEIGHBOURS_EXAMPLE.seed.refs).toBe(seed.refs.length);
-    expect(NEIGHBOURS_EXAMPLE.found).toEqual({ resolved: related.length, asked: seed.related.length });
-    NEIGHBOURS_EXAMPLE.rows.forEach((ex, i) => {
+    expect(seed.refs).toHaveLength(39);
+    expect({ resolved: related.length, asked: seed.related.length }).toEqual({ resolved: 9, asked: 10 });
+    TOP_THREE.forEach((ex, i) => {
       const r = ranked[i]!;
       expect(r.work.title).toBe(ex.title);
       expect(r.work.year).toBe(ex.year);
