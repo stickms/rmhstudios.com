@@ -8,17 +8,16 @@ import { describe, expect, it } from 'vitest';
 import type { BrowserKeep } from '@/lib/rmh-research/browser-keeps';
 import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import type { PulseResponse, SearchResponse } from '@/lib/rmh-research/scholar.contract';
-import type { RegisterEntry, ResearcherSummary, Work, WorkSummary } from '@/lib/rmh-research/scholar/types';
+import type { RegisterEntry, ResearcherSummary, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import {
   belowEntries,
   byline,
+  listEntries,
   fieldEntries,
   isReaderAddress,
   libraryEntries,
   paperEntry,
   readerEntries,
-  readingActions,
-  readingBody,
   registerEntries,
   rindexEntries,
   searchEntries,
@@ -48,6 +47,7 @@ const words: SiloWords = {
   readHere: 'Read here',
   keep: 'Keep',
   kept: 'Kept',
+  sourcesNote: 'Data from the indexes. NCBI notice. Thank you to arXiv.',
   pageName: {
     search: 'Search the index',
     fields: '26 fields',
@@ -193,7 +193,7 @@ describe('the sections', () => {
 describe('a paper', () => {
   it('reads on the wall when the site can address it, with its authors, year and venue', () => {
     const e = paperEntry('search', summary(1), words);
-    expect(e?.record).toMatchObject({ id: 'search:paper:W1001', kind: 'Paper', title: 'Paper 1', open: 'read', note: 'field 17' });
+    expect(e?.record).toMatchObject({ id: 'search:paper:W1001', kind: 'Paper', title: 'Paper 1', open: 'go', note: 'field 17' });
     expect(e?.record.meta).toBe('Ada Lovelace, Alan Turing et al., 2026, Nature');
     expect(e?.target).toEqual({ kind: 'paper', workId: 'W1001' });
   });
@@ -252,7 +252,7 @@ describe('search, for an identifier, for researchers and while indexes still ans
     const data: SearchResponse = { ...found([summary(4)]), resolved: { kind: 'work', id: 'W1004' } };
     const list = searchEntries(null, { q: 'W1004', data, failed: false }, words);
     expect(ids(list)).toEqual(['search:paper:W1004']);
-    expect(list[0]?.record.open).toBe('read');
+    expect(list[0]?.record.open).toBe('go');
     expect(list[0]?.target).toEqual({ kind: 'paper', workId: 'W1004' });
   });
 
@@ -338,13 +338,11 @@ describe('the reader and the library', () => {
     const open = { ...summary(1).locations, readable: true };
     const rows = [summary(0, { id: 'doi:10.1000/x', locations: open }), summary(1, { locations: open })];
     expect(readerEntries(pulse(rows), words).map((e) => e.target)).toEqual([{ kind: 'reader', workId: 'W1001' }, { kind: 'page', page: 'reader' }]);
-    const work = { ...summary(2, { id: 'doi:10.1000/x', locations: open }), abstract: null, topics: [] } as unknown as Work;
-    expect(readingActions(work, false, words).map((a) => a.id)).toEqual(['open', 'keep']);
   });
 
   it('maps saved papers and browser keeps, and is only the library page when nothing is kept', () => {
     const saved = { workId: 'W7', title: 'Saved', authors: 'J. Doudna et al.', year: 2012, venue: 'Science' } as SavedWorkView;
-    expect(libraryEntries({ saved: [saved] }, words)[0]?.record).toMatchObject({ id: 'library:paper:W7', meta: 'J. Doudna et al., 2012, Science', open: 'read' });
+    expect(libraryEntries({ saved: [saved] }, words)[0]?.record).toMatchObject({ id: 'library:paper:W7', meta: 'J. Doudna et al., 2012, Science', open: 'go' });
     const keep = { id: 'W8', rec: { id: 'W8', title: 'Kept', authors: ['A', 'B', 'C'], moreAuthors: false, year: null, venue: null } } as BrowserKeep;
     expect(libraryEntries({ keeps: [keep] }, words)[0]?.record).toMatchObject({ title: 'Kept', meta: 'A, B et al.' });
     expect(libraryEntries({ keeps: [] }, words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'library' }]);
@@ -359,34 +357,25 @@ describe('the row below', () => {
     expect(list.map((e) => e.record.kind)).toEqual(['Page', 'Page', 'Page', 'Page', 'Report', 'Report']);
     expect(list.every((e) => e.record.open === 'go')).toBe(true);
   });
+
+  it('writes the notices the sources ask for on the Sources sheet, and on no other', () => {
+    const list = belowEntries(words);
+    expect(list.filter((e) => e.record.note).map((e) => e.target)).toEqual([{ kind: 'page', page: 'sources' }]);
+    expect(list.find((e) => e.record.note)?.record.note).toBe(words.sourcesNote);
+  });
 });
 
-describe('the reading sheet', () => {
-  const work = {
-    ...summary(1),
-    abstract: ' Cas9 cuts DNA. ',
-    topics: [{ id: 'T1', name: 'Genome editing', field: null, subfield: null }],
-  } as Work;
-
-  it('is the abstract, then the authors, then the topics', () => {
-    expect(readingBody(work, words)).toEqual([
-      { heading: 'Summary', text: 'Cas9 cuts DNA.' },
-      { heading: 'Authors', list: ['Ada Lovelace', 'Alan Turing', 'Grace Hopper'] },
-      { heading: 'Topics', list: ['Genome editing'] },
-    ]);
-    expect(readingBody({ ...work, abstract: null, topics: [] }, words)).toEqual([
-      { heading: 'Summary', text: 'No abstract.' },
-      { heading: 'Authors', list: ['Ada Lovelace', 'Alan Turing', 'Grace Hopper'] },
-    ]);
+describe('a list page echoed on the wall', () => {
+  it('hangs the first eleven papers of the page in its section, then the section page', () => {
+    const rows = Array.from({ length: 20 }, (_, i) => summary(i));
+    const list = listEntries('fields', rows, words);
+    expect(list).toHaveLength(SILO_MAX);
+    expect(list[0]?.record.id).toBe('fields:paper:W1000');
+    expect(list[0]?.target).toEqual({ kind: 'paper', workId: 'W1000' });
+    expect(list.at(-1)?.target).toEqual({ kind: 'page', page: 'fields' });
   });
 
-  it('offers the reader only for a copy the site may serve, and says when the paper is kept', () => {
-    expect(readingActions(work, false, words).map((a) => a.id)).toEqual(['open', 'keep']);
-    const readable = { ...work, locations: { ...work.locations, readable: true } };
-    expect(readingActions(readable, true, words)).toEqual([
-      { id: 'open', label: 'Open paper' },
-      { id: 'read', label: 'Read here' },
-      { id: 'keep', label: 'Kept' },
-    ]);
+  it('is the section page alone while the page has not answered', () => {
+    expect(listEntries('register', [], words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'register' }]);
   });
 });

@@ -1,14 +1,25 @@
 /* ══════════════════════════════════════════════════════════════════════════
-   The silo, /rmh-research (SiloHome.tsx). Two states of one document.
+   The silo: the room's canvas, behind every RMH Research page (RoomHost.tsx,
+   Room.tsx), and the home document (SiloHome.tsx). Linked from the layout.
 
-   flat   The document is the page: a dark room of paper sheets that scrolls as
-          any page does. This is what the server sends, what shows while the
-          room loads, and what stays with no WebGL, on a weak device and after
-          a lost context.
-   scene  The room has drawn. The canvas fills the viewport and the document
-          is out of sight, still read and still in the tab order. A control
-          that takes keyboard focus comes into view at the head of the screen
-          as one strip with the ring, in a 44px target. A click never does.
+   The canvas fills the room's slot (.room-host, room.css) and is out of sight
+   until the room has drawn its first frame (`.rr[data-room='scene']`).
+
+   Home is three states of one document, told apart by `.rr[data-room]`.
+
+   (none)  Not yet known whether the room runs here. Where scripting is on,
+           the reader sees only the room's ground: the document is laid out,
+           read and in the tab order, and not painted (opacity). If nothing decides in
+           five seconds (a script that failed, a chunk that never came) the
+           wait ends by itself, in CSS, and the document shows. With scripting
+           off this state is the flat one.
+   flat    The document is the page: a dark room of paper sheets that scrolls
+           as any page does. No WebGL, WebGL drawn in software, a weak device,
+           a lost context, or no first frame in time.
+   scene   The room has drawn. The document is out of sight, still read and
+           still in the tab order. A control that takes keyboard focus comes
+           into view at the head of the screen as one strip with the ring, in
+           a 44px target. A click never does.
 
    Colours are the microsite's own tokens. Day: the room is the ink and the
    sheets are the paper. Night: the room is the slate, darkened, and the sheets
@@ -22,8 +33,8 @@
    ink2 on paper 7.0:1.
 
    Nothing here animates but the canvas arriving (one opacity fade, removed
-   under Still by the foundation sheet) and the focus bar.
-   Logical properties throughout, so Arabic mirrors.
+   under Still by the foundation sheet), the wait above (one step, no motion)
+   and the focus bar. Logical properties throughout, so Arabic mirrors.
    ══════════════════════════════════════════════════════════════════════════ */
 
 .rr[data-rr-page='home'] {
@@ -46,14 +57,30 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 
 /* ════ THE CANVAS ════ */
 .rr .silo-canvas {
-  position: fixed; inset-block-start: 0; inset-inline: 0; inline-size: 100%;
-  block-size: 100vh; block-size: 100dvh;
+  position: absolute; inset: 0; inline-size: 100%; block-size: 100%;
   display: block; opacity: 0; pointer-events: none;
   transition: opacity var(--rr-t-3) var(--rr-ease);
 }
 /* The room's sheets: Day's offprint values, set here and not taken from --rr-*, so Night does not reach them. */
 .rr .silo-canvas { --silo-sheet-paper: #fbfbf8; --silo-sheet-ink: #141414; --silo-sheet-ink2: #565652; --silo-sheet-rule: #82827d; }
-.rr .silo[data-mode='scene'] .silo-canvas { opacity: 1; pointer-events: auto; touch-action: pinch-zoom; }
+.rr[data-room='scene'] .silo-canvas { opacity: 1; pointer-events: auto; touch-action: pinch-zoom; }
+
+/* ════ BEFORE THE ROOM ════
+   Home, from the first paint, where scripting is on: only the room's ground. `.rr` paints that ground and is one
+   screen tall, and the document in it waits unpainted, so nothing flashes and nothing scrolls. The wait is the
+   animation and nothing else: when its five seconds end the document shows without any script, and `data-room`
+   (flat or scene) ends it sooner. It runs on `.rr` itself, which the Still rule (`.rr *`) does not reach, and
+   hands the document its opacity through a custom property, so a Still reader gets the same first paint. Where
+   a custom property cannot be animated the document simply shows. */
+@media (scripting: enabled) {
+  .rr[data-rr-page='home']:not([data-room]) { animation: silo-wait 5s linear both; }
+  .rr[data-rr-page='home']:not([data-room]) .silo-page { opacity: var(--silo-shown, 1); }
+  /* nor a light gutter for a scrollbar beside the ground: there is nothing to scroll until the document shows */
+  html:has(> body .rr[data-rr-page='home']:not([data-room])) { scrollbar-gutter: auto; }
+}
+@keyframes silo-wait {
+  from, 99.9% { --silo-shown: 0; max-block-size: 100vh; overflow: hidden; }
+}
 
 /* ════ THE DOCUMENT ════ */
 .rr .silo-page {
@@ -99,6 +126,21 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 .rr .silo-ask-said { min-block-size: 1.4em; font-size: var(--rr-type-s); color: var(--rr-ink2); }
 .rr .silo-ask-said:empty { display: none; }
 
+/* The painted words, as links on the room's ground, and the sources' notices under them. */
+.rr .silo-own ul { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.rr .silo-word {
+  display: inline-flex; align-items: center; min-block-size: 44px;
+  color: var(--silo-on-room); font-size: var(--rr-type-m);
+  text-decoration: underline; text-decoration-thickness: var(--rr-h); text-underline-offset: 0.2em;
+}
+.rr .silo-word:hover { text-decoration-thickness: var(--rr-c); }
+.rr .silo .silo-word:focus-visible { outline: 2px solid var(--silo-on-room); outline-offset: 2px; }
+.rr .silo-notes { display: grid; gap: 6px; max-inline-size: 80ch; }
+.rr .silo-notes :is(p, a) { font-size: var(--rr-type-s); line-height: 1.5; color: var(--silo-on-room-2); }
+.rr .silo-notes a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .silo-notes a:hover { color: var(--silo-on-room); }
+.rr .silo .silo-notes a:focus-visible { outline: 2px solid var(--silo-on-room); outline-offset: 2px; }
+
 .rr .silo-recs { display: grid; gap: 14px; }
 .rr .silo-recs-h { font-size: var(--rr-type-2xl); font-weight: var(--rr-w-display); line-height: 1.15; }
 .rr .silo-recs-line { font-size: var(--rr-type-m); color: var(--silo-on-room-2); unicode-bidi: plaintext; }
@@ -139,7 +181,7 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
   display: flex; flex-direction: column; align-items: start; gap: 0; pointer-events: none;
 }
 .rr .silo[data-mode='scene'] :is(.silo-name, .silo-ask, .silo-recs-h, .silo-recs-line),
-.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below):not(:has(:focus-visible)),
+.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below, .silo-own, .silo-notes):not(:has(:focus-visible)),
 .rr .silo[data-mode='scene'] .silo-recs .silo-sheet:not(:has(:focus-visible, .rr-takeout)),
 .rr .silo[data-mode='scene'] .silo-recs .silo-face:not(:focus-visible),
 .rr .silo[data-mode='scene'] .silo-read > :not(.silo-acts),
@@ -153,6 +195,12 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 .rr .silo[data-mode='scene'] .silo-ask button { display: none; }
 
 .rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below):has(:focus-visible) { inline-size: 100%; pointer-events: auto; }
+/* A painted word or a notice's link that holds focus: a strip of paper like the rest, in the paper's ink. */
+.rr .silo[data-mode='scene'] :is(.silo-own, .silo-notes):has(:focus-visible) {
+  pointer-events: auto; padding: 4px 14px; background: var(--rr-ground); color: var(--rr-ink); border: var(--rr-h) solid var(--silo-edge);
+}
+.rr .silo[data-mode='scene'] :is(.silo-own, .silo-notes):has(:focus-visible) :is(p, a) { color: var(--rr-ink); }
+.rr .silo[data-mode='scene'] :is(.silo-word, .silo-notes a):focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
 .rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below) ul { gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
 .rr .silo[data-mode='scene'] .silo-sec { min-block-size: 44px; padding: 10px 14px; }
 .rr .silo[data-mode='scene'] .silo-sec-line { display: none; }
@@ -174,4 +222,4 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 /* The strip lies over the room, on wall or on paper, so its ring is drawn inside it, in its own ink. */
 .rr .silo[data-mode='scene'] :is(.silo-sec, .silo-face):focus-visible { outline: 2px solid var(--rr-ink); outline-offset: -5px; }
 /* Nothing is left to scroll while the room runs, so the root keeps no scrollbar and no gutter for one beside the canvas. */
-html:has(> body .silo[data-mode='scene']) { overflow: hidden; scrollbar-gutter: auto; }
+html:has(> body .rr[data-rr-page='home'] .silo[data-mode='scene']) { overflow: hidden; scrollbar-gutter: auto; }

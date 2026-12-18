@@ -884,6 +884,7 @@ import { route as r_lib_requests_api_requests_id } from '@/lib/requests/api/requ
 import { route as r_lib_requests_api_requests_id_vote } from '@/lib/requests/api/requests.$id.vote.server';
 import { route as r_lib_rmh_research_api_research_count } from '@/lib/rmh-research/api/research.count.server';
 import { route as r_lib_rmh_research_api_research_field } from '@/lib/rmh-research/api/research.field.server';
+import { route as r_lib_rmh_research_api_research_find } from '@/lib/rmh-research/api/research.find.server';
 import { route as r_lib_rmh_research_api_research_highlights } from '@/lib/rmh-research/api/research.highlights.server';
 import { route as r_lib_rmh_research_api_research_highlights_export } from '@/lib/rmh-research/api/research.highlights.export.server';
 import { route as r_lib_rmh_research_api_research_library } from '@/lib/rmh-research/api/research.library.server';
@@ -2272,6 +2273,7 @@ const API_ROUTES_R: readonly ApiRoute[] = [
   r_lib_requests_api_requests_id_vote, // /api/requests/$id/vote
   r_lib_rmh_research_api_research_count, // /api/research/count
   r_lib_rmh_research_api_research_field, // /api/research/field
+  r_lib_rmh_research_api_research_find, // /api/research/find
   r_lib_rmh_research_api_research_highlights, // /api/research/highlights
   r_lib_rmh_research_api_research_highlights_export, // /api/research/highlights/export
   r_lib_rmh_research_api_research_library, // /api/research/library

@@ -25,12 +25,34 @@ const asked: number[] = [];
 let answer: { data: unknown; isPending: boolean; isPlaceholderData: boolean } = { data: undefined, isPending: true, isPlaceholderData: false };
 vi.mock('@/lib/rmh-research/scholar.queries', () => ({
   searchQueryOptions: (s: { q: string }, pass = 0) => {
-    asked.push(pass);
     return { queryKey: ['rr', 'search', s.q, pass] };
   },
 }));
+// The page asks the understood search, whose `search` is the plain search's answer; the plain search is its fallback.
+vi.mock('@/lib/rmh-research/find.queries', () => ({
+  findQueryOptions: (s: { q: string }, pass = 0) => {
+    asked.push(pass);
+    return { queryKey: ['rr', 'find', s.q, pass] };
+  },
+}));
+const understood = (search: unknown) => ({
+  mode: 'keyword',
+  readBy: 'none',
+  model: 'not-needed',
+  understood: [],
+  unmatched: [],
+  suggestions: [],
+  filters: { q: 'zebrafish heart regeneration', institution: null, author: null, venue: null, field: null, from: null, to: null, type: 'any', oa: false, sort: 'relevance', source: 'all', inferred: [] },
+  people: [],
+  lab: null,
+  search,
+  facets: { years: { scope: 'results', values: [] }, types: { scope: 'results', values: [] }, fields: { scope: 'results', values: [] }, openAccess: null, institutions: { scope: 'results', values: [] } },
+});
 vi.mock('@tanstack/react-query', () => ({
-  useQuery: () => ({ ...answer, isError: false, isFetching: false, refetch: () => undefined }),
+  useQuery: (o: { queryKey: readonly unknown[] }) =>
+    o.queryKey[1] === 'find'
+      ? { ...answer, data: answer.data ? understood(answer.data) : undefined, isError: false, isFetching: false, refetch: () => undefined }
+      : { data: undefined, isPending: true, isPlaceholderData: false, isError: false, isFetching: false, refetch: () => undefined },
 }));
 vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
 vi.mock('@/components/rmh-research/SaveControl', () => ({ KeepButton: () => null }));

@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router';
 import SiloHome from '@/components/rmh-research/silo/SiloHome';
-import siloCss from '@/components/rmh-research/silo/silo.css?url';
 import { pulseQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { prefetchRouteQuery } from '@/lib/route/route-query';
 import { buildMeta, buildCanonical } from '@/lib/seo';
@@ -13,7 +12,7 @@ const DESC =
 export const Route = createFileRoute('/rmh-research/')({
   head: () => ({
     meta: buildMeta({ title: TITLE, description: DESC, path: PATH }),
-    links: [buildCanonical(PATH), { rel: 'stylesheet', href: siloCss }],
+    links: [buildCanonical(PATH)],
   }),
   loader: ({ context }) => prefetchRouteQuery(context.queryClient, pulseQueryOptions()),
   component: SiloHome,

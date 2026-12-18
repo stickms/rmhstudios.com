@@ -84,6 +84,73 @@
 .rr .sr-ctl > summary::-webkit-details-marker { display: none; }
 .rr .sr-ctl[open] > .sr-controls { padding-block-start: 6px; }
 
+/* ── how the question was read ──
+   One wrapping line of labelled values under the heading: the label in the legend hand, the value in ink, then what
+   was done with it in words, then its one action as an underlined word. A name the index could not settle on takes
+   the full measure and lists what the index has, each a 44px row. No paint after load. */
+.rr .sr-read { display: grid; gap: 0; min-inline-size: 0; padding-block-end: 6px; }
+.rr .sr-read > .sr-legend { margin: 0; }
+.rr .sr-read-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 22px; min-inline-size: 0; }
+.rr .sr-read-item { min-inline-size: 0; max-inline-size: 100%; }
+.rr .sr-read-item[data-wide] { flex: 1 1 100%; }
+.rr .sr-read-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-block-size: 44px; font-size: var(--rr-type-s); }
+.rr .sr-read-k { font-size: var(--rr-type-xs); font-weight: var(--rr-w-label); letter-spacing: 0.06em; text-transform: uppercase; color: var(--rr-ink-2); }
+.rr .sr-read-v { font-weight: var(--rr-w-label); color: var(--rr-ink); overflow-wrap: anywhere; }
+.rr .sr-read-s { color: var(--rr-ink-2); }
+/* Not applied: the value is set light and in brackets of its own, so it is told from an applied one without ink. */
+.rr .sr-read-item:not([data-status='applied']) .sr-read-v { font-weight: var(--rr-w-text); }
+.rr .sr-read-item:is([data-status='recognised'], [data-status='suggested']) .sr-read-v { border-block-end: var(--rr-h) dashed var(--rr-rule); }
+.rr .sr-read-item:is([data-status='unmatched'], [data-status='ambiguous']) .sr-read-v::before { content: '\201C'; }
+.rr .sr-read-item:is([data-status='unmatched'], [data-status='ambiguous']) .sr-read-v::after { content: '\201D'; }
+.rr .sr-read .rr-xword { padding-inline: 4px; min-inline-size: 44px; }
+.rr .sr-read-choices { list-style: none; margin: 0 0 8px; padding: 0; display: grid; max-inline-size: 620px; border-block-start: var(--rr-h) solid var(--rr-ink); }
+.rr .sr-read-choice {
+  display: grid; gap: 0 12px; grid-template-columns: minmax(0, 1fr); align-items: center; min-block-size: 44px; padding-block: 6px;
+  border-block-end: var(--rr-h) solid var(--rr-hair); color: var(--rr-ink); text-decoration: none; font-size: var(--rr-type-s);
+}
+.rr .sr-read-cn { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; overflow-wrap: anywhere; }
+.rr .sr-read-choice:hover .sr-read-cn { text-decoration-thickness: 2px; }
+.rr .sr-read-ch { display: flex; flex-wrap: wrap; gap: 0 12px; color: var(--rr-ink-2); }
+.rr .sr-read-off, .rr .sr-read-exact { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; font-size: var(--rr-type-s); }
+.rr .sr-read-exact { margin-inline-start: -4px; }
+
+/* ── the lab, and the researchers a question names ── */
+.rr .sr-lab, .rr .sr-people { display: grid; gap: 4px; min-inline-size: 0; padding-block: 10px 14px; border-block-start: var(--rr-h) solid var(--rr-ink); }
+.rr .sr-lab > .sr-legend, .rr .sr-people > .sr-legend, .rr .sr-lab-cos > .sr-legend { margin: 0; }
+.rr .sr-lab-n, .rr .sr-lab-basis { margin: 0; }
+.rr .sr-lab-cos { display: grid; gap: 2px; padding-block-start: 12px; min-inline-size: 0; }
+.rr .sr-lab-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0 28px; }
+.rr .sr-lab-co { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-block-size: 44px; border-block-end: var(--rr-h) solid var(--rr-hair); font-size: var(--rr-type-s); min-inline-size: 0; }
+.rr .sr-lab-co-a { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--rr-ink); text-underline-offset: 0.2em; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
+.rr .sr-lab-co-a:hover { text-decoration-thickness: 2px; }
+.rr .sr-lab-co-n { color: var(--rr-ink-2); }
+.rr .sr-lab-more > summary, .rr .sr-fc-more > summary { list-style: none; inline-size: max-content; margin-inline-start: -10px; }
+.rr .sr-lab-more > summary::-webkit-details-marker, .rr .sr-fc-more > summary::-webkit-details-marker { display: none; }
+
+/* ── the filter lists ──
+   Each list is rows of one link: the name at the start, its count at the end. The one that is on is set heavy on an
+   ink rule and ends in the word Remove. */
+.rr .sr-fc { display: grid; gap: 22px; min-inline-size: 0; }
+.rr .sr-fc-group { display: grid; gap: 2px; min-inline-size: 0; }
+.rr .sr-fc-group > .sr-legend { margin: 0; }
+.rr .sr-fc-scope { margin: 0; font-size: var(--rr-type-s); color: var(--rr-ink-2); }
+.rr .sr-fc-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.rr .sr-fc-a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-block-size: 44px;
+  border-block-end: var(--rr-h) solid var(--rr-hair); color: var(--rr-ink); text-decoration: none; font-size: var(--rr-type-s);
+}
+.rr .sr-fc-name { min-inline-size: 0; overflow-wrap: anywhere; }
+.rr a.sr-fc-a:hover .sr-fc-name { text-decoration: underline; text-underline-offset: 0.2em; }
+.rr .sr-fc-n { color: var(--rr-ink-2); }
+.rr .sr-fc-row[data-on] .sr-fc-a { border-block-end: var(--rr-c) solid var(--rr-ink); font-weight: var(--rr-w-label); }
+.rr .sr-fc-x { font-weight: var(--rr-w-text); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+/* The filter column is longer than a window, so it scrolls with the page. */
+@media (min-width: 980px) {
+  .rr .sr-aside[data-filters] { position: static; }
+  /* The plate's row is the plate's height, so the column starts under it and not half way down the results. */
+  .rr .sr-grid:has(> .sr-aside[data-filters]) { grid-template-rows: auto 1fr; }
+}
+
 /* Phone: the column folds, the rows come first. */
 @media (min-width: 640px) { .rr .sr-ctl > summary { display: none; } }
 @media (min-width: 980px) {
@@ -98,6 +165,8 @@
   .rr .sr-main { display: flex; flex-direction: column; }
   .rr .sr-n { order: -3; }
   .rr .sr-ctl { order: -2; }
+  .rr .sr-read { order: -2; }
+  .rr .sr-main > :is(.sr-lab, .sr-people) { order: -1; }
   .rr .sr-main > .rr-xrows, .rr .sr-main > .sr-notices, .rr .sr-main > .rr-pager, .rr .sr-main > nav { order: -1; }
   .rr .sr-count { padding-block-start: 12px; }
 }

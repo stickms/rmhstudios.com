@@ -36,6 +36,48 @@ export const searchQuery = z.object({
   field: fieldId.optional(),
 });
 
+const FILTER_KEY = '(?:institution|person|coauthor|venue|field|years|type|oa|sort)';
+
+/**
+ * The understood search (`/api/research/find`): every parameter of a search, with the same meaning, plus the
+ * entity filters only it can apply and the switches of its interpretation.
+ *
+ *  - `institution`, `author`, `venue`: OpenAlex ids (`I…`, `A…`, `S…`) the reader chose from a facet, a suggestion or
+ *    the candidates for a name. An id passed here is applied as given and replaces what the words said.
+ *  - `type` adds `review`, which only OpenAlex can filter on.
+ *  - `drop`: filters the reading set that the reader removed, comma separated (`drop=years,institution`). The words
+ *    stay out of the topic and the filter is not applied.
+ *  - `interpret=0`: search the words exactly as typed (identifiers still open their record).
+ */
+export const findQuery = searchQuery.extend({
+  type: z.enum(['article', 'review', 'preprint', 'book', 'dataset', 'software']).optional(),
+  institution: z
+    .string()
+    .trim()
+    .regex(/^I\d{2,12}$/i, 'malformed id')
+    .transform((s) => s.toUpperCase())
+    .optional(),
+  author: z
+    .string()
+    .trim()
+    .regex(/^A\d{2,12}$/i, 'malformed id')
+    .transform((s) => s.toUpperCase())
+    .optional(),
+  venue: z
+    .string()
+    .trim()
+    .regex(/^S\d{2,12}$/i, 'malformed id')
+    .transform((s) => s.toUpperCase())
+    .optional(),
+  drop: z
+    .string()
+    .trim()
+    .max(80)
+    .regex(new RegExp(`^${FILTER_KEY}(?:,${FILTER_KEY})*$`), 'unknown filter')
+    .optional(),
+  interpret: z.enum(['0', '1']).optional(),
+});
+
 export const idQuery = z.object({ id: address });
 
 /** A DOI to check for notices: a bare DOI or its doi.org link, which must make a safe Crossref path (`doiPath`). */

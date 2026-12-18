@@ -22,12 +22,12 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null }) }));
 vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
 
-const { Foot } = await import('@/components/rmh-research/chrome');
+const { SheetFoot } = await import('@/components/rmh-research/sheet-chrome');
 const { NCBI_COPYRIGHT_URL, NCBI_DISCLAIMER_URL, SOURCE_IDS, SOURCES } = await import('@/lib/rmh-research/scholar/sources');
 
-const out = renderToString(createElement(Foot)).replace(/<!-- -->/g, '');
+const out = renderToString(createElement(SheetFoot)).replace(/<!-- -->/g, '');
 
-describe('the microsite footer', () => {
+describe('the sheet foot', () => {
   it('names every source, linked to its home', () => {
     for (const id of SOURCE_IDS) {
       expect(out).toContain(`href="${SOURCES[id].home}"`);

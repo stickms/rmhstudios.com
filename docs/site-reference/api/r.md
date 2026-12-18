@@ -98,6 +98,7 @@ See the [API inventory](../api.md) for how to read the tables.
 | ----- | ------- | ------ |
 | `/api/research/count` | `GET` | `lib/rmh-research/api/research.count.server.ts` |
 | `/api/research/field` | `GET` | `lib/rmh-research/api/research.field.server.ts` |
+| `/api/research/find` | `GET` | `lib/rmh-research/api/research.find.server.ts` |
 | `/api/research/highlights` | `DELETE` `GET` `PATCH` `POST` | `lib/rmh-research/api/research.highlights.server.ts` |
 | `/api/research/highlights/export` | `GET` | `lib/rmh-research/api/research.highlights.export.server.ts` |
 | `/api/research/library` | `GET` `POST` | `lib/rmh-research/api/research.library.server.ts` |
