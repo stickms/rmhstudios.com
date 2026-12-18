@@ -286,6 +286,7 @@ export function Plate({ hot, onHot }: { hot: string | null; onHot: (id: string |
         groundRef.current?.setAttribute('d', GROUND_LINE());
         for (const c of COURSES) skins.current.get(c.id)?.setAttribute('d', discPath((c.diameterMm * PX) / 2, c.no * 101));
       },
+      fps: 12,
     },
   );
 

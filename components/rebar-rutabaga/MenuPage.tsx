@@ -1156,8 +1156,13 @@ export function MenuPage() {
       if (Math.abs(next - lean.current) < 0.005 && Math.abs(next) < 0.01) return;
       lean.current = next;
       for (const b of wrap.querySelectorAll<HTMLElement>(':scope > .rm-board')) b.style.transform = `skewY(${next.toFixed(2)}deg)`;
+      // still springing back: stay on every frame until the boards stand straight
+      return true;
     },
-    { onStill: () => boardsRef.current?.querySelectorAll<HTMLElement>(':scope > .rm-board').forEach((b) => b.style.removeProperty('transform')) },
+    {
+      onStill: () => boardsRef.current?.querySelectorAll<HTMLElement>(':scope > .rm-board').forEach((b) => b.style.removeProperty('transform')),
+      scroll: true,
+    },
   );
   return (
     <div className="rp-page rp-p-menu" ref={rootRef} data-tier={tier}>

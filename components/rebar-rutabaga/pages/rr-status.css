@@ -108,8 +108,16 @@
   stroke-linecap: round;
 }
 
-.rps-lanes-spin {
+/* The spin and the throb turn the drawing inside each svg (the field is drawn at the viewBox's own aspect, so the
+   view-box origin is the same point the svg's box origin was). The svg's own transform is left to the page's rest walk:
+   Chrome cannot run a walk on an svg whose transform is already animated without ticking the main thread every frame. */
+.rps-lanes-spin .rps-lanes {
+  transform-box: view-box;
   transform-origin: 50% 42.19%;
+}
+.rps-ring .rps-bumper-ring {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
 }
 
 .rps-ring {
@@ -1206,15 +1214,21 @@
 
 /* ── motion ──────────────────────────────────────────────────────────── */
 
-html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-lanes-spin {
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-lanes-spin .rps-lanes {
   animation: rps-spin 18s linear infinite;
 }
+/* The lanes spin inside the mirrored svg (`scale: -1 1` in rtl), so there the spin runs backwards to turn the same way
+   it does in ltr. */
+html:not([data-jelly-motion='still'])[dir='rtl'] .rr-root:not([data-rr-tier='still']) .rps-lanes-spin .rps-lanes,
+html:not([data-jelly-motion='still']) [dir='rtl'] .rr-root:not([data-rr-tier='still']) .rps-lanes-spin .rps-lanes {
+  animation-direction: reverse;
+}
 
-html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-ring {
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-ring .rps-bumper-ring {
   animation: rps-throb 1.3s ease-in-out infinite alternate;
 }
 
-html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-ring:nth-of-type(2n) {
+html:not([data-jelly-motion='still']) .rr-root:not([data-rr-tier='still']) .rps-ring:nth-of-type(2n) .rps-bumper-ring {
   animation-duration: 1.7s;
   animation-direction: alternate-reverse;
 }
@@ -1255,20 +1269,19 @@ html:not([data-jelly-motion='still']) .rr-root[data-rr-tier='full'] .rps-btn-fie
   animation: rps-morph 2.4s ease-in-out infinite alternate;
 }
 
+/* On `transform`: these turn drawings inside an svg, where only `transform` and `opacity` animate on the compositor. */
 @keyframes rps-spin {
   to {
-    rotate: 360deg;
+    transform: rotate(360deg);
   }
 }
 
 @keyframes rps-throb {
   from {
-    scale: 0.94;
-    rotate: -6deg;
+    transform: rotate(-6deg) scale(0.94);
   }
   to {
-    scale: 1.08;
-    rotate: 7deg;
+    transform: rotate(7deg) scale(1.08);
   }
 }
 

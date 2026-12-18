@@ -559,31 +559,36 @@ function Figure({
   className?: string;
 }) {
   const pts = chartPoints(c, w, h, Math.min(w, h) * 0.12);
+  // The place is the outer group's attribute and any CSS loop runs on the inner group. On one group the loop's
+  // transform replaced the attribute (the figures piled up at the sheet's corner) and Chrome could not run the loop
+  // off the main thread.
   return (
-    <g className={className} transform={`translate(${x} ${y})`}>
-      {c.lines.map(([a, b], i) => (
-        <path
-          key={`l${i}`}
-          className="ro-fig-line"
-          d={wobbleLine({
-            seed: seed + i * 5,
-            x1: pts[a]!.x,
-            y1: pts[a]!.y,
-            x2: pts[b]!.x,
-            y2: pts[b]!.y,
-            amp,
-            step: Math.max(2, w / 40),
-          })}
-        />
-      ))}
-      {pts.map((p, i) => (
-        <path
-          key={`s${i}`}
-          className="ro-star"
-          style={{ '--tw': `${2.2 + ((i * 7 + seed) % 9) * 0.37}s` } as CSSProperties}
-          d={splat(p.x, p.y, (1.6 + (5 - p.mag) * 1.5) * starScale, seed + i * 11, 5 + (i % 3))}
-        />
-      ))}
+    <g transform={`translate(${x} ${y})`}>
+      <g className={className}>
+        {c.lines.map(([a, b], i) => (
+          <path
+            key={`l${i}`}
+            className="ro-fig-line"
+            d={wobbleLine({
+              seed: seed + i * 5,
+              x1: pts[a]!.x,
+              y1: pts[a]!.y,
+              x2: pts[b]!.x,
+              y2: pts[b]!.y,
+              amp,
+              step: Math.max(2, w / 40),
+            })}
+          />
+        ))}
+        {pts.map((p, i) => (
+          <path
+            key={`s${i}`}
+            className="ro-star"
+            style={{ '--tw': `${2.2 + ((i * 7 + seed) % 9) * 0.37}s` } as CSSProperties}
+            d={splat(p.x, p.y, (1.6 + (5 - p.mag) * 1.5) * starScale, seed + i * 11, 5 + (i % 3))}
+          />
+        ))}
+      </g>
     </g>
   );
 }
@@ -853,6 +858,23 @@ function Sheet({
   );
 }
 
+/**
+ * Writes `--u`, the svg's pixels per viewBox unit, so its drifting figures can draw strokes of a fixed screen width
+ * without `vector-effect: non-scaling-stroke`: with that on the lines, Chrome could not run the drift on the
+ * compositor and ticked the main thread every frame (measured: 60 main frames a second per figure). A callback ref.
+ */
+function strokeUnit(svg: SVGSVGElement | null) {
+  if (!svg || typeof ResizeObserver === 'undefined') return;
+  const set = () => {
+    const vb = svg.viewBox.baseVal;
+    if (vb && vb.width > 0 && svg.clientWidth > 0) svg.style.setProperty('--u', (svg.clientWidth / vb.width).toFixed(4));
+  };
+  set();
+  const ro = new ResizeObserver(set);
+  ro.observe(svg);
+  return () => ro.disconnect();
+}
+
 /** The constellations that drift over the plan, under its ink (each over its own room). */
 function PlanSky() {
   const w = SHEET.w * 10;
@@ -864,6 +886,7 @@ function PlanSky() {
   });
   return (
     <svg
+      ref={strokeUnit}
       className="ro-plansky"
       viewBox={`0 0 ${w} ${h}`}
       preserveAspectRatio="none"
@@ -1128,8 +1151,9 @@ export function RoomsPage() {
   const glide = useRef<{ from: Rect; to: Rect; start: number } | null>(null);
   const selRef = useRef<RoomId | null>(null);
   const bloom = useRef({ pending: false, at: -1 });
-  const frame = useRef(0);
+  const lastInk = useRef(-1);
   const full = useRef(false);
+  const wake = useRef<(() => void) | null>(null);
 
   const resetInk = useCallback(() => {
     for (const m of ink.current.values()) m.el.setAttribute('d', inkRect(m.r, m.seed, { amp: m.amp }));
@@ -1151,18 +1175,20 @@ export function RoomsPage() {
         });
         if (p >= 1) glide.current = null;
       }
-      if (!full.current) return;
+      const gliding = glide.current !== null;
+      if (!full.current) return gliding;
       if (bloom.current.pending) {
         bloom.current = { pending: false, at: s };
       }
       // the ink boils at about 15 frames a second; the chosen room's strokes shake loose for a moment, then settle
-      frame.current++;
-      if (frame.current % 4) return;
+      if (s - lastInk.current < 0.75 / 15 && s >= lastInk.current) return gliding;
+      lastInk.current = s;
       const swell = bloom.current.at >= 0 ? Math.max(0, 1 - (s - bloom.current.at) / 1.6) : 0;
       for (const m of ink.current.values()) {
         const boost = m.room === selRef.current ? 1 + swell * 3.5 : 1;
         m.el.setAttribute('d', inkRect(m.r, m.seed, { t: s * 0.09, amp: m.amp * boost }));
       }
+      return gliding;
     },
     {
       onStill: () => {
@@ -1170,6 +1196,8 @@ export function RoomsPage() {
         glide.current = null;
         resetInk();
       },
+      fps: 15,
+      wake,
     },
   );
   full.current = tier === 'full';
@@ -1208,6 +1236,7 @@ export function RoomsPage() {
       return;
     }
     glide.current = { from: { ...cur.current }, to: target, start: -1 };
+    wake.current?.();
   }, [sel, apply, narrow, tier]);
 
   // Keep the stroke and type scale true to the pixel when the sheet is resized.
@@ -1997,7 +2026,7 @@ export function RoomsPage() {
           mask="torn"
         />
         <Shape kind="burst" seed={2105} tone="crimson" className="ro-sh-foot-a" />
-        <svg className="ro-foot-sky" viewBox="0 0 300 200" aria-hidden="true" focusable="false">
+        <svg ref={strokeUnit} className="ro-foot-sky" viewBox="0 0 300 200" aria-hidden="true" focusable="false">
           <Figure
             c={CONSTELLATIONS.norma}
             x={20}

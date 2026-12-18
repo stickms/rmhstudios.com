@@ -1281,6 +1281,16 @@
   z-index: 2;
   --tilt: -7deg;
 }
+/* The drifting figures draw their lines at a fixed screen width from `--u` (pixels per viewBox unit, strokeUnit in
+   RoomsPage.tsx) rather than with `vector-effect: non-scaling-stroke`, which kept Chrome from running the drift on the
+   compositor. Same widths as the plain figure lines: 1.4px, and 2px over the plan. */
+.ro-drift .ro-fig-line {
+  vector-effect: none;
+  stroke-width: calc(1.4 / var(--u, 1));
+}
+.ro-plansky .ro-drift .ro-fig-line {
+  stroke-width: calc(2 / var(--u, 1));
+}
 .ro-foot-sky {
   position: absolute;
   z-index: 1;
@@ -2533,7 +2543,9 @@ html:not([data-jelly-motion='still']) .rp-p-rooms {
 
 @supports (animation-timeline: view()) {
   html:not([data-jelly-motion='still']) .rp-p-rooms {
-    .ro-headsky-svg {
+    /* the turn is on the HTML holder, so the rest walk can take the svg's own transform: Chrome cannot run a walk
+       on an svg whose transform is already animated without ticking the main thread every frame */
+    .ro-headsky {
       animation-name: ro-turn;
       animation-timing-function: linear;
       animation-fill-mode: both;

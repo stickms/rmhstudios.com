@@ -257,6 +257,13 @@
   block-size: 48px;
   overflow: visible;
 }
+/* the trolley is an HTML span holding the drawing (Trolley in HousePage.tsx) */
+.rph .rp-trolley > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
 .rph-trolley-box {
   fill: var(--yf);
   stroke: var(--ink);
@@ -1589,7 +1596,12 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
     rotate: calc(var(--rot, 0deg) + 11deg);
   }
 }
+/* both ends written: with the start left implicit Chrome cannot run a clip-path morph on the compositor and restyled
+   the page every frame (measured: one bay's morph alone, 60 main frames a second; with `from` written, none) */
 @keyframes rph-morph {
+  from {
+    clip-path: var(--la);
+  }
   to {
     clip-path: var(--lb);
   }
@@ -1612,12 +1624,15 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
     rotate: 6deg;
   }
 }
+/* `transform`, not `rotate`: the trolley is an <svg>, and on an SVG element only `transform` animates on the
+   compositor (Chromium compositor_animations.h, kSVGTargetHasIndependentTransformProperty). Its centring `translate`
+   still applies first. */
 @keyframes rph-jiggle {
   from {
-    rotate: -4deg;
+    transform: rotate(-4deg);
   }
   to {
-    rotate: 3deg;
+    transform: rotate(3deg);
   }
 }
 @keyframes rph-crawl {
