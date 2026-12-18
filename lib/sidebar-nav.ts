@@ -26,6 +26,7 @@ import {
   Rocket,
   Gamepad2,
   Newspaper,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -218,6 +219,28 @@ export const SIDEBAR_NAV: NavItem[] = [
 ];
 
 /**
+ * Places a viewer may add to the stem's places but that are not on the globe and are not in the sidebar by default
+ * (owner, 2026-12-18: "allow the toolbox to be pinned to the left sidebar"). Each one is shown only while its id is in
+ * the viewer's `pinned` list (`SidebarPref`, Settings → Layout, or the pin button on the place's own page), and every
+ * id here is in `SIDEBAR_PINNABLE_IDS` (lib/home-widgets.ts), which validates the saved list. Unpinning, not hiding,
+ * takes one out again.
+ */
+export const SIDEBAR_PINNABLE: readonly NavLeaf[] = [
+  {
+    id: '/tools',
+    href: '/tools',
+    tKey: 'nav-toolbox',
+    label: 'Toolbox',
+    icon: Wrench,
+  },
+];
+
+/** Whether `id` names a place that is in the sidebar only once a viewer pins it ({@link SIDEBAR_PINNABLE}). */
+export function isPinnablePlace(id: string): boolean {
+  return SIDEBAR_PINNABLE.some((place) => place.id === id);
+}
+
+/**
  * Whether `pathname` is "inside" a nav leaf — the one definition of what lights
  * a pin, used by the desktop rail and by the globe's you-are-here orientation.
  *
@@ -274,17 +297,31 @@ export const SECTION_NAV_IDS: ReadonlySet<string> = new Set(['/', '/search', '/m
 export const SIDEBAR_WORD_NAV_IDS: ReadonlySet<string> = new Set(['/', '/search', '/messages', '/create']);
 
 /**
- * The desktop sidebar's list of places with the viewer's saved arrangement
- * applied (Settings → Layout): every nav item that is not a section word, in
- * the saved order, minus the hidden ones. The sidebar and the editor both read
- * this, so what the editor shows is what the sidebar draws.
+ * Every place the Layout editor and the sidebar arrange: the nav items that are not section words, with the pinned
+ * {@link SIDEBAR_PINNABLE} places after Developer (their default spot, beside the other things the studio builds) and
+ * Admin still last.
  */
-export function sidebarPlaces(order: readonly string[], hidden: readonly string[]): NavItem[] {
+export function arrangeablePlaces(pinned: readonly string[] = []): NavItem[] {
+  const places: NavItem[] = SIDEBAR_NAV.filter((item) => !SIDEBAR_WORD_NAV_IDS.has(item.id));
+  const extra = SIDEBAR_PINNABLE.filter((place) => pinned.includes(place.id));
+  if (extra.length > 0) places.splice(places.findIndex((item) => item.id === '/developer') + 1, 0, ...extra);
+  return places;
+}
+
+/**
+ * The desktop sidebar's list of places with the viewer's saved arrangement
+ * applied (Settings → Layout): every nav item that is not a section word, plus
+ * the pinned optional places, in the saved order, minus the hidden ones. The
+ * sidebar and the editor both read this, so what the editor shows is what the
+ * sidebar draws.
+ */
+export function sidebarPlaces(
+  order: readonly string[],
+  hidden: readonly string[],
+  pinned: readonly string[] = [],
+): NavItem[] {
   const hiddenSet = new Set(hidden);
-  const ordered = orderNavItems(
-    SIDEBAR_NAV.filter((item) => !SIDEBAR_WORD_NAV_IDS.has(item.id)),
-    [...order],
-  );
+  const ordered = orderNavItems(arrangeablePlaces(pinned), [...order]);
   // Games leads the places (owner, 2026-12-02). A saved arrangement that predates it would append it at the end, so a
   // viewer who has not placed it themselves still sees it first; once they place it, their order wins.
   const games = ordered.findIndex((item) => item.id === '/games');
@@ -300,7 +337,7 @@ export function sidebarPlaces(order: readonly string[], hidden: readonly string[
 export const NAV_CLUSTERS: readonly (readonly string[])[] = [
   ['/games', '/news', '/library', '/communities'],
   ['/store', '/predictions'],
-  ['/developer', '/services', '/ventures', '/admin'],
+  ['/developer', '/tools', '/services', '/ventures', '/admin'],
 ];
 
 /** `leaves` sorted into {@link NAV_CLUSTERS}, each keeping its order; empty groups are dropped. */

@@ -609,7 +609,12 @@ const BUDGETS = {
   // sheet is edge-on (silo/room-gate.ts, in beforeLoad), its silo.css link, and notFoundComponent on the paper,
   // researcher and field routes so a missing record stays a sheet in the room, plus about 570 B headroom. The room,
   // three.js and its queries stay lazy chunks.
-  entryRaw: 863_800,
+  // Toolbox file tools and pinning (2026-12-18): entry RAISED 863,800 -> 866,300 B (+2,500, OPT-01, named in the PR
+  // body). CI measured 845.4 KB against 843.6 KB: the three new routes' head metadata in the route tree
+  // (/tools/convert, /tools/compress, /tools/clip), and the sidebar's pinnable place (SIDEBAR_PINNABLE,
+  // arrangeablePlaces and the Wrench icon) that the shell renders, plus about 600 B headroom. The tools, ffmpeg.wasm and
+  // their settings stay lazy page chunks.
+  entryRaw: 866_300,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -733,7 +738,9 @@ const BUDGETS = {
   // named in the PR body) for the same entry bytes; CI measured 1058.7 KB against 1058.1 KB.
   // RMH Research, one room (2026-12-18): critical path RAISED 1,084,700 -> 1,085,700 B raw (+1,000, OPT-01, named in
   // the PR body) for the same entry bytes; CI measured 1059.7 KB against 1059.3 KB.
-  criticalPathRaw: 1_085_700, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // Toolbox file tools and pinning (2026-12-18): critical path RAISED 1,085,700 -> 1,088,200 B raw (+2,500, OPT-01,
+  // named in the PR body) for the same entry bytes; CI measured 1062.1 KB against 1060.3 KB.
+  criticalPathRaw: 1_088_200, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -834,7 +841,9 @@ const BUDGETS = {
   // named in the PR body) for the same bytes as entryRaw's note; CI measured 272.3 KB.
   // RMH Research, one room (2026-12-18): critical path brotli RAISED 279,000 -> 279,300 B (+300, OPT-01, named in the
   // PR body) for the same entry bytes as entryRaw's note; CI measured 272.5 KB against 272.5 KB, over by under 100 B.
-  criticalPathBrotli: 279_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Toolbox file tools and pinning (2026-12-18): critical path brotli RAISED 279,300 -> 279,900 B (+600, OPT-01, named
+  // in the PR body) for the same entry bytes as entryRaw's note; CI measured 273.0 KB against 272.8 KB.
+  criticalPathBrotli: 279_900, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

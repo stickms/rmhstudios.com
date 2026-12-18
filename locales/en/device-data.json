@@ -77,6 +77,8 @@
   "store-studio-hint": "Projects, recorded samples and presets from the Studio",
   "store-tf2-hud-drafts": "HUD drafts",
   "store-tf2-hud-drafts-hint": "Custom HUD drafts from the HUD editor",
+  "store-toolbox": "Toolbox",
+  "store-toolbox-hint": "Pinned tools, and the file tools’ settings and last-chosen formats",
   "summary-cached_one": "{{count}} cached file",
   "summary-cached_other": "{{count}} cached files",
   "summary-keys_one": "{{count}} saved item",

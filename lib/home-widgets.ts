@@ -193,7 +193,16 @@ export const SIDEBAR_NAV_IDS = [
   '/ventures',
 ] as const;
 
-const SIDEBAR_ID_SET = new Set<string>(SIDEBAR_NAV_IDS);
+/**
+ * Places that are in the sidebar only once pinned (`SIDEBAR_PINNABLE` in lib/sidebar-nav.ts, owner 2026-12-18). They
+ * may be pinned and placed in the order, never hidden: unpinning takes one out.
+ */
+export const SIDEBAR_PINNABLE_IDS = ['/tools'] as const;
+
+/** Every id a saved `pinned` or `order` may name. */
+export const SIDEBAR_ARRANGEABLE_IDS = [...SIDEBAR_NAV_IDS, ...SIDEBAR_PINNABLE_IDS] as const;
+
+const SIDEBAR_ID_SET = new Set<string>(SIDEBAR_ARRANGEABLE_IDS);
 
 /**
  * Which places may be hidden from the desktop sidebar's list of places. Home,
@@ -217,7 +226,7 @@ export const SIDEBAR_HIDEABLE_IDS = [
 const SIDEBAR_HIDEABLE_SET = new Set<string>(SIDEBAR_HIDEABLE_IDS);
 
 export interface SidebarPref {
-  /** Tab ids promoted into the main rail (reserved; see nav pin buttons). */
+  /** Optional places (`SIDEBAR_PINNABLE_IDS`) the viewer added to the sidebar's places. */
   pinned: string[];
   /** Tab ids hidden from the rail (still reachable via palette/URL). */
   hidden: string[];

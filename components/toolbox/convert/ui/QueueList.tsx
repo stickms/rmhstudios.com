@@ -1,0 +1,250 @@
+import { useEffect, useId, useState } from 'react';
+import { Download, FileAudio, FileImage, FileJson, FileVideo, ImagePlay, RotateCcw, Scissors, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { Label } from '@/components/ui/label';
+import { Select } from '@/components/ui/select';
+import { NumberField } from '@/components/toolbox/fields';
+import { TARGETS, targetGroups, type TargetId } from '@/lib/toolbox/convert/formats';
+import { COMBINE_TARGETS } from '@/lib/toolbox/convert/ffmpeg-args';
+import { formatBytes } from '@/lib/toolbox/image-resize';
+import { sameFormatTarget } from '@/lib/toolbox/convert/size-target';
+import { formatClock } from '@/lib/toolbox/convert/settings';
+import { cn } from '@/lib/utils';
+import { canEncode } from '../canvas-engine';
+import { failureText, groupLabel, kindLabel, stageLabel } from '../copy';
+import { downloadResult, type FileQueue, type QueueItem } from '../use-file-queue';
+import { ClipEditor } from './ClipEditor';
+
+const KIND_ICON = { video: FileVideo, audio: FileAudio, animation: ImagePlay, image: FileImage, data: FileJson } as const;
+
+/** The picture formats this browser's canvas cannot write, so the list leaves them out. */
+function useUnwritable(): ReadonlySet<TargetId> {
+  const [missing, setMissing] = useState<ReadonlySet<TargetId>>(new Set());
+  useEffect(() => {
+    void Promise.all([canEncode('image/webp'), canEncode('image/avif')]).then(([webp, avif]) => {
+      const next = new Set<TargetId>();
+      if (!webp) next.add('webp');
+      if (!avif) next.add('avif');
+      setMissing(next);
+    });
+  }, []);
+  return missing;
+}
+
+/** A thin bar for a running file. Without a known fraction it shows the stage in words only. */
+function ProgressBar({ value, label }: { value: number | null; label: string }) {
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={value == null ? undefined : Math.round(value * 100)}
+      className="h-1.5 w-full overflow-hidden rounded-full bg-site-border"
+    >
+      {value != null && <div className="h-full bg-site-accent" style={{ width: `${Math.max(2, value * 100)}%` }} />}
+    </div>
+  );
+}
+
+export interface RowFeatures {
+  /** Choose the output format. */
+  target: boolean;
+  /** Clip the file (time-based media). */
+  clip: boolean;
+  /** Fit the file under a size. */
+  size: boolean;
+}
+
+function StatusLine({ item }: { item: QueueItem }) {
+  const { t } = useTranslation('toolbox');
+  switch (item.status) {
+    case 'ready':
+      return <span>{t('fc-status-ready', { defaultValue: 'Ready' })}</span>;
+    case 'waiting':
+      return <span>{t('fc-status-waiting', { defaultValue: 'Waiting' })}</span>;
+    case 'cancelled':
+      return <span>{t('fc-status-cancelled', { defaultValue: 'Cancelled' })}</span>;
+    case 'running': {
+      const p = item.progress;
+      const elapsed = item.startedAt ? (Date.now() - item.startedAt) / 1000 : 0;
+      const left = p != null && p > 0.03 && p < 1 ? (elapsed * (1 - p)) / p : null;
+      return (
+        <span>
+          {stageLabel(t, item.stage, item.attempt)}
+          {p != null && ` · ${Math.round(p * 100)}%`}
+          {left != null && ` · ${t('fc-time-left', { defaultValue: 'about {{time}} left', time: formatClock(left) })}`}
+        </span>
+      );
+    }
+    case 'done': {
+      const r = item.result!;
+      const change = Math.round((1 - r.size / (item.sources ? item.sources.reduce((s, f) => s + f.size, 0) : item.file.size)) * 100);
+      return (
+        <span>
+          {t('fc-status-done', { defaultValue: 'Done' })} · {formatBytes(r.size)}
+          {!item.sources && ` (${change >= 0 ? `−${change}` : `+${-change}`}%)`}
+          {r.overSize && item.maxBytes && (
+            <span className="block text-site-danger">
+              {t('fc-over-size', { defaultValue: 'Could not get under {{size}}. This is the smallest it made.', size: formatBytes(item.maxBytes) })}
+            </span>
+          )}
+        </span>
+      );
+    }
+    case 'failed':
+      return <span className="text-site-danger">{failureText(t, item.error)}</span>;
+  }
+}
+
+function TargetSelect({ item, onChange, unwritable }: { item: QueueItem; onChange: (target: TargetId) => void; unwritable: ReadonlySet<TargetId> }) {
+  const { t } = useTranslation('toolbox');
+  const id = useId();
+  const groups = item.sources
+    ? [{ key: 'animation' as const, targets: [...COMBINE_TARGETS] }]
+    : targetGroups(item.kind);
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>{t('fc-save-as', { defaultValue: 'Save as' })}</Label>
+      <Select id={id} value={item.target} onChange={(e) => onChange(e.target.value as TargetId)} disabled={item.status === 'running'}>
+        {groups.map((group) => (
+          <optgroup key={group.key} label={groupLabel(t, group.key)}>
+            {group.targets
+              .filter((id2) => !unwritable.has(id2))
+              .map((target) => (
+                <option key={target} value={target}>
+                  {TARGETS[target].label}
+                </option>
+              ))}
+          </optgroup>
+        ))}
+      </Select>
+    </div>
+  );
+}
+
+/** One file in the queue: what it is, what it becomes, how far it has got, and its result. */
+export function QueueRow({
+  item,
+  queue,
+  features,
+  unwritable,
+}: {
+  item: QueueItem;
+  queue: FileQueue;
+  features: RowFeatures;
+  unwritable: ReadonlySet<TargetId>;
+}) {
+  const { t } = useTranslation('toolbox');
+  const [clipOpen, setClipOpen] = useState(false);
+  const [sizeText, setSizeText] = useState(item.maxBytes ? String(item.maxBytes / 1e6) : '');
+  const Icon = KIND_ICON[item.kind];
+  const timed = item.kind === 'video' || item.kind === 'audio' || item.kind === 'animation';
+  const output = TARGETS[item.target].output;
+  const canSize = features.size && !item.sources && output !== 'frames' && output !== 'data' && item.target !== 'frame' && item.target !== 'ico';
+  const locked = item.status === 'running';
+  const same = sameFormatTarget(item.kind, item.file.name);
+  const clipped = item.trim.start != null || item.trim.end != null;
+  const name = item.sources ? t('fc-combined-name', { defaultValue: '{{n}} pictures in one animation', n: item.sources.length }) : item.file.name;
+
+  useEffect(() => setSizeText(item.maxBytes ? String(item.maxBytes / 1e6) : ''), [item.maxBytes]);
+
+  return (
+    <li className="rule-row flex flex-col gap-3 py-3">
+      <div className="flex items-start gap-3">
+        <Icon className="mt-0.5 size-5 shrink-0 text-site-text-muted" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="t-body truncate font-semibold" title={name}>
+            {name}
+          </p>
+          <p className="t-meta">
+            {kindLabel(t, item.kind)} · {formatBytes(item.sources ? item.sources.reduce((s, f) => s + f.size, 0) : item.file.size)}
+            {clipped &&
+              ` · ${t('fc-clipped', {
+                defaultValue: 'clipped {{from}} to {{to}}',
+                from: formatClock(item.trim.start ?? 0),
+                to: item.trim.end != null ? formatClock(item.trim.end) : t('fc-clip-end-word', { defaultValue: 'end' }),
+              })}`}
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          {item.status === 'done' && item.result && (
+            <Button size="sm" onClick={() => downloadResult(item.result!)}>
+              <Download aria-hidden />
+              {t('fc-download', { defaultValue: 'Download' })}
+            </Button>
+          )}
+          {(item.status === 'failed' || item.status === 'cancelled') && (
+            <IconButton icon={RotateCcw} label={t('fc-retry', { defaultValue: 'Try again' })} onClick={() => queue.start([item.id])} />
+          )}
+          <IconButton icon={X} label={t('fc-remove', { defaultValue: 'Remove {{name}}', name })} onClick={() => void queue.remove(item.id)} />
+        </div>
+      </div>
+
+      {(features.target || canSize || (features.clip && timed)) && (
+        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+          {features.target ? (
+            <TargetSelect
+              item={item}
+              unwritable={unwritable}
+              // Copying the streams only works into the file's own format, so a new format turns the fast cut off.
+              onChange={(target) => queue.update(item.id, target === same ? { target } : { target, fastCut: false })}
+            />
+          ) : (
+            <span />
+          )}
+          {canSize && !item.fastCut ? (
+            <NumberField
+              label={t('fc-fit-under-optional', { defaultValue: 'Fit under, in MB (optional)' })}
+              value={sizeText}
+              min={0}
+              step="any"
+              onChange={(text) => {
+                setSizeText(text);
+                const mb = Number(text);
+                queue.update(item.id, { maxBytes: text.trim() !== '' && mb > 0 ? Math.round(mb * 1e6) : null });
+              }}
+            />
+          ) : (
+            <span />
+          )}
+          {features.clip && timed && !item.sources && (
+            <Button variant="default" aria-expanded={clipOpen} onClick={() => setClipOpen((o) => !o)} disabled={locked}>
+              <Scissors aria-hidden />
+              {clipOpen ? t('fc-clip-done', { defaultValue: 'Close clip' }) : t('fc-clip', { defaultValue: 'Clip' })}
+            </Button>
+          )}
+        </div>
+      )}
+
+      {features.clip && clipOpen && timed && !locked && (
+        <ClipEditor
+          file={item.file}
+          kind={item.kind}
+          value={{ trim: item.trim, fastCut: item.fastCut }}
+          allowFastCut={item.kind !== 'animation' && item.target === same}
+          onChange={({ trim, fastCut }) => queue.update(item.id, { trim, fastCut })}
+        />
+      )}
+
+      <div className={cn('flex flex-col gap-1.5 t-meta', item.status === 'failed' && 'text-site-danger')} aria-live="polite">
+        {item.status === 'running' && <ProgressBar value={item.progress} label={stageLabel(t, item.stage, item.attempt)} />}
+        <StatusLine item={item} />
+      </div>
+    </li>
+  );
+}
+
+/** Every file in the queue, as rows on rules. */
+export function QueueList({ queue, features }: { queue: FileQueue; features: RowFeatures }) {
+  const unwritable = useUnwritable();
+  return (
+    <ul className="flex flex-col">
+      {queue.items.map((item) => (
+        <QueueRow key={item.id} item={item} queue={queue} features={features} unwritable={unwritable} />
+      ))}
+    </ul>
+  );
+}

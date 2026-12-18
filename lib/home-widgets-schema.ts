@@ -5,7 +5,7 @@
  */
 import { z } from 'zod';
 
-import { MAX_STACK, SIDEBAR_HIDEABLE_IDS, SIDEBAR_NAV_IDS, WIDGET_KINDS } from './home-widgets';
+import { MAX_STACK, SIDEBAR_ARRANGEABLE_IDS, SIDEBAR_HIDEABLE_IDS, WIDGET_KINDS } from './home-widgets';
 
 const homeStackItemSchema = z.object({
   kind: z.enum(WIDGET_KINDS),
@@ -15,9 +15,9 @@ const homeStackItemSchema = z.object({
 export const layoutPrefsSchema = z.object({
   sidebar: z
     .object({
-      pinned: z.array(z.enum(SIDEBAR_NAV_IDS)).max(SIDEBAR_NAV_IDS.length).optional(),
+      pinned: z.array(z.enum(SIDEBAR_ARRANGEABLE_IDS)).max(SIDEBAR_ARRANGEABLE_IDS.length).optional(),
       hidden: z.array(z.enum(SIDEBAR_HIDEABLE_IDS)).max(SIDEBAR_HIDEABLE_IDS.length).optional(),
-      order: z.array(z.enum(SIDEBAR_NAV_IDS)).max(SIDEBAR_NAV_IDS.length).optional(),
+      order: z.array(z.enum(SIDEBAR_ARRANGEABLE_IDS)).max(SIDEBAR_ARRANGEABLE_IDS.length).optional(),
     })
     .optional(),
   homeStack: z.array(homeStackItemSchema).max(MAX_STACK).optional(),

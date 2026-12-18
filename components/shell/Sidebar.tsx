@@ -69,13 +69,15 @@ export function Sidebar() {
   // mismatches at hydration.
   const placesOrder = useLayoutStore((s) => s.sidebar.order);
   const placesHidden = useLayoutStore((s) => s.sidebar.hidden);
+  // The optional places the viewer added (the Toolbox; lib/sidebar-nav.ts SIDEBAR_PINNABLE).
+  const placesPinned = useLayoutStore((s) => s.sidebar.pinned);
   useEffect(() => {
     if (sessionUnknown) return;
     useLayoutStore.getState().hydrate({ remote: signedIn });
   }, [sessionUnknown, signedIn]);
   const more = useMemo(
     () =>
-      sidebarPlaces(placesOrder, placesHidden)
+      sidebarPlaces(placesOrder, placesHidden, placesPinned)
         .flatMap((item) => (isNavGroup(item) ? item.children : [item]))
         .filter(
           (leaf) =>
@@ -83,7 +85,7 @@ export function Sidebar() {
             (!leaf.requiresAdmin || isAdmin) &&
             !(riskHidden && isRiskSurfacePath(leaf.href)),
         ),
-    [placesOrder, placesHidden, signedIn, isAdmin, riskHidden],
+    [placesOrder, placesHidden, placesPinned, signedIn, isAdmin, riskHidden],
   );
 
   // The lists show as many links as the window's height leaves room for (owner, 2026-11-12: no scrollbar in the
