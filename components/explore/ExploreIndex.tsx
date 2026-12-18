@@ -58,6 +58,8 @@ export function NodeLink({
   'data-flip-wide'?: string;
   'data-flip-tall'?: string;
   'aria-describedby'?: string;
+  tabIndex?: number;
+  'aria-current'?: 'page';
 }) {
   // A router link takes its query as `search`, not inside `to` (as `PageLayout`'s back link does).
   const q = href.indexOf('?');
@@ -125,6 +127,15 @@ export function Lines({
 export const sectionId = (hub: HubId): string => `explore-${hub}`;
 
 /** The section a location hash (`#explore-games`) names, or `''` when it names none. */
+/**
+ * Where a hub leads: Explore showing that hub's section on its own (owner, 2026-12-18: the index's rows and the map's
+ * hubs filter the page, rather than scrolling to a section or leaving for the hub's own page, which the section's "See
+ * all" still reaches).
+ */
+export function exploreSectionHref(hub: HubId): string {
+  return `/explore?section=${hub}`;
+}
+
 export function sectionFromHash(hash: string): string {
   const id = hash.replace(/^#/, '');
   return HUB_IDS.some((hub) => sectionId(hub) === id) ? id : '';
@@ -140,23 +151,36 @@ export function HubIndex({
   model,
   labels,
   echo = false,
-  sectionsHref = '',
+  current,
 }: {
   model: ExploreIndexModel;
   labels: Record<HubId, string>;
   echo?: boolean;
-  /** The page the sections are on, when it is not this one (the `~` modal links to `/explore#explore-games`). */
-  sectionsHref?: string;
+  /** The hub whose section Explore is showing on its own (`?section=`), marked as the current row. */
+  current?: HubId | '';
 }) {
   return (
     <ol className="xi-index">
-      {model.hubs.map((hub, i) => (
-        <li key={hub.id} data-hub={hub.id} style={{ '--i': i } as CSSProperties}>
-          <a href={`${sectionsHref}#${sectionId(hub.id)}`} className="xi-index__row" tabIndex={echo ? -1 : undefined}>
-            <span>{labels[hub.id]}</span>
-          </a>
-        </li>
-      ))}
+      {model.hubs.map((hub, i) => {
+        const on = hub.id === current;
+        return (
+          <li
+            key={hub.id}
+            data-hub={hub.id}
+            data-current={on ? '' : undefined}
+            style={{ '--i': i } as CSSProperties}
+          >
+            <NodeLink
+              href={exploreSectionHref(hub.id)}
+              className="xi-index__row"
+              tabIndex={echo ? -1 : undefined}
+              aria-current={on ? 'page' : undefined}
+            >
+              <span>{labels[hub.id]}</span>
+            </NodeLink>
+          </li>
+        );
+      })}
     </ol>
   );
 }
@@ -167,7 +191,7 @@ function Cluster({ hub, label }: { hub: IndexHub; label: string }) {
       <Lines hub={hub} layout="wide" />
       <Lines hub={hub} layout="tall" />
       <NodeLink
-        href={hub.href}
+        href={exploreSectionHref(hub.id)}
         className="xi-node xi-hub"
         style={place(hub.wide, hub.tall)}
         data-flip-wide={hub.wide.x > 800 ? '' : undefined}
@@ -242,14 +266,7 @@ export function useStatCaption(): (stat: ExploreStat) => string {
   };
 }
 
-export function ExploreIndex({
-  model,
-  sectionsHref,
-}: {
-  model: ExploreIndexModel;
-  /** Where the index's rows lead: this page's sections by default, `/explore`'s from the `~` modal. */
-  sectionsHref?: string;
-}) {
+export function ExploreIndex({ model }: { model: ExploreIndexModel }) {
   const { t } = useTranslation('site');
   const labels = useHubLabels();
   const caption = useStatCaption();
@@ -259,7 +276,7 @@ export function ExploreIndex({
       <h2 id="explore-index-title" className="xi-kicker">
         {t('explore-index-title', { defaultValue: 'Everything on RMH Studios' })}
       </h2>
-      <HubIndex model={model} labels={labels} sectionsHref={sectionsHref} />
+      <HubIndex model={model} labels={labels} />
       <nav className="xi-map" aria-label={t('explore-index-map', { defaultValue: 'Map of the site' })}>
         {/* Where the web is drawn in the edition's colours (./web). Until it has drawn, and always without script, it is
             an empty, transparent box and the SVG below is the web; once drawn, the map is marked `data-drawn` and the

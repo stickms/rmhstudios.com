@@ -681,13 +681,27 @@
   grid-row: 4;
 }
 
-/* posters in the flow: a picture and its caption slip */
+/* posters in the flow: a picture and its caption slip, each casting its own hard shadow. Not one shadow on the whole
+   poster: Chrome cannot run a moving picture's animation on the compositor under an ancestor's drop-shadow (the shadow
+   would have to be redrawn as it moves), so each walk under it ticked the main thread every frame (measured at rest:
+   48 main frames a second for one poster). A shadow on the moving box itself moves with it on the compositor. The
+   slip's shadow sits on .rv-cast, the slip's own box, since the slip's clip-path would cut a shadow of its own off. */
 .rp-p-visit .rv-poster {
   position: relative;
+}
+.rp-p-visit .rv-poster-pic,
+.rp-p-visit .rv-cast {
   filter: drop-shadow(6px 8px 0 rgb(10 15 46 / 0.4));
 }
 .rp-p-visit .rv-poster-pic {
   display: block;
+}
+.rp-p-visit .rv-cast {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  pointer-events: none;
 }
 .rp-p-visit .rv-cap {
   margin-block-start: -18px;

@@ -356,7 +356,11 @@ const BUDGETS = {
   // owner's default face is static, not variable: five files (Book, Medium, Bold, two italics), each split into a
   // Latin and a Cyrillic subset so only the 40 KB Latin Book file is preloaded, is ten @font-face rules where DM Sans
   // was two. CI measured 33.0 KB against 32.8 KB; each range was shortened to a compact superset first.
-  siteCssBrotli: 34_000,
+  // Sidebar groups and section views (2026-12-18): site CSS brotli RAISED 34,000 -> 34,300 B (OPT-01, named in the PR
+  // body). The feature that bought the bytes is the sidebar's member-named groups (`.site-sidebar__group-name`) and the
+  // sub-items under a place (`.site-sidebar__sub`, the toolbox's pinned tools), plus Explore's single-section view
+  // (`.xs[data-only]`) in site-shell.css. CI measured 33.3 KB against 33.2 KB.
+  siteCssBrotli: 34_300,
   // RMH Med Schools design polish (2026-11-24): entry RAISED 716,000 -> 716,800 B (OPT-01, named in the PR body).
   // The feature that bought the bytes is "settings change in place": the four /med route loaders read
   // TanStack's `cause` and import `waitUnlessStay` (features/medschools/medschools.queries.ts), so a filter, tab or
@@ -609,7 +613,18 @@ const BUDGETS = {
   // sheet is edge-on (silo/room-gate.ts, in beforeLoad), its silo.css link, and notFoundComponent on the paper,
   // researcher and field routes so a missing record stays a sheet in the room, plus about 570 B headroom. The room,
   // three.js and its queries stay lazy chunks.
-  entryRaw: 863_800,
+  // Toolbox file tools and pinning (2026-12-18): entry RAISED 863,800 -> 866,300 B (+2,500, OPT-01, named in the PR
+  // body). CI measured 845.4 KB against 843.6 KB: the three new routes' head metadata in the route tree
+  // (/tools/convert, /tools/compress, /tools/clip), and the sidebar's pinnable place (SIDEBAR_PINNABLE,
+  // arrangeablePlaces and the Wrench icon) that the shell renders, plus about 600 B headroom. The tools, ffmpeg.wasm and
+  // their settings stay lazy page chunks.
+  // Sidebar groups, Explore section views and the cropper (2026-12-18): entry RAISED 866,300 -> 868,400 B (+2,100,
+  // OPT-01, named in the PR body). CI measured 847.3 KB against 846.0 KB before /tools/crop's route record: the shell
+  // renders the member's own sidebar groups (sidebarSegments and its defaults in lib/sidebar-nav.ts, the segments
+  // parser in lib/home-widgets.ts), the sidebar slot keys the toolbox's sub-items, the account menu mounts at idle, and
+  // /explore's validateSearch reads `section`. /tools/crop adds one route record and /tools/image (gone in #2278)
+  // removes one. The editor, the crop tool and the previews stay lazy page chunks.
+  entryRaw: 868_400,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -733,7 +748,11 @@ const BUDGETS = {
   // named in the PR body) for the same entry bytes; CI measured 1058.7 KB against 1058.1 KB.
   // RMH Research, one room (2026-12-18): critical path RAISED 1,084,700 -> 1,085,700 B raw (+1,000, OPT-01, named in
   // the PR body) for the same entry bytes; CI measured 1059.7 KB against 1059.3 KB.
-  criticalPathRaw: 1_085_700, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // Toolbox file tools and pinning (2026-12-18): critical path RAISED 1,085,700 -> 1,088,200 B raw (+2,500, OPT-01,
+  // named in the PR body) for the same entry bytes; CI measured 1062.1 KB against 1060.3 KB.
+  // Sidebar groups, Explore section views and the cropper (2026-12-18): critical path RAISED 1,088,200 -> 1,090,400 B
+  // raw (+2,200, OPT-01, named in the PR body) for the same entry bytes; CI measured 1064.0 KB against 1062.7 KB.
+  criticalPathRaw: 1_090_400, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -834,7 +853,12 @@ const BUDGETS = {
   // named in the PR body) for the same bytes as entryRaw's note; CI measured 272.3 KB.
   // RMH Research, one room (2026-12-18): critical path brotli RAISED 279,000 -> 279,300 B (+300, OPT-01, named in the
   // PR body) for the same entry bytes as entryRaw's note; CI measured 272.5 KB against 272.5 KB, over by under 100 B.
-  criticalPathBrotli: 279_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // Toolbox file tools and pinning (2026-12-18): critical path brotli RAISED 279,300 -> 279,900 B (+600, OPT-01, named
+  // in the PR body) for the same entry bytes as entryRaw's note; CI measured 273.0 KB against 272.8 KB.
+  // Sidebar groups, Explore section views and the cropper (2026-12-18): critical path brotli RAISED 279,900 -> 280,600 B
+  // (+700, OPT-01, named in the PR body) for the same entry bytes as entryRaw's note; CI measured 273.6 KB against
+  // 273.3 KB.
+  criticalPathBrotli: 280_600, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

@@ -23,6 +23,10 @@ import { menuSphereGrams, sphereGramRange } from '@/lib/rebar-rutabaga/chrome-fa
 import { MAX_DIAMETER_MM, MIN_DIAMETER_MM } from '@/lib/rebar-rutabaga/menu';
 import { motionStill } from '@/lib/appearance/prefs';
 import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
+import { useBoilWorker } from './motion/useBoil';
+import { BoilPatch } from './motion/BoilPatch';
+import { STRIP_MARGIN, STRIP_W, stripBack, stripFront } from './motion/strip-geometry';
+import { useStripWorker } from './motion/useStripWorker';
 import { CHROME_PICS } from './chrome-pics';
 import type { ChromePic } from './chrome-pics';
 import { collage } from './collage';
@@ -524,9 +528,6 @@ export const PearlWipe = SplashWipe;
 
 /* ── nav and the scrapbook menu ────────────────────────────────────────── */
 
-const STRIP_W = 1200;
-const stripFront = (t: number) => tornRectPath({ seed: 401, w: STRIP_W, h: 96, tear: 11, perSide: 56, t });
-const stripBack = (t: number) => tornRectPath({ seed: 402, w: STRIP_W, h: 112, tear: 16, perSide: 44, t });
 
 /** The scrap colours of the menu spread, in page order; the cobalt scrap takes white ink. */
 const SCRAP_FIELD = ['acid', 'hot', 'cyan', 'lilac', 'tang', 'lemon', 'candy', 'cobalt', 'acid'] as const;
@@ -635,12 +636,28 @@ export function Nav() {
   const tier = useMotionTier();
   const noRef = useRef<SVGSVGElement>(null);
   const lastDraw = useRef(0);
+  const liveBox = useRef<HTMLDivElement>(null);
+  const liveFrame = useRef<HTMLDivElement>(null);
+  const backCanvas = useRef<HTMLCanvasElement>(null);
+  const frontCanvas = useRef<HTMLCanvasElement>(null);
+  // the three control patches morph in a boil worker on the full tier (motion/BoilPatch.tsx)
+  const patches = useBoilWorker(tier);
 
   useEffect(() => setOpen(false), [pathname]);
 
-  // The strip boils: its torn edges re-tear slowly, about 24 times a second, only on the full tier.
+  // The strip boils: its torn edges re-tear slowly, about 24 times a second, only on the full tier. Where the browser
+  // can, a worker draws it into two canvases (motion/useStripWorker.ts), so the boil costs the main thread nothing;
+  // elsewhere the page's own loop redraws the SVG.
+  const worker = useStripWorker(tier, {
+    box: liveBox,
+    frame: liveFrame,
+    back: backCanvas,
+    front: frontCanvas,
+    backPath: back,
+    frontPath: front,
+  });
   useLiveLoop(
-    tier === 'full' ? strip : noRef,
+    tier === 'full' && !worker.use ? strip : noRef,
     (s) => {
       if (s - lastDraw.current < 0.75 / 24) return;
       lastDraw.current = s;
@@ -666,7 +683,7 @@ export function Nav() {
       <header className="rrx-nav">
         <svg
           ref={strip}
-          className="rrx-strip"
+          className={worker.live ? 'rrx-strip rrx-strip-hid' : 'rrx-strip'}
           viewBox={`0 -24 ${STRIP_W} 104`}
           preserveAspectRatio="none"
           aria-hidden="true"
@@ -679,13 +696,29 @@ export function Nav() {
             <path ref={front} className="rrx-strip-front" d={stripFront(0)} />
           </g>
         </svg>
+        {worker.use && (
+          <div
+            ref={liveBox}
+            className={worker.live ? 'rrx-strip rrx-strip-live' : 'rrx-strip rrx-strip-live rrx-strip-hid'}
+            aria-hidden="true"
+          >
+            <div ref={liveFrame} className="rrx-strip-frame">
+              <canvas
+                ref={backCanvas}
+                className="rrx-strip-back"
+                style={{ top: -2 - STRIP_MARGIN, left: -STRIP_MARGIN, transformOrigin: `${STRIP_MARGIN}px ${STRIP_MARGIN}px` }}
+              />
+              <canvas ref={frontCanvas} className="rrx-strip-front" style={{ top: -6 - STRIP_MARGIN, left: -STRIP_MARGIN }} />
+            </div>
+          </div>
+        )}
         <Cutout name="green-beetle" className="rrx-nav-beetle" sizes="56px" eager />
         <Link
           className="rrx-brand"
           to="/rebar-rutabaga"
           aria-label={t('site.nav.home', { defaultValue: 'Rebar & Rutabaga, the front page' })}
         >
-          <span className="rrx-patch rrx-patch-1" aria-hidden="true" />
+          <BoilPatch boil={patches} className="rrx-patch rrx-patch-1" boxClassName="rrx-pbox rrx-patch-1" />
           <Mark />
           <Wordmark />
         </Link>
@@ -696,7 +729,7 @@ export function Nav() {
         </div>
         <div className="rrx-nav-end">
           <Link className="rrx-reserve" to="/rebar-rutabaga/reservations">
-            <span className="rrx-patch rrx-patch-2" aria-hidden="true" />
+            <BoilPatch boil={patches} className="rrx-patch rrx-patch-2" boxClassName="rrx-pbox rrx-patch-2" />
             <span className="rrx-label">{t('site.nav.reserveShort', { defaultValue: 'Reserve' })}</span>
           </Link>
           <button
@@ -707,7 +740,7 @@ export function Nav() {
             aria-controls="rrx-menu"
             onClick={() => setOpen((o) => !o)}
           >
-            <span className="rrx-patch rrx-patch-3" aria-hidden="true" />
+            <BoilPatch boil={patches} className="rrx-patch rrx-patch-3" boxClassName="rrx-pbox rrx-patch-3" />
             <span className="rrx-label">
               {open ? t('site.nav.close', { defaultValue: 'Close' }) : t('site.nav.open', { defaultValue: 'Menu' })}
             </span>

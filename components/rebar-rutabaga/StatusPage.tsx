@@ -10,8 +10,9 @@
  * its tilt), the house's Bagel filled with the 1782 fireworks (the list's head); every line a reader parses is Alegreya,
  * or the house's mono on the index card. Palette: the loudest on the site, scoped to `.rps` in pages/rr-status.css.
  *
- * Server HTML is the still composition: the pearl rests on the left flipper. Scripts add the bouncing (one
- * `useLiveLoop`, idle when unseen or under Still; the pearl's outline boils only on the full tier).
+ * Server HTML is the still composition: the pearl rests on the left flipper. Scripts add the bouncing, played ahead a
+ * segment at a time and shown by compositor animations (motion/pinball.ts), so the main thread does nothing while it
+ * plays; the pearl's outline boils only on the full tier, drawn by the boil worker where the browser can.
  *
  * "Try again" reloads the route before resetting the boundary: a loader error stays on the match, so a bare reset
  * would only re-throw it.
@@ -37,7 +38,22 @@ import {
 import { Mark, useRebarPages } from './Chrome';
 import { CHROME_PICS, type ChromePic } from './chrome-pics';
 import { STATUS_PICS, type StatusPic } from './status-pics';
-import { useLiveLoop } from './motion/useLiveLoop';
+import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
+import { BoilContext, useBoil, useBoilItem, useBoilWorker } from './motion/useBoil';
+import { BoilPatch } from './motion/BoilPatch';
+import { boilMargin, type BoilSpec } from './motion/boil-geometry';
+import {
+  FLIP_DEG,
+  PEARL_R,
+  PIN_H,
+  PIN_REST,
+  PIN_W,
+  SCORE_DIGITS,
+  pearlTranslate,
+  pinStart,
+  pinballKeyframes,
+  playPinball,
+} from './motion/pinball';
 import spiceLatin from '@/app/fonts/vendor/@fontsource/bungee-spice/files/bungee-spice-latin-400-normal.woff2?url';
 import mazeLatin from '@/app/fonts/vendor/@fontsource/rubik-maze/files/rubik-maze-latin-400-normal.woff2?url';
 import puddlesLatin from '@/app/fonts/vendor/@fontsource/rubik-puddles/files/rubik-puddles-latin-400-normal.woff2?url';
@@ -47,9 +63,8 @@ const CHROME_PIC = '/rebar-rutabaga/collage/chrome';
 
 /* ── the playfield, in a 1000 x 640 box ────────────────────────────────── */
 
-const W = 1000;
-const H = 640;
-const PEARL_R = 17;
+const W = PIN_W;
+const H = PIN_H;
 
 interface Bumper {
   x: number;
@@ -80,8 +95,7 @@ const BUMPER_RINGS = BUMPERS.map((b) =>
 const FLIP_L = blobPath({ seed: 2201, cx: 0, cy: 0, r: 26, aspect: 3.1, roughness: 0.09, spikes: 0.03, points: 100 });
 const FLIP_R = blobPath({ seed: 2202, cx: 0, cy: 0, r: 26, aspect: 3.1, roughness: 0.09, spikes: 0.03, points: 100 });
 const FLIP = { l: { x: 330, y: 570 }, r: { x: 670, y: 570 } } as const;
-const FLIP_DOWN = { l: 'rotate(24)', r: 'rotate(-24)' } as const;
-const FLIP_UP = { l: 'rotate(-22)', r: 'rotate(22)' } as const;
+const FLIP_DOWN = { l: `rotate(${FLIP_DEG.l.down})`, r: `rotate(${FLIP_DEG.r.down})` } as const;
 
 /** The guide rails and the starburst of lanes, every one a wobbling stroke. */
 const RAILS = [
@@ -112,9 +126,6 @@ const BACKBOARD = blobPath({
   spikes: 0.025,
   points: 180,
 });
-
-/** Where the pearl rests in the still composition: in the crook of the left flipper. */
-const REST = { x: 380, y: 545 } as const;
 
 const pearlPath = (t: number) =>
   blobPath({ seed: 2601, cx: 0, cy: 0, r: PEARL_R, roughness: 0.3, spikes: 0.09, points: 96, t });
@@ -246,116 +257,120 @@ const TAPE = [tapeCss({ seed: 2708 }), tapeCss({ seed: 2709 }), tapeCss({ seed: 
 
 /* ── the machine ──────────────────────────────────────────────────────── */
 
+/** The pearl's boiling outline for the boil worker, in its 100-unit box (twice the pearl's 50-unit box). */
+const PEARL_SHAPE = { seed: 2601, r: PEARL_R * 2, rough: 0.3, spikes: 0.09, speed: 1.4, points: 96 };
+const PEARL_SHINE_BOX = blobPath({ seed: 2602, cx: 40, cy: 38, r: 10, roughness: 0.2, spikes: 0.04, points: 96 });
+
+function pearlSpec(svg: SVGSVGElement): BoilSpec | null {
+  const body = svg.querySelector('path:not(.rps-pearl-shine)');
+  const shine = svg.querySelector('.rps-pearl-shine');
+  if (!body || !shine) return null;
+  const bs = getComputedStyle(body);
+  const stroke = (parseFloat(bs.strokeWidth) || 0) * 2;
+  return {
+    shape: PEARL_SHAPE,
+    margin: boilMargin(PEARL_SHAPE, stroke),
+    fill: bs.fill,
+    fps: 30,
+    stroke: { color: bs.stroke, px: stroke, user: true },
+    extras: [{ d: PEARL_SHINE_BOX, fill: getComputedStyle(shine).fill, alpha: 1 }],
+  };
+}
+
+const BUMPER_GEO = BUMPERS.map(({ x, y, r }) => ({ x, y, r }));
+const DIGIT_GLYPHS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+/** Seconds of play worked out at a time. */
+const SEGMENT = 30;
+
 function Machine() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const root = useRef<HTMLDivElement>(null);
-  const pearl = useRef<SVGGElement>(null);
+  const idle = useRef<HTMLDivElement>(null);
+  const pearl = useRef<HTMLSpanElement>(null);
+  const pearlSvg = useRef<SVGSVGElement>(null);
   const pearlBody = useRef<SVGPathElement>(null);
-  const score = useRef<HTMLSpanElement>(null);
   const flipL = useRef<SVGGElement>(null);
   const flipR = useRef<SVGGElement>(null);
   const bumpers = useRef<(SVGGElement | null)[]>([]);
-  const state = useRef({
-    x: REST.x as number,
-    y: REST.y as number,
-    vx: 0,
-    vy: 0,
-    points: 0,
-    launched: false,
-    flipAt: -1,
-    morphAt: 0,
-    r: rng(77),
-  });
-
-  const place = (x: number, y: number) =>
-    pearl.current?.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-
-  const tier = useLiveLoop(
-    root,
-    (s, dt) => {
-      const st = state.current;
-      const rand = st.r;
-      if (!st.launched) {
-        st.launched = true;
-        st.vx = 260;
-        st.vy = -980;
-      }
-      // Integrate in small steps so a fast pearl cannot pass through a bumper.
-      const steps = Math.max(1, Math.ceil(dt / (1 / 240)));
-      const h = dt / steps;
-      for (let k = 0; k < steps; k++) {
-        st.vy += 900 * h;
-        st.x += st.vx * h;
-        st.y += st.vy * h;
-        if (st.x < 60 + PEARL_R) {
-          st.x = 60 + PEARL_R;
-          st.vx = Math.abs(st.vx) * 0.9;
-        } else if (st.x > W - 60 - PEARL_R) {
-          st.x = W - 60 - PEARL_R;
-          st.vx = -Math.abs(st.vx) * 0.9;
-        }
-        if (st.y < 40 + PEARL_R) {
-          st.y = 40 + PEARL_R;
-          st.vy = Math.abs(st.vy) * 0.85;
-        }
-        BUMPERS.forEach((b, i) => {
-          const dx = st.x - b.x;
-          const dy = st.y - b.y;
-          const d = Math.hypot(dx, dy);
-          const min = b.r * 0.92 + PEARL_R;
-          if (d < min && d > 0) {
-            const nx = dx / d;
-            const ny = dy / d;
-            const dot = st.vx * nx + st.vy * ny;
-            if (dot < 0) {
-              st.vx -= 2 * dot * nx;
-              st.vy -= 2 * dot * ny;
-              const sp = Math.hypot(st.vx, st.vy);
-              const want = Math.max(sp, 620 + rand() * 260);
-              st.vx = (st.vx / sp) * want;
-              st.vy = (st.vy / sp) * want;
-            }
-            st.x = b.x + nx * min;
-            st.y = b.y + ny * min;
-            st.points += 100 + i * 25;
-            const el = bumpers.current[i];
-            if (el) {
-              el.dataset.hit = 'true';
-              window.setTimeout(() => el.removeAttribute('data-hit'), 140);
-            }
-          }
-        });
-        // The flippers catch anything that falls to the bottom and send it back up.
-        if (st.y > 560 && st.vy > 0) {
-          st.vy = -(820 + rand() * 360);
-          st.vx = (rand() * 2 - 1) * 380 + (st.x < W / 2 ? 120 : -120);
-          st.flipAt = s;
-          st.points += 10;
-          if (st.x < W / 2) flipL.current?.setAttribute('transform', FLIP_UP.l);
-          else flipR.current?.setAttribute('transform', FLIP_UP.r);
-        }
-      }
-      if (st.flipAt >= 0 && s - st.flipAt > 0.16) {
-        flipL.current?.setAttribute('transform', FLIP_DOWN.l);
-        flipR.current?.setAttribute('transform', FLIP_DOWN.r);
-        st.flipAt = -1;
-      }
-      place(st.x, st.y);
-      if (tier === 'full' && s - st.morphAt > 1 / 30) {
-        st.morphAt = s;
-        pearlBody.current?.setAttribute('d', pearlPath(s * 1.4));
-      }
-      if (score.current) score.current.textContent = String(st.points).padStart(6, '0');
+  const digits = useRef<(HTMLSpanElement | null)[]>([]);
+  const tier = useMotionTier();
+  // The pearl's outline boils (full tier): drawn by the page's boil worker where the browser can, else on the main thread.
+  const boil = useBoil();
+  const boilBox = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useBoilItem(boil, boilBox, canvas, pearlSvg, pearlSpec);
+  useLiveLoop(
+    tier === 'full' && !boil ? root : idle,
+    (s) => {
+      pearlBody.current?.setAttribute('d', pearlPath(s * 1.4));
     },
-    {
-      onStill: () => {
-        const st = state.current;
-        Object.assign(st, { x: REST.x, y: REST.y, vx: 0, vy: 0, launched: false });
-        place(REST.x, REST.y);
-        pearlBody.current?.setAttribute('d', PEARL_STILL);
-      },
-    },
+    { fps: 30, onStill: () => pearlBody.current?.setAttribute('d', PEARL_STILL) },
   );
+
+  // The play itself (motion/pinball.ts): a segment of play worked out ahead, shown by compositor animations, and the
+  // next one started as it ends. It pauses while the machine is out of sight: an animation off screen has nothing to
+  // show, so Chrome runs it on the main thread, and these are SVG shapes, whose every restyle is a layout (measured:
+  // 14 main frames a second with the machine scrolled away). Under Still the machine stands with the pearl at rest.
+  useEffect(() => {
+    const host = root.current;
+    const p = pearl.current;
+    const fl = flipL.current;
+    const fr = flipR.current;
+    if (tier === 'still' || !host || !p || !fl || !fr || typeof p.animate !== 'function') return;
+    const st = pinStart();
+    const work = () => pinballKeyframes(playPinball(st, BUMPER_GEO, SEGMENT));
+    let ready: ReturnType<typeof work> | null = null;
+    let cur: Animation[] = [];
+    let seen = true;
+    let done = false;
+    let prep = 0;
+    const start = () => {
+      const kf = ready ?? work();
+      ready = null;
+      const opts: KeyframeAnimationOptions = { duration: SEGMENT * 1000, fill: 'forwards' };
+      const anims = [p.animate(kf.pearl, opts), fl.animate(kf.flipL, opts), fr.animate(kf.flipR, opts)];
+      kf.bumpers.forEach((k, i) => {
+        const el = bumpers.current[i];
+        if (el) anims.push(el.animate(k, opts));
+      });
+      kf.digits.forEach((k, j) => {
+        const el = digits.current[j];
+        if (el) anims.push(el.animate(k, opts));
+      });
+      for (const a of cur) a.cancel();
+      cur = anims;
+      if (!seen) for (const a of anims) a.pause();
+      // the next segment is worked out well before it is needed, so the change-over does no more than start it
+      prep = window.setTimeout(() => {
+        ready ??= work();
+      }, 2000);
+      anims[0]!.finished.then(
+        () => {
+          if (!done && cur === anims) start();
+        },
+        // cancelled: the next segment or the page took over
+        () => undefined,
+      );
+    };
+    const io = new IntersectionObserver(
+      (entries) => {
+        seen = entries.some((e) => e.isIntersecting);
+        for (const a of cur) {
+          if (seen) a.play();
+          else a.pause();
+        }
+      },
+      { rootMargin: '120px' },
+    );
+    io.observe(host);
+    start();
+    return () => {
+      done = true;
+      io.disconnect();
+      window.clearTimeout(prep);
+      for (const a of cur) a.cancel();
+    };
+  }, [tier]);
 
   return (
     <div ref={root} className="rps-machine" aria-hidden="true">
@@ -438,20 +453,38 @@ function Machine() {
       {MACHINE.map((p, i) => (
         <Cut key={p} name={p} eager={i < 4} sizes="(max-width: 640px) 30vw, 200px" />
       ))}
-      <svg
-        className="rps-field rps-top"
-        viewBox={`0 0 ${W} ${H}`}
-        preserveAspectRatio="xMidYMid meet"
-        focusable="false"
-      >
-        <g ref={pearl} className="rps-pearl" transform={`translate(${REST.x} ${REST.y})`}>
-          <path ref={pearlBody} d={PEARL_STILL} />
-          <path className="rps-pearl-shine" d={PEARL_SHINE} />
-        </g>
-      </svg>
+      <div className="rps-field rps-top">
+        <span ref={pearl} className="rps-pearl" style={{ transform: pearlTranslate(PIN_REST.x, PIN_REST.y) }}>
+          <svg ref={pearlSvg} className="rps-pearl-svg" viewBox="-25 -25 50 50" focusable="false">
+            <path ref={pearlBody} d={PEARL_STILL} />
+            <path className="rps-pearl-shine" d={PEARL_SHINE} />
+          </svg>
+          {boil && (
+            <span ref={boilBox} className="rr-boil rr-boil-fill">
+              <canvas ref={canvas} />
+            </span>
+          )}
+        </span>
+      </div>
       <p className="rps-score">
         <span className="rps-score-k">{t('status.max.score', { defaultValue: 'Score' })}</span>{' '}
-        <span ref={score}>000000</span>
+        {/* six strips of digits, each moved to its digit by the play's animations */}
+        <span className="rps-digits" dir="ltr">
+          {Array.from({ length: SCORE_DIGITS }, (_, j) => (
+            <span key={j} className="rps-digit">
+              <span
+                ref={(el) => {
+                  digits.current[j] = el;
+                }}
+                className="rps-digit-run"
+              >
+                {DIGIT_GLYPHS.map((c) => (
+                  <span key={c}>{c}</span>
+                ))}
+              </span>
+            </span>
+          ))}
+        </span>
       </p>
     </div>
   );
@@ -465,6 +498,11 @@ function usePreloadFaces() {
   for (const href of [spiceLatin, mazeLatin, puddlesLatin]) {
     preload(href, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   }
+}
+
+/** A button's lump: morphs in the page's boil worker where it can (motion/BoilPatch.tsx). */
+function BtnField() {
+  return <BoilPatch boil={useBoil()} className="rps-btn-field" boxClassName="rps-btn-box" />;
 }
 
 function Shared({
@@ -524,8 +562,11 @@ function Shared({
   };
 
   const [note1, note2, note3] = notes;
+  // one boil worker for the page (full tier): the pinball's pearl and the buttons' lumps
+  const boil = useBoilWorker(useMotionTier());
 
   return (
+    <BoilContext.Provider value={boil}>
     <section className="rrx-status rps">
       <div className="rps-stage">
         <div className="rps-backs" aria-hidden="true">
@@ -670,6 +711,7 @@ function Shared({
         </div>
       </section>
     </section>
+    </BoilContext.Provider>
   );
 }
 
@@ -700,11 +742,11 @@ export function RebarErrorPage({ error, reset }: { error: unknown; reset?: () =>
       actions={
         <>
           <button type="button" className="rrx-btn" onClick={retry}>
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.retry', { defaultValue: 'Try again' })}</span>
           </button>
           <Link to="/rebar-rutabaga" className="rrx-btn rrx-btn-line">
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.home', { defaultValue: 'Front of the house' })}</span>
           </Link>
         </>
@@ -725,11 +767,11 @@ export function RebarNotFoundPage() {
       actions={
         <>
           <Link to="/rebar-rutabaga/menu" className="rrx-btn">
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.menu', { defaultValue: 'Read the menu' })}</span>
           </Link>
           <Link to="/rebar-rutabaga" className="rrx-btn rrx-btn-line">
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.home', { defaultValue: 'Front of the house' })}</span>
           </Link>
         </>

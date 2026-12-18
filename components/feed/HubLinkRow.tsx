@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import type { LucideIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 /**
  * One destination on a hub page (/services, /ventures): icon, name, one line,
@@ -17,6 +18,7 @@ export function HubLinkRow({
   icon: Icon,
   title,
   description,
+  className: extra,
 }: {
   href: string;
   /** A destination served outside the router (a standalone HTML landing page). */
@@ -26,9 +28,10 @@ export function HubLinkRow({
   title: string;
   /** Already translated. */
   description: string;
+  /** Extra classes for the row (the Toolbox keeps room at its end for a pin button that shares its hover). */
+  className?: string;
 }) {
-  const className =
-'row-hover hub-link-row group flex min-w-0 flex-1 items-start gap-4 py-2';
+  const className = cn('row-hover hub-link-row group flex min-w-0 flex-1 items-start gap-4 py-2', extra);
   const body = (
     <>
       <span className="flex size-11 shrink-0 items-center justify-center rounded-site-sm text-site-accent">

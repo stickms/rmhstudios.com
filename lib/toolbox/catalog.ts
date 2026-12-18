@@ -10,9 +10,10 @@
  * to the server, which is the reason none of them has an API route.
  */
 
-export type ToolCategory = 'text' | 'developer' | 'numbers' | 'time' | 'everyday';
+export type ToolCategory = 'files' | 'text' | 'developer' | 'numbers' | 'time' | 'everyday';
 
-export const TOOL_CATEGORIES: readonly ToolCategory[] = ['text', 'developer', 'numbers', 'time', 'everyday'];
+/** In hub order. Files leads (owner, 2026-12-18: the file converter goes "in the first section at the top"). */
+export const TOOL_CATEGORIES: readonly ToolCategory[] = ['files', 'text', 'developer', 'numbers', 'time', 'everyday'];
 
 export interface ToolEntry {
   /** The path segment under `/tools/`. Stable: it is a public URL. */
@@ -23,6 +24,39 @@ export interface ToolEntry {
 }
 
 export const TOOLS: readonly ToolEntry[] = [
+  {
+    slug: 'convert',
+    category: 'files',
+    keywords: [
+      'file converter', 'mp4', 'mov', 'webm', 'mkv', 'gif', 'mp3', 'wav', 'flac', 'ogg', 'm4a', 'extract audio',
+      'frames', 'png', 'jpg', 'webp', 'avif', 'ico', 'json', 'yaml', 'csv', 'ffmpeg', 'video', 'audio',
+    ],
+  },
+  {
+    slug: 'compress',
+    category: 'files',
+    keywords: [
+      'compressor',
+      'shrink',
+      'smaller',
+      'file size',
+      'under 8mb',
+      'discord',
+      'zip',
+      'gzip',
+      'deflate',
+      'archive',
+      'image',
+      'photo',
+      'resize',
+      'jpeg',
+      'webp',
+      'png',
+      'exif',
+    ],
+  },
+  { slug: 'clip', category: 'files', keywords: ['clipper', 'trim', 'cut', 'video', 'gif', 'audio', 'clip', 'shorten'] },
+  { slug: 'crop', category: 'files', keywords: ['cropper', 'crop', 'cut out', 'aspect ratio', 'square', 'picture', 'photo', 'gif', 'video', 'frame'] },
   { slug: 'text-stats', category: 'text', keywords: ['word count', 'characters', 'reading time'] },
   { slug: 'case', category: 'text', keywords: ['camel', 'snake', 'kebab', 'title case'] },
   { slug: 'diff', category: 'text', keywords: ['compare', 'changes', 'difference'] },
@@ -80,7 +114,6 @@ export const TOOLS: readonly ToolEntry[] = [
   { slug: 'age', category: 'time', keywords: ['birthday', 'how old', 'days until birthday', 'born', 'years'] },
   { slug: 'timecard', category: 'time', keywords: ['hours worked', 'timesheet', 'overtime', 'pay', 'shift', 'break'] },
   { slug: 'qr', category: 'everyday', keywords: ['qr code', 'wifi', 'vcard', 'barcode', 'scan'] },
-  { slug: 'image', category: 'everyday', keywords: ['compress', 'resize', 'jpeg', 'webp', 'png', 'photo', 'exif', 'shrink'] },
   { slug: 'colorblind', category: 'developer', keywords: ['color blind', 'protanopia', 'deuteranopia', 'accessibility', 'simulator'] },
   { slug: 'datauri', category: 'developer', keywords: ['base64', 'data uri', 'svg', 'optimize', 'image', 'inline'] },
   { slug: 'codeformat', category: 'developer', keywords: ['prettier', 'minify', 'beautify', 'javascript', 'css', 'html', 'typescript', 'format'] },

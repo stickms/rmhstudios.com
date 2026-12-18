@@ -1598,6 +1598,10 @@ html:not([data-jelly-motion='still']) .rph-ticker > span {
 }
 /* both ends written: with the start left implicit Chrome cannot run a clip-path morph on the compositor and restyled
    the page every frame (measured: one bay's morph alone, 60 main frames a second; with `from` written, none) */
+/* drawn by the page's boil worker once it has the field (HousePage Blob): the CSS morph stands down */
+.rph-blob[data-boil='off']::before {
+  display: none;
+}
 @keyframes rph-morph {
   from {
     clip-path: var(--la);

@@ -798,13 +798,18 @@ takeover (step 4). The 250 ms cross-fade covers small misses.
 - `idle/overlay.ts`: the real `IdleEngine`: capture, worker client, sim-runner, renderer, the canvas element (appended
   to `document.body`, `position: fixed` at the square's rect, `z-index: var(--z-idle-takeover)` (10000, above tooltips,
   below the bedtime dim), opacity transition).
-- `idle/mosh-plan.ts` and `idle/mosh-gl.ts`: 8.4, the encoder (pure, unit-tested) and the decoder (WebGL2).
+- `idle/mosh-plan.ts` and `idle/mosh-gl.ts`: 8.4, the encoder (pure, unit-tested) and the decoder (WebGL2);
+  `idle/mosh-core.ts` steps the two to a scroll position, in `idle/mosh.worker.ts` (messages in `idle/mosh-protocol.ts`)
+  or, where a worker cannot draw, on the page (`overlay.ts`).
 
 ### 8.4 Datamosh (owner, 2026-12-18)
 
 The owner asked for the takeover to be "more of a data mosh, where only scrolling that changes pixel colors resets the
 color there". A scroll of the document no longer returns the page: the overlay becomes a stale frame that the page's own
-changes are encoded against, as a video with its keyframes removed plays its motion on the wrong picture.
+changes are encoded against, as a video with its keyframes removed plays its motion on the wrong picture. The owner's
+second pass the same day asked for a stronger mosh, "more smear before blocks reset", and reported it "very laggy when
+scrolling especially on high framerate screens": the thresholds below were raised, blocks beyond the capture are dragged
+instead of reset, the skip threshold scales with the step, and the mosh draws in its own worker (FR-M5).
 
 - FR-M1. Starts on the first `scroll` event whose target is the document while the state is `morph` or `settled`. The
   sim stops where it is, the renderer draws that frame once, and it is copied into the mosh's own canvas, which takes
@@ -816,14 +821,19 @@ changes are encoded against, as a video with its keyframes removed plays its mot
 - FR-M2. The encoder (`mosh-plan.ts`) keeps the capture as luma, one sample per `IDLE_MOSH_SAMPLE_CSS` (2) CSS pixels,
   and splits the square into macroblocks of `IDLE_MOSH_BLOCK_CSS` (16). Each animation frame in which the document's
   scroll changed, it compares, per block, the page that was under the block with the page that is under it now (the
-  capture read at the old and the new scroll offset). Mean absolute luma change under `IDLE_MOSH_SKIP_LUMA` (1.5):
-  **skip**, the block keeps what it shows. Otherwise the change is added to the block's damage; while the damage is
-  under `IDLE_MOSH_RESET_LUMA` (96) times a fixed per-block factor of 0.6 to 1.4 (a hash of its index, so the reveal is
-  ragged), **carry**: the block's pixels come from where the scroll moved them, with the page's change at that pixel
-  added (`IDLE_MOSH_RESIDUAL_GAIN`, 1). Past it, or where either offset reads outside the capture, **reset**: the block
-  clears and the live page shows. A block wholly inside a layer the window holds in place (a fixed layer, or a sticky
-  one stuck to the window's edge, drawn over the page: `PageCapture.still`) is skipped while scrolling.
-- FR-M3. Once the scroll has been still for `IDLE_MOSH_RECAPTURE_MS` (400 ms), and the view has moved at least
+  capture read at the old and the new scroll offset). Mean absolute luma change under `IDLE_MOSH_SKIP_LUMA` (1.5),
+  scaled down in proportion for a step shorter than `IDLE_MOSH_SKIP_FULL_CSS` (8 CSS px, so a 120 Hz screen's half steps
+  are not all skipped): **skip**, the block keeps what it shows. Otherwise the change is added to the block's damage;
+  while the damage is under `IDLE_MOSH_RESET_LUMA` (240) times a fixed per-block factor of 0.5 to 1.5 (a hash of its
+  index, so the reveal is ragged), **carry**: the block's pixels come from where the scroll moved them, with the page's
+  change at that pixel added (`IDLE_MOSH_RESIDUAL_GAIN`, 1). Where either offset reads outside the capture, **drag**:
+  the pixels are carried with no change added, and the damage grows by `IDLE_MOSH_DRAG_LUMA_PER_CSS` (0.5) per CSS pixel
+  of the step, so a block is dragged about 480 CSS px past what the encoder has seen. A carried pixel that would come
+  from beyond the frame repeats the frame's edge, so the edge streaks. Past the threshold, **reset**: the block clears
+  and the live page shows. A block wholly inside a layer the window holds in place (a fixed layer, or a sticky one stuck
+  to the window's edge, drawn over the page: `PageCapture.still`) is skipped while scrolling.
+- FR-M3. Once the scroll has been still for `IDLE_MOSH_RECAPTURE_MS` (1 000 ms) and the browser is then idle
+  (`requestIdleCallback`, with the same timeout; at once where there is none), and the view has moved at least
   `IDLE_MOSH_RECAPTURE_SHIFT` (1/8) of the square's side since the capture held (a capture costs main-thread time and,
   on a phone, battery; under that the held one still covers most of the view), the page is captured again with the
   overlay left out (capture.ts skips `[data-mjify-overlay]` and keeps it out of the hit tests). One more step compares
@@ -834,23 +844,41 @@ changes are encoded against, as a video with its keyframes removed plays its mot
   no block is left showing the takeover it is released at once and the controller re-arms. Resize, hidden, route change
   and `pagehide` tear it down as before (FR-I6). The scroll offsets the mosh reads are held to the document's range, so
   Safari's rubber band past either end, which springs back, does not wear blocks away.
-- FR-M5. Cost. Nothing runs while the document is not scrolling (`raf-loop-allowlist.test.ts`). A scroll frame costs the
-  block pass on the CPU (for an 800 px square, 2 500 blocks of 64 samples: 0.37 ms in Node; 0.02 to 0.42 ms in Chromium,
-  WebKit and Firefox for a 390 px square at 3x and an 800 px square at 2x) and two full-frame passes on the GPU at the
-  capture's backing size capped at `IDLE_MOSH_MAX_BACKING` (1280): one to write the next frame, one to draw it. A step
-  allocates nothing and reads nothing back from the GPU. Memory, allocated only when the first scroll begins the mosh:
-  two frames and two captures (the captures are scaled down to the frame before upload), 4 x 6.5 MB at the cap, and the
-  block arrays (under 20 kB). The renderer is made while the takeover prepares, so its shaders compile off the scroll
-  path; at the first scroll the morph is drawn once at the frame's size and copied, and the cells, their renderer and
-  the capture canvas are released then. Released canvases are set to zero size, since Safari keeps a canvas's backing
-  store until it is collected and iOS caps the total. The context asks for the low-power GPU. A recapture costs what the
-  first capture did (8.2), at most once per scroll pause.
+- FR-M5. Cost. Nothing runs while the document is not scrolling (`raf-loop-allowlist.test.ts`). The mosh draws in its
+  own worker, on an OffscreenCanvas handed over while the takeover prepares (its shaders compile there, alongside the
+  solve): a scroll event costs the page reading the scroll offsets (the document's range is measured once, and again
+  only when an offset falls outside it, so no layout is read) and one message. The worker steps once per frame of its
+  own clock (`requestAnimationFrame` in a worker, which follows the display; a zero timer where there is none), to the
+  last scroll it was sent, so the steps neither queue behind the page's own work nor pile up on a 120 Hz screen. The
+  first step's frame and the capture are handed over as bitmaps (`createImageBitmap`, taken in the scroll's task; the
+  worker scales them), and a recapture likewise; the morph's canvas stays under the mosh's for two frames, until the
+  worker's first frame has reached the screen. Where a canvas cannot be handed to a worker, or the worker reports no
+  WebGL2 or has not compiled within 5 s, the same core runs on the page's frames. A step costs the block pass on the CPU
+  (for an 800 px square, 2 500 blocks of 64 samples: 0.37 ms in Node; 0.1 to 0.5 ms in Chromium and Firefox for a 390 px
+  square at 3x and an 800 px square at 2x) and two full-frame passes on the GPU at the capture's backing size, at most
+  `IDLE_MOSH_DENSITY` (1.5) pixels per CSS pixel and at most `IDLE_MOSH_MAX_BACKING` (1024): one to write the next
+  frame, one to draw it. That area is the mosh's GPU cost, and every pixel of it is paid on every frame of a 120 Hz
+  scroll; the 16-pixel blocks lose nothing visible at that density, and it is 41% of the capture's area for an 800 px
+  square at 2x and 25% for a 390 px square at 3x (before the second pass the frame was the capture's size up to 1280). A
+  step allocates nothing and reads nothing back from the GPU. (In a browser whose GPU is emulated on the CPU, as in the
+  Playwright runs, the page's own readbacks wait behind those passes, so frame timings there say nothing of a real GPU.)
+  Memory, allocated only when the first scroll begins the mosh: two frames and two captures (the captures are scaled
+  down to the frame before upload), 4 x 4.2 MB at the cap, and the block arrays (under 20 kB). The renderer is made
+  while the takeover prepares, so its shaders compile off the scroll path; at the first scroll the morph is drawn once
+  at the frame's size and copied, and the cells, their renderer and the capture canvas are released then. Released
+  canvases are set to zero size, since Safari keeps a canvas's backing store until it is collected and iOS caps the
+  total. The context asks for the low-power GPU. A recapture costs what the first capture did (8.2), at most once per
+  scroll pause; its scaling, luma and upload are the worker's.
 - FR-M6. Portability. WebGL2 core only (no extension; integer textures, `texelFetch`, `texStorage2D`), as the morph
   already requires. The decoder was run in Chromium 158, WebKit 26.6 and Firefox 155 (Playwright, software GL) on the
-  same synthetic page and frame, with matching output; the differences were the fonts of the synthetic page. Input:
-  wheel and trackpad (Chromium, Safari and Firefox on desktop), touch and pen pans on phones and tablets, and the scroll
-  keys all mosh; a tap returns the page. Right-to-left pages scroll to negative x; only offsets are used, so they work
-  unchanged.
+  same synthetic page and frame, with matching output; the differences were the fonts of the synthetic page. The worker
+  ran in Chromium and Firefox, its first frame matching the page's pixel for pixel; Linux WebKit's build has no WebGL in
+  a worker, reported it, and fell back to the page (Safari has had WebGL on OffscreenCanvas in workers since 17). The
+  worker uses no API the page fallback does not test for: `transferControlToOffscreen`, `OffscreenCanvas`,
+  `createImageBitmap` and module workers. Bitmaps reach the GPU through a 2D canvas, since browsers disagree on whether
+  WebGL's unpack flags apply to an `ImageBitmap`. Input: wheel and trackpad (Chromium, Safari and Firefox on desktop),
+  touch and pen pans on phones and tablets, and the scroll keys all mosh; a tap returns the page. Right-to-left pages
+  scroll to negative x; only offsets are used, so they work unchanged.
 
 ## 9. Nonfunctional requirements
 

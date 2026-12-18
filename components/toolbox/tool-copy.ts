@@ -15,12 +15,16 @@ import {
   Coffee,
   Coins,
   Contrast,
+  Crop,
   Database,
   Dices,
   Diff,
   Eraser,
   Eye,
   FileCode2,
+  FileCog,
+  FileArchive,
+  Scissors,
   FileJson,
   FileText,
   Fingerprint,
@@ -31,7 +35,6 @@ import {
   HeartPulse,
   Home,
   Hourglass,
-  Image,
   KeyRound,
   Keyboard,
   Landmark,
@@ -76,6 +79,42 @@ export interface ToolCopy {
 
 export function toolCopy(t: TFunction, slug: string): ToolCopy {
   switch (slug) {
+    case 'convert':
+      return {
+        name: t('tool-convert-name', { ns: 'toolbox', defaultValue: 'File converter' }),
+        description: t('tool-convert-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Convert video, audio, pictures and data files, pull audio or frames from a video. Nothing is uploaded.',
+        }),
+        icon: FileCog,
+      };
+    case 'compress':
+      return {
+        name: t('tool-compress-name', { ns: 'toolbox', defaultValue: 'File compressor' }),
+        description: t('tool-compress-desc-2', {
+          ns: 'toolbox',
+          defaultValue: 'Make videos, sound, GIFs and photos smaller or resize them, or pack any files into a ZIP. Nothing is uploaded.',
+        }),
+        icon: FileArchive,
+      };
+    case 'clip':
+      return {
+        name: t('tool-clip-name', { ns: 'toolbox', defaultValue: 'Video and GIF clipper' }),
+        description: t('tool-clip-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Cut the part you want from a video, song or GIF and save it in any format. Nothing is uploaded.',
+        }),
+        icon: Scissors,
+      };
+    case 'crop':
+      return {
+        name: t('tool-crop-name', { ns: 'toolbox', defaultValue: 'Image, GIF and video cropper' }),
+        description: t('tool-crop-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Cut a picture, GIF or video down to the part you want, in any shape. Nothing is uploaded.',
+        }),
+        icon: Crop,
+      };
     case 'text-stats':
       return {
         name: t('tool-text-stats-name', { ns: 'toolbox', defaultValue: 'Text statistics' }),
@@ -589,15 +628,6 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
         }),
         icon: QrCode,
       };
-    case 'image':
-      return {
-        name: t('tool-image-name', { ns: 'toolbox', defaultValue: "Image compressor and resizer" }),
-        description: t('tool-image-desc', {
-          ns: 'toolbox',
-          defaultValue: "Resize, compress and convert pictures without uploading them.",
-        }),
-        icon: Image,
-      };
     case 'colorblind':
       return {
         name: t('tool-colorblind-name', { ns: 'toolbox', defaultValue: "Colour-blindness simulator" }),
@@ -659,6 +689,8 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
 
 export function categoryLabel(t: TFunction, category: ToolCategory): string {
   switch (category) {
+    case 'files':
+      return t('category-files', { ns: 'toolbox', defaultValue: 'Files' });
     case 'text':
       return t('category-text', { ns: 'toolbox', defaultValue: 'Text' });
     case 'developer':

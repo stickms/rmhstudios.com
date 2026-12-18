@@ -10,7 +10,8 @@ import { listExplore } from '@/lib/explore.server';
 import { buildExploreIndex } from '@/lib/explore-index.server';
 import { getExploreStats } from '@/lib/explore-stats.server';
 import { getSidebarData } from '@/lib/sidebar-data';
-import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
+import { isExploreSection, isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
+import type { HubId } from '@/lib/explore-index';
 /**
  * The one discovery destination.
  *
@@ -39,11 +40,14 @@ const fetchExplore = createServerFn({ method: 'GET' }).handler(async () => {
 });
 
 export const Route = createFileRoute('/_site/explore')({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { q: string; tab: ExploreTabId; section?: HubId } => ({
     q: (search.q as string) || '',
     // Tabs are declared once in lib/search/types so the page, the API and the
     // result renderer can never disagree about which corpora a tab covers.
     tab: isExploreTab(search.tab) ? search.tab : ('top' as ExploreTabId),
+    // One hub's section on its own (the index's rows, the sidebar's and the map's hubs: ExploreSections `only`).
+    // Optional, so the many links to `/explore` that name only `q` and `tab` stay valid.
+    ...(isExploreSection(search.section) ? { section: search.section } : {}),
   }),
   // The defaults never reach the URL. Without this the canonical form of a
   // bare `/explore` — the nav's own link — was `/explore?q=&tab=top`, so every
@@ -82,7 +86,7 @@ export const Route = createFileRoute('/_site/explore')({
 
 function ExplorePage() {
   const { t } = useTranslation('site');
-  const { q, tab } = Route.useSearch();
+  const { q, tab, section } = Route.useSearch();
   const { discovery, sidebar, index } = Route.useLoaderData();
   const { officialBuilds, userBuilds, blogPosts } = sidebar;
 
@@ -110,6 +114,7 @@ function ExplorePage() {
         index={index}
         initialQuery={q}
         initialTab={tab}
+        section={section}
         discovery={discovery}
         officialBuilds={officialBuilds}
         userBuilds={userBuilds}

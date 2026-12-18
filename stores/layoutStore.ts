@@ -4,6 +4,7 @@ import {
   parseLayoutPref,
   type HomeStackItem,
   type SidebarPref,
+  type SidebarSegment,
   type WidgetKind,
   LAYOUT_SIDEBAR_KEY,
   LAYOUT_HOMESTACK_KEY,
@@ -45,7 +46,9 @@ interface LayoutStore {
   toggleHidden: (id: string) => void;
   /** Persist a new full top-level sidebar tab order. */
   setSidebarOrder: (order: string[]) => void;
-  /** Clear sidebar order + hidden back to the default rail. */
+  /** Persist the viewer's own groups of places (Settings → Layout). */
+  setSidebarSegments: (segments: SidebarSegment[]) => void;
+  /** Clear sidebar order, groups and hidden back to the default rail. */
   resetSidebar: () => void;
   setHomeStack: (stack: HomeStackItem[]) => void;
   addWidget: (kind: WidgetKind) => void;
@@ -109,18 +112,18 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
   },
 
   togglePin: (id) => {
-    const { pinned, hidden, order } = get().sidebar;
+    const current = get().sidebar;
+    const { pinned, hidden } = current;
     const next: SidebarPref = pinned.includes(id)
       ? {
+          ...current,
           pinned: pinned.filter((p) => p !== id),
-          hidden,
-          order,
         }
       : // Pinning implies un-hiding (can't be both).
         {
+          ...current,
           pinned: [...pinned, id],
           hidden: hidden.filter((h) => h !== id),
-          order,
         };
     editedSinceHydrate.sidebar = true;
     writeJson(LAYOUT_SIDEBAR_KEY, next);
@@ -133,17 +136,17 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
   },
 
   toggleHidden: (id) => {
-    const { pinned, hidden, order } = get().sidebar;
+    const current = get().sidebar;
+    const { pinned, hidden } = current;
     const next: SidebarPref = hidden.includes(id)
       ? {
-          pinned,
+          ...current,
           hidden: hidden.filter((h) => h !== id),
-          order,
         }
       : {
+          ...current,
           pinned: pinned.filter((p) => p !== id),
           hidden: [...hidden, id],
-          order,
         };
     editedSinceHydrate.sidebar = true;
     writeJson(LAYOUT_SIDEBAR_KEY, next);
@@ -159,6 +162,21 @@ export const useLayoutStore = create<LayoutStore>((set, get) => ({
     const next: SidebarPref = {
       ...get().sidebar,
       order,
+    };
+    editedSinceHydrate.sidebar = true;
+    writeJson(LAYOUT_SIDEBAR_KEY, next);
+    set({
+      sidebar: next,
+    });
+    void persist({
+      sidebar: next,
+    });
+  },
+
+  setSidebarSegments: (segments) => {
+    const next: SidebarPref = {
+      ...get().sidebar,
+      segments,
     };
     editedSinceHydrate.sidebar = true;
     writeJson(LAYOUT_SIDEBAR_KEY, next);

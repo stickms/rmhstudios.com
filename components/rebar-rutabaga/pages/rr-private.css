@@ -292,6 +292,11 @@
   pointer-events: none;
   transform-origin: 50% 0;
 }
+.rp-p-private .rpd-garland-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
 .rp-p-private .rpd-cord {
   fill: none;
   stroke: var(--pd-forest);
@@ -478,6 +483,15 @@
   view-timeline-name: --rpd-scape;
   view-timeline-axis: block;
 }
+/* The boil worker's canvas (motion/useBoil.ts) lies on the tablescape's box, under the SVG and over the napkin, and
+   draws the floor, the boiling tops and the runner; the SVG then hides those three and keeps the rest above them. */
+.rp-p-private .rpd-scape-stack {
+  position: relative;
+}
+.rp-p-private .rpd-scape-boil {
+  z-index: -1;
+}
+.rp-p-private .rp-scape[data-boil='off'] :is(.rpd-floor, .rpd-top, .rpd-runner) { display: none; }
 .rp-p-private .rpd-floor { fill: var(--pd-forest); opacity: 0.9; }
 .rp-p-private .rpd-top { fill: var(--pd-peacock); stroke: var(--pd-ink); stroke-width: 2.5; }
 .rp-p-private .rpd-runner { fill: var(--pd-saffron); opacity: 0.85; }
@@ -1635,11 +1649,11 @@ html:not([data-jelly-motion='still']) .rp-p-private .rpd-pic:nth-child(3n) .rpd-
   animation-duration: 8.2s;
   animation-delay: -3.5s;
 }
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland {
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-sway {
   animation: rpd-garland 4.6s ease-in-out infinite alternate;
 }
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-b,
-html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-d {
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-b.rpd-garland-sway,
+html:not([data-jelly-motion='still']) .rp-p-private .rpd-garland-d.rpd-garland-sway {
   animation-duration: 5.8s;
   animation-direction: alternate-reverse;
 }

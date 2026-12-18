@@ -77,8 +77,8 @@ describe('the sheet', () => {
   it("shows the hero once the index is in hand, its rows leading to Explore's sections", () => {
     const html = render({ status: 'ready', model });
     expect(html).not.toContain('xm-skeleton');
-    expect(html).toContain('href="/explore#explore-games"');
-    expect(html).toContain('href="/explore#explore-people"');
+    expect(html).toContain('href="/explore?section=games"');
+    expect(html).toContain('href="/explore?section=people"');
     expect(html).toContain('href="/u/maya"');
     expect(html).toContain('1,284 people on RMH');
   });

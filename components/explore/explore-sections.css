@@ -316,34 +316,60 @@ html[data-jelly-motion='still'] .xs-art:active {
   }
 }
 
-/* The releases rows run to the window's edge (owner, 2026-12-15: "use more of the right side of the screen, the
-   carousels can go all the way there"). From 1024px Explore leaves the shell's end track empty (`NoMargin`), so the
-   games and apps rows reach past the column, through the empty gutter and end track, to the window's inline end, and
-   the fade sits on the window's edge where the row is really cut. Each section's head runs with its row, so "See all"
-   and the arrows land at the row's end, 32px in from the window's edge. The width is the
-   window less the column's start (the frame's start edge, the stem's track and the gutter: site-shell.css), so it is
-   right at every width without script; `100vw` counts a classic scrollbar's gutter, and that sliver is under the
-   scrollbar and clipped by <body>. Logical sizes, so Arabic runs to the left edge. Static: nothing per frame. */
+/* Every section runs to the window's edge (owner, 2026-12-15: "use more of the right side of the screen, the carousels
+   can go all the way there"; 2026-12-18: "i want all the sections to use the horizontal space not just the games/apps
+   carousels"). From 1024px Explore leaves the shell's end track empty (`NoMargin`), so each section reaches past the
+   column, through the empty gutter and end track, to the window's inline end. Its head runs with it, so "See all" (and
+   a row's arrows) land at its end, 32px in from the window's edge. The rows' grid fills the wider box with more
+   columns; the posts become a grid of their own. The releases rows reach the edge itself, where their fade sits, since
+   that is where the row is really cut. The width is the window less the column's start (the frame's start edge, the
+   stem's track and the gutter: site-shell.css), so it is right at every width without script; `100vw` counts a classic
+   scrollbar's gutter, and that sliver is under the scrollbar and clipped by <body>. Logical sizes, so Arabic runs to the
+   left edge. Static: nothing per frame. */
 @media (min-width: 1024px) {
-  .site-shell__frame:has([data-shell-margin='off']) .xs-section:is([data-hub='games'], [data-hub='apps']) {
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section {
     --xs-reach: calc(100vw - var(--frame-start) - var(--shell-nav) - var(--shell-gap));
   }
-  .site-shell__frame:has([data-shell-margin='off']) .xs-section:is([data-hub='games'], [data-hub='apps']) .xs-head {
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-head,
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-cards:not(.xs-cards--art) {
     inline-size: calc(var(--xs-reach) - 32px);
   }
-  .site-shell__frame:has([data-shell-margin='off']) .xs-section:is([data-hub='games'], [data-hub='apps']) .xs-cards--art {
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-posts {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+    column-gap: 32px;
+    inline-size: calc(var(--xs-reach) - 32px);
+    max-inline-size: none;
+  }
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-cards--art {
     inline-size: calc(var(--xs-reach) + 4px);
     max-inline-size: none;
   }
-  .site-shell__frame:has([data-shell-margin='off'])
-    .xs-section:is([data-hub='games'], [data-hub='apps'])
-    .xs-cards--art:not([data-end]) {
+  .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-cards--art:not([data-end]) {
     mask-image: linear-gradient(to right, black calc(100% - 96px), transparent);
   }
-  [dir='rtl']
-    .site-shell__frame:has([data-shell-margin='off'])
-    .xs-section:is([data-hub='games'], [data-hub='apps'])
-    .xs-cards--art:not([data-end]) {
+  [dir='rtl'] .site-shell__frame:has([data-shell-margin='off']) .xs-section .xs-cards--art:not([data-end]) {
     mask-image: linear-gradient(to left, black calc(100% - 96px), transparent);
   }
+}
+
+/* One section on its own (`?section=`, ExploreSections `only`): the page is that section, so the releases row wraps
+   into a grid of tiles instead of scrolling sideways, with no fade and no arrows. */
+.xs[data-only] {
+  margin-block-start: 0;
+}
+.xs[data-only] .xs-cards--art {
+  flex-wrap: wrap;
+  overflow: visible;
+  scroll-snap-type: none;
+  mask-image: none;
+}
+@media (min-width: 1024px) {
+  .site-shell__frame:has([data-shell-margin='off']) .xs[data-only] .xs-section .xs-cards--art {
+    inline-size: calc(var(--xs-reach) - 28px);
+    mask-image: none;
+  }
+}
+/* "Back to the map" over a section shown on its own. */
+.xs-back {
+  margin-block: 8px 0;
 }

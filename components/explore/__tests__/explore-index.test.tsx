@@ -47,20 +47,21 @@ describe('ExploreIndex', () => {
   const hrefs = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
 
   it('lists the hubs that hold something, and skips the empty ones (no ordinal: the list is ordered already)', () => {
-    expect(html).toContain('<a href="#explore-games" class="xi-index__row"><span>Games</span></a>');
-    expect(html).toContain('<a href="#explore-people" class="xi-index__row"><span>People</span></a>');
+    expect(html).toContain('<a href="/explore?section=games" class="xi-index__row"><span>Games</span></a>');
+    expect(html).toContain('<a href="/explore?section=people" class="xi-index__row"><span>People</span></a>');
     expect(html).not.toContain('xi-index__num');
     expect(html).not.toContain('Trending');
   });
 
-  it('links every node in reading order: the index (to the sections below the hero), then each hub followed by its leaves', () => {
+  // The index's rows and the map's hubs show the hub's section on its own (owner, 2026-12-18); a leaf is a thing.
+  it('links every node in reading order: the index (to each section on its own), then each hub followed by its leaves', () => {
     expect(hrefs).toEqual([
-      '#explore-games',
-      '#explore-people',
-      '/games',
+      '/explore?section=games',
+      '/explore?section=people',
+      '/explore?section=games',
       '/altair',
       'https://example.com/b',
-      '/explore?tab=people',
+      '/explore?section=people',
       '/u/ana',
     ]);
   });
