@@ -12,8 +12,8 @@
  * sunset (computed, `lib/rebar-rutabaga/visit-sun.ts`) and a note for each season. Sources: `sources/visit.md`.
  *
  * Motion. At rest, CSS: posters flap and peel in the wind off the river, swallows cross the head, the departures
- * board crawls. On scroll, a CSS scroll-driven animation unrolls the street plan from its top edge. One
- * `useLiveLoop` marches the chevrons along the wobbling route (full tier only). The server renders the still
+ * board crawls. On scroll, a CSS scroll-driven animation unrolls the street plan from its top edge. The chevrons
+ * march along the wobbling route as compositor animations (`chevronKeyframes`, full tier only). The server renders the still
  * composition with the sign for the render time; the client keeps it current. Under Still nothing moves and nothing
  * is hidden.
  */
@@ -46,7 +46,7 @@ import { LANDMARKS, PARKING, STOPS, metresFrom, walkMinutes, type Mode } from '@
 import { useLocaleFormat } from '@/hooks/useLocaleFormat';
 import { landmarkText, modeName, seasonName, seasonNote, seasonSunLine, visitCaptions, type VisitPic } from './visit-copy';
 import { RrLink } from './shared';
-import { useLiveLoop } from './motion/useLiveLoop';
+import { useMotionTier } from './motion/useLiveLoop';
 
 /** The words on the sign for a status. Text first: the state is never only a colour. */
 function signText(
@@ -440,7 +440,10 @@ function Poster({
         <Img name={name} sizes="(max-width: 640px) 80vw, 30vw" eager={eager} mask={p.cut ? undefined : shapeCss(shape, seed)} />
       </span>
       <figcaption className="rv-cap">
-        <Paper kind={paper} shape={capShape} seed={seed + 900} />
+        {/* the slip casts the poster's shadow from a box of its own: see .rv-cast */}
+        <span className="rv-cast" aria-hidden="true">
+          <Paper kind={paper} shape={capShape} seed={seed + 900} />
+        </span>
         <span dir="auto">{caption}</span>
       </figcaption>
     </figure>
@@ -711,20 +714,67 @@ function along(s: number): string {
 
 const chevronAt = (i: number, offset: number) => along((i * CHEV_GAP + offset) % (CHEV_N * CHEV_GAP));
 
+/** Route units a second the chevrons march. */
+const CHEV_SPEED = 26;
+
+/** The route's corners: where each segment starts along the route, and its heading. */
+const SEGMENTS = (() => {
+  const out: { at: number; len: number; deg: number; a: Pt; b: Pt }[] = [];
+  let at = 0;
+  for (let i = 1; i < ROUTE.length; i++) {
+    const a = ROUTE[i - 1]!;
+    const b = ROUTE[i]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    out.push({ at, len, deg: (Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI, a, b });
+    at += len;
+  }
+  return out;
+})();
+
+/**
+ * Chevron `i`'s walk as keyframes: from its place to the next chevron's, turning sharply at any corner on the way, as
+ * `along()` places it (CSS transforms on an SVG element are in its user units, origin 0 0).
+ */
+function chevronKeyframes(i: number): Keyframe[] {
+  const from = i * CHEV_GAP;
+  const to = from + CHEV_GAP;
+  const at = (x: number, y: number, deg: number, offset: number): Keyframe => ({
+    offset,
+    transform: `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) rotate(${deg.toFixed(2)}deg)`,
+  });
+  const frames: Keyframe[] = [];
+  const place = (s: number, offset: number) => {
+    const seg = SEGMENTS.find((g, k) => s <= g.at + g.len || k === SEGMENTS.length - 1)!;
+    const f = Math.min(1, (s - seg.at) / seg.len);
+    frames.push(at(seg.a[0] + (seg.b[0] - seg.a[0]) * f, seg.a[1] + (seg.b[1] - seg.a[1]) * f, seg.deg, offset));
+  };
+  place(from, 0);
+  for (let k = 1; k < SEGMENTS.length; k++) {
+    const corner = SEGMENTS[k]!.at;
+    if (corner <= from || corner >= to) continue;
+    const off = (corner - from) / CHEV_GAP;
+    const [x, y] = SEGMENTS[k]!.a;
+    frames.push(at(x, y, SEGMENTS[k - 1]!.deg, off), at(x, y, SEGMENTS[k]!.deg, off));
+  }
+  place(to, 1);
+  return frames;
+}
+
 function Street() {
   const { t } = useTranslation('c-rebar-rutabaga');
   const ref = useRef<SVGGElement>(null);
-  const full = useRef(false);
-  const tier = useLiveLoop(
-    ref,
-    (sec) => {
-      if (!full.current) return; // lite and Still keep the arrows where they stand
-      const off = (sec * 26) % CHEV_GAP;
-      ref.current?.querySelectorAll('path').forEach((p, i) => p.setAttribute('transform', chevronAt(i, off)));
-    },
-    { onStill: () => ref.current?.querySelectorAll('path').forEach((p, i) => p.setAttribute('transform', chevronAt(i, 0))) },
-  );
-  full.current = tier === 'full';
+  const tier = useMotionTier();
+  // The chevrons march along the route on the compositor: one looping animation each, from its own place to the next
+  // chevron's, which is the same walk the page's loop used to draw every frame. Lite and Still keep them where they
+  // stand.
+  useEffect(() => {
+    const g = ref.current;
+    if (tier !== 'full' || !g || typeof Element.prototype.animate !== 'function') return;
+    const runs = [...g.querySelectorAll<SVGPathElement>('.rv-chev')].map((p, i) =>
+      p.animate(chevronKeyframes(i), { duration: (CHEV_GAP / CHEV_SPEED) * 1000, iterations: Infinity, easing: 'linear' }),
+    );
+    return () => runs.forEach((a) => a.cancel());
+  }, [tier]);
   const shapes = useMemo(
     () => ({
       road: ribbonPath({ seed: 41, x1: 20, y1: 450, x2: 790, y2: 450, w: 66, amp: 7 }),

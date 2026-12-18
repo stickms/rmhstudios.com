@@ -6,15 +6,23 @@
  * and once the worker has drawn it, hides the SVG (`data-boil="off"`) and shows the box (`data-boil="live"`). The box
  * takes the SVG's place, size and CSS motion, so the drift, sway and scroll stretch carry on as they were.
  */
-import { createContext, useContext, useEffect, useMemo, type RefObject } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, type RefObject } from 'react';
 import type { BoilSpec, FromBoil, ToBoil } from './boil-geometry';
 import type { MotionTier } from './useLiveLoop';
 import { stripWorkerSupported } from './useStripWorker';
 
 export interface Boil {
   /** `read` gives the spec from the SVG; it is read again when focus moves, as focus can recolour a blob. */
-  attach(box: HTMLElement, canvas: HTMLCanvasElement, svg: SVGSVGElement, read: (svg: SVGSVGElement) => BoilSpec | null): () => void;
+  attach(box: HTMLElement, canvas: HTMLCanvasElement, svg: SVGSVGElement, read: (svg: SVGSVGElement) => BoilSpec | null): BoilHandle;
 }
+
+export interface BoilHandle {
+  release(): void;
+  /** Pass the shape's live parameter (a line's bend) to the worker. */
+  bend(v: number): void;
+}
+
+const NO_HANDLE: BoilHandle = { release() {}, bend() {} };
 
 export const BoilContext = createContext<Boil | null>(null);
 
@@ -28,23 +36,33 @@ export function useBoilWorker(tier: MotionTier): Boil | null {
   return boil;
 }
 
-/** Hand one blob to the page's boil worker. `spec` is read from the SVG once it is on the page. */
+/**
+ * Hand one shape to the page's boil worker. `spec` is read from the SVG once it is on the page. Returns a ref to the
+ * handle while the worker has it (null otherwise), for a shape with a live parameter.
+ */
 export function useBoilItem(
   boil: Boil | null,
   box: RefObject<HTMLElement | null>,
   canvas: RefObject<HTMLCanvasElement | null>,
   svg: RefObject<SVGSVGElement | null>,
   spec: (svg: SVGSVGElement) => BoilSpec | null,
-): void {
+): RefObject<BoilHandle | null> {
+  const handle = useRef<BoilHandle | null>(null);
   useEffect(() => {
     const b = box.current;
     const c = canvas.current;
     const s = svg.current;
     if (!boil || !b || !c || !s) return;
-    return boil.attach(b, c, s, spec);
+    const h = boil.attach(b, c, s, spec);
+    handle.current = h;
+    return () => {
+      handle.current = null;
+      h.release();
+    };
     // the spec is read once per worker; the canvas cannot be handed over twice
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [boil]);
+  return handle;
 }
 
 /** The context value for a page: null until the page needs one. */
@@ -54,7 +72,7 @@ function createBoil(): Boil & { destroy(): void } {
   let worker: Worker | null = null;
   let dead = false;
   let next = 1;
-  const byBox = new Map<Element, { id: number; margin: number; key: string }>();
+  const byBox = new Map<Element, { id: number; kx: number; ky: number; key: string }>();
   const byId = new Map<number, { box: HTMLElement; svg: SVGSVGElement; read: (svg: SVGSVGElement) => BoilSpec | null; paint: string }>();
   let running = false;
   const post = (m: ToBoil, t?: Transferable[]) => worker?.postMessage(m, t ?? []);
@@ -109,12 +127,13 @@ function createBoil(): Boil & { destroy(): void } {
   const size = (box: Element, w: number, h: number) => {
     const rec = byBox.get(box);
     if (!rec || !w || !h) return;
-    const k = (100 + 2 * rec.margin) / 100;
-    // Bitmap pixels per CSS pixel: the device ratio, held to 2, and never more than 2048 pixels a side (a blob is a
-    // flat colour under a 480-pixel paper scan; past that size it gains nothing but memory).
-    const scale = Math.min(Math.min(2, window.devicePixelRatio || 1), 2048 / (w * k), 2048 / (h * k));
-    const bw = Math.max(1, Math.round(w * k * scale));
-    const bh = Math.max(1, Math.round(h * k * scale));
+    // Bitmap pixels per CSS pixel: the device ratio, held to 2, and never more than four million pixels a canvas (a
+    // blob is a flat colour under a 480-pixel paper scan; past that it gains nothing but memory).
+    const cw = w * rec.kx;
+    const ch = h * rec.ky;
+    const scale = Math.min(Math.min(2, window.devicePixelRatio || 1), Math.sqrt(4e6 / (cw * ch)));
+    const bw = Math.max(1, Math.round(cw * scale));
+    const bh = Math.max(1, Math.round(ch * scale));
     const key = `${bw}x${bh}`;
     if (key === rec.key) return;
     rec.key = key;
@@ -137,30 +156,43 @@ function createBoil(): Boil & { destroy(): void } {
   return {
     attach(box, canvas, svg, read) {
       const spec = read(svg);
-      if (!spec || !ensure()) return () => {};
+      if (!spec || !ensure()) return NO_HANDLE;
       let off: OffscreenCanvas;
       try {
         off = canvas.transferControlToOffscreen();
       } catch {
-        return () => {};
+        return NO_HANDLE;
       }
       const id = next++;
-      byBox.set(box, { id, margin: spec.margin, key: '' });
+      const [vw, vh] = spec.view ?? [100, 100];
+      byBox.set(box, { id, kx: (vw + 2 * spec.margin) / vw, ky: (vh + 2 * spec.margin) / vh, key: '' });
       byId.set(id, { box, svg, read, paint: `${spec.fill}|${spec.stroke?.color ?? ''}` });
-      const m = `${-spec.margin}%`;
-      const wh = `${100 + 2 * spec.margin}%`;
-      Object.assign(canvas.style, { left: m, top: m, width: wh, height: wh });
+      const pc = (n: number) => `${(n * 100).toFixed(4)}%`;
+      Object.assign(canvas.style, {
+        left: pc(-spec.margin / vw),
+        top: pc(-spec.margin / vh),
+        width: pc((vw + 2 * spec.margin) / vw),
+        height: pc((vh + 2 * spec.margin) / vh),
+      });
       post({ type: 'add', id, canvas: off, spec }, [off]);
       ro.observe(box);
       io.observe(box);
       size(box, box.clientWidth, box.clientHeight);
-      return () => {
-        ro.unobserve(box);
-        io.unobserve(box);
-        byBox.delete(box);
-        byId.delete(id);
-        delete svg.dataset.boil;
-        post({ type: 'remove', id });
+      let lastBend = 0;
+      return {
+        release() {
+          ro.unobserve(box);
+          io.unobserve(box);
+          byBox.delete(box);
+          byId.delete(id);
+          delete svg.dataset.boil;
+          post({ type: 'remove', id });
+        },
+        bend(v) {
+          if (Math.abs(v - lastBend) < 0.01) return;
+          lastBend = v;
+          post({ type: 'param', id, bend: v });
+        },
       };
     },
     destroy() {

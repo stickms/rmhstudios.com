@@ -6,8 +6,10 @@
  * budget: measured on the production build at 1280px, pausing the bands outside the viewport (plus a 300px margin, so
  * a band is moving again before it shows) took the scroll's long tasks from about 1.4 s to about 0.1 to 0.6 s.
  *
- * A band is a top-level `section`, `header` or `footer` inside the shell (one not nested in another band). It gets
- * `data-rr-off` while it is out of range, and `rebar-rutabaga.css` pauses everything inside it. Scroll-driven
+ * A band is a top-level `section`, `header` or `footer` inside the shell (one not nested in another band), and so is
+ * each piece of the shell between bands that holds none (Cellar's ticker sat between two bands, unpaused 4,600px
+ * above the viewport, and its loop alone asked for a main frame every frame). It gets `data-rr-off` while it is out
+ * of range, and `rebar-rutabaga.css` pauses everything inside it. Scroll-driven
  * animations in a paused band hold their frame, and the margin lets them catch up before the band is seen. Under
  * the Still tier nothing runs, so nothing is observed.
  *
@@ -36,13 +38,22 @@ export function useOffscreenPause(root: RefObject<HTMLElement | null>, tier: Mot
     const watched: Element[] = [];
     // after the page has painted, so the bands exist and the first answer is about where they really are
     const id = window.setTimeout(() => {
-      for (const band of el.querySelectorAll(BAND)) {
-        if (band.parentElement?.closest(BAND) && el.contains(band.parentElement.closest(BAND))) continue;
-        io.observe(band);
-        watched.push(band);
-      }
+      // Cover the shell: a band is watched whole, and so is every piece between bands that holds none (a ticker, a
+      // tear, a divider). Only a wrapper of bands is looked inside.
+      const cover = (node: Element) => {
+        for (const child of node.children) {
+          // a box-less wrapper never intersects anything, so it would hold its children forever: look inside it
+          if (getComputedStyle(child).display === 'contents') cover(child);
+          else if (child.matches(BAND) || !child.querySelector(BAND)) {
+            io.observe(child);
+            watched.push(child);
+          } else cover(child);
+        }
+      };
+      cover(el);
+      const seen = new Set(watched);
       for (const box of el.querySelectorAll('*')) {
-        if (watched.includes(box) || getComputedStyle(box).contentVisibility !== 'auto') continue;
+        if (seen.has(box) || getComputedStyle(box).contentVisibility !== 'auto') continue;
         io.observe(box);
         watched.push(box);
       }

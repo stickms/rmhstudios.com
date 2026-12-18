@@ -1,11 +1,12 @@
 /**
- * The front page's boiling blobs, drawn off the main thread (motion/useBoil.ts, HomePage.tsx).
+ * The pages' boiling shapes, drawn off the main thread (motion/useBoil.ts: the front page's blobs, the kitchen's rails).
  *
  * The page's outlines boil: a slow noise phase re-tears each one. Drawn as SVG, each redraw rewrote a path's `d` on the
  * main thread and repainted the clipped paper scan under it there and on the raster threads; with the page's other
  * motion on the compositor, that was most of Home's main-thread time at rest. Here each blob is a canvas this worker
  * owns, drawn with the same shape, colour, paper and stroke, on the same schedule as the page's loop drew them: 20 ticks
- * a second, two of the blobs on screen redrawn each tick, taking turns.
+ * a second, two of the blobs on screen redrawn each tick, taking turns. An item with its own rate (the kitchen's rails,
+ * 24 a second) is redrawn on that, and at once when the page changes its bend.
  */
 import { boilPath, type BoilSpec, type FromBoil, type ToBoil } from './boil-geometry';
 
@@ -18,12 +19,19 @@ interface Item {
   ready: boolean;
   told: boolean;
   shown: boolean;
+  bend: number;
+  /** When this item was last drawn, on the worker's clock (items with their own `fps`). */
+  at: number;
 }
 
 const scope = self as unknown as { postMessage(m: FromBoil): void; onmessage: ((e: MessageEvent<ToBoil>) => void) | null };
 
-const FPS = 20;
+/** The blobs' shared schedule: 20 ticks a second, two of those on screen redrawn each tick. */
+const BLOB_FPS = 20;
 const PER_TICK = 2;
+/** The worker wakes this often, to serve items with their own rate. */
+const WAKE_MS = 1000 / 48;
+let blobAt = -1;
 const items = new Map<number, Item>();
 const papers = new Map<string, Promise<ImageBitmap | null>>();
 let running = false;
@@ -47,12 +55,13 @@ function loadPaper(url: string): Promise<ImageBitmap | null> {
 function draw(id: number, it: Item) {
   const { canvas, ctx, spec } = it;
   if (!it.ready || !canvas.width || !canvas.height) return;
-  const span = 100 + 2 * spec.margin;
-  const sx = canvas.width / span;
-  const sy = canvas.height / span;
+  const [vw, vh] = spec.view ?? [100, 100];
+  const sx = canvas.width / (vw + 2 * spec.margin);
+  const sy = canvas.height / (vh + 2 * spec.margin);
   const toPx = new DOMMatrix([sx, 0, 0, sy, spec.margin * sx, spec.margin * sy]);
   const outline = new Path2D();
-  outline.addPath(new Path2D(boilPath(spec.shape, clock)), toPx);
+  outline.addPath(new Path2D(boilPath(spec.shape, clock, it.bend)), toPx);
+  it.at = clock;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
@@ -67,13 +76,14 @@ function draw(id: number, it: Item) {
     ctx.globalCompositeOperation = spec.paper.op;
     ctx.drawImage(it.paper, 0, 0, 100, 100);
     ctx.restore();
-  } else {
+  } else if (spec.fill !== 'none') {
     ctx.fillStyle = spec.fill;
     ctx.fill(outline);
   }
   if (spec.stroke && spec.stroke.px > 0) {
     ctx.lineWidth = spec.stroke.px * it.scale;
     ctx.lineJoin = 'miter';
+    ctx.lineCap = spec.stroke.cap ?? 'butt';
     ctx.strokeStyle = spec.stroke.color;
     ctx.stroke(outline);
   }
@@ -97,13 +107,17 @@ function tick() {
   const now = performance.now() / 1000;
   clock += last ? Math.min(0.1, now - last) : 0;
   last = now;
-  const due = [...items].filter(([, it]) => it.shown && it.ready);
-  for (let i = 0; i < Math.min(PER_TICK, due.length); i++) {
-    const [id, it] = due[(turn + i) % due.length]!;
-    draw(id, it);
+  for (const [id, it] of items) if (it.spec.fps && it.shown && it.ready && clock - it.at >= 1 / it.spec.fps - 0.004) draw(id, it);
+  if (blobAt < 0 || clock - blobAt >= 1 / BLOB_FPS - 0.004 || clock < blobAt) {
+    blobAt = clock;
+    const due = [...items].filter(([, it]) => !it.spec.fps && it.shown && it.ready);
+    for (let i = 0; i < Math.min(PER_TICK, due.length); i++) {
+      const [id, it] = due[(turn + i) % due.length]!;
+      draw(id, it);
+    }
+    turn = (turn + PER_TICK) % Math.max(1, due.length);
   }
-  turn = (turn + PER_TICK) % Math.max(1, due.length);
-  timer = setTimeout(tick, 1000 / FPS) as unknown as number;
+  timer = setTimeout(tick, WAKE_MS) as unknown as number;
 }
 
 scope.onmessage = (e) => {
@@ -112,7 +126,7 @@ scope.onmessage = (e) => {
     case 'add': {
       const ctx = m.canvas.getContext('2d');
       if (!ctx) return;
-      const it: Item = { canvas: m.canvas, ctx, spec: m.spec, paper: null, scale: 1, ready: !m.spec.paper, told: false, shown: false };
+      const it: Item = { canvas: m.canvas, ctx, spec: m.spec, paper: null, scale: 1, ready: !m.spec.paper, told: false, shown: false, bend: 0, at: -1 };
       items.set(m.id, it);
       if (m.spec.paper) {
         void loadPaper(m.spec.paper.url).then((bmp) => {
@@ -140,6 +154,13 @@ scope.onmessage = (e) => {
       const it = items.get(m.id);
       if (!it) return;
       it.spec = { ...it.spec, fill: m.fill, stroke: it.spec.stroke && m.stroke ? { ...it.spec.stroke, color: m.stroke } : it.spec.stroke };
+      draw(m.id, it);
+      return;
+    }
+    case 'param': {
+      const it = items.get(m.id);
+      if (!it) return;
+      it.bend = m.bend;
       draw(m.id, it);
       return;
     }

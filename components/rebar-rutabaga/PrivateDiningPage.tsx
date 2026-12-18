@@ -357,10 +357,15 @@ function Garland({ seed, className }: { seed: number; className?: string }) {
   }, [seed]);
   return (
     <svg className={`rpd-garland ${className ?? ''}`} viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path className="rpd-cord" d={cord} />
-      {buds.map((b, i) => (
-        <path key={i} className={`rpd-bud rpd-f-${b.fill}`} d={b.d} />
-      ))}
+      {/* The sway rides on this group, so the svg's own transform is left for its walk (useRestless): Chrome runs only
+          `transform` on the compositor for an SVG element, and with the sway on the svg the walk fell back to the
+          individual properties and ticked the main thread every frame. */}
+      <g className="rpd-garland-sway">
+        <path className="rpd-cord" d={cord} />
+        {buds.map((b, i) => (
+          <path key={i} className={`rpd-bud rpd-f-${b.fill}`} d={b.d} />
+        ))}
+      </g>
     </svg>
   );
 }
@@ -428,6 +433,8 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   const ref = useRef<SVGSVGElement>(null);
   const full = useRef(false);
   const acc = useRef(0);
+  const shown = useRef(mode);
+  shown.current = mode;
   // Full tier: the table tops boil slowly, as if painted wet. One path write per table, twelve times a second.
   const tier = useLiveLoop(
     ref,
@@ -436,8 +443,11 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
       acc.current += dt;
       if (acc.current < 0.75 / 12) return;
       acc.current = 0;
+      // only the tables on show: the other mode's are hidden, and a path written there is work nobody sees
       const tops = ref.current?.querySelectorAll<SVGPathElement>('.rpd-top');
-      tops?.forEach((p, i) => p.setAttribute('d', i === 0 ? shopTable(sec * 0.04) : hallTable(i - 1, sec * 0.04 + i)));
+      tops?.forEach((p, i) => {
+        if ((i === 0) === (shown.current === 'patterns')) p.setAttribute('d', i === 0 ? shopTable(sec * 0.04) : hallTable(i - 1, sec * 0.04 + i));
+      });
     },
     {
       onStill: () => {
