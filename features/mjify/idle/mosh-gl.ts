@@ -9,8 +9,11 @@
  * nothing allocated per frame, and a low-power context so a laptop with two GPUs stays on the integrated one. The
  * renderer is made while the takeover prepares, so the shaders compile off the scroll path (a first compile can take
  * tens of milliseconds on a phone); its textures and backing store are only allocated when the first scroll begins it.
+ * It draws to a page canvas or, in the mosh's worker (./mosh.worker.ts), to an OffscreenCanvas: nothing here needs the
+ * document.
  */
-import { MOSH_INTRA, MOSH_MOVE } from './mosh-plan';
+import { MOSH_DRAG, MOSH_INTRA, MOSH_SKIP } from './mosh-plan';
+import { context2d, isBitmap, type MoshCanvas, type MoshSource, releaseCanvas, scratchCanvas } from './mosh-surface';
 
 const VERTEX = `#version 300 es
 layout(location = 0) in vec2 aPos;
@@ -19,8 +22,9 @@ void main() {
 }
 `;
 
-// One frame from the last: per block, keep the pixel, carry it along the scroll with the page's change added, or clear
-// it so the live page shows. Colors are premultiplied.
+// One frame from the last: per block, keep the pixel, carry it along the scroll (with the page's change added where the
+// encoder knows the page), or clear it so the live page shows. A carried pixel that would come from beyond the frame
+// repeats the frame's edge, as a codec's motion vectors past the picture do: the edge streaks. Colors are premultiplied.
 const STEP = `#version 300 es
 precision highp float;
 precision highp int;
@@ -47,16 +51,15 @@ void main() {
     outColor = vec4(0.0);
     return;
   }
-  if (mode != ${MOSH_MOVE}u) {
+  if (mode == ${MOSH_SKIP}u) {
     outColor = prev;
     return;
   }
-  ivec2 src = p + uShift;
-  if (src.x < 0 || src.y < 0 || src.x >= int(uSide) || src.y >= int(uSide)) {
-    outColor = vec4(0.0);
+  vec4 c = texelFetch(uPrev, clamp(p + uShift, ivec2(0), ivec2(int(uSide) - 1)), 0);
+  if (mode == ${MOSH_DRAG}u) {
+    outColor = c;
     return;
   }
-  vec4 c = texelFetch(uPrev, src, 0);
   vec3 change = texture(uAfter, (css + uAfterOff) / uSize).rgb - texture(uBefore, (css + uBeforeOff) / uSize).rgb;
   outColor = vec4(clamp(c.rgb + change * uGain * c.a, vec3(0.0), vec3(c.a)), c.a);
 }
@@ -79,11 +82,11 @@ void main() {
 
 export interface MoshRenderer {
   /**
-   * Allocates the frames and starts from `frame` (the takeover's canvas, premultiplied, drawn in this task) and
-   * `capture`, the page the encoder last saw. False when it cannot start (a lost context, no 2D context to scale the
-   * capture with): the caller then returns the page as it used to.
+   * Allocates the frames and starts from `frame` (the takeover's picture: its WebGL canvas drawn in this task, or a
+   * bitmap of it) and `capture`, the page the encoder last saw. False when it cannot start (a lost context, no 2D
+   * context to scale the capture with): the caller then returns the page as it used to.
    */
-  begin(frame: HTMLCanvasElement, capture: HTMLCanvasElement): boolean;
+  begin(frame: MoshSource, capture: MoshSource): boolean;
   /**
    * One step. `modes` has one byte per block. `shift` is in frame pixels (the frame at p comes from p + shift); the
    * offsets are in CSS pixels into the captures. With `nextCapture` the page seen after the step is that picture,
@@ -94,7 +97,7 @@ export interface MoshRenderer {
     shift: { x: number; y: number },
     beforeOff: { x: number; y: number },
     afterOff: { x: number; y: number },
-    nextCapture?: HTMLCanvasElement,
+    nextCapture?: MoshSource,
   ): boolean;
   dispose(): void;
 }
@@ -130,12 +133,13 @@ function compile(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
   return program;
 }
 
-export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptions): MoshRenderer | null {
+export function createMoshRenderer(canvas: MoshCanvas, options: MoshOptions): MoshRenderer | null {
   const { side, blocks } = options;
   // A pixel until it is begun: a takeover that is never scrolled holds no frame-sized buffer for it.
   canvas.width = 1;
   canvas.height = 1;
-  const gl = canvas.getContext('webgl2', {
+  // The two canvases' overloads do not merge; both hand back a WebGL2 context for these options.
+  const gl = (canvas as OffscreenCanvas).getContext('webgl2', {
     alpha: true,
     antialias: false,
     depth: false,
@@ -143,7 +147,7 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
     premultipliedAlpha: true,
     preserveDrawingBuffer: false,
     powerPreference: 'low-power',
-  });
+  }) as WebGL2RenderingContext | null;
   if (!gl) return null;
   const step = compile(gl, VERTEX, STEP);
   const copy = compile(gl, VERTEX, COPY);
@@ -157,7 +161,8 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
     e.preventDefault();
     lost = true;
   };
-  canvas.addEventListener('webglcontextlost', onLost);
+  // An OffscreenCanvas fires it too; neither canvas's event map names it.
+  (canvas as EventTarget).addEventListener('webglcontextlost', onLost);
 
   const quad = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -209,29 +214,29 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
     };
   };
 
-  // Captures arrive at the screen's density (up to 2304 pixels a side); they are drawn down to the frame first.
-  let scratch: HTMLCanvasElement | null = null;
-  const fitted = (source: HTMLCanvasElement): HTMLCanvasElement | null => {
-    if (source.width === side && source.height === side) return source;
-    scratch ??= document.createElement('canvas');
-    scratch.width = side;
-    scratch.height = side;
-    const ctx = scratch.getContext('2d');
+  // Captures arrive at the screen's density (up to 2304 pixels a side); they are drawn down to the frame first. A bitmap
+  // is drawn through the scratch canvas whatever its size: browsers disagree on whether the unpack flags apply to one,
+  // and do not on a canvas, so its alpha arrives as asked.
+  let scratch: MoshCanvas | null = null;
+  const fitted = (source: MoshSource): Exclude<MoshSource, ImageBitmap> | null => {
+    if (!isBitmap(source) && source.width === side && source.height === side) return source;
+    scratch ??= scratchCanvas();
+    if (scratch.width !== side) scratch.width = side;
+    if (scratch.height !== side) scratch.height = side;
+    const ctx = context2d(scratch, false);
     if (!ctx) return null;
+    ctx.clearRect(0, 0, side, side);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(source, 0, 0, side, side);
     return scratch;
   };
-  const upload = (t: WebGLTexture, source: TexImageSource, premultiply: boolean) => {
+  const upload = (t: WebGLTexture, source: MoshSource, premultiply: boolean): boolean => {
+    const fit = fitted(source);
+    if (!fit) return false;
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
-  };
-  const uploadCapture = (t: WebGLTexture, capture: HTMLCanvasElement): boolean => {
-    const source = fitted(capture);
-    if (!source) return false;
-    upload(t, source, false);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, fit);
     return true;
   };
 
@@ -284,29 +289,22 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
       if (lost || disposed || bufs) return false;
       const b = allocate();
       bufs = b;
-      const src = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, src);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      // Uploaded unflipped, a canvas is top row first, like the frames; the context's colors are kept premultiplied.
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, frame);
-      copyTo(src, b.frames[current]!.fb, false);
-      gl.deleteTexture(src);
+      // Uploaded unflipped, a canvas is top row first, like the frames; the colors are kept premultiplied. The frame is
+      // the frame's size already, so it lands in `incoming`, which nothing holds yet, and is drawn from there.
+      if (!upload(b.incoming, frame, true)) return false;
+      copyTo(b.incoming, b.frames[current]!.fb, false);
       // No readPixels or getError here: either would stall the pipeline on the first scroll. Chromium, WebKit and
       // Gecko all hand over a WebGL canvas drawn in the same task; a browser that handed over a cleared one would
       // only show the live page, as a return would.
-      if (!uploadCapture(b.seen, capture)) return false;
+      if (!upload(b.seen, capture, false)) return false;
       present(b);
       return true;
     },
 
     step(modes, shift, beforeOff, afterOff, nextCapture) {
       const b = bufs;
-      if (lost || disposed || !b) return false;
-      if (nextCapture && !uploadCapture(b.incoming, nextCapture)) return false;
+      if (lost || disposed || !b || gl.isContextLost()) return false;
+      if (nextCapture && !upload(b.incoming, nextCapture, false)) return false;
       gl.activeTexture(gl.TEXTURE3);
       gl.bindTexture(gl.TEXTURE_2D, b.modes);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, blocks, blocks, gl.RED_INTEGER, gl.UNSIGNED_BYTE, modes);
@@ -332,7 +330,7 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
     dispose() {
       if (disposed) return;
       disposed = true;
-      canvas.removeEventListener('webglcontextlost', onLost);
+      (canvas as EventTarget).removeEventListener('webglcontextlost', onLost);
       if (!lost) {
         if (bufs) {
           for (const f of bufs.frames) {
@@ -350,9 +348,9 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
       }
       gl.getExtension('WEBGL_lose_context')?.loseContext();
       // Safari keeps a canvas's backing store until it is collected; a zero size gives it back now (iOS caps the total).
-      if (scratch) scratch.width = scratch.height = 0;
+      if (scratch) releaseCanvas(scratch);
       scratch = null;
-      canvas.width = canvas.height = 0;
+      releaseCanvas(canvas);
     },
   };
 }
