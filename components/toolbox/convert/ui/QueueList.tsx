@@ -18,6 +18,27 @@ import { failureText, groupLabel, kindLabel, stageLabel } from '../copy';
 import { downloadResult, type FileQueue, type QueueItem } from '../use-file-queue';
 import { ClipEditor } from './ClipEditor';
 
+/** The finished picture, small, with the size it came out at, so a resize or a quality change can be checked by eye. */
+function PicturePreview({ url }: { url: string }) {
+  const { t } = useTranslation('toolbox');
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  return (
+    <figure className="flex items-end gap-3">
+      <img
+        src={url}
+        alt={t('fc-preview-alt', { defaultValue: 'The finished picture' })}
+        className="h-24 w-auto max-w-[60%] rounded-site border border-site-border object-contain"
+        onLoad={(e) => setSize({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
+      />
+      {size && (
+        <figcaption dir="auto" className="t-meta text-site-text-muted">
+          {t('fc-preview-size', { defaultValue: '{{width}} × {{height}} px', width: size.width, height: size.height })}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
 /**
  * What the converter printed before it stopped, for someone reporting the problem or checking a file. It stays on this
  * device: nothing here is sent anywhere.
@@ -238,6 +259,7 @@ export function QueueRow({
       </div>
       {item.status === 'running' && <ProgressBar value={item.progress} label={stageLabel(t, item.stage, item.attempt)} />}
       {item.status === 'failed' && item.errorDetail && <FailureDetail detail={item.errorDetail} />}
+      {item.status === 'done' && item.result && output === 'image' && <PicturePreview url={item.result.url} />}
 
       {(features.target || canSize || (features.clip && timed)) && (
         <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">

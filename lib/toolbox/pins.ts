@@ -9,11 +9,18 @@ export const TOOLBOX_PINS_KEY = 'rmh-toolbox-pins';
 
 const KNOWN = new Set(TOOLS.map((tool) => tool.slug));
 
+/** Tools folded into another: a pin on the old one carries over to the tool that does its job now. */
+const MERGED: Readonly<Record<string, string>> = {
+  // The image compressor and resizer became part of the file compressor (2026-12-18).
+  image: 'compress',
+};
+
 /** A stored value as a list of known slugs, in pin order, without repeats. Anything else reads as no pins. */
 export function parseToolPins(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
   const out: string[] = [];
-  for (const value of raw) {
+  for (const stored of raw) {
+    const value = typeof stored === 'string' ? (MERGED[stored] ?? stored) : stored;
     if (typeof value === 'string' && KNOWN.has(value) && !out.includes(value)) out.push(value);
   }
   return out;

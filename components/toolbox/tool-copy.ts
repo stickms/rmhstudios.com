@@ -34,7 +34,6 @@ import {
   HeartPulse,
   Home,
   Hourglass,
-  Image,
   KeyRound,
   Keyboard,
   Landmark,
@@ -91,9 +90,9 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
     case 'compress':
       return {
         name: t('tool-compress-name', { ns: 'toolbox', defaultValue: 'File compressor' }),
-        description: t('tool-compress-desc', {
+        description: t('tool-compress-desc-2', {
           ns: 'toolbox',
-          defaultValue: 'Fit videos, sound, GIFs and pictures under a size, or pack any files into a ZIP. Nothing is uploaded.',
+          defaultValue: 'Make videos, sound, GIFs and photos smaller or resize them, or pack any files into a ZIP. Nothing is uploaded.',
         }),
         icon: FileArchive,
       };
@@ -618,15 +617,6 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: "QR codes for links, Wi-Fi, contacts and email, as PNG or SVG.",
         }),
         icon: QrCode,
-      };
-    case 'image':
-      return {
-        name: t('tool-image-name', { ns: 'toolbox', defaultValue: "Image compressor and resizer" }),
-        description: t('tool-image-desc', {
-          ns: 'toolbox',
-          defaultValue: "Resize, compress and convert pictures without uploading them.",
-        }),
-        icon: Image,
       };
     case 'colorblind':
       return {
