@@ -1,4 +1,5 @@
 import { SEARCH_TABS, type SearchTab } from '@/lib/search/types';
+import { HUB_IDS, type HubId } from '@/lib/explore-index';
 
 /**
  * Explore's tabs: the search corpora plus "Everything" at the end (owner, 2026-12-02: the link left the sidebar for a
@@ -14,4 +15,13 @@ export const EXPLORE_TAB_IDS: readonly ExploreTabId[] = [...SEARCH_TABS, SECTION
 
 export function isExploreTab(value: unknown): value is ExploreTabId {
   return typeof value === 'string' && (EXPLORE_TAB_IDS as readonly string[]).includes(value);
+}
+
+/**
+ * Whether `value` names one of Explore's sections (`?section=`: one hub's section on its own, ExploreSections `only`).
+ * Here, beside the tabs, because the route module's imports are in the entry every page loads; `HUB_IDS` is a plain
+ * list, and the rest of lib/explore-index stays out of it.
+ */
+export function isExploreSection(value: unknown): value is HubId {
+  return typeof value === 'string' && (HUB_IDS as readonly string[]).includes(value);
 }

@@ -103,16 +103,41 @@ describe('parseSidebarPref', () => {
     });
   });
 
-  it('only hides leaves in the hideable set (never Home or a hub page)', () => {
+  // Every place may be hidden now, the section words and the hub pages too (owner, 2026-12-18: "entirely
+  // customizable"); each stays on the globe and in search. A pinnable place is unpinned, never hidden.
+  it('hides any arrangeable place, but never Admin, an unknown id or a pinnable place', () => {
     expect(
       parseSidebarPref({
-        hidden: ['/', '/services', '/predictions'],
+        hidden: ['/', '/services', '/predictions', '/admin', '/not-real', '/tools'],
       }),
     ).toEqual({
       pinned: [],
-      hidden: ['/predictions'],
+      hidden: ['/', '/services', '/predictions'],
       order: [],
     });
+  });
+
+  it('keeps the viewer’s groups: known places only, each in one group, named and with safe ids', () => {
+    expect(
+      parseSidebarPref({
+        segments: [
+          { id: 'top', name: '  My   stuff ', items: ['/', '/tools', '/not-real', '/'] },
+          { id: 'top', name: 7, items: ['/tools', '/store'] },
+          { id: 'Bad Id!', name: 'x'.repeat(80), items: 'nope' },
+          'garbage',
+        ],
+      }),
+    ).toEqual({
+      pinned: [],
+      hidden: [],
+      order: [],
+      segments: [
+        { id: 'top', name: 'My stuff', items: ['/', '/tools'] },
+        { id: 'g1', name: '', items: ['/store'] },
+        { id: 'g2', name: 'x'.repeat(32), items: [] },
+      ],
+    });
+    expect(parseSidebarPref({ segments: [] })).toEqual({ pinned: [], hidden: [], order: [] });
   });
 
   it('tolerates garbage input', () => {

@@ -3,22 +3,32 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Search } from 'lucide-react';
 import { useSession } from '@/components/Providers';
-import { SIDEBAR_SECTIONS, currentSection, viewerPathFor } from './sections';
+import { currentSection, type SectionId } from './sections';
 import { ShellAccount } from './ShellAccount';
 import { usePathname, useRenderedPathname } from './shell-router-state';
 import { useSectionLabels } from './use-section-labels';
 import { useInboxCount } from './use-inbox-count';
-import { useSidebarSlotRef } from './sidebar-slot';
+import { localSlotKey, placeSlotKey, useSidebarSlotRef } from './sidebar-slot';
 import { useStemGlide } from './use-stem-glide';
-import { clusterPlaces, isNavGroup, isNavLeafActive, navIconFor, sidebarPlaces } from '@/lib/sidebar-nav';
+import {
+  ADMIN_PLACE,
+  SIDEBAR_WORD_NAV_IDS,
+  isNavLeafActive,
+  sidebarSegments,
+  type NavLeaf,
+  type ResolvedSegment,
+} from '@/lib/sidebar-nav';
 import { useLayoutStore } from '@/stores/layoutStore';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
 import { isRiskSurfacePath } from '@/lib/economy/risk-surfaces';
 
 /**
- * The desktop STEM (Meniscus, 2026-12-08), top to bottom: the studio's mark and name, the four section words (Feed,
- * Inbox, Explore, Create), the places in three groups (play and read; buy and trade; what the studio builds), each
- * an icon and a word on one left edge, and at the foot the BULB where the globe sits. The current place is a pearl
+ * The desktop STEM (Meniscus, 2026-12-08), top to bottom: the studio's mark and name, the places in groups, each an icon
+ * and a word on one left edge, and at the foot the BULB where the globe sits. By default the first group is the four
+ * section words (Feed, Inbox, Explore, Create) and the rest are the places in three (play and read; buy and trade; what
+ * the studio builds). The viewer can rearrange all of it in Settings → Layout (owner, 2026-12-18: "entirely
+ * customizable"): name, add and order the groups, move any place into any group, hide any place
+ * (`sidebarSegments`, lib/sidebar-nav.ts). The current place is a pearl
  * droplet. It never scrolls: the bulb keeps its place and the lists give way, a whole link at a time.
  *
  * Wherever the margin is not displayed (1024 to 1279, and a page with no margin), the brand row carries what the margin
@@ -32,26 +42,16 @@ export function Sidebar() {
   const { t } = useTranslation('feed');
   const pathname = usePathname();
   const { data: session, isPending: sessionUnknown } = useSession();
-  const user = session?.user as
-    | {
-        id: string;
-        handle?: string | null;
-        name?: string | null;
-        image?: string | null;
-      }
-    | undefined;
-  const viewerPath = viewerPathFor(user);
   const current = currentSection(pathname);
   const labels = useSectionLabels();
   const inbox = useInboxCount(Boolean(session));
-  // Under the word of the section on screen: that page's own index (Explore's sections), portalled in
+  // Under the place on screen: that page's own index (Explore's sections, the Toolbox's pinned tools), portalled in
   // (./sidebar-slot). The rendered pathname, not the URL: the page that fills the slot stays mounted until the next one
   // has loaded.
-  const localSection = currentSection(useRenderedPathname());
-  const setLocalSlot = useSidebarSlotRef(localSection);
+  const renderedPath = useRenderedPathname();
+  const localKey = localSlotKey(renderedPath, currentSection(renderedPath));
+  const setLocalSlot = useSidebarSlotRef(localKey);
 
-  // The places the five words do not name (owner, 2026-11-12: "add more links to the left sidebar on desktop"): every
-  // other destination the globe carries, as a second, quieter list of words.
   const isAdmin = Boolean(
     (
       session?.user as
@@ -71,22 +71,35 @@ export function Sidebar() {
   const placesHidden = useLayoutStore((s) => s.sidebar.hidden);
   // The optional places the viewer added (the Toolbox; lib/sidebar-nav.ts SIDEBAR_PINNABLE).
   const placesPinned = useLayoutStore((s) => s.sidebar.pinned);
+  // The viewer's own groups (owner, 2026-12-18: the sidebar is entirely customizable), absent for the default ones.
+  const placesSegments = useLayoutStore((s) => s.sidebar.segments);
   useEffect(() => {
     if (sessionUnknown) return;
     useLayoutStore.getState().hydrate({ remote: signedIn });
   }, [sessionUnknown, signedIn]);
-  const more = useMemo(
-    () =>
-      sidebarPlaces(placesOrder, placesHidden, placesPinned)
-        .flatMap((item) => (isNavGroup(item) ? item.children : [item]))
-        .filter(
-          (leaf) =>
-            (!leaf.requiresAuth || signedIn) &&
-            (!leaf.requiresAdmin || isAdmin) &&
-            !(riskHidden && isRiskSurfacePath(leaf.href)),
-        ),
-    [placesOrder, placesHidden, placesPinned, signedIn, isAdmin, riskHidden],
-  );
+  const groups = useMemo(() => {
+    // A section word is always shown (signed out, Inbox leads to sign-in); a place that needs an account is not.
+    const shown = (leaf: NavLeaf) =>
+      (!leaf.requiresAuth || signedIn || SIDEBAR_WORD_NAV_IDS.has(leaf.id)) &&
+      (!leaf.requiresAdmin || isAdmin) &&
+      !(riskHidden && isRiskSurfacePath(leaf.href));
+    const out: ResolvedSegment[] = sidebarSegments({
+      order: placesOrder,
+      hidden: placesHidden,
+      pinned: placesPinned,
+      segments: placesSegments,
+    })
+      .map((segment) => ({ ...segment, items: segment.items.filter(shown) }))
+      .filter((segment) => segment.items.length > 0);
+    // Admin is never arranged: it closes the last group, for an admin.
+    if (isAdmin) {
+      if (out.length === 0) out.push({ id: 'admin', name: '', items: [] });
+      const last = out[out.length - 1]!;
+      out[out.length - 1] = { ...last, items: [...last.items, ADMIN_PLACE] };
+    }
+    return out;
+  }, [placesOrder, placesHidden, placesPinned, placesSegments, signedIn, isAdmin, riskHidden]);
+  const [lead, ...more] = groups;
 
   // The lists show as many links as the window's height leaves room for (owner, 2026-11-12: no scrollbar in the
   // sidebar, the globe comes first). CSS does the fitting: each list is a wrapping column, so a link that does not fit
@@ -121,7 +134,66 @@ export function Sidebar() {
       window.removeEventListener('resize', fit);
       ro?.disconnect();
     };
-  }, [more]);
+  }, [groups]);
+
+  /**
+   * One group's rows: its name over them when the viewer named it, then its places. A section word (Feed, Inbox,
+   * Explore, Create, Games) is lit for its whole section and says the section's own word; the place whose page is on
+   * screen carries that page's own index under it (./sidebar-slot). `broken` starts the group on the hairline.
+   */
+  const renderGroup = (group: ResolvedSegment, broken: boolean) => {
+    const rows = group.items.map((leaf, i) => {
+      const section: SectionId | null = currentSection(leaf.href);
+      const word = SIDEBAR_WORD_NAV_IDS.has(leaf.id) ? section : null;
+      const active = word ? current === word : isNavLeafActive(pathname, leaf);
+      const count = leaf.badge === 'inbox' ? inbox : 0;
+      const Icon = leaf.icon;
+      const slotKey = placeSlotKey(leaf.href, section);
+      const body = (
+        <>
+          <Icon aria-hidden />
+          <span className="site-sidebar__label">
+            {word ? labels[word] : t(leaf.tKey, { defaultValue: leaf.label })}
+          </span>
+          {count > 0 && (
+            <span className="site-sidebar__count lq-badge">
+              <span aria-hidden>{count > 99 ? '99+' : count}</span>
+              <span className="sr-only">
+                {t('shell-unread-count', {
+                  count,
+                  defaultValue_one: '{{count}} unread',
+                  defaultValue_other: '{{count}} unread',
+                })}
+              </span>
+            </span>
+          )}
+        </>
+      );
+      return (
+        <li key={leaf.id} data-break={broken && i === 0 && !group.name ? '' : undefined}>
+          {leaf.external ? (
+            <a href={leaf.href} className="site-sidebar__link">
+              {body}
+            </a>
+          ) : (
+            <Link to={leaf.href} className="site-sidebar__link" aria-current={active ? 'page' : undefined}>
+              {body}
+            </Link>
+          )}
+          {slotKey !== null && slotKey === localKey && <div ref={setLocalSlot} className="site-sidebar__local" />}
+        </li>
+      );
+    });
+    if (!group.name) return rows;
+    return [
+      <li key={`name:${group.id}`} className="site-sidebar__group" data-break={broken ? '' : undefined}>
+        <span className="site-sidebar__group-name" dir="auto">
+          {group.name}
+        </span>
+      </li>,
+      ...rows,
+    ];
+  };
 
   return (
     <aside className="site-sidebar">
@@ -155,46 +227,16 @@ export function Sidebar() {
           </div>
         </div>
 
-        <nav
-          className="site-sidebar__sections"
-          aria-label={t('shell-sections-label', {
-            defaultValue: 'Sections',
-          })}
-        >
-          <ul className="site-sidebar__list">
-            {SIDEBAR_SECTIONS.map((section) => {
-              const label = labels[section.id];
-              const active = current === section.id;
-              const count = section.id === 'inbox' ? inbox : 0;
-              const Icon = navIconFor(section.href(null));
-              return (
-                <li key={section.id}>
-                  <Link
-                    to={section.href(viewerPath)}
-                    className="site-sidebar__link"
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    {Icon && <Icon aria-hidden />}
-                    <span className="site-sidebar__label">{label}</span>
-                    {count > 0 && (
-                      <span className="site-sidebar__count lq-badge">
-                        <span aria-hidden>{count > 99 ? '99+' : count}</span>
-                        <span className="sr-only">
-                          {t('shell-unread-count', {
-                            count,
-                            defaultValue_one: '{{count}} unread',
-                            defaultValue_other: '{{count}} unread',
-                          })}
-                        </span>
-                      </span>
-                    )}
-                  </Link>
-                  {section.id === localSection && <div ref={setLocalSlot} className="site-sidebar__local" />}
-                </li>
-              );
+        {lead && (
+          <nav
+            className="site-sidebar__sections"
+            aria-label={t('shell-sections-label', {
+              defaultValue: 'Sections',
             })}
-          </ul>
-        </nav>
+          >
+            <ul className="site-sidebar__list">{renderGroup(lead, false)}</ul>
+          </nav>
+        )}
 
         {more.length > 0 && (
           <nav
@@ -203,40 +245,7 @@ export function Sidebar() {
               defaultValue: 'More places',
             })}
           >
-            <ul className="site-sidebar__list">
-              {clusterPlaces(more).flatMap((group) =>
-                group.map((leaf, i) => {
-                  const Icon = leaf.icon;
-                  const label = (
-                    <>
-                      <Icon aria-hidden />
-                      <span className="site-sidebar__label">
-                        {t(leaf.tKey, {
-                          defaultValue: leaf.label,
-                        })}
-                      </span>
-                    </>
-                  );
-                  return (
-                    <li key={leaf.id} data-break={i === 0 ? '' : undefined}>
-                      {leaf.external ? (
-                        <a href={leaf.href} className="site-sidebar__link">
-                          {label}
-                        </a>
-                      ) : (
-                        <Link
-                          to={leaf.href}
-                          className="site-sidebar__link"
-                          aria-current={isNavLeafActive(pathname, leaf) ? 'page' : undefined}
-                        >
-                          {label}
-                        </Link>
-                      )}
-                    </li>
-                  );
-                }),
-              )}
-            </ul>
+            <ul className="site-sidebar__list">{more.flatMap((group) => renderGroup(group, true))}</ul>
           </nav>
         )}
 

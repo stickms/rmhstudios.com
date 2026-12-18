@@ -17,9 +17,27 @@ import type { SectionId } from './sections';
  * never be load-bearing (Explore's hero index is the keyboard's copy), and its room is reserved in the server's HTML by
  * a marker (`SidebarLocalRoom`), so nothing moves when it arrives.
  */
+/**
+ * What a slot is keyed by: a section (Explore's sections under "Explore"), or a place whose pages carry their own index
+ * (the Toolbox's pinned tools under "Toolbox", owner 2026-12-18). {@link localSlotKey} says which one a path is in.
+ */
+export type SidebarSlotKey = SectionId | 'tools';
+
+/** The slot key of the place `pathname` is in, given the section it is in (`currentSection`). */
+export function localSlotKey(pathname: string, section: SectionId | null): SidebarSlotKey | null {
+  if (section) return section;
+  return pathname === '/tools' || pathname.startsWith('/tools/') ? 'tools' : null;
+}
+
+/** The slot key of a sidebar place: its section's, or its own when it carries an index. */
+export function placeSlotKey(href: string, section: SectionId | null): SidebarSlotKey | null {
+  if (section) return section;
+  return href === '/tools' ? 'tools' : null;
+}
+
 export interface SidebarSlot {
   node: HTMLElement | null;
-  section: SectionId | null;
+  section: SidebarSlotKey | null;
 }
 
 const EMPTY: SidebarSlot = { node: null, section: null };
@@ -29,19 +47,19 @@ const EMPTY: SidebarSlot = { node: null, section: null };
  * was for: when the slot moves from one word to another, React detaches the old node and attaches the new one, and a
  * late detach must not clear the new one.
  */
-export function nextSlot(prev: SidebarSlot, node: HTMLElement | null, section: SectionId): SidebarSlot {
+export function nextSlot(prev: SidebarSlot, node: HTMLElement | null, section: SidebarSlotKey): SidebarSlot {
   if (node) return prev.node === node && prev.section === section ? prev : { node, section };
   return prev.node && prev.section === section ? EMPTY : prev;
 }
 
 /** Where `section`'s page index goes: the slot's node while the slot is under that section's word, or nowhere. */
-export function slotFor(slot: SidebarSlot, section: SectionId): HTMLElement | null {
+export function slotFor(slot: SidebarSlot, section: SidebarSlotKey): HTMLElement | null {
   return slot.section === section ? slot.node : null;
 }
 
 const SidebarSlotContext = createContext<{
   slot: SidebarSlot;
-  setSlot: (node: HTMLElement | null, section: SectionId) => void;
+  setSlot: (node: HTMLElement | null, section: SidebarSlotKey) => void;
 }>({
   slot: EMPTY,
   setSlot: () => {},
@@ -51,7 +69,7 @@ const SidebarSlotContext = createContext<{
 export function SidebarSlotProvider({ children }: { children: ReactNode }) {
   const [slot, setState] = useState<SidebarSlot>(EMPTY);
   const setSlot = useCallback(
-    (node: HTMLElement | null, section: SectionId) => setState((prev) => nextSlot(prev, node, section)),
+    (node: HTMLElement | null, section: SidebarSlotKey) => setState((prev) => nextSlot(prev, node, section)),
     [],
   );
   const value = useMemo(() => ({ slot, setSlot }), [slot, setSlot]);
@@ -59,7 +77,7 @@ export function SidebarSlotProvider({ children }: { children: ReactNode }) {
 }
 
 /** A callback ref for the element that IS the slot, under `section`'s word. Used once, by `Sidebar`. */
-export function useSidebarSlotRef(section: SectionId | null): (node: HTMLElement | null) => void {
+export function useSidebarSlotRef(section: SidebarSlotKey | null): (node: HTMLElement | null) => void {
   const { setSlot } = useContext(SidebarSlotContext);
   return useCallback(
     (node: HTMLElement | null) => {
@@ -70,7 +88,7 @@ export function useSidebarSlotRef(section: SectionId | null): (node: HTMLElement
 }
 
 /** A page's local index, portalled under `section`'s word in the sidebar while that is where the slot is. */
-export function SidebarLocal({ section, children }: { section: SectionId; children: ReactNode }) {
+export function SidebarLocal({ section, children }: { section: SidebarSlotKey; children: ReactNode }) {
   const node = slotFor(useContext(SidebarSlotContext).slot, section);
   return node ? createPortal(children, node) : null;
 }

@@ -1,5 +1,5 @@
 /**
- * /settings/layout — arrange the desktop sidebar's list of places.
+ * /settings/layout — arrange the desktop sidebar: its groups and every place in them (SidebarEditMode).
  *
  * It also carried a "Home widgets" editor. The widget stack it configured was
  * rendered nowhere after the Steel front page replaced the dashboard, so every
@@ -35,9 +35,9 @@ function LayoutSettingsPage() {
     >
       <SettingsPageBody>
         <SettingsSection
-          description={t('sidebar-places-desc', {
+          description={t('sidebar-groups-desc', {
             defaultValue:
-              'The places listed under Feed, Explore, Games and Inbox in the sidebar on wide screens. Put them in your order, or hide the ones you don’t use.',
+              'Arrange the sidebar on wide screens your way, from its groups to every place in them, or hide what you don’t use.',
           })}
         >
           <SidebarEditMode />

@@ -1186,7 +1186,10 @@ export class Nebula {
     }
     g.globalCompositeOperation = 'destination-out';
     g.fillStyle = this.fade;
-    g.fillRect(0, Math.max(0, top), w, h - Math.max(0, top));
+    // Two pixels past the foot: at a fractional DPR (1.5 on most laptops) the bitmap's last row is only partly inside
+    // `h`, so a fill that stops at `h` clears it by half and left the sky's colour there as a hard 1px line under the
+    // fade (owner, 2026-12-18). The gradient pads past its end at full strength, so the overhang is cleared whole.
+    g.fillRect(0, Math.max(0, top), w, h + 2 - Math.max(0, top));
     g.globalCompositeOperation = 'source-over';
   }
 

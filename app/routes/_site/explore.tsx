@@ -10,7 +10,8 @@ import { listExplore } from '@/lib/explore.server';
 import { buildExploreIndex } from '@/lib/explore-index.server';
 import { getExploreStats } from '@/lib/explore-stats.server';
 import { getSidebarData } from '@/lib/sidebar-data';
-import { isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
+import { isExploreSection, isExploreTab, type ExploreTabId } from '@/components/feed/explore-tabs';
+import type { HubId } from '@/lib/explore-index';
 /**
  * The one discovery destination.
  *
@@ -44,13 +45,15 @@ export const Route = createFileRoute('/_site/explore')({
     // Tabs are declared once in lib/search/types so the page, the API and the
     // result renderer can never disagree about which corpora a tab covers.
     tab: isExploreTab(search.tab) ? search.tab : ('top' as ExploreTabId),
+    // One hub's section on its own (the index's rows, the sidebar's and the map's hubs: ExploreSections `only`).
+    section: isExploreSection(search.section) ? search.section : ('' as HubId | ''),
   }),
   // The defaults never reach the URL. Without this the canonical form of a
   // bare `/explore` — the nav's own link — was `/explore?q=&tab=top`, so every
   // direct visit, reload and shared link answered with a 307 and paid a second
   // round trip before the first byte of the page (docs/archive/2026/ui-perf-audit-2026-10-09.md,
   // LOAD-1). Stripping them makes `/explore` its own canonical address.
-  search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId })] },
+  search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId, section: '' as HubId | '' })] },
   // The loader also runs on a link's intent (the router preloads on hover, focus and touch), so it starts the nebula's
   // renderer then: its worker's code is loaded and waiting when the stage mounts (components/explore/nebula/warm.ts).
   // Imported dynamically, beside the data, because this module's top-level imports are in the entry every page loads
@@ -82,7 +85,7 @@ export const Route = createFileRoute('/_site/explore')({
 
 function ExplorePage() {
   const { t } = useTranslation('site');
-  const { q, tab } = Route.useSearch();
+  const { q, tab, section } = Route.useSearch();
   const { discovery, sidebar, index } = Route.useLoaderData();
   const { officialBuilds, userBuilds, blogPosts } = sidebar;
 
@@ -110,6 +113,7 @@ function ExplorePage() {
         index={index}
         initialQuery={q}
         initialTab={tab}
+        section={section}
         discovery={discovery}
         officialBuilds={officialBuilds}
         userBuilds={userBuilds}

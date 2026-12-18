@@ -3,9 +3,15 @@ import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { useResolvedUser, useSession } from '@/components/Providers';
 import { UserAvatar } from '@/components/ui/UserAvatar';
+import { useIdleReady } from '@/hooks/useIdleReady';
 import { viewerPathFor } from './sections';
 
-/** The account menu is a lazy chunk: nothing in it is needed until it is opened. */
+/**
+ * The account menu is a lazy chunk, kept out of the entry every page loads. It is mounted, closed, once the page is idle
+ * after first paint (or sooner, when the pointer or focus reaches the avatar), so its code and its words are here before
+ * the first click and the menu opens at once (owner, 2026-12-18: "it takes a while to load the dropdown when its
+ * realistically only just hyperlinks"). Fetched on the click, it stood a network round trip behind the avatar.
+ */
 const AccountMenu = lazy(() =>
   import('./AccountMenu').then((m) => ({
     default: m.AccountMenu,
@@ -23,7 +29,9 @@ export function ShellAccount({ size = 36 }: { size?: number }) {
   const { resolved } = useResolvedUser();
   const anchor = useRef<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [warmed, setWarmed] = useState(false);
+  const idle = useIdleReady();
+  const mounted = warmed || idle;
 
   if (isPending) return <span className="lq-me" data-pending="" aria-hidden />;
   if (!session) {
@@ -47,8 +55,10 @@ export function ShellAccount({ size = 36 }: { size?: number }) {
         title={label}
         aria-haspopup="menu"
         aria-expanded={open}
+        onPointerEnter={() => setWarmed(true)}
+        onFocus={() => setWarmed(true)}
         onClick={() => {
-          setMounted(true);
+          setWarmed(true);
           setOpen((v) => !v);
         }}
       >

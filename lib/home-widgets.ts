@@ -205,45 +205,88 @@ export const SIDEBAR_ARRANGEABLE_IDS = [...SIDEBAR_NAV_IDS, ...SIDEBAR_PINNABLE_
 const SIDEBAR_ID_SET = new Set<string>(SIDEBAR_ARRANGEABLE_IDS);
 
 /**
- * Which places may be hidden from the desktop sidebar's list of places. Home,
- * Explore, Games and Inbox are not here: they are the fixed section words at the
- * top of the sidebar (components/shell/sections.ts), never part of the list the
- * editor arranges. The two hub pages (/services, /ventures) aren't hideable
- * either, since hiding one would take its whole family of destinations off the
- * sidebar with it. Everything here stays reachable from the globe, `/sections`,
- * search and its URL when hidden (§2.6).
+ * Which places may be hidden from the desktop sidebar: every arrangeable place (owner, 2026-12-18: "let the segments or
+ * sections be customized fully so the sidebar is entirely customizable"). The four words at the top (Feed, Inbox,
+ * Explore, Create) and the two hub pages were once fixed; they are places like any other now. Nothing is stranded by
+ * hiding it: every place stays on the globe (which the desktop sidebar carries in its bulb), on `/sections`, in search
+ * and at its URL (§2.6). Pinnable places are not here: unpinning, not hiding, takes one out.
  */
-export const SIDEBAR_HIDEABLE_IDS = [
-  '/create',
-  '/news',
-  '/library',
-  '/communities',
-  '/store',
-  '/predictions',
-  '/developer',
-] as const;
+export const SIDEBAR_HIDEABLE_IDS = SIDEBAR_NAV_IDS;
 
 const SIDEBAR_HIDEABLE_SET = new Set<string>(SIDEBAR_HIDEABLE_IDS);
+
+/** At most this many groups in a saved sidebar, and this long a group's name. */
+export const MAX_SIDEBAR_SEGMENTS = 12;
+export const MAX_SIDEBAR_SEGMENT_NAME = 32;
+/** A group's id: short, lower-case, URL-safe. Only the editor reads it (a React key and a stable handle). */
+const SEGMENT_ID = /^[a-z0-9-]{1,24}$/;
+
+/**
+ * One group of places in the desktop sidebar, as the viewer arranged it (Settings → Layout). The sidebar draws a
+ * hairline between groups, and a group's name, when it has one, over its first place. A place is in at most one group;
+ * a hidden place keeps its spot in its group, so showing it again puts it back where it was.
+ */
+export interface SidebarSegment {
+  id: string;
+  /** The viewer's own name for the group, shown over it. Empty: no name, only the hairline. */
+  name: string;
+  items: string[];
+}
 
 export interface SidebarPref {
   /** Optional places (`SIDEBAR_PINNABLE_IDS`) the viewer added to the sidebar's places. */
   pinned: string[];
   /** Tab ids hidden from the rail (still reachable via palette/URL). */
   hidden: string[];
-  /** Full top-level tab order; [] = the default order in `SIDEBAR_NAV`. */
+  /** Full top-level tab order; [] = the default order in `SIDEBAR_NAV`. Superseded by `segments` once a viewer groups. */
   order: string[];
+  /**
+   * The viewer's groups, in order, when they have arranged them; absent for the default groups
+   * (`sidebarSegments` in lib/sidebar-nav.ts derives those from `order`).
+   */
+  segments?: SidebarSegment[];
+}
+
+function parseSegments(raw: unknown): SidebarSegment[] | undefined {
+  if (!Array.isArray(raw) || raw.length === 0) return undefined;
+  const seenItems = new Set<string>();
+  const seenIds = new Set<string>();
+  const out: SidebarSegment[] = [];
+  for (const entry of raw.slice(0, MAX_SIDEBAR_SEGMENTS)) {
+    if (!entry || typeof entry !== 'object') continue;
+    const { id, name, items } = entry as { id?: unknown; name?: unknown; items?: unknown };
+    let key = typeof id === 'string' && SEGMENT_ID.test(id) && !seenIds.has(id) ? id : '';
+    for (let n = out.length; !key; n += 1) if (!seenIds.has(`g${n}`)) key = `g${n}`;
+    seenIds.add(key);
+    const kept: string[] = [];
+    if (Array.isArray(items)) {
+      for (const item of items) {
+        if (typeof item === 'string' && SIDEBAR_ID_SET.has(item) && !seenItems.has(item)) {
+          seenItems.add(item);
+          kept.push(item);
+        }
+      }
+    }
+    out.push({
+      id: key,
+      name: typeof name === 'string' ? name.replace(/\s+/g, ' ').trim().slice(0, MAX_SIDEBAR_SEGMENT_NAME) : '',
+      items: kept,
+    });
+  }
+  return out.length > 0 ? out : undefined;
 }
 
 /**
  * Normalize a stored sidebar pref: known ids only, order-preserving dedupe, pin
  * wins over hide. `order` is validated against the full orderable set; `hidden`
- * against the hideable subset only.
+ * against the hideable subset only; `segments` keeps at most one group per place.
  */
 export function parseSidebarPref(raw: unknown): SidebarPref {
   const obj = (raw && typeof raw === 'object' ? raw : {}) as {
     pinned?: unknown;
     hidden?: unknown;
     order?: unknown;
+    segments?: unknown;
   };
   const clean = (v: unknown, allowed: Set<string>): string[] => {
     if (!Array.isArray(v)) return [];
@@ -262,10 +305,12 @@ export function parseSidebarPref(raw: unknown): SidebarPref {
   const pinnedSet = new Set(pinned);
   // A destination can't be both pinned and hidden — pin wins.
   const hidden = clean(obj.hidden, SIDEBAR_HIDEABLE_SET).filter((h) => !pinnedSet.has(h));
+  const segments = parseSegments(obj.segments);
   return {
     pinned,
     hidden,
     order,
+    ...(segments ? { segments } : {}),
   };
 }
 

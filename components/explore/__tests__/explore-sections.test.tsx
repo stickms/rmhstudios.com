@@ -104,16 +104,16 @@ describe('ExploreSections', () => {
     // The desktop's one index (the hero's own hides from 1024px): in the tab order and read by a screen reader.
     expect(rail).not.toContain('tabindex="-1"');
     expect(rail).not.toContain('aria-hidden');
+    // Each row filters the page to its section (owner, 2026-12-18: "the explore page tabs dont ... apply any filters").
     expect([...rail.matchAll(/href="([^"]+)"/g)].map((m) => m[1])).toEqual([
-      '#explore-games',
-      '#explore-people',
-      '#explore-tags',
-      '#explore-posts',
+      '/explore?section=games',
+      '/explore?section=people',
+      '/explore?section=tags',
+      '/explore?section=posts',
     ]);
-    // Off the landing view (a search, another tab) its rows lead back to the sections.
-    expect(renderToString(<ExploreSidebarIndex model={model} sectionsHref="/explore" />)).toContain(
-      'href="/explore#explore-games"',
-    );
+    // The section shown on its own is the current row.
+    const current = renderToString(<ExploreSidebarIndex model={model} current="people" />);
+    expect(current).toMatch(/<li data-hub="people" data-current=""[^>]*><a href="\/explore\?section=people" class="xi-index__row" aria-current="page">/);
     expect(html).toContain('href="/altair"');
     expect(html).toContain('href="/u/ana"');
     expect(html).toContain('href="/tag/rust"');
@@ -127,6 +127,15 @@ describe('ExploreSections', () => {
     const bare = renderToString(<ExploreSections model={model} />);
     expect(bare).toContain('<a href="/u/ana" class="xs-card__link"><span dir="auto">Ana</span></a>');
     expect(bare).toContain('<a href="/u/ana/post/p1" class="xs-card__link">');
+  });
+
+  it('shows one section on its own, current from the start, as a grid with no row arrows', () => {
+    const one = renderToString(<ExploreSections model={model} discovery={discovery} only="games" />);
+    expect(one).toMatch(/<div class="xs" data-only="" data-current="games">/);
+    expect(one.match(/data-xs-section=""/g)).toHaveLength(1);
+    expect(one).toContain('data-hub="games"');
+    expect(one).not.toContain('data-hub="people"');
+    expect(one).not.toContain('xs-arrows');
   });
 
   it('renders nothing when there is nothing to map', () => {

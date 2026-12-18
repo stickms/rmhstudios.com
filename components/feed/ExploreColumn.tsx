@@ -3,7 +3,7 @@ import { useDebouncedCallback } from '@/hooks/useDebouncedCallback';
 import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { Rss } from 'lucide-react';
+import { ArrowLeft, Rss } from 'lucide-react';
 import { useSession } from '@/components/Providers';
 import { Spinner } from '@/components/ui/spinner';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -31,7 +31,8 @@ import { sectionFromHash } from '@/components/explore/ExploreIndex';
 import { ExploreNebula } from '@/components/explore/nebula/ExploreNebula';
 import { ExploreSections, ExploreSidebarIndex } from '@/components/explore/ExploreSections';
 import { DeferOnNavigate, isPageSwitch } from '@/components/ui/defer-on-navigate';
-import type { ExploreIndexModel } from '@/lib/explore-index';
+import type { ExploreIndexModel, HubId } from '@/lib/explore-index';
+import { NoMargin } from '@/components/shell/NoMargin';
 import {
   SEARCH_TAB_KINDS,
   SEARCH_TABS,
@@ -138,9 +139,12 @@ export function ExploreColumn({
   userBuilds = [],
   blogPosts = [],
   index,
+  section = '',
 }: {
   initialQuery?: string;
   initialTab?: ExploreTabId;
+  /** One hub's section on its own (`?section=`), from the index, the sidebar or the map's hubs. */
+  section?: HubId | '';
   /** Discovery payload prefetched by the route loader (SSR at first paint). */
   discovery?: DiscoveryData | null;
   officialBuilds?: DiscoveryOfficialBuild[];
@@ -194,10 +198,12 @@ export function ExploreColumn({
         // `prev.q ?? ''` widens to `{}` and fails the route's `q: string`.
         // Narrowing here rather than casting keeps it honest about the case
         // that actually occurs: a URL carrying `?q=` with no value.
+        // A tab is a view of its own: it leaves a section shown on its own.
         search: (prev) => ({
           ...prev,
           q: typeof prev.q === 'string' ? prev.q : '',
           tab: next,
+          section: '' as const,
         }),
         replace: true,
       });
@@ -287,6 +293,9 @@ export function ExploreColumn({
   const hasResults = tab === 'top' ? top.length > 0 : sections.length > 0;
   // The landing view (Top, nothing typed): the hero and a section per hub, in place of the recommendations.
   const landing = !hasQuery && tab === 'top' && index != null && index.hubs.length > 0;
+  // One hub's section on its own (owner, 2026-12-18: the index's rows and the map's hubs filter the page): the section
+  // takes the map's place, across the same width (`NoMargin`), with the way back to the map over it.
+  const only = landing && section !== '' && index?.hubs.some((hub) => hub.id === section) ? section : undefined;
   const exploreTab: ExploreTab = (EXPLORE_TABS.has(tab) ? tab : 'top') as ExploreTab;
   // Steel M9: results that replace the skeleton fade in.
   const arrival = useArrival(!hasQuery || !(loading && !hasResults));
@@ -373,8 +382,28 @@ export function ExploreColumn({
         </div>
       )}
 
-      {index != null && <ExploreSidebarIndex model={index} sectionsHref={landing ? '' : '/explore'} />}
-      {landing ? (
+      {index != null && <ExploreSidebarIndex model={index} current={only} />}
+      {only && index ? (
+        <>
+          <NoMargin />
+          <div className="xs-back">
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/explore" search={{ q: '', tab: 'top', section: '' }}>
+                <ArrowLeft aria-hidden className="rtl:-scale-x-100" />
+                {t('explore-back-to-map', { ns: 'site', defaultValue: 'Back to the map' })}
+              </Link>
+            </Button>
+          </div>
+          <ExploreSections
+            model={index}
+            only={only}
+            discovery={discovery}
+            officialBuilds={officialBuilds}
+            userBuilds={userBuilds}
+            blogPosts={blogPosts}
+          />
+        </>
+      ) : landing ? (
         <>
           <ExploreNebula model={index} />
           {/* Below the fold on arrival: on a page switch it is built after the hero has painted, in a transition React
