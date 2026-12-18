@@ -1,352 +1,235 @@
 /**
- * /rmh-research/authors/$authorId: a researcher, as OpenAlex holds them (kind a, an object). The name, the institution
- * as found and the kind line; Its names (the OpenAlex id, the ORCID and each name variant the index holds, set with
- * ≡); how many works, as witnesses that should agree; the r-index as a function line r( name ) = value; works and
- * citations by year as measured trees; their topics as a measured concept tree; and their works as extension rows.
- * Facts from Wikidata and ROR stay in the apparatus when those know them.
+ * /rmh-research/authors/$authorId: a researcher, as OpenAlex holds them, on paper. The placard has the name, the
+ * institution as found and the counts; its first act is the r-index (the value when measured, the way to measure it
+ * when not), which lives in its own part of the sheet, `id="r-index"`. Parts: the record (identifiers, counts, facts
+ * from Wikidata and ROR), the r-index, works and citations by year, topics, fields and places, and their works.
  */
-import { useState } from 'react';
-import { getRouteApi, Link } from '@tanstack/react-router';
+import { useEffect, useState } from 'react';
+import { getRouteApi, useRouterState } from '@tanstack/react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { HttpError } from '@/lib/http';
-import { researcherQueryOptions, researcherWorksQueryOptions } from '@/lib/rmh-research/scholar.queries';
-import type { Researcher, YearCount } from '@/lib/rmh-research/scholar/types';
-import { Trail } from './chrome';
+import { researcherQueryOptions, researcherWorksQueryOptions, rIndexQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import type { Researcher } from '@/lib/rmh-research/scholar/types';
+import { Act, Choice } from './paper/controls';
+import { Bars, Empty, Failed, Loading, Pager, PaperRow, Record, Row, Rows, type RecordRow } from './paper/lists';
+import { Part, SheetBody, SheetRecord } from './paper/Sheet';
 import { useFig } from './fig';
-import { Address, Branch, KindMark, Measure, Same, sectionId, Tree, Witnesses, type Witness } from './notation';
+import { paperTarget, readTarget, useWorkLine } from './labels';
 import { ProfileFacts } from './ProfileFacts';
 import { ResearcherFacts } from './ResearcherFacts';
 import { RIndexPanel } from './RIndexPanel';
-import { FieldChip, LedgerSkeleton, Pager, SourceError, WorkRow } from './rows';
-import { useArrival } from './arrive';
+import { KeepButton } from './SaveControl';
 import { nextUtcMidnight, useLocalTime } from './shared';
 
 const route = getRouteApi('/rmh-research/authors/$authorId');
 
-/** A numbered section: its decimal address in the margin and its heading. */
-function Heading({ n, id, title }: { n: string; id: string; title: string }) {
-  return (
-    <div className="rr-addressed">
-      <Address n={n} title={title} />
-      <h2 id={id} className="rs-h">
-        {title}
-      </h2>
-    </div>
-  );
-}
-
-function CopyName({ value }: { value: string }) {
-  const { t } = useTranslation('c-rmh-research');
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="rs-word"
-      aria-label={t('rr-copy-id', { defaultValue: 'Copy {{id}}', id: value })}
-      onClick={() => {
-        void navigator.clipboard?.writeText(value).then(() => {
-          setDone(true);
-          setTimeout(() => setDone(false), 1600);
-        });
-      }}
-    >
-      {done ? t('rr-copied', { defaultValue: 'Copied' }) : t('rr-copy', { defaultValue: 'Copy' })}
-    </button>
-  );
-}
-
-/** 1.1 Its names: the OpenAlex id, the ORCID and each name variant the index holds are names of one researcher. */
-function ItsNames({ person }: { person: Researcher }) {
-  const { t } = useTranslation('c-rmh-research');
-  const title = t('rr-wk-names', { defaultValue: 'Its names' });
-  const link = (href: string, text: string) => (
-    <a className="rr-id" href={href} target="_blank" rel="noopener">
-      {text}
-    </a>
-  );
-  const rows: { k: string; left?: string; right: React.ReactNode; copy?: string }[] = [
-    { k: 'OpenAlex', right: link(`https://openalex.org/${person.id}`, person.id), copy: person.id },
-  ];
-  if (person.orcid) rows.push({ k: 'ORCID', left: person.id, right: link(`https://orcid.org/${person.orcid}`, person.orcid), copy: person.orcid });
-  for (const alt of person.alternateNames) rows.push({ k: t('rr-rs-written', { defaultValue: 'Written' }), left: person.name, right: <span className="rr-src">{alt}</span> });
-  return (
-    <section id={sectionId('1.1')} className="rs-panel" aria-labelledby="rs-names-h">
-      <Heading n="1.1" id="rs-names-h" title={title} />
-      <dl className="rs-names">
-        {rows.map((r, i) => (
-          <div key={`${r.k}-${i}`} className="rs-nm">
-            <dt>{r.k}</dt>
-            <dd>{r.left ? <Same of="researcher" left={<span className={r.left === person.id ? 'rr-id' : 'rr-src'}>{r.left}</span>} right={r.right} /> : <bdi dir="ltr">{r.right}</bdi>}</dd>
-            {r.copy ? <CopyName value={r.copy} /> : <span />}
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
-/** 1.2 How many works: the record's count, the list's count where it was fetched, and the sum of the years. */
-function useWorksWitnesses(person: Researcher, readAt: string | null): Witness[] {
-  const { t } = useTranslation('c-rmh-research');
-  const list = useQuery({ ...researcherWorksQueryOptions(person.id, 1, 'cited'), placeholderData: keepPreviousData });
-  const out: Witness[] = [{ siglum: 'A', value: person.works, source: t('rr-rs-wit-a', { defaultValue: 'on the record' }), readAt }];
-  if (list.data?.mode === 'full') {
-    out.push({
-      siglum: 'B',
-      value: list.data.total,
-      source: t('rr-rs-wit-b', { defaultValue: 'listed' }),
-      readAt: list.dataUpdatedAt ? new Date(list.dataUpdatedAt).toISOString() : readAt,
-    });
-  }
-  if (person.worksByYear.length > 0) {
-    out.push({ siglum: 'C', value: person.worksByYear.reduce((n, y) => n + y.count, 0), source: t('rr-rs-wit-c', { defaultValue: 'summed by year' }), readAt });
-  }
-  return out;
-}
-
-/** One year tree: a stroke per year, its length the count on this tree's one linear scale; the open year is dashed. */
-function YearTree({ id, label, years, unit }: { id: string; label: string; years: readonly YearCount[]; unit: string }) {
-  const { t } = useTranslation('c-rmh-research');
-  const fig = useFig();
-  const thisYear = new Date().getUTCFullYear();
-  const rows = years.filter((y) => y.year <= thisYear);
-  const base = Math.max(1, ...rows.map((y) => y.count));
-  return (
-    <div className="rs-ytree">
-      <h3 id={id} className="rs-h3">
-        {label}
-      </h3>
-      <p className="rs-meta">{t('rr-rs-scale', { defaultValue: 'Up to {{n}} {{unit}} a year, on one linear scale.', n: fig(base), unit })}</p>
-      <Tree as="ol" className="rs-tree" lead aria-labelledby={id} draw>
-        {rows.map((y, i) => (
-          <Branch key={y.year} order={i}>
-            <span className="rs-yr rr-num">{y.year}</span>
-            <Measure value={y.count} base={base} state={y.year === thisYear ? 'open' : 'counted'} label={`${y.year}`} order={i} />
-          </Branch>
-        ))}
-      </Tree>
-    </div>
-  );
-}
-
-/** 3 Works and citations by year: two measured trees, with a table twin. */
 function Years({ person }: { person: Researcher }) {
   const { t } = useTranslation('c-rmh-research');
   const fig = useFig();
-  const title = t('rr-rs-years', { defaultValue: 'Works and citations by year' });
   if (person.worksByYear.length < 2 && person.citesByYear.length < 2) return null;
-  const all = [...new Set([...person.worksByYear.map((y) => y.year), ...person.citesByYear.map((y) => y.year)])].sort((a, b) => a - b);
-  const w = new Map(person.worksByYear.map((y) => [y.year, y.count]));
-  const c = new Map(person.citesByYear.map((y) => [y.year, y.count]));
+  const thisYear = new Date().getUTCFullYear();
+  const keep = (list: Researcher['worksByYear']) => list.filter((y) => y.year <= thisYear);
+  const works = keep(person.worksByYear);
+  const cites = keep(person.citesByYear);
+  const series = [
+    works.length > 1 ? { name: t('rr-rs-works-by-year', { defaultValue: 'Works' }), values: works.map((y) => ({ label: String(y.year), value: y.count })) } : null,
+    cites.length > 1 ? { name: t('rr-rs-cites-by-year', { defaultValue: 'Citations' }), values: cites.map((y) => ({ label: String(y.year), value: y.count })) } : null,
+  ].filter((s): s is NonNullable<typeof s> => !!s);
   return (
-    <section id={sectionId('3')} className="rs-sec" aria-labelledby="rs-years-h">
-      <div className="rs-sec__head">
-        <Heading n="3" id="rs-years-h" title={title} />
-        <p className="rs-lede">{t('rr-rs-years-lede', { defaultValue: 'OpenAlex counts by year. Each tree has its own scale; the dashed year is still open.' })}</p>
-      </div>
-      <div className="rs-sec__body rs-years">
-        {person.worksByYear.length > 1 ? (
-          <YearTree id="rs-years-works" label={t('rr-rs-works-by-year', { defaultValue: 'Works' })} years={person.worksByYear} unit={t('rr-unit-works', { defaultValue: 'works' })} />
-        ) : null}
-        {person.citesByYear.length > 1 ? (
-          <YearTree id="rs-years-cites" label={t('rr-rs-cites-by-year', { defaultValue: 'Citations' })} years={person.citesByYear} unit={t('rr-unit-citations', { defaultValue: 'citations' })} />
-        ) : null}
-        <details className="rs-table">
-          <summary>{t('rr-wk-time-table', { defaultValue: 'Years as a table' })}</summary>
-          <div className="rs-table__wrap" role="region" tabIndex={0} aria-label={t('rr-wk-time-table', { defaultValue: 'Years as a table' })}>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('rr-wk-time-year', { defaultValue: 'Year' })}</th>
-                  <th scope="col">{t('rr-rs-works-by-year', { defaultValue: 'Works' })}</th>
-                  <th scope="col">{t('rr-rs-cites-by-year', { defaultValue: 'Citations' })}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {all.map((y) => (
-                  <tr key={y}>
-                    <th scope="row">{y}</th>
-                    <td>{fig(w.get(y) ?? 0)}</td>
-                    <td>{fig(c.get(y) ?? 0)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </details>
-      </div>
-    </section>
-  );
-}
-
-/** 4 Topics: a measured concept tree, each branch a search. */
-function Topics({ person }: { person: Researcher }) {
-  const { t } = useTranslation('c-rmh-research');
-  const title = t('rr-wk-topics', { defaultValue: 'Topics' });
-  const rows = person.topics.slice(0, 12);
-  if (!rows.length) return null;
-  const base = Math.max(1, ...rows.map((x) => x.count));
-  return (
-    <section id={sectionId('4')} className="rs-sec" aria-labelledby="rs-topics-h">
-      <div className="rs-sec__head">
-        <Heading n="4" id="rs-topics-h" title={title} />
-        <p className="rs-lede">{t('rr-rs-topics-lede', { defaultValue: 'Each opens the works on that topic. Length is how many of their works it holds.' })}</p>
-      </div>
-      <div className="rs-sec__body">
-        <Tree as="ol" className="rs-tree rs-topics" lead draw aria-labelledby="rs-topics-h">
-          {rows.map((tp, i) => (
-            <Branch key={tp.name} order={i}>
-              <Link to="/rmh-research/search" search={{ q: tp.name }} className="rs-topic rr-src">
-                {tp.name}
-              </Link>
-              <Measure value={tp.count} base={base} label={tp.name} order={i} />
-            </Branch>
-          ))}
-        </Tree>
-      </div>
-    </section>
+    <Part label={t('pp-rs-years', { defaultValue: 'By year' })} id="by-year" wide>
+      <Bars
+        layout="up"
+        scale="each"
+        series={series}
+        unit={t('pp-rs-years-unit', { defaultValue: 'Per year' })}
+        labelHeading={t('rr-wk-time-year', { defaultValue: 'Year' })}
+        format={fig}
+        caption={t('pp-rs-years-caption', {
+          defaultValue: 'OpenAlex counts by year. Works and citations are each drawn on their own scale. The latest year is still open.',
+        })}
+      />
+    </Part>
   );
 }
 
 function Works({ person }: { person: Researcher }) {
   const { t } = useTranslation('c-rmh-research');
+  const fig = useFig();
+  const line = useWorkLine();
   const local = useLocalTime();
   const [sort, setSort] = useState<'cited' | 'newest'>('cited');
   const [page, setPage] = useState(1);
   const list = useQuery({ ...researcherWorksQueryOptions(person.id, page, sort), placeholderData: keepPreviousData });
-  const arrive = useArrival(!list.isPending);
   const pages = list.data ? Math.min(50, Math.ceil(list.data.total / list.data.perPage)) : 0;
-  const max = Math.max(1, ...(list.data?.results ?? []).map((w) => w.citedBy));
-  const title = t('rr-rs-its-works', { defaultValue: 'Its works' });
   return (
-    <section id={sectionId('5')} aria-labelledby="rs-works-h" className="rs-sec rs-works">
-      <div className="rs-sec__head">
-        <Heading n="5" id="rs-works-h" title={title} />
-        <div className="rs-sort" role="group" aria-label={t('rr-sr-sort', { defaultValue: 'Order' })}>
-          {(['cited', 'newest'] as const).map((s) => (
-            <button
-              key={s}
-              type="button"
-              className="rs-word"
-              aria-pressed={sort === s}
-              onClick={() => {
-                setSort(s);
-                setPage(1);
-              }}
-            >
-              {s === 'cited' ? t('rr-sr-cited', { defaultValue: 'Most cited' }) : t('rr-sr-newest', { defaultValue: 'Newest' })}
-            </button>
-          ))}
-        </div>
-        <p className="rs-meta">{t('rr-rs-order-note', { defaultValue: 'Order changes what comes first, never the number.' })}</p>
+    <Part label={t('pp-rs-works', { defaultValue: 'Works' })} id="works" wide>
+      <div className="pp-rs-sort">
+        <Choice
+          label={t('rr-sr-sort', { defaultValue: 'Order' })}
+          name="rs-sort"
+          value={sort}
+          onChange={(v) => {
+            setSort(v);
+            setPage(1);
+          }}
+          options={[
+            { value: 'cited', label: t('rr-sr-cited', { defaultValue: 'Most cited' }) },
+            { value: 'newest', label: t('rr-sr-newest', { defaultValue: 'Newest' }) },
+          ]}
+        />
       </div>
-      <div className="rs-sec__body">
-        {list.isPending ? (
-          <LedgerSkeleton rows={5} />
-        ) : list.isError ? (
-          <SourceError onRetry={() => void list.refetch()} />
-        ) : (
-          <>
-            {list.data.mode === 'top' ? (
-              <p className="rs-meta" suppressHydrationWarning>
-                {t('rr-rs-works-top', {
-                  defaultValue: 'The ten most cited papers. The full list returns after {{time}}.',
-                  time: local(list.data.until ?? nextUtcMidnight()),
-                })}
-              </p>
-            ) : null}
-            <ol className={`rr-ledger ${arrive}`} aria-busy={list.isFetching}>
-              {list.data.results.map((w, i) => (
-                <WorkRow key={w.id || `${w.title}-${i}`} work={w} n={(page - 1) * list.data.perPage + i + 1} max={max} i={i} />
-              ))}
-            </ol>
+      {list.isPending ? (
+        <Loading lines={5} />
+      ) : list.isError ? (
+        <Failed onRetry={() => void list.refetch()}>{t('pp-rs-works-failed', { defaultValue: 'The index did not answer, so the works are missing.' })}</Failed>
+      ) : list.data.results.length === 0 ? (
+        <Empty>{t('pp-rs-works-none', { defaultValue: 'The index lists no works for this researcher.' })}</Empty>
+      ) : (
+        <>
+          {list.data.mode === 'top' ? (
+            <p className="pp-note" suppressHydrationWarning>
+              {t('rr-rs-works-top', {
+                defaultValue: 'The ten most cited papers. The full list returns after {{time}}.',
+                time: local(list.data.until ?? nextUtcMidnight()),
+              })}
+            </p>
+          ) : null}
+          <Rows ordered numbered>
+            {list.data.results.map((w, i) => (
+              <PaperRow
+                key={w.id || `${w.title}-${i}`}
+                n={fig((page - 1) * list.data.perPage + i + 1)}
+                title={w.title || t('rr-untitled', { defaultValue: 'Untitled' })}
+                link={paperTarget(w.id, w.locations.landingUrl)}
+                authors={w.authors.map((a) => a.name)}
+                moreAuthors={w.moreAuthors}
+                line={line(w)}
+                read={readTarget(w)}
+                keep={w.id ? <KeepButton workId={w.id} /> : null}
+              />
+            ))}
+          </Rows>
+          {pages > 1 ? (
             <Pager
               page={page}
               pages={pages}
-              prev={
-                page > 1 ? (
-                  <button type="button" className="rr-btn" onClick={() => setPage(page - 1)}>
-                    {t('rr-prev', { defaultValue: 'Previous' })}
-                  </button>
-                ) : (
-                  <span />
-                )
-              }
-              next={
-                page < pages ? (
-                  <button type="button" className="rr-btn" onClick={() => setPage(page + 1)}>
-                    {t('rr-next', { defaultValue: 'Next' })}
-                  </button>
-                ) : (
-                  <span />
-                )
-              }
+              previous={page > 1 ? { onClick: () => setPage(page - 1) } : null}
+              next={page < pages ? { onClick: () => setPage(page + 1) } : null}
             />
-          </>
-        )}
-      </div>
-    </section>
+          ) : null}
+        </>
+      )}
+    </Part>
   );
 }
 
-function Profile({ person, readAt }: { person: Researcher; readAt: string | null }) {
+function Profile({ person }: { person: Researcher }) {
   const { t } = useTranslation('c-rmh-research');
   const fig = useFig();
-  const witnesses = useWorksWitnesses(person, readAt);
-  const countTitle = t('rr-rs-count', { defaultValue: 'How many works' });
+  const rq = useQuery(rIndexQueryOptions(person.id));
+  const measured = rq.data?.state?.status === 'done' ? rq.data.state.r : null;
+  const hash = useRouterState({ select: (s) => s.location.hash });
+  // The part is drawn once the researcher has arrived, so a link to #r-index (the old function page's address) is
+  // scrolled to here, once.
+  useEffect(() => {
+    if (hash) document.getElementById(hash)?.scrollIntoView({ block: 'start' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [person.id]);
+
+  const rows: RecordRow[] = [
+    { label: 'OpenAlex', value: person.id, copy: person.id },
+  ];
+  if (person.orcid) {
+    rows.push({
+      label: 'ORCID',
+      value: (
+        <a className="pp-link" href={`https://orcid.org/${person.orcid}`} target="_blank" rel="noopener noreferrer">
+          {person.orcid}
+        </a>
+      ),
+      copy: person.orcid,
+    });
+  }
+  if (person.alternateNames.length) {
+    rows.push({ label: t('pp-rs-also', { defaultValue: 'Also written' }), value: <bdi dir="auto">{person.alternateNames.join('; ')}</bdi> });
+  }
+  rows.push({ label: t('pp-rs-col-works', { defaultValue: 'Works' }), value: fig(person.works), typed: true });
+  rows.push({ label: t('rr-unit-citations', { defaultValue: 'citations' }), value: fig(person.citations), typed: true });
+  if (person.h != null) rows.push({ label: 'h-index', value: fig(person.h), typed: true });
+  if (person.i10 != null) rows.push({ label: 'i10-index', value: fig(person.i10), typed: true });
+
+  const topics = person.topics.slice(0, 12);
+  const typed = [
+    t('pp-works-count', { defaultValue: '{{n}} works', n: fig(person.works) }),
+    t('pp-rs-cited', { defaultValue: 'cited {{n}}', n: fig(person.citations) }),
+    person.h != null ? `h ${fig(person.h)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const first = (
+    <Act primary to="/rmh-research/authors/$authorId" params={{ authorId: person.id }} hash="r-index">
+      {measured != null ? t('pp-rs-r-act', { defaultValue: 'r-index {{r}}', r: fig(measured) }) : t('pp-rs-measure-act', { defaultValue: 'Measure the r-index' })}
+    </Act>
+  );
+  const where = person.institutions.length ? person.institutions.map((i) => i.name).join(' · ') : null;
+
   return (
-    <>
-      <div className="rr-wrap rs-top">
-        <div className="rs-band">
-          <header className="rs-object">
-            <KindMark kind="object" detail={t('rr-rs-kind', { defaultValue: 'researcher' })} />
-            {person.fields.length ? (
-              <div className="rr-tags rs-fields">
-                {person.fields.map((f) => (
-                  <FieldChip key={f.id} field={f} link />
-                ))}
-              </div>
+    <SheetBody>
+      <SheetRecord
+        kind={t('pp-rs-kind', { defaultValue: 'Researcher' })}
+        title={<bdi dir="auto">{person.name}</bdi>}
+        lines={where ? [<bdi key="where" dir="auto">{where}</bdi>] : undefined}
+        typed={typed}
+        first={first}
+        actions={
+          <>
+            <Act to="/rmh-research/authors/$authorId" params={{ authorId: person.id }} hash="works">
+              {t('pp-rs-works-act', { defaultValue: 'Works' })}
+            </Act>
+            {person.orcid ? (
+              <Act href={`https://orcid.org/${person.orcid}`} external>
+                {t('pp-rs-orcid-act', { defaultValue: 'ORCID' })}
+              </Act>
             ) : null}
-            <h1 className="rs-name rr-src">{person.name}</h1>
-            {person.institutions.length ? <p className="rs-where rr-src">{person.institutions.map((i) => i.name).join(' · ')}</p> : null}
-            <dl className="rs-counts">
-              <div>
-                <dt>{t('rr-unit-citations', { defaultValue: 'citations' })}</dt>
-                <dd className="rr-num">{fig(person.citations)}</dd>
-              </div>
-              <div>
-                <dt>h-index</dt>
-                <dd className="rr-num">{person.h != null ? fig(person.h) : '–'}</dd>
-              </div>
-              <div>
-                <dt>i10-index</dt>
-                <dd className="rr-num">{person.i10 != null ? fig(person.i10) : '–'}</dd>
-              </div>
-            </dl>
-          </header>
-          <aside className="rs-apparatus" aria-label={t('rr-rs-apparatus', { defaultValue: 'Names and counts' })}>
-            <ItsNames person={person} />
-            <section id={sectionId('1.2')} className="rs-panel" aria-labelledby="rs-count-h">
-              <Heading n="1.2" id="rs-count-h" title={countTitle} />
-              <Witnesses witnesses={witnesses} aria-labelledby="rs-count-h" />
-            </section>
-            <ResearcherFacts authorId={person.id} />
-          </aside>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <div className="rr-wrap rs-fn-wrap">
+      <Part label={t('pp-rs-record', { defaultValue: 'Record' })} id="record">
+        <Record rows={rows} />
+        <ResearcherFacts authorId={person.id} />
+      </Part>
+
+      <Part label={t('rr-rp-title', { defaultValue: 'The r-index' })} id="r-index">
         <RIndexPanel authorId={person.id} name={person.name} />
-      </div>
+        <p>
+          <Act to="/rmh-research/r-index">{t('pp-rs-how', { defaultValue: 'How the r-index is worked out' })}</Act>
+        </p>
+      </Part>
 
-      <div className="rr-wrap rs-below">
-        <Years person={person} />
-        <Topics person={person} />
-        <ProfileFacts person={person} />
-        <Works person={person} />
-      </div>
-    </>
+      <Years person={person} />
+
+      {topics.length ? (
+        <Part label={t('rr-wk-topics', { defaultValue: 'Topics' })} id="topics">
+          <Rows>
+            {topics.map((tp) => (
+              <Row key={tp.name}>
+                <div className="pp-rs-topic">
+                  <Act to="/rmh-research/search" search={{ q: tp.name }}>
+                    <bdi dir="auto">{tp.name}</bdi>
+                  </Act>
+                  <span className="pp-data pp-rs-n">{fig(tp.count)}</span>
+                </div>
+              </Row>
+            ))}
+          </Rows>
+        </Part>
+      ) : null}
+
+      <ProfileFacts person={person} />
+      <Works person={person} />
+    </SheetBody>
   );
 }
 
@@ -354,31 +237,26 @@ export default function ResearcherPage() {
   const { t } = useTranslation('c-rmh-research');
   const { authorId } = route.useParams();
   const q = useQuery(researcherQueryOptions(authorId));
+  if (q.data) return <Profile person={q.data.researcher} />;
+  const kind = t('pp-rs-kind', { defaultValue: 'Researcher' });
   return (
-    <div className="rs">
-      {q.isPending ? (
-        <div className="rr-wrap rs-top">
-          <div className="rr-pagehead">
-            <span className="rr-skel" style={{ width: '30%' }} />
-            <span className="rr-skel" style={{ width: '60%', height: 48 }} />
-          </div>
-        </div>
-      ) : q.isError ? (
-        <div className="rr-wrap rs-top">
-          <div className="rr-pagehead">
-            <Trail steps={[{ label: t('rr-nav-researchers', { defaultValue: 'Researchers' }), to: '/rmh-research/authors' }]} />
-            {q.error instanceof HttpError && q.error.status === 404 ? (
-              <div className="rr-empty">
-                <p className="rr-empty-title">{t('rr-rs-missing', { defaultValue: 'OpenAlex does not know this researcher.' })}</p>
-              </div>
-            ) : (
-              <SourceError onRetry={() => void q.refetch()} />
-            )}
-          </div>
-        </div>
-      ) : (
-        <Profile person={q.data.researcher} readAt={q.dataUpdatedAt ? new Date(q.dataUpdatedAt).toISOString() : null} />
-      )}
-    </div>
+    <SheetBody>
+      <SheetRecord kind={kind} title={kind} />
+      <Part label={kind}>
+        {q.isPending ? (
+          <Loading lines={4} />
+        ) : q.error instanceof HttpError && q.error.status === 404 ? (
+          <Empty
+            act={
+              <Act to="/rmh-research/authors">{t('pp-rs-all', { defaultValue: 'All researchers' })}</Act>
+            }
+          >
+            {t('rr-rs-missing', { defaultValue: 'OpenAlex does not know this researcher.' })}
+          </Empty>
+        ) : (
+          <Failed onRetry={() => void q.refetch()}>{t('pp-rs-failed', { defaultValue: 'OpenAlex did not answer, so the researcher is missing.' })}</Failed>
+        )}
+      </Part>
+    </SheetBody>
   );
 }

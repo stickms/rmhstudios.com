@@ -67,7 +67,7 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
 }
 
 /** Pages drawn on the old folio sheet, wrapped in `.rmhr-root` by the layout. */
-export const LEGACY_KEYS: ReadonlySet<PageKey> = new Set(['psychology', 'leak', 'optimization']);
+export const LEGACY_KEYS: ReadonlySet<PageKey> = new Set<PageKey>();
 
 /** The kind of thing a page shows. `none` is the index of kinds (home) and every page outside the notation. */
 export type PageKind = 'object' | 'concept' | 'function' | 'none';

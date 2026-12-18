@@ -1,5 +1,8 @@
-import { Crumbs, Arrow } from '@/components/rmh-research/shared';
-import { Chronograph } from './Chronograph';
+import { useTranslation } from 'react-i18next';
+import { Bars, Table } from '@/components/rmh-research/paper/lists';
+import { Part, SheetRecord } from '@/components/rmh-research/paper/Sheet';
+import { ContentsAct, ContentsPart } from '@/components/rmh-research/ReportContents';
+import { OPT_PARTS } from './optimization-parts';
 import { STATS } from './optimization-runtime-data';
 
 /** "292 KB" becomes the numeral "292" and the unit "KB"; "40–110 s" keeps its range as the numeral. */
@@ -9,57 +12,58 @@ export function splitStat(num: string): { value: string; unit: string } {
 }
 
 export function OptimizationHero() {
+  const { t } = useTranslation('c-rmh-research');
   return (
     <>
-      <header className="op-head" aria-labelledby="opt-title">
-        <Crumbs items={[{ label: 'RMH Research', to: '/rmh-research' }, { label: 'Speed' }]} />
-        <p className="kicker op-kicker">Speed &amp; optimization</p>
-        <h1 className="op-h1 settle-title" id="opt-title">
-          Speed you can <em>feel.</em>
-        </h1>
-        <span className="folio-rule" aria-hidden="true" />
-        <p className="op-lede">
-          Fast isn’t a setting we flipped on — it’s hundreds of small decisions, from the first byte the server sends to the last
-          second of a deploy. Here’s how we keep RMH Studios quick.
-        </p>
-        <div className="actions">
-          <a className="btn" href="#opt-runtime">
-            How it stays fast
-            <Arrow />
-          </a>
-          <a className="btn-quiet" href="#opt-milestones">
-            The measured wins
-          </a>
-        </div>
-      </header>
+      <SheetRecord
+        kind={t('pp-report-kind', { defaultValue: 'Report' })}
+        title={
+          <>
+            Speed you can <em>feel.</em>
+          </>
+        }
+        lines={[
+          'Fast isn’t a setting we flipped on — it’s hundreds of small decisions, from the first byte the server sends to the last second of a deploy. Here’s how we keep RMH Studios quick.',
+        ]}
+        typed="Speed & optimization"
+        actions={<ContentsAct />}
+      />
 
-      {/* ─── The chronograph: the four figures, read off their dials ─── */}
-      <section className="op-chrono" aria-label="Performance at a glance">
-        <Chronograph />
-        <dl className="op-readouts">
-          {STATS.map((s) => {
+      <ContentsPart items={OPT_PARTS} />
+
+      {/* The four headline figures as one table, and the one pair that is a before and after as bars. */}
+      <Part label="Performance at a glance" id="opt-glance" wide>
+        <Table
+          caption="The four headline figures, each as measured."
+          columns={[
+            { key: 'value', label: 'Figure', numeric: true },
+            { key: 'label', label: 'What it measures' },
+          ]}
+          className="pp-opt-glance"
+          rows={STATS.map((s) => {
             const { value, unit } = splitStat(s.num);
-            return (
-              <div key={s.label}>
-                <dt>{s.label}</dt>
-                <dd>
-                  <span className="op-num">{value}</span>
-                  {unit ? <span className="op-unit">{unit}</span> : null}
-                </dd>
-              </div>
-            );
+            return { value: unit ? `${value} ${unit}` : value, label: s.label };
           })}
-        </dl>
-      </section>
-
-      <section className="op-statement" aria-labelledby="opt-statement-title">
-        <div className="op-wrap">
-          <p className="kicker op-label">The philosophy</p>
-          <h2 id="opt-statement-title" className="op-h2 op-h2--statement">
-            Every millisecond <em>is a decision.</em>
-          </h2>
+        />
+        <div className="pp-opt-bars">
+        <Bars
+          layout="across"
+          unit="KB"
+          labelHeading="Measure"
+          series={[
+            { name: 'Before: all languages', values: [{ label: 'Client language payload', value: 866 }] },
+            { name: 'After: your language only', values: [{ label: 'Client language payload', value: 292 }] },
+          ]}
+          caption="The eager client payload in kilobytes, both bars on one scale."
+        />
         </div>
-      </section>
+      </Part>
+
+      <Part label="The philosophy" id="opt-philosophy">
+        <p className="pp-opt-statement">
+          Every millisecond <em>is a decision.</em>
+        </p>
+      </Part>
     </>
   );
 }

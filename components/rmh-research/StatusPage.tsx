@@ -37,13 +37,13 @@ export function ResearchErrorPage({ error, reset }: { error: unknown; reset?: ()
           kind={t('pp-notice-kind', { defaultValue: 'Notice' })}
           title={t('rr-status-error-title', { defaultValue: 'This page did not load.' })}
           lines={[t('pp-status-error-line', { defaultValue: 'Try again, or search for it.' })]}
-          first={
-            <Act primary onClick={retry}>
-              {t('rr-retry', { defaultValue: 'Try again' })}
-            </Act>
-          }
           actions={
-            <Act to="/rmh-research">{t('pp-status-room', { defaultValue: 'Back to the room' })}</Act>
+            <>
+              <Act primary onClick={retry}>
+                {t('rr-retry', { defaultValue: 'Try again' })}
+              </Act>
+              <Act to="/rmh-research">{t('pp-status-room', { defaultValue: 'Back to the room' })}</Act>
+            </>
           }
         />
       </SheetBody>

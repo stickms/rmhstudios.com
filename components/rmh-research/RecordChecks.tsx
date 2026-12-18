@@ -1,19 +1,21 @@
 /**
  * Record checks (PR3 F3): the notices Crossref holds on a paper, Retraction Watch's among them, and every copy OpenAlex
- * lists with its version and licence. Everything here is record data in the stated hand: the kind, date and link are
- * the source's, and the source is always named. Public: no account and no OpenAlex credit.
+ * lists with its version and licence. Everything here is record data: the kind, date and link are the source's, and the
+ * source is always named. Public: no account and no OpenAlex credit.
  *
  * Absence is never a clean bill: an empty list reads "No notice is recorded in Crossref or Retraction Watch", with
  * "That is not proof none exists.", and a Crossref failure reads "not checked", never "none".
  */
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { bannerGroup, flagWithoutNotice, type Notice, type NoticeKind, type NoticesResponse } from '@/lib/rmh-research/scholar/notices';
+import { bannerGroup, flagWithoutNotice, type Notice as NoticeRecord, type NoticeKind, type NoticesResponse } from '@/lib/rmh-research/scholar/notices';
 import { noticesQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { Copy, Work } from '@/lib/rmh-research/scholar/types';
-import { Differs, Stroke, Tee, Tick } from './notation';
-import { PaperA } from './rows';
+import { Act, Notice } from './paper/controls';
+import { Row, Rows } from './paper/lists';
+import { Part } from './paper/Sheet';
+import { paperTarget } from './paper-link';
 
 const NS = 'c-rmh-research';
 
@@ -24,7 +26,7 @@ export function useNotices(work: Pick<Work, 'ids'>) {
 
 export function useKindWord() {
   const { t } = useTranslation(NS);
-  return (n: Notice): string => {
+  return (n: NoticeRecord): string => {
     const words: Record<NoticeKind, string> = {
       retraction: t('rr-nc-kind-retraction', { defaultValue: 'Retraction' }),
       'partial-retraction': t('rr-nc-kind-partial', { defaultValue: 'Partial retraction' }),
@@ -53,167 +55,169 @@ function useDay() {
   };
 }
 
+type Group = ReturnType<typeof bannerGroup>;
+
+/** The word a stamp carries for a group of notices, and whether it is the red one. Null when there is nothing to stamp. */
+export function useNoticeStamp(work: Pick<Work, 'ids' | 'retracted'>): { word: string; alert: boolean } | null {
+  const { t } = useTranslation(NS);
+  const group = bannerGroup(useNotices(work).data?.notices ?? []);
+  if (group === 'withdrawn' || (!group && work.retracted)) return { word: t('rr-row-retracted', { defaultValue: 'Retracted' }), alert: true };
+  if (group === 'concern') return { word: t('pp-nc-stamp-concern', { defaultValue: 'Concern' }), alert: true };
+  if (group) return { word: t('pp-nc-stamp-corrected', { defaultValue: 'Corrected' }), alert: false };
+  return null;
+}
+
+function useBannerLine() {
+  const { t } = useTranslation(NS);
+  return (group: Group, retractedFlag: boolean): string =>
+    group === 'withdrawn' || (!group && retractedFlag)
+      ? t('rr-nc-banner-withdrawn', { defaultValue: 'This paper has been retracted or withdrawn.' })
+      : group === 'concern'
+        ? t('rr-nc-banner-concern', { defaultValue: 'An expression of concern has been published about this paper.' })
+        : t('rr-nc-banner-corrected', { defaultValue: 'This paper has a published correction.' });
+}
+
 /**
- * The banner above a paper's title (or, `compact`, above the reader's pages). OpenAlex's own retracted flag shows at
+ * The notice above a paper's title (or, `compact`, above the reader's pages). OpenAlex's own retracted flag shows at
  * once; Crossref's notices refine it when they arrive. Nothing is reserved while loading, so nothing shifts.
  */
 export function NoticeBanner({ work, compact = false }: { work: Pick<Work, 'id' | 'ids' | 'retracted'>; compact?: boolean }) {
   const { t } = useTranslation(NS);
   const q = useNotices(work);
+  const stamp = useNoticeStamp(work);
+  const bannerLine = useBannerLine();
   const notices = q.data?.notices ?? [];
   const group = bannerGroup(notices);
   const flagOnly = q.isSuccess && flagWithoutNotice(work.retracted, notices);
-  if (!group && !work.retracted) return null;
-  const line =
-    group === 'withdrawn' || (!group && work.retracted)
-      ? t('rr-nc-banner-withdrawn', { defaultValue: 'This paper has been retracted or withdrawn.' })
-      : group === 'concern'
-        ? t('rr-nc-banner-concern', { defaultValue: 'An expression of concern has been published about this paper.' })
-        : t('rr-nc-banner-corrected', { defaultValue: 'This paper has a published correction.' });
-  const mark =
-    group === 'withdrawn' || (!group && work.retracted) ? (
-      <>
-        <Tee />
-        <Tick label={t('rr-nc-mark-withdrawn', { defaultValue: 'withdrawn' })} />
-      </>
-    ) : group === 'concern' ? (
-      <>
-        <Tee />
-        <Stroke pattern="dashed" label={t('rr-nc-mark-concern', { defaultValue: 'in question' })} />
-      </>
-    ) : (
-      <>
-        <Tee />
-        <Differs />
-      </>
-    );
+  if (!stamp) return null;
+  const target = paperTarget(work.id);
   return (
-    <div className={compact ? 'rr-nc-banner rr-nc-banner--compact' : 'rr-nc-banner'} role="note" data-group={group ?? 'withdrawn'}>
-      <p className="rr-nc-banner__line">
-        <span className="rr-nc-banner__mark">{mark}</span>
-        <strong>{line}</strong>
+    <Notice stamp={stamp.word} tone={stamp.alert ? 'stamp' : 'ink'}>
+      <p>
+        <strong>{bannerLine(group, work.retracted)}</strong>
       </p>
       {flagOnly ? (
-        <p className="rr-nc-banner__by">{t('rr-nc-flag-only', { defaultValue: 'OpenAlex marks this paper as retracted. Crossref holds no notice for it.' })}</p>
+        <p>{t('rr-nc-flag-only', { defaultValue: 'OpenAlex marks this paper as retracted. Crossref holds no notice for it.' })}</p>
       ) : !group && work.retracted ? (
-        <p className="rr-nc-banner__by">{t('rr-nc-flag-openalex', { defaultValue: 'According to OpenAlex.' })}</p>
+        <p>{t('rr-nc-flag-openalex', { defaultValue: 'According to OpenAlex.' })}</p>
       ) : (
-        <p className="rr-nc-banner__by">
+        <p>
           {notices.some((n) => n.source === 'retraction-watch')
             ? t('rr-nc-by-rw', { defaultValue: 'Recorded by Retraction Watch, via Crossref' })
             : t('rr-nc-by-publisher', { defaultValue: 'Deposited by the publisher in Crossref' })}
         </p>
       )}
-      {compact ? (
-        <p className="rr-nc-banner__by">
-          <PaperA id={work.id} className="rr-link">
-            {t('rr-nc-see-notices', { defaultValue: 'See the notices on the paper page' })}
-          </PaperA>
-        </p>
-      ) : null}
-    </div>
+      {compact && target ? <Act {...target}>{t('rr-nc-see-notices', { defaultValue: 'See the notices on the paper page' })}</Act> : null}
+    </Notice>
   );
 }
 
-function NoticeList({ list }: { list: readonly Notice[] }) {
+/** Where a notice came from, in words. */
+function useBy() {
+  const { t } = useTranslation(NS);
+  return (n: NoticeRecord): string =>
+    n.source === 'retraction-watch'
+      ? t('rr-nc-by-rw', { defaultValue: 'Recorded by Retraction Watch, via Crossref' })
+      : t('rr-nc-by-publisher', { defaultValue: 'Deposited by the publisher in Crossref' });
+}
+function NoticeList({ list }: { list: readonly NoticeRecord[] }) {
   const { t } = useTranslation(NS);
   const kindWord = useKindWord();
   const day = useDay();
+  const by = useBy();
   return (
-    <ul className="rr-nc-list">
+    <Rows>
       {list.map((n, i) => (
-        <li key={`${n.doi ?? ''}-${n.kind}-${i}`} className="rr-nc-item">
-          <p className="rr-nc-kind">
+        <Row key={`${n.doi ?? ''}-${n.kind}-${i}`}>
+          <p>
             <strong>{kindWord(n)}</strong>
-            {n.date ? <span className="rr-nc-date rr-num">{day(n.date)}</span> : null}
+            {n.date ? <span className="pp-wk-typed">{day(n.date)}</span> : null}
           </p>
-          <p className="rr-nc-by">
-            {n.source === 'retraction-watch'
-              ? t('rr-nc-by-rw', { defaultValue: 'Recorded by Retraction Watch, via Crossref' })
-              : t('rr-nc-by-publisher', { defaultValue: 'Deposited by the publisher in Crossref' })}
-          </p>
+          <p className="pp-wk-note">{by(n)}</p>
           {n.doi ? (
-            <a className="rr-link rr-nc-link" href={`https://doi.org/${n.doi}`} target="_blank" rel="noopener">
+            <Act href={`https://doi.org/${n.doi}`} external>
               {t('rr-nc-read', { defaultValue: 'Read the notice' })}
-            </a>
+            </Act>
           ) : null}
-        </li>
+        </Row>
       ))}
-    </ul>
+    </Rows>
   );
 }
 
-function Body({ data, work }: { data: NoticesResponse; work: Pick<Work, 'retracted'> }) {
-  const { t } = useTranslation(NS);
-  const kindWord = useKindWord();
-  const day = useDay();
-  return (
-    <>
-      {data.noticeFor.length ? (
-        <ul className="rr-nc-list">
-          {data.noticeFor.map((n, i) => (
-            <li key={`${n.doi ?? ''}-${i}`} className="rr-nc-item">
-              <p className="rr-nc-kind">
-                <strong>{kindWord(n)}</strong>{' '}
-                {t('rr-nc-is-notice', { defaultValue: 'This record is a notice about' })}{' '}
-                {n.doi ? (
-                  <PaperA id={`doi:${n.doi}`} className="rr-link rr-src">
-                    {n.doi}
-                  </PaperA>
-                ) : null}
-              </p>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {!data.inCrossref ? (
-        <p className="wk-gloss-note">{t('rr-nc-not-in-crossref', { defaultValue: 'Crossref does not hold this DOI. It may be registered elsewhere, such as DataCite.' })}</p>
-      ) : data.notices.length ? (
-        <NoticeList list={data.notices} />
-      ) : (
-        <p className="wk-gloss-note">
-          {t('rr-nc-none', { defaultValue: 'No notice is recorded in Crossref or Retraction Watch. That is not proof none exists.' })}
-        </p>
-      )}
-      {flagWithoutNotice(work.retracted, data.notices) ? (
-        <p className="wk-gloss-note">{t('rr-nc-flag-only', { defaultValue: 'OpenAlex marks this paper as retracted. Crossref holds no notice for it.' })}</p>
-      ) : null}
-      <p className="wk-gloss-note">{t('rr-nc-checked', { defaultValue: 'Checked on {{date}}.', date: day(data.readAt.slice(0, 10)) })}</p>
-      <p className="wk-gloss-note">{t('rr-nc-credit', { defaultValue: 'Retraction data from Retraction Watch, through Crossref.' })}</p>
-    </>
-  );
+/** Whether the paper has a notice to show in the Notice part: a notice in Crossref, a notice about it, or OpenAlex's flag. */
+function hasNotice(data: NoticesResponse | undefined, work: Pick<Work, 'retracted'>): boolean {
+  return work.retracted || !!data?.notices.length || !!data?.noticeFor.length;
 }
 
-/** The paper page's record panel for notices: every state in words, the source named. */
-export function NoticesPanel({ work }: { work: Pick<Work, 'ids' | 'retracted'> }) {
+/**
+ * The paper's Notice part: the banner, then each notice with its kind, date, source and link. Absent when there is
+ * none; the Record then says so in a row (`useNoticeRow`), because absence is never a clean bill.
+ */
+export function NoticesPart({ work }: { work: Pick<Work, 'id' | 'ids' | 'retracted'> }) {
   const { t } = useTranslation(NS);
   const q = useNotices(work);
+  const kindWord = useKindWord();
+  const day = useDay();
+  if (!hasNotice(q.data, work)) return null;
+  const data = q.data;
   return (
-    <section className="wk-panel rr-nc-panel" aria-labelledby="wk-notices-h" aria-busy={q.isFetching}>
-      <h2 id="wk-notices-h" className="wk-h">
-        {t('rr-nc-title', { defaultValue: 'Notices' })}
-      </h2>
-      {!work.ids.doi ? (
-        <p className="wk-gloss-note">{t('rr-nc-no-doi', { defaultValue: 'This paper has no DOI, so Crossref cannot be asked about notices.' })}</p>
-      ) : q.isPending ? (
-        <p className="wk-gloss-note" role="status">
-          {t('rr-nc-asking', { defaultValue: 'Asking Crossref…' })}
+    <Part label={t('pp-wk-part-notice', { defaultValue: 'Notice' })} id="notice">
+      <NoticeBanner work={work} />
+      {data?.noticeFor.length ? (
+        <Rows>
+          {data.noticeFor.map((n, i) => (
+            <Row key={`${n.doi ?? ''}-${i}`}>
+              <p>
+                <strong>{kindWord(n)}</strong> {t('rr-nc-is-notice', { defaultValue: 'This record is a notice about' })}{' '}
+                {n.doi ? <Act {...paperTarget(`doi:${n.doi}`)!}>{n.doi}</Act> : null}
+              </p>
+            </Row>
+          ))}
+        </Rows>
+      ) : null}
+      {data?.notices.length ? <NoticeList list={data.notices} /> : null}
+      {data ? (
+        <p className="pp-wk-note">
+          {t('rr-nc-checked', { defaultValue: 'Checked on {{date}}.', date: day(data.readAt.slice(0, 10)) })}{' '}
+          {t('rr-nc-credit', { defaultValue: 'Retraction data from Retraction Watch, through Crossref.' })}
         </p>
-      ) : q.isError ? (
-        <div role="alert" className="rr-nc-down">
-          <p className="wk-gloss-note">{t('rr-nc-down', { defaultValue: 'Crossref did not answer, so notices were not checked.' })}</p>
-          <button type="button" className="rr-btn rr-btn--sm" onClick={() => void q.refetch()}>
-            {t('rr-retry', { defaultValue: 'Try again' })}
-          </button>
-        </div>
-      ) : (
-        <Body data={q.data} work={work} />
-      )}
-    </section>
+      ) : null}
+    </Part>
   );
 }
 
-function useLicenceWord() {
+/**
+ * The Record's "Notices" row for a paper with no notice: what was and was not checked, never "none" for a check that
+ * failed. Null while Crossref is being asked, and when the Notice part shows instead.
+ */
+export function useNoticeRow(work: Pick<Work, 'ids' | 'retracted'>): { label: string; value: ReactNode } | null {
+  const { t } = useTranslation(NS);
+  const q = useNotices(work);
+  const label = t('rr-nc-title', { defaultValue: 'Notices' });
+  if (!work.ids.doi) return { label, value: t('rr-nc-no-doi', { defaultValue: 'This paper has no DOI, so Crossref cannot be asked about notices.' }) };
+  if (q.isPending) return null;
+  if (q.isError) {
+    return {
+      label,
+      value: (
+        <span role="alert">
+          {t('rr-nc-down', { defaultValue: 'Crossref did not answer, so notices were not checked.' })}{' '}
+          <Act onClick={() => void q.refetch()}>{t('rr-retry', { defaultValue: 'Try again' })}</Act>
+        </span>
+      ),
+    };
+  }
+  if (hasNotice(q.data, work)) return null;
+  return {
+    label,
+    value: !q.data.inCrossref
+      ? t('rr-nc-not-in-crossref', { defaultValue: 'Crossref does not hold this DOI. It may be registered elsewhere, such as DataCite.' })
+      : t('rr-nc-none', { defaultValue: 'No notice is recorded in Crossref or Retraction Watch. That is not proof none exists.' }),
+  };
+}
+
+export function useLicenceWord() {
   const { t } = useTranslation(NS);
   return (licence: string | null): string => {
     if (!licence) return t('rr-cpy-licence-none', { defaultValue: 'No licence stated' });
@@ -226,7 +230,7 @@ function useLicenceWord() {
 
 /**
  * Every copy OpenAlex lists, when there is more than one: version, host, licence, and whether it opens here (`readable`:
- * the paper page's own reading that the site's reader can open this paper).
+ * the paper page's own reading that the site's reader can open this paper). A list for the Record's copies row.
  */
 export function CopiesPanel({ copies, workId, readable }: { copies: readonly Copy[]; workId: string; readable: boolean }) {
   const { t } = useTranslation(NS);
@@ -241,35 +245,33 @@ export function CopiesPanel({ copies, workId, readable }: { copies: readonly Cop
           ? t('rr-cpy-published', { defaultValue: 'Published version' })
           : t('rr-cpy-version-unstated', { defaultValue: 'Version not stated' });
   return (
-    <section className="wk-panel wk-versions rr-copies" aria-labelledby="wk-copies-h">
-      <h2 id="wk-copies-h" className="wk-h">
-        {t('rr-cpy-title', { defaultValue: 'Copies' })}
-      </h2>
-      <ul className="wk-version-list">
-        {copies.map((c, i) => (
-          <li key={`${c.landingUrl ?? c.pdfUrl ?? ''}-${i}`} className="wk-version">
-            <span className="wk-pre">{versionWord(c)}</span>
-            {c.landingUrl || c.pdfUrl ? (
-              <a className="wk-version-link rr-src" href={(c.landingUrl ?? c.pdfUrl)!} target="_blank" rel="noopener">
-                {c.host ?? t('rr-cpy-host-unnamed', { defaultValue: 'Host not named' })}
-              </a>
+    <ul className="pp-wk-copies">
+      {copies.map((c, i) => {
+        const href = c.landingUrl ?? c.pdfUrl;
+        const host = c.host ?? t('rr-cpy-host-unnamed', { defaultValue: 'Host not named' });
+        return (
+          <li key={`${c.landingUrl ?? c.pdfUrl ?? ''}-${i}`}>
+            <span className="pp-wk-typed">{versionWord(c)}</span>
+            {href ? (
+              <Act href={href} external>
+                {host}
+              </Act>
             ) : (
-              <span className="rr-src">{c.host ?? t('rr-cpy-host-unnamed', { defaultValue: 'Host not named' })}</span>
+              <span>{host}</span>
             )}
-            <span className="rr-copy-terms">
+            <span className="pp-wk-note">
               {c.free ? t('rr-cpy-free', { defaultValue: 'Free to read' }) : t('rr-cpy-not-free', { defaultValue: 'Not listed as free to read' })}
               {' · '}
               {licenceWord(c.licence)}
             </span>
             {c.reusable && readable ? (
-              <Link to="/rmh-research/read/$paperId" params={{ paperId: workId }} className="rr-link rr-copy-here">
+              <Act to="/rmh-research/read/$paperId" params={{ paperId: workId }}>
                 {t('rr-cpy-opens-here', { defaultValue: "Opens in the site's reader" })}
-              </Link>
+              </Act>
             ) : null}
           </li>
-        ))}
-      </ul>
-      <p className="wk-gloss-note">{t('rr-cpy-note', { defaultValue: 'Free to read is not the same as free to reuse. The licence says what you may copy.' })}</p>
-    </section>
+        );
+      })}
+    </ul>
   );
 }

@@ -1,121 +1,136 @@
 /**
- * The lab answer, above the papers: the head as a researcher row, how many of their papers are in the list, and the
- * people who publish with them most from the same place. The index holds no record of who is in a lab, so the list is
- * worded as what it is, co-authorship counted over a stated number of papers. The researchers a question names
- * (namesakes, the author filtered by) are the same rows.
+ * The researchers an answer holds, as rows of people: a lab's head, and the people who publish with them most from the
+ * same place; or the researchers a question names. The index holds no record of who is in a lab, so the co-authors
+ * are worded as what they are: co-authorship counted over a stated number of papers.
  */
-import { Link } from '@tanstack/react-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ResearcherSummary } from '@/lib/rmh-research/scholar/types';
+import { useFig } from './fig';
 import type { LabView } from './find-view';
-import { formatFigure } from './notation';
-import { ResearcherRow } from './rows';
+import { Act } from './paper/controls';
+import { PersonRow, Rows } from './paper/lists';
 
 const NS = 'c-rmh-research';
 /** Co-authors shown before the rest fold away. */
 const SHOWN = 8;
 
-function Coauthor({ c }: { c: LabView['coauthors'][number] }) {
-  const { t, i18n } = useTranslation(NS);
-  const n = formatFigure(c.papers, i18n.language);
+/** A researcher's typed line: "r 42 · h 60 · 214 works". */
+export function usePersonLine() {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  return (p: ResearcherSummary): string =>
+    [
+      p.r != null ? t('pp-sr-r', { defaultValue: 'r {{n}}', n: fig(p.r) }) : null,
+      p.h != null ? t('pp-sr-h', { defaultValue: 'h {{n}}', n: fig(p.h) }) : null,
+      t('pp-sr-works', { defaultValue_one: '{{n}} work', defaultValue: '{{n}} works', count: p.works, n: fig(p.works) }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+}
+
+function Person({ p, n }: { p: ResearcherSummary; n?: string }) {
+  const line = usePersonLine();
   return (
-    <li className="sr-lab-co">
-      <Link to="/rmh-research/authors/$authorId" params={{ authorId: c.id }} className="sr-lab-co-a">
-        <bdi dir="auto" className="rr-src">
-          {c.name}
-        </bdi>
-      </Link>
-      <span className="sr-lab-co-n rr-num">
-        {t('rr-find-co-papers', { defaultValue_one: '{{n}} paper', defaultValue: '{{n}} papers', count: c.papers, n })}
-        {c.lastYear != null ? <>, {t('rr-find-co-last', { defaultValue: 'latest {{year}}', year: c.lastYear })}</> : null}
-      </span>
-    </li>
+    <PersonRow
+      n={n}
+      name={p.name}
+      link={{ to: '/rmh-research/authors/$authorId', params: { authorId: p.id } }}
+      institution={p.institution?.name ?? null}
+      line={line(p)}
+    />
   );
 }
 
-export function FindLab({ lab }: { lab: LabView }) {
-  const { t, i18n } = useTranslation(NS);
-  const fig = (n: number) => formatFigure(n, i18n.language);
-  const first = lab.coauthors.slice(0, SHOWN);
-  const rest = lab.coauthors.slice(SHOWN);
+/** How the co-authors were counted, in a sentence. Null when no paper could be counted. */
+export function useBasisLine() {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  return (lab: LabView): string | null => {
+    if (!lab.basis || !lab.coauthors.length) return null;
+    const n = fig(lab.basis.papers);
+    const m = fig(lab.basis.total);
+    if (lab.basis.sort === 'cited') return t('rr-find-basis-cited', { defaultValue: 'Counted from the {{n}} most cited of {{m}} papers.', n, m });
+    if (lab.basis.sort === 'newest') return t('rr-find-basis-newest', { defaultValue: 'Counted from the {{n}} newest of {{m}} papers.', n, m });
+    return t('rr-find-basis', { defaultValue: 'Counted from {{n}} of {{m}} papers.', n, m });
+  };
+}
+
+/** The lab: its head, then the frequent co-authors, each with the papers they share. */
+export function LabRows({ lab, people }: { lab: LabView; people: readonly ResearcherSummary[] }) {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  const basis = useBasisLine();
+  const [all, setAll] = useState(false);
+  const shown = all ? lab.coauthors : lab.coauthors.slice(0, SHOWN);
+  const note = basis(lab);
   const heading =
     lab.counted === 'institution' && lab.institution
       ? t('rr-find-co-at', { defaultValue: 'Frequent co-authors at {{institution}}', institution: lab.institution })
       : t('rr-find-co-shared', { defaultValue: 'Frequent co-authors sharing an affiliation' });
   return (
-    <section className="sr-lab" aria-labelledby="sr-lab-h">
-      <h3 className="sr-legend" id="sr-lab-h">
-        {t('rr-find-k-head', { defaultValue: 'Lab head' })}
-      </h3>
-      <ol className="rr-xrows sr-lab-head">
-        <ResearcherRow person={lab.head} />
-      </ol>
-      {lab.papers != null ? (
-        <p className="rr-meta sr-lab-n">
-          {lab.institution
-            ? t('rr-find-lab-papers-at', {
-                defaultValue_one: '{{n}} paper at {{institution}}',
-                defaultValue: '{{n}} papers at {{institution}}',
-                count: lab.papers,
-                n: fig(lab.papers),
-                institution: lab.institution,
-              })
-            : t('rr-find-lab-papers', { defaultValue_one: '{{n}} paper', defaultValue: '{{n}} papers', count: lab.papers, n: fig(lab.papers) })}
-        </p>
-      ) : null}
-      {lab.basis && lab.coauthors.length ? (
-        <div className="sr-lab-cos">
-          <h3 className="sr-legend">{heading}</h3>
-          <p className="rr-meta sr-lab-basis">
-            {lab.basis.sort === 'cited'
-              ? t('rr-find-basis-cited', {
-                  defaultValue: 'Counted from the {{n}} most cited of {{m}} papers.',
-                  n: fig(lab.basis.papers),
-                  m: fig(lab.basis.total),
-                })
-              : lab.basis.sort === 'newest'
-                ? t('rr-find-basis-newest', {
-                    defaultValue: 'Counted from the {{n}} newest of {{m}} papers.',
-                    n: fig(lab.basis.papers),
-                    m: fig(lab.basis.total),
-                  })
-                : t('rr-find-basis', { defaultValue: 'Counted from {{n}} of {{m}} papers.', n: fig(lab.basis.papers), m: fig(lab.basis.total) })}
-          </p>
-          <ul className="sr-lab-list">
-            {first.map((c) => (
-              <Coauthor key={c.id} c={c} />
+    <>
+      <Rows>
+        <Person p={lab.head} />
+        {people.map((p) => (
+          <Person key={p.id} p={p} />
+        ))}
+      </Rows>
+      {lab.coauthors.length ? (
+        <>
+          <h3 className="pp-sr-sub">{heading}</h3>
+          {note ? <p className="pp-sr-note">{note}</p> : null}
+          <Rows>
+            {shown.map((c) => (
+              <PersonRow
+                key={c.id}
+                name={c.name}
+                link={{ to: '/rmh-research/authors/$authorId', params: { authorId: c.id } }}
+                line={[
+                  lab.basis
+                    ? t('pp-sr-coauthor', {
+                        defaultValue: 'frequent co-author, from {{n}} of {{m}} papers',
+                        n: fig(c.papers),
+                        m: fig(lab.basis.papers),
+                      })
+                    : t('pp-sr-coauthor-bare', { defaultValue: 'frequent co-author' }),
+                  c.lastYear != null ? t('rr-find-co-last', { defaultValue: 'latest {{year}}', year: c.lastYear }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              />
             ))}
-          </ul>
-          {rest.length ? (
-            <details className="sr-lab-more">
-              <summary className="rr-xword">{t('rr-find-co-more', { defaultValue: '{{n}} more', n: fig(rest.length) })}</summary>
-              <ul className="sr-lab-list">
-                {rest.map((c) => (
-                  <Coauthor key={c.id} c={c} />
-                ))}
-              </ul>
-            </details>
+          </Rows>
+          {!all && lab.coauthors.length > SHOWN ? (
+            <div>
+              <Act onClick={() => setAll(true)}>{t('rr-find-co-more', { defaultValue: '{{n}} more', n: fig(lab.coauthors.length - SHOWN) })}</Act>
+            </div>
           ) : null}
-        </div>
+        </>
       ) : null}
-    </section>
+    </>
   );
 }
 
-/** The researchers the question names, as the page shows researchers. */
-export function FindPeople({ people }: { people: readonly ResearcherSummary[] }) {
-  const { t } = useTranslation(NS);
-  if (!people.length) return null;
+/** The researchers the question names. */
+export function PeopleRows({ people }: { people: readonly ResearcherSummary[] }) {
   return (
-    <section className="sr-people" aria-labelledby="sr-people-h">
-      <h3 className="sr-legend" id="sr-people-h">
-        {t('rr-sr-people', { defaultValue: 'Researchers' })}
-      </h3>
-      <ol className="rr-xrows">
-        {people.map((p, i) => (
-          <ResearcherRow key={p.id} person={p} i={i} />
-        ))}
-      </ol>
-    </section>
+    <Rows>
+      {people.map((p) => (
+        <Person key={p.id} p={p} />
+      ))}
+    </Rows>
+  );
+}
+
+/** A list of researchers as the answer to a search for people, numbered from the page's start. */
+export function ResearcherList({ people, start }: { people: readonly ResearcherSummary[]; start: number }) {
+  const fig = useFig();
+  return (
+    <Rows ordered numbered>
+      {people.map((p, i) => (
+        <Person key={p.id} p={p} n={fig(start + i)} />
+      ))}
+    </Rows>
   );
 }

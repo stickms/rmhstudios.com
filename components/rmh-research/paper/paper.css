@@ -151,6 +151,7 @@ html.style-graphite .rr {
 }
 .rr .pp-head-place a:hover, .rr .pp-word:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
 .rr .pp-head-place [data-off] { color: var(--pp-ink3); text-decoration-style: dotted; cursor: default; }
+.rr .pp-head-place-off { display: inline-block; min-inline-size: 44px; }
 .rr .pp-head-count { padding-inline: 4px; color: var(--pp-ink3); }
 .rr .pp-head [data-ask] { margin-inline-start: auto; }
 /* While the field is across the line (a phone), nothing else is. */
@@ -284,6 +285,7 @@ html.style-graphite .rr .pp-when-day { display: none; }
 .rr .pp-foot-sources { display: grid; gap: 6px; max-inline-size: 80ch; }
 .rr .pp-foot-sources p { font: var(--pp-t-small); color: var(--pp-ink2); }
 .rr .pp-foot-sources a { color: var(--pp-ink2); }
+.rr .pp-credit-links { display: inline-flex; flex-wrap: wrap; column-gap: 16px; vertical-align: baseline; }
 .rr .pp-foot-small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
 
 /* ════ CONTROLS ════ */
@@ -335,8 +337,8 @@ html.style-graphite .rr .pp-when-day { display: none; }
 }
 .rr .pp-choice-item input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .rr .pp-choice-mark { flex: none; inline-size: 6px; block-size: 6px; background: transparent; }
-.rr .pp-choice-item:is(:has(input:checked), [aria-current='true']) { font-weight: 600; }
-.rr .pp-choice-item:is(:has(input:checked), [aria-current='true']) .pp-choice-mark { background: var(--pp-ink); }
+.rr .pp-choice-item:is(:has(input:checked), [data-chosen]) { font-weight: 600; }
+.rr .pp-choice-item:is(:has(input:checked), [data-chosen]) .pp-choice-mark { background: var(--pp-ink); }
 .rr .pp-choice-item:has(input:focus-visible) { outline: 2px solid var(--pp-focus); outline-offset: 2px; }
 .rr .pp-choice-item:not(:has(input)):hover .pp-choice-text,
 .rr .pp-choice-item:has(input):hover .pp-choice-text { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
@@ -497,6 +499,8 @@ html.style-graphite .rr .pp-when-day { display: none; }
 .rr .pp-bars-stack { display: flex; align-items: flex-end; column-gap: 2px; inline-size: 100%; flex: 1 1 auto; justify-content: center; }
 .rr .pp-bars-up .pp-bar { inline-size: 100%; max-inline-size: 22px; block-size: calc(var(--v, 0) * 100%); }
 .rr .pp-bars-col-n { font: var(--pp-t-data); font-size: 11px; line-height: 14px; font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); }
+.rr .pp-bars-dense-wrap { min-inline-size: 0; max-inline-size: 100%; }
+.rr .pp-bars-dense .pp-bars-up, .rr .pp-bars-dense .pp-bars-ticks { column-gap: 2px; }
 .rr .pp-bars-dense .pp-bars-col-n { display: none; }
 .rr .pp-bars-ticks { display: flex; column-gap: 6px; padding-block-start: 4px; }
 .rr .pp-bars-ticks > span { flex: 1 1 0; min-inline-size: 0; text-align: center; font: var(--pp-t-data); font-size: 11px; line-height: 14px; color: var(--pp-ink2); overflow: hidden; }
@@ -527,9 +531,6 @@ html.style-graphite .rr .pp-when-day { display: none; }
   transition: none !important; animation: none !important;
 }
 :root[data-jelly-motion='still'] .rr .pp-stamp { transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .rr :is(.pp-head, .pp-foot, .pp-body) .pp-row-in { animation: none; }
-}
 
 /* ════ FORCED COLOURS ════ */
 @media (forced-colors: active) {
@@ -540,7 +541,7 @@ html.style-graphite .rr .pp-when-day { display: none; }
   .rr .pp-bar[data-s='1'], .rr .pp-swatch[data-s='1'] { background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
   .rr .pp-notice { border-inline-start-color: CanvasText; }
   .rr .pp-confirm-sheet { border-color: CanvasText; }
-  .rr .pp-choice-item:is(:has(input:checked), [aria-current='true']) .pp-choice-mark { background: CanvasText; forced-color-adjust: none; }
+  .rr .pp-choice-item:is(:has(input:checked), [data-chosen]) .pp-choice-mark { background: CanvasText; forced-color-adjust: none; }
   .rr .pp-kind, .rr .pp-foot, .rr .pp-head { border-color: CanvasText; }
 }
 

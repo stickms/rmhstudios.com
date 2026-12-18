@@ -1,20 +1,21 @@
 /**
- * How the question was read: one line of labelled values over the results, from `readView`. A filter the reading
- * applied can be removed, a name the index knows but nothing cued can be applied, and a name it could not settle on
- * lists what the index has. Every action is a link to the address it makes, so it works before the page hydrates and
- * Back undoes it. The state of each item is said in words, never by ink alone.
+ * How the question was read, on paper: one line saying what was read ("Papers by Geoffrey Hinton at the University of
+ * Toronto since 2020"), each understood part as a ticked check (unticking removes it, in one navigation), and a note
+ * for every name the index could not settle. All of it comes from `readView`; every action is the address it leads to,
+ * so Back undoes it. The state of a part is in the tick and the weight of its words, never in ink alone.
  */
-import { Link } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { ResearchSearch } from '@/lib/rmh-research/params';
 import type { TypeFilter } from '@/lib/rmh-research/scholar/sources';
 import type { WorkSort } from '@/lib/rmh-research/scholar/types';
-import { useYearsWords } from './ComposerTree';
+import { useFig } from './fig';
 import type { ReadItem, ReadView } from './find-view';
 import { useFieldNames } from './labels';
-import { formatFigure } from './notation';
+import { Act, Check, Choice, Notice } from './paper/controls';
 
 const NS = 'c-rmh-research';
+const SEARCH = '/rmh-research/search';
 
 /** The names of the types a search can be narrowed to, reviews included. */
 export function useFindTypeNames(): (type: string) => string {
@@ -40,148 +41,229 @@ export function useSortNames(): Record<WorkSort, string> {
   };
 }
 
-function useKindLabel(): (it: ReadItem) => string {
+/** A year range as words: "since 2020", "2015 to 2020", "in 2020", "until 2019". */
+export function useYearsWords() {
   const { t } = useTranslation(NS);
-  return (it) => {
-    switch (it.kind) {
-      case 'institution':
-        return t('rr-find-k-institution', { defaultValue: 'Institution' });
-      case 'person':
-        if (it.role === 'coauthor') return t('rr-find-k-coauthor', { defaultValue: 'Co-author' });
-        return it.role === 'head' ? t('rr-find-k-head', { defaultValue: 'Lab head' }) : t('rr-find-k-person', { defaultValue: 'Researcher' });
-      case 'venue':
-        return t('rr-find-k-venue', { defaultValue: 'Journal' });
-      case 'field':
-        return t('rr-sr-field', { defaultValue: 'Field' });
-      case 'years':
-        return t('rr-find-k-years', { defaultValue: 'Years' });
-      case 'type':
-        return t('rr-sr-type', { defaultValue: 'Type' });
-      case 'oa':
-        return t('rr-find-k-oa', { defaultValue: 'Access' });
-      case 'sort':
-        return t('rr-sr-sort', { defaultValue: 'Order' });
-      default:
-        return t('rr-sr-intro-words', { defaultValue: 'Words' });
+  const fig = useFig();
+  return (from: number | null, to: number | null): string => {
+    const f = from != null ? fig(from).replace(/[\s,.\u00a0\u202f]/g, '') : '';
+    const e = to != null ? fig(to).replace(/[\s,.\u00a0\u202f]/g, '') : '';
+    if (from != null && to != null) {
+      return from === to
+        ? t('rr-cp-years-in', { defaultValue: 'in {{year}}', year: f })
+        : t('rr-cp-years-range', { defaultValue: '{{from}} to {{to}}', from: f, to: e });
     }
+    if (from != null) return t('rr-cp-years-since', { defaultValue: 'since {{from}}', from: f });
+    return t('rr-cp-years-until', { defaultValue: 'until {{to}}', to: e });
   };
 }
 
-/** Why a name was not applied, in a sentence. */
-function useReason(): (it: ReadItem) => string | null {
+/** What one understood part is called, as the reader's words or the index's own name. */
+function useValue() {
   const { t } = useTranslation(NS);
-  return (it) => {
-    if (it.status === 'keyword') return t('rr-find-s-keyword', { defaultValue: 'searched as a word' });
-    if (it.status === 'recognised' || it.status === 'suggested') return t('rr-find-s-offered', { defaultValue: 'not applied' });
-    if (it.status !== 'ambiguous' && it.status !== 'unmatched') return null;
-    if (it.reason === 'not-at-institution') return t('rr-find-s-elsewhere', { defaultValue: 'Nobody by this name at the institution. Searched as words.' });
-    if (it.reason === 'several' || it.status === 'ambiguous') {
-      return it.kind === 'person'
-        ? t('rr-find-s-several-people', { defaultValue: 'Several researchers have this name. None is applied.' })
-        : t('rr-find-s-several', { defaultValue: 'Several match this name. None is applied.' });
-    }
-    if (it.kind === 'person') return t('rr-find-s-no-person', { defaultValue: 'The index has no researcher by this name. Searched as words.' });
-    if (it.kind === 'institution') return t('rr-find-s-no-institution', { defaultValue: 'The index has no institution by this name. Searched as words.' });
-    return t('rr-find-s-no-venue', { defaultValue: 'The index has no journal by this name. Searched as words.' });
-  };
-}
-
-export function FindRead({ view }: { view: ReadView }) {
-  const { t, i18n } = useTranslation(NS);
-  const label = useKindLabel();
-  const reason = useReason();
   const typeName = useFindTypeNames();
   const sortNames = useSortNames();
   const fields = useFieldNames();
   const yearsWords = useYearsWords();
-  const fig = (n: number) => formatFigure(n, i18n.language);
-  if (!view.items.length && !view.reread) return null;
-
-  const value = (it: ReadItem): string => {
+  return (it: ReadItem): string => {
     if (it.kind === 'years' && it.years) return yearsWords(it.years.from, it.years.to);
     if (it.kind === 'type') return typeName(it.value);
-    if (it.kind === 'oa') return t('rr-oa', { defaultValue: 'Open access' });
+    if (it.kind === 'oa') return t('pp-sr-free-only', { defaultValue: 'Free to read only' });
     if (it.kind === 'sort') return it.value in sortNames ? sortNames[it.value as WorkSort] : it.value;
     if (it.kind === 'field' && /^\d+$/.test(it.value)) return fields.field(Number(it.value));
     return it.value;
   };
-  // Exact: a link that removes a filter is a part of this address, and must not be marked as the current page.
-  const to = (search: ResearchSearch) => ({ to: '/rmh-research/search' as const, search, activeOptions: { exact: true } });
+}
 
+/** The parts the reading applied, and the ones it offers, as the checks the reader can untick or tick. */
+function shownAsChecks(view: ReadView): ReadItem[] {
+  return view.items.filter((it) => (it.status === 'applied' && it.remove) || ((it.status === 'recognised' || it.status === 'suggested') && it.apply));
+}
+
+/** "Papers by Geoffrey Hinton at the University of Toronto since 2020", or null when nothing but words was read. */
+export function useReadLine(): (view: ReadView) => string | null {
+  const { t } = useTranslation(NS);
+  const typeName = useFindTypeNames();
+  const value = useValue();
+  return (view) => {
+    const applied = view.items.filter((it) => it.status === 'applied');
+    if (!applied.some((it) => it.kind !== 'topic')) return null;
+    const type = applied.find((it) => it.kind === 'type');
+    const subject = type ? typeName(type.value) : t('pp-sr-read-papers', { defaultValue: 'Papers' });
+    const words: string[] = [];
+    for (const it of applied) {
+      const v = value(it);
+      if (it.kind === 'topic') words.push(t('pp-sr-read-on', { defaultValue: 'on {{name}}', name: v }));
+      else if (it.kind === 'person') {
+        words.push(
+          it.role === 'coauthor'
+            ? t('pp-sr-read-with', { defaultValue: 'with {{name}}', name: v })
+            : t('pp-sr-read-by', { defaultValue: 'by {{name}}', name: v }),
+        );
+      } else if (it.kind === 'institution') words.push(t('pp-sr-read-at', { defaultValue: 'at {{name}}', name: v }));
+      else if (it.kind === 'venue' || it.kind === 'field') words.push(t('pp-sr-read-in', { defaultValue: 'in {{name}}', name: v }));
+      else if (it.kind === 'years') words.push(v);
+    }
+    const tail: string[] = [];
+    if (applied.some((it) => it.kind === 'oa')) tail.push(t('pp-sr-read-free', { defaultValue: 'free to read' }));
+    const sort = applied.find((it) => it.kind === 'sort');
+    if (sort?.value === 'cited') tail.push(t('pp-sr-read-cited', { defaultValue: 'most cited first' }));
+    if (sort?.value === 'newest') tail.push(t('pp-sr-read-newest', { defaultValue: 'newest first' }));
+    return [[subject, ...words].join(' '), ...tail].join(', ');
+  };
+}
+
+/** The understood parts as ticked checks. Unticking one removes it; an offered one is ticked to apply it. */
+export function ReadChecks({ view }: { view: ReadView }) {
+  const { t } = useTranslation(NS);
+  const navigate = useNavigate();
+  const value = useValue();
+  const items = shownAsChecks(view);
+  if (!items.length) return null;
+  const go = (search: ResearchSearch) => void navigate({ to: SEARCH, search });
   return (
-    <section className="sr-read" aria-labelledby="sr-read-h">
-      <h3 className="sr-legend" id="sr-read-h">
-        {t('rr-find-read', { defaultValue: 'Read as' })}
-      </h3>
-      {view.reread ? (
-        <p className="sr-read-off">
-          <span>{t('rr-find-exact-on', { defaultValue: 'The words exactly as typed.' })}</span>
-          <Link {...to(view.reread)} className="rr-xword">
-            {t('rr-find-reread', { defaultValue: 'Read the question' })}
-          </Link>
+    <span className="pp-sr-checks" role="group" aria-label={t('rr-find-read', { defaultValue: 'Read as' })}>
+      {items.map((it) => {
+        const on = it.status === 'applied';
+        const next = on ? it.remove : it.apply;
+        return (
+          <Check
+            key={it.key}
+            checked={on}
+            onChange={() => next && go(next)}
+            label={
+              <bdi dir="auto" className="pp-sr-part">
+                {value(it)}
+              </bdi>
+            }
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+/** One note for a name the index could not settle on, an id it does not know, or a name it was slow to confirm. */
+function Note({ it }: { it: ReadItem }) {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  const text = it.text ?? it.value;
+
+  if (it.reason === 'unknown-id') {
+    const body =
+      it.kind === 'institution'
+        ? t('pp-sr-id-unknown-institution', { defaultValue: 'No institution has the id {{id}}. It was left out.', id: text })
+        : it.kind === 'person'
+          ? t('pp-sr-id-unknown-researcher', { defaultValue: 'No researcher has the id {{id}}. It was left out.', id: text })
+          : t('pp-sr-id-unknown-journal', { defaultValue: 'No journal has the id {{id}}. It was left out.', id: text });
+    return (
+      <Notice tone="stamp" stamp={t('pp-sr-not-found', { defaultValue: 'Not found' })}>
+        <p>{body}</p>
+        {it.remove ? (
+          <div>
+            <Act to={SEARCH} search={it.remove}>
+              {t('pp-sr-remove-it', { defaultValue: 'Remove it' })}
+            </Act>
+          </div>
+        ) : null}
+      </Notice>
+    );
+  }
+
+  if (it.status === 'keyword') {
+    return (
+      <Notice>
+        <p>
+          {t('pp-sr-slow', { defaultValue: 'The index was slow to name {{text}}. It was searched as words.', text })}
         </p>
-      ) : null}
-      {view.items.length ? (
-        <ul className="sr-read-items">
-          {view.items.map((it) => {
-            const shown = value(it);
-            const why = reason(it);
-            const wide = it.choices.length > 0 || it.status === 'unmatched' || it.status === 'ambiguous';
-            return (
-              <li key={it.key} className="sr-read-item" data-status={it.status} data-wide={wide ? '' : undefined}>
-                <span className="sr-read-line">
-                  <span className="sr-read-k">{label(it)}</span>
-                  <bdi dir="auto" className="sr-read-v rr-src">
-                    {shown}
-                  </bdi>
-                  {why ? <span className="sr-read-s">{why}</span> : null}
-                  {it.apply ? (
-                    <Link {...to(it.apply)} className="rr-xword" aria-label={t('rr-find-apply-x', { defaultValue: 'Apply {{name}}', name: shown })}>
-                      {t('rr-sr-apply', { defaultValue: 'Apply' })}
-                    </Link>
-                  ) : null}
-                  {it.remove ? (
-                    <Link {...to(it.remove)} className="rr-xword" aria-label={t('rr-find-remove-x', { defaultValue: 'Remove {{name}}', name: shown })}>
-                      {t('rr-find-remove', { defaultValue: 'Remove' })}
-                    </Link>
-                  ) : null}
-                </span>
-                {it.choices.length ? (
-                  <ul className="sr-read-choices" aria-label={t('rr-find-choices', { defaultValue: 'In the index' })}>
-                    {it.choices.map((c) => (
-                      <li key={c.id}>
-                        <Link {...to(c.search)} className="sr-read-choice">
-                          <bdi dir="auto" className="sr-read-cn rr-src">
-                            {c.name}
-                          </bdi>
-                          <span className="sr-read-ch">
-                            {c.hint ? (
-                              <bdi dir="auto" className="rr-src">
-                                {c.hint}
-                              </bdi>
-                            ) : null}
-                            <span className="rr-num">{t('rr-works-n', { defaultValue: '{{n}} papers', n: fig(c.works) })}</span>
-                            {c.citations != null ? (
-                              <span className="rr-num">{t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(c.citations) })}</span>
-                            ) : null}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+      </Notice>
+    );
+  }
+
+  let body: string;
+  if (it.reason === 'not-at-institution') {
+    body = t('rr-find-s-elsewhere', { defaultValue: 'Nobody by this name at the institution. Searched as words.' });
+  } else if (it.reason === 'several' || it.status === 'ambiguous') {
+    body =
+      it.kind === 'person'
+        ? t('rr-find-s-several-people', { defaultValue: 'Several researchers have this name. None is applied.' })
+        : t('rr-find-s-several', { defaultValue: 'Several match this name. None is applied.' });
+  } else if (it.kind === 'institution') {
+    body = t('pp-sr-none-institution', { defaultValue: 'No institution named {{text}} was found. It was searched as words.', text });
+  } else if (it.kind === 'person') {
+    body = t('pp-sr-none-researcher', { defaultValue: 'No researcher named {{text}} was found. It was searched as words.', text });
+  } else {
+    body = t('pp-sr-none-journal', { defaultValue: 'No journal named {{text}} was found. It was searched as words.', text });
+  }
+  const label = t('rr-find-choices', { defaultValue: 'In the index' });
+  return (
+    <Notice>
+      <p>{body}</p>
+      {it.choices.length ? (
+        <Choice
+          label={label}
+          layout="column"
+          value=""
+          options={it.choices.map((c) => ({
+            value: c.id,
+            link: { to: SEARCH, search: c.search },
+            label: (
+              <>
+                <bdi dir="auto">{c.name}</bdi>
+                {c.hint ? (
+                  <>
+                    {' · '}
+                    <bdi dir="auto" className="pp-sr-hint">
+                      {c.hint}
+                    </bdi>
+                  </>
                 ) : null}
-              </li>
-            );
-          })}
-        </ul>
+              </>
+            ),
+            count: [
+              t('rr-works-n', { defaultValue: '{{n}} papers', n: fig(c.works) }),
+              c.citations != null ? t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(c.citations) }) : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          }))}
+        />
       ) : null}
-      {view.exact ? (
-        <p className="sr-read-exact">
-          <Link {...to(view.exact)} className="rr-xword">
-            {t('rr-find-exact', { defaultValue: 'Search these exact words' })}
-          </Link>
+    </Notice>
+  );
+}
+
+/** What the reading could not do, in a note each; and the way back to the words as typed, or to the reading. */
+export function FindNotes({ view }: { view: ReadView }) {
+  const { t } = useTranslation(NS);
+  const notes = view.items.filter(
+    (it) =>
+      it.reason === 'unknown-id' ||
+      it.status === 'ambiguous' ||
+      it.status === 'unmatched' ||
+      (it.status === 'keyword' && (it.kind === 'person' || it.kind === 'institution' || it.kind === 'venue')),
+  );
+  if (!notes.length && !view.reread && !view.exact) return null;
+  return (
+    <div className="pp-sr-notes">
+      {notes.map((it) => (
+        <Note key={it.key} it={it} />
+      ))}
+      {view.reread ? (
+        <p className="pp-sr-exact">
+          {t('rr-find-exact-on', { defaultValue: 'The words exactly as typed.' })}{' '}
+          <Act to={SEARCH} search={view.reread}>
+            {t('rr-find-reread', { defaultValue: 'Read the question' })}
+          </Act>
         </p>
       ) : null}
-    </section>
+      {view.exact && notes.length ? (
+        <p className="pp-sr-exact">
+          <Act to={SEARCH} search={view.exact}>
+            {t('rr-find-exact', { defaultValue: 'Search these exact words' })}
+          </Act>
+        </p>
+      ) : null}
+    </div>
   );
 }

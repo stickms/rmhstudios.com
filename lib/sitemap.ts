@@ -822,6 +822,7 @@ export const EXCLUDED_ROUTES: Record<string, ExclusionReason> = {
   // have names people use — but each is a `beforeLoad` redirect into a tab of
   // another page. Nothing about the route file's name says so.
   '/psychology': 'redirect', // → /rmh-research/psychology
+  '/rmh-research/credits': 'redirect', // → /rmh-research/sources#credits
   '/rmh-research/archive': 'redirect', // → /rmh-research/search (the fictional archive was retired in the 2026-12 bench redesign)
   '/search': 'redirect', // → /explore (the two pages were merged)
   '/rmh-pmc/intelligence': 'redirect', // → /rmh-pmc/capabilities/intelligence

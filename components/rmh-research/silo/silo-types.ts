@@ -22,7 +22,7 @@ export type SiloRecord = {
 };
 
 export type SiloSection = {
-  /** 'search' | 'fields' | 'register' | 'rindex' | 'reader' | 'library', in that order. */
+  /** 'search' | 'fields' | 'register' | 'reports' | 'reader' | 'library', in that order. */
   id: string;
   /** Drawn on the section sheet in the ring at eye level. */
   name: string;
@@ -39,7 +39,8 @@ export type SiloLabel = { name: string; line: string };
 export type SiloDecal = { id: 'light' | 'motion' | 'account' | 'studio'; text: string };
 
 /**
- * A sheet for the room to turn to without opening it. `below` is the row under the ring, seen by looking down.
+ * A sheet for the room to turn to without opening it. `below` is the row under the ring (the sheets held lately),
+ * seen by looking down.
  * `decal` is a painted word, at the ring's level.
  */
 export type SiloFacing =
@@ -85,8 +86,10 @@ export type SiloPalette = {
   ink: string;
   muted: string;
   rule: string;
-  /** The CSS font-family list for canvas text. */
+  /** The CSS font-family list for the book face on canvas text: titles, notes and the painted words. */
   font: string;
+  /** The CSS font-family list for the typed hand: the kind and the meta line of a sheet. */
+  mono: string;
 };
 
 export type SiloSearch = {
@@ -103,7 +106,7 @@ export type SiloOptions = {
   /** The site's name, painted on the concrete in the gap above the ring. Decoration: the page's `h1` is the name. */
   name: string;
   sections: SiloSection[];
-  /** Six sheets one row under the ring, seen by looking down. Each opens with `go`. */
+  /** Up to six sheets one row under the ring, seen by looking down: the sheets held lately. Each opens with `go`. */
   below: SiloRecord[];
   palette: SiloPalette;
   search: SiloSearch;

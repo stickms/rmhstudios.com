@@ -17,7 +17,7 @@ const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boo
 
 /** Where an act goes: a route of the site, a plain address, or a function. */
 export type ActTarget =
-  | { to: string; params?: Record<string, string>; search?: Record<string, unknown>; hash?: string; replace?: boolean; resetScroll?: boolean }
+  | { to: string; params?: Record<string, string>; search?: object; hash?: string; replace?: boolean; resetScroll?: boolean }
   | { href: string; external?: boolean }
   | { onClick: () => void; type?: 'button' | 'submit' };
 
@@ -154,6 +154,8 @@ export function Choice<V extends string>({ label, hideLabel, value, options, onC
         <Link
           key={o.value}
           className="pp-choice-item"
+          data-chosen={chosen ? '' : undefined}
+          activeOptions={{ exact: true, includeSearch: true }}
           aria-current={cur}
           to={o.link.to as never}
           params={o.link.params as never}
@@ -165,7 +167,7 @@ export function Choice<V extends string>({ label, hideLabel, value, options, onC
           {inner}
         </Link>
       ) : (
-        <a key={o.value} className="pp-choice-item" aria-current={cur} href={o.link.href}>
+        <a key={o.value} className="pp-choice-item" data-chosen={chosen ? '' : undefined} aria-current={cur} href={o.link.href}>
           {inner}
         </a>
       );
@@ -229,9 +231,9 @@ export function Field(props: FieldProps) {
         {label}
       </label>
       {multiline ? (
-        <textarea {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} {...shared} />
+        <textarea {...(rest as TextareaHTMLAttributes<HTMLTextAreaElement>)} {...shared} id={id} />
       ) : (
-        <input type="text" {...(rest as InputHTMLAttributes<HTMLInputElement>)} {...shared} />
+        <input type="text" {...(rest as InputHTMLAttributes<HTMLInputElement>)} {...shared} id={id} />
       )}
       {hintId ? (
         <p id={hintId} className="pp-field-hint" role={error ? 'alert' : undefined}>

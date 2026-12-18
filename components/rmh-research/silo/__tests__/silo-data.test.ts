@@ -10,18 +10,18 @@ import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import type { PulseResponse, SearchResponse } from '@/lib/rmh-research/scholar.contract';
 import type { RegisterEntry, ResearcherSummary, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import {
-  belowEntries,
   byline,
-  listEntries,
   fieldEntries,
   isReaderAddress,
+  latelyEntries,
   libraryEntries,
+  listEntries,
   paperEntry,
   readerEntries,
   registerEntries,
-  rindexEntries,
+  reportEntries,
   searchEntries,
-  SILO_BELOW,
+  SILO_LATELY,
   SILO_MAX,
   SILO_SECTIONS,
   type SiloWords,
@@ -34,7 +34,6 @@ const words: SiloWords = {
   page: 'Page',
   report: 'Report',
   search: 'Search',
-  rindex: 'r-index',
   untitled: 'Untitled',
   etAl: 'et al.',
   nothing: 'Nothing matched.',
@@ -47,25 +46,25 @@ const words: SiloWords = {
   readHere: 'Read here',
   keep: 'Keep',
   kept: 'Kept',
-  sourcesNote: 'Data from the indexes. NCBI notice. Thank you to arXiv.',
   pageName: {
     search: 'Search the index',
     fields: '26 fields',
-    register: 'The register',
-    reports: 'The r-index',
+    register: 'Researchers',
     reader: 'Read a PDF you have',
-    library: 'Library',
-    topics: 'Papers on a topic',
-    sources: 'Where the data comes from',
-    credits: 'What others made',
+    library: 'Your library',
+    topics: 'Topics',
+    'rindex-method': 'The r-index',
+    sources: 'Sources and credits',
     psychology: 'Psychology',
     'feature-leak': 'The feature leak',
     optimization: 'Speed and optimization',
   },
   fieldName: (id) => `field ${id}`,
   articles: (n) => `${n} articles`,
-  rValue: (r) => `r = ${r}`,
+  rValue: (r) => `r ${r}`,
   allResults: (q) => `All results for ${q}`,
+  allFields: 'All 26 fields',
+  allPeople: 'All researchers',
 };
 
 const summary = (n: number, over: Partial<WorkSummary> = {}): WorkSummary => ({
@@ -168,7 +167,7 @@ const many = (n: number) => Array.from({ length: n }, (_, i) => summary(i));
 const ids = (list: { record: { id: string } }[]) => list.map((e) => e.record.id);
 
 describe('the sections', () => {
-  it('are the six the running head names, in its order', () => {
+  it('are the six the running head names, in the ring\'s order', () => {
     expect(SILO_SECTIONS).toEqual(['search', 'fields', 'register', 'reports', 'reader', 'library']);
   });
 
@@ -179,10 +178,10 @@ describe('the sections', () => {
       searchEntries(p, null, words),
       fieldEntries(p, words),
       registerEntries(people, words),
-      rindexEntries(people, words),
+      reportEntries(words),
       readerEntries(p, words),
       libraryEntries({ keeps: [] }, words),
-      belowEntries(words),
+      latelyEntries(Array.from({ length: 9 }, (_, i) => ({ href: `/rmh-research/paper/W${i}`, kind: 'Paper', title: `Held ${i}`, meta: '' }))),
     ];
     for (const list of all) expect(list.length).toBeLessThanOrEqual(SILO_MAX);
     const flat = all.flatMap(ids);
@@ -286,8 +285,8 @@ describe('search, for an identifier, for researchers and while indexes still ans
   });
 });
 
-describe('fields, the register and the r-index', () => {
-  it('orders the fields by the pulse counts and ends with the fields page', () => {
+describe('fields, researchers and reports', () => {
+  it('orders the fields by the pulse counts, then Topics, then all fields', () => {
     const list = fieldEntries(pulse([]), words);
     expect(list).toHaveLength(12);
     expect(list.slice(0, 3).map((e) => [e.record.title, e.record.meta])).toEqual([
@@ -297,26 +296,45 @@ describe('fields, the register and the r-index', () => {
     ]);
     expect(list[0]?.target).toEqual({ kind: 'field', slug: 'computer-science' });
     expect(list[3]?.record.meta).toBe('');
-    expect(list.at(-1)?.target).toEqual({ kind: 'page', page: 'fields' });
+    expect(list.slice(-2).map((e) => [e.record.title, e.target])).toEqual([
+      ['Topics', { kind: 'page', page: 'topics' }],
+      ['All 26 fields', { kind: 'page', page: 'fields' }],
+    ]);
   });
 
   it('prints no figure when the pulse has none', () => {
     expect(fieldEntries(undefined, words).every((e) => e.record.meta === '')).toBe(true);
   });
 
-  it('lists measured researchers twice, once to their page and once to their r-index', () => {
-    const people = [person(0), person(1)];
+  it('hangs ten measured researchers with their institution and r, then the r-index and all researchers', () => {
+    const people = Array.from({ length: 14 }, (_, i) => person(i));
     const reg = registerEntries(people, words);
-    expect(reg.map((e) => e.target)).toEqual([{ kind: 'researcher', id: 'A5000' }, { kind: 'researcher', id: 'A5001' }, { kind: 'page', page: 'register' }]);
-    expect(reg[1]?.record).toMatchObject({ kind: 'Researcher', title: 'Researcher 1', meta: 'ETH Zurich', note: 'field 31', open: 'go' });
-    const rx = rindexEntries(people, words);
-    expect(rx[0]?.record).toMatchObject({ kind: 'r-index', title: 'Researcher 0', meta: 'r = 40' });
-    expect(rx[0]?.target).toEqual({ kind: 'rindex', id: 'A5000' });
+    expect(reg).toHaveLength(12);
+    expect(reg[0]?.target).toEqual({ kind: 'researcher', id: 'A5000' });
+    expect(reg[1]?.record).toMatchObject({ kind: 'Researcher', title: 'Researcher 1', meta: 'ETH Zurich', note: 'r 39', open: 'go' });
+    expect(reg.slice(-2).map((e) => [e.record.title, e.target])).toEqual([
+      ['The r-index', { kind: 'page', page: 'rindex-method' }],
+      ['All researchers', { kind: 'page', page: 'register' }],
+    ]);
   });
 
-  it('is one sheet for the page while nobody is measured', () => {
-    expect(rindexEntries(undefined, words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'reports' }]);
-    expect(registerEntries([], words)).toHaveLength(1);
+  it('is the two sheets for the pages while nobody is measured', () => {
+    expect(registerEntries([], words).map((e) => e.target)).toEqual([
+      { kind: 'page', page: 'rindex-method' },
+      { kind: 'page', page: 'register' },
+    ]);
+    expect(registerEntries(undefined, words)).toHaveLength(2);
+  });
+
+  it('holds the three reports and Sources and credits, in that order, and asks for nothing', () => {
+    const list = reportEntries(words);
+    expect(list.map((e) => [e.record.title, e.record.kind, e.target])).toEqual([
+      ['Psychology', 'Report', { kind: 'page', page: 'psychology' }],
+      ['The feature leak', 'Report', { kind: 'page', page: 'feature-leak' }],
+      ['Speed and optimization', 'Report', { kind: 'page', page: 'optimization' }],
+      ['Sources and credits', 'Page', { kind: 'page', page: 'sources' }],
+    ]);
+    expect(list.every((e) => e.record.open === 'go')).toBe(true);
   });
 });
 
@@ -350,18 +368,24 @@ describe('the reader and the library', () => {
   });
 });
 
-describe('the row below', () => {
-  it('is the six secondary pages, the two reports named as reports', () => {
-    const list = belowEntries(words);
-    expect(list.map((e) => e.target)).toEqual(SILO_BELOW.map((page) => ({ kind: 'page', page })));
-    expect(list.map((e) => e.record.kind)).toEqual(['Page', 'Page', 'Page', 'Page', 'Report', 'Report']);
-    expect(list.every((e) => e.record.open === 'go')).toBe(true);
+describe('the row of sheets held lately', () => {
+  const held = (n: number) => ({ href: `/rmh-research/paper/W${n}`, kind: 'Paper', title: `Held ${n}`, meta: 'Nature, 2026' });
+
+  it('is bare when nothing was held, so nothing hangs under the ring', () => {
+    expect(latelyEntries([])).toEqual([]);
   });
 
-  it('writes the notices the sources ask for on the Sources sheet, and on no other', () => {
-    const list = belowEntries(words);
-    expect(list.filter((e) => e.record.note).map((e) => e.target)).toEqual([{ kind: 'page', page: 'sources' }]);
-    expect(list.find((e) => e.record.note)?.record.note).toBe(words.sourcesNote);
+  it('keeps the order it is given, newest first, and no more than six', () => {
+    const list = latelyEntries(Array.from({ length: 9 }, (_, i) => held(i)));
+    expect(list).toHaveLength(SILO_LATELY);
+    expect(list[0]).toEqual({
+      record: { id: 'lately:/rmh-research/paper/W0', kind: 'Paper', title: 'Held 0', meta: 'Nature, 2026', open: 'go' },
+      target: { kind: 'href', href: '/rmh-research/paper/W0' },
+    });
+  });
+
+  it('shows a sheet held twice once', () => {
+    expect(latelyEntries([held(1), held(2), held(1)]).map((e) => e.record.title)).toEqual(['Held 1', 'Held 2']);
   });
 });
 

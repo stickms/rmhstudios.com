@@ -1,23 +1,24 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Arrow, Crumbs } from '@/components/rmh-research/shared';
-import { roman } from '@/components/rmh-research/ornament';
+import { Act, ActLine } from '@/components/rmh-research/paper/controls';
+import { Record as DetailList, Row, Rows, Table } from '@/components/rmh-research/paper/lists';
+import { Part, SheetBody, SheetRecord } from '@/components/rmh-research/paper/Sheet';
+import { ContentsAct, ContentsPart } from '@/components/rmh-research/ReportContents';
 
 /**
  * /rmh-research/reports/feature-leak — "Feature Leak: The True Origins of X".
  *
- * An RMH Research report, set in the folio: a vellum leaf with the case's key figures and contents, one walnut scene (the
- * light-box table: the five numbered facts as prints on a back-lit table, the map plate of the two offices, and the nine
- * departures as a contact strip), then the chronology, the ledger, the cover-up and the record on vellum, and the finding.
- * It was the standalone /covid page, which redirects here, and it lost its own masthead, ticker and footer when it came
- * inside the site's chrome.
+ * An RMH Research report on the paper kit (plan 5.14): a placard, then the report's own parts, each named in the
+ * margin. Its five facts are a numbered list, the ship-date ledger a table, the evidence records, the nine departures
+ * rows, and the map of the two offices a figure in ink. It was the standalone /covid page, which redirects here.
  *
  * MAINTAINERS: everything on this page is fiction, in the same in-universe register as /rmh-capital and /rmh-pmc — the
  * office, the case number, the exhibits, the ledger dates and the nine departures were written for the bit. It is played
  * entirely straight by editorial choice: the parody notice, the disclosure FAQ and the footer disclaimer were removed on
  * request. Keep the one hard rule that remains — no real person is ever named or depicted here (docs/people.md §4).
+ * The words are the page's own and are not to be rewritten when it is redrawn.
  *
- * Design: `components/rmh-research/pages/leak.css`, prefix `lk-`, on the folio's tokens. Tint: vermilion earth.
+ * Design: `components/rmh-research/pages/leak.css`, prefix `pp-leak-`, on the paper's tokens.
  */
 
 /* ── The map plate. City blocks + a river, drawn deterministically so the
@@ -56,21 +57,21 @@ const BLOCKS: { x: number; y: number; w: number; h: number; o: number }[] = (() 
 
 function MapPlate() {
   return (
-    <svg className="lk-map" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect className="lk-map-ground" width="1600" height="720" />
+    <svg className="pp-leak-map" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <rect className="pp-leak-map-ground" width="1600" height="720" />
       {/* the water */}
-      <path className="lk-map-water" d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760 L1600 760 L1600 -40 Z" />
-      <path className="lk-map-shore" d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760" />
+      <path className="pp-leak-map-water" d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760 L1600 760 L1600 -40 Z" />
+      <path className="pp-leak-map-shore" d="M980 -40 C900 140 860 300 900 460 C930 590 1010 660 1060 760" />
       {/* blocks — rotated a few degrees so the street grid isn't axis-aligned */}
-      <g className="lk-map-blocks" transform="rotate(-7 800 360)">
+      <g className="pp-leak-map-blocks" transform="rotate(-7 800 360)">
         {BLOCKS.map((b, i) => (
           <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} opacity={b.o} />
         ))}
       </g>
       {/* the connector between the two sites */}
-      <line className="lk-map-route" x1="416" y1="173" x2="1120" y2="533" />
-      <circle className="lk-map-pin" cx="416" cy="173" r="15" />
-      <circle className="lk-map-pin" cx="1120" cy="533" r="15" />
+      <line className="pp-leak-map-route" x1="416" y1="173" x2="1120" y2="533" />
+      <circle className="pp-leak-map-pin" cx="416" cy="173" r="15" />
+      <circle className="pp-leak-map-pin" cx="1120" cy="533" r="15" />
     </svg>
   );
 }
@@ -149,7 +150,7 @@ const CHRONOLOGY: Beat[] = [
   },
 ];
 
-interface Row {
+interface LedgerRow {
   feature: string;
   ours: string;
   theirs: string;
@@ -157,7 +158,7 @@ interface Row {
   flag?: boolean;
 }
 
-const LEDGER: Row[] = [
+const LEDGER: LedgerRow[] = [
   { feature: 'Radial navigation hub', ours: 'Mar 2024', theirs: 'Nov 2024', gap: '8 months' },
   { feature: 'Card-wheel timeline', ours: 'Jun 2024', theirs: 'Feb 2025', gap: '8 months' },
   { feature: 'Coin economy with tipping', ours: 'Sep 2023', theirs: 'Aug 2025', gap: '23 months' },
@@ -314,65 +315,21 @@ const NAV: { href: string; label: string }[] = [
   { href: '#finding', label: 'Findings' },
 ];
 
-const SHARE_URL = 'https://rmhstudios.com/rmh-research/reports/feature-leak';
-const SHARE_TEXT =
-  'Feature Leak: The True Origins of X — a finding from the RMH Office of Platform Integrity';
-
-const SHARE: { label: string; href: string; path: string }[] = [
-  {
-    label: 'Share on Facebook',
-    href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(SHARE_URL)}`,
-    path: 'M13.5 21v-7.2h2.6l.4-3h-3V8.9c0-.9.3-1.5 1.5-1.5h1.6V4.7c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.2H7.9v3h2.5V21z',
-  },
-  {
-    label: 'Share on X',
-    href: `https://twitter.com/intent/tweet?url=${encodeURIComponent(SHARE_URL)}&text=${encodeURIComponent(SHARE_TEXT)}`,
-    path: 'M18.9 2H22l-7.5 8.6L23 22h-6.8l-5-6.6L5.3 22H2l8-9.2L1.5 2h7l4.5 6zM17 20h1.7L7.1 3.8H5.3z',
-  },
-  {
-    label: 'Share on LinkedIn',
-    href: `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(SHARE_URL)}`,
-    path: 'M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9h4v12H3zM9 9h3.8v1.7h.05c.53-1 1.83-2.05 3.77-2.05 4.03 0 4.78 2.65 4.78 6.1V21H17.4v-5.3c0-1.27-.02-2.9-1.77-2.9s-2.04 1.38-2.04 2.8V21H9z',
-  },
-  {
-    label: 'Share by email',
-    href: `mailto:?subject=${encodeURIComponent('Feature Leak: The True Origins of X')}&body=${encodeURIComponent(`${SHARE_TEXT}\n\n${SHARE_URL}`)}`,
-    path: 'M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm9 8L4.2 7.2v.1L12 13l7.8-5.7v-.1z',
-  },
-];
-
-function Share() {
+/** Evidence as a record: the term in the margin, its paragraphs in the text column. */
+function Evidences({ items }: { items: Evidence[] }) {
   return (
-    <ul className="lk-share">
-      {SHARE.map((s) => (
-        <li key={s.label}>
-          <a href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}>
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d={s.path} />
-            </svg>
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function Rows({ items }: { items: Evidence[] }) {
-  return (
-    <div className="lk-rows">
-      {items.map((r) => (
-        <div className="lk-row" key={r.term}>
-          <p className="lk-row-term">{r.term}</p>
-          <div>
+    <DetailList
+      rows={items.map((r) => ({
+        label: r.term,
+        value: (
+          <div className="pp-leak-body">
             {r.body.map((p, i) => (
-              <p className="lk-row-body" key={i}>
-                {p}
-              </p>
+              <p key={i}>{p}</p>
             ))}
           </div>
-        </div>
-      ))}
-    </div>
+        ),
+      }))}
+    />
   );
 }
 
@@ -380,8 +337,8 @@ export function CovidPage() {
   const { t } = useTranslation('c-rmh-research');
   const PINS = [
     { id: 'a', x: '26%', y: '24%', label: t('lk-pin-ours', { defaultValue: 'RMH Studios, 4th floor' }) },
-    { id: 'b', x: '58%', y: '74%', label: t('lk-pin-theirs', { defaultValue: 'The other platform, 11th floor' }) },
-    { id: 'c', x: '40%', y: '46%', label: t('lk-pin-miles', { defaultValue: '0.4 miles' }) },
+    { id: 'b', x: '70%', y: '74%', label: t('lk-pin-theirs', { defaultValue: 'The other platform, 11th floor' }) },
+    { id: 'c', x: '48%', y: '49%', label: t('lk-pin-miles', { defaultValue: '0.4 miles' }) },
   ];
   const floor = (n: number | null) =>
     n === null ? t('lk-nine-undisclosed', { defaultValue: 'Floor not disclosed' }) : t('lk-nine-floor', { defaultValue: 'Floor {{n}}', n });
@@ -397,191 +354,125 @@ export function CovidPage() {
     { day: 365, floor: null, team: t('lk-team-9', { defaultValue: 'Platform' }) },
   ];
   return (
-    <div className="lk">
-      <header className="lk-head" aria-labelledby="cvd-title">
-        <Crumbs
-          items={[
-            { label: t('lk-crumb-home', { defaultValue: 'RMH Research' }), to: '/rmh-research' },
-            { label: t('lk-crumb', { defaultValue: 'Feature leak' }) },
-          ]}
-        />
-        <p className="kicker lk-kicker">Case RMH-OPI-2026-0417 · Office of Platform Integrity</p>
-        <h1 className="lk-h1 settle-title" id="cvd-title">
-          Feature Leak
-        </h1>
-        <span className="folio-rule" aria-hidden="true" />
-        <p className="lk-sub">
-          The true origins of <em>X</em>
-        </p>
-        <dl className="lk-figures" aria-label={t('lk-figures-aria', { defaultValue: 'Key figures' })}>
+    <SheetBody>
+      <SheetRecord
+        kind={t('pp-report-kind', { defaultValue: 'Report' })}
+        title="Feature Leak"
+        lines={[
+          <>
+            The true origins of <em>X</em>
+          </>,
+        ]}
+        typed="Case RMH-OPI-2026-0417 · Office of Platform Integrity · Issued 30 July 2026"
+        actions={<ContentsAct />}
+      />
+
+      <ContentsPart items={NAV.map((n) => ({ id: n.href.slice(1), label: n.label }))} />
+
+      <Part label={t('lk-figures-aria', { defaultValue: 'Key figures' })} id="figures" wide>
+        <Rows numbered>
           {FIGURES.map((f) => (
-            <div key={f.figure}>
-              <dt>{f.label}</dt>
-              <dd className="num"><bdi dir="ltr">{f.figure}</bdi></dd>
-            </div>
+            <Row key={f.figure} n={<bdi dir="ltr">{f.figure}</bdi>}>
+              <p>{f.label}</p>
+            </Row>
           ))}
-        </dl>
-        <nav className="lk-toc" aria-label={t('lk-toc-aria', { defaultValue: 'Sections of this finding' })}>
-          <ol>
-            {NAV.map((n, i) => (
-              <li key={n.href}>
-                <a href={n.href}>
-                  <span>{n.label}</span>
-                  <span className="lk-lead" aria-hidden="true" />
-                  <span className="lk-toc-no">{roman(i + 1)}</span>
-                </a>
-              </li>
+        </Rows>
+      </Part>
+
+      <Part label="The Origin" id="origin" wide>
+        <p className="pp-leak-note">{t('lk-label-exhibits', { defaultValue: 'Exhibits A to F' })}</p>
+        <p className="pp-leak-intro">
+          The “Convergent Evolution” design review — cited repeatedly by their communications team and the trade press to
+          discredit the leak theory — was commissioned by the platform under review to push the preferred narrative that the
+          resemblance <em>arose naturally</em>.
+        </p>
+        <Rows ordered numbered>
+          {CASE.map((claim, i) => (
+            <Row key={i} n={String.fromCharCode(65 + i)}>
+              <p className="pp-leak-fact">{claim}</p>
+            </Row>
+          ))}
+        </Rows>
+
+        <figure className="pp-leak-plate">
+          <div className="pp-leak-mat" dir="ltr">
+            <MapPlate />
+            {PINS.map((p, i) => (
+              <span key={p.id} className="pp-leak-chip" style={{ left: p.x, top: p.y }} aria-hidden="true">
+                {i + 1}
+              </span>
+            ))}
+          </div>
+          <ol className="pp-leak-key">
+            {PINS.map((p) => (
+              <li key={p.id}>{p.label}</li>
             ))}
           </ol>
-        </nav>
-        <div className="lk-sharebar">
-          <span className="lk-sharebar-k">{t('lk-share-k', { defaultValue: 'Share this finding' })}</span>
-          <Share />
-        </div>
-      </header>
+          <figcaption>
+            <b>{t('lk-exhibit-f', { defaultValue: 'Exhibit F' })}</b>{' '}
+            {t('lk-exhibit-f-cap', { defaultValue: 'Proximity of the two offices. The Office notes that this is walking distance, and that people walk.' })}
+          </figcaption>
+        </figure>
 
-      {/* ─── The light-box table: the origin ────────────────────────── */}
-      <section id="origin" className="lk-band walnut" aria-labelledby="cvd-origin">
-        <div className="lk-table">
-          <div className="lk-table-head">
-            <p className="kicker lk-label">{t('lk-label-exhibits', { defaultValue: 'Exhibits A to F' })}</p>
-            <h2 className="lk-h2" id="cvd-origin">
-              The Origin
-            </h2>
-            <p className="lk-intro">
-              The “Convergent Evolution” design review — cited repeatedly by their communications team and the trade press to
-              discredit the leak theory — was commissioned by the platform under review to push the preferred narrative that the
-              resemblance <em>arose naturally</em>.
-            </p>
-          </div>
-          <ol className="lk-facts">
-            {CASE.map((claim, i) => (
-              <li key={i} className="lk-fact">
-                <span className="lk-callout num" aria-hidden="true">
-                  {String.fromCharCode(65 + i)}
-                </span>
-                <p>{claim}</p>
-              </li>
-            ))}
-          </ol>
-
-          <figure className="lk-plate folio-print">
-            <div className="folio-mat lk-plate-mat">
-              <MapPlate />
-              {PINS.map((p, i) => (
-                <span key={p.id} className="lk-chip" style={{ insetInlineStart: p.x, top: p.y }}>
-                  <span className="lk-chip-n" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <span className="lk-chip-t">{p.label}</span>
-                </span>
-              ))}
-            </div>
-            <ol className="lk-key" aria-hidden="true">
-              {PINS.map((p) => (
-                <li key={p.id}>{p.label}</li>
-              ))}
-            </ol>
-            <figcaption className="folio-cap">
-              <b>{t('lk-exhibit-f', { defaultValue: 'Exhibit F' })}</b>
-              {t('lk-exhibit-f-cap', { defaultValue: 'Proximity of the two offices. The Office notes that this is walking distance, and that people walk.' })}
-            </figcaption>
-          </figure>
-
-          <div className="lk-nine">
-            <h3 className="lk-h3">{t('lk-nine-h', { defaultValue: 'Nine departures' })}</h3>
-            <p className="lk-nine-note">
-              {t('lk-nine-note', { defaultValue: 'Names withheld, because the people are not the story and never were.' })}
-            </p>
-            <p className="lk-nine-tally">
-              <span className="num lk-nine-n">5</span> {t('lk-nine-tally', { defaultValue: 'of the nine left inside the first six months, four of them for the same floor.' })}
-            </p>
-            <ol className="lk-strip">
-              {departures.map((d, i) => (
-                <li key={i} className="lk-frame">
-                  <span className="lk-frame-no">E-0{i + 1}</span>
-                  <span className="lk-frame-day">{t('lk-nine-day', { defaultValue: 'Day {{n}}', n: d.day })}</span>
-                  <span className="lk-redact" aria-hidden="true" />
-                  <span className="lk-frame-k">{t('lk-nine-withheld', { defaultValue: 'Name withheld' })}</span>
-                  <span className="lk-frame-team">{d.team}</span>
-                  <span className="lk-frame-k">{floor(d.floor)}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
-      </section>
-
-      {/* ─── Chronology ─────────────────────────────────────────────── */}
-      <section id="chronology" className="lk-sec" aria-labelledby="cvd-chronology">
-        <div className="lk-wrap">
-          <p className="kicker lk-label">{t('lk-label-dates', { defaultValue: 'Six dates' })}</p>
-          <h2 className="lk-h2" id="cvd-chronology">
-            The Chronology
-          </h2>
-          <p className="lk-intro">
-            This is not a complaint about a person. People are allowed to leave, and the ones who left were excellent — which is
-            precisely why the transfer took so well. It is a complaint about <b>a timeline</b>.
+        <div className="pp-leak-nine">
+          <h3 className="pp-leak-h3">{t('lk-nine-h', { defaultValue: 'Nine departures' })}</h3>
+          <p>{t('lk-nine-note', { defaultValue: 'Names withheld, because the people are not the story and never were.' })}</p>
+          <p>
+            <b>5</b> {t('lk-nine-tally', { defaultValue: 'of the nine left inside the first six months, four of them for the same floor.' })}
           </p>
-          <ol className="lk-chron">
-            {CHRONOLOGY.map((b) => (
-              <li key={b.day}>
-                <span className="lk-chron-day">{b.day}</span>
-                <div>
-                  <h3 className="lk-h3">{b.title}</h3>
-                  <p>{b.body}</p>
-                </div>
-              </li>
+          <Rows ordered numbered>
+            {departures.map((d, i) => (
+              <Row key={i} n={`E-0${i + 1}`}>
+                <p className="pp-leak-team">{d.team}</p>
+                <p className="pp-leak-typed">
+                  {t('lk-nine-day', { defaultValue: 'Day {{n}}', n: d.day })} · {floor(d.floor)} · {t('lk-nine-withheld', { defaultValue: 'Name withheld' })}{' '}
+                  <span className="pp-leak-redact" aria-hidden="true" />
+                </p>
+              </Row>
             ))}
-          </ol>
+          </Rows>
         </div>
-      </section>
+      </Part>
 
-      {/* ─── The ledger ─────────────────────────────────────────────── */}
-      <section id="ledger" className="lk-sec lk-sec--inset" aria-labelledby="cvd-ledger">
-        <div className="lk-wrap">
-          <p className="kicker lk-label">{t('lk-label-rows', { defaultValue: 'Seven rows' })}</p>
-          <h2 className="lk-h2" id="cvd-ledger">
-            The Ledger
-          </h2>
-          <p className="lk-intro">
-            Ship dates, both platforms, in the order the Office received them. The full ledger runs to seventeen rows and is
-            available to anyone who asks.
-          </p>
-          <div className="lk-ledger-wrap" role="region" aria-label={t('lk-ledger-aria', { defaultValue: 'Feature ledger' })} tabIndex={0}>
-            <table className="lk-ledger">
-              <caption>{t('lk-ledger-cap', { defaultValue: 'The Office draws no conclusion from rows one through six. It draws its entire conclusion from row seven.' })}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('lk-th-feature', { defaultValue: 'Feature' })}</th>
-                  <th scope="col">{t('lk-th-ours', { defaultValue: 'RMH Studios' })}</th>
-                  <th scope="col">{t('lk-th-theirs', { defaultValue: 'The other platform' })}</th>
-                  <th scope="col">{t('lk-th-gap', { defaultValue: 'Interval' })}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {LEDGER.map((r) => (
-                  <tr key={r.feature} data-flag={r.flag ? '' : undefined}>
-                    <th scope="row">{r.feature}</th>
-                    <td>{r.ours}</td>
-                    <td>{r.theirs}</td>
-                    <td className="lk-gap">{r.flag ? <span aria-hidden="true">▲ </span> : null}{r.gap}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+      <Part label="The Chronology" id="chronology" wide>
+        <p className="pp-leak-note">{t('lk-label-dates', { defaultValue: 'Six dates' })}</p>
+        <p className="pp-leak-intro">
+          This is not a complaint about a person. People are allowed to leave, and the ones who left were excellent — which is
+          precisely why the transfer took so well. It is a complaint about <b>a timeline</b>.
+        </p>
+        <Rows ordered numbered>
+          {CHRONOLOGY.map((b) => (
+            <Row key={b.day} n={b.day}>
+              <h3 className="pp-leak-h3">{b.title}</h3>
+              <p>{b.body}</p>
+            </Row>
+          ))}
+        </Rows>
+      </Part>
 
-      {/* ─── The cover-up ───────────────────────────────────────────── */}
-      <section id="coverup" className="lk-sec" aria-labelledby="cvd-coverup">
-        <div className="lk-wrap">
-          <p className="kicker lk-label">{t('lk-label-review', { defaultValue: 'One review' })}</p>
-          <h2 className="lk-h2" id="cvd-coverup">
-            The Cover-Up
-          </h2>
-          <figure className="lk-pull">
+      <Part label="The Ledger" id="ledger" wide>
+        <p className="pp-leak-note">{t('lk-label-rows', { defaultValue: 'Seven rows' })}</p>
+        <p className="pp-leak-intro">
+          Ship dates, both platforms, in the order the Office received them. The full ledger runs to seventeen rows and is
+          available to anyone who asks.
+        </p>
+        <Table
+          caption={t('lk-ledger-cap', { defaultValue: 'The Office draws no conclusion from rows one through six. It draws its entire conclusion from row seven.' })}
+          columns={[
+            { key: 'feature', label: t('lk-th-feature', { defaultValue: 'Feature' }) },
+            { key: 'ours', label: t('lk-th-ours', { defaultValue: 'RMH Studios' }) },
+            { key: 'theirs', label: t('lk-th-theirs', { defaultValue: 'The other platform' }) },
+            { key: 'gap', label: t('lk-th-gap', { defaultValue: 'Interval' }) },
+          ]}
+          rows={LEDGER.map((r) => ({ feature: r.feature, ours: r.ours, theirs: r.theirs, gap: r.flag ? <b>{r.gap}</b> : r.gap }))}
+          rowHeader
+        />
+      </Part>
+
+      <Part label="The Cover-Up" id="coverup">
+        <p className="pp-leak-note">{t('lk-label-review', { defaultValue: 'One review' })}</p>
+        <div className="pp-prose">
+          <figure>
             <blockquote>
               “The resemblance is best understood as convergent evolution: two teams solving the same problem, arriving
               independently at the same shape.”
@@ -591,89 +482,55 @@ export function CovidPage() {
               advertises in, written by three authors whose acknowledgements thank the platform.
             </figcaption>
           </figure>
-          <p className="lk-rebuttal">
+          <p>
             <b>Convergent evolution does not copy the comment.</b> Line 41 of their stylesheet, as shipped, reads{' '}
             <code>/* TODO: ask design why 3deg */</code>. We know why. We wrote the question, we wrote the TODO, and we never
             answered it either — but at least when we ask design, design is down the hall.
           </p>
         </div>
-      </section>
+      </Part>
 
-      {/* ─── The record ─────────────────────────────────────────────── */}
-      <section id="record" className="lk-sec lk-sec--inset" aria-labelledby="cvd-record">
-        <div className="lk-wrap">
-          <p className="kicker lk-label">{t('lk-label-exhibits-six', { defaultValue: 'Six exhibits' })}</p>
-          <h2 className="lk-h2" id="cvd-record">
-            The Record
-          </h2>
-          <Rows items={RECORD} />
-        </div>
-      </section>
+      <Part label="The Record" id="record" wide>
+        <p className="pp-leak-note">{t('lk-label-exhibits-six', { defaultValue: 'Six exhibits' })}</p>
+        <Evidences items={RECORD} />
+      </Part>
 
-      {/* ─── Everything else ────────────────────────────────────────── */}
-      <section className="lk-sec" aria-labelledby="cvd-else">
-        <div className="lk-wrap">
-          <p className="kicker lk-label">{t('lk-label-remit', { defaultValue: 'Out of remit' })}</p>
-          <h2 className="lk-h2" id="cvd-else">
-            And Everything Else
-          </h2>
-          <p className="lk-intro">
-            The Office’s remit is the leak. But a finding of this kind is traditionally an opportunity, and we are told it would be
-            strange not to take it.
+      <Part label="And Everything Else" id="else" wide>
+        <p className="pp-leak-note">{t('lk-label-remit', { defaultValue: 'Out of remit' })}</p>
+        <p className="pp-leak-intro">
+          The Office’s remit is the leak. But a finding of this kind is traditionally an opportunity, and we are told it would be
+          strange not to take it.
+        </p>
+        <Evidences items={ELSEWHERE} />
+      </Part>
+
+      <Part label="Findings" id="finding">
+        <h3 className="pp-leak-h3">A lab-adjacent incident remains the most likely origin</h3>
+        <div className="pp-prose">
+          <p>
+            On the balance of the evidence, the Office concludes that the departure of nine people who knew where everything was
+            is the most probable origin of the product now shipping as X. <b>A natural origin cannot be excluded.</b> It has
+            simply never been observed.
           </p>
-          <Rows items={ELSEWHERE} />
+          <p>
+            The Office recommends no action. The features are out, the gestures are taught, and the only remedy available to a
+            platform in our position is to keep shipping things worth taking.
+          </p>
         </div>
-      </section>
-
-      {/* ─── The finding ────────────────────────────────────────────── */}
-      <section id="finding" className="lk-finding" aria-labelledby="cvd-conclusion">
-        <div className="lk-wrap">
-          <p className="kicker lk-label">{t('lk-label-findings', { defaultValue: 'Findings' })}</p>
-          <h2 className="lk-h2 lk-h2--finding" id="cvd-conclusion">
-            A lab-adjacent incident remains the most likely origin
-          </h2>
-          <span className="folio-rule" aria-hidden="true" />
-          <div className="lk-finding-body">
-            <p>
-              On the balance of the evidence, the Office concludes that the departure of nine people who knew where everything was
-              is the most probable origin of the product now shipping as X. <b>A natural origin cannot be excluded.</b> It has
-              simply never been observed.
-            </p>
-            <p>
-              The Office recommends no action. The features are out, the gestures are taught, and the only remedy available to a
-              platform in our position is to keep shipping things worth taking.
-            </p>
-          </div>
-          <div className="actions">
-            <a className="btn" href="/">
-              See what they copied
-              <Arrow />
-            </a>
-            <a className="btn-quiet" href="/design">
-              Read the design language
-            </a>
-          </div>
-          <dl className="lk-docmeta">
-            <div>
-              <dt>Issued</dt>
-              <dd>30 July 2026</dd>
-            </div>
-            <div>
-              <dt>Case no.</dt>
-              <dd>RMH-OPI-2026-0417</dd>
-            </div>
-            <div>
-              <dt>Classification</dt>
-              <dd>Unrestricted</dd>
-            </div>
-            <div>
-              <dt>Peer review</dt>
-              <dd>None sought</dd>
-            </div>
-          </dl>
-        </div>
-      </section>
-    </div>
+        <ActLine>
+          <Act href="/">See what they copied</Act>
+          <Act href="/design">Read the design language</Act>
+        </ActLine>
+        <DetailList
+          rows={[
+            { label: 'Issued', value: '30 July 2026' },
+            { label: 'Case no.', value: 'RMH-OPI-2026-0417', typed: true },
+            { label: 'Classification', value: 'Unrestricted' },
+            { label: 'Peer review', value: 'None sought' },
+          ]}
+        />
+      </Part>
+    </SheetBody>
   );
 }
 

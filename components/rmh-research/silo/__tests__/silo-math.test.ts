@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { fontSpecs } from '../silo-draw';
 import {
   BACK,
   BELOW_Y,
@@ -26,6 +27,7 @@ import {
   SECTIONS,
   SECTION_SLOTS,
   SHEET_H,
+  dwell,
   SHEET_MATRIX_SCALE,
   SHEET_W,
   SWAY_PITCH,
@@ -605,5 +607,51 @@ describe('helpers', () => {
     expect(pixelRatioFor(1280, 800, 1, false)).toBe(1);
     const pr = pixelRatioFor(2560, 1440, 2, false);
     expect(2560 * 1440 * pr * pr).toBeLessThanOrEqual(2.5e6 + 1);
+  });
+});
+
+describe('the faces a wall sheet is set in', () => {
+  it('asks for three weights of the book face and two of the typed hand, and for no hand when none is given', () => {
+    expect(fontSpecs('Literata, serif', 'IBM Plex Mono, monospace')).toEqual([
+      '400 40px Literata, serif',
+      '520 40px Literata, serif',
+      '620 40px Literata, serif',
+      '400 40px IBM Plex Mono, monospace',
+      '600 40px IBM Plex Mono, monospace',
+    ]);
+    expect(fontSpecs('Literata, serif')).toHaveLength(3);
+  });
+});
+
+describe('resting on a sheet before its page is loaded ahead', () => {
+  it('sends nothing while the pointer passes over ten sheets in a second, and one load once it rests', () => {
+    vi.useFakeTimers();
+    const fired: string[] = [];
+    const rest = dwell<string>(120, (id) => fired.push(id));
+    for (let i = 0; i < 10; i++) {
+      rest.to(`sheet-${i}`);
+      vi.advanceTimersByTime(100);
+    }
+    expect(fired).toEqual([]);
+    vi.advanceTimersByTime(120);
+    expect(fired).toEqual(['sheet-9']);
+    vi.advanceTimersByTime(1000);
+    expect(fired).toEqual(['sheet-9']);
+    vi.useRealTimers();
+  });
+
+  it('sends nothing when the pointer leaves first, and nothing after a cancel', () => {
+    vi.useFakeTimers();
+    const fired: string[] = [];
+    const rest = dwell<string>(120, (id) => fired.push(id));
+    rest.to('a');
+    vi.advanceTimersByTime(119);
+    rest.to(null);
+    vi.advanceTimersByTime(500);
+    rest.to('b');
+    rest.cancel();
+    vi.advanceTimersByTime(500);
+    expect(fired).toEqual([]);
+    vi.useRealTimers();
   });
 });

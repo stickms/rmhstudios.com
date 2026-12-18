@@ -86,7 +86,7 @@ describe('RMH Research safe areas', () => {
         }
       }
     }
-    // the scrim, the find and reader sheets, the toast, the r-index readout, the reader's quote, the leak page's rail and pill
-    expect(fixed.length).toBeGreaterThanOrEqual(7);
+    // the scrim, the find and reader sheets, the toast, the r-index readout and the reader's quote (the leak page's rail and pill went with its rebuild)
+    expect(fixed.length).toBeGreaterThanOrEqual(6);
   });
 });

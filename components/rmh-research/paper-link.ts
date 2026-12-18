@@ -49,6 +49,16 @@ export function paperLink(id: string, landingUrl?: string | null): PaperLink | n
   return { kind: 'route', to: '/rmh-research/paper/$paperId', params: { paperId: `${scheme}:${value}` } };
 }
 
+/** What a list row's title links to, in the shape the paper kit's links take: a route with its params, or a plain address. */
+export type PaperTarget = { to: string; params: Record<string, string> } | { href: string };
+
+/** `paperLink` as a kit link target, or null when the row has nowhere to go. */
+export function paperTarget(id: string, landingUrl?: string | null): PaperTarget | null {
+  const link = paperLink(id, landingUrl);
+  if (!link) return null;
+  return link.kind === 'external' ? { href: link.href } : { to: link.to, params: link.params };
+}
+
 /** The address a splat route's segments stand for. */
 export function doiAddressFromSplat(splat: string | undefined): string {
   return `doi:${(splat ?? '').replace(/^\/+|\/+$/g, '').toLowerCase()}`;

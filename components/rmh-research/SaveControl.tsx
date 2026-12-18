@@ -1,17 +1,18 @@
 /**
- * Keep: the reader's own shelf on a paper (FINAL.md sections 3, 8.9 and 8.10). The Keep button carries the notation's
- * ∈ ("put this object in your library") and says its state in words and `aria-pressed`, never by colour alone.
+ * Keep: the reader's own shelf on a paper (FINAL.md sections 3, 8.9 and 8.10). Keep is a check box: the word says its
+ * state ("Keep", then "Kept"), the box is ticked, and a real checkbox sits under it, so it works by keyboard and says
+ * its state to a screen reader.
  *
  * Signed in, a kept paper is in the account's library (`library-actions.ts`), with status, tags, a note and the page
  * reached. Signed out, Keep still works: the paper is kept in this browser (`lib/rmh-research/browser-keeps.ts`), with
  * the same shelf, and "in this browser" is said beside the word. On sign-in `BrowserKeepsSync` (mounted once by the
  * layout) merges the browser's keeps into the library and clears them, and announces it.
  *
- * Status is a word and a stroke state: to read (dashed), reading (half drawn), done (whole). The reader's own words,
- * tags and notes, are in the pencil ink (rmh-research.css, KEEP).
+ * These pieces are mounted by the paper, the reader and the library, whose stylesheets differ, so their layout is
+ * written inline from the paper's tokens.
  */
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useRouterState } from '@tanstack/react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
@@ -32,32 +33,33 @@ import { LIBRARY_LIMITS, type SavedWorkView } from '@/lib/rmh-research/library.c
 import { LIBRARY_KEY, savedItemQueryOptions } from '@/lib/rmh-research/library.queries';
 import { highlightsKey } from '@/lib/rmh-research/highlights.queries';
 import { workQueryOptions } from '@/lib/rmh-research/scholar.queries';
-import { CloseIcon, KeepIcon } from './icons';
+import { Act, Check, Choice, Confirm, Field } from './paper/controls';
 
 const NS = 'c-rmh-research';
+
+const GRID: CSSProperties = { display: 'grid', rowGap: 12, minInlineSize: 0 };
+const ROW: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 28 };
+const SMALL: CSSProperties = { font: 'var(--pp-t-data)', color: 'var(--pp-ink2)' };
+const HEADING: CSSProperties = { font: 'var(--pp-t-h3)', color: 'var(--pp-ink)' };
 
 /**
  * Taking a paper out of the library takes its highlights and notes with it (the rows cascade). When it has any, the
  * press asks first, in words, with the count; "Take it out" then does it and "Leave it" puts the question away.
  */
-function TakeOutQuestion({ n, busy, onYes, onNo }: { n: number; busy: boolean; onYes: () => void; onNo: () => void }) {
+function TakeOutQuestion({ n, onYes, onNo }: { n: number; onYes: () => void; onNo: () => void }) {
   const { t } = useTranslation(NS);
   return (
-    <span className="rr-takeout" role="group" aria-label={t('rr-keep-takeout-q-label', { defaultValue: 'Take this paper out?' })}>
-      <span className="rr-takeout-q" role="status">
-        {t('rr-keep-takeout-q', {
-          defaultValue_one: 'Take this paper and its highlight out of your library?',
-          defaultValue: 'Take this paper and its {{count}} highlights out of your library?',
-          count: n,
-        })}
-      </span>
-      <button type="button" className="rr-btn rr-btn--sm" onClick={onYes} disabled={busy}>
-        {t('rr-keep-take-out', { defaultValue: 'Take it out' })}
-      </button>
-      <button type="button" className="rr-btn rr-btn--sm rr-btn--quiet" onClick={onNo}>
-        {t('rr-keep-leave-it', { defaultValue: 'Leave it' })}
-      </button>
-    </span>
+    <Confirm
+      title={t('rr-keep-takeout-q', {
+        defaultValue_one: 'Take this paper and its highlight out of your library?',
+        defaultValue: 'Take this paper and its {{count}} highlights out of your library?',
+        count: n,
+      })}
+      confirm={t('rr-keep-take-out', { defaultValue: 'Take it out' })}
+      cancel={t('rr-keep-leave-it', { defaultValue: 'Leave it' })}
+      onConfirm={onYes}
+      onCancel={onNo}
+    />
   );
 }
 
@@ -73,9 +75,9 @@ export function useStatusNames(): Record<ReadStatus, string> {
   };
 }
 
-/** The status as a stroke: dashed to read, half drawn while reading, whole once done. The word beside it carries it. */
-export function StatusStroke({ status }: { status: ReadStatus }) {
-  return <span className="rr-keep-stroke" data-status={status} aria-hidden="true" />;
+/** Kept so the library page's import stands: the word beside it carries the status, so nothing is drawn. */
+export function StatusStroke(_props: { status: ReadStatus }) {
+  return null;
 }
 
 /**
@@ -125,27 +127,35 @@ export function useSignInHref() {
 }
 
 /**
- * Keep ∈: one press keeps the paper, a second takes it back out. Signed in, in the library; signed out, in this
+ * Keep: one press keeps the paper, a second takes it back out. Signed in, in the library; signed out, in this
  * browser, said in small words beside "Keep". `rec` saves a request when the page already has the paper; without it
- * the paper is read through the same cached query its page uses.
+ * the paper is read through the same cached query its page uses. `size` is kept for callers that pass it; Keep is one
+ * size on paper.
  */
-export function KeepButton({ workId, rec, size = 'md', className }: { workId: string; rec?: CiteRecord; size?: 'md' | 'lg'; className?: string }) {
+export function KeepButton({ workId, rec, className }: { workId: string; rec?: CiteRecord; size?: 'md' | 'lg'; className?: string }) {
   const { t } = useTranslation(NS);
   const saved = useSavedPaper(workId);
   const local = useBrowserKeep(workId);
   const qc = useQueryClient();
   const [said, setSaid] = useState('');
+  const [trouble, setTrouble] = useState('');
   const [asking, setAsking] = useState(false);
+  const failed = () => {
+    const words = t('rr-keep-failed', { defaultValue: 'That was not kept. Try again.' });
+    setSaid(words);
+    setTrouble(words);
+  };
   const account = useMutation({
     mutationFn: () => (saved.item ? removeSaved(workId).then(() => null) : saveWork(workId).then((r) => r.item)),
     onSuccess: (next) => {
       setAsking(false);
+      setTrouble('');
       saved.put(next);
       void qc.invalidateQueries({ queryKey: LIBRARY_KEY });
       if (!next) void qc.invalidateQueries({ queryKey: highlightsKey(workId) });
       setSaid(next ? t('rr-keep-kept', { defaultValue: 'Kept.' }) : t('rr-keep-unkept', { defaultValue: 'Taken out of your library.' }));
     },
-    onError: () => setSaid(t('rr-keep-failed', { defaultValue: 'That was not kept. Try again.' })),
+    onError: failed,
   });
   const browser = useMutation({
     mutationFn: async () => {
@@ -157,56 +167,58 @@ export function KeepButton({ workId, rec, size = 'md', className }: { workId: st
       const out = keepInBrowser(record);
       return out.ok ? ('kept' as const) : out.reason;
     },
-    onSuccess: (r) =>
-      setSaid(
+    onSuccess: (r) => {
+      const words =
         r === 'kept'
           ? t('rr-keep-kept-here', { defaultValue: 'Kept in this browser.' })
           : r === 'dropped'
             ? t('rr-keep-dropped-here', { defaultValue: 'Taken out of this browser.' })
             : r === 'full'
               ? t('rr-keep-full-here', { defaultValue: 'This browser holds 200 papers. Sign in to keep more.' })
-              : t('rr-keep-blocked-here', { defaultValue: 'This browser does not allow keeping. Sign in to keep it.' }),
-      ),
-    onError: () => setSaid(t('rr-keep-failed', { defaultValue: 'That was not kept. Try again.' })),
+              : t('rr-keep-blocked-here', { defaultValue: 'This browser does not allow keeping. Sign in to keep it.' });
+      setSaid(words);
+      setTrouble(r === 'kept' || r === 'dropped' ? '' : words);
+    },
+    onError: failed,
   });
   const kept = saved.signedIn ? !!saved.item : !!local;
   const busy = saved.signedIn ? saved.loading || account.isPending : browser.isPending;
-  const cls = ['rr-btn', 'rr-keep-btn', size === 'lg' ? 'rr-btn--lg' : '', className ?? ''].filter(Boolean).join(' ');
   return (
-    <>
-      <button
-        type="button"
-        className={cls}
-        aria-pressed={kept}
-        disabled={busy}
-        onClick={() => {
+    <span style={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12 }} className={className}>
+      <Check
+        label={kept ? t('rr-keep-kept-word', { defaultValue: 'Kept' }) : t('rr-keep', { defaultValue: 'Keep' })}
+        checked={kept}
+        aria-busy={busy || undefined}
+        onChange={() => {
+          // Not disabled while it works: a disabled box would drop the keyboard's place.
+          if (busy) return;
+          setTrouble('');
           if (!saved.signedIn) browser.mutate();
-          else if (saved.item && saved.item.highlights > 0) setAsking((a) => !a);
+          else if (saved.item && saved.item.highlights > 0) setAsking(true);
           else account.mutate();
         }}
-      >
-        <KeepIcon />
-        {kept ? t('rr-keep-kept-word', { defaultValue: 'Kept' }) : t('rr-keep', { defaultValue: 'Keep' })}
-        {saved.signedIn ? null : <small>{t('rr-keep-here-small', { defaultValue: 'in this browser' })}</small>}
-      </button>
-      {asking && saved.item ? (
-        <TakeOutQuestion n={saved.item.highlights} busy={account.isPending} onYes={() => account.mutate()} onNo={() => setAsking(false)} />
+      />
+      {saved.signedIn ? null : <small style={SMALL}>{t('rr-keep-here-small', { defaultValue: 'in this browser' })}</small>}
+      {trouble ? (
+        <span role="alert" style={{ font: 'var(--pp-t-small)', color: 'var(--pp-stamp)' }}>
+          {trouble}
+        </span>
       ) : null}
-      <span className="rr-vh" aria-live="polite">
+      {asking && saved.item ? <TakeOutQuestion n={saved.item.highlights} onYes={() => account.mutate()} onNo={() => setAsking(false)} /> : null}
+      <span className="pp-vh" role="status" aria-live="polite">
         {said}
       </span>
-    </>
+    </span>
   );
 }
 
-/** The bench's name for Keep, kept so the pages phase B has not rebuilt yet (paper, rows) need no change. */
+/** The bench's name for Keep, kept so the pages that have not been rebuilt yet need no change. */
 export function SaveButton({ workId, size = 'md' }: { workId: string; size?: 'md' | 'lg' }) {
   return <KeepButton workId={workId} size={size} />;
 }
 
 function TagEditor({ tags, onChange, busy }: { tags: string[]; onChange: (next: string[]) => void; busy: boolean }) {
   const { t } = useTranslation(NS);
-  const id = useId();
   const [draft, setDraft] = useState('');
   const add = () => {
     const tag = draft.trim().slice(0, LIBRARY_LIMITS.tagLength);
@@ -223,33 +235,21 @@ function TagEditor({ tags, onChange, busy }: { tags: string[]; onChange: (next: 
     }
   };
   return (
-    <div className="rr-field">
-      <label htmlFor={id}>{t('rr-save-tags', { defaultValue: 'Tags' })}</label>
+    <div style={GRID}>
       {tags.length ? (
-        <ul className="rr-save-tags">
+        <div role="group" aria-label={t('rr-save-tags', { defaultValue: 'Tags' })} style={{ ...ROW, columnGap: 20 }}>
           {tags.map((tag) => (
-            <li key={tag} className="rr-save-tag rr-src">
-              {tag}
-              <button
-                type="button"
-                onClick={() => onChange(tags.filter((x) => x !== tag))}
-                aria-label={t('rr-save-tag-remove', { defaultValue: 'Remove the tag {{tag}}', tag })}
-                disabled={busy}
-              >
-                <CloseIcon />
-              </button>
-            </li>
+            <Check key={tag} label={<bdi dir="auto">{tag}</bdi>} checked disabled={busy} onChange={() => onChange(tags.filter((x) => x !== tag))} />
           ))}
-        </ul>
+        </div>
       ) : null}
-      <input
-        id={id}
-        className="rr-input rr-keep-ink"
+      <Field
+        label={t('pp-save-add-tag', { defaultValue: 'Add a tag' })}
+        hint={t('rr-save-tag-hint', { defaultValue: 'Add a tag, then Enter' })}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={onKey}
         onBlur={add}
-        placeholder={t('rr-save-tag-hint', { defaultValue: 'Add a tag, then Enter' })}
         maxLength={LIBRARY_LIMITS.tagLength}
         disabled={busy || tags.length >= LIBRARY_LIMITS.tags}
         autoComplete="off"
@@ -280,41 +280,30 @@ function ShelfFields({
 }) {
   const { t } = useTranslation(NS);
   const names = useStatusNames();
-  const group = useId();
-  const noteId = useId();
   const [note, setNote] = useState(value.note);
   useEffect(() => setNote(value.note), [value.note]);
   return (
-    <div className="rr-save">
-      <fieldset className="rr-cite-styles">
-        <legend className="rr-field-label">{t('rr-save-status', { defaultValue: 'How far along' })}</legend>
-        <div className="rr-tabs rr-keep-status">
-          {STATUSES.map((s) => (
-            <label key={s} className="rr-tab rr-tab--radio">
-              <input type="radio" className="rr-vh" name={group} checked={value.status === s} onChange={() => onPatch({ status: s })} disabled={busy} />
-              <StatusStroke status={s} />
-              {names[s]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+    <div style={{ ...GRID, rowGap: 16 }}>
+      <Choice
+        label={t('rr-save-status', { defaultValue: 'How far along' })}
+        value={value.status}
+        options={STATUSES.map((s) => ({ value: s, label: names[s], disabled: busy }))}
+        onChange={(status) => onPatch({ status })}
+      />
       <TagEditor tags={value.tags} busy={busy} onChange={(tags) => onPatch({ tags })} />
-      <div className="rr-field">
-        <label htmlFor={noteId}>{t('rr-save-note', { defaultValue: 'Note' })}</label>
-        <textarea
-          id={noteId}
-          className="rr-textarea rr-save-note"
-          value={note}
-          maxLength={LIBRARY_LIMITS.note}
-          onChange={(e) => setNote(e.target.value)}
-          onBlur={() => {
-            if (note !== value.note) onPatch({ note });
-          }}
-          placeholder={t('rr-save-note-hint', { defaultValue: 'What this paper is for, what to check, where it disagrees.' })}
-        />
-      </div>
-      <div className="rr-save-row">{actions}</div>
-      <p className="rr-status" aria-live="polite">
+      <Field
+        multiline
+        label={t('rr-save-note', { defaultValue: 'Note' })}
+        value={note}
+        maxLength={LIBRARY_LIMITS.note}
+        onChange={(e) => setNote(e.target.value)}
+        onBlur={() => {
+          if (note !== value.note) onPatch({ note });
+        }}
+        placeholder={t('rr-save-note-hint', { defaultValue: 'What this paper is for, what to check, where it disagrees.' })}
+      />
+      <div style={ROW}>{actions}</div>
+      <p style={{ font: 'var(--pp-t-small)', color: 'var(--pp-ink2)' }} role="status" aria-live="polite">
         {said}
       </p>
     </div>
@@ -353,7 +342,10 @@ export function ShelfEditor({
       void qc.invalidateQueries({ queryKey: LIBRARY_KEY });
       void qc.invalidateQueries({ queryKey: highlightsKey(item.workId) });
     },
-    onError: () => setSaid(t('rr-keep-takeout-failed', { defaultValue: 'It was not taken out. Try again.' })),
+    onError: () => {
+      setAsking(false);
+      setSaid(t('rr-keep-takeout-failed', { defaultValue: 'It was not taken out. Try again.' }));
+    },
   });
   return (
     <ShelfFields
@@ -363,23 +355,11 @@ export function ShelfEditor({
       said={said}
       actions={
         <>
-          {asking ? (
-            <TakeOutQuestion n={item.highlights} busy={remove.isPending} onYes={() => remove.mutate()} onNo={() => setAsking(false)} />
-          ) : (
-            <button
-              type="button"
-              className="rr-btn rr-btn--sm rr-btn--quiet"
-              onClick={() => (item.highlights > 0 ? setAsking(true) : remove.mutate())}
-              disabled={remove.isPending}
-            >
-              {t('rr-keep-take-out', { defaultValue: 'Take it out' })}
-            </button>
-          )}
-          {inLibrary ? null : (
-            <Link to="/rmh-research/library" className="rr-btn rr-btn--sm rr-btn--quiet">
-              {t('rr-save-open-library', { defaultValue: 'Open your library' })}
-            </Link>
-          )}
+          <Act tone="stamp" disabled={remove.isPending} onClick={() => (item.highlights > 0 ? setAsking(true) : remove.mutate())}>
+            {t('rr-keep-take-out', { defaultValue: 'Take it out' })}
+          </Act>
+          {asking ? <TakeOutQuestion n={item.highlights} onYes={() => remove.mutate()} onNo={() => setAsking(false)} /> : null}
+          {inLibrary ? null : <Act to="/rmh-research/library">{t('rr-save-open-library', { defaultValue: 'Open your library' })}</Act>}
         </>
       }
     />
@@ -401,14 +381,10 @@ export function BrowserShelfEditor({ keep, inLibrary = false }: { keep: BrowserK
       said={said}
       actions={
         <>
-          <button type="button" className="rr-btn rr-btn--sm rr-btn--quiet" onClick={() => dropKeep(keep.id)}>
+          <Act tone="stamp" onClick={() => dropKeep(keep.id)}>
             {t('rr-keep-take-out', { defaultValue: 'Take it out' })}
-          </button>
-          {inLibrary ? null : (
-            <Link to="/rmh-research/library" className="rr-btn rr-btn--sm rr-btn--quiet">
-              {t('rr-keep-open-kept', { defaultValue: 'Open your keeps' })}
-            </Link>
-          )}
+          </Act>
+          {inLibrary ? null : <Act to="/rmh-research/library">{t('rr-keep-open-kept', { defaultValue: 'Open your keeps' })}</Act>}
         </>
       }
     />
@@ -419,13 +395,7 @@ export function BrowserShelfEditor({ keep, inLibrary = false }: { keep: BrowserK
 export function SignInToKeep() {
   const { t } = useTranslation(NS);
   const signIn = useSignInHref();
-  return (
-    <p className="rr-keep-signin">
-      <a className="rr-link" href={signIn}>
-        {t('rr-keep-signin-line', { defaultValue: 'Sign in to keep them everywhere.' })}
-      </a>
-    </p>
-  );
+  return <Act href={signIn}>{t('rr-keep-signin-line', { defaultValue: 'Sign in to keep them everywhere.' })}</Act>;
 }
 
 /**
@@ -449,48 +419,44 @@ export function SaveControl({
   const H = headingLevel === 2 ? 'h2' : 'h3';
   if (!saved.signedIn) {
     return (
-      <section className="rr-save rr-keep">
-        <H className="rr-keep-h">{t('rr-keep-title-here', { defaultValue: 'Kept in this browser' })}</H>
+      <section style={GRID}>
+        <H style={HEADING}>{t('rr-keep-title-here', { defaultValue: 'Kept in this browser' })}</H>
         {local ? (
           <BrowserShelfEditor keep={local} />
         ) : (
           <>
-            <p className="rr-mute">
+            <p style={{ font: 'var(--pp-t-body)', color: 'var(--pp-ink2)' }}>
               {t('rr-keep-empty-here', { defaultValue: 'Keep it here with a note and tags. No account is needed.' })}
             </p>
-            {withToggle ? (
-              <div className="rr-save-row">
-                <KeepButton workId={workId} {...(rec ? { rec } : {})} />
-              </div>
-            ) : null}
+            {withToggle ? <KeepButton workId={workId} {...(rec ? { rec } : {})} /> : null}
           </>
         )}
-        <SignInToKeep />
+        <div>
+          <SignInToKeep />
+        </div>
       </section>
     );
   }
-  const heading = <H className="rr-keep-h">{t('rr-save-title', { defaultValue: 'Your library' })}</H>;
+  const heading = <H style={HEADING}>{t('rr-save-title', { defaultValue: 'Your library' })}</H>;
   if (saved.loading) {
     return (
-      <section className="rr-save rr-keep">
+      <section style={GRID} aria-busy="true">
         {heading}
-        <span className="rr-skel" style={{ width: '60%' }} />
+        <span style={SMALL}>{t('pp-loading', { defaultValue: 'Loading' })}</span>
       </section>
     );
   }
   return (
-    <section className="rr-save rr-keep">
+    <section style={GRID}>
       {heading}
       {saved.item ? (
         <ShelfEditor item={saved.item} onChange={saved.put} />
       ) : (
         <>
-          <p className="rr-mute">{t('rr-keep-empty-in', { defaultValue: 'Not in your library yet. Kept papers keep your tags, notes and place.' })}</p>
-          {withToggle ? (
-            <div className="rr-save-row">
-              <KeepButton workId={workId} {...(rec ? { rec } : {})} />
-            </div>
-          ) : null}
+          <p style={{ font: 'var(--pp-t-body)', color: 'var(--pp-ink2)' }}>
+            {t('rr-keep-empty-in', { defaultValue: 'Not in your library yet. Kept papers keep your tags, notes and place.' })}
+          </p>
+          {withToggle ? <KeepButton workId={workId} {...(rec ? { rec } : {})} /> : null}
         </>
       )}
     </section>
@@ -511,7 +477,7 @@ export function BrowserKeepsSync() {
   return (
     <>
       {live && keeps.length ? <KeepsMerger userId={live} onSaid={setSaid} /> : null}
-      <p className="rr-vh" aria-live="polite">
+      <p className="pp-vh" role="status" aria-live="polite">
         {said}
       </p>
     </>

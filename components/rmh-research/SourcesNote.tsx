@@ -1,12 +1,15 @@
 /**
  * Under a list of search results: one line per index that was asked, with what it did (its count, still answering,
  * left out this time), then the notices the sources' terms ask for, then how the joined list is ordered. The state is
- * always words, never a colour.
+ * always words, never a colour. Set on paper: a typed line per index, the sources' own notices, one act for how the list is
+ * ordered.
  */
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { requiredCredits, SOURCES } from '@/lib/rmh-research/scholar/sources';
 import type { SourceRun, WorkSearchResult } from '@/lib/rmh-research/scholar/types';
 import { RequiredCredits } from './SourceCredits';
+import { Act } from './paper/controls';
 import { useNumber } from './shared';
 
 function useRunText() {
@@ -39,37 +42,40 @@ function useRunText() {
 export function SourcesNote({ result }: { result: WorkSearchResult }) {
   const { t } = useTranslation('c-rmh-research');
   const text = useRunText();
+  const [how, setHow] = useState(false);
   const asked = result.sources.map((r) => r.source);
   const need = requiredCredits(asked);
   if (!result.sources.length) return null;
   return (
-    <aside className="sr-sources" aria-label={t('rr-foot-sources', { defaultValue: 'Sources' })}>
-      <ul className="sr-runs">
+    <aside className="pp-sr-sources" aria-label={t('rr-foot-sources', { defaultValue: 'Sources' })}>
+      <ul className="pp-sr-runs">
         {result.sources.map((run) => (
-          <li key={run.source} className="rr-meta" data-state={run.state}>
-            <span className="sr-run-name">{SOURCES[run.source].name}</span>
+          <li key={run.source} data-state={run.state}>
+            <span>{SOURCES[run.source].name}</span>
+            <span className="pp-vh">, </span>
             <span aria-hidden="true"> · </span>
-            <span className="rr-vh">, </span>
             {text(run)}
           </li>
         ))}
       </ul>
       {need.ncbi || need.arxiv ? (
-        <div className="rr-credits">
+        <div className="pp-sr-credits">
           <RequiredCredits ncbi={need.ncbi} arxiv={need.arxiv} />
         </div>
       ) : null}
       {/* The order explained is the joined list's; one index alone keeps that index's own order. */}
       {result.source === 'all' ? (
-        <details className="sr-how">
-          <summary className="rr-btn rr-btn--quiet rr-btn--sm">{t('rr-sr-how', { defaultValue: 'How this list is ordered' })}</summary>
-          <p className="rr-prose">
+        <div>
+          <Act onClick={() => setHow((v) => !v)} aria-expanded={how} aria-controls="pp-sr-how">
+            {t('rr-sr-how', { defaultValue: 'How this list is ordered' })}
+          </Act>
+          <p id="pp-sr-how" className="pp-sr-note" hidden={!how}>
             {t('rr-sr-how-body', {
               defaultValue:
                 'Each paper scores on how many of your words its title holds, how high each index ranked it, and its citations per year. Errata and retracted papers sink, and records that hold few of your words drop out.',
             })}
           </p>
-        </details>
+        </div>
       ) : null}
     </aside>
   );

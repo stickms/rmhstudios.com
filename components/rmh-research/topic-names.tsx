@@ -16,7 +16,7 @@ export function PickNames({ picks }: { picks: readonly (TopicPickRef & { name: s
       {picks.map((p, i) => (
         <span key={p.id}>
           {i > 0 ? ' + ' : ''}
-          <span className="tp-match-kind">{kind(p.kind)}</span> <bdi className="rr-src">{p.name}</bdi>
+          <span className="pp-data">{kind(p.kind)}</span> <bdi dir="auto">{p.name}</bdi>
         </span>
       ))}
     </>

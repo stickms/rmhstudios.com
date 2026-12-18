@@ -620,3 +620,47 @@ describe('GET /api/research/find: names, institutions and labs in any order, wit
     }
   });
 });
+
+describe('GET /api/research/find: an id in the address the index does not know', () => {
+  it('says so for an institution, a researcher and a journal, leaves each out of the filters, and still answers', async () => {
+    const { res, body } = await call('q=crispr&institution=I999999999999&author=A999999999&venue=S999999999');
+    expect(res.status).toBe(200);
+    expect(body.unmatched).toEqual(
+      expect.arrayContaining([
+        { kind: 'institution', text: 'I999999999999', reason: 'unknown-id' },
+        { kind: 'person', text: 'A999999999', reason: 'unknown-id' },
+        { kind: 'venue', text: 'S999999999', reason: 'unknown-id' },
+      ]),
+    );
+    expect(body.filters).toMatchObject({ institution: null, author: null, venue: null });
+    expect(body.mode).toBe('keyword');
+    // The id is not read as a name: the reading holds no person and no institution built from it.
+    expect(body.reading.people).toEqual([]);
+    expect(body.reading.institutions).toEqual([]);
+  });
+
+  it('says nothing of an id the index knows', async () => {
+    const { body } = await call(`q=crispr&institution=${JHU}`);
+    expect(body.unmatched.filter((u) => u.reason === 'unknown-id')).toEqual([]);
+    expect(body.filters.institution).toMatchObject({ id: JHU });
+  });
+});
+
+describe('GET /api/research/find: the deadline on name lookups', () => {
+  it('answers by the words, naming what it kept as words, when a lookup never settles', async () => {
+    m.oaGet.mockImplementation((path: string, params: Record<string, string | number | undefined>) =>
+      path.startsWith('/autocomplete/') ? new Promise(() => {}) : Promise.resolve(index(path, params)),
+    );
+    const started = Date.now();
+    const { res, body } = await call('q=papers%20by%20hinton%20at%20toronto%20since%202020');
+    // One overall deadline of 2.5 seconds, not one per lookup.
+    expect(Date.now() - started).toBeLessThan(4000);
+    expect(res.status).toBe(200);
+    expect(body).toMatchObject({ mode: 'keyword' });
+    expect(body.filters).toMatchObject({ institution: null, author: null, from: 2020 });
+    // Every name that did not settle is said to have been searched as words.
+    const kept = body.understood.filter((u) => u.status === 'keyword');
+    expect(kept.map((u) => u.kind).sort()).toEqual(['institution', 'person']);
+    expect(m.search).toHaveBeenCalledWith(expect.objectContaining({ from: 2020 }));
+  }, 10_000);
+});

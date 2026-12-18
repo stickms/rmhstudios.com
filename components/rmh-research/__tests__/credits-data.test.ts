@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
- * The plates are shown without captions, so `/rmh-research/credits` is the only place their makers, holders and
- * licences are named (owner, 2026-12-13). A plate on disk with no entry here is a picture served with no credit; an
+ * The plates are shown without captions, so the credits record is the only place their makers, holders and
+ * licences are named (owner, 2026-12-13). The faces and the code are credited on `/rmh-research/sources#credits`. A plate on disk with no entry here is a picture served with no credit; an
  * entry whose file is missing is a credit for nothing, and a broken picture. Both fail here, as does a licence outside
  * what the shelf takes without asking, or an entry with no source to check it against (SR4, SR5 in
  * docs/design-sources.md).
@@ -9,7 +9,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { FACES, PLATE_LICENCES, PLATES, type PlatePlacement } from '../credits-data';
+import { CODE, FACES, PLATE_LICENCES, PLATES, type PlatePlacement } from '../credits-data';
 
 const ROOT = path.resolve(__dirname, '../../..');
 const PUBLIC = path.join(ROOT, 'public');
@@ -90,5 +90,22 @@ describe('RMH Research credits data', () => {
       // design.md section 6: no em dashes, no exclamation marks
       expect(p.alt, p.id).not.toMatch(/[—!]/);
     }
+  });
+
+  it('the three faces the sheets are set in, and the code they draw with, each carry a maker, a licence and a source', () => {
+    expect(FACES.map((f) => f.family)).toEqual(['Literata', 'IBM Plex Mono', 'Noto Naskh Arabic']);
+    for (const f of FACES) {
+      expect(f.authors.trim(), f.family).not.toBe('');
+      expect(f.version.trim(), f.family).not.toBe('');
+    }
+    expect(CODE.map((c) => c.name)).toEqual(['pdf.js', 'three.js']);
+    for (const c of CODE) {
+      expect(c.authors.trim(), c.name).not.toBe('');
+      expect(isHttps(c.licence.url) && isHttps(c.source.url), c.name).toBe(true);
+    }
+  });
+
+  it('the faces are the ones the microsite loads: no Formula, which it no longer sets anything in', () => {
+    expect(FACES.some((f) => /katex|formula/i.test(f.family))).toBe(false);
   });
 });

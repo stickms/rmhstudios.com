@@ -13,44 +13,27 @@
            five seconds (a script that failed, a chunk that never came) the
            wait ends by itself, in CSS, and the document shows. With scripting
            off this state is the flat one.
-   flat    The document is the page: a dark room of paper sheets that scrolls
-           as any page does. No WebGL, WebGL drawn in software, a weak device,
-           a lost context, or no first frame in time.
+   flat    The document is the page: one sheet of the paper (960px, the kit's
+           tokens, paper/paper.css) on the room's ground, which scrolls as any
+           page does. No WebGL, WebGL drawn in software, a weak device, a lost
+           context, or no first frame in time.
    scene   The room has drawn. The document is out of sight, still read and
            still in the tab order. A control that takes keyboard focus comes
-           into view at the head of the screen as one strip with the ring, in
-           a 44px target. A click never does.
-
-   Colours are the microsite's own tokens. Day: the room is the ink and the
-   sheets are the paper. Night: the room is the slate, darkened, and the sheets
-   are slate under chalk, each on a 1px rule. Text pairs: paper on ink 17.8:1,
-   hair on ink 12.4:1, ink2 on paper 7.0:1 (Day); chalk on the room 16.9:1,
-   ink2 on the room 8.3:1, ink2 on slate 7.6:1 (Night).
+           into view at the head of the screen as one strip of paper, in a
+           44px target. A click never does.
 
    The room itself (the canvas) is the same in every theme: its sheets are
-   light paper under dark ink in Day and Night alike (owner, 2026-12-17), from
-   the --silo-sheet-* group pinned on the canvas below. Ink on paper 17.8:1,
-   ink2 on paper 7.0:1.
+   the paper in its Day values (paper/paper.css, TOKENS) under dark ink, in
+   Day and Night alike (owner, 2026-12-17), pinned on the canvas below so
+   Night's lower light does not reach them. Ink on paper 16.9:1, ink2 on
+   paper 7.7:1. The document is the paper in the theme's own values.
 
    Nothing here animates but the canvas arriving (one opacity fade, removed
-   under Still by the foundation sheet), the wait above (one step, no motion)
-   and the focus bar. Logical properties throughout, so Arabic mirrors.
+   under Still by the foundation sheet) and the wait above (one step, no
+   motion). Logical properties throughout, so Arabic mirrors.
    ══════════════════════════════════════════════════════════════════════════ */
 
-.rr[data-rr-page='home'] {
-  --silo-room: var(--rr-ink);
-  --silo-on-room: var(--rr-ground);
-  --silo-on-room-2: var(--rr-hair);
-  --silo-edge: var(--rr-ground);
-  background: var(--silo-room);
-}
-html.style-graphite .rr[data-rr-page='home'] {
-  --silo-room: color-mix(in srgb, var(--rr-ground) 45%, black);
-  --silo-on-room: var(--rr-ink);
-  --silo-on-room-2: var(--rr-ink2);
-  --silo-edge: var(--rr-rule);
-}
-/* The colour behind the page when it is pulled past its edge. */
+/* The colour behind the page when it is pulled past its edge: the room's ground. */
 html:has(> body .rr[data-rr-page='home']) { background: #141414; }
 html.style-graphite:has(> body .rr[data-rr-page='home']) { background: #060907; }
 html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
@@ -59,10 +42,11 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
 .rr .silo-canvas {
   position: absolute; inset: 0; inline-size: 100%; block-size: 100%;
   display: block; opacity: 0; pointer-events: none;
-  transition: opacity var(--rr-t-3) var(--rr-ease);
+  transition: opacity 620ms var(--pp-ease);
 }
-/* The room's sheets: Day's offprint values, set here and not taken from --rr-*, so Night does not reach them. */
-.rr .silo-canvas { --silo-sheet-paper: #fbfbf8; --silo-sheet-ink: #141414; --silo-sheet-ink2: #565652; --silo-sheet-rule: #82827d; }
+:root[data-jelly-motion='still'] .rr .silo-canvas { transition: none; }
+/* The room's sheets: the paper's Day values, set here and not taken from --pp-*, so Night does not reach them. */
+.rr .silo-canvas { --silo-sheet-paper: #f5f4ee; --silo-sheet-ink: #131311; --silo-sheet-ink2: #4d4d47; --silo-sheet-rule: #77776f; }
 .rr[data-room='scene'] .silo-canvas { opacity: 1; pointer-events: auto; touch-action: pinch-zoom; }
 
 /* ════ BEFORE THE ROOM ════
@@ -82,144 +66,100 @@ html:has(> body .silo[data-mode='scene']) { overscroll-behavior: none; }
   from, 99.9% { --silo-shown: 0; max-block-size: 100vh; overflow: hidden; }
 }
 
-/* ════ THE DOCUMENT ════ */
+/* ════ THE DOCUMENT: ONE SHEET ════
+   The sheet is `.pp-body` (paper.css): the placard, then the sections as parts against their names in the margin
+   column. Its width and ground are the paper's, as on every held sheet. */
 .rr .silo-page {
   position: relative;
-  display: grid; gap: 40px;
-  inline-size: 100%; max-inline-size: var(--rr-maxw); margin-inline: auto;
-  padding-inline: var(--rr-pad);
-  padding-block: calc(32px + env(safe-area-inset-top, 0px)) calc(64px + env(safe-area-inset-bottom, 0px));
-  color: var(--silo-on-room);
+  inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet)); margin-inline: auto;
+  margin-block: calc(var(--rr-room-end) + env(safe-area-inset-top, 0px)) calc(var(--rr-room-end) + env(safe-area-inset-bottom, 0px));
+  background: var(--pp-paper);
+  box-shadow: 0 0 0 1px var(--pp-hair), 0 30px 70px -24px rgb(0 0 0 / 0.65);
 }
-.rr .silo-name { font-size: var(--rr-type-xl); font-weight: var(--rr-w-label); line-height: 1.2; }
+.rr .pp-home-name { margin-block-start: 8px; }
 
-/* A sheet: paper, square, with its words at the head. */
-.rr .silo :is(.silo-sec, .silo-sheet, .silo-ask) {
-  background: var(--rr-ground); color: var(--rr-ink);
-  border: var(--rr-h) solid var(--silo-edge);
+/* The search field: its name over a ruled line, and the word Search for a pointer. */
+.rr .pp-home-ask { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: end; column-gap: 28px; margin-block-start: 16px; }
+.rr .pp-home-ask .pp-ask-wrap { flex: 1 1 280px; max-inline-size: var(--pp-measure); }
+.rr .pp-home-ask .pp-ask { display: grid; row-gap: 0; }
+.rr .pp-home-ask .pp-ask-line { inline-size: 100%; }
+.rr .pp-home-ask .pp-ask-input { inline-size: 100%; }
+
+/* A section: its name and line in the margin column, its sheets as rows in the text column. */
+.rr .pp-home-sechead { min-inline-size: 0; }
+.rr .pp-home-secname { font: var(--pp-t-h3); color: var(--pp-ink); }
+.rr .pp-home-line { margin-block-start: 2px; font: var(--pp-t-small); color: var(--pp-ink2); unicode-bidi: plaintext; }
+.rr .pp-rows.pp-home-list > li { padding-block: 0; border-block-start: 1px solid var(--pp-hair); }
+.rr .pp-rows.pp-home-list > li:first-child { border-block-start: 0; }
+.rr .pp-home-face {
+  display: grid; align-content: center; row-gap: 0; min-inline-size: 0; min-block-size: 56px; padding-block: 8px;
+  color: var(--pp-ink); text-align: start;
 }
-/* The ring falls on the room, outside the sheet, so it takes the room's ink. */
-.rr .silo :is(.silo-sec, .silo-face):focus-visible { outline: 2px solid var(--silo-on-room); outline-offset: 2px; }
-
-.rr .silo-secs ul,
-.rr .silo-below ul { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr)); }
-.rr .silo-sec {
-  display: grid; align-content: start; gap: 6px;
-  inline-size: 100%; block-size: 100%; min-block-size: 112px; padding: 16px;
-  text-align: start; cursor: pointer; border-radius: 0;
+.rr .pp-home-title {
+  font: var(--pp-t-body); font-weight: 600; overflow-wrap: anywhere;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: text-decoration-color var(--pp-t-fast) linear;
 }
-.rr .silo-sec-name { font-size: var(--rr-type-l); font-weight: var(--rr-w-value); line-height: 1.2; }
-.rr .silo-sec-line { font-size: var(--rr-type-s); line-height: 1.35; color: var(--rr-ink2); }
-/* The section whose records are listed: a heavier, underlined name, never colour alone. */
-.rr .silo-sec[aria-current='true'] .silo-sec-name { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); text-underline-offset: 0.2em; }
+.rr .pp-home-face:hover .pp-home-title { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .pp-home-typed { display: flex; flex-wrap: wrap; column-gap: 12px; font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); }
+.rr .pp-home-kind { color: var(--pp-ink3); }
+.rr .pp-home-typed :is(.pp-home-meta, .pp-home-note) { min-inline-size: 0; overflow-wrap: anywhere; }
 
-/* The blank sheet. */
-.rr .silo-ask { display: grid; gap: 10px; padding: 18px; }
-.rr .silo-ask label { font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .silo-ask-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-.rr .silo-ask input {
-  flex: 1 1 220px; min-inline-size: 0; min-block-size: 44px; padding: 4px 0;
-  border: 0; border-block-end: var(--rr-c) solid var(--rr-ink); border-radius: 0;
-  background: transparent; font-size: var(--rr-type-l); appearance: none;
-}
-.rr .silo-ask input::-webkit-search-cancel-button { display: none; }
-.rr .silo-ask-said { min-block-size: 1.4em; font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .silo-ask-said:empty { display: none; }
-
-/* The painted words, as links on the room's ground, and the sources' notices under them. */
-.rr .silo-own ul { display: flex; flex-wrap: wrap; gap: 0 20px; }
-.rr .silo-word {
-  display: inline-flex; align-items: center; min-block-size: 44px;
-  color: var(--silo-on-room); font-size: var(--rr-type-m);
-  text-decoration: underline; text-decoration-thickness: var(--rr-h); text-underline-offset: 0.2em;
-}
-.rr .silo-word:hover { text-decoration-thickness: var(--rr-c); }
-.rr .silo .silo-word:focus-visible { outline: 2px solid var(--silo-on-room); outline-offset: 2px; }
-.rr .silo-notes { display: grid; gap: 6px; max-inline-size: 80ch; }
-.rr .silo-notes :is(p, a) { font-size: var(--rr-type-s); line-height: 1.5; color: var(--silo-on-room-2); }
-.rr .silo-notes a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.rr .silo-notes a:hover { color: var(--silo-on-room); }
-.rr .silo .silo-notes a:focus-visible { outline: 2px solid var(--silo-on-room); outline-offset: 2px; }
-
-.rr .silo-recs { display: grid; gap: 14px; }
-.rr .silo-recs-h { font-size: var(--rr-type-2xl); font-weight: var(--rr-w-display); line-height: 1.15; }
-.rr .silo-recs-line { font-size: var(--rr-type-m); color: var(--silo-on-room-2); unicode-bidi: plaintext; }
-.rr .silo-recs > ul { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 248px), 1fr)); margin-block-start: 6px; }
-.rr .silo-sheet { display: flex; flex-direction: column; min-inline-size: 0; }
-.rr .silo-face {
-  display: grid; align-content: start; gap: 8px; flex: 1 0 auto;
-  inline-size: 100%; min-block-size: 148px; padding: 18px;
-  background: none; border: 0; border-radius: 0; text-align: start; cursor: pointer;
-}
-.rr .silo-below .silo-face { min-block-size: 96px; }
-.rr .silo-kind { font-size: var(--rr-type-s); line-height: 1.3; color: var(--rr-ink2); }
-.rr .silo-title { font-size: var(--rr-type-l); font-weight: var(--rr-w-value); line-height: 1.25; overflow-wrap: anywhere; }
-.rr .silo-face:hover .silo-title { text-decoration: underline; text-decoration-thickness: var(--rr-h); text-underline-offset: 0.18em; }
-.rr .silo :is(.silo-meta, .silo-note) { font-size: var(--rr-type-s); line-height: 1.4; color: var(--rr-ink2); overflow-wrap: anywhere; }
-
-/* A paper brought forward: its sheet takes the whole row and reads at a measure. */
-.rr .silo-sheet[data-open] { grid-column: 1 / -1; }
-.rr .silo-sheet[data-open] .silo-face { min-block-size: 0; flex: none; }
-.rr .silo-read { display: grid; gap: 20px; padding: 4px 18px 22px; max-inline-size: calc(var(--rr-measure) + 36px); }
-.rr .silo-block { display: grid; gap: 6px; }
-.rr .silo-block h4 { font-size: var(--rr-type-s); font-weight: var(--rr-w-label); }
-.rr .silo-block p { font-size: var(--rr-type-m); line-height: 1.6; }
-.rr .silo-block-list { columns: 2 180px; column-gap: 24px; font-size: var(--rr-type-s); line-height: 1.5; }
-.rr .silo-block-list li { break-inside: avoid; }
-.rr .silo-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+/* The painted words, as links, and the sources' notices under them. */
+.rr .pp-home-own { grid-column: 1 / -1; margin-block-start: 24px; border-block-start: 1px solid var(--pp-hair); }
+.rr .pp-home-own ul { display: flex; flex-wrap: wrap; column-gap: 28px; padding-block-start: 8px; }
+.rr .pp-home-notes { grid-column: 1 / -1; display: grid; row-gap: 6px; max-inline-size: 80ch; padding-block-start: 8px; }
+.rr .pp-home-notes p { font: var(--pp-t-small); color: var(--pp-ink2); }
+.rr .pp-home-notes a { color: var(--pp-ink2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .pp-home-notes a:hover { color: var(--pp-ink); text-decoration-thickness: 2px; }
 
 /* ════ THE ROOM IS RUNNING ════
    The document takes no room and no pointer: every part is clipped to nothing, still read and still in the tab
    order. A control shows only while it holds keyboard focus (:focus-visible), as one strip of paper at the head of
-   the screen: the six sections, one record, an open paper's actions, the six pages under the ring. A click in the
-   room never brings one up. The search field is never drawn: the blank sheet in the room shows what is typed. */
+   the screen: one sheet's face, a painted word, or the notices. A click in the room never brings one up. The search
+   field is never drawn: the blank sheet in the room shows what is typed. */
 .rr .silo[data-mode='scene'] .silo-page {
   position: fixed; z-index: 2;
   inset-block-start: calc(12px + env(safe-area-inset-top, 0px));
   inset-inline: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   inline-size: auto; max-inline-size: none; margin: 0; padding: 0;
   display: flex; flex-direction: column; align-items: start; gap: 0; pointer-events: none;
+  background: none; box-shadow: none;
 }
-.rr .silo[data-mode='scene'] :is(.silo-name, .silo-ask, .silo-recs-h, .silo-recs-line),
-.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below, .silo-own, .silo-notes):not(:has(:focus-visible)),
-.rr .silo[data-mode='scene'] .silo-recs .silo-sheet:not(:has(:focus-visible, .rr-takeout)),
-.rr .silo[data-mode='scene'] .silo-recs .silo-face:not(:focus-visible),
-.rr .silo[data-mode='scene'] .silo-read > :not(.silo-acts),
-.rr .silo[data-mode='scene'] .silo-acts:not(:has(:focus-visible, .rr-takeout)),
-.rr .silo[data-mode='scene'] .silo-acts:has(.rr-takeout) > :not(.rr-takeout) {
+.rr .silo[data-mode='scene'] :is(.pp-home-record, .pp-home-ask, .pp-home-sechead),
+.rr .silo[data-mode='scene'] :is(.pp-home-sec, .pp-home-own, .pp-home-notes):not(:has(:focus-visible)),
+.rr .silo[data-mode='scene'] .pp-home-sheet:not(:has(:focus-visible)),
+.rr .silo[data-mode='scene'] .pp-home-face:not(:focus-visible) {
   position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: clip;
   clip-path: inset(50%); white-space: nowrap; border: 0; min-block-size: 0;
 }
-/* The search field keeps a 16px face, so a phone does not zoom to it. Enter sends the question, so the button goes. */
-.rr .silo[data-mode='scene'] .silo-ask input { font-size: 16px; }
-.rr .silo[data-mode='scene'] .silo-ask button { display: none; }
-
-.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below):has(:focus-visible) { inline-size: 100%; pointer-events: auto; }
-/* A painted word or a notice's link that holds focus: a strip of paper like the rest, in the paper's ink. */
-.rr .silo[data-mode='scene'] :is(.silo-own, .silo-notes):has(:focus-visible) {
-  pointer-events: auto; padding: 4px 14px; background: var(--rr-ground); color: var(--rr-ink); border: var(--rr-h) solid var(--silo-edge);
+.rr .silo[data-mode='scene'] .pp-home-sec { display: block; margin: 0; padding: 0; border: 0; }
+.rr .silo[data-mode='scene'] .pp-home-sec .pp-part-body { display: block; margin: 0; }
+.rr .silo[data-mode='scene'] .pp-rows.pp-home-list { display: block; }
+/* The sheet that holds focus: a strip of paper on the wall, in a 44px target. */
+.rr .silo[data-mode='scene'] .pp-home-sheet:has(:focus-visible) {
+  inline-size: fit-content; max-inline-size: 100%; pointer-events: auto; padding: 0;
+  background: var(--pp-paper); color: var(--pp-ink); border: 1px solid var(--pp-rule);
 }
-.rr .silo[data-mode='scene'] :is(.silo-own, .silo-notes):has(:focus-visible) :is(p, a) { color: var(--rr-ink); }
-.rr .silo[data-mode='scene'] :is(.silo-word, .silo-notes a):focus-visible { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
-.rr .silo[data-mode='scene'] :is(.silo-secs, .silo-below) ul { gap: 6px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); }
-.rr .silo[data-mode='scene'] .silo-sec { min-block-size: 44px; padding: 10px 14px; }
-.rr .silo[data-mode='scene'] .silo-sec-line { display: none; }
-.rr .silo[data-mode='scene'] .silo-recs { display: block; max-inline-size: 100%; }
-.rr .silo[data-mode='scene'] .silo-recs > ul { display: block; margin: 0; }
-.rr .silo[data-mode='scene'] .silo-recs .silo-sheet:has(:focus-visible, .rr-takeout) { inline-size: fit-content; max-inline-size: 100%; pointer-events: auto; }
-/* Beside an open paper the strip keeps to the wall at the sheet's side, where the window leaves one. */
-.rr .silo[data-mode='scene'] .silo-recs .silo-sheet[data-open] { max-inline-size: max(240px, calc((100vw - 61vh) / 2 - 24px)); }
-.rr .silo[data-mode='scene'] .silo-face {
-  display: flex; align-items: baseline; gap: 10px; min-block-size: 44px; padding: 11px 14px; flex: none;
+.rr .silo[data-mode='scene'] .pp-home-face { display: flex; align-items: baseline; gap: 10px; min-block-size: 44px; padding: 11px 14px; }
+.rr .silo[data-mode='scene'] .pp-home-typed { order: -1; flex: none; }
+.rr .silo[data-mode='scene'] .pp-home-typed :is(.pp-home-meta, .pp-home-note) { display: none; }
+.rr .silo[data-mode='scene'] .pp-home-title { min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* A painted word or a notice's link that holds focus: a strip of paper like the rest. */
+.rr .silo[data-mode='scene'] :is(.pp-home-own, .pp-home-notes):has(:focus-visible) {
+  inline-size: fit-content; max-inline-size: 100%; pointer-events: auto; padding: 4px 14px; margin: 0;
+  background: var(--pp-paper); color: var(--pp-ink); border: 1px solid var(--pp-rule);
 }
-.rr .silo[data-mode='scene'] .silo-title { font-size: var(--rr-type-m); min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.rr .silo[data-mode='scene'] .silo-kind { flex: none; }
-.rr .silo[data-mode='scene'] .silo-below .silo-face { display: grid; gap: 2px; }
-.rr .silo[data-mode='scene'] .silo-below .silo-title { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-.rr .silo[data-mode='scene'] :is(.silo-meta, .silo-note) { display: none; }
-.rr .silo[data-mode='scene'] .silo-read { display: block; padding: 0; max-inline-size: none; }
-.rr .silo[data-mode='scene'] .silo-acts { padding: 8px; gap: 8px; }
-/* The strip lies over the room, on wall or on paper, so its ring is drawn inside it, in its own ink. */
-.rr .silo[data-mode='scene'] :is(.silo-sec, .silo-face):focus-visible { outline: 2px solid var(--rr-ink); outline-offset: -5px; }
+.rr .silo[data-mode='scene'] .pp-home-own ul { padding: 0; }
+.rr .silo[data-mode='scene'] .pp-home-notes :is(p, a) { color: var(--pp-ink); }
+/* The strip lies over the room, so its ring is drawn inside it. */
+.rr .silo[data-mode='scene'] .pp-home-face:focus-visible { outline: 2px solid var(--pp-ink); outline-offset: -5px; }
 /* Nothing is left to scroll while the room runs, so the root keeps no scrollbar and no gutter for one beside the canvas. */
 html:has(> body .rr[data-rr-page='home'] .silo[data-mode='scene']) { overflow: hidden; scrollbar-gutter: auto; }
+
+@media (forced-colors: active) {
+  .rr .silo-page { box-shadow: none; border: 1px solid CanvasText; }
+  .rr .silo[data-mode='scene'] .silo-page { border: 0; }
+  .rr .silo[data-mode='scene'] :is(.pp-home-sheet, .pp-home-own, .pp-home-notes):has(:focus-visible) { border-color: CanvasText; }
+}

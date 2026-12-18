@@ -1,5 +1,5 @@
 /**
- * Papers on a topic (PR3, F8), for members, in any field. Words go to OpenAlex's free keyword and topic
+ * Papers on a topic (PR3, F8), for members, in any field, on paper. Words go to OpenAlex's free keyword and topic
  * autocompletes; the ones named with every word are offered as the member's ("exact"), the rest only as near, and a
  * match that came by another name says so ("also called"). Up to three picks list the papers OpenAlex tags with all of
  * them (one list call, kept a day), most cited or newest, each row saying whether it is in the member's library and
@@ -7,45 +7,31 @@
  *
  * The picks live in the address, so a list can be shared and the paper page can link to one; the boxes ticked before
  * "List the papers" are only this page's state, so ticking costs nothing. A list's picks can be watched weekly
- * (`Watches.tsx`), and the page before any words lists what the member watches.
+ * (`Watches.tsx`), and the page before any words lists what the member watches. Signed out, the sheet offers sign-in.
  */
 import { useQuery } from '@tanstack/react-query';
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
+import { COSCI_MEMBER_CREDITS_PER_DAY } from '@/lib/rmh-research/cosci.contract';
 import type { TopicSearch } from '@/lib/rmh-research/params';
 import type { TopicList, TopicMatch, TopicResponse } from '@/lib/rmh-research/topics.contract';
 import { topicQueryOptions } from '@/lib/rmh-research/topics.queries';
-import { useArrival } from './arrive';
+import { Act, Check, Choice, Field, Notice } from './paper/controls';
+import { Empty, Failed, Loading, Pager, PaperRow, Rows } from './paper/lists';
+import { Part, SheetBody, SheetRecord } from './paper/Sheet';
 import { useFig } from './fig';
-import { useSpendReason } from './NeighboursPanel';
-import { Branch, KindMark, Therefore, Tree } from './notation';
-import { PaperA, SourceError } from './rows';
-import { useSignInHref } from './SaveControl';
+import { paperTarget, readTarget, useWorkLine } from './labels';
+import { KeepButton, useSignInHref } from './SaveControl';
+import { nextUtcMidnight, useLocalTime } from './shared';
 import { PickNames, useKindName } from './topic-names';
-import { WatchControl, WatchShelf } from './Watches';
+import { WatchControl, WatchList } from './Watches';
 
 const NS = 'c-rmh-research';
 const route = getRouteApi('/rmh-research/topics');
 const EXAMPLES = ['medieval trade', 'constitutional review', 'quantum error correction'] as const;
 const MAX_PICKS = 3;
-
-function Head() {
-  const { t } = useTranslation(NS);
-  return (
-    <header className="tp-head">
-      <KindMark kind="concept" detail={t('rr-tp-kind', { defaultValue: 'filed by OpenAlex' })} />
-      <h1 className="tp-title">{t('rr-tp-h', { defaultValue: 'Papers on a topic' })}</h1>
-      <p className="tp-lede" dir="auto">
-        {t('rr-tp-lede', {
-          defaultValue:
-            'Type a few words in any field. OpenAlex offers the keywords and topics it files papers under, and you list the papers that carry the ones you pick.',
-        })}
-      </p>
-    </header>
-  );
-}
 
 function Find({ s }: { s: TopicSearch }) {
   const { t } = useTranslation(NS);
@@ -54,7 +40,7 @@ function Find({ s }: { s: TopicSearch }) {
   useEffect(() => setDraft(s.q ?? ''), [s.q]);
   return (
     <form
-      className="tp-find"
+      className="pp-tp-find"
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
@@ -62,24 +48,18 @@ function Find({ s }: { s: TopicSearch }) {
         if (q.length >= 2) void navigate({ search: (prev: TopicSearch) => ({ ...prev, q, page: undefined }) });
       }}
     >
-      <label htmlFor="tp-q" className="tp-find-label">
-        {t('rr-tp-find-label', { defaultValue: 'Words for a topic' })}
-      </label>
-      <div className="tp-find-row">
-        <input
-          id="tp-q"
-          className="rr-input tp-find-input"
-          type="search"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={t('rr-tp-find-hint', { defaultValue: 'judicial review, medieval trade, protein folding' })}
-          minLength={2}
-          maxLength={120}
-        />
-        <button type="submit" className="rr-btn">
-          {t('rr-tp-find-go', { defaultValue: 'Find topics' })}
-        </button>
-      </div>
+      <Field
+        label={t('rr-tp-find-label', { defaultValue: 'Words for a topic' })}
+        type="search"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        placeholder={t('rr-tp-find-hint', { defaultValue: 'judicial review, medieval trade, protein folding' })}
+        minLength={2}
+        maxLength={120}
+      />
+      <button type="submit" className="pp-act">
+        {t('rr-tp-find-go', { defaultValue: 'Find topics' })}
+      </button>
     </form>
   );
 }
@@ -87,17 +67,14 @@ function Find({ s }: { s: TopicSearch }) {
 function Examples() {
   const { t } = useTranslation(NS);
   return (
-    <p className="tp-examples" dir="auto">
-      <span className="rr-label">{t('rr-tp-examples', { defaultValue: 'For example' })}</span>{' '}
-      {EXAMPLES.map((q, i) => (
-        <span key={q}>
-          {i > 0 ? ' · ' : ''}
-          <Link to="/rmh-research/topics" search={{ q }} className="rr-word">
-            {q}
-          </Link>
-        </span>
+    <div className="pp-tp-examples">
+      <span className="pp-data">{t('rr-tp-examples', { defaultValue: 'For example' })}</span>
+      {EXAMPLES.map((q) => (
+        <Act key={q} to="/rmh-research/topics" search={{ q }}>
+          {q}
+        </Act>
       ))}
-    </p>
+    </div>
   );
 }
 
@@ -105,19 +82,20 @@ function MatchRow({ m, checked, disabled, onToggle }: { m: TopicMatch; checked: 
   const { t } = useTranslation(NS);
   const fig = useFig();
   const kind = useKindName();
-  const id = `tp-m-${m.kind}-${m.id}`;
   return (
-    <li className="tp-match">
-      <label className="rr-check tp-match-check" htmlFor={id}>
-        <input id={id} type="checkbox" checked={checked} disabled={disabled && !checked} onChange={onToggle} />
-        <span className="tp-match-name">
-          <span className="tp-match-kind">{kind(m.kind)}</span> <bdi className="rr-src">{m.name}</bdi>
-        </span>
-        <span className="tp-match-meta" dir="auto">
-          {m.alias ? <>{t('rr-tp-also', { defaultValue: 'also called {{alias}}', alias: m.alias })} · </> : null}
-          <span className="rr-num">{t('rr-tp-works', { defaultValue: '{{n}} papers', n: fig(m.works) })}</span>
-        </span>
-      </label>
+    <li className="pp-tp-match">
+      <Check
+        checked={checked}
+        disabled={disabled && !checked}
+        onChange={onToggle}
+        label={
+          <>
+            <span className="pp-data">{kind(m.kind)}</span> <bdi dir="auto">{m.name}</bdi>
+          </>
+        }
+        count={t('rr-tp-works', { defaultValue: '{{n}} papers', n: fig(m.works) })}
+      />
+      {m.alias ? <p className="pp-note pp-tp-alias">{t('rr-tp-also', { defaultValue: 'also called {{alias}}', alias: m.alias })}</p> : null}
     </li>
   );
 }
@@ -133,7 +111,7 @@ function Matches({ data, s }: { data: TopicResponse; s: TopicSearch }) {
   const full = chosen.length >= MAX_PICKS;
   const same = chosen.length === current.length && chosen.every((c) => current.includes(c));
   const rows = (list: TopicMatch[]) => (
-    <ul className="tp-matches">
+    <ul className="pp-tp-matches">
       {list.map((x) => (
         <MatchRow key={`${x.kind}-${x.id}`} m={x} checked={chosen.includes(x.id)} disabled={full} onToggle={() => toggle(x.id)} />
       ))}
@@ -141,173 +119,137 @@ function Matches({ data, s }: { data: TopicResponse; s: TopicSearch }) {
   );
   return (
     <form
-      className="tp-choose"
+      className="pp-tp-choose"
       onSubmit={(e) => {
         e.preventDefault();
         if (chosen.length) void navigate({ search: (prev: TopicSearch) => ({ ...prev, pick: chosen.join(','), page: undefined }) });
       }}
     >
       {m.exact.length ? (
-        <fieldset className="tp-set">
-          <legend className="tp-set-h">{t('rr-tp-exact-h', { defaultValue: 'Named with your words' })}</legend>
+        <fieldset className="pp-tp-set">
+          <legend className="pp-tp-legend">{t('rr-tp-exact-h', { defaultValue: 'Named with your words' })}</legend>
           {rows(m.exact)}
         </fieldset>
       ) : (
-        <p className="tp-none" dir="auto">
+        <p className="pp-note" dir="auto">
           {t('rr-tp-no-exact', { defaultValue: 'OpenAlex has no keyword or topic named with all of these words.' })}{' '}
-          <Link to="/rmh-research/search" search={{ q: data.query ?? '' }} className="rr-link">
+          <Act to="/rmh-research/search" search={{ q: data.query ?? '' }}>
             {t('rr-tp-search-instead', { defaultValue: 'Search the open indexes instead' })}
-          </Link>
+          </Act>
         </p>
       )}
       {m.nearest.length ? (
-        <fieldset className="tp-set tp-set--near">
-          <legend className="tp-set-h">{t('rr-tp-nearest-h', { defaultValue: 'Nearest, not named with all of your words' })}</legend>
+        <fieldset className="pp-tp-set">
+          <legend className="pp-tp-legend">{t('pp-tp-near-h', { defaultValue: 'Near matches' })}</legend>
           {rows(m.nearest)}
         </fieldset>
       ) : null}
       {m.exact.length || m.nearest.length ? (
-        <p className="tp-acts">
-          <button type="submit" className="rr-btn rr-btn--primary" disabled={!chosen.length || same}>
-            {t('rr-tp-list', { defaultValue: 'List the papers' })}
+        <div className="pp-tp-acts">
+          <button type="submit" className="pp-act" data-primary="" disabled={!chosen.length || same} aria-disabled={!chosen.length || same}>
+            {t('pp-tp-list', { defaultValue: 'List the papers' })}
           </button>
-          <span className="tp-acts-note" dir="auto">
-            {t('rr-tp-pick-note', { defaultValue: 'Pick up to three. A paper must carry every one you pick.' })}
-          </span>
-        </p>
+          <p className="pp-note" dir="auto">
+            {t('pp-tp-pick-note', { defaultValue: 'Up to three. A paper must carry each one.' })}
+          </p>
+        </div>
       ) : null}
     </form>
   );
 }
 
-function Rows({ list }: { list: TopicList }) {
+function useReason() {
   const { t } = useTranslation(NS);
   const fig = useFig();
-  return (
-    <Tree as="ol" className="tp-rows" lead aria-label={t('rr-tp-rows', { defaultValue: 'The papers' })}>
-      {list.rows.map((r) => (
-        <Branch key={r.work.id} className="tp-row">
-          <div className="tp-row-main">
-            <PaperA id={r.work.id} landing={r.work.locations.landingUrl} className="tp-row-title rr-src">
-              <bdi>{r.work.title}</bdi>
-            </PaperA>
-            <span className="tp-row-meta">
-              {r.work.authors[0]?.name ? (
-                <>
-                  <bdi>{r.work.authors[0].name}</bdi>
-                  {r.work.authors.length > 1 || r.work.moreAuthors ? ` ${t('rr-tp-et-al', { defaultValue: 'and others' })}` : null}
-                  {' · '}
-                </>
-              ) : null}
-              {r.work.year ? <span className="rr-num">{r.work.year}</span> : null}
-              {r.work.venue ? (
-                <>
-                  {' · '}
-                  <bdi className="rr-src">{r.work.venue}</bdi>
-                </>
-              ) : null}
-              {' · '}
-              <span className="rr-num">{t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(r.work.citedBy) })}</span>
-            </span>
-            {r.saved || r.citesSaved ? (
-              <span className="tp-row-yours rr-hand-worked" dir="auto">
-                <Therefore silent />{' '}
-                {[
-                  r.saved ? t('rr-tp-in-library', { defaultValue: 'In your library' }) : null,
-                  r.citesSaved ? t('rr-tp-cites-saved', { defaultValue: 'Cites {{n}} of your saved papers', n: fig(r.citesSaved) }) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            ) : null}
-          </div>
-        </Branch>
-      ))}
-    </Tree>
-  );
+  const local = useLocalTime();
+  return (status: TopicList['status'], untilIso: string | null): string | null => {
+    const until = local(untilIso ?? nextUtcMidnight());
+    return status === 'shut'
+      ? t('rr-nb-shut', { defaultValue: "The site's OpenAlex allowance for today is low, so lists wait until {{time}}.", time: until })
+      : status === 'lane-spent'
+        ? t('rr-nb-lane-spent', { defaultValue: "Today's share of OpenAlex lists for these tools is spent. It resets at {{time}}.", time: until })
+        : status === 'member-spent'
+          ? t('rr-nb-member-spent', { defaultValue: "You have used today's {{n}} OpenAlex lists. They reset at {{time}}.", n: fig(COSCI_MEMBER_CREDITS_PER_DAY), time: until })
+          : null;
+  };
 }
 
 function ListPart({ data, s }: { data: TopicResponse; s: TopicSearch }) {
   const { t } = useTranslation(NS);
   const fig = useFig();
-  const reason = useSpendReason();
+  const line = useWorkLine();
+  const reason = useReason();
   const list = data.list!;
   const order = s.order ?? 'cited';
+  const page = s.page ?? 1;
   const pages = list.total ? Math.min(4, Math.ceil(list.total / 25)) : 0;
+  const at = (p: number): { to: string; search: Record<string, unknown> } => ({
+    to: '/rmh-research/topics',
+    search: { ...s, page: p === 1 ? undefined : p },
+  });
   return (
-    <section className="tp-list" aria-labelledby="tp-list-h">
-      <h2 id="tp-list-h" className="tp-list-h">
+    <Part label={t('pp-tp-papers', { defaultValue: 'Papers' })} id="papers" wide>
+      <h3 className="pp-tp-picks">
         <PickNames picks={data.picks} />
-      </h2>
+      </h3>
       <WatchControl picks={data.picks} />
       {list.status !== 'ok' ? (
-        <p className="tp-none" role="status" dir="auto">
-          {reason(list.status, list.until)}{' '}
-          <Link to="/rmh-research/search" search={{ q: data.picks.map((p) => p.name).join(' ') }} className="rr-link">
-            {t('rr-tp-search-instead', { defaultValue: 'Search the open indexes instead' })}
-          </Link>
-        </p>
+        <Notice stamp={t('pp-tp-resting', { defaultValue: 'Resting' })}>
+          <p role="status" dir="auto">
+            {reason(list.status, list.until)}{' '}
+            <Act to="/rmh-research/search" search={{ q: data.picks.map((p) => p.name).join(' ') }}>
+              {t('rr-tp-search-instead', { defaultValue: 'Search the open indexes instead' })}
+            </Act>
+          </p>
+        </Notice>
+      ) : list.rows.length === 0 ? (
+        <Empty>{t('pp-tp-none', { defaultValue: 'No papers carry every pick.' })}</Empty>
       ) : (
         <>
-          <p className="tp-count" dir="auto">
+          <p className="pp-tp-count" dir="auto">
             {t('rr-tp-count', { defaultValue: '{{n}} papers carry every pick.', n: fig(list.total ?? 0) })}{' '}
             {list.narrow ? (
-              <Link
+              <Act
                 to="/rmh-research/topics"
-                search={(prev: TopicSearch) => ({
-                  ...prev,
-                  pick: data.picks.filter((p) => p.id !== list.narrow!.drop.id).map((p) => p.id).join(','),
-                  page: undefined,
-                })}
-                className="rr-link"
+                search={{ ...s, pick: data.picks.filter((p) => p.id !== list.narrow!.drop.id).map((p) => p.id).join(','), page: undefined }}
               >
                 {t('rr-tp-drop', { defaultValue: 'List without {{name}}', name: list.narrow.drop.name })}
-              </Link>
+              </Act>
             ) : null}
           </p>
-          <nav className="tp-words" aria-label={t('rr-tp-order', { defaultValue: 'Order' })}>
-            {(['cited', 'newest'] as const).map((o) => (
-              <Link
-                key={o}
-                to="/rmh-research/topics"
-                search={(prev: TopicSearch) => ({ ...prev, order: o === 'newest' ? ('newest' as const) : undefined, page: undefined })}
-                activeOptions={{ explicitUndefined: true }}
-                className="rr-tab"
-                aria-current={order === o ? 'page' : undefined}
-                replace
-              >
-                {o === 'cited' ? t('rr-tp-order-cited', { defaultValue: 'Most cited' }) : t('rr-tp-order-newest', { defaultValue: 'Newest' })}
-              </Link>
+          <Choice
+            label={t('rr-tp-order', { defaultValue: 'Order' })}
+            value={order}
+            options={[
+              { value: 'cited', label: t('rr-tp-order-cited', { defaultValue: 'Most cited' }), link: { to: '/rmh-research/topics', search: { ...s, order: undefined, page: undefined }, replace: true } },
+              { value: 'newest', label: t('rr-tp-order-newest', { defaultValue: 'Newest' }), link: { to: '/rmh-research/topics', search: { ...s, order: 'newest', page: undefined }, replace: true } },
+            ]}
+          />
+          <Rows ordered numbered label={t('rr-tp-rows', { defaultValue: 'The papers' })}>
+            {list.rows.map((r, i) => (
+              <PaperRow
+                key={r.work.id || `${r.work.title}-${i}`}
+                n={fig((page - 1) * 25 + i + 1)}
+                title={r.work.title || t('rr-untitled', { defaultValue: 'Untitled' })}
+                link={paperTarget(r.work.id, r.work.locations.landingUrl)}
+                authors={r.work.authors.map((a) => a.name)}
+                moreAuthors={r.work.moreAuthors}
+                line={[
+                  line(r.work),
+                  r.saved ? t('rr-tp-in-library', { defaultValue: 'In your library' }) : null,
+                  r.citesSaved ? t('rr-tp-cites-saved', { defaultValue: 'Cites {{n}} of your saved papers', n: fig(r.citesSaved) }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                read={readTarget(r.work)}
+                keep={r.work.id ? <KeepButton workId={r.work.id} /> : null}
+              />
             ))}
-          </nav>
-          <Rows list={list} />
-          {pages > 1 ? (
-            <nav className="tp-words tp-pages" aria-label={t('rr-tp-pages', { defaultValue: 'Pages' })}>
-              {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-                <Link
-                  key={p}
-                  to="/rmh-research/topics"
-                  search={(prev: TopicSearch) => ({ ...prev, page: p === 1 ? undefined : (p as 2 | 3 | 4) })}
-                  activeOptions={{ explicitUndefined: true }}
-                  className="rr-tab rr-num"
-                  aria-current={(s.page ?? 1) === p ? 'page' : undefined}
-                  aria-label={t('rr-tp-page', { defaultValue: 'Page {{n}}', n: fig(p) })}
-                >
-                  {fig(p)}
-                </Link>
-              ))}
-            </nav>
-          ) : null}
+          </Rows>
+          {pages > 1 ? <Pager page={page} pages={pages} previous={page > 1 ? at(page - 1) : null} next={page < pages ? at(page + 1) : null} /> : null}
         </>
       )}
-      <p className="tp-method rr-hand-worked" dir="auto">
-        <Therefore silent />{' '}
-        {t('rr-tp-method', {
-          defaultValue:
-            'Listed by OpenAlex: the papers it files under every pick, 25 a page, up to four pages. Whether a paper is in your library, and which of your saved papers it cites, is worked out here and kept nowhere.',
-        })}
-      </p>
-    </section>
+    </Part>
   );
 }
 
@@ -316,34 +258,43 @@ function Member({ s }: { s: TopicSearch }) {
   const asked = !!(s.q || s.pick);
   const q = useQuery(topicQueryOptions(s, asked));
   const ready = !!q.data && !q.isFetching;
-  const arrive = useArrival(ready);
   return (
     <>
-      <Find s={s} />
+      <Part label={t('pp-tp-words', { defaultValue: 'Words' })} id="words">
+        <Find s={s} />
+        {!asked ? <Examples /> : null}
+      </Part>
       {!asked ? (
-        <>
-          <Examples />
-          <WatchShelf />
-        </>
+        <Part label={t('pp-tp-watches', { defaultValue: 'Your watches' })} id="watches" wide>
+          <WatchList />
+        </Part>
       ) : null}
-      {asked && q.isError ? <SourceError onRetry={() => void q.refetch()} /> : null}
+      {asked && q.isError ? (
+        <Part label={t('pp-tp-topics', { defaultValue: 'Topics' })}>
+          <Failed onRetry={() => void q.refetch()}>{t('pp-tp-failed', { defaultValue: 'OpenAlex did not answer, so the topics are missing.' })}</Failed>
+        </Part>
+      ) : null}
       {asked && !q.isError && !ready ? (
-        <div className="tp-wait" aria-busy="true" aria-label={t('rr-loading', { defaultValue: 'Loading' })}>
-          {[0, 1, 2].map((i) => (
-            <span key={i} className="rr-skel" style={{ width: `${70 - i * 15}%`, height: 20 }} />
-          ))}
-        </div>
+        <Part label={t('pp-tp-topics', { defaultValue: 'Topics' })}>
+          <Loading lines={3} />
+        </Part>
       ) : null}
       {ready && q.data ? (
-        <div className={arrive || undefined}>
+        <>
           {q.data.missing.length ? (
-            <p className="tp-none" role="status" dir="auto">
-              {t('rr-tp-missing', { defaultValue: 'OpenAlex holds no keyword or topic {{ids}}.', ids: q.data.missing.join(', ') })}
-            </p>
+            <Part label={t('pp-tp-missing-label', { defaultValue: 'Not found' })}>
+              <p className="pp-note" role="status" dir="auto">
+                {t('rr-tp-missing', { defaultValue: 'OpenAlex holds no keyword or topic {{ids}}.', ids: q.data.missing.join(', ') })}
+              </p>
+            </Part>
           ) : null}
-          {q.data.matches ? <Matches data={q.data} s={s} /> : null}
+          {q.data.matches ? (
+            <Part label={t('pp-tp-topics', { defaultValue: 'Topics' })} id="topics">
+              <Matches data={q.data} s={s} />
+            </Part>
+          ) : null}
           {q.data.list ? <ListPart data={q.data} s={s} /> : null}
-        </div>
+        </>
       ) : null}
     </>
   );
@@ -353,24 +304,33 @@ function SignedOut() {
   const { t } = useTranslation(NS);
   const signIn = useSignInHref();
   return (
-    <p className="tp-signin" dir="auto">
-      {t('rr-tp-signed-out', {
-        defaultValue: 'Members can list the papers OpenAlex tags with a topic, in any field, and see which cite papers in their library.',
-      })}{' '}
-      <a className="rr-link" href={signIn}>
-        {t('rr-sign-in', { defaultValue: 'Sign in' })}
-      </a>
-    </p>
+    <Part label={t('pp-tp-members', { defaultValue: 'Members' })}>
+      <Notice>
+        <p dir="auto">{t('pp-tp-signed-out', { defaultValue: 'Sign in to list the papers OpenAlex files under a topic.' })}</p>
+        <Act primary href={signIn}>
+          {t('rr-sign-in', { defaultValue: 'Sign in' })}
+        </Act>
+      </Notice>
+    </Part>
   );
 }
 
 export default function TopicsPage() {
+  const { t } = useTranslation(NS);
   const s = route.useSearch();
   const { data: session, isPending } = useSession();
   return (
-    <div className="rr-wrap tp">
-      <Head />
-      {session ? <Member s={s} /> : isPending ? <span className="rr-skel" style={{ width: '40%', height: 44, marginTop: 28 }} /> : <SignedOut />}
-    </div>
+    <SheetBody>
+      <SheetRecord kind={t('pp-tp-kind', { defaultValue: 'Topics' })} title={t('rr-tp-h', { defaultValue: 'Papers on a topic' })} />
+      {session ? (
+        <Member s={s} />
+      ) : isPending ? (
+        <Part label={t('pp-tp-members', { defaultValue: 'Members' })}>
+          <Loading lines={2} />
+        </Part>
+      ) : (
+        <SignedOut />
+      )}
+    </SheetBody>
   );
 }

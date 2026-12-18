@@ -5,8 +5,9 @@
  *
  * No three.js in this file: it hands back canvases, and silo-scene.ts wraps them as textures.
  *
- * Type: every sheet is set in the family list the page passes (the microsite's Literata stack) at three weights,
- * 400 for running text, 520 for titles and typed words, 620 for labels and actions.
+ * Type: every sheet is set in the two family lists the page passes: the book face (the microsite's Literata stack) at
+ * three weights, 400 for running text, 520 for titles and 620 for labels, and the typed hand (IBM Plex Mono) at 400
+ * and 600 for the kind and the meta line, as the paper's placard sets them.
  */
 import type { SiloRecord, SiloSearch } from './silo-types';
 import { mulberry32 } from '@/lib/core/rng';
@@ -20,16 +21,25 @@ export type SheetStyle = {
   ink: string;
   muted: string;
   rule: string;
+  /** The book face: titles, notes and the painted words. */
   font: string;
+  /** The typed hand: the kind and the meta line. */
+  mono: string;
   rtl: boolean;
 };
 
 export const W_TEXT = 400;
 export const W_TITLE = 520;
 export const W_LABEL = 620;
+/** The typed hand has two weights: running data and the kind. */
+export const M_TEXT = 400;
+export const M_LABEL = 600;
 
-/** The three faces to ask the browser for before the sheets are drawn again. */
-export const fontSpecs = (family: string): string[] => [W_TEXT, W_TITLE, W_LABEL].map((w) => `${w} 40px ${family}`);
+/** The faces to ask the browser for before the sheets are drawn again: three of the book face and two of the typed hand. */
+export const fontSpecs = (family: string, mono?: string): string[] => [
+  ...[W_TEXT, W_TITLE, W_LABEL].map((w) => `${w} 40px ${family}`),
+  ...(mono ? [M_TEXT, M_LABEL].map((w) => `${w} 40px ${mono}`) : []),
+];
 
 /** `readBack` is for a canvas whose pixels are read again after drawing: the browser keeps it in main memory. */
 export function makeCanvas(w: number, h: number, readBack = false): { canvas: HTMLCanvasElement; ctx: Ctx } {
@@ -119,6 +129,8 @@ type Pen = {
   /** The drawing's width in its own units, for mirroring. */
   width: number;
   font(weight: number, size: number): void;
+  /** The typed hand. */
+  mono(weight: number, size: number): void;
   spacing(px: number): void;
   /** Text starting at `x` from the leading edge (the left, or the right under rtl). */
   text(s: string, x: number, y: number): void;
@@ -147,6 +159,9 @@ function pen(g: Ctx, style: SheetStyle, width: number): Pen {
     font: (weight, size) => {
       g.font = `${weight} ${size}px ${style.font}`;
     },
+    mono: (weight, size) => {
+      g.font = `${weight} ${size}px ${style.mono}`;
+    },
     // letterspacing breaks joined scripts, so it is left off under rtl
     spacing: (px) => {
       if ('letterSpacing' in spaced) spaced.letterSpacing = rtl ? '0px' : `${px}px`;
@@ -163,19 +178,16 @@ function pen(g: Ctx, style: SheetStyle, width: number): Pen {
 
 const label = (s: string, rtl: boolean): string => (rtl ? s : s.toLocaleUpperCase());
 
-/** The ground, the corner mark, the small label and the rule under it: the head every small sheet shares. */
+/** The ground, the kind in small capitals and the rule under it: the placard every small sheet shares. */
 function sheetHead(p: Pen, kind: string): void {
   const { g, style } = p;
   g.fillStyle = style.paper;
   g.fillRect(0, 0, SHEET_PX_W, SHEET_PX_H);
-  g.fillStyle = style.ink;
-  p.rect(44, 50, 3, 26);
-  p.rect(47, 61, 22, 3);
   if (kind) {
     g.fillStyle = style.muted;
-    p.font(W_LABEL, 21);
+    p.mono(M_LABEL, 21);
     p.spacing(2.4);
-    p.text(clipText(g, label(kind, style.rtl), 420), 84, 71);
+    p.text(clipText(g, label(kind, style.rtl), 472), 44, 71);
     p.spacing(0);
   }
   g.fillStyle = style.rule;
@@ -192,7 +204,7 @@ export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: Silo
   const p = pen(g, style, SHEET_PX_W);
   sheetHead(p, record.kind);
   const width = 472;
-  p.font(W_TEXT, 25);
+  p.mono(M_TEXT, 25);
   const meta = record.meta ? wrapLines(g, record.meta, width, 2) : [];
   const floor = meta.length ? 706 - 30 - 16 : 730;
   // the title: the largest of three sizes whose lines fit above the meta
@@ -232,7 +244,7 @@ export function drawSheet(g: Ctx, scale: number, style: SheetStyle, record: Silo
   }
   if (meta.length) {
     g.fillStyle = style.muted;
-    p.font(W_TEXT, 25);
+    p.mono(M_TEXT, 25);
     meta.forEach((l, i) => p.text(l, 44, 706 + i * 30));
   }
 }

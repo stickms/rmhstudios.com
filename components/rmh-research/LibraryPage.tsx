@@ -1,40 +1,42 @@
 /**
- * /rmh-research/library: the concept "kept by me" (FINAL.md section 8.9, kind F(ξ)). Its number first, then, under the
- * 4px rule, the kept papers as extension rows hanging from one trunk: each with its status as a word and a stroke
- * (to read dashed, reading half, done whole), the page reached in pencil ink, Read or Resume, Copy APA, its tags (each
- * a filter) and its note in the reader's pencil, and the shelf editor on demand.
+ * /rmh-research/library: the papers the reader keeps, on the paper kit. The placard says what it is and how many are
+ * kept; then parts: notices on kept papers, the papers (find, how far along, order, tags, the two views) with a row each
+ * (Resume or Read, Copy citation, Edit, Remove), the weekly watches, and the export.
  *
  * Signed in, the rows are the account's library, filtered and ordered on the server and exported by its export link.
  * Signed out, they are the papers kept in this browser (`lib/rmh-research/browser-keeps.ts`), filtered and ordered
  * here and exported in the browser with the same formatters (`cite.ts`); one line offers the sign-in, and on sign-in
- * the layout merges them into the library. The URL holds the words, tag, status and order in both, so Back undoes any
- * of them.
+ * the layout merges them into the library. The URL holds the words, tag, status, order and view in both, so Back
+ * undoes any of them.
  */
-import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useEffect, useId, useMemo, useState } from 'react';
+import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/components/Providers';
-import type { BrowserKeep } from '@/lib/rmh-research/browser-keeps';
+import { dropKeep, updateKeep, type BrowserKeep } from '@/lib/rmh-research/browser-keeps';
 import type { CiteRecord } from '@/lib/rmh-research/cite-record';
 import { CITE_FORMATS, exportCitations, formatCitation, type CiteFormat } from '@/lib/rmh-research/cite';
-import { libraryExportUrl } from '@/lib/rmh-research/library-actions';
+import { libraryExportUrl, removeSaved, updateSaved } from '@/lib/rmh-research/library-actions';
 import { highlightExportUrl } from '@/lib/rmh-research/highlights.contract';
+import { highlightsKey } from '@/lib/rmh-research/highlights.queries';
 import type { LibraryNotice } from '@/lib/rmh-research/library-notices.contract';
-import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
-import { libraryInfiniteQueryOptions } from '@/lib/rmh-research/library.queries';
+import { LIBRARY_LIMITS, type SavedWorkView } from '@/lib/rmh-research/library.contract';
+import { LIBRARY_KEY, libraryInfiniteQueryOptions } from '@/lib/rmh-research/library.queries';
 import type { LibrarySearch } from '@/lib/rmh-research/params';
-import { saveTextFile } from './CitePanel';
-import { CiteIcon, ReadIcon } from './icons';
+import { watchListOptions } from '@/lib/rmh-research/watches.queries';
 import { LibraryConnections } from './LibraryConnections';
-import { NoticeMark, NoticesBasis, NoticesSummary, useLibraryNotices } from './LibraryNotices';
-import { formatFigure, KindMark, Tick } from './notation';
-import { BrowserShelfEditor, ShelfEditor, SignInToKeep, StatusStroke, useBrowserKeeps, useStatusNames, type ReadStatus } from './SaveControl';
-import { PaperA } from './rows';
-import { Plate } from './Plate';
+import { NoticeMark, NoticesBasis, NoticesList, PaperName, useLibraryNotices } from './LibraryNotices';
+import { Act, ActLine, Check, Choice, Confirm, Field } from './paper/controls';
+import { formatFigure } from './paper/figures';
+import { Empty, Failed, Loading, Rows } from './paper/lists';
+import { Part, SheetBody, SheetRecord } from './paper/Sheet';
+import { type ReadStatus, useBrowserKeeps, useSignInHref, useStatusNames } from './SaveControl';
+import { WatchList } from './Watches';
 
 const NS = 'c-rmh-research';
 const route = getRouteApi('/rmh-research/library');
+const LIB = '/rmh-research/library';
 const FORMAT_NAME: Record<CiteFormat, string> = { bibtex: 'BibTeX', ris: 'RIS', 'csl-json': 'CSL-JSON' };
 
 /** One kept paper as a row shows it, wherever it is kept. */
@@ -107,263 +109,457 @@ export function filterKeeps(keeps: readonly BrowserKeep[], s: LibrarySearch): Br
   return out;
 }
 
-function Row({ item, editor, notice }: { item: Kept; editor: ReactNode; notice?: LibraryNotice | undefined }) {
+/** The tags of the papers kept in this browser, most used first, with their counts. */
+function tagCounts(keeps: readonly BrowserKeep[]): { tag: string; count: number }[] {
+  const counts = new Map<string, number>();
+  for (const k of keeps) for (const tag of k.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/** A text file saved from the browser. */
+function saveText(text: string, name: string, mime: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ── Changing one kept paper, wherever it is kept ─────────────────────────
+
+type ShelfPatch = Partial<{ status: ReadStatus; tags: string[]; note: string }>;
+
+interface Ops {
+  patch: (p: ShelfPatch) => void;
+  remove: () => void;
+  busy: boolean;
+  /** What the last change said, for a screen reader and the sighted reader alike. */
+  said: string;
+}
+
+function useAccountOps(item: SavedWorkView): Ops {
+  const { t } = useTranslation(NS);
+  const qc = useQueryClient();
+  const [said, setSaid] = useState('');
+  const patch = useMutation({
+    mutationFn: (body: ShelfPatch) => updateSaved({ id: item.workId, ...body }),
+    onSuccess: () => {
+      setSaid(t('rr-save-kept', { defaultValue: 'Saved.' }));
+      void qc.invalidateQueries({ queryKey: LIBRARY_KEY });
+    },
+    onError: () => setSaid(t('rr-save-failed', { defaultValue: 'That did not save. Try again.' })),
+  });
+  const remove = useMutation({
+    mutationFn: () => removeSaved(item.workId),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: LIBRARY_KEY });
+      void qc.invalidateQueries({ queryKey: highlightsKey(item.workId) });
+    },
+    onError: () => setSaid(t('pp-lib-remove-failed', { defaultValue: 'It was not removed. Try again.' })),
+  });
+  return { patch: (p) => patch.mutate(p), remove: () => remove.mutate(), busy: patch.isPending || remove.isPending, said };
+}
+
+function useBrowserOps(keep: BrowserKeep): Ops {
+  const { t } = useTranslation(NS);
+  const [said, setSaid] = useState('');
+  return {
+    patch: (p) => setSaid(updateKeep(keep.id, p) ? t('rr-keep-kept-here', { defaultValue: 'Kept in this browser.' }) : ''),
+    remove: () => dropKeep(keep.id),
+    busy: false,
+    said,
+  };
+}
+
+/** How far along, tags and a note: what one kept paper carries, drawn as paper fields. */
+function RowEditor({ item, ops }: { item: Kept; ops: Ops }) {
+  const { t } = useTranslation(NS);
+  const names = useStatusNames();
+  const [note, setNote] = useState(item.note);
+  const [tag, setTag] = useState('');
+  useEffect(() => setNote(item.note), [item.note]);
+  const addTag = () => {
+    const next = tag.trim();
+    setTag('');
+    if (!next || item.tags.some((x) => x.toLowerCase() === next.toLowerCase())) return;
+    ops.patch({ tags: [...item.tags, next] });
+  };
+  return (
+    <div className="pp-lib-editor">
+      <Choice<ReadStatus>
+        label={t('rr-save-status', { defaultValue: 'How far along' })}
+        value={item.status}
+        options={(['to_read', 'reading', 'done'] as const).map((s) => ({ value: s, label: names[s], disabled: ops.busy }))}
+        onChange={(status) => ops.patch({ status })}
+      />
+      <div className="pp-lib-tagedit">
+        <span className="pp-lib-label">{t('rr-save-tags', { defaultValue: 'Tags' })}</span>
+        {item.tags.length ? (
+          <ul className="pp-lib-taglist">
+            {item.tags.map((x) => (
+              <li key={x}>
+                <bdi dir="auto">{x}</bdi>
+                <Act
+                  onClick={() => ops.patch({ tags: item.tags.filter((y) => y !== x) })}
+                  disabled={ops.busy}
+                  aria-label={t('rr-save-tag-remove', { defaultValue: 'Remove the tag {{tag}}', tag: x })}
+                >
+                  {t('pp-lib-tag-remove', { defaultValue: 'Remove' })}
+                </Act>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <Field
+          label={t('pp-lib-add-tag', { defaultValue: 'Add a tag' })}
+          hint={t('pp-lib-add-tag-hint', { defaultValue: 'Press Enter to add it.' })}
+          value={tag}
+          onChange={(e) => setTag(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addTag();
+            }
+          }}
+          onBlur={addTag}
+          maxLength={LIBRARY_LIMITS.tagLength}
+          disabled={ops.busy || item.tags.length >= LIBRARY_LIMITS.tags}
+          autoComplete="off"
+        />
+      </div>
+      <Field
+        multiline
+        label={t('rr-save-note', { defaultValue: 'Note' })}
+        value={note}
+        maxLength={LIBRARY_LIMITS.note}
+        onChange={(e) => setNote(e.target.value)}
+        onBlur={() => {
+          if (note !== item.note) ops.patch({ note });
+        }}
+        placeholder={t('rr-save-note-hint', { defaultValue: 'What this paper is for, what to check, where it disagrees.' })}
+      />
+    </div>
+  );
+}
+
+function ShelfRow({ item, ops, notice, here }: { item: Kept; ops: Ops; notice?: LibraryNotice | undefined; here: boolean }) {
   const { t, i18n } = useTranslation(NS);
   const names = useStatusNames();
   const [open, setOpen] = useState(false);
-  const [said, setSaid] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [copied, setCopied] = useState('');
   const editorId = useId();
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(formatCitation(item.citation, 'apa'));
-      setSaid(t('rr-cite-copied', { defaultValue: 'Copied.' }));
+      setCopied(t('pp-copied', { defaultValue: 'Copied' }));
+      setTimeout(() => setCopied(''), 2000);
     } catch {
-      setSaid(t('rr-cite-copy-failed', { defaultValue: 'The browser would not let it be copied. Select the text instead.' }));
+      setCopied(t('rr-cite-copy-failed', { defaultValue: 'The browser would not let it be copied. Select the text instead.' }));
     }
   };
+  const typed = [
+    names[item.status],
+    item.page ? t('pp-lib-page', { defaultValue: 'p. {{n}}', n: item.page }) : null,
+    item.highlights > 0
+      ? t('rr-lib-highlights', {
+          defaultValue_one: '{{n}} highlight',
+          defaultValue: '{{n}} highlights',
+          n: formatFigure(item.highlights, i18n.language),
+          count: item.highlights,
+        })
+      : null,
+    item.tags.length ? item.tags.join(', ') : null,
+  ].filter(Boolean);
+  const by = [item.byline, item.venue, item.year].filter(Boolean).join(' · ');
   return (
-    <li className="lb-row" data-status={item.status}>
-      <div className="lb-row-in">
-        <div className="lb-main">
-          <p className="lb-status">
-            <StatusStroke status={item.status} />
-            <span>{names[item.status]}</span>
-            {item.page ? <span className="lb-place rr-num">{t('rr-lib-place', { defaultValue: 'at p. {{n}}', n: item.page })}</span> : null}
+    <li data-status={item.status}>
+      <div className="pp-paper-row">
+        <p className="pp-paper-title">
+          <PaperName id={item.id}>
+            <bdi dir="auto">{item.title}</bdi>
+          </PaperName>
+        </p>
+        {by ? (
+          <p className="pp-paper-authors">
+            <bdi dir="auto">{by}</bdi>
           </p>
-          <h3 className="lb-title rr-src">
-            <PaperA id={item.id}>
-              <bdi dir="auto">{item.title}</bdi>
-            </PaperA>
-          </h3>
-          {notice ? <NoticeMark item={notice} /> : null}
-          <p className="lb-by">
-            <bdi dir="auto">{item.byline}</bdi>
-            {item.venue || item.year ? (
-              <>
-                {' · '}
-                {[item.venue, item.year].filter(Boolean).join(' · ')}
-              </>
-            ) : null}
+        ) : null}
+        <p className="pp-row-typed">{typed.join(' · ')}</p>
+        {notice ? (
+          <p className="pp-lib-flag">
+            <NoticeMark item={notice} />
           </p>
-          {item.tags.length ? (
-            <ul className="lb-tags" aria-label={t('rr-lbk-its-tags', { defaultValue: 'Its tags' })}>
-              {item.tags.map((tag) => (
-                <li key={tag}>
-                  <Link to="/rmh-research/library" search={(s: LibrarySearch) => ({ ...s, tag })} className="lb-tag rr-src">
-                    {tag}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {item.note ? <p className="lb-note rr-src">{item.note}</p> : null}
-          {item.highlights > 0 ? (
-            <p className="lb-hl">
-              <Link to="/rmh-research/read/$paperId" params={{ paperId: item.id }} className="rr-link">
-                {t('rr-lib-highlights', {
-                  defaultValue_one: '{{n}} highlight',
-                  defaultValue: '{{n}} highlights',
-                  n: formatFigure(item.highlights, i18n.language),
-                  count: item.highlights,
-                })}
-              </Link>
-            </p>
-          ) : null}
-        </div>
-      </div>
-      <div className="lb-acts">
-        <Link to="/rmh-research/read/$paperId" params={{ paperId: item.id }} className="rr-word">
-          <ReadIcon />
-          {item.page ? t('rr-lib-resume', { defaultValue: 'Resume' }) : t('rr-lib-read', { defaultValue: 'Read' })}
-        </Link>
-        <button type="button" className="rr-word" onClick={() => void copy()}>
-          <CiteIcon />
-          {t('rr-lib-cite', { defaultValue: 'Copy APA' })}
-        </button>
-        <button type="button" className="rr-word" aria-expanded={open} aria-controls={editorId} onClick={() => setOpen((o) => !o)}>
-          {open ? t('rr-lib-done-editing', { defaultValue: 'Done' }) : t('rr-lib-edit', { defaultValue: 'Tags and note' })}
-        </button>
-        <span className="rr-vh" aria-live="polite">
-          {said}
+        ) : null}
+        {item.note ? (
+          <p className="pp-lib-quote" dir="auto">
+            {item.note}
+          </p>
+        ) : null}
+        <ActLine className="pp-lib-acts">
+          <Act to="/rmh-research/read/$paperId" params={{ paperId: item.id }}>
+            {item.page ? t('rr-lib-resume', { defaultValue: 'Resume' }) : t('rr-lib-read', { defaultValue: 'Read' })}
+          </Act>
+          <Act onClick={() => void copy()}>{copied || t('pp-lib-copy-cite', { defaultValue: 'Copy citation' })}</Act>
+          <Act aria-expanded={open} aria-controls={editorId} onClick={() => setOpen((o) => !o)}>
+            {open ? t('rr-lib-done-editing', { defaultValue: 'Done' }) : t('pp-lib-edit', { defaultValue: 'Edit' })}
+          </Act>
+          <Act tone="stamp" onClick={() => setAsking(true)} disabled={ops.busy}>
+            {t('pp-lib-remove', { defaultValue: 'Remove' })}
+          </Act>
+        </ActLine>
+        <span className="pp-vh" role="status" aria-live="polite">
+          {copied}
         </span>
+        <div id={editorId} hidden={!open}>
+          {open ? <RowEditor item={item} ops={ops} /> : null}
+        </div>
+        {ops.said ? (
+          <p className="pp-lib-note" role="status">
+            {ops.said}
+          </p>
+        ) : null}
       </div>
-      <div id={editorId} className="lb-editor" hidden={!open}>
-        {open ? editor : null}
-      </div>
+      {asking ? (
+        <Confirm
+          title={
+            here
+              ? t('pp-lib-remove-q-here', { defaultValue: 'Remove this paper from this browser?' })
+              : t('pp-lib-remove-q', { defaultValue: 'Remove this paper from your library?' })
+          }
+          body={
+            <>
+              <p>
+                <bdi dir="auto">{item.title}</bdi>
+              </p>
+              {item.highlights > 0 ? (
+                <p>
+                  {t('pp-lib-remove-hl', {
+                    defaultValue_one: 'Its highlight goes with it.',
+                    defaultValue: 'Its {{count}} highlights go with it.',
+                    count: item.highlights,
+                  })}
+                </p>
+              ) : null}
+            </>
+          }
+          confirm={t('pp-lib-remove', { defaultValue: 'Remove' })}
+          onConfirm={() => {
+            setAsking(false);
+            ops.remove();
+          }}
+          onCancel={() => setAsking(false)}
+        />
+      ) : null}
     </li>
   );
 }
 
-/** Words, status words, the active tag as a condition with Drop, and the order words. */
-/**
- * The router marks a link current when its search is a part of the page's, so a link that clears a filter
- * (`status: undefined`) would read as current under every filter. An undefined key has to match too.
- */
-const FILTER_ACTIVE = { explicitUndefined: true } as const;
+function AccountRow({ item, notice }: { item: SavedWorkView; notice?: LibraryNotice | undefined }) {
+  const ops = useAccountOps(item);
+  return <ShelfRow item={fromAccount(item)} ops={ops} notice={notice} here={false} />;
+}
 
-function Tools({
-  s,
-  sorts,
-  here = false,
-  tags,
-}: {
-  s: LibrarySearch;
-  sorts: readonly (LibrarySearch['sort'] | undefined)[];
-  /** The papers kept in this browser, whose own order is the order they were kept in. */
-  here?: boolean;
-  tags?: ReactNode;
-}) {
-  const { t } = useTranslation(NS);
+function BrowserRow({ keep }: { keep: BrowserKeep }) {
+  const ops = useBrowserOps(keep);
+  return <ShelfRow item={fromBrowser(keep)} ops={ops} here />;
+}
+
+// ── Find, how far along, order, tags, view ───────────────────────────────
+
+type SortWord = 'kept' | 'year' | 'title' | 'changed';
+const SORT_OF: Record<SortWord, LibrarySearch['sort']> = { kept: 'added', year: 'year', title: 'title', changed: undefined };
+
+function Tools({ s, here, tags }: { s: LibrarySearch; here: boolean; tags: readonly { tag: string; count: number }[] }) {
+  const { t, i18n } = useTranslation(NS);
   const names = useStatusNames();
-  const navigate = useNavigate({ from: '/rmh-research/library' });
+  const navigate = useNavigate({ from: LIB });
   const [draft, setDraft] = useState(s.q ?? '');
   useEffect(() => setDraft(s.q ?? ''), [s.q]);
   const setSearch = (patch: Partial<LibrarySearch>) => void navigate({ search: (prev: LibrarySearch) => ({ ...prev, ...patch }), replace: true });
-  const sortName = (o: LibrarySearch['sort'] | undefined) =>
-    o === 'added' || (o === undefined && here)
-      ? t('rr-lbk-sort-added', { defaultValue: 'kept' })
-      : o === 'year'
-        ? t('rr-lbk-sort-year', { defaultValue: 'year' })
-        : o === 'title'
-          ? t('rr-lbk-sort-title', { defaultValue: 'title' })
-          : t('rr-lbk-sort-updated', { defaultValue: 'changed' });
+  // Kept papers in this browser are in the order they were kept unless asked; the account's own is the order changed.
+  const sortNow: SortWord = s.sort === 'year' ? 'year' : s.sort === 'title' ? 'title' : s.sort === 'added' || (here && !s.sort) ? 'kept' : 'changed';
+  const sortWords: readonly SortWord[] = here ? ['kept', 'year', 'title'] : ['kept', 'year', 'title', 'changed'];
+  const sortName: Record<SortWord, string> = {
+    kept: t('pp-lib-sort-kept', { defaultValue: 'Kept' }),
+    year: t('pp-lib-sort-year', { defaultValue: 'Year' }),
+    title: t('pp-lib-sort-title', { defaultValue: 'Title' }),
+    changed: t('pp-lib-sort-changed', { defaultValue: 'Changed' }),
+  };
+  const statusNow = s.status ?? 'all';
+  const to = (patch: Partial<LibrarySearch>) => ({ to: LIB, search: { ...s, ...patch }, replace: true });
   return (
-    <div className="lb-tools">
+    <div className="pp-lib-tools">
       <form
-        className="lb-find"
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
           setSearch({ q: draft.trim() || undefined });
         }}
       >
-        <label htmlFor="lb-q" className="lb-find-label">
-          {here
-            ? t('rr-lbk-find-here', { defaultValue: 'Find in these' })
-            : t('rr-lib-find', { defaultValue: 'Find in your library' })}
-        </label>
-        <div className="lb-find-row">
-          <input
-            id="lb-q"
-            className="rr-input lb-find-input"
-            type="search"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onBlur={() => {
-              if ((draft.trim() || undefined) !== s.q) setSearch({ q: draft.trim() || undefined });
-            }}
-            placeholder={t('rr-lib-find-hint', { defaultValue: 'Title, author, journal or note' })}
-            maxLength={200}
-          />
-          <button type="submit" className="rr-btn">
-            {t('rr-lbk-find-go', { defaultValue: 'Find' })}
-          </button>
-        </div>
+        <Field
+          type="search"
+          label={here ? t('rr-lbk-find-here', { defaultValue: 'Find in these' }) : t('rr-lib-find', { defaultValue: 'Find in your library' })}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={() => {
+            if ((draft.trim() || undefined) !== s.q) setSearch({ q: draft.trim() || undefined });
+          }}
+          maxLength={200}
+        />
       </form>
-      <nav className="lb-words" aria-label={t('rr-lib-status-filter', { defaultValue: 'How far along' })}>
-        {([undefined, 'to_read', 'reading', 'done'] as const).map((st) => (
-          <Link
-            key={st ?? 'all'}
-            to="/rmh-research/library"
-            search={(prev: LibrarySearch) => ({ ...prev, status: st })}
-            activeOptions={FILTER_ACTIVE}
-            className="rr-tab"
-            aria-current={s.status === st ? 'page' : undefined}
-            replace
-          >
-            {st ? <StatusStroke status={st} /> : null}
-            {st ? names[st] : t('rr-lib-all', { defaultValue: 'All' })}
-          </Link>
-        ))}
-      </nav>
-      <nav className="lb-words" aria-label={t('rr-lbk-ordered-by', { defaultValue: 'ordered by' })}>
-        <span className="rr-label" aria-hidden="true">
-          {t('rr-lbk-ordered-by', { defaultValue: 'ordered by' })}
-        </span>
-        {sorts.map((o) => (
-          <Link
-            key={o ?? 'default'}
-            to="/rmh-research/library"
-            search={(prev: LibrarySearch) => ({ ...prev, sort: o })}
-            activeOptions={FILTER_ACTIVE}
-            className="rr-tab"
-            aria-current={s.sort === o ? 'page' : undefined}
-            replace
-          >
-            {sortName(o)}
-          </Link>
-        ))}
-      </nav>
-      {s.tag ? (
-        <div className="lb-cond">
-          <span className="lb-cond-branch" aria-hidden="true" />
-          <span className="rr-label">{t('rr-lbk-tagged', { defaultValue: 'tagged' })}</span>
-          <span className="lb-tag rr-src">{s.tag}</span>
-          <Link
-            to="/rmh-research/library"
-            search={(prev: LibrarySearch) => ({ ...prev, tag: undefined })}
-            activeOptions={FILTER_ACTIVE}
-            className="rr-word"
-            aria-label={t('rr-lbk-drop-tag', { defaultValue: 'Drop the tag {{tag}}', tag: s.tag })}
-            replace
-          >
-            {t('rr-lbk-drop', { defaultValue: 'Drop' })}
-          </Link>
+      <Choice<string>
+        label={t('rr-lib-status-filter', { defaultValue: 'How far along' })}
+        value={statusNow}
+        options={[
+          { value: 'all', label: t('rr-lib-all', { defaultValue: 'All' }), link: to({ status: undefined }) },
+          ...(['to_read', 'reading', 'done'] as const).map((st) => ({ value: st, label: names[st], link: to({ status: st }) })),
+        ]}
+      />
+      <Choice<SortWord>
+        label={t('pp-lib-order', { defaultValue: 'Order' })}
+        value={sortNow}
+        options={sortWords.map((w) => ({ value: w, label: sortName[w], link: to({ sort: SORT_OF[w] === 'added' && here ? undefined : SORT_OF[w] }) }))}
+      />
+      {tags.length ? (
+        <div className="pp-lib-tags" role="group" aria-label={t('rr-lib-tags', { defaultValue: 'Your tags' })}>
+          <span className="pp-lib-label">{t('rr-lib-tags', { defaultValue: 'Your tags' })}</span>
+          <div className="pp-lib-tagrow">
+            {tags.map(({ tag, count }) => (
+              <Check
+                key={tag}
+                label={<bdi dir="auto">{tag}</bdi>}
+                count={formatFigure(count, i18n.language)}
+                checked={s.tag === tag}
+                onChange={() => setSearch({ tag: s.tag === tag ? undefined : tag })}
+              />
+            ))}
+          </div>
         </div>
+      ) : s.tag ? (
+        <Check label={<bdi dir="auto">{s.tag}</bdi>} checked onChange={() => setSearch({ tag: undefined })} />
       ) : null}
-      {tags}
     </div>
   );
 }
 
-function Empty({ filtered }: { filtered: boolean }) {
+function Views({ s }: { s: LibrarySearch }) {
   const { t } = useTranslation(NS);
+  const to = (view: LibrarySearch['view']) => ({ to: LIB, search: { ...s, view }, replace: true });
   return (
-    <div className="lb-empty">
-      <p className="lb-empty-line">
-        <span className="lb-empty-mark" aria-hidden="true">
-          <span className="lb-empty-stroke" />
-          <Tick />
-        </span>
-        <span>
-          {filtered
-            ? t('rr-lib-none-match', { defaultValue: 'Nothing here matches.' })
-            : t('rr-lbk-empty', { defaultValue: 'Nothing kept yet. Keep a paper from its page or a search.' })}
-        </span>
-      </p>
-      {filtered ? (
-        <Link to="/rmh-research/library" className="rr-btn">
-          {t('rr-lib-clear', { defaultValue: 'Clear the filters' })}
-        </Link>
-      ) : (
-        <Link to="/rmh-research/search" className="rr-btn rr-btn--primary">
-          {t('rr-nav-search', { defaultValue: 'Search' })}
-        </Link>
-      )}
-    </div>
+    <Choice<string>
+      label={t('rr-lib-views', { defaultValue: 'Views of your library' })}
+      value={s.view ?? 'list'}
+      options={[
+        { value: 'list', label: t('pp-lib-view-list', { defaultValue: 'List' }), link: to(undefined) },
+        { value: 'connections', label: t('pp-lib-view-connections', { defaultValue: 'Connections' }), link: to('connections') },
+        { value: 'map', label: t('pp-lib-view-map', { defaultValue: 'Map' }), link: to('map') },
+      ]}
+    />
   );
 }
 
-function Head({ count, here, exports }: { count: number | null; here: boolean; exports: ReactNode }) {
+function NoneHere({ filtered }: { filtered: boolean }) {
+  const { t } = useTranslation(NS);
+  return filtered ? (
+    <Empty act={<Act to={LIB}>{t('rr-lib-clear', { defaultValue: 'Clear filters' })}</Act>}>{t('rr-lib-none-match', { defaultValue: 'Nothing here matches.' })}</Empty>
+  ) : (
+    <Empty act={<Act to="/rmh-research/search">{t('rr-nav-search', { defaultValue: 'Search' })}</Act>}>
+      {t('pp-lib-empty', { defaultValue: 'Nothing kept yet.' })}
+    </Empty>
+  );
+}
+
+/** The format, and what is saved: these papers or all of them, and for a member the highlights as quotes. */
+function ExportPart({ filtered, here, onSave, urls }: { filtered: boolean; here: boolean; onSave?: (f: CiteFormat, all: boolean) => void; urls?: (f: CiteFormat, all: boolean) => string }) {
+  const { t } = useTranslation(NS);
+  const [format, setFormat] = useState<CiteFormat>('bibtex');
+  const act = (all: boolean) => {
+    const label = all ? t('rr-lib-export-all', { defaultValue: 'Export all' }) : t('rr-lib-export-these', { defaultValue: 'Export these' });
+    return urls ? (
+      <Act key={String(all)} href={urls(format, all)}>
+        {label}
+      </Act>
+    ) : (
+      <Act key={String(all)} onClick={() => onSave?.(format, all)}>
+        {label}
+      </Act>
+    );
+  };
+  return (
+    <Part label={t('pp-lib-export', { defaultValue: 'Export' })} id="export">
+      <Choice<CiteFormat>
+        label={t('rr-lib-export', { defaultValue: 'Export for a reference manager' })}
+        value={format}
+        onChange={setFormat}
+        options={CITE_FORMATS.map((f) => ({ value: f, label: FORMAT_NAME[f] }))}
+      />
+      <ActLine>
+        {filtered ? act(false) : null}
+        {act(true)}
+      </ActLine>
+      {here ? (
+        <p className="pp-lib-note">{t('pp-lib-stays', { defaultValue: 'These stay in this browser.' })}</p>
+      ) : (
+        <>
+          <span className="pp-lib-label">{t('rr-lib-export-quotes', { defaultValue: 'Your highlights as quotes' })}</span>
+          <ActLine>
+            <Act href={highlightExportUrl('md')}>{t('rr-lib-quotes-md', { defaultValue: 'Markdown' })}</Act>
+            <Act href={highlightExportUrl('csv')}>{t('rr-lib-quotes-csv', { defaultValue: 'CSV' })}</Act>
+          </ActLine>
+        </>
+      )}
+    </Part>
+  );
+}
+
+function WatchesPart() {
+  const { t } = useTranslation(NS);
+  const q = useQuery(watchListOptions(true));
+  if (!q.data || q.data.watches.length === 0) return null;
+  return (
+    <Part label={t('pp-lib-watches', { defaultValue: 'Watches' })} id="watches">
+      <WatchList />
+    </Part>
+  );
+}
+
+// ── The two states of the page ───────────────────────────────────────────
+
+function Record({
+  count,
+  here,
+  signIn,
+  extra,
+}: {
+  count: number | null;
+  here: boolean;
+  signIn?: string | undefined;
+  extra?: boolean;
+}) {
   const { t, i18n } = useTranslation(NS);
   const n = count === null ? null : formatFigure(count, i18n.language);
   return (
-    <header className="lb-head">
-      <KindMark kind="concept" detail={t('rr-lbk-kind', { defaultValue: 'kept by me' })} />
-      <div className="lb-head-row">
-        <h1 className="lb-number">
-          {n === null ? (
-            <span className="rr-skel lb-number-skel" />
-          ) : here ? (
-            t('rr-lbk-h-here', { defaultValue: '{{n}} kept in this browser', n })
-          ) : (
-            t('rr-lbk-h-in', { defaultValue: '{{n}} kept in your library', n })
-          )}
-        </h1>
-        {exports}
-      </div>
-      <Plate placement="library" className="lb-plate" />
-    </header>
+    <SheetRecord
+      kind={t('pp-lib-kind', { defaultValue: 'Library' })}
+      title={t('pp-lib-title', { defaultValue: 'Your library' })}
+      lines={here ? [t('pp-lib-signin-line', { defaultValue: 'Sign in to keep these on your account.' })] : undefined}
+      typed={
+        n === null
+          ? undefined
+          : here
+            ? t('pp-lib-count-here', { defaultValue: '{{n}} kept in this browser', n })
+            : t('pp-lib-count', { defaultValue: '{{n}} kept', n })
+      }
+      first={<Act primary to="/rmh-research/read">{t('pp-lib-read-pdf', { defaultValue: 'Read a PDF you have' })}</Act>}
+      actions={
+        <>
+          {extra ? <Act href="#export">{t('pp-lib-export', { defaultValue: 'Export' })}</Act> : null}
+          {here && signIn ? <Act href={signIn}>{t('pp-lib-signin', { defaultValue: 'Sign in' })}</Act> : null}
+        </>
+      }
+    />
   );
 }
 
@@ -371,82 +567,42 @@ function SignedOut() {
   const { t } = useTranslation(NS);
   const s = route.useSearch();
   const keeps = useBrowserKeeps();
+  const signIn = useSignInHref();
   const shown = useMemo(() => filterKeeps(keeps, s), [keeps, s]);
+  const tags = useMemo(() => tagCounts(keeps), [keeps]);
   const filtered = !!(s.q || s.tag || s.status);
-  const save = (f: CiteFormat) => {
-    const file = exportCitations(
-      shown.map((k) => k.rec),
-      f,
-    );
-    saveTextFile(file.text, `rmh-research-kept.${file.ext}`, file.mime);
+  const save = (f: CiteFormat, all: boolean) => {
+    const file = exportCitations((all ? keeps : shown).map((k) => k.rec), f);
+    saveText(file.text, `rmh-research-kept.${file.ext}`, file.mime);
   };
   return (
-    <div className="rr-wrap lb">
-      <Head
-        count={keeps.length}
-        here
-        exports={
-          shown.length ? (
-            <div className="lb-export" role="group" aria-label={t('rr-lib-export', { defaultValue: 'Export for a reference manager' })}>
-              <span className="rr-label">
-                {filtered ? t('rr-lib-export-these', { defaultValue: 'Export these' }) : t('rr-lib-export-all', { defaultValue: 'Export all' })}
-              </span>
-              {CITE_FORMATS.map((f) => (
-                <button key={f} type="button" className="rr-word" onClick={() => save(f)}>
-                  {FORMAT_NAME[f]}
-                </button>
-              ))}
-            </div>
-          ) : null
-        }
-      />
-      <div className="lb-signin">
-        <p>{t('rr-lbk-here-line', { defaultValue: 'These stay in this browser. Nothing is sent anywhere.' })}</p>
-        <SignInToKeep />
-      </div>
-      <Tools s={s} here sorts={[undefined, 'year', 'title']} />
-      {shown.length === 0 ? (
-        <Empty filtered={filtered} />
-      ) : (
-        <ol className="lb-list">
-          {shown.map((k) => (
-            <Row key={k.id} item={fromBrowser(k)} editor={<BrowserShelfEditor keep={k} inLibrary />} />
-          ))}
-        </ol>
-      )}
-    </div>
-  );
-}
-
-/** The library's two views: the papers as a list, and how they connect (PR3, F7). The tag carries across. */
-function Views({ s }: { s: LibrarySearch }) {
-  const { t } = useTranslation(NS);
-  const views = [
-    [undefined, t('rr-lib-view-papers', { defaultValue: 'Your papers' })],
-    ['connections', t('rr-lib-view-connections', { defaultValue: 'How they connect' })],
-    ['map', t('rr-lib-view-map', { defaultValue: 'As a map' })],
-  ] as const;
-  return (
-    <nav className="lb-words lb-views" aria-label={t('rr-lib-views', { defaultValue: 'Views of your library' })}>
-      {views.map(([v, name]) => (
-        <Link
-          key={v ?? 'papers'}
-          to="/rmh-research/library"
-          search={(prev: LibrarySearch) => ({ ...prev, view: v })}
-          activeOptions={FILTER_ACTIVE}
-          className="rr-tab"
-          aria-current={s.view === v ? 'page' : undefined}
-          replace
-        >
-          {name}
-        </Link>
-      ))}
-    </nav>
+    <SheetBody>
+      <Record count={keeps.length} here signIn={signIn} extra={keeps.length > 0} />
+      <Part label={t('pp-lib-papers', { defaultValue: 'Papers' })} id="papers" wide={s.view === 'map'}>
+        {keeps.length === 0 ? (
+          <NoneHere filtered={false} />
+        ) : (
+          <>
+            <Tools s={{ ...s, view: undefined }} here tags={tags} />
+            {shown.length === 0 ? (
+              <NoneHere filtered={filtered} />
+            ) : (
+              <Rows label={t('pp-lib-papers', { defaultValue: 'Papers' })}>
+                {shown.map((k) => (
+                  <BrowserRow key={k.id} keep={k} />
+                ))}
+              </Rows>
+            )}
+          </>
+        )}
+      </Part>
+      {keeps.length > 0 ? <ExportPart filtered={filtered} here onSave={save} /> : null}
+    </SheetBody>
   );
 }
 
 function Shelf() {
-  const { t, i18n } = useTranslation(NS);
+  const { t } = useTranslation(NS);
   const s = route.useSearch();
   const list = useInfiniteQuery(libraryInfiniteQueryOptions(s));
   const first = list.data?.pages[0];
@@ -454,124 +610,101 @@ function Shelf() {
   const filtered = !!(s.q || s.tag || s.status);
   const notices = useLibraryNotices(!list.isPending && !list.isError && (first?.total ?? 0) > 0);
   const noticeOf = useMemo(() => new Map((notices.data?.items ?? []).map((n) => [n.workId, n])), [notices.data]);
-  const tagCloud = (
-    first?.tags.length ? (
-            <ul className="lb-tagcloud" aria-label={t('rr-lib-tags', { defaultValue: 'Your tags' })}>
-              {first.tags.map(({ tag, count }) => (
-                <li key={tag}>
-                  <Link
-                    to="/rmh-research/library"
-                    search={(prev: LibrarySearch) => ({ ...prev, tag: prev.tag === tag ? undefined : tag })}
-                    activeOptions={FILTER_ACTIVE}
-                    className="lb-tag rr-src"
-                    aria-current={s.tag === tag ? 'true' : undefined}
-                    replace
-                  >
-                    {tag} <span className="rr-num lb-tag-n">{formatFigure(count, i18n.language)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : null
-  );
-
+  const has = (notices.data?.items.length ?? 0) > 0;
+  const papersLabel = t('pp-lib-papers', { defaultValue: 'Papers' });
   return (
-    <div className="rr-wrap lb">
-      <Head
-        count={first ? first.total : null}
-        here={false}
-        exports={
-          <div className="lb-export" role="group" aria-label={t('rr-lib-export', { defaultValue: 'Export for a reference manager' })}>
-            <span className="rr-label">
-              {filtered ? t('rr-lib-export-these', { defaultValue: 'Export these' }) : t('rr-lib-export-all', { defaultValue: 'Export all' })}
-            </span>
-            {CITE_FORMATS.map((f) => (
-              <a key={f} className="rr-word" href={libraryExportUrl(f, { tag: s.tag, status: s.status })} download>
-                {FORMAT_NAME[f]}
-              </a>
-            ))}
-            <span className="rr-label lb-export-quotes">{t('rr-lib-export-quotes', { defaultValue: 'Your highlights as quotes' })}</span>
-            <a className="rr-word" href={highlightExportUrl('md')} download>
-              {t('rr-lib-quotes-md', { defaultValue: 'Markdown' })}
-            </a>
-            <a className="rr-word" href={highlightExportUrl('csv')} download>
-              {t('rr-lib-quotes-csv', { defaultValue: 'CSV' })}
-            </a>
-          </div>
-        }
-      />
-      <Views s={s} />
-      {s.view ? (
-        <>
-          {tagCloud}
-          <LibraryConnections tag={s.tag} view={s.view === 'map' ? 'map' : 'lists'} />
-        </>
-      ) : (
-        <>
-          <Tools s={s} sorts={[undefined, 'added', 'year', 'title']} tags={tagCloud} />
-          {list.isPending ? (
-            <ol className="lb-list" aria-busy="true">
-              {[0, 1, 2, 3].map((i) => (
-                <li key={i} className="lb-row lb-row--ghost">
-                  <span className="rr-skel" style={{ width: '30%' }} />
-                  <span className="rr-skel" style={{ width: '70%', height: 22 }} />
-                  <span className="rr-skel" style={{ width: '50%' }} />
-                </li>
-              ))}
-            </ol>
-          ) : list.isError ? (
-            <div className="lb-empty" role="alert">
-              <p className="lb-empty-line">
-                <span className="lb-empty-mark" aria-hidden="true">
-                  <span className="lb-empty-stroke" />
-                  <Tick />
-                </span>
-                <span>{t('rr-lbk-error', { defaultValue: 'Your library did not load. Try again.' })}</span>
-              </p>
-              <button type="button" className="rr-btn" onClick={() => void list.refetch()}>
-                {t('rr-retry', { defaultValue: 'Try again' })}
-              </button>
-            </div>
-          ) : items.length === 0 ? (
-            <Empty filtered={filtered} />
-          ) : (
-            <>
-              <NoticesSummary data={notices.data} />
-              <ol className="lb-list" aria-busy={list.isFetching}>
-                {items.map((item) => (
-                  <Row
-                    key={item.workId}
-                    item={fromAccount(item)}
-                    notice={noticeOf.get(item.workId)}
-                    // The editor refreshes the whole library after each change, this list included.
-                    editor={<ShelfEditor item={item} onChange={() => undefined} inLibrary />}
-                  />
-                ))}
-              </ol>
-              {list.hasNextPage ? (
-                <div className="lb-more">
-                  <button type="button" className="rr-btn" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                    {t('rr-lib-more', { defaultValue: 'Show more' })}
-                  </button>
-                </div>
-              ) : null}
-              <NoticesBasis data={notices.data} failed={notices.isError} />
-            </>
-          )}
-        </>
-      )}
+    <SheetBody>
+      <Record count={first ? first.total : null} here={false} extra={!!first && first.total > 0} />
+      {has ? (
+        <Part label={t('pp-lib-notices', { defaultValue: 'Notices' })} id="notices">
+          <NoticesList data={notices.data} />
+        </Part>
+      ) : null}
+      <Part label={papersLabel} id="papers" wide={s.view === 'map'}>
+        {list.isPending ? (
+          <Loading />
+        ) : list.isError ? (
+          <Failed onRetry={() => void list.refetch()}>{t('rr-lbk-error', { defaultValue: 'Your library did not load. Try again.' })}</Failed>
+        ) : !first || (first.total === 0 && !filtered && !s.view) ? (
+          <NoneHere filtered={false} />
+        ) : (
+          <>
+            <Views s={s} />
+            {s.view ? (
+              <>
+                {first.tags.length ? (
+                  <div className="pp-lib-tags" role="group" aria-label={t('rr-lib-tags', { defaultValue: 'Your tags' })}>
+                    <span className="pp-lib-label">{t('rr-lib-tags', { defaultValue: 'Your tags' })}</span>
+                    <TagChecks s={s} tags={first.tags} />
+                  </div>
+                ) : null}
+                <LibraryConnections tag={s.tag} view={s.view === 'map' ? 'map' : 'lists'} />
+              </>
+            ) : (
+              <>
+                <Tools s={s} here={false} tags={first.tags} />
+                {items.length === 0 ? (
+                  <NoneHere filtered={filtered} />
+                ) : (
+                  <>
+                    <Rows label={papersLabel}>
+                      {items.map((item) => (
+                        <AccountRow key={item.workId} item={item} notice={noticeOf.get(item.workId)} />
+                      ))}
+                    </Rows>
+                    {list.hasNextPage ? (
+                      <div>
+                        <Act onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+                          {t('rr-lib-more', { defaultValue: 'Show more' })}
+                        </Act>
+                      </div>
+                    ) : null}
+                    <NoticesBasis data={notices.data} failed={notices.isError} />
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </Part>
+      <WatchesPart />
+      {first && first.total > 0 ? (
+        <ExportPart filtered={!!(s.tag || s.status)} here={false} urls={(f, all) => libraryExportUrl(f, all ? {} : { tag: s.tag, status: s.status })} />
+      ) : null}
+    </SheetBody>
+  );
+}
+
+/** The tags as check boxes, for the two connection views (the list's own tools are not shown there). */
+function TagChecks({ s, tags }: { s: LibrarySearch; tags: readonly { tag: string; count: number }[] }) {
+  const { i18n } = useTranslation(NS);
+  const navigate = useNavigate({ from: LIB });
+  return (
+    <div className="pp-lib-tagrow">
+      {tags.map(({ tag, count }) => (
+        <Check
+          key={tag}
+          label={<bdi dir="auto">{tag}</bdi>}
+          count={formatFigure(count, i18n.language)}
+          checked={s.tag === tag}
+          onChange={() => void navigate({ search: (prev: LibrarySearch) => ({ ...prev, tag: prev.tag === tag ? undefined : tag }), replace: true })}
+        />
+      ))}
     </div>
   );
 }
 
-
 export default function LibraryPage() {
+  const { t } = useTranslation(NS);
   const { data: session, isPending } = useSession();
   if (!session) {
     return isPending ? (
-      <div className="rr-wrap lb">
-        <span className="rr-skel" style={{ width: '40%', height: 44, marginTop: 40 }} />
-      </div>
+      <SheetBody>
+        <Record count={null} here={false} />
+        <Part label={t('pp-lib-papers', { defaultValue: 'Papers' })} id="papers">
+          <Loading />
+        </Part>
+      </SheetBody>
     ) : (
       <SignedOut />
     );

@@ -90,6 +90,9 @@ export function itemOf(entry: StackEntry): StackItem | null {
   }
 }
 
+/** The pages that are a section's own index. */
+const DOORS: ReadonlySet<string> = new Set(['search', 'fields', 'register', 'authors', 'reader', 'library']);
+
 const clean = (path: string) => (path.length > 1 ? path.replace(/\/+$/, '') : path);
 
 /** The path of the page being shown, in the form `itemOf` writes it. */
@@ -112,6 +115,9 @@ export function placeIn(list: readonly StackEntry[], here: string): StackPlace |
   const items = list.map(itemOf).filter((i): i is StackItem => i !== null);
   const at = items.findIndex((i) => clean(i.path) === here);
   if (at < 0) return null;
+  // The stack's own index and the list of results are the places a stack is opened from, not sheets among its sheets.
+  const kept = list.filter((e) => itemOf(e) !== null)[at]?.target;
+  if (kept && (kept.kind === 'search' || (kept.kind === 'page' && DOORS.has(kept.page)))) return null;
   return { index: at + 1, count: items.length, prev: items[at - 1] ?? null, next: items[at + 1] ?? null };
 }
 

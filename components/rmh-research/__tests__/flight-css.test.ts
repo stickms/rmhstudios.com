@@ -31,6 +31,12 @@ describe('the paper layers', () => {
     expect(found.some((s) => s.includes('.rr-paper-tab'))).toBe(true);
   });
 
+  it('has only the reader tools sticky in the reader stylesheet, hidden in flight', () => {
+    const css = read('pages/reader.css');
+    expect(layers(css)).toEqual(['.rr .rd-tools']);
+    expect(css).toMatch(/\.rr-paper--flying \.rd-tools\s*\{\s*visibility:\s*hidden/);
+  });
+
   it('hides the corner and the head in flight, and the confirm dialog when the sheet is not held', () => {
     const room = read('room.css');
     expect(room).toMatch(/\.rr-paper--flying :is\(\.rr-paper-tab, \.pp-head\)\s*\{\s*visibility:\s*hidden/);

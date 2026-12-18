@@ -21,7 +21,7 @@ export type StackPart = 'head' | 'foot';
 
 /** The sheet's place in its stack, or null (a deep link, a sheet in no stack, or the lists not yet loaded). */
 export function useStack(): StackPlace | null {
-  const content = useSiloContent();
+  const content = useSiloContent({ quiet: true });
   const here = useRouterState({
     select: (s) => {
       const search = parseResearchSearch({ ...(s.location.search as Record<string, unknown>) });

@@ -425,3 +425,27 @@ export const sheetMatrix3d = (
   `matrix3d(${sheetMatrix(viewProjection, model, rect, viewport)
     .map((v) => String(Math.abs(v) < 1e-12 ? 0 : Number((v * SHEET_MATRIX_SCALE).toPrecision(12))))
     .join(',')})`;
+
+/**
+ * Rest before reacting: `to(item)` starts a timer and `fire(item)` runs only if nothing else (another item, or `to(null)`)
+ * came within `ms`. The room uses it so a pointer passing over sheets loads no page ahead, and one that rests on a
+ * sheet loads that sheet's page once.
+ */
+export function dwell<T>(ms: number, fire: (item: T) => void): { to(item: T | null): void; cancel(): void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  return {
+    to(item) {
+      cancel();
+      if (item === null) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        fire(item);
+      }, ms);
+    },
+    cancel,
+  };
+}

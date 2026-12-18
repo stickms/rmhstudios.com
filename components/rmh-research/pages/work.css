@@ -1,293 +1,53 @@
-/* A paper (kind a, an object), Concept-script. The top band runs 8 + 4: the object (concepts it falls under, kind
-   line, title, byline, venue, actions as words) beside the apparatus (its names, the witnesses to how many works cite
-   it, how to cite it). Below it the folio: the text in the centre, what it rests on in the inner gloss and what rests
-   on it in the outer gloss, or its commentary full width; then what RMH worked out, its time and the concepts it falls
-   under. Every stroke is the notation's (notation.css); colours are --rr-* only; every inline measure is logical, so
-   Arabic mirrors. */
+/* A paper, set on the kit (paper/paper.css): only what a paper adds. Colours are the --pp-* tokens; every measure is
+   logical, so Arabic mirrors. The Keep, Cite and shelf pieces are written inline because the reader and the library
+   mount them too. */
 
-.rr .wk { min-width: 0; }
-.rr .wk > * { min-width: 0; }
-
-/* ── the headings and small words shared by the page ── */
-.rr .wk-h { font-size: var(--rr-type-m); font-weight: var(--rr-w-label); line-height: 1.3; margin: 0; padding-block: 11px; letter-spacing: 0; }
-.rr .wk-h__note { margin-inline-start: 12px; font-size: var(--rr-type-s); font-weight: var(--rr-w-text); color: var(--rr-ink2); }
-.rr .wk-below .wk-h { font-size: var(--rr-type-2xl); font-weight: 420; letter-spacing: -0.018em; line-height: 1.12; padding-block: 6px; }
-.rr .wk-below .wk-text .wk-h { font-size: var(--rr-type-m); font-weight: var(--rr-w-label); letter-spacing: 0; padding-block: 11px; }
-.rr .wk-pre { font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .wk-lede { font-size: var(--rr-type-m); line-height: 1.5; color: var(--rr-ink2); max-inline-size: 44ch; margin: 0; }
-.rr .wk-note { font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); max-inline-size: 62ch; margin: 0; }
-.rr .wk-none { padding-block: 14px; color: var(--rr-ink2); max-inline-size: 52ch; }
-.rr .wk-gloss-note { font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); margin: 0; }
-.rr .wk-word {
-  display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 8px; border: 0;
-  background: transparent; color: var(--rr-ink); font: inherit; font-size: var(--rr-type-s); cursor: pointer;
-  text-decoration: none;
+/* the authors in the placard: each name a link; the padding makes it 44px to reach without opening the lines */
+.rr .pp-wk-by a {
+  display: inline; padding-block: 10px; color: inherit;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
 }
-.rr .wk-word:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.rr .wk-word[aria-pressed='true'] { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
-.rr .wk-word[aria-expanded='true'] { font-weight: var(--rr-w-label); }
-.rr .wk-how { font-size: var(--rr-type-s); color: var(--rr-ink2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.rr .pp-wk-by a:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
 
-/* ── the top band ── */
-.rr .wk-top { padding-bottom: 0; }
-.rr .wk-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px 40px; padding-block: 28px clamp(40px, 6vw, 72px); }
-@media (min-width: 960px) {
-  .rr .wk-band { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .rr .wk-object { grid-column: 1 / 9; }
-  .rr .wk-apparatus { grid-column: 9 / 13; }
+/* small typed and quiet words */
+.rr .pp-wk-typed { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); margin-inline: 8px; unicode-bidi: isolate; }
+.rr .pp-wk-copies .pp-wk-typed { margin-inline-start: 0; }
+.rr .pp-wk-note { font: var(--pp-t-small); color: var(--pp-ink2); max-inline-size: var(--pp-measure); }
+.rr .pp-wk-note + .pp-rows, .rr .pp-wk-note + .pp-act { margin-block-start: 8px; }
+.rr .pp-wk-h3 { font: var(--pp-t-h3); color: var(--pp-ink); }
+.rr .pp-wk-state { grid-column: 1 / -1; margin-block-start: 24px; }
+
+/* identifiers in the record are links in the typed hand */
+.rr .pp-wk-link {
+  color: var(--pp-ink); display: inline-flex; align-items: center; min-block-size: 44px;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
 }
-.rr .wk-object { display: grid; gap: 0; align-content: start; min-inline-size: 0; }
-.rr .wk-title {
-  font-size: var(--rr-type-title); font-weight: var(--rr-w-display); line-height: 1.02; letter-spacing: -0.03em;
-  margin: 18px 0 22px; overflow-wrap: anywhere; hyphens: auto; max-inline-size: 16em; text-wrap: balance;
-}
-.rr .wk-byline { font-size: var(--rr-type-l); line-height: 1.5; margin: 0 0 10px; max-inline-size: 46ch; }
-.rr .wk-byline a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr .wk-byline a:hover { text-decoration-color: currentColor; }
-.rr .wk-venue { font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); margin: 0 0 24px; }
-.rr .wk-tags:empty { display: none; }
-.rr .wk-tags { margin: 0 0 18px; }
-.rr .wk-acts { display: flex; flex-wrap: wrap; gap: 10px; }
-.rr .wk-acts > * { min-inline-size: 0; }
-@media (max-width: 640px) {
-  .rr .wk-title { font-size: clamp(30px, 9.6vw, 44px); margin-block: 14px 16px; }
-  .rr .wk-byline { font-size: var(--rr-type-m); }
-  .rr .wk-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rr .wk-acts > .rr-btn { justify-content: center; padding-inline: 10px; min-block-size: 54px; white-space: normal; text-align: center; }
-}
+.rr .pp-wk-link:hover { text-decoration-thickness: 2px; }
 
-/* the retracted line: the judgement bar with the negation tick, above the title */
+/* record values that are lists */
+.rr .pp-wk-topics, .rr .pp-wk-counts, .rr .pp-wk-copies { display: grid; row-gap: 2px; }
+.rr .pp-wk-topics li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 24px; }
+.rr .pp-wk-keywords { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.rr .pp-wk-counts li { min-block-size: 28px; font: var(--pp-t-body); }
+.rr .pp-wk-copies li { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; padding-block: 4px; }
+.rr .pp-wk-copies li + li { border-block-start: 1px solid var(--pp-hair); }
+.rr .pp-dl .pp-dl-value { align-items: center; }
 
-/* ── the apparatus: panels under a 4px ink rule ── */
-.rr .wk-apparatus { display: grid; gap: 30px; align-content: start; min-inline-size: 0; }
-.rr .wk-apparatus > * { min-inline-size: 0; }
-.rr .wk-panel, .rr .wk-apparatus .rr-cite, .rr .wk-apparatus .rr-keep { border-top: var(--rr-j) solid var(--rr-ink); padding-top: 4px; }
-.rr .wk-panel { display: grid; gap: 8px; }
-.rr .wk-apparatus .rr-addressed { align-items: center; }
+/* the abstract and its marks */
+.rr .pp-wk-marks { margin-block-start: 8px; display: grid; row-gap: 4px; }
+.rr .pp-wk-mark-s { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.22em; }
+.rr .pp-wk-mark-cue { font: var(--pp-t-data); color: var(--pp-ink2); white-space: nowrap; }
+.rr .pp-wk-mark-cue:dir(rtl) { letter-spacing: 0; text-transform: none; }
 
-.rr .wk-names { display: grid; margin: 0; }
-.rr .wk-name {
-  display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; min-block-size: 46px;
-  padding-block: 4px; border-bottom: var(--rr-h) solid var(--rr-hair);
-}
-.rr .wk-name dt { font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .wk-name dd { margin: 0; min-inline-size: 0; font-size: var(--rr-type-s); line-height: 1.4; overflow-wrap: anywhere; font-variant-numeric: lining-nums tabular-nums; }
-.rr .wk-name dd a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr .wk-name dd a:hover { text-decoration-color: currentColor; }
-.rr .wk-copy { padding-inline: 6px; }
+.rr .pp-wk-cocited { margin-block-start: 24px; display: grid; row-gap: 8px; justify-items: start; }
 
-.rr .wk-apparatus .rr-cite { gap: 10px; }
-.rr .wk-apparatus .rr-cite-text { margin: 0; }
-.rr .wk-versions { gap: 8px; }
-.rr .wk-version-list { display: grid; }
-.rr .wk-version { display: grid; gap: 2px; padding-block: 8px; border-top: var(--rr-h) solid var(--rr-hair); }
-.rr .wk-version:first-child { border-top: 0; }
-.rr .wk-version-link { display: inline-flex; align-items: center; min-block-size: 32px; overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-@media (pointer: coarse) { .rr .wk-version-link { min-block-size: 44px; } }
-.rr .wk-sources, .rr .wk-apparatus .rr-credits { font-size: var(--rr-type-s); color: var(--rr-ink2); }
+/* the sources part */
+.rr .pp-wk-sources { display: grid; row-gap: 6px; max-inline-size: var(--pp-measure); font: var(--pp-t-small); color: var(--pp-ink2); }
+.rr .pp-wk-sources a { color: var(--pp-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.rr .pp-wk-sources a:hover { text-decoration-thickness: 2px; }
 
-/* ── below the band ── */
-.rr .wk-below { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; padding-bottom: clamp(24px, 4vw, 56px); }
-.rr .wk-below > * { min-inline-size: 0; }
-.rr .wk-folio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; border-top: var(--rr-h) solid var(--rr-hair); padding-block: 28px clamp(40px, 6vw, 64px); }
-
-/* the lens switch: words, the chosen one heavier and underlined */
-.rr .wk-lens { border: 0; margin: 0; padding: 0; min-inline-size: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 18px; }
-.rr .wk-lens__legend { float: none; padding: 0; margin: 0; font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .wk-lens__opts { display: flex; flex-wrap: wrap; gap: 0 6px; }
-.rr .wk-lens__opt { position: relative; display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 8px; cursor: pointer; font-size: var(--rr-type-m); }
-.rr .wk-lens__opt:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
-.rr .wk-lens__opt:has(input:checked) span { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
-.rr .wk-lens__opt:has(input:focus-visible) { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
-
-/* the folio grid. DOM order is the text, the inner gloss, the outer gloss; the grid places them */
-.rr .wk-folio__grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 44px 40px; align-items: start; }
-.rr .wk-centre { display: grid; gap: 44px; min-inline-size: 0; max-inline-size: 66ch; }
-@media (min-width: 900px) {
-  .rr .wk-folio[data-lens='text'] .wk-folio__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rr .wk-folio[data-lens='text'] .wk-centre { grid-column: 1 / -1; }
-}
-@media (min-width: 1180px) {
-  .rr .wk-folio[data-lens='sources'] .wk-folio__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 56ch) minmax(0, 1fr); gap: 0 32px; }
-  .rr .wk-folio[data-lens='sources'] .wk-centre { grid-column: 2; grid-row: 1; }
-  .rr .wk-folio[data-lens='sources'] .wk-gloss[data-dir='references'] { grid-column: 1; grid-row: 1; }
-  .rr .wk-folio[data-lens='sources'] .wk-gloss[data-dir='cited-by'] { grid-column: 3; grid-row: 1; }
-}
-
-/* the stated hand: bar and stroke */
-.rr .wk-text { display: grid; gap: 6px; }
-.rr .wk-abstract { display: grid; gap: 1em; font-size: clamp(17px, 1.4vw, 20px); line-height: 1.6; max-inline-size: 66ch; }
-.rr .wk-abstract p { margin: 0; }
-.rr .wk-worked { display: grid; gap: 6px; }
-.rr .wk-worked__list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-.rr .wk-worked__list li { font-size: var(--rr-type-l); line-height: 1.55; max-inline-size: 60ch; font-style: normal; }
-.rr .wk-worked .wk-h .rr-therefore { margin-inline-end: 8px; }
-
-/* ── extension rows: a work hung off a trunk, its branch weighed by its citation class ── */
-.rr .wk-gloss { display: grid; gap: 8px; min-inline-size: 0; align-content: start; }
-.rr .wk-gloss > * { min-inline-size: 0; }
-.rr .wk-gloss .wk-h { font-size: var(--rr-type-xl); font-weight: 420; letter-spacing: -0.012em; }
-.rr .wk-tree { --rr-nt-mid: 27px; margin-block-start: 6px; }
-.rr .wk-tree .rr-branch { align-items: flex-start; min-block-size: 0; gap: 0; }
-.rr .wk-gloss .wk-tree, .rr .wk-descent .wk-tree { --rr-nt-tx: 8px; --rr-nt-arm: 20px; }
-.rr .wk-tree--wide { --rr-nt-tx: 14px; --rr-nt-arm: 30px; }
-.rr .wk-row {
-  flex: 1 1 auto; min-inline-size: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 20px; align-items: baseline;
-  padding-block: 14px 16px; padding-inline-start: 10px; border-block-start: var(--rr-h) solid var(--rr-hair);
-}
-.rr .wk-tree > .rr-branch:first-child > .wk-row { border-block-start: 0; }
-.rr .wk-row__main { min-inline-size: 0; }
-.rr .wk-row__t { font-size: var(--rr-type-m); line-height: 1.3; font-weight: 470; letter-spacing: -0.006em; margin: 0; overflow-wrap: anywhere; }
-.rr .wk-row__t a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
-.rr .wk-row__t a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.rr .wk-row__m { font-size: var(--rr-type-s); line-height: 1.4; color: var(--rr-ink2); margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 0 8px; }
-.rr .wk-row__m > * + *::before { content: '·'; margin-inline-end: 8px; }
-.rr .wk-row__m > * { min-inline-size: 0; }
-.rr .wk-row__m > .rr-src:not(.rr-row-authors) { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rr .wk-row__m .rr-row-authors { display: inline; }
-.rr .wk-row__m .rr-row-authors a { text-decoration: none; }
-.rr .wk-row__m .rr-row-authors a:hover { text-decoration: underline; }
-.rr .wk-row__c { font-size: var(--rr-type-m); text-align: end; white-space: nowrap; margin: 0; font-variant-numeric: lining-nums tabular-nums; }
-.rr .wk-row__c small { display: block; font-size: var(--rr-type-xs); color: var(--rr-ink2); line-height: 1.1; }
-.rr .wk-gloss .wk-row, .rr .wk-descent .wk-row { grid-template-columns: minmax(0, 1fr); }
-.rr .wk-gloss .wk-row__c, .rr .wk-descent .wk-row__c { text-align: start; display: flex; gap: 6px; align-items: baseline; font-size: var(--rr-type-s); }
-.rr .wk-gloss .wk-row__c small, .rr .wk-descent .wk-row__c small { display: inline; font-size: var(--rr-type-xs); }
-@media (max-width: 640px) {
-  .rr .wk-row { grid-template-columns: minmax(0, 1fr); }
-  .rr .wk-row__c { text-align: start; display: flex; gap: 6px; align-items: baseline; font-size: var(--rr-type-s); }
-  .rr .wk-row__c small { display: inline; }
-}
-/* dated outside its time: the branch is dotted, and the words say the year */
-.rr .wk-outside::after { background: repeating-linear-gradient(var(--rr-nt-dir), currentColor 0 2px, transparent 2px 5px); }
-.rr .wk-dated { font-weight: var(--rr-w-label); color: var(--rr-ink); }
-.rr .wk-more { margin: 4px 0 0; }
-.rr .wk-more .wk-word { padding-inline-start: 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-.rr .wk-open { margin-inline-start: -8px; }
-.rr .wk-descent { margin-block-start: 6px; padding-inline-start: 6px; }
-.rr .wk-descent .wk-tree { margin-block-start: 0; }
-.rr .wk-gloss__held { padding-block: 14px; border-block-start: var(--rr-j) solid var(--rr-ink); }
-.rr .wk-gloss__error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-block: 14px; border-block-start: var(--rr-h) solid var(--rr-hair); }
-.rr .wk-gloss__error p { margin: 0; flex: 1 1 18ch; font-size: var(--rr-type-s); }
-.rr .wk-skeleton { display: grid; margin: 0; padding: 0; list-style: none; }
-.rr .wk-skeleton__row { display: grid; align-content: center; gap: 10px; block-size: 84px; border-block-end: var(--rr-h) solid var(--rr-hair); }
-
-/* its commentary */
-.rr .wk-commentary { display: grid; gap: 14px; min-inline-size: 0; }
-.rr .wk-commentary__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; }
-.rr .wk-commentary .wk-h { font-size: var(--rr-type-2xl); font-weight: 420; letter-spacing: -0.018em; }
-.rr .wk-dirs { display: flex; flex-wrap: wrap; gap: 0 8px; }
-.rr .wk-dir { font-size: var(--rr-type-m); }
-
-/* ── its time: the paper's year is the bar; references hang to the start, citing works to the end ── */
-.rr .wk-time, .rr .wk-falls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 40px; border-top: var(--rr-h) solid var(--rr-hair); padding-block: clamp(36px, 5vw, 56px); align-content: start; }
-@media (min-width: 900px) {
-  .rr .wk-time, .rr .wk-falls { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
-}
-.rr .wk-time__body, .rr .wk-falls__body { min-inline-size: 0; }
-.rr .wk-time__none { display: grid; gap: 12px; justify-items: start; }
-.rr .wk-time__fig { display: grid; gap: 14px; margin: 0; }
-.rr .wk-time__cap, .rr .wk-time__summary { font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-ink2); margin: 0; max-inline-size: 64ch; }
-.rr .wk-formula { font-family: var(--rr-formula); color: var(--rr-ink); font-size: var(--rr-type-m); }
-.rr .wk-time__head, .rr .wk-time__row { display: grid; grid-template-columns: minmax(0, 1fr) 5.4em minmax(0, 1fr); align-items: center; column-gap: 8px; }
-.rr .wk-time__head { font-size: var(--rr-type-xs); color: var(--rr-ink2); }
-.rr .wk-time__head > :first-child { text-align: end; }
-.rr .wk-time__head > :last-child { text-align: start; }
-.rr .wk-time__rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.rr .wk-time__row { min-block-size: 28px; }
-.rr .wk-time__row[data-paper] { border-block-start: var(--rr-j) solid var(--rr-ink); padding-block-start: 2px; margin-block-start: 6px; }
-.rr .wk-time__side { display: flex; align-items: center; gap: 8px; min-inline-size: 0; }
-.rr .wk-time__side .rr-measure { flex: 1 1 auto; gap: 0; }
-.rr .wk-time__n { flex: none; min-inline-size: 6ch; text-align: center; font-size: var(--rr-type-s); font-variant-numeric: lining-nums tabular-nums; }
-.rr .wk-time__year { display: grid; justify-items: center; font-size: var(--rr-type-s); line-height: 1.2; }
-.rr .wk-time__row[data-paper] .wk-time__year { font-weight: var(--rr-w-label); }
-.rr .wk-time__year small { font-size: var(--rr-type-xs); font-weight: var(--rr-w-text); color: var(--rr-ink2); }
-.rr .wk-time__legend { margin-block-start: 4px; }
-.rr .wk-time__table summary { display: inline-flex; align-items: center; min-block-size: 44px; cursor: pointer; font-size: var(--rr-type-s); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-.rr .wk-table-wrap { max-inline-size: 100%; overflow-x: auto; }
-.rr .wk-table-wrap table { border-collapse: collapse; font-size: var(--rr-type-s); font-variant-numeric: lining-nums tabular-nums; min-inline-size: 22em; }
-.rr .wk-table-wrap :is(th, td) { padding: 8px 14px 8px 0; border-block-end: var(--rr-h) solid var(--rr-hair); text-align: start; font-weight: var(--rr-w-text); }
-.rr .wk-table-wrap thead th { font-weight: var(--rr-w-label); border-block-end-color: var(--rr-ink); }
-
-/* ── what it falls under: a concept tree, each branch a search ── */
-.rr .wk-falls__root { display: flex; align-items: center; gap: 14px; margin: 0; min-block-size: 46px; font-size: var(--rr-type-l); font-weight: 560; }
-.rr .wk-falls__root .rr-tee { flex: none; }
-.rr .wk-falls__tree { --rr-nt-tx: 12px; --rr-nt-arm: 24px; }
-.rr .wk-falls__tree .rr-branch { min-block-size: 46px; }
-.rr .wk-fu { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-block-size: 44px; font-size: var(--rr-type-l); line-height: 1.3; min-inline-size: 0; }
-.rr .wk-fu .wk-pre { min-inline-size: 5.2em; }
-.rr a.wk-fu bdi, .rr a.wk-fu .rr-num { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr a.wk-fu:hover bdi, .rr a.wk-fu:hover .rr-num { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-/* a topic's own list of papers (F8, members), beside the topic: a smaller word in the second ink */
-.rr a.wk-fu--topic { margin-inline-start: 12px; font-size: var(--rr-type-s); color: var(--rr-ink2); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-.rr a.wk-fu--topic:hover { color: var(--rr-ink); text-decoration-thickness: 2px; }
-.rr .wk-fu--plain { color: var(--rr-ink2); }
-.rr .wk-kw { margin: 14px 0 0; padding-inline-start: 36px; font-size: var(--rr-type-m); line-height: 1.9; }
-.rr .wk-kwlink { display: inline-block; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; padding-block: 8px; }
-
-/* the dock's Keep: a plain word at 54px, with its state in words */
-.rr .wk-dock-keep .rr-btn { border: 0; min-block-size: 54px; inline-size: 100%; justify-content: center; background: transparent; }
-.rr .wk-dock-keep .rr-btn small { display: none; }
-
-@media (max-width: 860px) {
-  .rr .wk-lens__legend { flex-basis: 100%; }
-}
-
-/* the foot of the page: versions, the reader's shelf and where each part came from */
-.rr .wk-foot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 30px 40px; border-top: var(--rr-h) solid var(--rr-hair); padding-block: clamp(32px, 4vw, 48px) 0; align-items: start; }
-@media (min-width: 900px) { .rr .wk-foot { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.rr .wk-foot > * { min-inline-size: 0; border-top: var(--rr-j) solid var(--rr-ink); padding-top: 4px; }
-.rr .wk-foot .wk-panel { border-top: 0; padding-top: 0; }
-.rr .wk-foot:not(:has(> *)) { display: none; }
-
-/* ── the plate ── */
-/* The title page of a book of logic, set under the head in the margin of the paper's name. From 900px it takes the
-   band's second row beneath the head while the apparatus runs on its right; on a phone it closes the band after the
-   counts and the citation, small. Nothing moves. */
-.rr .wk-plate { inline-size: min(56%, 200px); }
-@media (min-width: 900px) {
-  .rr .wk-band { grid-template-rows: auto 1fr; }
-  .rr .wk-object { grid-row: 1; }
-  .rr .wk-apparatus { grid-row: 1 / span 2; }
-  .rr .wk-plate { grid-column: 1 / 9; grid-row: 2; inline-size: clamp(160px, 18vw, 220px); }
-}
-
-/* ── finding marks in the abstract (PR3, F1) ──
-   The authors' sentence keeps the stated hand; RMH's mark is a stroke under it and a cue word after it in the worked-out
-   italic, so a mark is told by line and word, never by tint. */
-.rr .wk-mark-s { text-decoration: underline 2px currentColor; text-underline-offset: 0.24em; text-decoration-skip-ink: auto; }
-.rr .wk-mark[data-cue='limitation'] .wk-mark-s,
-.rr .wk-mark[data-cue='future'] .wk-mark-s,
-.rr .wk-mark[data-cue='uncertain'] .wk-mark-s { text-decoration-style: dashed; }
-.rr .wk-mark-word {
-  margin-inline: 0.4em 0.2em; font-size: 0.72em; font-style: italic; color: var(--rr-ink2); white-space: nowrap;
-  unicode-bidi: isolate;
-}
-:root:lang(ar) .rr .wk-mark-word { font-style: normal; }
-.rr .wk-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-block-start: 12px; }
-.rr .wk-marks .rr-btn { min-block-size: 44px; }
-.rr .wk-marks .rr-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
-.rr .wk-marks-note { --rr-gut: 30px; margin: 0; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); max-inline-size: 60ch; }
-.rr .wk-marks-note.rr-hand-worked { font-style: italic; }
-:root:lang(ar) .rr .wk-marks-note.rr-hand-worked { font-style: normal; }
-
-/* 7 Papers like this one (PR3 F5). Rows are the record's, in the stated hand; signal words and the order are RMH's
-   counting, in the worked hand with ∴. Each row is a branch of one pencil tree, so the list reads as one argument. */
-.rr .rr-nb__head { display: grid; gap: 8px; align-content: start; min-inline-size: 0; }
-.rr .rr-nb-method { margin: 0; max-inline-size: 44ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
-.rr .rr-nb__body { display: grid; gap: 14px; }
-.rr .rr-nb-tree { --rr-nt-tx: 12px; --rr-nt-arm: 24px; }
-.rr .rr-nb-tree .rr-branch { min-block-size: 46px; }
-.rr .rr-nb-row__main { display: grid; gap: 3px; padding-block: 10px; min-inline-size: 0; }
-.rr .rr-nb-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-l); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
-.rr a.rr-nb-title bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr a.rr-nb-title:hover bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.rr .rr-nb-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rr-nb-signals { display: block; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); }
-.rr .rr-nb-order, .rr .rr-nb-note, .rr .rr-nb-status, .rr .rr-nb-example { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; }
-.rr .rr-nb-order, .rr .rr-nb-status { color: var(--rr-ink2); }
-.rr .rr-nb-example { font-size: var(--rr-type-xs); color: var(--rr-ink2); letter-spacing: 0.02em; }
-.rr .rr-nb-reason { color: var(--rr-ink); }
-.rr .rr-nb-cocited { display: grid; gap: 10px; justify-items: start; margin-block-start: 18px; padding-block-start: 22px; border-block-start: var(--rr-h) solid var(--rr-hair); }
-.rr .rr-nb-cocited > * { justify-self: stretch; }
-.rr .rr-nb-cocited > .rr-btn { justify-self: start; }
-.rr .rr-nb-h3 { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
+/* the record's rows: a label top-aligned with the first line of a 44px value */
+.rr .pp-part--wide .pp-dl-row { align-items: start; }
+.rr .pp-part--wide .pp-dl dt { padding-block-start: 12px; }
+.rr .pp-part--wide .pp-dl dd:not(:has(.pp-act, .pp-wk-link)) { padding-block: 9px; }

@@ -428,6 +428,7 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"fleuve-*.webp","a":"Édouard Manet (French, 1832-1883)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/191528","r":42},
   {"k":"pictures","n":"flights-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2019636335/","r":39},
   {"k":"pictures","n":"floatingdock-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2022643622/","r":42},
+  {"k":"pictures","n":"Formula: KaTeX_Math-Italic and KaTeX_Main-Regular","a":"See the row above, now removed from the live table","l":"OFL 1.1","r":4},
   {"k":"pictures","n":"Formula: KaTeX_Math-Italic and KaTeX_Main-Regular, unmodified","a":"katex@0.18.10 dist/fonts, from KaTeX's katex-fonts after MathJax's TeX fonts","l":"OFL 1.1","r":4},
   {"k":"pictures","n":"fornax-*.webp","a":"Sidney Hall / Adam Cuerden","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Sidney_Hall_-_Urania%27s_Mirror_-_Psalterium_Georgii","r":40},
   {"k":"pictures","n":"fortune1608-*.webp","a":"Andries Stock (Dutch, c. 1580-after 1648)","l":"CC0 1.0","u":"https://www.artic.edu/artworks/40598","r":39},
@@ -610,10 +611,10 @@ const ROWS_1: readonly CreditRow[] = [
   {"k":"pictures","n":"locomotive-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2026701722/","r":36},
   {"k":"pictures","n":"lunardi-*.webp","a":"Unknown","l":"No known restrictions (Library of Congress)","u":"https://www.loc.gov/pictures/item/2002717338/","r":39},
   {"k":"pictures","n":"luster-*.webp","a":"South German","l":"CC0 1.0","u":"https://www.artic.edu/artworks/145931","r":38},
-  {"k":"pictures","n":"lute-*.webp","a":"Wendelin Tieffenbrucker","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/503357","r":38},
 ];
 
 const ROWS_2: readonly CreditRow[] = [
+  {"k":"pictures","n":"lute-*.webp","a":"Wendelin Tieffenbrucker","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/503357","r":38},
   {"k":"pictures","n":"m87-*.webp","a":"NASA/JPL-Caltech/IPAC/Event Horizon Telescope Collaboration","l":"NASA media, public domain","u":"https://images.nasa.gov/details/PIA23122","r":34},
   {"k":"pictures","n":"macworld-2005-*.webp","a":"mylerdude","l":"CC BY 2.0","u":"https://commons.wikimedia.org/wiki/File:Stevejobs_Macworld2005.jpg","r":9},
   {"k":"pictures","n":"maffet-*.webp","a":"Southern and Northern Cheyenne","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/310365","r":40},
@@ -913,10 +914,10 @@ const ROWS_2: readonly CreditRow[] = [
   {"k":"pictures","n":"radiolaria-*.webp","a":"Ernst Haeckel","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Haeckel_Stephoidea.jpg","r":23},
   {"k":"pictures","n":"radish-*.webp","a":"Unknown","l":"CC0 1.0","u":"https://www.metmuseum.org/art/collection/search/456314","r":36},
   {"k":"pictures","n":"radish-*.webp","a":"Utagawa Hiroshige 歌川 広重","l":"CC0 1.0","u":"https://www.artic.edu/artworks/56206","r":35},
-  {"k":"pictures","n":"ramelli-bookwheel-*.webp","a":"Agostino Ramelli","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Le_diverse_et_artificiose_machine_del_Capitano_Agostino_Ramelli_Figure_CLXXXVIII.jpg","r":49},
 ];
 
 const ROWS_3: readonly CreditRow[] = [
+  {"k":"pictures","n":"ramelli-bookwheel-*.webp","a":"Agostino Ramelli","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Le_diverse_et_artificiose_machine_del_Capitano_Agostino_Ramelli_Figure_CLXXXVIII.jpg","r":49},
   {"k":"pictures","n":"ramelli-title-*.webp","a":"Agostino Ramelli","l":"Public domain","u":"https://commons.wikimedia.org/wiki/File:Ramelli","r":49},
   {"k":"pictures","n":"rebar-a-*.webp","a":"Dimitrios Savva (photography), Jarod Guest (processing)","l":"CC0 1.0","u":"https://polyhaven.com/a/industrial_workshop_foundry","r":16},
   {"k":"pictures","n":"rebar-b-*.webp","a":"Poly Haven contributors","l":"CC0 1.0","u":"https://polyhaven.com/a/castle_zavelstein_cellar","r":16},
@@ -1178,6 +1179,7 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"Gloock","a":"@fontsource/gloock","l":"OFL 1.1","u":"https://fontsource.org/fonts/gloock","r":0},
   {"k":"fonts","n":"Holtwood One SC (Vernon Adams)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/holtwoodonesc","r":5},
   {"k":"fonts","n":"IBM Plex Mono","a":"Mike Abbink, Bold Monday","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/ibmplexmono","r":5},
+  {"k":"fonts","n":"IBM Plex Mono (400, 600; Latin, Latin Extended, Cyrillic)","a":"Fontsource @fontsource/ibm-plex-mono, by IBM","l":"OFL 1.1","u":"https://fontsource.org/fonts/ibm-plex-mono","r":4},
   {"k":"fonts","n":"IBM Plex Mono (IBM)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/ibmplexmono","r":5},
   {"k":"fonts","n":"IBM Plex Mono 600","a":"IBM Corp. (Mike Abbink, Bold Monday)","l":"OFL 1.1","u":"https://fontsource.org/fonts/ibm-plex-mono","r":2},
   {"k":"fonts","n":"IBM Plex Sans Condensed 700","a":"IBM Corp. (Mike Abbink, Bold Monday)","l":"OFL 1.1","u":"https://fontsource.org/fonts/ibm-plex-sans-condensed","r":2},
@@ -1215,11 +1217,11 @@ const ROWS_3: readonly CreditRow[] = [
   {"k":"fonts","n":"Playfair Display 800","a":"Claus Eggers Sørensen","l":"OFL 1.1","u":"https://fontsource.org/fonts/playfair-display","r":2},
   {"k":"fonts","n":"Playfair Display Italic 500 italic","a":"Claus Eggers Sørensen","l":"OFL 1.1","u":"https://fontsource.org/fonts/playfair-display","r":2},
   {"k":"fonts","n":"PP Neue Montreal","a":"Pangram Pangram Foundry, the free-to-try files, supplied by the owner","l":"Pangram Pangram's own terms: free to try for…","r":0},
-  {"k":"fonts","n":"PT Serif","a":"@fontsource/pt-serif","l":"OFL 1.1","u":"https://fontsource.org/fonts/pt-serif","r":0},
-  {"k":"fonts","n":"Public Sans (variable wght, upright and italic)","a":"Fontsource @fontsource-variable/public-sans, by the USWDS team","l":"OFL 1.1","u":"https://fontsource.org/fonts/public-sans","r":4},
 ];
 
 const ROWS_4: readonly CreditRow[] = [
+  {"k":"fonts","n":"PT Serif","a":"@fontsource/pt-serif","l":"OFL 1.1","u":"https://fontsource.org/fonts/pt-serif","r":0},
+  {"k":"fonts","n":"Public Sans (variable wght, upright and italic)","a":"Fontsource @fontsource-variable/public-sans, by the USWDS team","l":"OFL 1.1","u":"https://fontsource.org/fonts/public-sans","r":4},
   {"k":"fonts","n":"Rampart One","a":"@fontsource/rampart-one","l":"OFL 1.1","u":"https://fontsource.org/fonts/rampart-one","r":0},
   {"k":"fonts","n":"rcb-latin.woff2","a":"Radio Canada Big, @fontsource-variable/radio-canada-big 5.3.1","l":"OFL 1.1","u":"https://fontsource.org/fonts/radio-canada-big","r":7},
   {"k":"fonts","n":"Reenie Beanie (James Grieshaber)","a":"","l":"OFL 1.1","u":"https://github.com/google/fonts/tree/main/ofl/reeniebeanie","r":5},

@@ -1,8 +1,9 @@
 /**
- * Everything RMH Research shows that someone else made: the plates (old printed and drawn records of reasoning, shown on
- * the pages without captions) and the three faces. `/rmh-research/credits` renders this list, so every attribution
- * lives in one place and the pages carry no credit lines. The indexes the numbers come from are credited on
- * `/rmh-research/sources`, from `lib/rmh-research/scholar/sources.ts`.
+ * Everything RMH Research shows that someone else made: the three faces, the code it ports or runs, and the plates
+ * (old printed and drawn records of reasoning that the pages not yet converted still show without captions; they leave
+ * with those pages). The Sources sheet at `/rmh-research/sources#credits` renders the faces and the code, so every
+ * attribution lives in one place and the pages carry no credit lines. The indexes the numbers come from are credited
+ * on the same sheet, from `lib/rmh-research/scholar/sources.ts`.
  *
  * Plain data, safe on the client: no imports beyond types. The plates' own provenance record is
  * `public/rmh-research/plates/CREDITS.md`, written by `pnpm shelf:build` from `images.recipes.json` beside it; this file
@@ -294,7 +295,7 @@ const OFL = { name: 'OFL-1.1', url: 'https://openfontlicense.org/open-font-licen
 export const FACES: readonly FaceCredit[] = [
   {
     family: 'Literata',
-    role: 'Every word, figure and identifier',
+    role: 'Every word',
     authors: 'The Literata Project Authors',
     version: '@fontsource-variable/literata 5.3.0',
     licence: OFL,
@@ -302,13 +303,13 @@ export const FACES: readonly FaceCredit[] = [
     source: { name: 'Literata on GitHub', url: 'https://github.com/googlefonts/literata' },
   },
   {
-    family: 'KaTeX_Main and KaTeX_Math (the Formula hand)',
-    role: 'The kind marks, variables and logical signs',
-    authors: 'Design Science, Inc. and Khan Academy',
-    version: 'katex 0.18.10, fonts unmodified',
+    family: 'IBM Plex Mono',
+    role: 'Identifiers, counts, dates and labels',
+    authors: 'IBM Corp.',
+    version: '@fontsource/ibm-plex-mono 5.3.0',
     licence: OFL,
-    reservedNames: ['KaTeX_Main', 'KaTeX_Math'],
-    source: { name: 'KaTeX fonts on GitHub', url: 'https://github.com/KaTeX/katex-fonts' },
+    reservedNames: [],
+    source: { name: 'IBM Plex on GitHub', url: 'https://github.com/IBM/plex' },
   },
   {
     family: 'Noto Naskh Arabic',
@@ -318,6 +319,33 @@ export const FACES: readonly FaceCredit[] = [
     licence: OFL,
     reservedNames: [],
     source: { name: 'Noto Arabic on GitHub', url: 'https://github.com/notofonts/arabic' },
+  },
+];
+
+export type CodeCredit = {
+  name: string;
+  /** What it does on the site. */
+  role: string;
+  authors: string;
+  licence: { name: 'Apache-2.0' | 'MIT'; url: string };
+  source: { name: string; url: string };
+};
+
+/** Code the sheets draw with. From the packages' own licence files and `components/rmh-research/CREDITS.md`. */
+export const CODE: readonly CodeCredit[] = [
+  {
+    name: 'pdf.js',
+    role: 'Draws the pages in the reader; the reader’s text layer follows its rules',
+    authors: 'Mozilla',
+    licence: { name: 'Apache-2.0', url: 'https://www.apache.org/licenses/LICENSE-2.0' },
+    source: { name: 'pdf.js on GitHub', url: 'https://github.com/mozilla/pdf.js' },
+  },
+  {
+    name: 'three.js',
+    role: 'Draws the room',
+    authors: 'The three.js authors',
+    licence: { name: 'MIT', url: 'https://github.com/mrdoob/three.js/blob/dev/LICENSE' },
+    source: { name: 'three.js on GitHub', url: 'https://github.com/mrdoob/three.js' },
   },
 ];
 

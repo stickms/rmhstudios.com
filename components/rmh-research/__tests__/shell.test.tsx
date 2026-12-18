@@ -182,11 +182,12 @@ describe('the layout', () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
-  it('keeps the legacy pages inside .rmhr-root, on a sheet with one foot and no bar or footer', () => {
+  it('sets the reports on the sheet with one foot and no bar or footer, and no page inside .rmhr-root', () => {
     router.routeId = '/rmh-research/psychology';
     const out = renderToString(createElement(Layout));
     expect(out).toContain('data-rr-kind="none"');
-    expect(out).toMatch(/class="rmhr-root" data-rmhr-page="psychology"/);
+    expect(out).toMatch(/class="rr" data-rr-page="psychology"/);
+    expect(out).not.toContain('rmhr-root');
     expect(out).not.toMatch(OLD_CHROME);
     expect(out.match(/class="pp-foot"/g)).toHaveLength(1);
   });

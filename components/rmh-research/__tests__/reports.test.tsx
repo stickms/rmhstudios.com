@@ -10,35 +10,44 @@ vi.mock('react-i18next', () => ({
     i18n: { language: 'en' },
   }),
 }));
-vi.mock('@/components/rmh-research/shared', () => ({
-  Crumbs: ({ items }: { items: { label: string }[] }) => createElement('nav', { className: 'crumbs' }, items.map((i) => i.label).join(' / ')),
-  Arrow: () => createElement('span', { 'aria-hidden': 'true' }, '->'),
-}));
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, className }: { to: string; children?: unknown; className?: string }) => createElement('a', { href: to, className }, children as never),
 }));
 
-describe('the two reports, under the folio', () => {
-  it('the feature leak keeps its figures, its five facts, its nine departures and its ledger, on the folio frame', async () => {
+describe('the reports, on the paper', () => {
+  it('the feature leak keeps its figures, its facts, its nine departures and its ledger, with no folio left', async () => {
     const { CovidPage } = await import('@/components/covid/CovidPage');
     const out = renderToString(createElement(CovidPage));
-    expect(out).toContain('settle-title');
-    expect(out).toContain('folio-rule');
-    expect(out).toContain('class="lk-head"');
-    expect(out.match(/class="lk-fact"/g)).toHaveLength(5);
-    expect(out.match(/class="lk-frame"/g)).toHaveLength(9);
-    expect(out).toContain('class="lk-ledger"');
+    expect(out).toContain('class="pp-record"');
+    expect(out).toContain('Feature Leak');
+    expect(out).toContain('Case RMH-OPI-2026-0417');
+    expect(out.match(/class="pp-leak-fact"/g)).toHaveLength(5);
+    expect(out.match(/E-0\d/g)).toHaveLength(9);
+    expect(out).toContain('class="pp-table"');
+    expect(out).toContain('identical');
+    expect(out).toContain('href="#contents"');
+    expect(out).not.toMatch(/folio|settle-title|class="lk-|vellum|walnut/);
     expect(out).not.toContain('<h1></h1>');
   });
 
-  it('the optimization report reads its four figures off a chronograph and keeps the lap table as text', async () => {
+  it('the optimization report keeps its four figures and its lap table, and its bars have their table', async () => {
     const { OptimizationPage } = await import('@/components/optimization/OptimizationPage');
     const out = renderToString(createElement(OptimizationPage));
     expect(out).toContain('Speed you can');
-    expect(out).toContain('class="op-watch"');
-    expect(out).toContain('class="op-readouts"');
-    for (const n of ['292', '40', '50', '110']) expect(out).toContain(n);
-    expect(out).toContain('class="op-table"');
-    expect(out).toContain('folio-rule');
+    expect(out).toContain('class="pp-bars"');
+    for (const n of ['292 KB', '~40 s', '50 ms', '40–110 s', '866']) expect(out).toContain(n);
+    expect(out).toContain('Performance improvements with their before and after measurements.');
+    expect(out).toContain('href="#contents"');
+    expect(out).not.toMatch(/folio|settle-title|class="op-|chronograph|vellum/i);
+  });
+
+  it('the psychology report numbers its findings and credits each picture', async () => {
+    const { default: PsychologyPage } = await import('@/components/rmh-research/PsychologyPage');
+    const out = renderToString(createElement(PsychologyPage));
+    expect(out).toContain('The Zeigarnik effect');
+    expect(out.match(/class="pp-psy-row"/g)?.length).toBeGreaterThanOrEqual(18);
+    expect(out).toContain('photo by');
+    expect(out).toContain('What we choose not to do');
+    expect(out).not.toMatch(/folio|class="ps-|vellum/);
   });
 });

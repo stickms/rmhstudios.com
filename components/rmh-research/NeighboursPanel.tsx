@@ -1,9 +1,8 @@
 /**
- * 7 Papers like this one (PR3 F5), for members. OpenAlex's related list, each row checked against this paper: the
- * references they share, a direct citation either way, the same topic or another field. On request, the papers most
- * often cited alongside it. Rows are the record's (stated hand); the signal words and the order are RMH's counting
- * (worked hand, ∴). Nothing is fetched until the panel comes near the screen, and never for a signed-out reader, who
- * sees a real example instead.
+ * Related papers (PR3 F5), for members. OpenAlex's related list, each row checked against this paper: the references
+ * they share, a direct citation either way, the same topic or another field. On request, the papers most often cited
+ * alongside it. The reason each paper is listed is its typed line. Nothing is fetched until the part comes near the
+ * screen, and never for a signed-out reader, who is offered sign-in.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -19,11 +18,11 @@ import {
   type Strand,
 } from '@/lib/rmh-research/cosci.contract';
 import { neighboursQueryOptions } from '@/lib/rmh-research/cosci.queries';
-import { NEIGHBOURS_EXAMPLE } from '@/lib/rmh-research/examples';
-import { useArrival } from './arrive';
 import { useFig } from './fig';
-import { Address, Branch, sectionId, Therefore, Tree } from './notation';
-import { LedgerSkeleton, PaperA, SourceError } from './rows';
+import { paperTarget } from './paper-link';
+import { Act } from './paper/controls';
+import { Failed, Loading, PaperRow, Rows } from './paper/lists';
+import { Part } from './paper/Sheet';
 import { useSignInHref } from './SaveControl';
 import { useNearView } from './work-data';
 
@@ -78,22 +77,16 @@ function Row({ row }: { row: ExplainedRow }) {
   const word = useSignalWord();
   const words = row.signals.map(word);
   if (row.saved) words.push(t('rr-sig-saved', { defaultValue: 'In your library' }));
+  const link = paperTarget(row.work.id, row.work.locations.landingUrl) ?? { to: '/rmh-research/search', search: { q: row.work.title } };
   return (
-    <Branch className="rr-nb-row">
-      <div className="rr-nb-row__main">
-        <PaperA id={row.work.id} landing={row.work.locations.landingUrl} className="rr-nb-title rr-src">
-          <bdi>{row.work.title}</bdi>
-        </PaperA>
-        <span className="rr-nb-meta">
-          <span className="rr-nb-label">{row.label}</span>
-          {' · '}
-          <span className="rr-num">{t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(row.work.citedBy) })}</span>
-        </span>
-        <span className="rr-nb-signals rr-hand-worked" data-retracted={row.signals.some((s) => s.kind === 'retracted') ? 'true' : undefined} dir="auto">
-          <Therefore silent /> {words.join(' · ')}
-        </span>
-      </div>
-    </Branch>
+    <PaperRow
+      arrived
+      title={row.work.title}
+      link={link}
+      authors={row.work.authors.map((x) => x.name)}
+      moreAuthors={row.work.moreAuthors}
+      line={[...words, t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(row.work.citedBy) })].join(' · ')}
+    />
   );
 }
 
@@ -122,7 +115,7 @@ function StatusLine({ status, readAt }: { status: SourceStatus; readAt: string }
   const day = useDay();
   const reason = useSpendReason()(status.openalex, status.until);
   return (
-    <p className="rr-nb-status" dir="auto">
+    <p className="pp-wk-note" dir="auto">
       {t('rr-nb-read', { defaultValue: 'OpenAlex, read {{day}}', day: day(readAt) })}
       {status.asked > 0 && status.resolved < status.asked
         ? ` · ${t('rr-nb-found', { defaultValue: '{{resolved}} of {{asked}} found.', resolved: fig(status.resolved), asked: fig(status.asked) })}`
@@ -130,7 +123,7 @@ function StatusLine({ status, readAt }: { status: SourceStatus; readAt: string }
       {reason ? (
         <>
           {' '}
-          <span className="rr-nb-reason">{reason}</span>
+          <span>{reason}</span>
         </>
       ) : null}
     </p>
@@ -141,7 +134,7 @@ function List({ data, strand }: { data: NeighboursResponse; strand: Strand }) {
   const { t } = useTranslation(NS);
   const fig = useFig();
   if (data.reason === 'too-few-citers') {
-    return <p className="rr-nb-note" dir="auto">{t('rr-nb-cocited-few', { defaultValue: 'Too few papers cite this one to compare what they cite.' })}</p>;
+    return <p className="pp-wk-note" dir="auto">{t('rr-nb-cocited-few', { defaultValue: 'Too few papers cite this one to compare what they cite.' })}</p>;
   }
   const none =
     data.reason === 'none'
@@ -155,25 +148,16 @@ function List({ data, strand }: { data: NeighboursResponse; strand: Strand }) {
   return (
     <>
       {data.rows.length > 0 ? (
-        <Tree className="rr-nb-tree" lead aria-label={strand === 'related' ? t('rr-nb-title', { defaultValue: 'Papers like this one' }) : t('rr-nb-cocited-title', { defaultValue: 'Cited together with it' })}>
+        <Rows label={strand === 'related' ? t('rr-nb-title', { defaultValue: 'Papers like this one' }) : t('rr-nb-cocited-title', { defaultValue: 'Cited together with it' })}>
           {data.rows.map((r) => (
             <Row key={r.work.id} row={r} />
           ))}
-        </Tree>
+        </Rows>
       ) : null}
-      {none ? <p className="rr-nb-note" dir="auto">{none}</p> : null}
+      {none ? <p className="pp-wk-note" dir="auto">{none}</p> : null}
       {strand === 'related' && !data.seed.refsKnown && data.rows.length > 0 ? (
-        <p className="rr-nb-note rr-hand-worked" dir="auto">
+        <p className="pp-wk-note" dir="auto">
           {t('rr-nb-no-refs', { defaultValue: 'OpenAlex holds no references for this paper, so the list rests on its text similarity alone.' })}
-        </p>
-      ) : null}
-      {data.rows.length > 0 ? (
-        <p className="rr-nb-order rr-hand-worked" dir="auto">
-          {strand === 'related'
-            ? t('rr-nb-order', { defaultValue: 'Order. References in common, then a direct citation, then the same field, then citations.' })
-            : t('rr-nb-cocited-order', {
-                defaultValue: 'Order. Papers citing both, then a direct citation, then the same field, then citations.',
-              })}
         </p>
       ) : null}
       <StatusLine status={data.status} readAt={data.readAt} />
@@ -182,120 +166,56 @@ function List({ data, strand }: { data: NeighboursResponse; strand: Strand }) {
 }
 
 function StrandList({ id, strand, enabled }: { id: string; strand: Strand; enabled: boolean }) {
-  const q = useQuery(neighboursQueryOptions(id, strand, enabled));
-  const arrive = useArrival(!q.isPending);
-  if (!enabled) return null;
-  if (q.isPending) return <LedgerSkeleton rows={3} />;
-  if (q.isError) return <SourceError onRetry={() => void q.refetch()} />;
-  return (
-    <div className={arrive || undefined}>
-      <List data={q.data} strand={strand} />
-    </div>
-  );
-}
-
-function Example() {
   const { t } = useTranslation(NS);
-  const fig = useFig();
-  const day = useDay();
-  const signIn = useSignInHref();
-  const ex = NEIGHBOURS_EXAMPLE;
-  return (
-    <>
-      <p className="rr-nb-note" dir="auto">
-        {t('rr-nb-signed-out', {
-          defaultValue: 'Sign in to see the papers OpenAlex lists as related to this one, each with the references it shares with it.',
-        })}{' '}
-        <a className="rr-link" href={signIn}>
-          {t('rr-sign-in', { defaultValue: 'Sign in' })}
-        </a>
-      </p>
-      <p className="rr-nb-example" dir="auto">
-        {t('rr-nb-example', { defaultValue: 'Example. Papers like {{label}}, read {{day}}', label: ex.seed.label, day: day(`${ex.readOn}T00:00:00Z`) })}
-      </p>
-      <Tree className="rr-nb-tree" lead aria-label={t('rr-nb-example-list', { defaultValue: 'Example list' })}>
-        {ex.rows.map((r) => (
-          <Branch key={r.id} className="rr-nb-row">
-            <div className="rr-nb-row__main">
-              <PaperA id={r.id} className="rr-nb-title rr-src">
-                <bdi>{r.title}</bdi>
-              </PaperA>
-              <span className="rr-nb-meta">
-                <span className="rr-num">{r.year}</span>
-                {' · '}
-                <span className="rr-num">{t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(r.citedBy) })}</span>
-              </span>
-              <span className="rr-nb-signals rr-hand-worked" dir="auto">
-                <Therefore silent />{' '}
-                {[
-                  t('rr-sig-related', { defaultValue: 'OpenAlex lists it as related' }),
-                  t('rr-sig-shared-refs', { defaultValue: 'References in common {{n}} of {{of}}', n: fig(r.sharedRefs), of: fig(ex.seed.refs) }),
-                  ...(r.citesSeed ? [t('rr-sig-cites-seed', { defaultValue: 'Cites this paper' })] : []),
-                ].join(' · ')}
-              </span>
-            </div>
-          </Branch>
-        ))}
-      </Tree>
-      <p className="rr-nb-status" dir="auto">
-        {t('rr-nb-found', { defaultValue: '{{resolved}} of {{asked}} found.', resolved: fig(ex.found.resolved), asked: fig(ex.found.asked) })}
-      </p>
-    </>
-  );
+  const q = useQuery(neighboursQueryOptions(id, strand, enabled));
+  if (!enabled) return null;
+  if (q.isPending) return <Loading lines={3} />;
+  if (q.isError) return <Failed onRetry={() => void q.refetch()}>{t('rr-source-error', { defaultValue: 'The index did not answer. It is usually back within a minute.' })}</Failed>;
+  return <List data={q.data} strand={strand} />;
 }
 
-/** Section 7 of a paper page. Hidden for a paper OpenAlex does not hold (no W id). */
+/** The Related part of a paper page. Hidden for a paper OpenAlex does not hold (no W id). */
 export function NeighboursPanel({ workId }: { workId: string }) {
   const { t } = useTranslation(NS);
   const { data: session } = useSession();
   const member = !!session?.session;
-  const { ref, near } = useNearView<HTMLElement>();
+  const signIn = useSignInHref();
+  const { ref, near } = useNearView<HTMLDivElement>();
   const [cocited, setCocited] = useState(false);
-  // The same query the list reads (one request): a paper OpenAlex does not hold hides the section.
+  // The same query the list reads (one request): a paper OpenAlex does not hold hides the part.
   const related = useQuery(neighboursQueryOptions(workId, 'related', member && near));
   if (!/^W\d{2,12}$/.test(workId)) return null;
   if (related.data?.reason === 'not-in-graph') return null;
-  const title = t('rr-nb-title', { defaultValue: 'Papers like this one' });
   return (
-    <section ref={ref} id={sectionId('7')} className="wk-falls rr-nb" aria-labelledby="rr-nb-h">
-      <div className="rr-nb__head">
-        <div className="rr-addressed">
-          <Address n="7" title={title} />
-          <h2 id="rr-nb-h" className="wk-h">
-            {title}
-          </h2>
-        </div>
-        <p className="rr-nb-method rr-hand-worked" dir="auto">
-          {t('rr-nb-method', {
-            defaultValue: 'OpenAlex lists these as related by comparing titles, abstracts and venues. RMH then counts the references each shares with this paper.',
-          })}
-        </p>
-      </div>
-      <div className="wk-falls__body rr-nb__body">
+    <Part label={t('pp-wk-part-related', { defaultValue: 'Related' })} id="related">
+      <div ref={ref}>
         {member ? (
           <>
-            <StrandList id={workId} strand="related" enabled={near} />
-            <div className="rr-nb-cocited">
-              <h3 className="rr-nb-h3">{t('rr-nb-cocited-title', { defaultValue: 'Cited together with it' })}</h3>
-              <p className="rr-nb-method rr-hand-worked" dir="auto">
-                {t('rr-nb-cocited-method', {
-                  defaultValue: 'Read from the reference lists of the {{among}} most cited papers that cite this one.',
-                  among: COCITED_CITERS,
-                })}
-              </p>
+            {near ? <StrandList id={workId} strand="related" enabled /> : <Loading lines={3} />}
+            <div className="pp-wk-cocited">
               {cocited ? (
-                <StrandList id={workId} strand="cocited" enabled />
+                <>
+                  <h3 className="pp-wk-h3">{t('rr-nb-cocited-title', { defaultValue: 'Cited together with it' })}</h3>
+                  <p className="pp-wk-note" dir="auto">
+                    {t('rr-nb-cocited-method', {
+                      defaultValue: 'Read from the reference lists of the {{among}} most cited papers that cite this one.',
+                      among: COCITED_CITERS,
+                    })}
+                  </p>
+                  <StrandList id={workId} strand="cocited" enabled />
+                </>
               ) : (
-                <button type="button" className="rr-btn rr-btn--sm" onClick={() => setCocited(true)}>
-                  {t('rr-nb-cocited-open', { defaultValue: 'Find papers cited together' })}
-                </button>
+                <Act onClick={() => setCocited(true)}>{t('rr-nb-cocited-open', { defaultValue: 'Find papers cited together' })}</Act>
               )}
             </div>
           </>
         ) : (
-          <Example />
+          <>
+            <p>{t('pp-nb-signed-out', { defaultValue: 'Sign in to see related papers and what each shares with this one.' })}</p>
+            <Act href={signIn}>{t('rr-sign-in', { defaultValue: 'Sign in' })}</Act>
+          </>
         )}
       </div>
-    </section>
+    </Part>
   );
 }

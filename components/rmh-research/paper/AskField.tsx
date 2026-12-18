@@ -31,11 +31,15 @@ export interface AskFieldProps {
   authors?: boolean;
   /** Called after a question is sent or a suggestion opened. */
   onDone?: () => void;
+  /** Called with the words in the field and whether it has the focus, as either changes. */
+  onText?: (text: string, focused: boolean) => void;
+  /** Where a picked researcher opens to (a part of the page, without the `#`). */
+  hash?: string;
 }
 
 const QUERY_MAX = 300;
 
-export function AskField({ initial = '', keep, autoFocus, variant = 'head', label, onAsking, authors, onDone }: AskFieldProps) {
+export function AskField({ initial = '', keep, autoFocus, variant = 'head', label, onAsking, authors, onDone, onText, hash }: AskFieldProps) {
   const { t } = useTranslation('c-rmh-research');
   const navigate = useNavigate();
   const id = useId();
@@ -47,6 +51,11 @@ export function AskField({ initial = '', keep, autoFocus, variant = 'head', labe
   const [active, setActive] = useState(-1);
   const [asking, setAsking] = useState(false);
   const head = variant === 'head';
+  const focused = useRef(false);
+  const said = (text: string, on: boolean) => {
+    focused.current = on;
+    onText?.(text, on);
+  };
 
   useEffect(() => setValue(initial), [initial]);
   useEffect(() => {
@@ -102,7 +111,7 @@ export function AskField({ initial = '', keep, autoFocus, variant = 'head', labe
     const o = options[i];
     if (!o) return;
     setOpen(false);
-    if (o.kind === 'author') void navigate({ to: '/rmh-research/authors/$authorId', params: { authorId: o.id } });
+    if (o.kind === 'author') void navigate({ to: '/rmh-research/authors/$authorId', params: { authorId: o.id }, hash });
     else {
       const link = paperLink(o.id);
       if (link?.kind === 'external') window.location.assign(link.href);
@@ -188,11 +197,16 @@ export function AskField({ initial = '', keep, autoFocus, variant = 'head', labe
             aria-activedescendant={showList && active >= 0 ? `${id}-o${active}` : undefined}
             onChange={(e) => {
               setValue(e.target.value);
+              said(e.target.value, true);
               setOpen(true);
               setActive(-1);
             }}
-            onFocus={() => setOpen(true)}
-            onBlur={() => {
+            onFocus={(e) => {
+              said(e.currentTarget.value, true);
+              setOpen(true);
+            }}
+            onBlur={(e) => {
+              said(e.currentTarget.value, false);
               setTimeout(() => setOpen(false), 120);
               if (head && asking && !value.trim()) setTimeout(() => ask(false), 130);
             }}
@@ -220,7 +234,8 @@ export function AskField({ initial = '', keep, autoFocus, variant = 'head', labe
             ))}
           </ul>
         </span>
-        <button type="submit" className="pp-vh">
+        {/* A page's own field has its word to press; the head's is the label before it, and Enter does the rest. */}
+        <button type="submit" className={head ? 'pp-vh' : 'pp-act pp-ask-go'} data-primary={head ? undefined : ''}>
           {word}
         </button>
       </form>

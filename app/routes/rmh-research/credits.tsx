@@ -1,19 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router';
-import CreditsPage from '@/components/rmh-research/CreditsPage';
-import creditsCss from '@/components/rmh-research/pages/credits.css?url';
-import { buildMeta, buildCanonical } from '@/lib/seo';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-const PATH = '/rmh-research/credits';
-
-// Plain data (components/rmh-research/credits-data.ts): nothing to fetch, so the server renders it whole.
+// The credits page became the credits part of the sources sheet, which also lists the sources.
 export const Route = createFileRoute('/rmh-research/credits')({
-  head: () => ({
-    meta: buildMeta({
-      title: 'Credits | RMH Research',
-      description: 'The public-domain plates, faces and code on RMH Research: who made each, where it was taken from, its licence and what we changed.',
-      path: PATH,
-    }),
-    links: [buildCanonical(PATH), { rel: 'stylesheet', href: creditsCss }],
-  }),
-  component: CreditsPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/rmh-research/sources', hash: 'credits', statusCode: 301 });
+  },
 });

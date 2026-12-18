@@ -1,25 +1,30 @@
 /**
- * A researcher's r-index as a function line (FINAL.md section 8.4): r( name ) = value, in one of five states.
+ * A researcher's r-index, on paper: the part of their sheet with `id="r-index"`. The value at figure size with the
+ * date it was measured, the act that measures it, and three figures once it is measured (papers by score, which
+ * citations count, where they come from), each with its table.
  *
- * - not measured: the line ends in the uncounted stub and "not yet measured", with Measure;
- * - measuring: a determinate progress stroke ("120 of 340 papers read") and the floor of r so far;
- * - measured: r( name ) = 14 with h beside it, and the way to the function page;
- * - waiting for budget: the run waits for the next OpenAlex allowance; the page says when and stops polling;
- * - failed: the tick, why, and Try again.
+ * - not measured: "Not measured yet." and the primary act Measure;
+ * - measuring: a determinate progress line ("Measuring. 120 of 340 papers read.") and the floor of r so far;
+ * - measured: the value, "Measured 3 Mar 2026 from OpenAlex." and Measure again;
+ * - waiting for budget: the run waits for the next OpenAlex allowance; the part says when and stops polling;
+ * - failed: a stamp, why, and Try again.
  *
- * The start mutation, the two-second polling while a run moves and the stored state are the researcher page's flow
- * as it was. `bare` leaves the line out, for the r-index page, which already draws the equation at display size and
- * only needs the controls under it.
+ * The start mutation, the two-second polling while a run moves and the stored state are the flow as it was.
  */
+import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { HttpError } from '@/lib/http';
+import { CARRIED_WEIGHT } from '@/lib/rmh-research/r-index';
 import { startRIndex } from '@/lib/rmh-research/scholar-actions';
 import { rIndexQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { fieldById } from '@/lib/rmh-research/scholar/fields';
 import type { RIndexState } from '@/lib/rmh-research/scholar/types';
-import { useArrival } from './arrive';
-import { figureLocale, formatFigure, Tick } from './notation';
+import { Act, Notice } from './paper/controls';
+import { figureLocale, formatFigure } from './paper/figures';
+import { Bars, Loading, Table } from './paper/lists';
+import { useFieldNames } from './labels';
 import { useLocalTime } from './shared';
 
 type Phase = 'loading' | 'none' | 'waiting' | 'moving' | 'done' | 'failed';
@@ -32,7 +37,161 @@ function phaseOf(pending: boolean, state: RIndexState | null): Phase {
   return state.waitingUntil ? 'waiting' : 'moving';
 }
 
-export function RIndexPanel({ authorId, name, bare = false }: { authorId: string; name: string; bare?: boolean }) {
+/** The longest course of values drawn: the stored core keeps up to 60, the sheet shows the first 25. */
+const COURSE_ROWS = 25;
+
+/** Papers ranked by score, each a bar on one scale, with a 2px line where the score meets the rank. */
+function ScoreBars({ state }: { state: RIndexState }) {
+  const { t, i18n } = useTranslation('c-rmh-research');
+  const fig = (n: number) => formatFigure(n, i18n.language);
+  const [asTable, setAsTable] = useState(false);
+  const tableId = useId();
+  const rows = state.core.slice(0, COURSE_ROWS);
+  const r = state.r;
+  const max = Math.max(1, ...rows.map((x) => x.score));
+  return (
+    <figure className="pp-ri-fig">
+      <ol className="pp-ri-score" aria-label={t('pp-ri-score-title', { defaultValue: 'Papers by score' })}>
+        {rows.map((x, i) => {
+          const rank = i + 1;
+          return (
+            <li key={x.id} data-cut={rank === r ? '' : undefined}>
+              <span className="pp-ri-rank">{fig(rank)}</span>
+              <Link className="pp-ri-title" to="/rmh-research/paper/$paperId" params={{ paperId: x.id }} dir="auto" title={x.title}>
+                {x.title || t('rr-untitled', { defaultValue: 'Untitled' })}
+              </Link>
+              <span className="pp-ri-bar" aria-hidden="true">
+                <span className="pp-bar" style={{ ['--v' as string]: x.score / max }} />
+              </span>
+              <span className="pp-ri-n">
+                <span aria-hidden="true">{fig(x.score)}</span>
+                <span className="pp-vh">
+                  {t('rr-rx-cv-row', {
+                    defaultValue: 'score {{score}}, live {{live}}, carried {{carried}}',
+                    score: fig(x.score),
+                    live: fig(Math.max(0, x.score - x.carried)),
+                    carried: fig(x.carried),
+                  })}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <figcaption className="pp-bars-caption">
+        {rows.length > r
+          ? t('rr-rx-cv-lede', {
+              defaultValue: 'Papers ranked by score. The rank line crosses the scores at {{r}}. Paper {{r}} scores at least {{r}}, paper {{next}} does not.',
+              r: fig(r),
+              next: fig(r + 1),
+            })
+          : t('rr-rx-cv-lede-all', { defaultValue: 'Papers ranked by score. Paper {{r}} scores at least {{r}}.', r: fig(r) })}{' '}
+        {t('pp-ri-score-src', {
+          defaultValue: '{{n}} papers measured. OpenAlex.',
+          n: fig(state.progress.done),
+        })}
+      </figcaption>
+      <div>
+        <Act onClick={() => setAsTable((o) => !o)} aria-expanded={asTable} aria-controls={tableId}>
+          {asTable ? t('pp-as-figure', { defaultValue: 'As a figure' }) : t('pp-as-table', { defaultValue: 'As a table' })}
+        </Act>
+      </div>
+      <div id={tableId} className={asTable ? undefined : 'pp-vh'}>
+        <Table
+          caption={t('pp-ri-score-title', { defaultValue: 'Papers by score' })}
+          columns={[
+            { key: 'rank', label: t('pp-ri-col-rank', { defaultValue: 'Rank' }), numeric: true },
+            { key: 'title', label: t('pp-ri-col-paper', { defaultValue: 'Paper' }) },
+            { key: 'live', label: t('rr-rx-key-live', { defaultValue: 'live citations' }), numeric: true },
+            { key: 'carried', label: t('rr-rx-key-carried', { defaultValue: 'carried into other fields' }), numeric: true },
+            { key: 'score', label: t('pp-ri-col-score', { defaultValue: 'Score' }), numeric: true },
+          ]}
+          rows={rows.map((x, i) => ({
+            rank: fig(i + 1),
+            title: <bdi dir="auto">{x.title || t('rr-untitled', { defaultValue: 'Untitled' })}</bdi>,
+            live: fig(Math.max(0, x.score - x.carried)),
+            carried: fig(x.carried),
+            score: fig(x.score),
+          }))}
+        />
+      </div>
+    </figure>
+  );
+}
+
+/** The three figures of a measured r-index. */
+function RIndexFigures({ state }: { state: RIndexState }) {
+  const { t, i18n } = useTranslation('c-rmh-research');
+  const fig = (n: number) => formatFigure(n, i18n.language);
+  const names = useFieldNames();
+  const { raw, live, carried } = state.totals;
+  const aside = Math.max(0, raw - live);
+  const reach = state.reach.slice(0, 12);
+  const reachTotal = state.reach.reduce((n, x) => n + x.count, 0);
+  return (
+    <div className="pp-ri-figs">
+      {state.core.length ? (
+        <div>
+          <h3 className="pp-ri-h">{t('pp-ri-score-title', { defaultValue: 'Papers by score' })}</h3>
+          <ScoreBars state={state} />
+        </div>
+      ) : null}
+      <div>
+        <h3 className="pp-ri-h">{t('rr-rx-sieve-title', { defaultValue: 'Which citations count' })}</h3>
+        <Bars
+          layout="across"
+          unit={t('rr-unit-citations', { defaultValue: 'citations' })}
+          labelHeading={t('pp-ri-col-kind', { defaultValue: 'Kind' })}
+          format={fig}
+          series={[
+            {
+              name: t('rr-unit-citations', { defaultValue: 'citations' }),
+              values: [
+                { label: t('rr-rx-sieve-aside-sr', { defaultValue: 'set aside' }), value: aside },
+                { label: t('rr-rx-sieve-live', { defaultValue: 'live, counted once' }), value: live },
+                { label: t('rr-rx-key-carried', { defaultValue: 'carried into other fields' }), value: carried },
+              ],
+            },
+          ]}
+          caption={t('pp-ri-sieve-caption', {
+            defaultValue:
+              'All {{raw}} citations of the {{n}} papers measured. Set aside are citations by the paper’s own authors and by work nobody built on. A carried citation counts {{w}} times. OpenAlex.',
+            raw: fig(raw),
+            n: fig(state.progress.done),
+            w: fig(CARRIED_WEIGHT),
+          })}
+        />
+      </div>
+      {reach.length && reachTotal > 0 ? (
+        <div>
+          <h3 className="pp-ri-h">{t('rr-rx-reach-title', { defaultValue: 'Where its citations come from' })}</h3>
+          <Bars
+            layout="across"
+            unit={t('rr-rx-reach-all', { defaultValue: 'All live citations' })}
+            labelHeading={t('pp-ri-col-field', { defaultValue: 'Citing field' })}
+            format={fig}
+            series={[
+              {
+                name: t('rr-rx-reach-all', { defaultValue: 'All live citations' }),
+                values: reach.map((x) => {
+                  const f = fieldById(x.field.id);
+                  return {
+                    label: names.field(x.field),
+                    value: x.count,
+                    link: f ? { to: '/rmh-research/fields/$fieldId', params: { fieldId: f.slug } } : undefined,
+                  };
+                }),
+              },
+            ]}
+            caption={t('rr-rx-reach-lede', { defaultValue: 'Live citations by the citing work’s field.' })}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function RIndexPanel({ authorId, name }: { authorId: string; name: string }) {
   const { t, i18n } = useTranslation('c-rmh-research');
   const fig = (n: number) => formatFigure(n, i18n.language);
   const qc = useQueryClient();
@@ -53,7 +212,6 @@ export function RIndexPanel({ authorId, name, bare = false }: { authorId: string
   const state = q.data?.state ?? null;
   const local = useLocalTime();
   const phase = phaseOf(q.isPending, state);
-  const arrive = useArrival(!q.isPending);
   const busy = start.error instanceof HttpError && start.error.status === 429;
   const failedText = () => {
     switch (state?.errorCode) {
@@ -70,7 +228,7 @@ export function RIndexPanel({ authorId, name, bare = false }: { authorId: string
   };
   const total = state?.progress.total ?? 0;
   const done = Math.min(state?.progress.done ?? 0, total || state?.progress.done || 0);
-  const readText = t('rr-rp-read', { defaultValue: '{{done}} of {{total}} papers read', done: fig(done), total: fig(total) });
+  const readText = t('pp-ri-measuring', { defaultValue: 'Measuring. {{done}} of {{total}} papers read.', done: fig(done), total: fig(total) });
   const said = (() => {
     switch (phase) {
       case 'done':
@@ -85,102 +243,83 @@ export function RIndexPanel({ authorId, name, bare = false }: { authorId: string
         return t('rr-rp-says-none', { defaultValue: 'The r-index of {{name}} is not yet measured.', name });
     }
   })();
-  const words =
-    phase === 'moving'
-      ? t('rr-rp-at-least', { defaultValue: 'at least' })
-      : phase === 'waiting'
-        ? t('rr-rp-waiting-word', { defaultValue: 'waiting' })
-        : phase === 'failed'
-          ? t('rr-rp-failed-word', { defaultValue: 'not measured' })
-          : t('rr-rp-not-yet', { defaultValue: 'not yet measured' });
-  const eqLocale = figureLocale(i18n.language);
+  const again = (primary: boolean, label: string) => (
+    <Act primary={primary} onClick={() => start.mutate()} disabled={start.isPending}>
+      {start.isPending ? t('rr-ri-starting', { defaultValue: 'Starting' }) : label}
+    </Act>
+  );
 
   return (
-    <section className={`rp-fn ${arrive}`} aria-labelledby="rp-fn-h" aria-busy={phase === 'moving'} data-phase={phase}>
-      <h2 id="rp-fn-h" className={bare ? 'rr-vh' : 'rp-fn__h'}>
-        {t('rr-rp-title', { defaultValue: 'The r-index' })}
-      </h2>
-      {bare ? null : (
+    <div className="pp-ri" aria-busy={phase === 'moving'} data-phase={phase}>
+      <p className="pp-vh" role="status">
+        {said}
+      </p>
+      {phase === 'loading' ? <Loading lines={3} /> : null}
+
+      {phase === 'done' && state ? (
         <>
-          <p className="rp-eq" dir="ltr" aria-hidden="true">
-            <span className="rr-formula">r</span>
-            <span className="rr-formula rp-eq__paren">(</span>
-            <bdi className="rp-eq__arg" dir="auto">
-              {name}
-            </bdi>
-            <span className="rr-formula rp-eq__paren">)</span>
-            <span className="rr-formula rp-eq__is">=</span>
-            {phase === 'done' && state ? (
-              <>
-                <span className="rp-eq__val rr-num">{fig(state.r)}</span>
-                {state.h != null ? (
-                  <span className="rp-eq__h">
-                    <span className="rr-formula">h</span> <span className="rr-formula">=</span> <span className="rr-num">{fig(state.h)}</span>
-                  </span>
-                ) : null}
-              </>
-            ) : phase === 'loading' ? (
-              <span className="rr-skel rp-eq__skel" />
-            ) : (
-              <span className="rp-eq__open">
-                {phase === 'moving' && state ? (
-                  <>
-                    <span className="rp-eq__words">{words}</span> <span className="rp-eq__val rr-num">{fig(state.r)}</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="rr-stub" />
-                    <span className="rp-eq__words">{words}</span>
-                  </>
-                )}
-              </span>
-            )}
+          <p className="pp-ri-value" aria-hidden="true">
+            <span className="pp-figure-n">{fig(state.r)}</span>
+            {state.h != null ? <span className="pp-data pp-ri-h-index">{`h ${fig(state.h)}`}</span> : null}
           </p>
-          <p className="rr-vh">{said}</p>
+          <p className="pp-note">
+            {state.computedAt
+              ? t('rr-ri-when', {
+                  defaultValue: 'Measured {{date}} from OpenAlex.',
+                  date: new Intl.DateTimeFormat(figureLocale(i18n.language), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(state.computedAt)),
+                })
+              : null}
+          </p>
+          <p>{again(false, t('pp-ri-again', { defaultValue: 'Measure again' }))}</p>
         </>
-      )}
+      ) : null}
 
       {phase === 'none' || phase === 'failed' ? (
-        <div className="rp-start">
+        <>
           {phase === 'failed' ? (
-            <p className="rp-fail" role="alert">
-              <Tick />
-              <span>{failedText()}</span>
-            </p>
+            <div role="alert">
+              <Notice stamp={t('rr-rp-failed-word', { defaultValue: 'not measured' })} tone="stamp">
+                <p>{failedText()}</p>
+              </Notice>
+            </div>
           ) : (
-            <p className="rp-prose">
-              {t('rr-ri-start-body-2', {
-                defaultValue:
-                  'Counts each paper’s citing papers in OpenAlex, sets aside authors citing themselves and citations nobody built on, and counts the rest. Most researchers take a few minutes. The most cited can take half an hour.',
-              })}
-            </p>
+            <>
+              <p className="pp-ri-none">{t('pp-ri-none', { defaultValue: 'Not measured yet.' })}</p>
+              <p className="pp-note">
+                {t('rr-ri-start-body-2', {
+                  defaultValue:
+                    'Counts each paper’s citing papers in OpenAlex, sets aside authors citing themselves and citations nobody built on, and counts the rest. Most researchers take a few minutes. The most cited can take half an hour.',
+                })}
+              </p>
+            </>
           )}
-          <button type="button" className="rr-btn rr-btn--primary" disabled={start.isPending} onClick={() => start.mutate()}>
-            {start.isPending
-              ? t('rr-ri-starting', { defaultValue: 'Starting' })
-              : phase === 'failed'
-                ? t('rr-retry', { defaultValue: 'Try again' })
-                : t('rr-rp-measure', { defaultValue: 'Measure' })}
-          </button>
+          <p>{again(true, phase === 'failed' ? t('rr-retry', { defaultValue: 'Try again' }) : t('rr-rp-measure', { defaultValue: 'Measure' }))}</p>
           {start.isError ? (
-            <p className="rp-note" role="alert">
+            <p className="pp-note" role="alert">
               {busy
                 ? t('rr-ri-busy', { defaultValue: 'Many measurements are running. Try again in a few minutes.' })
                 : t('rr-ri-start-error', { defaultValue: 'The measurement could not start. Try again.' })}
             </p>
           ) : null}
-        </div>
-      ) : phase === 'waiting' && state?.waitingUntil ? (
-        <p className="rp-waiting" role="status" suppressHydrationWarning>
+        </>
+      ) : null}
+
+      {phase === 'waiting' && state?.waitingUntil ? (
+        <p className="pp-ri-waiting" role="status" suppressHydrationWarning>
           {t('rr-ri-waiting', {
             defaultValue: 'Waiting for the next OpenAlex allowance. It starts after {{time}}.',
             time: local(state.waitingUntil),
           })}
         </p>
-      ) : phase === 'moving' && state ? (
-        <div className="rp-progress">
+      ) : null}
+
+      {phase === 'moving' && state ? (
+        <div className="pp-ri-progress">
+          <p className="pp-ri-value" aria-hidden="true">
+            <span className="pp-data">{t('rr-rp-at-least', { defaultValue: 'at least' })}</span> <span className="pp-figure-n">{fig(state.r)}</span>
+          </p>
           <div
-            className="rp-progress__track"
+            className="pp-ri-track"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={Math.max(total, done)}
@@ -188,27 +327,13 @@ export function RIndexPanel({ authorId, name, bare = false }: { authorId: string
             aria-valuetext={readText}
             aria-label={t('rr-ri-progress', { defaultValue: 'Measuring' })}
           >
-            <span className="rp-progress__v" style={{ ['--v' as string]: total > 0 ? Math.min(1, done / total) : 0 }} />
+            <span className="pp-ri-fill" style={{ ['--v' as string]: total > 0 ? Math.min(1, done / total) : 0 }} />
           </div>
-          <p className="rp-note">
-            {state.status === 'queued' ? t('rr-ri-queued', { defaultValue: 'Queued. It starts in a moment.' }) : readText}
-          </p>
+          <p className="pp-note">{state.status === 'queued' ? t('rr-ri-queued', { defaultValue: 'Queued. It starts in a moment.' }) : readText}</p>
         </div>
-      ) : phase === 'done' && state ? (
-        <p className="rp-note">
-          {state.computedAt
-            ? t('rr-ri-when', {
-                defaultValue: 'Measured {{date}} from OpenAlex.',
-                date: new Intl.DateTimeFormat(eqLocale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(state.computedAt)),
-              })
-            : null}{' '}
-          {bare ? null : (
-            <Link to="/rmh-research/r-index" search={{ id: authorId }} className="rp-link">
-              {t('rr-rp-function-page', { defaultValue: 'Its function page' })}
-            </Link>
-          )}
-        </p>
       ) : null}
-    </section>
+
+      {phase === 'done' && state ? <RIndexFigures state={state} /> : null}
+    </div>
   );
 }

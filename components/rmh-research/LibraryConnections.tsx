@@ -1,20 +1,20 @@
 /**
- * How the member's saved papers connect (PR3, F7), the library's second view. On arrival it shows what is kept for
- * this set of papers (a peek, which asks OpenAlex nothing); anything else waits for "Find connections". Four lists,
- * each row a record (title, year, citations) with the reason it is there in the worked hand: which of the member's
- * papers point at it. A tag narrows the papers read, so a tag works as a reading list or a question.
+ * How the member's saved papers connect, the library's second view. On arrival it shows what is kept for this set of
+ * papers (a peek, which asks OpenAlex nothing); anything else waits for "Find connections". Four lists, each row a
+ * paper (title, year, citations) with the reason it is there: which of the member's papers point at it. A tag narrows
+ * the papers read, so a tag works as a reading list or a question. The same data is the map (LibraryMap.tsx), whose
+ * rows carry the same words, so each view is the other's list twin.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { ConnectionPair, ConnectionRow, ConnectionsResponse, ConnectionsResult } from '@/lib/rmh-research/cosci.contract';
+import { COSCI_MEMBER_CREDITS_PER_DAY, type ConnectionPair, type ConnectionRow, type ConnectionsResponse, type ConnectionsResult, type SourceStatus } from '@/lib/rmh-research/cosci.contract';
 import { findConnections } from '@/lib/rmh-research/cosci-actions';
 import { connectionsPeekOptions } from '@/lib/rmh-research/cosci.queries';
-import { ARRIVE_CLASS } from './arrive';
-import { LibraryMapView } from './LibraryMap';
 import { useFig } from './fig';
-import { useSpendReason } from './NeighboursPanel';
-import { Branch, Therefore, Tree } from './notation';
-import { PaperA, SourceError } from './rows';
+import { LibraryMapView } from './LibraryMap';
+import { PaperName } from './LibraryNotices';
+import { Act } from './paper/controls';
+import { Failed, Loading, Rows } from './paper/lists';
 
 const NS = 'c-rmh-research';
 type ListKind = 'foundations' | 'citing' | 'related';
@@ -25,6 +25,26 @@ function useWhen() {
     new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC', timeZoneName: 'short' }).format(
       new Date(iso),
     );
+}
+
+/** Why OpenAlex was not asked, with when it resets. */
+function useSpendReason() {
+  const { t, i18n } = useTranslation(NS);
+  const fig = useFig();
+  const time = (iso: string) =>
+    new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC', timeZoneName: 'short' }).format(new Date(iso));
+  return (openalex: SourceStatus['openalex'], untilIso: string | null): string | null => {
+    const until = untilIso ? time(untilIso) : '';
+    return openalex === 'shut'
+      ? t('rr-nb-shut', { defaultValue: "The site's OpenAlex allowance for today is low, so lists wait until {{time}}.", time: until })
+      : openalex === 'lane-spent'
+        ? t('rr-nb-lane-spent', { defaultValue: "Today's share of OpenAlex lists for these tools is spent. It resets at {{time}}.", time: until })
+        : openalex === 'member-spent'
+          ? t('rr-nb-member-spent', { defaultValue: "You have used today's {{n}} OpenAlex lists. They reset at {{time}}.", n: fig(COSCI_MEMBER_CREDITS_PER_DAY), time: until })
+          : openalex === 'partial'
+            ? t('rr-nb-partial', { defaultValue: 'OpenAlex stopped answering part way, so this list is short. Ask again later.' })
+            : null;
+  };
 }
 
 function Row({ row, kind }: { row: ConnectionRow; kind: ListKind }) {
@@ -49,46 +69,47 @@ function Row({ row, kind }: { row: ConnectionRow; kind: ListKind }) {
         ? t('rr-cn-why-citing', { defaultValue: 'Cites {{n}} of your papers: {{names}}', n: fig(row.n), names })
         : t('rr-cn-why-related', { defaultValue: 'OpenAlex lists it as related to {{n}} of your papers: {{names}}', n: fig(row.n), names });
   return (
-    <Branch className="rr-cn-row">
-      <div className="rr-cn-row__main">
-        <PaperA id={row.work.id} className="rr-cn-title rr-src">
-          <bdi>{row.work.title}</bdi>
-        </PaperA>
-        <span className="rr-cn-meta">
-          {row.work.year ? <span className="rr-num">{row.work.year}</span> : null}
-          {row.work.year ? ' · ' : null}
-          <span className="rr-num">{t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(row.work.citedBy) })}</span>
-        </span>
-        <span className="rr-cn-why rr-hand-worked" dir="auto">
-          <Therefore silent /> {why}
-        </span>
+    <li>
+      <div className="pp-paper-row">
+        <p className="pp-paper-title">
+          <PaperName id={row.work.id}>
+            <bdi dir="auto">{row.work.title}</bdi>
+          </PaperName>
+        </p>
+        <p className="pp-row-typed">
+          {row.work.year ? `${row.work.year} · ` : ''}
+          {t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(row.work.citedBy) })}
+        </p>
+        <p className="pp-paper-authors" dir="auto">
+          {why}
+        </p>
       </div>
-    </Branch>
+    </li>
   );
 }
 
 function List({ kind, rows, title, note }: { kind: ListKind; rows: ConnectionRow[]; title: string; note?: string | null }) {
   const { t } = useTranslation(NS);
-  const id = `rr-cn-${kind}`;
+  const id = `lb-cn-${kind}`;
   return (
-    <section className="rr-cn-list" aria-labelledby={id}>
-      <h3 id={id} className="rr-cn-h">
+    <section className="pp-lib-list" aria-labelledby={id}>
+      <h3 id={id} className="pp-lib-h3">
         {title}
       </h3>
       {note ? (
-        <p className="rr-cn-note" dir="auto">
+        <p className="pp-lib-note" dir="auto">
           {note}
         </p>
       ) : rows.length === 0 ? (
-        <p className="rr-cn-note" dir="auto">
+        <p className="pp-lib-note" dir="auto">
           {t('rr-cn-none-yet', { defaultValue: 'None yet.' })}
         </p>
       ) : (
-        <Tree className="rr-cn-tree" lead aria-labelledby={id}>
+        <Rows label={title}>
           {rows.map((r) => (
             <Row key={r.work.id} row={r} kind={kind} />
           ))}
-        </Tree>
+        </Rows>
       )}
     </section>
   );
@@ -98,33 +119,32 @@ function Pairs({ pairs }: { pairs: ConnectionPair[] }) {
   const { t, i18n } = useTranslation(NS);
   const fig = useFig();
   const pct = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 0 });
+  const title = t('rr-cn-pairs-h', { defaultValue: 'Your papers that share the most references' });
   return (
-    <section className="rr-cn-list" aria-labelledby="rr-cn-pairs">
-      <h3 id="rr-cn-pairs" className="rr-cn-h">
-        {t('rr-cn-pairs-h', { defaultValue: 'Your papers that share the most references' })}
+    <section className="pp-lib-list" aria-labelledby="lb-cn-pairs">
+      <h3 id="lb-cn-pairs" className="pp-lib-h3">
+        {title}
       </h3>
       {pairs.length === 0 ? (
-        <p className="rr-cn-note" dir="auto">
+        <p className="pp-lib-note" dir="auto">
           {t('rr-cn-none-yet', { defaultValue: 'None yet.' })}
         </p>
       ) : (
-        <Tree className="rr-cn-tree" lead aria-labelledby="rr-cn-pairs">
+        <Rows label={title}>
           {pairs.map((p) => (
-            <Branch key={`${p.a.id}-${p.b.id}`} className="rr-cn-row">
-              <div className="rr-cn-row__main">
-                <span className="rr-cn-pair">
-                  <PaperA id={p.a.id} className="rr-cn-title rr-src">
-                    <bdi>{p.a.title || p.a.label}</bdi>
-                  </PaperA>
-                  <span className="rr-cn-and" aria-hidden="true">
-                    {' & '}
-                  </span>
-                  <PaperA id={p.b.id} className="rr-cn-title rr-src">
-                    <bdi>{p.b.title || p.b.label}</bdi>
-                  </PaperA>
-                </span>
-                <span className="rr-cn-why rr-hand-worked" dir="auto">
-                  <Therefore silent />{' '}
+            <li key={`${p.a.id}-${p.b.id}`}>
+              <div className="pp-paper-row">
+                <p className="pp-paper-title">
+                  <PaperName id={p.a.id}>
+                    <bdi dir="auto">{p.a.title || p.a.label}</bdi>
+                  </PaperName>
+                </p>
+                <p className="pp-paper-title">
+                  <PaperName id={p.b.id}>
+                    <bdi dir="auto">{p.b.title || p.b.label}</bdi>
+                  </PaperName>
+                </p>
+                <p className="pp-paper-authors" dir="auto">
                   {t('rr-cn-why-pair', {
                     defaultValue: '{{a}} and {{b}} share {{n}} references, {{share}} of their combined lists',
                     a: p.a.label,
@@ -132,11 +152,11 @@ function Pairs({ pairs }: { pairs: ConnectionPair[] }) {
                     n: fig(p.shared),
                     share: pct.format(p.jaccard),
                   })}
-                </span>
+                </p>
               </div>
-            </Branch>
+            </li>
           ))}
-        </Tree>
+        </Rows>
       )}
     </section>
   );
@@ -151,7 +171,7 @@ function Basis({ r }: { r: ConnectionsResult }) {
   const statusReason = r.status.openalex !== 'ok' ? reason(r.status.openalex, r.status.until) : null;
   return (
     <>
-      <p className="rr-cn-basis" dir="auto">
+      <p className="pp-lib-note" dir="auto">
         {t('rr-cn-basis', { defaultValue: 'Read from {{read}} of your {{seeds}} papers that OpenAlex knows.', read: fig(r.basis.read), seeds: fig(r.basis.seeds) })}
         {r.basis.capped ? ` ${t('rr-cn-capped', { defaultValue: 'The 200 most recently touched were read.' })}` : null}
         {r.basis.outside > 0
@@ -160,7 +180,7 @@ function Basis({ r }: { r: ConnectionsResult }) {
         {t('rr-cn-found', { defaultValue: 'Found {{when}}. Kept for a day.', when: when(r.foundAt) })}
       </p>
       {statusReason ? (
-        <p className="rr-cn-note" role="status" dir="auto">
+        <p className="pp-lib-note" role="status" dir="auto">
           {statusReason}
         </p>
       ) : null}
@@ -168,12 +188,12 @@ function Basis({ r }: { r: ConnectionsResult }) {
   );
 }
 
-function Result({ r, fromPeek }: { r: ConnectionsResult; fromPeek: boolean }) {
+function Result({ r }: { r: ConnectionsResult }) {
   const { t } = useTranslation(NS);
   const reason = useSpendReason();
   const skipped = r.citingSkipped ? reason(r.citingSkipped, r.status.until) : null;
   return (
-    <div className={`rr-cn-result ${fromPeek ? '' : ARRIVE_CLASS}`.trim()}>
+    <div className="pp-lib-result">
       <Basis r={r} />
       <List kind="foundations" rows={r.foundations} title={t('rr-cn-foundations-h', { defaultValue: 'Works several of your papers cite' })} />
       <List
@@ -200,34 +220,30 @@ export function LibraryConnections({ tag, view }: { tag: string | undefined; vie
   const result = find.data?.result ?? peek.data?.result ?? null;
 
   let body;
-  if (peek.isPending) body = <p className="rr-cn-note">{t('rr-loading', { defaultValue: 'Loading' })}</p>;
-  else if (find.isPending) {
+  if (peek.isPending) body = <Loading lines={3} />;
+  else if (find.isPending) body = <Loading lines={3} label={t('rr-cn-computing', { defaultValue: "Reading your papers' references" })} />;
+  else if (find.isError || peek.isError) {
+    body = <Failed onRetry={() => find.mutate()}>{t('rr-sx-error', { defaultValue: 'The index did not answer. Nothing is cached for this question.' })}</Failed>;
+  } else if (result?.reason === 'need-two') {
     body = (
-      <p className="rr-cn-busy" role="status" aria-busy="true" dir="auto">
-        {t('rr-cn-computing', { defaultValue: "Reading your papers' references" })}
-      </p>
-    );
-  } else if (find.isError || peek.isError) body = <SourceError onRetry={() => find.mutate()} />;
-  else if (result?.reason === 'need-two') {
-    body = (
-      <p className="rr-cn-note" dir="auto">
+      <p className="pp-lib-note" dir="auto">
         {t('rr-cn-need-two', { defaultValue: 'Save at least two papers that OpenAlex knows to see how they connect.' })}
       </p>
     );
   } else if (result && view === 'map') {
     body = result.map ? (
-      <div className={find.data ? ARRIVE_CLASS : undefined}>
+      <div>
         <Basis r={result} />
         <LibraryMapView map={result.map} />
       </div>
     ) : null;
-  } else if (result) body = <Result r={result} fromPeek={!find.data} />;
+  } else if (result) body = <Result r={result} />;
   else body = null;
 
-  const showButton = !find.isPending && result?.reason !== 'need-two';
+  const showButton = !find.isPending && !peek.isPending && result?.reason !== 'need-two';
   return (
-    <section className="rr-cn" aria-labelledby="rr-cn-h">
-      <h2 id="rr-cn-h" className="rr-cn-title-h">
+    <section className="pp-lib-conn" aria-labelledby="lb-cn-h">
+      <h3 id="lb-cn-h" className="pp-lib-h3">
         {view === 'map'
           ? tag
             ? t('rr-map-h-tag', { defaultValue: 'Your papers tagged {{tag}}, as a map', tag })
@@ -235,9 +251,8 @@ export function LibraryConnections({ tag, view }: { tag: string | undefined; vie
           : tag
             ? t('rr-cn-h-tag', { defaultValue: 'How your papers tagged {{tag}} connect', tag })
             : t('rr-cn-h', { defaultValue: 'How your papers connect' })}
-      </h2>
-      <p className="rr-cn-method rr-hand-worked" dir="auto">
-        <Therefore silent />{' '}
+      </h3>
+      <p className="pp-lib-note" dir="auto">
         {view === 'map'
           ? t('rr-map-method', {
               defaultValue:
@@ -249,11 +264,11 @@ export function LibraryConnections({ tag, view }: { tag: string | undefined; vie
             })}
       </p>
       {showButton ? (
-        <p className="rr-cn-acts">
-          <button type="button" className="rr-btn" onClick={() => find.mutate()}>
+        <div>
+          <Act onClick={() => find.mutate()}>
             {result ? t('rr-cn-again', { defaultValue: 'Find connections again' }) : t('rr-cn-open', { defaultValue: 'Find connections' })}
-          </button>
-        </p>
+          </Act>
+        </div>
       ) : null}
       {body}
     </section>

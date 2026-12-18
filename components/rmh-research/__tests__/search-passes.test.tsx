@@ -6,8 +6,8 @@ import type { WorkSearchResult } from '@/lib/rmh-research/scholar/types';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (_k: string, o?: { defaultValue?: string; [k: string]: unknown }) =>
-      (o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(o?.[k] ?? '')),
+    t: (_k: string, o?: { defaultValue?: string; defaultValue_one?: string; count?: number; [k: string]: unknown }) =>
+      ((o?.count === 1 ? o.defaultValue_one : undefined) ?? o?.defaultValue ?? _k).replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(o?.[k] ?? '')),
     i18n: { language: 'en' },
   }),
 }));
@@ -37,6 +37,7 @@ vi.mock('@/lib/rmh-research/find.queries', () => ({
 }));
 const understood = (search: unknown) => ({
   mode: 'keyword',
+  reading: { intent: 'papers', topic: '', people: [], institutions: [], venue: null, field: null, years: { from: null, to: null }, type: null, openAccess: false, sort: null },
   readBy: 'none',
   model: 'not-needed',
   understood: [],
@@ -54,9 +55,8 @@ vi.mock('@tanstack/react-query', () => ({
       ? { ...answer, data: answer.data ? understood(answer.data) : undefined, isError: false, isFetching: false, refetch: () => undefined }
       : { data: undefined, isPending: true, isPlaceholderData: false, isError: false, isFetching: false, refetch: () => undefined },
 }));
-vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
+vi.mock('@/components/rmh-research/paper/AskField', () => ({ AskField: () => null }));
 vi.mock('@/components/rmh-research/SaveControl', () => ({ KeepButton: () => null }));
-vi.mock('@/components/rmh-research/chrome', () => ({ Trail: () => null }));
 
 const { LAST_PASS, nextPass, sameSearch, stillComing } = await import('@/components/rmh-research/search-passes');
 const { default: SearchPage } = await import('@/components/rmh-research/SearchPage');
@@ -126,7 +126,8 @@ describe('the results while indexes are still answering', () => {
     expect(stillComing(result({}))).toBe(true);
     answer = { data: result({}), isPending: false, isPlaceholderData: false };
     const out = renderToString(createElement(SearchPage));
-    expect(out).toContain('aria-label="Loading"');
+    expect(out).toContain('Reading the indexes');
+    expect(out).toContain('aria-busy="true"');
     expect(out).not.toContain('Nothing matched.');
   });
 
@@ -136,10 +137,10 @@ describe('the results while indexes are still answering', () => {
     answer = { data: done, isPending: false, isPlaceholderData: false };
     const out = renderToString(createElement(SearchPage)).replace(/<!-- -->/g, '');
     expect(out).toContain('Nothing matched.');
-    expect(out).toContain('Fewer words or another spelling usually finds it.');
+    expect(out).toContain('Fewer words, another spelling or fewer filters usually finds it.');
   });
 
-  it('says the joined count is a first look while indexes are still answering', () => {
+  it('says the count is of best matches and names the index still answering, while indexes are answering', () => {
     const rows = result({
       total: 1,
       pending: ['arxiv'],
@@ -169,7 +170,8 @@ describe('the results while indexes are still answering', () => {
     });
     answer = { data: rows, isPending: false, isPlaceholderData: false };
     const out = renderToString(createElement(SearchPage)).replace(/<!-- -->/g, '');
-    expect(out).toContain('First 1 best matches from one index');
+    expect(out).toContain('1 best match · by relevance');
+    expect(out).toContain('arXiv is still answering.');
     expect(out).toContain('Found in Crossref');
     // The row's DOI address goes to the splat route, never into `$paperId`.
     expect(out).toContain('data-to="/rmh-research/paper/doi/$"');

@@ -1,0 +1,6 @@
+/* RMH Research, sources and credits, on the paper kit (paper/paper.css). The table keeps its hosts and its state in
+   words on one line each from 641px; below that the kit stacks it as records. */
+@media (min-width: 641px) {
+  .rr .pp-sources-table :is(td, th) { vertical-align: middle; overflow-wrap: normal; }
+  .rr .pp-sources-table td:nth-child(n + 3) { white-space: nowrap; }
+}

@@ -146,8 +146,6 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
 }
 .rr .rr-paper-tab:dir(rtl)::before { background: linear-gradient(to bottom right, var(--rr-room) 50%, var(--pp-shade) 50%); }
 .rr .rr-paper-tab:hover::before { border-color: var(--pp-ink); }
-/* The reader keeps its desk at the top of the screen; the corner rides under it (until the reader is rebuilt on the head). */
-.rr[data-rr-page='reader']:has(.rd-desk) .rr-paper-tab { inset-block-start: calc(var(--rr-top) + 57px); }
 @media (forced-colors: active) {
   .rr .rr-paper-tab::before { background: Canvas; border-color: CanvasText; }
 }

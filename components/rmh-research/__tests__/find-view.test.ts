@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FindResponse } from '@/lib/rmh-research/find.contract';
 import { parseResearchSearch } from '@/lib/rmh-research/params';
-import { exactWords, filterView, labView, namedPeople, readView, removeFilter, setFilter, sortSearch, sortsFor, yearsOf, yearsSearch } from '../find-view';
+import { clearFilters, exactWords, filterView, labView, namedPeople, readView, removeFilter, setFilter, sortSearch, sortsFor, yearBuckets, yearsInWords, yearsOf, yearsSearch } from '../find-view';
 
 const JHU = 'I145311948';
 const UCB = 'I95457486';
@@ -282,7 +282,7 @@ describe('the lab', () => {
 describe('the filter lists', () => {
   it('reads what is on from the answer, counts by the answer’s scope, and removes an inferred filter through drop', () => {
     const view = filterView({ q: 'berkeley doudna lab' }, lab);
-    expect(view.years).toEqual({ values: [{ year: 2023, count: 40 }, { year: 2024, count: 55 }], scope: 'index', from: null, to: null });
+    expect(view.years).toEqual({ values: [{ year: 2023, count: 40 }, { year: 2024, count: 55 }], scope: 'index', from: null, to: null, inWords: false });
     expect(view.groups.map((g) => [g.key, g.scope])).toEqual([['type', 'index'], ['oa', 'index'], ['field', 'index'], ['institution', 'index'], ['author', null]]);
     const type = view.groups[0]!;
     expect(type.options.map((o) => [o.id, o.count, o.on])).toEqual([['any', null, true], ['article', 350, false], ['review', 65, false], ['preprint', null, false], ['book', null, false], ['dataset', null, false]]);
@@ -318,5 +318,89 @@ describe('the filter lists', () => {
     const f = answer({ filters: { from: 2020, inferred: ['years'] } }).filters;
     expect(yearsSearch({ q: 'x since 2020' }, f, 2015, 2018)).toEqual({ q: 'x since 2020', from: 2015, to: 2018 });
     expect(yearsSearch({ q: 'x since 2020' }, f, undefined, undefined)).toEqual({ q: 'x since 2020', drop: 'years' });
+  });
+});
+
+describe('years in one click', () => {
+  // The words say "since 2020" and the reader typed 2015 to 2018 over them: the answer applies the reader's range, so
+  // `inferred` does not name the years, but the reading would put the words' years back on the next request.
+  const words = { q: 'crispr since 2020', from: 2015, to: 2018 };
+  const over = answer({
+    understood: [{ kind: 'years', status: 'applied', text: null, value: '2015-2018', id: null, from: 'param' }],
+    reading: { intent: 'papers', topic: 'crispr', people: [], institutions: [], venue: null, field: null, years: { from: 2020, to: null }, type: null, openAccess: false, sort: null },
+    filters: { q: 'crispr', from: 2015, to: 2018, inferred: [] },
+  });
+
+  it('knows when the words carry years whoever set the range', () => {
+    expect(yearsInWords(over)).toBe(true);
+    expect(yearsInWords(answer({}))).toBe(false);
+  });
+
+  it('removes a range over the words in ONE address: no range, and the words years named in drop', () => {
+    const once = yearsSearch(words, over.filters, undefined, undefined, yearsInWords(over));
+    expect(once).toEqual({ q: 'crispr since 2020', drop: 'years' });
+    // The next reading of that one address has no years left to put back.
+    expect(once.from).toBeUndefined();
+    expect(once.to).toBeUndefined();
+  });
+
+  it('gives the same one address from the read line and from the filter list', () => {
+    const read = readView(words, over).items.find((i) => i.kind === 'years');
+    expect(read?.remove).toEqual({ q: 'crispr since 2020', drop: 'years' });
+  });
+
+  it('removes years the words set with the same single address', () => {
+    const f = answer({ filters: { from: 2020, inferred: ['years'] } }).filters;
+    expect(yearsSearch({ q: 'x since 2020' }, f, undefined, undefined, true)).toEqual({ q: 'x since 2020', drop: 'years' });
+  });
+});
+
+describe('clearing every filter', () => {
+  it('takes every parameter out and names what the words would set again', () => {
+    const find = answer({
+      understood: [{ kind: 'years', status: 'applied', text: 'since 2020', value: '2020-', id: null, from: 'query' }],
+      filters: { from: 2020, oa: true, inferred: ['years'] },
+    });
+    const s = { q: 'crispr since 2020', oa: '1' as const, type: 'review' as const, sort: 'cited' as const, field: 13, page: 3, source: 'pubmed' as const };
+    expect(clearFilters(s, find)).toEqual({ q: 'crispr since 2020', drop: 'years' });
+    expect(clearFilters(s, null)).toEqual({ q: 'crispr since 2020' });
+  });
+});
+
+describe('an id the address names and the index does not know', () => {
+  it('is reported with the address that removes it, and no filter is claimed', () => {
+    const s = { q: 'crispr', institution: 'I999999999999' };
+    const view = readView(
+      s,
+      answer({
+        understood: [{ kind: 'institution', status: 'unmatched', text: 'I999999999999', value: 'I999999999999', id: null, from: 'query' }],
+        unmatched: [{ kind: 'institution', text: 'I999999999999', reason: 'unknown-id' }],
+      }),
+    );
+    expect(view.items).toHaveLength(1);
+    expect(view.items[0]).toMatchObject({ kind: 'institution', status: 'unmatched', reason: 'unknown-id', apply: null, remove: { q: 'crispr' } });
+  });
+
+  it('is reported even when the answer left it out of the reading', () => {
+    const view = readView({ q: 'x', author: 'A999999999' }, answer({ unmatched: [{ kind: 'person', text: 'A999999999', reason: 'unknown-id' }] }));
+    expect(view.items[0]).toMatchObject({ kind: 'person', reason: 'unknown-id', remove: { q: 'x' } });
+  });
+});
+
+describe('the years figure', () => {
+  const counts = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => ({ year: from + i, count: 10 + i }));
+
+  it('is one bar a year while they fit, and runs of years when they do not, each with its range', () => {
+    expect(yearBuckets(counts(2015, 2024), 2026).map((b) => b.from)).toEqual([2015, 2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024]);
+    const runs = yearBuckets(counts(1980, 2024), 2026);
+    expect(runs.length).toBeLessThanOrEqual(14);
+    expect(runs.at(-1)?.to).toBe(2024);
+    expect(runs.reduce((n, b) => n + b.count, 0)).toBe(counts(1980, 2024).reduce((n, v) => n + v.count, 0));
+    expect(runs.every((b, i) => i === 0 || b.from === runs[i - 1]!.to + 1)).toBe(true);
+  });
+
+  it('leaves out years dated ahead of the present', () => {
+    expect(yearBuckets([...counts(2020, 2024), { year: 2031, count: 9 }], 2026).at(-1)?.to).toBe(2024);
+    expect(yearBuckets([], 2026)).toEqual([]);
   });
 });

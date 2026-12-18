@@ -1,5 +1,3 @@
-import { Timer, Cpu, Activity, CheckCircle2, type LucideIcon } from 'lucide-react';
-
 export interface Milestone {
   metric: string;
   before: string;
@@ -159,25 +157,20 @@ export const DEPLOY_STEPS: Step[] = [
 ];
 
 export interface Measure {
-  icon: LucideIcon;
   text: string;
 }
 
 export const MEASURE: Measure[] = [
   {
-    icon: Activity,
     text: 'Real-user Core Web Vitals (LCP, CLS, INP) are collected from actual sessions, so “feels slow” becomes a number we can trend.',
   },
   {
-    icon: Cpu,
     text: 'Runtime errors and unhandled rejections are captured globally, so a regression surfaces in our logs instead of failing silently for users.',
   },
   {
-    icon: Timer,
     text: 'Every build stage is profiled with wall-clock timing, so we spend effort on the real bottleneck rather than a guess.',
   },
   {
-    icon: CheckCircle2,
     text: 'When an idea doesn’t pan out — and some “obvious” wins don’t — we write down why, so we never chase the same dead end twice.',
   },
 ];

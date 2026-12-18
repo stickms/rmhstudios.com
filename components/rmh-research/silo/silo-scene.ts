@@ -61,11 +61,10 @@
  * (measured: 0 frames and 0 animation-frame callbacks in 3 s with a page held). Measured 2026-12-17 from
  * `renderer.info` and from the sizes handed to the graphics card, on a development bundle (headless Chromium,
  * software GL, 1280 x 800 at pixel ratio 1, six sections of twelve records and six sheets below, four painted
- * words): the ring at rest is 33 draw calls and 12,586 triangles; a trip is at most 38 calls and 12,644 triangles
- * (the sheet's two faces, its added length, its shadow and the dimming are five calls); the last frame before a
- * held page is 31 calls. A trip takes 77 frames from `hold` to the last frame drawn, 101 from one page to another.
- * The most in one frame in the room was 155 calls and 23,762 triangles, looking straight up the stacks (two calls
- * a sheet, the sheet and its shadow). Each painted word is one call and 10 triangles while it is in the frame. The
+ * words): the ring at rest is 28 to 29 draw calls and about 12,450 triangles; the upper levels are 13 to 25 calls; the
+ * arrival's peak is 97 calls and 22,138 triangles (the sheet's two faces, its added length, its shadow and the
+ * dimming are five calls of it). A held page draws 0 frames under Still. A trip takes 77 frames from `hold` to the
+ * last frame drawn, 101 from one page to another (two calls a sheet, the sheet and its shadow). Each painted word is one call and 10 triangles while it is in the frame. The
  * element's part costs the page one composited layer for about 28 frames (`will-change: transform`, set at
  * takeover and cleared at `held`), and no layout, because only `transform` is written.
  *
@@ -2050,6 +2049,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     const fonts = document.fonts;
     if (!fonts || typeof fonts.load !== 'function') return;
     const family = palette.font;
+    const mono = palette.mono;
     const sample = sheets
       .map((s) => (s.record ? `${s.record.kind} ${s.record.title}` : ''))
       .concat(
@@ -2059,7 +2059,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       )
       .join(' ')
       .slice(0, 600);
-    for (const spec of fontSpecs(family)) {
+    for (const spec of fontSpecs(family, mono)) {
       let ready: boolean;
       try {
         ready = fonts.check(spec, sample);
@@ -2069,7 +2069,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       if (ready) continue;
       fonts.load(spec, sample).then(
         (faces) => {
-          if (!disposed && faces.length && palette.font === family) paintAll();
+          if (!disposed && faces.length && palette.font === family && palette.mono === mono) paintAll();
         },
         () => {},
       );

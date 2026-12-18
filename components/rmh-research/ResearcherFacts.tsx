@@ -1,13 +1,14 @@
 /**
  * Facts about a researcher from Wikidata (matched by their ORCID or OpenAlex id, never by name) and their institutions
- * from ROR, in the rail of their page. Asked for in the browser only, after the page is up; when neither source knows
- * them, or Wikidata does not answer, the panel is simply not there. Each fact names where it came from.
+ * from ROR, set as rows of their record. Asked for in the browser only, after the page is up; when neither source
+ * knows them, or Wikidata does not answer, nothing is drawn. Each fact names where it came from.
  */
 import { useQuery } from '@tanstack/react-query';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { researcherFactsQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { ResearcherFacts as Facts } from '@/lib/rmh-research/scholar/types';
+import { Record, type RecordRow } from './paper/lists';
 import { useListFormat } from './shared';
 
 /** A ROR organisation type (ROR's own English slug) in the reader's language; an unknown slug is left out. */
@@ -51,23 +52,7 @@ function labelLanguage(lang: string): string {
   return /^[a-z]{2,3}$/.test(base) ? base : 'en';
 }
 
-function FactList({ id, label, items }: { id: string; label: string; items: readonly string[] }) {
-  if (!items.length) return null;
-  return (
-    <div className="rs-fact">
-      <h3 id={id} className="rr-label">
-        {label}
-      </h3>
-      <ul aria-labelledby={id} className="rs-fact-list rr-src">
-        {items.map((v, i) => (
-          <li key={`${v}-${i}`}>{v}</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** True when the sources gave something worth a panel. */
+/** True when the sources gave something worth rows. */
 function hasFacts(f: Facts | null | undefined): f is Facts {
   if (!f) return false;
   const w = f.wikidata;
@@ -82,60 +67,60 @@ export function ResearcherFacts({ authorId }: { authorId: string }) {
   if (!hasFacts(facts)) return null;
   const w = facts.wikidata;
   const awards = (w?.awards ?? []).map((a) => (a.year ? `${a.label} (${a.year})` : a.label));
-  return (
-    <section className="rr-panel rs-facts" aria-labelledby="rs-facts">
-      <h2 id="rs-facts" className="rr-label">
-        {t('rr-rs-facts', { defaultValue: 'Facts' })}
-      </h2>
-      {w ? (
-        <div className="rs-fact-group">
-          <FactList id="rs-f-fields" label={t('rr-rs-fields-of-work', { defaultValue: 'Fields of work' })} items={w.fieldsOfWork} />
-          <FactList id="rs-f-employers" label={t('rr-rs-employers', { defaultValue: 'Employers' })} items={w.employers} />
-          <FactList id="rs-f-awards" label={t('rr-rs-awards', { defaultValue: 'Awards' })} items={awards} />
-          <FactList id="rs-f-education" label={t('rr-rs-education', { defaultValue: 'Educated at' })} items={w.educatedAt} />
-          <p className="rr-meta rs-fact-source">
-            <a className="rr-link" href={w.url} target="_blank" rel="noopener">
-              {t('rr-rs-from-wikidata', { defaultValue: 'From Wikidata' })}
-            </a>
-          </p>
-        </div>
-      ) : null}
-      {facts.institutions.length ? (
-        <div className="rs-fact">
-          <h3 id="rs-f-institutions" className="rr-label">
-            {t('rr-rs-institutions', { defaultValue: 'Institutions' })}
-          </h3>
-          <ul aria-labelledby="rs-f-institutions" className="rs-inst-list">
-            {facts.institutions.map((inst) => (
-              <li key={inst.ror} className="rs-inst">
-                <p className="rs-inst-name rr-src">
-                  {inst.website && /^https?:\/\//i.test(inst.website) ? (
-                    <a className="rr-link" href={inst.website} target="_blank" rel="noopener">
-                      {inst.name}
-                    </a>
-                  ) : (
-                    inst.name
-                  )}
-                </p>
-                <p className="rr-meta">
-                  {[
-                    inst.country ? countryName(inst.country, i18n.language) : null,
-                    inst.established,
-                    list(inst.types.map((type) => rorType(t, type)).filter((x): x is string => !!x)),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-                <p className="rr-meta rs-fact-source">
-                  <a className="rr-link" href={inst.url} target="_blank" rel="noopener">
-                    {t('rr-rs-from-ror', { defaultValue: 'From ROR' })}
+  const rows: RecordRow[] = [];
+  const add = (label: string, items: readonly string[]) => {
+    if (items.length) rows.push({ label, value: <bdi dir="auto">{items.join('; ')}</bdi> });
+  };
+  if (w) {
+    add(t('rr-rs-fields-of-work', { defaultValue: 'Fields of work' }), w.fieldsOfWork);
+    add(t('rr-rs-employers', { defaultValue: 'Employers' }), w.employers);
+    add(t('rr-rs-awards', { defaultValue: 'Awards' }), awards);
+    add(t('rr-rs-education', { defaultValue: 'Educated at' }), w.educatedAt);
+  }
+  if (facts.institutions.length) {
+    rows.push({
+      label: t('rr-rs-institutions', { defaultValue: 'Institutions' }),
+      value: (
+        <ul className="pp-rs-list">
+          {facts.institutions.map((inst) => (
+            <li key={inst.ror} className="pp-rs-fact">
+              <span>
+                {inst.website && /^https?:\/\//i.test(inst.website) ? (
+                  <a className="pp-link" href={inst.website} target="_blank" rel="noopener noreferrer">
+                    <bdi dir="auto">{inst.name}</bdi>
                   </a>
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </section>
-  );
+                ) : (
+                  <bdi dir="auto">{inst.name}</bdi>
+                )}
+              </span>
+              <span className="pp-rs-sub">
+                {[
+                  inst.country ? countryName(inst.country, i18n.language) : null,
+                  inst.established,
+                  list(inst.types.map((type) => rorType(t, type)).filter((x): x is string => !!x)),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                {' · '}
+                <a className="pp-link" href={inst.url} target="_blank" rel="noopener noreferrer">
+                  {t('rr-rs-from-ror', { defaultValue: 'From ROR' })}
+                </a>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  }
+  if (w) {
+    rows.push({
+      label: t('pp-rs-source', { defaultValue: 'Source' }),
+      value: (
+        <a className="pp-link" href={w.url} target="_blank" rel="noopener noreferrer">
+          {t('rr-rs-from-wikidata', { defaultValue: 'From Wikidata' })}
+        </a>
+      ),
+    });
+  }
+  return <Record rows={rows} className="pp-rs-sep" />;
 }

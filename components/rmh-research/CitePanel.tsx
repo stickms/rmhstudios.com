@@ -1,15 +1,14 @@
 /**
- * Cite this paper: the five styles a reader is most often asked for, one at a time, with a copy button, and the
+ * Cite this paper: the five styles a reader is most often asked for, one at a time, with a Copy act, and the
  * three files reference managers read (BibTeX, RIS, CSL-JSON). Everything is built in the browser from the paper's
  * citation record (`lib/rmh-research/cite.ts`), so it works signed out and costs no request.
  */
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { readString, writeString } from '@/lib/core/persist';
 import type { CiteRecord } from '@/lib/rmh-research/cite-record';
 import { CITE_FORMATS, CITE_STYLES, citationParts, exportCitations, formatCitation, type CiteFormat, type CiteStyle } from '@/lib/rmh-research/cite';
-import { CopyIcon, DownloadIcon } from './icons';
-import { Address, sectionId } from './notation';
+import { Act, Choice, Copy } from './paper/controls';
 
 const STYLE_KEY = 'rr-cite-style';
 
@@ -43,11 +42,24 @@ export function saveTextFile(text: string, name: string, mime: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** The citation itself: the paper's shade behind it, 16px of padding, in the body size. Inline, so any page that mounts the panel has it. */
+const CITATION: CSSProperties = {
+  padding: 16,
+  background: 'var(--pp-shade)',
+  color: 'var(--pp-ink)',
+  font: 'var(--pp-t-body)',
+  overflowWrap: 'anywhere',
+  maxInlineSize: 'var(--pp-measure)',
+};
+const GRID: CSSProperties = { display: 'grid', rowGap: 12, minInlineSize: 0 };
+const ROW: CSSProperties = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 28 };
+
 /**
- * `address` puts the panel at a decimal address on an object page (section 1.3, "Cite it"): its heading is a target
- * the page's Cite action and the phone dock move the reader's focus to.
+ * `bare` leaves out the panel's own heading and wrapper, for a page that sets it inside a part (the paper page's
+ * "Cite" part, which the Cite act moves the reader to). Otherwise the panel names itself with a heading at
+ * `headingLevel`. `address` is kept for callers that pass it: it is the panel's id.
  */
-export function CitePanel({ rec, headingLevel = 2, address }: { rec: CiteRecord; headingLevel?: 2 | 3; address?: string }) {
+export function CitePanel({ rec, headingLevel = 2, address, bare = false }: { rec: CiteRecord; headingLevel?: 2 | 3; address?: string; bare?: boolean }) {
   const { t } = useTranslation('c-rmh-research');
   const name = useId();
   const [style, setStyle] = useState<CiteStyle>('apa');
@@ -65,66 +77,41 @@ export function CitePanel({ rec, headingLevel = 2, address }: { rec: CiteRecord;
     setSaid('');
   };
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(formatCitation(rec, style));
-      setSaid(t('rr-cite-copied', { defaultValue: 'Copied.' }));
-    } catch {
-      setSaid(t('rr-cite-copy-failed', { defaultValue: 'The browser would not let it be copied. Select the text instead.' }));
-    }
-  };
-
   const download = (format: CiteFormat) => {
     const file = exportCitations([rec], format);
     saveTextFile(file.text, `${fileStem(rec)}.${file.ext}`, file.mime);
     setSaid(t('rr-cite-saved', { defaultValue: 'Saved {{name}}.', name: `${fileStem(rec)}.${file.ext}` }));
   };
 
+  const label = t('rr-cite-style', { defaultValue: 'Citation style' });
+  const options = CITE_STYLES.map((s) => ({ value: s, label: STYLE_NAMES[s] }));
+  const text = formatCitation(rec, style);
   return (
-    <section className="rr-cite" id={address ? sectionId(address) : undefined} aria-labelledby={`${name}-h`}>
-      {address ? (
-        <div className="rr-addressed">
-          <Address n={address} title={t('rr-cite-it', { defaultValue: 'Cite it' })} />
-          <H id={`${name}-h`} className="wk-h" tabIndex={-1} data-cite-focus="">
-            {t('rr-cite-it', { defaultValue: 'Cite it' })}
-          </H>
-        </div>
-      ) : (
-        <H id={`${name}-h`} className="rr-label">
+    <div style={GRID} id={address ? `cite-${address.replace(/[^0-9a-z]+/gi, '-')}` : undefined} aria-labelledby={bare ? undefined : `${name}-h`} role={bare ? undefined : 'group'}>
+      {bare ? null : (
+        <H id={`${name}-h`} style={{ font: 'var(--pp-t-h3)', color: 'var(--pp-ink)' }}>
           {t('rr-cite-title', { defaultValue: 'Cite' })}
         </H>
       )}
-      <fieldset className="rr-cite-styles">
-        <legend className="rr-vh">{t('rr-cite-style', { defaultValue: 'Citation style' })}</legend>
-        <div className="rr-tabs">
-          {CITE_STYLES.map((s) => (
-            <label key={s} className="rr-tab rr-tab--radio" data-on={s === style ? 'true' : undefined}>
-              <input type="radio" name={name} value={s} checked={s === style} onChange={() => pick(s)} className="rr-vh" />
-              {STYLE_NAMES[s]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <p className="rr-cite-text rr-src" aria-live="polite">
+      <div data-cite-focus="">
+        <Choice label={label} value={style} options={options} onChange={pick} name={`${name}-style`} />
+      </div>
+      <p style={CITATION} dir="auto" aria-live="polite">
         {citationParts(rec, style).map((p, i) => (p.em ? <i key={i}>{p.text}</i> : <span key={i}>{p.text}</span>))}
       </p>
-      <div className="rr-cite-actions">
-        <button type="button" className="rr-btn rr-btn--sm rr-btn--ink" onClick={() => void copy()}>
-          <CopyIcon />
-          {address ? t('rr-cite-copy-citation', { defaultValue: 'Copy citation' }) : t('rr-cite-copy', { defaultValue: 'Copy' })}
-        </button>
-        <span className="rr-cite-files" role="group" aria-label={t('rr-cite-files', { defaultValue: 'Download for a reference manager' })}>
+      <div style={ROW}>
+        <Copy text={text} what={t('pp-cite-what', { defaultValue: 'citation' })} />
+        <span style={ROW} role="group" aria-label={t('rr-cite-files', { defaultValue: 'Download for a reference manager' })}>
           {CITE_FORMATS.map((f) => (
-            <button key={f} type="button" className="rr-btn rr-btn--sm" onClick={() => download(f)}>
-              <DownloadIcon />
+            <Act key={f} onClick={() => download(f)}>
               {FORMAT_NAMES[f]}
-            </button>
+            </Act>
           ))}
         </span>
       </div>
-      <p className="rr-status" aria-live="polite">
+      <p style={{ font: 'var(--pp-t-small)', color: 'var(--pp-ink2)' }} role="status" aria-live="polite">
         {said}
       </p>
-    </section>
+    </div>
   );
 }
