@@ -145,8 +145,12 @@ export function polygonPoints(css: string): number[] | null {
   const out: number[] = [];
   for (const pair of m[1]!.split(',')) {
     const [x, y] = pair.trim().split(/\s+/);
-    if (!x?.endsWith('%') || !y?.endsWith('%')) return null;
-    out.push(parseFloat(x), parseFloat(y));
+    // a length of zero may be written bare (`0`), and the organic outlines do write it so
+    const pct = (v: string | undefined) => (v?.endsWith('%') || /^-?0$/.test(v ?? '') ? parseFloat(v!) : NaN);
+    const px = pct(x);
+    const py = pct(y);
+    if (Number.isNaN(px) || Number.isNaN(py)) return null;
+    out.push(px, py);
   }
   return out;
 }
