@@ -150,7 +150,7 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
       }
       if (files.length === 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logLines.slice(-30).join('\n'));
     }
-    for (const name of written) await ff.deleteFile(name).catch(() => {});
+    for (const name of written) await removeQuietly(ff, name);
     return { files };
   } catch (err) {
     // A failed or cancelled run can leave the instance broken: start the next one fresh.
@@ -163,6 +163,18 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
   }
 }
 
+/**
+ * Delete a file from ffmpeg's in-memory disk. A missing file is the only way this fails, and it leaves nothing to
+ * clean up, so the failure is not worth a report.
+ */
+async function removeQuietly(ff: FFmpeg, name: string): Promise<void> {
+  try {
+    await ff.deleteFile(name);
+  } catch {
+    // Already gone.
+  }
+}
+
 /** Length, picture size and streams of a file, from ffmpeg's reading of it (decodes nothing). */
 export async function probe(file: Blob, ext: string, onLoadProgress?: (p: LoadProgress) => void): Promise<ProbeInfo> {
   const ff = await loadFfmpeg(onLoadProgress);
@@ -172,7 +184,7 @@ export async function probe(file: Blob, ext: string, onLoadProgress?: (p: LoadPr
     await ff.writeFile(name, new Uint8Array(await file.arrayBuffer()));
     // `-t 0 -f null -` reads the headers and writes nothing, and exits cleanly.
     await ff.exec(['-i', name, '-t', '0', '-f', 'null', '-']);
-    await ff.deleteFile(name).catch(() => {});
+    await removeQuietly(ff, name);
     return parseProbe(logLines.join('\n'));
   } catch {
     resetFfmpeg();

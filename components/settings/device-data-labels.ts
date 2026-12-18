@@ -182,5 +182,12 @@ export function deviceStoreText(t: TFunction): Record<string, DeviceStoreText> {
         defaultValue: 'RMH Research papers you kept without signing in, with their notes and tags',
       }),
     },
+    toolbox: {
+      label: t('store-toolbox', { ns: 'device-data', defaultValue: 'Toolbox' }),
+      hint: t('store-toolbox-hint', {
+        ns: 'device-data',
+        defaultValue: 'Pinned tools, and the file tools’ settings and last-chosen formats',
+      }),
+    },
   };
 }
