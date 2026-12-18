@@ -8,7 +8,7 @@
  * from the cached WebAssembly.
  */
 import type { FFmpeg } from '@ffmpeg/ffmpeg';
-import { classifyFailure, parseProbe, progressSeconds, type FfmpegFailure, type ProbeInfo } from '@/lib/toolbox/convert/ffmpeg-log';
+import { classifyFailure, logTail, parseProbe, progressSeconds, type FfmpegFailure, type ProbeInfo } from '@/lib/toolbox/convert/ffmpeg-log';
 import { inputName, type FfmpegPlan } from '@/lib/toolbox/convert/ffmpeg-args';
 
 export class FfmpegError extends Error {
@@ -131,11 +131,11 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
       written.push(plan.inputs[i]!);
     }
     const code = await ff.exec(plan.args);
-    if (code !== 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logLines.slice(-30).join('\n'));
+    if (code !== 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logTail(logLines));
     const files: RunOutput['files'] = [];
     if (plan.output.kind === 'file') {
       const data = (await ff.readFile(plan.output.name)) as Uint8Array;
-      if (data.length === 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logLines.slice(-30).join('\n'));
+      if (data.length === 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logTail(logLines));
       files.push({ name: plan.output.name, data });
       await ff.deleteFile(plan.output.name);
     } else {
@@ -148,7 +148,7 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
         files.push({ name, data: (await ff.readFile(name)) as Uint8Array });
         await ff.deleteFile(name);
       }
-      if (files.length === 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logLines.slice(-30).join('\n'));
+      if (files.length === 0) throw new FfmpegError(classifyFailure(logLines.join('\n')), logTail(logLines));
     }
     for (const name of written) await removeQuietly(ff, name);
     return { files };
@@ -157,7 +157,7 @@ export async function runPlan(plan: FfmpegPlan, inputs: readonly Blob[], opts: R
     resetFfmpeg();
     if (cancelRequested) throw new FfmpegError('cancelled');
     if (err instanceof FfmpegError) throw err;
-    throw new FfmpegError(classifyFailure(`${logLines.join('\n')}\n${String(err)}`), `${logLines.slice(-30).join('\n')}\n${String(err)}`);
+    throw new FfmpegError(classifyFailure(`${logLines.join('\n')}\n${String(err)}`), `${logTail(logLines)}\n${String(err)}`);
   } finally {
     lineListener = null;
   }

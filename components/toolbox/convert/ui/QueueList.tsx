@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Download, FileAudio, FileImage, FileJson, FileVideo, ImagePlay, RotateCcw, Scissors, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { CopyButton } from '@/components/ui/copy-button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
@@ -16,6 +17,33 @@ import { canEncode } from '../canvas-engine';
 import { failureText, groupLabel, kindLabel, stageLabel } from '../copy';
 import { downloadResult, type FileQueue, type QueueItem } from '../use-file-queue';
 import { ClipEditor } from './ClipEditor';
+
+/**
+ * What the converter printed before it stopped, for someone reporting the problem or checking a file. It stays on this
+ * device: nothing here is sent anywhere.
+ */
+function FailureDetail({ detail }: { detail: string }) {
+  const { t } = useTranslation('toolbox');
+  return (
+    <details className="group">
+      <summary className="t-meta inline-flex min-h-11 cursor-pointer items-center gap-1 text-site-text-muted underline underline-offset-4 hover:text-site-text">
+        <span className="group-open:hidden">{t('fc-detail-show', { defaultValue: 'Show the technical details' })}</span>
+        <span className="hidden group-open:inline">{t('fc-detail-hide', { defaultValue: 'Hide the technical details' })}</span>
+      </summary>
+      <div className="mt-1 grid gap-2">
+        <pre dir="ltr" className="max-h-48 overflow-auto whitespace-pre-wrap text-left break-all border-y border-site-border py-2 font-mono text-xs text-site-text-muted">
+          {detail}
+        </pre>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <CopyButton value={detail} size="sm">
+            {t('fc-detail-copy', { defaultValue: 'Copy the details' })}
+          </CopyButton>
+          <span className="t-meta text-site-text-muted">{t('fc-detail-local', { defaultValue: 'These lines stay on this device unless you copy them.' })}</span>
+        </div>
+      </div>
+    </details>
+  );
+}
 
 const KIND_ICON = { video: FileVideo, audio: FileAudio, animation: ImagePlay, image: FileImage, data: FileJson } as const;
 
@@ -81,11 +109,25 @@ function StatusLine({ item }: { item: QueueItem }) {
     }
     case 'done': {
       const r = item.result!;
-      const change = Math.round((1 - r.size / (item.sources ? item.sources.reduce((s, f) => s + f.size, 0) : item.file.size)) * 100);
+      const before = item.sources ? item.sources.reduce((s, f) => s + f.size, 0) : item.file.size;
+      const change = Math.round((1 - r.size / Math.max(1, before)) * 100);
+      // The change in words, not a sign alone: "40% smaller" reads at a glance, "−40%" has to be decoded.
+      const changeText =
+        item.sources || change === 0
+          ? ''
+          : change > 0
+            ? t('fc-smaller', { defaultValue: '{{n}}% smaller', n: change })
+            : t('fc-larger', { defaultValue: '{{n}}% larger', n: -change });
       return (
         <span>
-          {t('fc-status-done', { defaultValue: 'Done' })} · {formatBytes(r.size)}
-          {!item.sources && ` (${change >= 0 ? `−${change}` : `+${-change}`}%)`}
+          {r.kept
+            ? t('fc-status-kept', {
+                defaultValue: 'Already as small as it gets, so the original is kept · {{size}}',
+                size: formatBytes(r.size),
+              })
+            : changeText
+              ? t('fc-status-done-change', { defaultValue: 'Done · {{size}}, {{change}}', size: formatBytes(r.size), change: changeText })
+              : t('fc-status-done-size', { defaultValue: 'Done · {{size}}', size: formatBytes(r.size) })}
           {r.overSize && item.maxBytes && (
             <span className="block text-site-danger">
               {t('fc-over-size', { defaultValue: 'Could not get under {{size}}. This is the smallest it made.', size: formatBytes(item.maxBytes) })}
@@ -168,13 +210,25 @@ export function QueueRow({
                 to: item.trim.end != null ? formatClock(item.trim.end) : t('fc-clip-end-word', { defaultValue: 'end' }),
               })}`}
           </p>
+          <p className={cn('t-meta mt-1', item.status === 'done' && 'text-site-text', item.status === 'failed' && 'text-site-danger')} aria-live="polite">
+            <StatusLine item={item} />
+          </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {item.status === 'done' && item.result && (
-            <Button size="sm" onClick={() => downloadResult(item.result!)}>
-              <Download aria-hidden />
-              {t('fc-download', { defaultValue: 'Download' })}
-            </Button>
+            <>
+              {/* A phone keeps the row's width for the result text: the icon alone, named for screen readers. */}
+              <IconButton
+                className="sm:hidden"
+                icon={Download}
+                label={t('fc-download-name', { defaultValue: 'Download {{name}}', name: item.result.name })}
+                onClick={() => downloadResult(item.result!)}
+              />
+              <Button size="sm" className="max-sm:hidden" onClick={() => downloadResult(item.result!)}>
+                <Download aria-hidden />
+                {t('fc-download', { defaultValue: 'Download' })}
+              </Button>
+            </>
           )}
           {(item.status === 'failed' || item.status === 'cancelled') && (
             <IconButton icon={RotateCcw} label={t('fc-retry', { defaultValue: 'Try again' })} onClick={() => queue.start([item.id])} />
@@ -182,9 +236,11 @@ export function QueueRow({
           <IconButton icon={X} label={t('fc-remove', { defaultValue: 'Remove {{name}}', name })} onClick={() => void queue.remove(item.id)} />
         </div>
       </div>
+      {item.status === 'running' && <ProgressBar value={item.progress} label={stageLabel(t, item.stage, item.attempt)} />}
+      {item.status === 'failed' && item.errorDetail && <FailureDetail detail={item.errorDetail} />}
 
       {(features.target || canSize || (features.clip && timed)) && (
-        <div className="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
           {features.target ? (
             <TargetSelect
               item={item}
@@ -197,7 +253,8 @@ export function QueueRow({
           )}
           {canSize && !item.fastCut ? (
             <NumberField
-              label={t('fc-fit-under-optional', { defaultValue: 'Fit under, in MB (optional)' })}
+              label={t('fc-max-size', { defaultValue: 'Max size (MB)' })}
+              placeholder={t('fc-no-limit', { defaultValue: 'No limit' })}
               value={sizeText}
               min={0}
               step="any"
@@ -211,7 +268,13 @@ export function QueueRow({
             <span />
           )}
           {features.clip && timed && !item.sources && (
-            <Button variant="default" aria-expanded={clipOpen} onClick={() => setClipOpen((o) => !o)} disabled={locked}>
+            <Button
+              variant="default"
+              className="col-span-2 justify-self-start sm:col-span-1"
+              aria-expanded={clipOpen}
+              onClick={() => setClipOpen((o) => !o)}
+              disabled={locked}
+            >
               <Scissors aria-hidden />
               {clipOpen ? t('fc-clip-done', { defaultValue: 'Close clip' }) : t('fc-clip', { defaultValue: 'Clip' })}
             </Button>
@@ -229,10 +292,6 @@ export function QueueRow({
         />
       )}
 
-      <div className={cn('flex flex-col gap-1.5 t-meta', item.status === 'failed' && 'text-site-danger')} aria-live="polite">
-        {item.status === 'running' && <ProgressBar value={item.progress} label={stageLabel(t, item.stage, item.attempt)} />}
-        <StatusLine item={item} />
-      </div>
     </li>
   );
 }

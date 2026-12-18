@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyFailure, clockToSeconds, parseProbe, progressSeconds } from '@/lib/toolbox/convert/ffmpeg-log';
+import { classifyFailure, clockToSeconds, logTail, parseProbe, progressSeconds } from '@/lib/toolbox/convert/ffmpeg-log';
 
 const BANNER = `Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'input.mp4':
   Metadata:
@@ -45,5 +45,20 @@ describe('reading the ffmpeg log', () => {
     expect(classifyFailure('input.mp4: Invalid data found when processing input')).toBe('unreadable');
     expect(classifyFailure('moov atom not found')).toBe('unreadable');
     expect(classifyFailure('Conversion failed!')).toBe('unknown');
+  });
+});
+
+describe('the log shown on a failed row', () => {
+  it('leaves out the banner every run prints and keeps the last lines', () => {
+    const lines = [
+      'ffmpeg version 5.1.4 Copyright (c) 2000-2023 the FFmpeg developers',
+      '  built with emcc (Emscripten gcc/clang-like replacement)',
+      '  configuration: --target-os=none --arch=x86_32',
+      '  libavutil      57. 28.100 / 57. 28.100',
+      '  libswresample   4.  7.100 /  4.  7.100',
+      'in.mp4: Invalid data found when processing input',
+    ];
+    expect(logTail(lines)).toBe('in.mp4: Invalid data found when processing input');
+    expect(logTail(['a', 'b', 'c'], 2)).toBe('b\nc');
   });
 });

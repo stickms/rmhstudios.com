@@ -72,6 +72,10 @@ export function failureText(t: TFunction, reason: JobFailure | undefined): strin
       return t('fc-err-load', { ns: 'toolbox', defaultValue: 'The converter could not be downloaded. Check the connection and try again.' });
     case 'encode-unsupported':
       return t('fc-err-encode', { ns: 'toolbox', defaultValue: 'This browser cannot write that picture format. Choose PNG, JPEG or another format.' });
+    case 'too-large':
+      return t('fc-err-too-large', { ns: 'toolbox', defaultValue: 'This picture is too large for the browser to draw. Set a smaller width or height under More settings.' });
+    case 'data-too-large':
+      return t('fc-err-data-too-large', { ns: 'toolbox', defaultValue: 'Data files up to 20 MB can be converted here, and this one is larger.' });
     case 'too-small':
       return t('fc-err-too-small', { ns: 'toolbox', defaultValue: 'That size is too small for this file. Allow a larger size or clip it shorter.' });
     case 'size-lossless':

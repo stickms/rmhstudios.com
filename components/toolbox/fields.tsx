@@ -15,6 +15,7 @@ export function NumberField({
   step = 'any',
   invalid,
   hint,
+  placeholder,
 }: {
   label: string;
   value: string;
@@ -24,6 +25,8 @@ export function NumberField({
   step?: string;
   invalid?: boolean;
   hint?: string;
+  /** Shown while the field is empty, such as what an empty field means ("No limit"). */
+  placeholder?: string;
 }) {
   const id = useId();
   return (
@@ -36,6 +39,7 @@ export function NumberField({
         min={min}
         max={max}
         step={step}
+        placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         dir="ltr"

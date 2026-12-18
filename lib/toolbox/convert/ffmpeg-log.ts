@@ -68,3 +68,15 @@ export function classifyFailure(log: string): FfmpegFailure {
   if (/Invalid data found when processing input|could not find codec parameters|moov atom not found|Error opening input/i.test(log)) return 'unreadable';
   return 'unknown';
 }
+
+/**
+ * The last `count` lines of a run's log worth showing someone: without the banner every run prints first (version,
+ * compiler, build options, library versions), which says nothing about this file.
+ */
+export function logTail(lines: readonly string[], count = 30): string {
+  const banner = /^\s*(ffmpeg version |built with |configuration: |lib(avutil|avcodec|avformat|avdevice|avfilter|swscale|swresample|postproc)\s)/;
+  return lines
+    .filter((line) => !banner.test(line))
+    .slice(-count)
+    .join('\n');
+}

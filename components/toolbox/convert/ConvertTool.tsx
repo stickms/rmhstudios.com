@@ -50,6 +50,9 @@ export function ConvertTool() {
         hint={t('fc-drop-hint', {
           defaultValue: 'Video, audio, GIFs, pictures, and JSON, YAML, TOML or CSV. Files stay on this device.',
         })}
+        buttonLabel={t('fc-choose', { defaultValue: 'Choose files' })}
+        addLabel={t('fc-add-more', { defaultValue: 'Add more files' })}
+        compact={queue.items.length > 0}
         onFiles={queue.add}
       />
       <RefusedNotice
@@ -68,7 +71,7 @@ export function ConvertTool() {
         <ToolSection title={t('fc-files', { defaultValue: 'Files' })}>
           <LoadNotice queue={queue} />
           <QueueList queue={queue} features={{ target: true, clip: true, size: true }} />
-          <QueueActions queue={queue} startLabel={t('fc-start-convert', { defaultValue: 'Convert' })} />
+          <QueueActions queue={queue} againLabel={t('fc-start-again', { defaultValue: 'Convert again' })} startLabel={t('fc-start-convert', { defaultValue: 'Convert' })} />
         </ToolSection>
       )}
 
