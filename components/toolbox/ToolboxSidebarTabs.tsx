@@ -25,10 +25,12 @@ export function ToolboxSidebarTabs({ current }: { current?: string }) {
         {tools.map((tool) => {
           const copy = toolCopy(t, tool.slug);
           const Icon = copy.icon;
+          // A plain string: the router's own types take a known path or any string, not a `/tools/${string}` template.
+          const href: string = `/tools/${tool.slug}`;
           return (
             <li key={tool.slug}>
               <Link
-                to={`/tools/${tool.slug}`}
+                to={href}
                 className="site-sidebar__sub-link"
                 aria-current={tool.slug === current ? 'page' : undefined}
               >

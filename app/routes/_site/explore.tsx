@@ -40,20 +40,21 @@ const fetchExplore = createServerFn({ method: 'GET' }).handler(async () => {
 });
 
 export const Route = createFileRoute('/_site/explore')({
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { q: string; tab: ExploreTabId; section?: HubId } => ({
     q: (search.q as string) || '',
     // Tabs are declared once in lib/search/types so the page, the API and the
     // result renderer can never disagree about which corpora a tab covers.
     tab: isExploreTab(search.tab) ? search.tab : ('top' as ExploreTabId),
     // One hub's section on its own (the index's rows, the sidebar's and the map's hubs: ExploreSections `only`).
-    section: isExploreSection(search.section) ? search.section : ('' as HubId | ''),
+    // Optional, so the many links to `/explore` that name only `q` and `tab` stay valid.
+    ...(isExploreSection(search.section) ? { section: search.section } : {}),
   }),
   // The defaults never reach the URL. Without this the canonical form of a
   // bare `/explore` — the nav's own link — was `/explore?q=&tab=top`, so every
   // direct visit, reload and shared link answered with a 307 and paid a second
   // round trip before the first byte of the page (docs/archive/2026/ui-perf-audit-2026-10-09.md,
   // LOAD-1). Stripping them makes `/explore` its own canonical address.
-  search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId, section: '' as HubId | '' })] },
+  search: { middlewares: [stripSearchParams({ q: '', tab: 'top' as ExploreTabId })] },
   // The loader also runs on a link's intent (the router preloads on hover, focus and touch), so it starts the nebula's
   // renderer then: its worker's code is loaded and waiting when the stage mounts (components/explore/nebula/warm.ts).
   // Imported dynamically, beside the data, because this module's top-level imports are in the entry every page loads

@@ -203,7 +203,7 @@ export function ExploreColumn({
           ...prev,
           q: typeof prev.q === 'string' ? prev.q : '',
           tab: next,
-          section: '' as const,
+          section: undefined,
         }),
         replace: true,
       });
@@ -388,7 +388,7 @@ export function ExploreColumn({
           <NoMargin />
           <div className="xs-back">
             <Button asChild variant="ghost" size="sm">
-              <Link to="/explore" search={{ q: '', tab: 'top', section: '' }}>
+              <Link to="/explore" search={{ q: '', tab: 'top' }}>
                 <ArrowLeft aria-hidden className="rtl:-scale-x-100" />
                 {t('explore-back-to-map', { ns: 'site', defaultValue: 'Back to the map' })}
               </Link>
