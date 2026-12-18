@@ -38,7 +38,9 @@ import { arrowPath, blobPath, rng, jitterPolygonCss, polygonCss, ribbonPath, scr
 import { courseText } from './copy';
 import { depositLines, houseToast, privateCaptions, tableCustoms, type PrivatePic } from './private-copy';
 import { useKronor } from './shared';
-import { useLiveLoop } from './motion/useLiveLoop';
+import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
+import { useBoilItem, useBoilWorker } from './motion/useBoil';
+import type { BoilSpec } from './motion/boil-geometry';
 
 const MAIL = 'bord@rebarochrutabaga.se';
 const MAX_PLACES = 22;
@@ -356,17 +358,17 @@ function Garland({ seed, className }: { seed: number; className?: string }) {
     return { cord: d, buds: b };
   }, [seed]);
   return (
-    <svg className={`rpd-garland ${className ?? ''}`} viewBox="0 0 1000 110" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      {/* The sway rides on this group, so the svg's own transform is left for its walk (useRestless): Chrome runs only
-          `transform` on the compositor for an SVG element, and with the sway on the svg the walk fell back to the
-          individual properties and ticked the main thread every frame. */}
-      <g className="rpd-garland-sway">
+    // The sway rides on the box and the walk (useRestless) on the svg inside it: two transform animations on one
+    // element are not run on the compositor, and neither is a sway on a group inside the svg, whose strokes keep their
+    // width (`non-scaling-stroke`). Measured: either way ticked the main thread about nine times a second.
+    <span className={`rpd-garland rpd-garland-sway ${className ?? ''}`} aria-hidden="true">
+      <svg className="rpd-garland-svg" viewBox="0 0 1000 110" preserveAspectRatio="none" focusable="false">
         <path className="rpd-cord" d={cord} />
         {buds.map((b, i) => (
           <path key={i} className={`rpd-bud rpd-f-${b.fill}`} d={b.d} />
         ))}
-      </g>
-    </svg>
+      </svg>
+    </span>
   );
 }
 
@@ -425,6 +427,41 @@ const RULER =
   wobbleLine({ seed: 6301, x1: SHOP_TABLE.x, y1: SHOP_TABLE.y + SHOP_TABLE.h + 26, x2: SHOP_TABLE.x, y2: SHOP_TABLE.y + SHOP_TABLE.h + 42, amp: 1, step: 2 }) +
   wobbleLine({ seed: 6302, x1: SHOP_TABLE.x + SHOP_TABLE.w, y1: SHOP_TABLE.y + SHOP_TABLE.h + 26, x2: SHOP_TABLE.x + SHOP_TABLE.w, y2: SHOP_TABLE.y + SHOP_TABLE.h + 42, amp: 1, step: 2 });
 
+const TOP_SPEED = 0.04;
+
+/**
+ * What the boil worker draws under the tablescape: the floor, the tops of the tables on show (boiling as the loop below
+ * boils them) and, at the shop table, the runner. Colours come from the SVG's own computed style.
+ */
+function scapeSpec(svg: SVGSVGElement, mode: DiningMode): BoilSpec | null {
+  const vb = svg.viewBox.baseVal;
+  const floor = svg.querySelector('.rpd-floor');
+  const top = svg.querySelector('.rpd-top');
+  const runner = svg.querySelector('.rpd-runner');
+  if (!vb || !vb.width || !floor || !top || !runner) return null;
+  const fs = getComputedStyle(floor);
+  const ts = getComputedStyle(top);
+  const rs = getComputedStyle(runner);
+  const shop = mode === 'patterns';
+  return {
+    shape: {
+      kind: 'tables',
+      speed: TOP_SPEED,
+      tables: shop
+        ? [{ seed: 6001, x: SHOP_TABLE.x, y: SHOP_TABLE.y, w: SHOP_TABLE.w, h: SHOP_TABLE.h, tear: 7, perSide: 70, phase: 0 }]
+        : HALL_TABLES.map((tb, i) => ({ seed: 6100 + i * 13, x: tb.x, y: tb.y, w: tb.w, h: tb.h, tear: 4.5, perSide: 42, phase: i + 1 })),
+    },
+    view: [vb.width, vb.height],
+    origin: [vb.x, vb.y],
+    margin: 0,
+    fill: ts.fill,
+    fps: 12,
+    stroke: { color: ts.stroke, px: parseFloat(ts.strokeWidth) || 0, user: true },
+    under: [{ d: FLOOR, fill: fs.fill, alpha: Number(fs.opacity) }],
+    extras: shop ? [{ d: RUNNER, fill: rs.fill, alpha: Number(rs.opacity) }] : [],
+  };
+}
+
 function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   const { t } = useTranslation('c-rebar-rutabaga');
   const places = placesFor(mode, guests);
@@ -435,9 +472,19 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   const acc = useRef(0);
   const shown = useRef(mode);
   shown.current = mode;
+  // Full tier, where the browser can draw off the main thread: the boil worker draws the floor, the tops and the runner
+  // on a canvas under the SVG, and the main thread does nothing at rest. Elsewhere the loop below boils the tops.
+  const boil = useBoilWorker(useMotionTier());
+  const box = useRef<HTMLSpanElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const handle = useBoilItem(boil, box, canvas, ref, (svg) => scapeSpec(svg, shown.current));
+  useEffect(() => {
+    handle.current?.respec();
+  }, [mode, handle]);
+  const unlooped = useRef<SVGSVGElement>(null);
   // Full tier: the table tops boil slowly, as if painted wet. One path write per table, twelve times a second.
   const tier = useLiveLoop(
-    ref,
+    boil ? unlooped : ref,
     (sec, dt) => {
       if (!full.current) return;
       acc.current += dt;
@@ -446,7 +493,7 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
       // only the tables on show: the other mode's are hidden, and a path written there is work nobody sees
       const tops = ref.current?.querySelectorAll<SVGPathElement>('.rpd-top');
       tops?.forEach((p, i) => {
-        if ((i === 0) === (shown.current === 'patterns')) p.setAttribute('d', i === 0 ? shopTable(sec * 0.04) : hallTable(i - 1, sec * 0.04 + i));
+        if ((i === 0) === (shown.current === 'patterns')) p.setAttribute('d', i === 0 ? shopTable(sec * TOP_SPEED) : hallTable(i - 1, sec * TOP_SPEED + i));
       });
     },
     {
@@ -459,65 +506,73 @@ function Tablescape({ mode, guests }: { mode: DiningMode; guests: number }) {
   );
   full.current = tier === 'full';
   return (
-    <svg
-      ref={ref}
-      className="rp-scape"
-      viewBox={mode === 'patterns' ? SHOP_VIEW : `0 0 ${SVG_W} ${SVG_H}`}
-      data-mode={mode}
-      role="img"
-      aria-label={
-        mode === 'patterns'
-          ? t('private.scapeLabelShop', { defaultValue: 'The pattern shop seen from above: one steel table, {{n}} places and {{c}} candles.', n: guests, c: candles.length })
-          : t('private.scapeLabelHall', { defaultValue: 'The hall seen from above: six steel tables, {{n}} places and six candles.', n: guests })
-      }
-    >
-      <path className="rpd-floor" d={FLOOR} />
-      <g className="rp-tables" data-on={mode === 'patterns' ? 'true' : 'false'}>
-        <path className="rpd-top" transform={`translate(${SHOP_TABLE.x} ${SHOP_TABLE.y})`} d={shopTable(0)} />
-        <path className="rpd-runner" d={RUNNER} />
-      </g>
-      <g className="rp-tables" data-on={mode === 'hall' ? 'true' : 'false'}>
-        {HALL_TABLES.map((tb, i) => (
-          <path key={i} className="rpd-top" transform={`translate(${tb.x} ${tb.y})`} d={hallTable(i, 0)} />
-        ))}
-      </g>
-      {/* ruler under the long table: 1 m = 118 units */}
-      <g className="rp-ruler" data-on={mode === 'patterns' ? 'true' : 'false'} aria-hidden="true">
-        <path d={RULER} />
-        <text x={SVG_W / 2} y={SHOP_TABLE.y + SHOP_TABLE.h + 58} textAnchor="middle">
-          {t('private.scapeLength', { defaultValue: '5.4 m' })}
-        </text>
-      </g>
-      {Array.from({ length: MAX_PLACES }, (_, i) => {
-        const p = places[i];
-        if (!p) return null;
-        const art = PLACE_ART[i]!;
-        return (
-          <g key={i} className="rp-place" style={{ transform: `translate(${p.x}px, ${p.y}px) scale(${scale})`, '--i': i } as CSSProperties}>
-            <g className="rpd-land">
-              <g className="rp-place-in">
-                <path d={art.charger} className="rp-charger" />
-                <path d={art.dish} className="rp-dish" />
-                <path d={p.side < 0 ? art.glassN : art.glassS} className="rp-glass" />
-                <path d={art.cutlery} className="rp-cutlery" />
+    <div className="rpd-scape-stack">
+      {/* rr-skip: the page's walk leaves the SVG be (it holds words), so it leaves the canvas under it be too */}
+      {boil && (
+        <span ref={box} className="rr-boil rr-boil-fill rpd-scape-boil rr-skip" aria-hidden="true">
+          <canvas ref={canvas} />
+        </span>
+      )}
+      <svg
+        ref={ref}
+        className="rp-scape rr-boil-host"
+        viewBox={mode === 'patterns' ? SHOP_VIEW : `0 0 ${SVG_W} ${SVG_H}`}
+        data-mode={mode}
+        role="img"
+        aria-label={
+          mode === 'patterns'
+            ? t('private.scapeLabelShop', { defaultValue: 'The pattern shop seen from above: one steel table, {{n}} places and {{c}} candles.', n: guests, c: candles.length })
+            : t('private.scapeLabelHall', { defaultValue: 'The hall seen from above: six steel tables, {{n}} places and six candles.', n: guests })
+        }
+      >
+        <path className="rpd-floor" d={FLOOR} />
+        <g className="rp-tables" data-on={mode === 'patterns' ? 'true' : 'false'}>
+          <path className="rpd-top" transform={`translate(${SHOP_TABLE.x} ${SHOP_TABLE.y})`} d={shopTable(0)} />
+          <path className="rpd-runner" d={RUNNER} />
+        </g>
+        <g className="rp-tables" data-on={mode === 'hall' ? 'true' : 'false'}>
+          {HALL_TABLES.map((tb, i) => (
+            <path key={i} className="rpd-top" transform={`translate(${tb.x} ${tb.y})`} d={hallTable(i, 0)} />
+          ))}
+        </g>
+        {/* ruler under the long table: 1 m = 118 units */}
+        <g className="rp-ruler" data-on={mode === 'patterns' ? 'true' : 'false'} aria-hidden="true">
+          <path d={RULER} />
+          <text x={SVG_W / 2} y={SHOP_TABLE.y + SHOP_TABLE.h + 58} textAnchor="middle">
+            {t('private.scapeLength', { defaultValue: '5.4 m' })}
+          </text>
+        </g>
+        {Array.from({ length: MAX_PLACES }, (_, i) => {
+          const p = places[i];
+          if (!p) return null;
+          const art = PLACE_ART[i]!;
+          return (
+            <g key={i} className="rp-place" style={{ transform: `translate(${p.x}px, ${p.y}px) scale(${scale})`, '--i': i } as CSSProperties}>
+              <g className="rpd-land">
+                <g className="rp-place-in">
+                  <path d={art.charger} className="rp-charger" />
+                  <path d={art.dish} className="rp-dish" />
+                  <path d={p.side < 0 ? art.glassN : art.glassS} className="rp-glass" />
+                  <path d={art.cutlery} className="rp-cutlery" />
+                </g>
               </g>
             </g>
-          </g>
-        );
-      })}
-      {Array.from({ length: MAX_CANDLES }, (_, j) => {
-        const c = candles[j];
-        if (!c) return null;
-        const art = CANDLE_ART[j]!;
-        return (
-          <g key={j} className="rp-candle" style={{ transform: `translate(${c.x}px, ${c.y}px)`, '--i': j } as CSSProperties}>
-            <path d={art.halo} className="rp-halo" />
-            <path d={art.flame} className="rp-flame" />
-            <path d={art.wick} className="rpd-wick" />
-          </g>
-        );
-      })}
-    </svg>
+          );
+        })}
+        {Array.from({ length: MAX_CANDLES }, (_, j) => {
+          const c = candles[j];
+          if (!c) return null;
+          const art = CANDLE_ART[j]!;
+          return (
+            <g key={j} className="rp-candle" style={{ transform: `translate(${c.x}px, ${c.y}px)`, '--i': j } as CSSProperties}>
+              <path d={art.halo} className="rp-halo" />
+              <path d={art.flame} className="rp-flame" />
+              <path d={art.wick} className="rpd-wick" />
+            </g>
+          );
+        })}
+      </svg>
+    </div>
   );
 }
 

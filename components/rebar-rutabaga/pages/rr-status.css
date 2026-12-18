@@ -143,18 +143,34 @@
   stroke-width: 5;
 }
 
-.rps-bumper {
-  transition: scale 90ms ease-out;
-}
-
-.rps-bumper[data-hit] {
-  scale: 1.2;
+/* A bumper swells for a moment when the pearl hits it, and a flipper swings up: both are the play's transform
+   animations (motion/pinball.ts), about the bumper's centre (its inline transform-origin) and the flipper's pivot. */
+.rps-flip {
+  transform-origin: 0 0;
 }
 
 .rps-flip path {
   fill: var(--rps-lemon);
   stroke: var(--rps-pink);
   stroke-width: 4;
+}
+
+/* The pearl is a box of the playfield's 50 by 50 units, moved by the play's translation in per cent of itself. In a
+   right-to-left page the layer mirrors with the field (.rps-field), so it is placed by physical sides. */
+.rps-pearl {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  inline-size: 5%;
+  block-size: 7.8125%;
+}
+
+.rps-pearl-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
 }
 
 .rps-pearl path {
@@ -216,6 +232,29 @@
   z-index: -1;
   background: var(--rps-lime);
   clip-path: var(--rps-torn-9);
+}
+
+/* The score: six strips of the digits 0 to 9, each shown one digit at a time and moved by the play. */
+.rps-digits {
+  display: inline-flex;
+  vertical-align: top;
+}
+
+.rps-digit {
+  display: block;
+  block-size: 1em;
+  overflow: hidden;
+}
+
+.rps-digit-run {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.rps-digit-run > span {
+  display: block;
+  block-size: 1em;
 }
 
 .rps-score-k {

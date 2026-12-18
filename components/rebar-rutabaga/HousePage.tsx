@@ -276,7 +276,7 @@ function Blob({ n, ink, at }: { n: number; ink: 1 | 2 | 3; at: readonly [number,
   return (
     <span
       ref={host}
-      className={`rph-blob rph-ink${ink}`}
+      className={`rph-blob rr-boil-host rph-ink${ink}`}
       aria-hidden="true"
       style={
         {

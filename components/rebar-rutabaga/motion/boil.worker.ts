@@ -66,7 +66,8 @@ function draw(id: number, it: Item) {
   const [vw, vh] = spec.view ?? [100, 100];
   const sx = canvas.width / (vw + 2 * spec.margin);
   const sy = canvas.height / (vh + 2 * spec.margin);
-  const toPx = new DOMMatrix([sx, 0, 0, sy, spec.margin * sx, spec.margin * sy]);
+  const [vx0, vy0] = spec.origin ?? [0, 0];
+  const toPx = new DOMMatrix([sx, 0, 0, sy, (spec.margin - vx0) * sx, (spec.margin - vy0) * sy]);
   const outline = new Path2D();
   // a morph runs on its own clock from when the worker took it over (its `start` carries the CSS animation's place)
   const at = spec.shape.kind === 'morph' ? clock - it.born : clock;
@@ -77,6 +78,14 @@ function draw(id: number, it: Item) {
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const u of spec.under ?? []) {
+    const p = new Path2D();
+    p.addPath(new Path2D(u.d), toPx);
+    ctx.globalAlpha = u.alpha;
+    ctx.fillStyle = u.fill;
+    ctx.fill(p);
+  }
+  ctx.globalAlpha = 1;
   if (it.paper && spec.paper?.fit === 'cover') {
     // A CSS background cut by a clip-path: the colour and the scan fill the box only (not the margin), the scan sized
     // to cover it and centred, as `background-size: cover; background-position: center` lays it.
@@ -111,7 +120,7 @@ function draw(id: number, it: Item) {
     ctx.fill(outline);
   }
   if (spec.stroke && spec.stroke.px > 0) {
-    ctx.lineWidth = spec.stroke.px * it.scale;
+    ctx.lineWidth = spec.stroke.px * (spec.stroke.user ? sx : it.scale);
     ctx.lineJoin = 'miter';
     ctx.lineCap = spec.stroke.cap ?? 'butt';
     ctx.strokeStyle = spec.stroke.color;
@@ -184,6 +193,13 @@ scope.onmessage = (e) => {
       const it = items.get(m.id);
       if (!it) return;
       it.spec = { ...it.spec, fill: m.fill, stroke: it.spec.stroke && m.stroke ? { ...it.spec.stroke, color: m.stroke } : it.spec.stroke };
+      draw(m.id, it);
+      return;
+    }
+    case 'spec': {
+      const it = items.get(m.id);
+      if (!it) return;
+      it.spec = m.spec;
       draw(m.id, it);
       return;
     }
