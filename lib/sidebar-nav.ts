@@ -358,3 +358,84 @@ export function navIconFor(href: string): LucideIcon | undefined {
   }
   return undefined;
 }
+
+/** The leaf a nav id names, among the places a viewer may arrange: every nav leaf but Admin, and the pinned optional places. */
+function arrangeableLeaves(pinned: readonly string[]): Map<string, NavLeaf> {
+  const leaves = new Map<string, NavLeaf>();
+  for (const item of SIDEBAR_NAV) if (!isNavGroup(item) && item.id !== '/admin') leaves.set(item.id, item);
+  for (const place of SIDEBAR_PINNABLE) if (pinned.includes(place.id)) leaves.set(place.id, place);
+  return leaves;
+}
+
+/** The four words in the sidebar's order (components/shell/sections.ts SIDEBAR_SECTIONS): Feed, Inbox, Explore, Create. */
+const DEFAULT_WORD_ORDER: readonly string[] = ['/', '/messages', '/search', '/create'];
+
+/** The default groups' ids: the four words first, then {@link NAV_CLUSTERS}. Stable, so a saved group keeps its handle. */
+export const DEFAULT_SEGMENT_IDS: readonly string[] = ['sections', 'play', 'trade', 'studio'];
+
+/** A group of the desktop sidebar, resolved to its places. */
+export interface ResolvedSegment {
+  id: string;
+  name: string;
+  items: NavLeaf[];
+}
+
+/**
+ * The desktop sidebar's groups (owner, 2026-12-18: "let the segments or sections be customized fully so the sidebar is
+ * entirely customizable"). With no saved groups: the four section words, then the places in {@link NAV_CLUSTERS}, in
+ * the viewer's saved `order`. With saved groups: those, in order, each with its places. A place in no group (one
+ * shipped after the viewer arranged theirs, or just pinned) joins the last group, so nothing new ever vanishes.
+ *
+ * `includeHidden` keeps hidden places in their groups (the editor greys them; showing one puts it back where it was).
+ * Admin is never arranged: the sidebar adds it after the last group for an admin.
+ */
+export function sidebarSegments(
+  pref: {
+    order: readonly string[];
+    hidden: readonly string[];
+    pinned?: readonly string[];
+    segments?: readonly { id: string; name: string; items: readonly string[] }[];
+  },
+  { includeHidden = false }: { includeHidden?: boolean } = {},
+): ResolvedSegment[] {
+  const pinned = pref.pinned ?? [];
+  const leaves = arrangeableLeaves(pinned);
+  const placed = new Set<string>();
+  const take = (id: string): NavLeaf[] => {
+    const leaf = leaves.get(id);
+    if (!leaf || placed.has(id)) return [];
+    placed.add(id);
+    return [leaf];
+  };
+  let segments: ResolvedSegment[];
+  if (pref.segments && pref.segments.length > 0) {
+    segments = pref.segments.map((segment) => ({
+      id: segment.id,
+      name: segment.name,
+      items: segment.items.flatMap(take),
+    }));
+  } else {
+    // The words in their fixed order, then the places in the saved order sorted into their clusters.
+    const words = DEFAULT_WORD_ORDER.flatMap(take);
+    const places = sidebarPlaces(pref.order, [], pinned).filter(
+      (item): item is NavLeaf => !isNavGroup(item) && item.id !== '/admin',
+    );
+    const clusters: NavLeaf[][] = NAV_CLUSTERS.map(() => []);
+    for (const leaf of places) {
+      const at = NAV_CLUSTERS.findIndex((ids) => ids.includes(leaf.id));
+      clusters[at < 0 ? clusters.length - 1 : at]!.push(...take(leaf.id));
+    }
+    segments = [words, ...clusters].map((items, i) => ({ id: DEFAULT_SEGMENT_IDS[i] ?? `g${i}`, name: '', items }));
+  }
+  const rest = [...leaves.keys()].flatMap(take);
+  if (rest.length > 0) {
+    if (segments.length === 0) segments.push({ id: 'g0', name: '', items: [] });
+    segments[segments.length - 1]!.items.push(...rest);
+  }
+  if (includeHidden) return segments;
+  const hidden = new Set(pref.hidden);
+  return segments.map((segment) => ({ ...segment, items: segment.items.filter((leaf) => !hidden.has(leaf.id)) }));
+}
+
+/** The Admin place: drawn after the last group, for an admin only. */
+export const ADMIN_PLACE: NavLeaf = SIDEBAR_NAV.find((item): item is NavLeaf => item.id === '/admin')!;

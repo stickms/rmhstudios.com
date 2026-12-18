@@ -130,7 +130,7 @@ export function ExploreModalBody({
       <div className="xm-body">
         {state.status === 'ready' && state.model.hubs.length > 0 ? (
           <div className={arrived}>
-            <ExploreIndex model={state.model} sectionsHref="/explore" />
+            <ExploreIndex model={state.model} />
           </div>
         ) : state.status === 'ready' ? (
           <p className={arrived ? `xm-error t-body ${arrived}` : 'xm-error t-body'}>

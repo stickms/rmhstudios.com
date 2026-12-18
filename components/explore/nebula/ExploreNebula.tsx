@@ -26,7 +26,7 @@ import { useTranslation } from 'react-i18next';
 import { formatCount } from '@/lib/utils';
 import type { ExploreIndexModel, IndexHub } from '@/lib/explore-index';
 import { NoMargin } from '@/components/shell/NoMargin';
-import { useHubLabels, useStatCaption } from '../ExploreIndex';
+import { exploreSectionHref, useHubLabels, useStatCaption } from '../ExploreIndex';
 import { collapseNebula, nebulaCanvas } from './ref';
 import './nebula.css';
 
@@ -72,10 +72,15 @@ const seat = (wide: { x: number; y: number }, tall: { x: number; y: number }): S
   '--ty': tall.y,
 });
 
+/**
+ * A hub and its moons. The hub opens its section of Explore on its own (owner, 2026-12-18: "clicking the galaxy doesnt
+ * take you to the section; games should also take you to the section and not the page right away"); a moon is a
+ * thing, and goes to its own page.
+ */
 function Planet({ hub, n, label }: { hub: IndexHub; n: number; label: string }) {
   return (
     <div className="xn-cluster" data-hub={hub.id}>
-      <Body href={hub.href} node={`h${n}`} className="xn-node xn-hub" style={seat(hub.wide, hub.tall)} flip={hub.wide.x > 780}>
+      <Body href={exploreSectionHref(hub.id)} node={`h${n}`} className="xn-node xn-hub" style={seat(hub.wide, hub.tall)} flip={hub.wide.x > 780}>
         <span className="xn-label xn-hub__label">
           {label} <span className="xn-hub__count">{formatCount(hub.total)}</span>
         </span>

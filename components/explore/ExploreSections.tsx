@@ -13,7 +13,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatCount } from '@/lib/utils';
-import type { ExploreIndexModel, IndexHub } from '@/lib/explore-index';
+import type { ExploreIndexModel, HubId, IndexHub } from '@/lib/explore-index';
 import { RMHarkCard } from '@/components/feed/RMHarkCard';
 import { BookRow, CommunityRow, PersonRow, TrendingTag, WritingRow } from '@/components/feed/explore-rows';
 import type {
@@ -168,24 +168,36 @@ export function ExploreSections({
   officialBuilds = [],
   userBuilds = [],
   blogPosts = [],
+  only,
 }: {
   model: ExploreIndexModel;
   discovery?: DiscoveryData | null;
   officialBuilds?: DiscoveryOfficialBuild[];
   userBuilds?: DiscoveryUserBuild[];
   blogPosts?: DiscoveryBlogPost[];
+  /**
+   * Show this hub's section alone (`/explore?section=`, from the index, the sidebar or the map's hub): its things as a
+   * grid that wraps rather than a row that scrolls, and it is the current section from the start.
+   */
+  only?: HubId;
 }) {
   const { t } = useTranslation('site');
   const labels = useHubLabels();
-  if (model.hubs.length === 0) return null;
+  const hubs = only ? model.hubs.filter((hub) => hub.id === only) : model.hubs;
+  if (hubs.length === 0) return null;
   const catalog = new Set(
     model.hubs.flatMap((hub) => (hub.id === 'games' || hub.id === 'apps' ? hub.leaves.map((leaf) => leaf.href) : [])),
   );
   const data = { catalog, discovery, officialBuilds, userBuilds, blogPosts };
   return (
-    <div className="xs" ref={trackSections}>
+    <div
+      className="xs"
+      ref={only ? undefined : trackSections}
+      data-only={only ? '' : undefined}
+      data-current={only || undefined}
+    >
       <div className="xs-body">
-        {model.hubs.map((hub) => {
+        {hubs.map((hub) => {
           const nameId = `${sectionId(hub.id)}-name`;
           return (
             <section
@@ -201,7 +213,9 @@ export function ExploreSections({
                   <h2 id={nameId} className="xs-head__name">
                     {labels[hub.id]} <span className="xs-head__count">{formatCount(hub.total)}</span>
                   </h2>
-                  {hub.id === 'games' || hub.id === 'apps' ? <ArtRowArrows rowId={`${sectionId(hub.id)}-row`} /> : null}
+                  {!only && (hub.id === 'games' || hub.id === 'apps') ? (
+                    <ArtRowArrows rowId={`${sectionId(hub.id)}-row`} />
+                  ) : null}
                   <NodeLink href={hub.href} className="xs-head__all" aria-describedby={nameId}>
                     {t('explore-section-see-all', { defaultValue: 'See all' })}
                   </NodeLink>
@@ -218,12 +232,13 @@ export function ExploreSections({
 
 /**
  * Explore's index under "Explore" in the site's sidebar (owner, 2026-12-06: one index beside the page, not a second rail
- * beside the sidebar), on every view of Explore: on the landing view its rows jump to the sections, on any other they
- * lead back to them (`sectionsHref`). From 1024px it is the page's index (the hero's pills are not drawn there), so it
- * is a real list in the tab order. Its room is reserved in the server's HTML (`SidebarLocalRoom`), so the sidebar's
- * words do not move when the portal fills on the client.
+ * beside the sidebar), on every view of Explore. Each row shows its hub's section on its own (`?section=`, owner
+ * 2026-12-18: the rows filter the page); the one shown is marked (`current`), and on the full landing view the section
+ * crossing the middle of the window is (`trackSections`). From 1024px it is the page's index (the hero's pills are not
+ * drawn there), so it is a real list in the tab order. Its room is reserved in the server's HTML (`SidebarLocalRoom`), so
+ * the sidebar's words do not move when the portal fills on the client.
  */
-export function ExploreSidebarIndex({ model, sectionsHref = '' }: { model: ExploreIndexModel; sectionsHref?: string }) {
+export function ExploreSidebarIndex({ model, current }: { model: ExploreIndexModel; current?: HubId | '' }) {
   const labels = useHubLabels();
   if (model.hubs.length === 0) return null;
   return (
@@ -233,7 +248,7 @@ export function ExploreSidebarIndex({ model, sectionsHref = '' }: { model: Explo
         {/* From 1024px this is the page's index (the hero's pills are not drawn there), so it is a real list in the tab
             order, its current row marked with aria-current (rail.ts). */}
         <div className="xs-rail">
-          <HubIndex model={model} labels={labels} sectionsHref={sectionsHref} />
+          <HubIndex model={model} labels={labels} current={current} />
         </div>
       </SidebarLocal>
     </>

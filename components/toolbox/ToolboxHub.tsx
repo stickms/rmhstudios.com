@@ -1,20 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pin, PinOff } from 'lucide-react';
 import { HubLinkRow } from '@/components/feed/HubLinkRow';
 import { Cells, Section } from '@/components/ui/rules';
 import { useTranslation } from 'react-i18next';
 import { PageLayout } from '@/components/feed/PageLayout';
-import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { SearchField } from '@/components/ui/search-field';
-import { useSession } from '@/components/Providers';
 import { categoryLabel, toolCopy } from '@/components/toolbox/tool-copy';
 import { usePinnedTools } from '@/components/toolbox/use-pinned-tools';
 import { TOOL_CATEGORIES, TOOLS, matchesToolQuery, type ToolEntry } from '@/lib/toolbox/catalog';
-import { useLayoutStore } from '@/stores/layoutStore';
-
-/** The Toolbox's id in the sidebar's optional places (lib/sidebar-nav.ts SIDEBAR_PINNABLE). */
-const SIDEBAR_ID = '/tools';
+import { ToolboxSidebarTabs } from '@/components/toolbox/ToolboxSidebarTabs';
 
 /**
  * `/tools` — the Toolbox hub. Every tool as a row on a rule, grouped by category,
@@ -24,8 +19,12 @@ const SIDEBAR_ID = '/tools';
  *
  * A visitor can pin the tools they use most: each row has a pin button, and the
  * pinned tools are listed first, in the order they were pinned (kept on the device,
- * `use-pinned-tools`). The header's button adds the Toolbox itself to the
- * sidebar's places (the layout store's `pinned` list, Settings → Layout).
+ * `use-pinned-tools`), and listed under "Toolbox" in the sidebar too
+ * (`ToolboxSidebarTabs`). The Toolbox itself is added to the sidebar in
+ * Settings → Layout, not from this page (owner, 2026-12-18).
+ *
+ * A tile's pin sits inside the tile, at its end, and the tile's hover fill covers
+ * both, so the fill never stops short of the pin (owner, 2026-12-18).
  */
 export function ToolboxHub() {
   const { t } = useTranslation('toolbox');
@@ -58,8 +57,8 @@ export function ToolboxHub() {
         defaultValue:
           'Small, private utilities. Everything runs on your device. The one exception is an AI helper you start yourself, and it says what it sends.',
       })}
-      headerRight={<SidebarPinButton />}
     >
+      <ToolboxSidebarTabs />
       <div className="flex flex-col gap-6 pt-4 pb-12">
         <SearchField
           value={query}
@@ -79,18 +78,22 @@ export function ToolboxHub() {
                   const copy = toolCopy(t, tool.slug);
                   const isPinned = pins.includes(tool.slug);
                   return (
-                    <li key={tool.slug} className="flex items-start gap-1">
+                    <li
+                      key={tool.slug}
+                      className="flex items-start [@media(hover:hover)]:[&:hover>.hub-link-row]:before:bg-site-bg-subtle"
+                    >
                       <HubLinkRow
                         href={`/tools/${tool.slug}`}
                         icon={copy.icon}
                         title={copy.name}
                         description={copy.description}
+                        className="pe-10"
                       />
                       <IconButton
                         icon={isPinned ? PinOff : Pin}
                         size="icon-sm"
                         variant="ghost"
-                        className="mt-3 shrink-0 text-site-text-muted"
+                        className="absolute end-[calc(var(--rule-inset)+0.25rem)] top-5 text-site-text-muted"
                         aria-pressed={isPinned}
                         onClick={() => toggle(tool.slug)}
                         label={
@@ -108,38 +111,5 @@ export function ToolboxHub() {
         )}
       </div>
     </PageLayout>
-  );
-}
-
-/**
- * Adds the Toolbox to the sidebar's places, or takes it out. The saved layout is read on the client, so the button
- * waits for it rather than showing the wrong state.
- */
-function SidebarPinButton() {
-  const { t } = useTranslation('toolbox');
-  const { data: session, isPending } = useSession();
-  const signedIn = Boolean(session);
-  const hydrated = useLayoutStore((s) => s.hydrated);
-  const pinned = useLayoutStore((s) => s.sidebar.pinned.includes(SIDEBAR_ID));
-  const togglePin = useLayoutStore((s) => s.togglePin);
-  useEffect(() => {
-    if (isPending) return;
-    useLayoutStore.getState().hydrate({ remote: signedIn });
-  }, [isPending, signedIn]);
-
-  return (
-    <Button
-      variant="default"
-      size="sm"
-      disabled={!hydrated}
-      aria-pressed={hydrated ? pinned : undefined}
-      onClick={() => togglePin(SIDEBAR_ID)}
-      title={t('hub-sidebar-pin-hint', { defaultValue: 'The sidebar shows on wide screens.' })}
-    >
-      {pinned ? <PinOff aria-hidden /> : <Pin aria-hidden />}
-      {pinned
-        ? t('hub-sidebar-unpin', { defaultValue: 'Unpin from sidebar' })
-        : t('hub-sidebar-pin', { defaultValue: 'Pin to sidebar' })}
-    </Button>
   );
 }

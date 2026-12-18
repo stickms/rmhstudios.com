@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { readJson, writeJson } from '@/lib/core/persist';
 import { reportClientError } from '@/lib/client-errors';
 import { requestScreenWakeLock } from '@/lib/shared/platform';
+import type { Crop } from '@/lib/toolbox/convert/crop';
 import { detectKind, extensionOf, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
 import { DEFAULT_SETTINGS, parseConvertSettings, type ConvertSettings } from '@/lib/toolbox/convert/settings';
 import { chimeDone, chimeFailed } from './chime';
@@ -24,6 +25,8 @@ export interface QueueItem {
   target: TargetId;
   trim: { start: number | null; end: number | null };
   fastCut: boolean;
+  /** The part of the frame to keep, as fractions; null keeps the whole frame. */
+  crop: Crop | null;
   maxBytes: number | null;
   /** Pictures combined into one animation: this item's job is their combination. */
   sources?: File[];
@@ -33,9 +36,20 @@ export interface QueueItem {
   /** 0 to 1 while running, when known. */
   progress: number | null;
   startedAt?: number;
-  result?: { url: string; name: string; size: number; overSize?: boolean; kept?: boolean };
+  result?: QueueResult;
   error?: JobFailure;
   errorDetail?: string;
+}
+
+/** A finished file: an object URL for the preview and the download, with its name, size and type. */
+export interface QueueResult {
+  url: string;
+  name: string;
+  size: number;
+  /** The MIME type of the result, for copying it to the clipboard or sharing it. */
+  type: string;
+  overSize?: boolean;
+  kept?: boolean;
 }
 
 export interface QueuePrefs {
@@ -185,7 +199,7 @@ export function useFileQueue(options: FileQueueOptions) {
             : await runJob({ ...item, neverLarger: optionsRef.current.neverLarger }, settings, hooks);
           setLoad(null);
           const url = URL.createObjectURL(result.blob);
-          const done = { url, name: result.name, size: result.blob.size, overSize: result.overSize, kept: result.kept };
+          const done: QueueResult = { url, name: result.name, size: result.blob.size, type: result.blob.type, overSize: result.overSize, kept: result.kept };
           // The visitor may have removed the item while it ran.
           if (!itemsRef.current.some((i) => i.id === item.id)) {
             URL.revokeObjectURL(url);
@@ -238,6 +252,7 @@ export function useFileQueue(options: FileQueueOptions) {
           target: initialTarget(kind, file),
           trim: { start: null, end: null },
           fastCut: false,
+          crop: null,
           maxBytes: initialMaxBytes ?? null,
           status: prefs.autoStart ? 'waiting' : 'ready',
           progress: null,
@@ -256,7 +271,7 @@ export function useFileQueue(options: FileQueueOptions) {
   );
 
   const update = useCallback(
-    (id: string, change: Partial<Pick<QueueItem, 'target' | 'trim' | 'fastCut' | 'maxBytes'>>) => {
+    (id: string, change: Partial<Pick<QueueItem, 'target' | 'trim' | 'fastCut' | 'crop' | 'maxBytes'>>) => {
       const item = itemsRef.current.find((i) => i.id === id);
       if (!item || item.status === 'running') return;
       // A changed setting makes a finished file ready to run again.
@@ -336,6 +351,7 @@ export function useFileQueue(options: FileQueueOptions) {
           target,
           trim: { start: null, end: null },
           fastCut: false,
+          crop: null,
           maxBytes: null,
           sources,
           status: 'waiting',

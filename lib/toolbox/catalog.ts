@@ -56,6 +56,7 @@ export const TOOLS: readonly ToolEntry[] = [
     ],
   },
   { slug: 'clip', category: 'files', keywords: ['clipper', 'trim', 'cut', 'video', 'gif', 'audio', 'clip', 'shorten'] },
+  { slug: 'crop', category: 'files', keywords: ['cropper', 'crop', 'cut out', 'aspect ratio', 'square', 'picture', 'photo', 'gif', 'video', 'frame'] },
   { slug: 'text-stats', category: 'text', keywords: ['word count', 'characters', 'reading time'] },
   { slug: 'case', category: 'text', keywords: ['camel', 'snake', 'kebab', 'title case'] },
   { slug: 'diff', category: 'text', keywords: ['compare', 'changes', 'difference'] },

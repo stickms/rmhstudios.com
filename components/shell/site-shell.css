@@ -457,6 +457,19 @@ html[data-jelly-motion='still'] .lq-brand .lq-mark::before {
 .site-sidebar__count {
   margin-inline-start: auto;
 }
+/* A group the viewer named (Settings → Layout): its name over its places, small and muted, on the rows' text edge. */
+.site-sidebar__group-name {
+  display: block;
+  overflow: hidden;
+  padding-block: 4px 2px;
+  padding-inline: 13px;
+  color: var(--site-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* A group of places starts on the one hairline, inset to the rows' text. */
 .site-sidebar__list > li[data-break] {
   position: relative;
@@ -930,6 +943,61 @@ html[data-margin-people='2'] [data-reserve='people'] li:nth-child(n + 3) {
   }
   .site-shell:has([data-shell-sidebar-local='8']) .site-sidebar__local {
     min-block-size: 232px;
+  }
+}
+/* A place's own short list under its row (the Toolbox's pinned tools, ToolboxSidebarTabs.tsx), in the same language as
+   Explore's index there (explore-sections.css, "The rail"): body-face words on a hairline hung from the place, the one
+   on screen in the ink at 600 on the pool droplet. A 44px target on each 28px row. */
+@media (min-width: 1024px) {
+  .site-sidebar__sub {
+    margin-block: 2px 6px;
+    margin-inline-start: 3px;
+    padding: 0;
+    padding-inline-start: 9px;
+    border-inline-start: 1px solid var(--lq-rule);
+    list-style: none;
+  }
+  .site-sidebar__sub-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: 28px;
+    margin-inline-start: -8px;
+    padding-block: 4px;
+    padding-inline: 8px;
+    border-radius: var(--site-radius-pill);
+    color: var(--site-text-muted);
+    font-size: 13.6px;
+    line-height: 20px;
+    text-decoration: none;
+  }
+  .site-sidebar__sub-link > span {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .site-sidebar__sub-link > svg {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+  }
+  .site-sidebar__sub-link::before {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
+  .site-sidebar__sub-link:hover {
+    color: var(--site-text);
+  }
+  .site-sidebar__sub-link[aria-current='page'] {
+    background: var(--lq-pool-2);
+    color: var(--site-text);
+    font-weight: 600;
+  }
+  .site-sidebar__sub-link:focus-visible {
+    outline-offset: -2px;
   }
 }
 /* Without `:has()`: the same room, read from the shell, where the marker writes its row count once the page has

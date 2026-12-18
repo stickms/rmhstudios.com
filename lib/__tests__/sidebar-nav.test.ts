@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { orderNavItems, SIDEBAR_NAV, SIDEBAR_PINNABLE, isNavGroup, sidebarPlaces } from '@/lib/sidebar-nav';
+import { orderNavItems, SIDEBAR_NAV, SIDEBAR_PINNABLE, isNavGroup, sidebarPlaces, sidebarSegments } from '@/lib/sidebar-nav';
 import { SIDEBAR_NAV_IDS, SIDEBAR_PINNABLE_IDS, parseSidebarPref } from '@/lib/home-widgets';
 
 const ids = (
@@ -177,5 +177,51 @@ describe('places a viewer pins into the sidebar (the Toolbox, 2026-12-18)', () =
 
   it('drops a saved place in the order once it is unpinned', () => {
     expect(sidebarPlaces(['/tools', '/store'], [], []).map((i) => i.id)).not.toContain('/tools');
+  });
+});
+
+describe('sidebarSegments: the sidebar is entirely customizable (owner, 2026-12-18)', () => {
+  const shape = (segments: ReturnType<typeof sidebarSegments>) =>
+    segments.map((s) => ({ id: s.id, name: s.name, items: s.items.map((l) => l.id) }));
+
+  it('by default: the four words, then the places in their three clusters, Admin never arranged', () => {
+    expect(shape(sidebarSegments({ order: [], hidden: [] }))).toEqual([
+      { id: 'sections', name: '', items: ['/', '/messages', '/search', '/create'] },
+      { id: 'play', name: '', items: ['/games', '/news', '/library', '/communities'] },
+      { id: 'trade', name: '', items: ['/store', '/predictions'] },
+      { id: 'studio', name: '', items: ['/developer', '/services', '/ventures'] },
+    ]);
+  });
+
+  it('draws the viewer’s own groups, names and all, and any place left out joins the last group', () => {
+    const out = shape(
+      sidebarSegments({
+        order: [],
+        hidden: ['/news'],
+        pinned: ['/tools'],
+        segments: [
+          { id: 'a', name: '', items: ['/search', '/tools', '/'] },
+          { id: 'b', name: 'Play', items: ['/games', '/news'] },
+        ],
+      }),
+    );
+    expect(out[0]).toEqual({ id: 'a', name: '', items: ['/search', '/tools', '/'] });
+    // Hidden places drop out; the rest of the places (and the words not placed) follow in the last group.
+    expect(out[1]!.name).toBe('Play');
+    expect(out[1]!.items.slice(0, 1)).toEqual(['/games']);
+    expect(out[1]!.items).not.toContain('/news');
+    expect(out[1]!.items).toEqual(expect.arrayContaining(['/messages', '/create', '/store', '/ventures']));
+    expect(out.flatMap((s) => s.items)).not.toContain('/admin');
+  });
+
+  it('keeps hidden places in their groups for the editor, and leaves an unpinned place out', () => {
+    const out = shape(
+      sidebarSegments(
+        { order: [], hidden: ['/news'], segments: [{ id: 'a', name: '', items: ['/news', '/tools'] }] },
+        { includeHidden: true },
+      ),
+    );
+    expect(out[0]!.items[0]).toBe('/news');
+    expect(out[0]!.items).not.toContain('/tools');
   });
 });
