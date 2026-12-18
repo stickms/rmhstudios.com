@@ -337,6 +337,15 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
   const later = (fn: () => void, ms: number): void => {
     st.watch.push(window.setTimeout(fn, ms));
   };
+  /**
+   * A watchdog's verdict waits for a tab that can be seen. The scene steps a trip only in frames, and a hidden tab
+   * gets none, so a trip that ended while the reader was elsewhere is late and not lost: judged then, it would drop
+   * the room for the rest of the visit.
+   */
+  const whenSeen = (fn: () => void, ms: number): void => {
+    if (!document.hidden) return fn();
+    document.addEventListener('visibilitychange', () => later(() => whenSeen(fn, ms), ms), { once: true });
+  };
   const openGate = (): void => {
     st.gateDone?.();
     // nothing shows the leaving page, or nothing travels: the next page may come at once
@@ -381,9 +390,13 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     scene.hold({ ...target, rect: rectOf(paper) }, { instant: true });
     scene.sheetReady();
     // the scene could not show it either: the pages are plain sheets from here on
-    later(() => {
-      if (st.paper && !(st.phase === 'held' && st.paper.hasAttribute(LIVE))) dropRef.current();
-    }, WATCH_LAST_MS);
+    later(
+      () =>
+        whenSeen(() => {
+          if (st.paper && !(st.phase === 'held' && st.paper.hasAttribute(LIVE))) dropRef.current();
+        }, WATCH_LAST_MS),
+      WATCH_LAST_MS,
+    );
   };
 
   /** Focus goes to the page once it is held and its route is in, after a navigation and never on first load. */
@@ -705,9 +718,13 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
         if (waiting) return later(ready, 40);
         scene.sheetReady();
         now.settle();
-        later(() => {
-          if (seq === st.seq) liveRef.current.reconcile();
-        }, WATCH_MS);
+        later(
+          () =>
+            whenSeen(() => {
+              if (seq === st.seq) liveRef.current.reconcile();
+            }, WATCH_MS),
+          WATCH_MS,
+        );
       };
       later(ready, 0);
     };
@@ -721,6 +738,8 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       // long work is not left by a stray key: never from the reader, a field, a dialog or a menu
       if (!scene || st.phase !== 'held' || !st.paper || pageKey() === 'reader') return;
       const target = e.target instanceof Element ? e.target : null;
+      // an open disclosure (Cite, the plate's loupe) takes the key to close itself
+      if (target?.closest('[aria-expanded="true"], .rr-plate-open')) return;
       if (target?.closest(BUSY) || document.querySelector('[role="dialog"], [role="alertdialog"], dialog[open], [aria-modal="true"]')) return;
       e.preventDefault();
       liveRef.current.goHome();

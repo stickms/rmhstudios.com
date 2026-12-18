@@ -393,11 +393,13 @@ interface Plan {
   model: ModelUse;
 }
 
-/** Whether the model is worth asking: never for a settled reading, a short or long query, or a later pass. */
+/**
+ * Whether the model is worth asking: never for a settled reading or a short or long query. A later page, a later
+ * pass and a reader's own pick ask too, so the question keeps the reading its first page had: that reading is kept
+ * for 30 days, so asking again costs no call, and a call that is made is counted against the same limits.
+ */
 function modelEligible(input: FindInput, rules: RuleReading, settled: Resolved): boolean {
   if (rules.literal || input.interpret === '0') return false;
-  if ((input.pass ?? 0) > 0 || (input.page ?? 1) > 1) return false;
-  if (input.institution || input.author || input.venue) return false;
   if (settled.found) return false;
   // A lab's words were already split against the index: the model has no other names to offer for them. A bare
   // "group" or "team" that named nobody was not a lab.
@@ -469,7 +471,7 @@ export async function find(input: FindInput, ctx: FindContext): Promise<FindResu
       if (outcome.status === 'ok') {
         const byModel = await resolve({ q: input.q, rules, model: outcome.reading as ModelReading, explicit, drop, now });
         if (byModel.usedModel) plan = { resolved: byModel, readBy: 'model', model: 'used' };
-        else plan = { resolved: byModel, readBy: 'rules', model: byModel.modelUnconfirmed ? 'unconfirmed' : 'used' };
+        else plan = { resolved: byModel, readBy: 'rules', model: byModel.modelUnconfirmed ? 'unconfirmed' : 'not-needed' };
       } else plan.model = outcome.status;
     }
   } catch (err) {

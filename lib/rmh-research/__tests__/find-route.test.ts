@@ -314,12 +314,18 @@ describe('GET /api/research/find: the model', () => {
     expect(m.aiChat).toHaveBeenCalledTimes(1);
   });
 
-  it('is not asked when the rules settle the query, for one or two words, or on a later pass or page', async () => {
+  it('is not asked when the rules settle the query, or for one or two words', async () => {
     await call('q=berkeley%20doudna%20lab');
     await call('q=gene%20drive');
-    await call('q=johns%20hopkins%20crispr%20screens&pass=1');
-    await call('q=johns%20hopkins%20crispr%20screens&page=2');
     expect(m.aiChat).not.toHaveBeenCalled();
+  });
+
+  it('keeps the first page\'s reading on the next page, with no second call', async () => {
+    m.aiChat.mockResolvedValue(JSON.stringify({ intent: 'institution', topic: 'crispr screens', institutions: ['johns hopkins'] }));
+    await call('q=johns%20hopkins%20crispr%20screens');
+    const { body } = await call('q=johns%20hopkins%20crispr%20screens&page=2');
+    expect(body).toMatchObject({ mode: 'index', readBy: 'model', filters: { q: 'crispr screens', institution: { id: JHU } } });
+    expect(m.aiChat).toHaveBeenCalledTimes(1);
   });
 
   it('drops a name the index cannot confirm, reports it, and answers from the rules', async () => {
