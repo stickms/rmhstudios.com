@@ -8,6 +8,7 @@
 import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { IDLE_PREP_AT_MS } from '../engine/constants';
+import { documentScroll, layoutKey, scrollGesture } from './gestures';
 import { idleAllowedByPref, idlePreconditionsOk } from './preconditions';
 import { idleRouteAllowed } from './routes';
 import type { IdleController } from './types';
@@ -108,7 +109,21 @@ export default function IdleMjifyMount() {
       controller?.activity();
     };
 
+    const showing = () => {
+      const state = controller?.state;
+      return state === 'morph' || state === 'settled' || state === 'mosh';
+    };
+
     const onActivity = (e: Event) => {
+      if (e.type === 'scroll' && documentScroll(e, document)) {
+        lastActivity = performance.now();
+        if (controller) controller.scrolled();
+        return;
+      }
+      if (showing() && scrollGesture(e, document)) {
+        lastActivity = performance.now();
+        return;
+      }
       if (e.type === 'pointermove') {
         // Browsers synthesize moves when content shifts under a still cursor.
         const { screenX: x, screenY: y } = e as PointerEvent;
@@ -124,6 +139,14 @@ export default function IdleMjifyMount() {
       controller?.interrupt();
     };
     interruptRef.current = interrupt;
+    // Only a resize that moves the square tears the takeover down: not a phone's toolbars, not a pinch zoom.
+    let layout = layoutKey();
+    const onResize = () => {
+      const next = layoutKey();
+      if (next === layout) return;
+      layout = next;
+      interrupt();
+    };
     // A hidden document cannot draw, so the takeover is dropped at once. Coming back to the tab is the visitor's
     // doing, like any other input.
     const onVisibility = () => {
@@ -134,21 +157,21 @@ export default function IdleMjifyMount() {
     for (const type of ACTIVITY_EVENTS) {
       window.addEventListener(type, onActivity, LISTEN);
     }
-    window.addEventListener('resize', interrupt);
+    window.addEventListener('resize', onResize);
     // Losing focus neither interrupts nor counts as input: the takeover also runs in a window the visitor has
     // clicked away from.
     window.addEventListener('pagehide', interrupt);
     document.addEventListener('visibilitychange', onVisibility);
-    window.visualViewport?.addEventListener('resize', interrupt);
+    window.visualViewport?.addEventListener('resize', onResize);
     schedule(IDLE_PREP_AT_MS);
 
     return () => {
       disposed = true;
       for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, onActivity, LISTEN);
-      window.removeEventListener('resize', interrupt);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pagehide', interrupt);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.visualViewport?.removeEventListener('resize', interrupt);
+      window.visualViewport?.removeEventListener('resize', onResize);
       if (timer !== null) window.clearTimeout(timer);
       controller?.dispose();
       interruptRef.current = () => {};

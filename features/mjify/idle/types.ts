@@ -4,13 +4,19 @@
  * engine and `IdleMjifyMount.tsx` the real environment. Type-only.
  */
 
-export type IdleState = 'armed' | 'prep' | 'waiting' | 'morph' | 'settled' | 'return';
+export type IdleState = 'armed' | 'prep' | 'waiting' | 'morph' | 'settled' | 'mosh' | 'return';
 
 /** A takeover that is ready to show: the page is captured, the assignment solved, the overlay built but invisible. */
 export interface PreparedTakeover {
   /** Fade the overlay in and start the forward morph. `onSettled` fires when the morph has come to rest. */
   show(onSettled: () => void): void;
-  /** Quick reverse, fade out, release everything. Resolves when the page is clear. Never rejects. */
+  /**
+   * The document scrolled (spec 8.4): freeze the picture and mosh it against the page from now on. Returns false
+   * when it cannot, and the scroll then counts as any other input. `onSpent` fires, once, when nothing of the
+   * takeover is left on the page and everything is released.
+   */
+  scroll(onSpent: () => void): boolean;
+  /** Quick reverse (or, once moshing, a fade alone), release everything. Resolves when the page is clear. Never rejects. */
   returnHome(): Promise<void>;
   /** Remove the overlay and release everything now, without animation. Idempotent. */
   dispose(): void;
@@ -43,6 +49,8 @@ export interface IdleController {
   begin(idleSince: number): void;
   /** Any qualifying input (FR-I1). */
   activity(): void;
+  /** The document scrolled (spec 8.4): a takeover on screen moshes; anything else is `activity()`. */
+  scrolled(): void;
   /** FR-I6: resize, hidden, blur, route change, pagehide. Immediate teardown. */
   interrupt(): void;
   /** Called whenever the controller is back in `armed` and the mount should restart its idle timer. */
@@ -53,6 +61,6 @@ export interface IdleController {
 /**
  * controller.ts exports: createIdleController(engine: IdleEngine, env: IdleEnv): IdleController
  * overlay.ts exports:    createIdleEngine(): IdleEngine
- * capture.ts exports:    capturePageSquare(signal: AbortSignal): Promise<{ canvas: HTMLCanvasElement; side: number; scale: number; rect: { left: number; top: number; size: number } } | null>
+ * capture.ts exports:    capturePageSquare(signal: AbortSignal): Promise<PageCapture | null>  (canvas, side, scale, rect, still)
  * preconditions.ts exports: idlePreconditionsOk(): boolean ; idleAllowedByPref(): boolean
  */

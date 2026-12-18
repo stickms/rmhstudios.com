@@ -104,6 +104,27 @@ export const IDLE_RETURN_MAX_STEPS = 30;
 /** Fragment-to-flat blend: mix = smoothstep(IDLE_MIX_START, IDLE_MIX_END, progress). */
 export const IDLE_MIX_START = 0.15;
 export const IDLE_MIX_END = 0.7;
+/**
+ * Datamosh (spec 8.4). Scrolling during a takeover does not end it: the overlay is a stale frame that the page's own
+ * changes are encoded against. Each macroblock of IDLE_MOSH_BLOCK_CSS CSS pixels is compared, at one luma sample every
+ * IDLE_MOSH_SAMPLE_CSS pixels, between where the page was and where it is under that block: under
+ * IDLE_MOSH_SKIP_LUMA (mean absolute luma change, 0 to 255) the block keeps what it shows; otherwise its change is
+ * added to the block's damage and it carries the picture along the scroll with the change drawn over it, until its
+ * damage passes IDLE_MOSH_RESET_LUMA (times a fixed 0.6 to 1.4 per block, so the reveal is ragged) and it resets to the
+ * live page.
+ */
+export const IDLE_MOSH_BLOCK_CSS = 16;
+export const IDLE_MOSH_SAMPLE_CSS = 2;
+export const IDLE_MOSH_SKIP_LUMA = 1.5;
+export const IDLE_MOSH_RESET_LUMA = 96;
+/** How much of the page's change a carried block takes on per step (1: all of it). */
+export const IDLE_MOSH_RESIDUAL_GAIN = 1;
+/** The mosh frame's side in device pixels is the capture's, capped at this. */
+export const IDLE_MOSH_MAX_BACKING = 1280;
+/** The page is captured again once scrolling has been still this long, so the next scroll knows the page below. */
+export const IDLE_MOSH_RECAPTURE_MS = 400;
+/** ...but only once the view has moved this share of the square's side since the capture it holds. */
+export const IDLE_MOSH_RECAPTURE_SHIFT = 0.125;
 export const IDLE_MIN_VIEWPORT = 320;
 export const IDLE_MAX_FAILURES = 2;
 export const IDLE_PREF_KEY = 'rmh-idle-mjify';

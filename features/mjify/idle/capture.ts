@@ -76,6 +76,9 @@ import {
   type MarginPin,
 } from './capture-plan';
 
+/** Marks the takeover's own canvases, which a capture taken while one shows leaves out. */
+export const OVERLAY_ATTR = 'data-mjify-overlay';
+
 export interface PageCapture {
   canvas: HTMLCanvasElement;
   /** Edge of `canvas` in device pixels. */
@@ -83,6 +86,11 @@ export interface PageCapture {
   scale: number;
   /** The square on the page in CSS pixels. */
   rect: { left: number; top: number; size: number };
+  /**
+   * The layers drawn over the page that the window holds in place (fixed, and sticky as it stands), in CSS pixels
+   * from the square's corner, cut to the square: a scroll does not move what they show.
+   */
+  still: { left: number; top: number; width: number; height: number }[];
 }
 
 interface Square {
@@ -1044,6 +1052,7 @@ function discover(square: Square): Discovery | null {
   const stickyCands: Layer[] = [];
   const canvasCands: HTMLCanvasElement[] = [];
   all.forEach((el, order) => {
+    if (el.hasAttribute(OVERLAY_ATTR)) return;
     const style = getComputedStyle(el);
     const pos = style.position;
     const isCanvas = el instanceof HTMLCanvasElement;
@@ -1810,7 +1819,7 @@ function walkGroup(
       if (node.nodeType !== 1) continue;
       const el = node as Element;
       const style = getComputedStyle(el);
-      if (style.display === 'none') {
+      if (style.display === 'none' || el.hasAttribute(OVERLAY_ATTR)) {
         walk.omit.add(el);
         continue;
       }
@@ -2017,11 +2026,26 @@ function pageBackground(): string {
  */
 function hitEveryBox(): () => void {
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync('*, *::before, *::after { pointer-events: auto !important; }');
+  // The takeover's own canvas, there during a recapture, must not answer for the page under it.
+  sheet.replaceSync(
+    `*, *::before, *::after { pointer-events: auto !important; } [${OVERLAY_ATTR}] { pointer-events: none !important; }`,
+  );
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   return () => {
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
   };
+}
+
+/** Whether a sticky box is held at the window's edge by its offset, so a scroll leaves it where it is. */
+function stuckToWindow(el: Element, r: DOMRect): boolean {
+  const s = getComputedStyle(el);
+  const top = Number.parseFloat(s.top);
+  const bottom = Number.parseFloat(s.bottom);
+  const height = document.documentElement.clientHeight;
+  return (
+    (Number.isFinite(top) && Math.abs(r.top - top) < 1) ||
+    (Number.isFinite(bottom) && Math.abs(height - r.bottom - bottom) < 1)
+  );
 }
 
 /** Captures the largest centered square of the layout viewport. Resolves null on any refusal, taint or abort. */
@@ -2740,7 +2764,17 @@ export async function capturePageSquare(signal: AbortSignal): Promise<PageCaptur
 
     // A tainted canvas throws here, and the takeover could not read it back.
     ctx.getImageData(0, 0, 1, 1);
-    return { canvas: out, side, scale, rect: { left: square.left, top: square.top, size } };
+    const still = above.flatMap((l) => {
+      const r = l.el.getBoundingClientRect();
+      if (!l.fixed && !stuckToWindow(l.el, r)) return [];
+      const left = Math.max(r.left, square.left);
+      const top = Math.max(r.top, square.top);
+      const right = Math.min(r.right, square.left + size);
+      const bottom = Math.min(r.bottom, square.top + size);
+      if (right <= left || bottom <= top) return [];
+      return [{ left: left - square.left, top: top - square.top, width: right - left, height: bottom - top }];
+    });
+    return { canvas: out, side, scale, rect: { left: square.left, top: square.top, size }, still };
   } catch {
     return null;
   } finally {
