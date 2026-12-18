@@ -32,6 +32,53 @@ const ACTIVITY_EVENTS = [
 
 const LISTEN = { passive: true, capture: true } as const;
 
+// Keys that scroll the document. While a takeover shows they mosh it (through the scroll they cause) instead of
+// returning the page.
+const SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+]);
+
+function isEditable(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+}
+
+/**
+ * Whether this input may be the start of a scroll, which during a takeover moshes it rather than returning the page
+ * (spec 8.4): a wheel, a finger going down or moving (a tap still returns the page on `pointerup`), a scroll key.
+ */
+function scrollGesture(e: Event): boolean {
+  switch (e.type) {
+    case 'wheel':
+    case 'touchstart':
+    case 'touchmove':
+      return true;
+    case 'pointerdown':
+    case 'pointermove':
+      return (e as PointerEvent).pointerType === 'touch';
+    case 'keydown':
+    case 'keyup': {
+      const k = e as KeyboardEvent;
+      return SCROLL_KEYS.has(k.key) && !k.ctrlKey && !k.metaKey && !k.altKey && !isEditable(k.target);
+    }
+    default:
+      return false;
+  }
+}
+
+/** A scroll of the document itself, not of a box inside it. */
+function documentScroll(e: Event): boolean {
+  return e.target === document || e.target === document.documentElement || e.target === document.body;
+}
+
 export default function IdleMjifyMount() {
   const interruptRef = useRef<() => void>(() => {});
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -108,7 +155,21 @@ export default function IdleMjifyMount() {
       controller?.activity();
     };
 
+    const showing = () => {
+      const state = controller?.state;
+      return state === 'morph' || state === 'settled' || state === 'mosh';
+    };
+
     const onActivity = (e: Event) => {
+      if (e.type === 'scroll' && documentScroll(e)) {
+        lastActivity = performance.now();
+        if (controller) controller.scrolled();
+        return;
+      }
+      if (showing() && scrollGesture(e)) {
+        lastActivity = performance.now();
+        return;
+      }
       if (e.type === 'pointermove') {
         // Browsers synthesize moves when content shifts under a still cursor.
         const { screenX: x, screenY: y } = e as PointerEvent;

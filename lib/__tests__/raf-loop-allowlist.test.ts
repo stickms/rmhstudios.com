@@ -421,6 +421,9 @@ const ALLOW = new Set<string>([
   // MJify sim: runs only while a morph, a return or drawing mode is active; stops itself at rest or after
   // SIM_MAX_SECONDS.
   'features/mjify/engine/sim-runner.ts',
+  // MJify's datamosh: one frame per animation frame in which a scroll event arrived; a frame schedules no other, so
+  // nothing runs once the document stops scrolling.
+  'features/mjify/idle/overlay.ts',
   'lib/emoji/use-emoji-insert.ts',
   'lib/emoji/use-emoji-shortcodes.tsx',
   'lib/house-always-wins/engine/GameEngine.ts',

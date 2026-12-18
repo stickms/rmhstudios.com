@@ -18,17 +18,22 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve, reject };
 }
 
-function fakeTakeover() {
+function fakeTakeover(canMosh = true) {
   const home = deferred<void>();
   let settle: () => void = () => {};
+  let spend: () => void = () => {};
   const t = {
     show: vi.fn((onSettled: () => void) => {
       settle = onSettled;
     }),
+    scroll: vi.fn((onSpent: () => void) => {
+      spend = onSpent;
+      return canMosh;
+    }),
     returnHome: vi.fn(() => home.promise),
     dispose: vi.fn(),
   };
-  return { t: t as PreparedTakeover & typeof t, home, settle: () => settle() };
+  return { t: t as PreparedTakeover & typeof t, home, settle: () => settle(), spend: () => spend() };
 }
 
 function setup(preconditionsOk = true) {
@@ -162,6 +167,64 @@ describe('idle controller', () => {
     await flush();
     expect(s.c.state).toBe('armed');
     expect(s.onArmed).toHaveBeenCalledTimes(1);
+  });
+
+  it('a scroll during prep is activity', async () => {
+    const s = setup();
+    await toPrep(s);
+    s.c.scrolled();
+    expect(s.signals[0].aborted).toBe(true);
+    expect(s.c.state).toBe('armed');
+  });
+
+  it('a scroll on screen moshes, and later input returns the page', async () => {
+    const s = setup();
+    await toPrep(s);
+    const f = fakeTakeover();
+    s.prepares[0].resolve(f.t);
+    await vi.advanceTimersByTimeAsync(IDLE_START_AT_MS);
+    s.c.scrolled();
+    s.c.scrolled();
+    expect(s.c.state).toBe('mosh');
+    expect(f.t.scroll).toHaveBeenCalledTimes(2);
+    expect(f.t.returnHome).not.toHaveBeenCalled();
+    // A late onSettled from the stopped morph changes nothing.
+    f.settle();
+    expect(s.c.state).toBe('mosh');
+    s.c.activity();
+    expect(s.c.state).toBe('return');
+    expect(f.t.returnHome).toHaveBeenCalledTimes(1);
+    f.home.resolve();
+    await flush();
+    expect(s.c.state).toBe('armed');
+    expect(s.onArmed).toHaveBeenCalledTimes(1);
+  });
+
+  it('a worn-out mosh re-arms', async () => {
+    const s = setup();
+    await toPrep(s);
+    const f = fakeTakeover();
+    s.prepares[0].resolve(f.t);
+    await vi.advanceTimersByTimeAsync(IDLE_START_AT_MS);
+    f.settle();
+    s.c.scrolled();
+    f.spend();
+    expect(s.c.state).toBe('armed');
+    expect(s.onArmed).toHaveBeenCalledTimes(1);
+    // The next input finds nothing to return.
+    s.c.activity();
+    expect(f.t.returnHome).not.toHaveBeenCalled();
+  });
+
+  it('a takeover that cannot mosh returns the page on a scroll', async () => {
+    const s = setup();
+    await toPrep(s);
+    const f = fakeTakeover(false);
+    s.prepares[0].resolve(f.t);
+    await vi.advanceTimersByTimeAsync(IDLE_START_AT_MS);
+    s.c.scrolled();
+    expect(s.c.state).toBe('return');
+    expect(f.t.returnHome).toHaveBeenCalledTimes(1);
   });
 
   it('activity during return is ignored', async () => {

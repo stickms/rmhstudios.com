@@ -1,5 +1,6 @@
 /**
- * The takeover's state machine (spec 8.1): armed -> prep -> waiting -> morph -> settled -> return -> armed. It knows
+ * The takeover's state machine (spec 8.1): armed -> prep -> waiting -> morph -> settled -> return -> armed, with a
+ * scroll taking morph or settled to mosh (spec 8.4), which leaves by return or by wearing out. It knows
  * nothing about pages or canvases; the engine and the clock are injected so the whole timeline is unit-tested.
  */
 import { IDLE_MAX_FAILURES, IDLE_START_AT_MS } from '../engine/constants';
@@ -108,9 +109,35 @@ export function createIdleController(engine: IdleEngine, env: IdleEnv): IdleCont
       );
     },
 
+    scrolled() {
+      if (disposed) return;
+      if (state !== 'morph' && state !== 'settled' && state !== 'mosh') {
+        controller.activity();
+        return;
+      }
+      const t = takeover;
+      const run = epoch;
+      let ok: boolean;
+      try {
+        ok =
+          !!t &&
+          t.scroll(() => {
+            // Worn out: every block has given way to the live page.
+            if (run !== epoch || takeover !== t || state !== 'mosh') return;
+            takeover = null;
+            epoch++;
+            rearm(true);
+          });
+      } catch {
+        ok = false;
+      }
+      if (ok) state = 'mosh';
+      else controller.activity();
+    },
+
     activity() {
       if (disposed || state === 'return') return;
-      if (state === 'morph' || state === 'settled') {
+      if (state === 'morph' || state === 'settled' || state === 'mosh') {
         const t = takeover;
         const run = epoch;
         state = 'return';
