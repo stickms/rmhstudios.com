@@ -1,0 +1,552 @@
+/* ══════════════════════════════════════════════════════════════════════════
+   The paper: one design for everything printed on a sheet of RMH Research.
+
+   A held sheet is a record sheet from a working archive: a placard at its head saying what the thing is, an action
+   line, then parts set against labels in a margin, in two hands. Words are set in a book face (Literata); everything
+   the index typed in (identifiers, counts, dates, labels, the running head) is set in a typed hand (IBM Plex Mono).
+   Controls are what paper has: underlined words, check boxes, ruled lines to write on, a stamp. No boxes with fills,
+   no pills, no icons, no cards, no shadows on anything but the sheet itself.
+
+   Paper is light paper in Day and in Night: in Night it is the same paper in less light, not a dark page. Nothing here
+   reads a `--site-*` token or an `--rr-*` colour; the room around the sheet is `--rr-room` (room.css).
+
+   Contents: TOKENS · BASE · THE HEAD · THE PLACARD AND PARTS · THE FOOT · CONTROLS · LISTS · FIGURES · PROSE · PRINT.
+   Sheet geometry (width, the corner, the flight rules) is room.css; the classes here are `pp-*`.
+   Logical properties throughout, so Arabic mirrors.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ════ TOKENS ════ */
+.rr {
+  /* Words in a book face; the typed hand in a monospace; Naskh second in both so Arabic falls to it. */
+  --pp-serif: 'Literata', 'Noto Naskh Arabic', 'Literata Fallback', Georgia, serif;
+  --pp-mono: 'IBM Plex Mono', 'Noto Naskh Arabic', 'IBM Plex Mono Fallback', ui-monospace, Menlo, monospace;
+
+  /* Day paper. Ratios are against --pp-paper, then against --pp-shade (paper-tokens.test.ts holds every pair). */
+  --pp-paper: #f5f4ee;
+  --pp-shade: #e9e7df; /* a table head, a pressed row, the inside of a field in focus */
+  --pp-ink: #131311; /* 16.9, 15.0 */
+  --pp-ink2: #4d4d47; /* 7.7, 6.9 */
+  --pp-ink3: #66665f; /* 5.3, 4.7: margin labels, the running head */
+  --pp-rule: #77776f; /* 4.1, 3.7: control boundaries, 3:1 */
+  --pp-hair: #d8d5cb; /* dividers between rows: decoration only */
+  --pp-stamp: #96271b; /* 7.3: a retraction, an error, a destructive act: always a word and a frame */
+  --pp-mark: #f2e27a; /* the reader's highlighter, under ink text (14.1): always with an underline too */
+  --pp-focus: var(--pp-ink);
+
+  /* The scale: font shorthands. Nothing else is set on a sheet. */
+  --pp-t-kind: 600 12px/16px var(--pp-mono); /* capitals, tracked, in the rules below */
+  --pp-t-data: 400 13px/20px var(--pp-mono);
+  --pp-t-small: 400 14px/21px var(--pp-serif);
+  --pp-t-body: 400 16px/25px var(--pp-serif);
+  --pp-t-read: 400 18px/30px var(--pp-serif);
+  --pp-t-h3: 600 18px/24px var(--pp-serif);
+  --pp-t-h2: 600 22px/28px var(--pp-serif);
+  --pp-t-title: 500 clamp(26px, 20px + 1.1vw, 34px) / 1.2 var(--pp-serif);
+  --pp-t-figure: 400 44px/48px var(--pp-serif);
+  --pp-measure: 34em;
+
+  /* The sheet */
+  --pp-sheet: 960px;
+  --pp-sheet-wide: 1120px;
+  --pp-room-side: 8px;
+  --pp-pad-x: clamp(20px, 6.6vw, 64px);
+  --pp-pad-bottom: 56px;
+  --pp-margin: 176px;
+  --pp-gap: 32px;
+  --pp-row: 12px;
+
+  --pp-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --pp-t-fast: 100ms;
+  --pp-t: 160ms;
+}
+@media (max-width: 640px) {
+  .rr {
+    --pp-t-read: 400 17px/28px var(--pp-serif);
+    --pp-t-h2: 600 20px/26px var(--pp-serif);
+    --pp-t-figure: 400 36px/40px var(--pp-serif);
+  }
+}
+/* Night paper: the same paper in less light. */
+html.style-graphite .rr {
+  --pp-paper: #d9d6cc;
+  --pp-shade: #cbc8bd;
+  --pp-ink: #131311; /* 12.8, 11.1 */
+  --pp-ink2: #45453f; /* 6.6, 5.8 */
+  --pp-ink3: #50504a; /* 5.6, 4.8 */
+  --pp-rule: #63635b; /* 4.2, 3.6 */
+  --pp-hair: #bdb9ad;
+  --pp-stamp: #8a1f15; /* 6.3 */
+  --pp-mark: #e8d45e; /* 12.4 under ink */
+}
+
+/* ════ BASE ════
+   What the sheet's own pieces need whatever else the page loads: the box model, the resets, the focus ring and the
+   words that are only for a screen reader. */
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm),
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) *,
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) *::before,
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) *::after { box-sizing: border-box; }
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote, fieldset) { margin: 0; padding: 0; }
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) :where(ul, ol) { list-style: none; }
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) :where(a) { color: inherit; text-decoration: none; }
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) :where(img, svg) { display: block; max-inline-size: 100%; }
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) :where(bdi) { unicode-bidi: isolate; }
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm) [hidden] { display: none !important; }
+
+/* The focus ring: 2px of ink at a 2px offset, on every control, never suppressed. Paper is light in both themes, so
+   it is --pp-ink and not the room's colour. */
+.rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm, .rr-paper-tab) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--pp-focus);
+  outline-offset: 2px;
+}
+.rr .rr-paper-tab:focus-visible { outline: 2px solid var(--pp-focus); outline-offset: -4px; }
+
+/* Visually hidden, still read. */
+.rr .pp-vh {
+  position: absolute; inline-size: 1px; block-size: 1px; margin: -1px; padding: 0; overflow: clip;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* The skip link: the first focusable element. */
+.rr .rr-skip {
+  position: fixed; inset-inline-start: 12px; inset-block-start: -80px; z-index: 400; padding: 12px 18px;
+  background: var(--pp-paper); color: var(--pp-ink); font: var(--pp-t-body); font-weight: 600;
+  border: 1.5px solid var(--pp-ink); color-scheme: light;
+}
+.rr .rr-skip:focus { inset-block-start: calc(8px + env(safe-area-inset-top, 0px)); outline: 2px solid var(--pp-focus); outline-offset: 2px; }
+
+/* The data every sheet sets in the typed hand. */
+.rr .pp-data { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; unicode-bidi: isolate; overflow-wrap: anywhere; }
+.rr .pp-num { font-variant-numeric: lining-nums tabular-nums; }
+
+/* ════ THE HEAD ════
+   One printed line: the section (back to the room at its level), the sheet's place in its stack with Previous and
+   Next, and the search field at the end. The corner (room.css) keeps the end of the row. */
+.rr .pp-head {
+  grid-row: 1; position: relative; z-index: 2;
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 20px; row-gap: 0;
+  min-block-size: 48px;
+  padding-inline: var(--pp-pad-x) max(52px, var(--pp-pad-x));
+  border-block-end: 1px solid var(--pp-hair);
+  background: var(--pp-paper); color: var(--pp-ink3); color-scheme: light;
+  font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums;
+}
+.rr .pp-head-section {
+  display: inline-flex; align-items: center; min-block-size: 44px;
+  font: var(--pp-t-kind); text-transform: uppercase; letter-spacing: 0.08em; color: var(--pp-ink);
+  text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.3em; text-decoration-thickness: 1px;
+  transition: text-decoration-color var(--pp-t-fast) linear;
+}
+.rr .pp-head-section:hover, .rr .pp-head-section:focus-visible { text-decoration-color: currentColor; }
+.rr .pp-head-section:dir(rtl) { text-transform: none; letter-spacing: 0; }
+.rr .pp-head-place { display: inline-flex; align-items: center; column-gap: 4px; }
+.rr .pp-head-place a, .rr .pp-word {
+  display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; min-inline-size: 44px; padding-inline: 6px;
+  font: var(--pp-t-data); color: var(--pp-ink);
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: text-decoration-color var(--pp-t-fast) linear;
+  background: none; border: 0; cursor: pointer; white-space: nowrap;
+}
+.rr .pp-head-place a:hover, .rr .pp-word:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .pp-head-place [data-off] { color: var(--pp-ink3); text-decoration-style: dotted; cursor: default; }
+.rr .pp-head-count { padding-inline: 4px; color: var(--pp-ink3); }
+.rr .pp-head [data-ask] { margin-inline-start: auto; }
+/* While the field is across the line (a phone), nothing else is. */
+.rr .pp-head[data-asking] > :not([data-ask]) { display: none; }
+
+/* The search field: the word Search and a ruled line to write on. */
+.rr .pp-ask { position: relative; display: flex; align-items: center; column-gap: 10px; }
+.rr .pp-ask-label { font: var(--pp-t-data); color: var(--pp-ink3); white-space: nowrap; }
+.rr .pp-ask-line { position: relative; display: flex; align-items: center; min-inline-size: 0; }
+.rr .pp-ask-input {
+  inline-size: 260px; max-inline-size: 100%; min-block-size: 44px; padding: 0 2px;
+  font: var(--pp-t-body); color: var(--pp-ink); background: transparent;
+  border: 0; border-block-end: 1.5px solid var(--pp-rule); border-radius: 0;
+  -webkit-appearance: none; appearance: none;
+}
+.rr .pp-ask-input:focus-visible { background: var(--pp-shade); }
+.rr .pp-ask-input::placeholder { color: var(--pp-ink3); opacity: 1; }
+.rr .pp-ask-input::-webkit-search-cancel-button { display: none; }
+.rr .pp-ask-go { /* the form's submit: Enter does it; the word is for a pointer */ }
+.rr .pp-ask-list {
+  position: absolute; inset-inline: 0; inset-block-start: 100%; z-index: 30; max-block-size: 60vh; overflow: auto;
+  background: var(--pp-paper); border: 1px solid var(--pp-ink); border-block-start: 0; color: var(--pp-ink);
+}
+.rr .pp-ask-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: baseline; padding: 10px 12px; min-block-size: 44px; cursor: pointer; }
+.rr .pp-ask-list li + li { border-block-start: 1px solid var(--pp-hair); }
+.rr .pp-ask-list li[aria-selected='true'] { background: var(--pp-shade); box-shadow: inset 3px 0 0 var(--pp-ink); }
+.rr .pp-ask-list li:dir(rtl)[aria-selected='true'] { box-shadow: inset -3px 0 0 var(--pp-ink); }
+.rr .pp-ask-kind { font: var(--pp-t-data); color: var(--pp-ink3); }
+.rr .pp-ask-hint { display: block; font: var(--pp-t-small); color: var(--pp-ink2); }
+/* Below 640px the head's line is not drawn: Search is a word that puts the field across the whole head. */
+.rr .pp-ask-open { display: none; }
+@media (max-width: 640px) {
+  .rr .pp-head { column-gap: 8px; }
+  .rr .pp-head [data-ask] .pp-ask-line, .rr .pp-head [data-ask] .pp-ask-label { display: none; }
+  .rr .pp-head [data-ask] .pp-ask-open { display: inline-flex; }
+  .rr .pp-head[data-asking] [data-ask] { margin-inline-start: 0; inline-size: 100%; }
+  .rr .pp-head[data-asking] [data-ask] .pp-ask-line, .rr .pp-head[data-asking] [data-ask] .pp-ask-label { display: flex; }
+  .rr .pp-head[data-asking] [data-ask] .pp-ask-open { display: none; }
+  .rr .pp-head[data-asking] [data-ask] .pp-ask { inline-size: 100%; }
+  .rr .pp-head[data-asking] [data-ask] .pp-ask-line { flex: 1 1 auto; }
+  .rr .pp-head[data-asking] [data-ask] .pp-ask-input { inline-size: 100%; }
+}
+
+/* The folded corner steps aside while the page moves down, and is back the moment it moves up (corner.ts). */
+.rr .rr-paper-tab[data-away]:not(:focus) { visibility: hidden; }
+
+/* ════ THE PLACARD AND PARTS ════ */
+.rr .pp-body {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
+  padding: 24px var(--pp-pad-x) var(--pp-pad-bottom);
+  color: var(--pp-ink); color-scheme: light;
+  font: var(--pp-t-body); font-optical-sizing: auto; font-variant-numeric: lining-nums; font-synthesis-weight: none;
+  min-inline-size: 0;
+}
+@media (min-width: 861px) {
+  .rr .pp-body { grid-template-columns: var(--pp-margin) minmax(0, 1fr); column-gap: var(--pp-gap); }
+}
+.rr .pp-record { grid-column: 1 / -1; padding-block-end: 8px; }
+.rr .pp-kind {
+  padding-block-end: 8px; border-block-end: 1px solid var(--pp-ink);
+  font: var(--pp-t-kind); text-transform: uppercase; letter-spacing: 0.08em; color: var(--pp-ink);
+}
+.rr .pp-kind:dir(rtl) { text-transform: none; letter-spacing: 0; }
+.rr .pp-title {
+  margin-block-start: 20px; font: var(--pp-t-title); color: var(--pp-ink);
+  overflow-wrap: anywhere; text-wrap: balance; max-inline-size: 30em;
+}
+.rr .pp-line { margin-block-start: 8px; font: var(--pp-t-body); color: var(--pp-ink); max-inline-size: var(--pp-measure); }
+.rr .pp-line--typed { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); max-inline-size: none; overflow-wrap: anywhere; }
+.rr .pp-stamps { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-block-start: 16px; }
+.rr .pp-record > .pp-actline { margin-block-start: 12px; }
+
+.rr .pp-part {
+  grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 12px; min-inline-size: 0;
+  margin-block-start: 24px; margin-inline: calc(var(--pp-pad-x) * -1);
+  padding: 24px var(--pp-pad-x) 0; border-block-start: 1px solid var(--pp-hair);
+  scroll-margin-block-start: calc(var(--rr-top, 0px) + 56px);
+}
+@media (min-width: 861px) {
+  .rr .pp-part { grid-template-columns: var(--pp-margin) minmax(0, 1fr); column-gap: var(--pp-gap); }
+  .rr .pp-part--wide > .pp-part-body { grid-column: 1 / -1; }
+}
+.rr .pp-part-label { font: var(--pp-t-data); color: var(--pp-ink3); padding-block-start: 3px; font-variant-numeric: lining-nums tabular-nums; }
+.rr .pp-part-body { min-inline-size: 0; }
+.rr .pp-part-body > * + * { margin-block-start: var(--pp-row); }
+
+/* The first act, repeated in the foot, is drawn into this slot (FirstAct). */
+.rr .pp-foot-first:empty { display: none; }
+
+/* ════ THE FOOT ════
+   Under a 1px ink rule, in four blocks: onward, lately, the room, the sources. */
+.rr .pp-foot {
+  grid-row: 3; margin-block-start: 0; position: relative;
+  padding: 20px var(--pp-pad-x) 36px; border-block-start: 1px solid var(--pp-ink);
+  background: var(--pp-paper); color: var(--pp-ink2); color-scheme: light;
+  font: var(--pp-t-small); font-variant-numeric: lining-nums;
+  display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 8px;
+}
+.rr .pp-foot-block { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding-block: 12px; min-inline-size: 0; }
+.rr .pp-foot-block + .pp-foot-block { border-block-start: 1px solid var(--pp-hair); }
+.rr .pp-foot-label { font: var(--pp-t-data); color: var(--pp-ink3); padding-block-start: 12px; }
+@media (min-width: 861px) {
+  .rr .pp-foot-block { grid-template-columns: var(--pp-margin) minmax(0, 1fr); column-gap: var(--pp-gap); }
+  .rr .pp-foot-block--first { grid-template-columns: minmax(0, 1fr); }
+}
+.rr .pp-foot a { color: var(--pp-ink); }
+.rr .pp-foot-onward { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 28px; }
+.rr .pp-foot-onward > * { min-inline-size: 0; }
+.rr .pp-foot-next { display: inline-flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-block-size: 44px; align-content: center; }
+.rr .pp-foot-next > span { font: var(--pp-t-data); color: var(--pp-ink3); }
+.rr .pp-foot-list { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.rr .pp-foot-list li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; min-block-size: 44px; align-content: center; }
+.rr .pp-foot-list li > span { font: var(--pp-t-data); color: var(--pp-ink3); }
+.rr .pp-foot a:not(.pp-act):not(.pp-word) {
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  display: inline-flex; align-items: center; min-block-size: 44px;
+}
+.rr .pp-foot a:not(.pp-act):not(.pp-word):hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .pp-foot-sections a[aria-current='page'] { font-weight: 600; text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .pp-foot-own { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-block-start: 4px; }
+.rr .pp-foot-own .pp-word { font: var(--pp-t-small); padding-inline: 0; }
+.rr .pp-word-k { color: var(--pp-ink2); }
+.rr .pp-word-state { font-weight: 600; }
+/* Which state the site's setting has on, by CSS alone: the sheet reads and writes neither setting. */
+.rr .pp-when-night, .rr .pp-when-still { display: none; }
+html.style-graphite .rr .pp-when-night { display: inline; }
+html.style-graphite .rr .pp-when-day { display: none; }
+:root[data-jelly-motion='still'] .rr .pp-when-still { display: inline; }
+:root[data-jelly-motion='still'] .rr .pp-when-moving { display: none; }
+.rr .pp-foot-sources { display: grid; gap: 6px; max-inline-size: 80ch; }
+.rr .pp-foot-sources p { font: var(--pp-t-small); color: var(--pp-ink2); }
+.rr .pp-foot-sources a { color: var(--pp-ink2); }
+.rr .pp-foot-small { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
+
+/* ════ CONTROLS ════ */
+/* Act: a word or two, underlined. */
+.rr .pp-act {
+  display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 2px;
+  font: var(--pp-t-body); font-weight: 500; color: var(--pp-ink); background: none; border: 0; cursor: pointer;
+  text-align: start; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
+  transition: text-decoration-thickness var(--pp-t-fast) linear;
+  -webkit-appearance: none; appearance: none;
+}
+.rr .pp-act:hover, .rr .pp-act:focus-visible { text-decoration-thickness: 2px; }
+.rr .pp-act[data-primary] { font-weight: 600; text-decoration-thickness: 2px; }
+.rr .pp-act[data-tone='stamp'] { color: var(--pp-stamp); }
+.rr .pp-act:is(:disabled, [aria-disabled='true']) { color: var(--pp-ink3); text-decoration-style: dotted; cursor: default; }
+.rr .pp-actline { display: flex; flex-wrap: wrap; align-items: center; column-gap: 28px; row-gap: 0; }
+.rr .pp-actline > * { min-inline-size: 0; }
+
+/* Check: a real checkbox under a 16px square. Checked: two strokes corner to corner, and the label in weight 600. */
+.rr .pp-check { position: relative; display: inline-flex; align-items: center; column-gap: 10px; min-block-size: 44px; cursor: pointer; max-inline-size: 100%; }
+.rr .pp-check-input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.rr .pp-check-box {
+  position: relative; flex: none; inline-size: 16px; block-size: 16px; border: 1.5px solid var(--pp-rule); background: var(--pp-paper); overflow: hidden;
+}
+.rr .pp-check-box::before, .rr .pp-check-box::after {
+  content: ''; position: absolute; inset-inline-start: 50%; inset-block-start: 50%; inline-size: 20px; block-size: 1.5px;
+  margin-inline-start: -10px; margin-block-start: -0.75px; background: var(--pp-ink);
+  transform: rotate(45deg) scaleX(0); transition: transform 120ms var(--pp-ease);
+}
+.rr .pp-check-box::after { transform: rotate(-45deg) scaleX(0); }
+.rr .pp-check-input:checked + .pp-check-box::before { transform: rotate(45deg) scaleX(1); }
+.rr .pp-check-input:checked + .pp-check-box::after { transform: rotate(-45deg) scaleX(1); }
+.rr .pp-check-input:checked ~ .pp-check-text { font-weight: 600; }
+.rr .pp-check-input:focus-visible + .pp-check-box { outline: 2px solid var(--pp-focus); outline-offset: 2px; }
+.rr .pp-check-input:disabled ~ * { color: var(--pp-ink3); }
+.rr .pp-check-input:disabled { cursor: default; }
+.rr .pp-check-text { font: var(--pp-t-body); color: var(--pp-ink); font-weight: 400; min-inline-size: 0; overflow-wrap: anywhere; }
+.rr .pp-check-input:checked ~ .pp-check-text { font-weight: 600; }
+.rr .pp-check-count { margin-inline-start: auto; padding-inline-start: 12px; font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); }
+
+/* Choice: words in a row or a column. The chosen one has a 6px ink square before it and weight 600. */
+.rr .pp-choice { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.rr .pp-choice-legend { display: block; padding: 0; margin-block-end: 2px; font: var(--pp-t-data); color: var(--pp-ink3); }
+.rr .pp-choice-items { display: flex; flex-wrap: wrap; column-gap: 24px; }
+.rr .pp-choice[data-layout='column'] .pp-choice-items { flex-direction: column; }
+.rr .pp-choice-item {
+  position: relative; display: inline-flex; align-items: center; column-gap: 8px; min-block-size: 44px;
+  font: var(--pp-t-body); color: var(--pp-ink); cursor: pointer; text-decoration: none;
+}
+.rr .pp-choice-item input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.rr .pp-choice-mark { flex: none; inline-size: 6px; block-size: 6px; background: transparent; }
+.rr .pp-choice-item:is(:has(input:checked), [aria-current='true']) { font-weight: 600; }
+.rr .pp-choice-item:is(:has(input:checked), [aria-current='true']) .pp-choice-mark { background: var(--pp-ink); }
+.rr .pp-choice-item:has(input:focus-visible) { outline: 2px solid var(--pp-focus); outline-offset: 2px; }
+.rr .pp-choice-item:not(:has(input)):hover .pp-choice-text,
+.rr .pp-choice-item:has(input):hover .pp-choice-text { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.rr .pp-choice-count { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); }
+
+/* Field: a label in the typed hand above a ruled line. No box. */
+.rr .pp-field { display: grid; row-gap: 2px; min-inline-size: 0; }
+.rr .pp-field-label { font: var(--pp-t-data); color: var(--pp-ink3); }
+.rr .pp-field-input {
+  inline-size: 100%; min-block-size: 44px; padding: 6px 2px; font: var(--pp-t-body); color: var(--pp-ink); background: transparent;
+  border: 0; border-block-end: 1.5px solid var(--pp-rule); border-radius: 0; -webkit-appearance: none; appearance: none;
+}
+.rr textarea.pp-field-input { min-block-size: 96px; resize: vertical; line-height: 25px; }
+.rr .pp-field-input:focus-visible { background: var(--pp-shade); }
+.rr .pp-field-input::placeholder { color: var(--pp-ink3); opacity: 1; }
+.rr .pp-field-input[aria-invalid='true'] { border-block-end-color: var(--pp-stamp); }
+.rr .pp-field-hint { font: var(--pp-t-small); color: var(--pp-ink2); }
+.rr .pp-field--title .pp-field-input { font: var(--pp-t-title); min-block-size: 56px; }
+.rr .pp-field--short { max-inline-size: 8em; }
+
+/* Pick: a native select set as a Field, with a small ink chevron drawn in CSS. */
+.rr .pp-pick { position: relative; display: grid; row-gap: 2px; min-inline-size: 0; }
+.rr .pp-pick-select {
+  inline-size: 100%; min-block-size: 44px; padding: 6px 28px 6px 2px; font: var(--pp-t-body); color: var(--pp-ink); background: transparent;
+  border: 0; border-block-end: 1.5px solid var(--pp-rule); border-radius: 0; -webkit-appearance: none; appearance: none; cursor: pointer;
+}
+.rr .pp-pick-select:dir(rtl) { padding: 6px 2px 6px 28px; }
+.rr .pp-pick-select:focus-visible { background: var(--pp-shade); }
+.rr .pp-pick-select option { color: #131311; background: #f5f4ee; }
+.rr .pp-pick::after {
+  content: ''; position: absolute; inset-inline-end: 6px; inset-block-end: 17px; inline-size: 7px; block-size: 7px; pointer-events: none;
+  border-inline-end: 1.5px solid var(--pp-ink); border-block-end: 1.5px solid var(--pp-ink); transform: rotate(45deg);
+}
+
+/* Stamp: a word in a frame, turned two degrees. */
+.rr .pp-stamp {
+  display: inline-block; padding: 3px 8px; border: 1.5px solid currentColor; transform: rotate(-2deg);
+  font: var(--pp-t-kind); text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap;
+}
+.rr .pp-stamp:dir(rtl) { text-transform: none; letter-spacing: 0; transform: rotate(2deg); }
+.rr .pp-stamp[data-tone='alert'] { color: var(--pp-stamp); }
+.rr .pp-stamp[data-tone='note'] { color: var(--pp-ink2); }
+
+/* Copy: an act whose word turns to Copied. */
+.rr .pp-copy { display: inline-flex; align-items: center; }
+.rr .pp-copy .pp-act { min-inline-size: 44px; font: var(--pp-t-data); font-weight: 400; justify-content: center; }
+
+/* Notice: a block in the text column with a 2px rule at its inline start. */
+.rr .pp-notice { display: grid; row-gap: 8px; padding-inline-start: 16px; border-inline-start: 2px solid var(--pp-ink); max-inline-size: var(--pp-measure); }
+.rr .pp-notice[data-tone='stamp'] { border-inline-start-color: var(--pp-stamp); }
+.rr .pp-notice-stamp { justify-self: start; }
+.rr .pp-notice p { font: var(--pp-t-body); color: var(--pp-ink); }
+
+/* Confirm: the only dialog, a small sheet of the same paper over a dimmed room. */
+.rr .pp-confirm {
+  position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 16px;
+  background: rgb(0 0 0 / 0.55); color-scheme: light;
+}
+.rr .pp-confirm-sheet {
+  inline-size: min(100%, 420px); display: grid; row-gap: 12px; padding: 24px;
+  background: var(--pp-paper); color: var(--pp-ink); border: 1px solid var(--pp-ink);
+  box-shadow: 0 30px 70px -24px rgb(0 0 0 / 0.65);
+}
+.rr .pp-confirm-title { font: var(--pp-t-h3); }
+.rr .pp-confirm-body { font: var(--pp-t-body); color: var(--pp-ink2); }
+.rr .pp-confirm-acts { display: flex; flex-wrap: wrap; column-gap: 28px; margin-block-start: 4px; }
+
+/* ════ LISTS ════ */
+.rr .pp-rows { display: grid; }
+.rr .pp-rows > li { padding-block: 16px; border-block-start: 1px solid var(--pp-hair); min-inline-size: 0; }
+.rr .pp-rows > li:first-child { border-block-start: 0; padding-block-start: 0; }
+.rr .pp-rows > li:last-child { padding-block-end: 0; }
+/* From 861px the row's number or year sits in the margin column, in the typed hand (only on a wide part). */
+@media (min-width: 861px) {
+  .rr .pp-part--wide .pp-rows--numbered > li { display: grid; grid-template-columns: var(--pp-margin) minmax(0, 1fr); column-gap: var(--pp-gap); }
+}
+.rr .pp-row-n { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink3); padding-block-start: 3px; }
+@media (max-width: 860px) { .rr .pp-row-n { display: inline-block; margin-inline-end: 8px; } }
+
+.rr .pp-paper-row, .rr .pp-person-row { display: grid; row-gap: 2px; min-inline-size: 0; }
+.rr .pp-paper-title { font: var(--pp-t-h3); color: var(--pp-ink); overflow-wrap: anywhere; }
+.rr .pp-paper-title a { display: inline-block; min-block-size: 44px; align-content: center; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); transition: text-decoration-color var(--pp-t-fast) linear; }
+.rr .pp-paper-title a:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .pp-paper-authors, .rr .pp-person-inst { font: var(--pp-t-body); color: var(--pp-ink); }
+.rr .pp-row-typed { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); overflow-wrap: anywhere; }
+.rr .pp-row-end { display: flex; flex-wrap: wrap; align-items: center; column-gap: 28px; }
+
+.rr .pp-pager { display: flex; flex-wrap: wrap; align-items: center; column-gap: 28px; margin-block-start: 8px; }
+.rr .pp-pager-place { font: var(--pp-t-data); color: var(--pp-ink2); font-variant-numeric: lining-nums tabular-nums; }
+
+/* Record: label in the typed hand, value in the book face; identifiers in the typed hand with Copy. */
+.rr .pp-dl { display: grid; }
+.rr .pp-dl-row { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 8px; border-block-start: 1px solid var(--pp-hair); min-inline-size: 0; }
+.rr .pp-dl-row:first-child { border-block-start: 0; padding-block-start: 0; }
+.rr .pp-dl dt { font: var(--pp-t-data); color: var(--pp-ink3); padding-block-start: 2px; }
+.rr .pp-dl dd { font: var(--pp-t-body); color: var(--pp-ink); min-inline-size: 0; overflow-wrap: anywhere; }
+.rr .pp-dl dd[data-typed] { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; unicode-bidi: isolate; }
+.rr .pp-dl dd .pp-dl-value { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 12px; }
+@media (min-width: 861px) {
+  .rr .pp-part--wide .pp-dl-row { grid-template-columns: var(--pp-margin) minmax(0, 1fr); column-gap: var(--pp-gap); }
+}
+
+/* Table: real table, heads in the typed hand on shade, numbers tabular and end-aligned, no vertical rules. */
+.rr .pp-table-wrap { overflow-x: auto; }
+.rr .pp-table { inline-size: 100%; border-collapse: collapse; font: var(--pp-t-body); color: var(--pp-ink); }
+.rr .pp-table caption { text-align: start; font: var(--pp-t-small); color: var(--pp-ink2); padding-block-end: 8px; caption-side: bottom; padding-block: 8px 0; }
+.rr .pp-table th { font: var(--pp-t-data); font-weight: 400; color: var(--pp-ink2); background: var(--pp-shade); text-align: start; padding: 8px 12px; vertical-align: bottom; }
+.rr .pp-table td { padding: 10px 12px; border-block-start: 1px solid var(--pp-hair); vertical-align: top; overflow-wrap: anywhere; }
+.rr .pp-table tbody th { background: transparent; font: var(--pp-t-body); color: var(--pp-ink); border-block-start: 1px solid var(--pp-hair); }
+.rr .pp-table [data-num] { text-align: end; font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; }
+@media (max-width: 640px) {
+  .rr .pp-table[data-stack] thead { position: absolute; inline-size: 1px; block-size: 1px; overflow: clip; clip-path: inset(50%); }
+  .rr .pp-table[data-stack] :is(table, tbody, tr, th, td) { display: block; }
+  .rr .pp-table[data-stack] tr { padding-block: 8px; border-block-start: 1px solid var(--pp-hair); }
+  .rr .pp-table[data-stack] tbody th, .rr .pp-table[data-stack] td { border: 0; padding: 2px 0; text-align: start; }
+  .rr .pp-table[data-stack] td[data-label]::before { content: attr(data-label); display: block; font: var(--pp-t-data); color: var(--pp-ink3); }
+  .rr .pp-table[data-stack] td[data-num] { text-align: start; }
+}
+
+/* States */
+.rr .pp-loading { display: grid; row-gap: 12px; max-inline-size: var(--pp-measure); }
+.rr .pp-loading-word { font: var(--pp-t-data); color: var(--pp-ink2); }
+.rr .pp-loading-line { display: block; block-size: 1px; background: var(--pp-hair); margin-block: 8px; }
+.rr .pp-loading-line:nth-of-type(2) { inline-size: 86%; }
+.rr .pp-loading-line:nth-of-type(3) { inline-size: 64%; }
+.rr .pp-loading-line:nth-of-type(n + 4) { inline-size: 76%; }
+.rr .pp-empty { display: grid; row-gap: 4px; justify-items: start; max-inline-size: var(--pp-measure); }
+.rr .pp-empty p { font: italic var(--pp-t-read); color: var(--pp-ink); }
+.rr .pp-empty p:lang(ar) { font-style: normal; }
+.rr .pp-failed { display: grid; row-gap: 8px; justify-items: start; max-inline-size: var(--pp-measure); }
+.rr .pp-failed p { font: var(--pp-t-body); color: var(--pp-ink); }
+.rr .pp-row-in { animation: pp-in var(--pp-t) var(--pp-ease) both; }
+@keyframes pp-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* ════ FIGURES ════ */
+.rr .pp-figure-n { font: var(--pp-t-figure); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink); }
+.rr .pp-bars { display: grid; row-gap: 8px; }
+.rr .pp-bars-caption { font: var(--pp-t-small); color: var(--pp-ink2); max-inline-size: var(--pp-measure); }
+.rr .pp-bars-legend { display: flex; flex-wrap: wrap; column-gap: 20px; font: var(--pp-t-small); color: var(--pp-ink); }
+.rr .pp-bars-legend li { display: inline-flex; align-items: center; column-gap: 8px; min-block-size: 24px; }
+.rr .pp-swatch { flex: none; inline-size: 20px; block-size: 10px; border: 1px solid var(--pp-ink); background: var(--pp-ink); }
+.rr .pp-swatch[data-s='1'], .rr .pp-bar[data-s='1'] {
+  background: repeating-linear-gradient(45deg, var(--pp-ink) 0 2px, var(--pp-paper) 2px 5px);
+}
+.rr .pp-bar { display: block; background: var(--pp-ink); border: 1px solid var(--pp-ink); min-inline-size: 1px; min-block-size: 1px; }
+/* across: a label, the bars from the inline start on one scale, the number at the end */
+.rr .pp-bars-across { display: grid; row-gap: 6px; }
+.rr .pp-bars-across li { display: grid; grid-template-columns: minmax(7em, 14em) minmax(0, 1fr); column-gap: 12px; align-items: center; min-block-size: 24px; }
+.rr .pp-bars-label { font: var(--pp-t-data); color: var(--pp-ink); overflow-wrap: anywhere; }
+.rr .pp-bars-label a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.rr .pp-bars-track { display: grid; row-gap: 3px; min-inline-size: 0; }
+.rr .pp-bars-line { display: flex; align-items: center; column-gap: 8px; }
+.rr .pp-bars-across .pp-bar { block-size: 10px; inline-size: calc(var(--v, 0) * 100%); max-inline-size: calc(100% - 4em); flex: none; }
+.rr .pp-bars-n { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); white-space: nowrap; }
+/* up: columns from the block end, a label under each */
+.rr .pp-bars-up { display: flex; align-items: flex-end; column-gap: 6px; min-block-size: 200px; padding-block-end: 4px; border-block-end: 1px solid var(--pp-ink); }
+.rr .pp-bars-col { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 1 1 0; min-inline-size: 0; block-size: 190px; row-gap: 4px; }
+.rr .pp-bars-stack { display: flex; align-items: flex-end; column-gap: 2px; inline-size: 100%; flex: 1 1 auto; justify-content: center; }
+.rr .pp-bars-up .pp-bar { inline-size: 100%; max-inline-size: 22px; block-size: calc(var(--v, 0) * 100%); }
+.rr .pp-bars-col-n { font: var(--pp-t-data); font-size: 11px; line-height: 14px; font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); }
+.rr .pp-bars-dense .pp-bars-col-n { display: none; }
+.rr .pp-bars-ticks { display: flex; column-gap: 6px; padding-block-start: 4px; }
+.rr .pp-bars-ticks > span { flex: 1 1 0; min-inline-size: 0; text-align: center; font: var(--pp-t-data); font-size: 11px; line-height: 14px; color: var(--pp-ink2); overflow: hidden; }
+.rr .pp-bars-dense .pp-bars-ticks > span:not([data-tick]) { visibility: hidden; }
+.rr .pp-bars-col[data-mark] { box-shadow: inset 2px 0 0 var(--pp-ink); }
+.rr .pp-bars-col a { position: absolute; inset: 0; }
+.rr .pp-bars-mark { font: var(--pp-t-data); font-size: 11px; color: var(--pp-ink); }
+
+/* ════ PROSE ════ */
+.rr .pp-prose { font: var(--pp-t-read); color: var(--pp-ink); max-inline-size: var(--pp-measure); font-variant-numeric: lining-nums; }
+.rr .pp-prose > * + * { margin-block-start: 0.9em; }
+.rr .pp-prose h2 { font: var(--pp-t-h2); margin-block-start: 1.6em; }
+.rr .pp-prose h3 { font: var(--pp-t-h3); margin-block-start: 1.4em; }
+.rr .pp-prose a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; color: inherit; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); transition: text-decoration-color var(--pp-t-fast) linear; }
+.rr .pp-prose a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .pp-prose blockquote { margin-inline-start: 1.5em; padding-inline-start: 1em; border-inline-start: 1px solid var(--pp-ink); }
+.rr .pp-prose sup, .rr .pp-prose .pp-fn { font: var(--pp-t-data); font-size: 0.7em; vertical-align: super; line-height: 0; }
+.rr .pp-prose figure { max-inline-size: none; }
+.rr .pp-prose figcaption { font: var(--pp-t-small); color: var(--pp-ink2); margin-block-start: 8px; }
+.rr .pp-prose ol, .rr .pp-prose ul { padding-inline-start: 1.4em; list-style: revert; }
+.rr .pp-prose li + li { margin-block-start: 0.4em; }
+.rr .pp-prose code { font: var(--pp-t-data); }
+
+/* ════ MOTION ════ */
+:root[data-jelly-motion='still'] .rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm, .rr-paper-tab) *,
+:root[data-jelly-motion='still'] .rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm, .rr-paper-tab) *::before,
+:root[data-jelly-motion='still'] .rr :is(.pp-head, .pp-foot, .pp-body, .pp-confirm, .rr-paper-tab) *::after {
+  transition: none !important; animation: none !important;
+}
+:root[data-jelly-motion='still'] .rr .pp-stamp { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .rr :is(.pp-head, .pp-foot, .pp-body) .pp-row-in { animation: none; }
+}
+
+/* ════ FORCED COLOURS ════ */
+@media (forced-colors: active) {
+  .rr .pp-stamp { transform: none; border-color: CanvasText; color: CanvasText; }
+  .rr .pp-check-box, .rr .pp-pick-select, .rr .pp-field-input, .rr .pp-ask-input { border-color: CanvasText; }
+  .rr .pp-check-box::before, .rr .pp-check-box::after { background: CanvasText; forced-color-adjust: none; }
+  .rr .pp-bar, .rr .pp-swatch { background: CanvasText; border-color: CanvasText; forced-color-adjust: none; }
+  .rr .pp-bar[data-s='1'], .rr .pp-swatch[data-s='1'] { background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 5px); }
+  .rr .pp-notice { border-inline-start-color: CanvasText; }
+  .rr .pp-confirm-sheet { border-color: CanvasText; }
+  .rr .pp-choice-item:is(:has(input:checked), [aria-current='true']) .pp-choice-mark { background: CanvasText; forced-color-adjust: none; }
+  .rr .pp-kind, .rr .pp-foot, .rr .pp-head { border-color: CanvasText; }
+}
+
+/* ════ PRINT ════
+   The sheet alone: no head, corner or foot (each carries data-rr-noprint, room.css). */
+@media print {
+  .rr .pp-body { padding-block: 0; }
+  .rr .pp-part { break-inside: avoid; }
+}

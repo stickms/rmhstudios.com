@@ -3,7 +3,8 @@
  * writes the page's key and its kind on it (`data-rr-page`, `data-rr-kind`: object, concept, function or none,
  * page-keys.ts) with where the sheet is (`data-room-phase`, silo/RoomHost.tsx), and renders the skip link, the room's
  * slot, the sheet and the phone dock slot. The sheet (`.rr-paper`, room.css) carries its own head, corner and foot
- * (sheet-chrome.tsx): there is no bar and no footer. Home is the room itself (silo/SiloHome.tsx) and has no sheet.
+ * (sheet-chrome.tsx): there is no bar and no footer. The corner follows the head in the document, so the keyboard
+ * reaches it before the page. Home is the room itself (silo/SiloHome.tsx) and has no sheet.
  * The three pages that still wear the old folio sheet are wrapped in `.rmhr-root`, the scope `legacy.css` is written
  * for. `children` stands in for the page when the route's error or not-found page renders.
  *
@@ -17,11 +18,12 @@
  * loader that answers not-found replaces it, and a new room is made). A layout inside a layout therefore renders
  * only its page, and the outer one marks itself `status`.
  */
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CatchBoundary, Outlet, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DockHost } from './chrome';
 import { KIND_OF, LEGACY_KEYS, pageKeyFor } from './page-keys';
+import { SheetFirstSlot } from './paper/FirstAct';
 import { BrowserKeepsSync } from './SaveControl';
 import { SheetCorner, SheetFoot, SheetHead } from './sheet-chrome';
 import { ResearchErrorPage } from './StatusPage';
@@ -64,6 +66,8 @@ function Chrome({ children }: { children?: ReactNode }) {
   const bare = key === 'home';
   const room = useRoom();
   const rootRef = useRef<HTMLDivElement>(null);
+  // Where the page's first act is drawn again, in the sheet's foot (paper/FirstAct.tsx).
+  const [firstSlot, setFirstSlot] = useState<HTMLElement | null>(null);
   // The scripted effects (the loupe), loaded after the page so they stay off the critical path. They delegate on the
   // document.
   useEffect(() => {
@@ -105,13 +109,15 @@ function Chrome({ children }: { children?: ReactNode }) {
             {bare ? (
               body
             ) : (
-              <div className="rr-paper">
-                <SheetHead page={key} />
-                <div className="rr-paper-page">{body}</div>
-                <SheetCorner />
-                <SheetFoot page={key} />
-                <span className="rr-paper-veil" aria-hidden="true" />
-              </div>
+              <SheetFirstSlot.Provider value={firstSlot}>
+                <div className="rr-paper">
+                  <SheetHead page={key} />
+                  <SheetCorner />
+                  <div className="rr-paper-page">{body}</div>
+                  <SheetFoot page={key} slotRef={setFirstSlot} />
+                  <span className="rr-paper-veil" aria-hidden="true" />
+                </div>
+              </SheetFirstSlot.Provider>
             )}
           </main>
           {/* Papers kept in this browser go into the library on sign-in (SaveControl.tsx). */}

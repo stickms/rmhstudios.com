@@ -23,7 +23,7 @@ const SECTION_TO = {
   search: '/rmh-research/search',
   fields: '/rmh-research/fields',
   register: '/rmh-research/authors',
-  rindex: '/rmh-research/r-index',
+  reports: '/rmh-research/r-index',
   reader: '/rmh-research/read',
   library: '/rmh-research/library',
 } as const satisfies Record<SectionId, string>;
@@ -35,7 +35,7 @@ export function useSections() {
     search: t('rr-nav-search', { defaultValue: 'Search' }),
     fields: t('rr-nav-fields', { defaultValue: 'Fields' }),
     register: t('rr-nav-register', { defaultValue: 'Register' }),
-    rindex: t('rr-nav-rindex', { defaultValue: 'r-index' }),
+    reports: t('rr-nav-rindex', { defaultValue: 'r-index' }),
     reader: t('rr-nav-reader', { defaultValue: 'Reader' }),
     library: t('rr-nav-library', { defaultValue: 'Library' }),
   };

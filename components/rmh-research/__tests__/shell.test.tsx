@@ -34,11 +34,15 @@ vi.mock('@tanstack/react-router', () => ({
   CatchBoundary: ({ children }: { children?: ReactNode }) => children,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({ location: { pathname: router.pathname }, matches: [{ routeId: '__root__' }, { routeId: router.routeId }] }),
-  useRouter: () => ({ subscribe: () => () => undefined }),
+  useRouter: () => ({ subscribe: () => () => undefined, navigate: () => undefined }),
+  useNavigate: () => () => undefined,
 }));
 
 vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null }) }));
-vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
+// the head's search field is drawn by the kit; here it is a stand-in with the form's role
+vi.mock('@/components/rmh-research/paper/AskField', () => ({
+  AskField: () => createElement('form', { role: 'search' }),
+}));
 
 const { KIND_OF, SECTION_OF, SECTIONS, pageKeyFor, LEGACY_KEYS } = await import('@/components/rmh-research/page-keys');
 const { FallsUnder } = await import('@/components/rmh-research/chrome');
@@ -65,9 +69,9 @@ function routeIds(): string[] {
 }
 
 describe('page keys: every page says its kind', () => {
-  it('maps every RMH Research route to a page key; only the archive redirect is left as other', () => {
+  it('maps every RMH Research route to a page key; only the two redirects are left as other', () => {
     const unknown = routeIds().filter((id) => pageKeyFor(id) === 'other');
-    expect(unknown).toEqual(['/rmh-research/archive']);
+    expect(unknown.sort()).toEqual(['/rmh-research/archive', '/rmh-research/credits']);
   });
 
   it('marks papers, researchers and the reader as objects, searches and lists as concepts, the r-index a function', () => {
@@ -81,11 +85,13 @@ describe('page keys: every page says its kind', () => {
   });
 
   it('gives the Reader and the Register their own sections, in the order the head names them', () => {
-    expect(SECTIONS).toEqual(['search', 'fields', 'register', 'rindex', 'reader', 'library']);
+    expect(SECTIONS).toEqual(['search', 'fields', 'register', 'reports', 'reader', 'library']);
     expect(SECTION_OF.reader).toBe('reader');
     expect(SECTION_OF.authors).toBe('register');
     expect(SECTION_OF.author).toBe('register');
     expect(SECTION_OF.paper).toBe('search');
+    expect([SECTION_OF.sources, SECTION_OF.psychology, SECTION_OF.leak, SECTION_OF.optimization]).toEqual(Array(4).fill('reports'));
+    expect([SECTION_OF.topic, SECTION_OF.rindex]).toEqual(['fields', 'register']);
     expect(SECTION_OF.home).toBeUndefined();
   });
 });
@@ -104,7 +110,6 @@ const ROUTE_OF: Record<string, string> = {
   reader: '/rmh-research/read/$paperId',
   library: '/rmh-research/library',
   sources: '/rmh-research/sources',
-  credits: '/rmh-research/credits',
   psychology: '/rmh-research/psychology',
   leak: '/rmh-research/reports/feature-leak',
   optimization: '/rmh-research/reports/optimization',
@@ -122,21 +127,20 @@ describe('the sheet head and foot', () => {
   it('marks only the current section with aria-current in the foot, as words with no numbered codes', () => {
     const out = renderToString(createElement(SheetFoot, { page: 'author' }));
     const current = [...out.matchAll(/<a[^>]*aria-current="page"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
-    expect(current).toEqual(['Register']);
-    expect(out).toContain('href="/rmh-research/read"');
-    for (const word of ['Search', 'Fields', 'Register', 'r-index', 'Reader', 'Library']) expect(out).toContain(`>${word}</a>`);
+    expect(current).toEqual(['Researchers']);
+    for (const word of ['Search', 'Fields', 'Researchers', 'Reports', 'Free to read', 'Library']) expect(out).toContain(`>${word}</a>`);
     expect(out).not.toMatch(/>0[1-6]</);
   });
 
   it('marks nothing on a page that is in no section', () => {
-    expect(renderToString(createElement(SheetFoot, { page: 'sources' }))).not.toContain('aria-current');
+    expect(renderToString(createElement(SheetFoot, { page: 'other' }))).not.toContain('aria-current');
     expect(renderToString(createElement(SheetHead, { page: 'author' }))).not.toContain('aria-current');
   });
 
   it('writes Light and Motion as words that link to Settings, with both states for the stylesheet to choose', () => {
     const out = renderToString(createElement(SheetFoot, { page: 'search' }));
     expect(out.match(/href="\/settings\/appearance"/g)).toHaveLength(2);
-    for (const cls of ['rr-when-day', 'rr-when-night', 'rr-when-moving', 'rr-when-still']) expect(out).toContain(cls);
+    for (const cls of ['pp-when-day', 'pp-when-night', 'pp-when-moving', 'pp-when-still']) expect(out).toContain(cls);
     expect(out).not.toContain('aria-pressed');
   });
 
@@ -145,16 +149,19 @@ describe('the sheet head and foot', () => {
     expect(out).toContain(`href="/login?callbackURL=${encodeURIComponent('/rmh-research/authors/A123')}"`);
   });
 
-  it('leads back to the room from the head by a real link, names the section and offers Search', () => {
+  it('leads back to the room from the head by a real link that names the section', () => {
     const out = renderToString(createElement(SheetHead, { page: 'author' }));
-    expect(out).toMatch(/<a[^>]*href="\/rmh-research"[^>]*aria-label="Back to the room"/);
-    expect(out).toMatch(/<a[^>]*href="\/rmh-research\/authors"[^>]*>Register<\/a>/);
-    expect(out).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>Search<\/button>/);
+    expect(out).toMatch(/<a[^>]*href="\/rmh-research"[^>]*aria-label="Back to the room, Researchers"/);
+    expect(out).toContain('role="search"');
   });
 
-  it('writes one word, Search, in the head of a page in the Search section', () => {
-    const out = renderToString(createElement(SheetHead, { page: 'paper' }));
-    expect(out.match(/>Search</g)).toHaveLength(1);
+  it('writes the home word where a page is in no section', () => {
+    const out = renderToString(createElement(SheetHead, { page: 'other' }));
+    expect(out).toMatch(/aria-label="Back to the room"[^>]*>RMH Research</);
+  });
+
+  it('has no search field in the head of the search page, which is the field', () => {
+    expect(renderToString(createElement(SheetHead, { page: 'search' }))).not.toContain('role="search"');
   });
 });
 
@@ -166,10 +173,10 @@ describe('the layout', () => {
     expect(out).toContain('the page');
   });
 
-  it('orders the root as skip link, room, then main holding one sheet: head, page, corner, foot', () => {
+  it('orders the root as skip link, room, then main holding one sheet: head, corner, page, foot', () => {
     router.routeId = '/rmh-research/fields/';
     const out = renderToString(createElement(Layout));
-    const order = ['class="rr-skip"', 'class="room-host"', '<main id="main"', 'class="rr-paper"', 'class="rr-paper-head"', 'id="outlet"', 'class="rr-paper-tab"', 'class="rr-paper-foot"', 'class="rr-paper-veil"', '</main>', 'rr-dock-slot'];
+    const order = ['class="rr-skip"', 'class="room-host"', '<main id="main"', 'class="rr-paper"', 'class="pp-head"', 'class="rr-paper-tab"', 'class="rr-paper-page"', 'id="outlet"', 'class="pp-foot"', 'class="rr-paper-veil"', '</main>', 'rr-dock-slot'];
     const at = order.map((mark) => out.indexOf(mark));
     expect(at.every((i) => i >= 0), JSON.stringify(at)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -181,7 +188,7 @@ describe('the layout', () => {
     expect(out).toContain('data-rr-kind="none"');
     expect(out).toMatch(/class="rmhr-root" data-rmhr-page="psychology"/);
     expect(out).not.toMatch(OLD_CHROME);
-    expect(out.match(/class="rr-paper-foot"/g)).toHaveLength(1);
+    expect(out.match(/class="pp-foot"/g)).toHaveLength(1);
   });
 
   it('draws no sheet on home, which is the room itself, and keeps the skip link and main', () => {
@@ -206,7 +213,7 @@ describe('the layout', () => {
       expect(out.match(/class="rr-paper"/g), key).toHaveLength(1);
       expect(out, key).toContain('PubMed records come from the U.S. National Library of Medicine.');
       expect(out, key).toContain('Thank you to arXiv for use of its open access interoperability.');
-      expect(out, key).toMatch(/aria-label="Back to the room"/);
+      expect(out, key).toMatch(/aria-label="Back to the room/);
     }
   });
 
@@ -220,8 +227,8 @@ describe('the layout', () => {
     router.routeId = '/rmh-research/';
     const inner = createElement(Layout, null, createElement('p', null, 'missing'));
     const out = renderToString(createElement(Layout, null, inner));
-    expect(out.match(/class="rr-paper-head"/g)).toHaveLength(1);
-    expect(out.match(/class="rr-paper-foot"/g)).toHaveLength(1);
+    expect(out.match(/class="pp-head"/g)).toHaveLength(1);
+    expect(out.match(/class="pp-foot"/g)).toHaveLength(1);
     expect(out.match(/id="main"/g)).toHaveLength(1);
     expect(out).toContain('missing');
     expect(out).toMatch(/data-rr-page="status"/);

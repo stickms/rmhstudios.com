@@ -230,7 +230,7 @@ export function rindexEntries(entries: readonly RegisterEntry[] | null | undefin
     })),
     SILO_LIST,
   );
-  return [...measured, pageEntry('rindex', 'rindex', words)];
+  return [...measured, pageEntry('rindex', 'reports', words)];
 }
 
 /** The reader: the pulse's papers whose free copy the site may serve and whose address the reader's route takes. */

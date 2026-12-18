@@ -1,11 +1,10 @@
 /**
- * RMH Research page keys. The layout writes the key of the page on `.rr[data-rr-page]` and its kind on
- * `.rr[data-rr-kind]`, and the running head marks the section it belongs to. Three pages still wear the old folio
- * sheet (`legacy.css`); the layout wraps those in `.rmhr-root`, the scope that sheet is written for.
+ * RMH Research page keys. The layout writes the key of the page on `.rr[data-rr-page]`, and the sheet's head and foot
+ * mark the section it belongs to. Three pages still wear the old folio sheet (`legacy.css`) until the reports are
+ * rebuilt on the paper; the layout wraps those in `.rmhr-root`, the scope that sheet is written for.
  *
- * The kinds are Frege's (FINAL.md section 1): a paper, a researcher and the text being read are objects (a); a
- * search, a field, the register and the library are concepts (F(ξ)), each with its number and its extension; the
- * r-index is a function (f(ξ)). Home is the index of kinds and has none, as do the status, sources, credits and legacy pages.
+ * `KIND_OF` and `LEGACY_KEYS` are read only by the pages not yet set on the paper (`data-rr-kind` is a hook of their
+ * old stylesheets). Nothing new reads them.
  */
 
 export type PageKey =
@@ -21,7 +20,6 @@ export type PageKey =
   | 'reader'
   | 'library'
   | 'sources'
-  | 'credits'
   | 'psychology'
   | 'leak'
   | 'optimization'
@@ -57,8 +55,6 @@ export function pageKeyFor(routeId: string | undefined): PageKey {
       return 'library';
     case '/rmh-research/sources':
       return 'sources';
-    case '/rmh-research/credits':
-      return 'credits';
     case '/rmh-research/psychology':
       return 'psychology';
     case '/rmh-research/reports/feature-leak':
@@ -89,7 +85,6 @@ export const KIND_OF: Readonly<Record<PageKey, PageKind>> = {
   reader: 'object',
   library: 'concept',
   sources: 'none',
-  credits: 'none',
   psychology: 'none',
   leak: 'none',
   optimization: 'none',
@@ -97,12 +92,15 @@ export const KIND_OF: Readonly<Record<PageKey, PageKind>> = {
   other: 'none',
 };
 
-/** The running head's sections, in the order the head names them. */
-export type SectionId = 'search' | 'fields' | 'register' | 'rindex' | 'reader' | 'library';
+/**
+ * The six stacks, in ring order: the head and foot name them, the room hangs them, and the home document lists them.
+ * `reports` was `rindex`: the r-index is a method sheet in the Researchers stack now.
+ */
+export type SectionId = 'search' | 'fields' | 'register' | 'reports' | 'reader' | 'library';
 
-export const SECTIONS: readonly SectionId[] = ['search', 'fields', 'register', 'rindex', 'reader', 'library'];
+export const SECTIONS: readonly SectionId[] = ['search', 'fields', 'register', 'reports', 'reader', 'library'];
 
-/** The section each page key lights up in the head. A paper is found through Search; a researcher is in the Register. */
+/** The section each page key falls in. A paper is found through Search; a researcher and the r-index are in Researchers. */
 export const SECTION_OF: Readonly<Partial<Record<PageKey, SectionId>>> = {
   search: 'search',
   paper: 'search',
@@ -111,7 +109,11 @@ export const SECTION_OF: Readonly<Partial<Record<PageKey, SectionId>>> = {
   topic: 'fields',
   authors: 'register',
   author: 'register',
-  rindex: 'rindex',
+  rindex: 'register',
+  sources: 'reports',
+  psychology: 'reports',
+  leak: 'reports',
+  optimization: 'reports',
   reader: 'reader',
   library: 'library',
 };

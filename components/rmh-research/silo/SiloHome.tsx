@@ -26,7 +26,7 @@ const PAGE_TO = {
   search: '/rmh-research/search',
   fields: '/rmh-research/fields',
   register: '/rmh-research/authors',
-  rindex: '/rmh-research/r-index',
+  reports: '/rmh-research/r-index',
   reader: '/rmh-research/read',
   library: '/rmh-research/library',
   topics: '/rmh-research/topics',

@@ -9,6 +9,7 @@ import notationCss from '@/components/rmh-research/notation.css?url';
 import composerCss from '@/components/rmh-research/composer.css?url';
 import extensionCss from '@/components/rmh-research/extension.css?url';
 import effectsCss from '@/components/rmh-research/effects.css?url';
+import paperCss from '@/components/rmh-research/paper/paper.css?url';
 // Literata, Formula (the two KaTeX faces) and Noto Naskh Arabic are self-hosted (app/fonts/rmh-research.css), all
 // `swap` behind a metric-matched 'Literata Fallback'. Only the upright Literata Latin file is preloaded: it sets every
 // word of the first screen. Formula, italic, Latin Extended and Naskh load by `unicode-range` when a page uses them.
@@ -38,6 +39,8 @@ export const Route = createFileRoute('/rmh-research')({
       { rel: 'stylesheet', href: composerCss },
       { rel: 'stylesheet', href: extensionCss },
       { rel: 'stylesheet', href: effectsCss },
+      // The paper's tokens and pieces, last: it wins over the older sheets above until they are retired.
+      { rel: 'stylesheet', href: paperCss },
     ],
   }),
   // A page's content stays on its sheet until the sheet has turned away from the reader: the room holds the next

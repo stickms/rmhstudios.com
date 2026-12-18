@@ -52,7 +52,7 @@ const words: SiloWords = {
     search: 'Search the index',
     fields: '26 fields',
     register: 'The register',
-    rindex: 'The r-index',
+    reports: 'The r-index',
     reader: 'Read a PDF you have',
     library: 'Library',
     topics: 'Papers on a topic',
@@ -169,7 +169,7 @@ const ids = (list: { record: { id: string } }[]) => list.map((e) => e.record.id)
 
 describe('the sections', () => {
   it('are the six the running head names, in its order', () => {
-    expect(SILO_SECTIONS).toEqual(['search', 'fields', 'register', 'rindex', 'reader', 'library']);
+    expect(SILO_SECTIONS).toEqual(['search', 'fields', 'register', 'reports', 'reader', 'library']);
   });
 
   it('never show more than twelve sheets, and no id twice across the room', () => {
@@ -315,7 +315,7 @@ describe('fields, the register and the r-index', () => {
   });
 
   it('is one sheet for the page while nobody is measured', () => {
-    expect(rindexEntries(undefined, words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'rindex' }]);
+    expect(rindexEntries(undefined, words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'reports' }]);
     expect(registerEntries([], words)).toHaveLength(1);
   });
 });

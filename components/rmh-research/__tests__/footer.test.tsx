@@ -16,11 +16,11 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, className, to }: { children?: unknown; className?: string; to?: string }) =>
     createElement('a', { className, href: to }, children as never),
   useRouterState: () => '/rmh-research',
-  useRouter: () => ({ subscribe: () => () => undefined }),
+  useRouter: () => ({ subscribe: () => () => undefined, navigate: () => undefined }),
+  useNavigate: () => () => undefined,
 }));
 
 vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null }) }));
-vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
 
 const { SheetFoot } = await import('@/components/rmh-research/sheet-chrome');
 const { NCBI_COPYRIGHT_URL, NCBI_DISCLAIMER_URL, SOURCE_IDS, SOURCES } = await import('@/lib/rmh-research/scholar/sources');
@@ -28,11 +28,8 @@ const { NCBI_COPYRIGHT_URL, NCBI_DISCLAIMER_URL, SOURCE_IDS, SOURCES } = await i
 const out = renderToString(createElement(SheetFoot)).replace(/<!-- -->/g, '');
 
 describe('the sheet foot', () => {
-  it('names every source, linked to its home', () => {
-    for (const id of SOURCE_IDS) {
-      expect(out).toContain(`href="${SOURCES[id].home}"`);
-      expect(out).toContain(SOURCES[id].name);
-    }
+  it('names every source in one sentence and leaves the homes to the sources page', () => {
+    for (const id of SOURCE_IDS) expect(out).toContain(SOURCES[id].name);
   });
 
   it('carries the NCBI line with both its links, and the arXiv sentence', () => {

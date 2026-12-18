@@ -330,17 +330,31 @@ const GROUPS: Group[] = [
   {
     out: 'app/fonts/rmh-research.css',
     usedBy:
-      'app/routes/rmh-research.tsx (Concept-script: Literata for every word, figure and identifier; Formula, the two unmodified KaTeX faces after Computer Modern, for the kind marks, variables and signs; Noto Naskh Arabic, second in the stack, for Arabic; the upright Literata Latin file is preloaded)',
+      'app/routes/rmh-research.tsx (the paper: Literata for every word; IBM Plex Mono 400 and 600, the typed hand, for identifiers, counts, dates, labels and the running head; Noto Naskh Arabic, second in both stacks, for Arabic; Formula, the two unmodified KaTeX faces, only for the pages not yet set on the paper; the upright Literata Latin file is preloaded)',
     // swap behind a metric-matched 'Literata Fallback': the text face is the whole page, and `optional` would set a
     // first visit in Times for the visit (design.md section 3). lib/__tests__/fouc-contract.test.ts holds the contract.
     sources: [
       { pkg: '@fontsource-variable/literata', css: ['wght.css', 'wght-italic.css'], family: 'Literata', display: 'swap' },
       // Only the elements set in var(--rr-formula) ask for it; unicode-range joins the two files as one family.
       { pkg: 'upstream/katex-formula', css: ['400.css'], family: 'Formula', display: 'swap' },
+      // The typed hand: Latin, Latin Extended and Cyrillic only (the Vietnamese subset is not drawn here).
+      { pkg: '@fontsource/ibm-plex-mono', css: ['400.css', '600.css'], family: 'IBM Plex Mono', display: 'swap', only: ['-latin-', '-cyrillic-'] },
       { pkg: '@fontsource-variable/noto-naskh-arabic', css: ['wght.css'], family: 'Noto Naskh Arabic', display: 'swap', only: ['-arabic-wght-'] },
     ],
-    // The numbers gen-font-metrics.ts --choice measured for Literata against Liberation Serif (Times New Roman).
-    fallback: choiceFallback('literata', 'Literata Fallback', 'Liberation Serif'),
+    fallback: [
+      // The numbers gen-font-metrics.ts --choice measured for Literata against Liberation Serif (Times New Roman).
+      choiceFallback('literata', 'Literata Fallback', 'Liberation Serif'),
+      // gen-font-metrics.ts --font ibm-plex-mono (Latin 400 against Liberation Mono, the metric clone of Courier New).
+      {
+        family: 'IBM Plex Mono Fallback',
+        local: ['Courier New', 'Liberation Mono', 'Cousine'],
+        sizeAdjust: '99.98%',
+        ascent: '102.52%',
+        descent: '27.50%',
+        lineGap: '0.00%',
+        against: 'Liberation Mono',
+      },
+    ],
   },
   {
     out: 'app/fonts/rmh-research-legacy.css',

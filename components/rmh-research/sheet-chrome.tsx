@@ -1,175 +1,225 @@
 /**
- * The head, the corner and the foot of a held sheet (Layout.tsx, room.css). Every Research page but home is a sheet
- * of paper in the room; the room has no bar and no footer, so what those carried is written on the sheet itself.
+ * The head, the corner and the foot of a held sheet (Layout.tsx, room.css, paper/paper.css). Every Research page but
+ * home is a sheet of paper in the room; the room has no bar and no footer, so what those carried is printed on the
+ * sheet. This file is in the layout's entry, so it stays small: the sheet's place in its stack is loaded lazily
+ * (paper/StackNav.tsx).
  *
- *  - The head: the way back to the room, the section the page falls in, and Search, which opens the find sheet
- *    ("/" opens it too, from anywhere that is not a text field). A page in the Search section shows one word, Search.
- *  - The corner: the sheet's folded corner stays with the reader down the page and leads back to the room.
- *  - The foot: a colophon. The six sections, Light, Motion and the account, the sources and the notices their terms
- *    ask for, the pages to read, the notation and the faces, and what this page cost this browser, as measured.
+ *  - The head, one printed line: the section (back to the room at its level), the place in the stack with Previous
+ *    and Next, and the search field. No field on the search sheet, whose title is the question.
+ *  - The corner: the folded corner stays with the reader down the page, leads back to the room, and steps aside
+ *    while the page moves down (paper/corner.ts).
+ *  - The foot: the first act again with the next and previous sheets, the sheets held lately, the six sections with
+ *    Light, Motion and the account, and the sources and the notices their terms ask for.
  */
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { SOURCE_IDS, SOURCES } from '@/lib/rmh-research/scholar/sources';
-import { Account, FindSheet, Prefs, useSections } from './chrome';
-import { kilobytes, usePageCost } from './colophon';
-import { CloseIcon } from './icons';
-import { formatFigure } from './notation';
-import { SECTION_OF, type PageKey } from './page-keys';
+import { useSession } from '@/components/Providers';
+import { AskField } from './paper/AskField';
+import { CORNER_START, cornerStep } from './paper/corner';
+import { useLately } from './paper/lately';
+import { SECTION_OF, SECTIONS, type PageKey, type SectionId } from './page-keys';
 import { RequiredCredits } from './SourceCredits';
 
 const NS = 'c-rmh-research';
+const StackNav = lazy(() => import('./paper/StackNav'));
+
+/** Rendered once the page is in the browser: the stack needs the room's content, which nothing on the server asks for. */
+function Stack({ part }: { part: 'head' | 'foot' }) {
+  const [on, setOn] = useState(false);
+  useEffect(() => setOn(true), []);
+  return on ? (
+    <Suspense fallback={null}>
+      <StackNav part={part} />
+    </Suspense>
+  ) : null;
+}
+
+/** The six sections in the order the room's ring names them, each with its word. */
+export function useSections() {
+  const { t } = useTranslation(NS);
+  const label: Record<SectionId, string> = {
+    search: t('rr-nav-search', { defaultValue: 'Search' }),
+    fields: t('rr-nav-fields', { defaultValue: 'Fields' }),
+    register: t('pp-nav-register', { defaultValue: 'Researchers' }),
+    reports: t('pp-nav-reports', { defaultValue: 'Reports' }),
+    reader: t('pp-nav-reader', { defaultValue: 'Free to read' }),
+    library: t('rr-nav-library', { defaultValue: 'Library' }),
+  };
+  return SECTIONS.map((id) => ({ id, label: label[id] }));
+}
 
 /** The sheet's head. `page` is the page key; the head names the section it falls in. */
 export function SheetHead({ page }: { page: PageKey }) {
   const { t } = useTranslation(NS);
   const sections = useSections();
-  const current = sections.find((s) => s.id === SECTION_OF[page]);
-  const [find, setFind] = useState(false);
-  const closeFind = useCallback(() => setFind(false), []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
-      e.preventDefault();
-      setFind(true);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
+  const section = SECTION_OF[page];
+  const current = sections.find((s) => s.id === section);
+  const [asking, setAsking] = useState(false);
   return (
-    <header className="rr-paper-head" data-rr-noprint="">
-      <Link to="/rmh-research" className="rr-paper-close" aria-label={t('rr-sheet-back', { defaultValue: 'Back to the room' })}>
-        <CloseIcon />
-      </Link>
-      {current && current.id !== 'search' ? (
-        <Link to={current.to} className="rr-word rr-paper-section">
+    <header className="pp-head" data-rr-noprint="" data-asking={asking ? '' : undefined}>
+      {current ? (
+        <Link
+          to="/rmh-research"
+          hash={current.id}
+          className="pp-head-section"
+          aria-label={t('pp-head-back', { defaultValue: 'Back to the room, {{section}}', section: current.label })}
+        >
           {current.label}
         </Link>
-      ) : null}
-      <button type="button" className="rr-word rr-paper-find" onClick={() => setFind(true)} aria-haspopup="dialog">
-        {t('rr-nav-search', { defaultValue: 'Search' })}
-      </button>
-      {find ? <FindSheet onClose={closeFind} /> : null}
+      ) : (
+        <Link to="/rmh-research" className="pp-head-section" aria-label={t('rr-sheet-back', { defaultValue: 'Back to the room' })}>
+          {t('lk-crumb-home', { defaultValue: 'RMH Research' })}
+        </Link>
+      )}
+      <Stack part="head" />
+      {page === 'search' ? null : <AskField variant="head" onAsking={setAsking} />}
     </header>
   );
 }
 
-/** The folded corner: a second way back to the room, which stays in reach down a long page. */
+/** The folded corner: a second way back to the room, which stays in reach down a long page and steps aside going down. */
 export function SheetCorner() {
   const { t } = useTranslation(NS);
+  const ref = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    let state = { ...CORNER_START, last: window.scrollY };
+    const onScroll = () => {
+      const next = cornerStep(state, window.scrollY);
+      if (next.away !== state.away) {
+        if (next.away) ref.current?.setAttribute('data-away', '');
+        else ref.current?.removeAttribute('data-away');
+      }
+      state = next;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   return (
-    <Link to="/rmh-research" className="rr-paper-tab" data-rr-noprint="">
-      <span className="rr-vh">{t('rr-sheet-back', { defaultValue: 'Back to the room' })}</span>
+    <Link ref={ref} to="/rmh-research" className="rr-paper-tab" data-rr-noprint="">
+      <span className="pp-vh">{t('rr-sheet-back', { defaultValue: 'Back to the room' })}</span>
     </Link>
   );
 }
 
-/** The sheet's foot. `page` is the page key; the foot marks the section it falls in. */
-export function SheetFoot({ page }: { page?: PageKey }) {
-  const { t, i18n } = useTranslation(NS);
-  const sections = useSections();
-  const current = page ? SECTION_OF[page] : undefined;
-  const cost = usePageCost();
-  const n = (v: number) => formatFigure(v, i18n.language);
+/**
+ * Light (Day or Night) and Motion (Moving or Still) as words, the setting's word before its state. Both states are
+ * written; the stylesheet shows the one the site's setting has on, so nothing here reads or writes either. Each links
+ * to Settings, where the reader changes it.
+ */
+function Prefs() {
+  const { t } = useTranslation(NS);
+  const settings = t('rr-head-settings', { defaultValue: 'Settings' });
   return (
-    <footer className="rr-paper-foot" data-rr-noprint="">
-      <div className="rr-paper-ways">
-        <nav className="rr-paper-nav" aria-label={t('rr-sections', { defaultValue: 'Sections' })}>
-          {sections.map((s) => (
-            <Link key={s.id} to={s.to} className="rr-word" aria-current={current === s.id ? 'page' : undefined}>
-              {s.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="rr-paper-own">
-          <Prefs />
-          <Account />
+    <>
+      <a className="pp-word" href="/settings/appearance">
+        <span className="pp-vh">{settings}, </span>
+        <span className="pp-word-k">{t('rr-head-light', { defaultValue: 'Light' })}&nbsp;</span>
+        <span className="pp-word-state pp-when-day">{t('rr-head-day', { defaultValue: 'Day' })}</span>
+        <span className="pp-word-state pp-when-night">{t('rr-head-night', { defaultValue: 'Night' })}</span>
+      </a>
+      <a className="pp-word" href="/settings/appearance">
+        <span className="pp-vh">{settings}, </span>
+        <span className="pp-word-k">{t('rr-head-motion', { defaultValue: 'Motion' })}&nbsp;</span>
+        <span className="pp-word-state pp-when-moving">{t('rr-head-moving', { defaultValue: 'Moving' })}</span>
+        <span className="pp-word-state pp-when-still">{t('rr-head-still', { defaultValue: 'Still' })}</span>
+      </a>
+    </>
+  );
+}
+
+/** Sign in as a word, or Account once signed in. */
+function Account() {
+  const { t } = useTranslation(NS);
+  const { data: session } = useSession();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  return session ? (
+    <a className="pp-word" href="/settings">
+      {t('rr-silo-account', { defaultValue: 'Account' })}
+    </a>
+  ) : (
+    <a className="pp-word" href={`/login?callbackURL=${encodeURIComponent(pathname)}`}>
+      {t('rr-sign-in', { defaultValue: 'Sign in' })}
+    </a>
+  );
+}
+
+/**
+ * The sheet's foot. `page` marks the section; `first` is the page's first act again (or the page renders
+ * `<FirstAct>`, paper/FirstAct.tsx, into `slotRef`'s element).
+ */
+export function SheetFoot({ page, first, slotRef }: { page?: PageKey; first?: ReactNode; slotRef?: (el: HTMLElement | null) => void }) {
+  const { t } = useTranslation(NS);
+  const sections = useSections();
+  const lately = useLately();
+  const here = useRouterState({ select: (s) => s.location.pathname });
+  const router = useRouter();
+  const current = page ? SECTION_OF[page] : undefined;
+  const held = lately.filter((l) => l.href.split(/[?#]/)[0] !== here);
+  const onward = useCallback((el: HTMLElement | null) => slotRef?.(el), [slotRef]);
+  return (
+    <footer className="pp-foot" data-rr-noprint="">
+      <div className="pp-foot-block pp-foot-block--first">
+        <div className="pp-foot-onward">
+          <span ref={onward} className="pp-foot-first">
+            {first}
+          </span>
+          <Stack part="foot" />
         </div>
       </div>
-      <div className="rr-paper-cols">
-        <section aria-labelledby="rr-colo-h-sources">
-          <h2 id="rr-colo-h-sources">{t('rr-foot-sources', { defaultValue: 'Sources' })}</h2>
-          <ul className="rr-paper-sources">
-            {SOURCE_IDS.map((id) => (
-              <li key={id}>
-                <a href={SOURCES[id].home} rel="noopener" target="_blank">
-                  {SOURCES[id].name}
+      {held.length ? (
+        <nav className="pp-foot-block" aria-labelledby="pp-foot-lately">
+          <h2 className="pp-foot-label" id="pp-foot-lately">
+            {t('pp-silo-lately', { defaultValue: 'Lately' })}
+          </h2>
+          <ul className="pp-foot-list">
+            {held.map((l) => (
+              <li key={l.href}>
+                <span>{l.kind}</span>
+                <a
+                  href={l.href}
+                  onClick={(e) => {
+                    // a plain click is the room's trip; a modified one is the browser's own
+                    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                    e.preventDefault();
+                    void router.navigate({ href: l.href });
+                  }}
+                >
+                  <bdi dir="auto">{l.title}</bdi>
                 </a>
               </li>
             ))}
-            <li>
-              <Link to="/rmh-research/sources">{t('rr-foot-about-sources', { defaultValue: 'About the sources' })}</Link>
-            </li>
           </ul>
-        </section>
-        <section aria-labelledby="rr-colo-h-read">
-          <h2 id="rr-colo-h-read">{t('rr-foot-read', { defaultValue: 'Read' })}</h2>
-          <ul>
-            <li>
-              <Link to="/rmh-research/psychology">{t('rr-nav-psychology', { defaultValue: 'Psychology' })}</Link>
-            </li>
-            <li>
-              <Link to="/rmh-research/reports/feature-leak">{t('rr-foot-leak', { defaultValue: 'The feature leak' })}</Link>
-            </li>
-            <li>
-              <Link to="/rmh-research/reports/optimization">{t('rr-foot-speed', { defaultValue: 'Speed and optimization' })}</Link>
-            </li>
-          </ul>
-        </section>
-        <section aria-labelledby="rr-colo-h-page">
-          <h2 id="rr-colo-h-page">{t('rr-colo-page-h', { defaultValue: 'This page' })}</h2>
-          {cost ? (
-            <dl className="rr-paper-cost">
-              <div>
-                <dt>{t('rr-colo-requests', { defaultValue: 'requests' })}</dt>
-                <dd>{n(cost.requests)}</dd>
-              </div>
-              <div>
-                <dt>{t('rr-colo-network', { defaultValue: 'over the network' })}</dt>
-                <dd>{t('rr-colo-kb', { defaultValue: '{{kb}} KB', kb: n(kilobytes(cost.bytes)) })}</dd>
-              </div>
-              <div>
-                <dt>{t('rr-colo-fonts', { defaultValue: 'font files' })}</dt>
-                <dd>
-                  {t('rr-colo-fonts-v', {
-                    defaultValue: '{{n}} ({{kb}} KB)',
-                    n: n(cost.fonts),
-                    kb: n(kilobytes(cost.fontBytes)),
-                  })}
-                </dd>
-              </div>
-              <div>
-                <dt>{t('rr-colo-images', { defaultValue: 'images' })}</dt>
-                <dd>{n(cost.images)}</dd>
-              </div>
-            </dl>
-          ) : null}
-          <p>{t('rr-colo-loop', { defaultValue: 'No frame loop at rest.' })}</p>
-        </section>
+        </nav>
+      ) : null}
+      <div className="pp-foot-block">
+        <h2 className="pp-foot-label" id="pp-foot-room">
+          {t('pp-foot-room', { defaultValue: 'The room' })}
+        </h2>
+        <div>
+          <nav aria-labelledby="pp-foot-room">
+            <ul className="pp-foot-list pp-foot-sections">
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <Link to="/rmh-research" hash={s.id} aria-current={current === s.id ? 'page' : undefined}>
+                    {s.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className="pp-foot-own">
+            <Prefs />
+            <Account />
+            <a className="pp-word" href="/">
+              {t('rr-silo-studio', { defaultValue: 'RMH Studios' })}
+            </a>
+          </div>
+        </div>
       </div>
-      <div className="rr-paper-lines">
-        <p>
-          {t('rr-colo-notation', {
-            defaultValue:
-              'After Gottlob Frege, Begriffsschrift (1879). A bar marks what a source states, a stroke carries the content, a branch hangs a condition and a tick means not.',
-          })}
-        </p>
-        <p>
-          {t('rr-colo-faces', {
-            defaultValue: 'Literata, the Computer Modern faces from KaTeX and Noto Naskh Arabic, each under the SIL Open Font License.',
-          })}
-        </p>
-        <p>
-          <Link to="/rmh-research/credits">{t('rr-foot-credits-link', { defaultValue: 'Credits for the plates, faces and code' })}</Link>
-        </p>
-      </div>
-      <div className="rr-paper-small">
-        <div className="rr-paper-credits">
+      <div className="pp-foot-block">
+        <h2 className="pp-foot-label">{t('rr-foot-sources', { defaultValue: 'Sources' })}</h2>
+        <div className="pp-foot-sources">
           <p>
             {t('rr-foot-data-2', {
               defaultValue: 'Paper and researcher data from OpenAlex, Crossref, PubMed, Europe PMC, arXiv, DataCite, OpenCitations, ROR and Wikidata.',
@@ -177,13 +227,11 @@ export function SheetFoot({ page }: { page?: PageKey }) {
           </p>
           {/* NCBI's notice and arXiv's sentence: the foot is on every held sheet, so both hold on every page. */}
           <RequiredCredits ncbi arxiv />
+          <div className="pp-foot-small">
+            <Link to="/rmh-research/sources">{t('pp-foot-sources-credits', { defaultValue: 'Sources and credits' })}</Link>
+            <span>© RMH Studios</span>
+          </div>
         </div>
-        <span>
-          <a href="/">{t('rr-foot-home', { defaultValue: 'RMH Studios home' })}</a>
-          <span aria-hidden="true"> · </span>
-          <a href="/ventures">{t('rr-foot-ventures', { defaultValue: 'Ventures' })}</a>
-        </span>
-        <span>© RMH Studios</span>
       </div>
     </footer>
   );
