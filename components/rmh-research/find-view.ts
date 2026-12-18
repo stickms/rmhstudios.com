@@ -18,7 +18,7 @@ import type {
   Unmatched,
 } from '@/lib/rmh-research/find.contract';
 import { dropKeys, type ResearchSearch } from '@/lib/rmh-research/params';
-import { SORTS_BY_SOURCE, TYPES_BY_SOURCE } from '@/lib/rmh-research/scholar/sources';
+import { SORTS_BY_SOURCE, sortFor, TYPES_BY_SOURCE, typeFor, type SearchSource } from '@/lib/rmh-research/scholar/sources';
 import type { ResearcherSummary, WorkSort, YearCount } from '@/lib/rmh-research/scholar/types';
 
 /** The address parameters each filter is carried by. */
@@ -79,6 +79,22 @@ export function exactWords(s: ResearchSearch): ResearchSearch {
   delete next.author;
   delete next.venue;
   return tidy(next);
+}
+
+/**
+ * Whether the question's own words carry years ("since 2020"), whoever set the range that is applied. A range the
+ * reader typed over those words is `from: 'param'`, so `filters.inferred` does not name it; the reading still would
+ * on the next request unless `drop` says otherwise.
+ */
+export function yearsInWords(find: Pick<FindResponse, 'understood' | 'reading' | 'filters'>): boolean {
+  const r = find.reading.years;
+  return find.filters.inferred.includes('years') || find.understood.some((u) => u.kind === 'years' && u.from === 'query') || r.from != null || r.to != null;
+}
+
+/** The filters the words would set again on the next request: `inferred`, and the years when the words carry them. */
+export function inferredOf(find: Pick<FindResponse, 'understood' | 'reading' | 'filters'>): FilterKey[] {
+  const inferred = find.filters.inferred;
+  return yearsInWords(find) && !inferred.includes('years') ? [...inferred, 'years'] : inferred;
 }
 
 // ── how the question was read ───────────────────────────────────────────────
@@ -184,7 +200,7 @@ const sameWords = (a: string | null, b: string | null) => (a ?? '').trim().toLow
  * (one topic equal to what was typed), and nothing about who or what made the reading.
  */
 export function readView(s: ResearchSearch, find: FindResponse): ReadView {
-  const inferred = find.filters.inferred;
+  const inferred = inferredOf(find);
   const left = [...find.unmatched];
   const items: ReadItem[] = find.understood.map((u, i) => {
     // A second person the reading applied is its own filter. One the reader picked is the address's `author`, and
@@ -203,7 +219,7 @@ export function readView(s: ResearchSearch, find: FindResponse): ReadView {
       role: u.role ?? null,
       years: u.kind === 'years' ? yearsOf(u.value) : null,
       apply: entity ? setFilter(s, entity.key, entity.patch) : null,
-      remove: u.status === 'applied' && filter ? removeFilter(s, filter, picked ? [] : inferred) : null,
+      remove: u.status === 'applied' && filter ? removeFilter(s, filter, picked ? [] : inferred) : un?.reason === 'unknown-id' && filter ? removeFilter(s, filter, []) : null,
       reason: un?.reason ?? (u.status === 'unmatched' ? 'none' : u.status === 'ambiguous' ? 'several' : null),
       choices: un ? choicesOf(s, un) : [],
     };
@@ -213,13 +229,13 @@ export function readView(s: ResearchSearch, find: FindResponse): ReadView {
     items.push({
       key: `un-${u.kind}-${i}`,
       kind: u.kind,
-      status: u.reason === 'none' ? 'unmatched' : 'ambiguous',
+      status: u.reason === 'none' || u.reason === 'unknown-id' ? 'unmatched' : 'ambiguous',
       value: u.text,
       text: null,
       role: null,
       years: null,
       apply: null,
-      remove: null,
+      remove: u.reason === 'unknown-id' ? removeFilter(s, FILTER_OF[u.kind] ?? 'person', []) : null,
       reason: u.reason,
       choices: choicesOf(s, u),
     }),
@@ -310,7 +326,7 @@ export interface FacetGroup {
 }
 
 export interface FilterView {
-  years: { values: YearCount[]; scope: FacetScope; from: number | null; to: number | null };
+  years: { values: YearCount[]; scope: FacetScope; from: number | null; to: number | null; inWords: boolean };
   groups: FacetGroup[];
   /** How many filters are on, for the folded heading. */
   on: number;
@@ -341,8 +357,16 @@ export function sortSearch(s: ResearchSearch, filters: AppliedFilters, sort: Wor
 }
 
 /** The year range a reader applied. A cleared range removes the filter, the reading's own included. */
-export function yearsSearch(s: ResearchSearch, filters: AppliedFilters, from: number | undefined, to: number | undefined): ResearchSearch {
-  if (from == null && to == null) return removeFilter(s, 'years', filters.inferred);
+export function yearsSearch(
+  s: ResearchSearch,
+  filters: AppliedFilters,
+  from: number | undefined,
+  to: number | undefined,
+  /** The question's own words carry years (`yearsInWords`): clearing the range must also tell the reading to leave them. */
+  inWords = false,
+): ResearchSearch {
+  // One address: no range, and the words' years named in `drop`, so no second reading puts them back.
+  if (from == null && to == null) return removeFilter(s, 'years', inWords && !filters.inferred.includes('years') ? [...filters.inferred, 'years'] : filters.inferred);
   return setFilter(s, 'years', { ...(from != null ? { from } : {}), ...(to != null ? { to } : {}) });
 }
 
@@ -353,7 +377,7 @@ export function yearsSearch(s: ResearchSearch, filters: AppliedFilters, from: nu
 export function filterView(s: ResearchSearch, find: FindResponse): FilterView {
   const f = find.filters;
   const fc = find.facets;
-  const inferred = f.inferred;
+  const inferred = inferredOf(find);
   const groups: FacetGroup[] = [];
 
   const typeCounts = new Map(fc.types.values.map((v) => [v.type, v.count]));
@@ -424,5 +448,78 @@ export function filterView(s: ResearchSearch, find: FindResponse): FilterView {
     ? { values: fc.years.values, scope: fc.years.scope }
     : { values: works?.years ?? [], scope: (works?.yearsScope === 'index' ? 'index' : 'results') as FacetScope };
   const on = [f.type !== 'any', f.oa, !!f.field, !!f.institution, !!f.author, !!f.venue, f.from != null || f.to != null].filter(Boolean).length;
-  return { years: { ...years, from: f.from, to: f.to }, groups, on };
+  return { years: { ...years, from: f.from, to: f.to, inWords: yearsInWords(find) }, groups, on };
+}
+
+/**
+ * Every filter taken off in one address: the parameters leave, and each one the words would set again is named in
+ * `drop`. The question's own words and the kind of list stay.
+ */
+export function clearFilters(s: ResearchSearch, find: FindResponse | null): ResearchSearch {
+  const next: ResearchSearch = { ...s };
+  for (const k of ['type', 'oa', 'from', 'to', 'field', 'institution', 'author', 'venue', 'sort', 'source', 'drop'] as const) delete next[k];
+  const named = find ? inferredOf(find) : [];
+  return tidy(named.length ? withDrop(next, named) : next);
+}
+
+/** One bar of the years figure: a run of years, with the range it applies when pressed. */
+export interface YearBucket {
+  /** The first year, as the bar's label. */
+  label: string;
+  from: number;
+  to: number;
+  count: number;
+}
+
+/**
+ * The years as at most `max` bars: one year each when they fit, else runs of 2, 5, 10 or 20 years. Years after
+ * `lastYear` (a work dated ahead of its issue) are left out, and so are runs before the first year with papers.
+ */
+export function yearBuckets(values: readonly YearCount[], lastYear: number, max = 14): YearBucket[] {
+  const years = values.filter((v) => v.year <= lastYear && v.count > 0).sort((a, b) => a.year - b.year);
+  const first = years[0];
+  const last = years[years.length - 1];
+  if (!first || !last) return [];
+  const span = last.year - first.year + 1;
+  const size = [1, 2, 5, 10, 20, 50].find((n) => Math.ceil(span / n) <= max) ?? 50;
+  // Runs end on the last year with papers, so the newest bar is never a partial run of empty years.
+  const start = last.year - Math.ceil(span / size) * size + 1;
+  const out: YearBucket[] = [];
+  for (let from = start; from <= last.year; from += size) {
+    const to = Math.min(last.year, from + size - 1);
+    const count = years.filter((v) => v.year >= from && v.year <= to).reduce((n, v) => n + v.count, 0);
+    out.push({ label: String(from), from, to, count });
+  }
+  return out;
+}
+
+/** The search with one key changed and the page reset (a new filter starts at page one). */
+export function withKey(s: ResearchSearch, patch: Partial<ResearchSearch>): ResearchSearch {
+  return tidy({ ...s, ...patch });
+}
+
+/** The search after a new index is picked: the sort, type and field it cannot serve are dropped. */
+export function withSource(s: ResearchSearch, source: SearchSource): ResearchSearch {
+  const sort = sortFor(source, s.sort ?? 'relevance');
+  // Reviews are filtered only where OpenAlex answers.
+  const type = s.type === 'review' ? (source === 'openalex' ? 'review' : 'any') : typeFor(source, s.type ?? 'any');
+  return withKey(s, {
+    source: source === 'all' ? undefined : source,
+    sort: sort === 'relevance' ? undefined : sort,
+    type: type === 'any' ? undefined : type,
+    // The field narrows OpenAlex natively and routes the joined list; the other indexes cannot take it.
+    field: source === 'all' || source === 'openalex' ? s.field : undefined,
+  });
+}
+
+/** The same question asked of researchers: the paper filters do not apply to a list of people. */
+export function toResearchers(s: ResearchSearch): ResearchSearch {
+  const next: ResearchSearch = { ...s, kind: 'authors' };
+  for (const k of ['source', 'type', 'sort', 'oa', 'from', 'to', 'field', 'institution', 'author', 'venue', 'drop'] as const) delete next[k];
+  return tidy(next);
+}
+
+/** The same question asked of papers again. */
+export function toPapers(s: ResearchSearch): ResearchSearch {
+  return withKey(s, { kind: undefined });
 }

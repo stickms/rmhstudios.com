@@ -1,138 +1,36 @@
-/* A researcher (kind a, an object), Concept-script: the band (name, institution, counts beside their names and the
-   witnesses to how many works), the r-index as a function line, then numbered sections: works and citations by year as
-   two measured trees, topics as a measured concept tree, and their works as extension rows. Strokes are notation.css's;
-   colours are --rr-* only; logical properties throughout, so Arabic mirrors. The function line (.rp-*) is also drawn
-   on the r-index page, which loads this sheet for it. */
+/* A researcher and their r-index on the paper kit (paper/paper.css). Only what the kit does not draw. */
+.rr .pp-note { font: var(--pp-t-small); color: var(--pp-ink2); max-inline-size: var(--pp-measure); }
+.rr .pp-rs-more { margin-block-start: 8px; }
+.rr .pp-rs-topic, .rr .pp-rs-aff { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 16px; }
+.rr .pp-rs-aff { align-items: baseline; }
+.rr .pp-rs-n { color: var(--pp-ink2); justify-self: end; }
+.rr .pp-rs-list { display: grid; row-gap: 4px; }
+.rr .pp-rs-sub { font: var(--pp-t-data); color: var(--pp-ink2); }
+.rr .pp-rs-fact { display: grid; row-gap: 2px; }
+.rr .pp-rs-sort { margin-block-end: 4px; }
+.rr .pp-rs-sep { margin-block-start: 16px; }
 
-.rr .rs { min-width: 0; }
-.rr .rs-word {
-  display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; padding-inline: 8px; border: 0;
-  background: transparent; color: var(--rr-ink); font: inherit; font-size: var(--rr-type-s); cursor: pointer;
-}
-.rr .rs-word:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.rr .rs-word[aria-pressed='true'] { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.3em; }
-.rr .rs-h { font-size: var(--rr-type-m); font-weight: var(--rr-w-label); line-height: 1.3; margin: 0; padding-block: 11px; }
-.rr .rs-h3 { font-size: var(--rr-type-m); font-weight: var(--rr-w-label); margin: 0; }
-.rr .rs-meta, .rr .rs-lede { font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); margin: 0; max-inline-size: 52ch; }
-
-/* the band: 8 + 4 */
-.rr .rs-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: 36px 40px; padding-block: 28px clamp(36px, 5vw, 56px); }
-@media (min-width: 960px) {
-  .rr .rs-band { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-  .rr .rs-object { grid-column: 1 / 9; }
-  .rr .rs-apparatus { grid-column: 9 / 13; }
-}
-.rr .rs-object { display: grid; gap: 0; align-content: start; min-inline-size: 0; }
-.rr .rs-fields { margin-block-start: 14px; }
-.rr .rs-name {
-  font-size: var(--rr-type-title); font-weight: var(--rr-w-display); line-height: 1.02; letter-spacing: -0.03em;
-  margin: 18px 0 14px; overflow-wrap: anywhere; text-wrap: balance;
-}
-.rr .rs-where { font-size: var(--rr-type-l); line-height: 1.45; color: var(--rr-ink2); margin: 0 0 24px; max-inline-size: 46ch; }
-.rr .rs-counts { display: flex; flex-wrap: wrap; gap: 10px 36px; margin: 0; padding-block-start: 14px; border-block-start: var(--rr-j) solid var(--rr-ink); max-inline-size: 36rem; }
-.rr .rs-counts dt { font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .rs-counts dd { margin: 0; font-size: var(--rr-type-2xl); font-weight: 420; line-height: 1.15; letter-spacing: -0.01em; font-variant-numeric: lining-nums tabular-nums; }
-@media (max-width: 640px) { .rr .rs-name { font-size: clamp(30px, 9.6vw, 44px); } }
-
-.rr .rs-apparatus { display: grid; gap: 30px; align-content: start; min-inline-size: 0; }
-.rr .rs-apparatus > * { min-inline-size: 0; }
-.rr .rs-panel, .rr .rs-apparatus .rs-facts { border-block-start: var(--rr-j) solid var(--rr-ink); padding-block-start: 4px; display: grid; gap: 8px; border-inline: 0; border-block-end: 0; background: transparent; padding-inline: 0; padding-block-end: 0; }
-.rr .rs-apparatus .rr-addressed { align-items: center; }
-.rr .rs-names { display: grid; margin: 0; }
-.rr .rs-nm {
-  display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; min-block-size: 46px;
-  padding-block: 4px; border-block-end: var(--rr-h) solid var(--rr-hair);
-}
-.rr .rs-nm dt { font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .rs-nm dd { margin: 0; min-inline-size: 0; font-size: var(--rr-type-s); line-height: 1.4; overflow-wrap: anywhere; }
-.rr .rs-nm dd a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-
-/* ── the r-index as a function line ── */
-.rr .rs-fn-wrap { border-block-start: var(--rr-h) solid var(--rr-hair); padding-block: clamp(28px, 4vw, 44px); }
-.rr .rp-fn { display: grid; gap: 14px; min-inline-size: 0; }
-.rr .rp-fn__h { font-size: var(--rr-type-m); font-weight: var(--rr-w-label); margin: 0; }
-.rr .rp-eq {
-  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.12em; margin: 0; min-inline-size: 0;
-  font-size: clamp(30px, 4.4vw, 52px); font-weight: var(--rr-w-display); line-height: 1.15; letter-spacing: -0.02em;
-}
-.rr .rp-eq .rr-formula { font-size: 1em; }
-.rr .rp-eq__arg { font-size: 0.72em; letter-spacing: -0.01em; overflow-wrap: anywhere; min-inline-size: 0; max-inline-size: 100%; }
-.rr .rp-eq__is { margin-inline: 0.22em; }
-.rr .rp-eq__val { font-weight: var(--rr-w-value); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rp-eq__h { margin-inline-start: 0.6em; font-size: 0.5em; color: var(--rr-ink2); letter-spacing: 0; }
-.rr .rp-eq__open { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 0.3em; }
-.rr .rp-eq__open .rr-stub { align-self: center; }
-.rr .rp-eq__words { font-size: var(--rr-type-l); font-weight: var(--rr-w-text); letter-spacing: 0; color: var(--rr-ink2); }
-.rr .rp-eq__skel { inline-size: 6ch; block-size: 0.8em; }
-.rr .rp-start { display: grid; gap: 12px; justify-items: start; }
-.rr .rp-prose { font-size: var(--rr-type-m); line-height: 1.55; color: var(--rr-ink2); max-inline-size: 62ch; margin: 0; }
-.rr .rp-fail { display: flex; align-items: center; gap: 12px; margin: 0; max-inline-size: 62ch; }
-.rr .rp-fail .rr-tick { flex: none; }
-.rr .rp-note, .rr .rp-waiting { font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); margin: 0; max-inline-size: 64ch; }
-.rr .rp-link { color: var(--rr-ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; display: inline-flex; align-items: center; min-block-size: 44px; }
-.rr .rp-link:hover { text-decoration-thickness: 2px; }
-/* the progress stroke: a 2px rule with the read part drawn 4px over it; determinate, never a loop */
-.rr .rp-progress { display: grid; gap: 8px; max-inline-size: 36rem; }
-.rr .rp-progress__track { position: relative; block-size: 4px; background: linear-gradient(var(--rr-ink2), var(--rr-ink2)) center / 100% 1px no-repeat; }
-.rr .rp-progress__v {
-  position: absolute; inset-block: 0; inset-inline-start: 0; inline-size: 100%; background: var(--rr-ink);
-  transform: scaleX(var(--v, 0)); transform-origin: 0 50%; transition: transform var(--rr-t-2) var(--rr-ease);
-}
-.rr:dir(rtl) .rp-progress__v { transform-origin: 100% 50%; }
-
-/* ── numbered sections ── */
-.rr .rs-below { display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: clamp(24px, 4vw, 56px); }
-.rr .rs-sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 40px; border-block-start: var(--rr-h) solid var(--rr-hair); padding-block: clamp(32px, 5vw, 52px); align-content: start; }
-.rr .rs-sec__head { display: grid; gap: 8px; align-content: start; min-inline-size: 0; }
-.rr .rs-sec__head .rs-h { font-size: var(--rr-type-2xl); font-weight: 420; letter-spacing: -0.018em; line-height: 1.12; padding-block: 6px; }
-.rr .rs-sec__body { min-inline-size: 0; display: grid; gap: 22px; }
-@media (min-width: 900px) {
-  .rr .rs-sec { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
-}
-.rr .rs-years { gap: 34px; }
-.rr .rs-ytree { display: grid; gap: 4px; min-inline-size: 0; }
-.rr .rs-tree { --rr-nt-tx: 12px; --rr-nt-arm: 22px; margin-block-start: 6px; }
-.rr .rs-tree .rr-branch { min-block-size: 34px; gap: 14px; }
-.rr .rs-yr { flex: none; min-inline-size: 4.2ch; font-size: var(--rr-type-s); }
-.rr .rs-topics .rr-branch { min-block-size: 46px; display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); align-items: center; gap: 4px 14px; }
-.rr .rs-topic { font-size: var(--rr-type-m); line-height: 1.25; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); padding-block: 6px; overflow-wrap: anywhere; }
-.rr .rs-topic:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-@media (max-width: 640px) {
-  .rr .rs-topics .rr-branch { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 4px 8px; --rr-nt-mid: 23px; }
-}
-.rr .rs-table summary { display: inline-flex; align-items: center; min-block-size: 44px; cursor: pointer; font-size: var(--rr-type-s); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-.rr .rs-table__wrap { max-inline-size: 100%; overflow-x: auto; }
-.rr .rs-table table { border-collapse: collapse; font-size: var(--rr-type-s); font-variant-numeric: lining-nums tabular-nums; min-inline-size: 22em; }
-.rr .rs-table :is(th, td) { padding: 8px 14px 8px 0; border-block-end: var(--rr-h) solid var(--rr-hair); text-align: start; font-weight: var(--rr-w-text); }
-.rr .rs-table thead th { font-weight: var(--rr-w-label); border-block-end-color: var(--rr-ink); }
-.rr .rs-sort { display: flex; flex-wrap: wrap; gap: 0 8px; }
-
-/* ── Facts from Wikidata and ROR, in the rail ── */
-.rr .rs-facts { display: grid; gap: 14px; }
-.rr .rs-fact-group { display: grid; gap: 14px; }
-.rr .rs-fact { display: grid; gap: 6px; }
-.rr .rs-fact-list { display: grid; gap: 4px; font-size: 14.5px; line-height: 1.4; color: var(--rr-ink-2); }
-.rr .rs-inst-list { display: grid; }
-.rr .rs-inst { display: grid; gap: 2px; padding-block: 10px; border-top: 1px solid var(--rr-rule); }
-.rr .rs-inst:first-child { border-top: 0; padding-top: 0; }
-.rr .rs-inst-name { font-size: 15px; line-height: 1.35; }
-.rr .rs-fact-source a { display: inline-flex; align-items: center; min-height: 32px; }
-@media (pointer: coarse) { .rr .rs-fact-source a, .rr .rs-inst-name a { display: inline-flex; align-items: center; min-height: 44px; } }
-
-/* ── 4.1 Fields and places (ProfileFacts.tsx, PR3 F4). The mix is a tree on one linear scale like Topics, each branch
-   carrying its count and share in words, so no share is told by length alone. The record half (span, affiliations,
-   the claim) is in the stated hand; affiliations are rows on hairlines, year runs in tabular figures. ── */
-.rr .rs-pf__mix, .rr .rs-pf__record { display: grid; gap: 8px; min-inline-size: 0; }
-.rr .rs-pf__tree .rr-branch { min-block-size: 46px; display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); align-items: center; gap: 2px 14px; }
-.rr .rs-pf__share { grid-column: 1 / -1; font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rs-pf__tree .rs-topic { display: inline-flex; align-items: center; min-block-size: 44px; padding-block: 0; }
-@media (max-width: 640px) {
-  .rr .rs-pf__tree .rr-branch { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 4px 8px; --rr-nt-mid: 23px; }
-}
-.rr .rs-pf__basis { max-inline-size: 60ch; }
-.rr .rs-pf__span { margin: 0; font-size: var(--rr-type-m); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rs-pf__aff { display: grid; margin: 0; padding: 0; list-style: none; }
-.rr .rs-pf__aff-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 16px; padding-block: 8px; border-block-start: var(--rr-h) solid var(--rr-hair); font-size: var(--rr-type-s); }
-.rr .rs-pf__aff-row:first-child { border-block-start: 0; }
-.rr .rs-pf__years { color: var(--rr-ink2); font-size: var(--rr-type-xs); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rs-pf__report { display: inline-flex; align-items: center; min-block-size: 44px; }
+/* the r-index part */
+.rr .pp-ri { display: grid; row-gap: 12px; justify-items: start; min-inline-size: 0; }
+.rr .pp-ri > * { max-inline-size: 100%; }
+.rr .pp-ri-value { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; }
+.rr .pp-ri-none { font: italic var(--pp-t-read); color: var(--pp-ink); }
+.rr .pp-ri-none:lang(ar) { font-style: normal; }
+.rr .pp-ri-waiting { font: var(--pp-t-body); color: var(--pp-ink); max-inline-size: var(--pp-measure); }
+.rr .pp-ri-progress { display: grid; row-gap: 12px; inline-size: min(100%, 28em); }
+.rr .pp-ri-track { block-size: 8px; border: 1.5px solid var(--pp-rule); }
+.rr .pp-ri-fill { display: block; block-size: 100%; inline-size: calc(var(--v, 0) * 100%); background: var(--pp-ink); }
+.rr .pp-ri-figs { display: grid; row-gap: 32px; inline-size: 100%; margin-block-start: 16px; }
+.rr .pp-ri-h { font: var(--pp-t-h3); color: var(--pp-ink); margin-block-end: 12px; }
+.rr .pp-ri-fig { display: grid; row-gap: 8px; }
+.rr .pp-ri-score { display: grid; }
+.rr .pp-ri-score li { display: grid; grid-template-columns: 2.5em minmax(0, 1fr) auto; grid-template-areas: 'rank title n' 'rank bar bar'; column-gap: 12px; row-gap: 2px; padding-block: 6px; }
+.rr .pp-ri-score li[data-cut] { border-block-end: 2px solid var(--pp-ink); margin-block-end: 6px; padding-block-end: 8px; }
+.rr .pp-ri-rank { grid-area: rank; font: var(--pp-t-data); color: var(--pp-ink3); font-variant-numeric: lining-nums tabular-nums; }
+.rr .pp-ri-title { grid-area: title; font: var(--pp-t-body); color: var(--pp-ink); display: flex; align-items: center; min-block-size: 44px; overflow-wrap: anywhere; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.rr .pp-ri-title:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
+.rr .pp-ri-bar { grid-area: bar; display: block; }
+.rr .pp-ri-bar .pp-bar { block-size: 8px; inline-size: calc(var(--v, 0) * 100%); }
+.rr .pp-ri-n { grid-area: n; font: var(--pp-t-data); color: var(--pp-ink2); font-variant-numeric: lining-nums tabular-nums; }
+.rr .pp-link { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; padding-block: 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.rr .pp-link:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }

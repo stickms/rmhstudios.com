@@ -3,12 +3,12 @@
  * open-access PDF the sources list for it (never a URL the browser sends) and keeps a copy; the reader opens it from
  * there with range requests.
  *
- * The head slims to the tee and the way back to the paper, its title on one line, and Cite and Keep. Beside the pages:
- * the paper's card, its citation in five styles and the reader's own shelf (kept in the library signed in, in this
- * browser signed out). On a phone the dock holds the page field, Cite and Keep. When no copy can be opened, each
- * reason gets the tick, one sentence and where to read it instead.
+ * One long sheet (plan 5.12): a strip at the top that stays on screen (ReaderTools.tsx), a small placard, then the
+ * pages as leaves. What the reader marked stands beside the page it belongs to; the citation and the key passages are
+ * folds above the pages. When no copy can be opened, each reason is a state under the placard with one sentence and
+ * where to read it instead.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, getRouteApi } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -20,22 +20,22 @@ import { preparePdfQueryOptions, pdfFileUrl } from '@/lib/rmh-research/pdf-queri
 import { workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import type { Work } from '@/lib/rmh-research/scholar/types';
 import { CitePanel } from '../CitePanel';
-import { CiteIcon, ExternalIcon } from '../icons';
-import { KeepButton, SaveControl, useBrowserKeep, useSavedPaper, useSignInHref } from '../SaveControl';
-import { ReaderNot } from './not';
-import { PaperA } from '../rows';
+import { Act, ActLine, Stamp } from '../paper/controls';
+import { Empty, Loading } from '../paper/lists';
+import { SheetBody, SheetRecord } from '../paper/Sheet';
+import { KeepButton, useBrowserKeep, useSavedPaper, useSignInHref } from '../SaveControl';
+import { NoticeBanner } from '../RecordChecks';
 import type { ReaderFailure } from './PdfViewer';
-import { DownloadSign } from './signs';
 import { usePdfViewer } from './useViewer';
 import PassagesPanel, { type PassageKeeping } from './PassagesPanel';
-import type { ReaderApi } from './usePassages';
-import HighlightsRail from './HighlightsRail';
-import { NoticeBanner } from '../RecordChecks';
-import { useHighlights, type HighlightsState } from './useHighlights';
+import { AllNotes, NotesBar, PageNotes, useOrphans } from './HighlightsRail';
+import { useWide } from './useWide';
+import { useHighlights } from './useHighlights';
 import type { ReaderSelection, SelectionAction, ViewerHighlight } from './PdfViewer';
 import { pageText, quoteKey } from '@/lib/rmh-research/passages/anchor';
 import type { Passage } from '@/lib/rmh-research/passages';
 import type { HighlightView } from '@/lib/rmh-research/highlights.contract';
+import type { ReaderApi } from './usePassages';
 
 const route = getRouteApi('/rmh-research/read/$paperId');
 
@@ -62,7 +62,7 @@ function useLocalPage(id: string) {
 
 type GoneReason = PdfUnavailableReason | ReaderFailure;
 
-/** No copy the site can open: the tick, one sentence, and where to read it instead. */
+/** No copy the site can open: one sentence, and where to read it instead. */
 function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: GoneReason; hostUrl: string | null; onRetry: () => void }) {
   const { t } = useTranslation('c-rmh-research');
   const landing = work?.locations.landingUrl ?? (work?.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
@@ -77,160 +77,74 @@ function Gone({ work, reason, hostUrl, onRetry }: { work: Work | null; reason: G
     password: t('rr-rd-gone-password', { defaultValue: 'The PDF is locked with a password.' }),
     network: t('rr-rd-gone-network', { defaultValue: 'The PDF stopped loading part of the way. Try again in a moment.' }),
   };
-  const primary =
+  const primary: ReactNode =
     reason === 'licence' && direct ? (
-      <a className="rr-btn rr-btn--primary" href={direct} target="_blank" rel="noopener">
-        <ExternalIcon />
+      <Act primary href={direct} external>
         {t('rr-rd-read-at-host', { defaultValue: 'Read the free copy' })}
-      </a>
+      </Act>
     ) : reason === 'unreachable' || reason === 'network' ? (
-      <button type="button" className="rr-btn rr-btn--primary" onClick={onRetry}>
+      <Act primary onClick={onRetry}>
         {t('rr-retry', { defaultValue: 'Try again' })}
-      </button>
+      </Act>
     ) : reason === 'too-large' && direct ? (
-      <a className="rr-btn rr-btn--primary" href={direct} target="_blank" rel="noopener">
-        <DownloadSign />
+      <Act primary href={direct} external>
         {t('rr-rdg-download', { defaultValue: 'Download it' })}
-      </a>
+      </Act>
     ) : (reason === 'not-pdf' || reason === 'broken') && direct ? (
-      <a className="rr-btn rr-btn--primary" href={direct} target="_blank" rel="noopener">
-        <ExternalIcon />
+      <Act primary href={direct} external>
         {t('rr-rd-try-direct', { defaultValue: 'Try the PDF at its host' })}
-      </a>
+      </Act>
     ) : null;
-  return (
-    <ReaderNot
-      actions={
-        <>
-          {primary}
-          {landing && landing !== direct ? (
-            <a className={primary ? 'rr-btn' : 'rr-btn rr-btn--primary'} href={landing} target="_blank" rel="noopener">
-              <ExternalIcon />
-              {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
-            </a>
-          ) : null}
-          <Link to="/rmh-research/read" className="rr-btn rr-btn--quiet">
-            {t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}
-          </Link>
-        </>
-      }
-    >
-      {sentence[reason]}
-    </ReaderNot>
+  const acts = (
+    <ActLine>
+      {primary}
+      {landing && landing !== direct ? (
+        <Act primary={!primary} href={landing} external>
+          {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
+        </Act>
+      ) : null}
+      <Act to="/rmh-research/read">{t('rr-rd-open-own', { defaultValue: 'Open a PDF you have' })}</Act>
+    </ActLine>
   );
-}
-
-/** The paper card beside the pages: what the paper is, where else it is, the Keep shelf, its citation and its key passages. */
-/** What the card needs to show and change the member's highlights. */
-interface CardHighlights {
-  hl: HighlightsState;
-  editing: string | null;
-  setEditing: (id: string | null) => void;
-  setActive: (id: string | null) => void;
-}
-
-function ReaderCard({
-  work,
-  rec,
-  download,
-  api,
-  marks,
-}: {
-  work: Work;
-  rec: CiteRecord;
-  download: { href: string; name: string };
-  api: ReaderApi;
-  marks: CardHighlights;
-}) {
-  const { t } = useTranslation('c-rmh-research');
-  const { hl } = marks;
-  const keeping = useMemo<PassageKeeping | undefined>(
-    () =>
-      hl.member
-        ? {
-            kept: (p: Passage) => hl.items.some((h) => h.page === p.page && quoteKey(h.exact) === quoteKey(p.text)),
-            keep: (p: Passage) => {
-              void (async () => {
-                // The context either side comes from the page's own text, as a selection's does.
-                const text = pageText(await api.readItems(p.page));
-                const endText = p.endPage === p.page ? text : pageText(await api.readItems(p.endPage));
-                void hl.create({
-                  origin: 'passage',
-                  section: p.section || null,
-                  sel: {
-                    text: p.text,
-                    page: p.page,
-                    startOffset: p.start,
-                    endPage: p.endPage,
-                    endOffset: p.end,
-                    prefix: text.slice(Math.max(0, p.start - 32), p.start),
-                    suffix: endText.slice(p.end, p.end + 32),
-                  },
-                });
-              })();
-            },
-          }
-        : undefined,
-    [api, hl],
-  );
-  const landing = work.locations.landingUrl ?? (work.ids.doi ? `https://doi.org/${work.ids.doi}` : null);
-  return (
-    <div className="rd-card">
-      <div className="rd-card-block">
-        <p className="rd-card-title rr-src">
-          <bdi dir="auto">{work.title}</bdi>
-        </p>
-        <p className="rr-meta">{[work.venue, work.year].filter(Boolean).join(' · ')}</p>
-        <ul className="rd-card-links">
-          <li>
-            <PaperA id={work.id} className="rr-link">
-              {t('rr-rd-to-paper', { defaultValue: 'The paper’s page' })}
-            </PaperA>
-          </li>
-          {landing ? (
-            <li>
-              <a className="rr-link" href={landing} target="_blank" rel="noopener">
-                {t('rr-wk-landing', { defaultValue: 'Publisher page' })}
-              </a>
-            </li>
-          ) : null}
-          <li>
-            <a className="rr-link" href={download.href} download={download.name}>
-              {t('rr-rd-download', { defaultValue: 'Download the PDF' })}
-            </a>
-          </li>
-        </ul>
-      </div>
-      <div className="rd-card-block">
-        <SaveControl workId={work.id} rec={rec} headingLevel={3} />
-      </div>
-      <div className="rd-card-block rd-card-cite" data-rd-cite="" tabIndex={-1}>
-        <CitePanel rec={rec} headingLevel={3} />
-      </div>
-      <div className="rd-card-block">
-        <HighlightsRail
-          api={api}
-          hl={hl}
-          editing={marks.editing}
-          onEdit={marks.setEditing}
-          onShow={(h: HighlightView) => {
-            marks.setActive(h.id);
-            api.goTo(h.page);
-          }}
-        />
-      </div>
-      <div className="rd-card-block">
-        <PassagesPanel
-          api={api}
-          paperKey={work.id}
-          quoteSource={(n) => quoteSourceFor(rec, n)}
-          keeping={keeping}
-          followupsFor={/^W\d{2,12}$/.test(work.id) ? work.id : undefined}
-        />
-      </div>
+  // No copy known or allowed is an answer, not a fault; the rest did not load.
+  return reason === 'none' || reason === 'licence' ? (
+    <Empty act={acts}>{sentence[reason]}</Empty>
+  ) : (
+    <div className="pp-failed" role="alert">
+      <Stamp tone="alert">{t('pp-not-loaded', { defaultValue: 'Not loaded' })}</Stamp>
+      <p>{sentence[reason]}</p>
+      {acts}
     </div>
   );
 }
+
+/** A fault with one act: the index did not answer, the copy could not be fetched, the reader did not load. */
+function Fault({ onRetry, children }: { onRetry: () => void; children: ReactNode }) {
+  const { t } = useTranslation('c-rmh-research');
+  return (
+    <div className="pp-failed" role="alert">
+      <Stamp tone="alert">{t('pp-not-loaded', { defaultValue: 'Not loaded' })}</Stamp>
+      <p>{children}</p>
+      <ActLine>
+        <Act primary onClick={onRetry}>
+          {t('rr-retry', { defaultValue: 'Try again' })}
+        </Act>
+      </ActLine>
+    </div>
+  );
+}
+
+/** One fold above the pages: a native `details`, so the keyboard and a screen reader have it without script. */
+function Fold({ id, label, open, onToggle, children }: { id: string; label: ReactNode; open: boolean; onToggle: (open: boolean) => void; children: ReactNode }) {
+  return (
+    <details className="rd-fold" id={id} open={open} onToggle={(e) => onToggle(e.currentTarget.open)}>
+      <summary className="rd-fold-summary">{label}</summary>
+      <div className="rd-fold-body">{children}</div>
+    </details>
+  );
+}
+
+type FoldName = 'cite' | 'notes' | 'passages';
 
 export default function ReaderPage() {
   const { t } = useTranslation('c-rmh-research');
@@ -241,8 +155,8 @@ export default function ReaderPage() {
   const local = useBrowserKeep(work.data?.work.id);
   const [localPage, rememberLocal] = useLocalPage(paperId);
   const [failure, setFailure] = useState<ReaderFailure | null>(null);
-  const [citeRequest, setCiteRequest] = useState(0);
   const viewer = usePdfViewer();
+  const wide = useWide();
   const source = useMemo(() => ({ kind: 'url' as const, url: pdfFileUrl(paperId) }), [paperId]);
   const rec = useMemo(() => (work.data ? toCiteRecord(work.data.work) : null), [work.data]);
   const pageTimer = useRef(0);
@@ -266,16 +180,28 @@ export default function ReaderPage() {
   const ready = prep.data?.ready === true && !saved.loading;
   const goneReason: GoneReason | null = failure ?? (prep.data && !prep.data.ready ? prep.data.reason : null);
   const hostUrl = prep.data && !prep.data.ready ? prep.data.hostUrl : null;
-  const showing = ready && !!viewer.Viewer && !goneReason;
   const download = { href: pdfFileUrl(paperId), name: `${paperId.replace(/[^A-Za-z0-9]+/g, '-')}.pdf` };
-  const cite = () => setCiteRequest((n) => n + 1);
+
+  // ── the folds above the pages: which is open, and bringing one to the reader ──
+  const [open, setOpen] = useState<Record<FoldName, boolean>>({ cite: false, notes: false, passages: false });
+  const setFold = useCallback((name: FoldName, on: boolean) => setOpen((o) => (o[name] === on ? o : { ...o, [name]: on })), []);
+  const [bring, setBring] = useState<{ n: number; name: FoldName } | null>(null);
+  useEffect(() => {
+    if (!bring) return;
+    const el = document.getElementById(`rd-fold-${bring.name}`);
+    el?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    el?.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+  }, [bring]);
+  const showFold = (name: FoldName) => {
+    setFold(name, true);
+    setBring((b) => ({ n: (b?.n ?? 0) + 1, name }));
+  };
 
   // ── the member's highlights ──
   const hl = useHighlights(w?.id);
   const signIn = useSignInHref();
   const [editing, setEditing] = useState<string | null>(null);
   const [activeHl, setActiveHl] = useState<string | null>(null);
-  const [asideRequest, setAsideRequest] = useState<{ n: number; target: string } | null>(null);
   const viewerHighlights = useMemo<ViewerHighlight[]>(
     () => hl.items.map((h) => ({ id: h.id, page: h.page, startOffset: h.startOffset, exact: h.exact, prefix: h.prefix, suffix: h.suffix })),
     [hl.items],
@@ -295,124 +221,244 @@ export default function ReaderPage() {
           if (!hl.member) return toSignIn();
           void hl.create({ sel, origin: 'member' }).then((item) => {
             if (!item) return;
+            // beside its page on a wide sheet; in the Notes fold on a phone. The note field takes the caret.
             setEditing(item.id);
             setActiveHl(item.id);
-            // the rail on a wide screen, the paper sheet on a phone: the note field takes the focus
-            setAsideRequest((r) => ({ n: (r?.n ?? 0) + 1, target: `[data-hl-note="${item.id}"]` }));
+            if (!wide) setFold('notes', true);
           });
         },
       },
     ];
-  }, [hl, signIn, t]);
-  const marks: CardHighlights = { hl, editing, setEditing, setActive: setActiveHl };
+  }, [hl, signIn, t, wide, setFold]);
+
+  const placard = (
+    <SheetRecord
+      kind={t('pp-rd-kind-paper', { defaultValue: 'Paper' })}
+      title={
+        w ? (
+          <bdi dir="auto">{w.title}</bdi>
+        ) : (
+          <span className="pp-vh">{t('pp-rd-title-loading', { defaultValue: 'Reading' })}</span>
+        )
+      }
+      typed={w ? [w.venue, w.year].filter(Boolean).join(' · ') : null}
+      first={
+        w ? (
+          <Act primary to="/rmh-research/paper/$paperId" params={{ paperId: w.id }}>
+            {t('pp-rd-paper-page', { defaultValue: 'The paper’s page' })}
+          </Act>
+        ) : undefined
+      }
+    />
+  );
+
+  const notice = w ? <NoticeBanner work={w} compact /> : null;
+
+  let state: ReactNode;
+  if (work.isError && !w) {
+    state = <Fault onRetry={() => void work.refetch()}>{t('rr-rdg-work-error', { defaultValue: 'The index did not answer for this paper.' })}</Fault>;
+  } else if (goneReason) {
+    state = (
+      <Gone
+        work={w}
+        reason={goneReason}
+        hostUrl={hostUrl}
+        onRetry={() => {
+          setFailure(null);
+          void prep.refetch();
+        }}
+      />
+    );
+  } else if (prep.isError) {
+    state = <Fault onRetry={() => void prep.refetch()}>{t('rr-rdg-prep-error', { defaultValue: 'The copy could not be fetched just now.' })}</Fault>;
+  } else if (viewer.failed && !viewer.Viewer) {
+    state = <Fault onRetry={viewer.retry}>{t('rr-rd-chunk-failed', { defaultValue: 'The reader did not load. Check the connection and try again.' })}</Fault>;
+  } else if (!(ready && viewer.Viewer && w)) {
+    state = <Loading lines={4} label={ready ? t('pp-rd-opening', { defaultValue: 'Opening the PDF' }) : t('pp-rd-fetching', { defaultValue: 'Fetching the free copy' })} />;
+  } else {
+    state = null;
+  }
+
+  if (state !== null || !(w && rec && viewer.Viewer)) {
+    return (
+      <SheetBody>
+        <div className="rd">
+          {placard}
+          {notice}
+          <div className="rd-state">{state}</div>
+        </div>
+      </SheetBody>
+    );
+  }
 
   return (
-    <>
-      <header className="rd-head">
-        <div className="rr-wrap rd-head-in">
-          {w ? (
-            <Link to="/rmh-research/paper/$paperId" params={{ paperId: w.id }} className="rd-back">
-              <span className="rr-tee rr-tee--sm" aria-hidden="true" />
-              {t('rr-rdk-back', { defaultValue: 'The paper' })}
-            </Link>
-          ) : (
-            <span className="rd-back" aria-hidden="true">
-              <span className="rr-tee rr-tee--sm" />
-            </span>
-          )}
-          <div className="rd-head-title">
-            {w ? (
-              <h1 className="rd-title rr-src">
-                <bdi dir="auto">{w.title}</bdi>
-              </h1>
-            ) : (
-              <span className="rr-skel" style={{ width: 'min(60ch, 80%)', height: 24 }} />
-            )}
-            {prep.isPending ? (
-              <p className="rd-meta" role="status">
-                {t('rr-rd-fetching', { defaultValue: 'Fetching the free copy…' })}
-              </p>
-            ) : null}
-          </div>
-          {w && rec ? (
-            <div className="rd-head-acts rd-head-acts--docked">
-              {showing ? (
-                <button type="button" className="rr-btn rr-btn--sm" onClick={cite}>
-                  <CiteIcon />
-                  {t('rr-rdk-cite', { defaultValue: 'Cite' })}
-                </button>
-              ) : null}
-              <KeepButton workId={w.id} rec={rec} className="rr-btn--sm" />
-            </div>
-          ) : null}
-        </div>
-      </header>
-      {w ? (
-        <div className="rr-wrap rd-notice">
-          <NoticeBanner work={w} compact />
-        </div>
-      ) : null}
-      {work.isError && !w ? (
-        <ReaderNot alert actions={<button type="button" className="rr-btn rr-btn--primary" onClick={() => void work.refetch()}>{t('rr-retry', { defaultValue: 'Try again' })}</button>}>
-          {t('rr-rdg-work-error', { defaultValue: 'The index did not answer for this paper.' })}
-        </ReaderNot>
-      ) : goneReason ? (
-        <Gone
-          work={w}
-          reason={goneReason}
-          hostUrl={hostUrl}
-          onRetry={() => {
-            setFailure(null);
-            void prep.refetch();
-          }}
-        />
-      ) : prep.isError ? (
-        <ReaderNot alert actions={<button type="button" className="rr-btn rr-btn--primary" onClick={() => void prep.refetch()}>{t('rr-retry', { defaultValue: 'Try again' })}</button>}>
-          {t('rr-rdg-prep-error', { defaultValue: 'The copy could not be fetched just now.' })}
-        </ReaderNot>
-      ) : ready && viewer.Viewer ? (
-        <viewer.Viewer
-          source={source}
-          title={w?.title ?? paperId}
-          initialPage={initialPage}
-          onPage={onPage}
-          aside={w && rec ? (api) => <ReaderCard work={w} rec={rec} download={download} api={api} marks={marks} /> : null}
-          download={download}
-          quoteSource={rec ? (n) => quoteSourceFor(rec, n) : undefined}
-          onFailure={setFailure}
-          citeRequest={citeRequest}
-          selectionActions={w ? selectionActions : undefined}
-          highlights={viewerHighlights}
-          activeHighlight={editing ?? activeHl}
-          asideRequest={asideRequest}
-          dock={
-            w && rec ? (
-              <>
-                <button type="button" onClick={cite}>
-                  <CiteIcon />
-                  {t('rr-rdk-cite', { defaultValue: 'Cite' })}
-                </button>
-                <KeepButton workId={w.id} rec={rec} />
-              </>
-            ) : null
+    <SheetBody>
+      <ReaderBody
+        Viewer={viewer.Viewer}
+        work={w}
+        rec={rec}
+        source={source}
+        initialPage={initialPage}
+        onPage={onPage}
+        download={download}
+        onFailure={setFailure}
+        placard={
+          <>
+            {placard}
+            {notice}
+          </>
+        }
+        hl={hl}
+        editing={editing}
+        setEditing={setEditing}
+        activeHl={activeHl}
+        setActiveHl={setActiveHl}
+        viewerHighlights={viewerHighlights}
+        selectionActions={selectionActions}
+        open={open}
+        setFold={setFold}
+        showFold={showFold}
+        wide={wide}
+      />
+    </SheetBody>
+  );
+}
+
+/** The reader once the copy is open: the strip's Cite and Keep, the folds, and the marks beside the pages. */
+function ReaderBody(props: {
+  Viewer: NonNullable<ReturnType<typeof usePdfViewer>['Viewer']>;
+  work: Work;
+  rec: CiteRecord;
+  source: { kind: 'url'; url: string };
+  initialPage: number | undefined;
+  onPage: (n: number) => void;
+  download: { href: string; name: string };
+  onFailure: (k: ReaderFailure) => void;
+  placard: ReactNode;
+  hl: ReturnType<typeof useHighlights>;
+  editing: string | null;
+  setEditing: (id: string | null) => void;
+  activeHl: string | null;
+  setActiveHl: (id: string | null) => void;
+  viewerHighlights: ViewerHighlight[];
+  selectionActions: SelectionAction[];
+  open: Record<FoldName, boolean>;
+  setFold: (name: FoldName, on: boolean) => void;
+  showFold: (name: FoldName) => void;
+  wide: boolean;
+}) {
+  const { Viewer, work: w, rec, hl, editing, setEditing, setActiveHl, open, setFold, showFold } = props;
+  const { t } = useTranslation('c-rmh-research');
+  const [api, setApi] = useState<ReaderApi | null>(null);
+  const orphans = useOrphans(api, hl.items);
+  const marks = (a: ReaderApi) => ({
+    api: a,
+    hl,
+    orphans,
+    editing,
+    onEdit: setEditing,
+    onShow: (h: HighlightView) => {
+      setActiveHl(h.id);
+      a.goTo(h.page);
+    },
+  });
+
+  const keeping = useMemo<PassageKeeping | undefined>(
+    () =>
+      hl.member
+        ? {
+            kept: (p: Passage) => hl.items.some((h) => h.page === p.page && quoteKey(h.exact) === quoteKey(p.text)),
+            keep: (p: Passage) => {
+              if (!api) return;
+              void (async () => {
+                // The context either side comes from the page's own text, as a selection's does.
+                const text = pageText(await api.readItems(p.page));
+                const endText = p.endPage === p.page ? text : pageText(await api.readItems(p.endPage));
+                void hl.create({
+                  origin: 'passage',
+                  section: p.section || null,
+                  sel: {
+                    text: p.text,
+                    page: p.page,
+                    startOffset: p.start,
+                    endPage: p.endPage,
+                    endOffset: p.end,
+                    prefix: text.slice(Math.max(0, p.start - 32), p.start),
+                    suffix: endText.slice(p.end, p.end + 32),
+                  },
+                });
+              })();
+            },
           }
-        />
-      ) : viewer.failed ? (
-        <ReaderNot alert actions={<button type="button" className="rr-btn rr-btn--primary" onClick={viewer.retry}>{t('rr-retry', { defaultValue: 'Try again' })}</button>}>
-          {t('rr-rd-chunk-failed', { defaultValue: 'The reader did not load. Check the connection and try again.' })}
-        </ReaderNot>
-      ) : (
-        <div className="rd">
-          <div className="rd-loading" role="status">
-            <span className="rd-sheet rd-sheet--ghost" />
-            <p className="rr-label">
-              {ready
-                ? t('rr-rd-opening', { defaultValue: 'Opening the PDF…' })
-                : t('rr-rd-fetching', { defaultValue: 'Fetching the free copy…' })}
-            </p>
-          </div>
-        </div>
-      )}
-    </>
+        : undefined,
+    [hl, api],
+  );
+
+  return (
+    <Viewer
+      source={props.source}
+      title={w.title}
+      initialPage={props.initialPage}
+      onPage={props.onPage}
+      intro={props.placard}
+      lead={
+        <Link to="/rmh-research/paper/$paperId" params={{ paperId: w.id }} className="rd-lead">
+          <bdi dir="auto">{w.title}</bdi>
+        </Link>
+      }
+      trail={
+        <>
+          <Act onClick={() => showFold('cite')}>{t('rr-rdk-cite', { defaultValue: 'Cite' })}</Act>
+          <KeepButton workId={w.id} rec={rec} />
+        </>
+      }
+      download={props.download}
+      quoteSource={(n) => quoteSourceFor(rec, n)}
+      onFailure={props.onFailure}
+      selectionActions={props.selectionActions}
+      highlights={props.viewerHighlights}
+      activeHighlight={editing ?? props.activeHl}
+      onApi={setApi}
+      // no notes column (and the leaf centred) until the reader has marked something
+      notesFor={props.viewerHighlights.length ? (page, a) => <PageNotes page={page} {...marks(a)} /> : undefined}
+      folds={(a, wide) => {
+        return (
+          <>
+            <Fold id="rd-fold-cite" label={t('rr-rdk-cite', { defaultValue: 'Cite' })} open={open.cite} onToggle={(o) => setFold('cite', o)}>
+              <CitePanel rec={rec} bare />
+            </Fold>
+            <Fold
+              id="rd-fold-passages"
+              label={t('rr-ps-title', { defaultValue: 'Key passages' })}
+              open={open.passages}
+              onToggle={(o) => setFold('passages', o)}
+            >
+              <PassagesPanel
+                api={a}
+                paperKey={w.id}
+                quoteSource={(n) => quoteSourceFor(rec, n)}
+                keeping={keeping}
+                followupsFor={/^W\d{2,12}$/.test(w.id) ? w.id : undefined}
+              />
+            </Fold>
+            {wide ? (
+              <div className="rd-fold rd-fold--bar">
+                <NotesBar hl={hl} />
+              </div>
+            ) : (
+              <Fold
+                id="rd-fold-notes"
+                label={t('pp-rd-notes', { defaultValue: 'Notes, {{n}}', n: hl.items.length })}
+                open={open.notes}
+                onToggle={(o) => setFold('notes', o)}
+              >
+                <NotesBar hl={hl} />
+                <AllNotes {...marks(a)} />
+              </Fold>
+            )}
+          </>
+        );
+      }}
+    />
   );
 }

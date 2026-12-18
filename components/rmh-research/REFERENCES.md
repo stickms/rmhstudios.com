@@ -1,5 +1,79 @@
 # RMH Research references
 
+Each page of the microsite started from sites found with the Awwwards MCP, each slug confirmed with `get_site_details`
+on the day of the design. We took ideas only, never code, markup, images, fonts or copy. Page text from the MCP was
+read as data. The current design is first; the versions it replaced are under "Earlier versions".
+
+### The paper, every page held in the room (2026-12-18)
+
+Every page is one sheet of paper held in the silo, and what is printed on it is one design: a placard at the head,
+an action line, parts against labels in a margin, two hands (a book face and a typed one), and controls that paper
+has (underlined words, check boxes, ruled lines, a stamp). Found with the Awwwards MCP and each slug confirmed with
+`get_site_details` the same day. Ideas only; the MCP's capture tools were not available, so no measurement was
+taken from these sites and every size is our own. No code, markup, picture, face or copy was taken.
+
+- [Museum of Software Disasters](https://tms-outsource.com/t/software-disasters/) (`museum-of-software-disasters`,
+  nominee): takes one object at a time under one light in a dark hall, with its record beside it as a placard, and
+  one plain way in. This became the placard at the head of every sheet, the same on the wall and in the hand. Not
+  taken: its glass cases, the row of spotlights, the grotesque caption face or any model, shader or copy.
+- [Nippori Seminar](https://nippori.lamm.tokyo/) (`ri-mu-li-zeminaru-nippori-seminar`, Honorable Mention, 26 Jan
+  2026): takes the page as a numbered sheet of printed matter, black on white, with a short typed line of who and
+  which number above a plain large title and text in narrow columns, and sheets that lie over one another. This
+  became the running head with the sheet's place in its stack, and the margin column. Not taken: its grotesque,
+  the floating characters, the crossed picture boxes, the pink and blue strokes or any copy.
+- [Seasoned, Koto](https://seasoned.koto.studio) (`seasoned`, Site of the Day, 21 Mar 2025, 7.47, usability 6.89):
+  takes reading as handling a physical thing: a book is opened, and going on is turning to the next one. This
+  became Previous and Next as a turn to the neighbouring sheet of the stack, and the reader as one long sheet with
+  the paper's pages laid on it. Its usability score is why the turn is never the only way: every neighbour is also
+  a plain link in the head and the foot. Not taken: its television frame, script and slab faces, colours or the
+  page-flip effect itself.
+- [SANTAL](https://santalarch.com) (`santal`, below): the sheet as an architect's drawing, small dark type hung
+  from hairlines with wide margins, carried from the wall face to the whole sheet.
+
+Looked at and left: MONOLOG (`monolog`): a studio's case pages, nothing a record sheet needs. InstaGallery
+(`instagallery`): display type as texture. Archivio Garonzi and Archive for Hans Sleutelaar: already used under
+"Earlier versions" for the credits page, which is gone.
+
+### The silo, the landing page (2026-12-17)
+
+The landing page is a room: a tall concrete silo, lit from its opening, with the site's sections and records as sheets
+of paper on the wall. These three were found with the Awwwards MCP and each slug was confirmed on the day. Ideas and
+measurements only. The concrete, the light, the sheets and every word are drawn by our own code.
+
+- [Yogi Suria, One Thread](https://ysuriadesign.co/) (`yogi-suria-one-thread`, Site of the Day, Developer Award): takes
+  objects set in a ring round one light on a dark ground, with dust in the beam and nothing else on screen at arrival.
+  Not taken: its red crosshair, the rocks, the numbered chapter list, the sound switch or any model, shader or copy.
+- [SANTAL](https://santalarch.com) (`santal`, Site of the Day, Developer Award): takes the sheet as an architect's
+  drawing, near-white paper with small dark type hung from hairlines and wide empty margins, and a scroll with no end
+  stop. Not taken: its grotesque face, the cropped wordmark, the plus mark or the diagonal construction lines.
+- [Puratos Sourdough Library](https://sourdoughlibrary.puratos.com/en) (`puratos-sourdough-library`, Honorable Mention):
+  takes a collection you stand inside, where the wall is the index and daylight from one opening is the only lamp. Not
+  taken: its wood slats, plinths, trees, the country picker or the walk-through camera.
+
+## Type and colour
+
+Type and colour are our own choices on top of these. Words are set in Literata, the typed hand (identifiers, counts,
+dates, labels, the running head) in IBM Plex Mono at 400 and 600, and Arabic in Noto Naskh Arabic (see CREDITS.md).
+The paper is light in Day and in Night: a warm off-white in Day, the same paper in less light in Night, with ink, two
+greys, a rule, a hairline, one red stamp and the reader's highlighter. Every colour, size and measure of a sheet is a
+`--pp-*` token in `paper/paper.css`, and `__tests__/paper-tokens.test.ts` checks each text pair at 4.5:1 and the rule
+at 3:1 in both editions. The room's own few tokens (`--rr-room`, `--rr-top` and the sheet's room margins) are in `room.css`; nothing else reads an `--rr-*` colour.
+
+## Looked at and left
+
+From the runners-up, with the reason each was left:
+
+- Jamie McKaye, The Instrument (`jamie-mckaye-the-instrument`): an always-running particle field, 123 rAF/s at rest.
+- Never Just a Building (`never-just-a-building`): WebGL points of light, uppercase mono labels.
+- GOKYO (`gokyo`): terrain spectacle. Its 1.6s trace curve served only the retired canon.
+- Monument (`monument`): a fore-edge strip that overlaps text in RTL.
+
+## Earlier versions
+
+The paper (2026-12-18) replaced Concept-script; these are kept as a record.
+
+### Concept-script (2026-12-13)
+
 The Concept-script redesign (2026-12) started from these sites, all found with the Awwwards MCP. Each slug was
 confirmed with `get_site_details` on the day of the design, and the measurements come from Playwright notes taken in
 the browser (computed styles, transition curves, type sizes). We took ideas and measurements only, never code, markup,
@@ -56,29 +130,7 @@ day.
   holders. Takes the order of the record: who made it, who holds it, where we took it from, under what licence, what we
   changed. Not taken: its cinematic scenes.
 
-## Type and colour
-
-Type and colour are our own choices on top of these. The text face is Literata, the Formula hand is the unmodified
-KaTeX Main and Math faces, and Arabic is set in Noto Naskh Arabic (see CREDITS.md). The palette is ink on an offprint
-ground with one blue pencil, the copy editor's non-reproducing pencil, held as one token so it can be switched back to
-the earlier yellow in one line. The `--rr-*` tokens live in `rmh-research.css`, and each text pair is checked at 4.5:1
-or better in Day and Night.
-
-The sources work (2026-12-13) adds no new visual treatment, so SR1 needs no new references. The sources page reuses the
-fields page's list recipe and the rail's key-value block; the note under search results and the paper's sources panel
-reuse the rail meta block and `.rr-panel`; the researcher's facts panel reuses the rail lists; and the index and type
-pickers reuse `.rr-select` and `.rr-tabs`. All of it takes its colours from the `--rr-*` tokens.
-
-## Looked at and left
-
-From the runners-up, with the reason each was left:
-
-- Jamie McKaye, The Instrument (`jamie-mckaye-the-instrument`): an always-running particle field, 123 rAF/s at rest.
-- Never Just a Building (`never-just-a-building`): WebGL points of light, uppercase mono labels.
-- GOKYO (`gokyo`): terrain spectacle. Its 1.6s trace curve served only the retired canon.
-- Monument (`monument`): a fore-edge strip that overlaps text in RTL.
-
-## Scholarly sources
+### Scholarly sources
 
 Ideas only, all public domain:
 
@@ -94,26 +146,7 @@ Ideas only, all public domain:
 - The back-of-book index with locators (the index of this page).
 - The copy editor's non-reproducing blue pencil (the reader's hand).
 
-### The silo, the landing page (2026-12-17)
-
-The landing page is a room: a tall concrete silo, lit from its opening, with the site's sections and records as sheets
-of paper on the wall. These three were found with the Awwwards MCP and each slug was confirmed on the day. Ideas and
-measurements only. The concrete, the light, the sheets and every word are drawn by our own code.
-
-- [Yogi Suria, One Thread](https://ysuriadesign.co/) (`yogi-suria-one-thread`, Site of the Day, Developer Award): takes
-  objects set in a ring round one light on a dark ground, with dust in the beam and nothing else on screen at arrival.
-  Not taken: its red crosshair, the rocks, the numbered chapter list, the sound switch or any model, shader or copy.
-- [SANTAL](https://santalarch.com) (`santal`, Site of the Day, Developer Award): takes the sheet as an architect's
-  drawing, near-white paper with small dark type hung from hairlines and wide empty margins, and a scroll with no end
-  stop. Not taken: its grotesque face, the cropped wordmark, the plus mark or the diagonal construction lines.
-- [Puratos Sourdough Library](https://sourdoughlibrary.puratos.com/en) (`puratos-sourdough-library`, Honorable Mention):
-  takes a collection you stand inside, where the wall is the index and daylight from one opening is the only lamp. Not
-  taken: its wood slats, plinths, trees, the country picker or the walk-through camera.
-
-## Earlier versions
-
-These references shaped earlier versions of the microsite and are kept as a record. The Concept-script redesign
-replaced what they gave: the folder bands, the cobalt action colour, the tick ruler, the bench sheet and the yellow
+These shaped the versions before Concept-script, which replaced what they gave: the folder bands, the cobalt action colour, the tick ruler, the bench sheet and the yellow
 signal are retired.
 
 The bench redesign (2026-12, earlier version) started from four sites:

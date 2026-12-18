@@ -1,7 +1,7 @@
 /**
  * The sources named beside their data. `RequiredCredits` is the two notices the terms ask for wherever the data shows:
  * NCBI's line with its disclaimer and copyright links for PubMed, and arXiv's own sentence (exact in English, no logo,
- * no colours). `SourceCredits` is the paper page's block in the rail: which index gave the record, the abstract and
+ * no colours). `SourceCredits` is the paper page's "Sources" part: which index gave the record, the abstract and
  * the citation count, then the notices those sources require. The open (CC0) sources need nothing more than their
  * name, and get nothing more.
  */
@@ -41,18 +41,19 @@ export function RequiredCredits({ ncbi, arxiv }: { ncbi: boolean; arxiv: boolean
   return (
     <>
       {ncbi ? (
-        <p className="rr-credit-ncbi">
+        <p>
           {t('rr-credit-ncbi', { defaultValue: 'PubMed records come from the U.S. National Library of Medicine.' })}{' '}
-          <a href={NCBI_DISCLAIMER_URL} target="_blank" rel="noopener">
-            {t('rr-credit-ncbi-disclaimer', { defaultValue: 'NCBI disclaimer' })}
-          </a>
-          {' · '}
-          <a href={NCBI_COPYRIGHT_URL} target="_blank" rel="noopener">
-            {t('rr-credit-ncbi-copyright', { defaultValue: 'Copyright' })}
-          </a>
+          <span className="pp-credit-links">
+            <a href={NCBI_DISCLAIMER_URL} target="_blank" rel="noopener">
+              {t('rr-credit-ncbi-disclaimer', { defaultValue: 'NCBI disclaimer' })}
+            </a>
+            <a href={NCBI_COPYRIGHT_URL} target="_blank" rel="noopener">
+              {t('rr-credit-ncbi-copyright', { defaultValue: 'Copyright' })}
+            </a>
+          </span>
         </p>
       ) : null}
-      {arxiv ? <p className="rr-credit-arxiv">{t('rr-credit-arxiv', { defaultValue: 'Thank you to arXiv for use of its open access interoperability.' })}</p> : null}
+      {arxiv ? <p>{t('rr-credit-arxiv', { defaultValue: 'Thank you to arXiv for use of its open access interoperability.' })}</p> : null}
     </>
   );
 }
@@ -91,23 +92,18 @@ export function SourceCredits({ used, provenance, arxivId }: { used: readonly So
     return <p key={key}>{linkify(text, [<SourceName key={id} id={id} />])}</p>;
   };
   return (
-    <section className="rr-panel wk-sources" aria-labelledby="wk-sources">
-      <h2 id="wk-sources" className="rr-label">
-        {t('rr-foot-sources', { defaultValue: 'Sources' })}
-      </h2>
-      <div className="rr-credits">
-        {provenance ? (
-          <>
-            {line('record', provenance.record)}
-            {provenance.abstract ? line('abstract', provenance.abstract) : null}
-            {provenance.citedBy ? line('cites', provenance.citedBy) : null}
-            <DataFrom used={rest} />
-          </>
-        ) : (
-          <DataFrom used={all} />
-        )}
-        <RequiredCredits ncbi={need.ncbi} arxiv={need.arxiv} />
-      </div>
-    </section>
+    <div className="pp-wk-sources">
+      {provenance ? (
+        <>
+          {line('record', provenance.record)}
+          {provenance.abstract ? line('abstract', provenance.abstract) : null}
+          {provenance.citedBy ? line('cites', provenance.citedBy) : null}
+          <DataFrom used={rest} />
+        </>
+      ) : (
+        <DataFrom used={all} />
+      )}
+      <RequiredCredits ncbi={need.ncbi} arxiv={need.arxiv} />
+    </div>
   );
 }

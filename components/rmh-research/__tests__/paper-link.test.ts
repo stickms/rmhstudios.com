@@ -43,3 +43,13 @@ describe('paperLink: where a paper address leads', () => {
     expect(doiAddressFromSplat('/10.1038/nature14539/')).toBe('doi:10.1038/nature14539');
   });
 });
+
+describe('paperTarget: a paper address as a kit link', () => {
+  it('gives a route with its params, a plain address, or nothing', async () => {
+    const { paperTarget } = await import('@/components/rmh-research/paper-link');
+    expect(paperTarget('W2626778328')).toEqual({ to: '/rmh-research/paper/$paperId', params: { paperId: 'W2626778328' } });
+    expect(paperTarget('doi:10.1038/nature14539')).toEqual({ to: '/rmh-research/paper/doi/$', params: { _splat: '10.1038/nature14539' } });
+    expect(paperTarget('', 'https://example.org/p')).toEqual({ href: 'https://example.org/p' });
+    expect(paperTarget('', null)).toBeNull();
+  });
+});

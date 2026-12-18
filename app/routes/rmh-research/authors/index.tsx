@@ -15,7 +15,7 @@ export const Route = createFileRoute('/rmh-research/authors/')({
     meta: buildMeta({
       title: 'Researchers | RMH Research',
       description:
-        'Find any researcher in any field, and the register of every researcher whose r-index has been measured here, highest first.',
+        'Find any researcher in any field, and see every researcher whose r-index has been measured here, highest first.',
       path: PATH,
     }),
     links: [buildCanonical(PATH), { rel: 'stylesheet', href: registerCss }],

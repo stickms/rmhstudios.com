@@ -1,10 +1,9 @@
 /**
- * Figure formatting hooks for the Concept-script pages: counts and dates in the reader's language with Western digits
- * on Arabic pages (the owner's decision, notation.tsx `figureLocale`). `shared.tsx` `useNumber` is the older, locale
- * digit version still read by the pages not yet rebuilt.
+ * Figure formatting hooks: counts and dates in the reader's language with Western digits on Arabic pages (the owner's
+ * decision; the formats live in paper/figures.ts).
  */
 import { useTranslation } from 'react-i18next';
-import { figureLocale, formatFigure } from './notation';
+import { figureLocale, formatFigure } from './paper/figures';
 
 export function useFig() {
   const { i18n } = useTranslation();

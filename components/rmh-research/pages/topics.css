@@ -1,78 +1,17 @@
-/* ════ TOPICS: the concept "filed by OpenAlex" (PR3, F8) ════
-   Follows the library: the kind mark F(ξ) and the title; then the 4px ink rule where the page turns from the question
-   to what falls under it; the matches as boxes to tick, exact above near; then the list as extension rows hanging from
-   one trunk. The member's own relation to a row (saved, cites theirs) is in the worked hand. Logical properties only,
-   so Arabic mirrors; nothing moves. Cost: no images, no script beyond the lists. */
-
-.rr .tp { padding-block: 40px clamp(32px, 6vw, 72px); }
-
-/* ── the title ── */
-.rr .tp-head { display: grid; gap: 14px; }
-.rr .tp-title {
-  margin: 0; font-weight: var(--rr-w-display); font-size: var(--rr-type-head); line-height: 0.98; letter-spacing: -0.025em;
-  text-wrap: balance; max-width: 16em;
-}
-.rr .tp-lede { margin: 0; max-inline-size: 60ch; font-size: var(--rr-type-m); line-height: 1.5; color: var(--rr-ink2); }
-
-/* ── the turn: the words ── */
-.rr .tp-find { display: grid; gap: 8px; margin-top: 28px; padding-block: 18px 12px; border-top: var(--rr-j) solid var(--rr-ink); }
-.rr .tp-find-label { font-size: var(--rr-type-s); font-weight: var(--rr-w-label); }
-.rr .tp-find-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.rr .tp-find-input { flex: 1 1 16em; min-inline-size: 0; }
-.rr .tp-examples, .rr .tp-signin { margin: 8px 0 0; font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .tp-examples .rr-word { display: inline-flex; align-items: center; min-block-size: 44px; }
-.rr .tp-signin { max-inline-size: 62ch; margin-top: 28px; }
-.rr .tp-signin a { display: inline-flex; align-items: center; min-block-size: 44px; }
-.rr .tp-wait { display: grid; gap: 12px; margin-top: 18px; }
-
-/* ── the matches ── */
-.rr .tp-choose { display: grid; gap: 18px; margin-top: 18px; }
-.rr .tp-set { margin: 0; padding: 0; border: 0; min-inline-size: 0; }
-.rr .tp-set-h { padding: 0; margin-block-end: 4px; font-size: var(--rr-type-s); font-weight: var(--rr-w-label); }
-.rr .tp-set--near .tp-set-h { color: var(--rr-ink2); }
-.rr .tp-matches { display: grid; margin: 0; padding: 0; list-style: none; }
-.rr .tp-match { border-block-end: var(--rr-h) solid var(--rr-hair); }
-.rr .tp-match-check { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 2px 10px; padding-block: 6px; }
-.rr .tp-match-check input { grid-row: 1 / span 2; margin-block-start: 3px; }
-.rr .tp-match-name { grid-column: 2; font-size: var(--rr-type-m); line-height: 1.35; overflow-wrap: anywhere; }
-.rr .tp-match-kind { font-size: var(--rr-type-xs); color: var(--rr-ink2); }
-.rr .tp-match-meta { grid-column: 2; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
-.rr .tp-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0; }
-.rr .tp-acts-note, .rr .tp-count, .rr .tp-none, .rr .tp-method { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
-.rr .tp-none { color: var(--rr-ink); }
-.rr .tp-none .rr-link, .rr .tp-count .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; }
-
-/* ── the list ── */
-.rr .tp-list { display: grid; gap: 10px; margin-top: 28px; padding-block-start: 18px; border-block-start: var(--rr-c) solid var(--rr-ink); }
-.rr .tp-list-h { margin: 0; font-size: var(--rr-type-l); font-weight: var(--rr-w-label); line-height: 1.3; overflow-wrap: anywhere; }
-.rr .tp-words { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
-.rr .tp-rows { --rr-nt-tx: 12px; --rr-nt-arm: 24px; }
-.rr .tp-rows .rr-branch { min-block-size: 46px; }
-.rr .tp-row-main { display: grid; gap: 3px; padding-block: 10px; min-inline-size: 0; }
-.rr .tp-row-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-l); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
-.rr a.tp-row-title bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr a.tp-row-title:hover bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.rr .tp-row-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; overflow-wrap: anywhere; }
-.rr .tp-row-yours { display: block; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); }
-.rr .tp-method { margin-top: 8px; color: var(--rr-pencil-ink); }
-
-/* Weekly watches: the control under a list's heading, and "What you watch" on the page before any words. */
-.rr .tp-watch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 10px 0 4px; }
-.rr .tp-watch .rr-btn { min-block-size: 44px; }
-.rr .tp-watch .rr-btn[aria-pressed='true'] { --b-bg: var(--rr-ink); --b-ink: var(--rr-ground); --b-line: var(--rr-ink); }
-.rr .tp-watch-note { flex: 1 1 24ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
-.rr .tp-shelf { margin-block-start: 36px; padding-block-start: 14px; border-block-start: var(--rr-h) solid var(--rr-ink); }
-.rr .tp-shelf-h { margin: 0 0 6px; font-size: var(--rr-type-l); font-weight: var(--rr-w-label); line-height: 1.3; }
-.rr .tp-shelf-n { margin-inline-start: 6px; font-size: var(--rr-type-s); font-weight: var(--rr-w-text); color: var(--rr-ink2); }
-.rr .tp-shelf-list { display: grid; margin: 0 0 10px; padding: 0; list-style: none; }
-.rr .tp-shelf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 16px; padding-block: 8px; border-block-end: var(--rr-h) solid var(--rr-hair); }
-.rr a.tp-shelf-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 4px; min-block-size: 44px; font-size: var(--rr-type-m); color: var(--rr-ink); overflow-wrap: anywhere; }
-.rr a.tp-shelf-name bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr a.tp-shelf-name:is(:hover, :focus-visible) bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.rr .tp-shelf-state { grid-column: 1; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
-.rr .tp-shelf-acts { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; justify-content: end; gap: 4px; }
-.rr .tp-shelf-acts .rr-btn { min-block-size: 44px; }
-@media (max-width: 560px) {
-  .rr .tp-shelf-row { grid-template-columns: minmax(0, 1fr); }
-  .rr .tp-shelf-acts { grid-column: 1; grid-row: auto; justify-content: start; }
-}
+/* Topics and watches on the paper kit (paper/paper.css). Only what the kit does not draw. */
+.rr .pp-note { font: var(--pp-t-small); color: var(--pp-ink2); max-inline-size: var(--pp-measure); }
+.rr .pp-tp-find { display: grid; row-gap: 8px; justify-items: start; max-inline-size: 28em; }
+.rr .pp-tp-find .pp-field { inline-size: 100%; }
+.rr .pp-tp-examples { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; margin-block-start: 8px; }
+.rr .pp-tp-choose { display: grid; row-gap: 20px; }
+.rr .pp-tp-set { border: 0; display: grid; row-gap: 4px; min-inline-size: 0; }
+.rr .pp-tp-legend { font: var(--pp-t-data); color: var(--pp-ink3); padding: 0; margin-block-end: 4px; }
+.rr .pp-tp-matches { display: grid; }
+.rr .pp-tp-match { padding-block: 2px; }
+.rr .pp-tp-alias { padding-inline-start: 28px; margin-block-start: -6px; }
+.rr .pp-tp-acts { display: grid; row-gap: 4px; justify-items: start; }
+.rr .pp-tp-picks { font: var(--pp-t-h3); color: var(--pp-ink); }
+.rr .pp-tp-count { font: var(--pp-t-body); color: var(--pp-ink); }
+.rr .pp-watch { display: grid; row-gap: 2px; justify-items: start; }
+.rr .pp-tp-count + .pp-choice { margin-block-start: 16px; }
+.rr .pp-tp-picks { margin-block-end: 4px; }

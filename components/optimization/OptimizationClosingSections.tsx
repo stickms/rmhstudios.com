@@ -1,59 +1,55 @@
-import { Arrow } from '@/components/rmh-research/shared';
-import { ADVANCED, OPT_FAQ } from './optimization-data';
-import { OpHead } from './OptimizationRuntimeSections';
+import { useTranslation } from 'react-i18next';
+import { Act, ActLine } from '@/components/rmh-research/paper/controls';
+import { Row, Rows } from '@/components/rmh-research/paper/lists';
+import { getAdvanced, getOptFaq } from './optimization-data';
+import { OpPart } from './OptimizationRuntimeSections';
 
 export function OptimizationClosingSections() {
+  const { t } = useTranslation('c-rmh-research');
   return (
     <>
-      <section className="op-sec" aria-labelledby="opt-advanced-title">
-        <div className="op-wrap">
-          <OpHead id="opt-advanced-title" label="Under the hood" title="The clever bits." sub="A few techniques we built ourselves because nothing off-the-shelf did quite what we needed." />
-          <div className="op-adv">
-            {ADVANCED.map((a) => (
-              <article key={a.title}>
-                <h3 className="op-h3">{a.title}</h3>
-                <p>{a.body}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+      <OpPart
+        id="opt-advanced"
+        label={t('pp-opt-note-advanced', { defaultValue: 'Under the hood' })}
+        sub={t('pp-opt-sub-advanced', {
+          defaultValue: 'A few techniques we built ourselves because nothing off the shelf did quite what we needed.',
+        })}
+      >
+        <Rows>
+          {getAdvanced(t).map((a) => (
+            <Row key={a.title}>
+              <h3 className="pp-opt-h3">{a.title}</h3>
+              <p className="pp-opt-text">{a.body}</p>
+            </Row>
+          ))}
+        </Rows>
+      </OpPart>
 
-      <section className="op-sec op-sec--inset" aria-labelledby="opt-faq-title">
-        <div className="op-wrap">
-          <OpHead id="opt-faq-title" label="Questions, answered" title="The things people ask." />
-          <div className="op-faq">
-            {OPT_FAQ.map((f) => (
-              <details className="op-faq-item" key={f.q}>
-                <summary className="op-faq-q">
-                  <span>{f.q}</span>
-                  <i className="op-faq-mark" aria-hidden="true" />
-                </summary>
-                <p className="op-faq-a">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
+      <OpPart id="opt-faq" label={t('pp-opt-note-faq', { defaultValue: 'Questions, answered' })}>
+        <Rows>
+          {getOptFaq(t).map((f) => (
+            <Row key={f.q}>
+              <h3 className="pp-opt-h3">{f.q}</h3>
+              <p className="pp-opt-text">{f.a}</p>
+            </Row>
+          ))}
+        </Rows>
+      </OpPart>
 
-      <section className="op-close" aria-labelledby="opt-closing-title">
-        <div className="op-wrap">
-          <p className="kicker op-label">Never finished</p>
-          <h2 id="opt-closing-title" className="op-h2">
-            The fastest version is the next one.
-          </h2>
-          <span className="folio-rule" aria-hidden="true" />
-          <p className="op-sub">
-            Performance isn’t a milestone we passed — it’s a habit. We keep profiling, keep trimming, and keep the numbers honest. The bar only moves one way.
-          </p>
-          <div className="actions">
-            <a className="btn" href="/security">
-              How we keep you secure
-              <Arrow />
-            </a>
-          </div>
+      <OpPart
+        id="opt-close"
+        label={t('pp-opt-note-close', { defaultValue: 'Never finished' })}
+        sub={t('pp-opt-sub-close', {
+          defaultValue:
+            'Performance is a habit, not a milestone we passed. We keep profiling, keep trimming, and keep the numbers honest. The bar only moves one way.',
+        })}
+      >
+        <div className="pp-opt-after">
+          <ActLine>
+            <Act href="/security">{t('pp-opt-close-act', { defaultValue: 'How we keep you secure' })}</Act>
+          </ActLine>
         </div>
-      </section>
+      </OpPart>
     </>
   );
 }

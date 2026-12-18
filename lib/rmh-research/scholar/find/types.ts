@@ -103,7 +103,11 @@ export interface Understood {
 export interface Unmatched {
   kind: 'person' | 'institution' | 'venue';
   text: string;
-  reason: 'none' | 'several' | 'not-at-institution';
+  /**
+   * 'none': the index has nothing by this name. 'several': it has more than one. 'not-at-institution': only elsewhere.
+   * 'unknown-id': the address names an id (`institution`, `author`, `venue`) the index does not know; `text` is the id.
+   */
+  reason: 'none' | 'several' | 'not-at-institution' | 'unknown-id';
   people?: PersonCandidate[];
   institutions?: InstitutionCandidate[];
 }

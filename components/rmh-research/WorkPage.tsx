@@ -1,41 +1,42 @@
 /**
- * /rmh-research/paper/$paperId and /rmh-research/paper/doi/$: one paper, as the indexes hold it (kind a, an object).
- * The top band runs 8 + 4. The object: the concepts it falls under, the kind line, the title, the byline, the venue and
- * the actions as words (Read it here, Cite, Keep). The apparatus: its names (each identifier a name of one work, with
- * ≡), the witnesses to how many works cite it (counts that should agree, with ≠ where they do not), and how to cite
- * it. Below: the folio (its text with its sources in the glosses, or its commentary), what RMH worked out, its time
- * and the concepts it falls under. OpenAlex first; Crossref, DataCite, arXiv and PubMed hold the papers OpenAlex does
- * not, and the sources panel names which index gave each part.
+ * /rmh-research/paper/$paperId and /rmh-research/paper/doi/$: one paper, as the indexes hold it, set as a record sheet.
+ * The placard says what it is (kind, title, authors, venue, stamps) and puts its acts on one line: read it, cite it,
+ * keep it. The parts follow against their labels: any notice, the abstract, the record (identifiers, field, topics,
+ * counts, licence, copies), how to cite it, its references and the papers that cite it as plain lists, its years,
+ * related papers for members, the reader's own copy once kept, and the sources. OpenAlex first; Crossref, DataCite,
+ * arXiv and PubMed hold the papers OpenAlex does not, and the Sources part names which index gave each part.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState, type ReactNode, type Ref } from 'react';
 import { Link, useParams } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSession } from '@/components/Providers';
 import { toCiteRecord } from '@/lib/rmh-research/cite-record';
 import { isSavedWorkId } from '@/lib/rmh-research/library/model';
-import { workQueryOptions } from '@/lib/rmh-research/scholar.queries';
+import { citationsQueryOptions, workQueryOptions } from '@/lib/rmh-research/scholar.queries';
 import { arxivAbsUrl, SOURCES } from '@/lib/rmh-research/scholar/sources';
-import type { Work, WorkVersion } from '@/lib/rmh-research/scholar/types';
+import type { Work, WorkSummary, WorkVersion } from '@/lib/rmh-research/scholar/types';
+import type { WorkListResponse } from '@/lib/rmh-research/scholar.contract';
 import { HttpError } from '@/lib/http';
-import { CitePanel } from './CitePanel';
-import { NeighboursPanel } from './NeighboursPanel';
-import { CopiesPanel, NoticeBanner, NoticesPanel } from './RecordChecks';
-import { Dock, FallsUnder, Trail } from './chrome';
-import { useFieldNames } from './labels';
-import { ExternalIcon, ReadIcon, CiteIcon } from './icons';
-import { doiAddressFromSplat } from './paper-link';
-import { Address, Branch, KindMark, Same, sectionId, Tee, Tree, Witnesses, type Witness } from './notation';
-import { Byline, OaMark, PaperA, SourceError } from './rows';
-import { KeepButton, SaveControl } from './SaveControl';
-import { SourceCredits } from './SourceCredits';
-import { Folio } from './Folio';
-import { ItsTime } from './ItsTime';
-import { WorkedOut } from './WorkedOut';
-import { useCitationLists } from './work-data';
-import { Plate } from './Plate';
+import { motionStill } from '@/lib/appearance/prefs';
 import { fieldById } from '@/lib/rmh-research/scholar/fields';
 import AbstractMarks from './AbstractMarks';
-import { motionStill } from '@/lib/appearance/prefs';
+import { CitePanel } from './CitePanel';
+import { useFig } from './fig';
+import { useFieldNames } from './labels';
+import { NeighboursPanel } from './NeighboursPanel';
+import { doiAddressFromSplat, paperTarget } from './paper-link';
+import { Act, Stamp } from './paper/controls';
+import { Bars, Empty, Failed, Loading, PaperRow, Record as RecordList, Rows, type RecordRow } from './paper/lists';
+import { Part, SheetBody, SheetRecord } from './paper/Sheet';
+import { CopiesPanel, NoticesPart, useLicenceWord, useNoticeRow, useNoticeStamp } from './RecordChecks';
+import { BrowserShelfEditor, KeepButton, ShelfEditor, SignInToKeep, useBrowserKeep, useSavedPaper } from './SaveControl';
+import { SourceCredits } from './SourceCredits';
+import { nextUtcMidnight, useLocalTime } from './shared';
+import { useCitationLists, useWorkTime } from './work-data';
+
+const NS = 'c-rmh-research';
+const FIRST_ROWS = 10;
 
 /** The paper's address from whichever route rendered the page: `$paperId`, or the DOI splat route's segments. */
 function usePaperAddress(): string {
@@ -43,103 +44,65 @@ function usePaperAddress(): string {
   return params.paperId ?? doiAddressFromSplat(params._splat);
 }
 
-/** A name with its Copy word; the word says "Copied" for a moment, and the button's name says which name it copies. */
-function CopyName({ value }: { value: string }) {
-  const { t } = useTranslation('c-rmh-research');
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="wk-word wk-copy"
-      aria-label={t('rr-copy-id', { defaultValue: 'Copy {{id}}', id: value })}
-      onClick={() => {
-        void navigator.clipboard?.writeText(value).then(() => {
-          setDone(true);
-          setTimeout(() => setDone(false), 1600);
-        });
-      }}
-    >
-      {done ? t('rr-copied', { defaultValue: 'Copied' }) : t('rr-copy', { defaultValue: 'Copy' })}
-    </button>
-  );
-}
+const upper = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
-/** 1.1 Its names: each identifier is a name of the same work, set after the first with ≡. */
-function ItsNames({ work }: { work: Work }) {
-  const { t } = useTranslation('c-rmh-research');
-  const rows: { k: string; v: string; href: string }[] = [];
-  if (work.ids.openalex) rows.push({ k: 'OpenAlex', v: work.ids.openalex, href: `https://openalex.org/${work.ids.openalex}` });
-  if (work.ids.doi) rows.push({ k: 'DOI', v: work.ids.doi, href: `https://doi.org/${work.ids.doi}` });
-  if (work.ids.pmid) rows.push({ k: 'PMID', v: work.ids.pmid, href: `https://pubmed.ncbi.nlm.nih.gov/${work.ids.pmid}/` });
-  if (work.ids.pmcid) rows.push({ k: 'PMCID', v: work.ids.pmcid, href: `https://www.ncbi.nlm.nih.gov/pmc/articles/${work.ids.pmcid}/` });
-  if (work.ids.arxiv) rows.push({ k: 'arXiv', v: work.ids.arxiv, href: `https://arxiv.org/abs/${work.ids.arxiv}` });
-  const first = rows[0];
-  const title = t('rr-wk-names', { defaultValue: 'Its names' });
+/** The authors, each a link to their page, up to twelve; then "and N more", or "et al." where the source cut the list. */
+function Authors({ work }: { work: Work }) {
+  const { t, i18n } = useTranslation(NS);
+  const fig = useFig();
+  const shown = work.authors.slice(0, 12);
+  const left = work.authors.length - shown.length;
+  const sep = /^ar(?:-|$)/i.test(i18n.language) ? '\u060c ' : ', ';
+  if (!shown.length) return null;
   return (
-    <section id={sectionId('1.1')} className="wk-panel" aria-labelledby="wk-names-h">
-      <div className="rr-addressed">
-        <Address n="1.1" title={title} />
-        <h2 id="wk-names-h" className="wk-h">
-          {title}
-        </h2>
-      </div>
-      <dl className="wk-names">
-        {rows.map((r, i) => {
-          const name = (
-            <a className="rr-id" href={r.href} target="_blank" rel="noopener">
-              {r.v}
-            </a>
-          );
-          return (
-            <div key={r.k} className="wk-name">
-              <dt>{r.k}</dt>
-              <dd>{i === 0 || !first ? <bdi dir="ltr">{name}</bdi> : <Same left={<span className="rr-id">{first.v}</span>} right={name} />}</dd>
-              <CopyName value={r.v} />
-            </div>
-          );
-        })}
-      </dl>
-      {rows.length > 1 ? <p className="wk-gloss-note">{t('rr-wk-names-note', { defaultValue: 'Each is a name of the same work. Any of them opens this page.' })}</p> : null}
-    </section>
+    <span className="pp-wk-by">
+      {shown.map((a, i) => (
+        <span key={`${a.id ?? a.name}-${i}`}>
+          {i > 0 ? sep : ''}
+          {a.id ? (
+            <Link to="/rmh-research/authors/$authorId" params={{ authorId: a.id }}>
+              <bdi dir="auto">{a.name}</bdi>
+            </Link>
+          ) : (
+            <bdi dir="auto">{a.name}</bdi>
+          )}
+        </span>
+      ))}
+      {left > 0
+        ? ` ${t('pp-wk-and-more', { defaultValue: 'and {{n}} more', n: fig(left) })}`
+        : work.moreAuthors
+          ? ` ${t('rr-et-al', { defaultValue: 'et al.' })}`
+          : ''}
+    </span>
   );
 }
 
 /** A = the record's own count, B = the citations call's total where it was fetched, C = the sum of its counts by year. */
-function useWitnesses(work: Work, readAt: string | null, citing: { data?: { mode: string; total: number } | undefined; dataUpdatedAt: number }): Witness[] {
-  const { t } = useTranslation('c-rmh-research');
-  const out: Witness[] = [];
+function useWitnesses(work: Work, citing: { data?: { mode: string; total: number } | undefined }): { value: number; source: string }[] {
+  const { t } = useTranslation(NS);
+  const out: { value: number; source: string }[] = [];
   const provenanceOc = work.citedBySource === 'opencitations' || work.provenance?.citedBy === 'opencitations';
   const own = work.source === 'openalex' || work.citedBySource != null;
-  out.push({
-    siglum: 'A',
-    value: own || provenanceOc ? work.citedBy : null,
-    source: provenanceOc
-      ? t('rr-wk-wit-oc', { defaultValue: 'counted by OpenCitations' })
-      : t('rr-wk-wit-record', { defaultValue: 'on its {{source}} record', source: SOURCES[work.citedBySource && work.citedBySource !== 'opencitations' ? work.citedBySource : work.source].name }),
-    readAt,
-  });
-  if (work.source === 'openalex' && citing.data?.mode === 'full') {
+  if (own || provenanceOc) {
     out.push({
-      siglum: 'B',
-      value: citing.data.total,
-      source: t('rr-wk-wit-b', { defaultValue: 'in the citations index' }),
-      readAt: citing.dataUpdatedAt ? new Date(citing.dataUpdatedAt).toISOString() : readAt,
+      value: work.citedBy,
+      source: provenanceOc
+        ? t('rr-wk-wit-oc', { defaultValue: 'counted by OpenCitations' })
+        : t('rr-wk-wit-record', { defaultValue: 'on its {{source}} record', source: SOURCES[work.citedBySource && work.citedBySource !== 'opencitations' ? work.citedBySource : work.source].name }),
     });
   }
+  if (work.source === 'openalex' && citing.data?.mode === 'full') {
+    out.push({ value: citing.data.total, source: t('rr-wk-wit-b', { defaultValue: 'in the citations index' }) });
+  }
   if (work.source === 'openalex' && work.citesByYear.length > 0) {
-    out.push({
-      siglum: 'C',
-      value: work.citesByYear.reduce((n, y) => n + y.count, 0),
-      source: t('rr-wk-wit-c', { defaultValue: 'summed by year' }),
-      readAt,
-    });
+    out.push({ value: work.citesByYear.reduce((n, y) => n + y.count, 0), source: t('rr-wk-wit-c', { defaultValue: 'summed by year' }) });
   }
   return out;
 }
 
 /** The paper's versions: its preprint, its published article, a copy elsewhere. Each links to its own page. */
 function Versions({ versions }: { versions: readonly WorkVersion[] }) {
-  const { t } = useTranslation('c-rmh-research');
+  const { t } = useTranslation(NS);
   if (!versions.length) return null;
   const kindLabel = (v: WorkVersion) =>
     v.kind === 'preprint'
@@ -148,27 +111,24 @@ function Versions({ versions }: { versions: readonly WorkVersion[] }) {
         ? t('rr-wk-version-published', { defaultValue: 'Published' })
         : SOURCES[v.source].name;
   return (
-    <section className="wk-panel wk-versions" aria-labelledby="wk-versions">
-      <h2 id="wk-versions" className="wk-h">
-        {t('rr-wk-versions', { defaultValue: 'Versions' })}
-      </h2>
-      <ul className="wk-version-list">
-        {versions.map((v, i) => (
-          <li key={`${v.id || v.url || v.doi || ''}-${i}`} className="wk-version">
-            <span className="wk-pre">{kindLabel(v)}</span>
-            <PaperA id={v.id} landing={v.url ?? (v.doi ? `https://doi.org/${v.doi}` : null)} className="wk-version-link rr-src">
-              {[v.venue ?? SOURCES[v.source].name, v.year].filter(Boolean).join(', ')}
-            </PaperA>
+    <ul className="pp-wk-copies">
+      {versions.map((v, i) => {
+        const target = paperTarget(v.id, v.url ?? (v.doi ? `https://doi.org/${v.doi}` : null));
+        const words = [v.venue ?? SOURCES[v.source].name, v.year].filter(Boolean).join(', ');
+        return (
+          <li key={`${v.id || v.url || v.doi || ''}-${i}`}>
+            <span className="pp-wk-typed">{kindLabel(v)}</span>
+            {target ? <Act {...target}>{words}</Act> : <span>{words}</span>}
           </li>
-        ))}
-      </ul>
-    </section>
+        );
+      })}
+    </ul>
   );
 }
 
 /**
- * The versions not already listed as copies: with more than one copy the Copies panel lists each OpenAlex location,
- * so Versions keeps only what it adds (a version with a page of its own here, or one from another index).
+ * The versions not already listed as copies: with more than one copy the copies list holds each OpenAlex location, so
+ * Versions keeps only what it adds (a version with a page of its own here, or one from another index).
  */
 function versionsBeside(work: Work): WorkVersion[] {
   const versions = work.versions ?? [];
@@ -178,137 +138,323 @@ function versionsBeside(work: Work): WorkVersion[] {
   return versions.filter((v) => !!v.id || !v.url || !listed.has(v.url));
 }
 
-/** 2 Its text: the abstract in the stated hand, bar and stroke. PubMed's structured abstracts keep their paragraphs.
- *  Members can mark its finding phrases in place (`AbstractMarks`). */
-function ItsText({ work }: { work: Work }) {
-  const { t } = useTranslation('c-rmh-research');
-  const title = t('rr-wk-abstract', { defaultValue: 'Abstract' });
+function IdLink({ value, href }: { value: string; href: string }) {
   return (
-    <section id={sectionId('2')} className="wk-text" aria-labelledby="wk-abstract-h">
-      <div className="rr-addressed">
-        <Address n="2" title={title} />
-        <h2 id="wk-abstract-h" className="wk-h">
-          {title}
-          <span className="wk-h__note">{t('rr-wk-stated-by', { defaultValue: 'stated by the authors' })}</span>
-        </h2>
-      </div>
-      {work.abstract ? (
-        <AbstractMarks abstract={work.abstract} />
-      ) : (
-        <p className="wk-none">{t('rr-wk-no-abstract', { defaultValue: 'The sources hold no abstract for this paper.' })}</p>
-      )}
-    </section>
+    <a className="pp-wk-link" href={href} target="_blank" rel="noopener noreferrer">
+      <bdi dir="ltr">{value}</bdi>
+    </a>
   );
 }
 
-/** 6 What it falls under: the concepts as a tree, each branch a search. Keywords are searches too. */
-function FallsUnderTree({ work }: { work: Work }) {
-  const { t } = useTranslation('c-rmh-research');
+/** The Record: identifiers, kind, field, topics, keywords, counts, licence, copies. Each row only when there is something to say. */
+function PaperRecord({
+  work,
+  witnesses,
+  member,
+  readable,
+}: {
+  work: Work;
+  witnesses: { value: number; source: string }[];
+  member: boolean;
+  readable: boolean;
+}) {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
   const names = useFieldNames();
+  const licenceWord = useLicenceWord();
+  const noticeRow = useNoticeRow(work);
   const topic = work.topics[0];
-  const anchor = topic?.name ?? work.title;
   const field = work.field ?? topic?.field ?? null;
   const fieldDef = field ? fieldById(field.id) : null;
-  const title = t('rr-wk-falls', { defaultValue: 'What it falls under' });
-  const kindType = work.kind && work.kind !== 'other' ? work.kind : undefined;
-  return (
-    <section id={sectionId('6')} className="wk-falls" aria-labelledby="wk-falls-h">
-      <div className="rr-addressed">
-        <Address n="6" title={title} />
-        <h2 id="wk-falls-h" className="wk-h">
-          {title}
-        </h2>
-      </div>
-      <div className="wk-falls__body">
-        <p className="wk-falls__root">
-          <Tee />
-          <span className="rr-src">{work.title}</span>
-        </p>
-        <Tree className="wk-falls__tree" lead aria-labelledby="wk-falls-h">
-          {field && fieldDef ? (
-            <Branch>
-              <Link to="/rmh-research/fields/$fieldId" params={{ fieldId: fieldDef.slug }} className="wk-fu">
-                <span className="wk-pre">{t('rr-wk-fu-field', { defaultValue: 'field' })}</span> <bdi>{names.field(field)}</bdi>
-              </Link>
-            </Branch>
-          ) : null}
-          {topic?.subfield ? (
-            <Branch>
-              <Link to="/rmh-research/search" search={{ q: topic.subfield }} className="wk-fu">
-                <span className="wk-pre">{t('rr-wk-fu-subfield', { defaultValue: 'subfield' })}</span> <bdi>{topic.subfield}</bdi>
-              </Link>
-            </Branch>
-          ) : null}
+  const rows: RecordRow[] = [];
+  const { ids } = work;
+  if (ids.doi) rows.push({ label: 'DOI', value: <IdLink value={ids.doi} href={`https://doi.org/${ids.doi}`} />, copy: ids.doi });
+  if (ids.pmid) rows.push({ label: 'PMID', value: <IdLink value={ids.pmid} href={`https://pubmed.ncbi.nlm.nih.gov/${ids.pmid}/`} />, copy: ids.pmid });
+  if (ids.pmcid) rows.push({ label: 'PMCID', value: <IdLink value={ids.pmcid} href={`https://www.ncbi.nlm.nih.gov/pmc/articles/${ids.pmcid}/`} />, copy: ids.pmcid });
+  if (ids.arxiv) rows.push({ label: 'arXiv', value: <IdLink value={ids.arxiv} href={`https://arxiv.org/abs/${ids.arxiv}`} />, copy: ids.arxiv });
+  if (ids.openalex) rows.push({ label: 'OpenAlex', value: <IdLink value={ids.openalex} href={`https://openalex.org/${ids.openalex}`} />, copy: ids.openalex });
+  if (work.type) rows.push({ label: t('pp-wk-type', { defaultValue: 'Type' }), value: upper(work.type.replace(/-/g, ' ')) });
+  if (field && fieldDef) {
+    rows.push({
+      label: t('pp-wk-field', { defaultValue: 'Field' }),
+      value: (
+        <Act to="/rmh-research/fields/$fieldId" params={{ fieldId: fieldDef.slug }}>
+          <bdi>{names.field(field)}</bdi>
+        </Act>
+      ),
+    });
+  }
+  if (work.topics.length) {
+    rows.push({
+      label: t('pp-wk-topics', { defaultValue: 'Topics' }),
+      value: (
+        <ul className="pp-wk-topics">
           {work.topics.slice(0, 4).map((tp) => (
-            <Branch key={tp.id}>
-              <Link to="/rmh-research/search" search={{ q: tp.name }} className="wk-fu">
-                <span className="wk-pre">{t('rr-wk-fu-topic', { defaultValue: 'topic' })}</span> <bdi>{tp.name}</bdi>
-              </Link>
-              {/^T\d{1,6}$/.test(tp.id) ? (
-                <Link to="/rmh-research/topics" search={{ pick: tp.id }} className="wk-fu wk-fu--topic">
-                  {t('rr-wk-fu-topic-papers', { defaultValue: 'papers in this topic' })}
-                </Link>
+            <li key={tp.id}>
+              <Act to="/rmh-research/search" search={{ q: tp.name }}>
+                <bdi dir="auto">{tp.name}</bdi>
+              </Act>
+              {member && /^T\d{1,6}$/.test(tp.id) ? (
+                <Act to="/rmh-research/topics" search={{ pick: tp.id }}>
+                  {t('pp-wk-topic-papers', { defaultValue: 'Papers in this topic' })}
+                </Act>
               ) : null}
-            </Branch>
+            </li>
           ))}
-          {work.type ? (
-            <Branch>
-              <Link to="/rmh-research/search" search={{ q: anchor, ...(kindType ? { type: kindType } : {}) }} className="wk-fu">
-                <span className="wk-pre">{t('rr-wk-fu-kind', { defaultValue: 'kind' })}</span> <bdi>{work.type.replace(/-/g, ' ')}</bdi>
-              </Link>
-            </Branch>
-          ) : null}
-          {work.year ? (
-            <Branch>
-              <Link to="/rmh-research/search" search={{ q: anchor, from: work.year, to: work.year }} className="wk-fu">
-                <span className="wk-pre">{t('rr-wk-fu-year', { defaultValue: 'year' })}</span> <span className="rr-num">{work.year}</span>
-              </Link>
-            </Branch>
-          ) : null}
-          {work.locations.isOpenAccess ? (
-            <Branch>
-              <Link to="/rmh-research/search" search={{ q: anchor, oa: '1' }} className="wk-fu">
-                <span className="wk-pre">{t('rr-wk-fu-access', { defaultValue: 'access' })}</span>{' '}
-                <bdi>{work.locations.oaStatus ?? t('rr-wk-fu-open', { defaultValue: 'open' })}</bdi>
-              </Link>
-            </Branch>
-          ) : (
-            <Branch not>
-              <span className="wk-fu wk-fu--plain">
-                <span className="wk-pre">{t('rr-wk-fu-access', { defaultValue: 'access' })}</span> {t('rr-wk-fu-open-word', { defaultValue: 'open access' })}
-              </span>
-            </Branch>
-          )}
-        </Tree>
-        {work.keywords.length ? (
-          <p className="wk-kw">
-            <span className="wk-pre">{t('rr-wk-fu-keywords', { defaultValue: 'keywords' })}</span>{' '}
-            {work.keywords.slice(0, 8).map((k, i) => (
-              <span key={k}>
-                {i > 0 ? ' · ' : ''}
-                <Link to="/rmh-research/search" search={{ q: k }} className="wk-kwlink rr-src">
-                  {k}
-                </Link>
-              </span>
-            ))}
-          </p>
-        ) : null}
-      </div>
-    </section>
+        </ul>
+      ),
+    });
+  }
+  if (work.keywords.length) {
+    rows.push({
+      label: t('pp-wk-keywords', { defaultValue: 'Keywords' }),
+      value: (
+        <ul className="pp-wk-keywords">
+          {work.keywords.slice(0, 8).map((k) => (
+            <li key={k}>
+              <Act to="/rmh-research/search" search={{ q: k }}>
+                <bdi dir="auto">{k}</bdi>
+              </Act>
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  }
+  if (witnesses.length) {
+    rows.push({
+      label: t('pp-wk-cited-by', { defaultValue: 'Cited by' }),
+      value: (
+        <ul className="pp-wk-counts">
+          {witnesses.map((w, i) => (
+            <li key={i}>
+              <span className="pp-wk-typed">{fig(w.value)}</span> {w.source}
+            </li>
+          ))}
+        </ul>
+      ),
+    });
+  }
+  const free = (work.copies ?? []).find((c) => c.free && c.licence);
+  if (free) rows.push({ label: t('pp-wk-licence', { defaultValue: 'Licence' }), value: licenceWord(free.licence) });
+  const versions = versionsBeside(work);
+  if ((work.copies?.length ?? 0) >= 2 || versions.length) {
+    rows.push({
+      label: t('pp-wk-copies', { defaultValue: 'Other copies and versions' }),
+      value: (
+        <>
+          <CopiesPanel copies={work.copies ?? []} workId={work.id} readable={readable} />
+          <Versions versions={versions} />
+        </>
+      ),
+    });
+  }
+  if (noticeRow) rows.push(noticeRow);
+  return <RecordList rows={rows} />;
+}
+
+/** A row of a citation list: title, authors, a typed line, "Read here" where the site may serve the copy. */
+function ListRow({ w }: { w: WorkSummary }) {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  const link = paperTarget(w.id, w.locations.landingUrl) ?? { to: '/rmh-research/search', search: { q: w.title } };
+  const readable = w.locations.readable && /^W\d+$/i.test(w.id);
+  return (
+    <PaperRow
+      arrived
+      title={w.title || t('rr-untitled', { defaultValue: 'Untitled' })}
+      link={link}
+      authors={w.authors.map((a) => a.name)}
+      moreAuthors={w.moreAuthors}
+      line={[w.year, w.venue, t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(w.citedBy) })].filter(Boolean).join(' · ')}
+      read={readable ? { to: '/rmh-research/read/$paperId', params: { paperId: w.id } } : null}
+    />
   );
 }
 
-function focusCite() {
-  const el = document.getElementById(sectionId('1.3'));
-  if (!el) return;
-  const reduce = motionStill();
-  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  el.querySelector<HTMLElement>('[data-cite-focus]')?.focus({ preventScroll: true });
+/** A later page of one list, fetched when "Show more" is pressed. */
+function MoreRows({ id, dir, page }: { id: string; dir: 'cited-by' | 'references'; page: number }) {
+  const { t } = useTranslation(NS);
+  const q = useQuery(citationsQueryOptions(id, dir, page));
+  if (q.isPending) {
+    return (
+      <li>
+        <Loading lines={3} />
+      </li>
+    );
+  }
+  if (q.isError) {
+    return (
+      <li>
+        <Failed onRetry={() => void q.refetch()}>{t('rr-source-error', { defaultValue: 'The index did not answer. It is usually back within a minute.' })}</Failed>
+      </li>
+    );
+  }
+  return (
+    <>
+      {q.data.results.map((w, i) => (
+        <ListRow key={w.id || `${w.title}-${i}`} w={w} />
+      ))}
+    </>
+  );
 }
 
-function WorkBody({ work, readAt }: { work: Work; readAt: string | null }) {
-  const { t, i18n } = useTranslation('c-rmh-research');
-  const names = useFieldNames();
+const MAX_LIST_PAGES = 50;
+
+/**
+ * The References or Cited by part: the first ten, most cited first, then the whole page and further pages on request.
+ * Under a resting allowance nothing is asked for until the reader asks.
+ */
+function CitationPart({
+  work,
+  dir,
+  query,
+  held,
+  onAsk,
+  startRef,
+}: {
+  work: Work;
+  dir: 'cited-by' | 'references';
+  query: { data?: WorkListResponse | undefined; isPending: boolean; isError: boolean; refetch: () => unknown };
+  held: boolean;
+  onAsk: () => void;
+  startRef?: Ref<HTMLDivElement>;
+}) {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  const local = useLocalTime();
+  const [all, setAll] = useState(false);
+  const [more, setMore] = useState(0);
+  const refs = dir === 'references';
+  const data = query.data;
+  // The top list's own total is the length of that list, not the paper's count.
+  const own = refs ? work.referenceCount : work.citedBy;
+  const total = data?.mode === 'top' ? own : (data?.total ?? own);
+  const label = refs
+    ? t('pp-wk-part-refs', { defaultValue: 'References, {{n}}', n: fig(total) })
+    : t('pp-wk-part-cites', { defaultValue: 'Cited by, {{n}}', n: fig(total) });
+  const results = data?.results ?? [];
+  const shown = all ? results : results.slice(0, FIRST_ROWS);
+  const perPage = data?.perPage ?? results.length;
+  const pagesShown = 1 + more;
+  const canMoreFirst = !all && (results.length > FIRST_ROWS || total > FIRST_ROWS);
+  const canMorePages = all && data?.mode !== 'top' && perPage > 0 && pagesShown * perPage < total && pagesShown < MAX_LIST_PAGES;
+  return (
+    <Part label={label} id={refs ? 'references' : 'cited-by'} wide>
+      <div ref={startRef}>
+        {held ? (
+          <Act onClick={onAsk}>
+            {refs ? t('pp-wk-show-refs', { defaultValue: 'Show the references' }) : t('rr-wk-show-cites', { defaultValue: 'Show citing papers' })}
+          </Act>
+        ) : query.isPending ? (
+          <Loading lines={4} />
+        ) : query.isError ? (
+          <Failed onRetry={() => void query.refetch()}>{t('rr-source-error', { defaultValue: 'The index did not answer. It is usually back within a minute.' })}</Failed>
+        ) : results.length === 0 ? (
+          <Empty>
+            {refs
+              ? t('rr-wk-no-refs', { defaultValue: 'The index lists no references for this paper.' })
+              : t('rr-wk-no-cites', { defaultValue: 'No citing papers in the index yet.' })}
+          </Empty>
+        ) : (
+          <>
+            <p className="pp-wk-note" suppressHydrationWarning>
+              {data?.mode === 'top'
+                ? refs
+                  ? t('rr-rs-works-top', {
+                      defaultValue: 'The ten most cited papers. The full list returns after {{time}}.',
+                      time: local(data.until ?? nextUtcMidnight()),
+                    })
+                  : t('rr-wk-cites-top', {
+                      defaultValue: 'The ten most cited citing papers. The full list returns after {{time}}.',
+                      time: local(data.until ?? nextUtcMidnight()),
+                    })
+                : refs
+                  ? t('rr-wk-refs-lede', { defaultValue: 'It cites {{n}} works. The most cited first.', n: fig(total) })
+                  : t('rr-wk-cites-lede', { defaultValue: '{{n}} works in the citations index. The most cited first.', n: fig(total) })}
+            </p>
+            <Rows label={label}>
+              {shown.map((w, i) => (
+                <ListRow key={w.id || `${w.title}-${i}`} w={w} />
+              ))}
+              {all ? Array.from({ length: more }, (_, i) => <MoreRows key={i + 2} id={work.id} dir={dir} page={i + 2} />) : null}
+            </Rows>
+            {canMoreFirst && data?.mode !== 'top' ? (
+              <Act onClick={() => setAll(true)}>{t('pp-wk-more', { defaultValue: 'Show more' })}</Act>
+            ) : null}
+            {canMorePages ? <Act onClick={() => setMore((m) => m + 1)}>{t('pp-wk-more', { defaultValue: 'Show more' })}</Act> : null}
+          </>
+        )}
+      </div>
+    </Part>
+  );
+}
+
+/** By year: the paper's references and the works that cite it, per publication year, on a scale each. */
+function ByYear({ work }: { work: Work }) {
+  const { t } = useTranslation(NS);
+  const fig = useFig();
+  const local = useLocalTime();
+  const time = useWorkTime(work);
+  if (!time.open) return null;
+  const data = time.q.data;
+  const full = data?.mode === 'full' ? data : null;
+  let body: ReactNode;
+  if (full) {
+    const years = new Map<number, { references: number; citing: number }>();
+    for (const r of full.references) years.set(r.year, { references: r.count, citing: years.get(r.year)?.citing ?? 0 });
+    for (const c of full.citing) years.set(c.year, { references: years.get(c.year)?.references ?? 0, citing: c.count });
+    if (work.year != null && !years.has(work.year)) years.set(work.year, { references: 0, citing: 0 });
+    const rows = [...years.entries()].sort((a, b) => a[0] - b[0]);
+    body = (
+      <Bars
+        layout="up"
+        scale="each"
+        unit={t('pp-wk-unit-years', { defaultValue: 'Works per year' })}
+        labelHeading={t('pp-wk-year', { defaultValue: 'Year' })}
+        caption={t('pp-wk-year-cap', { defaultValue: 'OpenAlex, works by publication year. Each series is on its own scale.' })}
+        format={fig}
+        {...(work.year != null ? { mark: { label: String(work.year), text: t('pp-wk-published', { defaultValue: 'published' }) } } : {})}
+        series={[
+          { name: t('pp-wk-series-refs', { defaultValue: 'References' }), values: rows.map(([y, v]) => ({ label: String(y), value: v.references })) },
+          { name: t('pp-wk-series-cites', { defaultValue: 'Cited by' }), values: rows.map(([y, v]) => ({ label: String(y), value: v.citing })) },
+        ]}
+      />
+    );
+  } else if (time.q.isPending && !time.held) {
+    body = <Loading lines={3} />;
+  } else if (time.held) {
+    body = <Act onClick={time.ask}>{t('pp-wk-count-years', { defaultValue: 'Count the years' })}</Act>;
+  } else {
+    body = (
+      <p className="pp-wk-note" suppressHydrationWarning>
+        {data?.mode === 'uncounted' && data.until
+          ? t('rr-wk-time-refused', { defaultValue: 'OpenAlex is resting. It can be counted after {{time}}.', time: local(data.until ?? nextUtcMidnight()) })
+          : time.q.isError
+            ? t('rr-wk-time-failed', { defaultValue: 'OpenAlex did not answer. Nothing is cached for this question.' })
+            : t('rr-wk-time-none', { defaultValue: 'No index counts the time of this record.' })}
+      </p>
+    );
+  }
+  return (
+    <Part label={t('pp-wk-part-years', { defaultValue: 'By year' })} id="by-year" wide>
+      <div ref={time.ref}>{body}</div>
+    </Part>
+  );
+}
+
+/** Moves the reader to the Cite part and puts the focus on its first control. */
+function focusCite() {
+  const el = document.getElementById('cite');
+  if (!el) return;
+  el.scrollIntoView({ behavior: motionStill() ? 'auto' : 'smooth', block: 'start' });
+  el.querySelector<HTMLElement>('[data-cite-focus] input:checked, [data-cite-focus] input')?.focus({ preventScroll: true });
+}
+
+function WorkBody({ work }: { work: Work }) {
+  const { t, i18n } = useTranslation(NS);
+  const { data: session } = useSession();
+  const member = !!session?.session;
   const pdf = work.locations.pdfUrl;
   const readable = work.locations.readable;
   const rec = useMemo(() => toCiteRecord(work), [work]);
@@ -322,187 +468,152 @@ function WorkBody({ work, readAt }: { work: Work; readAt: string | null }) {
   const second = readable ? landing : hostIsArxiv && landing && !/arxiv\.org/i.test(landing) ? landing : null;
   const savable = isSavedWorkId(work.id);
   const lists = useCitationLists(work);
-  const witnesses = useWitnesses(work, readAt, lists.citing);
+  const witnesses = useWitnesses(work, lists.citing);
+  const stamp = useNoticeStamp(work);
+  const saved = useSavedPaper(savable ? work.id : undefined);
+  const local = useBrowserKeep(savable ? work.id : undefined);
   const date = work.date
     ? new Intl.DateTimeFormat(i18n.language, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(work.date))
     : work.year
       ? String(work.year)
       : null;
-  const topic = work.topics[0];
-  const field = work.field ?? topic?.field ?? null;
-  const fieldDef = field ? fieldById(field.id) : null;
+  const hostLabel = (url: string) =>
+    /arxiv\.org/i.test(url) ? t('rr-wk-read-arxiv', { defaultValue: 'Read on arXiv' }) : t('rr-wk-landing', { defaultValue: 'Publisher page' });
+  const citeAct = (primary: boolean) => (
+    <Act primary={primary} onClick={focusCite}>
+      {t('rr-wk-cite', { defaultValue: 'Cite' })}
+    </Act>
+  );
+  const readAct = readable ? (
+    <Act primary to="/rmh-research/read/$paperId" params={{ paperId: work.id }}>
+      {t('rr-xrow-read', { defaultValue: 'Read here' })}
+    </Act>
+  ) : host ? (
+    <Act primary href={host} external>
+      {hostLabel(host)}
+    </Act>
+  ) : null;
+  const typed = [work.type ? upper(work.type.replace(/-/g, ' ')) : null, work.venue, date, work.publisher].filter(Boolean).join(' · ');
+  const kept = saved.signedIn ? !!saved.item : !!local;
 
-  // The phone dock shows once the inline actions have left the screen.
-  const actions = useRef<HTMLDivElement>(null);
-  const [away, setAway] = useState(false);
-  useEffect(() => {
-    const el = actions.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => setAway(!!e && !e.isIntersecting), { threshold: 0 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  const kindWords = [work.type ? work.type.replace(/-/g, ' ') : null, work.year ? String(work.year) : null].filter(Boolean).join(' · ');
-  const readLabel = hostIsArxiv ? t('rr-wk-read-arxiv', { defaultValue: 'Read on arXiv' }) : t('rr-wk-landing', { defaultValue: 'Publisher page' });
   return (
-    <>
-      <div className="rr-wrap wk-top">
-        <FallsUnder>
-          {field && fieldDef ? (
-            <Link to="/rmh-research/fields/$fieldId" params={{ fieldId: fieldDef.slug }}>
-              {names.field(field)}
-            </Link>
+    <SheetBody>
+      <SheetRecord
+        kind={t('pp-wk-kind', { defaultValue: 'Paper' })}
+        title={<bdi dir="auto">{work.title || t('rr-untitled', { defaultValue: 'Untitled' })}</bdi>}
+        lines={work.authors.length ? [<Authors key="by" work={work} />] : []}
+        typed={typed || undefined}
+        stamps={
+          work.locations.isOpenAccess || stamp ? (
+            <>
+              {work.locations.isOpenAccess ? <Stamp tone="note">{t('rr-oa', { defaultValue: 'Open access' })}</Stamp> : null}
+              {stamp ? <Stamp tone={stamp.alert ? 'alert' : 'note'}>{stamp.word}</Stamp> : null}
+            </>
+          ) : undefined
+        }
+        first={readAct ?? citeAct(true)}
+        actions={
+          <>
+            {readAct ? citeAct(false) : null}
+            {savable ? <KeepButton workId={work.id} rec={rec} /> : null}
+            {second ? (
+              <Act href={second} external>
+                {hostLabel(second)}
+              </Act>
+            ) : null}
+            {pdf ? (
+              <Act href={pdf} external>
+                {t('pp-wk-pdf-host', { defaultValue: 'PDF at its host' })}
+              </Act>
+            ) : null}
+          </>
+        }
+      />
+
+      <NoticesPart work={work} />
+
+      <Part label={t('rr-wk-abstract', { defaultValue: 'Abstract' })} id="abstract">
+        {work.abstract ? (
+          <AbstractMarks abstract={work.abstract} />
+        ) : (
+          <Empty>{t('rr-wk-no-abstract', { defaultValue: 'The sources hold no abstract for this paper.' })}</Empty>
+        )}
+      </Part>
+
+      <Part label={t('pp-wk-part-record', { defaultValue: 'Record' })} id="record" wide>
+        <PaperRecord work={work} witnesses={witnesses} member={member} readable={readable} />
+      </Part>
+
+      <Part label={t('rr-cite-title', { defaultValue: 'Cite' })} id="cite">
+        <CitePanel rec={rec} bare />
+      </Part>
+
+      {lists.open ? (
+        <>
+          <CitationPart work={work} dir="references" query={lists.refs} held={lists.held} onAsk={lists.ask} startRef={lists.ref} />
+          <CitationPart work={work} dir="cited-by" query={lists.citing} held={lists.held} onAsk={lists.ask} />
+        </>
+      ) : null}
+
+      <ByYear work={work} />
+      <NeighboursPanel workId={work.id} />
+
+      {savable && kept ? (
+        <Part label={t('pp-wk-part-copy', { defaultValue: 'Your copy' })} id="your-copy">
+          {saved.signedIn && saved.item ? (
+            <ShelfEditor item={saved.item} onChange={saved.put} />
+          ) : local ? (
+            <>
+              <BrowserShelfEditor keep={local} />
+              <SignInToKeep />
+            </>
           ) : null}
-          {topic?.subfield ? (
-            <Link to="/rmh-research/search" search={{ q: topic.subfield }}>
-              {topic.subfield}
-            </Link>
-          ) : null}
-          {topic ? (
-            <Link to="/rmh-research/search" search={{ q: topic.name }}>
-              {topic.name}
-            </Link>
-          ) : null}
-        </FallsUnder>
+        </Part>
+      ) : null}
 
-        <div className="wk-band">
-          <header className="wk-object">
-            <KindMark kind="object" detail={kindWords ? <span className="rr-num">{kindWords}</span> : undefined} />
-            <NoticeBanner work={work} />
-            <h1 className="wk-title rr-src" data-rr-judge={work.title || undefined}>
-              {work.title}
-            </h1>
-            <p className="wk-byline">
-              <Byline work={work} limit={12} />
-            </p>
-            <p className="wk-venue">{[work.venue, date, work.publisher].filter(Boolean).join(' · ')}</p>
-            <div className="wk-tags">{work.locations.isOpenAccess ? <OaMark pdf={!!pdf} /> : null}</div>
-            <div className="wk-acts" ref={actions}>
-              {readable ? (
-                <Link to="/rmh-research/read/$paperId" params={{ paperId: work.id }} className="rr-btn rr-btn--primary rr-btn--lg">
-                  <ReadIcon />
-                  {t('rr-wk-read', { defaultValue: 'Read it here' })}
-                </Link>
-              ) : host ? (
-                <a className="rr-btn rr-btn--primary rr-btn--lg" href={host} target="_blank" rel="noopener">
-                  <ReadIcon />
-                  {readLabel}
-                </a>
-              ) : null}
-              <button type="button" className="rr-btn rr-btn--lg" onClick={focusCite}>
-                <CiteIcon />
-                {t('rr-wk-cite', { defaultValue: 'Cite' })}
-              </button>
-              {savable ? <KeepButton workId={work.id} rec={rec} size="lg" /> : null}
-              {second ? (
-                <a className="rr-btn rr-btn--lg" href={second} target="_blank" rel="noopener">
-                  <ExternalIcon />
-                  {/arxiv\.org/i.test(second) ? t('rr-wk-read-arxiv', { defaultValue: 'Read on arXiv' }) : t('rr-wk-landing', { defaultValue: 'Publisher page' })}
-                </a>
-              ) : null}
-              {pdf ? (
-                <a className="rr-btn rr-btn--quiet rr-btn--lg" href={pdf} target="_blank" rel="noopener">
-                  {t('rr-wk-pdf-host', { defaultValue: 'The PDF at its host' })}
-                </a>
-              ) : null}
-            </div>
-          </header>
-
-          <aside className="wk-apparatus" aria-label={t('rr-wk-apparatus', { defaultValue: 'Names, counts and citation' })}>
-            <ItsNames work={work} />
-            <section id={sectionId('1.2')} className="wk-panel" aria-labelledby="wk-count-h">
-              <div className="rr-addressed">
-                <Address n="1.2" title={t('rr-wk-count', { defaultValue: 'How many works cite it' })} />
-                <h2 id="wk-count-h" className="wk-h">
-                  {t('rr-wk-count', { defaultValue: 'How many works cite it' })}
-                </h2>
-              </div>
-              <Witnesses witnesses={witnesses} aria-labelledby="wk-count-h" />
-            </section>
-            <NoticesPanel work={work} />
-            <CitePanel rec={rec} address="1.3" />
-          </aside>
-          <Plate placement="paper" className="wk-plate" />
-        </div>
-      </div>
-
-      <div className="rr-wrap wk-below">
-        <Folio work={work} lists={lists} text={<><ItsText work={work} /><WorkedOut work={work} witnesses={witnesses} /></>} />
-        <ItsTime work={work} hasB={witnesses.some((w) => w.siglum === 'B')} />
-        <FallsUnderTree work={work} />
-        <NeighboursPanel workId={work.id} />
-        <div className="wk-foot">
-          <CopiesPanel copies={work.copies ?? []} workId={work.id} readable={readable} />
-          <Versions versions={versionsBeside(work)} />
-          {savable ? <SaveControl workId={work.id} withToggle={false} /> : null}
-          <SourceCredits used={[work.source]} provenance={work.provenance} arxivId={work.ids.arxiv} />
-        </div>
-      </div>
-
-      <Dock shown={away} label={t('rr-wk-dock', { defaultValue: 'Actions' })}>
-        {readable ? (
-          <Link to="/rmh-research/read/$paperId" params={{ paperId: work.id }}>
-            <ReadIcon />
-            {t('rr-wk-read-short', { defaultValue: 'Read' })}
-          </Link>
-        ) : host ? (
-          <a href={host} target="_blank" rel="noopener">
-            <ReadIcon />
-            {t('rr-wk-read-short', { defaultValue: 'Read' })}
-          </a>
-        ) : null}
-        <button type="button" onClick={focusCite}>
-          <CiteIcon />
-          {t('rr-wk-cite', { defaultValue: 'Cite' })}
-        </button>
-        {savable ? (
-          <div className="wk-dock-keep">
-            <KeepButton workId={work.id} rec={rec} />
-          </div>
-        ) : null}
-      </Dock>
-    </>
+      <Part label={t('rr-foot-sources', { defaultValue: 'Sources' })} id="sources">
+        <SourceCredits used={[work.source]} provenance={work.provenance} arxivId={work.ids.arxiv} />
+      </Part>
+    </SheetBody>
   );
 }
 
 export default function WorkPage() {
-  const { t } = useTranslation('c-rmh-research');
+  const { t } = useTranslation(NS);
   const address = usePaperAddress();
   const q = useQuery(workQueryOptions(address));
-  return (
-    <div className="wk">
-      {q.isPending ? (
-        <div className="rr-wrap wk-top">
-          <div className="rr-pagehead">
-            <span className="rr-skel" style={{ width: '30%' }} />
-            <span className="rr-skel" style={{ width: '80%', height: 48 }} />
-            <span className="rr-skel" style={{ width: '50%' }} />
-          </div>
+  const kind = t('pp-wk-kind', { defaultValue: 'Paper' });
+  if (q.isPending) {
+    return (
+      <SheetBody>
+        <SheetRecord kind={kind} title={t('pp-wk-opening', { defaultValue: 'Opening the paper' })} />
+        <div className="pp-wk-state">
+          <Loading lines={4} />
         </div>
-      ) : q.isError ? (
-        <div className="rr-wrap wk-top">
-          <div className="rr-pagehead">
-            <Trail steps={[{ label: t('rr-nav-search', { defaultValue: 'Search' }), to: '/rmh-research/search' }]} />
-            {q.error instanceof HttpError && q.error.status === 404 ? (
-              <div className="rr-empty">
-                <p className="rr-empty-title">{t('rr-wk-missing', { defaultValue: 'No index knows this paper.' })}</p>
-                <Link to="/rmh-research/search" className="rr-btn">
-                  {t('rr-nav-search', { defaultValue: 'Search' })}
-                </Link>
-              </div>
-            ) : q.error instanceof HttpError && q.error.status === 503 ? (
-              <SourceError onRetry={() => void q.refetch()}>
-                {t('rr-wk-source-down', { defaultValue: 'The indexes did not answer. Try again in a minute.' })}
-              </SourceError>
-            ) : (
-              <SourceError onRetry={() => void q.refetch()} />
-            )}
-          </div>
+      </SheetBody>
+    );
+  }
+  if (q.isError) {
+    const missing = q.error instanceof HttpError && q.error.status === 404;
+    const down = q.error instanceof HttpError && q.error.status === 503;
+    return (
+      <SheetBody>
+        <SheetRecord kind={kind} title={missing ? t('rr-status-missing-title', { defaultValue: 'Nothing at this address.' }) : t('rr-status-error-title', { defaultValue: 'This page did not load.' })} />
+        <div className="pp-wk-state">
+          {missing ? (
+            <Empty act={<Act to="/rmh-research/search">{t('rr-nav-search', { defaultValue: 'Search' })}</Act>}>
+              {t('rr-wk-missing', { defaultValue: 'No index knows this paper.' })}
+            </Empty>
+          ) : (
+            <Failed onRetry={() => void q.refetch()}>
+              {down
+                ? t('rr-wk-source-down', { defaultValue: 'The indexes did not answer. Try again in a minute.' })
+                : t('rr-source-error', { defaultValue: 'The index did not answer. It is usually back within a minute.' })}
+            </Failed>
+          )}
         </div>
-      ) : (
-        <WorkBody work={q.data.work} readAt={q.dataUpdatedAt ? new Date(q.dataUpdatedAt).toISOString() : null} />
-      )}
-    </div>
-  );
+      </SheetBody>
+    );
+  }
+  return <WorkBody work={q.data.work} />;
 }

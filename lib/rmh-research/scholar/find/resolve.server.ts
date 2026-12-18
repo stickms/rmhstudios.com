@@ -23,6 +23,7 @@
  * head OpenAlex does not know, is still searched as those four words, with the institution reported as recognised and
  * the head as unmatched.
  */
+import { ABSENT_STATUSES, orFallback } from '@/lib/errors/settle';
 import { fieldById } from '../fields';
 import { getResearcher } from '../openalex.server';
 import type { InstitutionRef, Researcher } from '../types';
@@ -346,6 +347,50 @@ async function slotsFromModel(model: ModelReading, ask: Ask): Promise<Slots> {
   return s;
 }
 
+/**
+ * The most time one question may spend settling its names. Every lookup is a free autocomplete kept a day, but a slow
+ * index would otherwise hold the whole answer; past this the question is searched by its words.
+ */
+export const NAME_DEADLINE_MS = 2500;
+
+/** A race against the deadline: the work's value, or null once the time is out. */
+export type Within = <T>(work: Promise<T>) => Promise<T | null>;
+
+function deadlineOf(ms: number) {
+  const until = Date.now() + ms;
+  const within: Within = async (work) => {
+    const left = Math.max(0, until - Date.now());
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let out = false;
+    const late = new Promise<null>((done) => {
+      timer = setTimeout(() => {
+        out = true;
+        done(null);
+      }, left);
+    });
+    try {
+      return await Promise.race([work, late]);
+    } finally {
+      if (timer) clearTimeout(timer);
+      // The lookups still in flight finish into the day's cache; a failure after the deadline is not the reader's.
+      if (out) void orFallback(work, undefined, { source: 'rmh-research:find-late', expect: [...ABSENT_STATUSES, 429, 502, 503, 504] });
+    }
+  };
+  return within;
+}
+
+/** What the words said when the names could not be settled in time: each cued name stays in the words, said as such. */
+function keywordSlots(rules: RuleReading): Slots {
+  const s = emptySlots();
+  const keep = (kind: 'institution' | 'person' | 'venue', text: string | null | undefined) => {
+    if (text) s.recognised.push({ kind, status: 'keyword', text, value: text, id: null, from: 'query' });
+  };
+  keep('institution', rules.institution?.text);
+  keep('venue', rules.venue?.text);
+  keep('person', rules.person?.text ?? rules.lab?.before.join(' '));
+  return s;
+}
+
 export interface ResolveInput {
   q: string;
   rules: RuleReading;
@@ -354,23 +399,30 @@ export interface ResolveInput {
   explicit: Explicit;
   drop: ReadonlySet<FilterKey>;
   now: Date;
+  /** The deadline for the name lookups, in milliseconds. Tests shorten it. */
+  deadlineMs?: number;
 }
 
 /**
  * Resolve a reading. With a model reading that names entities, those are tried first; if any is not confirmed the
  * rules' reading is resolved instead and the model's unconfirmed names are reported with it (`complete: false`).
  */
-export async function resolve(input: ResolveInput): Promise<Resolved & { usedModel: boolean; modelUnconfirmed: boolean }> {
+export async function resolve(input: ResolveInput): Promise<Resolved & { usedModel: boolean; modelUnconfirmed: boolean; late: boolean; within: Within }> {
   const { q, rules, model, explicit, drop } = input;
   const modelNames = !!model && (model.people.length > 0 || model.institutions.length > 0 || !!model.venue);
+  const within = deadlineOf(input.deadlineMs ?? NAME_DEADLINE_MS);
+  let late = false;
 
   let slots: Slots | null = null;
   let usedModel = false;
   let modelUnconfirmed = false;
   let extraUnmatched: Unmatched[] = [];
   if (model && modelNames) {
-    const tried = await slotsFromModel(model, asker());
-    if (tried.complete) {
+    const tried = await within(slotsFromModel(model, asker()));
+    if (!tried) {
+      modelUnconfirmed = true;
+      late = true;
+    } else if (tried.complete) {
       slots = tried;
       usedModel = true;
     } else {
@@ -379,7 +431,11 @@ export async function resolve(input: ResolveInput): Promise<Resolved & { usedMod
     }
   }
   const ask = asker();
-  if (!slots) slots = rules.literal ? emptySlots() : await slotsFromRules(rules, q, ask);
+  if (!slots) {
+    const read = rules.literal ? emptySlots() : await within(slotsFromRules(rules, q, ask));
+    if (!read) late = true;
+    slots = read ?? keywordSlots(rules);
+  }
 
   // ── constraints: the rules' exact reading first, the model's where the rules found none ─────────────────────────
   const fill = model && (usedModel || (!modelNames && model.topic)) ? model : null;
@@ -403,6 +459,8 @@ export async function resolve(input: ResolveInput): Promise<Resolved & { usedMod
   // ── filters the page passed by id replace what the words said ────────────
   let { institution, person, also, venue } = slots;
   const unmatched = [...slots.unmatched];
+  // An id in the address that the index does not know: said to the reader, and left out of the filters.
+  const unknownIds: Unmatched[] = [];
   for (const u of extraUnmatched) if (!unmatched.some((x) => x.kind === u.kind && x.text === u.text)) unmatched.push(u);
 
   if (explicit.institution) {
@@ -410,11 +468,11 @@ export async function resolve(input: ResolveInput): Promise<Resolved & { usedMod
     if (ref?.id) {
       // The page applied a suggestion: its words leave the topic.
       if (!institution) {
-        const offered = (await suggestInstitution(topic, asker(SUGGEST_LOOKUPS))).find((s) => s.id === ref.id);
+        const offered = ((await within(suggestInstitution(topic, asker(SUGGEST_LOOKUPS)))) ?? []).find((s) => s.id === ref.id);
         if (offered) topic = topic.replace(new RegExp(`\\s*${offered.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*`, 'i'), ' ').trim();
       }
       institution = { id: ref.id, name: ref.name, text: institution?.id === ref.id ? institution.text : null, from: 'param', ref };
-    }
+    } else unknownIds.push({ kind: 'institution', text: explicit.institution, reason: 'unknown-id' });
   }
   if (explicit.author) {
     const record = await getResearcher(explicit.author);
@@ -461,11 +519,12 @@ export async function resolve(input: ResolveInput): Promise<Resolved & { usedMod
         }
         person = { id: record.id, name: record.name, text: person?.id === record.id ? person.text : null, from: 'param', role, record };
       }
-    }
+    } else unknownIds.push({ kind: 'person', text: explicit.author, reason: 'unknown-id' });
   }
   if (explicit.venue) {
     const v = await venueById(explicit.venue);
     if (v) venue = { ...v, text: venue?.id === v.id ? venue.text : null, from: 'param' };
+    else unknownIds.push({ kind: 'venue', text: explicit.venue, reason: 'unknown-id' });
   }
   if (drop.has('institution') && institution?.from === 'query') institution = null;
   if (drop.has('person') && person?.from === 'query') person = null;
@@ -473,7 +532,7 @@ export async function resolve(input: ResolveInput): Promise<Resolved & { usedMod
   if ((drop.has('coauthor') && also?.from === 'query') || !person || also?.id === person.id) also = null;
 
   const found = [institution, person, venue].some((e) => e?.from === 'query');
-  const suggestions = !institution && !usedModel && !rules.literal && !drop.has('institution') ? await suggestInstitution(topic, asker(SUGGEST_LOOKUPS)) : [];
+  const suggestions = !institution && !usedModel && !rules.literal && !drop.has('institution') ? ((await within(suggestInstitution(topic, asker(SUGGEST_LOOKUPS)))) ?? []) : [];
 
   const reading: FindReading = {
     intent: person ? (person.role === 'head' ? 'lab' : 'person') : institution ? 'institution' : 'papers',
@@ -496,11 +555,13 @@ export async function resolve(input: ResolveInput): Promise<Resolved & { usedMod
     also,
     venue,
     recognised: slots.recognised,
-    unmatched,
+    unmatched: [...unmatched, ...unknownIds],
     suggestions,
     complete: unmatched.length === 0,
     found,
     usedModel,
     modelUnconfirmed,
+    late,
+    within,
   };
 }

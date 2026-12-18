@@ -357,12 +357,12 @@ export const DEVICE_STORES: readonly DeviceStore[] = [
     personal: true,
   },
   // RMH Research's reader: the page reached in each paper (one key per paper, which is reading history, so personal),
-  // the citation style last chosen, how a paper is read (its text, with its sources or its commentary) and whether
-  // pages are dimmed at night.
+  // and the citation style last chosen. `rr-lately` is the six sheets held lately, the row under the room's ring and every
+  // sheet's foot (`components/rmh-research/paper/lately.ts`).
   {
     id: 'research-reader',
     kind: 'localstorage-prefix',
-    names: ['rr-read:', 'rr-cite-style', 'rr-lens', 'rr-reader-dim'],
+    names: ['rr-read:', 'rr-cite-style', 'rr-lately'],
     personal: true,
   },
   // RMH Research's keeps without an account: papers kept in this browser with their status, note, tags and page

@@ -41,6 +41,9 @@ import { resolve, type Resolved } from './resolve.server';
 import { parseRules, type RuleReading } from './rules';
 import type { AppliedFilters, Facets, FilterKey, FindReading, FindResponse, FindType, LabAnswer, LabCoauthor, ModelUse, ReadBy, Understood } from './types';
 
+/** What `resolve` answers: the reading and the clock it was read under. */
+type Resolution = Awaited<ReturnType<typeof resolve>>;
+
 export interface FindInput extends Omit<SearchInput, 'type'> {
   type?: FindType | undefined;
   institution?: string | undefined;
@@ -145,7 +148,7 @@ async function indexFacets(filter: string, withInstitutions: boolean, fallback: 
 // ── the filtered list ─────────────────────────────────────────────────────
 
 interface Scope {
-  resolved: Resolved;
+  resolved: Resolution;
   institution: Resolved['institution'];
   from: number | null;
   to: number | null;
@@ -388,7 +391,7 @@ async function passThrough(input: FindInput, mode: 'identifier' | 'keyword'): Pr
 }
 
 interface Plan {
-  resolved: Resolved;
+  resolved: Resolution;
   readBy: ReadBy;
   model: ModelUse;
 }
@@ -461,7 +464,8 @@ export async function find(input: FindInput, ctx: FindContext): Promise<FindResu
   try {
     const byRules = await resolve({ q: input.q, rules, model: null, explicit, drop, now });
     plan = { resolved: byRules, readBy: literal ? 'none' : 'rules', model: 'not-needed' };
-    if (modelEligible(input, rules, byRules)) {
+    // Names that could not be settled in time are not asked again of the model: the answer is by the words.
+    if (!byRules.late && modelEligible(input, rules, byRules)) {
       // The rules' search starts now, so asking the model costs the reader no extra wait when it changes nothing.
       const ahead = keywordInput(input, byRules, byRules.topic.length > 0).search;
       keywordAhead = search(ahead);
@@ -576,7 +580,7 @@ export async function find(input: FindInput, ctx: FindContext): Promise<FindResu
   const sameAsAhead = keywordAhead && plan.readBy !== 'model';
   const [found, people] = await Promise.all([
     sameAsAhead ? (keywordAhead as Promise<SearchResponse>) : search(kw.search),
-    usable && (input.page ?? 1) === 1 ? orFallback(namesake(resolved.topic), [], { source: 'rmh-research:find-namesake' }) : Promise.resolve([]),
+    usable && (input.page ?? 1) === 1 ? orFallback(resolved.within(namesake(resolved.topic)).then((p) => p ?? []), [], { source: 'rmh-research:find-namesake' }) : Promise.resolve([]),
   ]);
   const a = kw.applied;
   const fieldRef = fieldById(a.field);

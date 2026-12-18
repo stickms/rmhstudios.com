@@ -203,6 +203,25 @@ export const fovFor = (aspect: number): number => (aspect < 0.8 ? 76 : aspect < 
 
 const rad = (deg: number): number => (deg * Math.PI) / 180;
 
+/** The furthest the reader stands behind the axis to see the ring's neighbours whole. */
+export const BACK_MAX = 3.6;
+
+/**
+ * How far behind the axis the reader stands for a window's shape. The ring's neighbours hang 60 degrees round the
+ * wall; on a wide window the frame's sides cut them off at `BACK`, so the reader steps back until the neighbours'
+ * outer edges fit (with a little air), no further than `BACK_MAX`. A tall window cannot show them whole at any
+ * distance, so it keeps `BACK`; the two ends blend from 0.8 to 1.25. Pure.
+ */
+export const backFor = (aspect: number, fov: number = fovFor(aspect)): number => {
+  const th = Math.tan(rad(fov) / 2) * aspect;
+  const a = 2 * COL_ANGLE;
+  const x = RADIUS * Math.sin(a) + (SHEET_W / 2) * Math.cos(a);
+  const z = RADIUS * Math.cos(a) - (SHEET_W / 2) * Math.sin(a);
+  const need = Math.min(BACK_MAX, Math.max(BACK, x / (0.94 * th) - z));
+  const t = clamp((aspect - 0.8) / (1.25 - 0.8), 0, 1);
+  return BACK + (need - BACK) * t * t * (3 - 2 * t);
+};
+
 /**
  * The lowest point of wall inside the frame for a tilt, standing `BACK` behind the axis. It walks the bottom edge
  * of the frame and follows each ray to the wall. `pitch` is up when positive; `fov` is vertical, in degrees.
@@ -235,22 +254,22 @@ export const lowestWallY = (pitch: number, fov: number, aspect: number, back = B
  * The lowest tilt allowed: the one that brings the bottom of the frame to `FLOOR_CLEAR` above the floor, with the
  * sway's share kept back. Found by bisection, because the frame's corners matter on a wide window.
  */
-export const minPitch = (fov: number, aspect: number): number => {
+export const minPitch = (fov: number, aspect: number, back = BACK): number => {
   const want = FLOOR_Y + FLOOR_CLEAR;
   let lo = -1.2;
   let hi = PITCH;
-  if (lowestWallY(hi, fov, aspect) < want) return hi;
+  if (lowestWallY(hi, fov, aspect, back) < want) return hi;
   for (let i = 0; i < 40; i++) {
     const mid = (lo + hi) / 2;
-    if (lowestWallY(mid, fov, aspect) < want) lo = mid;
+    if (lowestWallY(mid, fov, aspect, back) < want) lo = mid;
     else hi = mid;
   }
   return hi;
 };
 
 /** Both ends of the tilt the reader may set by dragging, as an offset from the resting tilt. */
-export const lookRange = (fov: number, aspect: number): { min: number; max: number } => ({
-  min: Math.min(0, minPitch(fov, aspect) - PITCH),
+export const lookRange = (fov: number, aspect: number, back = BACK): { min: number; max: number } => ({
+  min: Math.min(0, minPitch(fov, aspect, back) - PITCH),
   max: PITCH_MAX - PITCH,
 });
 
@@ -425,3 +444,27 @@ export const sheetMatrix3d = (
   `matrix3d(${sheetMatrix(viewProjection, model, rect, viewport)
     .map((v) => String(Math.abs(v) < 1e-12 ? 0 : Number((v * SHEET_MATRIX_SCALE).toPrecision(12))))
     .join(',')})`;
+
+/**
+ * Rest before reacting: `to(item)` starts a timer and `fire(item)` runs only if nothing else (another item, or `to(null)`)
+ * came within `ms`. The room uses it so a pointer passing over sheets loads no page ahead, and one that rests on a
+ * sheet loads that sheet's page once.
+ */
+export function dwell<T>(ms: number, fire: (item: T) => void): { to(item: T | null): void; cancel(): void } {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  return {
+    to(item) {
+      cancel();
+      if (item === null) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        fire(item);
+      }, ms);
+    },
+    cancel,
+  };
+}

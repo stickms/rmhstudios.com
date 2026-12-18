@@ -8,16 +8,15 @@
    no bar and no footer. The document scrolls; the sheet never does, so sticky
    children, anchors and Safari's bars work as on any page.
 
-   Day: the room is the ink and the sheet is the paper. Night: the sheet is the
-   slate the theme reads on and the room is darker around it. Text is only ever
-   on the sheet. Pairs on the sheet are the foundation sheet's (ink 17.8:1,
-   ink2 7.0:1 Day; ink 15.5:1, ink2 7.6:1 Night).
+   The sheet is paper in Day and in Night (paper/paper.css holds the --pp-*
+   tokens and every pp-* class); the room around it is --rr-room. Text is only
+   ever on the sheet.
 
-   Width. The sheet takes the frame the pages already had: --rr-room-side of
-   room shows either side from 861px, and the sheet's side padding gives the
-   same amount back, so a page's column is as wide as it was at every width
-   (1162px at 1280, 1232px from 1392). On a phone the sheet is the full width
-   and the room shows above its head and below its foot.
+   Width. A sheet set on the paper (it holds a .pp-body) is --pp-sheet wide
+   (960px; 1120px for the search and the reader), less 8px of room each side on
+   a phone: 160px of room each side at 1280, 374px wide at 390. A page not yet
+   set on the paper keeps the frame it had until its sprint converts it, and
+   keeps its own ground in the page region; its head and foot are the paper's.
 
    Phases. `.rr[data-room-phase]` is `held` when the sheet is in front of the
    reader, which is what the server sends. In any other phase the sheet may be
@@ -35,26 +34,60 @@
    Logical properties throughout, so Arabic mirrors.
    ══════════════════════════════════════════════════════════════════════════ */
 
-/* ════ THE ROOM'S GROUND ════ */
+/* ════ THE ROOM'S GROUND ════
+   The root's own properties: the type the room and the sheet inherit, the tokens the geometry below reads, and the
+   room's colours. Day's room is near-black; Night's is the same, a little greener. Nothing on a sheet reads them but
+   the corner. */
 .rr {
-  --rr-room: var(--rr-ink);
-  --rr-on-room: var(--rr-ground);
-  --rr-on-room-2: var(--rr-hair);
-  --rr-paper-edge: var(--rr-ground);
+  --rr-room: #141414;
+  --rr-on-room: #fbfbf8;
+  --rr-on-room-2: #d4d4ce;
+  --rr-paper-edge: #fbfbf8;
   --rr-paper-shade: 0 24px 60px -18px rgb(0 0 0 / 0.6);
   --rr-room-side: 0px;
   --rr-room-end: 14px;
+  /* There is no bar: nothing covers the top of the screen but the top safe inset (non-zero on a home-screen web app
+     and under a notch). Anything sticky, or scrolled to the top, clears --rr-top. */
+  --rr-top: env(safe-area-inset-top, 0px);
+  font: var(--pp-t-body);
+  font-optical-sizing: auto;
+  font-variant-numeric: lining-nums;
+  font-synthesis-weight: none;
+  color: var(--pp-ink);
   background: var(--rr-room);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Clip, not hidden, so the page never becomes a scroll root and sticky stays sticky. */
+  overflow-x: clip;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  display: flex;
+  flex-direction: column;
 }
 html.style-graphite .rr {
-  --rr-room: color-mix(in srgb, var(--rr-ground) 45%, black);
-  --rr-on-room: var(--rr-ink);
-  --rr-on-room-2: var(--rr-ink2);
-  --rr-paper-edge: var(--rr-rule);
+  --rr-room: #060907;
+  --rr-on-room: #ecebe3;
+  --rr-on-room-2: #a4aba5;
+  --rr-paper-edge: #6e7a72;
+  color-scheme: dark;
 }
 @media (min-width: 861px) {
   .rr { --rr-room-side: clamp(16px, 1.9vw, 28px); --rr-room-end: 28px; }
 }
+.rr *, .rr *::before, .rr *::after { box-sizing: border-box; }
+.rr :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote) { margin: 0; padding: 0; }
+.rr :where(ul, ol) { list-style: none; }
+.rr :where(a) { color: inherit; text-decoration: none; }
+.rr :where(button, input, select, textarea) { font: inherit; color: inherit; letter-spacing: inherit; }
+.rr :where(img, svg) { display: block; max-inline-size: 100%; }
+.rr :where(bdi) { unicode-bidi: isolate; }
+.rr [hidden] { display: none !important; }
+.rr :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--pp-focus); outline-offset: 2px; }
+.rr ::selection { background: var(--pp-mark); color: var(--pp-ink); }
+.rr .rr-main { flex: 1 0 auto; display: block; min-inline-size: 0; }
+/* The colour behind the page when it is pulled past its edge: the room's ground. */
+html:has(> body .rr) { background: #141414; }
+html.style-graphite:has(> body .rr) { background: #060907; }
 
 /* The room's slot: behind every sheet, the size of the screen, taking no pointer until the room is drawn in it. */
 .rr .room-host {
@@ -67,9 +100,9 @@ html.style-graphite .rr {
    the colours of the paper's back. Never painted. */
 .rr .room-probe {
   position: absolute; inset-block-start: calc(var(--rr-room-end) + env(safe-area-inset-top, 0px)); inset-inline: 0; margin-inline: auto;
-  inline-size: calc(min(100%, var(--rr-maxw)) - 2 * var(--rr-room-side));
+  inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet));
   block-size: calc(100% - 2 * var(--rr-room-end) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-  background: var(--rr-ground); border: 0 solid var(--rr-paper-edge);
+  background: var(--pp-paper); border: 0 solid var(--rr-paper-edge);
   visibility: hidden; pointer-events: none;
 }
 /* iOS: a fixed layer the size of the screen tints Safari's bars as one flat band over the page scrolling under it.
@@ -80,26 +113,23 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
 /* ════ THE SHEET ════ */
 .rr .rr-main:has(> .rr-paper) { display: flex; flex-direction: column; }
 .rr .rr-paper {
-  --rr-pad: max(calc(clamp(18px, 4.6vw, 64px) - var(--rr-room-side)), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   position: relative; flex: 1 0 auto;
   display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto;
-  inline-size: calc(min(100%, var(--rr-maxw)) - 2 * var(--rr-room-side));
+  inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet));
   margin-inline: auto;
   margin-block: calc(var(--rr-room-end) + env(safe-area-inset-top, 0px)) calc(var(--rr-room-end) + env(safe-area-inset-bottom, 0px));
-  background: var(--rr-ground); color: var(--rr-ink);
-  box-shadow: 0 0 0 var(--rr-h) var(--rr-paper-edge), var(--rr-paper-shade);
+  background: var(--pp-paper); color: var(--pp-ink);
+  box-shadow: 0 0 0 1px var(--pp-hair), 0 30px 70px -24px rgb(0 0 0 / 0.65);
 }
-.rr .rr-paper > :is(.rr-paper-head, .rr-paper-page, .rr-paper-foot) { grid-column: 1; min-inline-size: 0; }
-.rr .rr-paper-head { grid-row: 1; }
+.rr .rr-paper > :is(.pp-head, .rr-paper-page, .pp-foot) { grid-column: 1; min-inline-size: 0; }
 .rr .rr-paper-page { grid-row: 2; }
-.rr .rr-paper-foot { grid-row: 3; }
-/* The legacy folio pages keep their own side padding, less the room the sheet already leaves. */
-.rr .rr-paper .rmhr-root { --pad: calc(clamp(20px, 4.2vw, 56px) - var(--rr-room-side)); }
-
+/* The sheet's own width is 960px, or 1120px for the search and the reader. */
+.rr[data-rr-page='search'] .rr-paper,
+.rr[data-rr-page='reader'] .rr-paper { inline-size: min(100% - 2 * var(--pp-room-side), var(--pp-sheet-wide)); }
 /* The room is running: the page is in the document, laid out and measured, and not seen until it is the live sheet. */
 .rr[data-room='scene'] .rr-paper:not([data-silo-live]) { visibility: hidden; }
 /* In flight: the scene owns `transform` and `will-change`. The resting shadow would be drawn turned with the paper. */
-.rr .rr-paper--flying { pointer-events: none; box-shadow: 0 0 0 var(--rr-h) var(--rr-paper-edge); }
+.rr .rr-paper--flying { pointer-events: none; box-shadow: 0 0 0 1px var(--pp-hair); }
 .rr .rr-paper-veil {
   position: absolute; inset: 0; z-index: 100; background: #000; opacity: 0; pointer-events: none; visibility: hidden;
 }
@@ -110,27 +140,12 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
 @keyframes rr-veil-on { from { opacity: 0; } to { opacity: 0.3; } }
 
 /* ════ NOT HELD ════ */
-.rr:not([data-room-phase='held']) .rr-paper :is(.rr-scrim, .rr-sheet, .rr-toast, .rd-quote, .cvd-root .share, .cvd-root .pill) { display: none !important; }
-@media (max-width: 860px) {
-  .rr:not([data-room-phase='held']) .rr-paper .rr-fx-cv-read { display: none !important; }
-}
-.rr:not([data-room-phase='held']) .rr-dock-slot { display: none; }
+.rr:not([data-room-phase='held']) .rr-paper :is(.rd-quote, .pp-confirm) { display: none !important; }
 
-/* ════ THE HEAD ════
-   The way back, the section and Search, on one hair. The close mark's glyph and the last word's text stand on the
-   page's own side lines; the folded corner keeps the end of the row. */
-.rr .rr-paper-head {
-  display: flex; align-items: center; gap: 4px; min-block-size: 56px;
-  padding-inline: max(calc(var(--rr-pad) - 13px), 0px) max(calc(var(--rr-pad) - 10px), 44px);
-  border-block-end: var(--rr-h) solid var(--rr-hair);
-}
-.rr .rr-paper-close {
-  display: inline-grid; place-items: center; flex: none; inline-size: 44px; block-size: 44px; color: var(--rr-ink);
-}
-.rr .rr-paper-close:hover { background: var(--rr-sunk); }
-.rr .rr-paper-close svg { inline-size: 18px; block-size: 18px; }
-.rr .rr-paper-section { font-weight: var(--rr-w-label); }
-.rr .rr-paper-find { margin-inline-start: auto; }
+/* ════ THE HEAD AND THE FOOT ════
+   Drawn by paper/paper.css (.pp-head, .pp-foot). In flight neither takes a pointer, and the head's search field and
+   its list are not drawn: they hold no fixed layer, but the leg is a turn of paper, not a form. */
+.rr .rr-paper--flying :is(.rr-paper-tab, .pp-head) { visibility: hidden; }
 
 /* ════ THE FOLDED CORNER ════
    The sheet's top corner at the end side, turned down: the room shows where the paper was, and the flap is the
@@ -140,70 +155,23 @@ html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
   grid-column: 1; grid-row: 1 / -1; justify-self: end; align-self: start;
   position: sticky; inset-block-start: var(--rr-top); z-index: 45;
   display: block; inline-size: 44px; block-size: 44px;
-  --rr-fold: min(30px, var(--rr-pad) + 4px);
+  --rr-fold: min(30px, var(--pp-pad-x) + 4px);
 }
 .rr .rr-paper-tab::before {
   content: ''; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: var(--rr-fold); block-size: var(--rr-fold);
-  background: linear-gradient(to bottom left, var(--rr-room) 50%, var(--rr-sunk) 50%);
-  border-block-end: var(--rr-h) solid var(--rr-rule); border-inline-start: var(--rr-h) solid var(--rr-rule);
+  background: linear-gradient(to bottom left, var(--rr-room) 50%, var(--pp-shade) 50%);
+  border-block-end: 1px solid var(--pp-rule); border-inline-start: 1px solid var(--pp-rule);
 }
-.rr .rr-paper-tab:dir(rtl)::before { background: linear-gradient(to bottom right, var(--rr-room) 50%, var(--rr-sunk) 50%); }
-.rr .rr-paper-tab:hover::before { border-color: var(--rr-ink); }
-.rr .rr-paper-tab:focus-visible { outline-offset: -4px; }
-/* The reader keeps its desk at the top of the screen; the corner rides under it. */
-.rr[data-rr-page='reader']:has(.rd-desk) .rr-paper-tab { inset-block-start: calc(var(--rr-top) + 57px); }
+.rr .rr-paper-tab:dir(rtl)::before { background: linear-gradient(to bottom right, var(--rr-room) 50%, var(--pp-shade) 50%); }
+.rr .rr-paper-tab:hover::before { border-color: var(--pp-ink); }
 @media (forced-colors: active) {
   .rr .rr-paper-tab::before { background: Canvas; border-color: CanvasText; }
 }
 
-/* ════ THE FOOT ════
-   A colophon under a 4px ink rule: the sections, Light, Motion and the account; the sources, the pages to read and
-   what this page cost; the notation, the faces and the credits, a line each; then the notices the sources ask for. */
-.rr .rr-paper-foot {
-  display: grid; gap: 28px; margin-block-start: 72px;
-  padding: 20px var(--rr-pad) 40px;
-  border-block-start: var(--rr-j) solid var(--rr-ink);
-}
-.rr .rr-paper-ways { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 24px; margin-inline: -10px; }
-.rr .rr-paper-nav, .rr .rr-paper-own { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
-/* the current section: weight, a 2px underline and aria-current, never colour alone */
-.rr .rr-paper-nav [aria-current='page'] {
-  font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); text-underline-offset: 0.3em;
-}
-.rr .rr-paper-cols { display: grid; gap: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 900px) { .rr .rr-paper-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } }
-.rr .rr-paper-cols > :first-child { grid-column: 1 / -1; }
-@media (min-width: 900px) { .rr .rr-paper-cols > :first-child { grid-column: auto; } }
-.rr .rr-paper-foot h2 { font-size: var(--rr-type-m); font-weight: 600; margin-block-end: 8px; }
-.rr .rr-paper-foot :is(p, li, dt, dd) { font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-ink2); }
-.rr .rr-paper-foot ul { margin: 0; padding: 0; list-style: none; }
-.rr .rr-paper-sources { columns: 2 140px; column-gap: 24px; }
-.rr .rr-paper-sources li { break-inside: avoid; }
-.rr .rr-paper-foot :is(.rr-paper-cols, .rr-paper-lines, .rr-paper-small) a {
-  color: var(--rr-ink2);
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-}
-.rr .rr-paper-foot :is(.rr-paper-cols, .rr-paper-lines, .rr-paper-small) a:hover {
-  color: var(--rr-ink); text-decoration-thickness: 2px; text-decoration-color: currentColor;
-}
-.rr .rr-paper-foot :is(.rr-paper-cols li, .rr-paper-lines, .rr-paper-small > span) a { display: inline-flex; min-block-size: 44px; align-items: center; }
-/* the measured cost: a lower-case label, then the value in ink, tabular */
-.rr .rr-paper-cost { display: grid; gap: 2px; margin: 0 0 8px; }
-.rr .rr-paper-cost div { display: flex; flex-wrap: wrap; gap: 0 8px; }
-.rr .rr-paper-cost dd { margin: 0; color: var(--rr-ink); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rr-paper-lines { display: grid; gap: 6px; max-inline-size: 80ch; }
-.rr .rr-paper-small {
-  display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: var(--rr-type-s); color: var(--rr-ink2);
-  border-block-start: var(--rr-h) solid var(--rr-hair); padding-block-start: 20px;
-}
-.rr .rr-paper-credits { display: grid; gap: 6px; max-inline-size: 80ch; }
-.rr .rr-paper-small > span { align-self: end; }
-
 /* ════ PRINT ════
-   The page alone, on white: no room, no head, no corner, no foot (each carries data-rr-noprint). */
+   The page alone, on white: no room, no head, no corner, no foot (each carries data-rr-noprint, hidden in paper.css). */
 @media print {
   .rr { --rr-room: #ffffff; --rr-room-side: 0px; --rr-room-end: 0px; }
-  .rr .rr-paper { box-shadow: none; display: block; }
+  .rr .rr-paper { box-shadow: none; display: block; inline-size: 100%; }
   .rr .rr-paper-veil { display: none !important; }
 }

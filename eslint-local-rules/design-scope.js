@@ -118,10 +118,9 @@ export const FULLSCREEN_TIER_DIRS = new Set([
   // palette of its own (`--f-*` in components/rmhfashion/site/rmh-fashion.css), self-hosted Italiana / Great Vibes /
   // Newsreader, gilt ornament and pinned scroll scenes. It left the site shell, so the site tokens have nothing to say.
   'rmhfashion',
-  // RMH Research is its own microsite, the hyperbaroque Royal Academy of Sciences: its own
-  // layout, faces, palette and ornament (`components/rmh-research/rmh-research.css`), and GSAP
-  // pinned scenes. None of the main site's tokens or chrome; `lib/rmh-research/__tests__/
-  // independence.test.ts` holds it to that.
+  // RMH Research is its own microsite: one room and a sheet of paper held in it, with its own layout, faces and
+  // palette (`components/rmh-research/room.css`, `paper/paper.css`). None of the main site's tokens or chrome;
+  // `lib/rmh-research/__tests__/independence.test.ts` holds it to that.
   // Rebar & Rutabaga: its own banquet site since 2026-12 (owner: each venture is its own site with its own
   // hyperbaroque scheme), drawn from a scoped `--rr-*` group in components/rebar-rutabaga/rebar-rutabaga.css.
   'rebar-rutabaga',

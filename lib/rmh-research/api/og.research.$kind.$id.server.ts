@@ -1,7 +1,7 @@
 import { apiRoute } from '@/lib/api/route.server';
 import { implement } from '@/lib/api/implement.server';
 import { orFallback } from '@/lib/errors/settle';
-import { renderResearchCard, strokeWeight, type ResearchCardModel } from '@/lib/og/research-card.server';
+import { renderResearchCard, type ResearchCardModel } from '@/lib/og/research-card.server';
 import { researchOgCardApi } from '@/lib/rmh-research/research.contract';
 import { fieldBySlug } from '@/lib/rmh-research/scholar/fields';
 import { pulseSWR } from '@/lib/rmh-research/scholar/lists.server';
@@ -27,12 +27,11 @@ async function cardFor(kind: string, id: string): Promise<ResearchCardModel | nu
     const venue = [work.venue, work.year].filter(Boolean).join(', ');
     return {
       cacheKey: `paper:${work.id}:${work.citedBy}`,
-      kind: 'object',
-      kindWords: 'An object',
-      detail: work.field?.name ?? 'paper',
+      kindWords: 'Paper',
+      detail: work.field?.name ?? null,
       title: work.title,
       lines: [byline(work.authors.map((a) => a.name), work.moreAuthors), venue].filter(Boolean),
-      measure: { value: count(work.citedBy), label: 'cited by', weight: strokeWeight(work.citedBy) },
+      measure: { value: count(work.citedBy), label: 'cited by' },
       path: null,
     };
   }
@@ -43,13 +42,12 @@ async function cardFor(kind: string, id: string): Promise<ResearchCardModel | nu
     const rValue = measured.get(r.id);
     return {
       cacheKey: `author:${r.id}:${r.citations}:${r.h ?? 0}:${rValue ?? ''}`,
-      kind: 'object',
-      kindWords: 'An object',
-      detail: r.fields[0]?.name ?? 'researcher',
+      kindWords: 'Researcher',
+      detail: r.fields[0]?.name ?? null,
       title: r.name,
       lines: [r.institution?.name ?? `${count(r.works)} papers`],
       equation: rValue != null ? { argument: r.name, value: String(rValue) } : null,
-      measure: { value: count(r.citations), label: 'citations', weight: strokeWeight(r.citations) },
+      measure: { value: count(r.citations), label: 'citations' },
       path: `/rmh-research/authors/${r.id}`,
     };
   }
@@ -63,12 +61,10 @@ async function cardFor(kind: string, id: string): Promise<ResearchCardModel | nu
     const largest = Math.max(1, ...counts.map((f) => f.count));
     return {
       cacheKey: `field:${field.id}:${mine ?? ''}:${largest}`,
-      kind: 'concept',
-      kindWords: 'A concept',
-      detail: 'a field of science',
+      kindWords: 'Field',
       title: field.name,
       lines: [`Search, read and cite the papers of ${field.name.toLowerCase()}.`],
-      measure: mine != null ? { value: count(mine), label: 'new articles, last three months', ratio: mine / largest, weight: 4 } : null,
+      measure: mine != null ? { value: count(mine), label: 'new articles, last three months', ratio: mine / largest } : null,
       path: `/rmh-research/fields/${field.slug}`,
     };
   }

@@ -1,196 +1,64 @@
-/* ════ LIBRARY: the concept "kept by me" (FINAL.md section 8.9) ════
-   Its number first, beside the kind mark F(ξ); then the 4px ink rule where the page turns from the question to what
-   falls under it; then the kept papers as extension rows hanging from one trunk, as the search page's rows do in the
-   prototype (scratchpad design/direction-open, search.html `.ext`). Status is a word and a stroke state (rmh-research.css,
-   KEEP). The reader's own words (the page reached, tags, notes) are in the pencil ink. Logical properties only, so
-   Arabic mirrors; nothing moves. Cost: no images, no script beyond the list. */
+/* Library: the page's own rules on the paper kit (paper/paper.css). Only what the kit has no piece for: the tools above
+   the rows, a row's editor and notes, the connection lists and the map. Logical properties only, so Arabic mirrors.
+   Cost: no images, no script beyond the list; the map is one SVG laid out once per resize, nothing paints per frame. */
 
-.rr .lb { padding-block: 40px clamp(32px, 6vw, 72px); }
+.rr .pp-lib-tools { display: grid; gap: 12px; margin-block-end: 24px; max-inline-size: var(--pp-measure); }
+.rr .pp-lib-label { display: block; font: var(--pp-t-data); color: var(--pp-ink3); }
+.rr .pp-lib-tags { display: grid; row-gap: 2px; }
+.rr .pp-lib-tagrow { display: flex; flex-wrap: wrap; column-gap: 24px; }
+.rr .pp-lib-note { font: var(--pp-t-small); color: var(--pp-ink2); max-inline-size: var(--pp-measure); overflow-wrap: anywhere; }
+.rr .pp-lib-h3 { font: var(--pp-t-h3); color: var(--pp-ink); }
+.rr .pp-lib-link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.rr .pp-lib-link:hover { text-decoration-thickness: 2px; }
+.rr .pp-lib-flag { padding-block: 4px; }
+.rr .pp-lib-quote { font: italic var(--pp-t-body); color: var(--pp-ink2); overflow-wrap: anywhere; max-inline-size: var(--pp-measure); }
+.rr .pp-lib-quote:lang(ar) { font-style: normal; }
+.rr .pp-lib-acts { margin-block-start: 0; }
+.rr .pp-lib-editor { display: grid; row-gap: 20px; padding-block: 12px 4px; max-inline-size: var(--pp-measure); }
+.rr .pp-lib-tagedit { display: grid; row-gap: 2px; }
+.rr .pp-lib-taglist { display: flex; flex-wrap: wrap; column-gap: 20px; align-items: center; font: var(--pp-t-body); }
+.rr .pp-lib-taglist li { display: inline-flex; align-items: center; column-gap: 8px; }
+.rr .pp-lib-conn, .rr .pp-lib-result { display: grid; row-gap: 20px; }
+.rr .pp-lib-list { display: grid; row-gap: 8px; }
+.rr .pp-lib-result { row-gap: 32px; }
 
-/* ── the number ── */
-.rr .lb-head { display: grid; gap: 14px; }
-.rr .lb-head-row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 18px 32px; }
-.rr .lb-number {
-  font-weight: var(--rr-w-display); font-size: var(--rr-type-head); line-height: 0.98; letter-spacing: -0.025em;
-  font-variant-numeric: lining-nums tabular-nums; text-wrap: balance; max-width: 16em;
+/* ── the map ── */
+.rr .pp-map { display: grid; row-gap: 16px; }
+.rr .pp-map-legend { display: grid; row-gap: 2px; font: var(--pp-t-small); color: var(--pp-ink2); }
+.rr .pp-map-legend li { display: flex; align-items: center; column-gap: 10px; min-block-size: 24px; }
+.rr .pp-map-key { flex: none; }
+.rr .pp-map-body { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); column-gap: 8px; }
+.rr .pp-map-gutter { position: relative; }
+.rr .pp-map-arcs { position: absolute; inset-block-start: 0; inset-inline-start: 0; overflow: visible; }
+.rr .pp-map-arcs:dir(rtl) { transform: scaleX(-1); }
+.rr .pp-map-groups { display: grid; row-gap: 24px; }
+.rr .pp-map-group-h { font: var(--pp-t-kind); letter-spacing: 0.08em; text-transform: uppercase; color: var(--pp-ink); border-block-end: 1px solid var(--pp-ink); padding-block-end: 4px; }
+.rr .pp-map-group-h:dir(rtl) { letter-spacing: 0; text-transform: none; }
+.rr .pp-map-group-n { font: var(--pp-t-data); font-variant-numeric: lining-nums tabular-nums; color: var(--pp-ink2); letter-spacing: 0; }
+.rr .pp-map-rows { display: grid; }
+.rr .pp-map-row { display: flex; align-items: flex-start; column-gap: 12px; padding-block: 8px; min-block-size: 44px; border-block-start: 1px solid var(--pp-hair); }
+.rr .pp-map-row:first-child { border-block-start: 0; }
+.rr .pp-map-row[data-state='on'] { background: var(--pp-shade); }
+.rr .pp-map-row-main { display: grid; row-gap: 2px; min-inline-size: 0; }
+.rr .pp-map-title { font: var(--pp-t-body); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; overflow-wrap: anywhere; }
+.rr .pp-map-title:hover { text-decoration-thickness: 2px; }
+.rr .pp-map-meta { font: var(--pp-t-data); color: var(--pp-ink2); overflow-wrap: anywhere; }
+.rr .pp-map-dot { flex: none; display: inline-block; inline-size: 10px; block-size: 10px; margin-block-start: 8px; border: 1.5px solid var(--pp-ink); border-radius: 50%; corner-shape: round; background: transparent; }
+.rr .pp-map-legend .pp-map-dot { margin-block-start: 0; }
+.rr .pp-map-dot[data-mine='true'] { background: var(--pp-ink); }
+.rr .pp-map-arc { fill: none; stroke: var(--pp-ink); stroke-width: 1.25; stroke-linecap: butt; opacity: 0.85; }
+.rr .pp-map-arc--shared-refs { stroke-dasharray: 8 4; }
+.rr .pp-map-arc--related { stroke-dasharray: 1.5 3.5; stroke-linecap: round; stroke-width: 1.75; }
+.rr .pp-map-arc[data-state='off'] { opacity: 0.18; }
+.rr .pp-map-arc[data-state='on'] { opacity: 1; stroke-width: 2; }
+.rr .pp-map-head { fill: none; stroke: var(--pp-ink); stroke-width: 1; }
+.rr .pp-map-key .pp-map-arc { opacity: 1; }
+
+@media (max-width: 640px) {
+  .rr .pp-map-body { grid-template-columns: 40px minmax(0, 1fr); }
 }
-.rr .lb-number-skel { display: inline-block; inline-size: 6em; block-size: 0.9em; vertical-align: middle; }
-.rr .lb-export { display: flex; flex-wrap: wrap; align-items: center; gap: 0 2px; }
-.rr .lb-export > .rr-label { margin-inline-end: 6px; }
-/* the quotes file starts its own line: a different kind of file (the highlights, not the references) */
-.rr .lb-export > .lb-export-quotes { flex-basis: 100%; margin-block-start: 4px; }
-
-.rr .lb-signin { display: grid; gap: 4px; margin-top: 18px; max-width: 62ch; font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .lb-signin .rr-keep-signin { margin: 0; }
-.rr .lb-signin a { display: inline-flex; align-items: center; min-height: 44px; color: var(--rr-ink); }
-
-/* ── the turn: the question above, what falls under it below ── */
-.rr .lb-tools {
-  display: grid; gap: 10px 28px; align-items: end; margin-top: 28px; padding-block: 18px 12px;
-  border-top: var(--rr-j) solid var(--rr-ink); grid-template-columns: minmax(0, 1fr);
+@media (forced-colors: active) {
+  .rr .pp-map-arc, .rr .pp-map-head { stroke: CanvasText; }
+  .rr .pp-map-dot { border-color: CanvasText; }
+  .rr .pp-map-dot[data-mine='true'] { background: CanvasText; forced-color-adjust: none; }
 }
-@media (min-width: 980px) {
-  .rr .lb-tools { grid-template-columns: minmax(260px, 420px) auto; justify-content: space-between; }
-}
-.rr .lb-find { display: grid; gap: 6px; min-width: 0; }
-.rr .lb-find-label { font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .lb-find-row { display: flex; gap: 8px; min-width: 0; }
-.rr .lb-find-input { flex: 1 1 auto; min-width: 0; }
-.rr .lb-words { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
-.rr .lb-words > .rr-label { margin-inline-end: 4px; }
-.rr .lb-words .rr-keep-stroke { margin-inline-end: 2px; }
-
-/* the active tag: a condition hanging from the stroke, with Drop */
-.rr .lb-cond { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; grid-column: 1 / -1; }
-.rr .lb-cond-branch { flex: none; inline-size: 30px; block-size: var(--rr-c); background: var(--rr-ink); }
-
-/* tags are the reader's own words: pencil ink, underlined as links */
-.rr .lb-tag {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding-inline: 2px;
-  font-size: var(--rr-type-s); color: var(--rr-pencil-ink);
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-}
-.rr a.lb-tag:hover { text-decoration-thickness: 2px; }
-@media (pointer: coarse) { .rr .lb-tag { min-height: 44px; } }
-.rr .lb-tagcloud { display: flex; flex-wrap: wrap; gap: 0 14px; grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
-.rr .lb-tagcloud .lb-tag[aria-current='true'] { font-weight: var(--rr-w-label); text-decoration-thickness: var(--rr-c); }
-.rr .lb-tag-n { color: var(--rr-ink2); }
-
-/* ── the extension: rows hanging from one trunk ── */
-.rr .lb-list { position: relative; margin: 8px 0 0; padding: 0; list-style: none; }
-.rr .lb-row { position: relative; display: grid; gap: 4px; padding-block: 16px 14px; padding-inline-start: var(--rr-gut); border-bottom: var(--rr-h) solid var(--rr-hair); }
-/* the trunk, then the branch into the row at its status line */
-.rr .lb-row::before {
-  content: ''; position: absolute; inset-inline-start: calc(var(--rr-gut) * 0.32); inset-block: 0; inline-size: var(--rr-c); background: var(--rr-ink);
-}
-.rr .lb-row:last-child::before { inset-block-end: calc(100% - 30px); }
-.rr .lb-row::after {
-  content: ''; position: absolute; inset-inline-start: calc(var(--rr-gut) * 0.32); inset-block-start: 29px;
-  inline-size: calc(var(--rr-gut) * 0.58); block-size: var(--rr-c); background: var(--rr-ink);
-}
-.rr .lb-row:is(:hover, :focus-within)::after { block-size: calc(var(--rr-c) + 2px); inset-block-start: 28px; }
-.rr .lb-row--ghost { gap: 10px; }
-.rr .lb-main { display: grid; gap: 4px; min-width: 0; justify-items: start; }
-
-.rr .lb-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
-.rr .lb-place { color: var(--rr-pencil-ink); }
-
-.rr .lb-title { font-size: var(--rr-type-l); line-height: 1.3; font-weight: 470; letter-spacing: -0.006em; overflow-wrap: anywhere; text-wrap: pretty; }
-.rr .lb-title a {
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
-}
-.rr .lb-title a:is(:hover, :focus-visible) { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
-.rr .lb-by { font-size: var(--rr-type-s); line-height: 1.4; color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
-.rr .lb-tags { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 2px 0 0; padding: 0; list-style: none; }
-.rr .lb-note {
-  max-width: 62ch; margin-top: 4px; padding-inline-start: 12px; border-inline-start: var(--rr-c) solid var(--rr-pencil-ink);
-  font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-pencil-ink); white-space: pre-line;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
-}
-/* the count of the reader's highlights on it, in their pencil, opening the reader */
-.rr .lb-hl { margin: 2px 0 0; font-size: var(--rr-type-xs); }
-.rr .lb-hl .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; color: var(--rr-pencil-ink); }
-.rr .lb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin-inline-start: -10px; }
-.rr .lb-acts .rr-word svg { inline-size: 18px; block-size: 18px; }
-.rr .lb-acts .rr-word[aria-expanded='true'] { font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); }
-.rr .lb-editor { max-width: 560px; margin-top: 8px; padding: 16px; border: var(--rr-h) solid var(--rr-rule); background: var(--rr-ground); }
-.rr .lb-editor[hidden] { display: none; }
-
-.rr .lb-more { display: flex; justify-content: center; padding-top: 24px; }
-.rr .lb-list[aria-busy='true'] .lb-main { opacity: 0.7; }
-
-/* ── nothing here: a stroke ending in the tick, then the sentence ── */
-.rr .lb-empty { display: grid; gap: 18px; justify-items: start; padding-block: 36px; max-width: 62ch; }
-.rr .lb-empty-line { display: flex; align-items: flex-start; gap: 14px; font-size: var(--rr-type-l); line-height: 1.4; }
-.rr .lb-empty-mark { display: inline-flex; align-items: flex-start; padding-block-start: 0.6em; color: var(--rr-ink); }
-.rr .lb-empty-stroke { display: block; inline-size: calc(var(--rr-gut) - 26px); block-size: var(--rr-c); background: currentColor; }
-.rr .lb-empty-mark .rr-vh { display: none; }
-
-/* ── the plate ── */
-/* A section through a stack beside the number of what is kept. From 900px it takes a second column across the head's
-   two rows; a phone does not draw it, so the mask is never fetched and the list stays first. */
-.rr .lb-plate { display: none; }
-@media (min-width: 900px) {
-  .rr .lb-head { grid-template-columns: minmax(0, 1fr) clamp(180px, 20vw, 260px); column-gap: clamp(24px, 4vw, 56px); }
-  .rr .lb-head > :not(.lb-plate) { grid-column: 1; }
-  .rr .lb-head-row { align-self: start; }
-  .rr .lb-plate { display: block; grid-column: 2; grid-row: 1 / span 2; align-self: start; }
-}
-
-/* F7: notices on saved papers. Ink rules and words, like the paper page's banner; never colour alone. */
-.rr .lb-notice { margin: 0; font-size: var(--rr-type-s); font-weight: var(--rr-w-label); }
-.rr .lb-notice .rr-link { display: inline-flex; align-items: center; min-block-size: 44px; }
-.rr .lb-notices { display: grid; gap: 6px; margin: 16px 0 0; padding-block: 10px; border-block: var(--rr-c) solid var(--rr-ink); }
-.rr .lb-notices-h { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
-.rr .lb-notices-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.rr .lb-notices-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; }
-.rr .lb-notices-title { display: inline-flex; align-items: center; min-block-size: 44px; overflow-wrap: anywhere; }
-.rr .lb-notices-kind,
-.rr .lb-notices-src,
-.rr .lb-notices-basis { margin: 0; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
-.rr .lb-notices-basis { padding-top: 16px; }
-
-/* The library's views, and "How they connect" (PR3, F7b). Rows follow "Papers like this one" on the paper page. */
-.rr .lb-views { margin-block: 18px 0; padding-block-end: 10px; border-block-end: var(--rr-h) solid var(--rr-hair); }
-.rr .lb-views .rr-tab { min-block-size: 44px; }
-.rr .rr-cn { display: grid; gap: 14px; margin-block-start: 22px; }
-.rr .rr-cn-title-h { margin: 0; font-size: var(--rr-type-xl); font-weight: var(--rr-w-label); line-height: 1.2; overflow-wrap: anywhere; }
-.rr .rr-cn-method { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); }
-.rr .rr-cn-acts { margin: 0; }
-.rr .rr-cn-basis,
-.rr .rr-cn-note,
-.rr .rr-cn-busy { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-ink2); }
-.rr .rr-cn-result { display: grid; gap: 22px; }
-.rr .rr-cn-list { display: grid; gap: 8px; padding-block-start: 18px; border-block-start: var(--rr-c) solid var(--rr-ink); }
-.rr .rr-cn-h { margin: 0; font-size: var(--rr-type-m); font-weight: var(--rr-w-label); }
-.rr .rr-cn-tree { --rr-nt-tx: 12px; --rr-nt-arm: 24px; }
-.rr .rr-cn-tree .rr-branch { min-block-size: 46px; }
-.rr .rr-cn-row__main { display: grid; gap: 3px; padding-block: 10px; min-inline-size: 0; }
-.rr .rr-cn-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-l); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
-.rr a.rr-cn-title bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr a.rr-cn-title:hover bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.rr .rr-cn-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-inline-size: 0; }
-.rr .rr-cn-pair .rr-cn-title { font-size: var(--rr-type-m); }
-.rr .rr-cn-and { color: var(--rr-ink2); }
-.rr .rr-cn-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rr-cn-why { display: block; font-size: var(--rr-type-s); line-height: 1.45; color: var(--rr-pencil-ink); overflow-wrap: anywhere; }
-
-/* The library map (PR3, F7c): an arc diagram down the page. Rows are the map; arcs sit in a gutter at their start
-   edge, bowing out by their span. Line kinds differ by dash and are named in the legend, never by colour alone. */
-.rr .rr-map { display: grid; gap: 14px; --rr-map-gutter: 72px; }
-@media (min-width: 900px) { .rr .rr-map { --rr-map-gutter: 168px; } }
-.rr .rr-map-count, .rr .rr-map-thin { margin: 0; max-inline-size: 64ch; font-size: var(--rr-type-s); line-height: 1.45; }
-.rr .rr-map-count { color: var(--rr-ink2); }
-.rr .rr-map-thin { color: var(--rr-pencil-ink); }
-.rr .rr-map-legend { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: var(--rr-type-xs); color: var(--rr-ink2); }
-.rr .rr-map-legend li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.rr .rr-map-key { flex: none; overflow: visible; }
-.rr .rr-map-body { position: relative; display: grid; grid-template-columns: var(--rr-map-gutter) minmax(0, 1fr); padding-block-start: 8px; border-block-start: var(--rr-c) solid var(--rr-ink); }
-.rr .rr-map-gutter { position: relative; grid-column: 1; grid-row: 1; min-inline-size: 0; }
-.rr .rr-map-arcs { position: absolute; inset-block-start: 0; inset-inline-start: 0; overflow: visible; }
-.rr .rr-map-arcs:dir(rtl) { transform: scaleX(-1); }
-.rr .rr-map-groups { grid-column: 2; grid-row: 1; display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; min-inline-size: 0; }
-.rr .rr-map-group-h { margin: 0; padding-block: 6px 2px; padding-inline-start: 14px; font-size: var(--rr-type-s); font-weight: var(--rr-w-label); color: var(--rr-ink); }
-.rr .rr-map-group-n { margin-inline-start: 6px; font-weight: var(--rr-w-text); color: var(--rr-ink2); }
-.rr .rr-map-rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.rr .rr-map-row { position: relative; display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: start; min-inline-size: 0; }
-.rr .rr-map-row-main { display: grid; gap: 1px; padding-block: 4px 8px; min-inline-size: 0; }
-.rr .rr-map-dot { display: inline-block; inline-size: 9px; block-size: 9px; margin-block-start: 18px; margin-inline-start: -4.5px; border: 1.5px solid var(--rr-ink); border-radius: 50%; corner-shape: round; background: var(--rr-ground); box-sizing: border-box; }
-.rr .rr-map-legend .rr-map-dot { margin: 0; }
-.rr .rr-map-dot[data-mine='true'] { background: var(--rr-ink); }
-.rr .rr-map-title { display: inline-flex; align-items: center; min-block-size: 44px; font-size: var(--rr-type-m); font-weight: 560; line-height: 1.3; overflow-wrap: anywhere; }
-.rr a.rr-map-title bdi { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-.rr a.rr-map-title:hover bdi { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.rr .rr-map-meta { font-size: var(--rr-type-xs); color: var(--rr-ink2); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rr-map-links { font-size: var(--rr-type-xs); line-height: 1.4; color: var(--rr-pencil-ink); }
-.rr .rr-map-arc { fill: none; stroke: var(--rr-ink2); stroke-width: 1; stroke-linecap: round; stroke-opacity: 0.5; }
-.rr .rr-map-key .rr-map-arc { stroke-opacity: 1; }
-.rr .rr-map-arc--cites { stroke: var(--rr-ink); }
-.rr .rr-map-arc--shared-refs { stroke: var(--rr-pencil-ink); stroke-dasharray: 7 4; }
-.rr .rr-map-arc--related { stroke: var(--rr-ink2); stroke-dasharray: 0.5 4; stroke-width: 1.6; }
-.rr .rr-map-head { fill: var(--rr-ink); fill-opacity: 0.6; }
-.rr .rr-map-arc[data-state='off'] { opacity: 0.12; }
-.rr .rr-map-arc[data-state='on'] { stroke-opacity: 1; }
-.rr .rr-map-row[data-state='on'] .rr-map-dot { outline: 2px solid var(--rr-ink); outline-offset: 2px; }
-:root:not([data-jelly-motion='still']) .rr .rr-map-arc { transition: opacity var(--rr-t-hover) linear; }

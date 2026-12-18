@@ -4,7 +4,11 @@
  * OpenAlex field) shows the name the source sent.
  */
 import { useTranslation } from 'react-i18next';
-import type { FieldRef } from '@/lib/rmh-research/scholar/types';
+import { isWorkAddress } from '@/lib/rmh-research/scholar/ids';
+import type { FieldRef, WorkSummary } from '@/lib/rmh-research/scholar/types';
+import { useFig } from './fig';
+import { paperLink } from './paper-link';
+import type { LinkTarget } from './paper/lists';
 
 export function useFieldNames() {
   const { t } = useTranslation('c-rmh-research');
@@ -66,4 +70,35 @@ export function domainKey(id: number | null | undefined): 'physical' | 'life' | 
     default:
       return undefined;
   }
+}
+
+/** Where a paper's title leads: its sheet, or the index's own page when the site has no safe address for it. */
+export function paperTarget(id: string, landing?: string | null): LinkTarget {
+  const link = paperLink(id, landing);
+  if (!link) return { href: landing && /^https?:\/\//i.test(landing) ? landing : '#' };
+  if (link.kind === 'external') return { href: link.href };
+  return { to: link.to, params: link.params };
+}
+
+/** "Read here", when the site may serve the free copy in its own reader. */
+export function readTarget(work: WorkSummary): LinkTarget | null {
+  return work.locations.readable && work.id !== '' && isWorkAddress(work.id)
+    ? { to: '/rmh-research/read/$paperId', params: { paperId: work.id } }
+    : null;
+}
+
+/** The typed line of a paper's row: "2024 · Nature · cited by 1,204 · open access". */
+export function useWorkLine() {
+  const { t } = useTranslation('c-rmh-research');
+  const fig = useFig();
+  return (work: WorkSummary): string =>
+    [
+      work.retracted ? t('rr-row-retracted', { defaultValue: 'Retracted' }) : null,
+      work.year ? String(work.year) : null,
+      work.venue,
+      t('rr-xrow-cited', { defaultValue: 'cited by {{n}}', n: fig(work.citedBy) }),
+      work.locations.isOpenAccess ? t('pp-open-access-line', { defaultValue: 'open access' }) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
 }

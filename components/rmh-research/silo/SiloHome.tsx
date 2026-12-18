@@ -1,50 +1,48 @@
 /**
  * /rmh-research, the home route: the room as a document. The room itself is drawn by the scene the layout keeps
- * (RoomHost.tsx, Room.tsx); this file is the same six sections, their record sheets, the blank sheet that takes the
- * search, the row of six secondary pages, the painted words and the sources' notices, as headings, links and one
- * field.
+ * (RoomHost.tsx, Room.tsx); this file is the same room as one sheet of paper: the name, the search field, all six
+ * sections at once (each a `section` with its name, its line and its sheets as links), the sheets held lately, the
+ * painted words and the sources' notices.
  *
  * The server sends this document, and it is what a reader with no script, no WebGL, WebGL drawn in software, a weak
- * device (lib/low-end.ts) or a lost context reads. Where the room may run, the document is out of sight from the
- * first paint (silo.css) and stays in the accessibility tree and the tab order; a control that takes keyboard focus
- * comes into view, and the room turns to the sheet that control stands for.
+ * device (lib/low-end.ts) or a lost context reads: one sheet of the paper on the room's ground, in the kit's own
+ * tokens. Where the room may run, the document is out of sight from the first paint (silo.css) and stays in the
+ * accessibility tree and the tab order; a control that takes keyboard focus comes into view, and the room turns to the
+ * sheet that control stands for.
  *
  * A question typed here goes to the search page: the blank sheet travels and becomes that page. What hangs in the
- * room is in silo-content.ts. Cost here: no frame loop; one keydown listener.
+ * room is in silo-content.ts. An address with a fragment that names a section (`/rmh-research#fields`) brings that
+ * level to the eye; in the document it is the browser's own anchor to that section.
+ *
+ * Cost here: no frame loop; one keydown listener.
  */
-import { useEffect, useRef, useState, type FocusEvent, type FormEvent, type ReactNode } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react';
+import { Link, useRouter, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import { AskField } from '../paper/AskField';
+import { Rows } from '../paper/lists';
 import { paperLink } from '../paper-link';
 import { RequiredCredits } from '../SourceCredits';
 import { useRoom } from './RoomHost';
+import { typeInto } from './type-into';
 import { useSiloContent } from './silo-content';
-import { SILO_SECTIONS, type SiloPageId, type SiloTarget } from './silo-data';
+import { PAGE_TO, SILO_SECTIONS, type SiloTarget } from './silo-data';
 import type { SiloFacing, SiloRecord, SiloSearch } from './silo-types';
 
-const PAGE_TO = {
-  search: '/rmh-research/search',
-  fields: '/rmh-research/fields',
-  register: '/rmh-research/authors',
-  rindex: '/rmh-research/r-index',
-  reader: '/rmh-research/read',
-  library: '/rmh-research/library',
-  topics: '/rmh-research/topics',
-  sources: '/rmh-research/sources',
-  credits: '/rmh-research/credits',
-  psychology: '/rmh-research/psychology',
-  'feature-leak': '/rmh-research/reports/feature-leak',
-  optimization: '/rmh-research/reports/optimization',
-} as const satisfies Record<SiloPageId, string>;
-
-/** The longest question the search page takes (`parseResearchSearch`). */
-const QUERY_MAX = 300;
-
-/** A sheet that leaves the page, as a real link. */
 type OnFocus = (e: FocusEvent<HTMLElement>) => void;
 type OnClick = () => void;
 
-function SheetLink({ target, className, onFocus, onClick, children }: { target: SiloTarget; className: string; onFocus?: OnFocus; onClick?: OnClick; children: ReactNode }) {
+interface SheetLinkProps {
+  target: SiloTarget;
+  className: string;
+  onFocus?: OnFocus;
+  onClick?: OnClick;
+  children: ReactNode;
+}
+
+/** A sheet that leaves the page, as a real link. */
+function SheetLink({ target, className, onFocus, onClick, children }: SheetLinkProps) {
+  const router = useRouter();
   const rest = { className, onFocus, onClick };
   switch (target.kind) {
     case 'field':
@@ -56,12 +54,6 @@ function SheetLink({ target, className, onFocus, onClick, children }: { target: 
     case 'researcher':
       return (
         <Link to="/rmh-research/authors/$authorId" params={{ authorId: target.id }} {...rest}>
-          {children}
-        </Link>
-      );
-    case 'rindex':
-      return (
-        <Link to="/rmh-research/r-index" search={{ id: target.id }} {...rest}>
           {children}
         </Link>
       );
@@ -85,6 +77,23 @@ function SheetLink({ target, className, onFocus, onClick, children }: { target: 
       );
     case 'paper':
       return <PaperLink workId={target.workId} {...rest}>{children}</PaperLink>;
+    case 'href':
+      return (
+        <a
+          href={target.href}
+          className={className}
+          onFocus={onFocus}
+          onClick={(e) => {
+            // a plain click is the room's trip; a modified one is the browser's own
+            if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            e.preventDefault();
+            onClick?.();
+            void router.navigate({ href: target.href });
+          }}
+        >
+          {children}
+        </a>
+      );
     case 'external':
       return (
         <a href={target.href} rel="noopener noreferrer" {...rest}>
@@ -95,8 +104,8 @@ function SheetLink({ target, className, onFocus, onClick, children }: { target: 
 }
 
 /** A link to a paper's own page, through `paperLink`, so a DOI never lands in the `$paperId` segment. */
-function PaperLink({ workId, landingUrl, className, onFocus, onClick, children }: { workId: string; landingUrl?: string | null; className: string; onFocus?: OnFocus; onClick?: OnClick; children: ReactNode }) {
-  const link = paperLink(workId, landingUrl);
+function PaperLink({ workId, className, onFocus, onClick, children }: { workId: string; className: string; onFocus?: OnFocus; onClick?: OnClick; children: ReactNode }) {
+  const link = paperLink(workId);
   if (!link) return null;
   if (link.kind === 'external') {
     return (
@@ -116,48 +125,72 @@ function PaperLink({ workId, landingUrl, className, onFocus, onClick, children }
   );
 }
 
-/** `plain` leaves the note out: the Sources sheet's note is written in full under the row. */
-function Face({ record, plain }: { record: SiloRecord; plain?: boolean }) {
+/** A sheet's wall face as a row: its title, then the kind and the meta line in the typed hand. */
+function Face({ record }: { record: SiloRecord }) {
   return (
     <>
-      <span className="silo-kind">{record.kind}</span>
-      <bdi dir="auto" className="silo-title">
+      <bdi dir="auto" className="pp-home-title">
         {record.title}
       </bdi>
-      {record.meta ? (
-        <bdi dir="auto" className="silo-meta">
-          {record.meta}
-        </bdi>
-      ) : null}
-      {record.note && !plain ? <span className="silo-note">{record.note}</span> : null}
+      <span className="pp-home-typed">
+        <span className="pp-home-kind">{record.kind}</span>
+        {record.meta ? (
+          <bdi dir="auto" className="pp-home-meta">
+            {record.meta}
+          </bdi>
+        ) : null}
+        {record.note ? (
+          <bdi dir="auto" className="pp-home-note">
+            {record.note}
+          </bdi>
+        ) : null}
+      </span>
     </>
   );
 }
 
+/** The address of the link the reader followed from this page, kept for the way back (the page is gone meanwhile). */
+let leftBy: string | null = null;
+
 export default function SiloHome() {
   const { t } = useTranslation('c-rmh-research');
-  const navigate = useNavigate();
   const room = useRoom();
   const content = useSiloContent();
   const { sections, entries, below, sectionName, sectionLine, siteName, decals } = content;
+  const hash = useRouterState({ select: (s) => s.location.hash });
 
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const headRef = useRef<HTMLHeadingElement | null>(null);
+  const askRef = useRef<HTMLDivElement | null>(null);
+  const nameRef = useRef<HTMLHeadingElement | null>(null);
 
   // scene: the room has drawn, and the document is out of sight until focused. flat: the document is the page.
   const mode = room.mode === 'scene' ? 'scene' : 'flat';
-  // The section whose records the document lists: the last one visited.
+  // The section at the eye, for `aria-current`: the last one visited.
   const [shown, setShown] = useState(0);
   const [text, setText] = useState('');
   const [active, setActive] = useState(false);
 
-  // The room came to a level (a wheel, a flick, a history entry): the document lists that section.
+  // The room came to a level (a wheel, a flick, a history entry): the document marks that section.
   const level = room.level;
   useEffect(() => {
     if (level > 0) setShown(level - 1);
   }, [level]);
 
   const search: SiloSearch = { active, text, label: sectionName.search };
+  const input = (): HTMLInputElement | null => askRef.current?.querySelector<HTMLInputElement>('[data-ask-input]') ?? null;
+
+  // Back from a sheet (Escape, the head's Home, the browser's back), focus returns to the link the reader left by, or to
+  // the name when they left by the wall, so the next Tab starts where they were.
+  useEffect(() => {
+    const was = leftBy;
+    leftBy = null;
+    const at = typeof document === 'undefined' ? null : document.activeElement;
+    // Nothing of the reader's is moved: only the body, or the page's own main (where focus waits after a trip), gives way.
+    if (!at || (at !== document.body && at.id !== 'main')) return;
+    const link = was ? Array.from(document.querySelectorAll<HTMLAnchorElement>('.silo-page a[href]')).find((a) => a.getAttribute('href') === was) : null;
+    (link ?? (was !== null || room.api ? nameRef.current : null))?.focus({ preventScroll: true });
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // ── what the reader does ──
   const toLevel = (next: number) => {
@@ -166,26 +199,23 @@ export default function SiloHome() {
     if (n > 0) setShown(n - 1);
     room.api?.setLevel(n);
   };
-  /** `byKey`: Escape in the field. In the document the field keeps focus; in the room it goes to the records. */
+  /** `byKey`: Escape in the field. In the document the field keeps focus; in the room it goes to the name. */
   const cancelSearch = (byKey = false) => {
     setActive(false);
-    if (!byKey) inputRef.current?.blur();
-    else if (mode === 'scene') headRef.current?.focus({ preventScroll: true });
+    if (!byKey) input()?.blur();
+    else if (mode === 'scene') nameRef.current?.focus({ preventScroll: true });
   };
   const openSearch = (first?: string) => {
-    const input = inputRef.current;
-    if (!input) return;
-    if (first !== undefined) setText(first);
+    const field = input();
+    if (!field) return;
     setActive(true);
-    input.focus({ preventScroll: true });
-  };
-  /** The question goes to the search page, and the blank sheet goes with it. */
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const q = text.trim().slice(0, QUERY_MAX);
-    if (!q) return cancelSearch();
-    room.api?.intend({ kind: 'section', index: 0 });
-    void navigate({ to: '/rmh-research/search', search: { q } });
+    field.focus({ preventScroll: true });
+    // The first key is written into the field itself, after the focus: the field's focus report carries the old
+    // words, and its state catches up later than the reader's next key.
+    if (first !== undefined) {
+      setText(first);
+      typeInto(field, first);
+    }
   };
   // The key handler is set up once and calls whatever these are now.
   const live = { toLevel, openSearch, cancelSearch, mode, active, level, room };
@@ -216,6 +246,20 @@ export default function SiloHome() {
     [api, idleKey],
   );
 
+  // ── a fragment that names a section brings that level to the eye ──
+  // A page that led back here was already given its level by the room (Room.tsx, `before`); only a fragment that
+  // arrives with the document, or changes while it is up, is applied here.
+  const handled = useRef<string | null>(room.api ? hash : null);
+  useEffect(() => {
+    if (!api || handled.current === hash) return;
+    handled.current = hash;
+    const at = SILO_SECTIONS.findIndex((id) => id === hash);
+    if (at >= 0) {
+      setShown(at);
+      api.setLevel(at + 1);
+    }
+  }, [api, hash]);
+
   // ── the keyboard ──
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -223,7 +267,7 @@ export default function SiloHome() {
       const now = liveRef.current;
       const target = e.target instanceof Element ? e.target : null;
       const field = target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') ?? null;
-      if (field && field === inputRef.current) {
+      if (field && field === input()) {
         if (e.key === 'Escape') {
           now.cancelSearch(true);
           e.preventDefault();
@@ -237,8 +281,8 @@ export default function SiloHome() {
       if (now.mode !== 'scene' || !api || now.room.phase !== 'room') return;
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
       if (!plain) return;
-      // In the room, typing anywhere starts the search with that character. The document has its field in sight.
-      if (e.key.length === 1 && e.key !== ' ') {
+      // In the room, typing anywhere starts the search with that character. "/" is the field's own key (AskField).
+      if (e.key.length === 1 && e.key !== ' ' && e.key !== '/') {
         now.openSearch(e.key);
         e.preventDefault();
         return;
@@ -270,8 +314,6 @@ export default function SiloHome() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const current = entries[shown] ?? [];
-  const shownId = SILO_SECTIONS[shown] ?? 'search';
   // Keyboard focus on a mirrored sheet turns the room to that sheet, so a sighted keyboard reader sees where they are.
   const faceOn =
     (to: SiloFacing): OnFocus =>
@@ -281,97 +323,84 @@ export default function SiloHome() {
   // Following a mirrored sheet sends that sheet on the trip.
   const intend = (to: SiloFacing) => () => room.api?.intend(to);
 
+  const sheetRow = (entry: (typeof entries)[number][number], to: SiloFacing) => (
+    <li key={entry.record.id} className="pp-home-sheet">
+      <SheetLink target={entry.target} className="pp-home-face" onFocus={faceOn(to)} onClick={intend(to)}>
+        <Face record={entry.record} />
+      </SheetLink>
+    </li>
+  );
+
   return (
-    <div className="silo" data-mode={mode}>
-      <div className="silo-page">
-        <h1 className="silo-name">{siteName}</h1>
+    <div
+      className="silo"
+      data-mode={mode}
+      onClickCapture={(e) => {
+        const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+        if (a) leftBy = a.getAttribute('href');
+      }}
+    >
+      <div className="silo-page pp-body">
+        <header className="pp-record pp-home-record">
+          <h1 className="pp-title pp-home-name" ref={nameRef} tabIndex={-1}>
+            {siteName}
+          </h1>
+        </header>
 
-        <nav className="silo-secs" aria-label={t('rr-sections', { defaultValue: 'Sections' })}>
-          <ul>
-            {sections.map((s, i) => (
-              <li key={s.id}>
-                <button
-                  type="button"
-                  className="silo-sec"
-                  aria-current={shown === i ? 'true' : undefined}
-                  onFocus={faceOn({ kind: 'section', index: i })}
-                  onClick={() => toLevel(i + 1)}
-                >
-                  <span className="silo-sec-name">{s.name}</span>
-                  <span className="silo-sec-line">{s.line}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <div
+          ref={askRef}
+          role="none"
+          className="pp-home-ask"
+          // The blank sheet is the one that travels: it is told before the field sends its question.
+          onSubmitCapture={() => room.api?.intend({ kind: 'section', index: 0 })}
+        >
+          <AskField
+            variant="page"
+            initial={text}
+            label={t('pp-silo-ask', { defaultValue: 'Search papers and researchers' })}
+            onText={(value, focused) => {
+              setText(value);
+              setActive(focused);
+            }}
+          />
+        </div>
 
-        <form className="silo-ask" role="search" action="/rmh-research/search" method="get" onSubmit={onSubmit}>
-          <label htmlFor="silo-q">{t('rr-silo-search-label', { defaultValue: 'Search papers' })}</label>
-          <div className="silo-ask-row">
-            <input
-              ref={inputRef}
-              id="silo-q"
-              type="search"
-              name="q"
-              value={text}
-              maxLength={QUERY_MAX}
-              autoComplete="off"
-              autoCapitalize="off"
-              spellCheck={false}
-              enterKeyHint="search"
-              onChange={(e) => {
-                setText(e.target.value);
-                setActive(true);
-              }}
-              onFocus={() => setActive(true)}
-              onBlur={() => setActive(false)}
-            />
-            <button type="submit" className="rr-btn rr-btn--ink">
-              {t('rr-search-go', { defaultValue: 'Search' })}
-            </button>
-          </div>
-        </form>
+        {sections.map((s, i) => {
+          const id = SILO_SECTIONS[i] ?? 'search';
+          return (
+            <section key={s.id} id={id} className="pp-part pp-home-sec" aria-labelledby={`${id}-h`} aria-current={mode === 'scene' && shown === i ? 'true' : undefined}>
+              <div className="pp-home-sechead">
+                <h2 id={`${id}-h`} className="pp-home-secname">
+                  {sectionName[id]}
+                </h2>
+                <p className="pp-home-line">{content.asked && id === 'search' ? content.asked : sectionLine[id]}</p>
+              </div>
+              <div className="pp-part-body">
+                <Rows className="pp-home-list">{(entries[i] ?? []).map((entry) => sheetRow(entry, { kind: 'record', id: entry.record.id }))}</Rows>
+              </div>
+            </section>
+          );
+        })}
 
-        <section className="silo-recs" aria-labelledby="silo-recs-h">
-          <h2 id="silo-recs-h" className="silo-recs-h" ref={headRef} tabIndex={-1}>
-            {sectionName[shownId]}
-          </h2>
-          <p className="silo-recs-line">{content.asked && shownId === 'search' ? content.asked : sectionLine[shownId]}</p>
-          <ul>
-            {current.map((entry) => {
-              const to: SiloFacing = { kind: 'record', id: entry.record.id };
-              return (
-                <li key={entry.record.id} className="silo-sheet">
-                  <SheetLink target={entry.target} className="silo-face" onFocus={faceOn(to)} onClick={intend(to)}>
-                    <Face record={entry.record} />
-                  </SheetLink>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-
-        <nav className="silo-below" aria-label={t('rr-silo-more', { defaultValue: 'More pages' })}>
-          <ul>
-            {below.map((entry) => {
-              const to: SiloFacing = { kind: 'below', id: entry.record.id };
-              return (
-                <li key={entry.record.id} className="silo-sheet">
-                  <SheetLink target={entry.target} className="silo-face" onFocus={faceOn(to)} onClick={intend(to)}>
-                    <Face record={entry.record} plain />
-                  </SheetLink>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+        {below.length ? (
+          <nav className="pp-part pp-home-sec pp-home-lately" aria-labelledby="pp-home-lately-h">
+            <div className="pp-home-sechead">
+              <h2 id="pp-home-lately-h" className="pp-home-secname">
+                {t('pp-silo-lately', { defaultValue: 'Lately' })}
+              </h2>
+            </div>
+            <div className="pp-part-body">
+              <Rows className="pp-home-list">{below.map((entry) => sheetRow(entry, { kind: 'below', id: entry.record.id }))}</Rows>
+            </div>
+          </nav>
+        ) : null}
 
         {/* The words painted on the wall, as links to where they lead. */}
-        <nav className="silo-own" aria-label={t('rr-silo-own', { defaultValue: 'Settings and account' })}>
+        <nav className="pp-home-own" aria-label={t('rr-silo-own', { defaultValue: 'Settings and account' })}>
           <ul>
             {decals.map((d) => (
               <li key={d.id}>
-                <a className="silo-word" href={d.href} onFocus={faceOn({ kind: 'decal', id: d.id })}>
+                <a className="pp-act pp-home-word" href={d.href} onFocus={faceOn({ kind: 'decal', id: d.id })}>
                   {d.text}
                 </a>
               </li>
@@ -380,13 +409,18 @@ export default function SiloHome() {
         </nav>
 
         {/* The notices the sources' terms ask for, as the sheet's foot writes them on every other page. */}
-        <div className="silo-notes rr-credits">
+        <div className="pp-home-notes">
           <p>
             {t('rr-foot-data-2', {
               defaultValue: 'Paper and researcher data from OpenAlex, Crossref, PubMed, Europe PMC, arXiv, DataCite, OpenCitations, ROR and Wikidata.',
             })}
           </p>
           <RequiredCredits ncbi arxiv />
+          <p>
+            <Link to="/rmh-research/sources" hash="credits">
+              {t('pp-foot-sources-credits', { defaultValue: 'Sources and credits' })}
+            </Link>
+          </p>
         </div>
       </div>
     </div>

@@ -61,11 +61,10 @@
  * (measured: 0 frames and 0 animation-frame callbacks in 3 s with a page held). Measured 2026-12-17 from
  * `renderer.info` and from the sizes handed to the graphics card, on a development bundle (headless Chromium,
  * software GL, 1280 x 800 at pixel ratio 1, six sections of twelve records and six sheets below, four painted
- * words): the ring at rest is 33 draw calls and 12,586 triangles; a trip is at most 38 calls and 12,644 triangles
- * (the sheet's two faces, its added length, its shadow and the dimming are five calls); the last frame before a
- * held page is 31 calls. A trip takes 77 frames from `hold` to the last frame drawn, 101 from one page to another.
- * The most in one frame in the room was 155 calls and 23,762 triangles, looking straight up the stacks (two calls
- * a sheet, the sheet and its shadow). Each painted word is one call and 10 triangles while it is in the frame. The
+ * words): the ring at rest is 28 to 29 draw calls and about 12,450 triangles; the upper levels are 13 to 25 calls; the
+ * arrival's peak is 97 calls and 22,138 triangles (the sheet's two faces, its added length, its shadow and the
+ * dimming are five calls of it). A held page draws 0 frames under Still. A trip takes 77 frames from `hold` to the
+ * last frame drawn, 101 from one page to another (two calls a sheet, the sheet and its shadow). Each painted word is one call and 10 triangles while it is in the frame. The
  * element's part costs the page one composited layer for about 28 frames (`will-change: transform`, set at
  * takeover and cleared at `held`), and no layout, because only `transform` is written.
  *
@@ -147,7 +146,7 @@ import { clamp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 import {
   ARRIVAL_PITCH,
-  BACK,
+  backFor,
   DECAL_FILL,
   DECAL_HIT_H,
   DECAL_PX_W,
@@ -412,6 +411,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   let pitchTo = PITCH;
   let pitchRate = 3.2;
   let look = 0;
+  let standBack = backFor(1.6);
   let lookMin = -0.4;
   let lookMax = 1.25;
   /** 0 on the wall, 1 with a sheet held at the reader. */
@@ -1626,7 +1626,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
 
     const par = moving ? (1 - rd) * (1 - calm) : 0;
     const yaw = -turn;
-    const off = -BACK * (1 - rd) + READ_FORWARD * rd;
+    const off = -standBack * (1 - rd) + READ_FORWARD * rd;
     camera.position.set(-Math.sin(yaw) * off, EYE, -Math.cos(yaw) * off);
     camera.rotation.set(
       pitch - my * 0.05 * par + par * Math.sin(t * 0.17) * 0.004,
@@ -2024,13 +2024,14 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     renderer.setSize(w, hh, false);
     camera.aspect = w / hh;
     camera.fov = fovFor(camera.aspect);
+    standBack = backFor(camera.aspect, camera.fov);
     camera.updateProjectionMatrix();
     view.width = w;
     view.height = hh;
     const box = canvas.getBoundingClientRect();
     boxX = box.left;
     boxY = box.top;
-    const range = lookRange(camera.fov, camera.aspect);
+    const range = lookRange(camera.fov, camera.aspect, standBack);
     lookMin = range.min;
     lookMax = range.max;
     const was = look;
@@ -2050,6 +2051,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     const fonts = document.fonts;
     if (!fonts || typeof fonts.load !== 'function') return;
     const family = palette.font;
+    const mono = palette.mono;
     const sample = sheets
       .map((s) => (s.record ? `${s.record.kind} ${s.record.title}` : ''))
       .concat(
@@ -2059,7 +2061,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       )
       .join(' ')
       .slice(0, 600);
-    for (const spec of fontSpecs(family)) {
+    for (const spec of fontSpecs(family, mono)) {
       let ready: boolean;
       try {
         ready = fonts.check(spec, sample);
@@ -2069,7 +2071,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
       if (ready) continue;
       fonts.load(spec, sample).then(
         (faces) => {
-          if (!disposed && faces.length && palette.font === family) paintAll();
+          if (!disposed && faces.length && palette.font === family && palette.mono === mono) paintAll();
         },
         () => {},
       );

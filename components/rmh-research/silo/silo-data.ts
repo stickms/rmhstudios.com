@@ -1,7 +1,12 @@
 /**
  * The silo's records: a pure mapping from what the research API answers to the sheets on the wall
  * (`SiloRecord`, silo-types.ts). Nothing is made up here. A list the API has not answered yet gives
- * no sheets, and each section ends with the sheet that opens its own page.
+ * no sheets, and each section but Reports ends with the sheet that opens its own page.
+ *
+ * The six stacks, in ring order: Search (the last question's results, or this week's most cited papers), Fields (the
+ * ten busiest, Topics, all fields), Researchers (ten measured people, the r-index method, all researchers), Reports
+ * (the three reports and Sources and credits), Free to read (eleven readable papers, then the local reader) and
+ * Library (eleven kept papers, then the library). The row under the ring hangs the sheets held lately.
  *
  * Every record comes with its target, which says where the sheet leads. SiloHome.tsx turns a target
  * into a typed route. Words reach this file already translated, in `SiloWords`.
@@ -14,6 +19,7 @@ import { isWorkAddress } from '@/lib/rmh-research/scholar/ids';
 import type { FieldRef, RegisterEntry, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import { paperLink } from '../paper-link';
 import { SECTIONS, type SectionId } from '../page-keys';
+import type { LatelyEntry } from '../paper/lately';
 import type { SiloRecord } from './silo-types';
 
 /** The six sections, in the order the wall and the running head name them. */
@@ -22,20 +28,50 @@ export const SILO_SECTIONS: readonly SectionId[] = SECTIONS;
 export const SILO_MAX = 12;
 /** Records ahead of a section's own page sheet. */
 export const SILO_LIST = SILO_MAX - 1;
+/** Fields before the Topics sheet and the sheet for all of them. */
+export const SILO_FIELDS = SILO_MAX - 2;
+/** Researchers before the method sheet and the sheet for all of them. */
+export const SILO_PEOPLE = SILO_MAX - 2;
+/** The Reports stack, in order. */
+export const REPORT_PAGES = ['psychology', 'feature-leak', 'optimization', 'sources'] as const satisfies readonly SiloPageId[];
 
-export type SiloPageId = SectionId | 'topics' | 'sources' | 'credits' | 'psychology' | 'feature-leak' | 'optimization';
+/** Pages that have a sheet of their own: the five stacks' doors (Reports has none) and the pages inside the stacks. */
+export type SiloPageId =
+  | Exclude<SectionId, 'reports'>
+  | 'topics'
+  | 'rindex-method'
+  | 'sources'
+  | 'psychology'
+  | 'feature-leak'
+  | 'optimization';
 
-/** The secondary pages that exist as routes, in the order of the row under the ring. */
-export const SILO_BELOW: readonly SiloPageId[] = ['topics', 'sources', 'credits', 'psychology', 'feature-leak', 'optimization'];
+/** Where each page's sheet leads. */
+export const PAGE_TO = {
+  search: '/rmh-research/search',
+  fields: '/rmh-research/fields',
+  register: '/rmh-research/authors',
+  reader: '/rmh-research/read',
+  library: '/rmh-research/library',
+  topics: '/rmh-research/topics',
+  'rindex-method': '/rmh-research/r-index',
+  sources: '/rmh-research/sources',
+  psychology: '/rmh-research/psychology',
+  'feature-leak': '/rmh-research/reports/feature-leak',
+  optimization: '/rmh-research/reports/optimization',
+} as const satisfies Record<SiloPageId, string>;
+
+/** The most sheets held lately that hang under the ring. */
+export const SILO_LATELY = 6;
 
 export type SiloTarget =
   | { kind: 'paper'; workId: string }
   | { kind: 'reader'; workId: string }
   | { kind: 'researcher'; id: string }
-  | { kind: 'rindex'; id: string }
   | { kind: 'field'; slug: string }
   | { kind: 'page'; page: SiloPageId }
   | { kind: 'search'; q: string }
+  /** An address of the site the reader held lately (`rr-lately`). */
+  | { kind: 'href'; href: string }
   | { kind: 'external'; href: string };
 
 export type SiloEntry = { record: SiloRecord; target: SiloTarget };
@@ -47,7 +83,6 @@ export type SiloWords = {
   page: string;
   report: string;
   search: string;
-  rindex: string;
   untitled: string;
   etAl: string;
   nothing: string;
@@ -60,16 +95,17 @@ export type SiloWords = {
   readHere: string;
   keep: string;
   kept: string;
-  /** The notices the sources' terms ask for, on the Sources sheet under the ring: the data sentence, NCBI's, arXiv's. */
-  sourcesNote: string;
   /** The name of each page, as its own page writes it. */
   pageName: Record<SiloPageId, string>;
   fieldName(id: number): string;
   /** "12,480 articles", in the reader's language. */
   articles(count: number): string;
-  /** "r = 42". */
+  /** "r 42". */
   rValue(r: number): string;
   allResults(q: string): string;
+  /** "All 26 fields". */
+  allFields: string;
+  allPeople: string;
 };
 
 const clean = (parts: readonly (string | number | null | undefined)[]) =>
@@ -97,8 +133,9 @@ function researcherEntry(
   section: SectionId,
   who: { id: string; name: string; institution: string | null; field: FieldRef | null },
   words: SiloWords,
+  noted?: string,
 ): SiloEntry {
-  const note = who.field ? words.fieldName(who.field.id) || who.field.name : '';
+  const note = noted ?? (who.field ? words.fieldName(who.field.id) || who.field.name : '');
   return {
     record: { id: `${section}:researcher:${who.id}`, kind: words.researcher, title: who.name, meta: who.institution ?? '', ...(note ? { note } : {}), open: 'go' },
     target: { kind: 'researcher', id: who.id },
@@ -128,9 +165,9 @@ export function paperEntry(section: SectionId, w: WorkSummary, words: SiloWords)
   return { record: { ...base, id: `${section}:out:${link.href}`, open: 'go' }, target: { kind: 'external', href: link.href } };
 }
 
-/** The sheet that opens a page of the site. */
+/** The sheet that opens a page of the site. The three reports are named as reports. */
 export function pageEntry(section: string, page: SiloPageId, words: SiloWords): SiloEntry {
-  const report = page === 'feature-leak' || page === 'optimization';
+  const report = page === 'psychology' || page === 'feature-leak' || page === 'optimization';
   return {
     record: { id: `${section}:page:${page}`, kind: report ? words.report : words.page, title: words.pageName[page], meta: '', open: 'go' },
     target: { kind: 'page', page },
@@ -197,40 +234,37 @@ export function searchEntries(pulse: PulseResponse | null | undefined, answer: S
   return one('none', words.nothing);
 }
 
-/** Fields, the busiest in the pulse first. Without counts they keep the table's own order and carry no figure. */
+/**
+ * Fields: the ten busiest in the pulse (without counts they keep the table's own order and carry no figure), then the
+ * Topics sheet, then the sheet for all of them.
+ */
 export function fieldEntries(pulse: PulseResponse | null | undefined, words: SiloWords): SiloEntry[] {
   const counts = new Map((pulse && pulse.mode !== 'top' ? pulse.fields : []).map((f) => [f.id, f.count]));
   const ordered = FIELDS.map((f, i) => ({ f, i, n: counts.get(f.id) ?? 0 })).sort((a, b) => b.n - a.n || a.i - b.i);
-  const fields = ordered.slice(0, SILO_LIST).map(({ f, n }): SiloEntry => ({
+  const fields = ordered.slice(0, SILO_FIELDS).map(({ f, n }): SiloEntry => ({
     record: { id: `fields:field:${f.id}`, kind: words.field, title: words.fieldName(f.id) || f.name, meta: n > 0 ? words.articles(n) : '', open: 'go' },
     target: { kind: 'field', slug: f.slug },
   }));
-  return [...fields, pageEntry('fields', 'fields', words)];
-}
-
-/** The register: each measured researcher leads to their own page. */
-export function registerEntries(entries: readonly RegisterEntry[] | null | undefined, words: SiloWords): SiloEntry[] {
-  const people = cap(
-    (entries ?? []).map((e) => researcherEntry('register', e, words)),
-    SILO_LIST,
-  );
-  return [...people, pageEntry('register', 'register', words)];
+  const all = pageEntry('fields', 'fields', words);
+  return [...fields, pageEntry('fields', 'topics', words), { ...all, record: { ...all.record, title: words.allFields } }];
 }
 
 /**
- * The r-index. Without a chosen researcher the r-index page shows a worked example on labelled papers, which
- * is no record. The real records are the measurements the register holds: each leads to that researcher's
- * r-index. With none measured, the one sheet opens the r-index page.
+ * Researchers: ten measured people, each leading to their own page with the institution and `r 42` on the wall face,
+ * then the sheet that defines the r-index, then the sheet for all of them.
  */
-export function rindexEntries(entries: readonly RegisterEntry[] | null | undefined, words: SiloWords): SiloEntry[] {
-  const measured = cap(
-    (entries ?? []).map((e): SiloEntry => ({
-      record: { id: `rindex:r:${e.id}`, kind: words.rindex, title: e.name, meta: words.rValue(e.r), open: 'go' },
-      target: { kind: 'rindex', id: e.id },
-    })),
-    SILO_LIST,
+export function registerEntries(entries: readonly RegisterEntry[] | null | undefined, words: SiloWords): SiloEntry[] {
+  const people = cap(
+    (entries ?? []).map((e) => researcherEntry('register', e, words, words.rValue(e.r))),
+    SILO_PEOPLE,
   );
-  return [...measured, pageEntry('rindex', 'rindex', words)];
+  const all = pageEntry('register', 'register', words);
+  return [...people, pageEntry('register', 'rindex-method', words), { ...all, record: { ...all.record, title: words.allPeople } }];
+}
+
+/** Reports: the three written reports, then Sources and credits. Fixed; nothing is asked for. */
+export function reportEntries(words: SiloWords): SiloEntry[] {
+  return REPORT_PAGES.map((page) => pageEntry('reports', page, words));
 }
 
 /** The reader: the pulse's papers whose free copy the site may serve and whose address the reader's route takes. */
@@ -266,7 +300,7 @@ export function libraryEntries(
 
 /**
  * A list page echoed on the wall: the papers that page lists, first eleven, then the section's own page sheet. A
- * field's papers hang in Fields and a researcher's works in the Register, so coming back to the room from that page
+ * field's papers hang in Fields and a researcher's works in Researchers, so coming back to the room from that page
  * shows what the page showed.
  */
 export function listEntries(section: SectionId, works: readonly WorkSummary[], words: SiloWords): SiloEntry[] {
@@ -274,13 +308,24 @@ export function listEntries(section: SectionId, works: readonly WorkSummary[], w
     works.map((w) => paperEntry(section, w, words)),
     SILO_LIST,
   );
-  return [...papers, pageEntry(section, section, words)];
+  return [...papers, pageEntry(section, section === 'reports' ? 'sources' : section, words)];
 }
 
-/** The row under the ring: the six secondary pages. The Sources sheet carries the notices the sources ask for. */
-export function belowEntries(words: SiloWords): SiloEntry[] {
-  return SILO_BELOW.map((page) => {
-    const entry = pageEntry('below', page, words);
-    return page === 'sources' && words.sourcesNote ? { ...entry, record: { ...entry.record, note: words.sourcesNote } } : entry;
-  });
+/**
+ * The row under the ring: the sheets held lately, newest first, at most six, each with the face it had on the wall.
+ * With none the row is bare and nothing hangs there. A sheet held again is one sheet, not two.
+ */
+export function latelyEntries(list: readonly LatelyEntry[]): SiloEntry[] {
+  const seen = new Set<string>();
+  const out: SiloEntry[] = [];
+  for (const l of list) {
+    if (seen.has(l.href)) continue;
+    seen.add(l.href);
+    out.push({
+      record: { id: `lately:${l.href}`, kind: l.kind, title: l.title, meta: l.meta, open: 'go' },
+      target: { kind: 'href', href: l.href },
+    });
+    if (out.length >= SILO_LATELY) break;
+  }
+  return out;
 }

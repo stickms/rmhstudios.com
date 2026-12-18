@@ -6,15 +6,17 @@
  * the worked hand. It never claims a paper answers the limitation. Hidden for a local file, which has no W id.
  */
 import { useMutation } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Passage } from '@/lib/rmh-research/passages';
 import { FOLLOWUP_CITERS, type FollowupsResponse } from '@/lib/rmh-research/cosci.contract';
 import { findFollowups } from '@/lib/rmh-research/cosci-actions';
-import { ARRIVE_CLASS } from '../arrive';
-import { useFig } from '../fig';
+import { Act, ActLine } from '../paper/controls';
+import { formatFigure } from '../paper/figures';
+import { Failed, Loading } from '../paper/lists';
+import { paperLink } from '../paper-link';
 import { useSpendReason } from '../NeighboursPanel';
-import { PaperA, SourceError } from '../rows';
 
 const NS = 'c-rmh-research';
 /** What the server takes: at most six sentences of 20 to 600 characters. */
@@ -28,29 +30,47 @@ export interface Followups {
   control: ReactNode;
 }
 
+/** A later paper's title, a link to its sheet (or to its index's page when the site has no address for it). */
+function PaperTitle({ id, children }: { id: string; children: ReactNode }) {
+  const link = paperLink(id);
+  if (!link) return <span className="rd-fu-title">{children}</span>;
+  if (link.kind === 'external') {
+    return (
+      <a className="rd-fu-title" href={link.href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link className="rd-fu-title" to={link.to} params={link.params as never}>
+      {children}
+    </Link>
+  );
+}
+
 /** Drawn only after the member pressed and waited, so it always arrives. */
 function Matches({ data, at }: { data: FollowupsResponse; at: number }) {
   const { t, i18n } = useTranslation(NS);
-  const fig = useFig();
+  const fig = (n: number) => formatFigure(n, i18n.language);
   const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' });
   const matches = data.matches[at] ?? [];
   if (data.among === null) return null;
   if (matches.length === 0) {
     return (
-      <p className="rd-fu-none rr-hand-worked" dir="auto">
+      <p className="rd-fu-none" dir="auto">
         {t('rr-fu-none', { defaultValue: 'None of the {{among}} most cited papers that cite this one use these words.', among: fig(data.among) })}
       </p>
     );
   }
   return (
-    <ol className={`rd-fu-list ${ARRIVE_CLASS}`} aria-label={t('rr-fu-list', { defaultValue: 'Later papers that use these words' })}>
+    <ol className="rd-fu-list pp-row-in" aria-label={t('rr-fu-list', { defaultValue: 'Later papers that use these words' })}>
       {matches.map((m) => (
         <li key={m.work.id} className="rd-fu-row">
-          <PaperA id={m.work.id} className="rd-fu-title rr-src">
-            <bdi>{m.work.title}</bdi>
-          </PaperA>
-          {m.work.year ? <span className="rd-fu-year rr-num"> {m.work.year}</span> : null}
-          <span className="rd-fu-words rr-hand-worked" dir="auto">
+          <PaperTitle id={m.work.id}>
+            <bdi dir="auto">{m.work.title}</bdi>
+          </PaperTitle>
+          {m.work.year ? <span className="rd-fu-year"> {m.work.year}</span> : null}
+          <span className="rd-fu-words" dir="auto">
             {t('rr-fu-words', { defaultValue: 'Uses the words {{words}}', words: list.format(m.words) })}
             {m.from === 'title-keywords' ? ` ${t('rr-fu-title-only', { defaultValue: '(title and keywords only)' })}` : null}
           </span>
@@ -62,8 +82,8 @@ function Matches({ data, at }: { data: FollowupsResponse; at: number }) {
 
 /** The follow-ups for the limitations of the paper `workId`, which must be an OpenAlex W id. */
 export function useFollowups(workId: string, limitations: readonly Pick<Passage, 'text'>[]): Followups {
-  const { t } = useTranslation(NS);
-  const fig = useFig();
+  const { t, i18n } = useTranslation(NS);
+  const fig = (n: number) => formatFigure(n, i18n.language);
   const reasonFor = useSpendReason();
   const asked = limitations
     .map((p, index) => ({ index, text: p.text.trim() }))
@@ -82,13 +102,9 @@ export function useFollowups(workId: string, limitations: readonly Pick<Passage,
   let control: ReactNode = null;
   if (asked.length > 0) {
     if (find.isPending) {
-      control = (
-        <p className="rd-fu-busy" aria-busy="true" role="status">
-          {t('rr-loading', { defaultValue: 'Loading' })}
-        </p>
-      );
+      control = <Loading lines={3} />;
     } else if (find.isError) {
-      control = <SourceError onRetry={() => find.mutate()} />;
+      control = <Failed onRetry={() => find.mutate()}>{t('pp-fu-failed', { defaultValue: 'The index did not answer.' })}</Failed>;
     } else if (reason) {
       control = (
         <p className="rd-fu-reason" role="status" dir="auto">
@@ -98,15 +114,12 @@ export function useFollowups(workId: string, limitations: readonly Pick<Passage,
     } else if (!data) {
       control = (
         <div className="rd-fu">
-          <p className="rd-ps-acts">
-            <button type="button" className="rr-btn" onClick={() => find.mutate()}>
+          <ActLine>
+            <Act primary onClick={() => find.mutate()}>
               {t('rr-fu-open', { defaultValue: 'Find later papers' })}
-            </button>
-          </p>
-          <p className="rd-ps-method rr-hand-worked" dir="auto">
-            <span className="rd-ps-therefore" aria-hidden="true">
-              ∴
-            </span>{' '}
+            </Act>
+          </ActLine>
+          <p className="rd-ps-method" dir="auto">
             {t('rr-fu-method', {
               defaultValue:
                 "Among the {{among}} most cited papers that cite this one, those whose title, keywords or abstract use this limitation's words.",

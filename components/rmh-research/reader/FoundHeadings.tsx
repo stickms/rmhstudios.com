@@ -1,10 +1,11 @@
 /**
  * For a PDF that carries no table of contents: "Find headings in the text" reads the pages on this device and lists
- * the headings its layout shows (PR3, F1), drawn as the same tree as an outline. Open to everyone: it is navigation,
+ * the headings its layout shows (PR3, F1), as the same list as an outline. Open to everyone: it is navigation,
  * computed in a worker from the text the reader already has.
  */
 import { useTranslation } from 'react-i18next';
-import { formatFigure } from '../notation';
+import { Act } from '../paper/controls';
+import { formatFigure } from '../paper/figures';
 import Contents from './Contents';
 import type { PassagesState } from './usePassages';
 
@@ -24,16 +25,14 @@ export default function FoundHeadings({
   const { t, i18n } = useTranslation('c-rmh-research');
   if (state.kind === 'idle') {
     return (
-      <p className="rd-found-acts">
-        <button type="button" className="rr-btn rr-btn--sm" onClick={onStart}>
-          {t('rr-fh-find', { defaultValue: 'Find headings in the text' })}
-        </button>
-      </p>
+      <div className="rd-found">
+        <Act onClick={onStart}>{t('rr-fh-find', { defaultValue: 'Find headings in the text' })}</Act>
+      </div>
     );
   }
   if (state.kind === 'reading' || state.kind === 'ranking') {
     return (
-      <div className="rd-found-busy" role="status">
+      <div className="rd-found" role="status">
         <p className="rd-found-note">
           {state.kind === 'reading'
             ? t('rr-ps-reading', {
@@ -43,23 +42,15 @@ export default function FoundHeadings({
               })
             : t('rr-fh-sorting', { defaultValue: 'Looking for headings' })}
         </p>
-        <p className="rd-found-acts">
-          <button type="button" className="rr-btn rr-btn--sm" onClick={onStop}>
-            {t('rr-ps-stop', { defaultValue: 'Stop' })}
-          </button>
-        </p>
+        <Act onClick={onStop}>{t('rr-ps-stop', { defaultValue: 'Stop' })}</Act>
       </div>
     );
   }
   if (state.kind === 'failed') {
     return (
-      <div role="alert">
+      <div className="rd-found" role="alert">
         <p className="rd-found-note">{t('rr-fh-failed', { defaultValue: 'The headings could not be found.' })}</p>
-        <p className="rd-found-acts">
-          <button type="button" className="rr-btn rr-btn--sm" onClick={onStart}>
-            {t('rr-retry', { defaultValue: 'Try again' })}
-          </button>
-        </p>
+        <Act onClick={onStart}>{t('rr-retry', { defaultValue: 'Try again' })}</Act>
       </div>
     );
   }

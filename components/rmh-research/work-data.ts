@@ -1,9 +1,8 @@
 /**
- * What a paper page reads besides the record: the first page of its references and of its citing works (the glosses,
- * and witness B), and its time (citing works and references per year). Each costs OpenAlex credit in the page lane,
+ * What a paper page reads besides the record: the first page of its references and of its citing works, and its
+ * years (citing works and references per year). Each costs OpenAlex credit in the page lane,
  * so each loads when the part of the page that shows it is reached, and while the day's allowance is low (reserve or
- * resting) only when the reader asks. Shared by `WorkPage`, `Folio`, `WorkedOut` and `ItsTime`, so one question is one
- * cached call.
+ * resting) only when the reader asks. Shared by the paper page and its parts, so one question is one cached call.
  */
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';

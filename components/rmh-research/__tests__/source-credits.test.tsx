@@ -49,13 +49,13 @@ describe('the sources named beside their data', () => {
     expect(html(createElement(RequiredCredits, { ncbi: false, arxiv: false }))).toBe('');
   });
 
-  it('under search results, names each index asked with its state in words, and the notices PubMed and arXiv need', () => {
+  it('under search results, gives the count and names the indexes that did not answer, and the notices PubMed and arXiv need', () => {
     const out = html(
       createElement(SourcesNote, {
         result: {
           kind: 'works',
           source: 'all',
-          total: 2,
+          total: 1200,
           exactTotal: false,
           page: 1,
           perPage: 20,
@@ -70,6 +70,7 @@ describe('the sources named beside their data', () => {
             { source: 'pubmed', state: 'empty', total: 0, reason: 'always' },
             { source: 'arxiv', state: 'pending', total: null, reason: 'results' },
             { source: 'datacite', state: 'skipped', skip: 'busy', total: null, reason: 'type' },
+            { source: 'openalex', state: 'error', total: null, reason: 'always' },
           ],
           pending: ['arxiv'],
           pass: 0,
@@ -79,11 +80,11 @@ describe('the sources named beside their data', () => {
         },
       }),
     );
-    expect(out).toContain('Crossref');
     expect(out).toContain('1,200 found');
-    expect(out).toContain('Nothing found');
-    expect(out).toContain('Still answering');
-    expect(out).toContain('Busy, left out this time');
+    expect(out).toContain('OpenAlex did not answer.');
+    expect(out).toContain('DataCite left out this time.');
+    expect(out).not.toContain('Nothing found');
+    expect(out).not.toContain('Still answering');
     expect(out).toContain(NCBI);
     expect(out).toContain(ARXIV);
     expect(out).toContain('How this list is ordered');

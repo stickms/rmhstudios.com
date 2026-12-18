@@ -79,7 +79,7 @@ describe('hub identity registry', () => {
     capital: { file: 'components/rmh-capital/styles/core.css', token: '--rc-paper' },
     adaptive: { file: 'components/rmhtech/shell.css', token: '--ai-paper' },
     datacenter: { file: 'components/rmh-datacenter/theme.css', token: '--dc-graphite' },
-    research: { file: 'components/rmh-research/rmh-research.css', token: '--rr-ground' },
+    research: { file: 'components/rmh-research/paper/paper.css', token: '--pp-paper' },
     // The clinic's page ground is light, and so are both of its neighbours on the hub. Its folder takes the graphite of
     // the clinic's dark readouts, which is the site's own second ground, so the folders still alternate.
     deeplink: { file: 'components/deeplink/deeplink.css', token: '--dl-enamel' },

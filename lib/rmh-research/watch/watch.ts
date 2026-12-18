@@ -172,9 +172,9 @@ export function renderWatchEmail(
 
   const paperUrl = (p: WatchPaper) => `${opts.siteUrl}/rmh-research/paper/${encodeURIComponent(p.id)}`;
   const listUrl = (s: WatchSection) => `${opts.siteUrl}/rmh-research/topics?pick=${encodeURIComponent(s.picks)}&order=newest`;
-  const ink = '#141414';
-  const ink2 = '#565652';
-  const hair = '#d4d4ce';
+  const ink = '#131311';
+  const ink2 = '#4d4d47';
+  const hair = '#d8d5cb';
   const serif = "Georgia,'Times New Roman',serif";
 
   const sectionHtml = (s: WatchSection) =>
@@ -196,8 +196,8 @@ export function renderWatchEmail(
     `</td></tr>`;
 
   const html =
-    `<!doctype html><html lang="en"><body style="margin:0;background:#fbfbf8">` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbfbf8"><tr><td align="center" style="padding:28px 16px">` +
+    `<!doctype html><html lang="en"><body style="margin:0;background:#f5f4ee">` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f4ee"><tr><td align="center" style="padding:28px 16px">` +
     `<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px">` +
     `<tr><td style="font-family:${serif};font-size:13px;letter-spacing:0.04em;color:${ink2};padding-bottom:6px">RMH Research</td></tr>` +
     `<tr><td style="font-family:${serif};font-size:28px;line-height:1.2;color:${ink};padding-bottom:6px">New papers on what you watch</td></tr>` +

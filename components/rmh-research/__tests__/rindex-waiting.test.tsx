@@ -14,6 +14,7 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('@tanstack/react-router', () => ({
   Link: ({ children, className }: { children?: unknown; className?: string }) => createElement('a', { className }, children as never),
+  useNavigate: () => vi.fn(),
 }));
 
 vi.mock('@/lib/rmh-research/scholar-actions', () => ({ startRIndex: vi.fn() }));
@@ -56,7 +57,7 @@ function state(over: Partial<RIndexState>): RIndexState {
 
 const poll = (st: RIndexState) => seen.options?.refetchInterval?.({ state: { data: { state: st } } });
 
-describe('the r-index panel while a run waits or fails', () => {
+describe('the r-index part while a run waits or fails', () => {
   beforeEach(() => {
     current = null;
     seen.options = null;
@@ -71,7 +72,7 @@ describe('the r-index panel while a run waits or fails', () => {
     expect(out).toContain('Waiting for the next OpenAlex allowance. It starts after');
     expect(out.includes(time) || out.includes(dayTime)).toBe(true);
     expect(out).not.toContain('role="progressbar"');
-    expect(out).toContain('rp-waiting');
+    expect(out).toContain('pp-ri-waiting');
   });
 
   it('stops polling while the run waits, and polls every two seconds while it runs', () => {
@@ -93,5 +94,39 @@ describe('the r-index panel while a run waits or fails', () => {
     const out = html();
     expect(out).toContain(words);
     expect(out).toContain('role="alert"');
+  });
+
+  it('offers Measure when nothing was measured, and says so in words', () => {
+    current = null;
+    const out = html();
+    expect(out).toContain('Not measured yet.');
+    expect(out).toContain('>Measure<');
+    expect(out).not.toContain('role="progressbar"');
+  });
+
+  it('shows the value, the date and the three figures when measured', () => {
+    current = state({
+      status: 'done',
+      r: 2,
+      progress: { done: 3, total: 3 },
+      computedAt: '2026-03-03T10:00:00.000Z',
+      core: [
+        { id: 'W1', title: 'First paper', year: 2020, field: null, raw: 9, live: 6, carried: 2, score: 8 },
+        { id: 'W2', title: 'Second paper', year: 2021, field: null, raw: 5, live: 3, carried: 0, score: 3 },
+        { id: 'W3', title: 'Third paper', year: 2022, field: null, raw: 2, live: 1, carried: 0, score: 1 },
+      ],
+      totals: { raw: 16, live: 10, carried: 2, score: 12 },
+      reach: [{ field: { id: 17, name: 'Computer Science' }, count: 10 }],
+    });
+    const out = html();
+    expect(out).toContain('The r-index of Ada is 2.');
+    expect(out).toContain('Measure again');
+    expect(out).toContain('Measured');
+    expect(out).toContain('Papers by score');
+    expect(out).toContain('Which citations count');
+    expect(out).toContain('Where its citations come from');
+    // each figure has its table in the page
+    expect((out.match(/<table/g) ?? []).length).toBe(3);
+    expect(out).toContain('data-cut');
   });
 });

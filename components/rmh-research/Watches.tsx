@@ -1,20 +1,20 @@
 /**
- * Weekly watches (PR4) on the topics page, for members. Beside a list, "Watch weekly" keeps its set of picks and has
- * the papers new to it emailed once a week; on the page before any words, "What you watch" lists the member's
- * watches, each with its email paused or resumed and a way to stop. State is said in words and `aria-pressed`, never
- * by colour alone; each change is announced politely.
+ * Weekly watches for members, on paper. `WatchList` is the member's watches as rows, each with its way to open and to
+ * stop it; the Library sheet and the topics sheet both set it. `WatchControl` sits beside a list of papers: "Watch
+ * weekly" keeps its set of picks and has the papers new to it emailed once a week. State is said in words, never by
+ * colour alone, and each change is announced politely.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { addWatch, removeWatch, setWatchEmail } from '@/lib/rmh-research/watch-actions';
 import { watchKey } from '@/lib/rmh-research/watch/watch';
-import { WATCH_LIMIT, type WatchList, type WatchView } from '@/lib/rmh-research/watches.contract';
+import { WATCH_LIMIT, type WatchList as WatchListData, type WatchView } from '@/lib/rmh-research/watches.contract';
 import { WATCHES_KEY, watchListOptions } from '@/lib/rmh-research/watches.queries';
 import type { TopicPickRef } from '@/lib/rmh-research/topics.contract';
+import { Act, Check } from './paper/controls';
+import { Empty, Loading, Row, Rows } from './paper/lists';
 import { useFig } from './fig';
-import { Therefore } from './notation';
 import { PickNames } from './topic-names';
 
 const NS = 'c-rmh-research';
@@ -22,7 +22,7 @@ const NS = 'c-rmh-research';
 function usePut() {
   const qc = useQueryClient();
   return (change: (ws: WatchView[]) => WatchView[]) =>
-    qc.setQueryData<WatchList>(WATCHES_KEY, (old) => (old ? { ...old, watches: change(old.watches) } : old));
+    qc.setQueryData<WatchListData>(WATCHES_KEY, (old) => (old ? { ...old, watches: change(old.watches) } : old));
 }
 
 /** Beside a list: watch its picks weekly, or stop. */
@@ -51,34 +51,31 @@ export function WatchControl({ picks }: { picks: readonly TopicPickRef[] }) {
     onError: () => setSaid(t('rr-wt-failed', { defaultValue: 'That did not change. Try again.' })),
   });
   return (
-    <div className="tp-watch">
-      <button
-        type="button"
-        className="rr-btn rr-btn--sm"
-        aria-pressed={on}
-        aria-describedby="tp-watch-note"
+    <div className="pp-watch">
+      <Check
+        label={t('rr-wt-watch', { defaultValue: 'Watch weekly' })}
+        checked={on}
+        aria-describedby="pp-watch-note"
         disabled={q.isPending || change.isPending || full}
-        onClick={() => change.mutate()}
-      >
-        {on ? t('rr-wt-watched', { defaultValue: 'Watched weekly' }) : t('rr-wt-watch', { defaultValue: 'Watch weekly' })}
-      </button>
-      <span id="tp-watch-note" className="tp-watch-note" dir="auto">
+        onChange={() => change.mutate()}
+      />
+      <p id="pp-watch-note" className="pp-note" dir="auto">
         {on
-          ? t('rr-wt-on-note', { defaultValue: 'Its new papers come by email once a week. Press again to stop.' })
+          ? t('pp-wt-on-note', { defaultValue: 'Its new papers come by email once a week.' })
           : full
             ? t('rr-wt-full', { defaultValue: 'You watch {{n}} already. Stop one to watch this.', n: fig(limit) })
             : watch
               ? t('rr-wt-paused-note', { defaultValue: 'Watched, with its email paused. Press to have it emailed again.' })
               : t('rr-wt-off-note', { defaultValue: 'Have the papers new to these picks emailed to you once a week.' })}
-      </span>
-      <span className="rr-vh" aria-live="polite">
+      </p>
+      <span className="pp-vh" aria-live="polite">
         {said}
       </span>
     </div>
   );
 }
 
-function ShelfRow({ w }: { w: WatchView }) {
+function WatchRow({ w }: { w: WatchView }) {
   const { t } = useTranslation(NS);
   const put = usePut();
   const [said, setSaid] = useState('');
@@ -97,61 +94,54 @@ function ShelfRow({ w }: { w: WatchView }) {
   });
   const busy = email.isPending || stop.isPending;
   return (
-    <li className="tp-shelf-row">
-      <Link to="/rmh-research/topics" search={{ pick: w.picks, order: 'newest' }} className="tp-shelf-name">
+    <Row>
+      <p className="pp-paper-title">
         <PickNames picks={w.names} />
-      </Link>
-      <span className="tp-shelf-state" dir="auto">
+      </p>
+      <p className="pp-row-typed" dir="auto">
         {w.email ? t('rr-wt-state-on', { defaultValue: 'By email each week' }) : t('rr-wt-state-off', { defaultValue: 'Email paused' })}
-      </span>
-      <span className="tp-shelf-acts">
-        <button type="button" className="rr-btn rr-btn--sm rr-btn--quiet" aria-pressed={!w.email} disabled={busy} onClick={() => email.mutate()}>
+      </p>
+      <div className="pp-row-end">
+        <Act to="/rmh-research/topics" search={{ pick: w.picks, order: 'newest' }}>
+          {t('pp-wt-open', { defaultValue: 'Open' })}
+        </Act>
+        <Act onClick={() => email.mutate()} disabled={busy}>
           {w.email ? t('rr-wt-pause', { defaultValue: 'Pause the email' }) : t('rr-wt-resume', { defaultValue: 'Resume the email' })}
-        </button>
-        <button type="button" className="rr-btn rr-btn--sm rr-btn--quiet" disabled={busy} onClick={() => stop.mutate()}>
-          {t('rr-wt-stop', { defaultValue: 'Stop watching' })}
-        </button>
-      </span>
-      <span className="rr-vh" aria-live="polite">
+        </Act>
+        <Act tone="stamp" onClick={() => stop.mutate()} disabled={busy}>
+          {t('pp-wt-remove', { defaultValue: 'Remove' })}
+        </Act>
+      </div>
+      <span className="pp-vh" aria-live="polite">
         {said}
       </span>
-    </li>
+    </Row>
   );
 }
 
-/** On the page before any words: what the member watches. Nothing is drawn until the list has arrived. */
-export function WatchShelf() {
+/**
+ * The member's watches as rows, each with Open, a pause or resume for its email, and Remove. Nothing is drawn for a
+ * signed-out reader (the query is off);
+ */
+export function WatchList({ className }: { className?: string }) {
   const { t } = useTranslation(NS);
-  const fig = useFig();
   const q = useQuery(watchListOptions(true));
+  if (q.isPending) return <Loading lines={3} />;
   if (!q.data) return null;
-  const { watches, limit } = q.data;
-  return (
-    <section className="tp-shelf" aria-labelledby="tp-shelf-h">
-      <h2 id="tp-shelf-h" className="tp-shelf-h">
-        {t('rr-wt-shelf-h', { defaultValue: 'What you watch' })}{' '}
-        <span className="tp-shelf-n rr-num" dir="auto">{t('rr-wt-shelf-n', { defaultValue: '{{n}} of {{limit}}', n: fig(watches.length), limit: fig(limit) })}</span>
-      </h2>
-      {watches.length === 0 ? (
-        <p className="tp-none" dir="auto">
-          {t('rr-wt-empty', {
-            defaultValue: 'Nothing yet. List the papers on a topic above, then press Watch weekly to have the new ones emailed to you once a week.',
-          })}
-        </p>
-      ) : (
-        <ul className="tp-shelf-list">
-          {watches.map((w) => (
-            <ShelfRow key={w.id} w={w} />
-          ))}
-        </ul>
-      )}
-      <p className="tp-method rr-hand-worked" dir="auto">
-        <Therefore silent />{' '}
-        {t('rr-wt-method', {
-          defaultValue:
-            'Once a week OpenAlex is asked for the newest papers on each set you watch, published in the last three weeks, and you are sent only the ones you have not been sent before. One email a week at most, and none when nothing is new. Watching costs nothing from your daily allowance.',
+  if (q.data.watches.length === 0) {
+    return (
+      <Empty>
+        {t('pp-wt-empty', {
+          defaultValue: 'Nothing watched yet. List the papers on a topic, then choose Watch weekly to have the new ones emailed once a week.',
         })}
-      </p>
-    </section>
+      </Empty>
+    );
+  }
+  return (
+    <Rows className={className} label={t('pp-wt-list', { defaultValue: 'Your watches' })}>
+      {q.data.watches.map((w) => (
+        <WatchRow key={w.id} w={w} />
+      ))}
+    </Rows>
   );
 }
