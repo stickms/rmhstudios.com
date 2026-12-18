@@ -3,6 +3,12 @@
  * Two frame textures are ping-ponged; one pass per scroll step writes the next frame, a second draws it to the canvas.
  * Every texture holds rows top first, as the captures do; only the pass to the canvas flips. Nothing is drawn unless
  * the page scrolled: the cost is one full-frame pass and one copy per scroll frame (at most 1280 x 1280).
+ *
+ * Portable by construction: WebGL2 core only (no extension), every texture at the frame's size or the block grid's
+ * (captures are scaled down to the frame before upload, so a dense desktop screen does not hold two 2304-pixel copies),
+ * nothing allocated per frame, and a low-power context so a laptop with two GPUs stays on the integrated one. The
+ * renderer is made while the takeover prepares, so the shaders compile off the scroll path (a first compile can take
+ * tens of milliseconds on a phone); its textures and backing store are only allocated when the first scroll begins it.
  */
 import { MOSH_INTRA, MOSH_MOVE } from './mosh-plan';
 
@@ -72,15 +78,19 @@ void main() {
 `;
 
 export interface MoshRenderer {
-  /** Starts from `frame` (the takeover's canvas, premultiplied) and `capture`, the page the encoder last saw. */
+  /**
+   * Allocates the frames and starts from `frame` (the takeover's canvas, premultiplied, drawn in this task) and
+   * `capture`, the page the encoder last saw. False when it cannot start (a lost context, no 2D context to scale the
+   * capture with): the caller then returns the page as it used to.
+   */
   begin(frame: HTMLCanvasElement, capture: HTMLCanvasElement): boolean;
   /**
-   * One step. `shift` is in frame pixels (the frame at p comes from p + shift); the offsets are in CSS pixels into
-   * the captures. With `nextCapture` the page seen after the step is that picture, which then becomes the capture.
+   * One step. `modes` has one byte per block. `shift` is in frame pixels (the frame at p comes from p + shift); the
+   * offsets are in CSS pixels into the captures. With `nextCapture` the page seen after the step is that picture,
+   * which then becomes the capture.
    */
   step(
     modes: Uint8Array,
-    blocks: number,
     shift: { x: number; y: number },
     beforeOff: { x: number; y: number },
     afterOff: { x: number; y: number },
@@ -90,9 +100,12 @@ export interface MoshRenderer {
 }
 
 export interface MoshOptions {
+  /** The frame's side in device pixels. */
   side: number;
   sizeCss: number;
   blockCss: number;
+  /** Blocks a side. */
+  blocks: number;
   gain: number;
 }
 
@@ -118,9 +131,10 @@ function compile(gl: WebGL2RenderingContext, vs: string, fs: string): WebGLProgr
 }
 
 export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptions): MoshRenderer | null {
-  const { side } = options;
-  canvas.width = side;
-  canvas.height = side;
+  const { side, blocks } = options;
+  // A pixel until it is begun: a takeover that is never scrolled holds no frame-sized buffer for it.
+  canvas.width = 1;
+  canvas.height = 1;
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     antialias: false,
@@ -128,11 +142,15 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
     stencil: false,
     premultipliedAlpha: true,
     preserveDrawingBuffer: false,
+    powerPreference: 'low-power',
   });
   if (!gl) return null;
   const step = compile(gl, VERTEX, STEP);
   const copy = compile(gl, VERTEX, COPY);
-  if (!step || !copy) return null;
+  if (!step || !copy) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return null;
+  }
   let lost = false;
   let disposed = false;
   const onLost = (e: Event) => {
@@ -150,34 +168,71 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
-  const texture = (filter: number) => {
+  const texture = (filter: number, format: number, w: number) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, format, w, w);
     return t;
   };
-  const frames = [0, 1].map(() => {
-    const t = texture(gl.NEAREST);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, side, side);
-    const fb = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    return { t, fb };
-  });
+  interface Buffers {
+    frames: { t: WebGLTexture; fb: WebGLFramebuffer }[];
+    /** The page the encoder has seen, and the slot a recapture is uploaded to before it takes that place. */
+    seen: WebGLTexture;
+    incoming: WebGLTexture;
+    modes: WebGLTexture;
+  }
+  let bufs: Buffers | null = null;
   let current = 0;
-  let before = texture(gl.LINEAR);
-  let after = texture(gl.LINEAR);
-  const modesTex = texture(gl.NEAREST);
+  const allocate = (): Buffers => {
+    canvas.width = side;
+    canvas.height = side;
+    gl.viewport(0, 0, side, side);
+    const frames = [0, 1].map(() => {
+      const t = texture(gl.NEAREST, gl.RGBA8, side);
+      const fb = gl.createFramebuffer();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      return { t, fb };
+    });
+    return {
+      frames,
+      seen: texture(gl.LINEAR, gl.RGBA8, side),
+      incoming: texture(gl.LINEAR, gl.RGBA8, side),
+      modes: texture(gl.NEAREST, gl.R8UI, blocks),
+    };
+  };
 
+  // Captures arrive at the screen's density (up to 2304 pixels a side); they are drawn down to the frame first.
+  let scratch: HTMLCanvasElement | null = null;
+  const fitted = (source: HTMLCanvasElement): HTMLCanvasElement | null => {
+    if (source.width === side && source.height === side) return source;
+    scratch ??= document.createElement('canvas');
+    scratch.width = side;
+    scratch.height = side;
+    const ctx = scratch.getContext('2d');
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, side, side);
+    return scratch;
+  };
   const upload = (t: WebGLTexture, source: TexImageSource, premultiply: boolean) => {
     gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, premultiply);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, source);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  };
+  const uploadCapture = (t: WebGLTexture, capture: HTMLCanvasElement): boolean => {
+    const source = fitted(capture);
+    if (!source) return false;
+    upload(t, source, false);
+    return true;
   };
 
   const u = (p: WebGLProgram, name: string) => gl.getUniformLocation(p, name);
@@ -209,7 +264,6 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
   gl.useProgram(copy);
   gl.uniform1i(loc.src, 0);
   gl.uniform1f(loc.copySide, side);
-  gl.viewport(0, 0, side, side);
 
   const draw = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
 
@@ -223,54 +277,55 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
     draw();
   };
 
-  const present = () => copyTo(frames[current]!.t, null, true);
+  const present = (b: Buffers) => copyTo(b.frames[current]!.t, null, true);
 
   return {
     begin(frame, capture) {
-      if (lost || disposed) return false;
-      const src = texture(gl.LINEAR);
+      if (lost || disposed || bufs) return false;
+      const b = allocate();
+      bufs = b;
+      const src = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, src);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       // Uploaded unflipped, a canvas is top row first, like the frames; the context's colors are kept premultiplied.
-      upload(src, frame, true);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, frames[current]!.fb);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      copyTo(src, frames[current]!.fb, false);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, frame);
+      copyTo(src, b.frames[current]!.fb, false);
       gl.deleteTexture(src);
-      upload(before, capture, false);
-      upload(after, capture, false);
-      present();
-      return gl.getError() === gl.NO_ERROR;
+      // No readPixels or getError here: either would stall the pipeline on the first scroll. Chromium, WebKit and
+      // Gecko all hand over a WebGL canvas drawn in the same task; a browser that handed over a cleared one would
+      // only show the live page, as a return would.
+      if (!uploadCapture(b.seen, capture)) return false;
+      present(b);
+      return true;
     },
 
-    step(modes, blocks, shift, beforeOff, afterOff, nextCapture) {
-      if (lost || disposed) return false;
-      if (nextCapture) upload(after, nextCapture, false);
+    step(modes, shift, beforeOff, afterOff, nextCapture) {
+      const b = bufs;
+      if (lost || disposed || !b) return false;
+      if (nextCapture && !uploadCapture(b.incoming, nextCapture)) return false;
       gl.activeTexture(gl.TEXTURE3);
-      gl.bindTexture(gl.TEXTURE_2D, modesTex);
-      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8UI, blocks, blocks, 0, gl.RED_INTEGER, gl.UNSIGNED_BYTE, modes);
+      gl.bindTexture(gl.TEXTURE_2D, b.modes);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, blocks, blocks, gl.RED_INTEGER, gl.UNSIGNED_BYTE, modes);
       const next = 1 - current;
       gl.useProgram(step);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, frames[next]!.fb);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b.frames[next]!.fb);
       gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, frames[current]!.t);
+      gl.bindTexture(gl.TEXTURE_2D, b.frames[current]!.t);
       gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, before);
+      gl.bindTexture(gl.TEXTURE_2D, b.seen);
       gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D, after);
+      gl.bindTexture(gl.TEXTURE_2D, nextCapture ? b.incoming : b.seen);
       gl.uniform2i(loc.shift, shift.x, shift.y);
       gl.uniform2f(loc.beforeOff, beforeOff.x, beforeOff.y);
       gl.uniform2f(loc.afterOff, afterOff.x, afterOff.y);
       draw();
       current = next;
-      if (nextCapture) {
-        // The new picture is now the page the encoder has seen, before and after alike.
-        const old = before;
-        before = after;
-        after = old;
-        upload(after, nextCapture, false);
-      }
-      present();
+      if (nextCapture) [b.seen, b.incoming] = [b.incoming, b.seen];
+      present(b);
       return true;
     },
 
@@ -279,19 +334,25 @@ export function createMoshRenderer(canvas: HTMLCanvasElement, options: MoshOptio
       disposed = true;
       canvas.removeEventListener('webglcontextlost', onLost);
       if (!lost) {
-        for (const f of frames) {
-          gl.deleteFramebuffer(f.fb);
-          gl.deleteTexture(f.t);
+        if (bufs) {
+          for (const f of bufs.frames) {
+            gl.deleteFramebuffer(f.fb);
+            gl.deleteTexture(f.t);
+          }
+          gl.deleteTexture(bufs.seen);
+          gl.deleteTexture(bufs.incoming);
+          gl.deleteTexture(bufs.modes);
         }
-        gl.deleteTexture(before);
-        gl.deleteTexture(after);
-        gl.deleteTexture(modesTex);
         gl.deleteBuffer(quad);
         gl.deleteVertexArray(vao);
         gl.deleteProgram(step);
         gl.deleteProgram(copy);
       }
       gl.getExtension('WEBGL_lose_context')?.loseContext();
+      // Safari keeps a canvas's backing store until it is collected; a zero size gives it back now (iOS caps the total).
+      if (scratch) scratch.width = scratch.height = 0;
+      scratch = null;
+      canvas.width = canvas.height = 0;
     },
   };
 }

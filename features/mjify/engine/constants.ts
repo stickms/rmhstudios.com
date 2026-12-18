@@ -123,6 +123,8 @@ export const IDLE_MOSH_RESIDUAL_GAIN = 1;
 export const IDLE_MOSH_MAX_BACKING = 1280;
 /** The page is captured again once scrolling has been still this long, so the next scroll knows the page below. */
 export const IDLE_MOSH_RECAPTURE_MS = 400;
+/** ...but only once the view has moved this share of the square's side since the capture it holds. */
+export const IDLE_MOSH_RECAPTURE_SHIFT = 0.125;
 export const IDLE_MIN_VIEWPORT = 320;
 export const IDLE_MAX_FAILURES = 2;
 export const IDLE_PREF_KEY = 'rmh-idle-mjify';

@@ -8,6 +8,7 @@
 import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
 import { IDLE_PREP_AT_MS } from '../engine/constants';
+import { documentScroll, layoutKey, scrollGesture } from './gestures';
 import { idleAllowedByPref, idlePreconditionsOk } from './preconditions';
 import { idleRouteAllowed } from './routes';
 import type { IdleController } from './types';
@@ -31,53 +32,6 @@ const ACTIVITY_EVENTS = [
 ] as const;
 
 const LISTEN = { passive: true, capture: true } as const;
-
-// Keys that scroll the document. While a takeover shows they mosh it (through the scroll they cause) instead of
-// returning the page.
-const SCROLL_KEYS = new Set([
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'PageUp',
-  'PageDown',
-  'Home',
-  'End',
-  ' ',
-]);
-
-function isEditable(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
-}
-
-/**
- * Whether this input may be the start of a scroll, which during a takeover moshes it rather than returning the page
- * (spec 8.4): a wheel, a finger going down or moving (a tap still returns the page on `pointerup`), a scroll key.
- */
-function scrollGesture(e: Event): boolean {
-  switch (e.type) {
-    case 'wheel':
-    case 'touchstart':
-    case 'touchmove':
-      return true;
-    case 'pointerdown':
-    case 'pointermove':
-      return (e as PointerEvent).pointerType === 'touch';
-    case 'keydown':
-    case 'keyup': {
-      const k = e as KeyboardEvent;
-      return SCROLL_KEYS.has(k.key) && !k.ctrlKey && !k.metaKey && !k.altKey && !isEditable(k.target);
-    }
-    default:
-      return false;
-  }
-}
-
-/** A scroll of the document itself, not of a box inside it. */
-function documentScroll(e: Event): boolean {
-  return e.target === document || e.target === document.documentElement || e.target === document.body;
-}
 
 export default function IdleMjifyMount() {
   const interruptRef = useRef<() => void>(() => {});
@@ -161,12 +115,12 @@ export default function IdleMjifyMount() {
     };
 
     const onActivity = (e: Event) => {
-      if (e.type === 'scroll' && documentScroll(e)) {
+      if (e.type === 'scroll' && documentScroll(e, document)) {
         lastActivity = performance.now();
         if (controller) controller.scrolled();
         return;
       }
-      if (showing() && scrollGesture(e)) {
+      if (showing() && scrollGesture(e, document)) {
         lastActivity = performance.now();
         return;
       }
@@ -185,6 +139,14 @@ export default function IdleMjifyMount() {
       controller?.interrupt();
     };
     interruptRef.current = interrupt;
+    // Only a resize that moves the square tears the takeover down: not a phone's toolbars, not a pinch zoom.
+    let layout = layoutKey();
+    const onResize = () => {
+      const next = layoutKey();
+      if (next === layout) return;
+      layout = next;
+      interrupt();
+    };
     // A hidden document cannot draw, so the takeover is dropped at once. Coming back to the tab is the visitor's
     // doing, like any other input.
     const onVisibility = () => {
@@ -195,21 +157,21 @@ export default function IdleMjifyMount() {
     for (const type of ACTIVITY_EVENTS) {
       window.addEventListener(type, onActivity, LISTEN);
     }
-    window.addEventListener('resize', interrupt);
+    window.addEventListener('resize', onResize);
     // Losing focus neither interrupts nor counts as input: the takeover also runs in a window the visitor has
     // clicked away from.
     window.addEventListener('pagehide', interrupt);
     document.addEventListener('visibilitychange', onVisibility);
-    window.visualViewport?.addEventListener('resize', interrupt);
+    window.visualViewport?.addEventListener('resize', onResize);
     schedule(IDLE_PREP_AT_MS);
 
     return () => {
       disposed = true;
       for (const type of ACTIVITY_EVENTS) window.removeEventListener(type, onActivity, LISTEN);
-      window.removeEventListener('resize', interrupt);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pagehide', interrupt);
       document.removeEventListener('visibilitychange', onVisibility);
-      window.visualViewport?.removeEventListener('resize', interrupt);
+      window.visualViewport?.removeEventListener('resize', onResize);
       if (timer !== null) window.clearTimeout(timer);
       controller?.dispose();
       interruptRef.current = () => {};

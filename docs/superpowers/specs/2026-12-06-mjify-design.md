@@ -307,9 +307,13 @@ any input, any time after t=8 s -> RETURN: cells ease back (k = 0.22 per step, a
   settled starts RETURN, except a scroll of the document, which moshes the overlay instead (8.4). Input during RETURN
   changes nothing. The overlay has `pointer-events: none`, is `aria-hidden`, and is never focusable; the input that woke
   the page reaches the page.
-- FR-I6. `resize` (of the window or the visual viewport), `visibilitychange` to hidden, a route change, and `pagehide`
-  tear the overlay down at once (no animation) and re-arm. `blur` does not: the window regaining focus is input (FR-I1),
-  so refocusing returns the page with the usual return animation.
+- FR-I6. A `resize` (of the window or the visual viewport) that changes the layout viewport or the pixel ratio,
+  `visibilitychange` to hidden, a route change, and `pagehide` tear the overlay down at once (no animation) and re-arm.
+  A resize that leaves both alone does not (amended 2026-12-18, for 8.4): a phone's browser resizes the window and the
+  visual viewport as its toolbars show and hide during a scroll (Safari on iOS, Chrome and Firefox on Android), and a
+  pinch zoom moves only the visual viewport; neither moves the square, which is cut from the layout viewport
+  (`idle/gestures.ts`, `layoutKey`). `blur` does not: the window regaining focus is input (FR-I1), so refocusing returns
+  the page with the usual return animation.
 - FR-I7. The route rule (`idle/routes.ts`). Every page in the site shell (`_site`) takes part. A page outside the shell
   takes part only when its path is in `IDLE_STILL_SECTIONS` (the games and apps catalog, every site the Ventures and
   Services hubs link to, and a few standalone pages), so a new game is out by default. The paths in
@@ -819,19 +823,34 @@ changes are encoded against, as a video with its keyframes removed plays its mot
   added (`IDLE_MOSH_RESIDUAL_GAIN`, 1). Past it, or where either offset reads outside the capture, **reset**: the block
   clears and the live page shows. A block wholly inside a layer the window holds in place (a fixed layer, or a sticky
   one stuck to the window's edge, drawn over the page: `PageCapture.still`) is skipped while scrolling.
-- FR-M3. Once the scroll has been still for `IDLE_MOSH_RECAPTURE_MS` (400 ms) the page is captured again with the
+- FR-M3. Once the scroll has been still for `IDLE_MOSH_RECAPTURE_MS` (400 ms), and the view has moved at least
+  `IDLE_MOSH_RECAPTURE_SHIFT` (1/8) of the square's side since the capture held (a capture costs main-thread time and,
+  on a phone, battery; under that the held one still covers most of the view), the page is captured again with the
   overlay left out (capture.ts skips `[data-mjify-overlay]` and keeps it out of the hit tests). One more step compares
   the old capture at the last offset with the new capture, with no motion, so what changed other than by the scroll (a
   header that hid, a scroll animation) is encoded too, and the new capture is the reference from then on. Any scroll
   aborts a capture in progress; one that ends on another scroll offset or another size is dropped.
 - FR-M4. Any input that returns the page (FR-M1) fades the mosh canvas out over `IDLE_FADE_OUT_MS` and releases it. When
   no block is left showing the takeover it is released at once and the controller re-arms. Resize, hidden, route change
-  and `pagehide` tear it down as before (FR-I6).
+  and `pagehide` tear it down as before (FR-I6). The scroll offsets the mosh reads are held to the document's range, so
+  Safari's rubber band past either end, which springs back, does not wear blocks away.
 - FR-M5. Cost. Nothing runs while the document is not scrolling (`raf-loop-allowlist.test.ts`). A scroll frame costs the
-  block pass on the CPU (for an 800 px square, 2 500 blocks of 64 samples, 0.37 ms measured in Node) and two full-frame
-  passes on the GPU at the capture's backing size capped at `IDLE_MOSH_MAX_BACKING` (1280): one to write the next frame,
-  one to draw it. The frame textures take 2 x 6.5 MB at the cap. A recapture costs what the first capture did (8.2), at
-  most once per scroll pause, and yields like it.
+  block pass on the CPU (for an 800 px square, 2 500 blocks of 64 samples: 0.37 ms in Node; 0.02 to 0.42 ms in Chromium,
+  WebKit and Firefox for a 390 px square at 3x and an 800 px square at 2x) and two full-frame passes on the GPU at the
+  capture's backing size capped at `IDLE_MOSH_MAX_BACKING` (1280): one to write the next frame, one to draw it. A step
+  allocates nothing and reads nothing back from the GPU. Memory, allocated only when the first scroll begins the mosh:
+  two frames and two captures (the captures are scaled down to the frame before upload), 4 x 6.5 MB at the cap, and the
+  block arrays (under 20 kB). The renderer is made while the takeover prepares, so its shaders compile off the scroll
+  path; at the first scroll the morph is drawn once at the frame's size and copied, and the cells, their renderer and
+  the capture canvas are released then. Released canvases are set to zero size, since Safari keeps a canvas's backing
+  store until it is collected and iOS caps the total. The context asks for the low-power GPU. A recapture costs what the
+  first capture did (8.2), at most once per scroll pause.
+- FR-M6. Portability. WebGL2 core only (no extension; integer textures, `texelFetch`, `texStorage2D`), as the morph
+  already requires. The decoder was run in Chromium 158, WebKit 26.6 and Firefox 155 (Playwright, software GL) on the
+  same synthetic page and frame, with matching output; the differences were the fonts of the synthetic page. Input:
+  wheel and trackpad (Chromium, Safari and Firefox on desktop), touch and pen pans on phones and tablets, and the scroll
+  keys all mosh; a tap returns the page. Right-to-left pages scroll to negative x; only offsets are used, so they work
+  unchanged.
 
 ## 9. Nonfunctional requirements
 

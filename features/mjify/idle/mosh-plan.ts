@@ -29,6 +29,10 @@ export interface MoshBlocks {
   still: Uint8Array;
   /** Per block, the multiplier of the reset threshold (0.6 to 1.4). */
   jitter: Float32Array;
+  /** The last step's modes, reused every step so a scroll allocates nothing. */
+  modes: Uint8Array;
+  /** Working copy of `alive`. */
+  nextAlive: Uint8Array;
 }
 
 export interface MoshThresholds {
@@ -71,6 +75,8 @@ export function createMoshBlocks(
     alive: new Uint8Array(side * side).fill(1),
     still: new Uint8Array(side * side),
     jitter: new Float32Array(side * side),
+    modes: new Uint8Array(side * side),
+    nextAlive: new Uint8Array(side * side),
   };
   for (let i = 0; i < side * side; i++) blocks.jitter[i] = 0.6 + 0.8 * hash01(i);
   setStill(blocks, blockCss, stillRects);
@@ -98,7 +104,7 @@ export function setStill(
 /**
  * One step of the encoder. `before` seen at sample offset `beforeOff` is what each block showed of the page; `after`
  * at `afterOff` is what it shows now. `move` is the scroll of this step in whole blocks (only used to carry `alive`).
- * Returns the mode of every block, row by row. A block that reads outside either picture is new to the encoder and
+ * Returns the mode of every block, row by row (`blocks.modes`, overwritten by the next step). A block that reads outside either picture is new to the encoder and
  * resets: nothing is known of the page there but that it is the page.
  */
 export function classifyBlocks(
@@ -111,9 +117,8 @@ export function classifyBlocks(
   thresholds: MoshThresholds,
   useStill: boolean,
 ): Uint8Array {
-  const { side, samples, damage, alive, still, jitter } = blocks;
-  const modes = new Uint8Array(side * side);
-  const nextAlive = new Uint8Array(side * side);
+  const { side, samples, damage, alive, still, jitter, modes, nextAlive } = blocks;
+  nextAlive.fill(0);
   const count = samples * samples;
   for (let by = 0; by < side; by++) {
     for (let bx = 0; bx < side; bx++) {
