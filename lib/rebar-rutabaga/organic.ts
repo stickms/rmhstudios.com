@@ -17,6 +17,29 @@ export const rng = (seed: number) => mulberry32(seed);
 const round = (n: number) => Math.round(n * 100) / 100;
 
 /**
+ * Every outline here is a pure function of its options, and the pages draw hundreds of them, so a string-returning
+ * shape is computed once per set of options and kept. A page's React tree renders several times after it loads (each
+ * translation namespace that lands renders every component that translates), and on the front page re-drawing the
+ * shapes was most of the ~670 ms those renders cost (measured on the production build). The server keeps them too,
+ * across requests. A running boil asks with a new `t` every tick: those are drawn fresh and never kept.
+ */
+const MEMO_MAX = 1500;
+function memo<A extends object>(fn: (a: A) => string): (a: A) => string {
+  const cache = new Map<string, string>();
+  return (a) => {
+    if ((a as { t?: number }).t) return fn(a);
+    const k = JSON.stringify(a);
+    let v = cache.get(k);
+    if (v === undefined) {
+      if (cache.size >= MEMO_MAX) cache.clear();
+      v = fn(a);
+      cache.set(k, v);
+    }
+    return v;
+  };
+}
+
+/**
  * Periodic value noise over a loop of `period` cells, smoothed with a cosine ramp, summed over `octaves` with
  * halving amplitude. `u` is in cells; `t` slides the phase of each octave at a different speed so the shape boils
  * rather than spins. Returns roughly -1..1.
@@ -87,7 +110,7 @@ const toPath = (pts: readonly Pt[], close: boolean) =>
   pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${round(x)} ${round(y)}`).join('') + (close ? 'Z' : '');
 
 /** A closed blob as an SVG path (`M…L…Z`, straight steps only). */
-export const blobPath = (opts: BlobOptions) => toPath(blobPoints(opts), true);
+export const blobPath = memo((opts: BlobOptions) => toPath(blobPoints(opts), true));
 
 export interface TornOptions {
   seed: number;
@@ -123,7 +146,7 @@ export function tornPoints({ seed, w, h, tear, perSide = 48, t = 0 }: TornOption
 }
 
 /** A torn sheet as an SVG path. */
-export const tornRectPath = (opts: TornOptions) => toPath(tornPoints(opts), true);
+export const tornRectPath = memo((opts: TornOptions) => toPath(tornPoints(opts), true));
 
 export interface WobbleOptions {
   seed: number;
@@ -139,7 +162,7 @@ export interface WobbleOptions {
 }
 
 /** A hand-drawn stroke from one point to another: an open path of short straight steps that never runs true. */
-export function wobbleLine({ seed, x1, y1, x2, y2, amp, step, t = 0 }: WobbleOptions): string {
+function wobbleLineFresh({ seed, x1, y1, x2, y2, amp, step, t = 0 }: WobbleOptions): string {
   const len = Math.hypot(x2 - x1, y2 - y1) || 1;
   const a = amp ?? Math.max(1.5, len * 0.04);
   const n = Math.max(20, Math.round(len / (step ?? Math.max(2, len / 40))));
@@ -170,7 +193,7 @@ const pct = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${pc(x)} ${p
  * A blob as a CSS `clip-path: polygon(...)` in percentages of the box (centred, filling most of it): for a picture
  * or a colour field cut into a lump.
  */
-export function polygonCss({ seed, points = 72, roughness = 0.14, spikes = 0.03, t = 0 }: { seed: number; points?: number; roughness?: number; spikes?: number; t?: number }): string {
+function polygonCssFresh({ seed, points = 72, roughness = 0.14, spikes = 0.03, t = 0 }: { seed: number; points?: number; roughness?: number; spikes?: number; t?: number }): string {
   const pts = blobPoints({ seed, cx: 50, cy: 50, r: 44, points: Math.max(96, points), roughness, spikes, t });
   return pct(pts);
 }
@@ -179,7 +202,7 @@ export function polygonCss({ seed, points = 72, roughness = 0.14, spikes = 0.03,
  * A torn sheet as a CSS `clip-path: polygon(...)` in percentages: for a text field, which keeps almost all of its
  * box (the bites are `tear` per cent deep at most) so words are never cut.
  */
-export function jitterPolygonCss({ seed, tear = 1.6, perSide = 18, t = 0 }: { seed: number; tear?: number; perSide?: number; t?: number }): string {
+function jitterPolygonCssFresh({ seed, tear = 1.6, perSide = 18, t = 0 }: { seed: number; tear?: number; perSide?: number; t?: number }): string {
   return pct(tornPoints({ seed, w: 100, h: 100, tear, perSide: Math.max(15, perSide), t }).map(([x, y]) => [x, y] as const));
 }
 
@@ -203,7 +226,7 @@ export function starburstPoints({ seed, cx, cy, r, rays = 14, inner = 0.55, jitt
   }
   return subdivide(corners, 5, r * 0.025, seed + 3, t);
 }
-export const starburstPath = (o: Parameters<typeof starburstPoints>[0]) => toPath(starburstPoints(o), true);
+export const starburstPath = memo((o: Parameters<typeof starburstPoints>[0]) => toPath(starburstPoints(o), true));
 
 /** A paint splat: a lumpy body with a few fat fingers thrown out of it. */
 export function splatPoints({ seed, cx, cy, r, fingers = 7, t = 0 }: { seed: number; cx: number; cy: number; r: number; fingers?: number; t?: number }): Pt[] {
@@ -224,7 +247,7 @@ export function splatPoints({ seed, cx, cy, r, fingers = 7, t = 0 }: { seed: num
   }
   return pts;
 }
-export const splatPath = (o: Parameters<typeof splatPoints>[0]) => toPath(splatPoints(o), true);
+export const splatPath = memo((o: Parameters<typeof splatPoints>[0]) => toPath(splatPoints(o), true));
 
 /** A zigzag bolt from (x1,y1) to (x2,y2): `teeth` jags of uneven size, `w` thick, its edges wandering. */
 export function boltPoints({ seed, x1, y1, x2, y2, w, teeth = 5 }: { seed: number; x1: number; y1: number; x2: number; y2: number; w: number; teeth?: number }): Pt[] {
@@ -243,7 +266,7 @@ export function boltPoints({ seed, x1, y1, x2, y2, w, teeth = 5 }: { seed: numbe
   const right = spine.map(([x, y], i) => [x - nx * w * (0.2 + 0.6 * Math.sin((Math.PI * i) / (spine.length - 1))), y - ny * w * (0.2 + 0.6 * Math.sin((Math.PI * i) / (spine.length - 1)) + rnd() * 0.2)] as Pt);
   return subdivide([...left, ...right.reverse()], 5, w * 0.22, seed + 9, 0);
 }
-export const boltPath = (o: Parameters<typeof boltPoints>[0]) => toPath(boltPoints(o), true);
+export const boltPath = memo((o: Parameters<typeof boltPoints>[0]) => toPath(boltPoints(o), true));
 
 /** A ribbon: a band `w` wide along a wobbling centreline, its two edges torn independently, ends notched. */
 export function ribbonPoints({ seed, x1, y1, x2, y2, w, amp, t = 0 }: { seed: number; x1: number; y1: number; x2: number; y2: number; w: number; amp?: number; t?: number }): Pt[] {
@@ -271,10 +294,10 @@ export function ribbonPoints({ seed, x1, y1, x2, y2, w, amp, t = 0 }: { seed: nu
   const notch = (p: Pt, q: Pt, inward: number): Pt => [(p[0] + q[0]) / 2 + ux * inward, (p[1] + q[1]) / 2 + uy * inward];
   return [...top, notch(top[n]!, bot[n]!, -w * 0.6), ...bot.reverse(), notch(top[0]!, bot[n]!, w * 0.6)];
 }
-export const ribbonPath = (o: Parameters<typeof ribbonPoints>[0]) => toPath(ribbonPoints(o), true);
+export const ribbonPath = memo((o: Parameters<typeof ribbonPoints>[0]) => toPath(ribbonPoints(o), true));
 
 /** A scribble: a hand's looping strokes over a box `w` by `h`, as one open path (stroke it). */
-export function scribblePath({ seed, x, y, w, h, loops = 9 }: { seed: number; x: number; y: number; w: number; h: number; loops?: number }): string {
+function scribblePathFresh({ seed, x, y, w, h, loops = 9 }: { seed: number; x: number; y: number; w: number; h: number; loops?: number }): string {
   const rnd = rng(seed);
   const pts: Pt[] = [];
   const n = loops * 24;
@@ -296,7 +319,7 @@ export function scribblePath({ seed, x, y, w, h, loops = 9 }: { seed: number; x:
 }
 
 /** A hand-drawn arrow: a wobbling shaft from (x1,y1) to (x2,y2) and a lumpy head, as one closed outline `w` thick. */
-export function arrowPath({ seed, x1, y1, x2, y2, w = 6, head = 3.2 }: { seed: number; x1: number; y1: number; x2: number; y2: number; w?: number; head?: number }): string {
+function arrowPathFresh({ seed, x1, y1, x2, y2, w = 6, head = 3.2 }: { seed: number; x1: number; y1: number; x2: number; y2: number; w?: number; head?: number }): string {
   const len = Math.hypot(x2 - x1, y2 - y1) || 1;
   const [ux, uy] = [(x2 - x1) / len, (y2 - y1) / len];
   const [nx, ny] = [-uy, ux];
@@ -317,7 +340,7 @@ export function arrowPath({ seed, x1, y1, x2, y2, w = 6, head = 3.2 }: { seed: n
 }
 
 /** Pieces of tape: a short torn strip `w` by `h`, as a clip-path polygon in percentages (both ends torn hard). */
-export function tapeCss({ seed }: { seed: number }): string {
+function tapeCssFresh({ seed }: { seed: number }): string {
   const rnd = rng(seed);
   const pts: Pt[] = [];
   for (let i = 0; i <= 10; i++) pts.push([4 + i * 9.2 + (rnd() - 0.5) * 2, rnd() * 6]);
@@ -327,8 +350,8 @@ export function tapeCss({ seed }: { seed: number }): string {
   return pct(pts);
 }
 
-export const starburstCss = (o: { seed: number; rays?: number; inner?: number; jitter?: number }) => pct(starburstPoints({ ...o, cx: 50, cy: 50, r: 50 }));
-export const splatCss = (o: { seed: number; fingers?: number }) => pct(splatPoints({ ...o, cx: 50, cy: 50, r: 30 }));
+export const starburstCss = memo((o: { seed: number; rays?: number; inner?: number; jitter?: number }) => pct(starburstPoints({ ...o, cx: 50, cy: 50, r: 50 })));
+export const splatCss = memo((o: { seed: number; fingers?: number }) => pct(splatPoints({ ...o, cx: 50, cy: 50, r: 30 })));
 
 /** Breaks each edge of a closed outline into `k` steps that wander by `amp`, so no edge is a ruled line. */
 function subdivide(corners: readonly Pt[], k: number, amp: number, seed: number, t: number): Pt[] {
@@ -347,3 +370,10 @@ function subdivide(corners: readonly Pt[], k: number, amp: number, seed: number,
   }
   return out;
 }
+
+export const wobbleLine = memo(wobbleLineFresh);
+export const polygonCss = memo(polygonCssFresh);
+export const jitterPolygonCss = memo(jitterPolygonCssFresh);
+export const scribblePath = memo(scribblePathFresh);
+export const arrowPath = memo(arrowPathFresh);
+export const tapeCss = memo(tapeCssFresh);

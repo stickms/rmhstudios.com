@@ -945,6 +945,7 @@
   vector-effect: non-scaling-stroke;
 }
 .ix-sphere {
+  position: relative;
   display: block;
   flex: none;
   transform-origin: 50% -40px;

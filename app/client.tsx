@@ -25,6 +25,7 @@ import { StartClient } from '@tanstack/react-start/client';
 import { reportClientError } from '@/lib/client-errors';
 import { installStaleBuildRecovery } from '@/lib/stale-build';
 import { installServerFnRetry } from '@/lib/server-fn-retry';
+import { installAnimationIterationGuard } from '@/lib/animation-iteration-guard';
 
 // Before hydration, so a chunk deleted by a deploy that fails to load during the
 // first render already reloads instead of throwing (see lib/stale-build.ts).
@@ -34,6 +35,10 @@ installStaleBuildRecovery();
 // connection, so a deploy/network blip doesn't reject a route loader
 // (see lib/server-fn-retry.ts).
 installServerFnRetry();
+
+// Before hydration, so React's root never asks for `animationiteration` on the document and looping CSS animations
+// stay on the compositor between loops (see lib/animation-iteration-guard.ts).
+installAnimationIterationGuard();
 
 startTransition(() => {
   hydrateRoot(
