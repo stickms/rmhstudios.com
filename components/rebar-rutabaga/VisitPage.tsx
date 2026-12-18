@@ -122,7 +122,7 @@ function signText(
 
 // ── shapes ───────────────────────────────────────────────────────────────
 
-const pctPoly = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${x.toFixed(2)}% ${y.toFixed(2)}%`).join(', ')})`;
+const pctPoly = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}% ${y.toFixed(1)}%`).join(', ')})`;
 
 /** A closed outline in percentages whose every edge is broken into `k` wandering steps: no edge runs true. */
 function jagged(corners: readonly Pt[], seed: number, amp = 1.4, k = 9): string {

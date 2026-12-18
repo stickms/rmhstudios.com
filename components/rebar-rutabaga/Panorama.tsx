@@ -7,6 +7,7 @@
  * stays for: reduced motion, a weak device (`lib/low-end.ts`), no WebGL2, a lost context.
  *
  * Cost: one context, one draw call per frame, a texture fetch and a `pow` per pixel at a device ratio of 1.5 at most.
+ * The texture is uploaded in eight strips, one task each, so no single task on the page's load is long.
  * The loop runs only while something moves (the first 20 s after load or after the last input), only while the
  * scene is on screen and the tab is visible, and then stops for good until the next input.
  */
@@ -257,15 +258,54 @@ export function Panorama({ hostRef }: { hostRef: React.RefObject<HTMLElement | n
     el.appendChild(canvas);
     size();
 
-    const img = new Image();
-    img.decoding = 'async';
     const small = isLowEndCapability() || (window.devicePixelRatio || 1) >= 3;
-    img.src = small ? TEX_2K : TEX_4K;
-    img
-      .decode()
+    const src = small ? TEX_2K : TEX_4K;
+    // The texture is decoded off the main thread and goes up in strips, one per task. In one `texImage2D` from an
+    // <img> the 4096 x 2048 picture (32 MB once unpacked) was converted and uploaded in a single main-thread task of
+    // about 170 ms on the home page's load (measured on the production build), which held up everything else on the
+    // page. `createImageBitmap` on the fetched file decodes it on a worker thread; the strips cut from that bitmap are
+    // the same pixels, and each upload is a plain copy of about 4 MB. (Strips cut from an <img> instead were decoded
+    // again on the main thread, one whole picture per strip.) The canvas shows only once the last strip is in.
+    const STRIPS = 8;
+    const nextTask = () => new Promise<void>((done) => window.setTimeout(done, 0));
+    const whole = async (): Promise<void> => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src;
+      await img.decode();
+      if (dead) return;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    };
+    const upload = async (): Promise<void> => {
+      if (typeof createImageBitmap !== 'function' || typeof gl.texStorage2D !== 'function') return whole();
+      const blob = await (await fetch(src)).blob();
+      const bmp = await createImageBitmap(blob, { premultiplyAlpha: 'none', imageOrientation: 'none' });
+      try {
+        if (dead) return;
+        const w = bmp.width;
+        const h = bmp.height;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+        const rows = Math.ceil(h / STRIPS);
+        for (let y = 0; y < h; y += rows) {
+          const sh = Math.min(rows, h - y);
+          const strip = await createImageBitmap(bmp, 0, y, w, sh, { premultiplyAlpha: 'none' });
+          if (dead) {
+            strip.close();
+            return;
+          }
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, sh, gl.RGBA, gl.UNSIGNED_BYTE, strip);
+          strip.close();
+          await nextTask();
+        }
+      } finally {
+        bmp.close();
+      }
+    };
+    upload()
       .then(() => {
         if (dead) return;
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
         ready = true;
         draw(performance.now());
         setLive(true);

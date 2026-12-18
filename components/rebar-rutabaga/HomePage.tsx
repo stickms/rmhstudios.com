@@ -321,7 +321,7 @@ function wander(r: () => number, from: [number, number], to: [number, number], n
     const f = k / n;
     const x = from[0] + (to[0] - from[0]) * f + (k ? (r() - 0.5) * amp : 0);
     const y = from[1] + (to[1] - from[1]) * f + (k ? (r() - 0.5) * amp : 0);
-    out.push(`${x.toFixed(2)}% ${y.toFixed(2)}%`);
+    out.push(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
   }
   return out;
 }
@@ -461,7 +461,7 @@ function lipPolygon(seed: number): string {
     const x = 100 - (k * 100) / (n - 1) + (k && k < n - 1 ? (r() - 0.5) * 1.6 : 0);
     const tongue = r() < 0.14 ? 22 + r() * 18 : 0;
     const y = Math.min(100, 30 + r() * 34 + tongue);
-    pts.push(`${x.toFixed(2)}% ${y.toFixed(1)}%`);
+    pts.push(`${x.toFixed(1)}% ${y.toFixed(1)}%`);
   }
   return `polygon(${pts.join(', ')})`;
 }
@@ -475,7 +475,7 @@ function tornTop(seed: number): string {
   for (let k = 0; k < n; k++) {
     const x = (k * 100) / (n - 1) + (k && k < n - 1 ? (r() - 0.5) * 1.2 : 0);
     const tongue = r() < 0.12 ? 10 + r() * 14 : 0;
-    pts.push(`${x.toFixed(2)}% ${Math.round(2 + r() * 26 + tongue)}px`);
+    pts.push(`${x.toFixed(1)}% ${Math.round(2 + r() * 26 + tongue)}px`);
   }
   pts.push('100% 100%', '0% 100%');
   return `polygon(${pts.join(', ')})`;

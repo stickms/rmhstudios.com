@@ -146,7 +146,7 @@ function seamCss(seed: number): string {
   const pts: string[] = [];
   for (let x = 0; x < 100; x += 0.8 + r() * 2.6) {
     const y = r() < 0.18 ? SEAM_DEPTH * (0.75 + r() * 0.25) : SEAM_DEPTH * r() * 0.6;
-    pts.push(`${x.toFixed(2)}% ${y.toFixed(1)}px`);
+    pts.push(`${x.toFixed(1)}% ${y.toFixed(1)}px`);
   }
   pts.push(`100% ${(SEAM_DEPTH * r() * 0.5).toFixed(1)}px`, '100% 100%', '0% 100%');
   return `polygon(${pts.join(', ')})`;

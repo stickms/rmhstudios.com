@@ -155,7 +155,16 @@ export function wobbleLine({ seed, x1, y1, x2, y2, amp, step, t = 0 }: WobbleOpt
   return toPath(pts, false);
 }
 
-const pct = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${round(x)}% ${round(y)}%`).join(', ')})`;
+/**
+ * A CSS polygon in percentages, to a tenth of a per cent: on a 1280 px box that is within 0.7 px of the exact point,
+ * and the pages carry hundreds of these inline (the front page's torn fields were 176 KB of its 273 KB compressed
+ * HTML at two decimals). Zero is written bare and the points are joined without spaces, both valid CSS.
+ */
+const pc = (n: number) => {
+  const v = Math.round(n * 10) / 10;
+  return v === 0 ? '0' : `${v}%`;
+};
+const pct = (pts: readonly Pt[]) => `polygon(${pts.map(([x, y]) => `${pc(x)} ${pc(y)}`).join(',')})`;
 
 /**
  * A blob as a CSS `clip-path: polygon(...)` in percentages of the box (centred, filling most of it): for a picture

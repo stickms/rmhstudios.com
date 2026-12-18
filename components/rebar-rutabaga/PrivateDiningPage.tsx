@@ -601,7 +601,7 @@ const BALLOON = blobPath({ seed: 131, cx: 200, cy: 98, r: 92, aspect: 2.05, roug
 function tornTop(seed: number) {
   const rnd = rng(seed);
   const n = 64;
-  const top = Array.from({ length: n + 1 }, (_, i) => `${((i / n) * 100).toFixed(2)}% ${(4 + rnd() * 26 + (i % 2) * rnd() * 10).toFixed(1)}px`);
+  const top = Array.from({ length: n + 1 }, (_, i) => `${((i / n) * 100).toFixed(1)}% ${(4 + rnd() * 26 + (i % 2) * rnd() * 10).toFixed(1)}px`);
   return `polygon(${top.join(', ')}, 100% 100%, 0% 100%)`;
 }
 
