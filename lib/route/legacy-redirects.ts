@@ -52,6 +52,9 @@ export const LEGACY_REDIRECTS: Readonly<Record<string, string>> = {
   '/settings/calendar': '/settings/notifications#calendar',
   '/settings/circle': '/settings/privacy#close-friends',
   '/studio/themes': '/settings/themes',
+  // The image compressor and resizer, folded into the file compressor, which does the same for pictures and more
+  // (owner, 2026-12-18: "these should be the same tool").
+  '/tools/image': '/tools/compress',
   // Catalogs and creator pages that moved.
   '/apps': '/games?kind=app',
   '/builds': '/games',

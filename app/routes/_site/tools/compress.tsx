@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_site/tools/compress')({
     path: '/tools/compress',
     title: 'File Compressor | RMH Studios',
     description:
-      'Make videos, sound, GIFs and pictures fit under a size, or pack any files into a ZIP or GZIP, in your browser. Nothing is uploaded.',
+      'Make videos, sound, GIFs and photos smaller or resize them, fit them under a size, or pack any files into a ZIP or GZIP, in your browser. Nothing is uploaded.',
   }),
   component: CompressTool,
 });

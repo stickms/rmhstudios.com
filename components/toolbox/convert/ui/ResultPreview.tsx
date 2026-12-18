@@ -62,6 +62,8 @@ export function ResultPreview({ item }: { item: QueueItem }) {
   const showBefore = visualIn && (output === 'image' || output === 'animation');
   const before = useObjectUrl(showBefore ? item.file : null);
   const [unplayable, setUnplayable] = useState(false);
+  // The size a picture came out at, so a resize or a crop can be checked by eye.
+  const [pixels, setPixels] = useState<{ width: number; height: number } | null>(null);
   const route = useMemo(() => clipboardRoute(result.type, output === 'image'), [result.type, output]);
   const [share, setShare] = useState(false);
   const [drag, setDrag] = useState(false);
@@ -118,6 +120,7 @@ export function ResultPreview({ item }: { item: QueueItem }) {
             src={result.url}
             alt={t('fc-preview-after-alt', { defaultValue: 'The finished file' })}
             className="max-h-[50vh] max-w-full rounded-site"
+            onLoad={(e) => setPixels({ width: e.currentTarget.naturalWidth, height: e.currentTarget.naturalHeight })}
             onError={() => setUnplayable(true)}
           />
         );
@@ -140,7 +143,13 @@ export function ResultPreview({ item }: { item: QueueItem }) {
           <div draggable={drag} onDragStart={drag ? (e) => setDragOut(e, result) : undefined} className="min-w-0 self-stretch">
             {after}
           </div>
-          {showBefore && <figcaption className="t-meta">{t('fc-preview-after', { defaultValue: 'After · {{size}}', size: formatBytes(result.size) })}</figcaption>}
+          {(showBefore || pixels) && (
+            <figcaption className="t-meta">
+              {showBefore && t('fc-preview-after', { defaultValue: 'After · {{size}}', size: formatBytes(result.size) })}
+              {showBefore && pixels && ' · '}
+              {pixels && <span dir="ltr">{t('fc-preview-size', { defaultValue: '{{width}} × {{height}} px', width: pixels.width, height: pixels.height })}</span>}
+            </figcaption>
+          )}
         </figure>
       </div>
       {unplayable && (
