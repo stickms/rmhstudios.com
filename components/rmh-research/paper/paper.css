@@ -251,6 +251,7 @@ html.style-graphite .rr {
   display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 8px;
 }
 .rr .pp-foot-block { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 4px; padding-block: 12px; min-inline-size: 0; }
+.rr .pp-foot-block--first:not(:has(a, button)) { display: none; }
 .rr .pp-foot-block + .pp-foot-block { border-block-start: 1px solid var(--pp-hair); }
 .rr .pp-foot-label { font: var(--pp-t-data); color: var(--pp-ink3); padding-block-start: 12px; }
 @media (min-width: 861px) {
@@ -268,7 +269,7 @@ html.style-graphite .rr {
 .rr .pp-foot a:not(.pp-act):not(.pp-word) {
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  display: inline-flex; align-items: center; min-block-size: 44px;
+  display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px;
 }
 .rr .pp-foot a:not(.pp-act):not(.pp-word):hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }
 .rr .pp-foot-sections a[aria-current='page'] { font-weight: 600; text-decoration-thickness: 2px; text-decoration-color: currentColor; }
@@ -291,7 +292,7 @@ html.style-graphite .rr .pp-when-day { display: none; }
 /* ════ CONTROLS ════ */
 /* Act: a word or two, underlined. */
 .rr .pp-act {
-  display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 2px;
+  display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; padding-inline: 2px;
   font: var(--pp-t-body); font-weight: 500; color: var(--pp-ink); background: none; border: 0; cursor: pointer;
   text-align: start; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em;
   transition: text-decoration-thickness var(--pp-t-fast) linear;
@@ -384,6 +385,7 @@ html.style-graphite .rr .pp-when-day { display: none; }
 
 /* Copy: an act whose word turns to Copied. */
 .rr .pp-copy { display: inline-flex; align-items: center; }
+.rr .pp-copy-fail { font: var(--pp-t-small); color: var(--pp-ink); margin-inline-start: 8px; }
 .rr .pp-copy .pp-act { min-inline-size: 44px; font: var(--pp-t-data); font-weight: 400; justify-content: center; }
 
 /* Notice: a block in the text column with a 2px rule at its inline start. */
@@ -503,8 +505,8 @@ html.style-graphite .rr .pp-when-day { display: none; }
 .rr .pp-bars-dense .pp-bars-up, .rr .pp-bars-dense .pp-bars-ticks { column-gap: 2px; }
 .rr .pp-bars-dense .pp-bars-col-n { display: none; }
 .rr .pp-bars-ticks { display: flex; column-gap: 6px; padding-block-start: 4px; }
-.rr .pp-bars-ticks > span { flex: 1 1 0; min-inline-size: 0; text-align: center; font: var(--pp-t-data); font-size: 11px; line-height: 14px; color: var(--pp-ink2); overflow: hidden; }
-.rr .pp-bars-dense .pp-bars-ticks > span:not([data-tick]) { visibility: hidden; }
+.rr .pp-bars-ticks > span { flex: 1 1 0; min-inline-size: 0; text-align: center; font: var(--pp-t-data); font-size: 11px; line-height: 14px; color: var(--pp-ink2); display: flex; justify-content: center; white-space: nowrap; }
+.rr .pp-bars-ticks > span:not([data-tick]) { visibility: hidden; }
 .rr .pp-bars-col[data-mark] { box-shadow: inset 2px 0 0 var(--pp-ink); }
 .rr .pp-bars-col a { position: absolute; inset: 0; }
 .rr .pp-bars-mark { font: var(--pp-t-data); font-size: 11px; color: var(--pp-ink); }

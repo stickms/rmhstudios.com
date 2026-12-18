@@ -91,6 +91,13 @@ describe('no trace of the old page design', () => {
     expect(CATALOGUE.filter((v) => words.test(v))).toEqual([]);
   });
 
+  it('keeps none of the folio words: frontispiece, leaf, academy, colophon, bench', () => {
+    // Whole words only, so "Leaflet" or "benchmark" would pass; "leaf failed" is the old error page's line.
+    const words = /\bfrontispiece\b|\bleaf failed\b|\bacademy\b|\bcolophon\b|\bbench\b/i;
+    expect(hits(words)).toEqual([]);
+    expect(CATALOGUE.filter((v) => words.test(v))).toEqual([]);
+  });
+
   it('sets nothing in Formula, Fraunces, KaTeX or JetBrains Mono', () => {
     const faces = /Fraunces|Formula|KaTeX|JetBrains/;
     expect(hits(faces, /\.css$|app\/routes\/rmh-research\.tsx$/)).toEqual([]);

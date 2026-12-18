@@ -274,18 +274,6 @@ export function drawSectionSheet(g: Ctx, scale: number, style: SheetStyle, name:
     p.font(W_TEXT, 30);
     wrapLines(g, line, 472, 3).forEach((l, i) => p.text(l, 44, y - lh + 60 + i * 38));
   }
-  // the arrow: this sheet's stack is above
-  g.fillStyle = style.ink;
-  p.rect(60, 672, 3, 46);
-  g.strokeStyle = style.ink;
-  g.lineWidth = 3;
-  g.lineJoin = 'miter';
-  const ax = style.rtl ? SHEET_PX_W - 61.5 : 61.5;
-  g.beginPath();
-  g.moveTo(ax - 16, 690);
-  g.lineTo(ax, 673);
-  g.lineTo(ax + 16, 690);
-  g.stroke();
 }
 
 /**

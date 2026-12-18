@@ -24,6 +24,7 @@ import { Rows } from '../paper/lists';
 import { paperLink } from '../paper-link';
 import { RequiredCredits } from '../SourceCredits';
 import { useRoom } from './RoomHost';
+import { typeInto } from './type-into';
 import { useSiloContent } from './silo-content';
 import { PAGE_TO, SILO_SECTIONS, type SiloTarget } from './silo-data';
 import type { SiloFacing, SiloRecord, SiloSearch } from './silo-types';
@@ -148,6 +149,9 @@ function Face({ record }: { record: SiloRecord }) {
   );
 }
 
+/** The address of the link the reader followed from this page, kept for the way back (the page is gone meanwhile). */
+let leftBy: string | null = null;
+
 export default function SiloHome() {
   const { t } = useTranslation('c-rmh-research');
   const room = useRoom();
@@ -174,6 +178,20 @@ export default function SiloHome() {
   const search: SiloSearch = { active, text, label: sectionName.search };
   const input = (): HTMLInputElement | null => askRef.current?.querySelector<HTMLInputElement>('[data-ask-input]') ?? null;
 
+  // Back from a sheet (Escape, the head's Home, the browser's back), focus returns to the link the reader left by, or to
+  // the name when they left by the wall, so the next Tab starts where they were.
+  useEffect(() => {
+    const was = leftBy;
+    leftBy = null;
+    const at = typeof document === 'undefined' ? null : document.activeElement;
+    // Nothing of the reader's is moved: only the body, or the page's own main (where focus waits after a trip), gives way.
+    if (!at || (at !== document.body && at.id !== 'main')) return;
+    const link = was ? Array.from(document.querySelectorAll<HTMLAnchorElement>('.silo-page a[href]')).find((a) => a.getAttribute('href') === was) : null;
+    (link ?? (was !== null || room.api ? nameRef.current : null))?.focus({ preventScroll: true });
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // ── what the reader does ──
   const toLevel = (next: number) => {
     const n = Math.max(0, Math.min(SILO_SECTIONS.length, next));
@@ -190,9 +208,14 @@ export default function SiloHome() {
   const openSearch = (first?: string) => {
     const field = input();
     if (!field) return;
-    if (first !== undefined) setText(first);
     setActive(true);
     field.focus({ preventScroll: true });
+    // The first key is written into the field itself, after the focus: the field's focus report carries the old
+    // words, and its state catches up later than the reader's next key.
+    if (first !== undefined) {
+      setText(first);
+      typeInto(field, first);
+    }
   };
   // The key handler is set up once and calls whatever these are now.
   const live = { toLevel, openSearch, cancelSearch, mode, active, level, room };
@@ -309,7 +332,14 @@ export default function SiloHome() {
   );
 
   return (
-    <div className="silo" data-mode={mode}>
+    <div
+      className="silo"
+      data-mode={mode}
+      onClickCapture={(e) => {
+        const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+        if (a) leftBy = a.getAttribute('href');
+      }}
+    >
       <div className="silo-page pp-body">
         <header className="pp-record pp-home-record">
           <h1 className="pp-title pp-home-name" ref={nameRef} tabIndex={-1}>

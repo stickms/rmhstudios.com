@@ -56,24 +56,27 @@ export function SheetHead({ page }: { page: PageKey }) {
   const section = SECTION_OF[page];
   const current = sections.find((s) => s.id === section);
   const [asking, setAsking] = useState(false);
+  // The section's own index (Fields, Researchers) is titled with the section's name; the head says Home instead of
+  // printing the same word again.
+  const index = page === 'fields' || page === 'authors' || page === 'search';
   return (
     <header className="pp-head" data-rr-noprint="" data-asking={asking ? '' : undefined}>
-      {current ? (
+      {current && !index ? (
         <Link
           to="/rmh-research"
           hash={current.id}
           className="pp-head-section"
-          aria-label={t('pp-head-back', { defaultValue: 'Back to the room, {{section}}', section: current.label })}
+          aria-label={t('pp-head-home', { defaultValue: 'Home, {{section}}', section: current.label })}
         >
           {current.label}
         </Link>
       ) : (
-        <Link to="/rmh-research" className="pp-head-section" aria-label={t('rr-sheet-back', { defaultValue: 'Back to the room' })}>
-          {t('lk-crumb-home', { defaultValue: 'RMH Research' })}
+        <Link to="/rmh-research" className="pp-head-section">
+          {index ? t('pp-sheet-home', { defaultValue: 'Home' }) : t('lk-crumb-home', { defaultValue: 'RMH Research' })}
         </Link>
       )}
       <Stack part="head" />
-      {page === 'search' ? null : <AskField variant="head" onAsking={setAsking} />}
+      {page === 'search' || page === 'authors' ? null : <AskField variant="head" onAsking={setAsking} />}
     </header>
   );
 }
@@ -97,7 +100,7 @@ export function SheetCorner() {
   }, []);
   return (
     <Link ref={ref} to="/rmh-research" className="rr-paper-tab" data-rr-noprint="">
-      <span className="pp-vh">{t('rr-sheet-back', { defaultValue: 'Back to the room' })}</span>
+      <span className="pp-vh">{t('pp-sheet-home', { defaultValue: 'Home' })}</span>
     </Link>
   );
 }
@@ -193,11 +196,11 @@ export function SheetFoot({ page, first, slotRef }: { page?: PageKey; first?: Re
         </nav>
       ) : null}
       <div className="pp-foot-block">
-        <h2 className="pp-foot-label" id="pp-foot-room">
-          {t('pp-foot-room', { defaultValue: 'The room' })}
+        <h2 className="pp-foot-label" id="pp-foot-home">
+          {t('pp-foot-home', { defaultValue: 'Home' })}
         </h2>
         <div>
-          <nav aria-labelledby="pp-foot-room">
+          <nav aria-labelledby="pp-foot-home">
             <ul className="pp-foot-list pp-foot-sections">
               {sections.map((s) => (
                 <li key={s.id}>

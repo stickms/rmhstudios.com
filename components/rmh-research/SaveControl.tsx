@@ -75,11 +75,6 @@ export function useStatusNames(): Record<ReadStatus, string> {
   };
 }
 
-/** Kept so the library page's import stands: the word beside it carries the status, so nothing is drawn. */
-export function StatusStroke(_props: { status: ReadStatus }) {
-  return null;
-}
-
 /**
  * Whether a paper is in the signed-in reader's library, and its shelf state. `workId` is the paper's own address
  * (`work.id`, `W…` or `pmid:…`), not whatever the address bar held: undefined until the paper is known.
@@ -212,11 +207,6 @@ export function KeepButton({ workId, rec, className }: { workId: string; rec?: C
   );
 }
 
-/** The bench's name for Keep, kept so the pages that have not been rebuilt yet need no change. */
-export function SaveButton({ workId, size = 'md' }: { workId: string; size?: 'md' | 'lg' }) {
-  return <KeepButton workId={workId} size={size} />;
-}
-
 function TagEditor({ tags, onChange, busy }: { tags: string[]; onChange: (next: string[]) => void; busy: boolean }) {
   const { t } = useTranslation(NS);
   const [draft, setDraft] = useState('');
@@ -245,7 +235,6 @@ function TagEditor({ tags, onChange, busy }: { tags: string[]; onChange: (next: 
       ) : null}
       <Field
         label={t('pp-save-add-tag', { defaultValue: 'Add a tag' })}
-        hint={t('rr-save-tag-hint', { defaultValue: 'Add a tag, then Enter' })}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={onKey}

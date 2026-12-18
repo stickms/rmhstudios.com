@@ -32,5 +32,5 @@
 .rr .pp-ri-bar { grid-area: bar; display: block; }
 .rr .pp-ri-bar .pp-bar { block-size: 8px; inline-size: calc(var(--v, 0) * 100%); }
 .rr .pp-ri-n { grid-area: n; font: var(--pp-t-data); color: var(--pp-ink2); font-variant-numeric: lining-nums tabular-nums; }
-.rr .pp-link { display: inline-block; padding-block: 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.rr .pp-link { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; padding-block: 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
 .rr .pp-link:hover { text-decoration-thickness: 2px; text-decoration-color: currentColor; }

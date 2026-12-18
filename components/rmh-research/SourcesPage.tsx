@@ -43,10 +43,9 @@ function useLicences(): Record<SourceInfo['licence'], string> {
   };
 }
 
-function useLevels(): Record<BudgetLevel, string> {
+function useLevels(): Record<Exclude<BudgetLevel, 'normal'>, string> {
   const { t } = useTranslation('c-rmh-research');
   return {
-    normal: t('rr-level-normal', { defaultValue: 'Plenty left. Everything runs.' }),
     frugal: t('rr-level-frugal', { defaultValue: 'Under half left. OpenAlex search rests until tomorrow.' }),
     reserve: t('rr-level-reserve', { defaultValue: 'Under a quarter left. Citing papers load on request and r-index runs wait.' }),
     resting: t('rr-level-resting', { defaultValue: 'Used up for today. Lists show their last copy or the ten most cited.' }),
@@ -117,6 +116,8 @@ export default function SourcesPage() {
         actions={<Act href="#credits">{t('pp-sources-to-credits', { defaultValue: 'Faces, code and pictures' })}</Act>}
       />
 
+      {/* Nothing is said while every source runs freely: the table's Today column already shows it. */}
+      {level !== 'normal' ? (
       <Part label={t('rr-sources-today', { defaultValue: 'Today' })} id="today">
         {state.isError ? (
           <Failed onRetry={() => void state.refetch()}>
@@ -126,7 +127,7 @@ export default function SourcesPage() {
           <Loading lines={3} />
         ) : (
           <>
-            <p>{levels[level]}</p>
+            <p>{levels[level as Exclude<BudgetLevel, 'normal'>]}</p>
             {resting ? (
               <p>
                 <Stamp tone="alert">{t('pp-sources-resting-stamp', { defaultValue: 'Resting' })}</Stamp>{' '}
@@ -140,6 +141,7 @@ export default function SourcesPage() {
           </>
         )}
       </Part>
+      ) : null}
 
       <Part label={t('rr-foot-sources', { defaultValue: 'Sources' })} id="sources" wide>
         <Table
@@ -218,7 +220,7 @@ export default function SourcesPage() {
                       defaultValue:
                         'Mozilla. It draws the pages in the reader, and the reader’s text layer follows its rules. Apache License 2.0.',
                     })
-                  : t('pp-cr-three', { defaultValue: 'The three.js authors. It draws the room. MIT License.' })}
+                  : t('pp-cr-three-home', { defaultValue: 'The three.js authors. It draws the Home page. MIT License.' })}
               </p>
             </Row>
           ))}
@@ -230,9 +232,9 @@ export default function SourcesPage() {
           <Row>
             <p className="pp-paper-title">{t('rr-cr-blots', { defaultValue: 'Inkblots 1 to 10' })}</p>
             <p>
-              {t('rr-cr-blots-text', {
+              {t('pp-cr-blots-text', {
                 defaultValue:
-                  'Hermann Rorschach, Psychodiagnostik, 1921. Public domain, taken from Wikimedia Commons. Turned to grey, levels set and toned; each plate cropped whole and to one wing.',
+                  'Hermann Rorschach, Psychodiagnostik, 1921. Public domain, from Wikimedia Commons. Turned to grey, levels set and toned, and cut to a square.',
               })}
             </p>
           </Row>
@@ -251,8 +253,8 @@ export default function SourcesPage() {
 
       <Part label={t('pp-sources-drawn', { defaultValue: 'Drawn here' })} id="drawn">
         <p>
-          {t('pp-sources-drawn-text', {
-            defaultValue: 'The room, its concrete, light and paper, and everything printed on the sheets are drawn by this site’s own code.',
+          {t('pp-sources-drawn-home', {
+            defaultValue: 'The Home page, its concrete, light and paper, and everything printed on the sheets are drawn by this site’s own code.',
           })}
         </p>
       </Part>

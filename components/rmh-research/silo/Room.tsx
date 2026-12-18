@@ -160,6 +160,8 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     /** A navigation happened since load, so focus may move. */
     navigated: false,
     resolved: true,
+    /** The address already written to Lately for this visit, so a sheet is kept once however it settles. */
+    kept: null as string | null,
     gateDone: null as (() => void) | null,
     moved: false,
     watch: [] as number[],
@@ -449,11 +451,14 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     const paper = st.paper;
     const target = st.target;
     const key = pageKey();
+    const path = router.state.location.pathname;
+    if (st.phase !== 'held' || !st.resolved || st.kept === path) return;
     if (!paper || !target || st.dropped || key === 'search' || key === 'status' || key === 'home' || key === 'other') return;
     const h1 = paper.querySelector('h1')?.textContent?.trim().replace(/\s+/g, ' ') ?? '';
     const title = st.faceReal ? target.face.title : h1;
     if (!title) return;
-    pushLately({ href: router.state.location.pathname, kind: target.face.kind, title, meta: target.face.meta });
+    st.kept = path;
+    pushLately({ href: path, kind: target.face.kind, title, meta: target.face.meta });
   };
 
   // The scene and the listeners are set up once and call whatever these are now.
@@ -699,6 +704,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
       if (trip.storeLevel) st.levels.set(now.keyOf(from), st.level);
       st.navigated = true;
       st.resolved = false;
+      st.kept = null;
       if (!scene) {
         if (st.deferred) void start();
         return;
@@ -780,6 +786,7 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
         if (waiting) return later(ready, 40);
         scene.sheetReady();
         now.settle();
+        now.keep();
         later(
           () =>
             whenSeen(() => {
@@ -798,7 +805,8 @@ export default function Room({ bridge }: { bridge: RoomBridge }) {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       // long work is not left by a stray key: never from the reader, a field, a dialog or a menu
-      if (!scene || st.phase !== 'held' || !st.paper || pageKey() === 'reader') return;
+      // the reader with a PDF open is long work; its picker (no file yet) leaves like any other sheet
+      if (!scene || st.phase !== 'held' || !st.paper || (pageKey() === 'reader' && !st.paper.querySelector('.rd-drop'))) return;
       const target = e.target instanceof Element ? e.target : null;
       // an open disclosure (Cite) takes the key to close itself
       if (target?.closest('[aria-expanded="true"]')) return;

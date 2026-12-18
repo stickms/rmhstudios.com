@@ -146,7 +146,7 @@ import { clamp } from '@/lib/core/math';
 import { mulberry32 } from '@/lib/core/rng';
 import {
   ARRIVAL_PITCH,
-  BACK,
+  backFor,
   DECAL_FILL,
   DECAL_HIT_H,
   DECAL_PX_W,
@@ -411,6 +411,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
   let pitchTo = PITCH;
   let pitchRate = 3.2;
   let look = 0;
+  let standBack = backFor(1.6);
   let lookMin = -0.4;
   let lookMax = 1.25;
   /** 0 on the wall, 1 with a sheet held at the reader. */
@@ -1625,7 +1626,7 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
 
     const par = moving ? (1 - rd) * (1 - calm) : 0;
     const yaw = -turn;
-    const off = -BACK * (1 - rd) + READ_FORWARD * rd;
+    const off = -standBack * (1 - rd) + READ_FORWARD * rd;
     camera.position.set(-Math.sin(yaw) * off, EYE, -Math.cos(yaw) * off);
     camera.rotation.set(
       pitch - my * 0.05 * par + par * Math.sin(t * 0.17) * 0.004,
@@ -2023,13 +2024,14 @@ function build(canvas: HTMLCanvasElement, options: SiloOptions, renderer: WebGLR
     renderer.setSize(w, hh, false);
     camera.aspect = w / hh;
     camera.fov = fovFor(camera.aspect);
+    standBack = backFor(camera.aspect, camera.fov);
     camera.updateProjectionMatrix();
     view.width = w;
     view.height = hh;
     const box = canvas.getBoundingClientRect();
     boxX = box.left;
     boxY = box.top;
-    const range = lookRange(camera.fov, camera.aspect);
+    const range = lookRange(camera.fov, camera.aspect, standBack);
     lookMin = range.min;
     lookMax = range.max;
     const was = look;

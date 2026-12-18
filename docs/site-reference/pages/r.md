@@ -114,7 +114,7 @@ Games, apps and standalone pages that intentionally render without the site shel
 | `/rmh-research/read` | Read a PDF \| RMH Research | public | `app/routes/rmh-research/read/index.tsx` |
 | `/rmh-research/read/:paperId` | redirects to `/rmh-research/read` | public | `app/routes/rmh-research/read/$paperId.tsx` |
 | `/rmh-research/reports/feature-leak` | — | public | `app/routes/rmh-research/reports/feature-leak.tsx` |
-| `/rmh-research/reports/optimization` | Speed & Optimization — RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
+| `/rmh-research/reports/optimization` | Speed & Optimization \| RMH Research | public | `app/routes/rmh-research/reports/optimization.tsx` |
 | `/rmh-research/search` | Search \| RMH Research | public | `app/routes/rmh-research/search.tsx` |
 | `/rmh-research/sources` | Sources and credits \| RMH Research | public | `app/routes/rmh-research/sources.tsx` |
 | `/rmh-research/topics` | Papers on a topic \| RMH Research | public | `app/routes/rmh-research/topics.tsx` |

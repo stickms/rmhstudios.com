@@ -133,7 +133,23 @@ function Profile({ person }: { person: Researcher }) {
   // The part is drawn once the researcher has arrived, so a link to #r-index (the old function page's address) is
   // scrolled to here, once.
   useEffect(() => {
-    if (hash) document.getElementById(hash)?.scrollIntoView({ block: 'start' });
+    if (!hash) return undefined;
+    const to = () => document.getElementById(hash)?.scrollIntoView({ block: 'start' });
+    to();
+    // The facts above it arrive later and push it down: it is scrolled to again while the parts above settle, until
+    // the reader takes the page (a wheel, a touch, a key, a click) or six seconds pass.
+    const above = document.getElementById('record');
+    if (!above || typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(to);
+    watch.observe(above);
+    const stop = () => {
+      watch.disconnect();
+      window.clearTimeout(timer);
+      for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) window.removeEventListener(e, stop);
+    };
+    const timer = window.setTimeout(stop, 6000);
+    for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) window.addEventListener(e, stop, { passive: true });
+    return stop;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [person.id]);
 
@@ -152,7 +168,7 @@ function Profile({ person }: { person: Researcher }) {
     });
   }
   if (person.alternateNames.length) {
-    rows.push({ label: t('pp-rs-also', { defaultValue: 'Also written' }), value: <bdi dir="auto">{person.alternateNames.join('; ')}</bdi> });
+    rows.push({ label: t('pp-rs-also-as', { defaultValue: 'Also written as' }), value: <bdi dir="auto">{person.alternateNames.join('; ')}</bdi> });
   }
   rows.push({ label: t('pp-rs-col-works', { defaultValue: 'Works' }), value: fig(person.works), typed: true });
   rows.push({ label: t('pp-rs-col-citations', { defaultValue: 'Citations' }), value: fig(person.citations), typed: true });

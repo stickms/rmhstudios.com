@@ -327,7 +327,9 @@ function CitationPart({
   const [more, setMore] = useState(0);
   const refs = dir === 'references';
   const data = query.data;
-  const total = data?.total ?? (refs ? work.referenceCount : work.citedBy);
+  // The top list's own total is the length of that list, not the paper's count.
+  const own = refs ? work.referenceCount : work.citedBy;
+  const total = data?.mode === 'top' ? own : (data?.total ?? own);
   const label = refs
     ? t('pp-wk-part-refs', { defaultValue: 'References, {{n}}', n: fig(total) })
     : t('pp-wk-part-cites', { defaultValue: 'Cited by, {{n}}', n: fig(total) });
@@ -378,9 +380,7 @@ function CitationPart({
               {all ? Array.from({ length: more }, (_, i) => <MoreRows key={i + 2} id={work.id} dir={dir} page={i + 2} />) : null}
             </Rows>
             {canMoreFirst && data?.mode !== 'top' ? (
-              <Act onClick={() => setAll(true)}>
-                {refs ? t('rr-wk-all', { defaultValue: 'All {{n}}', n: fig(total) }) : t('pp-wk-more', { defaultValue: 'Show more' })}
-              </Act>
+              <Act onClick={() => setAll(true)}>{t('pp-wk-more', { defaultValue: 'Show more' })}</Act>
             ) : null}
             {canMorePages ? <Act onClick={() => setMore((m) => m + 1)}>{t('pp-wk-more', { defaultValue: 'Show more' })}</Act> : null}
           </>

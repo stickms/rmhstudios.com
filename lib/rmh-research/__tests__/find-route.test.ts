@@ -18,6 +18,12 @@ const m = vi.hoisted(() => ({
   level: vi.fn(),
 }));
 
+// The name deadline is 2.5 seconds; one test shortens it through the resolver's own `deadlineMs`.
+const shortDeadline = vi.hoisted(() => ({ ms: undefined as number | undefined }));
+vi.mock('@/lib/rmh-research/scholar/find/resolve.server', async (orig) => {
+  const real = await orig<typeof import('@/lib/rmh-research/scholar/find/resolve.server')>();
+  return { ...real, resolve: (input: Parameters<typeof real.resolve>[0]) => real.resolve(shortDeadline.ms === undefined ? input : { ...input, deadlineMs: shortDeadline.ms }) };
+});
 vi.mock('@/lib/auth', () => ({ auth: { api: { getSession: vi.fn(async () => null) } } }));
 vi.mock('@/lib/prisma.server', () => ({ prisma: {}, prismaRead: {} }));
 vi.mock('@/lib/rmh-research/scholar/openalex.server', async (orig) => ({
@@ -663,4 +669,42 @@ describe('GET /api/research/find: the deadline on name lookups', () => {
     expect(kept.map((u) => u.kind).sort()).toEqual(['institution', 'person']);
     expect(m.search).toHaveBeenCalledWith(expect.objectContaining({ from: 2020 }));
   }, 10_000);
+
+  it('answers by the words past the deadline, lets the slow lookup finish into the cache, and does not ask the model after a late read', async () => {
+    shortDeadline.ms = 40;
+    try {
+      m.configured.mockReturnValue(true);
+      m.aiChat.mockResolvedValue(JSON.stringify({ intent: 'papers', topic: 'machine learning', institutions: ['toronto'] }));
+      let landed = 0;
+      m.oaGet.mockImplementation(async (path: string, params: Record<string, string | number | undefined>) => {
+        if (path.startsWith('/autocomplete/')) {
+          await new Promise((r) => setTimeout(r, 200));
+          landed += 1;
+        }
+        return index(path, params);
+      });
+      const q = 'machine%20learning%20papers%20at%20toronto%20since%202020';
+      const first = await call(`q=${q}`);
+      // Past the deadline: the words are searched as typed, the name is said to have been kept as words.
+      expect(first.body).toMatchObject({ mode: 'keyword', filters: { institution: null, from: 2020 } });
+      expect(first.body.understood.filter((u) => u.status === 'keyword').map((u) => u.kind)).toEqual(['institution']);
+      // A late read is not given to the model: it would only be asked again of the same slow index.
+      expect(m.aiChat).not.toHaveBeenCalled();
+      // The lookup was not dropped: it finishes into the day's cache.
+      expect(landed).toBe(0);
+      await new Promise((r) => setTimeout(r, 350));
+      expect(landed).toBeGreaterThan(0);
+      const lookupsBefore = m.oaGet.mock.calls.filter((c) => String(c[0]).startsWith('/autocomplete/')).length;
+      // The same name asked again is answered from that cache, inside the deadline, and filters by the institution.
+      m.oaGet.mockImplementation(async (path: string, params: Record<string, string | number | undefined>) => {
+        if (path.startsWith('/autocomplete/')) throw new Error('the cache should have answered');
+        return index(path, params);
+      });
+      const second = await call(`q=${q}`);
+      expect(second.body.filters).toMatchObject({ institution: { id: TORONTO } });
+      expect(m.oaGet.mock.calls.filter((c) => String(c[0]).startsWith('/autocomplete/')).length).toBe(lookupsBefore);
+    } finally {
+      shortDeadline.ms = undefined;
+    }
+  });
 });

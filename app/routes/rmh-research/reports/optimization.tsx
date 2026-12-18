@@ -14,9 +14,9 @@ const PATH = '/rmh-research/reports/optimization';
 export const Route = createFileRoute('/rmh-research/reports/optimization')({
   head: () => ({
     meta: buildMeta({
-      title: 'Speed & Optimization — RMH Research',
+      title: 'Speed & Optimization | RMH Research',
       description:
-        'How RMH Studios stays fast — from a server-seeded first paint, intent prefetching, and optimistic writes at runtime to a parallel, cache-warm build and deploy pipeline. With the measured before/after numbers.',
+        'How RMH Studios stays fast, from a server-seeded first paint, intent prefetching, and optimistic writes at runtime to a parallel, cache-warm build and deploy pipeline, with the measured before and after numbers.',
       path: PATH,
     }),
     links: [

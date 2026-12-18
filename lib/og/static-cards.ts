@@ -209,8 +209,8 @@ export const STATIC_CARDS: StaticCard[] = [
     path: '/rmh-research',
     file: 'rmh-research',
     eyebrow: 'RMH Research',
-    title: 'Every paper. Every field. One bench.',
-    subtitle: 'Look up any paper or researcher, read what is free, measure the r-index.',
+    title: 'Look up any paper or researcher.',
+    subtitle: 'Read what is free and measure the r-index.',
   },
   {
     path: '/rmh-pmc',

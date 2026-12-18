@@ -42,7 +42,7 @@ export function ResearchErrorPage({ error, reset }: { error: unknown; reset?: ()
               <Act primary onClick={retry}>
                 {t('rr-retry', { defaultValue: 'Try again' })}
               </Act>
-              <Act to="/rmh-research">{t('pp-status-room', { defaultValue: 'Back to the room' })}</Act>
+              <Act to="/rmh-research">{t('pp-status-home', { defaultValue: 'Home' })}</Act>
             </>
           }
         />
@@ -61,7 +61,7 @@ export function ResearchNotFoundPage() {
         lines={[
           t('rr-status-missing-line', { defaultValue: 'No paper, researcher or field has this address. A search usually finds it.' }),
         ]}
-        actions={<Act primary to="/rmh-research">{t('pp-status-room', { defaultValue: 'Back to the room' })}</Act>}
+        actions={<Act primary to="/rmh-research">{t('pp-status-home', { defaultValue: 'Home' })}</Act>}
       />
     </SheetBody>
   );

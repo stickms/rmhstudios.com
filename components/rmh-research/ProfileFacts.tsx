@@ -81,8 +81,8 @@ export function ProfileFacts({ person }: { person: Researcher }) {
           />
           {person.topics.length >= 3 && sp.fields >= 2 ? (
             <p className="pp-note">
-              {t('rr-pf-spread', {
-                defaultValue: 'Spread across {{n}} fields, evenness {{e}}: 0 is all in one field and 1 an even split across them.',
+              {t('pp-pf-spread', {
+                defaultValue: 'Spread across {{n}} fields, evenness {{e}}. 0 is all in one field and 1 an even split across them.',
                 n: fig(sp.fields),
                 e: even,
               })}

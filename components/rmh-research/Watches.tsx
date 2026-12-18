@@ -61,7 +61,7 @@ export function WatchControl({ picks }: { picks: readonly TopicPickRef[] }) {
       />
       <p id="pp-watch-note" className="pp-note" dir="auto">
         {on
-          ? t('rr-wt-on-note', { defaultValue: 'Its new papers come by email once a week. Press again to stop.' })
+          ? t('pp-wt-on-note', { defaultValue: 'Its new papers come by email once a week.' })
           : full
             ? t('rr-wt-full', { defaultValue: 'You watch {{n}} already. Stop one to watch this.', n: fig(limit) })
             : watch

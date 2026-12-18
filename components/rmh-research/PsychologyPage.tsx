@@ -260,7 +260,7 @@ export default function PsychologyPage() {
     {
       id: 'psy-design',
       title: t('section-design', { defaultValue: 'Design and speed' }),
-      intro: t('section-design-intro', { defaultValue: "The perception research behind the Steel design and the site's performance work." }),
+      intro: t('section-design-intro-site', { defaultValue: "The perception research behind how the site is laid out and its performance work." }),
       items: [
         {
           id: 'gestalt',
@@ -270,8 +270,8 @@ export default function PsychologyPage() {
             defaultValue:
               'Max Wertheimer and Kurt Koffka showed that the eye groups what is close together, aligned or enclosed before it reads any detail. Spacing alone says what belongs together; a box around every group is noise.',
           }),
-          where: t('gestalt-where', {
-            defaultValue: 'Where you see it: Steel separates things with a thin rule or with space instead of boxes, so groups form by nearness and alignment.',
+          where: t('gestalt-where-site', {
+            defaultValue: 'You see it where the site separates things with a thin rule or with space instead of boxes, so groups form by nearness and alignment.',
           }),
         },
         {
@@ -380,12 +380,10 @@ export default function PsychologyPage() {
   const fieldName = t('title', { defaultValue: 'Psychology' });
   const blotsLabel = t('rr-cr-blots', { ns: 'c-rmh-research', defaultValue: 'Inkblots 1 to 10' });
   const creditsLabel = t('credits-title', { defaultValue: 'Image credits' });
-  const archiveLabel = t('psy-closing-title', { ns: 'c-rmh-research', defaultValue: 'The archive field' });
   const contents = [
     ...groups.map((g) => ({ id: g.id, label: g.title })),
     { id: 'psy-blots', label: blotsLabel },
     { id: 'psy-credits', label: creditsLabel },
-    { id: 'psy-closing', label: archiveLabel },
   ];
 
   return (
@@ -426,10 +424,10 @@ export default function PsychologyPage() {
             ))}
           </ul>
           <figcaption>
-            {t('rr-cr-blots-text', {
+            {t('pp-cr-blots-text', {
               ns: 'c-rmh-research',
               defaultValue:
-                'Hermann Rorschach, Psychodiagnostik, 1921. Public domain, taken from Wikimedia Commons. Turned to grey, levels set and toned; each plate cropped whole and to one wing.',
+                'Hermann Rorschach, Psychodiagnostik, 1921. Public domain, from Wikimedia Commons. Turned to grey, levels set and toned, and cut to a square.',
             })}
           </figcaption>
         </figure>
@@ -442,21 +440,6 @@ export default function PsychologyPage() {
           })}{' '}
           {CREDIT_CHANGES}
         </p>
-      </Part>
-
-      <Part label={archiveLabel} id="psy-closing">
-        <p>
-          {t('psy-closing-body', {
-            ns: 'c-rmh-research',
-            defaultValue:
-              'This section credits published research by the people named above. The Psychology & Behaviour archive is different: its papers are RMH Research’s own work.',
-          })}
-        </p>
-        <ActLine>
-          <Act to="/rmh-research/fields/$fieldId" params={{ fieldId: 'psychology' }}>
-            {fieldName}
-          </Act>
-        </ActLine>
       </Part>
     </SheetBody>
   );

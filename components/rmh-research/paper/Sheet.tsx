@@ -39,9 +39,11 @@ export interface SheetRecordProps {
 
 /** The placard: kind, title, up to three lines, stamps, then the action line. */
 export function SheetRecord({ kind, title, lines, typed, stamps, first, actions, titleSlot }: SheetRecordProps) {
+  // An index sheet is called what it is ("Fields"): the kind is not printed again over a title that says the same.
+  const same = typeof title === 'string' && title.trim().toLowerCase() === kind.trim().toLowerCase();
   return (
     <header className="pp-record">
-      <p className="pp-kind">{kind}</p>
+      {same ? null : <p className="pp-kind">{kind}</p>}
       {titleSlot ?? <h1 className="pp-title">{title}</h1>}
       {(lines ?? []).slice(0, 2).map((line, i) => (
         <p key={i} className="pp-line">

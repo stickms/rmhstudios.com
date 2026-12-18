@@ -3,7 +3,7 @@
  * a table is a real table; the one figure is `Bars`, in solid ink on one linear scale with its numbers in the typed
  * hand, and always with its table beside it in the DOM. Nothing shimmers or pulses.
  */
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { Act, Copy, Stamp, type ActTarget } from './controls';
@@ -260,6 +260,28 @@ export function Table({ caption, columns, rows, rowHeader, className }: TablePro
 
 // ── Bars ─────────────────────────────────────────────────────────────────
 
+/** The widest a tick label (a year in the typed hand at 11px) runs, with the air it needs either side. */
+const TICK_PX = 40;
+
+/**
+ * The columns that get a tick label: counted back from the last one so the newest is always named, every `step`th, and
+ * the first when it keeps clear of the next. `width` 0 (not measured yet) takes the old rule. Pure.
+ */
+export function tickSet(count: number, width: number): Set<number> {
+  const last = count - 1;
+  const out = new Set<number>();
+  if (count <= 0) return out;
+  if (width <= 0) {
+    for (let i = 0; i < count; i += 1) if (i === 0 || i === last || (count > 12 && i % Math.ceil(count / 6) === 0)) out.add(i);
+    return out;
+  }
+  const step = Math.max(1, Math.ceil((count * TICK_PX) / width));
+  for (let i = last; i >= 0; i -= step) out.add(i);
+  const first = last % step;
+  if (first !== 0 && first >= Math.ceil(step * 0.75)) out.add(0);
+  return out;
+}
+
 export interface BarValue {
   label: string;
   value: number;
@@ -306,7 +328,20 @@ export function Bars({ series, unit, caption, layout, scale = 'shared', mark, fo
     return top > 0 ? Math.max(0, v / top) : 0;
   };
   const dense = layout === 'up' && labels.length > 12;
-  const tick = (i: number) => i === 0 || i === labels.length - 1 || (labels.length > 12 && i % Math.ceil(labels.length / 6) === 0);
+  const ticksRef = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(0);
+  useEffect(() => {
+    const el = ticksRef.current;
+    if (!el) return undefined;
+    const read = () => setWide(el.getBoundingClientRect().width);
+    read();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [layout]);
+  const ticks = tickSet(labels.length, wide);
+  const tick = (i: number) => ticks.has(i);
   const legend =
     series.length > 1 ? (
       <ul className="pp-bars-legend">
@@ -373,10 +408,10 @@ export function Bars({ series, unit, caption, layout, scale = 'shared', mark, fo
             );
           })}
         </div>
-        <div className="pp-bars-ticks" aria-hidden="true">
+        <div ref={ticksRef} className="pp-bars-ticks" aria-hidden="true">
           {labels.map((label, i) => (
             <span key={label} data-tick={tick(i) ? '' : undefined}>
-              {label}
+              <bdi>{label}</bdi>
             </span>
           ))}
         </div>

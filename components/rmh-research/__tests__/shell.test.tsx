@@ -139,13 +139,23 @@ describe('the sheet head and foot', () => {
 
   it('leads back to the room from the head by a real link that names the section', () => {
     const out = renderToString(createElement(SheetHead, { page: 'author' }));
-    expect(out).toMatch(/<a[^>]*href="\/rmh-research"[^>]*aria-label="Back to the room, Researchers"/);
+    expect(out).toMatch(/<a[^>]*href="\/rmh-research"[^>]*aria-label="Home, Researchers"/);
     expect(out).toContain('role="search"');
+  });
+
+  it('says Home, not the section, on a section index whose title is the section, and keeps one search field there', () => {
+    const out = renderToString(createElement(SheetHead, { page: 'authors' }));
+    expect(out).toMatch(/class="pp-head-section">Home</);
+    expect(out).not.toContain('Researchers');
+    // the sheet's own "Find a researcher" is the one field; the search sheet likewise
+    expect(out).not.toContain('role="search"');
+    expect(renderToString(createElement(SheetHead, { page: 'search' }))).not.toContain('role="search"');
+    expect(renderToString(createElement(SheetHead, { page: 'fields' }))).toMatch(/class="pp-head-section">Home</);
   });
 
   it('writes the home word where a page is in no section', () => {
     const out = renderToString(createElement(SheetHead, { page: 'other' }));
-    expect(out).toMatch(/aria-label="Back to the room"[^>]*>RMH Research</);
+    expect(out).toMatch(/class="pp-head-section">RMH Research</);
   });
 
   it('has no search field in the head of the search page, which is the field', () => {
@@ -200,7 +210,7 @@ describe('the layout', () => {
       expect(out.match(/class="rr-paper"/g), key).toHaveLength(1);
       expect(out, key).toContain('PubMed records come from the U.S. National Library of Medicine.');
       expect(out, key).toContain('Thank you to arXiv for use of its open access interoperability.');
-      expect(out, key).toMatch(/aria-label="Back to the room/);
+      expect(out, key).toContain('pp-head-section');
     }
   });
 

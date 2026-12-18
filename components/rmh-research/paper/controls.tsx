@@ -282,6 +282,7 @@ export function Stamp({ tone = 'note', children }: { tone?: 'alert' | 'note'; ch
 export function Copy({ text, what }: { text: string; what?: string }) {
   const { t } = useTranslation(NS);
   const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(
     () => () => {
@@ -289,15 +290,19 @@ export function Copy({ text, what }: { text: string; what?: string }) {
     },
     [],
   );
+  const settle = (ok: boolean) => {
+    setDone(ok);
+    setFailed(!ok);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      setDone(false);
+      setFailed(false);
+    }, ok ? 2000 : 6000);
+  };
   const copy = () => {
     const board = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
-    if (!board) return;
-    void orFallback(board.writeText(text).then(() => true), false, { source: 'rmh-research:copy' }).then((ok) => {
-      if (!ok) return;
-      setDone(true);
-      if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => setDone(false), 2000);
-    });
+    if (!board) return settle(false);
+    void orFallback(board.writeText(text).then(() => true), false, { source: 'rmh-research:copy' }).then(settle);
   };
   const word = t('pp-copy', { defaultValue: 'Copy' });
   return (
@@ -305,8 +310,8 @@ export function Copy({ text, what }: { text: string; what?: string }) {
       <button type="button" className="pp-act" onClick={copy} aria-label={what ? t('pp-copy-what', { defaultValue: 'Copy {{what}}', what }) : undefined}>
         {done ? t('pp-copied', { defaultValue: 'Copied' }) : word}
       </button>
-      <span className="pp-vh" role="status" aria-live="polite">
-        {done ? t('pp-copied', { defaultValue: 'Copied' }) : ''}
+      <span className={failed ? 'pp-copy-fail' : 'pp-vh'} role="status" aria-live="polite">
+        {done ? t('pp-copied', { defaultValue: 'Copied' }) : failed ? t('pp-copy-failed', { defaultValue: 'Not copied. Select the text.' }) : ''}
       </span>
     </span>
   );

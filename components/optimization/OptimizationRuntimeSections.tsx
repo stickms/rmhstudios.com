@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Record as DetailList, Row, Rows } from '@/components/rmh-research/paper/lists';
 import { Part } from '@/components/rmh-research/paper/Sheet';
 import { useNumber } from '@/components/rmh-research/shared';
-import { BUILDTIME, RUNTIME } from './optimization-runtime-data';
-import { BUILD_SPECS, BUNDLE_SPECS, RENDER_SPECS, type Spec } from './optimization-data';
+import { getBuildSpecs, getBundleSpecs, getRenderSpecs, type Spec } from './optimization-data';
+import { getOptParts } from './optimization-parts';
+import { getBuildtime, getRuntime } from './optimization-runtime-data';
 
-/** One part of the report: its title in the margin, its kicker as a typed note, its lede, then its content. */
-export function OpPart({ id, label, title, sub, children }: { id: string; label?: string; title: string; sub?: string; children?: ReactNode }) {
+/** One part of the report: its title (from `getOptParts`) in the margin, its kicker as a typed note, its lede, then its content. */
+export function OpPart({ id, label, sub, children }: { id: string; label?: string; sub?: string; children?: ReactNode }) {
+  const { t } = useTranslation('c-rmh-research');
+  const title = getOptParts(t).find((p) => p.id === id)?.label ?? '';
   return (
     <Part label={title} id={id} wide>
       {label ? <p className="pp-opt-note">{label}</p> : null}
@@ -21,17 +25,21 @@ function Specs({ items }: { items: Spec[] }) {
 }
 
 export function OptimizationRuntimeSections() {
+  const { t } = useTranslation('c-rmh-research');
   const num = useNumber();
+  const runtime = getRuntime(t);
+  const buildtime = getBuildtime(t);
   return (
     <>
       <OpPart
         id="opt-runtime"
-        label="At runtime"
-        title="Instant, on purpose."
-        sub="Perceived speed is engineered. These are the techniques that make the app feel like it’s already one step ahead of you."
+        label={t('pp-opt-note-runtime', { defaultValue: 'At runtime' })}
+        sub={t('pp-opt-sub-runtime', {
+          defaultValue: 'Perceived speed is engineered. These techniques make the app feel one step ahead of you.',
+        })}
       >
         <Rows ordered numbered>
-          {RUNTIME.map((p, i) => (
+          {runtime.map((p, i) => (
             <Row key={p.title} n={num(i + 1)}>
               <h3 className="pp-opt-h3">{p.title}</h3>
               <p className="pp-opt-text">{p.body}</p>
@@ -43,30 +51,33 @@ export function OptimizationRuntimeSections() {
 
       <OpPart
         id="opt-render"
-        label="The rendering pipeline"
-        title="Painted before you blink."
-        sub="The path from a request to a usable screen is where perceived speed is won or lost. Here’s how ours is wired."
+        label={t('pp-opt-note-render', { defaultValue: 'The rendering pipeline' })}
+        sub={t('pp-opt-sub-render', {
+          defaultValue: 'The path from a request to a usable screen is where perceived speed is won or lost. This is how ours is wired.',
+        })}
       >
-        <Specs items={RENDER_SPECS} />
+        <Specs items={getRenderSpecs(t)} />
       </OpPart>
 
       <OpPart
         id="opt-bundle"
-        label="The bundle"
-        title="Download only what this screen needs."
-        sub="The cheapest byte is the one we never send. We stay aggressive about what actually reaches your browser."
+        label={t('pp-opt-note-bundle', { defaultValue: 'The bundle' })}
+        sub={t('pp-opt-sub-bundle', {
+          defaultValue: 'The cheapest byte is the one we never send, so we are strict about what reaches your browser.',
+        })}
       >
-        <Specs items={BUNDLE_SPECS} />
+        <Specs items={getBundleSpecs(t)} />
       </OpPart>
 
       <OpPart
         id="opt-build"
-        label="At build & deploy"
-        title="Fast to build. Fast to ship."
-        sub="Speed isn’t only what users feel — it’s how quickly we can get a fix in front of them. So we profile and tune the pipeline too."
+        label={t('pp-opt-note-build', { defaultValue: 'At build & deploy' })}
+        sub={t('pp-opt-sub-build', {
+          defaultValue: 'Speed includes how quickly we can get a fix in front of you, so we profile and tune the pipeline too.',
+        })}
       >
         <Rows ordered numbered>
-          {BUILDTIME.map((f, i) => (
+          {buildtime.map((f, i) => (
             <Row key={f.title} n={num(i + 1)}>
               <h3 className="pp-opt-h3">{f.title}</h3>
               <p className="pp-opt-text">{f.body}</p>
@@ -77,11 +88,12 @@ export function OptimizationRuntimeSections() {
 
       <OpPart
         id="opt-buildpipe"
-        label="Inside the build"
-        title="Forty seconds, measured."
-        sub="A fast build is a fast feedback loop. Every stage is understood, profiled, and tuned."
+        label={t('pp-opt-note-buildpipe', { defaultValue: 'Inside the build' })}
+        sub={t('pp-opt-sub-buildpipe', {
+          defaultValue: 'A fast build is a fast feedback loop. Every stage is understood, profiled, and tuned.',
+        })}
       >
-        <Specs items={BUILD_SPECS} />
+        <Specs items={getBuildSpecs(t)} />
       </OpPart>
     </>
   );

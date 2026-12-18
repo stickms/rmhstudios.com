@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fontSpecs } from '../silo-draw';
 import {
   BACK,
+  BACK_MAX,
   BELOW_Y,
   COLS,
   COL_ANGLE,
@@ -33,6 +34,7 @@ import {
   SWAY_PITCH,
   TAU,
   approach,
+  backFor,
   arrivalDrop,
   belowSlot,
   colAngle,
@@ -172,6 +174,20 @@ describe('the name on the wall', () => {
       const side = Math.atan2(RADIUS * Math.sin(a), BACK + RADIUS * Math.cos(a));
       expect(Math.tan(side)).toBeLessThan(Math.tan(half) * aspect);
     }
+  });
+
+  it("shows the ring's neighbours whole on a wide window, and keeps the old stance on a tall one", () => {
+    for (const aspect of [1280 / 800, 1440 / 900, 1920 / 1080, 2560 / 1080]) {
+      const fov = fovFor(aspect);
+      const back = backFor(aspect, fov);
+      expect(back).toBeGreaterThanOrEqual(BACK);
+      expect(back).toBeLessThanOrEqual(BACK_MAX);
+      const a = 2 * COL_ANGLE;
+      const x = RADIUS * Math.sin(a) + (SHEET_W / 2) * Math.cos(a);
+      const z = RADIUS * Math.cos(a) - (SHEET_W / 2) * Math.sin(a);
+      expect(x / (z + back)).toBeLessThan(Math.tan((fov / 2) * (Math.PI / 180)) * aspect);
+    }
+    expect(backFor(390 / 844)).toBe(BACK);
   });
 
   it('stands over a ring sheet each time it is painted', () => {

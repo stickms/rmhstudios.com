@@ -266,7 +266,7 @@ export function CopiesPanel({ copies, workId, readable }: { copies: readonly Cop
             </span>
             {c.reusable && readable ? (
               <Act to="/rmh-research/read/$paperId" params={{ paperId: workId }}>
-                {t('rr-cpy-opens-here', { defaultValue: "Opens in the site's reader" })}
+                {t('pp-cpy-read-here', { defaultValue: 'Read here' })}
               </Act>
             ) : null}
           </li>

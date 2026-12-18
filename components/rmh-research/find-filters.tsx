@@ -4,7 +4,7 @@
  * choice that is an address (a link, so it works before the page hydrates and Back undoes it) or a field that writes
  * one. What is on is said in words and weight, and each count says what it is of.
  */
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import type { FindResponse } from '@/lib/rmh-research/find.contract';
@@ -54,6 +54,19 @@ function yearOf(raw: string): number | undefined {
 }
 
 /** From and To, applied on Enter or when the field is left, with the counts of the years under them. */
+/** A phone or a touch screen: fewer, wider year bars, so each link is a 44px target. */
+function useFewBars(): boolean {
+  const [few, setFew] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 640px), (pointer: coarse)');
+    const read = () => setFew(query.matches);
+    read();
+    query.addEventListener('change', read);
+    return () => query.removeEventListener('change', read);
+  }, []);
+  return few;
+}
+
 function Years({ s, find, filters, data }: { s: ResearchSearch; find: FindResponse | null; filters: FilterView | null; data: WorkSearchResult | null }) {
   const { t } = useTranslation(NS);
   const navigate = useNavigate();
@@ -64,7 +77,7 @@ function Years({ s, find, filters, data }: { s: ResearchSearch; find: FindRespon
   const scope = filters ? filters.years.scope : data?.yearsScope === 'results' ? 'results' : 'index';
   const inWords = filters?.years.inWords ?? false;
   const [text, setText] = useState({ from: from == null ? '' : String(from), to: to == null ? '' : String(to) });
-  const buckets = yearBuckets(values, new Date().getUTCFullYear());
+  const buckets = yearBuckets(values, new Date().getUTCFullYear(), useFewBars() ? 6 : undefined);
   if (buckets.length < 2 && from == null && to == null) return null;
 
   const apply = (next: { from: string; to: string }) => {
@@ -81,8 +94,8 @@ function Years({ s, find, filters, data }: { s: ResearchSearch; find: FindRespon
   const barSearch = (a: number, b: number) => (find ? setFilter(s, 'years', { from: a, to: b }) : withKey(s, { from: a, to: b }));
   const caption =
     scope === 'index'
-      ? t('pp-sr-years-caption-index', { defaultValue: 'Papers by year, counted over all results. Each bar is a link.' })
-      : t('pp-sr-years-caption-results', { defaultValue: 'Papers by year, counted over the papers shown. Each bar is a link.' });
+      ? t('pp-sr-years-cap-index', { defaultValue: 'Papers by year, counted over all results.' })
+      : t('pp-sr-years-cap-results', { defaultValue: 'Papers by year, counted over the papers shown.' });
   return (
     <fieldset className="pp-sr-group">
       <legend className="pp-sr-legend">{t('rr-find-k-years', { defaultValue: 'Years' })}</legend>

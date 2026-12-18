@@ -14,7 +14,7 @@ import { buildMeta, buildCanonical } from '@/lib/seo';
  * /rmh-pmc — see the note in CovidPage.tsx.
  */
 const PATH = '/rmh-research/reports/feature-leak';
-const TITLE = 'Feature Leak: The True Origins of X | RMH Studios';
+const TITLE = 'Feature Leak: The True Origins of X | RMH Research';
 const DESC =
   'A finding from the RMH Studios Office of Platform Integrity: five facts, a ship-date ledger, and nine departing engineers.';
 

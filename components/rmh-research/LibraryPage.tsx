@@ -9,7 +9,7 @@
  * the layout merges them into the library. The URL holds the words, tag, status, order and view in both, so Back
  * undoes any of them.
  */
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -213,7 +213,6 @@ function RowEditor({ item, ops }: { item: Kept; ops: Ops }) {
         ) : null}
         <Field
           label={t('pp-lib-add-tag', { defaultValue: 'Add a tag' })}
-          hint={t('pp-lib-add-tag-hint', { defaultValue: 'Press Enter to add it.' })}
           value={tag}
           onChange={(e) => setTag(e.target.value)}
           onKeyDown={(e) => {
@@ -243,6 +242,23 @@ function RowEditor({ item, ops }: { item: Kept; ops: Ops }) {
   );
 }
 
+const REMOVED = 'library-removed';
+
+/** The polite voice for a removal: a row's own live region goes with the row, so this one stays on the sheet. */
+function RemovedNote() {
+  const [said, setSaid] = useState('');
+  useEffect(() => {
+    const on = (e: Event) => setSaid(String((e as CustomEvent<string>).detail ?? ''));
+    window.addEventListener(REMOVED, on);
+    return () => window.removeEventListener(REMOVED, on);
+  }, []);
+  return (
+    <span className="pp-vh" role="status" aria-live="polite">
+      {said}
+    </span>
+  );
+}
+
 function ShelfRow({ item, ops, notice, here }: { item: Kept; ops: Ops; notice?: LibraryNotice | undefined; here: boolean }) {
   const { t, i18n } = useTranslation(NS);
   const names = useStatusNames();
@@ -250,6 +266,7 @@ function ShelfRow({ item, ops, notice, here }: { item: Kept; ops: Ops; notice?: 
   const [asking, setAsking] = useState(false);
   const [copied, setCopied] = useState('');
   const editorId = useId();
+  const row = useRef<HTMLLIElement>(null);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(formatCitation(item.citation, 'apa'));
@@ -274,7 +291,7 @@ function ShelfRow({ item, ops, notice, here }: { item: Kept; ops: Ops; notice?: 
   ].filter(Boolean);
   const by = [item.byline, item.venue, item.year].filter(Boolean).join(' · ');
   return (
-    <li data-status={item.status}>
+    <li ref={row} data-status={item.status}>
       <div className="pp-paper-row">
         <p className="pp-paper-title">
           <PaperName id={item.id}>
@@ -303,7 +320,7 @@ function ShelfRow({ item, ops, notice, here }: { item: Kept; ops: Ops; notice?: 
           </Act>
           <Act onClick={() => void copy()}>{copied || t('pp-lib-copy-cite', { defaultValue: 'Copy citation' })}</Act>
           <Act aria-expanded={open} aria-controls={editorId} onClick={() => setOpen((o) => !o)}>
-            {open ? t('rr-lib-done-editing', { defaultValue: 'Done' }) : t('pp-lib-edit', { defaultValue: 'Edit' })}
+            {open ? t('pp-lib-close-editing', { defaultValue: 'Close' }) : t('pp-lib-edit', { defaultValue: 'Edit' })}
           </Act>
           <Act tone="stamp" onClick={() => setAsking(true)} disabled={ops.busy}>
             {t('pp-lib-remove', { defaultValue: 'Remove' })}
@@ -346,8 +363,20 @@ function ShelfRow({ item, ops, notice, here }: { item: Kept; ops: Ops; notice?: 
           }
           confirm={t('pp-lib-remove', { defaultValue: 'Remove' })}
           onConfirm={() => {
+            // Focus goes to the next row's first control, else the one before, else the list's heading.
+            const near = row.current?.nextElementSibling ?? row.current?.previousElementSibling ?? null;
+            const next = near?.querySelector<HTMLElement>('a[href], button:not([disabled])') ?? document.getElementById('papers-h');
             setAsking(false);
             ops.remove();
+            window.dispatchEvent(
+              new CustomEvent(REMOVED, {
+                detail: here
+                  ? t('pp-lib-removed-here', { defaultValue: 'Removed from this browser.' })
+                  : t('pp-lib-removed', { defaultValue: 'Removed from your library.' }),
+              }),
+            );
+            if (next && next.id === 'papers-h') next.tabIndex = -1;
+            window.setTimeout(() => next?.focus(), 0);
           }}
           onCancel={() => setAsking(false)}
         />
@@ -463,7 +492,7 @@ function Views({ s }: { s: LibrarySearch }) {
 function NoneHere({ filtered }: { filtered: boolean }) {
   const { t } = useTranslation(NS);
   return filtered ? (
-    <Empty act={<Act to={LIB}>{t('rr-lib-clear', { defaultValue: 'Clear filters' })}</Act>}>{t('rr-lib-none-match', { defaultValue: 'Nothing here matches.' })}</Empty>
+    <Empty act={<Act to={LIB}>{t('pp-lib-clear-filters', { defaultValue: 'Clear filters' })}</Act>}>{t('rr-lib-none-match', { defaultValue: 'Nothing here matches.' })}</Empty>
   ) : (
     <Empty act={<Act to="/rmh-research/search">{t('rr-nav-search', { defaultValue: 'Search' })}</Act>}>
       {t('pp-lib-empty', { defaultValue: 'Nothing kept yet.' })}
@@ -577,6 +606,7 @@ function SignedOut() {
   };
   return (
     <SheetBody>
+      <RemovedNote />
       <Record count={keeps.length} here signIn={signIn} extra={keeps.length > 0} />
       <Part label={t('pp-lib-papers', { defaultValue: 'Papers' })} id="papers" wide={s.view === 'map'}>
         {keeps.length === 0 ? (
@@ -614,6 +644,7 @@ function Shelf() {
   const papersLabel = t('pp-lib-papers', { defaultValue: 'Papers' });
   return (
     <SheetBody>
+      <RemovedNote />
       <Record count={first ? first.total : null} here={false} extra={!!first && first.total > 0} />
       {has ? (
         <Part label={t('pp-lib-notices', { defaultValue: 'Notices' })} id="notices">
