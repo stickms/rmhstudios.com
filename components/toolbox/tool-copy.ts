@@ -21,6 +21,9 @@ import {
   Eraser,
   Eye,
   FileCode2,
+  FileCog,
+  FileArchive,
+  Scissors,
   FileJson,
   FileText,
   Fingerprint,
@@ -76,6 +79,33 @@ export interface ToolCopy {
 
 export function toolCopy(t: TFunction, slug: string): ToolCopy {
   switch (slug) {
+    case 'convert':
+      return {
+        name: t('tool-convert-name', { ns: 'toolbox', defaultValue: 'File converter' }),
+        description: t('tool-convert-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Convert video, audio, pictures and data files, pull audio or frames from a video. Nothing is uploaded.',
+        }),
+        icon: FileCog,
+      };
+    case 'compress':
+      return {
+        name: t('tool-compress-name', { ns: 'toolbox', defaultValue: 'File compressor' }),
+        description: t('tool-compress-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Fit videos, sound, GIFs and pictures under a size, or pack any files into a ZIP. Nothing is uploaded.',
+        }),
+        icon: FileArchive,
+      };
+    case 'clip':
+      return {
+        name: t('tool-clip-name', { ns: 'toolbox', defaultValue: 'Video and GIF clipper' }),
+        description: t('tool-clip-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Cut the part you want from a video, song or GIF and save it in any format. Nothing is uploaded.',
+        }),
+        icon: Scissors,
+      };
     case 'text-stats':
       return {
         name: t('tool-text-stats-name', { ns: 'toolbox', defaultValue: 'Text statistics' }),
@@ -659,6 +689,8 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
 
 export function categoryLabel(t: TFunction, category: ToolCategory): string {
   switch (category) {
+    case 'files':
+      return t('category-files', { ns: 'toolbox', defaultValue: 'Files' });
     case 'text':
       return t('category-text', { ns: 'toolbox', defaultValue: 'Text' });
     case 'developer':

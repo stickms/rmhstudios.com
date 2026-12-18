@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { orderNavItems, SIDEBAR_NAV, isNavGroup, sidebarPlaces } from '@/lib/sidebar-nav';
-import { SIDEBAR_NAV_IDS, parseSidebarPref } from '@/lib/home-widgets';
+import { orderNavItems, SIDEBAR_NAV, SIDEBAR_PINNABLE, isNavGroup, sidebarPlaces } from '@/lib/sidebar-nav';
+import { SIDEBAR_NAV_IDS, SIDEBAR_PINNABLE_IDS, parseSidebarPref } from '@/lib/home-widgets';
 
 const ids = (
   items: {
@@ -149,5 +149,33 @@ describe('a place taken out of the sidebar after a viewer saved their arrangemen
     expect(placed.slice(0, 3)).toEqual(['/predictions', '/store', '/games']);
     expect(placed).not.toContain('/library');
     expect(SIDEBAR_NAV.some((i) => i.id === '/rmexchange')).toBe(false);
+  });
+});
+
+describe('places a viewer pins into the sidebar (the Toolbox, 2026-12-18)', () => {
+  it('leaves an optional place out until it is pinned, then puts it after Developer and before Admin', () => {
+    expect(sidebarPlaces([], []).map((i) => i.id)).not.toContain('/tools');
+    const placed = sidebarPlaces([], [], ['/tools']).map((i) => i.id);
+    expect(placed[placed.indexOf('/developer') + 1]).toBe('/tools');
+    expect(placed.at(-1)).toBe('/admin');
+  });
+
+  it('keeps it off the globe and validates every pinnable id', () => {
+    expect(SIDEBAR_NAV.some((i) => i.id === '/tools')).toBe(false);
+    expect(SIDEBAR_PINNABLE.map((p) => p.id)).toEqual([...SIDEBAR_PINNABLE_IDS]);
+  });
+
+  it('reads a saved pin and a saved place in the order, and never hides it', () => {
+    const pref = parseSidebarPref({ pinned: ['/tools', '/tools'], order: ['/tools', '/store'], hidden: ['/tools'] });
+    expect(pref.pinned).toEqual(['/tools']);
+    expect(pref.order).toEqual(['/tools', '/store']);
+    expect(pref.hidden).toEqual([]);
+    const placed = sidebarPlaces(pref.order, pref.hidden, pref.pinned).map((i) => i.id);
+    // Games still leads a saved order that does not place it (sidebarPlaces); the viewer's order follows.
+    expect(placed.slice(0, 3)).toEqual(['/games', '/tools', '/store']);
+  });
+
+  it('drops a saved place in the order once it is unpinned', () => {
+    expect(sidebarPlaces(['/tools', '/store'], [], []).map((i) => i.id)).not.toContain('/tools');
   });
 });

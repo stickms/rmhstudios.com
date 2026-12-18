@@ -24,11 +24,14 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/case` | Case Converter | public | `app/routes/_site/tools/case.tsx` |
 | `/tools/ciphers` | Morse, NATO, ROT13 and Caesar Cipher | public | `app/routes/_site/tools/ciphers.tsx` |
 | `/tools/clean` | Text Cleaner: Sort, Dedupe and Replace | public | `app/routes/_site/tools/clean.tsx` |
+| `/tools/clip` | Video and GIF Clipper | public | `app/routes/_site/tools/clip.tsx` |
 | `/tools/codeformat` | Code Beautifier and Minifier | public | `app/routes/_site/tools/codeformat.tsx` |
 | `/tools/coin` | Coin Flip and Random Number | public | `app/routes/_site/tools/coin.tsx` |
 | `/tools/color` | Color Converter and Palette Generator | public | `app/routes/_site/tools/color.tsx` |
 | `/tools/colorblind` | Color Blindness Simulator | public | `app/routes/_site/tools/colorblind.tsx` |
+| `/tools/compress` | File Compressor | public | `app/routes/_site/tools/compress.tsx` |
 | `/tools/contrast` | Colour Contrast Checker (WCAG 2.2) | public | `app/routes/_site/tools/contrast.tsx` |
+| `/tools/convert` | File Converter | public | `app/routes/_site/tools/convert.tsx` |
 | `/tools/countdown` | Countdown, Timer and Stopwatch | public | `app/routes/_site/tools/countdown.tsx` |
 | `/tools/cron` | Cron Expression Helper | public | `app/routes/_site/tools/cron.tsx` |
 | `/tools/cron-builder` | Cron Expression Builder | public | `app/routes/_site/tools/cron-builder.tsx` |

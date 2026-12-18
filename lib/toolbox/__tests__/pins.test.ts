@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { parseToolPins, toggleToolPin } from '@/lib/toolbox/pins';
+
+describe('Toolbox pins', () => {
+  it('reads known slugs in order without repeats, and anything else as no pins', () => {
+    expect(parseToolPins(['json', 'nope', 'convert', 'json', 3])).toEqual(['json', 'convert']);
+    expect(parseToolPins('json')).toEqual([]);
+    expect(parseToolPins(null)).toEqual([]);
+  });
+
+  it('adds a pin at the end and takes a pinned one out', () => {
+    expect(toggleToolPin(['json'], 'convert')).toEqual(['json', 'convert']);
+    expect(toggleToolPin(['json', 'convert'], 'json')).toEqual(['convert']);
+    expect(toggleToolPin(['json'], 'not-a-tool')).toEqual(['json']);
+  });
+});

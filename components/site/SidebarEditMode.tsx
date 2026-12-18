@@ -1,12 +1,18 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Pin, PinOff } from 'lucide-react';
 
 import { IconButton } from '@/components/ui/icon-button';
 import { SortableList } from '@/components/ui/sortable-list';
 import { useLayoutStore } from '@/stores/layoutStore';
 import { SIDEBAR_HIDEABLE_IDS } from '@/lib/home-widgets';
-import { SIDEBAR_WORD_NAV_IDS, SIDEBAR_NAV, orderNavItems, type NavItem } from '@/lib/sidebar-nav';
+import {
+  SIDEBAR_PINNABLE,
+  arrangeablePlaces,
+  isPinnablePlace,
+  orderNavItems,
+  type NavItem,
+} from '@/lib/sidebar-nav';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useArrival } from '@/components/ui/arrive';
 import { useRiskSurfacesHidden } from '@/hooks/useRiskSurfacesHidden';
@@ -19,11 +25,13 @@ import { Button } from '@/components/ui/button';
  * ones you don't use. The section words at the top of the sidebar (Feed, Explore,
  * Games, Inbox) are fixed and not listed here, and Admin is always last. Hidden
  * places stay reachable from the globe, `/sections`, search and their URL (§2.6,
- * never strand a surface). Backed by the cross-device layout store, which
- * `components/shell/Sidebar.tsx` reads through `sidebarPlaces()`.
+ * never strand a surface). Places that are off the sidebar until added (the
+ * Toolbox, `SIDEBAR_PINNABLE`) are listed under the arrangement with a pin
+ * button each; once pinned they join the list and are unpinned from it. Backed
+ * by the cross-device layout store, which `components/shell/Sidebar.tsx` reads
+ * through `sidebarPlaces()`.
  */
 
-const ORDERABLE = SIDEBAR_NAV.filter((i) => i.id !== '/admin' && !SIDEBAR_WORD_NAV_IDS.has(i.id));
 const HIDEABLE = new Set<string>(SIDEBAR_HIDEABLE_IDS);
 
 export function SidebarEditMode() {
@@ -31,6 +39,8 @@ export function SidebarEditMode() {
   const { t: tl } = useTranslation('c-layout');
   const order = useLayoutStore((s) => s.sidebar.order);
   const hidden = useLayoutStore((s) => s.sidebar.hidden);
+  const pinned = useLayoutStore((s) => s.sidebar.pinned);
+  const togglePin = useLayoutStore((s) => s.togglePin);
   const hydrated = useLayoutStore((s) => s.hydrated);
   const setSidebarOrder = useLayoutStore((s) => s.setSidebarOrder);
   const toggleHidden = useLayoutStore((s) => s.toggleHidden);
@@ -49,7 +59,9 @@ export function SidebarEditMode() {
       defaultValue: item.label,
     });
   // SortableList needs a stable string `id`; carry the nav item alongside it.
-  const kept = riskHidden ? ORDERABLE.filter((item) => !isRiskSurfacePath(item.id)) : ORDERABLE;
+  const orderable = arrangeablePlaces(pinned).filter((i) => i.id !== '/admin');
+  const unpinned = SIDEBAR_PINNABLE.filter((place) => !pinned.includes(place.id));
+  const kept = riskHidden ? orderable.filter((item) => !isRiskSurfacePath(item.id)) : orderable;
   const rows = orderNavItems(kept, order).map((item) => ({
     id: item.id,
     item,
@@ -92,7 +104,18 @@ export function SidebarEditMode() {
                 >
                   {name}
                 </span>
-                {hideable ? (
+                {isPinnablePlace(item.id) ? (
+                  <IconButton
+                    icon={PinOff}
+                    size="icon-sm"
+                    variant="ghost"
+                    onClick={() => togglePin(item.id)}
+                    label={tl('unpin', {
+                      defaultValue: 'Unpin {{name}}',
+                      name,
+                    })}
+                  />
+                ) : hideable ? (
                   <IconButton
                     icon={isHidden ? EyeOff : Eye}
                     size="icon-sm"
@@ -119,6 +142,28 @@ export function SidebarEditMode() {
       ) : (
         <Skeleton className="h-48 w-full" />
       )}
+
+      {hydrated && unpinned.length > 0 ? (
+        <div className="space-y-2">
+          <h3 className="t-label">{tl('sidebar-add-heading', { defaultValue: 'Add to the sidebar' })}</h3>
+          <ul className="space-y-1">
+            {unpinned.map((place) => {
+              const Icon = place.icon;
+              const name = nameFor(place);
+              return (
+                <li key={place.id} className="flex min-h-11 items-center gap-2">
+                  <Icon className="h-4 w-4 shrink-0 text-site-text-muted" aria-hidden />
+                  <span className="min-w-0 flex-1 truncate text-sm text-site-text">{name}</span>
+                  <Button variant="default" size="xs" onClick={() => togglePin(place.id)}>
+                    <Pin aria-hidden />
+                    {tl('pin', { defaultValue: 'Pin' })}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
     </div>
   );
 }
