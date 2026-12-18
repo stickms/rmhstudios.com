@@ -60,6 +60,8 @@ export type SiloWords = {
   readHere: string;
   keep: string;
   kept: string;
+  /** The notices the sources' terms ask for, on the Sources sheet under the ring: the data sentence, NCBI's, arXiv's. */
+  sourcesNote: string;
   /** The name of each page, as its own page writes it. */
   pageName: Record<SiloPageId, string>;
   fieldName(id: number): string;
@@ -262,7 +264,23 @@ export function libraryEntries(
   return [...cap(rows, SILO_LIST), pageEntry('library', 'library', words)];
 }
 
-/** The row under the ring: the six secondary pages. */
+/**
+ * A list page echoed on the wall: the papers that page lists, first eleven, then the section's own page sheet. A
+ * field's papers hang in Fields and a researcher's works in the Register, so coming back to the room from that page
+ * shows what the page showed.
+ */
+export function listEntries(section: SectionId, works: readonly WorkSummary[], words: SiloWords): SiloEntry[] {
+  const papers = cap(
+    works.map((w) => paperEntry(section, w, words)),
+    SILO_LIST,
+  );
+  return [...papers, pageEntry(section, section, words)];
+}
+
+/** The row under the ring: the six secondary pages. The Sources sheet carries the notices the sources ask for. */
 export function belowEntries(words: SiloWords): SiloEntry[] {
-  return SILO_BELOW.map((page) => pageEntry('below', page, words));
+  return SILO_BELOW.map((page) => {
+    const entry = pageEntry('below', page, words);
+    return page === 'sources' && words.sourcesNote ? { ...entry, record: { ...entry.record, note: words.sourcesNote } } : entry;
+  });
 }

@@ -30,6 +30,8 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, params: _p, search: _s, ...rest }: { to: string; children?: ReactNode; [k: string]: unknown }) =>
     createElement('a', { href: to, ...rest }, children),
   Outlet: () => createElement('p', { id: 'outlet' }, 'the page'),
+  // the layout catches a failing page on its sheet; here nothing fails
+  CatchBoundary: ({ children }: { children?: ReactNode }) => children,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({ location: { pathname: router.pathname }, matches: [{ routeId: '__root__' }, { routeId: router.routeId }] }),
   useRouter: () => ({ subscribe: () => () => undefined }),

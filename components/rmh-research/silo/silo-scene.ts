@@ -2,7 +2,7 @@
  * The silo (RMH Research, 2026-12-17): the reader stands at the bottom of a very tall concrete silo, with white
  * light coming down from the opening far above. Sheets of paper fall and settle on the curved wall in a ring at eye
  * level, and they are the navigation. Every page of the site is one of those sheets, brought to the reader and
- * turned over. The page around this file is SiloHome.tsx, and the two meet at silo-types.ts. Everything here is
+ * turned over. The page around this file is Room.tsx (and SiloHome.tsx, the room as a document), and the two meet at silo-types.ts. Everything here is
  * drawn by the studio's own code (silo-draw.ts): no model, no picture file, no texture pack.
  *
  * The site's name is painted on the concrete, in the gap between the ring and the row above it (`NAME_Y` in

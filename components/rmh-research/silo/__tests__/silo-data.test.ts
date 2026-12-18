@@ -12,6 +12,7 @@ import type { RegisterEntry, ResearcherSummary, WorkSummary } from '@/lib/rmh-re
 import {
   belowEntries,
   byline,
+  listEntries,
   fieldEntries,
   isReaderAddress,
   libraryEntries,
@@ -46,6 +47,7 @@ const words: SiloWords = {
   readHere: 'Read here',
   keep: 'Keep',
   kept: 'Kept',
+  sourcesNote: 'Data from the indexes. NCBI notice. Thank you to arXiv.',
   pageName: {
     search: 'Search the index',
     fields: '26 fields',
@@ -354,5 +356,26 @@ describe('the row below', () => {
     expect(list.map((e) => e.target)).toEqual(SILO_BELOW.map((page) => ({ kind: 'page', page })));
     expect(list.map((e) => e.record.kind)).toEqual(['Page', 'Page', 'Page', 'Page', 'Report', 'Report']);
     expect(list.every((e) => e.record.open === 'go')).toBe(true);
+  });
+
+  it('writes the notices the sources ask for on the Sources sheet, and on no other', () => {
+    const list = belowEntries(words);
+    expect(list.filter((e) => e.record.note).map((e) => e.target)).toEqual([{ kind: 'page', page: 'sources' }]);
+    expect(list.find((e) => e.record.note)?.record.note).toBe(words.sourcesNote);
+  });
+});
+
+describe('a list page echoed on the wall', () => {
+  it('hangs the first eleven papers of the page in its section, then the section page', () => {
+    const rows = Array.from({ length: 20 }, (_, i) => summary(i));
+    const list = listEntries('fields', rows, words);
+    expect(list).toHaveLength(SILO_MAX);
+    expect(list[0]?.record.id).toBe('fields:paper:W1000');
+    expect(list[0]?.target).toEqual({ kind: 'paper', workId: 'W1000' });
+    expect(list.at(-1)?.target).toEqual({ kind: 'page', page: 'fields' });
+  });
+
+  it('is the section page alone while the page has not answered', () => {
+    expect(listEntries('register', [], words).map((e) => e.target)).toEqual([{ kind: 'page', page: 'register' }]);
   });
 });

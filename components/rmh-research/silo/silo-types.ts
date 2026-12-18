@@ -1,6 +1,6 @@
 /**
  * The silo: the contract between the scene (silo-scene.ts, three.js, loaded lazily) and the page
- * around it (SiloHome.tsx). This file imports nothing, so either side can read it without pulling
+ * around it (Room.tsx). This file imports nothing, so either side can read it without pulling
  * the other in.
  *
  * The page owns words, data, routing and the search text. The scene owns the picture, the camera

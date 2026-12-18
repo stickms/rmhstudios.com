@@ -3,6 +3,8 @@ import RmhResearchLayout from '@/components/rmh-research/Layout';
 import { ResearchErrorPage, ResearchNotFoundPage } from '@/components/rmh-research/StatusPage';
 import rmhResearchCss from '@/components/rmh-research/rmh-research.css?url';
 import roomCss from '@/components/rmh-research/room.css?url';
+import siloCss from '@/components/rmh-research/silo/silo.css?url';
+import { roomGate } from '@/components/rmh-research/silo/room-gate';
 import notationCss from '@/components/rmh-research/notation.css?url';
 import composerCss from '@/components/rmh-research/composer.css?url';
 import extensionCss from '@/components/rmh-research/extension.css?url';
@@ -30,12 +32,17 @@ export const Route = createFileRoute('/rmh-research')({
       preloadFont(literataLatin),
       { rel: 'stylesheet', href: rmhResearchCss },
       { rel: 'stylesheet', href: roomCss },
+      // The room is behind every page, so its sheet is here and not on the home route.
+      { rel: 'stylesheet', href: siloCss },
       { rel: 'stylesheet', href: notationCss },
       { rel: 'stylesheet', href: composerCss },
       { rel: 'stylesheet', href: extensionCss },
       { rel: 'stylesheet', href: effectsCss },
     ],
   }),
+  // A page's content stays on its sheet until the sheet has turned away from the reader: the room holds the next
+  // page's load for that third of a second (silo/room-gate.ts). Nothing waits on the server or for a preload.
+  beforeLoad: ({ preload }) => (preload ? undefined : roomGate()),
   component: RmhResearchLayout,
   // A failed load or an unknown address stays inside the microsite.
   errorComponent: ({ error, reset }) => (

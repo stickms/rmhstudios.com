@@ -24,7 +24,15 @@
    under a transform, where `position: fixed` no longer means the viewport, so
    every fixed layer inside it and the phone dock are not drawn.
 
-   Nothing here moves. Logical properties throughout, so Arabic mirrors.
+   With the room running (`.rr[data-room='scene']`, silo/Room.tsx) a sheet is
+   out of sight until the scene makes it the live one (`[data-silo-live]`, set
+   in the frame the scene hides its own sheet), so the paper turns over onto
+   the page with no cut. The scene writes the sheet's transform; nothing here
+   does. In flight the sheet loses its resting shadow and a veil gives it the
+   room's tone: one opacity animation on one layer, for the half second of the
+   trip's last leg, and none at rest or under Still.
+
+   Logical properties throughout, so Arabic mirrors.
    ══════════════════════════════════════════════════════════════════════════ */
 
 /* ════ THE ROOM'S GROUND ════ */
@@ -55,6 +63,20 @@ html.style-graphite .rr {
   pointer-events: none;
 }
 
+/* A sheet's box with no sheet in it: where the first trip from the room lands, measured before the page exists, and
+   the colours of the paper's back. Never painted. */
+.rr .room-probe {
+  position: absolute; inset-block-start: calc(var(--rr-room-end) + env(safe-area-inset-top, 0px)); inset-inline: 0; margin-inline: auto;
+  inline-size: calc(min(100%, var(--rr-maxw)) - 2 * var(--rr-room-side));
+  block-size: calc(100% - 2 * var(--rr-room-end) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  background: var(--rr-ground); border: 0 solid var(--rr-paper-edge);
+  visibility: hidden; pointer-events: none;
+}
+/* iOS: a fixed layer the size of the screen tints Safari's bars as one flat band over the page scrolling under it.
+   Behind a held page the room is at rest and the sheet is the document, so the layer is taken away until the next
+   trip (the phase is written in the frame the trip starts). */
+html.ios-webkit .rr[data-room-phase='held'] .room-host { display: none; }
+
 /* ════ THE SHEET ════ */
 .rr .rr-main:has(> .rr-paper) { display: flex; flex-direction: column; }
 .rr .rr-paper {
@@ -74,11 +96,18 @@ html.style-graphite .rr {
 /* The legacy folio pages keep their own side padding, less the room the sheet already leaves. */
 .rr .rr-paper .rmhr-root { --pad: calc(clamp(20px, 4.2vw, 56px) - var(--rr-room-side)); }
 
-.rr .rr-paper--flying { will-change: transform; pointer-events: none; }
+/* The room is running: the page is in the document, laid out and measured, and not seen until it is the live sheet. */
+.rr[data-room='scene'] .rr-paper:not([data-silo-live]) { visibility: hidden; }
+/* In flight: the scene owns `transform` and `will-change`. The resting shadow would be drawn turned with the paper. */
+.rr .rr-paper--flying { pointer-events: none; box-shadow: 0 0 0 var(--rr-h) var(--rr-paper-edge); }
 .rr .rr-paper-veil {
   position: absolute; inset: 0; z-index: 100; background: #000; opacity: 0; pointer-events: none; visibility: hidden;
 }
-.rr .rr-paper--flying > .rr-paper-veil { visibility: visible; }
+/* The tone of a sheet that is not yet square to the light: it clears as the sheet arrives and comes on as it leaves. */
+.rr .rr-paper--flying > .rr-paper-veil { visibility: visible; animation: rr-veil-off 0.45s linear both; }
+.rr .rr-paper--flying.rr-paper--going > .rr-paper-veil { animation: rr-veil-on 0.35s linear both; }
+@keyframes rr-veil-off { from { opacity: 0.3; } to { opacity: 0; } }
+@keyframes rr-veil-on { from { opacity: 0; } to { opacity: 0.3; } }
 
 /* ════ NOT HELD ════ */
 .rr:not([data-room-phase='held']) .rr-paper :is(.rr-scrim, .rr-sheet, .rr-toast, .rd-quote, .cvd-root .share, .cvd-root .pill) { display: none !important; }
