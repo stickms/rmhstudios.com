@@ -44,6 +44,9 @@ export function ClipTool() {
         accept="video/*,audio/*,image/gif,.mkv,.avi,.flac,.opus"
         label={t('fk-drop-label', { defaultValue: 'Choose a video, sound or GIF' })}
         hint={t('fk-drop-hint', { defaultValue: 'The file stays on this device. A new file replaces the one here.' })}
+        buttonLabel={t('fk-choose', { defaultValue: 'Choose a file' })}
+        addLabel={t('fk-replace', { defaultValue: 'Choose another file' })}
+        compact={Boolean(item)}
         onFiles={queue.add}
       />
       <RefusedNotice
@@ -72,7 +75,7 @@ export function ClipTool() {
         <ToolSection title={t('fk-output', { defaultValue: 'Save' })}>
           <LoadNotice queue={queue} />
           <QueueList queue={queue} features={{ target: true, clip: false, size: true }} />
-          <QueueActions queue={queue} startLabel={t('fk-start', { defaultValue: 'Make the clip' })} />
+          <QueueActions queue={queue} againLabel={t('fk-start-again', { defaultValue: 'Make it again' })} startLabel={t('fk-start', { defaultValue: 'Make the clip' })} />
         </ToolSection>
       )}
 

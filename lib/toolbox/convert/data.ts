@@ -23,6 +23,16 @@ function readValue(text: string, ext: string, settings: DataSettings): { ok: tru
   return parsed.ok ? { ok: true, value: parsed.value } : { ok: false, message: parsed.message };
 }
 
+/**
+ * `cell` with a `'` before it when a spreadsheet would run it as a formula (OWASP's CSV injection advice). A plain
+ * number such as `-5` or `+1.5` is data, not a formula, and is left as it is.
+ */
+export function guardCell(cell: string): string {
+  if (!/^[=+\-@\t\r]/.test(cell)) return cell;
+  if (/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(cell)) return cell;
+  return `'${cell}`;
+}
+
 /** `text`, read as the format its file name says, written as `target`. */
 export function convertDataText(text: string, fileName: string, target: TargetId, settings: DataSettings): DataResult {
   const read = readValue(text, extensionOf(fileName), settings);
@@ -36,7 +46,7 @@ export function convertDataText(text: string, fileName: string, target: TargetId
     }
     const rows = jsonToRows(JSON.stringify(value ?? null));
     if (!rows.ok) return { ok: false, reason: 'csv-shape' };
-    return { ok: true, text: writeCsv(rows.rows, settings.csvDelimiter) };
+    return { ok: true, text: writeCsv(settings.csvGuard ? rows.rows.map((row) => row.map(guardCell)) : rows.rows, settings.csvDelimiter) };
   }
   if (target !== 'json' && target !== 'yaml' && target !== 'toml') return { ok: false, reason: 'unsupported' };
   // TOML has no "nothing" and no top-level list; JSON indent 0 writes it on one line.

@@ -17,6 +17,7 @@ import {
   fitAudioBitrate,
   fitVideoBitrates,
   retryFactor,
+  sameFormatTarget,
 } from '@/lib/toolbox/convert/size-target';
 import { CanvasError, decodePicture, encodePicture, fitPicture, framesFromPictures, pictureSize } from './canvas-engine';
 import { FfmpegError, probe, runPlan, type LoadProgress } from './ffmpeg-engine';
@@ -25,6 +26,7 @@ export type JobFailure =
   | FfmpegError['reason']
   | CanvasError['reason']
   | 'data-parse'
+  | 'data-too-large'
   | 'toml-root'
   | 'csv-shape'
   | 'size-lossless'
@@ -47,6 +49,11 @@ export interface Job {
   fastCut?: boolean;
   /** Fit under this many bytes; null or absent for no limit. */
   maxBytes?: number | null;
+  /**
+   * The compressor's promise: a file that comes out no smaller, in its own format and uncut, is handed back as it was
+   * rather than replaced by a bigger copy.
+   */
+  neverLarger?: boolean;
 }
 
 export interface JobResult {
@@ -54,6 +61,8 @@ export interface JobResult {
   name: string;
   /** The size could not be reached; this is the smallest result made. */
   overSize?: boolean;
+  /** Re-encoding made it no smaller, so this is the original file (`Job.neverLarger`). */
+  kept?: boolean;
 }
 
 export type JobStage = 'loading' | 'reading' | 'working' | 'fitting' | 'packing';
@@ -111,6 +120,12 @@ async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): P
   const info = await probe(job.file, ext, hooks.onLoadProgress);
   const seconds = coveredSeconds(info, job.trim);
   let smallest: Blob | null = null;
+  // A file already under the limit is aimed at its own size (its share of it, when clipped), not at the limit, so
+  // fitting it never spends more bits than the source had. Pulling the sound out of a video keeps the limit: the
+  // picture's bytes are not the sound's.
+  const sameMedia = (job.kind === 'video' && target.output === 'video') || (job.kind === 'audio' && target.output === 'audio');
+  const share = seconds != null && info.duration ? Math.min(1, seconds / info.duration) : 1;
+  const aim = sameMedia ? Math.min(limit, Math.max(1, Math.floor(job.file.size * share))) : limit;
 
   if (target.output === 'animation') {
     for (let attempt = 0; attempt < MAX_FIT_ATTEMPTS + 2; attempt++) {
@@ -125,7 +140,7 @@ async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): P
   if (seconds == null) throw new JobError('no-length');
   if (target.output === 'video') {
     const keepAudio = info.hasAudio && !settings.video.removeAudio && job.kind !== 'animation';
-    const fit = fitVideoBitrates(limit, seconds, settings.video.audioBitrate, keepAudio);
+    const fit = fitVideoBitrates(aim, seconds, settings.video.audioBitrate, keepAudio);
     if (!fit) throw new JobError('too-small');
     const { audioKbps } = fit;
     let { videoKbps } = fit;
@@ -134,7 +149,7 @@ async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): P
       const blob = await encode({ ...options, videoKbps, audioKbps: keepAudio ? audioKbps : undefined }, info.duration);
       if (blob.size <= limit) return { blob, name };
       if (!smallest || blob.size < smallest.size) smallest = blob;
-      const k = retryFactor(blob.size, limit);
+      const k = retryFactor(blob.size, aim);
       videoKbps = Math.floor(videoKbps * k);
       if (videoKbps < MIN_VIDEO_KBPS) break;
     }
@@ -142,14 +157,14 @@ async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): P
   }
 
   // Sound.
-  let kbps = fitAudioBitrate(limit, seconds);
+  let kbps = fitAudioBitrate(aim, seconds);
   if (kbps == null) throw new JobError('too-small');
   for (let attempt = 0; attempt < MAX_FIT_ATTEMPTS; attempt++) {
     hooks.onStage?.(attempt === 0 ? 'working' : 'fitting', attempt);
     const blob = await encode({ ...options, audioKbps: kbps }, info.duration);
     if (blob.size <= limit) return { blob, name };
     if (!smallest || blob.size < smallest.size) smallest = blob;
-    kbps = Math.floor(kbps * retryFactor(blob.size, limit));
+    kbps = Math.floor(kbps * retryFactor(blob.size, aim));
     if (kbps < 16) break;
   }
   return { blob: smallest!, name, overSize: true };
@@ -176,8 +191,13 @@ async function runPicture(job: Job, settings: ConvertSettings, hooks: JobHooks):
   return { blob: await encodePicture(picture, job.target, settings.image, pictureSize(picture, settings.image)), name };
 }
 
+/** The largest data file converted: 20 MB. */
+export const MAX_DATA_BYTES = 20 * 1024 * 1024;
+
 async function runData(job: Job, settings: ConvertSettings, hooks: JobHooks): Promise<JobResult> {
   hooks.onStage?.('working');
+  // Parsing builds the whole document in memory several times over; past this the tab could run out of memory.
+  if (job.file.size > MAX_DATA_BYTES) throw new JobError('data-too-large');
   const result = convertDataText(await job.file.text(), job.file.name, job.target, settings.data);
   if (!result.ok) throw new JobError(result.reason === 'parse' ? 'data-parse' : result.reason === 'unsupported' ? 'unknown' : result.reason, result.reason === 'parse' ? result.message : '');
   return { blob: new Blob([result.text], { type: `${TARGETS[job.target].mime};charset=utf-8` }), name: outputFileName(job.file.name, job.target) };
@@ -185,18 +205,26 @@ async function runData(job: Job, settings: ConvertSettings, hooks: JobHooks): Pr
 
 /** Run one job to its result, or throw a {@link JobError}. */
 export async function runJob(job: Job, settings: ConvertSettings, hooks: JobHooks = {}): Promise<JobResult> {
+  let result: JobResult;
   try {
     switch (engineFor(job.kind, job.target)) {
       case 'data':
-        return await runData(job, settings, hooks);
+        result = await runData(job, settings, hooks);
+        break;
       case 'canvas':
-        return await runPicture(job, settings, hooks);
+        result = await runPicture(job, settings, hooks);
+        break;
       default:
-        return job.kind === 'image' ? await runPicture(job, settings, hooks) : await runTimed(job, settings, hooks);
+        result = job.kind === 'image' ? await runPicture(job, settings, hooks) : await runTimed(job, settings, hooks);
     }
   } catch (err) {
     rethrow(err);
   }
+  const uncut = job.trim?.start == null && job.trim?.end == null;
+  if (job.neverLarger && uncut && result.blob.size >= job.file.size && sameFormatTarget(job.kind, job.file.name) === job.target) {
+    return { blob: job.file, name: job.file.name, kept: true, overSize: job.maxBytes != null && job.file.size > job.maxBytes };
+  }
+  return result;
 }
 
 /** Pictures played in order as an animation or a slideshow video. */

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { readJson, writeJson } from '@/lib/core/persist';
+import { reportClientError } from '@/lib/client-errors';
 import { requestScreenWakeLock } from '@/lib/shared/platform';
-import { detectKind, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
+import { detectKind, extensionOf, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
 import { DEFAULT_SETTINGS, parseConvertSettings, type ConvertSettings } from '@/lib/toolbox/convert/settings';
 import { chimeDone, chimeFailed } from './chime';
 import type { LoadProgress } from './ffmpeg-engine';
@@ -32,7 +33,7 @@ export interface QueueItem {
   /** 0 to 1 while running, when known. */
   progress: number | null;
   startedAt?: number;
-  result?: { url: string; name: string; size: number; overSize?: boolean };
+  result?: { url: string; name: string; size: number; overSize?: boolean; kept?: boolean };
   error?: JobFailure;
   errorDetail?: string;
 }
@@ -114,6 +115,8 @@ export interface FileQueueOptions {
   initialMaxBytes?: number | null;
   /** Keep one file: a new one replaces it (the clipper). */
   single?: boolean;
+  /** Hand back the original when re-encoding does not make it smaller (the compressor). */
+  neverLarger?: boolean;
   /** Text for the system notification, already translated. */
   notification: (done: number, failed: number) => { title: string; body: string };
   /** The tab title while working, already translated, given the percentage. */
@@ -179,10 +182,10 @@ export function useFileQueue(options: FileQueueOptions) {
         try {
           const result = item.sources
             ? await runCombine(item.sources, item.target, settings, hooks)
-            : await runJob(item, settings, hooks);
+            : await runJob({ ...item, neverLarger: optionsRef.current.neverLarger }, settings, hooks);
           setLoad(null);
           const url = URL.createObjectURL(result.blob);
-          const done = { url, name: result.name, size: result.blob.size, overSize: result.overSize };
+          const done = { url, name: result.name, size: result.blob.size, overSize: result.overSize, kept: result.kept };
           // The visitor may have removed the item while it ran.
           if (!itemsRef.current.some((i) => i.id === item.id)) {
             URL.revokeObjectURL(url);
@@ -199,6 +202,13 @@ export function useFileQueue(options: FileQueueOptions) {
           } else {
             patch(item.id, { status: 'failed', progress: null, error: reason, errorDetail: err instanceof JobError ? err.detail : String(err) });
             batch.current.failed++;
+            // A failure with no known cause is a bug to fix. The report names the formats and nothing else: never the
+            // file's name, contents or the converter's log, because the tool promises that files stay on the device.
+            if (reason === 'unknown') {
+              reportClientError(new Error(`File tool failed: ${item.sources ? 'combine' : item.kind} .${extensionOf(item.file.name).slice(0, 8)} to ${item.target}`), {
+                source: 'toolbox:file-tools',
+              });
+            }
           }
         }
       }
@@ -268,15 +278,24 @@ export function useFileQueue(options: FileQueueOptions) {
     [commit],
   );
 
-  /** Queue every file that is ready, failed or cancelled, and start. */
+  /**
+   * Queue every file that is ready, failed or cancelled, and start. With `again`, finished files run again too (their
+   * old results are released), so a changed setting can be applied to a queue that is already done.
+   */
   const start = useCallback(
-    (ids?: string[]) => {
+    (ids?: string[], again = false) => {
       commit(
-        itemsRef.current.map((item) =>
-          (!ids || ids.includes(item.id)) && (item.status === 'ready' || item.status === 'failed' || item.status === 'cancelled')
-            ? { ...item, status: 'waiting', error: undefined }
-            : item,
-        ),
+        itemsRef.current.map((item) => {
+          if (ids && !ids.includes(item.id)) return item;
+          if (item.status === 'ready' || item.status === 'failed' || item.status === 'cancelled') {
+            return { ...item, status: 'waiting', error: undefined };
+          }
+          if (again && item.status === 'done') {
+            if (item.result) URL.revokeObjectURL(item.result.url);
+            return { ...item, status: 'waiting', result: undefined, progress: null };
+          }
+          return item;
+        }),
       );
       void pump();
     },

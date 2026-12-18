@@ -6,6 +6,7 @@ import { Slider } from '@/components/ui/slider';
 import { LabeledInput } from '@/components/toolbox/fields';
 import { ToolSwitch } from '@/components/toolbox/ToolFrame';
 import type { InputKind } from '@/lib/toolbox/convert/formats';
+import { gifDuration } from '@/lib/toolbox/convert/gif';
 import { formatClock, parseTime } from '@/lib/toolbox/convert/settings';
 
 export interface ClipValue {
@@ -54,8 +55,19 @@ export function ClipEditor({
     setUrl(next);
     setDuration(null);
     setUnplayable(false);
-    return () => URL.revokeObjectURL(next);
-  }, [file]);
+    // An <img> does not say how long a GIF plays, so read it from the frame delays.
+    let live = true;
+    if (kind === 'animation') {
+      void file.arrayBuffer().then((buf) => {
+        const seconds = gifDuration(new Uint8Array(buf));
+        if (live && seconds != null) setDuration(seconds);
+      });
+    }
+    return () => {
+      live = false;
+      URL.revokeObjectURL(next);
+    };
+  }, [file, kind]);
 
   // Keep the fields in step when the range or a button moves the times.
   useEffect(() => {
@@ -140,7 +152,11 @@ export function ClipEditor({
         <p className="t-meta">{t('fc-clip-unplayable', { defaultValue: 'This browser cannot play this file, so type the start and end times.' })}</p>
       )}
       {kind === 'animation' && (
-        <p className="t-meta">{t('fc-clip-gif-hint', { defaultValue: 'Type the start and end in seconds. A GIF plays from its first frame.' })}</p>
+        <p className="t-meta">
+          {duration != null
+            ? t('fc-clip-gif-hint-range', { defaultValue: 'The preview plays the whole GIF. Drag the range or type the times.' })
+            : t('fc-clip-gif-hint', { defaultValue: 'Type the start and end in seconds. A GIF plays from its first frame.' })}
+        </p>
       )}
 
       {duration != null && (

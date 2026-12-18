@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Archive, Play, Square } from 'lucide-react';
+import { Archive, Play, RotateCcw, Square } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/rules';
@@ -94,7 +94,7 @@ export function LoadNotice({ queue }: { queue: FileQueue }) {
 }
 
 /** Start, stop, save everything as one ZIP, and clear. */
-export function QueueActions({ queue, startLabel }: { queue: FileQueue; startLabel: string }) {
+export function QueueActions({ queue, startLabel, againLabel }: { queue: FileQueue; startLabel: string; againLabel: string }) {
   const { t } = useTranslation('toolbox');
   const [zipping, setZipping] = useState(false);
   const startable = queue.items.some((i) => i.status === 'ready' || i.status === 'failed' || i.status === 'cancelled');
@@ -127,10 +127,16 @@ export function QueueActions({ queue, startLabel }: { queue: FileQueue; startLab
           <Square aria-hidden />
           {t('fc-stop', { defaultValue: 'Stop' })}
         </Button>
-      ) : (
+      ) : startable || done.length === 0 ? (
         <Button variant="primary" onClick={() => queue.start()} disabled={!startable}>
           <Play aria-hidden />
           {startLabel}
+        </Button>
+      ) : (
+        // Everything is done: running it again applies settings changed since.
+        <Button onClick={() => queue.start(undefined, true)}>
+          <RotateCcw aria-hidden />
+          {againLabel}
         </Button>
       )}
       {done.length > 1 && (

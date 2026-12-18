@@ -1,6 +1,6 @@
 import { gunzipSync, inflateSync, unzipSync, unzlibSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { buildArchive, uniqueName } from '@/lib/toolbox/convert/archive';
+import { buildArchive, safeEntryName, uniqueName } from '@/lib/toolbox/convert/archive';
 import {
   animationStep,
   compressTarget,
@@ -10,7 +10,7 @@ import {
   retryFactor,
   sameFormatTarget,
 } from '@/lib/toolbox/convert/size-target';
-import { convertDataText } from '@/lib/toolbox/convert/data';
+import { convertDataText, guardCell } from '@/lib/toolbox/convert/data';
 import { buildCombinePlan, buildFfmpegPlan, resolveVideoCodec } from '@/lib/toolbox/convert/ffmpeg-args';
 import {
   TARGETS,
@@ -285,6 +285,19 @@ describe('data files', () => {
     expect(convertDataText('{"a":1}', 'p.json', 'csv', data)).toEqual({ ok: false, reason: 'csv-shape' });
     expect(convertDataText('{"a":1}', 'p.json', 'json', { ...data, indent: 0 })).toEqual({ ok: true, text: '{"a":1}' });
   });
+
+  it('keeps a spreadsheet from running a formula from the data, and leaves numbers alone', () => {
+    expect(guardCell('=HYPERLINK("http://x")')).toBe(`'=HYPERLINK("http://x")`);
+    expect(guardCell('@SUM(A1)')).toBe(`'@SUM(A1)`);
+    expect(guardCell('+cmd')).toBe(`'+cmd`);
+    expect(guardCell('\t=1')).toBe(`'\t=1`);
+    expect(guardCell('-5')).toBe('-5');
+    expect(guardCell('+1.5e3')).toBe('+1.5e3');
+    expect(guardCell('plain')).toBe('plain');
+    const json = '[{"a":"=1+1","b":-2}]';
+    expect(convertDataText(json, 'p.json', 'csv', data)).toEqual({ ok: true, text: `a,b\r\n'=1+1,-2` });
+    expect(convertDataText(json, 'p.json', 'csv', { ...data, csvGuard: false })).toEqual({ ok: true, text: 'a,b\r\n=1+1,-2' });
+  });
 });
 
 describe('fitting a size', () => {
@@ -350,5 +363,19 @@ describe('archives', () => {
     expect(new TextDecoder().decode(unzlibSync(buildArchive([{ name: 'a', data: text }], 'zlib', 6)[0]!.data))).toContain('hello');
     expect(new TextDecoder().decode(inflateSync(buildArchive([{ name: 'a', data: text }], 'deflate', 1)[0]!.data))).toContain('hello');
     expect(uniqueName('b', new Set(['b']))).toBe('b (2)');
+  });
+
+  it('writes entry names that cannot climb out of the folder or upset a file system', () => {
+    expect(safeEntryName('../../etc/passwd')).toBe('.._.._etc_passwd');
+    expect(safeEntryName('..')).toBe('file');
+    expect(safeEntryName('  ')).toBe('file');
+    expect(safeEntryName('C:\\a\u0000b\nc.txt')).toBe('C__abc.txt');
+    expect(safeEntryName('a<b>|?.png')).toBe('a_b___.png');
+    const long = safeEntryName(`${'x'.repeat(300)}.jpeg`);
+    expect(long).toHaveLength(200);
+    expect(long.endsWith('.jpeg')).toBe(true);
+    const [zip] = buildArchive([{ name: '../evil.txt', data: text }, { name: '.', data: text }], 'zip', 1);
+    expect(Object.keys(unzipSync(zip!.data))).toEqual(['.._evil.txt', 'file']);
+    expect(buildArchive([{ name: 'a/b.txt', data: text }], 'gzip', 1)[0]!.name).toBe('a_b.txt.gz');
   });
 });

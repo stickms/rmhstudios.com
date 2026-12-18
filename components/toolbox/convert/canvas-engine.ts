@@ -7,10 +7,10 @@ import { encodeBmp, encodeIco, hexToRgb, targetSize, type Size } from '@/lib/too
 import { buildDecodePlan } from '@/lib/toolbox/convert/ffmpeg-args';
 import { TARGETS, extensionOf, type TargetId } from '@/lib/toolbox/convert/formats';
 import type { ImageSettings } from '@/lib/toolbox/convert/settings';
-import { runPlan, type LoadProgress } from './ffmpeg-engine';
+import { FfmpegError, runPlan, type LoadProgress } from './ffmpeg-engine';
 
 export class CanvasError extends Error {
-  constructor(readonly reason: 'unreadable' | 'encode-unsupported' | 'too-small') {
+  constructor(readonly reason: 'unreadable' | 'encode-unsupported' | 'too-small' | 'too-large') {
     super(reason);
   }
 }
@@ -42,6 +42,27 @@ export interface Picture {
 /** The picture in `file`, decoded by the browser or, failing that, by ffmpeg. */
 export async function decodePicture(file: File, onLoadProgress?: (p: LoadProgress) => void): Promise<Picture> {
   const ext = extensionOf(file.name);
+  let picture: Picture;
+  try {
+    picture = await decodeAny(file, ext, onLoadProgress);
+  } catch (err) {
+    // A converter that could not download, or a cancel, is not a damaged file.
+    if (err instanceof FfmpegError && (err.reason === 'load-failed' || err.reason === 'cancelled')) throw err;
+    throw new CanvasError('unreadable');
+  }
+  // A picture past the largest canvas any browser paints (a crafted 100,000 × 100,000 PNG, say) is refused before it
+  // is drawn, rather than left to exhaust the tab's memory.
+  if (picture.size.width * picture.size.height > MAX_PIXELS) {
+    if ('close' in picture.source) picture.source.close();
+    throw new CanvasError('too-large');
+  }
+  return picture;
+}
+
+/** The most pixels a picture may have: Chromium's and Firefox's largest canvas. */
+const MAX_PIXELS = 268_435_456;
+
+async function decodeAny(file: File, ext: string, onLoadProgress?: (p: LoadProgress) => void): Promise<Picture> {
   try {
     const source = await browserDecode(file, ext === 'svg' || file.type === 'image/svg+xml');
     const size = 'naturalWidth' in source ? { width: source.naturalWidth || source.width, height: source.naturalHeight || source.height } : { width: source.width, height: source.height };
@@ -49,17 +70,33 @@ export async function decodePicture(file: File, onLoadProgress?: (p: LoadProgres
   } catch {
     /* fall through to ffmpeg */
   }
-  try {
-    const { files } = await runPlan(buildDecodePlan(ext), [file], { onLoadProgress });
-    const png = new Blob([files[0]!.data as BlobPart], { type: 'image/png' });
-    const source = await createImageBitmap(png);
-    return { source, size: { width: source.width, height: source.height } };
-  } catch {
-    throw new CanvasError('unreadable');
-  }
+  const { files } = await runPlan(buildDecodePlan(ext), [file], { onLoadProgress });
+  const png = new Blob([files[0]!.data as BlobPart], { type: 'image/png' });
+  const source = await createImageBitmap(png);
+  return { source, size: { width: source.width, height: source.height } };
 }
 
-function draw(picture: Picture, size: Size, background: string | null): HTMLCanvasElement {
+/**
+ * The largest canvas, in pixels, the browser will paint. Safari stops at 16,777,216 (4096 × 4096) and then hands back
+ * no file at all, which would read as "cannot write this format"; Chromium and Firefox go to 268,435,456. A 48 MP
+ * phone photo is over Safari's limit, so the picture is scaled down to fit rather than failing.
+ */
+function canvasLimit(): number {
+  const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+  const safari = /AppleWebKit/.test(ua) && !/Chrome|Chromium|CriOS|Android|Edg/.test(ua);
+  return safari || /iPhone|iPad|iPod/.test(ua) ? 16_777_216 : MAX_PIXELS;
+}
+
+/** `size`, scaled down in proportion so its area fits the browser's canvas (see {@link canvasLimit}). */
+export function fitCanvas(size: Size, limit = canvasLimit()): Size {
+  const area = size.width * size.height;
+  if (area <= limit) return size;
+  const k = Math.sqrt(limit / area);
+  return { width: Math.max(1, Math.floor(size.width * k)), height: Math.max(1, Math.floor(size.height * k)) };
+}
+
+function draw(picture: Picture, wanted: Size, background: string | null): HTMLCanvasElement {
+  const size = fitCanvas(wanted);
   const canvas = document.createElement('canvas');
   canvas.width = size.width;
   canvas.height = size.height;
@@ -78,8 +115,10 @@ function toBlob(canvas: HTMLCanvasElement, mime: string, quality?: number): Prom
   return new Promise((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
-        // A browser that cannot write a format hands back a PNG instead; say so rather than mislabel the file.
-        if (!blob || blob.type !== mime) reject(new CanvasError('encode-unsupported'));
+        // No file at all means the canvas was too big for the browser's memory. A browser that cannot write a format
+        // hands back a PNG instead; say so rather than mislabel the file.
+        if (!blob) reject(new CanvasError('too-large'));
+        else if (blob.type !== mime) reject(new CanvasError('encode-unsupported'));
         else resolve(blob);
       },
       mime,
@@ -111,8 +150,8 @@ export async function encodePicture(picture: Picture, target: TargetId, settings
   switch (target) {
     case 'bmp': {
       const canvas = draw(picture, size, null);
-      const data = canvas.getContext('2d')!.getImageData(0, 0, size.width, size.height).data;
-      return new Blob([encodeBmp(data, size.width, size.height, hexToRgb(settings.background)) as BlobPart], { type: 'image/bmp' });
+      const data = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height).data;
+      return new Blob([encodeBmp(data, canvas.width, canvas.height, hexToRgb(settings.background)) as BlobPart], { type: 'image/bmp' });
     }
     case 'ico': {
       const images = [];

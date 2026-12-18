@@ -83,6 +83,11 @@ export interface DataSettings {
   csvHeader: boolean;
   /** Turn CSV cells that look like numbers and booleans into them. */
   csvInfer: boolean;
+  /**
+   * Write a cell that a spreadsheet would run as a formula (`=`, `+`, `-`, `@`, a tab or a return first) with a `'`
+   * before it, so a CSV made from someone else's data cannot run anything when opened. Numbers are left alone.
+   */
+  csvGuard: boolean;
 }
 
 export interface ConvertSettings {
@@ -126,7 +131,7 @@ export const DEFAULT_SETTINGS: ConvertSettings = {
   },
   frames: { fps: 1, width: 0, maxFrames: 500, at: 0 },
   image: { quality: 85, maxSide: 0, width: 0, height: 0, background: '#ffffff', icoSizes: [16, 32, 48, 256] },
-  data: { indent: 2, csvDelimiter: ',', csvHeader: true, csvInfer: true },
+  data: { indent: 2, csvDelimiter: ',', csvHeader: true, csvInfer: true, csvGuard: true },
 };
 
 export const QUALITIES: readonly Quality[] = ['small', 'balanced', 'high'];
@@ -211,6 +216,7 @@ export function parseConvertSettings(raw: unknown): ConvertSettings {
       csvDelimiter: pick(da.csvDelimiter, [',', ';', '\t', '|'] as const, d.data.csvDelimiter),
       csvHeader: bool(da.csvHeader, d.data.csvHeader),
       csvInfer: bool(da.csvInfer, d.data.csvInfer),
+      csvGuard: bool(da.csvGuard, d.data.csvGuard),
     },
   };
 }

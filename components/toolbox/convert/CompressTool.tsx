@@ -68,6 +68,7 @@ function ShrinkMode() {
     initialTarget: useCallback((kind, file) => compressTarget(kind, file.name), []),
     accepts: useCallback((kind) => kind !== 'data', []),
     initialMaxBytes: maxBytes,
+    neverLarger: true,
     notification: (done, failed) => ({
       title: t('fz-notify-title', { defaultValue: 'Your files are smaller' }),
       body:
@@ -130,6 +131,9 @@ function ShrinkMode() {
       <FileDrop
         label={t('fz-drop-label', { defaultValue: 'Choose files to make smaller' })}
         hint={t('fz-drop-hint', { defaultValue: 'Video, audio, GIFs and pictures. Files stay on this device.' })}
+        buttonLabel={t('fc-choose', { defaultValue: 'Choose files' })}
+        addLabel={t('fc-add-more', { defaultValue: 'Add more files' })}
+        compact={items.length > 0}
         onFiles={queue.add}
       />
       <RefusedNotice
@@ -143,7 +147,7 @@ function ShrinkMode() {
         <ToolSection title={t('fc-files', { defaultValue: 'Files' })}>
           <LoadNotice queue={queue} />
           <QueueList queue={queue} features={{ target: true, clip: true, size: true }} />
-          <QueueActions queue={queue} startLabel={t('fz-start', { defaultValue: 'Compress' })} />
+          <QueueActions queue={queue} againLabel={t('fz-start-again', { defaultValue: 'Compress again' })} startLabel={t('fz-start', { defaultValue: 'Compress' })} />
         </ToolSection>
       )}
 
@@ -236,6 +240,9 @@ function ArchiveMode() {
       <FileDrop
         label={t('fz-archive-drop', { defaultValue: 'Choose files to archive' })}
         hint={t('fz-archive-hint', { defaultValue: 'Any kind of file. They stay on this device.' })}
+        buttonLabel={t('fc-choose', { defaultValue: 'Choose files' })}
+        addLabel={t('fc-add-more', { defaultValue: 'Add more files' })}
+        compact={files.length > 0}
         onFiles={(added) => {
           clearPacked();
           setFiles((prev) => [...prev, ...added]);
@@ -335,12 +342,22 @@ function ArchiveMode() {
               <ResultRow
                 key={p.url}
                 as="li"
+                mono={false}
                 label={<span className="break-all">{p.name}</span>}
-                value={t('fz-before-after', {
-                  defaultValue: '{{before}} to {{after}}',
-                  before: formatBytes(p.before),
-                  after: formatBytes(p.size),
-                })}
+                value={
+                  p.size < p.before
+                    ? t('fz-before-after-saved', {
+                        defaultValue: '{{before}} to {{after}}, {{percent}}% smaller',
+                        before: formatBytes(p.before),
+                        after: formatBytes(p.size),
+                        percent: Math.round((1 - p.size / Math.max(1, p.before)) * 100),
+                      })
+                    : t('fz-before-after-larger', {
+                        defaultValue: '{{before}} to {{after}}. These files were compressed already, so they did not get smaller.',
+                        before: formatBytes(p.before),
+                        after: formatBytes(p.size),
+                      })
+                }
                 action={
                   <IconButton
                     icon={Download}

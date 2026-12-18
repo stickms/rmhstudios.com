@@ -56,14 +56,39 @@ function Group({ title, simple, advanced }: { title: string; simple: ReactNode; 
   );
 }
 
-function SliderField({ label, value, min, max, onChange, disabled }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; disabled?: boolean }) {
+function SliderField({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+  disabled?: boolean;
+}) {
   const id = useId();
   return (
     <div className="flex flex-col gap-2">
-      <span id={id} className="t-label">
+      {/* Set like a field's Label, so a slider's name lines up with the selects beside it. */}
+      <span id={id} className="text-sm leading-snug font-medium tracking-[-0.01em] text-site-text">
         {label}
       </span>
-      <Slider value={[value]} min={min} max={max} step={1} onValueChange={([v]) => onChange(v ?? value)} aria-labelledby={id} disabled={disabled} />
+      <div className="flex h-10 items-center">
+        <Slider
+          value={[value]}
+          min={min}
+          max={max}
+          step={1}
+          onValueChange={([v]) => onChange(v ?? value)}
+          aria-labelledby={id}
+          disabled={disabled}
+        />
+      </div>
     </div>
   );
 }
@@ -117,13 +142,21 @@ export function SettingsPanel({
           simple={
             <>
               {!sizeLimited && (
-                <LabeledSelect label={t('fc-quality', { defaultValue: 'Quality' })} value={v.quality} onChange={(quality: Quality) => set('video', { quality })} options={qualityOptions} />
+                <LabeledSelect
+                  label={t('fc-quality', { defaultValue: 'Quality' })}
+                  value={v.quality}
+                  onChange={(quality: Quality) => set('video', { quality })}
+                  options={qualityOptions}
+                />
               )}
               <LabeledSelect
                 label={t('fc-resolution', { defaultValue: 'Resolution' })}
                 value={String(v.resolution)}
                 onChange={(r) => set('video', { resolution: Number(r) })}
-                options={RESOLUTIONS.map((r) => ({ value: String(r), label: r === 0 ? original : r === 2160 ? '4K (2160p)' : `${r}p` }))}
+                options={RESOLUTIONS.map((r) => ({
+                  value: String(r),
+                  label: r === 0 ? original : r === 2160 ? '4K (2160p)' : `${r}p`,
+                }))}
               />
             </>
           }
@@ -165,7 +198,11 @@ export function SettingsPanel({
                 <NumberField
                   label={t('fc-crf', { defaultValue: 'Constant quality (CRF)' })}
                   value={v.crf == null ? '' : String(v.crf)}
-                  onChange={(text) => set('video', { crf: text.trim() === '' ? null : Math.max(0, Math.min(51, Math.round(Number(text)) || 0)) })}
+                  onChange={(text) =>
+                    set('video', {
+                      crf: text.trim() === '' ? null : Math.max(0, Math.min(51, Math.round(Number(text)) || 0)),
+                    })
+                  }
                   min={0}
                   max={51}
                   step="1"
@@ -176,7 +213,10 @@ export function SettingsPanel({
                 label={t('fc-fps', { defaultValue: 'Frame rate' })}
                 value={String(v.fps)}
                 onChange={(fps) => set('video', { fps: Number(fps) })}
-                options={[0, 15, 24, 25, 30, 50, 60].map((r) => ({ value: String(r), label: r === 0 ? original : `${r} fps` }))}
+                options={[0, 15, 24, 25, 30, 50, 60].map((r) => ({
+                  value: String(r),
+                  label: r === 0 ? original : `${r} fps`,
+                }))}
               />
               {!sizeLimited && (
                 <LabeledSelect
@@ -187,8 +227,16 @@ export function SettingsPanel({
                 />
               )}
               <div className="flex flex-col">
-                <ToolSwitch label={t('fc-remove-audio', { defaultValue: 'Remove the sound' })} checked={v.removeAudio} onCheckedChange={(removeAudio) => set('video', { removeAudio })} />
-                <ToolSwitch label={t('fc-strip-meta', { defaultValue: 'Remove metadata (place, device)' })} checked={v.stripMetadata} onCheckedChange={(stripMetadata) => set('video', { stripMetadata })} />
+                <ToolSwitch
+                  label={t('fc-remove-audio', { defaultValue: 'Remove the sound' })}
+                  checked={v.removeAudio}
+                  onCheckedChange={(removeAudio) => set('video', { removeAudio })}
+                />
+                <ToolSwitch
+                  label={t('fc-strip-meta', { defaultValue: 'Remove metadata (place, device)' })}
+                  checked={v.stripMetadata}
+                  onCheckedChange={(stripMetadata) => set('video', { stripMetadata })}
+                />
               </div>
             </>
           }
@@ -200,7 +248,12 @@ export function SettingsPanel({
           title={t('fc-set-audio', { defaultValue: 'Audio settings' })}
           simple={
             !sizeLimited ? (
-              <LabeledSelect label={t('fc-quality', { defaultValue: 'Quality' })} value={a.quality} onChange={(quality: Quality) => set('audio', { quality })} options={qualityOptions} />
+              <LabeledSelect
+                label={t('fc-quality', { defaultValue: 'Quality' })}
+                value={a.quality}
+                onChange={(quality: Quality) => set('audio', { quality })}
+                options={qualityOptions}
+              />
             ) : (
               <LabeledSelect
                 label={t('fc-channels', { defaultValue: 'Channels' })}
@@ -221,14 +274,20 @@ export function SettingsPanel({
                   label={t('fc-bitrate', { defaultValue: 'Bitrate (lossy formats)' })}
                   value={a.bitrate == null ? 'auto' : String(a.bitrate)}
                   onChange={(b) => set('audio', { bitrate: b === 'auto' ? null : Number(b) })}
-                  options={[{ value: 'auto', label: automatic }, ...AUDIO_BITRATES.map((b) => ({ value: String(b), label: `${b} kbps` }))]}
+                  options={[
+                    { value: 'auto', label: automatic },
+                    ...AUDIO_BITRATES.map((b) => ({ value: String(b), label: `${b} kbps` })),
+                  ]}
                 />
               )}
               <LabeledSelect
                 label={t('fc-sample-rate', { defaultValue: 'Sample rate' })}
                 value={String(a.sampleRate)}
                 onChange={(r) => set('audio', { sampleRate: Number(r) })}
-                options={SAMPLE_RATES.map((r) => ({ value: String(r), label: r === 0 ? original : `${(r / 1000).toFixed(r % 1000 ? 2 : 0)} kHz` }))}
+                options={SAMPLE_RATES.map((r) => ({
+                  value: String(r),
+                  label: r === 0 ? original : `${(r / 1000).toFixed(r % 1000 ? 2 : 0)} kHz`,
+                }))}
               />
               {!sizeLimited && (
                 <LabeledSelect
@@ -252,8 +311,16 @@ export function SettingsPanel({
                 ]}
               />
               <div className="flex flex-col">
-                <ToolSwitch label={t('fc-normalize', { defaultValue: 'Even out the loudness' })} checked={a.normalize} onCheckedChange={(normalize) => set('audio', { normalize })} />
-                <ToolSwitch label={t('fc-strip-tags', { defaultValue: 'Remove tags (title, artist)' })} checked={a.stripMetadata} onCheckedChange={(stripMetadata) => set('audio', { stripMetadata })} />
+                <ToolSwitch
+                  label={t('fc-normalize', { defaultValue: 'Even out the loudness' })}
+                  checked={a.normalize}
+                  onCheckedChange={(normalize) => set('audio', { normalize })}
+                />
+                <ToolSwitch
+                  label={t('fc-strip-tags', { defaultValue: 'Remove tags (title, artist)' })}
+                  checked={a.stripMetadata}
+                  onCheckedChange={(stripMetadata) => set('audio', { stripMetadata })}
+                />
               </div>
             </>
           }
@@ -265,7 +332,12 @@ export function SettingsPanel({
           title={t('fc-set-animation', { defaultValue: 'GIF and animation settings' })}
           simple={
             <>
-              <LabeledSelect label={t('fc-fps', { defaultValue: 'Frame rate' })} value={String(n.fps)} onChange={(fps) => set('animation', { fps: Number(fps) })} options={GIF_FPS.map((r) => ({ value: String(r), label: `${r} fps` }))} />
+              <LabeledSelect
+                label={t('fc-fps', { defaultValue: 'Frame rate' })}
+                value={String(n.fps)}
+                onChange={(fps) => set('animation', { fps: Number(fps) })}
+                options={GIF_FPS.map((r) => ({ value: String(r), label: `${r} fps` }))}
+              />
               <LabeledSelect
                 label={t('fc-width', { defaultValue: 'Width' })}
                 value={String(n.width)}
@@ -293,7 +365,13 @@ export function SettingsPanel({
                   { value: 'none', label: t('fc-dither-none', { defaultValue: 'None (flat colour)' }) },
                 ]}
               />
-              <SliderField label={t('fc-webp-quality', { defaultValue: 'WebP quality: {{q}}', q: n.quality })} value={n.quality} min={1} max={100} onChange={(quality) => set('animation', { quality })} />
+              <SliderField
+                label={t('fc-webp-quality', { defaultValue: 'WebP quality: {{q}}', q: n.quality })}
+                value={n.quality}
+                min={1}
+                max={100}
+                onChange={(quality) => set('animation', { quality })}
+              />
               <NumberField
                 label={t('fc-seconds-per-image', { defaultValue: 'Seconds per picture (when combining)' })}
                 value={String(n.secondsPerImage)}
@@ -302,7 +380,11 @@ export function SettingsPanel({
                 max={10}
                 step="0.05"
               />
-              <ToolSwitch label={t('fc-loop', { defaultValue: 'Loop forever' })} checked={n.loop} onCheckedChange={(loop) => set('animation', { loop })} />
+              <ToolSwitch
+                label={t('fc-loop', { defaultValue: 'Loop forever' })}
+                checked={n.loop}
+                onCheckedChange={(loop) => set('animation', { loop })}
+              />
             </>
           }
         />
@@ -340,7 +422,9 @@ export function SettingsPanel({
               <NumberField
                 label={t('fc-max-frames', { defaultValue: 'Most frames' })}
                 value={String(f.maxFrames)}
-                onChange={(m) => set('frames', { maxFrames: Math.max(1, Math.min(5000, Math.round(Number(m)) || 500)) })}
+                onChange={(m) =>
+                  set('frames', { maxFrames: Math.max(1, Math.min(5000, Math.round(Number(m)) || 500)) })
+                }
                 min={1}
                 max={5000}
                 step="1"
@@ -356,7 +440,13 @@ export function SettingsPanel({
           simple={
             <>
               {!sizeLimited && (
-                <SliderField label={t('fc-image-quality', { defaultValue: 'Quality: {{q}}', q: img.quality })} value={img.quality} min={10} max={100} onChange={(quality) => set('image', { quality })} />
+                <SliderField
+                  label={t('fc-image-quality', { defaultValue: 'Quality: {{q}}', q: img.quality })}
+                  value={img.quality}
+                  min={10}
+                  max={100}
+                  onChange={(quality) => set('image', { quality })}
+                />
               )}
               <LabeledSelect
                 label={t('fc-longest-side', { defaultValue: 'Longest side' })}
@@ -368,9 +458,26 @@ export function SettingsPanel({
           }
           advanced={
             <>
-              <NumberField label={t('fc-exact-width', { defaultValue: 'Exact width (px, 0 for auto)' })} value={String(img.width)} onChange={(w) => set('image', { width: Math.max(0, Math.round(Number(w)) || 0) })} min={0} step="1" />
-              <NumberField label={t('fc-exact-height', { defaultValue: 'Exact height (px, 0 for auto)' })} value={String(img.height)} onChange={(h) => set('image', { height: Math.max(0, Math.round(Number(h)) || 0) })} min={0} step="1" />
-              <LabeledInput type="color" label={t('fc-background', { defaultValue: 'Background for JPEG and BMP' })} value={img.background} onChange={(background) => set('image', { background })} />
+              <NumberField
+                label={t('fc-exact-width', { defaultValue: 'Exact width (px, 0 for auto)' })}
+                value={String(img.width)}
+                onChange={(w) => set('image', { width: Math.max(0, Math.round(Number(w)) || 0) })}
+                min={0}
+                step="1"
+              />
+              <NumberField
+                label={t('fc-exact-height', { defaultValue: 'Exact height (px, 0 for auto)' })}
+                value={String(img.height)}
+                onChange={(h) => set('image', { height: Math.max(0, Math.round(Number(h)) || 0) })}
+                min={0}
+                step="1"
+              />
+              <LabeledInput
+                type="color"
+                label={t('fc-background', { defaultValue: 'Background for JPEG and BMP' })}
+                value={img.background}
+                onChange={(background) => set('image', { background })}
+              />
               {singleFrame && <FrameAt settings={settings} onChange={onChange} />}
               <fieldset className="flex flex-col gap-2 sm:col-span-2">
                 <legend className="t-label">{t('fc-ico-sizes', { defaultValue: 'Icon sizes (ICO)' })}</legend>
@@ -380,7 +487,9 @@ export function SettingsPanel({
                       <Checkbox
                         checked={img.icoSizes.includes(size)}
                         onChange={(e) => {
-                          const next = e.target.checked ? [...img.icoSizes, size] : img.icoSizes.filter((s) => s !== size);
+                          const next = e.target.checked
+                            ? [...img.icoSizes, size]
+                            : img.icoSizes.filter((s) => s !== size);
                           if (next.length) set('image', { icoSizes: [...next].sort((x, y) => x - y) });
                         }}
                       />
@@ -423,8 +532,21 @@ export function SettingsPanel({
                 ]}
               />
               <div className="flex flex-col">
-                <ToolSwitch label={t('fc-csv-header', { defaultValue: 'First CSV row names the columns' })} checked={d.csvHeader} onCheckedChange={(csvHeader) => set('data', { csvHeader })} />
-                <ToolSwitch label={t('fc-csv-infer', { defaultValue: 'Read numbers and true or false' })} checked={d.csvInfer} onCheckedChange={(csvInfer) => set('data', { csvInfer })} />
+                <ToolSwitch
+                  label={t('fc-csv-header', { defaultValue: 'First CSV row names the columns' })}
+                  checked={d.csvHeader}
+                  onCheckedChange={(csvHeader) => set('data', { csvHeader })}
+                />
+                <ToolSwitch
+                  label={t('fc-csv-infer', { defaultValue: 'Read numbers and true or false' })}
+                  checked={d.csvInfer}
+                  onCheckedChange={(csvInfer) => set('data', { csvInfer })}
+                />
+                <ToolSwitch
+                  label={t('fc-csv-guard', { defaultValue: 'Keep spreadsheets from running formulas in the CSV' })}
+                  checked={d.csvGuard}
+                  onCheckedChange={(csvGuard) => set('data', { csvGuard })}
+                />
               </div>
             </>
           }
