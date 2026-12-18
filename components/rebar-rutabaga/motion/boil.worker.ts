@@ -46,10 +46,15 @@ let turn = 0;
 function loadPaper(url: string): Promise<ImageBitmap | null> {
   let p = papers.get(url);
   if (!p) {
+    // A missing scan only drops the paper (the colour still draws), but say why: a worker has no page to report to,
+    // and orFallback's lazy reporter import would split this worker's bundle.
     p = fetch(url)
       .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
       .then((b) => createImageBitmap(b))
-      .catch(() => null);
+      .catch((error: unknown) => {
+        console.warn(`[rr:boil] paper ${url} failed: ${error instanceof Error ? error.message : String(error)}`);
+        return null;
+      });
     papers.set(url, p);
   }
   return p;
