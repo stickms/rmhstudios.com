@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MorphMenuCard, MorphPanel, MorphPanelTrigger, type MorphPanelTriggerProps } from '@/components/ui/morph-menu';
 import { SERVICES, VENTURES, type ChipId } from './identities';
 import { MENU_DESTINATIONS } from './menu-data';
+import { RebarCollage, RebarPanelGround, RRH_CARD_CLIP, rrhPatchClip } from './rebar';
 import { Wordmark } from './Swatches';
 
 /**
@@ -167,6 +168,12 @@ export function HubPanel({ chip }: { chip: ChipId }) {
   const firstLabel = page[`${chip}/${first.id}`] ?? first.id;
   const pagesId = `hm-pages-${chip}`;
   const isVenture = VENTURES.some((v) => v.chip === chip);
+  // Rebar & Rutabaga's panel is its own maximalist site in small: collages in place of photos, torn cards, a colour
+  // patch under each page (hub-menu.css `.hm-panel--rr`, rebar.tsx). Everything else is the shared panel's.
+  const rr = chip === 'rebar';
+  const panelClass = isVenture ? 'hm-panel' : rr ? 'hm-panel hm-panel--flat hm-panel--rr' : 'hm-panel hm-panel--flat';
+  const art = (shot: 'a' | 'b') => (rr ? <RebarCollage shot={shot} /> : <Photo chip={chip} shot={shot} />);
+  const clip = (k: keyof typeof RRH_CARD_CLIP) => (rr ? { clipPath: RRH_CARD_CLIP[k] } : undefined);
 
   return (
     <MorphPanel
@@ -175,10 +182,11 @@ export function HubPanel({ chip }: { chip: ChipId }) {
       closeLabel={t('hub-menu-close', { defaultValue: 'Close' })}
       anchor={hubAnchor(chip)}
       tint={isVenture ? chip : undefined}
-      className={isVenture ? 'hm-panel' : 'hm-panel hm-panel--flat'}
+      className={panelClass}
     >
-      <MorphMenuCard index={0} variant="picture">
-        <Photo chip={chip} shot="a" />
+      {rr && <RebarPanelGround />}
+      <MorphMenuCard index={0} variant="picture" style={clip('a')}>
+        {art('a')}
         <div className="hm-cap">
           <span className="hm-wm hm-wm--card" aria-hidden="true">
             <Wordmark chip={chip} name={name} />
@@ -190,7 +198,7 @@ export function HubPanel({ chip }: { chip: ChipId }) {
           </Link>
         </div>
       </MorphMenuCard>
-      <MorphMenuCard index={1} variant="info" data-chip={chip} className="hm-info">
+      <MorphMenuCard index={1} variant="info" data-chip={chip} className="hm-info" style={clip('info')}>
         <p className="hm-fact">
           <bdi>{fact[chip]}</bdi>
         </p>
@@ -198,15 +206,15 @@ export function HubPanel({ chip }: { chip: ChipId }) {
           {t('hub-menu-pages', { defaultValue: 'Main pages' })}
         </p>
         <ul className="hm-pages" aria-labelledby={pagesId}>
-          {pages.map((p) => (
-            <li key={p.id}>
+          {pages.map((p, i) => (
+            <li key={p.id} style={rr ? ({ '--rrh-patch': rrhPatchClip(i) } as React.CSSProperties) : undefined}>
               <Link to={p.href}>{page[`${chip}/${p.id}`] ?? p.id}</Link>
             </li>
           ))}
         </ul>
       </MorphMenuCard>
-      <MorphMenuCard index={2} variant="picture">
-        <Photo chip={chip} shot="b" />
+      <MorphMenuCard index={2} variant="picture" style={clip('b')}>
+        {art('b')}
         <div className="hm-cap">
           <Link to={first.href} className="hm-link hm-link--text hm-meta">
             {firstLabel}

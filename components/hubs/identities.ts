@@ -102,7 +102,7 @@ export const CHIP_FACE: Record<ChipId, string> = {
   homes: 'Familjen Grotesk',
   ladder: 'IBM Plex Sans Condensed',
   rideshare: 'DM Mono',
-  rebar: 'Alegreya',
+  rebar: 'Bagel Fat One',
   med: 'DM Sans',
   cars: 'Marcellus SC',
   fashion: 'Instrument Serif',

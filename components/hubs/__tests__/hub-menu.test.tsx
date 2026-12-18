@@ -97,9 +97,16 @@ describe('the hub panels', () => {
     it(`on ${hub} gives every picture its size, lazy and async, with no text`, async () => {
       const html = await render(hub);
       const imgs = [...html.matchAll(/<img [^>]*\/images\/hubs-menu\/[^>]*>/g)].map((m) => m[0]);
-      expect(imgs).toHaveLength(own.length * 2);
+      // Rebar & Rutabaga's panel is a collage of the restaurant's own cut-outs (rebar.tsx), not two hubs-menu photos;
+      // its pictures are held to the same rules below.
+      expect(imgs).toHaveLength(own.filter((e) => e.chip !== 'rebar').length * 2);
+      if (own.some((e) => e.chip === 'rebar')) {
+        const cuts = [...panelOf(html.toLowerCase(), 'rebar').matchAll(/<img [^>]*>/g)].map((m) => m[0]);
+        expect(cuts.length).toBeGreaterThanOrEqual(8);
+        imgs.push(...cuts);
+      }
       for (const img of imgs) {
-        expect(img).toMatch(/src="\/images\/hubs-menu\/[a-z]+-[ab]-\d+\.webp"/);
+        expect(img).toMatch(/src="\/(images\/hubs-menu\/[a-z]+-[ab]-\d+|rebar-rutabaga\/collage\/index\/[a-z-]+(-\d+)?)\.webp"/);
         expect(img).toContain('loading="lazy"');
         expect(img).toContain('decoding="async"');
         expect(img).toMatch(/width="\d+"/);

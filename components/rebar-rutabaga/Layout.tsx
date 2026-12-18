@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Footer, Nav, SplashWipe } from './Chrome';
 import { useMotionTier } from './motion/useLiveLoop';
 import { useOffscreenPause } from './motion/useOffscreenPause';
+import { useRestless } from './motion/useRestless';
 
 /** True inside the shell: a not-found or error page drawn in the layout's own outlet must not draw a second shell. */
 const InShell = createContext(false);
@@ -28,6 +29,7 @@ function Shell({ children }: { children?: ReactNode }) {
   const tier = useMotionTier();
   const root = useRef<HTMLDivElement>(null);
   useOffscreenPause(root, tier);
+  useRestless(root, tier);
   return (
     <InShell.Provider value={true}>
       <div className="rr-root" data-rr-tier={tier} ref={root}>
