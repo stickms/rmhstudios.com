@@ -12,8 +12,11 @@ import type { MotionTier } from './useLiveLoop';
 import { stripWorkerSupported } from './useStripWorker';
 
 export interface Boil {
-  /** `read` gives the spec from the SVG; it is read again when focus moves, as focus can recolour a blob. */
-  attach(box: HTMLElement, canvas: HTMLCanvasElement, svg: SVGSVGElement, read: (svg: SVGSVGElement) => BoilSpec | null): BoilHandle;
+  /**
+   * `src` is what the canvas replaces (an SVG, or a box whose `::before` is the shape); `read` gives the spec from it,
+   * and is read again when focus moves, as focus can recolour a blob.
+   */
+  attach<E extends Element>(box: HTMLElement, canvas: HTMLCanvasElement, src: E, read: (src: E) => BoilSpec | null): BoilHandle;
 }
 
 export interface BoilHandle {
@@ -40,12 +43,12 @@ export function useBoilWorker(tier: MotionTier): Boil | null {
  * Hand one shape to the page's boil worker. `spec` is read from the SVG once it is on the page. Returns a ref to the
  * handle while the worker has it (null otherwise), for a shape with a live parameter.
  */
-export function useBoilItem(
+export function useBoilItem<E extends Element>(
   boil: Boil | null,
   box: RefObject<HTMLElement | null>,
   canvas: RefObject<HTMLCanvasElement | null>,
-  svg: RefObject<SVGSVGElement | null>,
-  spec: (svg: SVGSVGElement) => BoilSpec | null,
+  svg: RefObject<E | null>,
+  spec: (svg: E) => BoilSpec | null,
 ): RefObject<BoilHandle | null> {
   const handle = useRef<BoilHandle | null>(null);
   useEffect(() => {
@@ -73,7 +76,7 @@ function createBoil(): Boil & { destroy(): void } {
   let dead = false;
   let next = 1;
   const byBox = new Map<Element, { id: number; kx: number; ky: number; key: string }>();
-  const byId = new Map<number, { box: HTMLElement; svg: SVGSVGElement; read: (svg: SVGSVGElement) => BoilSpec | null; paint: string }>();
+  const byId = new Map<number, { box: HTMLElement; svg: Element; read: (svg: Element) => BoilSpec | null; paint: string }>();
   let running = false;
   const post = (m: ToBoil, t?: Transferable[]) => worker?.postMessage(m, t ?? []);
 
@@ -89,7 +92,7 @@ function createBoil(): Boil & { destroy(): void } {
       const el = byId.get(e.data.id);
       if (!el) return;
       el.box.dataset.boil = 'live';
-      el.svg.dataset.boil = 'off';
+      el.svg.setAttribute('data-boil', 'off');
     };
     document.addEventListener('visibilitychange', sync);
     document.addEventListener('focusin', repaint);
@@ -154,7 +157,7 @@ function createBoil(): Boil & { destroy(): void } {
   );
 
   return {
-    attach(box, canvas, svg, read) {
+    attach<E extends Element>(box: HTMLElement, canvas: HTMLCanvasElement, svg: E, read: (src: E) => BoilSpec | null) {
       const spec = read(svg);
       if (!spec || !ensure()) return NO_HANDLE;
       let off: OffscreenCanvas;
@@ -166,7 +169,7 @@ function createBoil(): Boil & { destroy(): void } {
       const id = next++;
       const [vw, vh] = spec.view ?? [100, 100];
       byBox.set(box, { id, kx: (vw + 2 * spec.margin) / vw, ky: (vh + 2 * spec.margin) / vh, key: '' });
-      byId.set(id, { box, svg, read, paint: `${spec.fill}|${spec.stroke?.color ?? ''}` });
+      byId.set(id, { box, svg, read: read as (src: Element) => BoilSpec | null, paint: `${spec.fill}|${spec.stroke?.color ?? ''}` });
       const pc = (n: number) => `${(n * 100).toFixed(4)}%`;
       Object.assign(canvas.style, {
         left: pc(-spec.margin / vw),
@@ -185,7 +188,7 @@ function createBoil(): Boil & { destroy(): void } {
           io.unobserve(box);
           byBox.delete(box);
           byId.delete(id);
-          delete svg.dataset.boil;
+          svg.removeAttribute('data-boil');
           post({ type: 'remove', id });
         },
         bend(v) {
@@ -201,7 +204,7 @@ function createBoil(): Boil & { destroy(): void } {
       document.removeEventListener('visibilitychange', sync);
       document.removeEventListener('focusin', repaint);
       document.removeEventListener('focusout', repaint);
-      for (const { svg } of byId.values()) delete svg.dataset.boil;
+      for (const { svg } of byId.values()) svg.removeAttribute('data-boil');
       byBox.clear();
       byId.clear();
       worker?.terminate();

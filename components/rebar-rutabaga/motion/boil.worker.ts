@@ -6,7 +6,8 @@
  * motion on the compositor, that was most of Home's main-thread time at rest. Here each blob is a canvas this worker
  * owns, drawn with the same shape, colour, paper and stroke, on the same schedule as the page's loop drew them: 20 ticks
  * a second, two of the blobs on screen redrawn each tick, taking turns. An item with its own rate (the kitchen's rails,
- * 24 a second) is redrawn on that, and at once when the page changes its bend.
+ * 24 a second) is redrawn on that, and at once when the page changes its bend. House's colour fields morph between two
+ * outlines here too (a `morph` shape), at 30 a second, with their paper scan laid as the CSS background was.
  */
 import { boilPath, type BoilSpec, type FromBoil, type ToBoil } from './boil-geometry';
 
@@ -22,6 +23,8 @@ interface Item {
   bend: number;
   /** When this item was last drawn, on the worker's clock (items with their own `fps`). */
   at: number;
+  /** The worker's clock when the item arrived. */
+  born: number;
 }
 
 const scope = self as unknown as { postMessage(m: FromBoil): void; onmessage: ((e: MessageEvent<ToBoil>) => void) | null };
@@ -60,14 +63,36 @@ function draw(id: number, it: Item) {
   const sy = canvas.height / (vh + 2 * spec.margin);
   const toPx = new DOMMatrix([sx, 0, 0, sy, spec.margin * sx, spec.margin * sy]);
   const outline = new Path2D();
-  outline.addPath(new Path2D(boilPath(spec.shape, clock, it.bend)), toPx);
+  // a morph runs on its own clock from when the worker took it over (its `start` carries the CSS animation's place)
+  const at = spec.shape.kind === 'morph' ? clock - it.born : clock;
+  outline.addPath(new Path2D(boilPath(spec.shape, at, it.bend)), toPx);
   it.at = clock;
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  if (it.paper && spec.paper) {
+  if (it.paper && spec.paper?.fit === 'cover') {
+    // A CSS background cut by a clip-path: the colour and the scan fill the box only (not the margin), the scan sized
+    // to cover it and centred, as `background-size: cover; background-position: center` lays it.
+    const bw = vw * sx;
+    const bh = vh * sy;
+    const ox = spec.margin * sx;
+    const oy = spec.margin * sy;
+    const k = Math.max(bw / it.paper.width, bh / it.paper.height);
+    const iw = it.paper.width * k;
+    const ih = it.paper.height * k;
+    ctx.save();
+    ctx.clip(outline);
+    ctx.beginPath();
+    ctx.rect(ox, oy, bw, bh);
+    ctx.clip();
+    ctx.fillStyle = spec.fill;
+    ctx.fillRect(ox, oy, bw, bh);
+    ctx.globalCompositeOperation = spec.paper.op;
+    ctx.drawImage(it.paper, ox + (bw - iw) / 2, oy + (bh - ih) / 2, iw, ih);
+    ctx.restore();
+  } else if (it.paper && spec.paper) {
     ctx.save();
     ctx.clip(outline);
     ctx.setTransform(toPx);
@@ -126,7 +151,7 @@ scope.onmessage = (e) => {
     case 'add': {
       const ctx = m.canvas.getContext('2d');
       if (!ctx) return;
-      const it: Item = { canvas: m.canvas, ctx, spec: m.spec, paper: null, scale: 1, ready: !m.spec.paper, told: false, shown: false, bend: 0, at: -1 };
+      const it: Item = { canvas: m.canvas, ctx, spec: m.spec, paper: null, scale: 1, ready: !m.spec.paper, told: false, shown: false, bend: 0, at: -1, born: clock };
       items.set(m.id, it);
       if (m.spec.paper) {
         void loadPaper(m.spec.paper.url).then((bmp) => {
