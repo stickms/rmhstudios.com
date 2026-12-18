@@ -27,22 +27,6 @@
 }
 @keyframes rr-fx-measure { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
-/* ── E2 the reading stroke ──
-   The hair under the running head becomes a content stroke from the reading start; its length is the share of the
-   page read, and each section heading hangs a tick from it (placed by effects.ts). Shown only where scroll timelines
-   exist and motion is on: under Still the native scrollbar says the same, so nothing is lost. */
-.rr .rr-fx-read { display: none; position: absolute; inset-inline: 0; inset-block-end: -1px; block-size: var(--rr-c); pointer-events: none; }
-.rr .rr-fx-read > i { position: absolute; inset: 0; background: var(--rr-ink); transform: scaleX(0); transform-origin: 0 50%; }
-.rr .rr-fx-read > i:dir(rtl) { transform-origin: 100% 50%; }
-.rr .rr-fx-read > b {
-  position: absolute; inset-block-start: var(--rr-c); inset-inline-start: var(--rr-fx-p); inline-size: 2px; block-size: 6px;
-  margin-inline-start: -1px; background: var(--rr-ink);
-}
-@supports (animation-timeline: scroll()) {
-  :root:not([data-jelly-motion='still']) .rr .rr-fx-read { display: block; }
-  :root:not([data-jelly-motion='still']) .rr .rr-fx-read > i { animation-name: rr-fx-measure; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: scroll(root block); }
-}
-
 /* ── E3 the row is asserted ──
    Hovered or focused, a result takes the page's judgement bar at the trunk, where its branch leaves: "this work falls
    under the concept". The mark is the row's own background (no box, no transform, no transition), so it costs one
@@ -91,39 +75,6 @@
   .rr .rr-fx-cv-read:not(:empty)::before { inset-inline-start: var(--rr-pad); inset-block-start: calc(10px + 0.7em); }
 }
 
-/* ── E6 the judgement condenses into the running head ──
-   The page's judgement (`data-rr-judge`) drifts up and gives way as it leaves under the head, and the head carries it
-   after the page's kind mark. Without scroll timelines, or under Still, the head's copy simply appears once its
-   source has gone (effects.ts sets data-rr-fx-judged). The head copy is aria-hidden: the heading itself is unchanged. */
-:root { timeline-scope: --rr-fx-judge; }
-.rr [data-rr-judge] { view-timeline-name: --rr-fx-judge; view-timeline-axis: block; view-timeline-inset: var(--rr-top) 0px; }
-.rr .rr-fx-judge {
-  display: none; align-items: baseline; gap: 8px; min-inline-size: 0; max-inline-size: 34ch; margin: 0 auto;
-  font-size: var(--rr-type-s); white-space: nowrap; opacity: 0; pointer-events: none;
-}
-.rr .rr-fx-judge:not(:empty) { display: flex; }
-.rr .rr-fx-judge-mark { font-size: 19px; flex: none; }
-.rr .rr-fx-judge-words { overflow: hidden; text-overflow: ellipsis; min-inline-size: 0; font-weight: var(--rr-w-label); }
-.rr[data-rr-fx-judged] .rr-fx-judge { opacity: 1; }
-@supports (animation-timeline: view()) {
-  :root:not([data-jelly-motion='still']) .rr .rr-fx-judge { animation-name: rr-fx-judge-in; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --rr-fx-judge; animation-range: exit 0% exit 100%; }
-  :root:not([data-jelly-motion='still']) .rr [data-rr-judge] { animation-name: rr-fx-judge-out; animation-duration: auto; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --rr-fx-judge; animation-range: exit 0% exit 100%; transform-origin: 0 0; }
-  :root:not([data-jelly-motion='still']) .rr [data-rr-judge]:dir(rtl) { transform-origin: 100% 0; }
-}
-@keyframes rr-fx-judge-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes rr-fx-judge-out { from { transform: none; } to { transform: translateY(-8px) scale(0.96); } }
-/* the head has room beside the nav from 1180px; a phone has none, so there the judgement takes the logo's words and
-   the tee stays */
-@media (min-width: 861px) and (max-width: 1179px) { .rr .rr-fx-judge { display: none !important; } }
-@media (max-width: 860px) {
-  .rr .rr-bar-in { position: relative; }
-  .rr .rr-fx-judge {
-    position: absolute; inset-inline-start: 32px; inset-block: 0; align-items: center; margin: 0;
-    max-inline-size: calc(100% - 32px - 150px); background: var(--rr-ground);
-  }
-  .rr[data-rr-fx-judged] .rr-brand-name { opacity: 0; }
-}
-
 /* ── E7 the loupe over a plate (effects.ts) ──
    A 2x reading glass, drawn as a ring with a stroke for its handle, follows a fine pointer over a plate. It magnifies
    the plate's own mask in the plate's own ink and leaf. Not on touch, not under Still. */
@@ -149,4 +100,4 @@ html.style-graphite .rr .rr-fx-lens-plate[data-tone='tonal'] .rr-plate-img { bac
 .rr .rr-fx-lens.rr-fx-shown::after { opacity: 1; }
 :root[data-jelly-motion='still'] .rr .rr-fx-lens { display: none !important; }
 .rr:where([data-jelly-motion='still'], [data-jelly-motion='still'] *) .rr-fx-lens { display: none !important; }
-@media print { .rr .rr-fx-lens, .rr .rr-fx-read, .rr .rr-fx-judge { display: none !important; } }
+@media print { .rr .rr-fx-lens { display: none !important; } }

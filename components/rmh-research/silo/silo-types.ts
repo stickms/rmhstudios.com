@@ -1,17 +1,11 @@
 /**
  * The silo: the contract between the scene (silo-scene.ts, three.js, loaded lazily) and the page
- * around it (SiloHome.tsx). This file imports nothing, so either side can read it without pulling
+ * around it (Room.tsx). This file imports nothing, so either side can read it without pulling
  * the other in.
  *
  * The page owns words, data, routing and the search text. The scene owns the picture, the camera
  * and the pointer. Text reaches the scene already translated.
  */
-
-/** One action drawn at the head of the reading sheet, for example "Read here". */
-export type SiloAction = { id: string; label: string };
-
-/** One block of the reading sheet. `list` is drawn in two columns under the text. */
-export type SiloBlock = { heading: string; text?: string; list?: string[] };
 
 export type SiloRecord = {
   /** Stable and unique across every section. */
@@ -23,11 +17,8 @@ export type SiloRecord = {
   meta: string;
   /** A short second line on the small sheet. */
   note?: string;
-  /** `read` brings the sheet to the reader. `go` reports `onGo` and leaves the page. */
-  open: 'read' | 'go';
-  /** Reading content, when it is already known. The page may send it later with `setBody`. */
-  body?: SiloBlock[];
-  actions?: SiloAction[];
+  /** Every record opens by `onGo`: the page navigates, and the sheet travels when the page asks with `hold`. */
+  open: 'go';
 };
 
 export type SiloSection = {
@@ -44,8 +35,49 @@ export type SiloSection = {
 /** What a ring sheet says: the section's name and the line under it. */
 export type SiloLabel = { name: string; line: string };
 
-/** A sheet for the room to turn to without opening it. `below` is the row under the ring, seen by looking down. */
-export type SiloFacing = { kind: 'section'; index: number } | { kind: 'record'; id: string } | { kind: 'below'; id: string };
+/** A word painted on the concrete beside the site's name. A click reports `onDecal`. Four at most. */
+export type SiloDecal = { id: 'light' | 'motion' | 'account' | 'studio'; text: string };
+
+/**
+ * A sheet for the room to turn to without opening it. `below` is the row under the ring, seen by looking down.
+ * `decal` is a painted word, at the ring's level.
+ */
+export type SiloFacing =
+  | { kind: 'section'; index: number }
+  | { kind: 'record'; id: string }
+  | { kind: 'below'; id: string }
+  | { kind: 'decal'; id: SiloDecal['id'] };
+
+/**
+ * Where a travelling sheet is. `room`: no sheet is out. `leaving`: one is lifting off the wall. `turning`: it is
+ * turning toward edge-on. `arriving`: from edge-on to the held pose. `held`: it covers its rectangle and the page is
+ * the document. A sheet going back to the wall reports the same phases in the other order.
+ */
+export type SiloPhase = 'room' | 'leaving' | 'turning' | 'arriving' | 'held';
+
+/**
+ * A rectangle in CSS pixels, measured from the top left of the viewport, as `getBoundingClientRect` gives it for
+ * an element that has no transform. It may be taller than the window and may start above it (a scrolled page).
+ */
+export type SiloRect = { x: number; y: number; width: number; height: number };
+
+/** What a guest sheet shows on the wall: the same three lines as a record. */
+export type SiloSheetFace = { kind: string; title: string; meta: string };
+
+export type SiloHold = {
+  /** The wall sheet that travels; null hangs a guest sheet in the section's stack. A sheet that is not hung is a guest too. */
+  from: SiloFacing | null;
+  /** The section the room turns to. null is the row under the ring, seen by looking down. */
+  sectionIndex: number | null;
+  /** The level the room comes to rest at, and stays at after `release`. */
+  level: number;
+  /** A guest sheet's wall face. */
+  face: SiloSheetFace;
+  /** The back of the paper, which is the side the page is on: the theme's ground and rule, as CSS colours. */
+  back: { paper: string; rule: string };
+  /** Where the sheet lands: the live sheet's box. */
+  rect: SiloRect;
+};
 
 export type SiloPalette = {
   /** Sheet ground and ink, as CSS colours. The room's sheets are light paper under dark ink in every theme. */
@@ -80,15 +112,26 @@ export type SiloOptions = {
   dir: 'ltr' | 'rtl';
   /** A weaker picture for small or slow devices: lower pixel ratio, smaller textures, no dust. */
   lite: boolean;
-  /** The sheet the reader opened, or null when it went back to the wall. */
-  onRead(record: SiloRecord | null): void;
+  /** A page to start on, held, with no flight and no arrival (a deep link). null starts in the room. */
+  hold: SiloHold | null;
+  /** Words painted on the wall beside the name. */
+  decals: SiloDecal[];
   onGo(record: SiloRecord): void;
-  onAction(record: SiloRecord, actionId: string): void;
+  /**
+   * The travelling sheet changed phase. `live` is true while the page's own element is what the reader sees: at
+   * `held` always, and in `arriving` only when the scene is driving that element (see `setSheetElement`). When
+   * `live` is false the scene's own sheet is on screen and the page keeps its element out of sight.
+   */
+  onPhase(phase: SiloPhase, live: boolean): void;
+  /** The pointer came to rest on a record's sheet, or left it. The page may load that record's route ahead. */
+  onHover(record: SiloRecord | null): void;
+  /** The reader clicked a painted word. */
+  onDecal(id: SiloDecal['id']): void;
   /** 0 is the ring at eye level; 1 to 6 are the sections above it. */
   onLevel(level: number): void;
   /** The reader clicked the blank sheet. */
   onSearchRequest(): void;
-  /** The reader clicked the wall: close whatever is open. */
+  /** The reader clicked the wall: close whatever is open. While a sheet is held this is the wall beside it. */
   onDismiss(): void;
   onFirstFrame(): void;
   /** The WebGL context was lost and will not come back; show the flat page. */
@@ -104,10 +147,6 @@ export interface SiloScene {
   setBelow(records: SiloRecord[]): void;
   /** The six ring sheets' words, in section order: a change of language, or a catalog that arrived late. */
   setLabels(labels: SiloLabel[]): void;
-  /** Send reading content for a record once it has loaded; redraws the sheet if it is open. Without `actions` the ones already sent stay. */
-  setBody(recordId: string, body: SiloBlock[], actions?: SiloAction[]): void;
-  /** A record's actions on their own: the ones known before its content loads, or a label that changed. */
-  setActions(recordId: string, actions: SiloAction[]): void;
   setSearch(search: SiloSearch): void;
   /** The name on the wall, after a change of language. */
   setName(name: string): void;
@@ -122,10 +161,31 @@ export interface SiloScene {
   face(to: SiloFacing): void;
   /** Turn the room by a number of sheet columns (keyboard). Does nothing while a sheet is held at the reader. */
   turnBy(columns: number): void;
-  read(recordId: string): void;
-  unread(): void;
-  /** Scroll the open reading sheet by a fraction of its visible height (keyboard). */
-  scrollRead(pages: number): void;
+  /**
+   * Bring a sheet off the wall to the reader. It lifts, turns over about its upright axis and lands covering
+   * `target.rect`, while the room turns to `target.sectionIndex` and comes to `target.level`. Called while another
+   * sheet is out, that one goes back to its place first, in the same motion. `instant` (and Still) draw the end in
+   * one frame.
+   */
+  hold(target: SiloHold, opts?: { instant?: boolean }): void;
+  /** Send the held sheet back to the wall. The room stays at the held target's level. Ends at phase `room`. */
+  release(opts?: { instant?: boolean }): void;
+  /**
+   * The page's live sheet. From edge-on to the held pose the scene writes this element's `transform` (and its
+   * `transform-origin`, `0 0`), then clears both at `held`. The element's box without a transform is the hold
+   * rectangle: the scene measures it when it takes the element over, so it must be laid out (not `display: none`)
+   * and have no transform of its own and no transformed or `perspective` ancestor. null means the scene's own sheet
+   * carries the whole trip.
+   */
+  setSheetElement(el: HTMLElement | null): void;
+  /**
+   * The route's content is in the live sheet: the turn-over may pass edge-on. Each `hold` waits for its own call. A
+   * sheet waits edge-on for 0.9 s at most, then the scene's own sheet finishes the trip (`live` false).
+   */
+  sheetReady(): void;
+  /** The held sheet's box moved or changed size (a resize, a scroll before `release`). Not animated. */
+  setHoldRect(rect: SiloRect): void;
+  setDecals(decals: SiloDecal[]): void;
   resize(): void;
   dispose(): void;
 }

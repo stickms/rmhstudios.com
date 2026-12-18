@@ -43,8 +43,9 @@
                    --rr-h (hair, 1px) --rr-gut (the room a stroke takes)
             frame  --rr-maxw --rr-pad --rr-gap --rr-bar-h --rr-top --rr-measure
             motion --rr-ease --rr-t-hover --rr-t-1 --rr-t-2 --rr-t-3
-   Frame    .rr .rr-wrap .rr-main .rr-section .rr-split .rr-skip .rr-bar .rr-foot
-            .rr-index .rr-word .rr-under .rr-dock
+   Frame    .rr .rr-wrap .rr-main .rr-section .rr-split .rr-skip .rr-word
+            .rr-under .rr-dock (the sheet a page is held on, its head and its
+            foot are in ./room.css)
    Type     .rr-display .rr-h1 .rr-h2 .rr-h3 .rr-lede .rr-prose .rr-label .rr-meta
             .rr-num .rr-id .rr-mute .rr-tone .rr-link .rr-formula
    Controls .rr-btn (--primary --ink --quiet --sm --lg) .rr-icon-btn .rr-field
@@ -117,9 +118,10 @@
   --rr-maxw: 1360px;
   --rr-pad: max(clamp(18px, 4.6vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   --rr-gap: 20px;
-  --rr-bar-h: 64px;
-  /* what the running head covers: its bar and the top safe inset it pads (non-zero on a home-screen web app and under
-     a notch). Anything sticky under the head, or scrolled to beneath it, clears this, never the bar alone. */
+  /* There is no bar: a page is a sheet held in the room (room.css), so nothing covers the top of the screen but the
+     top safe inset (non-zero on a home-screen web app and under a notch). Anything sticky, or scrolled to the top,
+     clears --rr-top, never the bar height alone. */
+  --rr-bar-h: 0px;
   --rr-top: calc(var(--rr-bar-h) + env(safe-area-inset-top, 0px));
   --rr-measure: 62ch;
   --rr-gloss: 36ch;
@@ -152,7 +154,7 @@
 }
 @media (min-width: 720px) { .rr { --rr-gap: 32px; } }
 @media (min-width: 1180px) { .rr { --rr-gap: 48px; } }
-@media (max-width: 860px) { .rr { --rr-gut: 34px; --rr-bar-h: 56px; } }
+@media (max-width: 860px) { .rr { --rr-gut: 34px; } }
 
 html.style-graphite .rr {
   /* Night, a slate board */
@@ -189,8 +191,9 @@ html.style-graphite .rr { --rr-pencil-tint: color-mix(in srgb, var(--rr-pencil) 
   --rr-mono: var(--rr-text);
 }
 
-html:has(> body .rr) { background: #fbfbf8; }
-html.style-graphite:has(> body .rr) { background: #0e1511; }
+/* The colour behind the page when it is pulled past its edge: the room's ground (--rr-room, room.css). */
+html:has(> body .rr) { background: #141414; }
+html.style-graphite:has(> body .rr) { background: #060907; }
 
 /* Arabic: Naskh takes the Arabic letters from the stack above; Latin titles from the sources keep their own direction,
    and the worked-out hand is upright (no italic in Arabic). */
@@ -327,47 +330,9 @@ html.style-graphite:has(> body .rr) { background: #0e1511; }
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* ════ THE RUNNING HEAD ════
-   The tee logo, the six sections as words, Light and Motion as words, and Sign in (chrome.tsx). Sticky in flow (it
-   takes its own space), clear of the notch, with one hair under it. 64px on a desktop, 56px on a phone. Below
-   1000px the sections fold into the Index sheet and the head keeps the logo, Index and Sign in. */
-.rr .rr-bar {
-  position: sticky;
-  top: 0;
-  z-index: 200;
-  padding-top: env(safe-area-inset-top, 0px);
-  background: var(--rr-ground);
-  border-bottom: var(--rr-h) solid var(--rr-hair);
-}
-.rr .rr-bar-in { display: flex; align-items: center; gap: 28px; min-height: var(--rr-bar-h); }
-.rr .rr-brand {
-  display: inline-flex; align-items: center; gap: 12px; min-height: 44px; flex: none;
-  color: var(--rr-ink); text-decoration: none;
-}
-.rr .rr-brand:hover .rr-brand-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-/* The logo is the tee itself: a 4px judgement bar and a 2px content stroke, drawn, never a glyph. */
-.rr .rr-brand-mark { position: relative; display: inline-block; flex: none; width: 20px; height: 24px; font-size: 0; color: transparent; }
-.rr .rr-brand-mark::before,
-.rr .rr-brand-mark::after { content: ''; position: absolute; inset-inline-start: 0; background: var(--rr-ink); }
-.rr .rr-brand-mark::before { top: 0; bottom: 0; width: var(--rr-j); }
-.rr .rr-brand-mark::after { inset-inline-end: 0; top: calc(50% - var(--rr-c) / 2); height: var(--rr-c); }
-.rr .rr-brand-name { font-size: 19px; line-height: 1; letter-spacing: -0.01em; font-weight: var(--rr-w-label); white-space: nowrap; }
-.rr .rr-nav { display: none; align-items: center; gap: 22px; margin-inline-start: 12px; }
-.rr .rr-nav-link {
-  position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-inline-size: 44px;
-  font-size: var(--rr-type-s); color: var(--rr-ink); text-decoration: none; white-space: nowrap;
-}
-.rr .rr-nav-link:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-/* the current section: weight, a 2px underline and aria-current, never colour alone */
-.rr .rr-nav-link[aria-current='page'] { font-weight: var(--rr-w-label); }
-.rr .rr-nav-link[aria-current='page']:hover { text-decoration: none; }
-.rr .rr-nav-link[aria-current='page']::after {
-  content: ''; position: absolute; inset-inline: 0; bottom: 9px; height: var(--rr-c); background: var(--rr-ink);
-}
-.rr .rr-nav-link .rr-lock-glyph { margin-inline-start: 6px; }
-.rr .rr-bar-tools { display: flex; align-items: center; gap: 4px; margin-inline-start: auto; }
-
-/* A word as a control: Index, Day, Moving, Sign in. 44px each way. */
+/* ════ WORDS AS CONTROLS ════
+   The sheet's head and foot (sheet-chrome.tsx, room.css) are written in these. */
+/* A word as a control: a section, Search, Day, Moving, Sign in. 44px each way. */
 .rr .rr-word {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; min-width: 44px;
   padding: 0 10px; border: 0; background: none; color: var(--rr-ink);
@@ -376,18 +341,13 @@ html.style-graphite:has(> body .rr) { background: #0e1511; }
 .rr .rr-word:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .rr .rr-word-state { font-weight: var(--rr-w-label); }
 .rr .rr-word-k { color: var(--rr-ink2); }
-/* In the Index sheet the two settings are boxed on a 3:1 rule, the setting's word before its state. */
-.rr .rr-word--box { gap: 10px; padding-inline: 14px; border: var(--rr-h) solid var(--rr-rule); }
-.rr .rr-word--box:hover { border-color: var(--rr-ink); }
-/* Which state the site's setting has on, by CSS alone: the head reads and writes neither setting. */
+/* Which state the site's setting has on, by CSS alone: the sheet reads and writes neither setting. */
 .rr .rr-when-night,
 .rr .rr-when-still { display: none; }
 html.style-graphite .rr .rr-when-night { display: inline; }
 html.style-graphite .rr .rr-when-day { display: none; }
 :root[data-jelly-motion='still'] .rr .rr-when-still { display: inline; }
 :root[data-jelly-motion='still'] .rr .rr-when-moving { display: none; }
-/* Index is open: a 2px underline and aria-expanded, never colour alone. */
-.rr .rr-index-toggle[aria-expanded='true'] { text-decoration: underline; text-decoration-thickness: var(--rr-c); text-underline-offset: 0.2em; }
 
 .rr .rr-account {
   display: inline-grid; place-items: center; min-width: 44px; min-height: 44px; padding-inline: 12px;
@@ -399,41 +359,6 @@ html.style-graphite .rr .rr-when-day { display: none; }
   background: var(--rr-ink); color: var(--rr-ground); font-size: var(--rr-type-s); font-weight: var(--rr-w-label);
   text-transform: uppercase;
 }
-@media (max-width: 999px) {
-  .rr .rr-bar-in { gap: 6px; }
-  .rr .rr-head-pref { display: none; }
-}
-@media (max-width: 440px) {
-  .rr .rr-brand-name { font-size: 17px; }
-}
-@media (min-width: 1000px) {
-  .rr .rr-nav { display: flex; }
-  .rr .rr-index-toggle { display: none; }
-}
-
-/* ════ THE INDEX (phone and narrow windows) ════
-   A sheet under the head: the six sections as rows on hairlines, the find field, then Light and Motion boxed,
-   closed by a 4px ink rule. Everything outside the head is inert while it is open (chrome.tsx). */
-.rr .rr-index {
-  position: absolute; inset-inline: 0; top: 100%;
-  max-height: calc(100svh - var(--rr-top)); overflow-y: auto; overscroll-behavior: contain;
-  padding: 6px var(--rr-pad) 14px; background: var(--rr-ground); border-bottom: var(--rr-j) solid var(--rr-ink);
-  animation: rr-index-in var(--rr-t-1) var(--rr-ease) both;
-}
-@keyframes rr-index-in { from { opacity: 0; transform: translateY(-8px); } }
-.rr .rr-index-rows { display: grid; margin: 0; padding: 0; list-style: none; }
-.rr .rr-index-row {
-  display: flex; align-items: center; min-height: 48px; border-bottom: var(--rr-h) solid var(--rr-hair);
-  font-size: var(--rr-type-m); color: var(--rr-ink); text-decoration: none;
-}
-.rr .rr-index-row:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.rr .rr-index-row[aria-current='page'] {
-  font-weight: var(--rr-w-label); text-decoration: underline; text-decoration-thickness: var(--rr-c); text-underline-offset: 0.2em;
-}
-.rr .rr-index-find { padding-top: 14px; }
-.rr .rr-index-prefs { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
-@media (min-width: 1000px) { .rr .rr-index { display: none; } }
-
 /* The find sheet's title, from a small tee. */
 .rr .rr-find-title { display: flex; align-items: center; gap: 10px; font-size: var(--rr-type-s); color: var(--rr-ink2); }
 .rr .rr-find-title .rr-tee { color: var(--rr-ink); }
@@ -473,50 +398,18 @@ html.style-graphite .rr .rr-when-day { display: none; }
     font: inherit; font-size: var(--rr-type-m); text-decoration: none; cursor: pointer;
   }
   .rr .rr-dock > :first-child { border-inline-start: 0; }
-  .rr:has(.rr-dock[data-shown='true']) .rr-foot-in { padding-bottom: calc(64px + 58px + env(safe-area-inset-bottom, 0px)); }
+  .rr:has(.rr-dock[data-shown='true']) .rr-paper-foot { padding-bottom: calc(40px + 58px + env(safe-area-inset-bottom, 0px)); }
 }
-
-/* ════ THE COLOPHON ════
-   Under a 4px ink rule: the sources, the pages to read, the notation, the faces, and what this page cost this
-   browser, as measured (chrome.tsx, colophon.tsx). */
-.rr .rr-foot { margin-top: 72px; background: var(--rr-ground); color: var(--rr-ink); border-top: var(--rr-j) solid var(--rr-ink); }
-.rr .rr-foot-in { padding-block: 36px calc(64px + env(safe-area-inset-bottom, 0px)); display: grid; gap: 36px; }
-.rr .rr-foot-cols { display: grid; gap: 28px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 900px) { .rr .rr-foot-cols { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (min-width: 1180px) { .rr .rr-foot-cols { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.rr .rr-foot h2 { font-size: var(--rr-type-m); font-weight: 600; margin-bottom: 8px; }
-.rr .rr-foot :is(p, li, dt, dd) { font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-ink2); }
-.rr .rr-foot p + p { margin-top: 8px; }
-.rr .rr-foot ul { margin: 0; padding: 0; list-style: none; }
-.rr .rr-foot a {
-  color: var(--rr-ink2);
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-}
-.rr .rr-foot li a { display: inline-flex; min-height: 44px; align-items: center; }
-.rr .rr-foot a:hover { color: var(--rr-ink); text-decoration-thickness: 2px; text-decoration-color: currentColor; }
-.rr .rr-foot-read { color: var(--rr-ink); }
-/* the measured cost: a lower-case label, then the value in ink, tabular */
-.rr .rr-foot-cost { display: grid; gap: 2px; margin: 0 0 8px; }
-.rr .rr-foot-cost div { display: flex; flex-wrap: wrap; gap: 0 8px; }
-.rr .rr-foot-cost dd { margin: 0; color: var(--rr-ink); font-variant-numeric: lining-nums tabular-nums; }
-.rr .rr-foot-small {
-  display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; font-size: var(--rr-type-s); color: var(--rr-ink2);
-  border-top: var(--rr-h) solid var(--rr-hair); padding-top: 20px;
-}
-.rr .rr-foot-small a { display: inline-flex; align-items: center; min-height: 44px; }
-.rr .rr-foot-credits { display: grid; gap: 6px; max-width: 80ch; }
-.rr .rr-foot-small > span { align-self: end; }
 
 /* ════ SOURCE CREDITS ════
    The sources named beside their data, and the notices their terms ask for (NCBI's line and links, arXiv's
    sentence). Links in these sentences are underlined, so they are never told apart by colour alone. */
 .rr .rr-credits { display: grid; gap: 6px; font-size: var(--rr-type-s); line-height: 1.5; color: var(--rr-ink2); max-width: 72ch; }
 .rr .rr-credits a { color: var(--rr-ink2); }
-.rr :is(.rr-credits, .rr-foot-credits) a { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.18em; }
-.rr :is(.rr-credits, .rr-foot-credits) a:hover { color: var(--rr-ink); text-decoration-color: currentColor; }
+.rr :is(.rr-credits, .rr-paper-credits) a { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.18em; }
+.rr :is(.rr-credits, .rr-paper-credits) a:hover { color: var(--rr-ink); text-decoration-color: currentColor; }
 /* A touch takes 44px round each link in these lines without opening the lines up. */
-@media (pointer: coarse) { .rr :is(.rr-credits, .rr-foot-credits) a { display: inline-block; padding-block: 13px; margin-block: -13px; } }
+@media (pointer: coarse) { .rr :is(.rr-credits, .rr-paper-credits) a { display: inline-block; padding-block: 13px; margin-block: -13px; } }
 
 /* ════ CONTROLS ════
    Square, on a 1px rule (3:1); the primary is filled with ink. Every target is 44px. */
@@ -939,7 +832,7 @@ a.rr-chip, button.rr-chip { cursor: pointer; transition: border-color var(--rr-t
     color-scheme: light;
   }
   .rr { background: #fff; color: #000; min-height: 0; }
-  .rr .rr-bar, .rr .rr-foot, .rr .rr-skip, .rr .rr-index, .rr .rr-dock, .rr .rr-scrim, .rr .rr-toast, .rr [data-rr-noprint] { display: none !important; }
+  .rr .rr-skip, .rr .rr-dock, .rr .rr-scrim, .rr .rr-toast, .rr [data-rr-noprint] { display: none !important; }
   .rr *, .rr *::before, .rr *::after { animation: none !important; transition: none !important; }
   .rr .rr-prose a[href^='http']::after { content: ' (' attr(href) ')'; font-size: var(--rr-type-xs); overflow-wrap: anywhere; }
 }

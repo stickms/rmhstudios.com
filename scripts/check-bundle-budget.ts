@@ -599,7 +599,17 @@ const BUDGETS = {
   // PR body). Forty-one asset URLs in the eleven pages' head records: each page's own face sheet and the preload links
   // for the faces on its first screen (the sheets are `font-display: optional`, so an unpreloaded face never shows on a
   // first visit), plus the shell's status sheet. The page code itself stays in the lazy page chunks; CI measured 841.1 KB.
-  entryRaw: 861_600,
+  // RMH Research understood search (2026-12-17): entry RAISED 861,600 -> 862,800 B (+1,200, OPT-01, named in the PR
+  // body). CI measured 842.0 KB against 841.4 KB: the search address's five new keys in lib/rmh-research/params.ts
+  // (institution, author, venue, drop, interpret), which the search route's validateSearch reaches, and the layout's
+  // room.css link, plus about 590 B headroom. The query options were first moved behind the loader's dynamic import
+  // (-600 B); the page, its queries and the room stay lazy chunks.
+  // RMH Research, one room for the whole site (2026-12-18): entry RAISED 862,800 -> 863,800 B (+1,000, OPT-01, named in
+  // the PR body). CI measured 843.0 KB against 842.6 KB: the layout route's gate that holds a load until the leaving
+  // sheet is edge-on (silo/room-gate.ts, in beforeLoad), its silo.css link, and notFoundComponent on the paper,
+  // researcher and field routes so a missing record stays a sheet in the room, plus about 570 B headroom. The room,
+  // three.js and its queries stay lazy chunks.
+  entryRaw: 863_800,
   // RMH Med Schools round 2 (2026-11-24): critical path RAISED 938,200 -> 939,000 B raw (OPT-01, named in the PR body).
   // The bytes are the /med URL parsers the routes' validateSearch reaches (features/medschools/engine/search.ts): a
   // states LIST (`state=CA,NY`, the owner's multi-state filter) and the by-day chart's category list (`daily=`), plus
@@ -719,7 +729,11 @@ const BUDGETS = {
   // OPT-01, named in the PR body) for the same entry bytes; measured 1054.7 KB locally.
   // Rebar & Rutabaga maximalist redesign (2026-12-17): critical path RAISED 1,081,200 -> 1,083,500 B raw (+2,300,
   // OPT-01, named in the PR body) for the same entry bytes; CI measured 1057.8 KB.
-  criticalPathRaw: 1_083_500, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
+  // RMH Research understood search (2026-12-17): critical path RAISED 1,083,500 -> 1,084,700 B raw (+1,200, OPT-01,
+  // named in the PR body) for the same entry bytes; CI measured 1058.7 KB against 1058.1 KB.
+  // RMH Research, one room (2026-12-18): critical path RAISED 1,084,700 -> 1,085,700 B raw (+1,000, OPT-01, named in
+  // the PR body) for the same entry bytes; CI measured 1059.7 KB against 1059.3 KB.
+  criticalPathRaw: 1_085_700, // 2026-12-14: +800 B raw for the same entry bytes as entryRaw's Neue Montreal note (OPT-01); CI measured 1043.3 KB against 1042.9 KB
   // Inbox icon toolbars (2026-11-25): critical path brotli RAISED 247,500 -> 248,000 B (OPT-01, named in the PR body). The
   // raw lines were raised for the same bytes in the previous change (the inbox icon buttons and the ghost-button bleed
   // class) but this one was left, and the deploy build measured 241.7 KB against 241.7 KB (+0.0%), about 100 B over,
@@ -818,7 +832,9 @@ const BUDGETS = {
   // OPT-01, named in the PR body) for the same bytes as entryRaw's note; measured 271.2 KB locally.
   // Rebar & Rutabaga maximalist redesign (2026-12-17): critical path brotli RAISED 278,200 -> 279,000 B (+800, OPT-01,
   // named in the PR body) for the same bytes as entryRaw's note; CI measured 272.3 KB.
-  criticalPathBrotli: 279_000, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
+  // RMH Research, one room (2026-12-18): critical path brotli RAISED 279,000 -> 279,300 B (+300, OPT-01, named in the
+  // PR body) for the same entry bytes as entryRaw's note; CI measured 272.5 KB against 272.5 KB, over by under 100 B.
+  criticalPathBrotli: 279_300, // 2026-11-23: +~0.7 KB brotli (achievement catalog, icon and device registries) from the Vault games' move into the library; OPT-01, named in the PR body
 };
 
 /**

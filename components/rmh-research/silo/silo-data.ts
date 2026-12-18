@@ -11,10 +11,10 @@ import type { SavedWorkView } from '@/lib/rmh-research/library.contract';
 import type { PulseResponse, SearchResponse } from '@/lib/rmh-research/scholar.contract';
 import { FIELDS } from '@/lib/rmh-research/scholar/fields';
 import { isWorkAddress } from '@/lib/rmh-research/scholar/ids';
-import type { FieldRef, RegisterEntry, Work, WorkSummary } from '@/lib/rmh-research/scholar/types';
+import type { FieldRef, RegisterEntry, WorkSummary } from '@/lib/rmh-research/scholar/types';
 import { paperLink } from '../paper-link';
 import { SECTIONS, type SectionId } from '../page-keys';
-import type { SiloAction, SiloBlock, SiloRecord } from './silo-types';
+import type { SiloRecord } from './silo-types';
 
 /** The six sections, in the order the wall and the running head name them. */
 export const SILO_SECTIONS: readonly SectionId[] = SECTIONS;
@@ -60,6 +60,8 @@ export type SiloWords = {
   readHere: string;
   keep: string;
   kept: string;
+  /** The notices the sources' terms ask for, on the Sources sheet under the ring: the data sentence, NCBI's, arXiv's. */
+  sourcesNote: string;
   /** The name of each page, as its own page writes it. */
   pageName: Record<SiloPageId, string>;
   fieldName(id: number): string;
@@ -104,7 +106,7 @@ function researcherEntry(
 }
 
 /**
- * A paper as a sheet. With an address the site can open it reads on the wall; with only a landing page it
+ * A paper as a sheet. With an address the site can open it goes to its own page; with only a landing page it
  * leaves for that page; with neither there is nowhere to go and it is left out.
  */
 export function paperEntry(section: SectionId, w: WorkSummary, words: SiloWords): SiloEntry | null {
@@ -119,7 +121,7 @@ export function paperEntry(section: SectionId, w: WorkSummary, words: SiloWords)
   const note = w.field ? words.fieldName(w.field.id) || w.field.name : '';
   const base = { kind: words.paper, title, meta, ...(note ? { note } : {}) };
   if (w.id && isWorkAddress(w.id)) {
-    return { record: { ...base, id: `${section}:paper:${w.id}`, open: 'read' }, target: { kind: 'paper', workId: w.id } };
+    return { record: { ...base, id: `${section}:paper:${w.id}`, open: 'go' }, target: { kind: 'paper', workId: w.id } };
   }
   const link = paperLink(w.id, w.locations.landingUrl);
   if (link?.kind !== 'external') return null;
@@ -251,7 +253,7 @@ export function libraryEntries(
   words: SiloWords,
 ): SiloEntry[] {
   const row = (id: string, title: string, meta: string): SiloEntry => ({
-    record: { id: `library:paper:${id}`, kind: words.paper, title: title.trim() || words.untitled, meta, open: 'read' },
+    record: { id: `library:paper:${id}`, kind: words.paper, title: title.trim() || words.untitled, meta, open: 'go' },
     target: { kind: 'paper', workId: id },
   });
   const rows = !source
@@ -262,29 +264,23 @@ export function libraryEntries(
   return [...cap(rows, SILO_LIST), pageEntry('library', 'library', words)];
 }
 
-/** The row under the ring: the six secondary pages. */
+/**
+ * A list page echoed on the wall: the papers that page lists, first eleven, then the section's own page sheet. A
+ * field's papers hang in Fields and a researcher's works in the Register, so coming back to the room from that page
+ * shows what the page showed.
+ */
+export function listEntries(section: SectionId, works: readonly WorkSummary[], words: SiloWords): SiloEntry[] {
+  const papers = cap(
+    works.map((w) => paperEntry(section, w, words)),
+    SILO_LIST,
+  );
+  return [...papers, pageEntry(section, section, words)];
+}
+
+/** The row under the ring: the six secondary pages. The Sources sheet carries the notices the sources ask for. */
 export function belowEntries(words: SiloWords): SiloEntry[] {
-  return SILO_BELOW.map((page) => pageEntry('below', page, words));
-}
-
-/** What the reading sheet says about a paper: its abstract, then who wrote it, then its topics when it has any. */
-export function readingBody(work: Work, words: SiloWords): SiloBlock[] {
-  const authors = work.authors.map((a) => a.name.trim()).filter(Boolean);
-  const topics = work.topics.map((t) => t.name.trim()).filter(Boolean);
-  return [
-    { heading: words.summary, text: work.abstract?.trim() || words.noSummary },
-    ...(authors.length ? [{ heading: words.authors, list: work.moreAuthors ? [...authors, words.etAl] : authors }] : []),
-    ...(topics.length ? [{ heading: words.topics, list: topics }] : []),
-  ];
-}
-
-export type ReadingActionId = 'open' | 'read' | 'keep';
-
-/** The actions a paper really has: its page, the site reader when a copy may be served, and Keep. */
-export function readingActions(work: Work, kept: boolean, words: SiloWords): (SiloAction & { id: ReadingActionId })[] {
-  return [
-    ...(paperLink(work.id, work.locations.landingUrl) ? [{ id: 'open' as const, label: words.openPaper }] : []),
-    ...(work.locations.readable && isReaderAddress(work.id) ? [{ id: 'read' as const, label: words.readHere }] : []),
-    { id: 'keep' as const, label: kept ? words.kept : words.keep },
-  ];
+  return SILO_BELOW.map((page) => {
+    const entry = pageEntry('below', page, words);
+    return page === 'sources' && words.sourcesNote ? { ...entry, record: { ...entry.record, note: words.sourcesNote } } : entry;
+  });
 }

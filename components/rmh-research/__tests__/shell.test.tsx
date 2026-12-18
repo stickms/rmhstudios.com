@@ -2,12 +2,13 @@
 /**
  * The shell's contracts (FINAL.md sections 1, 7 and 13):
  *  - every RMH Research route says which kind of thing it shows (object, concept, function or none), so a new route
- *    cannot land outside the notation unnoticed, and the head lights the right section for it;
- *  - the running head marks the current section with `aria-current`, names the sections as words, and writes the
- *    site's Light and Motion settings without keeping its own copy;
+ *    cannot land outside the notation unnoticed, and the sheet marks the right section for it;
+ *  - every page but home is a sheet of paper held in the room, with its own head and foot and no bar or footer; the
+ *    foot marks the current section with `aria-current`, names the sections as words, and writes the site's Light
+ *    and Motion settings without keeping its own copy;
  *  - the colophon's cost is measured from what the browser fetched, never estimated, and names only keyless sources.
- * A regression in the first two strands a reader on a page whose head points somewhere else; in the third the page
- * misstates what it cost or where its data came from.
+ * A regression in the first two strands a reader on a sheet that points somewhere else, or with no way back to the
+ * room; in the third the page misstates what it cost or where its data came from.
  */
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -29,6 +30,8 @@ vi.mock('@tanstack/react-router', () => ({
   Link: ({ to, children, params: _p, search: _s, ...rest }: { to: string; children?: ReactNode; [k: string]: unknown }) =>
     createElement('a', { href: to, ...rest }, children),
   Outlet: () => createElement('p', { id: 'outlet' }, 'the page'),
+  // the layout catches a failing page on its sheet; here nothing fails
+  CatchBoundary: ({ children }: { children?: ReactNode }) => children,
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({ location: { pathname: router.pathname }, matches: [{ routeId: '__root__' }, { routeId: router.routeId }] }),
   useRouter: () => ({ subscribe: () => () => undefined }),
@@ -38,8 +41,9 @@ vi.mock('@/components/Providers', () => ({ useSession: () => ({ data: null }) })
 vi.mock('@/components/rmh-research/Composer', () => ({ Composer: () => null }));
 
 const { KIND_OF, SECTION_OF, SECTIONS, pageKeyFor, LEGACY_KEYS } = await import('@/components/rmh-research/page-keys');
-const { Bar, Foot, FallsUnder } = await import('@/components/rmh-research/chrome');
-const { summariseResources, latestReads, kilobytes } = await import('@/components/rmh-research/colophon');
+const { FallsUnder } = await import('@/components/rmh-research/chrome');
+const { SheetHead, SheetFoot } = await import('@/components/rmh-research/sheet-chrome');
+const { summariseResources, kilobytes } = await import('@/components/rmh-research/colophon');
 const Layout = (await import('@/components/rmh-research/Layout')).default;
 
 /** Route ids the router gives each file under app/routes/rmh-research (index files end in a slash). */
@@ -86,13 +90,37 @@ describe('page keys: every page says its kind', () => {
   });
 });
 
-describe('the running head', () => {
+/** A route id for each page key, so the layout can be rendered as every kind of page. */
+const ROUTE_OF: Record<string, string> = {
+  home: '/rmh-research/',
+  search: '/rmh-research/search',
+  paper: '/rmh-research/paper/$paperId',
+  authors: '/rmh-research/authors/',
+  author: '/rmh-research/authors/$authorId',
+  fields: '/rmh-research/fields/',
+  field: '/rmh-research/fields/$fieldId',
+  topic: '/rmh-research/topics',
+  rindex: '/rmh-research/r-index',
+  reader: '/rmh-research/read/$paperId',
+  library: '/rmh-research/library',
+  sources: '/rmh-research/sources',
+  credits: '/rmh-research/credits',
+  psychology: '/rmh-research/psychology',
+  leak: '/rmh-research/reports/feature-leak',
+  optimization: '/rmh-research/reports/optimization',
+  other: '/rmh-research/archive',
+};
+
+/** A class token `rr-bar…` or `rr-foot…`: the bar and the footer the room replaced. */
+const OLD_CHROME = /class="(?:[^"]* )?rr-(?:bar|foot)[" -]/;
+
+describe('the sheet head and foot', () => {
   beforeEach(() => {
     router.pathname = '/rmh-research/authors/A123';
   });
 
-  it('marks only the current section with aria-current, as words with no numbered codes', () => {
-    const out = renderToString(createElement(Bar, { page: 'author' }));
+  it('marks only the current section with aria-current in the foot, as words with no numbered codes', () => {
+    const out = renderToString(createElement(SheetFoot, { page: 'author' }));
     const current = [...out.matchAll(/<a[^>]*aria-current="page"[^>]*>([^<]*)<\/a>/g)].map((m) => m[1]);
     expect(current).toEqual(['Register']);
     expect(out).toContain('href="/rmh-research/read"');
@@ -100,50 +128,86 @@ describe('the running head', () => {
     expect(out).not.toMatch(/>0[1-6]</);
   });
 
-  it('marks nothing on home, which is in no section', () => {
-    expect(renderToString(createElement(Bar, { page: 'home' }))).not.toContain('aria-current');
+  it('marks nothing on a page that is in no section', () => {
+    expect(renderToString(createElement(SheetFoot, { page: 'sources' }))).not.toContain('aria-current');
+    expect(renderToString(createElement(SheetHead, { page: 'author' }))).not.toContain('aria-current');
   });
 
   it('writes Light and Motion as words that link to Settings, with both states for the stylesheet to choose', () => {
-    const out = renderToString(createElement(Bar, { page: 'search' }));
+    const out = renderToString(createElement(SheetFoot, { page: 'search' }));
     expect(out.match(/href="\/settings\/appearance"/g)).toHaveLength(2);
     for (const cls of ['rr-when-day', 'rr-when-night', 'rr-when-moving', 'rr-when-still']) expect(out).toContain(cls);
     expect(out).not.toContain('aria-pressed');
   });
 
-  it('offers Index as a word with its state, and Sign in back to this page', () => {
-    const out = renderToString(createElement(Bar, { page: 'search' }));
-    expect(out).toMatch(/<button[^>]*aria-expanded="false"[^>]*aria-controls="rr-index"[^>]*>Index<\/button>/);
+  it('offers Sign in back to this page', () => {
+    const out = renderToString(createElement(SheetFoot, { page: 'search' }));
     expect(out).toContain(`href="/login?callbackURL=${encodeURIComponent('/rmh-research/authors/A123')}"`);
+  });
+
+  it('leads back to the room from the head by a real link, names the section and offers Search', () => {
+    const out = renderToString(createElement(SheetHead, { page: 'author' }));
+    expect(out).toMatch(/<a[^>]*href="\/rmh-research"[^>]*aria-label="Back to the room"/);
+    expect(out).toMatch(/<a[^>]*href="\/rmh-research\/authors"[^>]*>Register<\/a>/);
+    expect(out).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>Search<\/button>/);
+  });
+
+  it('writes one word, Search, in the head of a page in the Search section', () => {
+    const out = renderToString(createElement(SheetHead, { page: 'paper' }));
+    expect(out.match(/>Search</g)).toHaveLength(1);
   });
 });
 
 describe('the layout', () => {
-  it('writes the page key and its kind on the root', () => {
+  it('writes the page key, its kind and the held phase on the root', () => {
     router.routeId = '/rmh-research/paper/$paperId';
     const out = renderToString(createElement(Layout));
-    expect(out).toMatch(/class="rr" data-rr-page="paper" data-rr-kind="object"/);
+    expect(out).toMatch(/class="rr" data-rr-page="paper" data-rr-kind="object" data-room-phase="held"/);
     expect(out).toContain('the page');
   });
 
-  it('keeps the legacy pages inside .rmhr-root, under the new head and colophon', () => {
+  it('orders the root as skip link, room, then main holding one sheet: head, page, corner, foot', () => {
+    router.routeId = '/rmh-research/fields/';
+    const out = renderToString(createElement(Layout));
+    const order = ['class="rr-skip"', 'class="room-host"', '<main id="main"', 'class="rr-paper"', 'class="rr-paper-head"', 'id="outlet"', 'class="rr-paper-tab"', 'class="rr-paper-foot"', 'class="rr-paper-veil"', '</main>', 'rr-dock-slot'];
+    const at = order.map((mark) => out.indexOf(mark));
+    expect(at.every((i) => i >= 0), JSON.stringify(at)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it('keeps the legacy pages inside .rmhr-root, on a sheet with one foot and no bar or footer', () => {
     router.routeId = '/rmh-research/psychology';
     const out = renderToString(createElement(Layout));
     expect(out).toContain('data-rr-kind="none"');
     expect(out).toMatch(/class="rmhr-root" data-rmhr-page="psychology"/);
-    expect(out).toContain('class="rr-bar"');
-    expect(out).toContain('class="rr-foot"');
+    expect(out).not.toMatch(OLD_CHROME);
+    expect(out.match(/class="rr-paper-foot"/g)).toHaveLength(1);
   });
 
-  it('draws no running head and no colophon on home, which fills the screen, and keeps the skip link and main', () => {
+  it('draws no sheet on home, which is the room itself, and keeps the skip link and main', () => {
     router.routeId = '/rmh-research/';
     const out = renderToString(createElement(Layout));
-    expect(out).toMatch(/class="rr" data-rr-page="home" data-rr-kind="none"/);
-    expect(out).not.toContain('class="rr-bar"');
-    expect(out).not.toContain('class="rr-foot"');
+    expect(out).toMatch(/class="rr" data-rr-page="home" data-rr-kind="none" data-room-phase="room"/);
+    expect(out).not.toContain('rr-paper');
     expect(out).toMatch(/<a class="rr-skip" href="#main">/);
     expect(out).toMatch(/<main id="main"/);
     expect(out).toContain('the page');
+  });
+
+  it('has no bar and no footer on any page, and carries the NCBI and arXiv notices on every held sheet', () => {
+    for (const key of Object.keys(KIND_OF)) {
+      const status = key === 'status';
+      if (!status) router.routeId = ROUTE_OF[key];
+      const out = renderToString(status ? createElement(Layout, null, createElement('p', null, 'missing')) : createElement(Layout));
+      expect(out, key).toContain(`data-rr-page="${key}"`);
+      expect(out, key).not.toMatch(OLD_CHROME);
+      if (key === 'home') continue;
+      expect(out, key).toContain('data-room-phase="held"');
+      expect(out.match(/class="rr-paper"/g), key).toHaveLength(1);
+      expect(out, key).toContain('PubMed records come from the U.S. National Library of Medicine.');
+      expect(out, key).toContain('Thank you to arXiv for use of its open access interoperability.');
+      expect(out, key).toMatch(/aria-label="Back to the room"/);
+    }
   });
 
   it('renders a status page with no kind', () => {
@@ -151,13 +215,13 @@ describe('the layout', () => {
     expect(out).toMatch(/data-rr-page="status" data-rr-kind="none"/);
   });
 
-  it('draws its chrome once when the not-found page wraps itself in a second layout inside the first', () => {
+  it('draws its sheet once when the not-found page wraps itself in a second layout inside the first', () => {
     // An unknown address renders the route's notFoundComponent (a layout around the page) in the layout's Outlet.
     router.routeId = '/rmh-research/';
     const inner = createElement(Layout, null, createElement('p', null, 'missing'));
     const out = renderToString(createElement(Layout, null, inner));
-    expect(out.match(/class="rr-bar"/g)).toHaveLength(1);
-    expect(out.match(/class="rr-foot"/g)).toHaveLength(1);
+    expect(out.match(/class="rr-paper-head"/g)).toHaveLength(1);
+    expect(out.match(/class="rr-paper-foot"/g)).toHaveLength(1);
     expect(out.match(/id="main"/g)).toHaveLength(1);
     expect(out).toContain('missing');
     expect(out).toMatch(/data-rr-page="status"/);
@@ -199,26 +263,13 @@ describe('the colophon', () => {
     expect([kilobytes(0), kilobytes(200), kilobytes(52_496)]).toEqual([0, 1, 51]);
   });
 
-  it('names each source once with the latest time it was read', () => {
-    expect(
-      latestReads([
-        { source: 'OpenAlex', readAt: '2026-12-13T14:02:00Z' },
-        { source: 'PubMed', readAt: '2026-12-13T14:01:00Z' },
-        { source: 'OpenAlex', readAt: '2026-12-13T14:05:00Z' },
-      ]),
-    ).toEqual([
-      { source: 'OpenAlex', readAt: '2026-12-13T14:05:00Z' },
-      { source: 'PubMed', readAt: '2026-12-13T14:01:00Z' },
-    ]);
-  });
-
   it('names every keyless source, links the sources page, and links to none that needs an account or an email', () => {
-    const out = renderToString(createElement(Foot));
+    const out = renderToString(createElement(SheetFoot));
     for (const s of ['OpenAlex', 'PubMed', 'Crossref', 'Europe PMC', 'arXiv', 'DataCite', 'OpenCitations', 'ROR', 'Wikidata']) expect(out).toContain(s);
     expect(out).not.toMatch(/unpaywall|semanticscholar|orcid\.org|core\.ac\.uk|adsabs|scholar\.google/i);
     expect(out).toContain('href="/rmh-research/sources"');
     // nothing is measured on the server, so no figure is printed for the cost
-    expect(out).not.toContain('rr-foot-cost');
+    expect(out).not.toContain('rr-paper-cost');
   });
 });
 

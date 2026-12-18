@@ -1,16 +1,16 @@
 /**
  * Everything the silo draws on a 2D canvas before three.js sees it: the poured concrete (colour and relief), the
- * weathering, the light's glow and haze, the sheets on the wall, the blank search sheet and the long reading
- * strip. All of it is drawn here by the studio's own code. No picture file, no texture pack.
+ * weathering, the light's glow and haze, the sheets on the wall, the blank search sheet, and the name and the
+ * words painted on the wall. All of it is drawn here by the studio's own code. No picture file, no texture pack.
  *
  * No three.js in this file: it hands back canvases, and silo-scene.ts wraps them as textures.
  *
  * Type: every sheet is set in the family list the page passes (the microsite's Literata stack) at three weights,
  * 400 for running text, 520 for titles and typed words, 620 for labels and actions.
  */
-import type { SiloAction, SiloBlock, SiloRecord, SiloSearch } from './silo-types';
+import type { SiloRecord, SiloSearch } from './silo-types';
 import { mulberry32 } from '@/lib/core/rng';
-import { NAME_FILL, SHEET_PX_H, SHEET_PX_W, STRIP_PX_H, STRIP_PX_W, mod } from './silo-math';
+import { NAME_FILL, SHEET_PX_H, SHEET_PX_W, mod } from './silo-math';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -23,9 +23,6 @@ export type SheetStyle = {
   font: string;
   rtl: boolean;
 };
-
-/** An action's box on the reading strip, in strip units (0 to 1120 across, 0 at the top). */
-export type ActionBox = { id: string; x: number; y: number; w: number; h: number };
 
 export const W_TEXT = 400;
 export const W_TITLE = 520;
@@ -44,21 +41,25 @@ export function makeCanvas(w: number, h: number, readBack = false): { canvas: HT
   return { canvas, ctx };
 }
 
-/** The relative luminance (0 to 1) of a CSS colour, read back from a canvas so any CSS syntax works. */
-export function cssLuminance(color: string): number {
-  const { ctx } = makeCanvas(1, 1);
+/** A CSS colour as red, green and blue from 0 to 255, read back from a canvas so any CSS syntax works. */
+export function cssColour(color: string): [number, number, number] {
+  const { ctx } = makeCanvas(1, 1, true);
   ctx.fillStyle = '#808080';
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 1, 1);
   const d = ctx.getImageData(0, 0, 1, 1).data;
+  return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0];
+}
+
+/** The relative luminance (0 to 1) of a CSS colour. */
+export function cssLuminance(color: string): number {
   const lin = (v: number) => {
     const c = v / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   };
-  return 0.2126 * lin(d[0] ?? 0) + 0.7152 * lin(d[1] ?? 0) + 0.0722 * lin(d[2] ?? 0);
+  const [r, g, b] = cssColour(color);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
-
-/* ---------- text ---------- */
 
 const chars = (s: string): string[] => Array.from(s);
 
@@ -306,148 +307,6 @@ export function drawSearchSheet(g: Ctx, scale: number, style: SheetStyle, search
 }
 
 /**
- * The same record written out for reading, on the long strip: kind, title, meta, the actions as a row of
- * underlined words, then each block (heading, text, a list in two columns). Returns the drawn length and where
- * each action sits, both in strip units.
- */
-export function drawReadingStrip(
-  g: Ctx,
-  scale: number,
-  style: SheetStyle,
-  record: SiloRecord,
-  body: SiloBlock[] | undefined,
-  actions: SiloAction[] | undefined,
-): { height: number; actions: ActionBox[] } {
-  begin(g, scale);
-  const p = pen(g, style, STRIP_PX_W);
-  const M = 88;
-  const W = STRIP_PX_W - M * 2;
-  const END = STRIP_PX_H - 140;
-  const boxes: ActionBox[] = [];
-  g.fillStyle = style.paper;
-  g.fillRect(0, 0, STRIP_PX_W, STRIP_PX_H);
-  g.fillStyle = style.ink;
-  p.rect(M, 100, 6, 52);
-  p.rect(M + 6, 122, 44, 6);
-  g.fillStyle = style.muted;
-  p.font(W_LABEL, 30);
-  p.spacing(4);
-  p.text(clipText(g, label(record.kind, style.rtl), W - 90), 168, 140);
-  p.spacing(0);
-  g.fillStyle = style.rule;
-  p.rect(M, 196, W, 3);
-
-  // title
-  let size = record.title.length > 54 ? 68 : 96;
-  p.font(W_TITLE, size);
-  while (size > 48 && widestWord(g, record.title) > W) {
-    size -= 4;
-    p.font(W_TITLE, size);
-  }
-  const lh = Math.round(size * (size > 80 ? 1.1 : 1.18));
-  g.fillStyle = style.ink;
-  let y = size > 80 ? 340 : 310;
-  for (const l of wrapLines(g, record.title, W, 6)) {
-    p.text(l, M, y);
-    y += lh;
-  }
-  if (record.meta) {
-    g.fillStyle = style.muted;
-    p.font(W_TEXT, 38);
-    y += 14;
-    for (const l of wrapLines(g, record.meta, W, 2)) {
-      p.text(l, M, y);
-      y += 48;
-    }
-  }
-
-  // the actions: underlined words in a row, each in a box tall and wide enough for a finger
-  if (actions && actions.length) {
-    const BOX = 132;
-    const GAP = 44;
-    p.font(W_LABEL, 42);
-    let x = M;
-    let top = y - 20;
-    for (const a of actions) {
-      const text = clipText(g, a.label, W);
-      const tw = g.measureText(text).width;
-      const bw = Math.max(tw, BOX);
-      if (x > M && x + bw > M + W) {
-        x = M;
-        top += BOX;
-      }
-      const base = top + BOX / 2 + 14;
-      g.fillStyle = style.ink;
-      p.text(text, x, base);
-      p.rect(x, base + 10, tw, 3);
-      boxes.push({ id: a.id, x: (style.rtl ? STRIP_PX_W - x - bw : x) - GAP / 2, y: top, w: bw + GAP, h: BOX });
-      x += bw + GAP;
-    }
-    y = top + BOX + 30;
-  }
-
-  // the blocks
-  let full = false;
-  const head = (t: string, at: number): number => {
-    g.fillStyle = style.rule;
-    p.rect(M, at - 30, W, 2);
-    g.fillStyle = style.muted;
-    p.font(W_LABEL, 26);
-    p.spacing(3.4);
-    p.text(clipText(g, label(t, style.rtl), W), M, at + 14);
-    p.spacing(0);
-    return at + 90;
-  };
-  for (const block of body ?? []) {
-    if (full || y + 70 + 90 > END) {
-      full = true;
-      break;
-    }
-    y = head(block.heading, y + 70);
-    if (block.text) {
-      g.fillStyle = style.ink;
-      p.font(W_TEXT, 46);
-      for (const l of wrapLines(g, block.text, W)) {
-        if (y > END) {
-          full = true;
-          break;
-        }
-        p.text(l, M, y);
-        y += 66;
-      }
-    }
-    if (block.list && block.list.length && !full) {
-      if (block.text) y += 14;
-      g.fillStyle = style.ink;
-      p.font(W_TEXT, 38);
-      const colW = W / 2 - 28;
-      const half = Math.ceil(block.list.length / 2);
-      for (let r = 0; r < half; r++) {
-        const a = wrapLines(g, block.list[r] ?? '', colW, 2);
-        const b = half + r < block.list.length ? wrapLines(g, block.list[half + r] ?? '', colW, 2) : [];
-        const rows = Math.max(a.length, b.length, 1);
-        if (y + (rows - 1) * 46 > END) {
-          full = true;
-          break;
-        }
-        a.forEach((l, i) => p.text(l, M, y + i * 46));
-        b.forEach((l, i) => p.text(l, M + W / 2 + 28, y + i * 46));
-        y += rows * 46 + 12;
-      }
-    }
-  }
-  if (full) {
-    g.fillStyle = style.muted;
-    p.font(W_TEXT, 46);
-    p.text('…', M, Math.min(y, END + 40));
-    y = Math.min(y, END + 40);
-  }
-  return { height: y, actions: boxes };
-}
-
-/* ---------- the room ---------- */
-
-/**
  * Poured concrete, as two tiles that repeat: colour and relief. Cloudy cement, the lines between lifts, the joints
  * between panels, a tie hole at the middle of each panel with a run of water under it, and air pockets.
  * `size` is the tile's side in pixels (1024, or 512 on a weak device); every measure scales with it.
@@ -611,7 +470,8 @@ const NAME_PAINT: readonly [number, number, number] = [232, 230, 220];
  * own tone under a point of the patch (`u` from the left and `v` from the top, 0 to 1; about 0.86 on a plain
  * stretch, lower in a joint, a tie hole or an air pocket). The paint is thin where the concrete is dark and gone
  * from its joints and pits, and it is rubbed away in patches and specks besides, so the letters carry the wall's
- * texture. The drawing is the paint's colour everywhere, and the letters are in its alpha.
+ * texture. The drawing is the paint's colour everywhere, and the letters are in its alpha. The smaller words beside
+ * the name are painted by the same hand, with a smaller `fill` (the letters' share of the patch's height).
  */
 export function drawWallName(
   g: Ctx,
@@ -621,6 +481,7 @@ export function drawWallName(
   font: string,
   rtl: boolean,
   grain: (u: number, v: number) => number,
+  fill = NAME_FILL,
 ): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, width, height);
@@ -632,7 +493,7 @@ export function drawWallName(
     g.font = `${W_LABEL} ${size}px ${font}`;
     const m = g.measureText(text);
     const tall = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-    if (size <= 8 || (m.width <= width * 0.96 && tall <= height * NAME_FILL)) break;
+    if (size <= 8 || (m.width <= width * 0.96 && tall <= height * fill)) break;
     size -= 2;
   }
   const m = g.measureText(text);

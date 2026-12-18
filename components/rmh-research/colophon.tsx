@@ -1,18 +1,12 @@
 /**
- * The colophon's two inputs (FINAL.md principle 10 and section 13): what this page read, from which source and
- * when, and what it cost this browser. Both are measured, never estimated.
- *
- *  - Reads. A page that has data from a source says so with `useColophonRead('OpenAlex', readAt)`. The colophon
- *    names each source once with the latest time it was read. A page that reports nothing shows no read line.
- *  - Cost. `usePageCost` counts the requests, bytes, font files and images the browser fetched for the current page:
- *    the document and everything after it on a first load, and everything since the navigation began on a later one.
- *    It listens for resource entries (a PerformanceObserver), so nothing polls and nothing runs per frame. On the
- *    server, and in a browser without Resource Timing, it is null and the colophon prints no figure for it.
+ * What a page cost this browser, for the colophon at the foot of the sheet (FINAL.md principle 10 and section 13).
+ * Measured, never estimated. `usePageCost` counts the requests, bytes, font files and images the browser fetched for
+ * the current page: the document and everything after it on a first load, and everything since the navigation began
+ * on a later one. It listens for resource entries (a PerformanceObserver), so nothing polls and nothing runs per
+ * frame. On the server, and in a browser without Resource Timing, it is null and the colophon prints no figure.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from '@tanstack/react-router';
-
-// ── cost ─────────────────────────────────────────────────────────────────
 
 /** The fields of a Resource Timing or Navigation Timing entry the summary reads. */
 export interface ResourceLike {
@@ -104,61 +98,4 @@ export function usePageCost(): PageCost | null {
     };
   }, [router]);
   return cost;
-}
-
-// ── reads ────────────────────────────────────────────────────────────────
-
-export interface ColophonRead {
-  source: string;
-  readAt: string;
-}
-
-interface ColophonContext {
-  reads: readonly ColophonRead[];
-  report: (read: ColophonRead) => () => void;
-}
-
-const Ctx = createContext<ColophonContext | null>(null);
-
-/** Holds what the page reports it read. The layout renders it around the page and the colophon. */
-export function ColophonProvider({ children }: { children: ReactNode }) {
-  const [reads, setReads] = useState<readonly ColophonRead[]>([]);
-  const report = useCallback((read: ColophonRead) => {
-    setReads((prev) => [...prev, read]);
-    return () =>
-      setReads((prev) => {
-        const i = prev.indexOf(read);
-        return i < 0 ? prev : [...prev.slice(0, i), ...prev.slice(i + 1)];
-      });
-  }, []);
-  const value = useMemo(() => ({ reads, report }), [reads, report]);
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
-}
-
-/**
- * A page says it read `source` at `readAt` (an ISO time from the response). Nothing is reported while either is
- * missing; the report is withdrawn when the page unmounts or the read changes.
- */
-export function useColophonRead(source: string | null | undefined, readAt: string | null | undefined): void {
-  const ctx = useContext(Ctx);
-  const report = ctx?.report;
-  useEffect(() => {
-    if (!report || !source || !readAt) return;
-    return report({ source, readAt });
-  }, [report, source, readAt]);
-}
-
-/** Each source once, with the latest time it was read, in the order the sources were first reported. */
-export function latestReads(reads: readonly ColophonRead[]): ColophonRead[] {
-  const by = new Map<string, ColophonRead>();
-  for (const r of reads) {
-    const had = by.get(r.source);
-    if (!had || Date.parse(r.readAt) > Date.parse(had.readAt)) by.set(r.source, r);
-  }
-  return [...by.values()];
-}
-
-/** The reads the page has reported, for the colophon. Empty outside the provider. */
-export function useColophonReads(): readonly ColophonRead[] {
-  return useContext(Ctx)?.reads ?? [];
 }
