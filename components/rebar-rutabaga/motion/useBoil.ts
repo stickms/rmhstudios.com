@@ -25,9 +25,11 @@ export interface BoilHandle {
   bend(v: number): void;
   /** Read the spec again and send it, when the page has changed what the shape is. */
   respec(): void;
+  /** Read the colours again and send them if they changed (hover or an open state recolours the shape). */
+  repaint(): void;
 }
 
-const NO_HANDLE: BoilHandle = { release() {}, bend() {}, respec() {} };
+const NO_HANDLE: BoilHandle = { release() {}, bend() {}, respec() {}, repaint() {} };
 
 export const BoilContext = createContext<Boil | null>(null);
 
@@ -111,15 +113,17 @@ function createBoil(): Boil & { destroy(): void } {
     repaintQueued = true;
     queueMicrotask(() => {
       repaintQueued = false;
-      for (const [id, rec] of byId) {
-        const sp = rec.read(rec.svg);
-        if (!sp) continue;
-        const paint = `${sp.fill}|${sp.stroke?.color ?? ''}`;
-        if (paint === rec.paint) continue;
-        rec.paint = paint;
-        post({ type: 'paint', id, fill: sp.fill, stroke: sp.stroke?.color });
-      }
+      for (const id of byId.keys()) repaintOne(id);
     });
+  };
+  const repaintOne = (id: number) => {
+    const rec = byId.get(id);
+    const sp = rec?.read(rec.svg);
+    if (!rec || !sp) return;
+    const paint = `${sp.fill}|${sp.stroke?.color ?? ''}`;
+    if (paint === rec.paint) return;
+    rec.paint = paint;
+    post({ type: 'paint', id, fill: sp.fill, stroke: sp.stroke?.color });
   };
 
   const sync = () => {
@@ -207,6 +211,9 @@ function createBoil(): Boil & { destroy(): void } {
           post({ type: 'spec', id, spec: sp });
           rec.key = '';
           size(box, box.clientWidth, box.clientHeight);
+        },
+        repaint() {
+          repaintOne(id);
         },
         bend(v) {
           if (Math.abs(v - lastBend) < 0.01) return;

@@ -23,6 +23,8 @@ import { menuSphereGrams, sphereGramRange } from '@/lib/rebar-rutabaga/chrome-fa
 import { MAX_DIAMETER_MM, MIN_DIAMETER_MM } from '@/lib/rebar-rutabaga/menu';
 import { motionStill } from '@/lib/appearance/prefs';
 import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
+import { useBoilWorker } from './motion/useBoil';
+import { BoilPatch } from './motion/BoilPatch';
 import { STRIP_MARGIN, STRIP_W, stripBack, stripFront } from './motion/strip-geometry';
 import { useStripWorker } from './motion/useStripWorker';
 import { CHROME_PICS } from './chrome-pics';
@@ -638,6 +640,8 @@ export function Nav() {
   const liveFrame = useRef<HTMLDivElement>(null);
   const backCanvas = useRef<HTMLCanvasElement>(null);
   const frontCanvas = useRef<HTMLCanvasElement>(null);
+  // the three control patches morph in a boil worker on the full tier (motion/BoilPatch.tsx)
+  const patches = useBoilWorker(tier);
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -714,7 +718,7 @@ export function Nav() {
           to="/rebar-rutabaga"
           aria-label={t('site.nav.home', { defaultValue: 'Rebar & Rutabaga, the front page' })}
         >
-          <span className="rrx-patch rrx-patch-1" aria-hidden="true" />
+          <BoilPatch boil={patches} className="rrx-patch rrx-patch-1" boxClassName="rrx-pbox rrx-patch-1" />
           <Mark />
           <Wordmark />
         </Link>
@@ -725,7 +729,7 @@ export function Nav() {
         </div>
         <div className="rrx-nav-end">
           <Link className="rrx-reserve" to="/rebar-rutabaga/reservations">
-            <span className="rrx-patch rrx-patch-2" aria-hidden="true" />
+            <BoilPatch boil={patches} className="rrx-patch rrx-patch-2" boxClassName="rrx-pbox rrx-patch-2" />
             <span className="rrx-label">{t('site.nav.reserveShort', { defaultValue: 'Reserve' })}</span>
           </Link>
           <button
@@ -736,7 +740,7 @@ export function Nav() {
             aria-controls="rrx-menu"
             onClick={() => setOpen((o) => !o)}
           >
-            <span className="rrx-patch rrx-patch-3" aria-hidden="true" />
+            <BoilPatch boil={patches} className="rrx-patch rrx-patch-3" boxClassName="rrx-pbox rrx-patch-3" />
             <span className="rrx-label">
               {open ? t('site.nav.close', { defaultValue: 'Close' }) : t('site.nav.open', { defaultValue: 'Menu' })}
             </span>

@@ -39,7 +39,8 @@ import { Mark, useRebarPages } from './Chrome';
 import { CHROME_PICS, type ChromePic } from './chrome-pics';
 import { STATUS_PICS, type StatusPic } from './status-pics';
 import { useLiveLoop, useMotionTier } from './motion/useLiveLoop';
-import { useBoilItem, useBoilWorker } from './motion/useBoil';
+import { BoilContext, useBoil, useBoilItem, useBoilWorker } from './motion/useBoil';
+import { BoilPatch } from './motion/BoilPatch';
 import { boilMargin, type BoilSpec } from './motion/boil-geometry';
 import {
   FLIP_DEG,
@@ -293,8 +294,8 @@ function Machine() {
   const bumpers = useRef<(SVGGElement | null)[]>([]);
   const digits = useRef<(HTMLSpanElement | null)[]>([]);
   const tier = useMotionTier();
-  // The pearl's outline boils (full tier): drawn by the boil worker where the browser can, else on the main thread.
-  const boil = useBoilWorker(tier);
+  // The pearl's outline boils (full tier): drawn by the page's boil worker where the browser can, else on the main thread.
+  const boil = useBoil();
   const boilBox = useRef<HTMLSpanElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   useBoilItem(boil, boilBox, canvas, pearlSvg, pearlSpec);
@@ -499,6 +500,11 @@ function usePreloadFaces() {
   }
 }
 
+/** A button's lump: morphs in the page's boil worker where it can (motion/BoilPatch.tsx). */
+function BtnField() {
+  return <BoilPatch boil={useBoil()} className="rps-btn-field" boxClassName="rps-btn-box" />;
+}
+
 function Shared({
   title,
   line,
@@ -556,8 +562,11 @@ function Shared({
   };
 
   const [note1, note2, note3] = notes;
+  // one boil worker for the page (full tier): the pinball's pearl and the buttons' lumps
+  const boil = useBoilWorker(useMotionTier());
 
   return (
+    <BoilContext.Provider value={boil}>
     <section className="rrx-status rps">
       <div className="rps-stage">
         <div className="rps-backs" aria-hidden="true">
@@ -702,6 +711,7 @@ function Shared({
         </div>
       </section>
     </section>
+    </BoilContext.Provider>
   );
 }
 
@@ -732,11 +742,11 @@ export function RebarErrorPage({ error, reset }: { error: unknown; reset?: () =>
       actions={
         <>
           <button type="button" className="rrx-btn" onClick={retry}>
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.retry', { defaultValue: 'Try again' })}</span>
           </button>
           <Link to="/rebar-rutabaga" className="rrx-btn rrx-btn-line">
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.home', { defaultValue: 'Front of the house' })}</span>
           </Link>
         </>
@@ -757,11 +767,11 @@ export function RebarNotFoundPage() {
       actions={
         <>
           <Link to="/rebar-rutabaga/menu" className="rrx-btn">
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.menu', { defaultValue: 'Read the menu' })}</span>
           </Link>
           <Link to="/rebar-rutabaga" className="rrx-btn rrx-btn-line">
-            <span className="rps-btn-field" aria-hidden="true" />
+            <BtnField />
             <span className="rps-btn-label">{t('site.status.home', { defaultValue: 'Front of the house' })}</span>
           </Link>
         </>
