@@ -19,10 +19,12 @@
  * Text never moves: an element holding words, or anything a reader can focus, is passed over and its children are
  * looked at instead. The nav strip is left alone (it is the reader's handhold).
  *
- * Cost: one IntersectionObserver; a chain runs only while its element is within 200px of the viewport and is cancelled
+ * Cost: one IntersectionObserver; a chain runs only while its element is within 80px of the viewport and is cancelled
  * (its compositor layer freed) once it leaves. The walk reads one computed style per element, once per page and once
  * per inserted subtree. Under the Still tier nothing is walked or animated, and switching to Still cancels every chain.
- * At most 240 walks run at once (110 on the lite tier): those that came near first.
+ * At most 240 walks run at once (110 on the lite tier): those that came near first. While the page scrolls the walks let
+ * go (the scroll is the motion, and it keeps its frames) and set off again a fifth of a second after it stops. On the
+ * lite tier the sheets wider than half the screen, and what lies inside them, take no walk.
  */
 import { useEffect, type RefObject } from 'react';
 import { useRouterState } from '@tanstack/react-router';
@@ -108,6 +110,7 @@ class Drift {
   private anim: Animation | null = null;
   private pose: Pose = { x: 0, y: 0, r: 0, s: 0 };
   private on = false;
+  private held = false;
   constructor(
     readonly el: HTMLElement | SVGElement,
     private readonly reach: Reach,
@@ -122,8 +125,23 @@ class Drift {
 
   stop() {
     this.on = false;
+    this.held = false;
     this.anim?.cancel();
     this.anim = null;
+  }
+
+  /**
+   * Let go while a scroll is under way (the piece settles back to its place and its layer is freed, which a paused
+   * walk would keep), then set off again from there.
+   */
+  hold(yes: boolean) {
+    if (yes) {
+      if (this.on) this.stop();
+      this.held = true;
+    } else if (this.held) {
+      this.held = false;
+      this.start();
+    }
   }
 
   private next() {
@@ -190,6 +208,22 @@ export function useRestless(root: RefObject<HTMLElement | null>, tier: MotionTie
     // How many walks may run at once: those near the viewport, up to this many, in page order.
     const cap = tier === 'lite' ? 110 : 240;
     const near = new Set<Drift>();
+    // While the page scrolls, the scroll is the motion: every walk holds where it is and carries on once the reader
+    // stops, so the frames a scroll needs are not shared with a few hundred walks.
+    let scrolling = false;
+    let rest = 0;
+    const onScroll = () => {
+      if (!scrolling) {
+        scrolling = true;
+        for (const d of near) d.hold(true);
+      }
+      window.clearTimeout(rest);
+      rest = window.setTimeout(() => {
+        scrolling = false;
+        for (const d of near) d.hold(false);
+      }, 180);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -203,11 +237,13 @@ export function useRestless(root: RefObject<HTMLElement | null>, tier: MotionTie
         }
         let n = 0;
         for (const d of near) {
-          if (n++ < cap) d.start();
-          else d.stop();
+          if (n++ < cap) {
+            if (scrolling) d.hold(true);
+            else d.start();
+          } else d.stop();
         }
       },
-      { rootMargin: '200px 0px' },
+      { rootMargin: '80px 0px' },
     );
 
     const visit = (el: Element, vw: number) => {
@@ -240,10 +276,17 @@ export function useRestless(root: RefObject<HTMLElement | null>, tier: MotionTie
       }
       if (!own && !media) return;
       const reach = reachFor(el, box.width, box.height, vw);
-      drifts.set(el, new Drift(el as HTMLElement, reach));
-      io.observe(el);
+      // On the lite tier a sheet wider than half the screen (or taller than most of it) holds still, and so do the
+      // pieces laid inside it: moving them is most of a software-composited frame (measured at 1280 without a GPU:
+      // resting frames 50-83 ms p50 with them drifting, 33-50 ms without, 17 ms with no walks at all). Pieces beside
+      // the sheets, and the CSS loops inside them, still move.
+      const sheet = tier === 'lite' && (box.width > vw * 0.5 || box.height > window.innerHeight * 0.6);
+      if (!sheet) {
+        drifts.set(el, new Drift(el as HTMLElement, reach));
+        io.observe(el);
+      }
       // A ground or a sheet of paper only breathes, so the pieces laid on it get walks of their own on top.
-      if (reach.px <= 7 && !MEDIA.has(tag)) for (const c of el.children) visit(c, vw);
+      if (reach.px <= 7 && !sheet && !MEDIA.has(tag)) for (const c of el.children) visit(c, vw);
     };
 
     const scan = (from: Element) => {
@@ -277,6 +320,8 @@ export function useRestless(root: RefObject<HTMLElement | null>, tier: MotionTie
       window.clearTimeout(first);
       window.clearTimeout(again);
       window.clearTimeout(idle);
+      window.clearTimeout(rest);
+      window.removeEventListener('scroll', onScroll);
       mo.disconnect();
       io.disconnect();
       for (const d of drifts.values()) d.stop();
