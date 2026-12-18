@@ -1,6 +1,7 @@
 import { gunzipSync, inflateSync, unzipSync, unzlibSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { buildArchive, safeEntryName, uniqueName } from '@/lib/toolbox/convert/archive';
+import { FULL_CROP, clampCrop, cropFilter, cropPixels, dragCrop, fitAspect, isFullCrop } from '@/lib/toolbox/convert/crop';
 import {
   animationStep,
   compressTarget,
@@ -186,6 +187,24 @@ describe('ffmpeg plans', () => {
   it('takes a single frame at the chosen time', () => {
     const plan = buildFfmpegPlan('video', 'mp4', 'frame', withSettings((x) => (x.frames.at = 2.5)));
     expect(plan.args).toEqual(['-ss', '2.5', '-i', 'input.mp4', '-frames:v', '1', 'output.png']);
+  });
+
+  it('crops every frame before anything else, with even sides, and never on a fast cut', () => {
+    const crop = { x: 0.1, y: 0.2, w: 0.5, h: 0.25 };
+    const filter = 'crop=max(2\\,trunc(iw*0.5/2)*2):max(2\\,trunc(ih*0.25/2)*2):trunc(iw*0.1):trunc(ih*0.2)';
+    expect(cropFilter(crop)).toBe(filter);
+    expect(cropFilter(null)).toBeNull();
+    expect(cropFilter(FULL_CROP)).toBeNull();
+    const video = buildFfmpegPlan('video', 'mov', 'mp4', DEFAULT_SETTINGS, { crop }).args;
+    expect(video[video.indexOf('-vf') + 1]).toBe(`${filter},scale=trunc(iw/2)*2:trunc(ih/2)*2`);
+    const gif = buildFfmpegPlan('animation', 'gif', 'gif', DEFAULT_SETTINGS, { crop }).args;
+    expect(gif[gif.indexOf('-filter_complex') + 1]).toMatch(new RegExp(`^\\[0:v\\]${filter.replace(/[\\()*.]/g, '\\$&')},fps=12,`));
+    const frames = buildFfmpegPlan('video', 'mp4', 'frames-png', DEFAULT_SETTINGS, { crop }).args;
+    expect(frames[frames.indexOf('-vf') + 1]).toBe(`${filter},fps=1`);
+    const still = buildFfmpegPlan('video', 'mp4', 'frame', DEFAULT_SETTINGS, { crop }).args;
+    expect(still).toEqual(['-i', 'input.mp4', '-vf', filter, '-frames:v', '1', 'output.png']);
+    const fast = buildFfmpegPlan('video', 'mp4', 'mp4', DEFAULT_SETTINGS, { crop, fastCut: true }).args;
+    expect(fast.join(' ')).not.toContain('crop=');
   });
 
   it('combines pictures into an animation at the chosen pace', () => {
@@ -377,5 +396,33 @@ describe('archives', () => {
     const [zip] = buildArchive([{ name: '../evil.txt', data: text }, { name: '.', data: text }], 'zip', 1);
     expect(Object.keys(unzipSync(zip!.data))).toEqual(['.._evil.txt', 'file']);
     expect(buildArchive([{ name: 'a/b.txt', data: text }], 'gzip', 1)[0]!.name).toBe('a_b.txt.gz');
+  });
+});
+
+describe('crop', () => {
+  it('holds a crop inside the frame and no smaller than a grabbable box', () => {
+    expect(clampCrop({ x: 0.9, y: -0.2, w: 0.5, h: 0.001 })).toEqual({ x: 0.5, y: 0, w: 0.5, h: 0.02 });
+    expect(isFullCrop(null)).toBe(true);
+    expect(isFullCrop({ x: 0, y: 0, w: 0.99, h: 1 })).toBe(false);
+  });
+
+  it('fits a shape in pixels, not in fractions', () => {
+    // A 1600 × 900 frame cropped square: 900 px wide is 0.5625 of the width.
+    const square = fitAspect(FULL_CROP, 1, 16 / 9);
+    expect(square).toEqual({ x: 0.2188, y: 0, w: 0.5625, h: 1 });
+    expect(cropPixels(square, 1600, 900)).toEqual({ x: 350, y: 0, width: 900, height: 900 });
+  });
+
+  it('drags a corner against the opposite one, and moves without resizing', () => {
+    const start = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 };
+    expect(dragCrop(start, 'se', 0.1, 0.05)).toEqual({ x: 0.25, y: 0.25, w: 0.6, h: 0.55 });
+    expect(dragCrop(start, 'nw', -0.5, -0.5)).toEqual({ x: 0, y: 0, w: 0.75, h: 0.75 });
+    expect(dragCrop(start, 'move', 0.5, 0)).toEqual({ x: 0.5, y: 0.25, w: 0.5, h: 0.5 });
+    // Held square on a square frame: the larger move leads.
+    expect(dragCrop(start, 'se', 0.2, 0.05, 1, 1)).toEqual({ x: 0.25, y: 0.25, w: 0.7, h: 0.7 });
+  });
+
+  it('never cuts outside the frame or to nothing', () => {
+    expect(cropPixels({ x: 0.999, y: 0.999, w: 0.02, h: 0.02 }, 10, 10)).toEqual({ x: 9, y: 9, width: 1, height: 1 });
   });
 });

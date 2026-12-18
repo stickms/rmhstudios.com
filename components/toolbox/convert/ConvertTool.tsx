@@ -70,7 +70,7 @@ export function ConvertTool() {
       {queue.items.length > 0 && (
         <ToolSection title={t('fc-files', { defaultValue: 'Files' })}>
           <LoadNotice queue={queue} />
-          <QueueList queue={queue} features={{ target: true, clip: true, size: true }} />
+          <QueueList queue={queue} features={{ target: true, clip: true, size: true, crop: true }} />
           <QueueActions queue={queue} againLabel={t('fc-start-again', { defaultValue: 'Convert again' })} startLabel={t('fc-start-convert', { defaultValue: 'Convert' })} />
         </ToolSection>
       )}

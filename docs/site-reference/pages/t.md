@@ -35,6 +35,7 @@ Standard pages, rendered inside the sidebar shell.
 | `/tools/countdown` | Countdown, Timer and Stopwatch | public | `app/routes/_site/tools/countdown.tsx` |
 | `/tools/cron` | Cron Expression Helper | public | `app/routes/_site/tools/cron.tsx` |
 | `/tools/cron-builder` | Cron Expression Builder | public | `app/routes/_site/tools/cron-builder.tsx` |
+| `/tools/crop` | Image, GIF and Video Cropper | public | `app/routes/_site/tools/crop.tsx` |
 | `/tools/css` | CSS Generators: Shadow, Gradient, Flexbox and Fluid Type | public | `app/routes/_site/tools/css.tsx` |
 | `/tools/csv` | CSV to JSON Converter | public | `app/routes/_site/tools/csv.tsx` |
 | `/tools/data` | YAML, JSON and TOML Converter | public | `app/routes/_site/tools/data.tsx` |

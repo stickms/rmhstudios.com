@@ -8,6 +8,7 @@
  * measured on 2026-12-18 and held by the plans below: libvpx-vp9 crashes the tab (so WebM is VP8), libx265 never
  * finishes (so MP4, MOV and MKV are H.264), and libopus fails on every stereo stream (so Opus, alone or in WebM, is ffmpeg's own encoder, which handled every case tried).
  */
+import { cropFilter, type Crop } from './crop';
 import { TARGETS, type InputKind, type TargetId } from './formats';
 import type { AnimationSettings, ConvertSettings, EncoderSpeed, Quality, VideoCodec } from './settings';
 
@@ -32,6 +33,8 @@ export interface JobOptions {
   audioKbps?: number;
   /** Set by the size search for an animation: a narrower, slower, fewer-colour version. */
   animation?: Partial<AnimationSettings>;
+  /** The part of the frame to keep (`crop.ts`). Ignored by a fast cut, which copies the streams as they are. */
+  crop?: Crop | null;
 }
 
 /** A safe extension for the name the input is written under (ffmpeg probes the content, but the name helps). */
@@ -104,6 +107,8 @@ function videoArgs(target: TargetId, settings: ConvertSettings, keepAudio: boole
     out.push('-c', 'copy', '-avoid_negative_ts', 'make_zero');
   } else {
     const filters: string[] = [];
+    const crop = cropFilter(job.crop);
+    if (crop) filters.push(crop);
     if (v.fps > 0) filters.push(`fps=${v.fps}`);
     if (v.resolution > 0) filters.push(scaleShortSide(v.resolution));
     filters.push(EVEN);
@@ -181,9 +186,11 @@ function audioArgs(target: TargetId, settings: ConvertSettings, job: JobOptions 
 }
 
 /** The frame-rate and size part of an animation's filter chain. */
-function animationChain(settings: ConvertSettings, withFps: boolean): string {
+function animationChain(settings: ConvertSettings, withFps: boolean, crop?: Crop | null): string {
   const n = settings.animation;
   const parts: string[] = [];
+  const cut = cropFilter(crop);
+  if (cut) parts.push(cut);
   if (withFps) parts.push(`fps=${n.fps}`);
   if (n.width > 0) parts.push(`scale='min(${n.width},iw)':-1:flags=lanczos`);
   return parts.join(',') || 'null';
@@ -198,9 +205,9 @@ function gifFilter(chain: string, settings: ConvertSettings): string {
   );
 }
 
-function animationArgs(target: TargetId, settings: ConvertSettings, withFps: boolean): string[] {
+function animationArgs(target: TargetId, settings: ConvertSettings, withFps: boolean, crop?: Crop | null): string[] {
   const n = settings.animation;
-  const chain = animationChain(settings, withFps);
+  const chain = animationChain(settings, withFps, crop);
   switch (target) {
     case 'gif':
       return ['-filter_complex', gifFilter(chain, settings), '-loop', n.loop ? '0' : '-1'];
@@ -211,9 +218,11 @@ function animationArgs(target: TargetId, settings: ConvertSettings, withFps: boo
   }
 }
 
-function framesArgs(target: TargetId, settings: ConvertSettings): string[] {
+function framesArgs(target: TargetId, settings: ConvertSettings, crop?: Crop | null): string[] {
   const f = settings.frames;
   const filters: string[] = [];
+  const cut = cropFilter(crop);
+  if (cut) filters.push(cut);
   if (f.fps > 0) filters.push(`fps=${f.fps}`);
   if (f.width > 0) filters.push(`scale='min(${f.width},iw)':-1:flags=lanczos`);
   const out: string[] = [];
@@ -240,7 +249,8 @@ export function buildFfmpegPlan(
 
   if (target === 'frame') {
     const at = settings.frames.at > 0 ? ['-ss', secs(settings.frames.at)] : [];
-    return { inputs: [input], args: [...at, '-i', input, '-frames:v', '1', 'output.png'], output: file('output.png'), span: null };
+    const cut = cropFilter(job.crop);
+    return { inputs: [input], args: [...at, '-i', input, ...(cut ? ['-vf', cut] : []), '-frames:v', '1', 'output.png'], output: file('output.png'), span: null };
   }
   if (target === 'gif-still') {
     const filter = '[0:v]split[a][b];[a]palettegen[p];[b][p]paletteuse';
@@ -255,12 +265,12 @@ export function buildFfmpegPlan(
     case 'audio':
       return { inputs: [input], args: [...head, ...audioArgs(target, settings, job), name], output: file(name), span: trim.span };
     case 'animation':
-      return { inputs: [input], args: [...head, ...animationArgs(target, settings, true), name], output: file(name), span: trim.span };
+      return { inputs: [input], args: [...head, ...animationArgs(target, settings, true, job.crop), name], output: file(name), span: trim.span };
     case 'frames': {
       const ext2 = target === 'frames-jpg' ? 'jpg' : 'png';
       return {
         inputs: [input],
-        args: [...head, ...framesArgs(target, settings), `frame_%05d.${ext2}`],
+        args: [...head, ...framesArgs(target, settings, job.crop), `frame_%05d.${ext2}`],
         output: { kind: 'sequence', prefix: 'frame_', ext: ext2 },
         span: trim.span,
       };

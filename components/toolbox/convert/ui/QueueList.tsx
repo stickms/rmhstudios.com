@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react';
-import { Download, FileAudio, FileImage, FileJson, FileVideo, ImagePlay, RotateCcw, Scissors, X } from 'lucide-react';
+import { Crop as CropIcon, Download, Eye, EyeOff, FileAudio, FileImage, FileJson, FileVideo, ImagePlay, RotateCcw, Scissors, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { CopyButton } from '@/components/ui/copy-button';
@@ -12,11 +12,14 @@ import { COMBINE_TARGETS } from '@/lib/toolbox/convert/ffmpeg-args';
 import { formatBytes } from '@/lib/toolbox/image-resize';
 import { sameFormatTarget } from '@/lib/toolbox/convert/size-target';
 import { formatClock } from '@/lib/toolbox/convert/settings';
+import { isFullCrop } from '@/lib/toolbox/convert/crop';
 import { cn } from '@/lib/utils';
 import { canEncode } from '../canvas-engine';
 import { failureText, groupLabel, kindLabel, stageLabel } from '../copy';
 import { downloadResult, type FileQueue, type QueueItem } from '../use-file-queue';
 import { ClipEditor } from './ClipEditor';
+import { CropEditor } from './CropEditor';
+import { ResultPreview } from './ResultPreview';
 
 /**
  * What the converter printed before it stopped, for someone reporting the problem or checking a file. It stays on this
@@ -84,6 +87,30 @@ export interface RowFeatures {
   clip: boolean;
   /** Fit the file under a size. */
   size: boolean;
+  /** Crop the frame (pictures, GIFs and video). */
+  crop?: boolean;
+}
+
+/** A small picture of a still image in the queue, in place of its kind's icon. */
+function Thumbnail({ file }: { file: File }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [broken, setBroken] = useState(false);
+  useEffect(() => {
+    const next = URL.createObjectURL(file);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
+  if (!url || broken) return <FileImage className="mt-0.5 size-5 shrink-0 text-site-text-muted" aria-hidden />;
+  return (
+    <img
+      src={url}
+      alt=""
+      decoding="async"
+      loading="lazy"
+      onError={() => setBroken(true)}
+      className="size-11 shrink-0 rounded-site border border-site-border object-cover"
+    />
+  );
 }
 
 function StatusLine({ item }: { item: QueueItem }) {
@@ -173,14 +200,19 @@ export function QueueRow({
   queue,
   features,
   unwritable,
+  previewOpenAtFirst = true,
 }: {
   item: QueueItem;
   queue: FileQueue;
   features: RowFeatures;
   unwritable: ReadonlySet<TargetId>;
+  /** Whether a finished file shows its preview before the visitor asks. */
+  previewOpenAtFirst?: boolean;
 }) {
   const { t } = useTranslation('toolbox');
   const [clipOpen, setClipOpen] = useState(false);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(previewOpenAtFirst);
   const [sizeText, setSizeText] = useState(item.maxBytes ? String(item.maxBytes / 1e6) : '');
   const Icon = KIND_ICON[item.kind];
   const timed = item.kind === 'video' || item.kind === 'audio' || item.kind === 'animation';
@@ -189,6 +221,10 @@ export function QueueRow({
   const locked = item.status === 'running';
   const same = sameFormatTarget(item.kind, item.file.name);
   const clipped = item.trim.start != null || item.trim.end != null;
+  // A frame to crop: a picture, a GIF or a video, saved as something with a picture in it.
+  const canCrop =
+    Boolean(features.crop) && !item.sources && item.kind !== 'audio' && item.kind !== 'data' && output !== 'audio' && output !== 'data' && item.target !== 'ico';
+  const cropped = canCrop && !item.fastCut && !isFullCrop(item.crop);
   const name = item.sources ? t('fc-combined-name', { defaultValue: '{{n}} pictures in one animation', n: item.sources.length }) : item.file.name;
 
   useEffect(() => setSizeText(item.maxBytes ? String(item.maxBytes / 1e6) : ''), [item.maxBytes]);
@@ -196,7 +232,7 @@ export function QueueRow({
   return (
     <li className="rule-row flex flex-col gap-3 py-3">
       <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 size-5 shrink-0 text-site-text-muted" aria-hidden />
+        {item.kind === 'image' && !item.sources ? <Thumbnail file={item.file} /> : <Icon className="mt-0.5 size-5 shrink-0 text-site-text-muted" aria-hidden />}
         <div className="min-w-0 flex-1">
           <p className="t-body truncate font-semibold" title={name}>
             {name}
@@ -209,12 +245,21 @@ export function QueueRow({
                 from: formatClock(item.trim.start ?? 0),
                 to: item.trim.end != null ? formatClock(item.trim.end) : t('fc-clip-end-word', { defaultValue: 'end' }),
               })}`}
+            {cropped && ` · ${t('fc-cropped', { defaultValue: 'cropped' })}`}
           </p>
           <p className={cn('t-meta mt-1', item.status === 'done' && 'text-site-text', item.status === 'failed' && 'text-site-danger')} aria-live="polite">
             <StatusLine item={item} />
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {item.status === 'done' && item.result && TARGETS[item.target].output !== 'frames' && (
+            <IconButton
+              icon={previewOpen ? EyeOff : Eye}
+              label={previewOpen ? t('fc-preview-hide', { defaultValue: 'Hide the preview' }) : t('fc-preview-show', { defaultValue: 'Show the preview' })}
+              aria-expanded={previewOpen}
+              onClick={() => setPreviewOpen((o) => !o)}
+            />
+          )}
           {item.status === 'done' && item.result && (
             <>
               {/* A phone keeps the row's width for the result text: the icon alone, named for screen readers. */}
@@ -239,8 +284,8 @@ export function QueueRow({
       {item.status === 'running' && <ProgressBar value={item.progress} label={stageLabel(t, item.stage, item.attempt)} />}
       {item.status === 'failed' && item.errorDetail && <FailureDetail detail={item.errorDetail} />}
 
-      {(features.target || canSize || (features.clip && timed)) && (
-        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+      {(features.target || canSize || (features.clip && timed) || canCrop) && (
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto_auto]">
           {features.target ? (
             <TargetSelect
               item={item}
@@ -279,6 +324,18 @@ export function QueueRow({
               {clipOpen ? t('fc-clip-done', { defaultValue: 'Close clip' }) : t('fc-clip', { defaultValue: 'Clip' })}
             </Button>
           )}
+          {canCrop && (
+            <Button
+              variant="default"
+              className="col-span-2 justify-self-start sm:col-span-1"
+              aria-expanded={cropOpen}
+              onClick={() => setCropOpen((o) => !o)}
+              disabled={locked || item.fastCut}
+            >
+              <CropIcon aria-hidden />
+              {cropOpen ? t('fc-crop-done', { defaultValue: 'Close crop' }) : t('fc-crop', { defaultValue: 'Crop' })}
+            </Button>
+          )}
         </div>
       )}
 
@@ -291,7 +348,10 @@ export function QueueRow({
           onChange={({ trim, fastCut }) => queue.update(item.id, { trim, fastCut })}
         />
       )}
-
+      {canCrop && cropOpen && !locked && !item.fastCut && (
+        <CropEditor file={item.file} kind={item.kind} value={item.crop} onChange={(crop) => queue.update(item.id, { crop })} />
+      )}
+      {item.status === 'done' && item.result && previewOpen && <ResultPreview item={item} />}
     </li>
   );
 }
@@ -299,10 +359,12 @@ export function QueueRow({
 /** Every file in the queue, as rows on rules. */
 export function QueueList({ queue, features }: { queue: FileQueue; features: RowFeatures }) {
   const unwritable = useUnwritable();
+  // A short queue shows each finished file at once; a long one keeps the list short until a preview is asked for.
+  const openPreviews = queue.items.length <= 3;
   return (
     <ul className="flex flex-col">
       {queue.items.map((item) => (
-        <QueueRow key={item.id} item={item} queue={queue} features={features} unwritable={unwritable} />
+        <QueueRow key={item.id} item={item} queue={queue} features={features} unwritable={unwritable} previewOpenAtFirst={openPreviews} />
       ))}
     </ul>
   );

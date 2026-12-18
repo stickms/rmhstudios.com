@@ -4,6 +4,7 @@
  * canvas drops its metadata (camera, place), which the tool says.
  */
 import { encodeBmp, encodeIco, hexToRgb, targetSize, type Size } from '@/lib/toolbox/convert/image-encode';
+import { cropPixels, isFullCrop, type Crop } from '@/lib/toolbox/convert/crop';
 import { buildDecodePlan } from '@/lib/toolbox/convert/ffmpeg-args';
 import { TARGETS, extensionOf, type TargetId } from '@/lib/toolbox/convert/formats';
 import type { ImageSettings } from '@/lib/toolbox/convert/settings';
@@ -74,6 +75,19 @@ async function decodeAny(file: File, ext: string, onLoadProgress?: (p: LoadProgr
   const png = new Blob([files[0]!.data as BlobPart], { type: 'image/png' });
   const source = await createImageBitmap(png);
   return { source, size: { width: source.width, height: source.height } };
+}
+
+/**
+ * The part of `picture` inside `crop`, as a picture of its own. The whole picture is drawn first at the size the canvas
+ * allows (an SVG draws at its given size that way, and a picture past Safari's canvas is scaled to fit), then cut.
+ */
+export async function cropPicture(picture: Picture, crop: Crop | null | undefined): Promise<Picture> {
+  if (isFullCrop(crop)) return picture;
+  const full = draw(picture, picture.size, null);
+  const r = cropPixels(crop!, full.width, full.height);
+  const source = await createImageBitmap(full, r.x, r.y, r.width, r.height);
+  if ('close' in picture.source) picture.source.close();
+  return { source, size: { width: r.width, height: r.height } };
 }
 
 /**

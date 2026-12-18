@@ -5,6 +5,7 @@
  * and the data parsers (JSON, YAML, TOML, CSV); nothing leaves the device.
  */
 import { zipSync } from 'fflate';
+import { isFullCrop, type Crop } from '@/lib/toolbox/convert/crop';
 import { convertDataText } from '@/lib/toolbox/convert/data';
 import { buildCombinePlan, buildFfmpegPlan, type JobOptions } from '@/lib/toolbox/convert/ffmpeg-args';
 import { TARGETS, engineFor, extensionOf, outputFileName, type InputKind, type TargetId } from '@/lib/toolbox/convert/formats';
@@ -19,7 +20,7 @@ import {
   retryFactor,
   sameFormatTarget,
 } from '@/lib/toolbox/convert/size-target';
-import { CanvasError, decodePicture, encodePicture, fitPicture, framesFromPictures, pictureSize } from './canvas-engine';
+import { CanvasError, cropPicture, decodePicture, encodePicture, fitPicture, framesFromPictures, pictureSize } from './canvas-engine';
 import { FfmpegError, probe, runPlan, type LoadProgress } from './ffmpeg-engine';
 
 export type JobFailure =
@@ -47,6 +48,8 @@ export interface Job {
   target: TargetId;
   trim?: { start: number | null; end: number | null };
   fastCut?: boolean;
+  /** The part of the frame to keep, as fractions (`crop.ts`); a fast cut keeps the whole frame. */
+  crop?: Crop | null;
   /** Fit under this many bytes; null or absent for no limit. */
   maxBytes?: number | null;
   /**
@@ -93,7 +96,7 @@ async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): P
   const ext = extensionOf(job.file.name);
   const target = TARGETS[job.target];
   const name = outputFileName(job.file.name, job.target);
-  const options: JobOptions = { trim: job.trim, fastCut: job.fastCut };
+  const options: JobOptions = { trim: job.trim, fastCut: job.fastCut, crop: job.fastCut ? null : job.crop };
   const encode = async (opts: JobOptions, duration?: number | null) => {
     const { files } = await runPlan(buildFfmpegPlan(job.kind, ext, job.target, settings, opts), [job.file], {
       onProgress: hooks.onProgress,
@@ -173,7 +176,7 @@ async function runTimed(job: Job, settings: ConvertSettings, hooks: JobHooks): P
 async function runPicture(job: Job, settings: ConvertSettings, hooks: JobHooks): Promise<JobResult> {
   const name = outputFileName(job.file.name, job.target);
   hooks.onStage?.('reading');
-  const picture = await decodePicture(job.file, hooks.onLoadProgress);
+  const picture = await cropPicture(await decodePicture(job.file, hooks.onLoadProgress), job.crop);
   hooks.onStage?.('working');
   if (job.target === 'gif-still') {
     const png = await encodePicture(picture, 'png', settings.image, pictureSize(picture, settings.image));
@@ -220,7 +223,7 @@ export async function runJob(job: Job, settings: ConvertSettings, hooks: JobHook
   } catch (err) {
     rethrow(err);
   }
-  const uncut = job.trim?.start == null && job.trim?.end == null;
+  const uncut = job.trim?.start == null && job.trim?.end == null && isFullCrop(job.crop);
   if (job.neverLarger && uncut && result.blob.size >= job.file.size && sameFormatTarget(job.kind, job.file.name) === job.target) {
     return { blob: job.file, name: job.file.name, kept: true, overSize: job.maxBytes != null && job.file.size > job.maxBytes };
   }

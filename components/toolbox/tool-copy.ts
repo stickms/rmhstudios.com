@@ -15,6 +15,7 @@ import {
   Coffee,
   Coins,
   Contrast,
+  Crop,
   Database,
   Dices,
   Diff,
@@ -105,6 +106,15 @@ export function toolCopy(t: TFunction, slug: string): ToolCopy {
           defaultValue: 'Cut the part you want from a video, song or GIF and save it in any format. Nothing is uploaded.',
         }),
         icon: Scissors,
+      };
+    case 'crop':
+      return {
+        name: t('tool-crop-name', { ns: 'toolbox', defaultValue: 'Image, GIF and video cropper' }),
+        description: t('tool-crop-desc', {
+          ns: 'toolbox',
+          defaultValue: 'Cut a picture, GIF or video down to the part you want, in any shape. Nothing is uploaded.',
+        }),
+        icon: Crop,
       };
     case 'text-stats':
       return {
